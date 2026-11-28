@@ -1,0 +1,2 @@
+A directory that is not empty, one word or three, a language that is none, and the retired 'hwut.demo.python' are refused by name, the last with its remedy 'hwut.support python <dir>'.
+The face's docstring; services RATIONALE E-217.

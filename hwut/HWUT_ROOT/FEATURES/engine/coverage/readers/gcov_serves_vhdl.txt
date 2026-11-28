@@ -1,0 +1,2 @@
+VHDL compiled by GHDL is read through the gcov reader, with no code of its own.
+README section 6b, 'What that reaches'; OVERVIEW.

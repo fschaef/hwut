@@ -1,0 +1,2 @@
+Where a runner is given, only a file neither carrier speaks for is asked; a file carrying a header or named under 'apps' is never run to be read.
+README section 3; RATIONALE R-44 NOTE, X-SILENT COST.

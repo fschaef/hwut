@@ -6,12 +6,12 @@
 ;;                                "settle <= 4 min",
 ;;                                "verdict == 'settled'"] }
 ;;     choices {
-;;         heat { features = ["demo-guile+cover-region-verbatim", "demo-guile+cover-region-table", "demo-guile+cover-region-point-cloud",
-;;                            "demo-guile+cover-region-ignore", "demo-guile+cover-laws-in-units", "demo-guile+cover-string-binding",
-;;                            "demo-guile+cover-test-level-tolerance", "demo-guile+cover-annotation-lines"] }
-;;         cool { features = ["demo-guile+cover-region-verbatim", "demo-guile+cover-region-table", "demo-guile+cover-region-point-cloud",
-;;                            "demo-guile+cover-region-ignore", "demo-guile+cover-laws-in-units", "demo-guile+cover-string-binding",
-;;                            "demo-guile+cover-test-level-tolerance", "demo-guile+cover-annotation-lines"] }
+;;         heat { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+;;                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+;;                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
+;;         cool { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+;;                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+;;                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
 ;;     }
 ;; }
 ;;

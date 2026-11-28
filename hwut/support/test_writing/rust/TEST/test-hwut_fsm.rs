@@ -2,14 +2,14 @@
 //     title      = "hwut_fsm: a state machine as the test's model of the system"
 //     build      { framework = "make", target = "%.exe" }
 //     choices {
-//         syntax    { features = ["rust-fsm"] }
-//         refused   { features = ["rust-fsm"] }
-//         dfa       { features = ["rust-fsm"] }
-//         nfa       { features = ["rust-fsm"] }
-//         forbidden { features = ["rust-fsm"] }
-//         model     { features = ["rust-fsm"] }
-//         report    { features = ["rust-fsm"] }
-//         masks     { features = ["rust-fsm"] }
+//         syntax    { features = ["test_writing_support.rust.fsm"] }
+//         refused   { features = ["test_writing_support.rust.fsm"] }
+//         dfa       { features = ["test_writing_support.rust.fsm"] }
+//         nfa       { features = ["test_writing_support.rust.fsm"] }
+//         forbidden { features = ["test_writing_support.rust.fsm"] }
+//         model     { features = ["test_writing_support.rust.fsm"] }
+//         report    { features = ["test_writing_support.rust.fsm"] }
+//         masks     { features = ["test_writing_support.rust.fsm"] }
 //     }
 //     interactive = true
 // }

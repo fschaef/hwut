@@ -5,26 +5,26 @@
 #     caps     { timeout_sec = 1800 cpu_sec = 7200 memory_mb = 8192 file_size_mb = 512
 #                child_process_max_n = 512 disk_mb = 8192 }   # each choice builds and runs a whole demonstration, twice
 #     choices {
-#         faces      { features = ["support-faces"] }
-#         refused    { features = ["support-refused"] }
-#         python     { features = ["support-written", "support-importable"] }
-#         perl       { features = ["support-written", "support-importable"] }
-#         c          { features = ["support-written", "support-importable"] }
-#         cpp        { features = ["support-written", "support-importable"] }
-#         java       { features = ["support-written", "support-importable"] }
-#         rust       { features = ["support-written", "support-importable"] }
-#         go         { features = ["support-written", "support-importable"] }
-#         node       { features = ["support-written", "support-importable"] }
-#         verilog    { features = ["support-written", "support-importable"] }
-#         vhdl       { features = ["support-written", "support-importable"] }
-#         bash       { features = ["support-written", "support-importable"] }
-#         powershell { features = ["support-written", "support-importable"]
+#         faces      { features = ["services.lib.support.faces"] }
+#         refused    { features = ["services.lib.support.refused"] }
+#         python     { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         perl       { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         c          { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         cpp        { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         java       { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         rust       { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         go         { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         node       { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         verilog    { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         vhdl       { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         bash       { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         powershell { features = ["services.lib.support.written", "services.lib.support.importable"]
 #                      caps { file_size_mb = 2097152 } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
-#         erlang     { features = ["support-written", "support-importable"] }
-#         guile      { features = ["support-written", "support-importable"] }
-#         haskell    { features = ["support-written", "support-importable"] }
-#         prolog     { features = ["support-written", "support-importable"] }
-#         fortran    { features = ["support-written", "support-importable"] }
+#         erlang     { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         guile      { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         haskell    { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         prolog     { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         fortran    { features = ["services.lib.support.written", "services.lib.support.importable"] }
 #     }
 # }
 #

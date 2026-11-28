@@ -1,0 +1,2 @@
+A rename within the directory keeps the id; a rename onto a live name and a rename of what was never registered are refused by name.
+README section 4.

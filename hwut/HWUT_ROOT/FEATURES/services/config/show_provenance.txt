@@ -1,0 +1,2 @@
+'--provenance' names the file and line of every stated value, '--gnu' as 'file:line:column'; a conf above the test directory is named by its path from there.
+README 'hwut.config.show'; exploration R-67.

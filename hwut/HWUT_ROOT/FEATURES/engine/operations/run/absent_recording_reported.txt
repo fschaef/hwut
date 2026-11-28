@@ -1,0 +1,2 @@
+An absent recording is reported as such, never provided as an empty subject.
+README 2.6; 13 (RECORDING_MISSING).

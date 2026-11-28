@@ -1,0 +1,2 @@
+'hwut.affected' exits 0 with a selection, 3 where nothing executed the change, and 2 where the command line is refused by name.
+README section 4c, 'exit'.

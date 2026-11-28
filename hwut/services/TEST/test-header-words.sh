@@ -3,25 +3,25 @@
 #
 # @hwut {
 #     title   = "A word in a test's header, through the face: what the validator admits, the run does."
-#     features = ["spec-word-fault"]
+#     features = ["services.spec.word_fault"]
 #     choices {
-#         budget_spent       { features = ["diff-search-budget"] }
+#         budget_spent       { features = ["services.diff.search_budget"] }
 #         build              { }
-#         carrier            { features = ["spec-one-carrier"] }
-#         climb              { features = ["tree-boundary-refused"] }
-#         constraint         { features = ["accept-constraint-refused"] }
+#         carrier            { features = ["services.spec.one_carrier"] }
+#         climb              { features = ["services.tree_boundary_refused"] }
+#         constraint         { features = ["services.accept.constraint_refused"] }
 #         constraint_refused { }
-#         cycle              { features = ["run-dependency-cycle", "plan-misdep-cycle-tags"] }
-#         directory          { features = ["run-directory-frame"] }
-#         execute            { features = ["run-execute-expansion"] }
+#         cycle              { features = ["services.run.dependency_cycle", "services.plan.misdep_cycle_tags"] }
+#         directory          { features = ["services.run.directory_frame"] }
+#         execute            { features = ["services.run.execute_expansion"] }
 #         namespace          { }
-#         pattern_first      { features = ["run-pattern-before-number"] }
-#         printed            { features = ["config-show-reads-back", "config-show-no-default", "config-show-provenance"] }
-#         pype_fails         { features = ["run-pype-defect-fails"] }
-#         region             { features = ["spec-block-found"] }
-#         same               { features = ["run-same-nominal"] }
-#         session            { features = ["plan-session-node"] }
-#         tolerance          { features = ["spec-tolerance-scope"] }
+#         pattern_first      { features = ["services.run.pattern_before_number"] }
+#         printed            { features = ["services.config.show_reads_back", "services.config.show_no_default", "services.config.show_provenance"] }
+#         pype_fails         { features = ["services.run.pype_defect_fails"] }
+#         region             { features = ["services.spec.block_found"] }
+#         same               { features = ["services.run.same_nominal"] }
+#         session            { features = ["services.plan.session_node"] }
+#         tolerance          { features = ["services.spec.tolerance_scope"] }
 #         values             { features = [] }
 #     }
 # }

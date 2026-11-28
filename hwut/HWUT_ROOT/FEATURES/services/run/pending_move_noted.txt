@@ -1,0 +1,2 @@
+A test that stands with no GOOD file while one other directory's book records it, where it does not stand, is noted before the run: 'NOTE: pending move? ... => git mv <old> <new>'.
+RATIONALE E-234 (CR-7).

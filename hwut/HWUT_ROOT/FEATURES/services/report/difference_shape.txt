@@ -1,0 +1,2 @@
+The report says how a differing output differs -- GREW, SHRANK, DIVERGED -- taken from the files afterwards, and the machine formats carry it as the reason.
+RATIONALE E-29, E-31.

@@ -2,26 +2,26 @@
 --     title   = "Demo: what hwut tolerates, and where it is said"
 --     build   { framework = "make", target = "%.exe" }
 --     choices {
---         plain       { features = ["demo-haskell", "demo-haskell+cover-exact-comparison"] }
---         tolerance   { features = ["demo-haskell", "demo-haskell+cover-equivalence-pattern", "demo-haskell+cover-numeric-ratio"]
+--         plain       { features = ["$p", "$p.compare.exact_comparison"] }
+--         tolerance   { features = ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]
 --                       tolerance {
 --                           eq_pattern    = ["(hello|bonjour|hallo|buongiorno|hola|ahoj)"]
 --                           numeric_ratio = 0.01
 --                       } }
---         constraints { features = ["demo-haskell", "demo-haskell+cover-constraints"]
+--         constraints { features = ["$p", "$p.compare.constraints"]
 --                       tolerance {
 --                           constraints = ["load >= 0 and load <= 100",
 --                                          "even % 2 == 0",
 --                                          "twice == 2 * once"]
 --                       } }
---         analogies   { features = ["demo-haskell", "demo-haskell+cover-analogies"] }
---         race        { features = ["demo-haskell", "demo-haskell+cover-order-free-block"] }
---         pool        { features = ["demo-haskell", "demo-haskell+cover-potpourri-subset-duplicates"] }
---         progress    { features = ["demo-haskell", "demo-haskell+cover-visible-nothing"]
+--         analogies   { features = ["$p", "$p.compare.analogies"] }
+--         race        { features = ["$p", "$p.region.order_free_block"] }
+--         pool        { features = ["$p", "$p.region.potpourri_subset_duplicates"] }
+--         progress    { features = ["$p", "$p.compare.visible_nothing"]
 --                       tolerance { nothing = ["[.]+"] } }
---         lisp        { features = ["demo-haskell", "demo-haskell+cover-analogy-markers"]
+--         lisp        { features = ["$p", "$p.compare.analogy_markers"]
 --                       tolerance { analogy = ["{", "}"] } }
---         clusters    { features = ["demo-haskell", "demo-haskell+cover-point-cloud-pair-distance"] }
+--         clusters    { features = ["$p", "$p.region.point_cloud_pair_distance"] }
 --     }
 -- }
 --

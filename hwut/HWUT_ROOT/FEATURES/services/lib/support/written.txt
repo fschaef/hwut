@@ -1,0 +1,2 @@
+'hwut.support <language> <dir>' writes '<dir>/<language>' (the language's test writing support, its own TEST left out), '<dir>/TEST' (the demonstration in that language, every '.link' resolved into the nominal it names) and '<dir>/HWUT_ROOT/setup.conf' (the template), from 'support/' in a clone or from the archive an installed hwut carries; and the written demonstration runs green as it stands.
+The face's docstring; services RATIONALE E-217.

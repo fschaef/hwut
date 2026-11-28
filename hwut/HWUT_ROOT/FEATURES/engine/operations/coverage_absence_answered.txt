@@ -1,0 +1,2 @@
+A coverage run that left nothing, did not testify, or has no coverage target is answered with its cause and stores no record.
+coverage RATIONALE D-38; operations RATIONALE R-70, CITED BY.

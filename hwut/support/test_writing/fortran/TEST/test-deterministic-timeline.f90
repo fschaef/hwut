@@ -2,15 +2,15 @@
 !     title      = "TriggerDispatcher: schedule, priority, and the end of time"
 !     build      { framework = "make", target = "%.exe" }
 !     choices {
-!         abstract    { features = ["fortran-timeline"] }
-!         cancel      { features = ["fortran-timeline"] }
-!         edges       { features = ["fortran-timeline"] }
-!         priority    { features = ["fortran-timeline"] }
-!         schedule    { features = ["fortran-timeline"] }
-!         stable      { features = ["fortran-timeline"] }
-!         stop        { features = ["fortran-timeline"] }
-!         termination { features = ["fortran-timeline"] }
-!         yielding    { features = ["fortran-timeline"] }
+!         abstract    { features = ["test_writing_support.fortran.timeline"] }
+!         cancel      { features = ["test_writing_support.fortran.timeline"] }
+!         edges       { features = ["test_writing_support.fortran.timeline"] }
+!         priority    { features = ["test_writing_support.fortran.timeline"] }
+!         schedule    { features = ["test_writing_support.fortran.timeline"] }
+!         stable      { features = ["test_writing_support.fortran.timeline"] }
+!         stop        { features = ["test_writing_support.fortran.timeline"] }
+!         termination { features = ["test_writing_support.fortran.timeline"] }
+!         yielding    { features = ["test_writing_support.fortran.timeline"] }
 !     }
 !     interactive = true
 ! }

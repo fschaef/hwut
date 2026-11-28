@@ -1,0 +1,2 @@
+An edit that changed nothing is asked again locally; only decisions leave the terminal tier.
+README 11.5, TUI.

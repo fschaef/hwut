@@ -1,0 +1,2 @@
+The gathered coverage of one source file (record version 3) is one content in two spellings: binary on disk, text as presentation.
+README section 5 'The output directory'; RATIONALE D-43; FORMAT section 9.

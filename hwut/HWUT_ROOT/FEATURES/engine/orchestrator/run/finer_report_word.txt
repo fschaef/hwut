@@ -1,0 +1,2 @@
+'run-ended' keeps the coarse verdict and carries the operation's own word as 'report' where one is known.
+README section 5; RATIONALE O-6.

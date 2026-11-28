@@ -1,0 +1,2 @@
+With '--cov-html=<dir>' each source in the 'Features' tab is a relative link to its coverage page at the first of the feature's own lines.
+HOWTO-FEATURES section 8 (THE WAY TO THE CODE); RATIONALE E-147.

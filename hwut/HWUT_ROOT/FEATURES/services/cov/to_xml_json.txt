@@ -1,0 +1,2 @@
+'to_cobertura' and 'to_jacoco' render the output directory as XML reports, 'to_json' as lossless JSON.
+README 'hwut.cov.conv.to_cobertura, to_jacoco, to_json, ...'.

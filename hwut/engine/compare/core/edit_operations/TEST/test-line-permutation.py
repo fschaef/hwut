@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Lines: Permutation LineElement-types"
-#     features   = ["edit-classes"]
+#     features   = ["engine.compare.edit_operations.edit_classes"]
 #     choices    = ["different", "different-2", "different-good-2",
 #                   "different-void-2", "same"]
 # }

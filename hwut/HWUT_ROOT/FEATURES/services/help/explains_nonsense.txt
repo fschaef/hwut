@@ -1,0 +1,2 @@
+'hwut.help' explains 'NONSENSE?' and names the test runs that link to no feature; a tree that states no features says nothing.
+RATIONALE E-145; HOWTO-FEATURES section 2.

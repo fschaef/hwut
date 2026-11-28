@@ -4,13 +4,13 @@
 # @hwut {
 #     title      = "adm/import_graph.py: who depends on whom, and the layering"
 #     choices {
-#         depth      { features = ["graph-depth"] }
-#         formats    { features = ["graph-formats"] }
-#         layering   { features = ["layering-direction", "layering-sealed-and-door"] }
-#         refused    { features = ["graph-refusals"] }
-#         shared     { features = ["shared-names"] }
-#         unreadable { features = ["unreadable-reported"] }
-#         hwut { features = ["graph-of-this-tree"]
+#         depth      { features = ["adm.graph_depth"] }
+#         formats    { features = ["adm.graph_formats"] }
+#         layering   { features = ["adm.layering_direction", "adm.layering_sealed_and_door"] }
+#         refused    { features = ["adm.graph_refusals"] }
+#         shared     { features = ["adm.shared_names"] }
+#         unreadable { features = ["adm.unreadable_reported"] }
+#         hwut { features = ["adm.graph_of_this_tree"]
 #               tolerance { eq_pattern = ["STATUS: [01]",
 #                                         "[0-9]+ module\\(s\\): .*",
 #                                         "(--> .*|imports nothing of this tree)",

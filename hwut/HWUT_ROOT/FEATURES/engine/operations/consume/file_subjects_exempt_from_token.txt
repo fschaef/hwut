@@ -1,0 +1,2 @@
+A file subject needs no terminal token.
+README THE TERMINAL TOKEN; RATIONALE R-70.

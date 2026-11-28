@@ -4,12 +4,12 @@
 %%                                "settle <= 4 min",
 %%                                "verdict == 'settled'"] }
 %%     choices {
-%%         heat { features = ["demo-erlang+cover-region-verbatim", "demo-erlang+cover-region-table", "demo-erlang+cover-region-point-cloud",
-%%                            "demo-erlang+cover-region-ignore", "demo-erlang+cover-laws-in-units", "demo-erlang+cover-string-binding",
-%%                            "demo-erlang+cover-test-level-tolerance", "demo-erlang+cover-annotation-lines"] }
-%%         cool { features = ["demo-erlang+cover-region-verbatim", "demo-erlang+cover-region-table", "demo-erlang+cover-region-point-cloud",
-%%                            "demo-erlang+cover-region-ignore", "demo-erlang+cover-laws-in-units", "demo-erlang+cover-string-binding",
-%%                            "demo-erlang+cover-test-level-tolerance", "demo-erlang+cover-annotation-lines"] }
+%%         heat { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+%%                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+%%                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
+%%         cool { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+%%                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+%%                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
 %%     }
 %% }
 %%

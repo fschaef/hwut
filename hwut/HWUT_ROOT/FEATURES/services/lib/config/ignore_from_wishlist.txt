@@ -1,0 +1,2 @@
+'--wishlist <file>' ignores every path of a list file, '#' lines and blanks dropped and './' read as the list's own directory, from wherever the face is called.
+The face's help; exploration README section on wallflowers; X-SILENT.

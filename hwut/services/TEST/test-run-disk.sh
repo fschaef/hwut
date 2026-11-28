@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title    = "hwut.run: a case starts where its disk has room for it"
-#     features = ["run-disk-room"]
+#     features = ["services.run.disk_room"]
 #     choices  = ["short", "wait", "local"]
 # }
 #

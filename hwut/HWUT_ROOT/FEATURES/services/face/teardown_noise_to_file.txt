@@ -1,0 +1,2 @@
+A face that ends on its own records what Python cannot raise in its teardown (a '__del__' failing) in 'hwut-unraisable-<user>.txt' of the temporary directory and says so in one NOTE line on stderr; no traceback reaches the command line.
+README '_exit.py'; RATIONALE E-225.

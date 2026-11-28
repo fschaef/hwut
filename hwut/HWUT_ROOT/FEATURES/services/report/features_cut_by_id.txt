@@ -1,0 +1,2 @@
+A bare implementation id cuts the page of 'hwut.features.report' to its subtree, expanded, the features above as headers; '<id>.**' is the same; several are a union; '+<G>' prints the matrix of a generic feature, members x deriving features; an unknown or retired id and an unknown generic are refused, and so is a second view beside a cut.
+spec/46 7.3.

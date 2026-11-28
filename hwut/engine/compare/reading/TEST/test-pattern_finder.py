@@ -3,11 +3,11 @@
 # @hwut {
 #     title      = "Tolerance PatternFinder"
 #     choices {
-#         aggressive   { features = ["lexing", "overlapping-patterns"] }
-#         do           { features = ["lexing"] }
-#         dot          { features = ["number-dot"] }
-#         setup        { features = ["tolerance-table", "pattern-order", "slash-is-pattern"] }
-#         tolerance_id { features = ["tolerance-table"] }
+#         aggressive   { features = ["engine.compare.reading.lexing", "engine.compare.reading.overlapping_patterns"] }
+#         do           { features = ["engine.compare.reading.lexing"] }
+#         dot          { features = ["engine.compare.reading.number_dot"] }
+#         setup        { features = ["engine.compare.reading.tolerance_table", "engine.compare.reading.pattern_order", "engine.compare.reading.slash_is_pattern"] }
+#         tolerance_id { features = ["engine.compare.reading.tolerance_table"] }
 #     }
 # }
 #

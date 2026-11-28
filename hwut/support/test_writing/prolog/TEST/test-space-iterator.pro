@@ -1,8 +1,8 @@
 % @hwut {
 %     title      = "space_iterator: every combination of a parameter basis"
 %     choices {
-%         product { features = ["prolog-space"] }
-%         edges   { features = ["prolog-space"] }
+%         product { features = ["test_writing_support.prolog.space"] }
+%         edges   { features = ["test_writing_support.prolog.space"] }
 %     }
 %     interactive = true
 % }

@@ -3,9 +3,9 @@
 %%     pype    = "build.pypes"
 %%     same    = true
 %%     choices = ["serial", "parallel"]
-%%     features = ["demo-erlang+cover-pype-in-header", "demo-erlang+cover-pype-system", "demo-erlang+cover-same-nominal", "demo-erlang+cover-choices-as-list",
-%%                 "demo-erlang+cover-pype-push-pop", "demo-erlang+cover-pype-entry-exit", "demo-erlang+cover-pype-import", "demo-erlang+cover-pype-repeat-group",
-%%                 "demo-erlang+cover-pype-quantity", "demo-erlang+cover-pype-anchors-globs-flush"]
+%%     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+%%                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
+%%                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
 %%     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
 %% }
 %%

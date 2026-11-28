@@ -1,0 +1,2 @@
+'<bof>' and '<eof>' handlers of the then-active scope fire once each; a run nests as '<entry>', '<bof>', the lines, '<eof>', '<exit>'.
+README SCOPES; MANUAL 7 <bof> / <eof>.

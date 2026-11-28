@@ -1,0 +1,2 @@
+A binding in the GOOD file's potpourri, unordered table or keyed table is refused loudly; in an ordered table, verbatim or ignore region it is plain text.
+MANUAL section 13; SEMANTICS section 10.4.

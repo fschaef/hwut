@@ -1,0 +1,1 @@
+'HWUT_ROOT/FEATURES/' is read sorted by name: a file or directory is a feature, its id the path with '.' between; no FEATURES/, no tree; a directory without description is a NOTE.

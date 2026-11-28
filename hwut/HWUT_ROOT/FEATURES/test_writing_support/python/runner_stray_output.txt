@@ -1,0 +1,2 @@
+Output written outside a running choice lands in a stray sink and never in the protocol channel.
+README section 2; RATIONALE entry 4.

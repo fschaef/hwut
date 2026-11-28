@@ -2,15 +2,15 @@
 #
 # @hwut {
 #     title      = "hwut.config.show: the configuration the framework read"
-#     features   = ["config-show-resolved"]
+#     features   = ["services.config.show_resolved"]
 #     choices {
-#         above     { features = ["config-show-provenance"] }
+#         above     { features = ["services.config.show_provenance"] }
 #         directory { }
-#         faults    { features = ["config-show-faults"] }
-#         file      { features = ["config-show-resolved", "config-show-no-default"] }
-#         help      { features = ["face-help-page"] }
-#         labels    { features = ["config-show-labels"] }
-#         refused   { features = ["face-refusal-by-name"] }
+#         faults    { features = ["services.config.show_faults"] }
+#         file      { features = ["services.config.show_resolved", "services.config.show_no_default"] }
+#         help      { features = ["services.face.help_page"] }
+#         labels    { features = ["services.config.show_labels"] }
+#         refused   { features = ["services.face.refusal_by_name"] }
 #     }
 #     interactive = true
 # }

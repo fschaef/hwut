@@ -1,8 +1,8 @@
 %% @hwut {
 %%     title      = "space_iterator: every combination of a parameter basis"
 %%     choices {
-%%         product { features = ["erlang-space"] }
-%%         edges   { features = ["erlang-space"] }
+%%         product { features = ["test_writing_support.erlang.space"] }
+%%         edges   { features = ["test_writing_support.erlang.space"] }
 %%     }
 %%     interactive = true
 %% }

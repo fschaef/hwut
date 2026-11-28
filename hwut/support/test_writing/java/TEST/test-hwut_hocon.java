@@ -2,18 +2,18 @@
  *     title      = "HOCON parser: subset (A), annotated tree"
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         comments  { features = ["java-hocon"] }
- *         faults    { features = ["java-hocon"] }
- *         fuzz      { features = ["java-hocon"] }
- *         numbers   { features = ["java-hocon"] }
- *         oneline   { features = ["java-hocon"] }
- *         positions { features = ["java-hocon"] }
- *         quoting   { features = ["java-hocon"] }
- *         refused   { features = ["java-hocon"] }
- *         scalars   { features = ["java-hocon"] }
- *         structure { features = ["java-hocon"] }
- *         triple    { features = ["java-hocon"] }
- *         unclosed  { features = ["java-hocon"] }
+ *         comments  { features = ["test_writing_support.java.hocon"] }
+ *         faults    { features = ["test_writing_support.java.hocon"] }
+ *         fuzz      { features = ["test_writing_support.java.hocon"] }
+ *         numbers   { features = ["test_writing_support.java.hocon"] }
+ *         oneline   { features = ["test_writing_support.java.hocon"] }
+ *         positions { features = ["test_writing_support.java.hocon"] }
+ *         quoting   { features = ["test_writing_support.java.hocon"] }
+ *         refused   { features = ["test_writing_support.java.hocon"] }
+ *         scalars   { features = ["test_writing_support.java.hocon"] }
+ *         structure { features = ["test_writing_support.java.hocon"] }
+ *         triple    { features = ["test_writing_support.java.hocon"] }
+ *         unclosed  { features = ["test_writing_support.java.hocon"] }
  *     }
  *     interactive = true
  * }

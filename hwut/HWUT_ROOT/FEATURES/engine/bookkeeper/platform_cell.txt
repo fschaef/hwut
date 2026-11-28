@@ -1,0 +1,2 @@
+The book's last column says which platform measured a verdict, empty for 'local': written by a run on a platform, cleared by one here, left by an acceptance; an older book reads as measured here and its first write adds the header's word alone.
+adm/WORK/spec/42-platforms.txt, section 6; intend/42 rulings 7, 21.

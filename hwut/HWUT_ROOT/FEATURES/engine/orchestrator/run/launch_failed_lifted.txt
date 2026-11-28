@@ -1,0 +1,2 @@
+A test whose report is 'test-app-launch-failed' carries the verdict 'launch-failed'.
+RATIONALE O-6.

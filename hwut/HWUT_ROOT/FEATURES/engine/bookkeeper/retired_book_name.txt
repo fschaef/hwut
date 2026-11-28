@@ -1,0 +1,2 @@
+A book under a retired name ('result_db.csv', 'result_db.json') is read, and the first write lays down 'book.csv' and removes the old file.
+README section 1a; RATIONALE B-10.

@@ -1,0 +1,2 @@
+'hwut.plan' prints the plan the framework intends -- nodes, links, exclusion sets -- with the cases a selected case requires marked as implied.
+README 'hwut.plan'; 'hwut.plan --help'.

@@ -1,0 +1,2 @@
+'DeterministicStream' in Haskell -- a value, drawn from in the State monad -- and 'SelectionMarker' draw the stream 'deterministic_random.py' draws, seed for seed: the Haskell test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; Hwut/DeterministicRandom.hs.

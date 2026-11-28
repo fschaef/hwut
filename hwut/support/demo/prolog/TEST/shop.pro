@@ -2,9 +2,9 @@
 %     title     = "Demo: a shop's stock -- what the directory's hwut.conf arranges"
 %     tolerance { stderr_ignored = true }
 %     choices {
-%         sell   { features = ["demo-prolog+cover-unordered-table", "demo-prolog+cover-stderr-ignored", "demo-prolog+cover-collision"] }
-%         report { features = ["demo-prolog+cover-output-file", "demo-prolog+cover-keyed-table-separator", "demo-prolog+cover-dependency",
-%                              "demo-prolog+cover-frame-scripts", "demo-prolog+cover-test-scripts", "demo-prolog+cover-stderr-ignored"]
+%         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+%         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+%                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 %                  output   = ["<stdout>", "stock.csv"] }
 %     }
 % }

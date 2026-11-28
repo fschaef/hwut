@@ -3,10 +3,10 @@
 # @hwut {
 #     title      = "The coverage provision chain"
 #     choices {
-#         harvested     { features = ["coverage-run-harvested"] }
-#         incomplete    { features = ["coverage-absence-answered"] }
-#         no_target     { features = ["coverage-absence-answered"] }
-#         nothing_borne { features = ["coverage-absence-answered"] }
+#         harvested     { features = ["engine.operations.coverage_run_harvested"] }
+#         incomplete    { features = ["engine.operations.coverage_absence_answered"] }
+#         no_target     { features = ["engine.operations.coverage_absence_answered"] }
+#         nothing_borne { features = ["engine.operations.coverage_absence_answered"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

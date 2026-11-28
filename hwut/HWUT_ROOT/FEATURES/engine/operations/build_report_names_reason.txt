@@ -1,0 +1,2 @@
+A build report names what went wrong, a tool reason before a target reason, and tells a build ended by a cap from one that failed.
+README 13 gives the families only; 4 (the silence cap protects builds).

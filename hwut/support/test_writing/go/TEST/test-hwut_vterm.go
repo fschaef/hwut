@@ -3,15 +3,15 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { file_size_mb = 256 } }
 //     choices {
-//          attributes { features = ["go-vterm"] }
-//          colours    { features = ["go-vterm"] }
-//          events     { features = ["go-vterm"] }
-//          keys       { features = ["go-vterm"] }
-//          missing    { features = ["go-vterm"] }
-//          regions    { features = ["go-vterm"] }
-//          screen     { features = ["go-vterm"] }
-//          text       { features = ["go-vterm"] }
-//          unnoticed  { features = ["go-vterm"] }
+//          attributes { features = ["test_writing_support.go.vterm"] }
+//          colours    { features = ["test_writing_support.go.vterm"] }
+//          events     { features = ["test_writing_support.go.vterm"] }
+//          keys       { features = ["test_writing_support.go.vterm"] }
+//          missing    { features = ["test_writing_support.go.vterm"] }
+//          regions    { features = ["test_writing_support.go.vterm"] }
+//          screen     { features = ["test_writing_support.go.vterm"] }
+//          text       { features = ["test_writing_support.go.vterm"] }
+//          unnoticed  { features = ["test_writing_support.go.vterm"] }
 //     }
 //     interactive = true
 // }

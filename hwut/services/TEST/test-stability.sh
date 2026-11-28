@@ -3,15 +3,15 @@
 #
 # @hwut {
 #     title      = "The hwut.run.stability face: what did not stay the same."
-#     features   = ["stability-verdict"]
+#     features   = ["services.stability.verdict"]
 #     choices {
-#         bytes   { features = ["stability-bytes"] }
-#         cadence { features = ["stability-cadence", "run-timing"] }
-#         length  { features = ["stability-length", "run-timing"] }
-#         refused { features = ["face-refusal-by-name"] }
-#         stain   { features = ["stability-stain", "run-stained-not-run", "accept-stained-refused"] }
+#         bytes   { features = ["services.stability.bytes"] }
+#         cadence { features = ["services.stability.cadence", "services.run.timing"] }
+#         length  { features = ["services.stability.length", "services.run.timing"] }
+#         refused { features = ["services.face.refusal_by_name"] }
+#         stain   { features = ["services.stability.stain", "services.run.stained_not_run", "services.accept.stained_refused"] }
 #         steady  { }
-#         verbose { features = ["stability-counts-not-numbers"] }
+#         verbose { features = ["services.stability.counts_not_numbers"] }
 #         verdict { }
 #     }
 # }

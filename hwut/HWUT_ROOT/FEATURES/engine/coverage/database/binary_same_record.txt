@@ -1,0 +1,2 @@
+The binary spelling, the one form on disk, packs and unpacks to the same record as the text.
+README section 5 'harvest'; RATIONALE D-20; FORMAT section 8.

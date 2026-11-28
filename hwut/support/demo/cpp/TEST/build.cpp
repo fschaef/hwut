@@ -4,9 +4,9 @@
  *     pype    = "build.pypes"
  *     same    = true
  *     choices = ["serial", "parallel"]
- *     features = ["demo-cpp+cover-pype-in-header", "demo-cpp+cover-pype-system", "demo-cpp+cover-same-nominal", "demo-cpp+cover-choices-as-list",
- *                 "demo-cpp+cover-pype-push-pop", "demo-cpp+cover-pype-entry-exit", "demo-cpp+cover-pype-import", "demo-cpp+cover-pype-repeat-group",
- *                 "demo-cpp+cover-pype-quantity", "demo-cpp+cover-pype-anchors-globs-flush"]
+ *     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+ *                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
+ *                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
  *     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
  * }
  *

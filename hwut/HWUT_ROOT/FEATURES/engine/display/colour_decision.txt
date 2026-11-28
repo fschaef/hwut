@@ -1,0 +1,2 @@
+Colour is decided once: '--colour' enforces it whatever 'NO_COLOR' says, '--no-colour' refuses it, and otherwise piped output is plain.
+README 'Colour gates'; RATIONALE D-2.

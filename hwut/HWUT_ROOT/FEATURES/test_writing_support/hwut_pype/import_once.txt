@@ -1,0 +1,2 @@
+A file imported more than once is entered once.
+README SCRIPT GRAMMAR ('idempotent'); MANUAL 4.

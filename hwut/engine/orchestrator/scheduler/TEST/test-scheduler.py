@@ -3,15 +3,15 @@
 # @hwut {
 #     title      = "Scheduler: the plan executed, trace and report"
 #     choices {
-#         budget    { features = ["shared-budget"] }
-#         build     { features = ["supports-carry-verdict"] }
-#         exclusion { features = ["exclusion-set"] }
-#         frame     { features = ["frame-scripts", "run-report"] }
-#         misdep    { features = ["misdep-never-dispatched", "run-report"] }
-#         ordering  { features = ["ordering-link"] }
-#         parallel  { features = ["concurrent-dispatch"] }
-#         session   { features = ["session-lifecycle"] }
-#         workers   { features = ["worker-bound"] }
+#         budget    { features = ["engine.orchestrator.scheduler.shared_budget"] }
+#         build     { features = ["engine.orchestrator.scheduler.supports_carry_verdict"] }
+#         exclusion { features = ["engine.orchestrator.scheduler.exclusion_set"] }
+#         frame     { features = ["engine.orchestrator.scheduler.frame_scripts", "engine.orchestrator.scheduler.run_report"] }
+#         misdep    { features = ["engine.orchestrator.scheduler.misdep_never_dispatched", "engine.orchestrator.scheduler.run_report"] }
+#         ordering  { features = ["engine.orchestrator.scheduler.ordering_link"] }
+#         parallel  { features = ["engine.orchestrator.scheduler.concurrent_dispatch"] }
+#         session   { features = ["engine.orchestrator.scheduler.session_lifecycle"] }
+#         workers   { features = ["engine.orchestrator.scheduler.worker_bound"] }
 #     }
 #     interactive = true
 # }

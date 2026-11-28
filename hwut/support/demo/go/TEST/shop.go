@@ -4,9 +4,9 @@
 //                 caps { file_size_mb = 256 } }
 //     tolerance { stderr_ignored = true }
 //     choices {
-//         sell   { features = ["demo-go+cover-unordered-table", "demo-go+cover-stderr-ignored", "demo-go+cover-collision"] }
-//         report { features = ["demo-go+cover-output-file", "demo-go+cover-keyed-table-separator", "demo-go+cover-dependency",
-//                              "demo-go+cover-frame-scripts", "demo-go+cover-test-scripts", "demo-go+cover-stderr-ignored"]
+//         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+//         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+//                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 //                  output   = ["<stdout>", "stock.csv"] }
 //     }
 // }

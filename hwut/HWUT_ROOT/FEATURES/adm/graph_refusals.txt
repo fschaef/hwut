@@ -1,0 +1,1 @@
+An unknown format, an unknown option and a declaration line of no known shape are refused by name.

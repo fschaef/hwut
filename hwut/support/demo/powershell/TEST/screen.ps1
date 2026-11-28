@@ -6,8 +6,8 @@
 #                 comment    = false
 #                 whitespace = false }
 #     choices {
-#         open   { features = ["demo-powershell+cover-terminal-screen", "demo-powershell+cover-screen-as-seen"] }
-#         scroll { features = ["demo-powershell+cover-terminal-screen", "demo-powershell+cover-screen-as-seen"] }
+#         open   { features = ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
+#         scroll { features = ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
 #     }
 # }
 #

@@ -1,0 +1,2 @@
+A workload that stays under every cap completes as OK_COMPLETED.
+MANUAL 6 gives the token; that no cap fires falsely is stated nowhere.

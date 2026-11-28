@@ -1,0 +1,2 @@
+'hwut.features.report' prints the tree of 'HWUT_ROOT/FEATURES/' collapsed -- a feature deriving from a generic feature one line with its generic, its overrides and own features below -- each aggregate with its counts, each leaf and detail with its state, published id and linked runs, then RETIRED, and runs nothing; links outside the relation make its status FAULT.
+spec/46 7.3, 4.3.

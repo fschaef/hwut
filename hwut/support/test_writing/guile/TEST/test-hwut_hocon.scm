@@ -1,18 +1,18 @@
 ;; @hwut {
 ;;     title      = "HOCON parser: subset (A), annotated tree"
 ;;     choices {
-;;         comments  { features = ["guile-hocon"] }
-;;         faults    { features = ["guile-hocon"] }
-;;         fuzz      { features = ["guile-hocon"] }
-;;         numbers   { features = ["guile-hocon"] }
-;;         oneline   { features = ["guile-hocon"] }
-;;         positions { features = ["guile-hocon"] }
-;;         quoting   { features = ["guile-hocon"] }
-;;         refused   { features = ["guile-hocon"] }
-;;         scalars   { features = ["guile-hocon"] }
-;;         structure { features = ["guile-hocon"] }
-;;         triple    { features = ["guile-hocon"] }
-;;         unclosed  { features = ["guile-hocon"] }
+;;         comments  { features = ["test_writing_support.guile.hocon"] }
+;;         faults    { features = ["test_writing_support.guile.hocon"] }
+;;         fuzz      { features = ["test_writing_support.guile.hocon"] }
+;;         numbers   { features = ["test_writing_support.guile.hocon"] }
+;;         oneline   { features = ["test_writing_support.guile.hocon"] }
+;;         positions { features = ["test_writing_support.guile.hocon"] }
+;;         quoting   { features = ["test_writing_support.guile.hocon"] }
+;;         refused   { features = ["test_writing_support.guile.hocon"] }
+;;         scalars   { features = ["test_writing_support.guile.hocon"] }
+;;         structure { features = ["test_writing_support.guile.hocon"] }
+;;         triple    { features = ["test_writing_support.guile.hocon"] }
+;;         unclosed  { features = ["test_writing_support.guile.hocon"] }
 ;;     }
 ;;     interactive = true
 ;; }

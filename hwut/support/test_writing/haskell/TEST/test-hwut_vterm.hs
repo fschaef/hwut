@@ -2,15 +2,15 @@
 --     title      = "A terminal's screen read by a test: libvterm through the FFI."
 --     build      { framework = "make", target = "%.exe" }
 --     choices {
---         attributes { features = ["haskell-vterm"] }
---         colours    { features = ["haskell-vterm"] }
---         events     { features = ["haskell-vterm"] }
---         keys       { features = ["haskell-vterm"] }
---         missing    { features = ["haskell-vterm"] }
---         regions    { features = ["haskell-vterm"] }
---         screen     { features = ["haskell-vterm"] }
---         text       { features = ["haskell-vterm"] }
---         unnoticed  { features = ["haskell-vterm"] }
+--         attributes { features = ["test_writing_support.haskell.vterm"] }
+--         colours    { features = ["test_writing_support.haskell.vterm"] }
+--         events     { features = ["test_writing_support.haskell.vterm"] }
+--         keys       { features = ["test_writing_support.haskell.vterm"] }
+--         missing    { features = ["test_writing_support.haskell.vterm"] }
+--         regions    { features = ["test_writing_support.haskell.vterm"] }
+--         screen     { features = ["test_writing_support.haskell.vterm"] }
+--         text       { features = ["test_writing_support.haskell.vterm"] }
+--         unnoticed  { features = ["test_writing_support.haskell.vterm"] }
 --     }
 --     interactive = true
 -- }

@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title    = "The book writers' requirements and defects of 2026-10-24 (RQ-1 onwards, D-58 onwards)"
-#     features = ["book-defects-round-2"]
+#     features = ["services.book.defects_round_2"]
 #     choices  = ["compare-crash", "region-refused", "quoted-rule",
 #                 "help-coverage", "numeral", "nested-root", "quantity",
 #                 "units-list", "sub-root", "tick", "pype-system",
@@ -312,18 +312,17 @@ PYEOF2
             ran above  --label slow
             ran above  --label fast ;;
         bubble-features)
-            #  THE BUBBLE BEGINS FEATURES OF ITS OWN (spec 43; the
-            #  showcase's case, ruled 2026-11-08): its forest and doc file.
+            #  THE BUBBLE BEGINS FEATURES OF ITS OWN (spec/46; the
+            #  showcase's case, ruled 2026-11-08): its own FEATURES/.
             ( cd world && "$BIN/hwut.features.init" > /dev/null 2>&1 )
-            mkdir -p "$W/HWUT_ROOT"
-            printf 'flows : flow\n' >> "$W/HWUT_ROOT/feature-forest.csv"
-            mkdir -p "$W/HWUT_ROOT"
-            printf '[[flow]]\na flow\n' >> "$W/HWUT_ROOT/feature-doc.txt"
-            sed -i 's/choices = \["x", "y"\]/features = ["flow"] choices = ["x", "y"]/' "$W/TEST/test-w.sh"
+            mkdir -p "$W/HWUT_ROOT/FEATURES/flows"
+            printf 'flows\n' > "$W/HWUT_ROOT/FEATURES/flows/this.txt"
+            printf 'a flow\n' > "$W/HWUT_ROOT/FEATURES/flows/flow.txt"
+            sed -i 's/choices = \["x", "y"\]/features = ["flows.flow"] choices = ["x", "y"]/' "$W/TEST/test-w.sh"
             ( cd world && "$BIN/hwut.run" --plain > /dev/null 2>&1 )
             #  A FEATURE IS THE LABEL 'f/<feature>' (intend/three-worlds).
-            ran inside --label f/flow
-            ran above  --label f/flow ;;
+            ran inside --label f/flows.flow
+            ran above  --label f/flows.flow ;;
         bubble-fault)
             mkdir -p "$W/HWUT_ROOT"
             printf 'hwut {\n    no_such_key = 1\n}\n' > "$W/HWUT_ROOT/setup.conf"

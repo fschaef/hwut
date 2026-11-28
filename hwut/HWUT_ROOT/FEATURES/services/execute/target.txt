@@ -1,0 +1,2 @@
+'hwut.execute <target>' runs the script each directory's 'hwut.conf' binds to the target, in every directory that binds targets, and passes everything after the target name to the script untouched.
+README 'hwut.execute'; RATIONALE E-7.

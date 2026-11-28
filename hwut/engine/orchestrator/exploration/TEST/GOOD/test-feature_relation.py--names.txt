@@ -1,0 +1,22 @@
+demo/TEST
+    link        test-a.sh 'demo.rust.compare.exact'
+    link        test-a.sh 'game'
+    link        test-a.sh 'plain.id'
+    name fault  test-a.sh '$r.x'
+demo/deep/TEST
+    link        test-a.sh 'demo.go.compare.exact'
+    link        test-a.sh 'game'
+    link        test-a.sh 'plain.id'
+    name fault  test-a.sh '$r.x'
+other/TEST
+    link        test-a.sh 'plain.id'
+    name fault  test-a.sh '$p.compare.exact'
+    name fault  test-a.sh '$q'
+    name fault  test-a.sh '$r.x'
+
+--- a faulty 'names' entry ---
+hwut { features { names = { p = "demo-rust" } } }    hwut.conf:1:29: TYPE: 'features.names.p': 'features { names = { p = "demo.rust" } }': a name, then the id it stands for
+hwut { features { names = { "1p" = "a" } } }         hwut.conf:1:29: TYPE: 'features.names.1p': 'features { names = { p = "demo.rust" } }': a name, then the id it stands for
+hwut { features { nombres = { } } }                  hwut.conf:1:19: VOCABULARY: 'features.nombres': 'features { names = { p = "demo.rust" } }': a name, then the id it stands for
+hwut { features = 3 }                                hwut.conf:1:19: TYPE: 'features { names = { p = "demo.rust" } }': a name, then the id it stands for
+<hwut-end>

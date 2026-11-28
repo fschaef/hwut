@@ -1,0 +1,2 @@
+'on_entry' and 'on_exit' frame a directory's run, 'collision' keeps tests apart, and 'dependency' orders them without asking for success.
+exploration R-31 .. R-36.

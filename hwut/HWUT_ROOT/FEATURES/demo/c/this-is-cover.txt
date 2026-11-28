@@ -1,0 +1,2 @@
+All eight demo choices pass on every run, although the runs of six are seeded by the clock or the scheduler.
+README, Try it; demo.c.

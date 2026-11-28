@@ -1,0 +1,2 @@
+'--test-to-feature' prints one table per TEST directory whose runs link a feature: test runs down, features across, the verdict where a run links, the run linking none marked; '--feature-to-test' lists per feature the runs that link it; '--matrix' is refused by its new name.
+spec/46 7.3.

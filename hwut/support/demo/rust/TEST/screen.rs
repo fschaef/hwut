@@ -6,8 +6,8 @@
 //                 comment    = false
 //                 whitespace = false }
 //     choices {
-//         open   { features = ["demo-rust+cover-terminal-screen", "demo-rust+cover-screen-as-seen"] }
-//         scroll { features = ["demo-rust+cover-terminal-screen", "demo-rust+cover-screen-as-seen"] }
+//         open   { features = ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
+//         scroll { features = ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
 //     }
 // }
 //

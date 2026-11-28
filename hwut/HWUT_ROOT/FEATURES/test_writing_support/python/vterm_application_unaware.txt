@@ -1,0 +1,2 @@
+An application run in a Terminal finds a real terminal: three streams, a controlling terminal, the Terminal's size whatever LINES and COLUMNS said, TERM, and an answer to its cursor query; its exit status comes back.
+README section 2, THE APPLICATION CANNOT TELL.

@@ -1,0 +1,2 @@
+The application file, its '@hwut' block and any 'hwut.conf' apps section are never edited: what disagrees is said as NOTE lines before 'Proceed?'; '--no-warning' drops the notes, '--silent' all but a refusal, and a file under both names is refused.
+README 'hwut.rename'; RATIONALE E-48.

@@ -3,9 +3,9 @@
 %     pype    = "build.pypes"
 %     same    = true
 %     choices = ["serial", "parallel"]
-%     features = ["demo-prolog+cover-pype-in-header", "demo-prolog+cover-pype-system", "demo-prolog+cover-same-nominal", "demo-prolog+cover-choices-as-list",
-%                 "demo-prolog+cover-pype-push-pop", "demo-prolog+cover-pype-entry-exit", "demo-prolog+cover-pype-import", "demo-prolog+cover-pype-repeat-group",
-%                 "demo-prolog+cover-pype-quantity", "demo-prolog+cover-pype-anchors-globs-flush"]
+%     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+%                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
+%                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
 %     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
 % }
 %

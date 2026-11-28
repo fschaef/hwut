@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title    = "book and tree disagree: every page says it alike"
-#     features = ["book-discrepancy-said-alike"]
+#     features = ["services.book.discrepancy_said_alike"]
 #     choices  = ["run", "run_fail", "report", "report_fail", "machine"]
 # }
 #

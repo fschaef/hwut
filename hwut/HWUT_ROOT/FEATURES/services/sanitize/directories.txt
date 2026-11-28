@@ -1,0 +1,2 @@
+A TEST directory 'HWUT_ROOT/directories.txt' records that does not stand is proposed for 'move <old> <new>' where it is the one missing and one directory holding a book is not on the roster, and for 'forget <old>' else; 'move' replaces the entry and carries the labels' targets, 'forget' drops both.
+RATIONALE E-234 (CR-3).

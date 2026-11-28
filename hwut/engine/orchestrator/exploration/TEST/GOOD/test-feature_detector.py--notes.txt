@@ -1,6 +1,5 @@
-unplaced      NOTE  'keeporder' is documented and stands in no forest line => hwut.features.tree -- did you mean 'keep-order'?
-undocumented  NOTE  the root 'gateway' stands in no block of the doc file => '[[gateway]]'
-undocumented  NOTE  the root 'spare' stands in no block of the doc file => '[[spare]]'
-outside       NOTE  'fwdd' is linked by a/TEST/test-a.sh [one] and stands in no forest line and no doc block -- did you mean 'fwd'?
-outside       NOTE  'gone' is linked by a/TEST/test-a.sh [one] and is a retired feature
+undescribed   NOTE: FEATURES/gateway: a feature without description -- write 'this.txt'
+outside       NOTE  'gateway.forwarding.fwdd' is linked by a/TEST/test-a.sh [one]: names no feature -- did you mean 'gateway.forwarding.fwd'?
+outside       NOTE  '+g.m' is linked by a/TEST/test-a.sh [one]: a definition -- links name implementations
+outside       NOTE  '$p.x' is linked by a/TEST/test-a.sh [one]: no 'hwut.conf' above names '$p'
 <hwut-end>

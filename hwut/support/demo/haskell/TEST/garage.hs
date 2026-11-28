@@ -3,13 +3,13 @@
 --     build    { framework = "make", target = "%.exe" }
 --     interactive = true
 --     choices {
---         space       { features = ["demo-haskell+cover-space-from-hocon", "demo-haskell+cover-space-iterator", "demo-haskell+cover-hwut-runner"]
+--         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints = ["mismatches == 0"] } }
---         random      { features = ["demo-haskell+cover-deterministic-stream", "demo-haskell+cover-hwut-runner"]
+--         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 --                       tolerance { constraints = ["mismatches == 0"] } }
---         race-naive  { features = ["demo-haskell+cover-deterministic-timeline", "demo-haskell+cover-space-iterator", "demo-haskell+cover-hwut-runner"]
+--         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints = ["overbooked > 0"] } }
---         race-atomic { features = ["demo-haskell+cover-deterministic-timeline", "demo-haskell+cover-space-iterator", "demo-haskell+cover-hwut-runner"]
+--         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints = ["overbooked == 0"] } }
 --     }
 -- }

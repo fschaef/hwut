@@ -1,0 +1,2 @@
+'--dry-run' parses and checks the script, reads no input, and reports 'dry run ok' with scope and handler counts, or the error.
+README INVOCATION; MANUAL 3.

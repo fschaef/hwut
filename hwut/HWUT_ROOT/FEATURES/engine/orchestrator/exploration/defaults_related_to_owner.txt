@@ -1,0 +1,2 @@
+One relation table covers the parameter vocabulary exactly and names, per parameter, the member of the owning component that declares its default; a renamed member or a forgotten default fails at import, naming parameter, class and member.
+README section 9; RATIONALE R-23, R-38..R-42, R-57.

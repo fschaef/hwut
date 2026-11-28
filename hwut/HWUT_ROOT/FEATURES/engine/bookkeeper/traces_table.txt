@@ -1,0 +1,2 @@
+'TMP/hwut-traces.csv' holds what a run cost, one sorted row per system, test, choice and operation, replaced where the key stands; an empty 'system' or 'test' cell is the one above.
+README section 1a, 'Under TMP/'; RATIONALE B-11, B-12.

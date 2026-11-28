@@ -1,18 +1,18 @@
 # @hwut {
 #     title      = "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features = ["ps-hocon"] }
-#         faults    { features = ["ps-hocon"] }
-#         fuzz      { features = ["ps-hocon"] }
-#         numbers   { features = ["ps-hocon"] }
-#         oneline   { features = ["ps-hocon"] }
-#         positions { features = ["ps-hocon"] }
-#         quoting   { features = ["ps-hocon"] }
-#         refused   { features = ["ps-hocon"] }
-#         scalars   { features = ["ps-hocon"] }
-#         structure { features = ["ps-hocon"] }
-#         triple    { features = ["ps-hocon"] }
-#         unclosed  { features = ["ps-hocon"] }
+#         comments  { features = ["test_writing_support.powershell.hocon"] }
+#         faults    { features = ["test_writing_support.powershell.hocon"] }
+#         fuzz      { features = ["test_writing_support.powershell.hocon"] }
+#         numbers   { features = ["test_writing_support.powershell.hocon"] }
+#         oneline   { features = ["test_writing_support.powershell.hocon"] }
+#         positions { features = ["test_writing_support.powershell.hocon"] }
+#         quoting   { features = ["test_writing_support.powershell.hocon"] }
+#         refused   { features = ["test_writing_support.powershell.hocon"] }
+#         scalars   { features = ["test_writing_support.powershell.hocon"] }
+#         structure { features = ["test_writing_support.powershell.hocon"] }
+#         triple    { features = ["test_writing_support.powershell.hocon"] }
+#         unclosed  { features = ["test_writing_support.powershell.hocon"] }
 #     }
 #     caps        { file_size_mb = 2097152 }
 #     interactive = true

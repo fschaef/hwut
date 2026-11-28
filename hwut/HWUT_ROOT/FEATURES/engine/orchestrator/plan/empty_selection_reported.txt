@@ -1,0 +1,2 @@
+A wish matching nothing yields an empty plan and a report, not a refusal.
+README section 7; RATIONALE P-9.

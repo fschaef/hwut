@@ -3,8 +3,8 @@
 !     build   { framework = "make", target = "%.exe" }
 !     pype    = "door.pype"
 !     choices {
-!         kept   { features = ["demo-fortran", "demo-fortran+cover-fsm-law-kept"] }
-!         broken { features = ["demo-fortran", "demo-fortran+cover-fsm-law-broken"] }
+!         kept   { features = ["$p", "$p.pype.fsm_law_kept"] }
+!         broken { features = ["$p", "$p.pype.fsm_law_broken"] }
 !     }
 ! }
 !

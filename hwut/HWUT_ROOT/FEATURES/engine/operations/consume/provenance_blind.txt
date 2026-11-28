@@ -1,0 +1,2 @@
+A check gives the same verdict whether its subjects were executed or read back, and does not learn which.
+README 2.4, 2.5.

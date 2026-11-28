@@ -3,9 +3,9 @@
 # @hwut {
 #     title      = "The console of a run with bubbles: marker lines, the platform named"
 #     choices {
-#         available { features = ["console-bubble-not-available"] }
-#         reachable { features = ["console-bubble-not-reachable"] }
-#         handed    { features = ["console-bubble-measured-there"] }
+#         available { features = ["services.console.bubble_not_available"] }
+#         reachable { features = ["services.console.bubble_not_reachable"] }
+#         handed    { features = ["services.console.bubble_measured_there"] }
 #     }
 # }
 #

@@ -3,13 +3,13 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { file_size_mb = 256 } }
 //     choices {
-//          gauss      { features = ["go-random"] }
-//          primitives { features = ["go-random"] }
-//          ranges     { features = ["go-random"] }
-//          sample     { features = ["go-random"] }
-//          seed_sweep { features = ["go-random"] }
-//          select     { features = ["go-random"] }
-//          unchosen   { features = ["go-random"] }
+//          gauss      { features = ["test_writing_support.go.random"] }
+//          primitives { features = ["test_writing_support.go.random"] }
+//          ranges     { features = ["test_writing_support.go.random"] }
+//          sample     { features = ["test_writing_support.go.random"] }
+//          seed_sweep { features = ["test_writing_support.go.random"] }
+//          select     { features = ["test_writing_support.go.random"] }
+//          unchosen   { features = ["test_writing_support.go.random"] }
 //     }
 //     interactive = true
 // }

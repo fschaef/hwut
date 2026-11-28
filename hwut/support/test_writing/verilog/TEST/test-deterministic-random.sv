@@ -3,13 +3,13 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { memory_mb = 2048 } }
 //     choices {
-//         gauss      { features = ["sv-random"] }
-//         primitives { features = ["sv-random"] }
-//         ranges     { features = ["sv-random"] }
-//         sample     { features = ["sv-random"] }
-//         seed_sweep { features = ["sv-random"] }
-//         select     { features = ["sv-random"] }
-//         unchosen   { features = ["sv-random"] }
+//         gauss      { features = ["test_writing_support.verilog.random"] }
+//         primitives { features = ["test_writing_support.verilog.random"] }
+//         ranges     { features = ["test_writing_support.verilog.random"] }
+//         sample     { features = ["test_writing_support.verilog.random"] }
+//         seed_sweep { features = ["test_writing_support.verilog.random"] }
+//         select     { features = ["test_writing_support.verilog.random"] }
+//         unchosen   { features = ["test_writing_support.verilog.random"] }
 //     }
 //     interactive = true
 // }

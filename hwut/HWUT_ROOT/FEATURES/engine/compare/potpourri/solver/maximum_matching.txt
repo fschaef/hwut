@@ -1,0 +1,2 @@
+A maximum matching of a bipartite graph is found by augmenting paths; fewer pairs than required means no complete pairing exists.
+solver README file 1 and USAGE GUIDE 1; ARCHITECTURE 'Bipartite matching'.

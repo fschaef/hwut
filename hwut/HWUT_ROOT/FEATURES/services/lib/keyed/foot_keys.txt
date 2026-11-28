@@ -1,0 +1,2 @@
+The foot is left-aligned with the function keys first and whole hints dropped from the right; undo and redo are lit where their stack holds something and grey where not, and each window shows its own keys.
+README 'THE FOOT'; RATIONALE E-121.

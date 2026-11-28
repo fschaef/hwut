@@ -1,0 +1,2 @@
+Before a call the board says, cap by cap, whether this platform watches it and by which utility; 'network', 'file_handle_max_n' and 'write_directory_list' are watched nowhere.
+MANUAL 4, THE CAPABILITY BOARD.

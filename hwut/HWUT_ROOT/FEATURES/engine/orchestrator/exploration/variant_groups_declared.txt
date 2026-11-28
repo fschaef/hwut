@@ -1,0 +1,2 @@
+'variant_group' declares groups of alternatives in one namespace; a group or an alternative that is no scope, an unknown key inside one and one name in two groups are refused at the declaration.
+README section 5.1a; RATIONALE E-9.

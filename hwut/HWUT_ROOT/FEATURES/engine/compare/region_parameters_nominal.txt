@@ -1,0 +1,2 @@
+A region's parameters are taken from the GOOD file; the subject need only open the same handler.
+MANUAL section 7; SEMANTICS section 7.3 NOMINAL IS AUTHORITATIVE, D-21.

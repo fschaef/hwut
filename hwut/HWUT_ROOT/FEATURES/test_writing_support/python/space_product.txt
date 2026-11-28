@@ -1,0 +1,2 @@
+'space_iterator.do' yields every combination of a basis -- one value of each dimension, in order -- the rightmost dimension changing fastest, as many points as the product of the dimensions' lengths.
+The module's docstring.

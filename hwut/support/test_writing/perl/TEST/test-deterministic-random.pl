@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "DeterministicStream RNG and SelectionMarker spread"
 #     choices {
-#         gauss      { features = ["perl-random"] }
-#         primitives { features = ["perl-random"] }
-#         ranges     { features = ["perl-random"] }
-#         sample     { features = ["perl-random"] }
-#         seed_sweep { features = ["perl-random"] }
-#         select     { features = ["perl-random"] }
-#         unchosen   { features = ["perl-random"] }
+#         gauss      { features = ["test_writing_support.perl.random"] }
+#         primitives { features = ["test_writing_support.perl.random"] }
+#         ranges     { features = ["test_writing_support.perl.random"] }
+#         sample     { features = ["test_writing_support.perl.random"] }
+#         seed_sweep { features = ["test_writing_support.perl.random"] }
+#         select     { features = ["test_writing_support.perl.random"] }
+#         unchosen   { features = ["test_writing_support.perl.random"] }
 #     }
 #     interactive = true
 # }

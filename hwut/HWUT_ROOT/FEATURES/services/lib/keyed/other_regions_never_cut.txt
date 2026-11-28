@@ -1,0 +1,2 @@
+A take never cuts a region of another kind: it takes such a region whole, markers included, or is refused, and a take touching two regions is refused.
+RATIONALE E-61.

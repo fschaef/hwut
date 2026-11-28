@@ -1,0 +1,2 @@
+'hwut.good.isolate' gives a linked case its own copy -- of a link, or of every link of a text; 'hwut.good.rebase' points every link of one text at another.
+RATIONALE E-209.

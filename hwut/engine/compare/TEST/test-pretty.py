@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "ChunkPair.description()"
-#     features   = ["chunk-pair-description"]
+#     features   = ["engine.compare.chunk_pair_description"]
 #     choices    = ["line-sequence", "potpourri"]
 # }
 #

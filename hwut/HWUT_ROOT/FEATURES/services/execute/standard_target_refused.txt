@@ -1,0 +1,2 @@
+A standard target such as 'on_entry' inside 'target { }' is refused by name, where it stands.
+RATIONALE E-7.

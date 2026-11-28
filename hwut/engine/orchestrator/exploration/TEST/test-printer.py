@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "hwut.parse: what the framework read"
 #     choices {
-#         directory  { features = ["configuration-printed"] }
-#         faults     { features = ["faulty-file-prints-faults"] }
-#         file       { features = ["configuration-printed"] }
-#         no_default { features = ["no-default-drops-unstated"] }
-#         origins    { features = ["provenance-in-comment", "app-defaults-yield"] }
-#         places     { features = ["places-named"] }
-#         read_back  { features = ["configuration-printed"] }
+#         directory  { features = ["engine.orchestrator.exploration.configuration_printed"] }
+#         faults     { features = ["engine.orchestrator.exploration.faulty_file_prints_faults"] }
+#         file       { features = ["engine.orchestrator.exploration.configuration_printed"] }
+#         no_default { features = ["engine.orchestrator.exploration.no_default_drops_unstated"] }
+#         origins    { features = ["engine.orchestrator.exploration.provenance_in_comment", "engine.orchestrator.exploration.app_defaults_yield"] }
+#         places     { features = ["engine.orchestrator.exploration.places_named"] }
+#         read_back  { features = ["engine.orchestrator.exploration.configuration_printed"] }
 #     }
 #     interactive = true
 # }

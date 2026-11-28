@@ -1,0 +1,2 @@
+'--verbose', '--plain', '--quiet' and '--silent' each show a subset of the tier above; two together are refused, and '--silent' prints nothing on stdout while a fault still goes to stderr.
+README 'hwut.run'; 'hwut.run --help' RENDERING; display D-4, D-5.

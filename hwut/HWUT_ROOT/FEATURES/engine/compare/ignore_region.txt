@@ -1,0 +1,2 @@
+The contents of an 'ignore' region are exempt from comparison; its framing is still compared.
+MANUAL section 10; SEMANTICS section 7.5 IGNORE.

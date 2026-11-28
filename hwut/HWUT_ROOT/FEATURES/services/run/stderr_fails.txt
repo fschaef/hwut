@@ -1,0 +1,2 @@
+A test that writes to stderr fails 'unexpected stderr' unless its own block declares 'tolerance { stderr_ignored = true }'.
+RATIONALE E-136.

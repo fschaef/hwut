@@ -1,0 +1,2 @@
+An analogy database is one-to-one in both directions; merging two that contradict each other is refused.
+SEMANTICS section 5; ARCHITECTURE 'DATA TYPES': AnalogyDb / FrozenAnalogyDb.

@@ -3,16 +3,16 @@
 #
 # @hwut {
 #     title      = "The removal faces: a test, or one choice, forgotten."
-#     features   = ["remove-test"]
+#     features   = ["services.remove.test"]
 #     choices {
-#         asking    { features = ["remove-asks"] }
-#         choice    { features = ["remove-choice"] }
-#         labels    { features = ["labels-follow"] }
-#         refused   { features = ["face-refusal-by-name"] }
-#         stain     { features = ["remove-takes-stain"] }
-#         words     { features = ["remove-choice"] }
-#         unknown   { features = ["remove-unknown-no-error"] }
-#         untouched { features = ["remove-author-untouched"] }
+#         asking    { features = ["services.remove.asks"] }
+#         choice    { features = ["services.remove.choice"] }
+#         labels    { features = ["services.labels.follow"] }
+#         refused   { features = ["services.face.refusal_by_name"] }
+#         stain     { features = ["services.remove.takes_stain"] }
+#         words     { features = ["services.remove.choice"] }
+#         unknown   { features = ["services.remove.unknown_no_error"] }
+#         untouched { features = ["services.remove.author_untouched"] }
 #         whole     { }
 #         unbooked  { }
 #     }

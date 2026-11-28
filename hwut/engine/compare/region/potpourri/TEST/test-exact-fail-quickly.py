@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "FriendsPairing: fail quickly"
-#     features   = ["fail-quickly"]
+#     features   = ["engine.compare.potpourri.fail_quickly"]
 #     choices    = ["analogy", "basic", "border", "wild"]
 # }
 #

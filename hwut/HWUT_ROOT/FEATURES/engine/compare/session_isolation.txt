@@ -1,0 +1,2 @@
+Concurrent comparisons share no analogy registry: each call sees its own.
+ARCHITECTURE 'Flyweight FrozenAnalogyDb', last paragraph.

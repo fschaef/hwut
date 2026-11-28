@@ -4,13 +4,13 @@
 //                caps { memory_mb = 2048  file_size_mb = 256  disk_mb = 1024 } }
 //     interactive = true
 //     choices {
-//         space       { features = ["demo-verilog+cover-space-from-hocon", "demo-verilog+cover-space-iterator", "demo-verilog+cover-hwut-runner"]
+//         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints = ["mismatches == 0"] } }
-//         random      { features = ["demo-verilog+cover-deterministic-stream", "demo-verilog+cover-hwut-runner"]
+//         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 //                       tolerance { constraints = ["mismatches == 0"] } }
-//         race-naive  { features = ["demo-verilog+cover-deterministic-timeline", "demo-verilog+cover-space-iterator", "demo-verilog+cover-hwut-runner"]
+//         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints = ["overbooked > 0"] } }
-//         race-atomic { features = ["demo-verilog+cover-deterministic-timeline", "demo-verilog+cover-space-iterator", "demo-verilog+cover-hwut-runner"]
+//         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints = ["overbooked == 0"] } }
 //     }
 // }

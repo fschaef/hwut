@@ -1,0 +1,1 @@
+A chunk pair delivered through the main API describes itself as readable text.

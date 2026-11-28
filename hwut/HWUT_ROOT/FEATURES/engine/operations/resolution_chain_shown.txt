@@ -1,0 +1,2 @@
+The diagnosis shows how the called program resolves on PATH, symbolic links followed, and says where it does not resolve.
+RATIONALE O-35 (1); DISCUSSIONS todo-21.

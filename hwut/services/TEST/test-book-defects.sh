@@ -4,18 +4,18 @@
 # @hwut {
 #     title   = "Defects found by a reader: each one, on the road the reader took."
 #     choices {
-#         affected          { features = ["affected-runs"] }
-#         "constraint-name" { features = ["spec-word-fault"] }
-#         "cov-eof"         { features = ["cov-run-output"] }
-#         "cov-outside"     { features = ["cov-run-output"] }
+#         affected          { features = ["services.affected_runs"] }
+#         "constraint-name" { features = ["services.spec.word_fault"] }
+#         "cov-eof"         { features = ["services.cov.run_output"] }
+#         "cov-outside"     { features = ["services.cov.run_output"] }
 #         "jobs-help"       { }
 #         "refused-remedy"  { }
 #         "help-outside"    { }
-#         "coverage-ground" { features = ["walk-no-entry"] }
-#         "frame-side"      { features = ["diff-fault-side"] }
-#         "refused-band"    { features = ["run-backup-refused"] }
-#         "table-sep"       { features = ["run-table-separator"] }
-#         "test-directory"  { features = ["run-test-directory-name"] }
+#         "coverage-ground" { features = ["services.walk_no_entry"] }
+#         "frame-side"      { features = ["services.diff.fault_side"] }
+#         "refused-band"    { features = ["services.run.backup_refused"] }
+#         "table-sep"       { features = ["services.run.table_separator"] }
+#         "test-directory"  { features = ["services.run.test_directory_name"] }
 #     }
 # }
 #
@@ -169,15 +169,15 @@ help-outside)
     ;;
 
 refused-remedy)
-    echo "--- no 'HWUT_ROOT/feature-forest.csv': the remedy is another command"
-    said hwut.report.features | sed "s|$WORK|<tree>|"
+    echo "--- no 'HWUT_ROOT/FEATURES/': the remedy is another command"
+    said hwut.features.report | sed "s|$WORK|<tree>|"
     page a/TEST/test-r.py 'one { }' <<'EOF2'
 print("x")
 EOF2
     echo "--- the same, asked of 'hwut.run -l f/shot'"
     said hwut.run -l f/shot | sed "s|$WORK|<tree>|"
     echo "--- a misspelt option: the usage names the spelling"
-    said hwut.report.features --matrx
+    said hwut.features.report --test-to-featre
     ;;
 
 table-sep)

@@ -1,0 +1,2 @@
+Every named subject that differs is shown, never only the first.
+Stated in no document; README 9 is silent.

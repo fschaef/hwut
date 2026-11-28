@@ -1,0 +1,2 @@
+The members are selected from 'git ls-files', by 'find', as the files changed since a reference ('--since') or from a list ('--from-list'), less what '-x', '-X', '--exclude' and '-S' leave out.
+Usage, 'Selection' and 'Exclusion'.

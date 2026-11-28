@@ -3,15 +3,15 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { memory_mb = 2048 } }
 //     choices {
-//         abstract    { features = ["sv-timeline"] }
-//         cancel      { features = ["sv-timeline"] }
-//         edges       { features = ["sv-timeline"] }
-//         priority    { features = ["sv-timeline"] }
-//         schedule    { features = ["sv-timeline"] }
-//         stable      { features = ["sv-timeline"] }
-//         stop        { features = ["sv-timeline"] }
-//         termination { features = ["sv-timeline"] }
-//         yielding    { features = ["sv-timeline"] }
+//         abstract    { features = ["test_writing_support.verilog.timeline"] }
+//         cancel      { features = ["test_writing_support.verilog.timeline"] }
+//         edges       { features = ["test_writing_support.verilog.timeline"] }
+//         priority    { features = ["test_writing_support.verilog.timeline"] }
+//         schedule    { features = ["test_writing_support.verilog.timeline"] }
+//         stable      { features = ["test_writing_support.verilog.timeline"] }
+//         stop        { features = ["test_writing_support.verilog.timeline"] }
+//         termination { features = ["test_writing_support.verilog.timeline"] }
+//         yielding    { features = ["test_writing_support.verilog.timeline"] }
 //     }
 //     interactive = true
 // }

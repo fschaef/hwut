@@ -1,0 +1,2 @@
+'hwut.pype SCRIPT' filters stdin, or named input files read as one stream, and the interpreter's stdout passes through untouched.
+README 'hwut.pype'; 'hwut.pype --help'.

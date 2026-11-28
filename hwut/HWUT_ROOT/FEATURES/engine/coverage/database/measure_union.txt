@@ -1,0 +1,2 @@
+Masks of two runs merge by OR; a measure that cannot say which items it counted is refused by name at merge.
+README section 6c 'Both merge'; RATIONALE D-43.

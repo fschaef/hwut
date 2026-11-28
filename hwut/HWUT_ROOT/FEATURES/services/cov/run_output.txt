@@ -1,0 +1,2 @@
+The output directory holds the test run ids, the groups of runs and one file per source with every covered range annotated by who executed it; it is emptied at every start, a directory of somebody else's files is refused, and without '-o' and nobody to ask the run is refused.
+'hwut.cov.run --help' (THE OUTPUT DIRECTORY); coverage D-42.

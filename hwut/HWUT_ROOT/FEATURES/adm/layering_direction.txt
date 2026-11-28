@@ -1,0 +1,2 @@
+'--check' reads a layering declaration: an import no '<from> -> <to>' rule permits is a violation naming both ends, answered with status 1; an obedient tree answers 0.
+The tool's docstring, '--check'; the head of LAYERING.txt.

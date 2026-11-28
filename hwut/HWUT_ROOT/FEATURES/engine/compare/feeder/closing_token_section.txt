@@ -1,0 +1,2 @@
+The display names the section of a trailing '<hwut-end>' 'CLOSING-TOKEN' and sets it apart at the foot.
+RATIONALE C-10.

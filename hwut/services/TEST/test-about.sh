@@ -3,11 +3,11 @@
 #
 # @hwut {
 #     title   = "hwut.about: the version, and where this installation stands."
-#     features = ["about-page"]
+#     features = ["services.about.page"]
 #     choices {
 #         page    { }
-#         refused { features = ["face-refusal-by-name"] }
-#         version { features = ["about-version"] }
+#         refused { features = ["services.face.refusal_by_name"] }
+#         version { features = ["services.about.version"] }
 #     }
 # }
 #

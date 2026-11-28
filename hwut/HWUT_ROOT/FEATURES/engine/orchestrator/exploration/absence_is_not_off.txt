@@ -1,0 +1,2 @@
+An unstated key takes its owner's default; 'analogy', 'comment' and 'constraints' are switched off by '[]', 'false', 'no', 'null' or an empty value, a marker pair set to 'true' is refused, and a key bound to nothing where a value is required is refused.
+README section 2.1; RATIONALE R-24, R-64.

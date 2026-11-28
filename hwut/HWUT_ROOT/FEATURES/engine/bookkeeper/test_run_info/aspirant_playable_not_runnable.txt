@@ -1,0 +1,2 @@
+An aspirant is playable and never runnable; only a member is runnable.
+README 'The member state is the state'.

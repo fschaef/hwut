@@ -1,0 +1,2 @@
+The findings are counts and names; no number the machine chose is printed unless '--verbose' asks.
+'hwut.run.stability --help' (WHAT IS NEVER PRINTED).

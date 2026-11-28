@@ -1,0 +1,2 @@
+Each constraint expression is related to every variable it mentions, and each variable to every expression mentioning it.
+README-constraint_namespace section 5; RATIONALE C-19.

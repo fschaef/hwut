@@ -1,0 +1,2 @@
+'hwut.remove.propose -o <file>' removes nothing and writes every test run whose record lost its ground -- 'app absent', 'choice not offered', 'possibly moved to <dir>' -- and never an aspirant.
+README 'hwut.remove.propose'; RATIONALE E-45, E-126.

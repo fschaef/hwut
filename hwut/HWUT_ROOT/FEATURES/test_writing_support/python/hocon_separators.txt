@@ -1,0 +1,2 @@
+Blanks, newlines and commas separate entries and list items alike; a comma is required nowhere, so several entries may share one line.
+Section 1.

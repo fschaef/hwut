@@ -2,8 +2,8 @@
 !     title      = "space_iterator: every combination of a parameter basis"
 !     build      { framework = "make", target = "%.exe" }
 !     choices {
-!         product { features = ["fortran-space"] }
-!         edges   { features = ["fortran-space"] }
+!         product { features = ["test_writing_support.fortran.space"] }
+!         edges   { features = ["test_writing_support.fortran.space"] }
 !     }
 !     interactive = true
 ! }

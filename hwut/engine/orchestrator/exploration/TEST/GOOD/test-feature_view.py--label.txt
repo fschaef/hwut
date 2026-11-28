@@ -1,11 +1,13 @@
-f/fwd          gw/TEST/test-fwd.sh [one] gw/TEST/test-fwd.sh [two]
-f/forwarding   gw/TEST/test-fwd.sh [one] gw/TEST/test-fwd.sh [two] gw/TEST/test-order.sh [None]
-f/gateway      bus/TEST/test-bus.sh [None] gw/TEST/test-fwd.sh [one] gw/TEST/test-fwd.sh [two] gw/TEST/test-order.sh [None]
-f/buses        bus/TEST/test-bus.sh [None]
-f/encode       (none)
-f/lonely       bus/TEST/test-bus.sh [None]
-f/old          REFUSED: 'f/old' names a RETIRED feature: no longer claimed, no run proves it any more
-f/decod        REFUSED: 'f/decod' names no feature: 'decod' stands in no line of 'HWUT_ROOT/feature-forest.csv' and no block of the doc file => hwut.features.tree --list -- did you mean 'decode'?
-f/decod        (none)
-no forest      REFUSED: 'f/fwd' asks for a feature: no 'HWUT_ROOT/feature-forest.csv' stands at '<root>' => hwut.features.init
+f/gateway.forwarding.fwd     gw/TEST/test-fwd.sh [one] gw/TEST/test-fwd.sh [two]
+f/gateway.forwarding         gw/TEST/test-fwd.sh [one] gw/TEST/test-fwd.sh [two] gw/TEST/test-order.sh [None]
+f/gateway                    bus/TEST/test-bus.sh [None] gw/TEST/test-fwd.sh [one] gw/TEST/test-fwd.sh [two] gw/TEST/test-order.sh [None]
+f/gateway.buses              bus/TEST/test-bus.sh [None]
+f/gateway.buses.encode       (none)
+f/lonely                     bus/TEST/test-bus.sh [None]
+f/old                        REFUSED: 'f/old' names a RETIRED feature: no longer claimed, no run proves it any more
+f/gateway.buses.decod        REFUSED: 'f/gateway.buses.decod' names no feature: 'gateway.buses.decod' is no implementation id => hwut.features.tree --list -- did you mean 'gateway.buses.decode' or 'gateway.buses.encode'?
+f/keep-order                 REFUSED: 'f/keep-order' names no feature: 'keep-order' is no implementation id => hwut.features.tree --list -- renamed 'f/gateway.forwarding.keeporder' (spec/46 8)
+f/+show                      REFUSED: 'f/+show' names a definition: 'f/<id>' names an implementation => hwut.features.tree --list
+f/gateway.buses.decod        (none)
+no tree        REFUSED: 'f/fwd' asks for a feature: no 'HWUT_ROOT/FEATURES/' stands at '<root>' => hwut.features.init
 <hwut-end>

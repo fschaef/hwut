@@ -1,0 +1,2 @@
+'hwut.features.init' writes 'FEATURES/', 'FEATURES/GENERIC_FEATURES/', 'RETIRED_FEATURES/' and the files 'DOCUMENTS.conf' and 'PUBLISHED.csv' in 'HWUT_ROOT/', each file with a comment saying what stands there, and refuses where 'FEATURES/' stands.
+spec/46 7.1.

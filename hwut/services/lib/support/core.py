@@ -228,87 +228,78 @@ def _marked_line_set(test_dir, language, replacement):
 
 def _demo_features_written(language, target):
     """
-    RETURN: int, the number of document paths the copy's doc file names:
-            'target/HWUT_ROOT/feature-doc.txt' written with the block of the
-            demonstration's one promise, 'demo-<language>' (intend/43
-            T-k), and the blocks of the prototypes it aggregates and of
-            their members (intend/44 p-8), taken from this installation's
-            doc file; 'target/HWUT_ROOT/feature-forest.csv' beside it stating
-            'demo-<language> : +<prototype>, ...' and every prototype line
-            reached from there -- each relative document, as it resolved
-            from hwut's top, made to point at its copy in 'target' (the
-            support, the demonstration) or, where nothing was copied,
-            absolute into hwut; 0, and nothing written, where this
-            installation carries no doc file or no such block.
+    RETURN: int, the number of feature files written below
+            'target/HWUT_ROOT/FEATURES/': the demonstration's own,
+            'demo/this.txt' and 'demo/<language>/' as this installation's
+            tree holds them, and every generic feature they derive from,
+            with its bases; 'target/TEST/hwut.conf' naming 'p' (spec/46
+            4.2), so the copied headers' '$p.<member>' link as they did at
+            home.
+            0, and nothing written, where this installation carries no
+            readable tree or no 'demo.<language>'.
 
-    A COPY KEEPS ITS REFERENCES (ND1).
+    A COPY KEEPS ITS LINKS (ND1).
     """
-    from ....engine.orchestrator.exploration.feature_doc \
-        import read_doc, doc_text, CDocEntry
-    from ....engine.orchestrator.exploration.feature_forest \
-        import read_forest, forest_text
-    from ....engine.orchestrator.exploration.feature_act import (FOREST_HEAD,
-                                                                 DOC_HEAD)
-    from ....engine.orchestrator.exploration.finder import (FOREST_FILE_NAME,
-                                                            DOC_FILE_NAME)
+    from ....engine.orchestrator.exploration.feature_tree import (
+        read_tree, TreeFault, FEATURES_NAME, GENERIC_NAME, WRITTEN)
+    from hwut.auxiliary.no_entry import RECORD_DIRECTORY_NAME
     try:
-        forest = read_forest(HWUT)
-        doc    = read_doc(HWUT, forest)
-    except Exception:                                   # noqa: BLE001
+        tree = read_tree(os.path.join(HWUT, RECORD_DIRECTORY_NAME))
+    except TreeFault:
         return 0
-    demo_id = "demo-" + language
-    entry   = None if doc is None else doc.entry_db.get(demo_id)
-    if entry is None: return 0
-    home_test = os.path.join(SUPPORT, "demo", language, "TEST")
-    home_port = os.path.join(SUPPORT, "test_writing", language)
-
-    def repointed(document):
-        """RETURN: str, the document valid from 'target'."""
-        if "://" in document or os.path.isabs(document): return document
-        name, mark, anchor = document.partition("#")
-        resolved = os.path.normpath(os.path.join(HWUT, name))
-        for home, copy in ((home_test, os.path.join(target, "TEST")),
-                           (home_port, os.path.join(target, language))):
-            if resolved == home or resolved.startswith(home + os.sep):
-                return os.path.relpath(
-                    os.path.join(copy, os.path.relpath(resolved, home)),
-                    target) + mark + anchor
-        return resolved + mark + anchor
-
-    #  The prototypes the demonstration aggregates, and theirs, in the
-    #  order they are reached; the members, in line order.
-    aggregated = tuple(each[len(demo_id):] for each in
-                       (() if forest is None
-                        else forest.children_of.get(demo_id, ()))
-                       if each.startswith(demo_id + "+"))
-    line_list, member_list, reached, stack = [], [], set(), list(aggregated)
+    demo_id = "demo." + language
+    if tree is None or demo_id not in tree.entry_db: return 0
+    generic_set, stack = set(), []
+    for each in tree.subtree_tuple(demo_id):
+        stack.extend(tree.entry_db[each].generic_tuple)
     while stack:
-        name = stack.pop(0)
-        if name in reached or name[1:] not in forest.prototype_db: continue
-        reached.add(name)
-        right = forest.prototype_db[name[1:]]
-        line_list.append((name, tuple(right)))
-        member_list.extend(each for each in right if not each.startswith("+"))
-        stack.extend(each for each in right if each.startswith("+"))
-    entry_list, count = [], 0
-    for name in (demo_id,) + tuple(each for each, _ in line_list) \
-                + tuple(member_list):
-        found = doc.entry_db.get(name)
-        if found is None: continue
-        document_tuple = tuple(repointed(each)
-                               for each in found.document_tuple)
-        count += len(document_tuple)
-        entry_list.append(CDocEntry(found.id, found.title, found.doc,
-                                    document_tuple))
-    os.makedirs(os.path.dirname(os.path.join(target, FOREST_FILE_NAME)),
-                exist_ok=True)                                   # CR-1
-    with open(os.path.join(target, FOREST_FILE_NAME), "w",
-              encoding="utf-8") as fh:
-        fh.write(forest_text(([(demo_id, aggregated)] if aggregated else [])
-                             + line_list, head_comment=FOREST_HEAD))
-    with open(os.path.join(target, DOC_FILE_NAME), "w",
-              encoding="utf-8") as fh:
-        fh.write(doc_text(entry_list, head_comment=DOC_HEAD))
+        name = stack.pop()
+        if name in generic_set or name not in tree.generic_db: continue
+        generic_set.add(name)
+        stack.extend(tree.generic_db[name].base_tuple)
+    home = os.path.join(HWUT, RECORD_DIRECTORY_NAME, FEATURES_NAME)
+    copy = os.path.join(target, RECORD_DIRECTORY_NAME, FEATURES_NAME)
+    #  ALONE IN ITS 'demo/', THE PORT IS NAMED BY THE NAME RULE (spec/46
+    #  3.6): a directory that is exactly its generic, with no twin beside
+    #  it, carries the generic's name.
+    entry = tree.entry_db[demo_id]
+    name  = entry.generic_tuple[0] if len(entry.generic_tuple) == 1 \
+            and not any(tree.entry_db[each].kind == WRITTEN
+                        for each in entry.child_tuple) else language
+    count = 0
+    for source, place in [(os.path.join("demo", "this.txt"),) * 2,
+                          (os.path.join("demo", language),
+                           os.path.join("demo", name))] \
+                         + [(os.path.join(GENERIC_NAME, each),) * 2
+                            for each in sorted(generic_set)]:
+        here = os.path.join(home, source)
+        if os.path.isfile(here):
+            os.makedirs(os.path.dirname(os.path.join(copy, place)),
+                        exist_ok=True)
+            shutil.copyfile(here, os.path.join(copy, place))
+            count += 1
+        elif os.path.isdir(here):
+            shutil.copytree(here, os.path.join(copy, place))
+            count += sum(len(name_list)
+                         for _, _, name_list in os.walk(here))
+    demo_id = "demo." + name
+    #  THE NAMES STAND IN THE TEST DIRECTORY'S OWN CONF: every reading of
+    #  the directory meets it, from above and from inside.
+    conf  = os.path.join(target, "TEST", "hwut.conf")
+    block = ("    #  The feature names of the copied demonstration (spec/46 "
+             "4.2): its\n    #  headers link '$p.<member>'.\n"
+             "    features {\n        names = { p = \"%s\" }\n    }\n"
+             % demo_id)
+    text  = ""
+    if os.path.isfile(conf):
+        with open(conf, encoding="utf-8") as fh: text = fh.read()
+    if "hwut {" in text:
+        cut  = text.rindex("}")
+        text = text[:cut] + block + text[cut:]
+    else:
+        text += "hwut {\n" + block + "}\n"
+    with open(conf, "w", encoding="utf-8") as fh:
+        fh.write(text)
     return count
 
 

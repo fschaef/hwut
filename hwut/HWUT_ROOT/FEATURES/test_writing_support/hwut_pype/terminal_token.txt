@@ -1,0 +1,2 @@
+A script's '<eof>' handler states the completeness of the stream by printing '<hwut-end>'; a script without it ends the stream bare.
+MANUAL 1b.

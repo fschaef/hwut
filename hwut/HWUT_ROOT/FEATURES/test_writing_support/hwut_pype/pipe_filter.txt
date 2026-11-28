@@ -1,0 +1,2 @@
+A pype script runs as a filter in an operating-system pipe -- named as argument or called as a she-bang script -- and turns lines arriving in any order into one deterministic text.
+README PURPOSE, INVOCATION; MANUAL 1, 3.

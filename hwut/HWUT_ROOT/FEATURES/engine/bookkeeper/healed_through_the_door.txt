@@ -1,0 +1,2 @@
+'rename_test()' and 'rename_choice()' re-key an entry in place, and 'remove_test()' gives an entry up and returns it.
+README section 1a, 'Healed through the door'.

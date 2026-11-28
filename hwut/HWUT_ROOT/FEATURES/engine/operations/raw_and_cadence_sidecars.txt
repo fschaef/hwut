@@ -1,0 +1,2 @@
+Where asked, the raw stream and the per-line cadence are kept beside the canonicalised record, which stays byte-exact.
+README 4, RAW, TIMING.

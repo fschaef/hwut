@@ -1,0 +1,2 @@
+Every lexical tolerance stands in the one scope 'tolerance { }'; the old root keys are unknown words, not aliases.
+RATIONALE E-42; exploration R-77.

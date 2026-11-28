@@ -1,0 +1,2 @@
+A cancelled merge stores nothing; the nominal is unchanged.
+README 11.6.

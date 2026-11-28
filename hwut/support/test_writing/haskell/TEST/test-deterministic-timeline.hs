@@ -2,15 +2,15 @@
 --     title      = "TriggerDispatcher: schedule, priority, and the end of time"
 --     build      { framework = "make", target = "%.exe" }
 --     choices {
---         abstract    { features = ["haskell-timeline"] }
---         cancel      { features = ["haskell-timeline"] }
---         edges       { features = ["haskell-timeline"] }
---         priority    { features = ["haskell-timeline"] }
---         schedule    { features = ["haskell-timeline"] }
---         stable      { features = ["haskell-timeline"] }
---         stop        { features = ["haskell-timeline"] }
---         termination { features = ["haskell-timeline"] }
---         yielding    { features = ["haskell-timeline"] }
+--         abstract    { features = ["test_writing_support.haskell.timeline"] }
+--         cancel      { features = ["test_writing_support.haskell.timeline"] }
+--         edges       { features = ["test_writing_support.haskell.timeline"] }
+--         priority    { features = ["test_writing_support.haskell.timeline"] }
+--         schedule    { features = ["test_writing_support.haskell.timeline"] }
+--         stable      { features = ["test_writing_support.haskell.timeline"] }
+--         stop        { features = ["test_writing_support.haskell.timeline"] }
+--         termination { features = ["test_writing_support.haskell.timeline"] }
+--         yielding    { features = ["test_writing_support.haskell.timeline"] }
 --     }
 --     interactive = true
 -- }

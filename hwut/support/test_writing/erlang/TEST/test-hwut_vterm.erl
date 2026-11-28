@@ -1,15 +1,15 @@
 %% @hwut {
 %%     title      = "A terminal's screen read by a test: libvterm through an Erlang port."
 %%     choices {
-%%         attributes { features = ["erlang-vterm"] }
-%%         colours    { features = ["erlang-vterm"] }
-%%         events     { features = ["erlang-vterm"] }
-%%         keys       { features = ["erlang-vterm"] }
-%%         missing    { features = ["erlang-vterm"] }
-%%         regions    { features = ["erlang-vterm"] }
-%%         screen     { features = ["erlang-vterm"] }
-%%         text       { features = ["erlang-vterm"] }
-%%         unnoticed  { features = ["erlang-vterm"] }
+%%         attributes { features = ["test_writing_support.erlang.vterm"] }
+%%         colours    { features = ["test_writing_support.erlang.vterm"] }
+%%         events     { features = ["test_writing_support.erlang.vterm"] }
+%%         keys       { features = ["test_writing_support.erlang.vterm"] }
+%%         missing    { features = ["test_writing_support.erlang.vterm"] }
+%%         regions    { features = ["test_writing_support.erlang.vterm"] }
+%%         screen     { features = ["test_writing_support.erlang.vterm"] }
+%%         text       { features = ["test_writing_support.erlang.vterm"] }
+%%         unnoticed  { features = ["test_writing_support.erlang.vterm"] }
 %%     }
 %%     interactive = true
 %% }

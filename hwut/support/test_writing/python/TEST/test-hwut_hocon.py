@@ -3,18 +3,18 @@
 # @hwut {
 #     title      = "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features = ["hocon-comments"] }
-#         faults    { features = ["hocon-faults-are-values", "hocon-duplicate-key"] }
-#         fuzz      { features = ["hocon-faults-are-values"] }
-#         numbers   { features = ["hocon-numbers"] }
-#         oneline   { features = ["hocon-separators"] }
-#         positions { features = ["hocon-positions"] }
-#         quoting   { features = ["hocon-strings-quoted"] }
-#         refused   { features = ["hocon-refused-by-name"] }
-#         scalars   { features = ["hocon-strings-quoted", "hocon-booleans-and-nothing", "hocon-objects-and-lists"] }
-#         structure { features = ["hocon-objects-and-lists", "hocon-separators"] }
-#         triple    { features = ["hocon-text-of-several-lines"] }
-#         unclosed  { features = ["hocon-faults-are-values"] }
+#         comments  { features = ["test_writing_support.python.hocon_comments"] }
+#         faults    { features = ["test_writing_support.python.hocon_faults_are_values", "test_writing_support.python.hocon_duplicate_key"] }
+#         fuzz      { features = ["test_writing_support.python.hocon_faults_are_values"] }
+#         numbers   { features = ["test_writing_support.python.hocon_numbers"] }
+#         oneline   { features = ["test_writing_support.python.hocon_separators"] }
+#         positions { features = ["test_writing_support.python.hocon_positions"] }
+#         quoting   { features = ["test_writing_support.python.hocon_strings_quoted"] }
+#         refused   { features = ["test_writing_support.python.hocon_refused_by_name"] }
+#         scalars   { features = ["test_writing_support.python.hocon_strings_quoted", "test_writing_support.python.hocon_booleans_and_nothing", "test_writing_support.python.hocon_objects_and_lists"] }
+#         structure { features = ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
+#         triple    { features = ["test_writing_support.python.hocon_text_of_several_lines"] }
+#         unclosed  { features = ["test_writing_support.python.hocon_faults_are_values"] }
 #     }
 #     interactive = true
 # }

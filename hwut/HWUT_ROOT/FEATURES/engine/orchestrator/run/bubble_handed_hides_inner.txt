@@ -1,0 +1,2 @@
+A bubble handed to a platform is not walked here; its inner bubbles are decided over there.
+adm/WORK/spec/42-platforms.txt, section 3; intend/42 rulings 3, 19.

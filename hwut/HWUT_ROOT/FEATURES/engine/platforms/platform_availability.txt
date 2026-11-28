@@ -1,0 +1,2 @@
+A platform says whether it can run a bubble now: 'local' always; a 'container' where its engine stands on PATH and its image stands, or a recipe to build it from -- else one line naming what is missing.
+adm/WORK/spec/42-platforms.txt, section 4; intend/42 rulings 14, 16, 17.

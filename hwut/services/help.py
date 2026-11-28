@@ -34,11 +34,10 @@ DESCRIPTION
        means, and how it is resolved. A tree that links no features says
        nothing here.
 
-       LINKS TO NO FEATURE, AFTER IT (spec 43 section 6): where a forest
-       stands, every link of a test run below to an id that stands in no
-       forest line and no doc block, or a retired one -- the line
-       'hwut.run' ends with, said out. No failure. A tree without a
-       forest says nothing here.
+       LINKS TO NO FEATURE, AFTER IT (spec/46 4.3): where a feature tree
+       stands, every link of a test run below outside the relation --
+       the 'LINK ERROR' lines 'hwut.run' ends with, said out. No failure.
+       A tree without 'HWUT_ROOT/FEATURES/' says nothing here.
 
        THE LAST COVERAGE RUN, AFTER THAT (coverage D-41): every selected
        case it left WITHOUT A RECORD, read from the local trace
@@ -392,16 +391,16 @@ UNREGISTERED_HEADING_STR = "FEATURES -- linked, standing nowhere"
 def unregistered_of(directory):
     """
     RETURN: list of (str, str), ('<directory>/<test> [<choice>]', id) of
-            every link of a test run at or below 'directory' to an id that
-            stands in no forest line and no doc block, or a retired one;
-            [] where no forest stands ('feature_view.outside_link_list').
+            every link of a test run at or below 'directory' outside the
+            relation (spec/46 4.3); [] where no feature tree stands
+            ('feature_view.outside_link_list').
     """
     from hwut.engine.orchestrator.exploration.feature_view \
                                         import outside_link_list
     try:
         return [("%s/%s%s" % (path, test, "" if choice is None
                               else " [%s]" % choice), feature_id)
-                for path, test, choice, feature_id
+                for path, test, choice, feature_id, _
                 in outside_link_list(directory)]
     except Exception:                                   # noqa: BLE001
         return []
@@ -414,16 +413,16 @@ def unregistered_explanation_line_list(pair_list):
             and the links, '<test run>  <id>'.
     """
     paragraph_list = [
-        "Each test run below links, in its '@hwut { }' block, a feature "
-        "id that stands in no line of 'HWUT_ROOT/feature-forest.csv' and no "
-        "block of 'HWUT_ROOT/feature-doc.txt' -- a misspelt id, a feature "
-        "never written down, or one that was retired. It is NOT a "
-        "failure: the test runs and is judged. But the link proves "
-        "nothing anybody can find.",
-        HEAL_OPENER_STR + "correct the id in the test's header, or write "
-        "the feature down: a '[[<id>]]' block in the doc file, and its "
-        "place in a forest line. 'hwut.features.register' names every "
-        "such link, with the id that was probably meant."]
+        "Each test run below links, in its '@hwut { }' block, what names "
+        "no implementation id of 'HWUT_ROOT/FEATURES/' -- a misspelt id, "
+        "a feature never written down, a definition ('+g.m'), or a "
+        "'$<name>' no 'hwut.conf' above names. It is NOT a failure: the "
+        "test runs and is judged. But the link proves nothing anybody can "
+        "find. A link to a retired feature is none of these.",
+        HEAL_OPENER_STR + "correct the link in the test's header, or "
+        "write the feature down: 'HWUT_ROOT/FEATURES/<path>.txt'. "
+        "'hwut.features.report' names every such link, with the id that "
+        "was probably meant."]
     line_list = ["linked, standing nowhere  [%i link(s)]" % len(pair_list)]
     for paragraph in paragraph_list:
         line_list.append("")
@@ -449,10 +448,10 @@ def nonsense_explanation_line_list(case_list):
         "is OK, and its verdict stands. The question is what it is for "
         "-- a test run that proves nothing anybody claimed is either a "
         "claim nobody wrote down, or a test nobody needs.",
-        HEAL_OPENER_STR + "write the feature the test run proves into "
-        "'HWUT_ROOT/feature-doc.txt' and the forest, and name it under "
-        "'features' in the test's '@hwut { }' block; or link the test "
-        "run to a feature that stands already; or remove the test "
+        HEAL_OPENER_STR + "write the feature the test run proves as a "
+        "file below 'HWUT_ROOT/FEATURES/', and name it under 'features' "
+        "in the test's '@hwut { }' block; or link the test run to a "
+        "feature that stands already; or remove the test "
         "('hwut.remove')."]
     line_list = ["%s -- links to no feature  [%i case(s)]"
                  % (NONSENSE_WORD_STR, len(case_list))]

@@ -645,34 +645,34 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
         if tally.empty_f:
             hint = _label_hint(directory, wish, word_list)
             if hint is not None: write(hint)
-        hint = _registry_hint(directory)
-        if hint is not None: write(hint)
+        for line in _link_error_line_list(directory):
+            write(line)
 
     return exit_code_of(tally)
 
 
-def _registry_hint(directory):
+def _link_error_line_list(directory):
     """
-    RETURN: str, ONE LINE where a forest stands and test runs below
-            'directory' link an id that stands in no forest line and no
-            doc block, or a retired one -- a misspelt link, a feature never
-            written down:
-            '<n> link(s) to no feature => hwut.features.register'
-            None, else, and where anything at all goes wrong: a hint must
-            never cost a run its result
-    A CONSISTENCY HINT, NOT A FEATURE REPORT (spec 23 o-5, amended
-    2026-10-14; spec 43 section 6); 'hwut.help' says more. The exit
-    status is not touched.
+    RETURN: list of str, one line per link of a test run below
+            'directory' outside the relation (spec/46 4.3) -- the run, the
+            link, why and the remedy:
+                LINK ERROR  <path>/<test> [<choice>]: '<link>' <why>
+            empty where every link names a feature, where no feature tree
+            stands, and where anything at all goes wrong: a link never
+            costs a run its result.
+    The exit status is not touched: only 'hwut.features.report' fails on
+    a link (spec/46 4.3, s-3 (a)).
     """
     try:
         from ..engine.orchestrator.exploration.feature_view \
                                          import outside_link_list
         found = outside_link_list(directory)
     except Exception:                                   # noqa: BLE001
-        return None
-    if not found: return None
-    return "%d link(s) to no feature => hwut.features.register" \
-           % len(found)
+        return []
+    return ["LINK ERROR  %s%s: '%s' %s"
+            % (test if path == "." else "%s/%s" % (path, test),
+               "" if choice is None else " [%s]" % choice, link, why)
+            for path, test, choice, link, why in found]
 
 
 if __name__ == "__main__":

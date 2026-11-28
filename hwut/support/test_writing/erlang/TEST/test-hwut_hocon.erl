@@ -1,18 +1,18 @@
 %% @hwut {
 %%     title      = "HOCON parser: subset (A), annotated tree"
 %%     choices {
-%%         comments  { features = ["erlang-hocon"] }
-%%         faults    { features = ["erlang-hocon"] }
-%%         fuzz      { features = ["erlang-hocon"] }
-%%         numbers   { features = ["erlang-hocon"] }
-%%         oneline   { features = ["erlang-hocon"] }
-%%         positions { features = ["erlang-hocon"] }
-%%         quoting   { features = ["erlang-hocon"] }
-%%         refused   { features = ["erlang-hocon"] }
-%%         scalars   { features = ["erlang-hocon"] }
-%%         structure { features = ["erlang-hocon"] }
-%%         triple    { features = ["erlang-hocon"] }
-%%         unclosed  { features = ["erlang-hocon"] }
+%%         comments  { features = ["test_writing_support.erlang.hocon"] }
+%%         faults    { features = ["test_writing_support.erlang.hocon"] }
+%%         fuzz      { features = ["test_writing_support.erlang.hocon"] }
+%%         numbers   { features = ["test_writing_support.erlang.hocon"] }
+%%         oneline   { features = ["test_writing_support.erlang.hocon"] }
+%%         positions { features = ["test_writing_support.erlang.hocon"] }
+%%         quoting   { features = ["test_writing_support.erlang.hocon"] }
+%%         refused   { features = ["test_writing_support.erlang.hocon"] }
+%%         scalars   { features = ["test_writing_support.erlang.hocon"] }
+%%         structure { features = ["test_writing_support.erlang.hocon"] }
+%%         triple    { features = ["test_writing_support.erlang.hocon"] }
+%%         unclosed  { features = ["test_writing_support.erlang.hocon"] }
 %%     }
 %%     interactive = true
 %% }

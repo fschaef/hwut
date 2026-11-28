@@ -1,0 +1,2 @@
+A TEST directory the roster records that does not stand FAILS the run as one case, 'in roster, no such directory' under 'ROSTER -- recorded directory gone'; 'hwut.report' shows it, 'hwut.help' explains it.
+bookkeeper B-33 (CR-2).

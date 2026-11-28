@@ -1,0 +1,2 @@
+A missing '####', a stray '####' and a region inside a region raise a region syntax error that names the line.
+SEMANTICS section 7.1.

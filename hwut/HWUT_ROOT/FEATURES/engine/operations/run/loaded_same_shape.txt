@@ -1,0 +1,2 @@
+A stored run is read back in the same shape as an executed one, without execution and without attribution records.
+README 2.5, 5.

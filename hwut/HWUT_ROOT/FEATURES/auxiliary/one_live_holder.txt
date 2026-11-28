@@ -1,0 +1,2 @@
+A free directory is taken by one process through 'mkdir' of its lock sub directory; the holder is recorded as (pid, started, acquired), '.taken' says so, and the release removes every trace.
+README sections 1 and 2.

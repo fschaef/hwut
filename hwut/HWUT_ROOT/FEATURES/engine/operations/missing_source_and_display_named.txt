@@ -1,0 +1,2 @@
+A source file that is not there and a display target that cannot be reached are reported by their own tokens.
+README 13 (SOURCE_NOT_FOUND, DISPLAY_TARGET_UNREACHABLE).

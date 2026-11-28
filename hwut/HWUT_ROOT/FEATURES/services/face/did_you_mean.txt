@@ -1,0 +1,2 @@
+A mistyped option or word is answered with the nearest known spellings, at most three.
+RATIONALE E-73, E-81.

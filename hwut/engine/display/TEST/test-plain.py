@@ -3,15 +3,15 @@
 # @hwut {
 #     title      = "Tier 1, the plain console report, over scripted streams"
 #     choices {
-#         allgreen { features = ["flow-line", "directories-roll-call"] }
-#         badge    { features = ["parallel-badge", "two-modes"] }
-#         empty    { features = ["empty-selection-noted"] }
-#         fault    { features = ["faults-shown"] }
-#         mixed    { features = ["flow-line", "flow-elision", "two-modes", "reason-word", "directories-roll-call", "hints-by-category"] }
-#         tiers    { features = ["tiers"] }
-#         unknown  { features = ["stream-stability"] }
-#         width    { features = ["display-report-width"] }
-#         words    { features = ["phrase-table", "reason-word", "no-good-file-fails", "stream-stability"] }
+#         allgreen { features = ["engine.display.flow_line", "engine.display.directories_roll_call"] }
+#         badge    { features = ["engine.display.parallel_badge", "engine.display.two_modes"] }
+#         empty    { features = ["engine.display.empty_selection_noted"] }
+#         fault    { features = ["engine.display.faults_shown"] }
+#         mixed    { features = ["engine.display.flow_line", "engine.display.flow_elision", "engine.display.two_modes", "engine.display.reason_word", "engine.display.directories_roll_call", "engine.display.hints_by_category"] }
+#         tiers    { features = ["engine.display.tiers"] }
+#         unknown  { features = ["engine.display.stream_stability"] }
+#         width    { features = ["engine.display.report_width"] }
+#         words    { features = ["engine.display.phrase_table", "engine.display.reason_word", "engine.display.no_good_file_fails", "engine.display.stream_stability"] }
 #     }
 #     interactive = true
 # }

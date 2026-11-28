@@ -1,0 +1,2 @@
+A handle in '((...))' may take any value as long as it is the same value wherever the handle appears.
+README, table of the GOOD file; demo.py, 'analogies'.

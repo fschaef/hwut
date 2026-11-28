@@ -1,0 +1,2 @@
+'good_audit.py' reports for every GOOD file with a candidate from the last run the shape of their difference.
+The tool's docstring.

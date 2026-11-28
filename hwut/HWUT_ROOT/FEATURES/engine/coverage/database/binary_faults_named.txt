@@ -1,0 +1,2 @@
+A malformed binary record is refused by name.
+FORMAT section 8; RATIONALE D-20.

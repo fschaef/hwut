@@ -1,0 +1,2 @@
+'hwut_fsm' in Erlang reads the model text 'hwut_fsm.py' reads, refuses what it refuses with the same words, and prints the same breach lines, model findings and coverage report -- the machine a value: held against the Python test's GOOD files by link.
+README.txt, section 2; ../python/README-hwut_fsm.txt.

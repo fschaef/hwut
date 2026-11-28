@@ -1,0 +1,2 @@
+A hand comment glued to an entry of 'HWUT_ROOT/labels.txt' is written back beside it when the file is rewritten and goes when the entry goes.
+Services E-96, which supersedes E-19's COST.

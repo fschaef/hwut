@@ -1,0 +1,2 @@
+A cap that ended the run is named in the provision report by its own token; silence reads 'test-app-stalled'.
+README 4, THE SILENCE CAP; 13; orchestrator/run RATIONALE O-19.

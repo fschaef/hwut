@@ -2,13 +2,13 @@
 //     title      = "DeterministicStream RNG and SelectionMarker spread"
 //     build      { framework = "make", target = "%.exe" }
 //     choices {
-//         gauss      { features = ["rust-random"] }
-//         primitives { features = ["rust-random"] }
-//         ranges     { features = ["rust-random"] }
-//         sample     { features = ["rust-random"] }
-//         seed_sweep { features = ["rust-random"] }
-//         select     { features = ["rust-random"] }
-//         unchosen   { features = ["rust-random"] }
+//         gauss      { features = ["test_writing_support.rust.random"] }
+//         primitives { features = ["test_writing_support.rust.random"] }
+//         ranges     { features = ["test_writing_support.rust.random"] }
+//         sample     { features = ["test_writing_support.rust.random"] }
+//         seed_sweep { features = ["test_writing_support.rust.random"] }
+//         select     { features = ["test_writing_support.rust.random"] }
+//         unchosen   { features = ["test_writing_support.rust.random"] }
 //     }
 //     interactive = true
 // }

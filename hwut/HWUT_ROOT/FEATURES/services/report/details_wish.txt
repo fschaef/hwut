@@ -1,0 +1,2 @@
+The words are the wish's: every selected case is packed in turn in walk order, and the face exits 3 where nothing is selected.
+README 'hwut.report.details'; RATIONALE E-52.

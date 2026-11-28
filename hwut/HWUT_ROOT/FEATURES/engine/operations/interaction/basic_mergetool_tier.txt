@@ -1,0 +1,2 @@
+Any editor launched on files serves as merge tool: the bytes it leaves become the nominal, and a tool that fails or writes nothing leaves the nominal untouched.
+README 11.5, BASIC tier; DISCUSSIONS todo-17, THE CHEAP PATH.

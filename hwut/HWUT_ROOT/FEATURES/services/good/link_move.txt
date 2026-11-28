@@ -1,0 +1,2 @@
+'hwut.move' carries links: a moved linked case names its text from its new place, the links of a moved text follow it, and a move that would make a link reach out of its bubble is refused before anything moves; into a bubble below, the link follows.
+RATIONALE E-209.

@@ -2,9 +2,9 @@
 %%     title     = "Demo: a shop's stock -- what the directory's hwut.conf arranges"
 %%     tolerance { stderr_ignored = true }
 %%     choices {
-%%         sell   { features = ["demo-erlang+cover-unordered-table", "demo-erlang+cover-stderr-ignored", "demo-erlang+cover-collision"] }
-%%         report { features = ["demo-erlang+cover-output-file", "demo-erlang+cover-keyed-table-separator", "demo-erlang+cover-dependency",
-%%                              "demo-erlang+cover-frame-scripts", "demo-erlang+cover-test-scripts", "demo-erlang+cover-stderr-ignored"]
+%%         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+%%         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+%%                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 %%                  output   = ["<stdout>", "stock.csv"] }
 %%     }
 %% }

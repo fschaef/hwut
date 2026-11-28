@@ -3,16 +3,16 @@
 #
 # @hwut {
 #     title      = "The hwut.play face: run one test, show the reading"
-#     features   = ["play-reading"]
+#     features   = ["services.play.reading"]
 #     choices {
-#         build   { features = ["play-build-failure"] }
-#         pyped   { features = ["play-views"] }
+#         build   { features = ["services.play.build_failure"] }
+#         pyped   { features = ["services.play.views"] }
 #         reading { }
-#         refused { features = ["face-refusal-by-name", "face-choice-roster"] }
-#         silent  { features = ["play-empty-explained"] }
-#         solo    { features = ["play-one-choice", "face-choice-roster"] }
-#         stderr  { features = ["play-stderr-view"] }
-#         why     { features = ["play-empty-explained"] }
+#         refused { features = ["services.face.refusal_by_name", "services.face.choice_roster"] }
+#         silent  { features = ["services.play.empty_explained"] }
+#         solo    { features = ["services.play.one_choice", "services.face.choice_roster"] }
+#         stderr  { features = ["services.play.stderr_view"] }
+#         why     { features = ["services.play.empty_explained"] }
 #     }
 # }
 #

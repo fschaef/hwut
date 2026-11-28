@@ -1,0 +1,2 @@
+Under 'hwut.cov.run' one test runs at a time in a directory, whatever '--jobs' says.
+coverage D-22.

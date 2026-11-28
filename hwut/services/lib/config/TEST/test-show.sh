@@ -4,9 +4,9 @@
 # @hwut {
 #     title      = "hwut.config.show: what a conf states, where it states it."
 #     choices {
-#         app_defaults { features = ["show-defaults-merged"] }
-#         provenance   { features = ["show-provenance"] }
-#         stray        { features = ["stray-parameter-refused"] }
+#         app_defaults { features = ["services.lib.config.show_defaults_merged"] }
+#         provenance   { features = ["services.lib.config.show_provenance"] }
+#         stray        { features = ["services.lib.config.stray_parameter_refused"] }
 #     }
 # }
 #

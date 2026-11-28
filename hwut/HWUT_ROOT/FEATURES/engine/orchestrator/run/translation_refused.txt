@@ -1,0 +1,2 @@
+A language no interpreter is declared for and a marker pair that is no pair are refused by name, never guessed into a default.
+README sections 5, 6; RATIONALE O-9.

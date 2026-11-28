@@ -1,0 +1,2 @@
+The lcov tracefile is read from its 'DA' lines: every one executable, every non-zero one covered; summaries are not consulted.
+README section 6b, 'What each format says'.

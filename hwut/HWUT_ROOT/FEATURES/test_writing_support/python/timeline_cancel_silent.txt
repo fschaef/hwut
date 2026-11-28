@@ -1,0 +1,2 @@
+Cancelling the task that carries the run announces no termination.
+Stated in no document; shown by the test only.

@@ -1,0 +1,2 @@
+In a session a zero or positive status delivers the choice's streams with report OK.
+README-provider 3, Status.

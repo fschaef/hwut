@@ -3,18 +3,18 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { memory_mb = 2048 } }
 //     choices {
-//         comments  { features = ["sv-hocon"] }
-//         faults    { features = ["sv-hocon"] }
-//         fuzz      { features = ["sv-hocon"] }
-//         numbers   { features = ["sv-hocon"] }
-//         oneline   { features = ["sv-hocon"] }
-//         positions { features = ["sv-hocon"] }
-//         quoting   { features = ["sv-hocon"] }
-//         refused   { features = ["sv-hocon"] }
-//         scalars   { features = ["sv-hocon"] }
-//         structure { features = ["sv-hocon"] }
-//         triple    { features = ["sv-hocon"] }
-//         unclosed  { features = ["sv-hocon"] }
+//         comments  { features = ["test_writing_support.verilog.hocon"] }
+//         faults    { features = ["test_writing_support.verilog.hocon"] }
+//         fuzz      { features = ["test_writing_support.verilog.hocon"] }
+//         numbers   { features = ["test_writing_support.verilog.hocon"] }
+//         oneline   { features = ["test_writing_support.verilog.hocon"] }
+//         positions { features = ["test_writing_support.verilog.hocon"] }
+//         quoting   { features = ["test_writing_support.verilog.hocon"] }
+//         refused   { features = ["test_writing_support.verilog.hocon"] }
+//         scalars   { features = ["test_writing_support.verilog.hocon"] }
+//         structure { features = ["test_writing_support.verilog.hocon"] }
+//         triple    { features = ["test_writing_support.verilog.hocon"] }
+//         unclosed  { features = ["test_writing_support.verilog.hocon"] }
 //     }
 //     interactive = true
 // }

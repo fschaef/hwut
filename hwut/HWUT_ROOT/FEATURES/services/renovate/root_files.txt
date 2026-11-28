@@ -1,0 +1,2 @@
+'hwut.renovate' reports, and with '--apply' moves, every file of the flat layout -- 'hwut-root.conf' among them, into 'HWUT_ROOT/setup.conf' -- into 'HWUT_ROOT/' under its new name, by 'git mv' where git tracks it, and begins the roster.
+RATIONALE E-234 (CR-4), E-235.

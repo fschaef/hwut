@@ -352,7 +352,12 @@ class DirectorySpec:
     'requires_tuple' names the TOOLS the subtree needs (o-51, o-57): a
     'hwut.conf' adds to what it inherits; an inner 'HWUT_ROOT/setup.conf'
     replaces it, nothing being inherited into a root (o-54). None where
-    nothing above says one."""
+    nothing above says one.
+
+    'feature_name_db' holds the FEATURE NAMES of 'features { names = {
+    p = "demo.rust" } }' (spec/46 4.2): '$p' at a link's beginning stands
+    for the id. Names hold downward; a deeper 'hwut.conf' sets one anew.
+    None where nothing above names one."""
     title:           str | None = None   # the directory's own (X-INFO-DAT)
     on_entry:        str | None = None
     on_exit:         str | None = None
@@ -375,6 +380,7 @@ class DirectorySpec:
     free_disk_min_mb: int       = None   # every disk's free-space floor
     platform_tuple:  tuple      = None   # of (name, spec): intend/26 o-53
     requires_tuple:  tuple      = None   # tool names: intend/26 o-57
+    feature_name_db: dict       = None   # '$<name>' -> id: spec/46 4.2
     position:        Position   = None
 
 

@@ -1,0 +1,2 @@
+Bytes that differ under an equal verdict are a warning, and said only under '--byte-pedantic'.
+RATIONALE E-113.

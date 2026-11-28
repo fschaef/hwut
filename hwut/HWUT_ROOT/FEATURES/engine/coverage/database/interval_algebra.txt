@@ -1,0 +1,2 @@
+Lines fold into sorted half-open ranges with union and subtraction; the uncovered set and the ratio are derived, and a file without an executable line has no ratio.
+README section 4.

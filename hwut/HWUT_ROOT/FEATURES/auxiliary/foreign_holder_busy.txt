@@ -1,0 +1,2 @@
+A lock held by another live process stands: 'acquire()' answers False, 'with' raises 'DirectoryBusy', and the holder's lock survives.
+README section 2.

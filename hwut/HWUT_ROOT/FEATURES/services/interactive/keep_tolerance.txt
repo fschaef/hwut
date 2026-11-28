@@ -1,0 +1,2 @@
+A merge that ends with a changed tolerance asks where to keep it: [1] a TMP file, [2] the test's own header, <enter> nowhere -- after a cancel only [1] or <enter>.
+README 'the keyed session' (At the end ...); RATIONALE E-119.

@@ -1,0 +1,2 @@
+'--stderr' shows the error stream, marked as never tested.
+RATIONALE E-5, E-22.

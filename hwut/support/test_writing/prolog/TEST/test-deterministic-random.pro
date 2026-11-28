@@ -1,13 +1,13 @@
 % @hwut {
 %     title      = "DeterministicStream RNG and SelectionMarker spread"
 %     choices {
-%         gauss      { features = ["prolog-random"] }
-%         primitives { features = ["prolog-random"] }
-%         ranges     { features = ["prolog-random"] }
-%         sample     { features = ["prolog-random"] }
-%         seed_sweep { features = ["prolog-random"] }
-%         select     { features = ["prolog-random"] }
-%         unchosen   { features = ["prolog-random"] }
+%         gauss      { features = ["test_writing_support.prolog.random"] }
+%         primitives { features = ["test_writing_support.prolog.random"] }
+%         ranges     { features = ["test_writing_support.prolog.random"] }
+%         sample     { features = ["test_writing_support.prolog.random"] }
+%         seed_sweep { features = ["test_writing_support.prolog.random"] }
+%         select     { features = ["test_writing_support.prolog.random"] }
+%         unchosen   { features = ["test_writing_support.prolog.random"] }
 %     }
 %     interactive = true
 % }

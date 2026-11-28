@@ -3,8 +3,8 @@
 # @hwut {
 #     title      = "Line Sequence"
 #     choices {
-#         info  { features = ["line-sequence-association"] }
-#         judge { features = ["line-sequence-verdict"] }
+#         info  { features = ["engine.compare.engine.line_sequence_association"] }
+#         judge { features = ["engine.compare.engine.line_sequence_verdict"] }
 #     }
 # }
 #

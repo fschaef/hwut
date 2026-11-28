@@ -1,0 +1,2 @@
+'hwut.remove.apply <file>' forgets what the file still names, one case per call, a line under '#' kept, and closes on 'Forgotten <n>/<m>'.
+README 'hwut.remove.apply'; RATIONALE E-126.

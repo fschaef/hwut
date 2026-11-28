@@ -1,0 +1,2 @@
+A run asked inside a TEST directory names that directory from the root conf where it would say '.'.
+RATIONALE D-47.

@@ -1,0 +1,2 @@
+The closing token '<hwut-end>' can be taken, and a take holding it cuts GOOD right after the taken lines.
+RATIONALE E-77.

@@ -2,18 +2,18 @@
 !     title      = "HOCON parser: subset (A), annotated tree"
 !     build      { framework = "make", target = "%.exe" }
 !     choices {
-!         comments  { features = ["fortran-hocon"] }
-!         faults    { features = ["fortran-hocon"] }
-!         fuzz      { features = ["fortran-hocon"] }
-!         numbers   { features = ["fortran-hocon"] }
-!         oneline   { features = ["fortran-hocon"] }
-!         positions { features = ["fortran-hocon"] }
-!         quoting   { features = ["fortran-hocon"] }
-!         refused   { features = ["fortran-hocon"] }
-!         scalars   { features = ["fortran-hocon"] }
-!         structure { features = ["fortran-hocon"] }
-!         triple    { features = ["fortran-hocon"] }
-!         unclosed  { features = ["fortran-hocon"] }
+!         comments  { features = ["test_writing_support.fortran.hocon"] }
+!         faults    { features = ["test_writing_support.fortran.hocon"] }
+!         fuzz      { features = ["test_writing_support.fortran.hocon"] }
+!         numbers   { features = ["test_writing_support.fortran.hocon"] }
+!         oneline   { features = ["test_writing_support.fortran.hocon"] }
+!         positions { features = ["test_writing_support.fortran.hocon"] }
+!         quoting   { features = ["test_writing_support.fortran.hocon"] }
+!         refused   { features = ["test_writing_support.fortran.hocon"] }
+!         scalars   { features = ["test_writing_support.fortran.hocon"] }
+!         structure { features = ["test_writing_support.fortran.hocon"] }
+!         triple    { features = ["test_writing_support.fortran.hocon"] }
+!         unclosed  { features = ["test_writing_support.fortran.hocon"] }
 !     }
 !     interactive = true
 ! }

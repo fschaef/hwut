@@ -1,0 +1,2 @@
+An id scope counts from 0 and issues one above the highest id it ever issued; the last id issued can be given back, and the id at 2**32 is refused by name.
+README section 4; RATIONALE B-2, B-31.

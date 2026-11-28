@@ -3,15 +3,15 @@
 # @hwut {
 #     title      = "A terminal's screen read by a test: libvterm through the C port, a coprocess."
 #     choices {
-#         attributes { features = ["bash-vterm"] }
-#         colours    { features = ["bash-vterm"] }
-#         events     { features = ["bash-vterm"] }
-#         keys       { features = ["bash-vterm"] }
-#         missing    { features = ["bash-vterm"] }
-#         regions    { features = ["bash-vterm"] }
-#         screen     { features = ["bash-vterm"] }
-#         text       { features = ["bash-vterm"] }
-#         unnoticed  { features = ["bash-vterm"] }
+#         attributes { features = ["test_writing_support.bash.vterm"] }
+#         colours    { features = ["test_writing_support.bash.vterm"] }
+#         events     { features = ["test_writing_support.bash.vterm"] }
+#         keys       { features = ["test_writing_support.bash.vterm"] }
+#         missing    { features = ["test_writing_support.bash.vterm"] }
+#         regions    { features = ["test_writing_support.bash.vterm"] }
+#         screen     { features = ["test_writing_support.bash.vterm"] }
+#         text       { features = ["test_writing_support.bash.vterm"] }
+#         unnoticed  { features = ["test_writing_support.bash.vterm"] }
 #     }
 #     interactive = true
 # }

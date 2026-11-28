@@ -1,0 +1,2 @@
+The edit distance of two strings is the minimum number of character operations that turn one into the other.
+ARCHITECTURE 'KEY ALGORITHMS': 'string.py' Levenshtein.

@@ -1,5 +1,5 @@
-== hwut.run --plain: the hint stands on stdout
-    1 link(s) to no feature => hwut.features.register
+== hwut.run --plain: the link error stands on stdout
+    LINK ERROR  a/TEST/test-t.sh [x]: 'one' names no feature
 == hwut.run --silent: stdout, line by line
     (that is all of it)
 == hwut.run --silent --events: stdout, line by line

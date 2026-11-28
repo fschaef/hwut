@@ -1,0 +1,2 @@
+Every failure 'hwut.run' counts 'hwut.report' shows, with its reason word: a header that does not parse, a record the tree no longer declares, a dependency that cannot be met.
+RATIONALE E-128.

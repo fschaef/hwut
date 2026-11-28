@@ -1,0 +1,2 @@
+The taken lines are paired where they stand; every OUTPUT line is drawn once, and a GOOD line whose partner is already drawn stands alone until the next alignment.
+RATIONALE E-75.

@@ -2,20 +2,20 @@
 #
 # @hwut {
 #     title      = "TAB completion -- the completer, its setup, the bash script (E-151)"
-#     features   = ["complete-static"]
+#     features   = ["services.complete.static"]
 #     choices {
-#         static   { features = ["complete-static"] }
-#         values   { features = ["complete-static", "complete-cheap"] }
-#         apps     { features = ["complete-cheap"] }
-#         labels   { features = ["complete-dear"] }
-#         targets  { features = ["complete-dear"] }
-#         silent   { features = ["complete-silent"] }
-#         shells   { features = ["complete-shells"] }
-#         entry    { features = ["complete-tab-fast", "complete-silent"] }
-#         setup    { features = ["complete-setup"] }
-#         bash     { features = ["complete-bash-script"] }
-#         zsh      { features = ["complete-zsh-script"] }
-#         powershell { features = ["complete-powershell-script"] }
+#         static   { features = ["services.complete.static"] }
+#         values   { features = ["services.complete.static", "services.complete.cheap"] }
+#         apps     { features = ["services.complete.cheap"] }
+#         labels   { features = ["services.complete.dear"] }
+#         targets  { features = ["services.complete.dear"] }
+#         silent   { features = ["services.complete.silent"] }
+#         shells   { features = ["services.complete.shells"] }
+#         entry    { features = ["services.complete.tab_fast", "services.complete.silent"] }
+#         setup    { features = ["services.complete.setup"] }
+#         bash     { features = ["services.complete.bash_script"] }
+#         zsh      { features = ["services.complete.zsh_script"] }
+#         powershell { features = ["services.complete.powershell_script"] }
 #     }
 # }
 #

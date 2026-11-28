@@ -1,0 +1,2 @@
+'of_evidence' builds the state from the files, never from the book: whether a nominal stands and whether it carries the mark.
+README 'The two witnesses may disagree'; RATIONALE B-15.

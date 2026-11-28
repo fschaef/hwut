@@ -1,0 +1,2 @@
+A candidate that breaks the test's constraints is refused by name, with '--force' and at the merge's commit alike.
+RATIONALE E-124.

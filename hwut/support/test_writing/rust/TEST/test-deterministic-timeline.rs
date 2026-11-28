@@ -2,15 +2,15 @@
 //     title      = "TriggerDispatcher: schedule, priority, and the end of time"
 //     build      { framework = "make", target = "%.exe" }
 //     choices {
-//         abstract    { features = ["rust-timeline"] }
-//         cancel      { features = ["rust-timeline"] }
-//         edges       { features = ["rust-timeline"] }
-//         priority    { features = ["rust-timeline"] }
-//         schedule    { features = ["rust-timeline"] }
-//         stable      { features = ["rust-timeline"] }
-//         stop        { features = ["rust-timeline"] }
-//         termination { features = ["rust-timeline"] }
-//         yielding    { features = ["rust-timeline"] }
+//         abstract    { features = ["test_writing_support.rust.timeline"] }
+//         cancel      { features = ["test_writing_support.rust.timeline"] }
+//         edges       { features = ["test_writing_support.rust.timeline"] }
+//         priority    { features = ["test_writing_support.rust.timeline"] }
+//         schedule    { features = ["test_writing_support.rust.timeline"] }
+//         stable      { features = ["test_writing_support.rust.timeline"] }
+//         stop        { features = ["test_writing_support.rust.timeline"] }
+//         termination { features = ["test_writing_support.rust.timeline"] }
+//         yielding    { features = ["test_writing_support.rust.timeline"] }
 //     }
 //     interactive = true
 // }

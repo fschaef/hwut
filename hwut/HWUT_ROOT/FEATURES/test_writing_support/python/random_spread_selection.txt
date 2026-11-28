@@ -1,0 +1,2 @@
+Selection of the not-yet-chosen spreads over a pool reproducibly; the memory is keyed on the candidate, not on its container.
+Stated in no document; docstring of 'SelectionMarker' only.

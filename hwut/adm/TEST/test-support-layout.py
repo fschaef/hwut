@@ -3,8 +3,8 @@
 # @hwut {
 #     title   = "adm/support_layout.py: the 'home' flag of support/test_writing (E-216)"
 #     choices {
-#         this-tree { features = ["support-layout-holds"] }
-#         bites     { features = ["support-layout-bites"] }
+#         this-tree { features = ["adm.support_layout_holds"] }
+#         bites     { features = ["adm.support_layout_bites"] }
 #     }
 # }
 #
@@ -73,8 +73,8 @@ def test_bites():
             "# reads %s/x.pl\n" % PERL_PATH)
         put(os.path.join(root, "engine", "RATIONALE.txt"),
             "E-1 once lived in %s\n" % PERL_PATH)
-        put(os.path.join(root, "HWUT_ROOT/feature-doc.txt"),
-            '[[perl-port]]\ndocuments: %s/README.txt\nThe port.\n' % PERL_PATH)
+        put(os.path.join(root, "HWUT_ROOT/FEATURES/perl_port.txt"),
+            'The port, see %s/README.txt.\n' % PERL_PATH)
         put(os.path.join(root, "services", "y.txt"),
             "uses support/test_writing/python only\n")
         call(root)

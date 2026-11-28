@@ -3,10 +3,10 @@
 # @hwut {
 #     title      = "Scenario coverage: every format has a real artefact, and every artefact reads"
 #     choices {
-#         every_format   { features = ["real-artefact-per-format"] }
-#         every_artefact { features = ["real-artefact-per-format"] }
-#         no_orphan      { features = ["real-artefact-per-format"] }
-#         self_description { features = ["real-artefact-per-format"] }
+#         every_format   { features = ["engine.coverage.readers.real_artefact_per_format"] }
+#         every_artefact { features = ["engine.coverage.readers.real_artefact_per_format"] }
+#         no_orphan      { features = ["engine.coverage.readers.real_artefact_per_format"] }
+#         self_description { features = ["engine.coverage.readers.real_artefact_per_format"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

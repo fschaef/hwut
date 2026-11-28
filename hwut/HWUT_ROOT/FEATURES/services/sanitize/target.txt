@@ -1,0 +1,2 @@
+'--target <name>' proposes one 'run' line for the project's own verb; a target no directory binds is refused by name.
+README 'hwut.sanitize.propose'; 'hwut.sanitize.propose --help' (--target).

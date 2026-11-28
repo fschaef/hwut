@@ -1,0 +1,1 @@
+Testing the three operations: equivalence check, difference display, accept.

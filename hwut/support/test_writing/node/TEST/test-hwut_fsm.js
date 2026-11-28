@@ -1,14 +1,14 @@
 // @hwut {
 //     title      = "hwut_fsm: a state machine as the test's model of the system"
 //     choices {
-//         dfa       { features = ["node-fsm"] }
-//         forbidden { features = ["node-fsm"] }
-//         masks     { features = ["node-fsm"] }
-//         model     { features = ["node-fsm"] }
-//         nfa       { features = ["node-fsm"] }
-//         refused   { features = ["node-fsm"] }
-//         report    { features = ["node-fsm"] }
-//         syntax    { features = ["node-fsm"] }
+//         dfa       { features = ["test_writing_support.node.fsm"] }
+//         forbidden { features = ["test_writing_support.node.fsm"] }
+//         masks     { features = ["test_writing_support.node.fsm"] }
+//         model     { features = ["test_writing_support.node.fsm"] }
+//         nfa       { features = ["test_writing_support.node.fsm"] }
+//         refused   { features = ["test_writing_support.node.fsm"] }
+//         report    { features = ["test_writing_support.node.fsm"] }
+//         syntax    { features = ["test_writing_support.node.fsm"] }
 //     }
 //     interactive = true
 // }

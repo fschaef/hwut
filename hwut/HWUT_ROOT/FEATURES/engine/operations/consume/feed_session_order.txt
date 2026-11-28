@@ -1,0 +1,2 @@
+A display driver sees open, each item, close, in that order, and close runs however the session ended.
+README 11.4.

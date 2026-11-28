@@ -1,0 +1,2 @@
+A feature's '@<name>' documents stand in the feature document's 'Features' tab with the title and the link 'DOCUMENTS.conf' gives them.
+spec/46 2.2, 2.3.

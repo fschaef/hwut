@@ -1,0 +1,2 @@
+An intent the hub does not know is refused, never guessed.
+README 2.6.

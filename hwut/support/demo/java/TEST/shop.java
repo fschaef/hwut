@@ -3,9 +3,9 @@
  *     build     { framework = "make", target = "%.exe" }
  *     tolerance { stderr_ignored = true }
  *     choices {
- *         sell   { features = ["demo-java+cover-unordered-table", "demo-java+cover-stderr-ignored", "demo-java+cover-collision"] }
- *         report { features = ["demo-java+cover-output-file", "demo-java+cover-keyed-table-separator", "demo-java+cover-dependency",
- *                              "demo-java+cover-frame-scripts", "demo-java+cover-test-scripts", "demo-java+cover-stderr-ignored"]
+ *         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+ *         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+ *                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
  *                  output   = ["<stdout>", "stock.csv"] }
  *     }
  * }

@@ -3,11 +3,11 @@
 # @hwut {
 #     title      = "Tolerance: LineElement-s"
 #     choices {
-#         LineElementAnalogy            { features = ["element-comparison"] }
-#         LineElementEquivalencePattern { features = ["element-comparison", "equivalence-words"] }
-#         LineElementNumber             { features = ["element-comparison", "number-band"] }
-#         LineElementString             { features = ["element-comparison"] }
-#         NumberBand                    { features = ["number-band"] }
+#         LineElementAnalogy            { features = ["engine.compare.reading.element_comparison"] }
+#         LineElementEquivalencePattern { features = ["engine.compare.reading.element_comparison", "engine.compare.reading.equivalence_words"] }
+#         LineElementNumber             { features = ["engine.compare.reading.element_comparison", "engine.compare.reading.number_band"] }
+#         LineElementString             { features = ["engine.compare.reading.element_comparison"] }
+#         NumberBand                    { features = ["engine.compare.reading.number_band"] }
 #     }
 # }
 #

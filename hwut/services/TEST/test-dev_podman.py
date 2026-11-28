@@ -2,12 +2,12 @@
 #
 # @hwut {
 #     title      = "hwut.dev.podman.build / enter: the development container"
-#     features   = ["dev-container-build"]
+#     features   = ["services.dev.container_build"]
 #     choices {
 #         build   { }
-#         enter   { features = ["dev-container-enter"] }
-#         help    { features = ["face-help-page"] }
-#         refused { features = ["face-refusal-by-name"] }
+#         enter   { features = ["services.dev.container_enter"] }
+#         help    { features = ["services.face.help_page"] }
+#         refused { features = ["services.face.refusal_by_name"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

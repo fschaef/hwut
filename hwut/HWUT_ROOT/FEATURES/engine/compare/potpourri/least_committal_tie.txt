@@ -1,0 +1,2 @@
+Among equally valid complete pairings the least committal is chosen: a symbol stands for itself where it can, then the lowest nominal line number.
+SEMANTICS section 5.3 TIE RULE, D-6.

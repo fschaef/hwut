@@ -3,10 +3,10 @@
 # @hwut {
 #     title   = "Confinement: an unenforceable cap refuses the case, unless acknowledged"
 #     choices {
-#         acknowledged { features = ["cap-lack-acknowledged"] }
-#         gate         { features = ["unenforceable-cap-refused", "cap-lack-acknowledged"] }
-#         reason       { features = ["unenforceable-cap-refused"] }
-#         required     { features = ["required-caps"] }
+#         acknowledged { features = ["engine.orchestrator.plan.cap_lack_acknowledged"] }
+#         gate         { features = ["engine.orchestrator.plan.unenforceable_cap_refused", "engine.orchestrator.plan.cap_lack_acknowledged"] }
+#         reason       { features = ["engine.orchestrator.plan.unenforceable_cap_refused"] }
+#         required     { features = ["engine.orchestrator.plan.required_caps"] }
 #     }
 # }
 #

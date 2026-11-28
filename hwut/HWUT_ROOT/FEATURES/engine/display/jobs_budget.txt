@@ -1,0 +1,2 @@
+'--jobs' is host-global: never more pieces of work stand at once than the budget, across all directories.
+Stated in the test only: display's documents are silent; an execution word of the face.

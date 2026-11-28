@@ -1,0 +1,2 @@
+The edit operations that turn one line into the other are provided for display.
+ARCHITECTURE 'DATA TYPES': Line.edit_operations.

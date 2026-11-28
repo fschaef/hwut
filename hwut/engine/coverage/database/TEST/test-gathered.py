@@ -3,10 +3,10 @@
 # @hwut {
 #     title      = "The gathered coverage of one source file"
 #     choices {
-#         faults   { features = ["gathered-faults-named"] }
-#         measures { features = ["run-measures"] }
-#         same     { features = ["gathered-same-file"] }
-#         text     { features = ["gathered-text"] }
+#         faults   { features = ["engine.coverage.database.gathered_faults_named"] }
+#         measures { features = ["engine.coverage.database.run_measures"] }
+#         same     { features = ["engine.coverage.database.gathered_same_file"] }
+#         text     { features = ["engine.coverage.database.gathered_text"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

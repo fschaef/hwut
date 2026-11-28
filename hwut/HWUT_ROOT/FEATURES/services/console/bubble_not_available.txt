@@ -1,0 +1,2 @@
+A bubble whose required platforms none is specified stands in the final tree where the walk meets it, '[PLATFORM not available]', the reason beside; counted nowhere.
+adm/WORK/spec/42-platforms.txt, section 6; intend/42 ruling 21.

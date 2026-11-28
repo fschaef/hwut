@@ -1,0 +1,2 @@
+A name of the constraint namespace is never taken for a variable.
+README-constraint_namespace section 4.

@@ -1,0 +1,2 @@
+'hwut.help' names every selected case the last coverage run left without a record, read from the local trace of each directory.
+'hwut.help --help'; coverage D-41.

@@ -1,0 +1,4 @@
+A line '+<prototype> : <member>, +<prototype>, ...' declares a prototype; a feature aggregating it, '<feature> : +<prototype>', holds its instance '<feature>+<prototype>' with each member as '<feature>+<member>' below it -- two-part names, the place from the prototypes; what a prototype may not do is a FAULT.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

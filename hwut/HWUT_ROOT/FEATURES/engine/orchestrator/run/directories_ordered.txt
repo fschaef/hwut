@@ -1,0 +1,2 @@
+Directories are started in the selection order too, a directory weighing its longest measured case.
+RATIONALE O-28, O-33.

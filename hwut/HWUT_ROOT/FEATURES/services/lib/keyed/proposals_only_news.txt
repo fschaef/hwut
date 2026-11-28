@@ -1,0 +1,2 @@
+Nothing is proposed where nothing differs, and what is in force is not proposed again but kept in the proposed line.
+RATIONALE E-120 ('each eq_pattern line holds the patterns in force first').

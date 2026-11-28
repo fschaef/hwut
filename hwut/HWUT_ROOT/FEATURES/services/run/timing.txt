@@ -1,0 +1,2 @@
+'hwut.run --timing' keeps the run's cadence beside each candidate.
+RATIONALE E-10; 'hwut.run --help'.

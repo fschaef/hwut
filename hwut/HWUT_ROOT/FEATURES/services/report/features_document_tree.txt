@@ -1,0 +1,2 @@
+The document's tree folds and unfolds, filters by state and by word, and stands in the spreadsheet as row groups.
+HOWTO-FEATURES section 8; RATIONALE E-147, E-148.

@@ -3,25 +3,25 @@
 # @hwut {
 #     title      = "The keyed merge: the laws of taking, and the keymap."
 #     choices {
-#         crossing     { features = ["take-paired-in-place"] }
-#         cut          { features = ["other-regions-never-cut"] }
-#         element      { features = ["element-colours", "element-status"] }
-#         filler       { features = ["filler-per-output-line"] }
-#         header       { features = ["screen-titles"] }
-#         keymap       { features = ["keymap-table"] }
-#         latch        { features = ["target-follows-cursor"] }
-#         merge-colour { features = ["element-colours"] }
-#         reindex      { features = ["local-reindex"] }
-#         remove       { features = ["spent-lines", "remove-from-good"] }
-#         report       { features = ["differ-count-and-jump", "tolerance-report"] }
-#         rounds       { features = ["round-pairs"] }
-#         split        { features = ["unaccepted-region-split"] }
-#         stay         { features = ["realign-on-change-only"] }
-#         take         { features = ["take-replaces-target"] }
-#         token        { features = ["spent-lines", "closing-token"] }
-#         undo         { features = ["undo-redo-reset"] }
-#         unpaired     { features = ["unpaired-line-marked"] }
-#         view         { features = ["viewing-screen"] }
+#         crossing     { features = ["services.lib.keyed.take_paired_in_place"] }
+#         cut          { features = ["services.lib.keyed.other_regions_never_cut"] }
+#         element      { features = ["services.lib.keyed.element_colours", "services.lib.keyed.element_status"] }
+#         filler       { features = ["services.lib.keyed.filler_per_output_line"] }
+#         header       { features = ["services.lib.keyed.screen_titles"] }
+#         keymap       { features = ["services.lib.keyed.keymap_table"] }
+#         latch        { features = ["services.lib.keyed.target_follows_cursor"] }
+#         merge-colour { features = ["services.lib.keyed.element_colours"] }
+#         reindex      { features = ["services.lib.keyed.local_reindex"] }
+#         remove       { features = ["services.lib.keyed.spent_lines", "services.lib.keyed.remove_from_good"] }
+#         report       { features = ["services.lib.keyed.differ_count_and_jump", "services.lib.keyed.tolerance_report"] }
+#         rounds       { features = ["services.lib.keyed.round_pairs"] }
+#         split        { features = ["services.lib.keyed.unaccepted_region_split"] }
+#         stay         { features = ["services.lib.keyed.realign_on_change_only"] }
+#         take         { features = ["services.lib.keyed.take_replaces_target"] }
+#         token        { features = ["services.lib.keyed.spent_lines", "services.lib.keyed.closing_token"] }
+#         undo         { features = ["services.lib.keyed.undo_redo_reset"] }
+#         unpaired     { features = ["services.lib.keyed.unpaired_line_marked"] }
+#         view         { features = ["services.lib.keyed.viewing_screen"] }
 #     }
 #     tolerance { regions = false }
 # }

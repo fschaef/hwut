@@ -1,0 +1,2 @@
+A scheduler answers how many nodes could start now, asked of the plan state anew and never cached.
+intend 20 section 3 (1); run RATIONALE O-31.

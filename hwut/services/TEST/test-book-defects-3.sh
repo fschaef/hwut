@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title    = "Defects of the book writers' round 2 and the agent swarm (D-34 onwards)"
-#     features = ["book-defects-round-2"]
+#     features = ["services.book.defects_round_2"]
 #     choices  = ["plus-sign", "entry-goto", "refusal-exit",
 #                 "propose-too-large", "not-executable",
 #                 "stability-names", "record-bless",

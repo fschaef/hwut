@@ -1,0 +1,2 @@
+'--expand' prints one full target per line; '--labels' prints each run with the labels it carries.
+The help of 'hwut.labels.query'.

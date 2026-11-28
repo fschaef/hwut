@@ -1,0 +1,2 @@
+Every event of a run becomes one flow line: a badge, the application, the choice in a column of its own, and dots to the verdict tag.
+RATIONALE D-1, D-9, D-20; README 'The line format' (older form).

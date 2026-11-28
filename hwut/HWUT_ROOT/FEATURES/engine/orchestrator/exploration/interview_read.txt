@@ -1,0 +1,2 @@
+An injected runner's answer to 'app --hwut-info' is read as a specification -- title, 'CHOICES:', 'HAPPY:', 'SAME;', 'INTERACTIVE;' -- under caps; an answer that is no block, an empty one or none yields no specification and no fault.
+README section 3 'INTERVIEW'; RATIONALE R-44, X-SILENT.

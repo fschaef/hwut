@@ -3,15 +3,15 @@
 # @hwut {
 #     title      = "The tolerance proposals: discrepancies in, proposal out."
 #     choices {
-#         applied  { features = ["proposals-reach"] }
-#         blanks   { features = ["propose-whitespace"] }
-#         classes  { features = ["propose-eq-pattern"] }
-#         edit     { features = ["propose-eq-pattern"] }
-#         example  { features = ["propose-numeric-ratio", "propose-eq-pattern"] }
-#         in-force { features = ["proposals-only-news"] }
-#         none     { features = ["proposals-only-news"] }
-#         nothing  { features = ["propose-nothing-pattern"] }
-#         numeric  { features = ["propose-numeric-ratio"] }
+#         applied  { features = ["services.lib.keyed.proposals_reach"] }
+#         blanks   { features = ["services.lib.keyed.propose_whitespace"] }
+#         classes  { features = ["services.lib.keyed.propose_eq_pattern"] }
+#         edit     { features = ["services.lib.keyed.propose_eq_pattern"] }
+#         example  { features = ["services.lib.keyed.propose_numeric_ratio", "services.lib.keyed.propose_eq_pattern"] }
+#         in-force { features = ["services.lib.keyed.proposals_only_news"] }
+#         none     { features = ["services.lib.keyed.proposals_only_news"] }
+#         nothing  { features = ["services.lib.keyed.propose_nothing_pattern"] }
+#         numeric  { features = ["services.lib.keyed.propose_numeric_ratio"] }
 #     }
 # }
 #

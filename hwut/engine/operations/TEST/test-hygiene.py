@@ -7,7 +7,7 @@
 #         no_crash     { features = [] }
 #         no_orphans   { features = [] }
 #         return_first { features = [] }
-#         token_ranks  { features = ["first-reason-by-precedence"] }
+#         token_ranks  { features = ["engine.operations.first_reason_by_precedence"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

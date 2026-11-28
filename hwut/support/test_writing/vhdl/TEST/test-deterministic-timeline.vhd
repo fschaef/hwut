@@ -2,15 +2,15 @@
 --     title      = "TriggerDispatcher: schedule, priority, and the end of time"
 --     build      { framework = "make", target = "%.exe" }
 --     choices {
---         abstract    { features = ["vhdl-timeline"] }
---         cancel      { features = ["vhdl-timeline"] }
---         edges       { features = ["vhdl-timeline"] }
---         priority    { features = ["vhdl-timeline"] }
---         schedule    { features = ["vhdl-timeline"] }
---         stable      { features = ["vhdl-timeline"] }
---         stop        { features = ["vhdl-timeline"] }
---         termination { features = ["vhdl-timeline"] }
---         yielding    { features = ["vhdl-timeline"] }
+--         abstract    { features = ["test_writing_support.vhdl.timeline"] }
+--         cancel      { features = ["test_writing_support.vhdl.timeline"] }
+--         edges       { features = ["test_writing_support.vhdl.timeline"] }
+--         priority    { features = ["test_writing_support.vhdl.timeline"] }
+--         schedule    { features = ["test_writing_support.vhdl.timeline"] }
+--         stable      { features = ["test_writing_support.vhdl.timeline"] }
+--         stop        { features = ["test_writing_support.vhdl.timeline"] }
+--         termination { features = ["test_writing_support.vhdl.timeline"] }
+--         yielding    { features = ["test_writing_support.vhdl.timeline"] }
 --     }
 --     interactive = true
 -- }

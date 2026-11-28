@@ -2,8 +2,8 @@
  *     title      = "space_iterator: every combination of a parameter basis"
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         product { features = ["java-space"] }
- *         edges   { features = ["java-space"] }
+ *         product { features = ["test_writing_support.java.space"] }
+ *         edges   { features = ["test_writing_support.java.space"] }
  *     }
  *     interactive = true
  * }

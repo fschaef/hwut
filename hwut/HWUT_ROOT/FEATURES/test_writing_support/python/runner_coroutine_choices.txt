@@ -1,0 +1,2 @@
+A choice's test function may be a plain function or a coroutine function; the key 'None' names the single choice-less test.
+README head.

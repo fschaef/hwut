@@ -1,0 +1,2 @@
+'--language=<name>' selects by the language of the test application; a language the tree does not know is refused by name at every face that takes a wish.
+RATIONALE E-26.

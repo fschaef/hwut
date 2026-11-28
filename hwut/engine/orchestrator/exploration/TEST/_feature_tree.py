@@ -2,11 +2,11 @@
 ______________________________________________________________________________
 
 PURPOSE: A SCRATCH TREE OF FEATURES for the pages of the feature view and
-         the detector: the three files at the top, tests linking ids, the
-         book verdicts written by the bookkeeper. Not a test application
-         ('hwut-info.dat' says so).
+         the detector: 'HWUT_ROOT/FEATURES/' as given, tests linking ids,
+         the book verdicts written by the bookkeeper. Not a test
+         application ('hwut-info.dat' says so).
 
-    tree(forest, doc, external=None, link_db=None, verdict_db=None) -> root
+    tree(file_db, test_db=None, verdict_db=None)  -> root
     removed()                                   every tree made, gone
 ______________________________________________________________________________
 """
@@ -33,22 +33,24 @@ def test(root, path, body):
     os.chmod(os.path.join(root, path), 0o755)
 
 
-def tree(forest, doc, external=None, test_db=None, verdict_db=None):
+def tree(file_db=None, test_db=None, verdict_db=None):
     """
     RETURN: str, the root of a new scratch tree: 'HWUT_ROOT/setup.conf', the
-            forest and doc file as given ('external' the map, None: none),
-            the tests of 'test_db' (path -> lines of its block), and the
-            verdicts of 'verdict_db' ((TEST directory, test, choice) ->
-            True pass, False fail, None aspirant) written by the book.
+            files of 'file_db' (path below 'HWUT_ROOT/' -> text; a path
+            ending in '/' an empty directory), the tests of 'test_db' (path
+            -> lines of its block), and the verdicts of 'verdict_db' ((TEST
+            directory, test, choice) -> True pass, False fail, None
+            aspirant) written by the book.
     """
     from hwut.engine.bookkeeper.api import Bookkeeper
     root = tempfile.mkdtemp(prefix="hwut-features-", dir="/tmp")
     _ROOT_LIST.append(root)
     write(root, "HWUT_ROOT/setup.conf", "hwut {\n}\n")
-    write(root, "HWUT_ROOT/feature-forest.csv", forest)
-    write(root, "HWUT_ROOT/feature-doc.txt", doc)
-    if external is not None:
-        write(root, "HWUT_ROOT/feature-external-map.csv", external)
+    for path, text in sorted((file_db or {}).items()):
+        if path.endswith("/"):
+            os.makedirs(os.path.join(root, "HWUT_ROOT", path), exist_ok=True)
+        else:
+            write(root, "HWUT_ROOT/" + path, text)
     for path, body in (test_db or {}).items():
         test(root, path, body)
     for (directory, name, choice), verdict in (verdict_db or {}).items():
@@ -75,37 +77,33 @@ def removed():
     del _ROOT_LIST[:]
 
 
-FOREST = """gateway    : forwarding, buses
-forwarding : fwd, keeporder
-buses      : decode, encode
-"""
-
-DOC = """[[CUSTOMERS]]
-manager: the one who asks
-[[gateway to manager]]
-documents: README.txt
-The gateway forwards what reaches it.
-[[forwarding]]
-Frames reach their destination.
-[[fwd]]
-A frame is forwarded.
-[[keeporder]]
-Order is kept per sender.
-[[decode]]
-A frame is decoded.
-[[lonely]]
-A promise with no place.
-[[old:retired]]
-What was once claimed.
-"""
+#  THE GATEWAY: a root with an aggregate below it, a directory without
+#  description ('buses'), a feature nobody links ('encode'), a root
+#  singleton ('lonely'), a retired feature ('old'), a published id.
+FEATURE_DB = {
+    "FEATURES/gateway/this.txt":             "The gateway forwards what "
+                                             "reaches it.\n",
+    "FEATURES/gateway/forwarding/this.txt":  "Frames reach their "
+                                             "destination.\n",
+    "FEATURES/gateway/forwarding/fwd.txt":   "A frame is forwarded.\n",
+    "FEATURES/gateway/forwarding/keeporder.txt": "Order is kept per "
+                                                 "sender.\n",
+    "FEATURES/gateway/buses/decode.txt":     "A frame is decoded.\n",
+    "FEATURES/gateway/buses/encode.txt":     "A frame is encoded.\n",
+    "FEATURES/lonely.txt":                   "A promise nobody links.\n",
+    "RETIRED_FEATURES/old.txt":              "What was once claimed.\n",
+}
 
 TEST_DB = {
-    "gw/TEST/test-fwd.sh":    ['features = ["fwd"]',
+    "gw/TEST/test-fwd.sh":    ['features = ["gateway.forwarding.fwd"]',
                                'choices = ["one", "two"]'],
-    "gw/TEST/test-order.sh":  ['features = ["keeporder", "forwarding"]'],
+    "gw/TEST/test-order.sh":  ['features = ["gateway.forwarding.keeporder", '
+                               '"gateway.forwarding"]'],
     "gw/TEST/test-plain.sh":  ['choices = ["x"]'],
-    "bus/TEST/test-bus.sh":   ['features = ["decode", "lonely"]'],
-    "bus/TEST/test-typo.sh":  ['features = ["decod", "old"]'],
+    "bus/TEST/test-bus.sh":   ['features = ["gateway.buses.decode", '
+                               '"lonely"]'],
+    "bus/TEST/test-typo.sh":  ['features = ["gateway.buses.decod", "old", '
+                               '"+show.greet", "$p.fwd"]'],
 }
 
 VERDICT_DB = {
@@ -116,7 +114,10 @@ VERDICT_DB = {
 }
 
 
-def gateway(external=None):
-    """RETURN: str, the root of the gateway tree: the forest, the doc file
-    and the tests above; 'external' the map."""
-    return tree(FOREST, DOC, external, TEST_DB, VERDICT_DB)
+def gateway(published=None):
+    """RETURN: str, the root of the gateway tree: the features and the
+    tests above; 'published' the text of 'FEATURES/PUBLISHED.csv'."""
+    file_db = dict(FEATURE_DB)
+    if published is not None:
+        file_db["FEATURES/PUBLISHED.csv"] = published
+    return tree(file_db, TEST_DB, VERDICT_DB)

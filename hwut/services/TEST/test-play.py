@@ -2,12 +2,12 @@
 #
 # @hwut {
 #     title      = "hwut.play: shows and records"
-#     features   = ["play-save"]
+#     features   = ["services.play.save"]
 #     choices {
-#         accept_hints { features = ["accept-names-recording"] }
-#         look_hints  { features = ["look-hints-stale-recording"] }
-#         entrance    { features = ["play-save", "accept-whole"] }
-#         records     { features = ["play-reading", "play-save"] }
+#         accept_hints { features = ["services.accept.names_recording"] }
+#         look_hints  { features = ["services.look_hints_stale_recording"] }
+#         entrance    { features = ["services.play.save", "services.accept.whole"] }
+#         records     { features = ["services.play.reading", "services.play.save"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

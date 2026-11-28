@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "The coverage index: who executed this line, and what to run when it changes"
 #     choices {
-#         change   { features = ["who-executed"] }
-#         economy  { features = ["origin-segments"] }
-#         honest   { features = ["empty-is-no-clearance"] }
-#         keys     { features = ["run-keys"] }
-#         lossy    { features = ["index-not-merge"] }
-#         query    { features = ["who-executed"] }
-#         segments { features = ["origin-segments"] }
+#         change   { features = ["engine.coverage.database.who_executed"] }
+#         economy  { features = ["engine.coverage.database.origin_segments"] }
+#         honest   { features = ["engine.coverage.database.empty_is_no_clearance"] }
+#         keys     { features = ["engine.coverage.database.run_keys"] }
+#         lossy    { features = ["engine.coverage.database.index_not_merge"] }
+#         query    { features = ["engine.coverage.database.who_executed"] }
+#         segments { features = ["engine.coverage.database.origin_segments"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

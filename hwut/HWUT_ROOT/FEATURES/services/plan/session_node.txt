@@ -1,0 +1,2 @@
+'interactive = true' gives one SESSION node that supports the choices of its test, each still a TEST node.
+'hwut.plan --help' (nodes); plan P-5.

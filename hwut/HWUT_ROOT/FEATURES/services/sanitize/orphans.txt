@@ -1,0 +1,2 @@
+Records of an application or a choice the configuration no longer offers are proposed for 'forget'; a record whose application still stands and cannot be explored is unreachable, never proposed, and 'forget' refuses it.
+README 'hwut.remove.propose' (the judgement is sanitize's); RATIONALE E-18, E-125.

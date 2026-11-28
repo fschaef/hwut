@@ -1,0 +1,2 @@
+A point in time is a span back from now or an anchor -- today, yesterday, last-week, last-month, a weekday, a month -- naming one instant at 00:00 UTC.
+README section 6; RATIONALE P-15.

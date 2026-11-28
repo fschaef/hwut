@@ -1,0 +1,2 @@
+The far run's events come back as near ones as they happen: tree-begun and tree-done dropped, each directory below the bubble, 'platform' added, the time kept; a line that is no event and a far status other than 0 or 1 each a fault.
+adm/WORK/spec/42-platforms.txt, section 5; intend/42 ruling 20.

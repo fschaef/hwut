@@ -1,0 +1,2 @@
+Among the admissible nodes the scheduler starts the one the selection order puts first, plan order breaking every tie.
+run RATIONALE O-27, O-28, O-30.

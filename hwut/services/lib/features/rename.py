@@ -1,44 +1,41 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE 'hwut.features.rename' COMMAND LINE -- a feature id changes,
-         and every reference follows IN ONE STEP (spec 43 section 5, t-4).
+PURPOSE: THE 'hwut.features.rename' COMMAND LINE -- REFUSED between the
+         stages of the feature tree (spec/46 7.4).
 
-    hwut.features.rename <old id> <new id> [--directory=<path>]
+    hwut.features.rename <old id> <new id>
 
-The id is written anew on both sides of every line of
-'HWUT_ROOT/feature-forest.csv', in the headings of 'HWUT_ROOT/feature-doc.txt', in
-the left column of 'HWUT_ROOT/feature-external-map.csv', and in every
-'features = [...]' of the test headers and the confs below the top. The
-outside's names are untouched: that is what the map is for (T-e).
+A feature is renamed by moving its file below 'HWUT_ROOT/FEATURES/':
+
+    git mv HWUT_ROOT/FEATURES/<old path>.txt HWUT_ROOT/FEATURES/<new path>.txt
+
+then 'hwut.features.report' lists the links that are to follow, each
+outside the relation with the nearest id named. Stage 2 brings the face
+back, rewriting the links itself.
 
 EXIT STATUS (E-1, services/_exit.py):
-    0  OK       renamed
-    2  REFUSED  no root, no forest, an old id that stands nowhere, a new
-                one that is no id or stands already, or a file that states
-                a fault
+    2  REFUSED  always
 ______________________________________________________________________________
 """
 import sys
 
-from hwut.engine.orchestrator.exploration.feature_act import rename
-from ..._core                            import usage_line
-from .                                   import _common
+from ._stage import refused_main
 
-NAME  = "hwut.features.rename"
-USAGE = usage_line("usage: %s" % NAME,
-                   ("<old id>", "<new id>", "[--directory=<path>]"))
-HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip() \
-        + "\n" + USAGE
+NAME = "hwut.features.rename"
+HELP = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip()
 
 
 def main(argv=None, write=None):
     """
-    RETURN: E_ExitCode, the exit status (see the module purpose).
+    RETURN: E_ExitCode, REFUSED -- the way by hand written (see the module
+            purpose); OK for '--help'.
     """
-    return _common.act_main(NAME, HELP, USAGE, argv, write, 2,
-                            lambda root, directory, write, old, new:
-                            rename(root, old, new))
+    return refused_main(NAME, HELP, argv, write, lambda old, new:
+        "By hand: move the file -- 'git mv HWUT_ROOT/FEATURES/%s "
+        "HWUT_ROOT/FEATURES/%s' -- then run 'hwut.features.report'; it "
+        "lists the links that are to follow." % (old, new.replace(
+            "<path>", "<new path>")))
 
 
 if __name__ == "__main__":

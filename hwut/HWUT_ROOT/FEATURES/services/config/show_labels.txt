@@ -1,0 +1,2 @@
+'hwut.config.show' names in a LABELS section the label entries that concern what is shown, the silencing ones marked.
+RATIONALE E-19 (DECISION, 'hwut.show answers section 6').

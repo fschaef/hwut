@@ -1,0 +1,2 @@
+Whatever keeps a test from running is reported as that test's 'run-ended' with a verdict and its cause: a broken build, the tests it leaves unsupported, a '[MISDEP]' case -- also where no 'run-begun' went before.
+README section 1; RATIONALE O-3.

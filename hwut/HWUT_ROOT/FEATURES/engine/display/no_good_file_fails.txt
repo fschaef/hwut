@@ -1,0 +1,2 @@
+A case with no GOOD file reads 'no GOOD file [FAIL]' and fails.
+RATIONALE D-32.

@@ -2,13 +2,13 @@
  *     title      = "DeterministicStream RNG and SelectionMarker spread"
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         gauss      { features = ["java-random"] }
- *         primitives { features = ["java-random"] }
- *         ranges     { features = ["java-random"] }
- *         sample     { features = ["java-random"] }
- *         seed_sweep { features = ["java-random"] }
- *         select     { features = ["java-random"] }
- *         unchosen   { features = ["java-random"] }
+ *         gauss      { features = ["test_writing_support.java.random"] }
+ *         primitives { features = ["test_writing_support.java.random"] }
+ *         ranges     { features = ["test_writing_support.java.random"] }
+ *         sample     { features = ["test_writing_support.java.random"] }
+ *         seed_sweep { features = ["test_writing_support.java.random"] }
+ *         select     { features = ["test_writing_support.java.random"] }
+ *         unchosen   { features = ["test_writing_support.java.random"] }
  *     }
  *     interactive = true
  * }

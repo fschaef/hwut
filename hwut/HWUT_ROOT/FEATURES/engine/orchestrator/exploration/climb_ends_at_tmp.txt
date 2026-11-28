@@ -1,0 +1,2 @@
+The climb for the root conf ends at a 'TMP' standing beside a 'GOOD/': a fixture built there does not read the enclosing project's 'HWUT_ROOT/setup.conf'.
+README section 6; RATIONALE R-76.

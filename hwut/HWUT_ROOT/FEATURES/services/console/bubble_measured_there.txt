@@ -1,0 +1,2 @@
+A directory measured on a platform names it once in the final tree, '(linux)' after its name; its verdicts count in RESULTS as local ones do.
+adm/WORK/spec/42-platforms.txt, section 6.

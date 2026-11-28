@@ -3,11 +3,11 @@
 #
 # @hwut {
 #     title      = "The rename face: the boundary records follow the name."
-#     features   = ["rename-follows-name"]
+#     features   = ["services.rename.follows_name"]
 #     choices {
-#         labels { features = ["labels-follow", "rename-follows-name", "rename-collision-refused"] }
-#         across { features = ["rename-across-directories", "labels-follow", "move-is-rename"] }
-#         notes  { features = ["rename-says-never-edits"] }
+#         labels { features = ["services.labels.follow", "services.rename.follows_name", "services.rename.collision_refused"] }
+#         across { features = ["services.rename.across_directories", "services.labels.follow", "services.move_is_rename"] }
+#         notes  { features = ["services.rename.says_never_edits"] }
 #     }
 #     tolerance { eq_pattern = ["-- [0-9]+ file\\(s\\)"] }
 # }

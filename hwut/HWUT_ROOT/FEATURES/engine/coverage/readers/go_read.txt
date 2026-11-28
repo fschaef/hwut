@@ -1,0 +1,2 @@
+The Go cover profile is read as ranges, overlapping blocks unioned, the module name of 'go.mod' stripped from the path and the path left as it stands where there is none.
+README section 6b, 'What each format says'.

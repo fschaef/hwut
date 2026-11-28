@@ -1,0 +1,2 @@
+A node or an application nobody has measured goes after every measured one.
+RATIONALE O-30, O-32.

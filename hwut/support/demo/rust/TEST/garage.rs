@@ -4,13 +4,13 @@
 //                caps { timeout_sec = 900 } }
 //     interactive = true
 //     choices {
-//         space       { features = ["demo-rust+cover-space-from-hocon", "demo-rust+cover-space-iterator", "demo-rust+cover-hwut-runner"]
+//         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints = ["mismatches == 0"] } }
-//         random      { features = ["demo-rust+cover-deterministic-stream", "demo-rust+cover-hwut-runner"]
+//         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 //                       tolerance { constraints = ["mismatches == 0"] } }
-//         race-naive  { features = ["demo-rust+cover-deterministic-timeline", "demo-rust+cover-space-iterator", "demo-rust+cover-hwut-runner"]
+//         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints = ["overbooked > 0"] } }
-//         race-atomic { features = ["demo-rust+cover-deterministic-timeline", "demo-rust+cover-space-iterator", "demo-rust+cover-hwut-runner"]
+//         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints = ["overbooked == 0"] } }
 //     }
 // }

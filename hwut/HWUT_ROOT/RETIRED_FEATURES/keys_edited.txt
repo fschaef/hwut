@@ -1,0 +1,2 @@
+'hwut.features.key.add' and 'key.remove' change the keys a claim states itself -- a leaf in its TEST directory, an aggregate in the central file -- and '--all' takes a key off every claim stating it.
+spec 23 VERSION 10 section 9; RATIONALE R-96.

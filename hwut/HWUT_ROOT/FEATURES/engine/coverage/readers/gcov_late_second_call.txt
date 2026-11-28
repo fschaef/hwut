@@ -1,0 +1,2 @@
+gcov's second call is named late, over the '.gcda' the run wrote, and is none where there are none.
+README section 6b.

@@ -2,18 +2,18 @@
  *     title      = "HOCON parser: subset (A), annotated tree"
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         comments  { features = ["c-hocon"] }
- *         faults    { features = ["c-hocon"] }
- *         fuzz      { features = ["c-hocon"] }
- *         numbers   { features = ["c-hocon"] }
- *         oneline   { features = ["c-hocon"] }
- *         positions { features = ["c-hocon"] }
- *         quoting   { features = ["c-hocon"] }
- *         refused   { features = ["c-hocon"] }
- *         scalars   { features = ["c-hocon"] }
- *         structure { features = ["c-hocon"] }
- *         triple    { features = ["c-hocon"] }
- *         unclosed  { features = ["c-hocon"] }
+ *         comments  { features = ["test_writing_support.c.hocon"] }
+ *         faults    { features = ["test_writing_support.c.hocon"] }
+ *         fuzz      { features = ["test_writing_support.c.hocon"] }
+ *         numbers   { features = ["test_writing_support.c.hocon"] }
+ *         oneline   { features = ["test_writing_support.c.hocon"] }
+ *         positions { features = ["test_writing_support.c.hocon"] }
+ *         quoting   { features = ["test_writing_support.c.hocon"] }
+ *         refused   { features = ["test_writing_support.c.hocon"] }
+ *         scalars   { features = ["test_writing_support.c.hocon"] }
+ *         structure { features = ["test_writing_support.c.hocon"] }
+ *         triple    { features = ["test_writing_support.c.hocon"] }
+ *         unclosed  { features = ["test_writing_support.c.hocon"] }
  *     }
  *     interactive = true
  * }

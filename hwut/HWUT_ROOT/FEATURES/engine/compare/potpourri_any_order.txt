@@ -1,0 +1,2 @@
+The lines of a 'potpourri' region match in any order: each line needs a distinct equivalent partner, and a leftover line on either side fails.
+MANUAL section 8; SEMANTICS section 7.5 POTPOURRI; top README 'Order, tamed'.

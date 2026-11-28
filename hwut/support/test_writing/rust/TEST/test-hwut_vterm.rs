@@ -2,15 +2,15 @@
 //     title      = "A terminal's screen read by a test: libvterm through dlopen."
 //     build      { framework = "make", target = "%.exe" }
 //     choices {
-//         attributes { features = ["rust-vterm"] }
-//         colours    { features = ["rust-vterm"] }
-//         events     { features = ["rust-vterm"] }
-//         keys       { features = ["rust-vterm"] }
-//         missing    { features = ["rust-vterm"] }
-//         regions    { features = ["rust-vterm"] }
-//         screen     { features = ["rust-vterm"] }
-//         text       { features = ["rust-vterm"] }
-//         unnoticed  { features = ["rust-vterm"] }
+//         attributes { features = ["test_writing_support.rust.vterm"] }
+//         colours    { features = ["test_writing_support.rust.vterm"] }
+//         events     { features = ["test_writing_support.rust.vterm"] }
+//         keys       { features = ["test_writing_support.rust.vterm"] }
+//         missing    { features = ["test_writing_support.rust.vterm"] }
+//         regions    { features = ["test_writing_support.rust.vterm"] }
+//         screen     { features = ["test_writing_support.rust.vterm"] }
+//         text       { features = ["test_writing_support.rust.vterm"] }
+//         unnoticed  { features = ["test_writing_support.rust.vterm"] }
 //     }
 //     interactive = true
 // }

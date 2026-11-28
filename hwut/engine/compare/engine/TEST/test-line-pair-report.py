@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "LinePair: subject_and_nominal_line_element_lists()"
-#     features   = ["line-pair-element-lists"]
+#     features   = ["engine.compare.engine.line_pair_element_lists"]
 #     choices    = ["accordion", "exhaustion", "monkey", "visible-nothing"]
 # }
 #

@@ -1,0 +1,2 @@
+A merge session runs open, present, resolve, close in that order: open and close once, resolve inside the open session.
+README 11.4, 11.6a.

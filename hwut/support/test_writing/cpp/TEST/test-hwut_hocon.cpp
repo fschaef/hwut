@@ -2,18 +2,18 @@
  *     title      = "HOCON parser: subset (A), annotated tree"
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         comments  { features = ["cpp-hocon"] }
- *         faults    { features = ["cpp-hocon"] }
- *         fuzz      { features = ["cpp-hocon"] }
- *         numbers   { features = ["cpp-hocon"] }
- *         oneline   { features = ["cpp-hocon"] }
- *         positions { features = ["cpp-hocon"] }
- *         quoting   { features = ["cpp-hocon"] }
- *         refused   { features = ["cpp-hocon"] }
- *         scalars   { features = ["cpp-hocon"] }
- *         structure { features = ["cpp-hocon"] }
- *         triple    { features = ["cpp-hocon"] }
- *         unclosed  { features = ["cpp-hocon"] }
+ *         comments  { features = ["test_writing_support.cpp.hocon"] }
+ *         faults    { features = ["test_writing_support.cpp.hocon"] }
+ *         fuzz      { features = ["test_writing_support.cpp.hocon"] }
+ *         numbers   { features = ["test_writing_support.cpp.hocon"] }
+ *         oneline   { features = ["test_writing_support.cpp.hocon"] }
+ *         positions { features = ["test_writing_support.cpp.hocon"] }
+ *         quoting   { features = ["test_writing_support.cpp.hocon"] }
+ *         refused   { features = ["test_writing_support.cpp.hocon"] }
+ *         scalars   { features = ["test_writing_support.cpp.hocon"] }
+ *         structure { features = ["test_writing_support.cpp.hocon"] }
+ *         triple    { features = ["test_writing_support.cpp.hocon"] }
+ *         unclosed  { features = ["test_writing_support.cpp.hocon"] }
  *     }
  *     interactive = true
  * }

@@ -1,0 +1,2 @@
+For words that differ two 'eq_pattern' alternatives are proposed, one by character class and one by edit operations, each shown only if it matches both words whole.
+README 'THE TOLERANCE PANE'; RATIONALE E-120.

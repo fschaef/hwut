@@ -1,0 +1,2 @@
+The retired 'slash = true' in any 'tolerance { }' becomes an 'eq_pattern', and 'slash = false' is removed.
+'hwut.renovate --help'; compare C-18.

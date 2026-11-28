@@ -1,0 +1,2 @@
+Dot-sourcing 'services/shell/hwut.ps1' registers every hwut face on PATH for TAB completion in PowerShell.
+doc/HOWTO-COMPLETION.txt.

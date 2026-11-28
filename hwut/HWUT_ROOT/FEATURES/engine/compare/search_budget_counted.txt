@@ -1,0 +1,2 @@
+The association search is bounded by a budget counted in expanded nodes, so its cost is the same on every machine.
+RATIONALE C-16; intend 19.

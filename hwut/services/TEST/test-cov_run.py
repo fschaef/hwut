@@ -2,13 +2,13 @@
 #
 # @hwut {
 #     title      = "hwut.cov.run end to end"
-#     features   = ["cov-run-records"]
+#     features   = ["services.cov.run_records"]
 #     choices {
-#         door   { features = ["run-no-coverage-option", "cov-run-wish", "face-empty-said"] }
-#         output { features = ["cov-run-output"] }
+#         door   { features = ["services.run.no_coverage_option", "services.cov.run_wish", "services.face.empty_said"] }
+#         output { features = ["services.cov.run_output"] }
 #         real   { }
 #         run    { }
-#         trace  { features = ["cov-run-trace", "help-explains-coverage"] }
+#         trace  { features = ["services.cov.run_trace", "services.help.explains_coverage"] }
 #         unmeasurable { }
 #         deviation    { }
 #         stage        { }

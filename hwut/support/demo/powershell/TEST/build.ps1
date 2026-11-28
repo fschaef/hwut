@@ -5,9 +5,9 @@
 #     pype    = "build.pypes"
 #     same    = true
 #     choices = ["serial", "parallel"]
-#     features = ["demo-powershell+cover-pype-in-header", "demo-powershell+cover-pype-system", "demo-powershell+cover-same-nominal", "demo-powershell+cover-choices-as-list",
-#                 "demo-powershell+cover-pype-push-pop", "demo-powershell+cover-pype-entry-exit", "demo-powershell+cover-pype-import", "demo-powershell+cover-pype-repeat-group",
-#                 "demo-powershell+cover-pype-quantity", "demo-powershell+cover-pype-anchors-globs-flush"]
+#     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+#                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
+#                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
 #     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
 # }
 #

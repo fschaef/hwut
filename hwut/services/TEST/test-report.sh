@@ -3,21 +3,21 @@
 #
 # @hwut {
 #     title      = "The hwut.report face: the databases, rendered."
-#     features   = ["report-traditional-page"]
+#     features   = ["services.report.traditional_page"]
 #     choices {
-#         color         { features = ["report-colour"] }
-#         json          { features = ["report-machine-formats"] }
-#         junit         { features = ["report-machine-formats"] }
-#         never_run     { features = ["report-no-good-file"] }
-#         not_in_book   { features = ["report-not-in-book"] }
-#         refused       { features = ["face-refusal-by-name"] }
-#         stain         { features = ["report-stain-fails"] }
-#         stain_last_ok { features = ["report-stain-fails"] }
-#         tap           { features = ["report-machine-formats"] }
+#         color         { features = ["services.report.colour"] }
+#         json          { features = ["services.report.machine_formats"] }
+#         junit         { features = ["services.report.machine_formats"] }
+#         never_run     { features = ["services.report.no_good_file"] }
+#         not_in_book   { features = ["services.report.not_in_book"] }
+#         refused       { features = ["services.face.refusal_by_name"] }
+#         stain         { features = ["services.report.stain_fails"] }
+#         stain_last_ok { features = ["services.report.stain_fails"] }
+#         tap           { features = ["services.report.machine_formats"] }
 #         traditional   { }
-#         width         { features = ["services-report-width"] }
-#         run_agrees    { features = ["report-agrees-with-run"] }
-#         run_width     { features = ["services-report-width"] }
+#         width         { features = ["services.report.width"] }
+#         run_agrees    { features = ["services.report.agrees_with_run"] }
+#         run_width     { features = ["services.report.width"] }
 #     }
 # }
 #

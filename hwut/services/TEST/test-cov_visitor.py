@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "The converters are visitors: every measure accounted for, no name outside the vocabulary"
-#     features   = ["cov-measures-accounted"]
+#     features   = ["services.cov.measures_accounted"]
 #     choices    = ["accounted", "vocabulary", "walk", "markers"]
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

@@ -1,0 +1,2 @@
+The line associations of two potpourris are provided for display.
+ARCHITECTURE 'MODULE MAP': potpourri associate, best_match.

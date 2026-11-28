@@ -2,15 +2,15 @@
  *     title      = "A terminal's screen read by a test: libvterm, loaded at run time."
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         attributes { features = ["cpp-vterm"] }
- *         colours    { features = ["cpp-vterm"] }
- *         events     { features = ["cpp-vterm"] }
- *         keys       { features = ["cpp-vterm"] }
- *         missing    { features = ["cpp-vterm"] }
- *         regions    { features = ["cpp-vterm"] }
- *         screen     { features = ["cpp-vterm"] }
- *         text       { features = ["cpp-vterm"] }
- *         unnoticed  { features = ["cpp-vterm"] }
+ *         attributes { features = ["test_writing_support.cpp.vterm"] }
+ *         colours    { features = ["test_writing_support.cpp.vterm"] }
+ *         events     { features = ["test_writing_support.cpp.vterm"] }
+ *         keys       { features = ["test_writing_support.cpp.vterm"] }
+ *         missing    { features = ["test_writing_support.cpp.vterm"] }
+ *         regions    { features = ["test_writing_support.cpp.vterm"] }
+ *         screen     { features = ["test_writing_support.cpp.vterm"] }
+ *         text       { features = ["test_writing_support.cpp.vterm"] }
+ *         unnoticed  { features = ["test_writing_support.cpp.vterm"] }
  *     }
  *     interactive = true
  * }

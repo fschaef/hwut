@@ -1,0 +1,2 @@
+Without a platform word every defined platform is specified; '-p <platform>' narrows to those named, '--exclude-platform <platform>' takes one out, '--exclude-local' takes 'local' out; read where the face runs, each name once and in order, spelt back; refused by name elsewhere; words leaving no platform refused; a '-p' no bubble requires is a NOTE.
+adm/WORK/spec/42-platforms.txt, section 2; intend/42 rulings 9, 11, 12; engine/platforms RATIONALE PL-3.

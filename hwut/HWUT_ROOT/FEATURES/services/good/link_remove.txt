@@ -1,0 +1,2 @@
+A '.txt' other cases link is not removed: 'hwut.remove' names the links and the three ways out; a linked case's removal takes its link and leaves the text.
+RATIONALE E-209.

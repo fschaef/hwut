@@ -3,9 +3,9 @@
 !     build     { framework = "make", target = "%.exe" }
 !     tolerance { stderr_ignored = true }
 !     choices {
-!         sell   { features = ["demo-fortran+cover-unordered-table", "demo-fortran+cover-stderr-ignored", "demo-fortran+cover-collision"] }
-!         report { features = ["demo-fortran+cover-output-file", "demo-fortran+cover-keyed-table-separator", "demo-fortran+cover-dependency",
-!                              "demo-fortran+cover-frame-scripts", "demo-fortran+cover-test-scripts", "demo-fortran+cover-stderr-ignored"]
+!         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+!         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+!                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 !                  output   = ["<stdout>", "stock.csv"] }
 !     }
 ! }

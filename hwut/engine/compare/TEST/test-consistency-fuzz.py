@@ -3,10 +3,10 @@
 # @hwut {
 #     title      = "Generative Judge/Lawyer consistency net"
 #     choices {
-#         consistency { features = ["verdict-and-diff-agree"] }
-#         constraints { features = ["verdict-and-diff-agree", "constraint-binding"] }
-#         metamorphic { features = ["verdict-and-diff-agree", "potpourri-any-order", "analogy-consistent", "numbers-within-ratio", "visible-nothing"] }
-#         reflexive   { features = ["verdict-and-diff-agree"] }
+#         consistency { features = ["engine.compare.verdict_and_diff_agree"] }
+#         constraints { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.constraint_binding"] }
+#         metamorphic { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order", "engine.compare.analogy_consistent", "engine.compare.numbers_within_ratio", "engine.compare.visible_nothing"] }
+#         reflexive   { features = ["engine.compare.verdict_and_diff_agree"] }
 #     }
 # }
 #

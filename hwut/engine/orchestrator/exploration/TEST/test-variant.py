@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Variant groups: dimensions of configuration"
-#     features   = ["variant-groups-declared", "variant-selected"]
+#     features   = ["engine.orchestrator.exploration.variant_groups_declared", "engine.orchestrator.exploration.variant_selected"]
 #     choices    = ["declared", "refused", "selected", "vocabulary"]
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

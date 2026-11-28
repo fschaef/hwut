@@ -1,0 +1,2 @@
+'DeterministicStream' and 'SelectionMarker' in Rust draw the stream 'deterministic_random.py' draws, seed for seed: the Rust test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; src/deterministic_random.rs.

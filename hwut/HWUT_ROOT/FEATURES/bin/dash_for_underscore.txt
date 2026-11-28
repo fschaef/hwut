@@ -1,0 +1,2 @@
+A launcher's name carries '-' where its module's name carries '_'.
+README, 'THE DEFAULT FACE', second paragraph.

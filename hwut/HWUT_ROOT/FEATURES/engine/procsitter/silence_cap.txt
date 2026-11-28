@@ -1,0 +1,2 @@
+A call silent on both production ports for the output gap is ended as stalled; a call that flushes is left alone, and without the cap silence is no fault.
+MANUAL 4, max_output_gap_sec.

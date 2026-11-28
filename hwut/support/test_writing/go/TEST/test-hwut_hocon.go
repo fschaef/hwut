@@ -3,18 +3,18 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { file_size_mb = 256 } }
 //     choices {
-//          comments  { features = ["go-hocon"] }
-//          faults    { features = ["go-hocon"] }
-//          fuzz      { features = ["go-hocon"] }
-//          numbers   { features = ["go-hocon"] }
-//          oneline   { features = ["go-hocon"] }
-//          positions { features = ["go-hocon"] }
-//          quoting   { features = ["go-hocon"] }
-//          refused   { features = ["go-hocon"] }
-//          scalars   { features = ["go-hocon"] }
-//          structure { features = ["go-hocon"] }
-//          triple    { features = ["go-hocon"] }
-//          unclosed  { features = ["go-hocon"] }
+//          comments  { features = ["test_writing_support.go.hocon"] }
+//          faults    { features = ["test_writing_support.go.hocon"] }
+//          fuzz      { features = ["test_writing_support.go.hocon"] }
+//          numbers   { features = ["test_writing_support.go.hocon"] }
+//          oneline   { features = ["test_writing_support.go.hocon"] }
+//          positions { features = ["test_writing_support.go.hocon"] }
+//          quoting   { features = ["test_writing_support.go.hocon"] }
+//          refused   { features = ["test_writing_support.go.hocon"] }
+//          scalars   { features = ["test_writing_support.go.hocon"] }
+//          structure { features = ["test_writing_support.go.hocon"] }
+//          triple    { features = ["test_writing_support.go.hocon"] }
+//          unclosed  { features = ["test_writing_support.go.hocon"] }
 //     }
 //     interactive = true
 // }

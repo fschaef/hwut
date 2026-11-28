@@ -4,8 +4,8 @@
 # @hwut {
 #     title      = "adm/bundle.sh --self: a bundle that lands in a standing tree"
 #     choices {
-#         self    { features = ["bundle-self-applying", "bundle-classifies"] }
-#         refused { features = ["bundle-manifest-proved", "bundle-wrong-root-refused", "bundle-self-limits"] }
+#         self    { features = ["adm.bundle_self_applying", "adm.bundle_classifies"] }
+#         refused { features = ["adm.bundle_manifest_proved", "adm.bundle_wrong_root_refused", "adm.bundle_self_limits"] }
 #     }
 # }
 #

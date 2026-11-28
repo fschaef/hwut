@@ -3,18 +3,18 @@
 # @hwut {
 #     title      = "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features = ["bash-hocon"] }
-#         faults    { features = ["bash-hocon"] }
-#         fuzz      { features = ["bash-hocon"] }
-#         numbers   { features = ["bash-hocon"] }
-#         oneline   { features = ["bash-hocon"] }
-#         positions { features = ["bash-hocon"] }
-#         quoting   { features = ["bash-hocon"] }
-#         refused   { features = ["bash-hocon"] }
-#         scalars   { features = ["bash-hocon"] }
-#         structure { features = ["bash-hocon"] }
-#         triple    { features = ["bash-hocon"] }
-#         unclosed  { features = ["bash-hocon"] }
+#         comments  { features = ["test_writing_support.bash.hocon"] }
+#         faults    { features = ["test_writing_support.bash.hocon"] }
+#         fuzz      { features = ["test_writing_support.bash.hocon"] }
+#         numbers   { features = ["test_writing_support.bash.hocon"] }
+#         oneline   { features = ["test_writing_support.bash.hocon"] }
+#         positions { features = ["test_writing_support.bash.hocon"] }
+#         quoting   { features = ["test_writing_support.bash.hocon"] }
+#         refused   { features = ["test_writing_support.bash.hocon"] }
+#         scalars   { features = ["test_writing_support.bash.hocon"] }
+#         structure { features = ["test_writing_support.bash.hocon"] }
+#         triple    { features = ["test_writing_support.bash.hocon"] }
+#         unclosed  { features = ["test_writing_support.bash.hocon"] }
 #     }
 #     interactive = true
 # }

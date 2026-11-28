@@ -1,0 +1,2 @@
+'fail_book.py' prints, for every case of a '--fail' run that passed, what its directory's book says of it now.
+The tool's docstring.

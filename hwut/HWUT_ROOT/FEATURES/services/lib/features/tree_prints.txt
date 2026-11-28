@@ -1,0 +1,2 @@
+'hwut.features.tree' prints the tree as written, sorted by name, collapsed by default -- a deriving feature one line '(+)' with its generic, its overrides and own features below; '--expand' every member, '<id>' a subtree expanded where it reaches inside a generic feature, '--doc' the texts and an override's promise, '--generic' the generic features, '--list' the implementation ids; a tree with faults names every fault.
+spec/46 7.2.

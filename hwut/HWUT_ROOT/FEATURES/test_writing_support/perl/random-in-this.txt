@@ -1,0 +1,2 @@
+'Hwut::DeterministicStream' and 'Hwut::SelectionMarker' draw the stream 'deterministic_random.py' draws, seed for seed: the Perl test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; Hwut/DeterministicRandom.pm.

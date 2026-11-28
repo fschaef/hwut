@@ -1,0 +1,2 @@
+A dot belongs to a number only where digits or an exponent follow.
+RATIONALE C-17.

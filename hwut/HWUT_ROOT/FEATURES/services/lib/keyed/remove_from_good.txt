@@ -1,0 +1,2 @@
+'d' removes from GOOD the marked lines, the whole region the cursor stands in, or the cursor's line -- never the closing token -- and splits no region.
+RATIONALE E-86.

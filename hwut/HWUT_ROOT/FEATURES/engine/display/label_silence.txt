@@ -1,0 +1,2 @@
+A bare run silences what the standard label marks; naming a label or a literal target lifts the silence, and an unknown label is refused by name.
+Stated in the test only: display's documents are silent; a selection word of the face.

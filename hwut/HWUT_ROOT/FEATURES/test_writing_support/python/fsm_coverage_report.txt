@@ -1,0 +1,2 @@
+At the end a sorted report says how many states were visited and transitions taken, each transition taken or not, the states never entered, where the machine ended, and a breach where it ended outside the final states.
+Section 5.

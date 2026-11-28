@@ -1,0 +1,2 @@
+There is no slash switch: '/' and the backslash are interchangeable where an equivalence pattern says so.
+RATIONALE C-18 (MANUAL section 4 SLASHES still names a switch).

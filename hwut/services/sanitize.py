@@ -782,23 +782,23 @@ def registry_issue_list(root):
                 (spec 43 section 6 -- 'register', 'redirect', 'repoint' and
                 'fold' are gone with the position that implied identity)
             [1] list[str], what the ONE detector ('feature_detector')
-                notes of the files and the links of the tree at 'root': a
-                documented feature in no forest line, an undocumented root,
-                a link to no feature, a file of the past; where no forest
-                stands, nothing; where a forest above governs this bubble,
-                only that.
+                notes of the tree and the links at 'root': a feature
+                without description, a link outside the relation, a
+                generic feature nobody derives from, a file of the past;
+                where no tree stands, nothing; where a tree above governs
+                this bubble, only that.
     """
     from ..engine.orchestrator.exploration import feature_detector as fd
     from ..engine.orchestrator.exploration.feature_view import (view_of,
                                                                 ViewRefused)
-    from ..engine.orchestrator.exploration.finder import FOREST_FILE_NAME
+    from ..engine.orchestrator.exploration.feature_tree import FEATURES_NAME
     from ..engine.orchestrator.exploration.tree_explorer import forest_top
+    place = "HWUT_ROOT/%s/" % FEATURES_NAME
     top = forest_top(root)
     if os.path.normpath(top) != os.path.normpath(os.path.abspath(root)):
         return [], ["features: the '%s' at '%s' governs here "
                     "=> sanitize there"
-                    % (FOREST_FILE_NAME,
-                       os.path.relpath(top, os.path.abspath(root)))]
+                    % (place, os.path.relpath(top, os.path.abspath(root)))]
     try:
         view = view_of(root)
     except ViewRefused as refusal:
@@ -807,9 +807,12 @@ def registry_issue_list(root):
             past = fd.past_file_list(top)
             return [], ["files of the past stand, and no '%s' => "
                         "hwut.features.init: %s"
-                        % (FOREST_FILE_NAME, ", ".join(past))] if past else []
+                        % (place, ", ".join(past))] if past else []
         return [], ["features: %s" % text]
-    return [], [each.text[len("NOTE  "):] for each in fd.detect(view)]
+    #  A PROJECT OF ITS OWN the face names itself (E-200), once.
+    return [], [each.text[len("NOTE  "):] if each.text.startswith("NOTE  ")
+                else each.text[len("NOTE: "):]
+                for each in fd.detect(view) if each.kind != fd.PROJECT]
 
 
 def books_issue_list(directory, app_set):

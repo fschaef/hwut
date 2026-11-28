@@ -1,0 +1,2 @@
+'#' and '//' begin a comment to the end of the line, also after a value; a comment never becomes content.
+Section 5.

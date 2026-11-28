@@ -1,0 +1,2 @@
+With VUT_COMPARE_CROSS_CHECK=1 every verdict is derived a second time through the association and a divergence raises CrossCheckError.
+SEMANTICS section 1, D-4.

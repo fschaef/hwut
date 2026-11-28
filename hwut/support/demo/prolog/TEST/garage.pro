@@ -2,13 +2,13 @@
 %     title    = "Demo: a garage's space counter -- a space, a stream and races, generated"
 %     interactive = true
 %     choices {
-%         space       { features = ["demo-prolog+cover-space-from-hocon", "demo-prolog+cover-space-iterator", "demo-prolog+cover-hwut-runner"]
+%         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %                       tolerance { constraints = ["mismatches == 0"] } }
-%         random      { features = ["demo-prolog+cover-deterministic-stream", "demo-prolog+cover-hwut-runner"]
+%         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 %                       tolerance { constraints = ["mismatches == 0"] } }
-%         race-naive  { features = ["demo-prolog+cover-deterministic-timeline", "demo-prolog+cover-space-iterator", "demo-prolog+cover-hwut-runner"]
+%         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %                       tolerance { constraints = ["overbooked > 0"] } }
-%         race-atomic { features = ["demo-prolog+cover-deterministic-timeline", "demo-prolog+cover-space-iterator", "demo-prolog+cover-hwut-runner"]
+%         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %                       tolerance { constraints = ["overbooked == 0"] } }
 %     }
 % }

@@ -1,0 +1,2 @@
+'hwut.renovate' says how hwut 1.0's words would be carried into 2.0's -- the title and '--not' lines of 'hwut-info.dat', 'numeric', 'whitespace_eqv', 'slash_eqv' -- and writes nothing.
+RATIONALE E-99; 'hwut.renovate --help'.

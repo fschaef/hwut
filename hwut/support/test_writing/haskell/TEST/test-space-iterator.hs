@@ -2,8 +2,8 @@
 --     title      = "space_iterator: every combination of a parameter basis"
 --     build      { framework = "make", target = "%.exe" }
 --     choices {
---         product { features = ["haskell-space"] }
---         edges   { features = ["haskell-space"] }
+--         product { features = ["test_writing_support.haskell.space"] }
+--         edges   { features = ["test_writing_support.haskell.space"] }
 --     }
 --     interactive = true
 -- }

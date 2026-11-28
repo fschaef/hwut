@@ -1,0 +1,2 @@
+A glob that met nothing is warned of by name, and a wish that selects no run creates no label and answers EMPTY (3).
+The help of 'hwut.labels.create', EXIT STATUS 3.

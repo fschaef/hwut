@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title    = "adm/requirement-check.sh: ok, MISSING, OLD; exit 1 for the census and the test writing support"
-#     features = ["requirement-check"]
+#     features = ["adm.requirement_check"]
 #     choices  = ["census", "road", "support"]
 # }
 #

@@ -1,0 +1,2 @@
+'get_test_cases' turns the set into a flat ordered sequence of (file, choice) cases with their records -- every choice of every application, or the named files and choices; the choice-less application yields its 'None' case.
+README sections 11, 12; RATIONALE R-19, R-20.

@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title = "The configuration namespace: which key is read where."
-#     features = ["key-places-enforced"]
+#     features = ["engine.orchestrator.exploration.key_places_enforced"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

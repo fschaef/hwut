@@ -1,0 +1,2 @@
+Observing a check or displaying a difference changes no verdict.
+README 12; 9.

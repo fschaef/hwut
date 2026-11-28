@@ -4,9 +4,9 @@
 //                 caps { timeout_sec = 900 } }
 //     tolerance { stderr_ignored = true }
 //     choices {
-//         sell   { features = ["demo-rust+cover-unordered-table", "demo-rust+cover-stderr-ignored", "demo-rust+cover-collision"] }
-//         report { features = ["demo-rust+cover-output-file", "demo-rust+cover-keyed-table-separator", "demo-rust+cover-dependency",
-//                              "demo-rust+cover-frame-scripts", "demo-rust+cover-test-scripts", "demo-rust+cover-stderr-ignored"]
+//         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+//         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+//                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 //                  output   = ["<stdout>", "stock.csv"] }
 //     }
 // }

@@ -1,0 +1,2 @@
+A completion never fails loudly: whatever goes wrong, no candidate, nothing on stderr, status 0.
+RATIONALE E-151 (THE LAWS).

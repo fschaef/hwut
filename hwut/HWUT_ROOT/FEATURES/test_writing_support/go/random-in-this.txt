@@ -1,0 +1,2 @@
+'DeterministicStream' and 'SelectionMarker' in Go draw the stream 'deterministic_random.py' draws, seed for seed: the Go test prints the Python test's GOOD files byte for byte -- 'gauss' within the band its GOOD allows the libm path -- which it is held against by link.
+README.txt, section 2; deterministicrandom/deterministic_random.go.

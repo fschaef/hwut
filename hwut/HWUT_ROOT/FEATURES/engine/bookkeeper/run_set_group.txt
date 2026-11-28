@@ -1,0 +1,2 @@
+A set of runs becomes one group number, issued once per distinct set; group 0 is the empty set.
+README section 1, 'group_table.py'; RATIONALE B-3.

@@ -1,0 +1,1 @@
+A bubble without a feature tree of its own is answered by the one above it, called inside it too; inside a bubble without one the faces refuse with '=> hwut.features.init'; a bubble with one answers for itself.

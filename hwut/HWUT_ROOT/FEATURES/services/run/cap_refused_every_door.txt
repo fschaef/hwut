@@ -1,0 +1,2 @@
+'hwut.plan' names the same case 'UNCAPPED [FAIL]', and the faces that run without a plan -- 'hwut.accept', 'hwut.play', 'hwut.merge', 'hwut.report.details' -- refuse to run it, by the same reason.
+RATIONALE E-135 names 'hwut.run' and 'hwut.cov.run' only; exploration R-80.

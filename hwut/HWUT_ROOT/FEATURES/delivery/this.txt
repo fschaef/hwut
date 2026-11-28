@@ -1,0 +1,1 @@
+Delivery -- hwut reaches a user's machine: wheel, pipx, Debian package, image

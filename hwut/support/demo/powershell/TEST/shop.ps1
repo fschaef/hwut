@@ -4,9 +4,9 @@
 #     title     = "Demo: a shop's stock -- what the directory's hwut.conf arranges"
 #     tolerance { stderr_ignored = true }
 #     choices {
-#         sell   { features = ["demo-powershell+cover-unordered-table", "demo-powershell+cover-stderr-ignored", "demo-powershell+cover-collision"] }
-#         report { features = ["demo-powershell+cover-output-file", "demo-powershell+cover-keyed-table-separator", "demo-powershell+cover-dependency",
-#                              "demo-powershell+cover-frame-scripts", "demo-powershell+cover-test-scripts", "demo-powershell+cover-stderr-ignored"]
+#         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+#         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+#                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 #                  output   = ["<stdout>", "stock.csv"] }
 #     }
 # }

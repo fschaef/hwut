@@ -1,0 +1,2 @@
+What 'hwut.config.show' prints is the specification language itself and can be read back.
+README 'hwut.config.show' (R-50).

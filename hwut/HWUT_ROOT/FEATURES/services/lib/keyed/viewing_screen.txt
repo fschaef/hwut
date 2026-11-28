@@ -1,0 +1,2 @@
+The screen for looking ('hwut.diff') shows the same panes with moving, search and help, and no key that changes GOOD or opens an editing pane acts.
+RATIONALE E-79, E-118 (COST).

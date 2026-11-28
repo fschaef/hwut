@@ -1,0 +1,2 @@
+An observer is notified of every step, a missing method is no fault, and one that raises changes no verdict.
+README 12.

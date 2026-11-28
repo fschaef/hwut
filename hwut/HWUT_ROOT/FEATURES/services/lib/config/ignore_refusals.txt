@@ -1,0 +1,2 @@
+A path naming a directory or a file that does not exist, an unknown option, '--wishlist' without a file and a list that cannot be read are refused by name, and nothing is written.
+The face's help, last paragraph.

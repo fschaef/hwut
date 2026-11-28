@@ -1,0 +1,2 @@
+The register is written in the book's own act, and every act runs under the directory's lock, which a holder above takes once for a session.
+README section 1a; RATIONALE B-9.

@@ -1,0 +1,2 @@
+Every registered format has a real artefact filed under it, reads it, and every file there is an artefact or named provenance.
+RATIONALE D-30; README section 7; HOW-TO-INTEGRATE.

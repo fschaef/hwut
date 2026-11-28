@@ -1,0 +1,2 @@
+A libvterm that cannot be loaded raises 'LibraryMissing', whose text carries the hint how to install or name the library.
+README section 4.

@@ -1,0 +1,2 @@
+A record survives its text spelling and back, byte-stably: provenance, the counts flag and every source block.
+README section 4; FORMAT sections 1 to 6.

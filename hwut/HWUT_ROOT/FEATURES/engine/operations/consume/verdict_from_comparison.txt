@@ -1,0 +1,2 @@
+Each subject is held against its nominal: a match passes, a difference fails and the report names the mismatch.
+README 8.

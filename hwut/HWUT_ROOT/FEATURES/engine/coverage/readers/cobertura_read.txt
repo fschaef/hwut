@@ -1,0 +1,2 @@
+Cobertura XML is read: every '<line>' executable, every non-zero 'hits' covered, no branch point from 'condition-coverage', and a foreign root left alone.
+README section 6b, 'What each format says'; RATIONALE D-43.

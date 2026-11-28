@@ -1,47 +1,41 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE 'hwut.features.retire' COMMAND LINE -- a claim is no longer
-         made (spec 43 section 5; intend/43 T-s).
+PURPOSE: THE 'hwut.features.retire' COMMAND LINE -- REFUSED between the
+         stages of the feature tree (spec/46 7.4).
 
-    hwut.features.retire <id> [--directory=<path>]
+    hwut.features.retire <id>
 
-The feature's block in 'HWUT_ROOT/feature-doc.txt' takes the heading
-'[[<id>:retired]]' -- the claim kept as it was -- and the id leaves every
-line of 'HWUT_ROOT/feature-forest.csv'. A retired claim has no verdict, counts
-nowhere, and 'f/<id>' refuses it. An id with children is refused: retire
-them first, a retired claim has nothing below it.
+Retiring is a move into 'HWUT_ROOT/RETIRED_FEATURES/', the path kept:
 
-REVIVAL is by hand: ':retired' struck from the heading, the id entered in
-a forest line. A test that still links a retired feature is named by
-'hwut.report.features'.
+    git mv HWUT_ROOT/FEATURES/<path>.txt HWUT_ROOT/RETIRED_FEATURES/<path>.txt
+
+A retired detail moves with its label into the file of the same path
+there. A link to a retired feature is no error: it counts as no link. The
+reason of a retirement is plain text in the retired file. Revival is the
+move back.
 
 EXIT STATUS (E-1, services/_exit.py):
-    0  OK       retired
-    2  REFUSED  no root, no forest, an id that stands nowhere or is retired
-                already, an id with children or named in the map, or a
-                file that states a fault
+    2  REFUSED  always
 ______________________________________________________________________________
 """
 import sys
 
-from hwut.engine.orchestrator.exploration.feature_act import retire
-from ..._core                            import usage_line
-from .                                   import _common
+from ._stage import refused_main
 
-NAME  = "hwut.features.retire"
-USAGE = usage_line("usage: %s" % NAME, ("<id>", "[--directory=<path>]"))
-HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip() \
-        + "\n" + USAGE
+NAME = "hwut.features.retire"
+HELP = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip()
 
 
 def main(argv=None, write=None):
     """
-    RETURN: E_ExitCode, the exit status (see the module purpose).
+    RETURN: E_ExitCode, REFUSED -- the way by hand written (see the module
+            purpose); OK for '--help'.
     """
-    return _common.act_main(NAME, HELP, USAGE, argv, write, 1,
-                            lambda root, directory, write, name:
-                            retire(root, name))
+    return refused_main(NAME, HELP, argv, write, lambda place, _:
+        "Retiring is a move: 'git mv HWUT_ROOT/FEATURES/%s "
+        "HWUT_ROOT/RETIRED_FEATURES/%s'. A link to a retired feature is "
+        "no error." % (place, place))
 
 
 if __name__ == "__main__":

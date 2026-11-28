@@ -1,13 +1,13 @@
 // @hwut {
 //     title      = "DeterministicStream RNG and SelectionMarker spread"
 //     choices {
-//         gauss      { features = ["node-random"] }
-//         primitives { features = ["node-random"] }
-//         ranges     { features = ["node-random"] }
-//         sample     { features = ["node-random"] }
-//         seed_sweep { features = ["node-random"] }
-//         select     { features = ["node-random"] }
-//         unchosen   { features = ["node-random"] }
+//         gauss      { features = ["test_writing_support.node.random"] }
+//         primitives { features = ["test_writing_support.node.random"] }
+//         ranges     { features = ["test_writing_support.node.random"] }
+//         sample     { features = ["test_writing_support.node.random"] }
+//         seed_sweep { features = ["test_writing_support.node.random"] }
+//         select     { features = ["test_writing_support.node.random"] }
+//         unchosen   { features = ["test_writing_support.node.random"] }
 //     }
 //     interactive = true
 // }

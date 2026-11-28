@@ -1,0 +1,2 @@
+A test's 'doc', written between three double quotes, stands in the 'Tests' tab with the common indentation removed.
+HOWTO-FEATURES section 8; spec 23 section 5.

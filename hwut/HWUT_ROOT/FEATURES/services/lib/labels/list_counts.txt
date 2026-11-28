@@ -1,0 +1,2 @@
+'hwut.labels.list' prints every standing label with its number of members, sorted by name; a tree without labels prints nothing at all and answers EMPTY (3).
+The help of 'hwut.labels.list'.

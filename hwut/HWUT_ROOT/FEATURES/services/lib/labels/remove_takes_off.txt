@@ -1,0 +1,2 @@
+'hwut.labels.remove' takes a label off the selected runs, reports '-' for each that carried it and '=' for each that did not; removing what is not there is no fault.
+The help of 'hwut.labels.remove'.

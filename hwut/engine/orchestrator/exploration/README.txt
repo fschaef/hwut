@@ -1005,61 +1005,71 @@ ruling stands, the page is evidence of a defect and must not be
 blessed.
 
 
-13  THE FEATURES -- 'feature_forest.py', 'feature_doc.py',
-    'feature_external.py', 'feature_relation.py', 'feature_view.py',
-    'feature_detector.py', 'feature_act.py', 'feature_link_edit.py',
+13  THE FEATURES -- 'feature_tree.py', 'feature_relation.py',
+    'feature_view.py', 'feature_detector.py', 'feature_act.py',
     'feature_code.py'
 ______________________________________________________________________________
 
-THREE FILES AND ONE BLOCK say what a tree claims to do and which test runs
-prove it (spec 43; intend/43 T-a..T-u). One feature id, '[A-Za-z0-9_-]+',
-names a feature everywhere; nothing encodes a directory (t-1).
+ONE TREE OF FILES AND ONE BLOCK say what a tree claims to do and which test
+runs prove it (spec/46-feature-tree-stage-1; intend/46):
 
-    <top>/HWUT_ROOT/feature-forest.csv        <id> : <child>, <child>, ...
-    <top>/HWUT_ROOT/feature-doc.txt           [[<id>]] blocks: 'documents:',
-                                         title, doc; '[[<id>:retired]]';
-                                         '[[CUSTOMERS]]' and 'to'/'not'
-    <top>/HWUT_ROOT/feature-external-map.csv  <our id> ; <their name>
-    a test's '@hwut { }' block           features = ["<id>", ...]
+    <top>/HWUT_ROOT/FEATURES/                  one file per feature
+    <top>/HWUT_ROOT/FEATURES/GENERIC_FEATURES/ one directory per generic
+                                               feature, flat
+    <top>/HWUT_ROOT/FEATURES/DOCUMENTS.conf    '@<name>' -> external document
+    <top>/HWUT_ROOT/FEATURES/PUBLISHED.csv     implementation id ; published id
+    <top>/HWUT_ROOT/RETIRED_FEATURES/          the retired, same structure
+    a test's '@hwut { }' block                 features = ["<id>", "$p.<id>"]
+    a 'hwut.conf'                              features { names = { p = "..." } }
 
-'<top>' is the 'HWUT_ROOT/setup.conf' that holds the forest, found by
-'tree_explorer.forest_top': a bubble without a forest belongs to the forest
-above (E-220, T-m); a bubble with one begins its own (the showcase, ruled
-2026-11-08) and the walks from above stop at it ('forest_gate_of').
+A FILE IS A FEATURE: 'a/b.txt' and 'a/b/this.txt' define 'a.b'; a
+directory deriving from a generic feature G holds 'this-is-G.txt' and
+gets G's members below it, each defined by G's text unless
+'<m>-in-this.txt' overrides it; '[label]' at a line's start begins a
+detail '<id>:label'. The DEFINITION ids name what is written ('+G.m' in a
+generic feature); the IMPLEMENTATION ids name the expanded tree, and only
+they are linked. Ids are '[A-Za-z0-9_]+' steps joined by '.': '-' is
+refused (S-c). Every listing is read sorted by name.
+
+'<top>' is the nearest 'HWUT_ROOT/setup.conf' ('tree_explorer.forest_top',
+intend/45 R-1): one project, one tree; a project of its own below is not
+walked ('forest_gate_of') and the detector names it.
 
 'features' is a test parameter: at the root, in a choice, in
 'app_defaults'. A choice's list replaces the root's; '[]' links the choice
-to nothing.
+to nothing. '$<name>' at a link's beginning stands for what the 'names' of
+the 'hwut.conf' files above say ('feature_name_db' of the DirectorySpec,
+inherited, a deeper conf setting a name anew).
 
-'feature_forest.py'    read_forest(top) -> CForest (children_of,
-                       parent_of, root_tuple, id_set, line_of) | None;
-                       ForestFault for a line of no shape, an id that is
-                       no id, a second parent, a circle, a prototype's
-                       fault -- checked here and nowhere else (t-3)
-'feature_doc.py'       read_doc(top, forest) -> CDoc (entry_db,
-                       retired_db, customer_db, audience_db folded down
-                       the forest) | None; DocFault
-'feature_external.py'  read_external(top, forest) -> id -> names | None;
-                       ExternalFault for an id the forest does not hold
+'feature_tree.py'      read_tree(record directory) -> CTree | None: the
+                       tree read and expanded -- CEntry per implementation
+                       id (kind written, inherited, override, detail;
+                       definition id; text, promise, marks), the generic
+                       features, the retired ids, the published ids, the
+                       documents; every fault F-1..F-12 of one reading
+                       raised together (TreeFault), checked here and
+                       nowhere else
 'feature_relation.py'  relation_of_tree(root) -> CRelation: per TEST
-                       directory every link (test, choice, id), the runs
-                       linking nothing; 'run_db()' the runs of each id
-'feature_view.py'      features_of(directory) -> CFeatures (the three
-                       files, checked); view_of(directory) -> CView: the
-                       forest's CNodes -- state folded from own runs and
-                       children's (T-n), counts of the childless --, the
-                       unplaced, the retired, the links outside; the
-                       WHOLE tree below the top, whichever directory asks
-                       (t-13); view_kept(view, ids) the cut of T-u;
-                       feature_label_case_set(root, 'f/<id>') the runs of
-                       the label; outside_link_list, unproven_by_removal
-'feature_detector.py'  detect(view) -> CNote: unplaced, undocumented
-                       root, link outside, file of the past (T-h, t-6)
-'feature_act.py'       init(top), rename(top, old, new), retire(top, id):
-                       every new text checked with the readers before
-                       anything is written
-'feature_link_edit.py' the links of the test headers rewritten, byte for
-                       byte else
+                       directory every link (test, choice, id) with
+                       '$<name>' resolved, the links whose name nothing
+                       names, the runs linking nothing; 'run_db()' the
+                       runs of each id
+'feature_view.py'      features_of(directory) -> CTree, the forest of
+                       before refused by name; view_of(directory) ->
+                       CView: CNodes -- state folded from own runs and
+                       children's, details included, counts of the
+                       childless --, the retired, the links outside (no
+                       implementation id, a definition, an unknown
+                       '$name'; a retired link is none); the WHOLE tree
+                       below the top, whichever directory asks;
+                       view_kept(view, ids) the cut; feature_label_case_
+                       set(root, 'f/<id>') the runs of the label;
+                       outside_link_list, unproven_by_removal
+'feature_detector.py'  detect(view) -> CNote: undescribed directory, link
+                       outside, generic feature nobody derives from,
+                       project of its own, file of the past
+'feature_act.py'       init(top): the tree begun (spec/46 7.1); everything
+                       else is a file operation (S-z)
 'feature_code.py'      code_db_of(relation, root, output, run_db) per
                        feature id, the source ranges ONLY its linked runs
                        executed, the shared ones counted (R-86)
@@ -1067,20 +1077,8 @@ to nothing.
 'suggestion.py' holds 'did you mean' (moved from 'services/lib/cmdline',
 which re-exports it), so the engine's own refusals of a name can say it.
 
-PROTOTYPES (intend/44, services E-223). '+P : <member>, +Q' declares a
-prototype in the forest; '<owner> : +P' aggregates it. 'feature_forest'
-expands every aggregation into instances '<owner>+<id>' -- they stand in
-'children_of', 'parent_of', 'id_set' like any feature -- and keeps the
-declarations in 'prototype_db' (name without '+' -> right side) and
-'member_of' (member or inner prototype -> its prototype); every fault of
-a prototype is checked there. 'feature_doc.effective_entry' is what
-documents an id: its own block, else its member's, else its prototype's
-or one around it. A prototype and a member are no feature: the view puts
-a link to one outside, 'f/' refuses it; 'f/' takes fnmatch globs
-('GLOB_CHARACTER_SET').
-
-The faces are 'services/lib/features/' (hwut.features.init, register,
-tree, rename, retire) and 'services/lib/report/features.py'. The files of
-the past -- a TEST directory's 'hwut-features.conf', 'hwut-root-
-features.conf', 'hwut-feature-map.conf' -- are read by nothing; the
-detector names them.
+The faces are 'services/lib/features/' (hwut.features.init, tree, report;
+rename and retire refused until stage 2). The files of the past -- the
+forest, the doc file and the map of before in 'HWUT_ROOT/', a TEST
+directory's 'hwut-features.conf', 'hwut-root-features.conf',
+'hwut-feature-map.conf' -- are read by nothing; the detector names them.

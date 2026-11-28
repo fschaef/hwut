@@ -1,0 +1,2 @@
+'hwut.dev.podman.build' builds the image where none stands and anew under '--rebuild', at the tree's root; a failing build is a fault.
+README 'hwut.dev.podman.build'; RATIONALE E-134.

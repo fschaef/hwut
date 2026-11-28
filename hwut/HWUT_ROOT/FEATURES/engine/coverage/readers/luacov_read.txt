@@ -1,0 +1,2 @@
+The luacov report is read: a blank count field as not executable, '*0' as never run, the field width derived per section.
+README section 6b, 'What each format says'.

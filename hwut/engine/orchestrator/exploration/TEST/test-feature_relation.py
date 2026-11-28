@@ -3,8 +3,9 @@
 # @hwut {
 #     title      = "The feature relation: the link, the TEST directories of a tree"
 #     choices {
-#         block { features = ["features-linked-in-block"] }
-#         tree  { features = ["links-read"] }
+#         block { features = ["engine.orchestrator.exploration.features_linked_in_block"] }
+#         tree  { features = ["engine.orchestrator.exploration.links_read"] }
+#         names { features = ["engine.orchestrator.exploration.links_read"] }
 #     }
 # }
 #
@@ -12,11 +13,11 @@
 ______________________________________________________________________________
 
 PURPOSE: THE FEATURE RELATION, read: what a test's block links, and what the
-         links say per TEST directory of a tree (spec 43 section 4). What
-         a feature is and where it stands is the forest's and the doc
-         file's ('test-feature_forest.py', 'test-feature_doc.py').
+         links say per TEST directory of a tree (spec/46 section 4). What
+         a feature is and where it stands is the tree's
+         ('test-feature_tree.py').
 
-CHOICES: block, tree;
+CHOICES: block, tree, names;
 
 block   'features' in a test's block: at the root, in a choice (which
         replaces the root's), the empty list, and what the validator
@@ -27,6 +28,12 @@ tree    the relation over a tree: per TEST directory every link, (test,
         the directory takes part ('linking_f'); the runs of each id over
         the tree with the verdict of 'GOOD/book.csv' -- one id linked from
         two directories; a file of the past is read by nothing.
+
+names   '$<name>' (spec/46 4.2): 'features { names = { ... } }' in a
+        'hwut.conf' holds for its directory and below; a deeper one sets a
+        name anew and keeps the others; a link without '$' is as written;
+        an unknown name is no link but a name fault of the directory; a
+        faulty 'names' entry is refused by the conf reader.
 ______________________________________________________________________________
 """
 import os
@@ -161,6 +168,40 @@ def test_tree():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_names():
+    """RETURN: None. Prints how '$<name>' resolves down the confs."""
+    root = tempfile.mkdtemp(prefix="hwut-features-", dir="/tmp")
+    try:
+        _write(root, "HWUT_ROOT/setup.conf", "hwut {\n}\n")
+        _write(root, "demo/hwut.conf",
+               'hwut {\n    features { names = { p = "demo.rust"  '
+               'q = "game" } }\n}\n')
+        _write(root, "demo/deep/hwut.conf",
+               'hwut {\n    features { names = { p = "demo.go" } }\n}\n')
+        for path in ("demo/TEST/test-a.sh", "demo/deep/TEST/test-a.sh",
+                     "other/TEST/test-a.sh"):
+            _test(root, path, ['features = ["$p.compare.exact", "$q", '
+                               '"plain.id", "$r.x"]'])
+        relation = relation_of_tree(root)
+        for path in sorted(relation.test_directory_db):
+            each = relation.test_directory_db[path]
+            print(path)
+            for test, choice, feature_id in each.link_tuple:
+                print("    link        %s '%s'" % (test, feature_id))
+            for test, choice, link in each.name_fault_tuple:
+                print("    name fault  %s '%s'" % (test, link))
+        banner("a faulty 'names' entry")
+        for text in ('hwut { features { names = { p = "demo-rust" } } }',
+                     'hwut { features { names = { "1p" = "a" } } }',
+                     'hwut { features { nombres = { } } }',
+                     'hwut { features = 3 }'):
+            spec, _, fault_list = reader.read_conf(text, "hwut.conf")
+            print("%-52s %s" % (text, "; ".join(str(f) for f in fault_list)
+                                or spec.feature_name_db))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
@@ -171,5 +212,6 @@ if __name__ == "__main__":
         choice_map = {
             "block":        test_block,
             "tree":         test_tree,
+            "names":        test_names,
         },
     ).run()

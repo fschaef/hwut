@@ -1,0 +1,2 @@
+The interpreter's source uses no syntax that narrows the range of supported Python 3 versions.
+MANUAL 10.

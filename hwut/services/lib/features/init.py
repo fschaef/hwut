@@ -1,20 +1,25 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE 'hwut.features.init' COMMAND LINE -- begin the features of a
-         tree: an empty 'HWUT_ROOT/feature-forest.csv' and an empty
-         'HWUT_ROOT/feature-doc.txt' in 'HWUT_ROOT/' (spec 43 section 5).
+PURPOSE: THE 'hwut.features.init' COMMAND LINE -- begin the feature tree
+         of a tree (spec/46 7.1).
 
     hwut.features.init [--directory=<path>]
 
-Each file is written where none stands, and nothing else: there is no id
-to generate -- the author picks the word (T-i). The files open with
-comments that say how they are written. The map to external names is not
-written: it starts absent (T-r).
+writes, in the nearest root's 'HWUT_ROOT/':
+
+    FEATURES/                     one file per feature
+    FEATURES/GENERIC_FEATURES/    one directory per generic feature
+    FEATURES/DOCUMENTS.conf       '@<name>' -> external document
+    FEATURES/PUBLISHED.csv        internal id ; published id
+    RETIRED_FEATURES/             the retired, same structure
+
+the two files empty, with a comment saying what stands there. A feature
+is begun by writing its file: 'HWUT_ROOT/FEATURES/<path>.txt'.
 
 EXIT STATUS (E-1, services/_exit.py):
     0  OK       written
-    2  REFUSED  no 'HWUT_ROOT/setup.conf', both files stand already, or the
+    2  REFUSED  no 'HWUT_ROOT/setup.conf', FEATURES/ stands already, or the
                 command line cannot be read
 ______________________________________________________________________________
 """

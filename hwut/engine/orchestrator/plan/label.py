@@ -18,14 +18,12 @@ No globs on label names, no counts, no arithmetic. A grammar that
 grows is a language nobody documents.
 
 'f/<id>' IS THE LABEL THAT TIES TO A FEATURE (intend/three-worlds,
-ruled 2026-10-31; spec 43): the runs linked to the feature whose id is
-<id>, and to every feature below it in 'HWUT_ROOT/feature-forest.csv'. An id is
-'[A-Za-z0-9_-]+' (T-i) and names ONE feature; the forest gives its place.
-An instance of a prototype is '<owner>+<id>' (intend/44 p-1). A GLOB
-('*', '?', '[...]') may stand anywhere (intend/44 P-g): every feature it
-matches; one that matches none is refused. '+<prototype>' alone names
-no instance and is refused (P-f): 'f/*+<prototype>'. A path, a dotted
-name or an internal id is no id (t-8).
+ruled 2026-10-31; spec/46): the runs linked to the feature whose
+implementation id is <id> ('demo.rust.compare.exact_comparison'), and to
+every feature below it in 'HWUT_ROOT/FEATURES/', generic members
+expanded. A GLOB ('*', '?', '[...]') may stand anywhere (intend/44 P-g):
+every implementation id it matches; one that matches none is refused. A
+definition ('+g.m') names no implementation and is refused.
 It is LIVE: the links decide at the time of use, nothing is stored. It
 names no other label, so it is a leaf of the label graph and no circle
 runs through it. The prefix is reserved: no customer label holds a '/'.
@@ -57,8 +55,11 @@ LABEL_NAME_REGEX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]*\Z")
 
 #  THE FEATURE LABEL: 'f/' and ONE feature id, base64url (spec 43, T-i).
 FEATURE_PREFIX       = "f/"
-FEATURE_LABEL_REGEX  = re.compile(r"f/[A-Za-z0-9_\-*?\[\]!]+"
-                                  r"(\+[A-Za-z0-9_\-*?\[\]!]+)?\Z")
+#  AN IMPLEMENTATION ID (spec/46 3.3): steps '[A-Za-z0-9_]+' joined by
+#  '.', a detail behind ':'; a glob character may stand in any step.
+_STEP = r"[A-Za-z0-9_*?\[\]!]+"
+FEATURE_LABEL_REGEX  = re.compile(r"f/%s(\.%s)*(:%s)?\Z"
+                                  % (_STEP, _STEP, _STEP))
 
 
 def feature_label_f(name):
@@ -397,13 +398,15 @@ def _parse_term(token_list, index):
         return ("all",), index + 1
     if feature_label_f(token):
         if token.startswith(FEATURE_PREFIX + "+"):
-            raise LabelExprError("'%s': a prototype names no instance -- "
-                                 "'f/*%s', every instance of it"
-                                 % (token, token[len(FEATURE_PREFIX):]))
+            raise LabelExprError("'%s': a definition names no "
+                                 "implementation -- 'f/<id>' names an "
+                                 "implementation id => hwut.features.tree "
+                                 "--list" % token)
         if FEATURE_LABEL_REGEX.match(token) is None:
-            raise LabelExprError("'%s': '%s' is no feature id -- 'f/<id>', "
-                                 "the id '[A-Za-z0-9_-]+', an instance "
-                                 "'<owner>+<id>', a glob of either"
+            raise LabelExprError("'%s': '%s' is no implementation id -- "
+                                 "'f/<id>', the id's steps '[A-Za-z0-9_]+' "
+                                 "joined by '.', a detail behind ':', a "
+                                 "glob character in any step"
                                  % (token, token[len(FEATURE_PREFIX):]))
         return ("label", token), index + 1
     if LABEL_NAME_REGEX.match(token) is None:

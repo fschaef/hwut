@@ -22,8 +22,8 @@ is none, 1 else. A fault is:
 
 NOT COUNTED in the last check: the records, which keep the paths of their
 day (the numbered RATIONALE of 'engine' and 'services', 'adm/WORK',
-DISCUSSIONS), the feature files 'HWUT_ROOT/feature-forest.csv' and
-'HWUT_ROOT/feature-doc.txt', whose entries for a departing port a split
+DISCUSSIONS), the feature tree 'HWUT_ROOT/FEATURES/' and
+'HWUT_ROOT/RETIRED_FEATURES/', whose files for a departing port a split
 removes, the roster 'HWUT_ROOT/directories.txt', whose entries for it
 'hwut.sanitize forget' drops (bookkeeper B-33), and 'GOOD/' directories: a
 nominal prints what its test does, and a test that reaches a port names it
@@ -44,8 +44,8 @@ LANGUAGE_FILE = os.path.join(SUPPORT, "LANGUAGES.conf")
 HOME_SET      = ("hwut", "support")
 SKIP_DIR_SET  = {".git", "node_modules", "__pycache__", "OUT", "TMP",
                  ".ruff_cache"}
-REGISTRY      = ("HWUT_ROOT/feature-forest.csv", "HWUT_ROOT/feature-doc.txt",
-                 "HWUT_ROOT/directories.txt")
+REGISTRY      = ("HWUT_ROOT/directories.txt",)
+REGISTRY_TREE = ("HWUT_ROOT/FEATURES/", "HWUT_ROOT/RETIRED_FEATURES/")
 
 
 def language_db(hwut_dir=HWUT):
@@ -142,7 +142,8 @@ def _naming_fault_list(hwut_dir, departing_list):
         for f in sorted(filenames):
             path     = os.path.join(dirpath, f)
             relative = os.path.relpath(path, hwut_dir)
-            if relative in REGISTRY or _is_record(relative): continue
+            if relative in REGISTRY or relative.startswith(REGISTRY_TREE) \
+               or _is_record(relative): continue
             try:
                 with open(path, encoding="utf-8") as fh: text = fh.read()
             except (UnicodeDecodeError, OSError):

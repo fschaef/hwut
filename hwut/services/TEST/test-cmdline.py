@@ -2,11 +2,11 @@
 #
 # @hwut {
 #     title      = "'did you mean' -- the one suggester (E-73)"
-#     features   = ["face-did-you-mean"]
+#     features   = ["services.face.did_you_mean"]
 #     choices {
 #         case       { }
-#         completion { features = ["face-completion-table"] }
-#         faces      { features = ["face-completion-table"] }
+#         completion { features = ["services.face.completion_table"] }
+#         faces      { features = ["services.face.completion_table"] }
 #         listed     { }
 #         parser     { }
 #         phantom    { features = [] }

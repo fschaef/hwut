@@ -1,0 +1,2 @@
+'sys.exit(n)' inside a python block leaves the face with the script's own number.
+README 'hwut.pype'.

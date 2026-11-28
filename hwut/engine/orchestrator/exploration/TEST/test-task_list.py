@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Task list: select, or refuse at the door"
-#     features   = ["cases-selected", "selection-refused"]
+#     features   = ["engine.orchestrator.exploration.cases_selected", "engine.orchestrator.exploration.selection_refused"]
 #     choices    = ["all", "named", "refused"]
 #     interactive = true
 # }

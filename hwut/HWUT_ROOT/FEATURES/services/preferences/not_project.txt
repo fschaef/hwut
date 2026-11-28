@@ -1,0 +1,2 @@
+A project's 'hwut.conf' may not state a preference: it is refused by name.
+RATIONALE E-78; bin/README.

@@ -1,0 +1,2 @@
+'TriggerDispatcher' in Fortran fires, orders and announces as 'deterministic_timeline.py' does, and its run -- a task object stepped from yield to yield -- interleaves with a consumer and is cancelled as an asyncio task is: held against the Python test's GOOD files by link.
+README.txt, section 2; deterministic_timeline.f90.

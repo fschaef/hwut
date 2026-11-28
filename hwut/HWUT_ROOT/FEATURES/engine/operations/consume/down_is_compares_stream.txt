@@ -1,0 +1,2 @@
+The difference display carries compare's own item stream to the target and interprets none of it.
+README 9; 11.2.

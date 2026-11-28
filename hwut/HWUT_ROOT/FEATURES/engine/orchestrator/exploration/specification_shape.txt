@@ -1,0 +1,2 @@
+A specification states general parameters at the root and specific ones per choice; 'choices' as a list means the map with empty bodies, and no 'choices' means the single choice-less call.
+README sections 1, 10; RATIONALE R-5, R-6.

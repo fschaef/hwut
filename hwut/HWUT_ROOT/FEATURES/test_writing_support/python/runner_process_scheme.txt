@@ -1,0 +1,2 @@
+With 'parallel="process"' each 'run' forks a child, choices run concurrently, 'done' arrives in completion order and each choice starts from the state at session entry.
+README sections 3, 5; RATIONALE entry 5.

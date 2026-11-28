@@ -1,15 +1,15 @@
 # @hwut {
 #     title      = "TriggerDispatcher: schedule, priority, and the end of time"
 #     choices {
-#         abstract    { features = ["ps-timeline"] }
-#         cancel      { features = ["ps-timeline"] }
-#         edges       { features = ["ps-timeline"] }
-#         priority    { features = ["ps-timeline"] }
-#         schedule    { features = ["ps-timeline"] }
-#         stable      { features = ["ps-timeline"] }
-#         stop        { features = ["ps-timeline"] }
-#         termination { features = ["ps-timeline"] }
-#         yielding    { features = ["ps-timeline"] }
+#         abstract    { features = ["test_writing_support.powershell.timeline"] }
+#         cancel      { features = ["test_writing_support.powershell.timeline"] }
+#         edges       { features = ["test_writing_support.powershell.timeline"] }
+#         priority    { features = ["test_writing_support.powershell.timeline"] }
+#         schedule    { features = ["test_writing_support.powershell.timeline"] }
+#         stable      { features = ["test_writing_support.powershell.timeline"] }
+#         stop        { features = ["test_writing_support.powershell.timeline"] }
+#         termination { features = ["test_writing_support.powershell.timeline"] }
+#         yielding    { features = ["test_writing_support.powershell.timeline"] }
 #     }
 #     caps        { file_size_mb = 2097152 }
 #     interactive = true

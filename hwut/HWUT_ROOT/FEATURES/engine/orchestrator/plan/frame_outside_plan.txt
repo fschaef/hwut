@@ -1,0 +1,2 @@
+A tree plan entry carries its directory's 'on_entry' and 'on_exit'; the scripts appear in no printed plan.
+README introduction and section 8; RATIONALE P-10.

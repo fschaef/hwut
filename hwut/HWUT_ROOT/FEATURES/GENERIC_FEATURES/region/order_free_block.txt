@@ -1,0 +1,2 @@
+The lines between '##! potpourri' and '####' may arrive in any order; the same lines must stand on both sides.
+README, Order, tamed: potpourri.

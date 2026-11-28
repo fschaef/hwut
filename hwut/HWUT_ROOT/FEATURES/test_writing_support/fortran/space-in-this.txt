@@ -1,0 +1,2 @@
+'product_points' in Fortran writes down the cartesian product 'space_iterator.py' yields, the rightmost dimension fastest, and its two edges alike: held against the Python test's GOOD files by link.
+README.txt, section 2; space_iterator.f90.

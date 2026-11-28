@@ -1,0 +1,2 @@
+'--variant' merges one alternative per group over the base, stating differences only and in any order; an unknown name and two alternatives of one group are refused before anything merges.
+README section 5.1a; RATIONALE E-9.

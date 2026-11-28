@@ -1,0 +1,2 @@
+A caller ends a running test through the stop event of its request.
+README 2.8, Request.stop_event.

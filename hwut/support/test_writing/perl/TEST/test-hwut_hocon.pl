@@ -3,18 +3,18 @@
 # @hwut {
 #     title      = "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features = ["perl-hocon"] }
-#         faults    { features = ["perl-hocon"] }
-#         fuzz      { features = ["perl-hocon"] }
-#         numbers   { features = ["perl-hocon"] }
-#         oneline   { features = ["perl-hocon"] }
-#         positions { features = ["perl-hocon"] }
-#         quoting   { features = ["perl-hocon"] }
-#         refused   { features = ["perl-hocon"] }
-#         scalars   { features = ["perl-hocon"] }
-#         structure { features = ["perl-hocon"] }
-#         triple    { features = ["perl-hocon"] }
-#         unclosed  { features = ["perl-hocon"] }
+#         comments  { features = ["test_writing_support.perl.hocon"] }
+#         faults    { features = ["test_writing_support.perl.hocon"] }
+#         fuzz      { features = ["test_writing_support.perl.hocon"] }
+#         numbers   { features = ["test_writing_support.perl.hocon"] }
+#         oneline   { features = ["test_writing_support.perl.hocon"] }
+#         positions { features = ["test_writing_support.perl.hocon"] }
+#         quoting   { features = ["test_writing_support.perl.hocon"] }
+#         refused   { features = ["test_writing_support.perl.hocon"] }
+#         scalars   { features = ["test_writing_support.perl.hocon"] }
+#         structure { features = ["test_writing_support.perl.hocon"] }
+#         triple    { features = ["test_writing_support.perl.hocon"] }
+#         unclosed  { features = ["test_writing_support.perl.hocon"] }
 #     }
 #     interactive = true
 # }

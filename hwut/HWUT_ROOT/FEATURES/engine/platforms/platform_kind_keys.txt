@@ -1,0 +1,2 @@
+The helper names the kinds a conf may give and, per kind, the keys it knows beside 'name' and 'kind'; an unknown kind has none.
+adm/WORK/spec/42-platforms.txt, sections 1 and 4; intend/42 rulings 14, 15, 16.

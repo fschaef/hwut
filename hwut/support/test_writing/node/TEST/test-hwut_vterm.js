@@ -1,15 +1,15 @@
 // @hwut {
 //     title      = "A terminal's screen read by a test: libvterm through koffi."
 //     choices {
-//         attributes { features = ["node-vterm"] }
-//         colours    { features = ["node-vterm"] }
-//         events     { features = ["node-vterm"] }
-//         keys       { features = ["node-vterm"] }
-//         missing    { features = ["node-vterm"] }
-//         regions    { features = ["node-vterm"] }
-//         screen     { features = ["node-vterm"] }
-//         text       { features = ["node-vterm"] }
-//         unnoticed  { features = ["node-vterm"] }
+//         attributes { features = ["test_writing_support.node.vterm"] }
+//         colours    { features = ["test_writing_support.node.vterm"] }
+//         events     { features = ["test_writing_support.node.vterm"] }
+//         keys       { features = ["test_writing_support.node.vterm"] }
+//         missing    { features = ["test_writing_support.node.vterm"] }
+//         regions    { features = ["test_writing_support.node.vterm"] }
+//         screen     { features = ["test_writing_support.node.vterm"] }
+//         text       { features = ["test_writing_support.node.vterm"] }
+//         unnoticed  { features = ["test_writing_support.node.vterm"] }
 //     }
 //     interactive = true
 // }

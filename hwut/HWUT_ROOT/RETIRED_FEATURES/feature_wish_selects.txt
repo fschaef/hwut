@@ -1,0 +1,2 @@
+'-F' and '-k' choose the runs linked to the features an id glob names and whose effective keys satisfy an expression; a published id resolves through the map, a retired id or a key no feature carries is refused by name.
+README section 13 ('feature_wish.py'); RATIONALE R-95.

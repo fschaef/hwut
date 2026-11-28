@@ -1,0 +1,5 @@
+'hwut.features.retire' moves a leaf, or an aggregate with everything below it, into 'retired' as it was -- its line and the definition from its TEST directory -- and a retired id is never bound again.
+spec 23 VERSION 10 section 3; RATIONALE R-96.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

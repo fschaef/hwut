@@ -5,9 +5,9 @@
 //     pype    = "build.pypes"
 //     same    = true
 //     choices = ["serial", "parallel"]
-//     features = ["demo-node+cover-pype-in-header", "demo-node+cover-pype-system", "demo-node+cover-same-nominal", "demo-node+cover-choices-as-list",
-//                 "demo-node+cover-pype-push-pop", "demo-node+cover-pype-entry-exit", "demo-node+cover-pype-import", "demo-node+cover-pype-repeat-group",
-//                 "demo-node+cover-pype-quantity", "demo-node+cover-pype-anchors-globs-flush"]
+//     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+//                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
+//                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
 //     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
 // }
 //

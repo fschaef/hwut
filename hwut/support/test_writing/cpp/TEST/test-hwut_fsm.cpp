@@ -2,14 +2,14 @@
  *     title      = "hwut_fsm: a state machine as the test's model of the system"
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         syntax    { features = ["cpp-fsm"] }
- *         refused   { features = ["cpp-fsm"] }
- *         dfa       { features = ["cpp-fsm"] }
- *         nfa       { features = ["cpp-fsm"] }
- *         forbidden { features = ["cpp-fsm"] }
- *         model     { features = ["cpp-fsm"] }
- *         report    { features = ["cpp-fsm"] }
- *         masks     { features = ["cpp-fsm"] }
+ *         syntax    { features = ["test_writing_support.cpp.fsm"] }
+ *         refused   { features = ["test_writing_support.cpp.fsm"] }
+ *         dfa       { features = ["test_writing_support.cpp.fsm"] }
+ *         nfa       { features = ["test_writing_support.cpp.fsm"] }
+ *         forbidden { features = ["test_writing_support.cpp.fsm"] }
+ *         model     { features = ["test_writing_support.cpp.fsm"] }
+ *         report    { features = ["test_writing_support.cpp.fsm"] }
+ *         masks     { features = ["test_writing_support.cpp.fsm"] }
  *     }
  *     interactive = true
  * }

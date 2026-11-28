@@ -3,8 +3,8 @@
 # @hwut {
 #     title      = "Lines: Transposition and Visible Nothing"
 #     choices {
-#         transpose       { features = ["no-transposition-in-line"] }
-#         visible-nothing { features = ["visible-nothing-good-skip"] }
+#         transpose       { features = ["engine.compare.edit_operations.no_transposition_in_line"] }
+#         visible-nothing { features = ["engine.compare.edit_operations.visible_nothing_good_skip"] }
 #     }
 # }
 #

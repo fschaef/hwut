@@ -1,0 +1,2 @@
+Two lines are aligned by the cheapest edit sequence that the analogies it requires allow.
+ARCHITECTURE 'KEY ALGORITHMS', edit-distance search.

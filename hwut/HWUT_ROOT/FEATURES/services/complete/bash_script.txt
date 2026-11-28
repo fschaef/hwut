@@ -1,0 +1,2 @@
+Sourcing 'services/shell/hwut.bash' registers every hwut face on PATH for TAB completion in bash.
+doc/HOWTO-COMPLETION.txt.

@@ -1,0 +1,4 @@
+'hwut.features.rename <old> <new>' writes the id anew in one step -- a feature's, a member's or a prototype's: both sides of the forest's lines, every instance, the doc headings, the map's left column, every 'features = [...]' of the test headers and the confs; the outside's names are untouched; nothing is written where anything is refused.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

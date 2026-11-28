@@ -1,0 +1,2 @@
+'hwut.execute -c "<commands>"' runs the commands by 'sh -c' in every test directory in walk order, narrowed by '--dir'; '--default' and '+x' are refused beside it and no word may follow.
+'hwut.execute --help'.

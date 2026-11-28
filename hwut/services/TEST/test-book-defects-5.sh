@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title    = "The book writers' D-63 onwards and the defect list on a52f2a3 (R1, ND-, Q2, S8)"
-#     features = ["book-defects-round-2"]
+#     features = ["services.book.defects_round_2"]
 #     caps     { file_size_mb = 64 }    # 'build-caps' nests a build that writes 12 MB
 #     choices  = ["header-once", "pipe-quiet", "units-written", "exponent-law",
 #                 "zero-law", "play-neighbour", "play-cut-short",
@@ -339,20 +339,17 @@ PY
         "$BIN/hwut.run" --plain 2>&1 | grep -E "^END|^RESULTS" | shown ;;
     demo-documents)
         "$BIN/hwut.support" python "$WORK/demo" > /dev/null 2>&1; echo "exit $?"
-        #  SINCE spec 43: the copy carries the demonstration's ONE promise,
-        #  'demo-python', in a doc file of its own (T-k).
-        python3 - "$WORK/demo/HWUT_ROOT/feature-doc.txt" <<'EOF2'
-import os, re, sys
-text = open(sys.argv[1]).read()
-path_list = [p.strip() for line in re.findall(r'^documents:(.*)$', text, re.M)
-             for p in line.split(",") if p.strip()]
-here = os.path.dirname(sys.argv[1])
-print("blocks: %s" % ", ".join(re.findall(r'^\[\[(.*)\]\]$', text, re.M)))
-print("%d document path(s), %d point nowhere"
-      % (len(path_list), sum(not os.path.exists(os.path.join(here, p))
-                             for p in path_list)))
-EOF2
-        ( cd "$WORK/demo/TEST" && "$BIN/hwut" --plain 2>&1 | grep "^RESULTS" | shown ) ;;
+        #  SINCE spec/46: the copy carries the demonstration's features,
+        #  'FEATURES/demo/', and the generic features it derives from; its
+        #  'TEST/hwut.conf' names 'p', so the copied headers' '$p.<member>'
+        #  link.
+        ( cd "$WORK/demo/HWUT_ROOT/FEATURES" && find . -maxdepth 3 -type d | sort )
+        sed -n '/names/p' "$WORK/demo/TEST/hwut.conf"
+        ( cd "$WORK/demo" && "$BIN/hwut.features.report" > /dev/null 2>&1; echo "report exit $?" )
+        #  The run's verdicts are the machine's (the screen choices need a
+        #  terminal library); the links are the copy's: none in error.
+        ( cd "$WORK/demo/TEST" && "$BIN/hwut" --plain 2>&1 | grep -c "^LINK ERROR" \
+            | sed 's/$/ link error(s) in the run/' ) ;;
     laws-all)
         page test-two.sh 'choices = ["x"] tolerance { constraints = ["n < 5", "m < 5"] }' \
              'echo "head ${H:-a}"' 'echo "n = ((n: ${N:-3}))"' 'echo "m = ((m: ${M:-3}))"'
@@ -582,7 +579,7 @@ EOF2
         #  MEASURED before: 'nothing to register below '.'' and an empty
         #  proposal, 'editor/' unnamed.
         #  SINCE E-220 (2026-11-03) and spec 43 (T-m): 'editor/' has no
-        #  forest of its own, so the forest above spans it -- 'register'
+        #  tree of its own, so the one above spans it -- the report
         #  judges its links, no NOTE; the other faces still name it.
         mkdir -p "$WORK/editor/TEST"
         mkdir -p "$WORK/editor/HWUT_ROOT"
@@ -592,8 +589,8 @@ EOF2
         cd "$WORK"
         "$BIN/hwut.features.init" > /dev/null 2>&1
         mkdir -p HWUT_ROOT
-        printf '[[empty]]\ne\n' >> HWUT_ROOT/feature-doc.txt
-        echo "== hwut.features.register";   "$BIN/hwut.features.register" 2>&1 | shown
+        printf 'e\n' > HWUT_ROOT/FEATURES/empty.txt
+        echo "== hwut.features.report";     "$BIN/hwut.features.report" 2>&1 | shown
         echo "== hwut.sanitize.propose";    "$BIN/hwut.sanitize.propose" -o f.txt 2>&1 | shown
         echo "== hwut.renovate";            "$BIN/hwut.renovate" 2>&1 | shown
         echo "== hwut.sanitize root editor"; "$BIN/hwut.sanitize" root editor 2>&1 | shown ;;
@@ -610,14 +607,14 @@ EOF2
         #  moved test links the same id, wherever it stands.
         mkdir -p "$WORK/world/TEST" "$WORK/formation/TEST"
         for t in a b; do
-            page "$WORK/world/TEST/test-$t.sh" 'features = ["same-seed"] choices = ["x"]' 'echo "$1"'
+            page "$WORK/world/TEST/test-$t.sh" 'features = ["same_seed"] choices = ["x"]' 'echo "$1"'
         done
         cd "$WORK"
         "$BIN/hwut.features.init" > /dev/null 2>&1
         mkdir -p HWUT_ROOT
-        printf '[[same-seed]]\ns\n' >> HWUT_ROOT/feature-doc.txt
+        printf 's\n' > HWUT_ROOT/FEATURES/same_seed.txt
         ( cd world/TEST && record && "$BIN/hwut.accept" --whole > /dev/null 2>&1 )
-        ids() { sed -E 's/[A-Za-z0-9_-]{8}:same-seed/<id>:same-seed/g'; }
+        ids() { sed -E 's/[A-Za-z0-9_-]{8}:same_seed/<id>:same_seed/g'; }
         if [ "$1" = move-one-base ]; then
             echo "== hwut.move world/TEST/test-a.sh formation/TEST/  (answered 'n')"
             echo n | "$BIN/hwut.move" world/TEST/test-a.sh formation/TEST/ 2>&1 | shown
@@ -634,7 +631,7 @@ EOF2
                 | grep -E "feature|written" | ids | shown
             echo "== formation/TEST holds"; ls formation/TEST | grep -v "^GOOD$\|^OUT$\|^TMP$"
             echo "== the moved test links"; sed -n 2p formation/TEST/test-a.sh | ids
-            echo "== hwut.features.register"; "$BIN/hwut.features.register" 2>&1 | shown
+            echo "== hwut.features.report"; "$BIN/hwut.features.report" 2>&1 | shown
         fi ;;
     build-makefile)
         #  Book D-80: a 'make' build runs where its Makefile stands. In the

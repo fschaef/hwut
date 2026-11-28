@@ -3,21 +3,21 @@
 # @hwut {
 #     title      = "The keyed merge's editing panes: GOOD typed into, the tolerance tried."
 #     choices {
-#         discard        { features = ["pane-discard"] }
-#         f6             { features = ["good-edited-in-place", "tolerance-pane"] }
-#         fault          { features = ["pane-fault-kept-open"] }
-#         foot           { features = ["foot-keys"] }
-#         from-report    { features = ["tolerance-pane"] }
-#         good-cc        { features = ["good-edited-in-place"] }
-#         good-editor    { features = ["good-edited-in-place"] }
-#         good-type      { features = ["good-edited-in-place"] }
-#         good-unchanged { features = ["realign-on-change-only"] }
-#         good-undo      { features = ["edit-undo-apart"] }
-#         leave          { features = ["leave-asks"] }
-#         main-keys      { features = ["undo-redo-reset"] }
-#         pane           { features = ["tolerance-pane"] }
-#         try            { features = ["tolerance-pane", "pane-lower-line-stands"] }
-#         view           { features = ["viewing-screen"] }
+#         discard        { features = ["services.lib.keyed.pane_discard"] }
+#         f6             { features = ["services.lib.keyed.good_edited_in_place", "services.lib.keyed.tolerance_pane"] }
+#         fault          { features = ["services.lib.keyed.pane_fault_kept_open"] }
+#         foot           { features = ["services.lib.keyed.foot_keys"] }
+#         from-report    { features = ["services.lib.keyed.tolerance_pane"] }
+#         good-cc        { features = ["services.lib.keyed.good_edited_in_place"] }
+#         good-editor    { features = ["services.lib.keyed.good_edited_in_place"] }
+#         good-type      { features = ["services.lib.keyed.good_edited_in_place"] }
+#         good-unchanged { features = ["services.lib.keyed.realign_on_change_only"] }
+#         good-undo      { features = ["services.lib.keyed.edit_undo_apart"] }
+#         leave          { features = ["services.lib.keyed.leave_asks"] }
+#         main-keys      { features = ["services.lib.keyed.undo_redo_reset"] }
+#         pane           { features = ["services.lib.keyed.tolerance_pane"] }
+#         try            { features = ["services.lib.keyed.tolerance_pane", "services.lib.keyed.pane_lower_line_stands"] }
+#         view           { features = ["services.lib.keyed.viewing_screen"] }
 #     }
 #     tolerance { comment = []  analogy = [] }
 # }

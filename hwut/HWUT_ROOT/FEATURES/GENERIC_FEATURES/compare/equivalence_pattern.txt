@@ -1,0 +1,2 @@
+Any text an 'eq_pattern' names is equivalent to any other text it names.
+README, table of the GOOD file; demo.py, 'tolerance'.

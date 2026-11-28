@@ -3,16 +3,16 @@
 # @hwut {
 #     title      = "Validator: plain tree, or refusal by name"
 #     choices {
-#         choiceless  { features = ["specification-shape"] }
-#         conf        { features = ["directory-keys"] }
-#         deploy      { features = ["specification-shape", "unknown-key-refused", "value-shape-refused"] }
-#         exclusivity { features = ["conf-root-no-test-parameter"] }
-#         header      { features = ["specification-shape", "record-keeps-chosen"] }
-#         list_form   { features = ["specification-shape"] }
-#         off         { features = ["absence-is-not-off"] }
-#         root_only   { features = ["root-only-parameters"] }
-#         types       { features = ["value-shape-refused"] }
-#         vocabulary  { features = ["unknown-key-refused", "title-stands-in"] }
+#         choiceless  { features = ["engine.orchestrator.exploration.specification_shape"] }
+#         conf        { features = ["engine.orchestrator.exploration.directory_keys"] }
+#         deploy      { features = ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.value_shape_refused"] }
+#         exclusivity { features = ["engine.orchestrator.exploration.conf_root_no_test_parameter"] }
+#         header      { features = ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.record_keeps_chosen"] }
+#         list_form   { features = ["engine.orchestrator.exploration.specification_shape"] }
+#         off         { features = ["engine.orchestrator.exploration.absence_is_not_off"] }
+#         root_only   { features = ["engine.orchestrator.exploration.root_only_parameters"] }
+#         types       { features = ["engine.orchestrator.exploration.value_shape_refused"] }
+#         vocabulary  { features = ["engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.title_stands_in"] }
 #     }
 #     interactive = true
 # }

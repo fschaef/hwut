@@ -2,26 +2,26 @@
  *     title   = "Demo: what hwut tolerates, and where it is said"
  *     build   { framework = "make", target = "%.exe" }
  *     choices {
- *         plain       { features = ["demo-c", "demo-c+cover-exact-comparison"] }
- *         tolerance   { features = ["demo-c", "demo-c+cover-equivalence-pattern", "demo-c+cover-numeric-ratio"]
+ *         plain       { features = ["$p", "$p.compare.exact_comparison"] }
+ *         tolerance   { features = ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]
  *                       tolerance {
  *                           eq_pattern    = ["(hello|bonjour|hallo|buongiorno|hola|ahoj)"]
  *                           numeric_ratio = 0.01
  *                       } }
- *         constraints { features = ["demo-c", "demo-c+cover-constraints"]
+ *         constraints { features = ["$p", "$p.compare.constraints"]
  *                       tolerance {
  *                           constraints = ["load >= 0 and load <= 100",
  *                                          "even % 2 == 0",
  *                                          "twice == 2 * once"]
  *                       } }
- *         analogies   { features = ["demo-c", "demo-c+cover-analogies"] }
- *         race        { features = ["demo-c", "demo-c+cover-order-free-block"] }
- *         pool        { features = ["demo-c", "demo-c+cover-potpourri-subset-duplicates"] }
- *         progress    { features = ["demo-c", "demo-c+cover-visible-nothing"]
+ *         analogies   { features = ["$p", "$p.compare.analogies"] }
+ *         race        { features = ["$p", "$p.region.order_free_block"] }
+ *         pool        { features = ["$p", "$p.region.potpourri_subset_duplicates"] }
+ *         progress    { features = ["$p", "$p.compare.visible_nothing"]
  *                       tolerance { nothing = ["[.]+"] } }
- *         lisp        { features = ["demo-c", "demo-c+cover-analogy-markers"]
+ *         lisp        { features = ["$p", "$p.compare.analogy_markers"]
  *                       tolerance { analogy = ["{", "}"] } }
- *         clusters    { features = ["demo-c", "demo-c+cover-point-cloud-pair-distance"] }
+ *         clusters    { features = ["$p", "$p.region.point_cloud_pair_distance"] }
  *     }
  * }
  *

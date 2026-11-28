@@ -1,0 +1,2 @@
+A line pair delivers how the elements of its subject and its nominal line were aligned, cell by cell.
+ARCHITECTURE 'DATA TYPES': LinePair.

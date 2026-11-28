@@ -1,0 +1,2 @@
+In the plan a case whose dependencies cannot be met carries '[MISDEP]' and a link inside a dependency cycle carries '[CYCLE]'.
+'hwut.plan --help'.

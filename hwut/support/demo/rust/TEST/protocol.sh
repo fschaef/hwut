@@ -3,10 +3,10 @@
 #
 # @hwut {
 #     title   = "Demo: an order law, stated as scopes (a pype)"
-#     features = ["demo-rust", "demo-rust+cover-order-law-by-pype", "demo-rust+cover-pype-owns-terminal-token"]
+#     features = ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     choices { clean  { }
-#               broken { features = ["demo-rust+cover-law-breach-verdict"] }
-#               slow   { features = ["demo-rust+cover-pype-tick", "demo-rust+cover-pype-time-guard"] } }
+#               broken { features = ["$p.pype.law_breach_verdict"] }
+#               slow   { features = ["$p.pype.tick", "$p.pype.time_guard"] } }
 # }
 #
 # Five clients talk to a service at once. The order of the lines is the

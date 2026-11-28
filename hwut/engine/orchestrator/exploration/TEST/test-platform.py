@@ -3,24 +3,24 @@
 # @hwut {
 #     title      = "The conf key 'platform': read, or refused by name"
 #     choices {
-#         reads           { features = ["platform-list-read"] }
-#         bubble          { features = ["platform-bubble-decides-alone"] }
-#         root-only       { features = ["platform-root-only"] }
-#         not-list        { features = ["platform-faults-named"] }
-#         empty           { features = ["platform-faults-named"] }
-#         bare-name       { features = ["platform-faults-named"] }
-#         name-missing    { features = ["platform-faults-named"] }
-#         name-doubled    { features = ["platform-faults-named"] }
-#         local-keys      { features = ["platform-faults-named"] }
-#         kind-missing    { features = ["platform-faults-named"] }
-#         kind-unknown    { features = ["platform-faults-named"] }
-#         key-unknown     { features = ["platform-faults-named"] }
-#         image-missing   { features = ["platform-faults-named"] }
-#         engine-unknown  { features = ["platform-faults-named"] }
-#         value-no-string { features = ["platform-faults-named"] }
-#         tools           { features = ["platform-list-read"] }
-#         requires        { features = ["platform-list-read"] }
-#         tools-faults    { features = ["platform-faults-named"] }
+#         reads           { features = ["engine.orchestrator.exploration.platform_list_read"] }
+#         bubble          { features = ["engine.orchestrator.exploration.platform_bubble_decides_alone"] }
+#         root-only       { features = ["engine.orchestrator.exploration.platform_root_only"] }
+#         not-list        { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         empty           { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         bare-name       { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         name-missing    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         name-doubled    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         local-keys      { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         kind-missing    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         kind-unknown    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         key-unknown     { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         image-missing   { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         engine-unknown  { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         value-no-string { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         tools           { features = ["engine.orchestrator.exploration.platform_list_read"] }
+#         requires        { features = ["engine.orchestrator.exploration.platform_list_read"] }
+#         tools-faults    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
 #     }
 #     interactive = true
 # }

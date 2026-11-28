@@ -1,0 +1,2 @@
+A line that is not of the grammar is refused and the fault named.
+Stated in no document; 'line.py' only.

@@ -1,0 +1,2 @@
+The candidates of a test directory are its regular files, one directory deep, less the default ignore globs, the directory's own 'ignore' globs and the framework's own files.
+README section 0 gate 1, section 10; RATIONALE X-CONSIDERED.

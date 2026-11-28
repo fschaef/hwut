@@ -1,0 +1,2 @@
+'hwut.remove' names the features left without a linked test run.
+HOWTO-FEATURES section 5; RATIONALE E-140.

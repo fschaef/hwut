@@ -4,8 +4,8 @@
 # @hwut {
 #     title      = "The platform words '-p' and '--exclude-local': who takes them"
 #     choices {
-#         takes   { features = ["platform-words-taken"] }
-#         refused { features = ["platform-words-refused"] }
+#         takes   { features = ["services.platform.words_taken"] }
+#         refused { features = ["services.platform.words_refused"] }
 #     }
 # }
 #

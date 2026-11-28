@@ -1,0 +1,2 @@
+The retired '||||' delimiter has no meaning: it is ordinary content.
+MANUAL section 15; SEMANTICS section 7.6, D-19.

@@ -1,0 +1,2 @@
+A bubble handed to a platform is run there by one far 'hwut.run', its 'local' that platform: its events reach the near stream as they happen, each below the bubble and carrying 'platform', its verdicts counted as local ones -- the same verdict per case as the bubble run alone.
+adm/WORK/spec/42-platforms.txt, sections 4, 5; intend/42 rulings 3, 5, 20, THE RULE.

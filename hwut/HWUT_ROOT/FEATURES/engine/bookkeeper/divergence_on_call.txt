@@ -1,0 +1,2 @@
+Handed what is declared, the book answers what is recorded but declared no longer, and edits nothing.
+README section 1a names 'divergence()' as a door and says no more.

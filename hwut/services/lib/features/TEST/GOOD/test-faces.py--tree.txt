@@ -1,50 +1,63 @@
 >>> hwut.features.tree
-    gateway  The gateway forwards what reaches it.
-      forwarding  Frames reach their destination.
-        fwd  A frame is forwarded.
-        keep-order  Order is kept per sender.
-      buses
-        decode
-    (unplaced)
-      spare  A promise with no place.
+    gateway -- The gateway forwards what reaches it.
+        gateway.buses
+            gateway.buses.decode -- A frame is decoded.
+        gateway.forwarding -- Frames reach their destination.
+            gateway.forwarding.fwd -- A frame is forwarded.
+            gateway.forwarding.keep_order -- Order is kept per sender.
+                gateway.forwarding.keep_order:sender -- per sender
+                gateway.forwarding.keep_order:bus -- across a bus #safety
+    spare -- A promise nobody links.
     exit 0
->>> -e
-    gateway  The gateway forwards what reaches it.  = GW
-      forwarding  Frames reach their destination.
-        fwd  A frame is forwarded.
-        keep-order  Order is kept per sender.  = REQ-4711
-      buses
-        decode
-    (unplaced)
-      spare  A promise with no place.
+>>> --doc
+    gateway -- The gateway forwards what reaches it.
+        gateway.buses
+            gateway.buses.decode -- A frame is decoded.
+        gateway.forwarding -- Frames reach their destination.
+            gateway.forwarding.fwd -- A frame is forwarded.
+            gateway.forwarding.keep_order -- Order is kept per sender.
+                gateway.forwarding.keep_order:sender -- per sender
+                gateway.forwarding.keep_order:bus -- across a bus #safety
+    spare -- A promise nobody links.
     exit 0
 >>> --list
     gateway
-    forwarding
-    fwd
-    keep-order
-    buses
-    decode
+    gateway.buses
+    gateway.buses.decode
+    gateway.forwarding
+    gateway.forwarding.fwd
+    gateway.forwarding.keep_order
+    gateway.forwarding.keep_order:bus
+    gateway.forwarding.keep_order:sender
     spare
     exit 0
 >>> a subtree
-    forwarding  Frames reach their destination.
-      fwd  A frame is forwarded.
-      keep-order  Order is kept per sender.
+    gateway.forwarding -- Frames reach their destination.
+        gateway.forwarding.fwd -- A frame is forwarded.
+        gateway.forwarding.keep_order -- Order is kept per sender.
+            gateway.forwarding.keep_order:sender -- per sender
+            gateway.forwarding.keep_order:bus -- across a bus #safety
     exit 0
 >>> a subtree, --list
-    forwarding
-    fwd
-    keep-order
+    gateway.forwarding
+    gateway.forwarding.fwd
+    gateway.forwarding.keep_order
+    gateway.forwarding.keep_order:bus
+    gateway.forwarding.keep_order:sender
     exit 0
 >>> an id that stands nowhere
-    REFUSED: 'forwardng' stands in no forest line -- did you mean 'forwarding'?
+    REFUSED: 'gateway.forwardng' is no implementation id -- did you mean 'gateway.forwarding'?
+    exit 2
+>>> an old id
+    REFUSED: 'keep-order' is no implementation id -- renamed 'gateway.forwarding.keep_order' (spec/46 8)
     exit 2
 >>> a word it does not take
     REFUSED: 'hwut.features.tree' does not take: -b
-    usage: hwut.features.tree [<id>] [--list] [-e] [--directory=<path>]
+    usage: hwut.features.tree [<id> | <id>.**] [--expand] [--doc] [--generic]
+                              [--list] [--directory=<path>]
     exit 2
->>> a map that names an id the forest does not hold
-    FAULT: HWUT_ROOT/feature-external-map.csv:1: 'nobody' stands in no forest line
+>>> a tree with faults
+    FAULT F-12: FEATURES/PUBLISHED.csv:1: 'nobody' names no feature -- nearest: 'gateway.buses.decode' => name an implementation id
+    FAULT F-1: FEATURES/gateway/bad-name.txt: no entry of a feature directory -- 'this.txt', 'this-is-<G>.txt', '<m>-in-this.txt', '<name>.txt', '<name>/' => rename it ('-' -> '_') or move it out of FEATURES/
     exit 1
 <hwut-end>

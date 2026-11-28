@@ -3,21 +3,21 @@
 #
 # @hwut {
 #     title      = "hwut.execute: a target over the tree, or shell commands in every test directory."
-#     features   = ["execute-target"]
+#     features   = ["services.execute.target"]
 #     choices {
-#         run               { features = ["execute-target", "execute-exit-codes-inform"] }
-#         absence           { features = ["execute-phase-one"] }
-#         default           { features = ["execute-phase-one"] }
-#         reasons           { features = ["execute-phase-one"] }
-#         lock              { features = ["execute-locked-directory"] }
+#         run               { features = ["services.execute.target", "services.execute.exit_codes_inform"] }
+#         absence           { features = ["services.execute.phase_one"] }
+#         default           { features = ["services.execute.phase_one"] }
+#         reasons           { features = ["services.execute.phase_one"] }
+#         lock              { features = ["services.execute.locked_directory"] }
 #         passthrough       { }
-#         quiet             { features = ["execute-quiet"] }
-#         vocabulary        { features = ["execute-standard-target-refused"] }
-#         refused           { features = ["face-refusal-by-name", "execute-nothing-bound"] }
-#         help              { features = ["face-help-page"] }
-#         command           { features = ["execute-command", "execute-exit-codes-inform"] }
-#         "command-refused" { features = ["execute-command", "face-refusal-by-name"] }
-#         boundary          { features = ["face-refusal-by-name"] }
+#         quiet             { features = ["services.execute.quiet"] }
+#         vocabulary        { features = ["services.execute.standard_target_refused"] }
+#         refused           { features = ["services.face.refusal_by_name", "services.execute.nothing_bound"] }
+#         help              { features = ["services.face.help_page"] }
+#         command           { features = ["services.execute.command", "services.execute.exit_codes_inform"] }
+#         "command-refused" { features = ["services.execute.command", "services.face.refusal_by_name"] }
+#         boundary          { features = ["services.face.refusal_by_name"] }
 #     }
 # }
 #

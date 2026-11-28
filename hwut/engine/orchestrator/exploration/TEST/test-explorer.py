@@ -3,12 +3,12 @@
 # @hwut {
 #     title      = "Explorer: carriers, cross-check, resolution"
 #     choices {
-#         carriers  { features = ["one-carrier"] }
-#         defaults  { features = ["complete-configuration", "record-keeps-chosen"] }
-#         directory { features = ["candidate-files", "one-carrier"] }
-#         faults    { features = ["faults-collected", "empty-choices-refused"] }
-#         graph     { features = ["dependency-graph"] }
-#         resolve   { features = ["choice-overwrites-root"] }
+#         carriers  { features = ["engine.orchestrator.exploration.one_carrier"] }
+#         defaults  { features = ["engine.orchestrator.exploration.complete_configuration", "engine.orchestrator.exploration.record_keeps_chosen"] }
+#         directory { features = ["engine.orchestrator.exploration.candidate_files", "engine.orchestrator.exploration.one_carrier"] }
+#         faults    { features = ["engine.orchestrator.exploration.faults_collected", "engine.orchestrator.exploration.empty_choices_refused"] }
+#         graph     { features = ["engine.orchestrator.exploration.dependency_graph"] }
+#         resolve   { features = ["engine.orchestrator.exploration.choice_overwrites_root"] }
 #     }
 #     interactive = true
 # }

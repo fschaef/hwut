@@ -1,0 +1,2 @@
+'hwut-root-features.conf' is read lazily as stated -- 'directory_map' (id -> path), the 'tree' of aggregates and leaves (external id = internal id '<directory id>:<name>') and 'retired' -- and every id stands once: what stands twice, is no identifier (UAX #31, NFC), or was retired and bound again is a fault named with its line.
+spec 23 VERSION 10 sections 3, 4; RATIONALE R-96 ('feature_registry.py').

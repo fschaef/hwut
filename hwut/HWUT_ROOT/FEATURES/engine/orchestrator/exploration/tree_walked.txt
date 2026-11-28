@@ -1,0 +1,2 @@
+'explore_tree' finds every test directory below a root in a fixed order, the root itself included, does not descend into one, and refuses a start with no root conf above; stream and snapshot walk alike.
+RATIONALE R-69, R-70.

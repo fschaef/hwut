@@ -1,0 +1,2 @@
+'e' makes GOOD an editable text and <F5> makes the changed text the nominal and realigns; <F6> or 'c-e' edits it in $EDITOR; 'c-c' inside the edit means nothing.
+README 'THREE TAKES'; RATIONALE E-117.

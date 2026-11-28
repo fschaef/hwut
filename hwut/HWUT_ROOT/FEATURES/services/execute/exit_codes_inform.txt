@@ -1,0 +1,2 @@
+Targets are not tests: the scripts' exit codes are reported and decide nothing.
+README 'hwut.execute'; RATIONALE E-7.

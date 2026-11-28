@@ -1,0 +1,2 @@
+A door that breaks the model prints one 'BREACH' line per surprise -- an event not allowed where it stands, a forbidden state entered, an end outside the final states -- and the GOOD file holds them.
+door.py; support/test_writing/python/README-hwut_fsm.txt, section 3.

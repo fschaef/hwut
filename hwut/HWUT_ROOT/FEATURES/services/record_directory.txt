@@ -1,0 +1,2 @@
+Everything tree-wide stands in ONE directory, 'HWUT_ROOT/': the person's 'setup.conf', whose standing marks the root, and the framework's 'labels.txt', 'directories.txt', 'tools.rst', the feature tree 'FEATURES/' and 'RETIRED_FEATURES/'; no walk enters a directory named 'HWUT_ROOT'; 'hwut.sanitize root' writes 'HWUT_ROOT/setup.conf'.
+RATIONALE E-234 (CR-1), E-235; spec/46 section 1.

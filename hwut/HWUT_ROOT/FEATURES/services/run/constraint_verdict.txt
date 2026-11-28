@@ -1,0 +1,2 @@
+A nominal or an output that breaks the test's constraints fails the case by the name 'constraint'; the finding is written after the line that caused it, and a nominal at fault stains the book 'constraint'.
+RATIONALE E-123.

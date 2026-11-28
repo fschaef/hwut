@@ -1,0 +1,2 @@
+Every face that works on a recording -- 'hwut.accept', 'hwut.merge', 'hwut.diff' -- runs nothing: no build, no run, in any circumstance; 'hwut.run' and 'hwut.play' alone make a recording.
+RATIONALE E-165 (was E-40, E-122: refresh on necessity).

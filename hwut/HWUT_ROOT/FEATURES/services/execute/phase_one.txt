@@ -1,0 +1,2 @@
+Phase one settles the plan and a refusal there costs no execution: a directory is refused where the file is absent, not executable, or its she-bang's interpreter is; '-i' skips it, '--default=<script>' fills absence, '+x' sets the executable bit.
+README 'hwut.execute' (TWO PHASES); RATIONALE E-7.

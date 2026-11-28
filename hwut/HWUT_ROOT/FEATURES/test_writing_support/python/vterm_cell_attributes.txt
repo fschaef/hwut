@@ -1,0 +1,2 @@
+A cell's attributes are read by name and print the same on every libvterm version, because their bits are measured and not copied; an attribute the library does not know reads False.
+README sections 1, 3; HOWTO-HWUT-BRAINSTORM 9.

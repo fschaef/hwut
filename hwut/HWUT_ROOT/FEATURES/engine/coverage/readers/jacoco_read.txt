@@ -1,0 +1,2 @@
+JaCoCo XML is read: every '<line>' executable, 'ci > 0' covered, the path built from package and source file, no branch point, and a line with neither 'ci' nor 'mi' refused.
+README section 6b, 'What each format says', and section 6.

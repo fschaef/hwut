@@ -1,0 +1,2 @@
+A component is printed with its id, title, what it does, how it serves its parent and what its parent says of it, its counts summed from below.
+HOWTO-FEATURES sections 3, 4; spec 23 sections 3, 4.

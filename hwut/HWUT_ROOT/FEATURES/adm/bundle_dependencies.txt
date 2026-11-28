@@ -1,0 +1,2 @@
+'--deps' adds every module the selection imports, transitively, and '--app <name>' bundles one face whole: its module, launchers, tests, GOOD files and dependencies.
+Usage, '--deps', '--app'; the docstring of 'dependency.py'.

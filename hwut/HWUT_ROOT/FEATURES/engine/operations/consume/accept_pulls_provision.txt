@@ -1,0 +1,2 @@
+An acceptance whose step names no dump pulls provision, once for all its subjects.
+README 2.5; 10, groundwork.

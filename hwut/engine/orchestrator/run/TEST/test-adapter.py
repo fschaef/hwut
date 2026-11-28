@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "The translation: stated parameters reach their owners"
 #     choices {
-#         caps         { features = ["caps-inherited"] }
-#         caps_inherit { features = ["caps-inherited"] }
-#         compare      { features = ["parameters-reach-owners"] }
-#         constraints  { features = ["constraints-enforced"] }
-#         naming       { features = ["parameters-reach-owners"] }
-#         refused      { features = ["translation-refused"] }
-#         sweep        { features = ["parameters-reach-owners"] }
+#         caps         { features = ["engine.orchestrator.run.caps_inherited"] }
+#         caps_inherit { features = ["engine.orchestrator.run.caps_inherited"] }
+#         compare      { features = ["engine.orchestrator.run.parameters_reach_owners"] }
+#         constraints  { features = ["engine.orchestrator.run.constraints_enforced"] }
+#         naming       { features = ["engine.orchestrator.run.parameters_reach_owners"] }
+#         refused      { features = ["engine.orchestrator.run.translation_refused"] }
+#         sweep        { features = ["engine.orchestrator.run.parameters_reach_owners"] }
 #     }
 #     interactive = true
 # }

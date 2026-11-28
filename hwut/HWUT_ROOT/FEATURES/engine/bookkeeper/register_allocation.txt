@@ -1,0 +1,2 @@
+An application or a choice receives its id on demand, in a scope of its own; asking without allocating answers nothing.
+README section 4; RATIONALE B-2.

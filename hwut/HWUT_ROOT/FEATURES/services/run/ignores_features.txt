@@ -1,0 +1,2 @@
+'hwut.run' does nothing with features: a test run that links to no feature runs, is judged, and the run says nothing of it.
+HOWTO-FEATURES section 9; spec 23 section 6.

@@ -3,9 +3,9 @@
 # @hwut {
 #     title      = "Disk guard: room before a start, a wait, a refusal"
 #     choices {
-#         room    { features = ["disk-room-before-start"] }
-#         wait    { features = ["disk-room-before-start"] }
-#         refused { features = ["disk-room-before-start"] }
+#         room    { features = ["engine.orchestrator.scheduler.disk_room_before_start"] }
+#         wait    { features = ["engine.orchestrator.scheduler.disk_room_before_start"] }
+#         refused { features = ["engine.orchestrator.scheduler.disk_room_before_start"] }
 #     }
 #     interactive = true
 # }

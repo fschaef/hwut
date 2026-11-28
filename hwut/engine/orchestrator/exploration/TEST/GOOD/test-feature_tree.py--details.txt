@@ -1,0 +1,8 @@
+list               prose 'Thrust.'                      details [('1', 'first'), ('2', 'second\n  continued')] twice []
+prose after        prose 'Head.\n\nProse goes on.'      details [('a', 'one')] twice []
+gap                prose ''                             details [('1', 'one'), ('3', 'three')] twice []
+blank before label prose ''                             details [('x', 'indented by one')] twice []
+markdown           prose '[link](http://x) opens a paragraph' details [] twice []
+two blanks         prose '  [y] two blanks is prose'    details [] twice []
+twice              prose ''                             details [('t', 'a')] twice ['t']
+<hwut-end>

@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title      = "hwut.sanitize.propose: every scenario it reports, once"
-#     features   = ["sanitize-session", "sanitize-lock", "sanitize-out", "sanitize-transient", "sanitize-orphans", "sanitize-move", "sanitize-books", "sanitize-constraints", "sanitize-target", "sanitize-notes-on-stderr"]
+#     features   = ["services.sanitize.session", "services.sanitize.lock", "services.sanitize.out", "services.sanitize.transient", "services.sanitize.orphans", "services.sanitize.move", "services.sanitize.books", "services.sanitize.constraints", "services.sanitize.target", "services.sanitize.notes_on_stderr"]
 #     choices    = ["catalogue"]
 # }
 #

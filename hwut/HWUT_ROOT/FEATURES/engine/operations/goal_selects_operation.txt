@@ -1,0 +1,2 @@
+A caller hands 'run_test' a configuration and a request, and the request's goal selects the operation that runs.
+README 2.8.

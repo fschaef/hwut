@@ -1,0 +1,2 @@
+Through 'hwut.run' every cap violation reaches the hints by the cap's name, on the plain and on the interactive road; a choice that never began says the process had already died.
+orchestrator/run RATIONALE O-21, O-19.

@@ -3,12 +3,12 @@
 # @hwut {
 #     title      = "The homogeneous coverage record: intervals, delta coding, merge, election"
 #     choices {
-#         election  { features = ["tool-election"] }
-#         encoding  { features = ["delta-coding"] }
-#         faults    { features = ["record-faults-named"] }
-#         intervals { features = ["interval-algebra"] }
-#         merge     { features = ["record-merge", "record-names-runs"] }
-#         roundtrip { features = ["record-text-roundtrip", "record-names-runs", "absent-and-empty-distinct"] }
+#         election  { features = ["engine.coverage.database.tool_election"] }
+#         encoding  { features = ["engine.coverage.database.delta_coding"] }
+#         faults    { features = ["engine.coverage.database.record_faults_named"] }
+#         intervals { features = ["engine.coverage.database.interval_algebra"] }
+#         merge     { features = ["engine.coverage.database.record_merge", "engine.coverage.database.record_names_runs"] }
+#         roundtrip { features = ["engine.coverage.database.record_text_roundtrip", "engine.coverage.database.record_names_runs", "engine.coverage.database.absent_and_empty_distinct"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

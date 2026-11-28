@@ -1,0 +1,2 @@
+Ranges are delta coded as 'd', 'd+L' or 'd+L*C', the delta counted from the previous range's end; encoding and decoding are inverse.
+README section 4; FORMAT section 4.

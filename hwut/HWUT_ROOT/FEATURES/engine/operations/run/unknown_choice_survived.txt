@@ -1,0 +1,2 @@
+A choice the application answers with 'fail' delivers nothing and is named, and the session serves the next choice.
+README-provider 3, Status; DISCUSSIONS todo-23.

@@ -84,7 +84,7 @@ INHERITABLE_FIELD_TUPLE = ("app_defaults", "language_setup", "ignore",
                            "test_directory", "variant_db",
                            "procsitter_db", "free_disk_min_mb",
                            "script_caps", "platform_tuple",
-                           "requires_tuple")
+                           "requires_tuple", "feature_name_db")
 LOCAL_FIELD_TUPLE       = ("on_entry", "on_exit", "on_before_test",
                            "on_after_test", "collision",
                            "dependency", "target_db")
@@ -255,10 +255,9 @@ def forest_owner_f(path):
 def forest_top(start):
     """
     RETURN: str, the ABSOLUTE directory whose forest governs the tree
-            'start' stands in: climbing bubble by bubble from the nearest
-            'HWUT_ROOT/setup.conf', the first that holds a
-            'HWUT_ROOT/feature-forest.csv'; the nearest bubble's directory where none above
-            holds one (its faces then say that none stands).
+            'start' stands in: the nearest 'HWUT_ROOT/setup.conf''s
+            directory, whose 'HWUT_ROOT/FEATURES/' it is (its faces say
+            so where none stands).
 
     Raises RootConfMissing where no 'HWUT_ROOT/setup.conf' bounds 'start'.
     """
@@ -616,6 +615,10 @@ def inherited_spec(parent, child):
             #  inner root replaces them -- its reset reads it alone (o-54).
             joined = tuple(dict.fromkeys(tuple(mine or ())
                                          + tuple(theirs or ())))
+            field_db[name] = joined or None
+        elif name == "feature_name_db":
+            #  NAMES HOLD DOWNWARD, A DEEPER CONF SETS ONE ANEW (spec/46 4.2).
+            joined = dict(mine or {}, **(theirs or {}))
             field_db[name] = joined or None
         elif name in ("ignore", "admit"):
             #  GLOBS ADD UP (D-25): the parent's first, each once.

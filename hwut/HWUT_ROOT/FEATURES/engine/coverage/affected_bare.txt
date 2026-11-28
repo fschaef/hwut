@@ -1,0 +1,2 @@
+'--bare' prints the runs alone, one per line, for piping; the limit goes to stderr.
+README section 4c.

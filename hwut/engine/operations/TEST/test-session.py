@@ -3,18 +3,18 @@
 # @hwut {
 #     title      = "The front door and its ceremony"
 #     choices {
-#         book      { features = ["outcome-booked-overwriting", "book-entry-holds-no-configuration"] }
-#         busy      { features = ["busy-directory-refused"] }
-#         goal      { features = ["goal-selects-operation"] }
-#         lock      { features = ["lock-released-however-ended"] }
-#         recording { features = ["judged-execution-recorded"] }
-#         refused   { features = ["unservable-configuration-refused"] }
-#         request   { features = ["goal-selects-operation"] }
-#         setup     { features = ["book-entry-holds-no-configuration"] }
-#         sidecars  { features = ["raw-and-cadence-sidecars"] }
-#         target    { features = ["display-target-selects-driver"] }
-#         the_arc   { features = ["goal-selects-operation", "judged-execution-recorded"] }
-#         where     { features = ["store-place-said-once"] }
+#         book      { features = ["engine.operations.outcome_booked_overwriting", "engine.operations.book_entry_holds_no_configuration"] }
+#         busy      { features = ["engine.operations.busy_directory_refused"] }
+#         goal      { features = ["engine.operations.goal_selects_operation"] }
+#         lock      { features = ["engine.operations.lock_released_however_ended"] }
+#         recording { features = ["engine.operations.judged_execution_recorded"] }
+#         refused   { features = ["engine.operations.unservable_configuration_refused"] }
+#         request   { features = ["engine.operations.goal_selects_operation"] }
+#         setup     { features = ["engine.operations.book_entry_holds_no_configuration"] }
+#         sidecars  { features = ["engine.operations.raw_and_cadence_sidecars"] }
+#         target    { features = ["engine.operations.display_target_selects_driver"] }
+#         the_arc   { features = ["engine.operations.goal_selects_operation", "engine.operations.judged_execution_recorded"] }
+#         where     { features = ["engine.operations.store_place_said_once"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

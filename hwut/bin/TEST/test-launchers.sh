@@ -4,8 +4,8 @@
 # @hwut {
 #     title      = "The launcher roof: every shim answers with its face's voice."
 #     choices {
-#         answer { features = ["launcher-per-face", "bare-hwut-is-run"] }
-#         path   { features = ["path-forms-agree", "bin-pype-shebang"] }
+#         answer { features = ["bin.launcher_per_face", "bin.bare_hwut_is_run"] }
+#         path   { features = ["bin.path_forms_agree", "bin.pype_shebang"] }
 #     }
 # }
 #

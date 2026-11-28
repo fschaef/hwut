@@ -1,0 +1,2 @@
+A session is refused for a configuration that does not register 'interactive', and for a choice name the blank-separated wire cannot carry.
+README-provider 3, Capability; DISCUSSIONS todo-23 (the blank is stated nowhere).

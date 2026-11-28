@@ -1,0 +1,2 @@
+A line that starts or ends with '##' and a blank line take no part: they may be added, removed or moved on either side.
+MANUAL section 3; SEMANTICS section 2.

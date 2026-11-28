@@ -1,0 +1,2 @@
+The outermost 'HWUT_ROOT/setup.conf' says 'platform = [ ... ]': entries { name, kind, tools, ... }, 'local' with 'tools' alone, read in order as (name, spec) pairs, 'tools' a tuple; 'requires = [ ... ]' read in a root and a 'hwut.conf', added down the hwut.conf files, replaced at an inner root.
+adm/WORK/spec/42-platforms.txt, sections 1, 10; intend/26 o-50, o-54, o-56, o-57.

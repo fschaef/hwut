@@ -1,0 +1,2 @@
+'hwut.run' ends with one 'LINK ERROR' line per link below its directory outside the relation -- the run, the link, why and the remedy -- its exit status untouched; 'hwut.help' names each of them.
+spec/46 4.3.

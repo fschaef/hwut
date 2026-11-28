@@ -1,0 +1,2 @@
+A choice run interactively writes byte for byte what it writes in normal mode, so one set of GOOD files serves both.
+RATIONALE entry 1; README section 5.

@@ -1,0 +1,2 @@
+A complete pairing whose analogies are mutually consistent is found by backtracking, most constrained subject first, or its absence is reported.
+solver README file 2; ARCHITECTURE 'CSP backtracking with MRV'.

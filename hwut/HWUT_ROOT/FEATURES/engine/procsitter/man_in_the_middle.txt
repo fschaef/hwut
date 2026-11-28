@@ -1,0 +1,2 @@
+A second supervised call answers a subject's prompts on its stdin while a consumer keeps listening, each call with its own attribution record.
+MANUAL 7.6.

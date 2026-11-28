@@ -1,0 +1,2 @@
+Every reason a case fails has one entry: its category, the word before '[FAIL]', its phrase, and the explanation 'hwut.help' prints.
+README 'failure.py'; RATIONALE D-34, D-36.

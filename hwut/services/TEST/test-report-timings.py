@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #  @hwut {
 #    title   = "hwut.report.timings"
-#    features = ["report-timings-traditional"]
+#    features = ["services.report.timings_traditional"]
 #    choices {
 #        traditional { }
-#        table       { features = ["report-timings-table", "report-timings-own-machine"] }
-#        file        { features = ["report-timings-table"] }
-#        empty       { features = ["report-timings-own-machine", "face-empty-said"] }
-#        refused     { features = ["face-refusal-by-name"] }
+#        table       { features = ["services.report.timings_table", "services.report.timings_own_machine"] }
+#        file        { features = ["services.report.timings_table"] }
+#        empty       { features = ["services.report.timings_own_machine", "services.face.empty_said"] }
+#        refused     { features = ["services.face.refusal_by_name"] }
 #    }
 #  }
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

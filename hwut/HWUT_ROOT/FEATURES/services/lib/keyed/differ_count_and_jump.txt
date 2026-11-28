@@ -1,0 +1,2 @@
+GOOD's title counts the OUTPUT lines still unpaired or differing, a gutter numbers OUTPUT's lines, and '<number>g' moves to that line.
+RATIONALE E-91.

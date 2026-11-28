@@ -1,0 +1,2 @@
+Where the value names no strategy it is 'successor'; where it names no selection order it is longest-first.
+RATIONALE O-27, O-29, O-31.

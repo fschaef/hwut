@@ -1,0 +1,2 @@
+A chain feeds its first stage from a link and each stage from the one before, with one record per stage.
+MANUAL 7.3.

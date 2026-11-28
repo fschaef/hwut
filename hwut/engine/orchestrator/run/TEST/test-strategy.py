@@ -3,12 +3,12 @@
 # @hwut {
 #     title      = "Strategy: when a directory's unit starts"
 #     choices {
-#         bundled   { features = ["bundled-strategy"] }
-#         contract  { features = ["strategy-contract", "strategy-words", "strategy-defaults"] }
-#         linear    { features = ["directory-strategy"] }
-#         parallel  { features = ["directory-strategy"] }
-#         successor { features = ["directory-strategy"] }
-#         together  { features = ["choices-together", "unmeasured-last"] }
+#         bundled   { features = ["engine.orchestrator.run.bundled_strategy"] }
+#         contract  { features = ["engine.orchestrator.run.strategy_contract", "engine.orchestrator.run.strategy_words", "engine.orchestrator.run.strategy_defaults"] }
+#         linear    { features = ["engine.orchestrator.run.directory_strategy"] }
+#         parallel  { features = ["engine.orchestrator.run.directory_strategy"] }
+#         successor { features = ["engine.orchestrator.run.directory_strategy"] }
+#         together  { features = ["engine.orchestrator.run.choices_together", "engine.orchestrator.run.unmeasured_last"] }
 #     }
 #     interactive = true
 # }

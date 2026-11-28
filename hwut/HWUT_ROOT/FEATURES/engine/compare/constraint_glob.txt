@@ -1,0 +1,2 @@
+'glob(value, pattern)' matches the way a shell does, case sensitive, on the value made a string.
+README-constraint_namespace section 2.

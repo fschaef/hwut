@@ -1,0 +1,2 @@
+A repeat group matches its sub-pattern one or more times, counts the repetitions and collects indexed bindings into a dictionary, the index admitting '+'/'-' offsets; nesting and an index outside a group are refused.
+README PATTERN TOKENS; MANUAL 5 REPEAT GROUPS.

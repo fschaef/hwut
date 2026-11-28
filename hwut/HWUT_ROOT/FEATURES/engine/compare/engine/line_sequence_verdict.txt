@@ -1,0 +1,2 @@
+Two line sequences are judged equivalent or not, the order of the lines being imperative.
+README 'Line Sequences vs. Potpourri'.

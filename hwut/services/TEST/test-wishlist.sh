@@ -3,19 +3,19 @@
 #
 # @hwut {
 #     title      = "The hwut.report.list face: the list, printed and spent."
-#     features   = ["report-list-print"]
+#     features   = ["services.report.list_print"]
 #     choices {
-#         dirs         { features = ["wish-dir-rules"] }
-#         elided       { features = ["wish-wishlist-elided"] }
-#         empty        { features = ["face-empty-said"] }
-#         labels       { features = ["wish-label-silence"] }
+#         dirs         { features = ["services.wish.dir_rules"] }
+#         elided       { features = ["services.wish.wishlist_elided"] }
+#         empty        { features = ["services.face.empty_said"] }
+#         labels       { features = ["services.wish.label_silence"] }
 #         print        { }
-#         refused      { features = ["face-refusal-by-name"] }
-#         roundtrip    { features = ["wish-wishlist-file"] }
-#         select       { features = ["wish-glob"] }
-#         "short-form" { features = ["wish-short-form"] }
-#         spent        { features = ["wish-wishlist-file"] }
-#         travels      { features = ["wish-wishlist-file"] }
+#         refused      { features = ["services.face.refusal_by_name"] }
+#         roundtrip    { features = ["services.wish.wishlist_file"] }
+#         select       { features = ["services.wish.glob"] }
+#         "short-form" { features = ["services.wish.short_form"] }
+#         spent        { features = ["services.wish.wishlist_file"] }
+#         travels      { features = ["services.wish.wishlist_file"] }
 #     }
 # }
 #

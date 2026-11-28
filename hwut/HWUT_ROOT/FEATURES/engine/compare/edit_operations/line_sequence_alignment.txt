@@ -1,0 +1,2 @@
+Two line sequences are aligned by substitute, insert and delete only; lines are never reordered.
+RATIONALE C-15 ('it reorders nothing'); README 'Line Sequences vs. Potpourri'.

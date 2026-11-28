@@ -1,0 +1,2 @@
+A '((...))' placeholder accepts any value as long as the same value stands for the same counterpart, one-to-one, throughout the text.
+MANUAL section 5; SEMANTICS section 5, 5.1.

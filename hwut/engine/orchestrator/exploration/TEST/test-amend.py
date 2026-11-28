@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Amending an author's header or conf: one implementation, any language"
-#     features   = ["header-amended"]
+#     features   = ["engine.orchestrator.exploration.header_amended"]
 #     choices    = ["languages", "replace", "conf", "remove"]
 #     tolerance { comment = []  analogy = [] }
 # }

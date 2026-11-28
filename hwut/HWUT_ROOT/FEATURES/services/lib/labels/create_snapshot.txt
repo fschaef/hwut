@@ -1,0 +1,2 @@
+'hwut.labels.create <label> <wish>' makes a new label from the runs the wish selects at that moment, names each run in its report, and writes them to 'HWUT_ROOT/labels.txt' as literal targets, sorted and elided, never as a glob.
+The help of 'hwut.labels.create'; services E-19.

@@ -1,0 +1,63 @@
+
+--- hwut.features.report --test-to-feature ---
+    engine/compare/TEST    #1          #2
+    test-fresh.sh          NO VERDICT  .
+    test-pages.sh [small]  .           PASS
+    test-pages.sh [large]  .           PASS
+      #1 engine.compare.never_run   IMPLEMENTED untested
+      #2 engine.compare.whole_page  IMPLEMENTED ok
+    
+    engine/compare/core/TEST  #1          #2          #3          #4          #5          #6
+    test-pair.sh [plain]      PASS        .           .           .           .           .
+    test-pair.sh [gap]        FAIL        FAIL        FAIL        .           .           .
+    test-pair.sh [odd]        .           .           .           .           .           .           <- NONSENSE?
+    test-stray.sh             .           .           .           NO VERDICT  NO VERDICT  NO VERDICT
+      #1 engine.compare.core.line_pairing       IMPLEMENTED fail
+      #2 engine.compare.core.missing_side       IMPLEMENTED fail
+      #3 engine.compare.core.missing_side:mark  IMPLEMENTED fail
+      #4 engine.compare.core.line_pairng        outside the relation
+      #5 old_pairing                            retired
+      #6 +port.send                             outside the relation
+    
+    OUTSIDE THE RELATION
+        test run, links outside the relation
+            engine/compare/core/TEST/test-stray.sh   'engine.compare.core.line_pairng': names no feature -- did you mean 'engine.compare.core.line_pairing'?
+            engine/compare/core/TEST/test-stray.sh   '+port.send': a definition -- links name implementations
+            engine/compare/core/TEST/test-stray.sh   '$x.core': no 'hwut.conf' above names '$x'
+        NONSENSE? test run, links to no feature => hwut.help
+            engine/compare/core/TEST/test-pair.sh [odd]
+status: FAULT
+
+--- --test-to-feature inside engine/compare/core/TEST ---
+    ../../TEST             #1          #2
+    test-fresh.sh          NO VERDICT  .
+    test-pages.sh [small]  .           PASS
+    test-pages.sh [large]  .           PASS
+      #1 engine.compare.never_run   IMPLEMENTED untested
+      #2 engine.compare.whole_page  IMPLEMENTED ok
+    
+    .                     #1          #2          #3          #4          #5          #6
+    test-pair.sh [plain]  PASS        .           .           .           .           .
+    test-pair.sh [gap]    FAIL        FAIL        FAIL        .           .           .
+    test-pair.sh [odd]    .           .           .           .           .           .           <- NONSENSE?
+    test-stray.sh         .           .           .           NO VERDICT  NO VERDICT  NO VERDICT
+      #1 engine.compare.core.line_pairing       IMPLEMENTED fail
+      #2 engine.compare.core.missing_side       IMPLEMENTED fail
+      #3 engine.compare.core.missing_side:mark  IMPLEMENTED fail
+      #4 engine.compare.core.line_pairng        outside the relation
+      #5 old_pairing                            retired
+      #6 +port.send                             outside the relation
+    
+    OUTSIDE THE RELATION
+        test run, links outside the relation
+            test-stray.sh   'engine.compare.core.line_pairng': names no feature -- did you mean 'engine.compare.core.line_pairing'?
+            test-stray.sh   '+port.send': a definition -- links name implementations
+            test-stray.sh   '$x.core': no 'hwut.conf' above names '$x'
+        NONSENSE? test run, links to no feature => hwut.help
+            test-pair.sh [odd]
+status: FAULT
+
+--- --test-to-feature where no test run links a feature ---
+    no test run links a feature
+status: OK
+<hwut-end>

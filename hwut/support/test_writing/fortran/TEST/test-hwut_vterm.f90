@@ -2,15 +2,15 @@
 !     title      = "A terminal's screen read by a test: libvterm through ISO_C_BINDING."
 !     build      { framework = "make", target = "%.exe" }
 !     choices {
-!         attributes { features = ["fortran-vterm"] }
-!         colours    { features = ["fortran-vterm"] }
-!         events     { features = ["fortran-vterm"] }
-!         keys       { features = ["fortran-vterm"] }
-!         missing    { features = ["fortran-vterm"] }
-!         regions    { features = ["fortran-vterm"] }
-!         screen     { features = ["fortran-vterm"] }
-!         text       { features = ["fortran-vterm"] }
-!         unnoticed  { features = ["fortran-vterm"] }
+!         attributes { features = ["test_writing_support.fortran.vterm"] }
+!         colours    { features = ["test_writing_support.fortran.vterm"] }
+!         events     { features = ["test_writing_support.fortran.vterm"] }
+!         keys       { features = ["test_writing_support.fortran.vterm"] }
+!         missing    { features = ["test_writing_support.fortran.vterm"] }
+!         regions    { features = ["test_writing_support.fortran.vterm"] }
+!         screen     { features = ["test_writing_support.fortran.vterm"] }
+!         text       { features = ["test_writing_support.fortran.vterm"] }
+!         unnoticed  { features = ["test_writing_support.fortran.vterm"] }
 !     }
 !     interactive = true
 ! }

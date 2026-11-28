@@ -1,0 +1,2 @@
+A test parameter at the root of 'hwut.conf' is refused with the sentence that says where it belongs.
+README section 6.

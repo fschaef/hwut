@@ -1,53 +1,45 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE ONE DETECTOR (spec 43 section 6; intend/43 T-h, t-5, t-6),
-         for 'hwut.features.register' and 'hwut.sanitize.propose
-         --relations', in one vocabulary: what the three feature files and
-         the test headers disagree about. It detects; it never writes.
+PURPOSE: THE ONE DETECTOR, for 'hwut.sanitize.propose --relations' and
+         'hwut.features.report': what the feature tree and the test
+         headers disagree about. It detects; it never writes.
 
     detect(view)                -> tuple of CNote   (the view's, complete)
     detect_of_tree(directory)   -> tuple of CNote   (raises as 'view_of')
     past_file_list(top)         -> list of str      the files of the past
 
-KINDS, every one a NOTE -- neither is a failure of the product:
+KINDS, every one a NOTE -- none is a failure of the product:
 
-    unplaced        documented, in no forest line: a promise with no place
-    undocumented    a ROOT of the forest that no doc block explains: a
-                    promise nobody explained. A NON-root with no block is
-                    silent -- a child may lean on its parent's sentence.
-    outside         a test run links an id that stands nowhere, or a
-                    retired one: OUTSIDE THE RELATION
-    prototype       a prototype that no feature aggregates (intend/44 p-8);
-                    a member without a block in a prototype without one
-                    is noted 'undocumented' 
-    past-file       a file of the past -- a TEST directory's
-                    'hwut-features.conf', 'hwut-root-features.conf',
-                    'hwut-feature-map.conf' -- read by nothing
+    undescribed     a feature directory without 'this.txt' or 'this-is-'
+                    (spec/46 1.3): a promise nobody explained
+    outside         a test run's link outside the relation (spec/46 4.3):
+                    no implementation id, a definition, an unknown '$name'
+    generic         a generic feature no feature derives from
+    project         a project of its own below the top, not walked: its
+                    links are its own tree's (book D-76, E-200)
+    past-file       a file of the past -- the forest, the doc file and the
+                    map of before spec/46 in 'HWUT_ROOT/', a TEST
+                    directory's 'hwut-features.conf' and its kin -- read by
+                    nothing
 
-A fault of the map (an id the forest does not hold) is the map's fault and
-stops the view before any note ('feature_external').
-
-Each note ends in 'did you mean' where a known id is near ('suggestion').
-THE FINGERPRINT PAIRING IS GONE: position implies no identity any more; a
-rename is 'hwut.features.rename', and what the author did not rename is two
-different promises.
+A fault of the tree (spec/46 section 6) stops the view before any note.
 ______________________________________________________________________________
 """
 import os
 from   dataclasses import dataclass
 
 from .finder        import PAST_FILE_TUPLE
-from .suggestion    import did_you_mean
-from .feature_view  import OUTSIDE_RETIRED
-from .tree_explorer import forest_owner_f
+from .tree_explorer import forest_owner_f, forest_note_tuple
+from hwut.auxiliary.no_entry import (FOREST_FILE_NAME, DOC_FILE_NAME,
+                                     EXTERNAL_FILE_NAME)
 
-UNPLACED      = "unplaced"
-UNDOCUMENTED  = "undocumented"
+UNDESCRIBED   = "undescribed"
 OUTSIDE       = "outside"
+GENERIC       = "generic"
+PROJECT       = "project"
 PAST_FILE     = "past-file"
-PROTOTYPE     = "prototype"
-KIND_TUPLE    = (UNPLACED, UNDOCUMENTED, OUTSIDE, PROTOTYPE, PAST_FILE)
+KIND_TUPLE    = (UNDESCRIBED, OUTSIDE, GENERIC, PROJECT, PAST_FILE)
 
 #  What a walk does not enter: the volatile directories of a run and of a
 #  checkout (the same the census strips), and every hidden one.
@@ -64,55 +56,40 @@ class CNote:
 
 
 def detect(view):
-    """RETURN: tuple of CNote, what the three files and the links of
-    'view' (feature_view.CView, asked anywhere) disagree about, in this
-    order: the unplaced, the undocumented roots, the links outside, the
-    prototypes nobody aggregates, the files of the past."""
-    features = view.features
-    forest   = features.forest
-    line_set = sorted(forest.id_set)
+    """RETURN: tuple of CNote, what the tree and the links of 'view'
+    (feature_view.CView, asked anywhere) disagree about, in this order:
+    the undescribed, the links outside, the generic features nobody
+    derives from, the projects of their own below, the files of the
+    past."""
+    tree      = view.features
     note_list = []
-    for each in view.unplaced:
-        note_list.append(CNote(UNPLACED, each.id,
-            "NOTE  '%s' is documented and stands in no forest line "
-            "=> hwut.features.tree%s"
-            % (each.id, did_you_mean(each.id, line_set))))
-    for each in forest.root_tuple:
-        if features.entry_of(each) is None:
-            note_list.append(CNote(UNDOCUMENTED, each,
-                "NOTE  the root '%s' stands in no block of the doc file "
-                "=> '[[%s]]'" % (each, each)))
+    for each in tree.note_tuple:
+        note_list.append(CNote(UNDESCRIBED, each, each))
     seen = set()
-    for path, test, choice, feature_id, why in view.outside_tuple:
-        if feature_id in seen: continue
-        seen.add(feature_id)
+    for path, test, choice, link, why in view.outside_tuple:
+        if link in seen: continue
+        seen.add(link)
         where = test if path == "." else "%s/%s" % (path, test)
-        note_list.append(CNote(OUTSIDE, feature_id,
-            "NOTE  '%s' is linked by %s%s and %s%s"
-            % (feature_id, where, "" if choice is None else " [%s]" % choice,
-               "is " if why == OUTSIDE_RETIRED else "", why)))
-    used = {each.partition("+")[2] for each in forest.id_set if "+" in each}
-    for each in sorted(forest.prototype_db, key=lambda p: forest.line_of[p]):
-        if each in used: continue
-        note_list.append(CNote(PROTOTYPE, "+" + each,
-            "NOTE  the prototype '+%s' is aggregated by no feature "
-            "=> '<feature> : +%s'" % (each, each)))
-    entry_db = features.doc.entry_db if features.doc is not None else {}
-    for member, prototype in forest.member_of.items():
-        if member in forest.prototype_db: continue
-        if member in entry_db: continue
-        around = prototype
-        while around is not None and "+" + around not in entry_db:
-            around = forest.member_of.get(around)
-        if around is not None: continue
-        note_list.append(CNote(UNDOCUMENTED, member,
-            "NOTE  the member '%s' of '+%s' stands in no block, nor does "
-            "a prototype around it => '[[%s]]'" % (member, prototype, member)))
+        note_list.append(CNote(OUTSIDE, link,
+            "NOTE  '%s' is linked by %s%s: %s"
+            % (link, where, "" if choice is None else " [%s]" % choice,
+               why)))
+    used = set()
+    for entry in tree.entry_db.values():
+        used.update(entry.generic_tuple)
+    for generic in tree.generic_db.values():
+        used.update(generic.base_tuple)
+    for name in sorted(tree.generic_db):
+        if name in used: continue
+        note_list.append(CNote(GENERIC, "+" + name,
+            "NOTE  no feature derives from '+%s' => write "
+            "'this-is-%s.txt' into a feature's directory" % (name, name)))
+    for each in forest_note_tuple(view.top):
+        note_list.append(CNote(PROJECT, each, each))
     for each in past_file_list(view.top):
         note_list.append(CNote(PAST_FILE, each,
             "NOTE  '%s' is a file of the past, read by nothing => its "
-            "content belongs in the forest and the doc file (spec 43)"
-            % each))
+            "content belongs in 'HWUT_ROOT/FEATURES/' (spec/46)" % each))
     return tuple(note_list)
 
 
@@ -123,11 +100,17 @@ def detect_of_tree(directory):
     return detect(view_of(directory))
 
 
+_PAST_ROOT_TUPLE = (FOREST_FILE_NAME, DOC_FILE_NAME, EXTERNAL_FILE_NAME)
+
+
 def past_file_list(top):
-    """RETURN: list of str, every file of the past ('PAST_FILE_TUPLE')
-    below 'top', relative to it, sorted -- a bubble with a forest of its
-    own not entered, the volatile and hidden directories pruned."""
-    result = []
+    """RETURN: list of str, every file of the past below 'top', relative
+    to it, sorted: the forest, doc file and map of before in 'top's
+    'HWUT_ROOT/', every 'PAST_FILE_TUPLE' file below -- a bubble with a
+    tree of its own not entered, the volatile and hidden directories
+    pruned."""
+    result = [each for each in _PAST_ROOT_TUPLE
+              if os.path.isfile(os.path.join(top, each))]
     for here, directory_list, file_list in os.walk(top):
         directory_list[:] = sorted(
             each for each in directory_list
@@ -142,14 +125,12 @@ def past_file_list(top):
 
 def outside_count(directory):
     """
-    RETURN: int, how many links below the forest top of 'directory' name
-            an id that stands nowhere or is retired; 0 where no forest
-            stands or anything goes wrong -- a hint must never cost a run
-            its result.
+    RETURN: int, how many links below the tree's top of 'directory' stand
+            outside the relation; 0 where no tree stands or anything goes
+            wrong -- a hint must never cost a run its result.
     """
     try:
         from .feature_view import view_of
         return len(view_of(directory).outside_tuple)
     except Exception:                                   # noqa: BLE001
         return 0
-

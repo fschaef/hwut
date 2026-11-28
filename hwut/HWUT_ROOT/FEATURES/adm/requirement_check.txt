@@ -1,0 +1,2 @@
+'requirement-check.sh' says for every entry of 'requirement-list.txt' 'ok', 'MISSING' or 'OLD' (older than its '>=<version>'), and exits 1 where a requirement of the census is missing or old, or one of the test writing support ('support:<language>,...'), naming the languages that go red.
+The script's head; DEVELOPMENT, 'THE DEVELOPMENT CONTAINER'.

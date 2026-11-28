@@ -1,0 +1,2 @@
+A round that changed nothing -- 'z' before a take, an edit or an editor that changed nothing or failed -- starts no new alignment and stays on the screen.
+README 'THE TARGET'; RATIONALE E-117.

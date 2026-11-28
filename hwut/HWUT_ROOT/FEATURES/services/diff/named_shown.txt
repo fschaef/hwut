@@ -1,0 +1,2 @@
+A case named on 'hwut.diff' or 'hwut.merge' -- a test, a test and a choice, a '--glob' -- is shown even where it is equivalent, headed so; a walk shows only what differs. A stained case stays said, not shown.
+README 'hwut.diff', 'hwut.merge'; RATIONALE E-227.

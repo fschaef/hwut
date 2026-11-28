@@ -2,19 +2,19 @@
 #
 # @hwut {
 #     title      = "The faces beside hwut.cov.run: the converters and formats"
-#     features   = ["cov-to-xml-json"]
+#     features   = ["services.cov.to_xml_json"]
 #     choices {
 #         cobertura { }
-#         formats   { features = ["cov-formats"] }
-#         help      { features = ["face-help-page"] }
-#         html      { features = ["cov-to-html"] }
+#         formats   { features = ["services.cov.formats"] }
+#         help      { features = ["services.face.help_page"] }
+#         html      { features = ["services.cov.to_html"] }
 #         jacoco    { }
 #         json      { }
-#         lcov      { features = ["cov-to-lcov"] }
-#         pdf       { features = ["cov-to-tex-pdf"] }
-#         refused   { features = ["face-refusal-by-name"] }
-#         tex       { features = ["cov-to-tex-pdf"] }
-#         to_humans { features = ["cov-to-humans"] }
+#         lcov      { features = ["services.cov.to_lcov"] }
+#         pdf       { features = ["services.cov.to_tex_pdf"] }
+#         refused   { features = ["services.face.refusal_by_name"] }
+#         tex       { features = ["services.cov.to_tex_pdf"] }
+#         to_humans { features = ["services.cov.to_humans"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

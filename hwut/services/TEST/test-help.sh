@@ -3,12 +3,12 @@
 #
 # @hwut {
 #     title      = "hwut.help: the subtle failures of the last results, explained"
-#     features   = ["help-explains-failures"]
+#     features   = ["services.help.explains_failures"]
 #     choices {
-#         explain  { features = ["help-explains-failures", "run-points-to-help", "run-stderr-fails"] }
-#         empty    { features = ["help-explains-failures", "run-points-to-help"] }
-#         nonsense { features = ["help-explains-nonsense", "run-ignores-features", "report-features-nonsense"] }
-#         refused  { features = ["face-refusal-by-name"] }
+#         explain  { features = ["services.help.explains_failures", "services.run.points_to_help", "services.run.stderr_fails"] }
+#         empty    { features = ["services.help.explains_failures", "services.run.points_to_help"] }
+#         nonsense { features = ["services.help.explains_nonsense", "services.run.ignores_features", "services.report.features_nonsense"] }
+#         refused  { features = ["services.face.refusal_by_name"] }
 #     }
 # }
 #

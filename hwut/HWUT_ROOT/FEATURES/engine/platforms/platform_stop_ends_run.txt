@@ -1,0 +1,2 @@
+'stop' ends a far run still standing when its reader stops, and the reading returns.
+adm/WORK/spec/42-platforms.txt, section 4; intend/42 ruling 14; services E-55.

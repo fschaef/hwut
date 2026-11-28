@@ -1,0 +1,2 @@
+A receiver gets each event on its named handler; a newer stream's extra field is dropped there yet visible to 'on_any', and an unknown kind reaches 'on_unknown'.
+README section 4; RATIONALE O-5.

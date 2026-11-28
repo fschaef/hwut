@@ -1,0 +1,1 @@
+'HWUT_ROOT/RETIRED_FEATURES/' retires by path: a feature, a detail in a carrier file, a member of a generic feature in every instance; an id in both trees is a fault.

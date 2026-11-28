@@ -1,0 +1,2 @@
+Members of an exclusion set never run at the same time, while a node outside the set runs beside them.
+README section 1; RATIONALE S-3.

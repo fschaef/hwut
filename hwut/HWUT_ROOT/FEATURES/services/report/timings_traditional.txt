@@ -1,0 +1,2 @@
+'hwut.report.timings' reads the traces back as one line per case, the build time in brackets, and a tail that counts the cases and sums the run times only.
+RATIONALE E-114; 'hwut.report.timings --help'.

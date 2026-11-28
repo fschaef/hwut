@@ -1,0 +1,2 @@
+'hwut::DeterministicStream' and 'hwut::SelectionMarker' in C++ draw the stream 'deterministic_random.py' draws, seed for seed -- over the C core: the C++ test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; deterministic_random.hpp.

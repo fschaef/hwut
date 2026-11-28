@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #  @hwut {
 #    title   = "Registry Sandbox Regression"
-#    features = ["session-isolation"]
+#    features = ["engine.compare.session_isolation"]
 #    choices = ["associate", "equivalence"]
 #  }
 """

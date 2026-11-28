@@ -1,0 +1,2 @@
+No walk enters a directory that carries 'hwut.no-entry-here.marker' -- a coverage output directory among them -- nor a test directory's 'TMP' and 'OUT'.
+exploration R-85.

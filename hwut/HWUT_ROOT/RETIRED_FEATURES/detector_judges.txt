@@ -1,0 +1,2 @@
+ONE detector judges the central file against the tree -- directories without an id or gone, twins, names defined and in no line, names retired and defined again, the vocabulary of the past -- for 'register' and for the sanitizer alike; it detects and never writes, retires or guesses.
+spec 23 VERSION 10 section 7; RATIONALE R-96 ('feature_detector.py').

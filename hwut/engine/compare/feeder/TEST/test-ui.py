@@ -3,9 +3,9 @@
 # @hwut {
 #     title      = "UI Feeder Protocol (Comprehensive)"
 #     choices {
-#         potpourri { features = ["ui-potpourri-structure"] }
-#         structure { features = ["ui-sequence-structure"] }
-#         types     { features = ["ui-element-status"] }
+#         potpourri { features = ["engine.compare.feeder.ui_potpourri_structure"] }
+#         structure { features = ["engine.compare.feeder.ui_sequence_structure"] }
+#         types     { features = ["engine.compare.feeder.ui_element_status"] }
 #     }
 #     interactive = true
 # }

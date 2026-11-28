@@ -4,10 +4,10 @@
 # @hwut {
 #     title      = "hwut.labels.create: a NEW label, a snapshot of a wish."
 #     choices {
-#         doors    { features = ["create-refuses-standing", "reserved-names-refused", "stateless-wish-refused", "unreadable-command-refused"] }
-#         empty    { features = ["empty-selection-no-label"] }
-#         snapshot { features = ["create-snapshot", "create-refuses-standing"] }
-#         union    { features = ["label-in-wish-union"] }
+#         doors    { features = ["services.lib.labels.create_refuses_standing", "services.lib.labels.reserved_names_refused", "services.lib.labels.stateless_wish_refused", "services.lib.labels.unreadable_command_refused"] }
+#         empty    { features = ["services.lib.labels.empty_selection_no_label"] }
+#         snapshot { features = ["services.lib.labels.create_snapshot", "services.lib.labels.create_refuses_standing"] }
+#         union    { features = ["services.lib.labels.label_in_wish_union"] }
 #     }
 # }
 #

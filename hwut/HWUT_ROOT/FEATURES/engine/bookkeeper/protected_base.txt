@@ -1,0 +1,2 @@
+The book is write-protected after every write; a damaged book reads as empty and a later write recovers it.
+Stated in the test only: the documents are silent.

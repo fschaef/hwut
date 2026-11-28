@@ -1,0 +1,2 @@
+An application offering one choice is played unasked; one offering several and given none is refused.
+'hwut.play --help' (EXIT STATUS 2); RATIONALE E-72.

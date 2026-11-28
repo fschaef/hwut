@@ -1,0 +1,2 @@
+A word a test's '@hwut' block or 'hwut.conf' may not state is a fault by name with file, line and column, and no traceback.
+exploration R-4 .. R-7, R-22, R-47; README 'hwut.config.show' (syntax checked).

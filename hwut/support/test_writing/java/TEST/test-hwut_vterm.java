@@ -2,15 +2,15 @@
  *     title      = "A terminal's screen read by a test: libvterm through the Foreign Function & Memory API."
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         attributes { features = ["java-vterm"] }
- *         colours    { features = ["java-vterm"] }
- *         events     { features = ["java-vterm"] }
- *         keys       { features = ["java-vterm"] }
- *         missing    { features = ["java-vterm"] }
- *         regions    { features = ["java-vterm"] }
- *         screen     { features = ["java-vterm"] }
- *         text       { features = ["java-vterm"] }
- *         unnoticed  { features = ["java-vterm"] }
+ *         attributes { features = ["test_writing_support.java.vterm"] }
+ *         colours    { features = ["test_writing_support.java.vterm"] }
+ *         events     { features = ["test_writing_support.java.vterm"] }
+ *         keys       { features = ["test_writing_support.java.vterm"] }
+ *         missing    { features = ["test_writing_support.java.vterm"] }
+ *         regions    { features = ["test_writing_support.java.vterm"] }
+ *         screen     { features = ["test_writing_support.java.vterm"] }
+ *         text       { features = ["test_writing_support.java.vterm"] }
+ *         unnoticed  { features = ["test_writing_support.java.vterm"] }
  *     }
  *     interactive = true
  * }

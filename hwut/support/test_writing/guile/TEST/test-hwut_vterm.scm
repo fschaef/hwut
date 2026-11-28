@@ -1,15 +1,15 @@
 ;; @hwut {
 ;;     title      = "A terminal's screen read by a test: libvterm through (system foreign)."
 ;;     choices {
-;;         attributes { features = ["guile-vterm"] }
-;;         colours    { features = ["guile-vterm"] }
-;;         events     { features = ["guile-vterm"] }
-;;         keys       { features = ["guile-vterm"] }
-;;         missing    { features = ["guile-vterm"] }
-;;         regions    { features = ["guile-vterm"] }
-;;         screen     { features = ["guile-vterm"] }
-;;         text       { features = ["guile-vterm"] }
-;;         unnoticed  { features = ["guile-vterm"] }
+;;         attributes { features = ["test_writing_support.guile.vterm"] }
+;;         colours    { features = ["test_writing_support.guile.vterm"] }
+;;         events     { features = ["test_writing_support.guile.vterm"] }
+;;         keys       { features = ["test_writing_support.guile.vterm"] }
+;;         missing    { features = ["test_writing_support.guile.vterm"] }
+;;         regions    { features = ["test_writing_support.guile.vterm"] }
+;;         screen     { features = ["test_writing_support.guile.vterm"] }
+;;         text       { features = ["test_writing_support.guile.vterm"] }
+;;         unnoticed  { features = ["test_writing_support.guile.vterm"] }
 ;;     }
 ;;     interactive = true
 ;; }

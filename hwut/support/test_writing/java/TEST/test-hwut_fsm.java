@@ -2,14 +2,14 @@
  *     title      = "hwut_fsm: a state machine as the test's model of the system"
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         syntax    { features = ["java-fsm"] }
- *         refused   { features = ["java-fsm"] }
- *         dfa       { features = ["java-fsm"] }
- *         nfa       { features = ["java-fsm"] }
- *         forbidden { features = ["java-fsm"] }
- *         model     { features = ["java-fsm"] }
- *         report    { features = ["java-fsm"] }
- *         masks     { features = ["java-fsm"] }
+ *         syntax    { features = ["test_writing_support.java.fsm"] }
+ *         refused   { features = ["test_writing_support.java.fsm"] }
+ *         dfa       { features = ["test_writing_support.java.fsm"] }
+ *         nfa       { features = ["test_writing_support.java.fsm"] }
+ *         forbidden { features = ["test_writing_support.java.fsm"] }
+ *         model     { features = ["test_writing_support.java.fsm"] }
+ *         report    { features = ["test_writing_support.java.fsm"] }
+ *         masks     { features = ["test_writing_support.java.fsm"] }
  *     }
  *     interactive = true
  * }

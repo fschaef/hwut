@@ -1,0 +1,2 @@
+A case requiring a cap the platform cannot enforce is refused at the plan's gate, the reason naming the cap, the platform and the way out.
+exploration RATIONALE R-48, R-80.

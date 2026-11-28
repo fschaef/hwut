@@ -3,9 +3,9 @@
 # @hwut {
 #     title      = "The keyed merge screen AS DRAWN: 'hwut.merge' in a terminal."
 #     choices {
-#         asking { features = ["leave-asks"] }
-#         open   { features = ["screen-titles", "foot-keys"] }
-#         quit   { features = ["leave-asks"] }
+#         asking { features = ["services.lib.keyed.leave_asks"] }
+#         open   { features = ["services.lib.keyed.screen_titles", "services.lib.keyed.foot_keys"] }
+#         quit   { features = ["services.lib.keyed.leave_asks"] }
 #     }
 #     tolerance { comment = []  analogy = [] }
 # }

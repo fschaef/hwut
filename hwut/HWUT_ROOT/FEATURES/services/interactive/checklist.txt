@@ -1,0 +1,2 @@
+Where more than one case differs a checklist comes first: a number works that case, '<enter>' the first unhandled, 'q' quits, '[X]' marks the handled; '--all' skips it.
+README 'hwut.diff' (the checklist); RATIONALE E-50, E-65, E-67.

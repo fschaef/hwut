@@ -1,15 +1,15 @@
 # @hwut {
 #     title      = "A terminal's screen read by a test: libvterm through P/Invoke."
 #     choices {
-#         attributes { features = ["ps-vterm"] }
-#         colours    { features = ["ps-vterm"] }
-#         events     { features = ["ps-vterm"] }
-#         keys       { features = ["ps-vterm"] }
-#         missing    { features = ["ps-vterm"] }
-#         regions    { features = ["ps-vterm"] }
-#         screen     { features = ["ps-vterm"] }
-#         text       { features = ["ps-vterm"] }
-#         unnoticed  { features = ["ps-vterm"] }
+#         attributes { features = ["test_writing_support.powershell.vterm"] }
+#         colours    { features = ["test_writing_support.powershell.vterm"] }
+#         events     { features = ["test_writing_support.powershell.vterm"] }
+#         keys       { features = ["test_writing_support.powershell.vterm"] }
+#         missing    { features = ["test_writing_support.powershell.vterm"] }
+#         regions    { features = ["test_writing_support.powershell.vterm"] }
+#         screen     { features = ["test_writing_support.powershell.vterm"] }
+#         text       { features = ["test_writing_support.powershell.vterm"] }
+#         unnoticed  { features = ["test_writing_support.powershell.vterm"] }
 #     }
 #     caps        { file_size_mb = 2097152 }
 #     interactive = true

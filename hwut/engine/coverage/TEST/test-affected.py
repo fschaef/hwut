@@ -3,12 +3,12 @@
 # @hwut {
 #     title      = "hwut.affected: the runs that executed a change"
 #     choices {
-#         answer  { features = ["affected-answer", "affected-rebase", "affected-limit-stated", "affected-exit-status"] }
-#         bare    { features = ["affected-bare"] }
-#         diff    { features = ["diff-read", "diff-strip"] }
-#         empty   { features = ["affected-exit-status", "affected-limit-stated"] }
-#         help    { features = ["affected-help"] }
-#         refused { features = ["affected-exit-status"] }
+#         answer  { features = ["engine.coverage.affected_answer", "engine.coverage.affected_rebase", "engine.coverage.affected_limit_stated", "engine.coverage.affected_exit_status"] }
+#         bare    { features = ["engine.coverage.affected_bare"] }
+#         diff    { features = ["engine.coverage.diff_read", "engine.coverage.diff_strip"] }
+#         empty   { features = ["engine.coverage.affected_exit_status", "engine.coverage.affected_limit_stated"] }
+#         help    { features = ["engine.coverage.affected_help"] }
+#         refused { features = ["engine.coverage.affected_exit_status"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

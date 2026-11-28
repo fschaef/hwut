@@ -1,0 +1,2 @@
+The 'childs' of a component's file and the map are judged against where the directories stand, each disagreement by kind: no-file, unlisted, moved, dangling, twin, no-map, unmapped, map-gone, map-twin, map-clash; a tree of TEST files only is not judged but for its map.
+README section 13 (table of kinds); RATIONALE R-84.

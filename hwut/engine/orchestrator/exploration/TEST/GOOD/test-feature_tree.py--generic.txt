@@ -1,0 +1,18 @@
+demo                                 written   demo
+demo.rust                            written   demo.rust
+demo.rust.run                        inherited +basic.run
+demo.rust.call                       inherited +binding.call
+demo.rust.async                      inherited +port.async
+demo.rust.async.call                 inherited +binding.call
+demo.rust.compare                    inherited +port.compare
+demo.rust.compare.exact              inherited +compare.exact
+demo.rust.sync                       inherited +port.sync
+demo.rust.sync.call                  inherited +binding.call
+demo.rust.bench                      written   demo.rust.bench
+-- generic features
+basic    bases ()                   members +basic.run
+binding  bases ()                   members +binding.call
+compare  bases ()                   members +compare.exact
+port     bases ('basic', 'binding') members +basic.run, +binding.call, +port.async, +port.compare, +port.sync
+deriving from +binding: ('demo.rust', 'demo.rust.async', 'demo.rust.sync')
+<hwut-end>

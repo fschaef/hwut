@@ -1,0 +1,2 @@
+Removal deletes the name and retires the number, which is never issued again, across a reload too.
+README section 4; RATIONALE B-2.

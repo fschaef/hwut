@@ -4,12 +4,12 @@
 %                                "settle <= 4 min",
 %                                "verdict == 'settled'"] }
 %     choices {
-%         heat { features = ["demo-prolog+cover-region-verbatim", "demo-prolog+cover-region-table", "demo-prolog+cover-region-point-cloud",
-%                            "demo-prolog+cover-region-ignore", "demo-prolog+cover-laws-in-units", "demo-prolog+cover-string-binding",
-%                            "demo-prolog+cover-test-level-tolerance", "demo-prolog+cover-annotation-lines"] }
-%         cool { features = ["demo-prolog+cover-region-verbatim", "demo-prolog+cover-region-table", "demo-prolog+cover-region-point-cloud",
-%                            "demo-prolog+cover-region-ignore", "demo-prolog+cover-laws-in-units", "demo-prolog+cover-string-binding",
-%                            "demo-prolog+cover-test-level-tolerance", "demo-prolog+cover-annotation-lines"] }
+%         heat { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+%                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+%                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
+%         cool { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+%                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+%                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
 %     }
 % }
 %

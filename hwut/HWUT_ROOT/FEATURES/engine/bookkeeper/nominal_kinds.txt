@@ -1,0 +1,2 @@
+The kinds of nominal answer one interface; a stream, having one pass, refuses a second open.
+Stated in the test only: the documents are silent.

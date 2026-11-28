@@ -3,9 +3,9 @@
 # @hwut {
 #     title      = "End to end: the wire over real processes"
 #     choices {
-#         frame   { features = ["frame-per-directory"] }
-#         nostore { features = ["store-knob"] }
-#         stream  { features = ["report-stream", "faults-in-stream", "failures-as-verdicts", "finer-report-word", "summary-fold", "parameters-reach-owners", "real-processes"] }
+#         frame   { features = ["engine.orchestrator.run.frame_per_directory"] }
+#         nostore { features = ["engine.orchestrator.run.store_knob"] }
+#         stream  { features = ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.finer_report_word", "engine.orchestrator.run.summary_fold", "engine.orchestrator.run.parameters_reach_owners", "engine.orchestrator.run.real_processes"] }
 #     }
 #     interactive = true
 # }

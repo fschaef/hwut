@@ -1,0 +1,2 @@
+A switch request is applied after the handler's effects have completed, the last request wins, and a switch to the active scope does nothing.
+README SCOPES; MANUAL 7 SWITCHING.

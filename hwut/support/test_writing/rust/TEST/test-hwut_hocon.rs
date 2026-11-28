@@ -2,18 +2,18 @@
 //     title      = "HOCON parser: subset (A), annotated tree"
 //     build      { framework = "make", target = "%.exe" }
 //     choices {
-//         comments  { features = ["rust-hocon"] }
-//         faults    { features = ["rust-hocon"] }
-//         fuzz      { features = ["rust-hocon"] }
-//         numbers   { features = ["rust-hocon"] }
-//         oneline   { features = ["rust-hocon"] }
-//         positions { features = ["rust-hocon"] }
-//         quoting   { features = ["rust-hocon"] }
-//         refused   { features = ["rust-hocon"] }
-//         scalars   { features = ["rust-hocon"] }
-//         structure { features = ["rust-hocon"] }
-//         triple    { features = ["rust-hocon"] }
-//         unclosed  { features = ["rust-hocon"] }
+//         comments  { features = ["test_writing_support.rust.hocon"] }
+//         faults    { features = ["test_writing_support.rust.hocon"] }
+//         fuzz      { features = ["test_writing_support.rust.hocon"] }
+//         numbers   { features = ["test_writing_support.rust.hocon"] }
+//         oneline   { features = ["test_writing_support.rust.hocon"] }
+//         positions { features = ["test_writing_support.rust.hocon"] }
+//         quoting   { features = ["test_writing_support.rust.hocon"] }
+//         refused   { features = ["test_writing_support.rust.hocon"] }
+//         scalars   { features = ["test_writing_support.rust.hocon"] }
+//         structure { features = ["test_writing_support.rust.hocon"] }
+//         triple    { features = ["test_writing_support.rust.hocon"] }
+//         unclosed  { features = ["test_writing_support.rust.hocon"] }
 //     }
 //     interactive = true
 // }

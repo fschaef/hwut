@@ -1,0 +1,2 @@
+A given 'env' is merged over the parent's environment at spawn.
+MANUAL, ENVIRONMENT OVERLAY.

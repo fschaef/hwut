@@ -1,0 +1,2 @@
+The separator of a table region is the one the GOOD file states, whatever the output says.
+No document of services; found by the defect report of 2026-10-10.

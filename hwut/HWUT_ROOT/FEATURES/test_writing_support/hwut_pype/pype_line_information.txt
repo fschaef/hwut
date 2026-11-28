@@ -1,0 +1,2 @@
+The 'pype' object tells a block the current line, its 1-based number, the seconds since reading began and the bindings of the current line.
+README DISPATCH; MANUAL 6 THE 'pype' OBJECT (line, line_n, time, bindings).

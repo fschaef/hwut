@@ -1,0 +1,2 @@
+'hwut.accept' names what it blesses -- which face recorded it and when -- hints where the test's source changed since, and refuses a case with no recording.
+RATIONALE E-165.

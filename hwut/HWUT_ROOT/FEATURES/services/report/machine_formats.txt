@@ -1,0 +1,2 @@
+'--format=junit|tap|json' renders the same results as JUnit XML, TAP 13 and JSON, and '--out=<path>' writes them to a file.
+RATIONALE E-17; 'hwut.report --help'.

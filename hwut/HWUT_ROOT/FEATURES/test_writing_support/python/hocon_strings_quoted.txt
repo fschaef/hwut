@@ -1,0 +1,2 @@
+A string value carries double quotes, inside which blanks, comment markers and binders are content and the escapes are resolved; an unquoted word is a fault that shows the word in the quotes it wants.
+Section 2.

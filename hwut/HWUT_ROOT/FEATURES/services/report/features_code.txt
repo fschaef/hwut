@@ -1,0 +1,2 @@
+'--code' lists under each feature the lines only its runs executed, the shared lines as a count and the linked runs not measured, from the coverage output '--cov-dir' names or the nearest 'hwut.coverage/'; where none is found a NOTE stands and the page has no code.
+HOWTO-FEATURES section 7; RATIONALE E-143.

@@ -3,8 +3,8 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { file_size_mb = 256 } }
 //     choices {
-//          product { features = ["go-space"] }
-//          edges   { features = ["go-space"] }
+//          product { features = ["test_writing_support.go.space"] }
+//          edges   { features = ["test_writing_support.go.space"] }
 //     }
 //     interactive = true
 // }

@@ -1,0 +1,2 @@
+Two formats describing one run yield the same executable and covered lines.
+Stated in the test only; OVERVIEW says it for simplecov alone.

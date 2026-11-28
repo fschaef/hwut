@@ -1,0 +1,2 @@
+The terminal tier renders each generation as text -- setup banner, section boundaries, verdict-marked spans, every region kind -- and shows only meta the stream carries.
+README 11.5, TUI; DISCUSSIONS todo-20.

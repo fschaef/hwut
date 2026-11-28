@@ -1,0 +1,2 @@
+Stdout, stderr and every declared output file are subjects; a declared file is read and removed.
+README 1, 7; DISCUSSIONS todo-23.

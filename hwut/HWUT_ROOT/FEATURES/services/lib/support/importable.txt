@@ -1,0 +1,2 @@
+The face ends with MAKE IT IMPORTABLE, the lines that make '<dir>/<language>' reach a test of one's own, and the line such a test writes; with the demonstration's marked 'HWUT-SUPPORT-PATH' line pointing nowhere and only those lines applied, the demonstration still runs green.
+The face's docstring; 'support/test_writing/LANGUAGES.conf'; services RATIONALE E-217.

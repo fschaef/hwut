@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title    = "The book's D-93, D-92 and the constraint module (ruled 2026-11-18)"
-#     features = ["book-defects-round-4"]
+#     features = ["services.book.defects_round_4"]
 #     choices  = ["unit-hex", "unit-word", "module-names", "module-replaces",
 #                 "module-inherited", "module-faults", "maths-units",
 #                 "maths-refused"]

@@ -1,0 +1,2 @@
+A link may name a text in a bubble below its own -- no way out, every way in: written, read by the run, named by 'hwut.good.link.show' and 'hwut.remove' of that text; a link inside a bubble naming a text outside it stays refused.
+bookkeeper RATIONALE B-32, amended 2026-11-03 (plan/42 P-8).

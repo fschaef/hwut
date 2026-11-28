@@ -1,0 +1,2 @@
+In 'book.csv' an empty test cell means the test of the row above.
+README section 1a; RATIONALE B-8.

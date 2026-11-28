@@ -1,0 +1,2 @@
+Verilog coverage is read from Verilator's lcov export by the tracefile reader.
+README section 6b, 'What that reaches'; OVERVIEW.

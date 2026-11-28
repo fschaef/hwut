@@ -1,0 +1,2 @@
+A candidate whose stderr spoke is refused until the test's own block declares 'tolerance { stderr_ignored = true }'; stderr is never promoted and no switch tolerates it.
+README 'STDERR IS NEVER SUBJECT TO TESTING'; RATIONALE E-5, E-110, E-136.

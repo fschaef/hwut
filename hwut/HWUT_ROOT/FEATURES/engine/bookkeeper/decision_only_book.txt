@@ -1,0 +1,2 @@
+A book row carries the verdict, the report and the stain and no configuration, instant, host or duration; what the machine saw goes to the local database.
+README section 1a; RATIONALE B-6, B-25, B-27, B-11.

@@ -1,0 +1,2 @@
+'--trace' writes to stderr each input line against the handler it fired, the effects and the executed block lines as 'file:line:' -- '--trace-plain' with a plain starter, scope names restricting it -- while stdout stays the filter stream.
+README INVOCATION; MANUAL 3.

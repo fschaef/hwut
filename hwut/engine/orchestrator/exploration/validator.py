@@ -47,7 +47,7 @@ _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "ignore", "admit", "collision",
                        "dependency", "app_defaults", "language-setup",
                        "apps", "procsitter", "free_disk_min_mb",
-                       "platform", "requires")
+                       "platform", "requires", "features")
 
 
 #  THE BOOK'S NAME LAW (bookkeeper B-7, B-8), ASKED FOR AND NOT COPIED.
@@ -224,6 +224,10 @@ def validate_conf(hwut_node, file):
                         "'requires' names tools; a name is empty"))
                 else:
                     field_db["requires_tuple"] = tuple(dict.fromkeys(value))
+        elif entry.key == "features":
+            #  THE FEATURE NAMES OF A SUBTREE (spec/46 4.2).
+            value = _feature_names(entry, file, fault_list)
+            if value is not None: field_db["feature_name_db"] = value
         elif entry.key == "variant_group":
             value = _variant_group(entry, file, fault_list)
             if value is not None: field_db["variant_db"] = value
@@ -246,6 +250,43 @@ def validate_conf(hwut_node, file):
                          position       = hwut_node.position,
                          **field_db)
     return spec, app_db, fault_list
+
+
+_FEATURE_NAME_RE  = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+_FEATURE_VALUE_RE = re.compile(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*\Z")
+
+
+def _feature_names(entry, file, fault_list):
+    """
+    RETURN: dict, name -> implementation id, what 'features { names = {
+            <name> = "<id>" ... } }' states (spec/46 4.2)
+            None, the entry is faulty (fault recorded).
+    """
+    usage = ("'features { names = { p = \"demo.rust\" } }': a name, "
+             "then the id it stands for")
+    if not isinstance(entry.node, ObjectNode):
+        fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                _position_of(entry.node, entry), usage))
+        return None
+    result = {}
+    for item in entry.node.entry_list:
+        if item.key != "names" or not isinstance(item.node, ObjectNode):
+            fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
+                                    item.key_position,
+                                    "'features.%s': %s" % (item.key, usage)))
+            continue
+        for name in item.node.entry_list:
+            value = name.node.value if isinstance(name.node, ScalarNode) \
+                    else None
+            if not _FEATURE_NAME_RE.match(name.key) \
+               or not isinstance(value, str) \
+               or not _FEATURE_VALUE_RE.match(value):
+                fault_list.append(Fault(
+                    E_FaultKind.TYPE, file, name.key_position,
+                    "'features.names.%s': %s" % (name.key, usage)))
+                continue
+            result[name.key] = value
+    return result
 
 
 def document_hwut_node(document, file, fault_list):

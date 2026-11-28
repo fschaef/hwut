@@ -1,0 +1,2 @@
+<Esc> closes an editing pane discarding what was typed: no round, nothing kept.
+README; RATIONALE E-117, E-118.

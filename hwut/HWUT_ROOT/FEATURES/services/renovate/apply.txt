@@ -1,0 +1,2 @@
+'hwut.renovate --apply' writes the translation, every other key, comment and line of a file staying as it was.
+RATIONALE E-99; 'hwut.renovate --help'.

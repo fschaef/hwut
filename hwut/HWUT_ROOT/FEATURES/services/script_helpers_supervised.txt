@@ -1,0 +1,2 @@
+'on_before_test' and 'on_after_test' run around each test run, told by 'HWUT_TEST' and 'HWUT_CHOICE', no verdict, an end other than exit 0 said; every script of a directory -- frame, helpers, the targets of 'hwut.execute' -- runs under the procsitter with the caps of 'script_caps { }'.
+RATIONALE E-161.

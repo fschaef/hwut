@@ -1,0 +1,2 @@
+Feature files alone are complete: ids and undescribed components are judged only where the tree relates by id.
+RATIONALE E-144; spec 23 section 5.

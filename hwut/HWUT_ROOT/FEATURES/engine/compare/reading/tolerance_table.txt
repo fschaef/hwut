@@ -1,0 +1,2 @@
+The pattern table is set up from the configuration, each pattern with its tolerance class.
+SEMANTICS section 3.

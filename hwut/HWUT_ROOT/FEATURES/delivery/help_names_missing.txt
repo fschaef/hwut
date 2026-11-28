@@ -1,0 +1,2 @@
+On a machine that lacks a requirement, 'hwut.help' names it and how to install it, in every form.
+'hwut.help --help', EXIT STATUS 1; 'services/lib/requirements.py'.

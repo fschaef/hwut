@@ -3,14 +3,14 @@
 # @hwut {
 #     title      = "hwut_fsm: a state machine as the test's model of the system"
 #     choices {
-#         syntax    { features = ["fsm-text-model"] }
-#         refused   { features = ["fsm-text-model"] }
-#         dfa       { features = ["fsm-breach-line"] }
-#         nfa       { features = ["fsm-set-of-states"] }
-#         forbidden { features = ["fsm-breach-line"] }
-#         model     { features = ["fsm-model-questions"] }
-#         report    { features = ["fsm-coverage-report"] }
-#         masks     { features = ["fsm-changing-law"] }
+#         syntax    { features = ["test_writing_support.python.fsm_text_model"] }
+#         refused   { features = ["test_writing_support.python.fsm_text_model"] }
+#         dfa       { features = ["test_writing_support.python.fsm_breach_line"] }
+#         nfa       { features = ["test_writing_support.python.fsm_set_of_states"] }
+#         forbidden { features = ["test_writing_support.python.fsm_breach_line"] }
+#         model     { features = ["test_writing_support.python.fsm_model_questions"] }
+#         report    { features = ["test_writing_support.python.fsm_coverage_report"] }
+#         masks     { features = ["test_writing_support.python.fsm_changing_law"] }
 #     }
 # }
 #

@@ -1,0 +1,2 @@
+'--html=<file>' and '--ods=<file>' write the feature document with the tabs Matrix, Tree, Features and Tests, linked among each other; 'Features' carries each feature's published id and keys; the same tree yields the same bytes.
+HOWTO-FEATURES section 8; RATIONALE E-146.

@@ -1,0 +1,2 @@
+A play that produced nothing to read answers EMPTY and says why: the call, what PATH resolved, the exit, the channels.
+'hwut.play --help' (EXIT STATUS 3) names EMPTY; the explanation is stated in no document of services.

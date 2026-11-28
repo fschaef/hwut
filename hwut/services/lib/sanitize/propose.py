@@ -91,13 +91,12 @@ candidates.
                 file beyond its root -- or the case's own '.txt' stands
                 beside it. Healed by 'unlink': the link goes, the text
                 it named is never touched.
-    --relations THE FEATURE FILES AGAINST THE LINKS (spec 43 section 6),
-                judged by the one detector that 'hwut.features.register'
-                asks, and said on stderr as NOTEs -- nothing is proposed:
-                the forest and the doc file are the author's to write. A
-                documented feature in no forest line, an undocumented
-                root, a link to an id that stands nowhere or is retired,
-                a file of the past.
+    --relations THE FEATURE TREE AGAINST THE LINKS (spec/46 4.3), judged
+                by the one detector 'hwut.features.report' asks too, and
+                said on stderr as NOTEs -- nothing is proposed: the tree
+                is the author's to write. A feature without description,
+                a link outside the relation, a generic feature nobody
+                derives from, a file of the past.
     (no option) A TREE WITHOUT A BOUNDARY (E-25): where no
                 'HWUT_ROOT/setup.conf' stands in or above the directory, the
                 proposal is 'root <dir>' and nothing else -- nothing

@@ -4,19 +4,19 @@
 # @hwut {
 #     title      = "The hwut.accept face: promotion, and what it refuses."
 #     choices {
-#         ask         { features = ["accept-asks-with-reading"] }
-#         bless       { features = ["accept-whole", "accept-refresh"] }
-#         first       { features = ["accept-whole"] }
-#         labels      { features = ["wish-label-silence"] }
-#         merge       { features = ["accept-standing-left-alone", "accept-whole"] }
-#         onedoor     { features = ["accept-standing-left-alone", "accept-merge-at-terminal"] }
-#         opening     { features = ["interactive-first-nominal", "interactive-checklist", "interactive-session"] }
-#         refresh     { features = ["accept-refresh"] }
-#         stderr      { features = ["accept-stderr-refused", "accept-refusal-atomic"] }
-#         sugar       { features = ["wish-short-form"] }
-#         token       { features = ["accept-incomplete-refused", "accept-refusal-atomic"] }
-#         interactive { features = ["interactive-session", "interactive-checklist", "accept-book-and-good"] }
-#         unaccepted  { features = ["wish-unaccepted", "run-unaccepted-fails"] }
+#         ask         { features = ["services.accept.asks_with_reading"] }
+#         bless       { features = ["services.accept.whole", "services.accept.refresh"] }
+#         first       { features = ["services.accept.whole"] }
+#         labels      { features = ["services.wish.label_silence"] }
+#         merge       { features = ["services.accept.standing_left_alone", "services.accept.whole"] }
+#         onedoor     { features = ["services.accept.standing_left_alone", "services.accept.merge_at_terminal"] }
+#         opening     { features = ["services.interactive.first_nominal", "services.interactive.checklist", "services.interactive.session"] }
+#         refresh     { features = ["services.accept.refresh"] }
+#         stderr      { features = ["services.accept.stderr_refused", "services.accept.refusal_atomic"] }
+#         sugar       { features = ["services.wish.short_form"] }
+#         token       { features = ["services.accept.incomplete_refused", "services.accept.refusal_atomic"] }
+#         interactive { features = ["services.interactive.session", "services.interactive.checklist", "services.accept.book_and_good"] }
+#         unaccepted  { features = ["services.wish.unaccepted", "services.run.unaccepted_fails"] }
 #     }
 #     #  the run's TOTAL is wall time since the face began: this machine's,
 #     #  not the page's subject

@@ -1,0 +1,2 @@
+A flow line elides what repeats: the badge of the line above, and ':' for the application where a choice identifies the line.
+RATIONALE D-9, D-15.

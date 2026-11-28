@@ -1,0 +1,2 @@
+A file of the flat layout of before ('hwut-root.conf', 'hwut-root.labels', 'hwut-feature-*', 'hwut-tools.rst') is refused by name with the remedy '=> hwut.renovate': a root that is still a 'hwut-root.conf' by every face, as it climbs; the others by every face that runs the tree and by the readers of labels and features; both places standing is refused as two copies.
+RATIONALE E-234 (CR-4), E-235.

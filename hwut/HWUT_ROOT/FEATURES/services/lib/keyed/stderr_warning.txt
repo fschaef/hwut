@@ -1,0 +1,2 @@
+Where the case's stderr spoke and the test does not declare it ignored, the foot says so before the merge begins.
+RATIONALE E-91, E-136.

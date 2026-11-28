@@ -1,0 +1,2 @@
+A token the phrase table does not carry prints with its hyphens opened, an unknown event kind is ignored, and a misfit event becomes a fault line while the stream walks on.
+README 'The one English door', the stability promise; RATIONALE D-6.

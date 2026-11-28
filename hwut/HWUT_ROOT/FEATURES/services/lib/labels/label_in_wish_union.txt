@@ -1,0 +1,2 @@
+A '--label <expr>' inside the wish of a label face selects the union of the named labels, narrowed by the rest of the wish.
+The helps' SELECTION, '-l, --label'; services E-19.

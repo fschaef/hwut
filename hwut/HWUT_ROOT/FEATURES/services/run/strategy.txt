@@ -1,0 +1,2 @@
+'--strategy' orders a run: 'longest-first' starts what this machine last measured longest, 'shortest-first' the other end, 'name-sorted' the tree's own order; 'bundled' is a word of the option and not the default.
+'hwut.run --help' EXECUTION; run O-31, O-33.

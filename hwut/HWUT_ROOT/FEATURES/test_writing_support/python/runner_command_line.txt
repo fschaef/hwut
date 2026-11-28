@@ -1,0 +1,2 @@
+A test application with the HwutRunner front end answers '--hwut-info' with its info block, runs the choice named as argument, and without argument lists the choices and reads an index.
+Section 1.

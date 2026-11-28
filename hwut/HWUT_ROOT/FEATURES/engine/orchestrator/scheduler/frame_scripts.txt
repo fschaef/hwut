@@ -1,0 +1,2 @@
+'on_entry' runs before any dispatch and its failing stops the run; 'on_exit' runs after all work in either case.
+README section 2.

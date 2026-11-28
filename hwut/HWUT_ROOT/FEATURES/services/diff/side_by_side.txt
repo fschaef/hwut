@@ -1,0 +1,2 @@
+'-y' renders two columns at '--width', subject left and nominal right, and a line without a partner is said on both sides of its row.
+README 'hwut.diff'; RATIONALE E-49, E-142.

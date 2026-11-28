@@ -1,0 +1,2 @@
+A commit that carries no artifact is downgraded to a cancel and stores nothing.
+README 11.3, 11.6a; 2.6.

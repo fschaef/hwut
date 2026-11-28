@@ -1,0 +1,2 @@
+A line of text is split into line elements by tolerance class; literal text between patterns survives as strings.
+SEMANTICS section 3; README DESCRIPTION.

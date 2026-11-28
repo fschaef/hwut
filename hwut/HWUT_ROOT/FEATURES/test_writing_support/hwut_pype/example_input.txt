@@ -1,0 +1,2 @@
+'--example' prints an input with one sample line per pattern handler, walking the scopes along static 'goto'/'push' effects; fed back, it drives the script.
+README INVOCATION; MANUAL 3.

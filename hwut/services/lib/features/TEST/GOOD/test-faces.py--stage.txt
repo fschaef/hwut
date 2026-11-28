@@ -1,0 +1,10 @@
+>>> hwut.features.rename
+    REFUSED: 'hwut.features.rename' comes back in stage 2 of the feature tree (spec/46 7.4). By hand: move the file -- 'git mv HWUT_ROOT/FEATURES/gateway/forwarding/fwd.txt HWUT_ROOT/FEATURES/gateway/forwarding/forward.txt' -- then run 'hwut.features.report'; it lists the links that are to follow.
+    exit 2
+>>> hwut.features.retire
+    REFUSED: 'hwut.features.retire' comes back in stage 2 of the feature tree (spec/46 7.4). Retiring is a move: 'git mv HWUT_ROOT/FEATURES/gateway/forwarding/fwd.txt HWUT_ROOT/RETIRED_FEATURES/gateway/forwarding/fwd.txt'. A link to a retired feature is no error.
+    exit 2
+>>> hwut.features.retire, no id
+    REFUSED: 'hwut.features.retire' comes back in stage 2 of the feature tree (spec/46 7.4). Retiring is a move: 'git mv HWUT_ROOT/FEATURES/<path>.txt HWUT_ROOT/RETIRED_FEATURES/<path>.txt'. A link to a retired feature is no error.
+    exit 2
+<hwut-end>

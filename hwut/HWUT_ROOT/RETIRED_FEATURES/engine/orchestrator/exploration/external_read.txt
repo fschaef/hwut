@@ -1,0 +1,4 @@
+'HWUT_ROOT/feature-external-map.csv' maps our feature id to the outside's names, '<id> ; <their name>', several per id; their name is a free string, never checked.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

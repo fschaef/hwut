@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "Line Comparison"
 #     choices {
-#         associate   { features = ["association-for-display"] }
-#         associate-2 { features = ["association-for-display"] }
-#         associate-3 { features = ["association-for-display"] }
-#         compare     { features = ["line-by-line-in-order", "comments-and-blanks-insignificant"] }
-#         compare-2   { features = ["line-by-line-in-order", "region-framing-must-match"] }
-#         compare-3   { features = ["comments-and-blanks-insignificant"] }
-#         numbers     { features = ["numbers-within-ratio", "number-always-number"] }
+#         associate   { features = ["engine.compare.association_for_display"] }
+#         associate-2 { features = ["engine.compare.association_for_display"] }
+#         associate-3 { features = ["engine.compare.association_for_display"] }
+#         compare     { features = ["engine.compare.line_by_line_in_order", "engine.compare.comments_and_blanks_insignificant"] }
+#         compare-2   { features = ["engine.compare.line_by_line_in_order", "engine.compare.region_framing_must_match"] }
+#         compare-3   { features = ["engine.compare.comments_and_blanks_insignificant"] }
+#         numbers     { features = ["engine.compare.numbers_within_ratio", "engine.compare.number_always_number"] }
 #     }
 # }
 #

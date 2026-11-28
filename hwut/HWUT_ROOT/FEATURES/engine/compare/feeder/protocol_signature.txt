@@ -1,0 +1,2 @@
+The UI feeder declares the signature of its protocol, by which a consumer tells whether it is compatible.
+ARCHITECTURE 'EXTENSION POINTS': New output feeder.

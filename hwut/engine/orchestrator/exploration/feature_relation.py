@@ -2,16 +2,18 @@
 ______________________________________________________________________________
 
 PURPOSE: THE LINKS OF THE TEST RUNS TO THE FEATURES -- per TEST directory,
-         knowing no forest above it (spec 43 section 4):
+         knowing no feature tree above it (spec/46 section 4):
 
-    a test's '@hwut { }' block       'features = [...]': the feature ids
-                                     the test run proves
+    a test's '@hwut { }' block       'features = [...]': the
+                                     implementation ids the test run
+                                     proves, '$<name>' resolved through
+                                     the 'hwut.conf' names above
 
     relation_of_tree(root)           -> CRelation
 
-WHAT A FEATURE IS AND WHERE IT STANDS is the forest's and the doc file's
-('feature_forest', 'feature_doc'); a TEST directory defines nothing any
-more (spec 43 section 0). 'feature_view' joins the three.
+WHAT A FEATURE IS AND WHERE IT STANDS is the tree's ('feature_tree',
+'HWUT_ROOT/FEATURES/'); a TEST directory defines nothing. 'feature_view'
+joins the two.
 
 THE RELATION
     A test run is addressed as '<path>/<test> [<choice>]', the path
@@ -23,6 +25,7 @@ THE RELATION
 ______________________________________________________________________________
 """
 import os
+import re
 import posixpath
 from   dataclasses import dataclass
 
@@ -64,6 +67,9 @@ class CTestDirectory:
                                        #  application, walk order
     verdict_db:      dict  = None      # (test, choice) -> verdict text,
                                        #  for every run of the directory
+    name_fault_tuple: tuple = ()       # of (test, choice, link): a link
+                                       #  whose '$<name>' no 'hwut.conf'
+                                       #  above names (spec/46 4.2)
 
     def linking_f(self):
         """RETURN: True, a run of the directory links a feature: it takes
@@ -122,9 +128,27 @@ def document_place(path, document):
 
 
 def linked_name_tuple(parameters):
-    """RETURN: tuple of str, the feature ids a test run with these
-    'TestParameters' links to; empty where it links to none."""
+    """RETURN: tuple of str, the links a test run with these
+    'TestParameters' states, as written ('$p.x' unresolved); empty where
+    it links to none."""
     return tuple(parameters.features or ())
+
+
+_NAME_RE = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def link_resolved(link, name_db):
+    """
+    RETURN: str, the implementation id 'link' names: a leading
+            '$<name>' replaced by what 'name_db' holds for it (spec/46
+            4.2), any other link as written
+            None, 'link' begins with a '$<name>' 'name_db' does not hold.
+    """
+    found = _NAME_RE.match(link)
+    if found is None: return link
+    value = (name_db or {}).get(found.group(1))
+    if value is None: return None
+    return value + link[found.end():]
 
 
 def test_directory_of(directory, path, app_set):
@@ -133,6 +157,8 @@ def test_directory_of(directory, path, app_set):
     what exploration found there."""
     bookkeeper = Bookkeeper(directory)
     link_list, unlinked, every, app_list, verdict_db = [], [], [], [], {}
+    name_db    = getattr(app_set.directory_spec, "feature_name_db", None)
+    name_fault_list = []
     for app in app_set:
         app_list.append((app.source_file, app.title,
                          getattr(app, "doc", None)))
@@ -144,9 +170,14 @@ def test_directory_of(directory, path, app_set):
             if not name_tuple:
                 unlinked.append((app.source_file, choice))
             for name in name_tuple:
-                link_list.append((app.source_file, choice, name))
+                feature_id = link_resolved(name, name_db)
+                if feature_id is None:
+                    name_fault_list.append((app.source_file, choice, name))
+                    continue
+                link_list.append((app.source_file, choice, feature_id))
     return CTestDirectory(path, tuple(link_list), tuple(unlinked),
-                          tuple(every), tuple(app_list), verdict_db)
+                          tuple(every), tuple(app_list), verdict_db,
+                          tuple(name_fault_list))
 
 
 def relation_of_tree(root, interview_runner=None, fault_list=None):

@@ -1,0 +1,2 @@
+The transient roots 'OUT/' and 'TMP/' are proposed whole only under '--transient', never in a bare proposal.
+RATIONALE E-24; 'hwut.sanitize.propose --help' (--transient).

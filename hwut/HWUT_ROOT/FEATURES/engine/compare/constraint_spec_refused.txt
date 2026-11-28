@@ -1,0 +1,2 @@
+A constraint that does not parse or reaches outside the namespace is refused as a broken specification before any line is read; there is no circularity test.
+README-constraint_namespace section 3; SEMANTICS section 10.7; RATIONALE C-19.

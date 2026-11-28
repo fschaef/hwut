@@ -1,0 +1,2 @@
+'release()' removes this process's lock and may be called again without fault.
+README section 2.

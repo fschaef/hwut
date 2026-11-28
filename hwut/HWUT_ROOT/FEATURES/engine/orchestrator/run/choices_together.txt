@@ -1,0 +1,2 @@
+Under longest-first the slowest application goes first, weighed as the sum of its choices, its choices together and the slowest of them first.
+RATIONALE O-32.

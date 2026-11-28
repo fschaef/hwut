@@ -1,0 +1,2 @@
+The element search reorders nothing: swapped elements read as delete plus insert.
+RATIONALE C-13.

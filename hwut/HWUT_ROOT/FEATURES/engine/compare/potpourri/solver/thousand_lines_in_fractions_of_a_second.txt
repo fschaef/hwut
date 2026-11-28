@@ -1,0 +1,2 @@
+The two solvers together find a mapping in fractions of a second for sets of 1000 lines or more.
+solver README 'IMPORTANT'.

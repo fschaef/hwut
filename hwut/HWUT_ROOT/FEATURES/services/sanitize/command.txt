@@ -1,0 +1,2 @@
+'hwut.sanitize <command> <entity>' does one line of a proposal: done, nothing to do, or refused by the tree.
+README 'hwut.sanitize'; RATIONALE E-125.

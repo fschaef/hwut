@@ -1,0 +1,2 @@
+An interpreter older than the requirement list's 'python3' minimum is named in the urgency report before anything newer is compiled; status 1.
+README 'THE URGENCY REACTION'; RATIONALE E-224.

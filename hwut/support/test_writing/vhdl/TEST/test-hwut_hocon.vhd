@@ -2,18 +2,18 @@
 --     title      = "HOCON parser: subset (A), annotated tree"
 --     build      { framework = "make", target = "%.exe" }
 --     choices {
---         comments  { features = ["vhdl-hocon"] }
---         faults    { features = ["vhdl-hocon"] }
---         fuzz      { features = ["vhdl-hocon"] }
---         numbers   { features = ["vhdl-hocon"] }
---         oneline   { features = ["vhdl-hocon"] }
---         positions { features = ["vhdl-hocon"] }
---         quoting   { features = ["vhdl-hocon"] }
---         refused   { features = ["vhdl-hocon"] }
---         scalars   { features = ["vhdl-hocon"] }
---         structure { features = ["vhdl-hocon"] }
---         triple    { features = ["vhdl-hocon"] }
---         unclosed  { features = ["vhdl-hocon"] }
+--         comments  { features = ["test_writing_support.vhdl.hocon"] }
+--         faults    { features = ["test_writing_support.vhdl.hocon"] }
+--         fuzz      { features = ["test_writing_support.vhdl.hocon"] }
+--         numbers   { features = ["test_writing_support.vhdl.hocon"] }
+--         oneline   { features = ["test_writing_support.vhdl.hocon"] }
+--         positions { features = ["test_writing_support.vhdl.hocon"] }
+--         quoting   { features = ["test_writing_support.vhdl.hocon"] }
+--         refused   { features = ["test_writing_support.vhdl.hocon"] }
+--         scalars   { features = ["test_writing_support.vhdl.hocon"] }
+--         structure { features = ["test_writing_support.vhdl.hocon"] }
+--         triple    { features = ["test_writing_support.vhdl.hocon"] }
+--         unclosed  { features = ["test_writing_support.vhdl.hocon"] }
 --     }
 --     interactive = true
 -- }

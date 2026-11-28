@@ -1,0 +1,2 @@
+Under '--cadence' a line whose time differs grossly between repeats is named in a warning that never stains and never moves the exit status.
+RATIONALE E-10; 'hwut.run.stability --help'.

@@ -3,8 +3,8 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { memory_mb = 2048 } }
 //     choices {
-//         product { features = ["sv-space"] }
-//         edges   { features = ["sv-space"] }
+//         product { features = ["test_writing_support.verilog.space"] }
+//         edges   { features = ["test_writing_support.verilog.space"] }
 //     }
 //     interactive = true
 // }

@@ -4,23 +4,23 @@
 # @hwut {
 #     title      = "The hwut.run face: the tree run, rendered live."
 #     choices {
-#         busy             { features = ["busy-directory-fault"] }
-#         colour           { features = ["colour-decision"] }
-#         empty            { features = ["display-exit-status"] }
-#         fail             { features = ["display-exit-status", "flow-line", "directories-roll-call"] }
-#         green            { features = ["display-exit-status", "flow-line", "directories-roll-call"] }
-#         tree-ink         { features = ["tree-ink"] }
-#         jobs-budget      { features = ["jobs-budget"] }
-#         linear-raw       { features = ["deterministic-flow"] }
-#         nostore          { features = ["store-and-timing-knobs"] }
-#         refused          { features = ["rendering-refused", "display-exit-status"] }
-#         short-form       { features = ["short-form"] }
-#         strategy-refused { features = ["strategy-refused"] }
-#         tiers            { features = ["tiers"] }
-#         timing           { features = ["store-and-timing-knobs"] }
-#         tree-fail        { features = ["strategy-homogeneity"] }
-#         tree-green       { features = ["strategy-homogeneity"] }
-#         labels { features = ["label-silence"]
+#         busy             { features = ["engine.display.busy_directory_fault"] }
+#         colour           { features = ["engine.display.colour_decision"] }
+#         empty            { features = ["engine.display.exit_status"] }
+#         fail             { features = ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
+#         green            { features = ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
+#         tree-ink         { features = ["engine.display.tree_ink"] }
+#         jobs-budget      { features = ["engine.display.jobs_budget"] }
+#         linear-raw       { features = ["engine.display.deterministic_flow"] }
+#         nostore          { features = ["engine.display.store_and_timing_knobs"] }
+#         refused          { features = ["engine.display.rendering_refused", "engine.display.exit_status"] }
+#         short-form       { features = ["engine.display.short_form"] }
+#         strategy-refused { features = ["engine.display.strategy_refused"] }
+#         tiers            { features = ["engine.display.tiers"] }
+#         timing           { features = ["engine.display.store_and_timing_knobs"] }
+#         tree-fail        { features = ["engine.display.strategy_homogeneity"] }
+#         tree-green       { features = ["engine.display.strategy_homogeneity"] }
+#         labels { features = ["engine.display.label_silence"]
 #                  tolerance { eq_pattern = [
 #             ", [0-9]+\\.[0-9]+ \\[sec\\]",
 #             "(\\.( \\.){2,}|\\.{3,}) +", "RESULTS: .*", "\\|[ a-z|]*\\|",

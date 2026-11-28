@@ -1,0 +1,2 @@
+A lock whose holder is gone, or which cannot name one, is proposed for 'remove'; a live lock is never proposed and 'remove' refuses it by name.
+RATIONALE E-18; 'hwut.sanitize.propose --help' (--lock).

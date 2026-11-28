@@ -1,0 +1,2 @@
+'hwut.move' into another TEST directory carries the features the test links to into the target's feature file, and their leaves in 'hwut-root-features.conf' follow to the target's directory id.
+HOWTO-FEATURES section 5; RATIONALE E-140; spec 23 section 7.

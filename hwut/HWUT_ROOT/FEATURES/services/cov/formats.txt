@@ -1,0 +1,2 @@
+'hwut.cov.formats' prints the table of coverage tools and formats this build reads, generated from the registry.
+README 'hwut.cov.formats'; coverage D-13.

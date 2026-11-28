@@ -1,0 +1,2 @@
+The static analysis runs 'ruff' under 'adm/ruff.toml' and states what the tree tolerates -- the rules ignored by name and each kind of finding that stands -- while its 'MUST STAND AT ZERO' block (F, B011, B020, S110) is empty.
+DEVELOPMENT, 'STATIC ANALYSIS'; the ruling of 2026-10-09 in the test's header stands over 'THE RATCHET'.

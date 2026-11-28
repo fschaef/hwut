@@ -1,11 +1,11 @@
---- no 'HWUT_ROOT/feature-forest.csv': the remedy is another command
-REFUSED: no 'HWUT_ROOT/feature-forest.csv' stands at '<tree>' => hwut.features.init
+--- no 'HWUT_ROOT/FEATURES/': the remedy is another command
+REFUSED: no 'HWUT_ROOT/FEATURES/' stands at '<tree>' => hwut.features.init
 exit 2
 --- the same, asked of 'hwut.run -l f/shot'
-REFUSED: 'f/shot' asks for a feature: no 'HWUT_ROOT/feature-forest.csv' stands at '<tree>' => hwut.features.init
+REFUSED: 'f/shot' asks for a feature: no 'HWUT_ROOT/FEATURES/' stands at '<tree>' => hwut.features.init
 exit 2
 --- a misspelt option: the usage names the spelling
-REFUSED: 'hwut.report.features' does not take '--matrx'
-usage: hwut.report.features [<id>]... [--matrix] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+REFUSED: 'hwut.features.report' does not take '--test-to-featre'
+usage: hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
 exit 2
 <hwut-end>

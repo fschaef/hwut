@@ -1,0 +1,2 @@
+Per choice stdout and stderr go to two separate files named by the framework, and processes the choice spawns inherit them.
+README section 2; RATIONALE entries 2, 3.

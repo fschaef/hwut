@@ -3,15 +3,15 @@
 # @hwut {
 #     title      = "A terminal's screen read by a test: libvterm through ctypes."
 #     choices {
-#         attributes { features = ["vterm-cell-attributes"] }
-#         colours    { features = ["vterm-cell-colours"] }
-#         events     { features = ["vterm-raw-events"] }
-#         keys       { features = ["vterm-keys"] }
-#         missing    { features = ["vterm-library-missing"] }
-#         regions    { features = ["vterm-regions"] }
-#         screen     { features = ["vterm-screen-text"] }
-#         text       { features = ["vterm-screen-text"] }
-#         unnoticed  { features = ["vterm-application-unaware"] }
+#         attributes { features = ["test_writing_support.python.vterm_cell_attributes"] }
+#         colours    { features = ["test_writing_support.python.vterm_cell_colours"] }
+#         events     { features = ["test_writing_support.python.vterm_raw_events"] }
+#         keys       { features = ["test_writing_support.python.vterm_keys"] }
+#         missing    { features = ["test_writing_support.python.vterm_library_missing"] }
+#         regions    { features = ["test_writing_support.python.vterm_regions"] }
+#         screen     { features = ["test_writing_support.python.vterm_screen_text"] }
+#         text       { features = ["test_writing_support.python.vterm_screen_text"] }
+#         unnoticed  { features = ["test_writing_support.python.vterm_application_unaware"] }
 #     }
 # }
 #

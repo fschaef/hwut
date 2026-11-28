@@ -3,21 +3,21 @@
 # @hwut {
 #     title      = "Which bubble runs where: S, Q(B), F(B) decided before the first event"
 #     choices {
-#         local     { features = ["bubble-decided", "bubble-inner-decided-alone"] }
-#         refused   { features = ["bubble-refused"] }
-#         first     { features = ["bubble-decided"] }
-#         below     { features = ["bubble-decided"] }
-#         header    { features = ["bubble-decided"] }
-#         excluded  { features = ["bubble-decided", "bubble-not-run-untouched"] }
-#         handed    { features = ["bubble-handed-hides-inner"] }
-#         untouched { features = ["bubble-not-run-untouched"] }
-#         stream    { features = ["bubble-handed-run-there"] }
-#         sigterm   { features = ["bubble-handed-ended"] }
-#         play      { features = ["bubble-play-decided"] }
-#         book      { features = ["bubble-book-says-where"] }
-#         far-empty { features = ["bubble-far-empty-no-fault"] }
-#         probe     { features = ["bubble-local-probed"] }
-#         label     { features = ["bubble-decided"] }
+#         local     { features = ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_inner_decided_alone"] }
+#         refused   { features = ["engine.orchestrator.run.bubble_refused"] }
+#         first     { features = ["engine.orchestrator.run.bubble_decided"] }
+#         below     { features = ["engine.orchestrator.run.bubble_decided"] }
+#         header    { features = ["engine.orchestrator.run.bubble_decided"] }
+#         excluded  { features = ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_not_run_untouched"] }
+#         handed    { features = ["engine.orchestrator.run.bubble_handed_hides_inner"] }
+#         untouched { features = ["engine.orchestrator.run.bubble_not_run_untouched"] }
+#         stream    { features = ["engine.orchestrator.run.bubble_handed_run_there"] }
+#         sigterm   { features = ["engine.orchestrator.run.bubble_handed_ended"] }
+#         play      { features = ["engine.orchestrator.run.bubble_play_decided"] }
+#         book      { features = ["engine.orchestrator.run.bubble_book_says_where"] }
+#         far-empty { features = ["engine.orchestrator.run.bubble_far_empty_no_fault"] }
+#         probe     { features = ["engine.orchestrator.run.bubble_local_probed"] }
+#         label     { features = ["engine.orchestrator.run.bubble_decided"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }

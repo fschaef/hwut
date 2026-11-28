@@ -1,0 +1,2 @@
+When 'done' is readable every write of the application to the sinks is flushed, the sinks are closed and descriptors 1 and 2 are restored.
+README section 4; RATIONALE entry 6.

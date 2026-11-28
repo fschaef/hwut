@@ -1,0 +1,2 @@
+'bundle.sh --self' writes one shell script, the applier followed by the bundle unchanged, which applied at the receiving root lands every member intact -- deletions and modes included -- and which 'git apply' still reads.
+Usage, '--self' and '--delete'.

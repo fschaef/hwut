@@ -1,0 +1,2 @@
+'hwut.report.details' packs a test whole on stdout -- metadata, source, GOOD, OUT with the cadence inside, stderr where it spoke -- and says what is not there.
+README 'hwut.report.details'; RATIONALE E-14, E-23, E-54.

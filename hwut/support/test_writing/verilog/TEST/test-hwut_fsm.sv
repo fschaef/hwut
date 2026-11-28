@@ -3,14 +3,14 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { memory_mb = 2048 } }
 //     choices {
-//         syntax    { features = ["sv-fsm"] }
-//         refused   { features = ["sv-fsm"] }
-//         dfa       { features = ["sv-fsm"] }
-//         nfa       { features = ["sv-fsm"] }
-//         forbidden { features = ["sv-fsm"] }
-//         model     { features = ["sv-fsm"] }
-//         report    { features = ["sv-fsm"] }
-//         masks     { features = ["sv-fsm"] }
+//         syntax    { features = ["test_writing_support.verilog.fsm"] }
+//         refused   { features = ["test_writing_support.verilog.fsm"] }
+//         dfa       { features = ["test_writing_support.verilog.fsm"] }
+//         nfa       { features = ["test_writing_support.verilog.fsm"] }
+//         forbidden { features = ["test_writing_support.verilog.fsm"] }
+//         model     { features = ["test_writing_support.verilog.fsm"] }
+//         report    { features = ["test_writing_support.verilog.fsm"] }
+//         masks     { features = ["test_writing_support.verilog.fsm"] }
 //     }
 //     interactive = true
 // }

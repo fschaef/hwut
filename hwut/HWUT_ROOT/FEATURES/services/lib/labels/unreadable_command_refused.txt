@@ -1,0 +1,2 @@
+An argument or option a label face does not take, two labels and two expressions are refused by name with the usage line, status 2.
+The five helps, EXIT STATUS 2.

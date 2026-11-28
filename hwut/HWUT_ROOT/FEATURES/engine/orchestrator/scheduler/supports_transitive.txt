@@ -1,0 +1,2 @@
+A supporter ending bad leaves unsupported what it supports and what that supports in turn: a build broken leaves its deploy and the deploy's tests unsupported; a deploy broken leaves its tests.
+README section 1; intend/26 o-47.

@@ -2,8 +2,8 @@
 %     title   = "Demo: a door's state machine, watched by a pype"
 %     pype    = "door.pype"
 %     choices {
-%         kept   { features = ["demo-prolog", "demo-prolog+cover-fsm-law-kept"] }
-%         broken { features = ["demo-prolog", "demo-prolog+cover-fsm-law-broken"] }
+%         kept   { features = ["$p", "$p.pype.fsm_law_kept"] }
+%         broken { features = ["$p", "$p.pype.fsm_law_broken"] }
 %     }
 % }
 %

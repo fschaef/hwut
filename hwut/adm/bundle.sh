@@ -104,13 +104,14 @@ Modes:
                        NEW is created, IDENTICAL is skipped, CHANGED is
                        REFUSED unless '--force' -- the receiver's edit is
                        never overwritten unasked. A directory where not one
-                       member stands and no 'hwut-root.conf' marks a root
-                       is REFUSED, '--force' or not ('--here' overrides):
+                       member stands and no 'HWUT_ROOT/setup.conf' marks a
+                       root is REFUSED, '--force' or not ('--here' overrides):
                        the wrong directory, far more often than an empty
                        one; so is a directory without the bundle's ANCHOR
                        ('# anchor', the root marker the sender stood
-                       beside: 'hwut/hwut-root.conf' or 'hwut-root.conf'). '# delete' and '# mode' header lines are
-                       honoured; a directory a deletion empties goes with
+                       beside: 'hwut/HWUT_ROOT/setup.conf' or
+                       'HWUT_ROOT/setup.conf'). '# delete' and '# mode'
+                       header lines are honoured; a directory a deletion empties goes with
                        it. Text members only; one part. (Default output:
                        dump-<first-dir-name>.sh)
       --delete PATH1 [PATH2 ...]
@@ -727,22 +728,18 @@ header_write() {
         #  THE ANCHOR: a file that stands at the sender's root and must
         #  stand at the receiver's, or the receiver is in the wrong
         #  directory. A tree root ('hwut/HWUT_ROOT/setup.conf' beside the
-        #  package) or a test tree ('HWUT_ROOT/setup.conf'), or the same of
-        #  the layout of before ('hwut-root.conf', services E-235); none for
-        #  a bundle cut elsewhere. A ROOT FILE THE BUNDLE DELETES stands at
-        #  the receiver by definition: the bundle that moves a root from
-        #  the old layout anchors on the old file.
+        #  package) or a test tree ('HWUT_ROOT/setup.conf'); none for a
+        #  bundle cut elsewhere. A ROOT FILE THE BUNDLE DELETES stands at
+        #  the receiver by definition: such a bundle anchors on it.
         anchor_found=""
-        for anchor in hwut/HWUT_ROOT/setup.conf HWUT_ROOT/setup.conf \
-                      hwut/hwut-root.conf hwut-root.conf; do
+        for anchor in hwut/HWUT_ROOT/setup.conf HWUT_ROOT/setup.conf; do
             for path in ${DELETE_PATHS[@]+"${DELETE_PATHS[@]}"}; do
                 [[ "$(path_normalise "$path")" == "$anchor" ]] \
                     && { anchor_found=$anchor; break 2; }
             done
         done
         if [[ -z "$anchor_found" ]]; then
-            for anchor in hwut/HWUT_ROOT/setup.conf HWUT_ROOT/setup.conf \
-                          hwut/hwut-root.conf hwut-root.conf; do
+            for anchor in hwut/HWUT_ROOT/setup.conf HWUT_ROOT/setup.conf; do
                 [[ -f "$anchor" ]] && { anchor_found=$anchor; break; }
             done
         fi
@@ -771,7 +768,7 @@ self_applier_write() {
 #             content); without it they are refused and nothing is applied
 #   --here    apply although the bundle's ANCHOR (a file at the sender's
 #             root, '# anchor' below) does not stand here, or not one
-#             listed file does and no 'hwut-root.conf' marks a root --
+#             listed file does and no 'HWUT_ROOT/setup.conf' marks a root --
 #             which is otherwise refused, '--force' or not, because it is
 #             the wrong directory far more often than an empty one
 # The bundle itself follows the '__BUNDLE__' line, unchanged: 'git apply'
@@ -863,9 +860,9 @@ if [ $NEW = 0 ] && [ $CHANGED = 0 ] && [ $DEL = 0 ]; then
     echo "== already applied: nothing to do"; exit 0
 fi
 #  THE ANCHOR, WHERE IT STANDS, IS THE ROOT'S MARK: a bundle of new files
-#  alone, applied where the sender's root conf stands ('hwut/hwut-root.conf'),
-#  is at its root.
-if [ $SAME = 0 ] && [ $CHANGED = 0 ] && [ $DEL = 0 ] && [ ! -f hwut-root.conf ] \
+#  alone, applied where the sender's root conf stands
+#  ('hwut/HWUT_ROOT/setup.conf'), is at its root.
+if [ $SAME = 0 ] && [ $CHANGED = 0 ] && [ $DEL = 0 ] \
    && [ ! -f HWUT_ROOT/setup.conf ] \
    && { [ -z "$ANCHOR" ] || [ ! -f "$ANCHOR" ]; } && [ $HERE = 0 ]; then
     echo "!! not one listed file stands here and no 'HWUT_ROOT/setup.conf' marks a root --"

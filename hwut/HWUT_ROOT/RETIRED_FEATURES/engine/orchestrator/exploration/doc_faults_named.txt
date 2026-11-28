@@ -1,0 +1,4 @@
+Text before the first heading, a heading of no shape, 'CUSTOMERS' as an id, an id documented twice, a retired id in a forest line and an audience not declared are each a FAULT naming file and line, an unknown name with 'did you mean'.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

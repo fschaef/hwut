@@ -1,0 +1,2 @@
+'hwut.about --version' prints the version alone, one bare line.
+README 'hwut.about'; RATIONALE E-138.

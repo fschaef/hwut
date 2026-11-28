@@ -1,0 +1,2 @@
+A program that cannot be spawned is the result FAIL_LAUNCH, not an exception; the command is an argv sequence run without a shell.
+MANUAL 5; 6. That a bare string is rejected is stated nowhere.

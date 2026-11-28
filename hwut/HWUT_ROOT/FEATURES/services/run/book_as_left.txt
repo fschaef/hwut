@@ -1,0 +1,2 @@
+'GOOD/book.csv' is read as a person may have left it, a book under an old name is carried to the current one at the first write, and a refused acceptance takes no id.
+bookkeeper B-4, B-8, B-10, B-27.

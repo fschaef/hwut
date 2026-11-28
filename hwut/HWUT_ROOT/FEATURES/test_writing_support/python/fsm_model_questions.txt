@@ -1,0 +1,2 @@
+The model alone answers which states cannot be reached, which are dead ends, which forbidden states it lets the system reach, and the shortest event sequence into a state.
+Section 4.

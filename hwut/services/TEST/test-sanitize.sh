@@ -3,22 +3,22 @@
 #
 # @hwut {
 #     title      = "hwut.sanitize: propose, edit, apply -- what a tree accumulates"
-#     features   = ["sanitize-command"]
+#     features   = ["services.sanitize.command"]
 #     choices {
-#         propose     { features = ["sanitize-propose-acts-on-nothing"] }
-#         session     { features = ["sanitize-session"] }
-#         lock        { features = ["sanitize-lock"] }
-#         nameless    { features = ["sanitize-lock"] }
-#         out         { features = ["sanitize-out"] }
-#         orphans     { features = ["sanitize-orphans", "sanitize-rerun-trigger"] }
-#         unreachable { features = ["sanitize-orphans"] }
-#         apply       { features = ["sanitize-apply", "sanitize-rerun-trigger"] }
-#         target      { features = ["sanitize-target"] }
-#         refused     { features = ["face-refusal-by-name"] }
-#         transient   { features = ["sanitize-transient", "sanitize-notes-on-stderr"] }
-#         command     { features = ["sanitize-command", "sanitize-rerun-trigger"] }
-#         veto        { features = ["sanitize-apply"] }
-#         rejudge     { features = ["sanitize-judges-again"] }
+#         propose     { features = ["services.sanitize.propose_acts_on_nothing"] }
+#         session     { features = ["services.sanitize.session"] }
+#         lock        { features = ["services.sanitize.lock"] }
+#         nameless    { features = ["services.sanitize.lock"] }
+#         out         { features = ["services.sanitize.out"] }
+#         orphans     { features = ["services.sanitize.orphans", "services.sanitize.rerun_trigger"] }
+#         unreachable { features = ["services.sanitize.orphans"] }
+#         apply       { features = ["services.sanitize.apply", "services.sanitize.rerun_trigger"] }
+#         target      { features = ["services.sanitize.target"] }
+#         refused     { features = ["services.face.refusal_by_name"] }
+#         transient   { features = ["services.sanitize.transient", "services.sanitize.notes_on_stderr"] }
+#         command     { features = ["services.sanitize.command", "services.sanitize.rerun_trigger"] }
+#         veto        { features = ["services.sanitize.apply"] }
+#         rejudge     { features = ["services.sanitize.judges_again"] }
 #     }
 # }
 #

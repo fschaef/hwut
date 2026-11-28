@@ -1,0 +1,2 @@
+The report and the count hold the pairs of the current alignment round only.
+RATIONALE E-117 ('A ROUND'S PAIRS ARE THAT ROUND'S').

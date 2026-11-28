@@ -1,0 +1,2 @@
+Determination happens before the first event: a refused wish raises at the call and no queue is answered.
+README introduction; RATIONALE O-1.

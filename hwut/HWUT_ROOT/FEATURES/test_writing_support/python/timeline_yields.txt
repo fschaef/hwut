@@ -1,0 +1,2 @@
+The dispatcher yields between firings, so a consumer acts on each item before the next tick.
+Stated in no document; shown by the test only.

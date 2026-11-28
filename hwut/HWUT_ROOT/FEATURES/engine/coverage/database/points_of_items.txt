@@ -1,0 +1,2 @@
+Every registered measure converts to points of items -- line, name, total, mask -- and back; a count that names no item is refused.
+RATIONALE D-43.

@@ -1,0 +1,2 @@
+Every stain of the book is said by the viewing faces: an equivalent and stained case as a 'STAIN:' line with exit 1, a differing one as a note before its view.
+RATIONALE E-141, E-136.

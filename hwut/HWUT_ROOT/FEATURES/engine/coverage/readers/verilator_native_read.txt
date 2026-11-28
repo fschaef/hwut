@@ -1,0 +1,2 @@
+Verilator's native '.dat' is read with lines, branch arms, toggle bits and cover points, each on its own measure.
+OVERVIEW 'Formats read since'; README section 6c, last paragraph.

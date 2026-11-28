@@ -1,0 +1,2 @@
+Without 'ruff' the static analysis states a missing precondition as its result, never a silent pass.
+DEVELOPMENT, 'NO RUFF, NO REPORT'.

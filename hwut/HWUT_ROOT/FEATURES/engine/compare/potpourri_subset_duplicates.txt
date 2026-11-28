@@ -1,0 +1,2 @@
+A potpourri may let the subject be a subset of the GOOD file's lines ('subset') and may collapse literally repeated lines ('duplicates'); the flags combine.
+MANUAL section 8 Flags; SEMANTICS section 7.5, D-25.

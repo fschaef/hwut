@@ -1,0 +1,2 @@
+A failing 'on_entry' dispatches nothing in its directory, 'on_exit' still runs, and the other directories are unaffected.
+README section 2; RATIONALE O-11.

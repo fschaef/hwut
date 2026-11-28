@@ -1,0 +1,2 @@
+MC/DC records which conditions demonstrated independence, and admits several decisions on one line.
+README section 6c.

@@ -1,0 +1,2 @@
+A file's language is its 'language' word, else the 'language-setup' entry whose 'extensions' claims its extension, else none; an extension two entries claim is refused at the root.
+README section 7; RATIONALE R-73, R-10.

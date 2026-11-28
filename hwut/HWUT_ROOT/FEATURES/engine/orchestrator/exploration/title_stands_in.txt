@@ -1,0 +1,2 @@
+A specification lacking 'title' is not refused: the title stands in as '<source file> <title unspecified>'.
+README section 0 gate 4; RATIONALE X-TITLE.

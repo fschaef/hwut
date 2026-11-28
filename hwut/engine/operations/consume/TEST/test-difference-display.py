@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "DifferenceDisplay and the feed session"
 #     choices {
-#         down_stream    { features = ["down-is-compares-stream"] }
-#         every_subject  { features = ["every-named-subject-shown"] }
-#         no_provision   { features = ["failed-provision-no-comparison"] }
-#         only_differing { features = ["only-differing-carried"] }
-#         sequence       { features = ["feed-session-order"] }
-#         signature      { features = ["foreign-signature-refused"] }
-#         verdict_safe   { features = ["watching-changes-nothing"] }
+#         down_stream    { features = ["engine.operations.consume.down_is_compares_stream"] }
+#         every_subject  { features = ["engine.operations.consume.every_named_subject_shown"] }
+#         no_provision   { features = ["engine.operations.consume.failed_provision_no_comparison"] }
+#         only_differing { features = ["engine.operations.consume.only_differing_carried"] }
+#         sequence       { features = ["engine.operations.consume.feed_session_order"] }
+#         signature      { features = ["engine.operations.consume.foreign_signature_refused"] }
+#         verdict_safe   { features = ["engine.operations.consume.watching_changes_nothing"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

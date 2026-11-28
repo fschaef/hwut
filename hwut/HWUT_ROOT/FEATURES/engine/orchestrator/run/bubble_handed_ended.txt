@@ -1,0 +1,2 @@
+A near run ended by a signal while a bubble runs on its platform ends the far run with it.
+adm/WORK/spec/42-platforms.txt, section 4; intend/42 ruling 14; services E-55.

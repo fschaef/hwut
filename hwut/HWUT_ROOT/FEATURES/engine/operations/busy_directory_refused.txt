@@ -1,0 +1,2 @@
+A run of a test whose directory a live process holds is refused as busy -- not queued, not forced -- and books nothing.
+README 2.8 (lock); 6, THE DIRECTORY IS THE LOCK.

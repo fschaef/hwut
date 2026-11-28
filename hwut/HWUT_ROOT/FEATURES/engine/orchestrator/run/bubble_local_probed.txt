@@ -1,0 +1,2 @@
+A tool a platform declares whose 'probe:' line in 'HWUT_ROOT/tools.rst' finds a program missing there stays declared; the cases requiring it FAIL, not run, 'platform <p> does not provide tool <t>', the programs named. A tool without a 'probe:' line is taken as declared.
+engine/orchestrator/plan 'bubble.py'; services RATIONALE E-226, E-228.

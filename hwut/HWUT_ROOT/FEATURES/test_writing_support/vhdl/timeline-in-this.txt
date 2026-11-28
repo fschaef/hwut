@@ -1,0 +1,2 @@
+'TriggerDispatcher' in VHDL fires, orders and announces as 'deterministic_timeline.py' does, and its run -- carried by a VHDL process that takes turns with others as an asyncio task does -- interleaves with a consumer and is cancelled alike: held against the Python test's GOOD files by link.
+README.txt, section 2; deterministic_timeline.vhd.

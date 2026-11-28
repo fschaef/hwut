@@ -1,0 +1,2 @@
+Bare words are targets: the first names files, each further one a choice, globbing allowed in both.
+Stated in the test only: display's documents are silent; a selection word of the face.

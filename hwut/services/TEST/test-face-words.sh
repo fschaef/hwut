@@ -4,19 +4,19 @@
 # @hwut {
 #     title   = "A word typed at a face: what the ruling says, every face does."
 #     choices {
-#         book             { features = ["run-book-as-left"] }
-#         boundary         { features = ["tree-boundary-refused", "sanitize-root"] }
-#         coverage_serial  { features = ["cov-run-serial"] }
-#         glob_silenced    { features = ["wish-label-silence"] }
-#         label_unknown    { features = ["wish-label-unknown-refused"] }
-#         language_unknown { features = ["wish-language-unknown-refused"] }
-#         propose          { features = ["accept-propose", "accept-apply"] }
-#         pype_call        { features = ["run-pype-own-python"] }
-#         query_here       { features = ["labels-query-here"] }
-#         shape            { features = ["report-difference-shape"] }
-#         strategy         { features = ["run-strategy"] }
-#         tiers            { features = ["run-display-tiers"] }
-#         yes_gone         { features = ["face-retired-word-named"] }
+#         book             { features = ["services.run.book_as_left"] }
+#         boundary         { features = ["services.tree_boundary_refused", "services.sanitize.root"] }
+#         coverage_serial  { features = ["services.cov.run_serial"] }
+#         glob_silenced    { features = ["services.wish.label_silence"] }
+#         label_unknown    { features = ["services.wish.label_unknown_refused"] }
+#         language_unknown { features = ["services.wish.language_unknown_refused"] }
+#         propose          { features = ["services.accept.propose", "services.accept.apply"] }
+#         pype_call        { features = ["services.run.pype_own_python"] }
+#         query_here       { features = ["services.labels.query_here"] }
+#         shape            { features = ["services.report.difference_shape"] }
+#         strategy         { features = ["services.run.strategy"] }
+#         tiers            { features = ["services.run.display_tiers"] }
+#         yes_gone         { features = ["services.face.retired_word_named"] }
 #     }
 # }
 #

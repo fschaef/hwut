@@ -3,9 +3,9 @@
 --     build     { framework = "make", target = "%.exe" }
 --     tolerance { stderr_ignored = true }
 --     choices {
---         sell   { features = ["demo-vhdl+cover-unordered-table", "demo-vhdl+cover-stderr-ignored", "demo-vhdl+cover-collision"] }
---         report { features = ["demo-vhdl+cover-output-file", "demo-vhdl+cover-keyed-table-separator", "demo-vhdl+cover-dependency",
---                              "demo-vhdl+cover-frame-scripts", "demo-vhdl+cover-test-scripts", "demo-vhdl+cover-stderr-ignored"]
+--         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+--         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+--                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 --                  output   = ["<stdout>", "stock.csv"] }
 --     }
 -- }

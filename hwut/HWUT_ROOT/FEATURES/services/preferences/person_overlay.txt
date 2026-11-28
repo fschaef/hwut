@@ -1,0 +1,2 @@
+A person's '~/.hwut.conf' overlays the installation's 'bin/.hwut.conf' key by key; a faulty file stops nothing and is noted once.
+RATIONALE E-78, E-82; bin/README '.hwut.conf'.

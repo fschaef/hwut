@@ -1,0 +1,2 @@
+Only the walked scope is judged: an entry outside the directory a face was asked about, outside the wish's directory rules, or under a wish that asks of cases (a glob, a label, '--fail') is not gone.
+bookkeeper B-33 (CR-2).

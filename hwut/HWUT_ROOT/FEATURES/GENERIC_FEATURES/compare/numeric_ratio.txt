@@ -1,0 +1,2 @@
+A number passes when it lies within the stated ratio of the GOOD file's number.
+README, table of the GOOD file; demo.py, 'tolerance'.

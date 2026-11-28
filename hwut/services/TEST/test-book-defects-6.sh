@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title    = "The author's run of 2026-11-04: what '--dir' did, and what a silent run wrote"
-#     features = ["book-defects-round-3"]
+#     features = ["services.book.defects_round_3"]
 #     choices  = ["dir-slash", "dir-walked", "silent-events"]
 # }
 #
@@ -129,11 +129,11 @@ case "$1" in
         ( cd "$WORK/a/TEST" && "$BIN/hwut.play" --all --plain > /dev/null 2>&1 \
                             && "$BIN/hwut.accept" > /dev/null 2>&1 )
         cd "$WORK"
-        #  THE FOREST STANDS AND KNOWS NOTHING OF 'one': the hint is due.
-        mkdir -p HWUT_ROOT
-        mkdir -p HWUT; : > HWUT_ROOT/feature-forest.csv
-        echo "== hwut.run --plain: the hint stands on stdout"
-        "$BIN/hwut.run" --plain 2>&1 | grep -E "link\(s\) to no feature" | shown \
+        #  THE TREE STANDS AND KNOWS NOTHING OF 'one': the link error is
+        #  due (spec/46 4.3).
+        mkdir -p HWUT_ROOT/FEATURES
+        echo "== hwut.run --plain: the link error stands on stdout"
+        "$BIN/hwut.run" --plain 2>&1 | grep -E "^LINK ERROR" | shown \
             | sed 's/^/    /'
         echo "== hwut.run --silent: stdout, line by line"
         "$BIN/hwut.run" --silent 2>/dev/null | sed -E 's/^/    |/'

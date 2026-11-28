@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Refresh: the faces that read a recording execute no step (E-165)"
-#     features   = ["accept-refresh"]
+#     features   = ["services.accept.refresh"]
 #     choices    = ["accept", "diff", "interactive"]
 # }
 #

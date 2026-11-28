@@ -1,0 +1,2 @@
+'--provenance' names file and line of every stated value; '--gnu' puts 'file:line:column:' at the beginning of every line, in a padded column, a line without a place of its own taking that of what encloses it.
+README section 7.1; RATIONALE R-67.

@@ -1,0 +1,2 @@
+In every form the demonstration tree runs green: six test cases, six ok.
+'hwut.demo.python <dir>' writes it (spec 24, ruling 5).

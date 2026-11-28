@@ -1,0 +1,2 @@
+'hwut.config.show' of a directory with one broken header prints the fault, then the tree of what stands, and answers 1.
+README, the paragraph after the list of faces.

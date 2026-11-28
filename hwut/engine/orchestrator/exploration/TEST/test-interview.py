@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "The interview: hwut 1.0 answers, and is read"
 #     choices {
-#         block      { features = ["interview-read"] }
-#         directory  { features = ["interview-only-where-silent"] }
-#         memo       { features = ["untriggered-file-silent"] }
-#         precedence { features = ["interview-only-where-silent"] }
-#         procsitter { features = ["interview-read"] }
-#         relic      { features = ["info-dat-not-read"] }
-#         silence    { features = ["interview-read"] }
+#         block      { features = ["engine.orchestrator.exploration.interview_read"] }
+#         directory  { features = ["engine.orchestrator.exploration.interview_only_where_silent"] }
+#         memo       { features = ["engine.orchestrator.exploration.untriggered_file_silent"] }
+#         precedence { features = ["engine.orchestrator.exploration.interview_only_where_silent"] }
+#         procsitter { features = ["engine.orchestrator.exploration.interview_read"] }
+#         relic      { features = ["engine.orchestrator.exploration.info_dat_not_read"] }
+#         silence    { features = ["engine.orchestrator.exploration.interview_read"] }
 #     }
 #     interactive = true
 # }

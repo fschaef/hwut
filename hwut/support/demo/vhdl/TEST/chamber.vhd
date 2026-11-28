@@ -5,12 +5,12 @@
 --                                "settle <= 4 min",
 --                                "verdict == 'settled'"] }
 --     choices {
---         heat { features = ["demo-vhdl+cover-region-verbatim", "demo-vhdl+cover-region-table", "demo-vhdl+cover-region-point-cloud",
---                            "demo-vhdl+cover-region-ignore", "demo-vhdl+cover-laws-in-units", "demo-vhdl+cover-string-binding",
---                            "demo-vhdl+cover-test-level-tolerance", "demo-vhdl+cover-annotation-lines"] }
---         cool { features = ["demo-vhdl+cover-region-verbatim", "demo-vhdl+cover-region-table", "demo-vhdl+cover-region-point-cloud",
---                            "demo-vhdl+cover-region-ignore", "demo-vhdl+cover-laws-in-units", "demo-vhdl+cover-string-binding",
---                            "demo-vhdl+cover-test-level-tolerance", "demo-vhdl+cover-annotation-lines"] }
+--         heat { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+--                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+--                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
+--         cool { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+--                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+--                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
 --     }
 -- }
 --

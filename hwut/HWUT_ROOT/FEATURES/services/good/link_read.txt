@@ -1,0 +1,2 @@
+A '.link' in GOOD/ holds its case against the '.txt' it names: 'hwut.good.link' writes it and the book entry, and the run judges the case against that text.
+RATIONALE E-209; bookkeeper B-32.

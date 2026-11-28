@@ -1,0 +1,2 @@
+A directory lock held by another live process refuses and is never broken, however long it is held.
+README section 1a, 'DirectoryBusy'.

@@ -1,16 +1,19 @@
 >>> from the top
-    NOTE  'spare' is documented and stands in no forest line => hwut.features.tree
-    NOTE  inner/: a project of its own (HWUT_ROOT/setup.conf) => run hwut inside it
-    NOTE  own/: a project of its own (HWUT_ROOT/setup.conf) => run hwut inside it
+    gateway -- The gateway forwards what reaches it.
+        gateway.buses
+            gateway.buses.decode -- A frame is decoded.
+        gateway.forwarding -- Frames reach their destination.
+            gateway.forwarding.fwd -- A frame is forwarded.
+            gateway.forwarding.keep_order -- Order is kept per sender.
+                gateway.forwarding.keep_order:sender -- per sender
+                gateway.forwarding.keep_order:bus -- across a bus #safety
+    spare -- A promise nobody links.
     exit 0
->>> inside the bubble without a forest
-    REFUSED: no 'HWUT_ROOT/feature-forest.csv' stands at '<root>/inner' => hwut.features.init
+>>> inside the bubble without a tree
+    REFUSED: no 'HWUT_ROOT/FEATURES/' stands at '<root>/inner' => hwut.features.init
     exit 2
 >>> inside the bubble with one
-    NOTE  'nix' is linked by y/TEST/test-y.sh and stands in no forest line and no doc block
-    exit 0
->>> its forest
-    show  The showcase.
-      case
+    show -- The showcase.
+        show.case -- A case.
     exit 0
 <hwut-end>

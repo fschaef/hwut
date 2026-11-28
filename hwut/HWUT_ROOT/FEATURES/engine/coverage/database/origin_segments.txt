@@ -1,0 +1,2 @@
+The index cuts the line axis where the set of executing runs changes and fuses it where it does not; a stretch nobody executed is a segment naming nobody, and a segment carries one group number.
+README section 4b; RATIONALE D-9, D-15.

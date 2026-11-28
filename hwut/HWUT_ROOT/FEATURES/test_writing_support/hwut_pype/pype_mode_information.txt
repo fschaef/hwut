@@ -1,0 +1,2 @@
+The 'pype' object tells a block the script's file name, the name of the active scope and the depth of the scope stack.
+MANUAL 6 THE 'pype' OBJECT (file_name, scope_name, stack_depth).

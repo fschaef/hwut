@@ -1,0 +1,2 @@
+'hwut.cov.conv.to_html' renders the output directory as pages: an index over sources and measures, and per source every line coloured with its points and the test runs that executed it.
+README 'hwut.cov.conv.to_html'; coverage D-44.

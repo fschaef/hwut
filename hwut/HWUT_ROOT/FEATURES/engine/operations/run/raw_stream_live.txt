@@ -1,0 +1,2 @@
+The raw stream is handed on as it is produced.
+Stated in no document; README PART II names only the fan-out.

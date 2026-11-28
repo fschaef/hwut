@@ -1,0 +1,2 @@
+A claim is IMPLEMENTED, OPEN or RETIRED with a verdict beside it: a leaf from its linked runs, an aggregate from the claims below it; OPEN is always fail and RETIRED has no verdict.
+spec 23 VERSION 10 section 6 (o-14); RATIONALE R-96.

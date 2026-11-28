@@ -3,19 +3,18 @@ ______________________________________________________________________________
 
 THE FEATURE FACES -- 'hwut.features.<verb>' <=> 'services/lib/features/
 <verb>.py' (the naming law's dotted clause, as 'hwut.labels.*'): they act on
-the three files in the 'HWUT_ROOT/' that begins the features of a
-tree (spec 43): 'HWUT_ROOT/feature-forest.csv', 'HWUT_ROOT/feature-doc.txt',
-'HWUT_ROOT/feature-external-map.csv'. '_common.py' holds what they share.
+the feature tree 'HWUT_ROOT/FEATURES/' (spec/46). '_common.py' holds what
+they share, '_document.py' the feature document, '_stage.py' the refusal
+of the faces stage 2 brings back.
 
-    init        writes an empty forest and an empty doc file
-    register    names what the files and the links disagree about
-    tree        prints the forest ('--list', '-e')
-    rename      an id changes, every reference follows
-    retire      a claim no longer made: its block retired, out of the forest
+    init        begins the tree: FEATURES/, GENERIC_FEATURES/, RETIRED_FEATURES/
+    tree        prints the tree as written, collapsed or expanded
+    report      the tree joined with the runs that prove it
+    rename      refused until stage 2: a 'git mv', then 'report'
+    retire      refused until stage 2: a move into RETIRED_FEATURES/
 
-The engine reads ('feature_forest', 'feature_doc', 'feature_external',
-'feature_view'), judges ('feature_detector') and writes ('feature_act'); a
-face only asks and prints. 'hwut.features.move' and 'key.add'/'key.remove'
-are gone: no file holds a directory, keys are left out (T-q).
+The engine reads ('feature_tree', 'feature_view'), judges
+('feature_detector') and writes ('feature_act'); a face only asks and
+prints. A feature is created, edited, moved and deleted as a file (S-z).
 ______________________________________________________________________________
 """

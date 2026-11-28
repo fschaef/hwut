@@ -1,0 +1,2 @@
+A wish matching nothing anywhere runs to a good end: 'report' events, empty plans, 'tree-done good=true'.
+plan RATIONALE P-9; README section 2.

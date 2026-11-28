@@ -1,0 +1,2 @@
+A bare word whose directory part is literal -- 'a/TEST/keep.sh', a path with '..', an absolute path -- enters that directory and performs the test there, on every face that takes test words; a relative path is read against '--directory'.
+README '_target.py'; RATIONALE E-45, E-47.

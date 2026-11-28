@@ -1,0 +1,2 @@
+The interpreter runs unmodified under pypy3.
+MANUAL 10 PYPY3.

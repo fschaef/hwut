@@ -1,0 +1,2 @@
+'--no-store' leaves no candidate behind and '--timing' leaves a cadence sidecar beside the candidate.
+Stated in the test only: display's documents are silent; execution words of the face.

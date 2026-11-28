@@ -1,4 +1,4 @@
-# vut-register 5 generation:178 apps:25 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=10,10=4,11=0,12=4,13=8,19=18,20=4,21=4,22=2,23=6,24=4
+# vut-register 5 generation:195 apps:26 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=10,10=4,11=0,12=4,13=9,19=18,23=7,24=5,25=8
 test;choice;verdict;report;stain;test_id;choice_id;platform
 test-amend.py;conf;true;ok;;12;0
 ;languages;true;ok;;12;1
@@ -27,24 +27,23 @@ test-explorer.py;carriers;true;ok;;3;0
 ;graph;true;ok;;3;4
 ;resolve;true;ok;;3;5
 test-feature_detector.py;clean;true;ok;;24;1
+;generic;true;ok;;24;4
 ;notes;true;ok;;24;0
 ;past;true;ok;;24;2
-;prototypes;true;ok;;24;3
-test-feature_doc.py;audiences;true;ok;;21;1
-;faults;true;ok;;21;2
-;prototypes;true;ok;;21;3
-;read;true;ok;;21;0
-test-feature_external.py;faults;true;ok;;22;1
-;read;true;ok;;22;0
-test-feature_forest.py;faults;true;ok;;20;1
-;prototype-faults;true;ok;;20;3
-;prototypes;true;ok;;20;2
-;read;true;ok;;20;0
 test-feature_relation.py;block;true;ok;;13;0
+;names;true;ok;;13;8
 ;tree;true;ok;;13;4
+test-feature_tree.py;details;true;ok;;25;2
+;faults;true;ok;;25;5
+;generic;true;ok;;25;0
+;marks;true;ok;;25;1
+;override;true;ok;;25;3
+;published;true;ok;;25;7
+;read;true;ok;;25;6
+;retired;true;ok;;25;4
 test-feature_view.py;cut;true;ok;;23;1
+;generic;true;ok;;23;6
 ;label;true;ok;;23;2
-;prototypes;true;ok;;23;5
 ;refused;true;ok;;23;3
 ;removal;true;ok;;23;4
 ;states;true;ok;;23;0

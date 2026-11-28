@@ -3,11 +3,11 @@
 # @hwut {
 #     title      = "The id scope: one allocation law, and the spellings of an id"
 #     choices {
-#         allocate  { features = ["id-allocation"] }
-#         ceiling   { features = ["id-allocation"] }
-#         give_back { features = ["id-allocation"] }
-#         mark_line { features = ["id-spellings"] }
-#         spellings { features = ["id-spellings"] }
+#         allocate  { features = ["engine.bookkeeper.id_allocation"] }
+#         ceiling   { features = ["engine.bookkeeper.id_allocation"] }
+#         give_back { features = ["engine.bookkeeper.id_allocation"] }
+#         mark_line { features = ["engine.bookkeeper.id_spellings"] }
+#         spellings { features = ["engine.bookkeeper.id_spellings"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

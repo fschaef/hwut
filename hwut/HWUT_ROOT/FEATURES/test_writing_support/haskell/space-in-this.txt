@@ -1,0 +1,2 @@
+'SpaceIterator.do'' in Haskell -- the list monad's 'sequence', lazily -- yields the cartesian product 'space_iterator.py' yields, the rightmost dimension fastest, and its two edges alike: held against the Python test's GOOD files by link.
+README.txt, section 2; Hwut/SpaceIterator.hs.

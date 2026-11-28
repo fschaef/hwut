@@ -1,0 +1,2 @@
+Numbers are read in decimal, hexadecimal, binary, octal and strict roman spelling, with '_' between digits entering no value and a sign that may stand apart; nothing is computed, and what spells no number is a string that wants quotes.
+Section 3.

@@ -2,18 +2,18 @@
 --     title      = "HOCON parser: subset (A), annotated tree"
 --     build      { framework = "make", target = "%.exe" }
 --     choices {
---         comments  { features = ["haskell-hocon"] }
---         faults    { features = ["haskell-hocon"] }
---         fuzz      { features = ["haskell-hocon"] }
---         numbers   { features = ["haskell-hocon"] }
---         oneline   { features = ["haskell-hocon"] }
---         positions { features = ["haskell-hocon"] }
---         quoting   { features = ["haskell-hocon"] }
---         refused   { features = ["haskell-hocon"] }
---         scalars   { features = ["haskell-hocon"] }
---         structure { features = ["haskell-hocon"] }
---         triple    { features = ["haskell-hocon"] }
---         unclosed  { features = ["haskell-hocon"] }
+--         comments  { features = ["test_writing_support.haskell.hocon"] }
+--         faults    { features = ["test_writing_support.haskell.hocon"] }
+--         fuzz      { features = ["test_writing_support.haskell.hocon"] }
+--         numbers   { features = ["test_writing_support.haskell.hocon"] }
+--         oneline   { features = ["test_writing_support.haskell.hocon"] }
+--         positions { features = ["test_writing_support.haskell.hocon"] }
+--         quoting   { features = ["test_writing_support.haskell.hocon"] }
+--         refused   { features = ["test_writing_support.haskell.hocon"] }
+--         scalars   { features = ["test_writing_support.haskell.hocon"] }
+--         structure { features = ["test_writing_support.haskell.hocon"] }
+--         triple    { features = ["test_writing_support.haskell.hocon"] }
+--         unclosed  { features = ["test_writing_support.haskell.hocon"] }
 --     }
 --     interactive = true
 -- }

@@ -1,0 +1,1 @@
+A line '[<label>]' followed by a blank or the line's end begins a detail '<id>:<label>'; it ends before the next such line or at a blank line; a label twice is a fault.

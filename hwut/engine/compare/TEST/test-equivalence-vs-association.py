@@ -3,11 +3,11 @@
 # @hwut {
 #     title      = "Orthogonal Space Consistency Check"
 #     choices {
-#         analogy   { features = ["verdict-and-diff-agree", "analogy-consistent"] }
-#         leakage   { features = ["verdict-and-diff-agree", "analogy-region-private"] }
-#         numeric   { features = ["verdict-and-diff-agree", "numbers-within-ratio"] }
-#         potpourri { features = ["verdict-and-diff-agree", "potpourri-any-order"] }
-#         sudoku    { features = ["verdict-and-diff-agree", "potpourri-any-order"] }
+#         analogy   { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.analogy_consistent"] }
+#         leakage   { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.analogy_region_private"] }
+#         numeric   { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.numbers_within_ratio"] }
+#         potpourri { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order"] }
+#         sudoku    { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order"] }
 #     }
 #     interactive = true
 #     tolerance { regions = false  eq_pattern = ["Consistency:         OK"] }

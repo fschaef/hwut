@@ -1,0 +1,2 @@
+One supervised '--interactive' call serves many choices, each with its own token-terminated delivery, behind the ordinary execute slot.
+README-provider 3; DISCUSSIONS todo-23.

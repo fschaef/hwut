@@ -1,0 +1,2 @@
+Sampling and stateless selection from a pool give the same elements for the same stream state.
+Stated in no document; shown by the test only.

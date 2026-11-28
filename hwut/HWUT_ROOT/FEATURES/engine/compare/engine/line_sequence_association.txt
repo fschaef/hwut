@@ -1,0 +1,2 @@
+The line associations of two line sequences are provided for display.
+README MODALITIES 2; ARCHITECTURE 'THE TWO PIPELINES'.

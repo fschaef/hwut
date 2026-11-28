@@ -1,0 +1,2 @@
+A selected case whose dependencies cannot be met stands in the plan marked '[MISDEP]', its dependants likewise.
+README section 1; RATIONALE P-6.

@@ -1,18 +1,18 @@
 // @hwut {
 //     title      = "HOCON parser: subset (A), annotated tree"
 //     choices {
-//         comments  { features = ["node-hocon"] }
-//         faults    { features = ["node-hocon"] }
-//         fuzz      { features = ["node-hocon"] }
-//         numbers   { features = ["node-hocon"] }
-//         oneline   { features = ["node-hocon"] }
-//         positions { features = ["node-hocon"] }
-//         quoting   { features = ["node-hocon"] }
-//         refused   { features = ["node-hocon"] }
-//         scalars   { features = ["node-hocon"] }
-//         structure { features = ["node-hocon"] }
-//         triple    { features = ["node-hocon"] }
-//         unclosed  { features = ["node-hocon"] }
+//         comments  { features = ["test_writing_support.node.hocon"] }
+//         faults    { features = ["test_writing_support.node.hocon"] }
+//         fuzz      { features = ["test_writing_support.node.hocon"] }
+//         numbers   { features = ["test_writing_support.node.hocon"] }
+//         oneline   { features = ["test_writing_support.node.hocon"] }
+//         positions { features = ["test_writing_support.node.hocon"] }
+//         quoting   { features = ["test_writing_support.node.hocon"] }
+//         refused   { features = ["test_writing_support.node.hocon"] }
+//         scalars   { features = ["test_writing_support.node.hocon"] }
+//         structure { features = ["test_writing_support.node.hocon"] }
+//         triple    { features = ["test_writing_support.node.hocon"] }
+//         unclosed  { features = ["test_writing_support.node.hocon"] }
 //     }
 //     interactive = true
 // }

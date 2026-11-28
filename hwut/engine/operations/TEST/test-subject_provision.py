@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Subject provision: the one channel"
-#     features = ["subject-channel-decides"]
+#     features = ["engine.operations.subject_channel_decides"]
 #     choices    = ["bare", "executes", "loads", "production_false",
 #                   "records", "stale"]
 #     tolerance { eq_pattern = ["SUCCESS.*"] }

@@ -1,0 +1,1 @@
+A directory with 'this-is-<G>.txt' derives from the generic feature G: G's members stand below it with their definition ids; several bases of a generic feature in name order, their members without a step of their own; twin members named apart.

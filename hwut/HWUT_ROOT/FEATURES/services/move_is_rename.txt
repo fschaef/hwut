@@ -1,0 +1,2 @@
+'hwut.move <app> <app'>' is 'hwut.rename <app> -to <app'>', word for word.
+README 'hwut.move'; RATIONALE E-46; intend 22, 6.1.

@@ -1,0 +1,2 @@
+Every edit carries a class, for elements of every tolerance class meeting every other or nothing; only GOOD, GOOD_TOLERATED, GOOD_INSERT and GOOD_DELETE preserve equivalence.
+SEMANTICS sections 3, 6, D-3.

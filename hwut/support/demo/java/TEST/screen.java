@@ -5,8 +5,8 @@
  *                 comment    = false
  *                 whitespace = false }
  *     choices {
- *         open   { features = ["demo-java+cover-terminal-screen", "demo-java+cover-screen-as-seen"] }
- *         scroll { features = ["demo-java+cover-terminal-screen", "demo-java+cover-screen-as-seen"] }
+ *         open   { features = ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
+ *         scroll { features = ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
  *     }
  * }
  * ______________________________________________________________________________

@@ -2,14 +2,14 @@
 # @hwut {
 #     title      = "The test register: ids that survive renames"
 #     choices {
-#         allocation  { features = ["register-allocation"] }
-#         book_format { features = ["register-in-the-book"] }
-#         face        { features = ["register-shown"] }
-#         faults      { features = ["register-in-the-book"] }
-#         healing     { features = ["id-survives-rename"] }
-#         retire      { features = ["id-retired", "aborted-accept-gives-back"] }
-#         tables      { features = ["register-in-the-book"] }
-#         vanished    { features = ["vanished-named"] }
+#         allocation  { features = ["engine.bookkeeper.register_allocation"] }
+#         book_format { features = ["engine.bookkeeper.register_in_the_book"] }
+#         face        { features = ["engine.bookkeeper.register_shown"] }
+#         faults      { features = ["engine.bookkeeper.register_in_the_book"] }
+#         healing     { features = ["engine.bookkeeper.id_survives_rename"] }
+#         retire      { features = ["engine.bookkeeper.id_retired", "engine.bookkeeper.aborted_accept_gives_back"] }
+#         tables      { features = ["engine.bookkeeper.register_in_the_book"] }
+#         vanished    { features = ["engine.bookkeeper.vanished_named"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

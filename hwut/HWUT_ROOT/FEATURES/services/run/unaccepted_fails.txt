@@ -1,0 +1,2 @@
+A GOOD carrying an 'unaccepted' region fails its case as 'unaccepted' at the next run: a decision is still owed.
+README 'ACCEPT IS PARTIAL BY DEFAULT'; RATIONALE E-60.

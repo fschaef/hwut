@@ -1,0 +1,2 @@
+'hwut.rename <app> -to <app'>' renames a test whole and '<app> <choice> -to <choice'>' one choice: nominals, candidates, the book entry and the register entry follow the name.
+README 'hwut.rename'; RATIONALE E-16, E-46.

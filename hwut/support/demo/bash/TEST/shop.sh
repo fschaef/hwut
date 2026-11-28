@@ -4,9 +4,9 @@
 #     title     = "Demo: a shop's stock -- what the directory's hwut.conf arranges"
 #     tolerance { stderr_ignored = true }
 #     choices {
-#         sell   { features = ["demo-bash+cover-unordered-table", "demo-bash+cover-stderr-ignored", "demo-bash+cover-collision"] }
-#         report { features = ["demo-bash+cover-output-file", "demo-bash+cover-keyed-table-separator", "demo-bash+cover-dependency",
-#                              "demo-bash+cover-frame-scripts", "demo-bash+cover-test-scripts", "demo-bash+cover-stderr-ignored"]
+#         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+#         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+#                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 #                  output   = ["<stdout>", "stock.csv"] }
 #     }
 # }

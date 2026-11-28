@@ -1,0 +1,2 @@
+A TEST directory whose last test moved out or was deleted is judged for orphans like any other: its records are proposed for 'move' or 'forget', by 'hwut.sanitize.propose', 'hwut.remove.propose' and the one-command face alike.
+RATIONALE E-234 (CR-5).

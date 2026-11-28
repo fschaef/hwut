@@ -3,14 +3,14 @@
 # @hwut {
 #     title      = "The TUI tier"
 #     choices {
-#         display_only     { features = ["display-only-driver"] }
-#         editor_loop      { features = ["tui-edit-through-editor", "edit-is-realigned"] }
+#         display_only     { features = ["engine.operations.interaction.display_only_driver"] }
+#         editor_loop      { features = ["engine.operations.interaction.tui_edit_through_editor", "engine.operations.interaction.edit_is_realigned"] }
 #         elements         { features = [] }
-#         reading          { features = ["tui-reading-view"] }
-#         regions          { features = ["tui-renders-down"] }
-#         rendering        { features = ["tui-renders-down"] }
-#         target_wiring    { features = ["target-builds-driver"] }
-#         undecided_author { features = ["tui-unchanged-edit-reprompted"] }
+#         reading          { features = ["engine.operations.interaction.tui_reading_view"] }
+#         regions          { features = ["engine.operations.interaction.tui_renders_down"] }
+#         rendering        { features = ["engine.operations.interaction.tui_renders_down"] }
+#         target_wiring    { features = ["engine.operations.interaction.target_builds_driver"] }
+#         undecided_author { features = ["engine.operations.interaction.tui_unchanged_edit_reprompted"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

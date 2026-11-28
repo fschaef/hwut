@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "Accept: write the nominal"
 #     choices {
-#         all_or_nothing { features = ["accept-all-or-nothing"] }
-#         initiate       { features = ["initiate-stores-session-stream"] }
-#         ledger         { features = ["acceptance-booked-undated"] }
-#         pulls_run      { features = ["accept-pulls-provision"] }
-#         stderr         { features = ["accept-refuses-undeclared-stderr", "stderr-stain-cleared"] }
-#         take_dump      { features = ["dump-replaces-nominal"] }
-#         the_loop       { features = ["dump-replaces-nominal", "verdict-from-comparison"] }
+#         all_or_nothing { features = ["engine.operations.consume.accept_all_or_nothing"] }
+#         initiate       { features = ["engine.operations.consume.initiate_stores_session_stream"] }
+#         ledger         { features = ["engine.operations.consume.acceptance_booked_undated"] }
+#         pulls_run      { features = ["engine.operations.consume.accept_pulls_provision"] }
+#         stderr         { features = ["engine.operations.consume.accept_refuses_undeclared_stderr", "engine.operations.consume.stderr_stain_cleared"] }
+#         take_dump      { features = ["engine.operations.consume.dump_replaces_nominal"] }
+#         the_loop       { features = ["engine.operations.consume.dump_replaces_nominal", "engine.operations.consume.verdict_from_comparison"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

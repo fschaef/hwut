@@ -2,45 +2,46 @@
 ______________________________________________________________________________
 
 PURPOSE: THE FEATURES OF A TREE, joined with the test runs that prove them
-         (spec 43 section 4) -- what 'hwut.report.features', the feature
-         document, the faces of the features and the label 'f/<id>' read.
+         -- what 'hwut.features.report', the feature document, the faces
+         of the features and the label 'f/<id>' read.
 
-    features_of(directory)   -> CFeatures  the three files, read and checked
-    view_of(directory)       -> CView      the files joined with the links
-    view_kept(view, id_set)  -> CView      cut to some features' subtrees
-    feature_label_case_set(root, name)     the runs of 'f/<id>'
+    features_of(directory)   -> CTree   'HWUT_ROOT/FEATURES/', expanded
+    view_of(directory)       -> CView   the tree joined with the links
+    view_kept(view, id_set)  -> CView   cut to some features' subtrees
+    feature_label_case_set(root, name)  the runs of 'f/<id>'
 
-THE THREE FILES stand in the 'HWUT_ROOT/' that
-begins the features of the tree ('tree_explorer.forest_top'):
-'HWUT_ROOT/feature-forest.csv', the place; 'HWUT_ROOT/feature-doc.txt', the
-explanation; 'HWUT_ROOT/feature-external-map.csv', the outside's names. THE LINKS are the relation's
-('feature_relation', the test headers' 'features = [...]'), read over the
-whole tree below the top, whichever directory is asked: a feature has no
-directory (t-1), so the directory asked cuts nothing of the page; it only
-says from where the paths are written (spec 43 section 5, t-13).
+THE TREE is 'feature_tree.read_tree' of the 'HWUT_ROOT/' that begins the
+features of the tree ('tree_explorer.forest_top'): the IMPLEMENTATION ids
+of spec/46 section 3, generic features expanded. THE LINKS are the
+relation's ('feature_relation', the test headers' 'features = [...]',
+'$<name>' resolved), read over the whole tree below the top, whichever
+directory is asked: the directory asked only says from where the paths
+are written.
 
-KNOWN IDS: those of the forest's lines and those the doc file documents,
-the retired excepted. A documented id in no forest line is UNPLACED -- a
-promise with no place. A link to an id that is not known stands OUTSIDE
-THE RELATION; so does a link to a retired one.
+A LINK STANDS OUTSIDE THE RELATION (spec/46 4.3) where it names no
+implementation id -- the nearest id named, and the new id where the
+migration's old->new table knows the old one -- where it names a
+definition ('+g.m'), and where its '$<name>' is named by no 'hwut.conf'
+above. A link to a RETIRED feature is no error and counts as no link.
 
-THE STATES (HOWTO-FEATURES section 1, spec 43 section 4): a feature folds
-ITS OWN RUNS AND ITS CHILDREN'S (T-n, t-2). IMPLEMENTED where it has runs
-or children and no child is OPEN; OPEN else. Its verdict is the worst
-below it: fail, then untested, then ok. A feature with neither children
-nor runs is OPEN untested. RETIRED has no verdict. The COUNTS are those of
-the features with no children, as they were the leaves'.
+THE STATES (spec/46 section 5): a leaf -- a feature without children and
+details, or a detail -- is IMPLEMENTED when a run links it. A feature
+with children or details folds ITS OWN RUNS AND ITS CHILDREN'S:
+IMPLEMENTED where no child is OPEN; OPEN else. Its verdict is the worst
+below it: fail, then untested, then ok. RETIRED has no verdict. The
+COUNTS are those of the features with no children.
 ______________________________________________________________________________
 """
 import fnmatch
 import os
-from   dataclasses import dataclass, field
+from   dataclasses import dataclass
 
-from .feature_forest   import read_forest, ForestFault
-from .feature_doc      import read_doc, DocFault, effective_entry
-from .feature_external import read_external, ExternalFault
+from .feature_tree     import (read_tree, TreeFault, FEATURES_NAME,
+                               OLD_TABLE_NAME)
 from .feature_relation import (relation_of_tree, PASS, NO_VERDICT)
-from .finder           import FOREST_FILE_NAME
+from hwut.auxiliary.no_entry import (FOREST_FILE_NAME, DOC_FILE_NAME,
+                                     EXTERNAL_FILE_NAME,
+                                     RECORD_DIRECTORY_NAME)
 from .suggestion       import did_you_mean
 from .tree_explorer    import forest_top
 
@@ -52,19 +53,19 @@ OK          = "ok"
 FAIL        = "fail"
 UNTESTED    = "untested"          # no verdict measured (ruled 2026-10-17)
 
-#  WHY A LINK STANDS OUTSIDE THE RELATION, as the page says it.
-OUTSIDE_UNKNOWN = "stands in no forest line and no doc block"
-OUTSIDE_RETIRED = "a retired feature"
-OUTSIDE_MEMBER  = "a member of a prototype -- link '<owner>+<id>'"
-OUTSIDE_PROTOTYPE = "a prototype -- no feature, link one of its instances"
+#  WHY A LINK STANDS OUTSIDE THE RELATION, as the page says it (spec/46
+#  4.3). A link to a RETIRED feature is none of these: no error, no link.
+OUTSIDE_UNKNOWN    = "names no feature"
+OUTSIDE_DEFINITION = "a definition -- links name implementations"
+OUTSIDE_NAME       = "no 'hwut.conf' above names '$%s'"
 
 #  WHAT MAKES A WORD OF 'f/' A GLOB (intend/44 P-g).
 GLOB_CHARACTER_SET = frozenset("*?[")
 
 
 class ViewRefused(Exception):
-    """No features: no forest stands at the top, or one of the three files
-    states a fault. The text says which, and what to do."""
+    """No features: no 'HWUT_ROOT/FEATURES/' stands at the top, or the tree
+    states faults. The text says which, and what to do."""
 
 
 @dataclass(frozen=True)
@@ -107,111 +108,118 @@ def retired_state():
     return CState(RETIRED, None)
 
 
-@dataclass(frozen=True)
-class CFeatures:
-    """The three files of one top, read and checked against each other.
-    'doc' is None where no doc file stands, 'external_db' empty where no
-    map does."""
-    top:         str
-    forest:      object                 # CForest
-    doc:         object | None          # CDoc
-    external_db: dict = field(default_factory=dict)
-
-    def known_set(self):
-        """RETURN: frozenset of str, every id a link and 'f/<id>' may
-        name: the forest's -- instances included -- and the documented
-        features, not the retired; no prototype, no bare member."""
-        return frozenset(set(self.forest.id_set) | set(self.unplaced_tuple()))
-
-    def unplaced_tuple(self):
-        """RETURN: tuple of str, the documented features in no forest
-        line, doc order: no prototype, no member, no instance."""
-        if self.doc is None: return ()
-        return tuple(each for each in self.doc.entry_db
-                     if each not in self.forest.id_set
-                     and not each.startswith("+") and "+" not in each
-                     and not self.forest.prototype_f(each))
-
-    def retired_set(self):
-        """RETURN: frozenset of str, the ids of the retired blocks."""
-        return frozenset(self.doc.retired_db) if self.doc else frozenset()
-
-    def retired_f(self, feature_id):
-        """RETURN: True, 'feature_id' is retired, or an instance of a
-        retired member ('<owner>+<member>'); False else."""
-        retired = self.retired_set()
-        return feature_id in retired \
-               or ("+" in feature_id and feature_id.partition("+")[2] in retired)
-
-    def entry_of(self, feature_id):
-        """
-        RETURN: CDocEntry, the block documenting 'feature_id' -- for an
-                instance, its own or its member's or prototype's
-                ('feature_doc.effective_entry')
-                None, none does
-        """
-        if self.doc is None: return None
-        return effective_entry(self.doc.entry_db, self.forest, feature_id)
-
-
 def features_of(directory):
     """
-    RETURN: CFeatures, the three files governing the tree 'directory'
-            stands in.
+    RETURN: CTree, 'HWUT_ROOT/FEATURES/' of the tree 'directory' stands in,
+            read and expanded ('feature_tree.read_tree').
 
     RAISES: RootConfMissing, where no root bounds the tree; ViewRefused,
-            where no forest stands at the top, or a file states a fault --
-            the text names the file and the remedy.
+            where no FEATURES/ stands at the top, where a file of the
+            forest of before stands there, or where the tree states
+            faults -- the text names each with its remedy.
     """
-    top = forest_top(os.path.abspath(directory))
+    top    = forest_top(os.path.abspath(directory))
+    record = os.path.join(top, RECORD_DIRECTORY_NAME)
+    for old in (FOREST_FILE_NAME, DOC_FILE_NAME, EXTERNAL_FILE_NAME):
+        if os.path.isfile(os.path.join(top, old)):
+            raise ViewRefused(
+                "'%s' at '%s' belongs to the feature forest of before: the "
+                "features stand in '%s/%s/' now (spec/46) => move its "
+                "blocks there, one file per feature"
+                % (old, top, RECORD_DIRECTORY_NAME, FEATURES_NAME))
     try:
-        forest = read_forest(top)
-        if forest is None:
-            raise ViewRefused("no '%s' stands at '%s' => hwut.features.init"
-                              % (FOREST_FILE_NAME, top))
-        doc         = read_doc(top, forest)
-        external_db = read_external(top, forest) or {}
-    except (ForestFault, DocFault, ExternalFault) as fault:
+        tree = read_tree(record)
+    except TreeFault as fault:
         raise ViewRefused(str(fault)) from fault
-    return CFeatures(top, forest, doc, external_db)
+    if tree is None:
+        raise ViewRefused("no '%s/%s/' stands at '%s' => hwut.features.init"
+                          % (RECORD_DIRECTORY_NAME, FEATURES_NAME, top))
+    return tree
+
+
+def old_table_of(tree):
+    """RETURN: dict, old id -> new id, what the migration's table beside
+    the tree holds ('HWUT_ROOT/feature-old-to-new.csv'); empty where none
+    stands."""
+    path = os.path.join(tree.top, OLD_TABLE_NAME)
+    result = {}
+    try:
+        with open(path, encoding="utf-8") as handle:
+            line_list = handle.read().splitlines()
+    except OSError:
+        return result
+    for line in line_list:
+        if not line.strip() or line.lstrip().startswith("#"): continue
+        old, _, new = line.partition(";")
+        if new.strip(): result[old.strip()] = new.strip()
+    return result
+
+
+def nearest_text(tree, word):
+    """RETURN: str, ' -- did you mean ...?' for the implementation ids
+    nearest 'word': among those below its nearest ancestor that stands,
+    else among every id; '' where none is near."""
+    above = word.replace(":", ".")
+    while above and above not in tree.entry_db:
+        above = above.rpartition(".")[0]
+    near = did_you_mean(word, list(tree.subtree_tuple(above)[1:])) \
+           if above else ""
+    return near or did_you_mean(word, sorted(tree.entry_db))
+
+
+def outside_why(tree, link, old_db=None):
+    """
+    RETURN: str, why 'link' (resolved) stands outside the relation: a
+            definition, or no implementation id -- the nearest id and
+            the migration's new id named
+            None, it names an implementation id or a retired one.
+    """
+    if link in tree.entry_db or link in tree.retired_set: return None
+    if link.startswith("+"): return OUTSIDE_DEFINITION
+    why = OUTSIDE_UNKNOWN
+    new = (old_db or {}).get(link)
+    if new is not None:
+        why += " -- renamed '%s' (spec/46 8)" % new
+    else:
+        why += nearest_text(tree, link)
+    return why
 
 
 @dataclass(frozen=True)
 class CNode:
-    """One feature of the view: its id, the ids above it ('tree_path',
-    '/' between, its own last), its doc block (None: undocumented), its
-    own linked runs, its children in forest order, its state, the counts
-    of the childless features at and below it, its audiences and the
-    outside's names for it."""
+    """One feature of the view: its id, its CEntry, its own linked runs,
+    its children in tree order, its state, the counts of the childless
+    features at and below it, and its published id ('' none)."""
     id:             str
-    tree_path:      str
-    entry:          object | None        # CDocEntry
+    entry:          object               # feature_tree.CEntry
     run_tuple:      tuple                # of CRun, its own
     child_tuple:    tuple                # of CNode
     state:          CState
     count_db:       dict
-    audience_tuple: tuple = ()
-    external_tuple: tuple = ()
+    published:      str = ""
+
+    @property
+    def tree_path(self):
+        """RETURN: str, the id with '/' between its steps."""
+        return self.id.replace(".", "/")
 
 
 @dataclass(frozen=True)
 class CView:
-    """The view of one tree: the roots of the forest (file order), the
-    unplaced -- documented, in no forest line -- the retired blocks, the
-    links outside the relation, the relation joined, the files, where the
+    """The view of one tree: its roots (name order), the retired ids, the
+    links outside the relation, the relation joined, the tree, where the
     top stands and where the view was asked."""
     relation:        object              # CRelation
-    features:        CFeatures
+    features:        object              # feature_tree.CTree
     root_tuple:      tuple               # of CNode
-    unplaced:        tuple               # of CNode
-    retired_tuple:   tuple               # of CDocEntry, file order
-    outside_tuple:   tuple               # of (path, test, choice, id, why)
+    retired_tuple:   tuple               # of str, sorted
+    outside_tuple:   tuple               # of (path, test, choice, link, why)
     top:             str
     asked:           str
 
     def node_list(self):
         """RETURN: list of CNode, every feature of the view, the parent
-        before its children: the forest's, then the unplaced."""
+        before its children."""
         result = []
 
         def walk(node_tuple):
@@ -220,7 +228,6 @@ class CView:
                 walk(each.child_tuple)
 
         walk(self.root_tuple)
-        walk(self.unplaced)
         return result
 
     def node_of(self, feature_id):
@@ -265,23 +272,34 @@ def view_of(directory):
             as 'features_of' says.
     """
     asked    = os.path.abspath(directory)
-    features = features_of(asked)
-    relation = relation_of_tree(features.top)
-    return _view_joined(features, relation, asked)
+    tree     = features_of(asked)
+    relation = relation_of_tree(os.path.dirname(tree.top))
+    return _view_joined(tree, relation, asked)
 
 
-def _view_joined(features, relation, asked):
-    """RETURN: CView, 'features' joined with 'relation' (asked at the
-    top), as asked from 'asked'."""
-    forest, doc = features.forest, features.doc
-    run_db      = relation.run_db()
-    known       = features.known_set()
-    audience_db = doc.audience_db if doc else {}
+def outside_of(tree, relation):
+    """RETURN: list of (path, test, choice, link, why), every link of
+    'relation' outside it (spec/46 4.3), directories sorted."""
+    old_db, result = old_table_of(tree), []
+    for path in sorted(relation.test_directory_db):
+        each = relation.test_directory_db[path]
+        for test, choice, link in each.link_tuple:
+            why = outside_why(tree, link, old_db)
+            if why is not None:
+                result.append((path, test, choice, link, why))
+        for test, choice, link in getattr(each, "name_fault_tuple", ()):
+            result.append((path, test, choice, link,
+                           OUTSIDE_NAME % link[1:].split(".")[0]))
+    return result
 
-    def node(feature_id, above):
-        here       = above + "/" + feature_id if above else feature_id
-        child_list = [node(each, here)
-                      for each in forest.children_of.get(feature_id, ())]
+
+def _view_joined(tree, relation, asked):
+    """RETURN: CView, 'tree' joined with 'relation' (asked at the top), as
+    asked from 'asked'."""
+    run_db = relation.run_db()
+
+    def node(feature_id):
+        child_list = [node(each) for each in tree.children_of(feature_id)]
         run_tuple  = run_db.get(feature_id, ())
         state      = feature_state(tuple(run.verdict for run in run_tuple),
                                    tuple(each.state for each in child_list))
@@ -289,28 +307,15 @@ def _view_joined(features, relation, asked):
         for each in child_list:
             leaf_list += _childless(each)
         count_db = _count_of(leaf_list) if child_list else _count_of(
-            [CNode(feature_id, here, None, (), (), state, {})])
-        return CNode(feature_id, here, features.entry_of(feature_id),
-                     run_tuple, tuple(child_list), state, count_db,
-                     audience_db.get(feature_id, ()),
-                     features.external_db.get(feature_id, ()))
+            [CNode(feature_id, None, (), (), state, {})])
+        return CNode(feature_id, tree.entry_db[feature_id], run_tuple,
+                     tuple(child_list), state, count_db,
+                     tree.published_db.get(feature_id, ""))
 
-    root_tuple = tuple(node(each, "") for each in forest.root_tuple)
-    unplaced   = tuple(node(each, "") for each in features.unplaced_tuple())
-    outside = []
-    for path in sorted(relation.test_directory_db):
-        each = relation.test_directory_db[path]
-        for test, choice, feature_id in each.link_tuple:
-            if feature_id in known: continue
-            why = OUTSIDE_RETIRED if features.retired_f(feature_id) \
-                  else OUTSIDE_PROTOTYPE \
-                  if feature_id.lstrip("+") in forest.prototype_db \
-                  else OUTSIDE_MEMBER if feature_id in forest.member_of \
-                  else OUTSIDE_UNKNOWN + did_you_mean(feature_id, sorted(known))
-            outside.append((path, test, choice, feature_id, why))
-    return CView(relation, features, root_tuple, unplaced,
-                 tuple(doc.retired_db.values()) if doc else (),
-                 tuple(outside), features.top, asked)
+    root_tuple = tuple(node(each) for each in tree.root_tuple)
+    return CView(relation, tree, root_tuple, tuple(sorted(tree.retired_set)),
+                 tuple(outside_of(tree, relation)),
+                 os.path.dirname(tree.top), asked)
 
 
 def _childless(node):
@@ -325,10 +330,10 @@ def _childless(node):
 
 def view_kept(view, id_set):
     """
-    RETURN: CView, 'view' cut to the subtrees of the ids 'id_set' (T-u):
-            each kept with everything below it, the features above it as
+    RETURN: CView, 'view' cut to the subtrees of the ids 'id_set': each
+            kept with everything below it, the features above it as
             headers -- folded and counted over what is kept -- several a
-            union; no unplaced but those named, no retired, no outside.
+            union; no outside.
     """
     def kept(node_tuple):
         result = []
@@ -341,14 +346,12 @@ def view_kept(view, id_set):
             leaf_list = []
             for child in child_list: leaf_list += _childless(child)
             result.append(CNode(
-                each.id, each.tree_path, each.entry, (), tuple(child_list),
+                each.id, each.entry, (), tuple(child_list),
                 feature_state((), tuple(c.state for c in child_list)),
-                _count_of(leaf_list), each.audience_tuple,
-                each.external_tuple))
+                _count_of(leaf_list), each.published))
         return result
 
     return CView(view.relation, view.features, tuple(kept(view.root_tuple)),
-                 tuple(each for each in view.unplaced if each.id in id_set),
                  (), (), view.top, view.asked)
 
 
@@ -367,125 +370,107 @@ def feature_label_case_set(root, name, strict_f=True):
     """
     RETURN: frozenset of (absolute test file, choice), the runs linked to
             the feature the label 'name' ('f/<id>', plan/label) names, or
-            to any feature below it in the forest -- if success;
-            raises SelectionError, else: no readable forest, a RETIRED
-            feature, or ('strict_f') an id that is not known. Not strict,
-            an unknown feature holds no run: a derived label of
-            'HWUT_ROOT/labels.txt' naming it must not refuse every selection
-            that never asks for it.
+            to any feature below it -- if success;
+            raises SelectionError, else: no readable tree, a definition
+            ('+g.m'), a RETIRED feature, or ('strict_f') an id that is
+            not known. Not strict, an unknown feature holds no run: a
+            derived label of 'HWUT_ROOT/labels.txt' naming it must not
+            refuse every selection that never asks for it.
     """
     from .task_list     import SelectionError
-    from .tree_explorer import RootConfMissing, forest_inner_tuple
+    from .tree_explorer import RootConfMissing
     root = os.path.abspath(root)
     mark = (root, name, strict_f)
     if mark in _feature_label_db: return _feature_label_db[mark]
     feature_id = name[2:]
-    #  EVERY FOREST ANSWERS FOR ITS OWN RUNS (services E-200): the one
-    #  above the root, and every bubble below with a forest of its own.
-    #  A refusal stands where none knows the id.
-    case_set, known, error = frozenset(), set(), None
     glob_f = bool(GLOB_CHARACTER_SET & set(feature_id))
-    matched = False
     if feature_id.startswith("+"):
-        raise SelectionError("'%s': a prototype names no instance -- "
-                             "'f/*%s', every instance of it"
-                             % (name, feature_id))
-    for top in (root,) + forest_inner_tuple(root):
-        try:
-            features = features_of(top)
-        except (ViewRefused, RootConfMissing) as refusal:
-            error = error or SelectionError("'%s' asks for a feature: %s"
-                                            % (name, refusal))
-            continue
-        if not glob_f and features.retired_f(feature_id):
-            raise SelectionError("'%s' names a RETIRED feature: no longer "
-                                 "claimed, no run proves it any more"
-                                 % name)
-        if not glob_f and features.forest.prototype_f(feature_id):
-            raise SelectionError("'%s' names a member of a prototype, no "
-                                 "feature -- 'f/<owner>+%s', or "
-                                 "'f/*+%s' for every instance"
-                                 % (name, feature_id, feature_id))
-        own = features.known_set()
-        known |= own
-        wanted_id = [each for each in own
-                     if fnmatch.fnmatchcase(each, feature_id)] if glob_f \
-                    else ([feature_id] if feature_id in own else [])
-        if not wanted_id: continue
-        matched  = True
-        relation = relation_of_tree(features.top)
-        wanted   = set()
-        for each in wanted_id:
-            wanted |= set(features.forest.subtree_tuple(each))
-        case_set |= frozenset(
-            (os.path.normpath(os.path.join(features.top, path, test)),
-             choice)
-            for path, each in relation.test_directory_db.items()
-            for test, choice, linked in each.link_tuple if linked in wanted)
-    if not matched and strict_f:
-        if error is not None and not known: raise error
+        raise SelectionError("'%s' names a definition: 'f/<id>' names an "
+                             "implementation => hwut.features.tree --list"
+                             % name)
+    try:
+        tree = features_of(root)
+    except (ViewRefused, RootConfMissing) as refusal:
+        if not strict_f:
+            _feature_label_db[mark] = frozenset()
+            return frozenset()
+        raise SelectionError("'%s' asks for a feature: %s"
+                             % (name, refusal)) from refusal
+    if not glob_f and tree.retired_f(feature_id):
+        raise SelectionError("'%s' names a RETIRED feature: no longer "
+                             "claimed, no run proves it any more" % name)
+    wanted_id = [each for each in tree.entry_db
+                 if fnmatch.fnmatchcase(each, feature_id)] if glob_f \
+                else ([feature_id] if feature_id in tree.entry_db else [])
+    if not wanted_id:
+        if not strict_f:
+            _feature_label_db[mark] = frozenset()
+            return frozenset()
         if glob_f:
-            raise SelectionError(
-                "'%s' matches no feature: no id of '%s' or of the doc file "
-                "fits the glob => hwut.features.tree --list"
-                % (name, FOREST_FILE_NAME))
+            raise SelectionError("'%s' matches no feature => "
+                                 "hwut.features.tree --list" % name)
+        new = old_table_of(tree).get(feature_id)
         raise SelectionError(
-            "'%s' names no feature: '%s' stands in no line of '%s' and no "
-            "block of the doc file => hwut.features.tree --list%s"
-            % (name, feature_id, FOREST_FILE_NAME,
-               did_you_mean(feature_id, sorted(known))))
+            "'%s' names no feature: '%s' is no implementation id => "
+            "hwut.features.tree --list%s"
+            % (name, feature_id,
+               " -- renamed 'f/%s' (spec/46 8)" % new if new
+               else nearest_text(tree, feature_id)))
+    top      = os.path.dirname(tree.top)
+    relation = relation_of_tree(top)
+    wanted   = set()
+    for each in wanted_id:
+        wanted |= set(tree.subtree_tuple(each))
+    case_set = frozenset(
+        (os.path.normpath(os.path.join(top, path, test)), choice)
+        for path, each in relation.test_directory_db.items()
+        for test, choice, linked in each.link_tuple if linked in wanted)
     _feature_label_db[mark] = case_set
     return case_set
 
 
 def outside_link_list(directory):
     """
-    RETURN: list of (path, test, choice, feature id), every link of a test
+    RETURN: list of (path, test, choice, link, why), every link of a test
             run at or below 'directory' -- the path its TEST directory,
-            relative to 'directory' -- to an id that stands in no forest
-            line and no doc block, or a retired one; [] where no forest
-            governs the tree. Only the runs below are read: cheap enough
-            for the end of every 'hwut.run'.
+            relative to 'directory' -- outside the relation (spec/46 4.3);
+            [] where no FEATURES/ governs the tree. Only the runs below
+            are read: cheap enough for the end of every 'hwut.run'.
 
     Raises RootConfMissing where no root bounds the tree, ViewRefused
-    where a feature file states a fault.
+    where the tree states faults.
     """
     try:
-        features = features_of(directory)
+        tree = features_of(directory)
     except ViewRefused as refusal:
         if "=> hwut.features.init" in str(refusal): return []
         raise
-    known    = features.known_set()
-    relation = relation_of_tree(os.path.abspath(directory))
-    return [(path, test, choice, feature_id)
-            for path in sorted(relation.test_directory_db)
-            for test, choice, feature_id
-            in relation.test_directory_db[path].link_tuple
-            if feature_id not in known]
+    return outside_of(tree, relation_of_tree(os.path.abspath(directory)))
 
 
 def unproven_by_removal(directory, test, choice=None):
     """
-    RETURN: tuple of str, the known features left without a linked run
-            where 'test' of the TEST directory 'directory' -- one 'choice'
-            of it where one is named, every choice else -- is removed:
-            linked by what goes, by no other run below the forest's top.
-            Sorted; empty where no forest stands or the test links none.
+    RETURN: tuple of str, the features left without a linked run where
+            'test' of the TEST directory 'directory' -- one 'choice' of
+            it where one is named, every choice else -- is removed:
+            linked by what goes, by no other run below the tree's top.
+            Sorted; empty where no tree stands or the test links none.
     """
     from .tree_explorer import RootConfMissing
     try:
-        features = features_of(directory)
+        tree = features_of(directory)
     except (ViewRefused, RootConfMissing):
         return ()
+    top  = os.path.dirname(tree.top)
     here = os.path.normpath(os.path.abspath(directory))
     going, staying = set(), set()
-    for path, each in relation_of_tree(features.top).test_directory_db.items():
-        same = os.path.normpath(os.path.join(features.top, path)) == here
+    for path, each in relation_of_tree(top).test_directory_db.items():
+        same = os.path.normpath(os.path.join(top, path)) == here
         for app, app_choice, feature_id in each.link_tuple:
             if same and app == test \
                and (choice is None or app_choice == choice):
                 going.add(feature_id)
             else:
                 staying.add(feature_id)
-    known = features.known_set()
-    return tuple(sorted(each for each in going - staying if each in known))
+    return tuple(sorted(each for each in going - staying
+                        if each in tree.entry_db))

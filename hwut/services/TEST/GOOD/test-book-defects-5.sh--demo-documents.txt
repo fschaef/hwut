@@ -1,5 +1,21 @@
 exit 0
-blocks: demo-python, +cover, +cover-region, +cover-pype, +cover-conf, +cover-screen, +cover-compare, cover-order-free-block, cover-fsm-law-broken, cover-fsm-law-kept, cover-law-breach-verdict, cover-order-law-by-pype, cover-pype-owns-terminal-token, cover-analogies, cover-constraints, cover-equivalence-pattern, cover-exact-comparison, cover-numeric-ratio
-20 document path(s), 0 point nowhere
-RESULTS: 27 ok, 0 fail, <t> [sec], <t> [sec] total
+.
+./GENERIC_FEATURES
+./GENERIC_FEATURES/compare
+./GENERIC_FEATURES/conf
+./GENERIC_FEATURES/cover
+./GENERIC_FEATURES/cover/compare
+./GENERIC_FEATURES/cover/conf
+./GENERIC_FEATURES/cover/pype
+./GENERIC_FEATURES/cover/region
+./GENERIC_FEATURES/cover/screen
+./GENERIC_FEATURES/pype
+./GENERIC_FEATURES/region
+./GENERIC_FEATURES/screen
+./demo
+./demo/cover
+    #  The feature names of the copied demonstration (spec/46 4.2): its
+        names = { p = "demo.cover" }
+report exit 0
+0 link error(s) in the run
 <hwut-end>

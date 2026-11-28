@@ -4,10 +4,10 @@
 # @hwut {
 #     title      = "hwut.labels.query: the runs a label expression names."
 #     choices {
-#         doors    { features = ["query-unknown-label-refused", "unreadable-command-refused"] }
-#         forms    { features = ["query-forms", "query-expression"] }
-#         silence  { features = ["query-expression"] }
-#         wishlist { features = ["query-wishlist"] }
+#         doors    { features = ["services.lib.labels.query_unknown_label_refused", "services.lib.labels.unreadable_command_refused"] }
+#         forms    { features = ["services.lib.labels.query_forms", "services.lib.labels.query_expression"] }
+#         silence  { features = ["services.lib.labels.query_expression"] }
+#         wishlist { features = ["services.lib.labels.query_wishlist"] }
 #     }
 # }
 #

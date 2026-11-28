@@ -1,8 +1,8 @@
 # @hwut {
 #     title      = "space_iterator: every combination of a parameter basis"
 #     choices {
-#         edges   { features = ["ps-space"] }
-#         product { features = ["ps-space"] }
+#         edges   { features = ["test_writing_support.powershell.space"] }
+#         product { features = ["test_writing_support.powershell.space"] }
 #     }
 #     caps        { file_size_mb = 2097152 }
 #     interactive = true

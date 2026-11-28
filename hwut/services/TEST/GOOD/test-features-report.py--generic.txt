@@ -1,0 +1,56 @@
+
+--- hwut.features.report  ---
+    AGGREGATE gateway -- The gateway. 4 implemented, 1 open; 3 ok, 1 fail, 1 untested
+        state      OPEN fail
+        (+) gateway.can -- The CAN port.  +port 2 implemented, 0 open; 2 ok, 0 fail, 0 untested
+            state      IMPLEMENTED ok
+        (+) gateway.most -- The MOST port.  +port 2 implemented, 1 open; 1 ok, 1 fail, 1 untested
+            state      OPEN fail
+            override [IMPLEMENTED ok]   gateway.most.receive -- A MOST frame is received in its slot.
+                [PASS] most/TEST/test-io.sh [rx]
+            own [OPEN untested]    gateway.most.ring -- The ring closes.
+status: OK
+
+--- hwut.features.report +port ---
+    +port    #1    #2
+    receive  ok    ok*
+    send     ok    fail
+      #1 gateway.can   IMPLEMENTED ok
+      #2 gateway.most   OPEN fail
+status: OK
+
+--- hwut.features.report gateway.most.receive ---
+    AGGREGATE gateway -- The gateway. 1 implemented, 0 open; 1 ok, 0 fail, 0 untested
+        state      IMPLEMENTED ok
+        AGGREGATE gateway/most -- The MOST port. 1 implemented, 0 open; 1 ok, 0 fail, 0 untested
+            state      IMPLEMENTED ok
+            derives    +port
+            [IMPLEMENTED ok]   gateway.most.receive -- A MOST frame is received in its slot.
+                promise     A frame is received.
+                [PASS] most/TEST/test-io.sh [rx]
+status: OK
+
+--- hwut.features.report gateway.most ---
+    AGGREGATE gateway -- The gateway. 2 implemented, 1 open; 1 ok, 1 fail, 1 untested
+        state      OPEN fail
+        AGGREGATE gateway/most -- The MOST port. 2 implemented, 1 open; 1 ok, 1 fail, 1 untested
+            state      OPEN fail
+            derives    +port
+            [IMPLEMENTED ok]   gateway.most.receive -- A MOST frame is received in its slot.
+                promise     A frame is received.
+                [PASS] most/TEST/test-io.sh [rx]
+            [IMPLEMENTED fail] gateway.most.send -- A frame is sent.
+                [FAIL] most/TEST/test-io.sh [tx]
+            [OPEN untested]    gateway.most.ring -- The ring closes.
+status: OK
+
+--- hwut.features.report +nope ---
+    REFUSED: '+nope' is no generic feature
+    usage: hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+status: REFUSED
+
+--- hwut.features.report +port gateway ---
+    REFUSED: one view at a time -- an id, '+<G>', '--test-to-feature' or '--feature-to-test'
+    usage: hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+status: REFUSED
+<hwut-end>

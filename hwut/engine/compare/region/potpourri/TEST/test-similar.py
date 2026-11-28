@@ -3,8 +3,8 @@
 # @hwut {
 #     title      = "FriendsPairingMax: Search anyway"
 #     choices {
-#         basic          { features = ["similar-pairing"] }
-#         restricted_cmp { features = ["comparison-budget"] }
+#         basic          { features = ["engine.compare.potpourri.similar_pairing"] }
+#         restricted_cmp { features = ["engine.compare.potpourri.comparison_budget"] }
 #     }
 # }
 #

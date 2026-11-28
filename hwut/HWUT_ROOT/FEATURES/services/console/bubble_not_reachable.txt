@@ -1,0 +1,2 @@
+A bubble whose one platform cannot be reached stands in the final tree, '[PLATFORM not reachable]', the reason beside; counted nowhere.
+adm/WORK/spec/42-platforms.txt, section 6; intend/42 ruling 21.

@@ -1,0 +1,2 @@
+The number of similarity comparisons is capped by 'max_comparisons', 128 by default.
+SEMANTICS section 7.5 POTPOURRI parameters.

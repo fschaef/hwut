@@ -1,0 +1,2 @@
+In a session a choice's declared files are read after its 'done' and removed; a declared file that is missing fails that choice.
+DISCUSSIONS todo-23, BUILT; README-provider 3 still says channel subjects only.

@@ -1,0 +1,2 @@
+'execute' expands '$file', '$filestem' and '$choice' in the call; a placed '$choice' is not appended again and an unplaced one is the last argument.
+exploration R-68.

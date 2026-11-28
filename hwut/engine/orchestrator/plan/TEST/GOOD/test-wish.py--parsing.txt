@@ -54,8 +54,8 @@
     rest : -
     asks nothing: False
 
---- -l f/demo-*+cover-* OR f/port+receive ---
-    wish : --label "f/demo-*+cover-* OR f/port+receive"
+--- -l f/demo.*.compare.* OR f/gateway.port.receive:slot ---
+    wish : --label "f/demo.*.compare.* OR f/gateway.port.receive:slot"
     rest : -
     asks nothing: False
 <hwut-end>

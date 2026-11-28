@@ -3,8 +3,8 @@
 # @hwut {
 #     title      = "Potpourri"
 #     choices {
-#         info  { features = ["potpourri-association"] }
-#         judge { features = ["potpourri-verdict"] }
+#         info  { features = ["engine.compare.engine.potpourri_association"] }
+#         judge { features = ["engine.compare.engine.potpourri_verdict"] }
 #     }
 # }
 #

@@ -3,10 +3,10 @@
 #
 # @hwut {
 #     title    = "the directory's scripts: helpers around each test run, all supervised"
-#     features = ["script-helpers-supervised"]
+#     features = ["services.script_helpers_supervised"]
 #     choices {
 #         around    { }
-#         play      { features = ["script-helpers-supervised", "play-runs-handlers"] }
+#         play      { features = ["services.script_helpers_supervised", "services.play.runs_handlers"] }
 #         caps      { }
 #         execute   { }
 #         misplaced { }

@@ -1,0 +1,2 @@
+A printed value not this choice's own word carries its provenance in a comment: 'app', 'hwut.conf:<line>', '--hwut-info' or 'default'.
+README section 7.1; RATIONALE R-51, R-53.

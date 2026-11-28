@@ -1,0 +1,2 @@
+The filter exits 0 after the whole stream and 1 on a script error, with nothing on stdout but the filtered stream.
+README ERRORS; MANUAL 3, 6 <exit> STATUS.

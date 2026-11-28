@@ -1,0 +1,2 @@
+In the tolerance pane the lower of two lines of one key stands, so an uncommented proposal replaces the key above it.
+README 'THE TOLERANCE PANE'; RATIONALE E-118.

@@ -1,0 +1,2 @@
+'f/<id>' holds the runs linked to the feature and to every feature below it in the expanded tree; a glob holds those of every implementation id it matches, and is refused where it matches none; a retired id and a definition are refused, an unknown id with 'did you mean' or the new id of the migration's table -- or, not strict, holds no run.
+spec/46 3.3, 4.3.

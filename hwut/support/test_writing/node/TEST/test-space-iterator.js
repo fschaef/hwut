@@ -1,8 +1,8 @@
 // @hwut {
 //     title      = "space_iterator: every combination of a parameter basis"
 //     choices {
-//         product { features = ["node-space"] }
-//         edges   { features = ["node-space"] }
+//         product { features = ["test_writing_support.node.space"] }
+//         edges   { features = ["test_writing_support.node.space"] }
 //     }
 //     interactive = true
 // }

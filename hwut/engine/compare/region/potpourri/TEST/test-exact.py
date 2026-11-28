@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "FriendsPairing: Search anyway"
-#     features   = ["exact-pairing"]
+#     features   = ["engine.compare.potpourri.exact_pairing"]
 #     choices    = ["analogy", "basic", "border", "special", "wild",
 #                   "wild-2"]
 # }

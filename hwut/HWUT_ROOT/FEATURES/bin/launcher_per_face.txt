@@ -1,0 +1,2 @@
+Every 'hwut.<name>' launcher runs the service face of its name and answers with that face's own voice and exit status, adding nothing of its own.
+README, 'hwut.<name>' and the last two paragraphs.

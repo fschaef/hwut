@@ -1,0 +1,2 @@
+Where lines differ in blanks only and 'whitespace' is off, 'whitespace = true' is proposed.
+RATIONALE E-120.

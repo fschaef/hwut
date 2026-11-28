@@ -1,0 +1,2 @@
+A handed dump replaces the nominal wholesale, and every later comparison reads it.
+README 10, TAKE_DUMP; 6.

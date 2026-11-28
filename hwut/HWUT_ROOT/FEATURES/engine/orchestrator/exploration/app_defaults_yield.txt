@@ -1,0 +1,2 @@
+'app_defaults' gives every application of the directory its parameters without overwriting what the application or the choice states.
+README section 5.1; RATIONALE R-52.

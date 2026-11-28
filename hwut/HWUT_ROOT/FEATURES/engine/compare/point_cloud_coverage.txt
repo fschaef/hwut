@@ -1,0 +1,2 @@
+A 'point-cloud' region with 'limit' passes where every point of either side has a neighbour on the other side no farther than the limit.
+MANUAL section 11 limit; SEMANTICS section 7.5 POINT-CLOUD, D-22, D-23.

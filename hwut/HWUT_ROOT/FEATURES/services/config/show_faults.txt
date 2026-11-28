@@ -1,0 +1,2 @@
+A specification carrying a fault yields its faults and no tree, with status 1.
+'hwut.config.show --help'.

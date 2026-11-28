@@ -1,0 +1,2 @@
+A test without choices has the single choice key None and is called once without a choice argument; named choices and None never mix.
+README 3, THE 'None' CHOICE.

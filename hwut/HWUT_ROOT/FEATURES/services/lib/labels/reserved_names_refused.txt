@@ -1,0 +1,2 @@
+A grammar keyword, the universe 'all' and the standard label 'meta' are refused as the name of a label to create; 'all' is refused as a label to add to.
+The helps' EXIT STATUS: 'is reserved', 'is no label'.

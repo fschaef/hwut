@@ -1,0 +1,2 @@
+A face whose reader hung up goes quiet and ends with status 141.
+README 'EXIT STATUS' (141 SIGPIPE); RATIONALE E-1.

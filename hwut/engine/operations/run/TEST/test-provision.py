@@ -3,16 +3,16 @@
 # @hwut {
 #     title      = "Provision: execute, canonicalise, and the loaded read"
 #     choices {
-#         absent_application   { features = ["absent-application-is-launch-failure"] }
-#         argv                 { features = ["argv-from-source-kind"] }
-#         canonicalisation     { features = ["canonicalised-before-compare"] }
-#         canonicaliser_broken { features = ["failing-canonicaliser-ends-provision"] }
-#         containment          { features = ["cap-named-in-report", "partial-streams-delivered"] }
-#         loaded               { features = ["loaded-same-shape", "absent-recording-reported"] }
-#         same_shape           { features = ["loaded-same-shape"] }
-#         source_kinds         { features = ["argv-from-source-kind"] }
-#         stages               { features = ["wrong-slot-refused"] }
-#         subjects             { features = ["channels-and-declared-files-are-subjects"] }
+#         absent_application   { features = ["engine.operations.run.absent_application_is_launch_failure"] }
+#         argv                 { features = ["engine.operations.run.argv_from_source_kind"] }
+#         canonicalisation     { features = ["engine.operations.run.canonicalised_before_compare"] }
+#         canonicaliser_broken { features = ["engine.operations.run.failing_canonicaliser_ends_provision"] }
+#         containment          { features = ["engine.operations.run.cap_named_in_report", "engine.operations.run.partial_streams_delivered"] }
+#         loaded               { features = ["engine.operations.run.loaded_same_shape", "engine.operations.run.absent_recording_reported"] }
+#         same_shape           { features = ["engine.operations.run.loaded_same_shape"] }
+#         source_kinds         { features = ["engine.operations.run.argv_from_source_kind"] }
+#         stages               { features = ["engine.operations.run.wrong_slot_refused"] }
+#         subjects             { features = ["engine.operations.run.channels_and_declared_files_are_subjects"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

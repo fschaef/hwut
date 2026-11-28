@@ -3,13 +3,13 @@
 # @hwut {
 #     title      = "Determination: a wish and a directory become a plan"
 #     choices {
-#         closure       { features = ["dependency-closure"] }
-#         deploy        { features = ["deploy-node"] }
-#         deterministic { features = ["deterministic-plan"] }
-#         empty         { features = ["empty-selection-reported"] }
-#         misdep        { features = ["misdep-marked"] }
-#         pruned        { features = ["lone-exclusion-dropped"] }
-#         whole         { features = ["plan-determined"] }
+#         closure       { features = ["engine.orchestrator.plan.dependency_closure"] }
+#         deploy        { features = ["engine.orchestrator.plan.deploy_node"] }
+#         deterministic { features = ["engine.orchestrator.plan.deterministic_plan"] }
+#         empty         { features = ["engine.orchestrator.plan.empty_selection_reported"] }
+#         misdep        { features = ["engine.orchestrator.plan.misdep_marked"] }
+#         pruned        { features = ["engine.orchestrator.plan.lone_exclusion_dropped"] }
+#         whole         { features = ["engine.orchestrator.plan.determined"] }
 #     }
 #     interactive = true
 # }

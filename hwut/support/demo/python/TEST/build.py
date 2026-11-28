@@ -5,9 +5,9 @@
 #     pype    = "build.pypes"
 #     same    = true
 #     choices = ["serial", "parallel"]
-#     features = ["demo-python+cover-pype-in-header", "demo-python+cover-pype-system", "demo-python+cover-same-nominal", "demo-python+cover-choices-as-list",
-#                 "demo-python+cover-pype-push-pop", "demo-python+cover-pype-entry-exit", "demo-python+cover-pype-import", "demo-python+cover-pype-repeat-group",
-#                 "demo-python+cover-pype-quantity", "demo-python+cover-pype-anchors-globs-flush"]
+#     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+#                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
+#                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
 #     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
 # }
 #

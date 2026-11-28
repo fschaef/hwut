@@ -1,0 +1,2 @@
+'hwut.remove <test> <choice>' forgets that one choice and no more; a third word is refused.
+README 'hwut.remove'; RATIONALE E-53.

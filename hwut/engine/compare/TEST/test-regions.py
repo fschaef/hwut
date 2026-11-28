@@ -3,11 +3,11 @@
 # @hwut {
 #     title      = "Region framing: switchable, and its fault is caught"
 #     choices {
-#         caught   { features = ["framing-fault-caught"] }
-#         content  { features = ["regions-switchable"] }
-#         declared { features = ["regions-switchable", "configuration-declared"] }
-#         off      { features = ["regions-switchable", "comment-marker-configurable"] }
-#         on       { features = ["regions-switchable", "region-faults-loud"] }
+#         caught   { features = ["engine.compare.framing_fault_caught"] }
+#         content  { features = ["engine.compare.regions_switchable"] }
+#         declared { features = ["engine.compare.regions_switchable", "engine.compare.configuration_declared"] }
+#         off      { features = ["engine.compare.regions_switchable", "engine.compare.comment_marker_configurable"] }
+#         on       { features = ["engine.compare.regions_switchable", "engine.compare.region_faults_loud"] }
 #     }
 #     interactive = true
 #     tolerance { regions = false  eq_pattern = ["SUCCESS.*"] }

@@ -1,0 +1,2 @@
+After the flow the DIRECTORIES block calls every directory with its verdict and its ok count, drawn as a tree where directories nest.
+README 'The closing blocks'; RATIONALE D-11.

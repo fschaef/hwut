@@ -1,0 +1,2 @@
+Where a run wrote on undeclared stderr the acceptance refuses and writes nothing at all; stderr is never stored as a nominal.
+README STDERR (S-1), THE SECOND QUESTION.

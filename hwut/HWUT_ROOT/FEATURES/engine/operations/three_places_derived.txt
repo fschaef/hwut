@@ -1,0 +1,2 @@
+The run directory, the build directory 'BUILD/<source stem>' and the output directory 'OUT/' follow from the source file and the test directory.
+README 3, THE PLACE.

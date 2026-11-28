@@ -1,0 +1,2 @@
+'<bol>' and '<eol>' demand the line's begin and end at their place in the pattern.
+README PATTERN TOKENS; MANUAL 5 ANCHORS.

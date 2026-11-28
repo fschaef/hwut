@@ -1,0 +1,2 @@
+A bubble handed to a platform whose far wish selects nothing ends EMPTY: no fault of the platform's, no verdict, nothing counted -- the near run answers EMPTY as it does for a wish of its own that selects nothing.
+engine/platforms '_status.py'; services RATIONALE E-221.

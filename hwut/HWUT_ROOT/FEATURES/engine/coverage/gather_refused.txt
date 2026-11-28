@@ -1,0 +1,2 @@
+Runs that disagree on the size of one point, and a point that counts its items without naming them, are refused by name at gathering.
+RATIONALE D-43; README section 6c, last paragraph of 'Both merge'.

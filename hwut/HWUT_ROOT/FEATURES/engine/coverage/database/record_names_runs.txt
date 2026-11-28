@@ -1,0 +1,2 @@
+A record's header names its runs as a set of run ids: none ('-') fresh from a reader, one once seated, every contributing run once merged.
+README section 4; RATIONALE D-18.

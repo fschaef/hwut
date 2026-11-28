@@ -1,0 +1,2 @@
+Every choice of a session carries the one attribution record of the process that produced it, a refused choice included.
+README-provider 3; DISCUSSIONS todo-23.

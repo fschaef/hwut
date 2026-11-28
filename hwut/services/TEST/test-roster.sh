@@ -3,17 +3,17 @@
 #
 # @hwut {
 #     title      = "test management: the roster, 'HWUT_ROOT/', and what sanitize says of moves"
-#     features   = ["roster-records-directories"]
+#     features   = ["services.roster.records_directories"]
 #     choices {
-#         roster       { features = ["roster-records-directories", "record-directory"] }
-#         gone         { features = ["roster-gone-fails"] }
-#         scope        { features = ["roster-scope"] }
-#         directories  { features = ["sanitize-directories"] }
-#         empty-dir    { features = ["sanitize-orphans-empty-directory"] }
-#         rename-noted { features = ["sanitize-rename-noted"] }
-#         rubbish-last { features = ["sanitize-rubbish-last"] }
-#         pending-move { features = ["run-pending-move-noted"] }
-#         old-place    { features = ["old-place-refused", "renovate-root-files"] }
+#         roster       { features = ["services.roster.records_directories", "services.record_directory"] }
+#         gone         { features = ["services.roster.gone_fails"] }
+#         scope        { features = ["services.roster.scope"] }
+#         directories  { features = ["services.sanitize.directories"] }
+#         empty-dir    { features = ["services.sanitize.orphans_empty_directory"] }
+#         rename-noted { features = ["services.sanitize.rename_noted"] }
+#         rubbish-last { features = ["services.sanitize.rubbish_last"] }
+#         pending-move { features = ["services.run.pending_move_noted"] }
+#         old-place    { features = ["services.old_place_refused", "services.renovate.root_files"] }
 #     }
 # }
 #

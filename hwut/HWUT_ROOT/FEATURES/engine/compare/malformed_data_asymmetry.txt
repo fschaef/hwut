@@ -1,0 +1,2 @@
+A defect in a region's data is a specification error naming the line where it stands in the GOOD file, and a plain mismatch where it stands in the output.
+MANUAL section 14; SEMANTICS section 7.5 (last paragraphs of TABLE and POINT-CLOUD).

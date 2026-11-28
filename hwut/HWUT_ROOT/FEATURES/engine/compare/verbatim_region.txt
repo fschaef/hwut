@@ -1,0 +1,2 @@
+A 'verbatim' region is compared without any tolerance, in order and with equal counts; comment and blank lines stay insignificant.
+MANUAL section 9; SEMANTICS section 7.5 VERBATIM.

@@ -1,0 +1,2 @@
+A line pair made purely of insignificant lines is equivalent; a one-sided pair of content is not.
+SEMANTICS sections 2, 6, 8.

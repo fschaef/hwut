@@ -1,0 +1,2 @@
+The language is stated or derived from the extension, and the first candidate tool this machine has is elected; no derivation, no configured tool and no available candidate are refused.
+README sections 3 and 6; RATIONALE D-2, D-26.

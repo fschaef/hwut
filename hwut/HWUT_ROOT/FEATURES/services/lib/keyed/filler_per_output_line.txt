@@ -1,0 +1,2 @@
+An unaccepted region holds one filler line for every OUTPUT line it stands for.
+RATIONALE E-64 ('the fillers pair 1:1').

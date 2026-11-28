@@ -1,0 +1,2 @@
+'SEALED <glob>' declares a component that imports nothing of the tree and 'DOOR <module>' one that nothing outside may reach past; both are judged at module depth whatever '--depth' is asked.
+The tool's docstring, 'THE DECLARATION HAS TWO LINE SHAPES'; LAYERING.txt.

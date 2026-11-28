@@ -3,18 +3,18 @@
 #
 # @hwut {
 #     title      = "The diff service face: the diff convention, on stdout."
-#     features   = ["diff-two-files"]
+#     features   = ["services.diff.two_files"]
 #     choices {
-#         differing      { features = ["diff-two-files", "diff-side-by-side"] }
-#         reading        { features = ["diff-reading-view"] }
-#         tolerated      { features = ["diff-two-files", "diff-setup-options"] }
-#         "side-by-side" { features = ["diff-side-by-side"] }
-#         stderr         { features = ["diff-stains-said"] }
-#         "stderr-alone" { features = ["diff-stains-said"] }
-#         stains         { features = ["diff-stains-said"] }
-#         regions        { features = ["diff-two-files", "diff-side-by-side"] }
-#         store          { features = ["diff-store-form", "interactive-checklist", "path-word-enters"] }
-#         named          { features = ["diff-named-shown", "diff-subject-file"] }
+#         differing      { features = ["services.diff.two_files", "services.diff.side_by_side"] }
+#         reading        { features = ["services.diff.reading_view"] }
+#         tolerated      { features = ["services.diff.two_files", "services.diff.setup_options"] }
+#         "side-by-side" { features = ["services.diff.side_by_side"] }
+#         stderr         { features = ["services.diff.stains_said"] }
+#         "stderr-alone" { features = ["services.diff.stains_said"] }
+#         stains         { features = ["services.diff.stains_said"] }
+#         regions        { features = ["services.diff.two_files", "services.diff.side_by_side"] }
+#         store          { features = ["services.diff.store_form", "services.interactive.checklist", "services.path.word_enters"] }
+#         named          { features = ["services.diff.named_shown", "services.diff.subject_file"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }

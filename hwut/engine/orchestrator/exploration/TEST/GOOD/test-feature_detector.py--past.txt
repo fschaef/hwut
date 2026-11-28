@@ -1,3 +1,8 @@
-past-file     NOTE  'gw/TEST/hwut-features.conf' is a file of the past, read by nothing => its content belongs in the forest and the doc file (spec 43)
-past-file     NOTE  'gw/hwut-feature-map.conf' is a file of the past, read by nothing => its content belongs in the forest and the doc file (spec 43)
+project       NOTE  inner/: a project of its own (HWUT_ROOT/setup.conf) => run hwut inside it
+past-file     NOTE  'gw/TEST/hwut-features.conf' is a file of the past, read by nothing => its content belongs in 'HWUT_ROOT/FEATURES/' (spec/46)
+past-file     NOTE  'gw/hwut-feature-map.conf' is a file of the past, read by nothing => its content belongs in 'HWUT_ROOT/FEATURES/' (spec/46)
+--- the forest of before at the top: the view refuses, the list names it
+HWUT_ROOT/feature-doc.txt
+gw/TEST/hwut-features.conf
+gw/hwut-feature-map.conf
 <hwut-end>

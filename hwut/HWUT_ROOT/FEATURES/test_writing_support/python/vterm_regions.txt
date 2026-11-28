@@ -1,0 +1,2 @@
+Of the declared regions only one whose text changed is told, once per pause, in declaration order; a region's rows can also be asked directly.
+README section 2, on_change, region_text.

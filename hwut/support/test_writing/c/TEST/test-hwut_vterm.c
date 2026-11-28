@@ -2,15 +2,15 @@
  *     title      = "A terminal's screen read by a test: libvterm through dlopen."
  *     build      { framework = "make", target = "%.exe" }
  *     choices {
- *         attributes { features = ["c-vterm"] }
- *         colours    { features = ["c-vterm"] }
- *         events     { features = ["c-vterm"] }
- *         keys       { features = ["c-vterm"] }
- *         missing    { features = ["c-vterm"] }
- *         regions    { features = ["c-vterm"] }
- *         screen     { features = ["c-vterm"] }
- *         text       { features = ["c-vterm"] }
- *         unnoticed  { features = ["c-vterm"] }
+ *         attributes { features = ["test_writing_support.c.vterm"] }
+ *         colours    { features = ["test_writing_support.c.vterm"] }
+ *         events     { features = ["test_writing_support.c.vterm"] }
+ *         keys       { features = ["test_writing_support.c.vterm"] }
+ *         missing    { features = ["test_writing_support.c.vterm"] }
+ *         regions    { features = ["test_writing_support.c.vterm"] }
+ *         screen     { features = ["test_writing_support.c.vterm"] }
+ *         text       { features = ["test_writing_support.c.vterm"] }
+ *         unnoticed  { features = ["test_writing_support.c.vterm"] }
  *     }
  *     interactive = true
  * }

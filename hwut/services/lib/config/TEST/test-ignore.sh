@@ -4,16 +4,16 @@
 # @hwut {
 #     title      = "hwut.config.ignore: the answer to the wallflower NOTE."
 #     choices {
-#         paths       { features = ["ignore-named-paths"] }
-#         wishlist    { features = ["ignore-from-wishlist"] }
-#         wallflowers { features = ["settle-wallflowers"] }
-#         reported    { features = ["report-feeds-ignore"] }
-#         refused     { features = ["ignore-refusals"] }
-#         refused_too { features = ["refused-file-is-wallflower"] }
-#         no_default  { features = ["settle-wallflowers"] }
-#         anchored    { features = ["settle-wallflowers"] }
-#         selection   { features = ["settle-wallflowers"] }
-#         pype_named  { features = ["settle-wallflowers"] }
+#         paths       { features = ["services.lib.config.ignore_named_paths"] }
+#         wishlist    { features = ["services.lib.config.ignore_from_wishlist"] }
+#         wallflowers { features = ["services.lib.config.settle_wallflowers"] }
+#         reported    { features = ["services.lib.config.report_feeds_ignore"] }
+#         refused     { features = ["services.lib.config.ignore_refusals"] }
+#         refused_too { features = ["services.lib.config.refused_file_is_wallflower"] }
+#         no_default  { features = ["services.lib.config.settle_wallflowers"] }
+#         anchored    { features = ["services.lib.config.settle_wallflowers"] }
+#         selection   { features = ["services.lib.config.settle_wallflowers"] }
+#         pype_named  { features = ["services.lib.config.settle_wallflowers"] }
 #     }
 # }
 #

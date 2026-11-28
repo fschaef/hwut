@@ -1,0 +1,2 @@
+The root is the default and a choice's own value overwrites it; a scope merges field by field at every depth, and resolution happens once, at exploration.
+README sections 2.1, 10; RATIONALE R-5, R-26.

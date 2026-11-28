@@ -1,0 +1,2 @@
+A build ending bad leaves the tests it supports UNSUPPORTED and undispatched; a build ending good admits them.
+README section 1.

@@ -3,8 +3,8 @@
 #
 # @hwut {
 #     title      = "The exit status law: one enum, every face relates."
-#     features   = ["face-exit-status-law", "face-signal-ends-quietly",
-#                   "face-teardown-noise-to-file"]
+#     features   = ["services.face.exit_status_law", "services.face.signal_ends_quietly",
+#                   "services.face.teardown_noise_to_file"]
 #     choices    = ["law", "signal", "unraisable"]
 # }
 #

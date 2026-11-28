@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Potpourri Variants: subset, duplicates"
-#     features   = ["potpourri-subset-duplicates"]
+#     features   = ["engine.compare.potpourri_subset_duplicates"]
 #     choices    = ["combined", "duplicates", "subset"]
 # }
 #

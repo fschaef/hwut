@@ -1,0 +1,2 @@
+Only a divergence is proposed: a case without candidate, without nominal, equivalent under its tolerances, or whose run broke, is not.
+README 'hwut.accept.propose' (ONLY A DIVERGENCE IS PROPOSED); RATIONALE E-44.

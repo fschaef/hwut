@@ -1,0 +1,2 @@
+A node may start only when its ordering sources are terminal, its supporters ended good and no member of its exclusion sets runs; starting a node that is not ready is refused.
+README section 1.

@@ -1,0 +1,2 @@
+One reader serves every tool that writes its format, and the record still names the tool that ran.
+README section 6b, 'An alias claims the format' and 'A format, not a tool'.

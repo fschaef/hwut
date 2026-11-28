@@ -1,0 +1,2 @@
+With '--interactive' the application stays loaded and runs choices on 'run <choice> <sink-out> <sink-err>' from stdin, answering 'done', 'fail', 'info:' and 'bye' on its original stdout.
+README section 2; RATIONALE entries 1, 2.

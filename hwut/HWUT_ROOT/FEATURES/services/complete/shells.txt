@@ -1,0 +1,2 @@
+One completer answers in three renderings: bash, zsh and PowerShell.
+RATIONALE E-151.

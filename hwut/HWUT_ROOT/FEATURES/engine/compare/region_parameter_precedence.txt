@@ -1,0 +1,2 @@
+A region parameter is taken from the shebang, else from the handler's configuration section, else from the handler's default.
+SEMANTICS section 7.3.

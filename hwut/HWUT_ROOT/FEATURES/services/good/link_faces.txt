@@ -1,0 +1,2 @@
+'hwut.good.link' reads as 'cp': text to case, texts to a test directory, directory to directory; a standing GOOD is listed and kept unless '--force'; a link as source, a link onto its own case, a target without its test and a target outside the link's bubble (a way out) are refused; 'hwut.good.link.show' says who links what.
+RATIONALE E-209.

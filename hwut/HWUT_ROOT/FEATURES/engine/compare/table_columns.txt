@@ -1,0 +1,2 @@
+A table region skips ignored columns, compares stated columns within a relative numeric tolerance, and splits cells on a stated separator.
+MANUAL section 12 ignore, numeric, sep; SEMANTICS section 7.5 TABLE.

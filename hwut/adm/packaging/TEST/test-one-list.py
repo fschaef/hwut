@@ -2,14 +2,14 @@
 #
 # @hwut {
 #     title      = "The packages are read off the tree: one version, one list, one set of faces"
-#     features   = ["one-version"]
+#     features   = ["delivery.one_version"]
 #     choices {
-#         version      { features = ["one-version"] }
-#         faces        { features = ["one-version"] }
-#         requirements { features = ["one-requirement-list"] }
-#         help-missing { features = ["help-names-missing"] }
-#         notice-width { features = ["help-names-missing"] }
-#         deb          { features = ["one-version", "one-requirement-list"] }
+#         version      { features = ["delivery.one_version"] }
+#         faces        { features = ["delivery.one_version"] }
+#         requirements { features = ["delivery.one_requirement_list"] }
+#         help-missing { features = ["delivery.help_names_missing"] }
+#         notice-width { features = ["delivery.help_names_missing"] }
+#         deb          { features = ["delivery.one_version", "delivery.one_requirement_list"] }
 #     }
 # }
 #

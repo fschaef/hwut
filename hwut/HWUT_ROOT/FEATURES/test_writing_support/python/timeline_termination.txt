@@ -1,0 +1,2 @@
+Every trigger is told the end of the timeline with its length as end tick, also when it never fired and also when the run was stopped early.
+Stated in no document; shown by the test only.

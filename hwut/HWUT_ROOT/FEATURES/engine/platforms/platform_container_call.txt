@@ -1,0 +1,2 @@
+A bubble is run in the container by one engine call: the tree's root mounted at its own path, the bubble the working directory, the user kept, the far hwut.run silent with its events on stdout.
+adm/WORK/spec/42-platforms.txt, section 4; intend/42 rulings 20, 22.

@@ -1,0 +1,2 @@
+A tree of directories yields the same digest of runs, verdicts and roll-call under every strategy and job count.
+RATIONALE D-10, D-13.

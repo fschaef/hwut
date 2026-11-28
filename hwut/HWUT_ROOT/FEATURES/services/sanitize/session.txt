@@ -1,0 +1,2 @@
+A 'TMP/session/' that outlived its run is proposed for 'remove'.
+README 'hwut.sanitize.propose'; 'hwut.sanitize.propose --help' (--session).

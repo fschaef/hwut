@@ -1,0 +1,1 @@
+The forest, the doc file and the map of before in 'HWUT_ROOT/', a TEST directory's 'hwut-features.conf', a 'hwut-root-features.conf' and a 'hwut-feature-map.conf' are named as files of the past, read by nothing; a bubble of its own is not walked.

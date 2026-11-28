@@ -1,0 +1,2 @@
+Whatever precedes the marker on its line, up to two tokens of at most eight characters without a digit, is decoration and is stripped from every header line, so a header reads in any language's comment.
+README section 4; RATIONALE X-DECORATION, R-9.

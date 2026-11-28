@@ -3,10 +3,10 @@
 # @hwut {
 #     title      = "Lines"
 #     choices {
-#         analogies       { features = ["required-analogies"] }
-#         basic           { features = ["line-edit-operations"] }
-#         special         { features = ["line-edit-operations"] }
-#         visible-nothing { features = ["visible-nothing-good-skip"] }
+#         analogies       { features = ["engine.compare.edit_operations.required_analogies"] }
+#         basic           { features = ["engine.compare.edit_operations.line_edit_operations"] }
+#         special         { features = ["engine.compare.edit_operations.line_edit_operations"] }
+#         visible-nothing { features = ["engine.compare.edit_operations.visible_nothing_good_skip"] }
 #     }
 # }
 #

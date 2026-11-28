@@ -1,0 +1,2 @@
+A 'constraint-violation' region is compared exactly as 'unaccepted': it fails while it holds a line.
+RATIONALE C-21.

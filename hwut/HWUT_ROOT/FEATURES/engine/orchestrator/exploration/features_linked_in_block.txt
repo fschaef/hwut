@@ -1,0 +1,2 @@
+'features' in a test's block links at the root for every choice; a choice's list replaces the root's and '[]' links the choice to nothing; a name twice, an empty name or a non-string is refused.
+README section 13; RATIONALE R-83; HOWTO-FEATURES section 1.

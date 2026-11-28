@@ -1,0 +1,2 @@
+The selection keywords '--fail', '--pass', '--since=', '--until=' and '--glob' are read off a command line and written back as one; arguments that are none of them are handed back untouched.
+README section 6; RATIONALE P-8, P-15.

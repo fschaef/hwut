@@ -1,0 +1,2 @@
+Exit zero is OK_COMPLETED; a non-zero exit and a signal death are FAIL_COMPLETED with the exit code kept.
+MANUAL 6, Containment Overview.

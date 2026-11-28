@@ -1,0 +1,2 @@
+A chain stage that ends while an upstream stage still runs stops the upstream, which reads FAIL_STOPPED.
+MANUAL 7.3, rule 2.

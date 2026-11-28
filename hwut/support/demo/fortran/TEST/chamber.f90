@@ -5,12 +5,12 @@
 !                                "settle <= 4 min",
 !                                "verdict == 'settled'"] }
 !     choices {
-!         heat { features = ["demo-fortran+cover-region-verbatim", "demo-fortran+cover-region-table", "demo-fortran+cover-region-point-cloud",
-!                            "demo-fortran+cover-region-ignore", "demo-fortran+cover-laws-in-units", "demo-fortran+cover-string-binding",
-!                            "demo-fortran+cover-test-level-tolerance", "demo-fortran+cover-annotation-lines"] }
-!         cool { features = ["demo-fortran+cover-region-verbatim", "demo-fortran+cover-region-table", "demo-fortran+cover-region-point-cloud",
-!                            "demo-fortran+cover-region-ignore", "demo-fortran+cover-laws-in-units", "demo-fortran+cover-string-binding",
-!                            "demo-fortran+cover-test-level-tolerance", "demo-fortran+cover-annotation-lines"] }
+!         heat { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+!                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+!                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
+!         cool { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+!                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
+!                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
 !     }
 ! }
 !

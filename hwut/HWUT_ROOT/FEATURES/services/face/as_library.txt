@@ -1,0 +1,2 @@
+A face answers a caller that is no command line: 'main(argv, write)' takes a writer, and 'do(Request)' returns a plain Result or streams its events to a sink, without output and without exit.
+README first paragraph; RATIONALE E-101 .. E-105.

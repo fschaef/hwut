@@ -1,0 +1,2 @@
+Gaussian draws, clamped draws and integer Gaussian draws are reproducible up to the last bits of the mathematics library.
+Stated in no document; shown by the test only.

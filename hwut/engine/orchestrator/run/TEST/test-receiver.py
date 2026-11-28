@@ -3,10 +3,10 @@
 # @hwut {
 #     title      = "Vocabulary and receiver: format, dispatch, misfit"
 #     choices {
-#         dispatch { features = ["receiver-dispatch"] }
-#         emitter  { features = ["emitter-refuses"] }
-#         format   { features = ["vocabulary-format"] }
-#         misfit   { features = ["receiver-misfit"] }
+#         dispatch { features = ["engine.orchestrator.run.receiver_dispatch"] }
+#         emitter  { features = ["engine.orchestrator.run.emitter_refuses"] }
+#         format   { features = ["engine.orchestrator.run.vocabulary_format"] }
+#         misfit   { features = ["engine.orchestrator.run.receiver_misfit"] }
 #     }
 #     interactive = true
 # }

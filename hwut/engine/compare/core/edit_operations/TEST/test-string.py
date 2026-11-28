@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Strings"
-#     features   = ["string-edit-distance"]
+#     features   = ["engine.compare.edit_operations.string_edit_distance"]
 #     choices    = ["basic", "long"]
 # }
 #

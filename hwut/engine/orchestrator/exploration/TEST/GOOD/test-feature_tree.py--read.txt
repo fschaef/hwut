@@ -1,0 +1,11 @@
+alpha                                written   alpha
+game                                 written   game
+game.bare                            written   game.bare
+game.bare.gravity                    written   game.bare.gravity
+game.lives                           written   game.lives
+game.physics                         written   game.physics
+game.physics.thrust                  written   game.physics.thrust
+NOTE: FEATURES/game/bare: a feature without description -- write 'this.txt'
+-- no FEATURES/
+None
+<hwut-end>

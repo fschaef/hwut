@@ -1,0 +1,2 @@
+A set stop event ends the call as FAIL_STOPPED.
+MANUAL 5; 6.

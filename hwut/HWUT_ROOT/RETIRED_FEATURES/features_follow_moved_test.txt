@@ -1,0 +1,2 @@
+The features a moved test links to are carried into the target TEST directory's feature file under their names, the file written where none stands, and the central file follows: the leaf repointed to the target's directory id (registered where it has none), retired where the target defines the feature alike.
+README section 13; RATIONALE R-91.

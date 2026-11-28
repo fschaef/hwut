@@ -1,0 +1,2 @@
+For the display, lines without an equivalent partner are paired by similarity in edit distance; surplus lines are paired with nothing.
+ARCHITECTURE 'MODULE MAP': best_match.py; README MODALITIES 2.

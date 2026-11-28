@@ -1,0 +1,2 @@
+The execution that was judged is stored as the candidate a later loaded read reads; a replay records nothing.
+README 2.8 (record); 4.

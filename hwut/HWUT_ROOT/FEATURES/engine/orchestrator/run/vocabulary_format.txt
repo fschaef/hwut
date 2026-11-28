@@ -1,0 +1,2 @@
+The format description states the promise -- fields only added, kinds never removed -- and every kind with its fields for an outside consumer.
+README section 1; RATIONALE O-2.

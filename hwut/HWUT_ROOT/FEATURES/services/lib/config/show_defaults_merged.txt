@@ -1,0 +1,2 @@
+'hwut.config.show' shows a directory's 'app_defaults' merged leaf by leaf over the root's; a directory without a conf of its own shows the root's alone.
+The help says 'defaults resolved'; the 'app_defaults' scope is stated in the exploration README.

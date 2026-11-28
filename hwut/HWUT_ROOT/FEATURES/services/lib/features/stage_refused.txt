@@ -1,0 +1,1 @@
+'hwut.features.rename' and 'hwut.features.retire' refuse until stage 2 of the feature tree, each naming the way by hand: the move with 'git mv', then 'hwut.features.report', which lists the links that are to follow; retiring is a move into 'HWUT_ROOT/RETIRED_FEATURES/', and a link to a retired feature is no error.

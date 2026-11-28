@@ -1,0 +1,1 @@
+The relation holds every link of every run of a TEST directory, whatever id it names; the runs linking nothing; whether the directory takes part; the runs of each id over the whole tree with the verdict of 'GOOD/book.csv'.

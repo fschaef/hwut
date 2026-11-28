@@ -2,14 +2,14 @@
 --     title      = "hwut_fsm: a state machine as the test's model of the system"
 --     build      { framework = "make", target = "%.exe" }
 --     choices {
---         syntax    { features = ["haskell-fsm"] }
---         refused   { features = ["haskell-fsm"] }
---         dfa       { features = ["haskell-fsm"] }
---         nfa       { features = ["haskell-fsm"] }
---         forbidden { features = ["haskell-fsm"] }
---         model     { features = ["haskell-fsm"] }
---         report    { features = ["haskell-fsm"] }
---         masks     { features = ["haskell-fsm"] }
+--         syntax    { features = ["test_writing_support.haskell.fsm"] }
+--         refused   { features = ["test_writing_support.haskell.fsm"] }
+--         dfa       { features = ["test_writing_support.haskell.fsm"] }
+--         nfa       { features = ["test_writing_support.haskell.fsm"] }
+--         forbidden { features = ["test_writing_support.haskell.fsm"] }
+--         model     { features = ["test_writing_support.haskell.fsm"] }
+--         report    { features = ["test_writing_support.haskell.fsm"] }
+--         masks     { features = ["test_writing_support.haskell.fsm"] }
 --     }
 --     interactive = true
 -- }

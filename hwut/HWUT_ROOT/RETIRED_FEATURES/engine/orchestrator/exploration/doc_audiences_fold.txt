@@ -1,0 +1,4 @@
+'[[CUSTOMERS]]' declares the audiences; 'to' adds one to a feature and everything below it in the forest, 'not' takes an inherited one off -- documentation only, no face selects by an audience.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

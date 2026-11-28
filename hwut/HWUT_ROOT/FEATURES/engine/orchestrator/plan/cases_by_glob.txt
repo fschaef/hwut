@@ -1,0 +1,2 @@
+A glob selects over file and choice with '*', '?' and '[ ]', a bare file glob taking every choice; several globs are OR'ed and an empty match is legal.
+README section 6; RATIONALE P-8, P-9.

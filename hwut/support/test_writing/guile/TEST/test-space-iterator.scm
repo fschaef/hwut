@@ -1,8 +1,8 @@
 ;; @hwut {
 ;;     title      = "space_iterator: every combination of a parameter basis"
 ;;     choices {
-;;         product { features = ["guile-space"] }
-;;         edges   { features = ["guile-space"] }
+;;         product { features = ["test_writing_support.guile.space"] }
+;;         edges   { features = ["test_writing_support.guile.space"] }
 ;;     }
 ;;     interactive = true
 ;; }

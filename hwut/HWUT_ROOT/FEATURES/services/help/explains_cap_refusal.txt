@@ -1,0 +1,2 @@
+'hwut.help' says what the next run fails 'uncapped', for want of an enforceable cap: the caps, the utility that is missing and how it is installed, the 'HWUT_ROOT/setup.conf' entry that acknowledges.
+RATIONALE E-135.

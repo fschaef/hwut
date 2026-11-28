@@ -1,0 +1,2 @@
+The screen has no header row: OUTPUT stands left under 'OUTPUT of: <test> <choice>', GOOD right under 'GOOD', and the driven pane's title is marked.
+RATIONALE E-90, E-95.

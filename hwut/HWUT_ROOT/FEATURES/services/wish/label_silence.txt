@@ -1,0 +1,2 @@
+Without a label expression the standard label 'meta' is silent: a glob whose every match it silences earns a warning naming the remedy, and a literally named target overrides the silence.
+RATIONALE E-20, E-21; '--help' SELECTION (-l).

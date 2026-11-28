@@ -1,0 +1,2 @@
+'hwut.accept.propose -o <file> [<n>]' blesses and runs nothing: it writes each differing case as replacement blocks with their own line numbers and the target under them, and names a case over the bound in one line on stdout without a target.
+README 'hwut.accept.propose'; RATIONALE E-44.

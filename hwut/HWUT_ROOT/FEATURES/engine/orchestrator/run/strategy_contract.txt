@@ -1,0 +1,2 @@
+A strategy without 'may_start' is refused; results come back in walk order whatever the ending order, and an empty unit list ends at once.
+README section 2a; RATIONALE O-15.

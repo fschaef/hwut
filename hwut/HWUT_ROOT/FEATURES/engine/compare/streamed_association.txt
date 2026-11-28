@@ -1,0 +1,2 @@
+Association chunks are delivered while the input still arrives, whatever the rates of the two streams.
+README 'Async I/O'; ARCHITECTURE 'ASYNC AND CONCURRENCY MODEL'.

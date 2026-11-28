@@ -1,0 +1,2 @@
+Sourcing 'services/shell/hwut.zsh' after 'compinit' registers every hwut face on PATH for TAB completion in zsh.
+doc/HOWTO-COMPLETION.txt.

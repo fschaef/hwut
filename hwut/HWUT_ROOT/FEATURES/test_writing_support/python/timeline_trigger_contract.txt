@@ -1,0 +1,2 @@
+A trigger must provide 'fire'; 'on_termination' is optional and silent by default.
+Stated in no document; shown by the test only.

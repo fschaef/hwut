@@ -3,26 +3,26 @@
 //     build   { framework = "make", target = "%.exe"
 //               caps { timeout_sec = 900 } }
 //     choices {
-//         plain       { features = ["demo-rust", "demo-rust+cover-exact-comparison"] }
-//         tolerance   { features = ["demo-rust", "demo-rust+cover-equivalence-pattern", "demo-rust+cover-numeric-ratio"]
+//         plain       { features = ["$p", "$p.compare.exact_comparison"] }
+//         tolerance   { features = ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]
 //                       tolerance {
 //                           eq_pattern    = ["(hello|bonjour|hallo|buongiorno|hola|ahoj)"]
 //                           numeric_ratio = 0.01
 //                       } }
-//         constraints { features = ["demo-rust", "demo-rust+cover-constraints"]
+//         constraints { features = ["$p", "$p.compare.constraints"]
 //                       tolerance {
 //                           constraints = ["load >= 0 and load <= 100",
 //                                          "even % 2 == 0",
 //                                          "twice == 2 * once"]
 //                       } }
-//         analogies   { features = ["demo-rust", "demo-rust+cover-analogies"] }
-//         race        { features = ["demo-rust", "demo-rust+cover-order-free-block"] }
-//         pool        { features = ["demo-rust", "demo-rust+cover-potpourri-subset-duplicates"] }
-//         progress    { features = ["demo-rust", "demo-rust+cover-visible-nothing"]
+//         analogies   { features = ["$p", "$p.compare.analogies"] }
+//         race        { features = ["$p", "$p.region.order_free_block"] }
+//         pool        { features = ["$p", "$p.region.potpourri_subset_duplicates"] }
+//         progress    { features = ["$p", "$p.compare.visible_nothing"]
 //                       tolerance { nothing = ["[.]+"] } }
-//         lisp        { features = ["demo-rust", "demo-rust+cover-analogy-markers"]
+//         lisp        { features = ["$p", "$p.compare.analogy_markers"]
 //                       tolerance { analogy = ["{", "}"] } }
-//         clusters    { features = ["demo-rust", "demo-rust+cover-point-cloud-pair-distance"] }
+//         clusters    { features = ["$p", "$p.region.point_cloud_pair_distance"] }
 //     }
 // }
 //

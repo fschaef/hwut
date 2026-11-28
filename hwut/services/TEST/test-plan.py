@@ -2,14 +2,14 @@
 #
 # @hwut {
 #     title      = "hwut.plan: the test plan the framework intends"
-#     features   = ["plan-page"]
+#     features   = ["services.plan.page"]
 #     choices {
-#         faults       { features = ["face-fault-keeps-output"] }
-#         help         { features = ["face-help-page"] }
+#         faults       { features = ["services.face.fault_keeps_output"] }
+#         help         { features = ["services.face.help_page"] }
 #         plan         { }
-#         refused      { features = ["face-refusal-by-name", "wish-fail-beside-pass-refused"] }
-#         "short-form" { features = ["wish-short-form"] }
-#         wish         { features = ["plan-wish-narrows", "wish-glob", "face-empty-said"] }
+#         refused      { features = ["services.face.refusal_by_name", "services.wish.fail_beside_pass_refused"] }
+#         "short-form" { features = ["services.wish.short_form"] }
+#         wish         { features = ["services.plan.wish_narrows", "services.wish.glob", "services.face.empty_said"] }
 #     }
 #     interactive = true
 # }

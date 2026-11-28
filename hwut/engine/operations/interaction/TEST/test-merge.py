@@ -3,18 +3,18 @@
 # @hwut {
 #     title      = "The merge session: the UP half"
 #     choices {
-#         cancel        { features = ["cancel-leaves-nominal", "basic-mergetool-tier"] }
-#         commit        { features = ["commit-becomes-nominal", "basic-mergetool-tier"] }
-#         display_only  { features = ["display-only-driver"] }
-#         empty_commit  { features = ["empty-commit-is-cancel"] }
-#         envelope      { features = ["envelope-signed"] }
-#         loop          { features = ["edit-is-realigned", "no-progress-guard", "round-cap"] }
-#         loop_pipe     { features = ["edit-is-realigned", "rich-client-over-pipe"] }
-#         loop_realigns { features = ["edit-is-realigned"] }
-#         rich_client   { features = ["rich-client-over-pipe"] }
-#         sequence      { features = ["session-sequence"] }
-#         unknown       { features = ["unknown-intent-refused", "target-builds-driver"] }
-#         widened_down  { features = ["down-carried-uninterpreted"] }
+#         cancel        { features = ["engine.operations.interaction.cancel_leaves_nominal", "engine.operations.interaction.basic_mergetool_tier"] }
+#         commit        { features = ["engine.operations.interaction.commit_becomes_nominal", "engine.operations.interaction.basic_mergetool_tier"] }
+#         display_only  { features = ["engine.operations.interaction.display_only_driver"] }
+#         empty_commit  { features = ["engine.operations.interaction.empty_commit_is_cancel"] }
+#         envelope      { features = ["engine.operations.interaction.envelope_signed"] }
+#         loop          { features = ["engine.operations.interaction.edit_is_realigned", "engine.operations.interaction.no_progress_guard", "engine.operations.interaction.round_cap"] }
+#         loop_pipe     { features = ["engine.operations.interaction.edit_is_realigned", "engine.operations.interaction.rich_client_over_pipe"] }
+#         loop_realigns { features = ["engine.operations.interaction.edit_is_realigned"] }
+#         rich_client   { features = ["engine.operations.interaction.rich_client_over_pipe"] }
+#         sequence      { features = ["engine.operations.interaction.session_sequence"] }
+#         unknown       { features = ["engine.operations.interaction.unknown_intent_refused", "engine.operations.interaction.target_builds_driver"] }
+#         widened_down  { features = ["engine.operations.interaction.down_carried_uninterpreted"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

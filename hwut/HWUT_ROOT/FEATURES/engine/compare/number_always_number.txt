@@ -1,0 +1,2 @@
+A number is compared by value also at ratio 0 ('1.0' is '1'), its sign belongs to it, and a number glued to a word is text.
+RATIONALE C-11, C-12.

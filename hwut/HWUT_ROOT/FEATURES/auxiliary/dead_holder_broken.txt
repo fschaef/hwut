@@ -1,0 +1,2 @@
+A lock whose recorded holder no longer exists is broken and re-taken; liveness is asked from the system, never inferred from elapsed time.
+README section 1; RATIONALE D-3.

@@ -1,0 +1,2 @@
+'hwut.labels.add' enrols the selected runs in a standing label, reports '+' for each newly enrolled and '=' for each already carrying it, and writes nothing where nothing was new.
+The help of 'hwut.labels.add'.

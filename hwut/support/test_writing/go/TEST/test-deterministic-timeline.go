@@ -3,15 +3,15 @@
 //     build      { framework = "make", target = "%.exe"
 //                  caps { file_size_mb = 256 } }
 //     choices {
-//          abstract    { features = ["go-timeline"] }
-//          cancel      { features = ["go-timeline"] }
-//          edges       { features = ["go-timeline"] }
-//          priority    { features = ["go-timeline"] }
-//          schedule    { features = ["go-timeline"] }
-//          stable      { features = ["go-timeline"] }
-//          stop        { features = ["go-timeline"] }
-//          termination { features = ["go-timeline"] }
-//          yielding    { features = ["go-timeline"] }
+//          abstract    { features = ["test_writing_support.go.timeline"] }
+//          cancel      { features = ["test_writing_support.go.timeline"] }
+//          edges       { features = ["test_writing_support.go.timeline"] }
+//          priority    { features = ["test_writing_support.go.timeline"] }
+//          schedule    { features = ["test_writing_support.go.timeline"] }
+//          stable      { features = ["test_writing_support.go.timeline"] }
+//          stop        { features = ["test_writing_support.go.timeline"] }
+//          termination { features = ["test_writing_support.go.timeline"] }
+//          yielding    { features = ["test_writing_support.go.timeline"] }
 //     }
 //     interactive = true
 // }

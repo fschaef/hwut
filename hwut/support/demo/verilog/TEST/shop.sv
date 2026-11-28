@@ -4,9 +4,9 @@
 //                 caps { memory_mb = 2048  file_size_mb = 256  disk_mb = 1024 } }
 //     tolerance { stderr_ignored = true }
 //     choices {
-//         sell   { features = ["demo-verilog+cover-unordered-table", "demo-verilog+cover-stderr-ignored", "demo-verilog+cover-collision"] }
-//         report { features = ["demo-verilog+cover-output-file", "demo-verilog+cover-keyed-table-separator", "demo-verilog+cover-dependency",
-//                              "demo-verilog+cover-frame-scripts", "demo-verilog+cover-test-scripts", "demo-verilog+cover-stderr-ignored"]
+//         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+//         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+//                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 //                  output   = ["<stdout>", "stock.csv"] }
 //     }
 // }

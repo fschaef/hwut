@@ -1,0 +1,2 @@
+The defects of the book writers' round 2 and of the agent swarm stand fixed: a signed binding binds, a goto in <entry> switches before the next line, a refused acceptance exits 1, a proposal names what it could not propose, a test application that cannot be called is named as such.
+RATIONALE E-166.

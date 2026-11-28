@@ -3,15 +3,15 @@
 # @hwut {
 #     title      = "A terminal's screen read by a test: libvterm through FFI::Platypus."
 #     choices {
-#         attributes { features = ["perl-vterm"] }
-#         colours    { features = ["perl-vterm"] }
-#         events     { features = ["perl-vterm"] }
-#         keys       { features = ["perl-vterm"] }
-#         missing    { features = ["perl-vterm"] }
-#         regions    { features = ["perl-vterm"] }
-#         screen     { features = ["perl-vterm"] }
-#         text       { features = ["perl-vterm"] }
-#         unnoticed  { features = ["perl-vterm"] }
+#         attributes { features = ["test_writing_support.perl.vterm"] }
+#         colours    { features = ["test_writing_support.perl.vterm"] }
+#         events     { features = ["test_writing_support.perl.vterm"] }
+#         keys       { features = ["test_writing_support.perl.vterm"] }
+#         missing    { features = ["test_writing_support.perl.vterm"] }
+#         regions    { features = ["test_writing_support.perl.vterm"] }
+#         screen     { features = ["test_writing_support.perl.vterm"] }
+#         text       { features = ["test_writing_support.perl.vterm"] }
+#         unnoticed  { features = ["test_writing_support.perl.vterm"] }
 #     }
 # }
 #

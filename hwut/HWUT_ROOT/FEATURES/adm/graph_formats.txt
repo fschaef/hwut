@@ -1,0 +1,2 @@
+The graph is written as 'tree', 'edges', 'dot', 'mermaid' or as an 'svg' drawn without any other tool, editable in Inkscape, a mutual pair shown with a head at both ends.
+The tool's docstring, 'FORMATS'; DEVELOPMENT, 'CONTRACT MATERIAL'.

@@ -3,11 +3,11 @@
 # @hwut {
 #     title      = "Configuration: declarations, slots, constraint relation"
 #     choices {
-#         constraint_db { features = ["constraint-relation"] }
-#         declared      { features = ["configuration-declared"] }
-#         edges         { features = ["constraint-relation", "constraint-reserved-names"] }
-#         namespace     { features = ["constraint-expression-language", "constraint-glob", "constraint-reserved-names", "constraint-space-per-run"] }
-#         slots         { features = ["misspelt-field-refused"] }
+#         constraint_db { features = ["engine.compare.constraint_relation"] }
+#         declared      { features = ["engine.compare.configuration_declared"] }
+#         edges         { features = ["engine.compare.constraint_relation", "engine.compare.constraint_reserved_names"] }
+#         namespace     { features = ["engine.compare.constraint_expression_language", "engine.compare.constraint_glob", "engine.compare.constraint_reserved_names", "engine.compare.constraint_space_per_run"] }
+#         slots         { features = ["engine.compare.misspelt_field_refused"] }
 #     }
 #     tolerance { eq_pattern = ["'( and no __dict__ for setting new attributes)?$"] }
 #     interactive = true

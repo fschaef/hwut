@@ -1,0 +1,2 @@
+Every face answers '--help' on stdout with status 0 as a manual page -- NAME, USAGE, DESCRIPTION -- and each example the page states is accepted by the face itself.
+README first paragraph; RATIONALE E-32; README.md 'The commands'.

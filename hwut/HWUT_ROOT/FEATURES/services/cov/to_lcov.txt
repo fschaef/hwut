@@ -1,0 +1,2 @@
+'hwut.cov.conv.to_lcov' renders the output directory as one lcov tracefile -- DA, FN/FNDA, BRDA -- and says in the tracefile what lcov cannot carry.
+README 'hwut.cov.conv.to_lcov'; coverage D-43.

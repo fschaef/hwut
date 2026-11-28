@@ -3,14 +3,14 @@
 # @hwut {
 #     title      = "Branch and MC/DC: measures registered beside the line axis"
 #     choices {
-#         branch       { features = ["branch-arms"] }
-#         faults       { features = ["measure-faults-named"] }
-#         in_record    { features = ["measure-own-line"] }
-#         mcdc         { features = ["mcdc-conditions"] }
-#         named        { features = ["named-points"] }
-#         points       { features = ["points-of-items"] }
-#         registration { features = ["measure-registration"] }
-#         union        { features = ["measure-union"] }
+#         branch       { features = ["engine.coverage.database.branch_arms"] }
+#         faults       { features = ["engine.coverage.database.measure_faults_named"] }
+#         in_record    { features = ["engine.coverage.database.measure_own_line"] }
+#         mcdc         { features = ["engine.coverage.database.mcdc_conditions"] }
+#         named        { features = ["engine.coverage.database.named_points"] }
+#         points       { features = ["engine.coverage.database.points_of_items"] }
+#         registration { features = ["engine.coverage.database.measure_registration"] }
+#         union        { features = ["engine.coverage.database.measure_union"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true

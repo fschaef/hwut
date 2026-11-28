@@ -4,9 +4,9 @@
 //     title     = "Demo: a shop's stock -- what the directory's hwut.conf arranges"
 //     tolerance { stderr_ignored = true }
 //     choices {
-//         sell   { features = ["demo-node+cover-unordered-table", "demo-node+cover-stderr-ignored", "demo-node+cover-collision"] }
-//         report { features = ["demo-node+cover-output-file", "demo-node+cover-keyed-table-separator", "demo-node+cover-dependency",
-//                              "demo-node+cover-frame-scripts", "demo-node+cover-test-scripts", "demo-node+cover-stderr-ignored"]
+//         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+//         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+//                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 //                  output   = ["<stdout>", "stock.csv"] }
 //     }
 // }

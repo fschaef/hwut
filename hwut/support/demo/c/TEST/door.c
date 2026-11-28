@@ -3,8 +3,8 @@
  *     build   { framework = "make", target = "%.exe" }
  *     pype    = "door.pype"
  *     choices {
- *         kept   { features = ["demo-c", "demo-c+cover-fsm-law-kept"] }
- *         broken { features = ["demo-c", "demo-c+cover-fsm-law-broken"] }
+ *         kept   { features = ["$p", "$p.pype.fsm_law_kept"] }
+ *         broken { features = ["$p", "$p.pype.fsm_law_broken"] }
  *     }
  * }
  *

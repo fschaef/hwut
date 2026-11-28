@@ -1,18 +1,18 @@
 % @hwut {
 %     title      = "HOCON parser: subset (A), annotated tree"
 %     choices {
-%         comments  { features = ["prolog-hocon"] }
-%         faults    { features = ["prolog-hocon"] }
-%         fuzz      { features = ["prolog-hocon"] }
-%         numbers   { features = ["prolog-hocon"] }
-%         oneline   { features = ["prolog-hocon"] }
-%         positions { features = ["prolog-hocon"] }
-%         quoting   { features = ["prolog-hocon"] }
-%         refused   { features = ["prolog-hocon"] }
-%         scalars   { features = ["prolog-hocon"] }
-%         structure { features = ["prolog-hocon"] }
-%         triple    { features = ["prolog-hocon"] }
-%         unclosed  { features = ["prolog-hocon"] }
+%         comments  { features = ["test_writing_support.prolog.hocon"] }
+%         faults    { features = ["test_writing_support.prolog.hocon"] }
+%         fuzz      { features = ["test_writing_support.prolog.hocon"] }
+%         numbers   { features = ["test_writing_support.prolog.hocon"] }
+%         oneline   { features = ["test_writing_support.prolog.hocon"] }
+%         positions { features = ["test_writing_support.prolog.hocon"] }
+%         quoting   { features = ["test_writing_support.prolog.hocon"] }
+%         refused   { features = ["test_writing_support.prolog.hocon"] }
+%         scalars   { features = ["test_writing_support.prolog.hocon"] }
+%         structure { features = ["test_writing_support.prolog.hocon"] }
+%         triple    { features = ["test_writing_support.prolog.hocon"] }
+%         unclosed  { features = ["test_writing_support.prolog.hocon"] }
 %     }
 %     interactive = true
 % }

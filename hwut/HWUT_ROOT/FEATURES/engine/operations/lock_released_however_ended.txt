@@ -1,0 +1,2 @@
+The directory lock is released however the run ended, a fault included.
+README 2.8 (unlock); 6.

@@ -1,0 +1,2 @@
+Toggle and cover points carry their name beside their line and merge by it; one name with two totals is refused.
+README section 6c, last paragraph; RATIONALE D-12.

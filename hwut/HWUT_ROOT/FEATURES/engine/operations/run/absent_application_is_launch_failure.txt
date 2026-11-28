@@ -1,0 +1,2 @@
+An application that is not there is reported as the launch's failure, and no subject is provided.
+README PART II (no stage raises); 13 (TEST_APP_*).

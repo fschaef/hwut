@@ -1,0 +1,2 @@
+A test run that links to no feature, in a TEST directory that states features, is named 'NONSENSE?' and is no failure; a directory without a feature file is named nowhere.
+RATIONALE E-145; HOWTO-FEATURES section 2.

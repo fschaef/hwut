@@ -1,0 +1,2 @@
+Under 'same = true' one nominal stands for every choice of a test, and accept, run, report.details, rename and remove treat it so.
+exploration R-45; bookkeeper B-30.

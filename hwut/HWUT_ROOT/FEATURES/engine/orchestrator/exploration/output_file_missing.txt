@@ -1,0 +1,2 @@
+A declared output file the run did not leave is the verdict 'output-file-not-found'.
+README section 2 'output', law (3); RATIONALE R-71.

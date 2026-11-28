@@ -1,0 +1,2 @@
+A database of possible matches is turned into distinct pairs of subject and nominal lines.
+ARCHITECTURE 'MODULE MAP': matching.py, potential_pair_db.py.

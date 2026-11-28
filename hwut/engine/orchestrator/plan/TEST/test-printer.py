@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title      = "Plan printer: the canonical text, one-way"
-#     features   = ["canonical-print"]
+#     features   = ["engine.orchestrator.plan.canonical_print"]
 #     choices    = ["bare", "empty", "full"]
 #     interactive = true
 # }

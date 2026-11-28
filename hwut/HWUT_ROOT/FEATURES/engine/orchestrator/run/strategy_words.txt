@@ -1,0 +1,2 @@
+One '--strategy=' value names a directory strategy and a selection order in any order, long or short; a word of neither, an empty word and two words of one kind are refused.
+RATIONALE O-27, O-31.

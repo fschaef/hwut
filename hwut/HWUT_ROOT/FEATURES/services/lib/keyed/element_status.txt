@@ -1,0 +1,2 @@
+'w' and 'b' step through the cursor line's elements, and the foot says what the element stepped on is -- for a number, the interval compare tolerates.
+RATIONALE E-87, E-90.
