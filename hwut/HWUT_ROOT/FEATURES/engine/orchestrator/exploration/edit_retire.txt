@@ -1,0 +1,1 @@
+'hwut.features.retire' moves a feature, a detail, or a member of a generic feature in every instance into RETIRED_FEATURES/; its rows and published lines go, the published id and the reason are appended to the retired text.

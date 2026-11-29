@@ -9008,3 +9008,32 @@ DECISION  (Frank-Rene, 2026-11-26)
           'import<ticks>:' too.
 COST      A library with bare handlers must name its scope. Pinned:
           'services/lib/pype/TEST/test-pype.py imports'.
+
+E-238  THE FEATURE FACES OF STAGE 2; 'hwut.labels.query' GOES; D-88      (2026-11-28)
+------------------------------------------------------------------------------
+PROBLEM   spec/46-feature-tree-stage-2 sections 3 and 4: one face answers
+          questions about features, 'set' writes the declared state,
+          'rename' and 'retire' come back, five wishes get a shorthand; the
+          report shows two counts on a closed aggregate, declared values,
+          JSON, a matrix that fits the page, the gap of D-93. 'hwut.labels.
+          query' and 'hwut.report.list -l' printed the same runs.
+DECISION  - 'hwut.features.find', '.set', '.rename', '.retire'; the
+            shorthands '.matrix', '.open', '.proof', '.links', '.compare',
+            each one call ('_shorthand.py'), its '--help' printing it.
+          - 'hwut.features.report' takes queries; '--strict', '--count
+            <condition>', '--columns <query>', '--json=<file>'; the
+            '--test-to-feature' table keeps a 'no test run' column, and
+            '--directory=<path>' cuts it to that directory's tables.
+          - 'hwut.labels.query' refuses and names 'hwut.report.list -l
+            <expr>'; its page measures 'hwut.report.list -l' now.
+          - no message names a work document any more (book D-92).
+          - D-88: 'system_report.version_text' looked for 'String' in
+            'adm/version.py', which says 'string'; an installed package
+            said 'installed unknown'. The name is read without case.
+          MEASURED, 'query_here': 'hwut.report.list -l --directory=<root>'
+          writes its lines on the list's own ground ('./' the directory
+          asked) wherever it is called; 'hwut.labels.query' wrote them from
+          the caller's directory. The pipe into '--wishlist' selects the
+          same runs either way.
+COST      GOODs of the faces, the report, the help pages and the sanitize
+          verbs re-recorded with the rulings.

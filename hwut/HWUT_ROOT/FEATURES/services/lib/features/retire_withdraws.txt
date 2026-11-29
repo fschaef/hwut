@@ -1,0 +1,1 @@
+'hwut.features.retire <id>' moves a feature or a detail into RETIRED_FEATURES/, its rows and published lines with it; '--because=<text>' appends the reason.

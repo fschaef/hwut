@@ -158,8 +158,11 @@ def version_text():
     try:
         with open(os.path.join(_PACKAGE, "adm", "version.py")) as fh:
             for line in fh:
-                if line.startswith("String"):
-                    return line.split("=", 1)[1].strip().strip('"')
+                #  'string = "2.0.0"': the name as the file writes it
+                #  (D-88: 'String' was looked for and never found).
+                name, mark, value = line.partition("=")
+                if mark and name.strip().lower() == "string":
+                    return value.strip().strip("\"'")
     except OSError:
         pass
     return "unknown"

@@ -1,0 +1,1 @@
+A filter keeps the hits of its step: state words (the folded state on an aggregate), 'key==<key>', and comparisons of the axes, joined by AND, OR, NOT and brackets as '--label' joins labels.

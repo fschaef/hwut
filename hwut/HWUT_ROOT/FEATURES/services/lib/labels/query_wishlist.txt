@@ -1,2 +1,1 @@
-'hwut.labels.query <expr>' prints the runs the expression names as a wishlist, sorted and elided, which '--wishlist' reads back.
-The help of 'hwut.labels.query'.
+'hwut.report.list -l <expr>' prints the runs the expression names, sorted, which '--wishlist' reads back.

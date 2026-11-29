@@ -2,45 +2,42 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.labels.query: the runs a label expression names."
+#     title      = "hwut.report.list -l: the runs a label expression names."
 #     choices {
 #         doors    { features = ["services.lib.labels.query_unknown_label_refused", "services.lib.labels.unreadable_command_refused"] }
-#         forms    { features = ["services.lib.labels.query_forms", "services.lib.labels.query_expression"] }
 #         silence  { features = ["services.lib.labels.query_expression"] }
 #         wishlist { features = ["services.lib.labels.query_wishlist"] }
+#         gone     { features = ["services.lib.labels.query_gone"] }
 #     }
 # }
 #
 # ---------------------------------------------------------------------------
 #
-# 'hwut.labels.query [<expr>]' -- the runs an expression names
-# (disc-8).
+# 'hwut.report.list -l <expr>' -- the runs an expression names. It was
+# 'hwut.labels.query' until 2026-11-28 (intend/46 S-ar): the two printed
+# the same runs; one way stays.
 #
-# wishlist    THE DEFAULT OUTPUT IS A WISHLIST: target lines, sorted,
-#             ELIDED, nothing else -- and it PIPES BACK into
+# wishlist    the runs, one per line, sorted -- and it PIPES BACK into
 #             '--wishlist', so the round trip closes.
-# forms       '--expand' one full target per line; '--labels' each
-#             run with what it carries -- for looking, not for
-#             wishlist-making.
-# silence     bare is 'all AND NOT meta' -- what a bare run would
-#             take; naming 'meta' lifts the silence; 'all' is the
-#             universe; the grammar composes ('AND', 'NOT', ',').
+# silence     naming 'meta' lifts the silence; 'all' is the universe;
+#             the grammar composes ('AND', 'NOT', ',').
 # doors       refused by name: a label that does not stand, an
-#             expression that cannot be read, two expressions, an
-#             option the face does not take.
+#             expression that cannot be read.
+# gone        'hwut.labels.query' refuses and names the one way.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../../../.." && pwd)
 export PYTHONPATH="$ROOT"
 CREATE="python3 -m hwut.services.lib.labels.create"
 ADD="python3 -m hwut.services.lib.labels.add"
-QUERY="python3 -m hwut.services.lib.labels.query"
+LIST="python3 -m hwut.services.lib.report.list"
+GONE="python3 -m hwut.services.lib.labels.query"
 unset NO_COLOR CI COLUMNS
 
 case "$1" in
     --hwut-info)
-        echo "hwut.labels.query: the runs a label expression names.;"
-        echo "CHOICES: wishlist, forms, silence, doors;"
+        echo "hwut.report.list -l: the runs a label expression names.;"
+        echo "CHOICES: wishlist, silence, doors, gone;"
         exit 0 ;;
 esac
 
@@ -82,43 +79,35 @@ case "$1" in
 
 wishlist)
     fixture
-    echo "--- sorted, elided, ready to be read back"
-    face "$QUERY" concern
+    echo "--- sorted, ready to be read back"
+    face "$LIST" -l concern
     echo "--- and it PIPES BACK: the round trip closes"
-    $QUERY "concern OR meta" > list.txt
+    $LIST -l "concern OR meta" > list.txt
     face "$CREATE" mixed --wishlist list.txt
-    ;;
-
-forms)
-    fixture
-    echo "--- '--expand': for eyes and for grep"
-    face "$QUERY" "concern OR meta" --expand
-    echo "--- '--labels': what each run carries; not a wishlist"
-    face "$QUERY" "concern OR meta" --labels
     ;;
 
 silence)
     fixture
-    echo "--- bare is 'all AND NOT meta': what a bare run would take"
-    face "$QUERY" --expand
     echo "--- naming 'meta' lifts the silence"
-    face "$QUERY" meta --expand
+    face "$LIST" -l meta
     echo "--- 'all' is the universe"
-    face "$QUERY" all --expand
+    face "$LIST" -l all
     echo "--- the grammar composes"
-    face "$QUERY" "all AND NOT (concern, meta)" --expand
+    face "$LIST" -l "all AND NOT (concern, meta)"
     ;;
 
 doors)
     fixture
     echo "--- a label that does not stand"
-    face "$QUERY" "concren AND meta"
+    face "$LIST" -l "concren AND meta"
     echo "--- an expression that cannot be read"
-    face "$QUERY" "concern AND"
-    echo "--- two expressions"
-    face "$QUERY" concern meta
-    echo "--- an option the face does not take"
-    face "$QUERY" --sideways
+    face "$LIST" -l "concern AND"
+    ;;
+
+gone)
+    echo "--- 'hwut.labels.query' names the one way"
+    face "$GONE" concern
+    face "$GONE"
     ;;
 
 *)

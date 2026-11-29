@@ -138,13 +138,6 @@ status: FAULT
 status: FAULT
 
 --- --test-to-feature --code: the table has no place for code ---
-    ../TEST                #1          #2
-    test-fresh.sh          NO VERDICT  .
-    test-pages.sh [small]  .           PASS
-    test-pages.sh [large]  .           PASS
-      #1 engine.compare.never_run   IMPLEMENTED untested
-      #2 engine.compare.whole_page  IMPLEMENTED ok
-    
     TEST                  #1          #2          #3          #4          #5          #6
     test-pair.sh [plain]  PASS        .           .           .           .           .
     test-pair.sh [gap]    FAIL        FAIL        FAIL        .           .           .

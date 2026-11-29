@@ -1,0 +1,15 @@
+a value the axis refuses           REFUSED: review: 'done' is none of open, reviewed, approved => review: one of open, reviewed, approved
+an unknown axis                    REFUSED: 'reveiw' is no axis -- axes: review, progress -- did you mean 'review'?
+a new id that stands               REFUSED: 'gateway' stands already
+a new id below the old             REFUSED: 'gateway.x' lies below 'gateway' itself
+an id that names nothing           REFUSED: 'gateway.forwardng' names no feature -- did you mean 'gateway.forwarding'?
+a retired id                       REFUSED: 'old' is RETIRED => move it back from RETIRED_FEATURES/ by hand first
+a detail moved to another feature  REFUSED: a detail is renamed by its label: 'gateway.forwarding.fwd:<label>' => move its paragraph by hand to give it to another feature
+a label that stands                REFUSED: '[second]' stands already in 'HWUT_ROOT/FEATURES/gateway/forwarding/fwd.txt'
+retired already                    REFUSED: 'old' names no feature -- it is RETIRED already
+a name that is no id               REFUSED: 'lone-ly' is no implementation id -- steps '[A-Za-z0-9_]+' joined by '.'
+demo.rust.run                      REFUSED: 'demo.rust.run' is a member of a generic feature, defined by '+cover.run' => hwut.features.rename +cover.run ...: one call, every instance
++cover                             REFUSED: '+compare' stands already
++cover.run                         REFUSED: a member of a generic feature is renamed in its generic: '+cover.<member>' -> '+cover.<name>'
+untouched: True
+<hwut-end>

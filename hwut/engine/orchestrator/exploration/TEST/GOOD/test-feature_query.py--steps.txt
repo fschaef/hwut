@@ -1,0 +1,19 @@
+game                                         game
+game.*                                       game.lives game.physics
+game.**                                      game game.lives game.physics game.physics.thrust game.physics.thrust:timestep game.physics.thrust:cap
+*                                            demo game
+game.physics.thrust                          game.physics.thrust
+demo.*.run                                   demo.py.run demo.rust.run
++cover                                       demo.py demo.rust
+**+cover                                     demo.py demo.rust
+demo.rust+cover                              demo.rust
+demo.py+compare                              (none)
+**.compare+compare                           demo.py.compare demo.rust.compare
++cover.compare.exact                         demo.py.compare.exact demo.rust.compare.exact
++compare                                     demo.py.compare demo.rust.compare
+lives                                        REFUSED: 'lives' names no feature
+**.lives                                     game.lives
+game.l*                                      game.lives
+demo.?y                                      demo.py
+demo.**.exact                                demo.py.compare.exact demo.rust.compare.exact
+<hwut-end>

@@ -6,8 +6,8 @@ DERIVED
     needs-outside = needs-container OR needs-pwsh     1
                     missing in expression evaluation: needs-container
     quick         = NOT needs-outside AND NOT slow    0
-== query quick
-test-l.sh y
+== list -l quick
+./test-l.sh y
 == a rewrite keeps the section
 [derived]
 # what this machine cannot do

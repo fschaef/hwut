@@ -1,4 +1,4 @@
-# vut-register 5 generation:195 apps:26 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=10,10=4,11=0,12=4,13=9,19=18,23=7,24=5,25=8
+# vut-register 5 generation:213 apps:29 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=10,10=4,11=0,12=4,13=9,19=18,23=7,24=5,25=8,26=4,27=5,28=6
 test;choice;verdict;report;stain;test_id;choice_id;platform
 test-amend.py;conf;true;ok;;12;0
 ;languages;true;ok;;12;1
@@ -26,10 +26,25 @@ test-explorer.py;carriers;true;ok;;3;0
 ;faults;true;ok;;3;3
 ;graph;true;ok;;3;4
 ;resolve;true;ok;;3;5
+test-feature_attribute.py;axes;true;ok;;26;0
+;compare;true;ok;;26;1
+;faults;true;ok;;26;2
+;matrix;true;ok;;26;3
 test-feature_detector.py;clean;true;ok;;24;1
 ;generic;true;ok;;24;4
 ;notes;true;ok;;24;0
 ;past;true;ok;;24;2
+test-feature_edit.py;generic;true;ok;;28;0
+;refused;true;ok;;28;1
+;rename;true;ok;;28;2
+;retire;true;ok;;28;3
+;sanitize;true;ok;;28;4
+;set;true;ok;;28;5
+test-feature_query.py;details;true;ok;;27;0
+;errors;true;ok;;27;1
+;filters;true;ok;;27;2
+;label;true;ok;;27;3
+;steps;true;ok;;27;4
 test-feature_relation.py;block;true;ok;;13;0
 ;names;true;ok;;13;8
 ;tree;true;ok;;13;4

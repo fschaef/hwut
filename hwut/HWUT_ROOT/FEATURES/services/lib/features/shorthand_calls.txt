@@ -1,0 +1,1 @@
+The shorthand faces 'hwut.features.matrix', '.open', '.proof', '.links' and '.compare' are each exactly one call of 'hwut.features.report' or 'hwut.features.find', which their '--help' prints.

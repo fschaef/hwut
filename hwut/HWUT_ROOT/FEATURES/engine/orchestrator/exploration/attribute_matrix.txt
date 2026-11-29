@@ -1,0 +1,1 @@
+MATRIX.csv holds one row per feature, keyed by its full implementation id, a detail's included; an empty cell is the default; written back sorted by id, glued comments with their row, a row of defaults only dropped.

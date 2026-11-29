@@ -2849,3 +2849,41 @@ DECISION  (Frank-Rene, 2026-11-22) "ein script das in 'pype=' irgendwo
           constraint module is the one other file a header names, and it is
           no wallflower since 2026-11-18.
 COST      The 17 demo confs lose their pype entries; 'protocol.pype' stays.
+
+R-105  THE FEATURE TREE, STAGE 2: ATTRIBUTES, QUERIES, EDITS            (2026-11-28)
+------------------------------------------------------------------------------
+PROBLEM   Stage 1 (spec/46-feature-tree-stage-1) left the declared state,
+          the query, rename, retire and sanitize's proposals to stage 2;
+          rename and retire refused and named the move by hand.
+DECISION  spec/46-feature-tree-stage-2, every line built as it stands
+          (Frank-Rene, 2026-11-28: the (r) lines count as accepted):
+          - 'feature_attribute': ATTRIBUTES.conf (enumeration, string with
+            pattern and optional comparator 'less', number with start, end,
+            step), MATRIX.csv (full ids, no inheritance), F-13 .. F-15.
+          - 'feature_query': the grammar of 2.1, filters parsed by the one
+            logic grammar of the labels ('plan/label.parse_logic', which
+            '--label' uses too); the label 'f/<query>' is one token.
+          - 'feature_edit': set, rename, retire as PLANS, checked on a copy
+            of FEATURES/ and RETIRED_FEATURES/ before anything is touched.
+          - 'feature_sanitize': the proposals of section 5.
+          READ OUT WHILE BUILDING (each named in the delivery's NOTE):
+          - '**' reaches details: they are first-grade features (S-at).
+          - '[' in a step opens a filter, so a glob class '[a-z]' inside a
+            name, which stage 1's fnmatch took, is gone; '*' and '?' stay.
+          - a generic feature named in a query that does not stand is
+            refused with the nearest name, as an axis is.
+          - a comparator script stands in FEATURES/ itself, '<name>.py';
+            a '.py' there is no feature.
+          - an enumeration and a number name their default: the first value
+            as default is in intend/46's GRAVEYARD.
+          - a retired feature is a hit only where a filter asks 'retired'.
+          - retiring a file whose retired twin holds retired details joins
+            the two.
+          - sanitize: 'unlink' takes a feature link as well as a GOOD
+            '.link' (by its words); a similar pair stands as a COMMENTED
+            'rename' line rather than '# similar:', so uncommenting applies
+            it; 'feature <file>' is proposed only for an id git never held.
+COST      The page of a closed aggregate changes (two counts), every refusal
+          lost its '(spec/46 ...)', the faces' tests and GOODs moved with
+          the rulings; 'feature_link_edit' of before is not brought back:
+          'feature_edit' writes what it needs.

@@ -46,10 +46,10 @@
     gateway.forwarding.keep_order:sender
     exit 0
 >>> an id that stands nowhere
-    REFUSED: 'gateway.forwardng' is no implementation id -- did you mean 'gateway.forwarding'?
+    REFUSED: 'gateway.forwardng' names no feature -- did you mean 'gateway.forwarding'?
     exit 2
 >>> an old id
-    REFUSED: 'keep-order' is no implementation id -- renamed 'gateway.forwarding.keep_order' (spec/46 8)
+    REFUSED: 'keep-order' names no feature -- renamed 'gateway.forwarding.keep_order'
     exit 2
 >>> a word it does not take
     REFUSED: 'hwut.features.tree' does not take: -b

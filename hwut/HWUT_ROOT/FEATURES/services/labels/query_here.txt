@@ -1,2 +1,2 @@
-'hwut.labels.query' prints its targets relative to where the caller stands, so its pipe into '--wishlist' selects the same runs from the root and from a test directory.
-'hwut.labels.query --help'; ruled 2026-10-09 (f-7), entered in no RATIONALE of services.
+The runs of a label piped from 'hwut.report.list -l' into '--wishlist' select the same runs from the root and from a test directory: the lines stand on the list's own ground.
+Once 'hwut.labels.query'; ruled 2026-10-09 (f-7).

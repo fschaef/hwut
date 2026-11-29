@@ -1,0 +1,30 @@
+review    enumeration  default 'open' review: one of open, reviewed, approved
+approver  string       default ''    approver: a string matching '[a-z][a-z .]*'
+progress  number       default '0'   progress: a number from 0 to 100 in steps of 10
+weight    number       default '0.5' weight: a number from 0 floating point
+date      string       default ''    date: a string matching '[0-9]{4}-[0-9]{2}-[0-9]{2}'
+    review    'open'         taken
+    review    'approved'     taken
+    review    'done'         'done' is none of open, reviewed, approved
+    review    ''             taken
+    approver  'fr'           taken
+    approver  'fr schaefer'  taken
+    approver  'FR'           'FR' does not match '[a-z][a-z .]*'
+    approver  'fr1'          'fr1' does not match '[a-z][a-z .]*'
+    progress  '60'           taken
+    progress  '65'           65 lies off the grid of 0 plus a multiple of 10
+    progress  '110'          110 lies above the end 100
+    progress  '-10'          -10 lies below the start 0
+    progress  'abc'          'abc' is no number
+    progress  '60.0'         taken
+    weight    '0.25'         taken
+    weight    '1e3'          taken
+    weight    '-1'           -1 lies below the start 0
+    weight    'nan'          'nan' is no number
+    date      '2026-11-28'   taken
+    date      '28.11.2026'   '28.11.2026' does not match '[0-9]{4}-[0-9]{2}-[0-9]{2}'
+-- no ATTRIBUTES.conf: no axes
+{} None
+-- os.listdir(FEATURES/) after the comparator was loaded:
+['ATTRIBUTES.conf', 'date_order.py', 'game']
+<hwut-end>

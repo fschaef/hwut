@@ -12,6 +12,6 @@ status: FAULT
         test run, links outside the relation
             a/b/TEST/test-b.sh   'wanted': names no feature
         feature tree, notes
-            'a/b/TEST/hwut-features.conf' is a file of the past, read by nothing => its content belongs in 'HWUT_ROOT/FEATURES/' (spec/46)
+            'a/b/TEST/hwut-features.conf' is a file of the past, read by nothing => its content belongs in 'HWUT_ROOT/FEATURES/'
 status: FAULT
 <hwut-end>

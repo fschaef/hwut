@@ -1,0 +1,8 @@
+f/game.**                                               ('label', 'f/game.**')
+f/**[review==approved AND NOT implemented] OR nightly   ('or', ('label', 'f/**[review==approved AND NOT implemented]'), ('label', 'nightly'))
+f/demo.*[progress >= 60] AND (meta, f/+cover.run)       ('and', ('label', 'f/demo.*[progress >= 60]'), ('or', ('label', 'meta'), ('label', 'f/+cover.run')))
+f/+cover                                                REFUSED: 'f/+cover': a definition names no implementation -- 'f/**+cover' is every place it holds => hwut.features.tree --list
+f/**+cover                                              ('label', 'f/**+cover')
+f/game[review=approved]                                 REFUSED: 'f/game[review=approved]': 'game[review=approved]': [review=approved]: 'review=approved': '==' compares; '=' only assigns, in 'hwut.features.set'
+f/                                                      REFUSED: 'f/': no query behind 'f/'
+<hwut-end>

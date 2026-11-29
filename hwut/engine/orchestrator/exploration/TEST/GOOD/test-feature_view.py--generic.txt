@@ -18,7 +18,7 @@ f/*.greet                    a/TEST/test-a.sh [None] b/TEST/test-b.sh [None]
 f/port_?                     a/TEST/test-a.sh [None] b/TEST/test-b.sh [None]
 f/port_a.*                   a/TEST/test-a.sh [None]
 f/*                          a/TEST/test-a.sh [None] b/TEST/test-b.sh [None]
-f/*.nothing                  REFUSED: 'f/*.nothing' matches no feature => hwut.features.tree --list
+f/*.nothing                  (none)
 f/port_b.bye                 REFUSED: 'f/port_b.bye' names a RETIRED feature: no longer claimed, no run proves it any more
 f/*.nothing                  (none)
 <hwut-end>

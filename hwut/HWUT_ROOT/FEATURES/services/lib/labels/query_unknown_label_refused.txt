@@ -1,2 +1,2 @@
 A label in an expression that does not stand is refused by name, never read as an empty set.
-The help of 'hwut.labels.query'.
+'hwut.report.list -l <expr>'.

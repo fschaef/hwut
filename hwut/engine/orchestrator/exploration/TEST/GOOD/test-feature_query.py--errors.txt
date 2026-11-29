@@ -1,0 +1,15 @@
+**[review=approved]                          REFUSED: '**[review=approved]': [review=approved]: 'review=approved': '==' compares; '=' only assigns, in 'hwut.features.set'
+**[size==1]                                  REFUSED: '**[size==1]': 'size' is no axis -- axes: review, progress, approver
++cvoer                                       REFUSED: '+cvoer': '+cvoer' is no generic feature -- did you mean 'cover'?
+**[review<approved]                          REFUSED: '**[review<approved]': 'review < approved': 'review' is an enumeration -- it has '==' and '!=' only
+**[review==done]                             REFUSED: '**[review==done]': 'review == done': 'done' is none of open, reviewed, approved
+**[progress>abc]                             REFUSED: '**[progress>abc]': 'progress > abc': 'progress' is a number axis -- 'abc' is no number
+**[progress==6*]                             REFUSED: '**[progress==6*]': 'progress == 6*': 'progress' is a number axis -- '6*' is a glob
+**[opne]                                     REFUSED: '**[opne]': [opne]: 'opne' is no condition -- a state word (fail, implemented, ok, open, retired, untested), 'key==<key>' or '<axis> <op> <value>'
+game.lifes                                   REFUSED: 'game.lifes' names no feature -- did you mean 'game.lives'?
+game.lifes.**                                (none)
+game.**[review==approved                     REFUSED: 'game.**[review==approved': a '[' without its ']'
+game..x                                      REFUSED: 'game..x': an empty step
+game.ph-ysics                                REFUSED: 'game.ph-ysics': 'ph-ysics' is no step -- a name '[A-Za-z0-9_]+' ('*', '?' a glob of it), '*', '**', '+G', 'name+G'
+**[implemented]                              REFUSED: '**[implemented]': a state word needs the runs
+<hwut-end>

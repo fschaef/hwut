@@ -1,0 +1,33 @@
+hits: gateway.forwarding.fwd gateway.forwarding.keeporder lonely
+1 feature(s): review open -> approved
+    gateway.forwarding.keeporder
+1 feature(s): review reviewed -> approved
+    gateway.forwarding.fwd
+1 feature(s): review unchanged
+1 feature(s): progress 50 -> 0
+    gateway.forwarding.fwd
+2 feature(s): progress unchanged
+    HWUT_ROOT/FEATURES/MATRIX.csv:1: feature ; review ; progress  ->  feature                      ; review ; progress
+    HWUT_ROOT/FEATURES/MATRIX.csv:3: gateway.forwarding.fwd ; reviewed ; 50  ->  gateway.forwarding.fwd       ; approved ;
+    HWUT_ROOT/FEATURES/MATRIX.csv:4: lonely ; approved ;  ->  gateway.forwarding.keeporder ; approved ;
+    HWUT_ROOT/FEATURES/MATRIX.csv:5: + lonely                       ; approved ;
+    written HWUT_ROOT/FEATURES/MATRIX.csv
+--- HWUT_ROOT/FEATURES/MATRIX.csv
+feature                      ; review ; progress
+# reviewed in the sprint review
+gateway.forwarding.fwd       ; approved ;
+gateway.forwarding.keeporder ; approved ;
+lonely                       ; approved ;
+-- a feature added afterwards has no row
+new: None
+-- the default back drops a row of defaults only
+1 feature(s): review approved -> open
+    lonely
+    HWUT_ROOT/FEATURES/MATRIX.csv:5: - lonely                       ; approved ;
+    written HWUT_ROOT/FEATURES/MATRIX.csv
+--- HWUT_ROOT/FEATURES/MATRIX.csv
+feature                      ; review ; progress
+# reviewed in the sprint review
+gateway.forwarding.fwd       ; approved ;
+gateway.forwarding.keeporder ; approved ;
+<hwut-end>

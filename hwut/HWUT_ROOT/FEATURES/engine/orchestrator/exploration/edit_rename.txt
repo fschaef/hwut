@@ -1,0 +1,1 @@
+'hwut.features.rename' moves the file and makes every link, 'names' entry, MATRIX.csv key, PUBLISHED.csv left side, '[[id]]' and stored query follow; a detail is renamed by its label.

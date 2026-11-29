@@ -1,0 +1,1 @@
+'hwut.features.set' writes the values into the row of every hit, the query expanded when it is written, so a feature added later has no row.

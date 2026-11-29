@@ -43,8 +43,11 @@ GENERIC_NAME          = "GENERIC_FEATURES"
 DOCUMENTS_NAME        = "DOCUMENTS.conf"
 PUBLISHED_NAME        = "PUBLISHED.csv"
 OLD_TABLE_NAME        = "feature-old-to-new.csv"
+ATTRIBUTES_NAME       = "ATTRIBUTES.conf"
+MATRIX_NAME           = "MATRIX.csv"
 RESERVED_SET          = frozenset((GENERIC_NAME, DOCUMENTS_NAME,
-                                   PUBLISHED_NAME))
+                                   PUBLISHED_NAME, ATTRIBUTES_NAME,
+                                   MATRIX_NAME))
 
 #  HOW AN IMPLEMENTATION ID CAME TO BE.
 WRITTEN   = "written"      # a file or directory below FEATURES/
@@ -212,6 +215,8 @@ class CTree:
     published_db:  dict = field(default_factory=dict)
     document_db:   dict = field(default_factory=dict)
     note_tuple:    tuple = ()
+    axis_db:       dict = field(default_factory=dict)
+    matrix:        object = None          # feature_attribute.CMatrix
 
     @property
     def id_set(self):
@@ -428,6 +433,10 @@ class _Reader:
                     self.fault("F-1", here, "upper-case names in %s/ are "
                                "reserved to hwut" % FEATURES_NAME,
                                "write the name in lower case")
+                continue
+            #  A COMPARATOR SCRIPT of ATTRIBUTES.conf (stage 2, 2.5)
+            #  stands in FEATURES/ itself; it is no feature.
+            if top_f and not dir_f and name.endswith(".py"):
                 continue
             if dir_f:
                 if not NAME_RE.match(name):
@@ -671,11 +680,16 @@ class _Expander:
 
 # -- the whole tree ----------------------------------------------------------
 
-def read_tree(record_directory):
+def read_tree(record_directory, dangling_list=None):
     """
     RETURN: CTree, what 'record_directory/FEATURES/' states, expanded
             None, no 'FEATURES/' stands in 'record_directory'
     RAISES: TreeFault, listing every fault of the reading (spec 6).
+
+    'dangling_list', where given, receives (file name, id) for every row
+    of MATRIX.csv and line of PUBLISHED.csv that names no feature, in
+    place of the fault: how sanitize reads a tree a move by hand left
+    behind. The row or line is not read.
     """
     if not os.path.isdir(os.path.join(record_directory, FEATURES_NAME)):
         return None
@@ -696,11 +710,19 @@ def read_tree(record_directory):
     document_db = _documents(reader)
     retired     = _retired(reader, entry_db, definition_db, generic_db)
     _file_checked(reader, entry_db, definition_db, document_db, retired)
-    published   = _published(reader, entry_db)
+    published   = _published(reader, entry_db, dangling_list)
+    from .feature_attribute import read_axes, read_matrix
+    fault_n     = len(reader.fault_list)
+    axis_db     = read_axes(record_directory, reader.fault)
+    #  A MATRIX IS READ AGAINST AXES THAT STAND: after a fault of
+    #  ATTRIBUTES.conf its rows would only repeat it.
+    matrix      = read_matrix(record_directory, axis_db, set(entry_db),
+                              reader.fault, dangling_list) \
+                  if axis_db or fault_n == len(reader.fault_list) else None
     if reader.fault_list: raise TreeFault(reader.fault_list)
     return CTree(record_directory, entry_db, root_tuple, definition_db,
                  generic_db, frozenset(retired), published, document_db,
-                 tuple(sorted(set(reader.note_list))))
+                 tuple(sorted(set(reader.note_list))), axis_db, matrix)
 
 
 def _generic_dirs(reader, features_path):
@@ -951,7 +973,7 @@ def _file_checked(reader, entry_db, definition_db, document_db, retired):
                              "name an implementation or definition id")
 
 
-def _published(reader, entry_db):
+def _published(reader, entry_db, dangling_list=None):
     """RETURN: dict, implementation id -> published id, what
     'FEATURES/PUBLISHED.csv' states; empty where it does not stand.
     Faults noted (F-12)."""
@@ -967,7 +989,9 @@ def _published(reader, entry_db):
                          "id> ; <published id>'" % line.strip())
             continue
         inside, outside = cell_list
-        if inside not in entry_db:
+        if inside not in entry_db and dangling_list is not None:
+            dangling_list.append((PUBLISHED_NAME, inside))
+        elif inside not in entry_db:
             reader.fault("F-12", where, "'%s' names no feature%s"
                          % (inside, _nearest(inside, sorted(entry_db))),
                          "name an implementation id")

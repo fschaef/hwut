@@ -5,9 +5,9 @@ f/gateway.buses              bus/TEST/test-bus.sh [None]
 f/gateway.buses.encode       (none)
 f/lonely                     bus/TEST/test-bus.sh [None]
 f/old                        REFUSED: 'f/old' names a RETIRED feature: no longer claimed, no run proves it any more
-f/gateway.buses.decod        REFUSED: 'f/gateway.buses.decod' names no feature: 'gateway.buses.decod' is no implementation id => hwut.features.tree --list -- did you mean 'gateway.buses.decode' or 'gateway.buses.encode'?
-f/keep-order                 REFUSED: 'f/keep-order' names no feature: 'keep-order' is no implementation id => hwut.features.tree --list -- renamed 'f/gateway.forwarding.keeporder' (spec/46 8)
-f/+show                      REFUSED: 'f/+show' names a definition: 'f/<id>' names an implementation => hwut.features.tree --list
+f/gateway.buses.decod        REFUSED: 'f/gateway.buses.decod': 'gateway.buses.decod' names no feature -- did you mean 'gateway.buses.decode'? => hwut.features.tree --list
+f/keep-order                 REFUSED: 'f/keep-order' names no feature -- renamed 'f/gateway.forwarding.keeporder' => hwut.features.tree --list
+f/+show                      REFUSED: 'f/+show' names a definition: 'f/**+show' is every place it holds => hwut.features.tree --list
 f/gateway.buses.decod        (none)
 no tree        REFUSED: 'f/fwd' asks for a feature: no 'HWUT_ROOT/FEATURES/' stands at '<root>' => hwut.features.init
 <hwut-end>

@@ -1,0 +1,22 @@
+**[implemented]                              demo.py.compare demo.py.compare.exact demo.py.run demo.rust demo.rust.compare demo.rust.compare.exact demo.rust.compare.exact:x demo.rust.run game game.lives game.physics game.physics.thrust game.physics.thrust:timestep game.physics.thrust:cap
+**[open]                                     demo demo.py demo.py.compare.exact:x demo.py.bench
+**[fail]                                     demo demo.rust demo.rust.run
+**[untested]                                 demo.py demo.py.compare.exact:x demo.py.bench
+demo.*[ok]                                   (none)
+demo.*[open]                                 demo.py
+**[key==ports]                               demo demo.py demo.py.compare demo.py.compare.exact demo.py.compare.exact:x demo.py.run demo.py.bench demo.rust demo.rust.compare demo.rust.compare.exact demo.rust.compare.exact:x demo.rust.run
+**[key==slow]                                demo.py.bench
+**[review==approved]                         demo.rust.compare.exact game.physics.thrust
+**[review!=open]                             demo.py.compare.exact demo.rust.compare.exact game.physics.thrust game.physics.thrust:cap
+**[progress>60]                              demo.rust.compare.exact game.physics.thrust
+**[progress >= 60 AND NOT review==approved]  demo.py.compare.exact
+**[review==approved OR progress<=20]         demo demo.py demo.py.compare demo.py.compare.exact:x demo.py.run demo.py.bench demo.rust demo.rust.compare demo.rust.compare.exact demo.rust.compare.exact:x demo.rust.run game game.lives game.physics game.physics.thrust game.physics.thrust:timestep game.physics.thrust:cap
+**[(review==reviewed OR review==approved) AND ok] demo.py.compare.exact demo.rust.compare.exact game.physics.thrust game.physics.thrust:cap
+**[review==approved][implemented]            demo.rust.compare.exact game.physics.thrust
+**[approver==f*]                             demo.rust.compare.exact
+**[approver < 'b']                           demo demo.py demo.py.compare demo.py.compare.exact demo.py.compare.exact:x demo.py.run demo.py.bench demo.rust demo.rust.compare demo.rust.compare.exact:x demo.rust.run game game.lives game.physics game.physics.thrust game.physics.thrust:timestep game.physics.thrust:cap
+**[approver==""]                             demo demo.py demo.py.compare demo.py.compare.exact demo.py.compare.exact:x demo.py.run demo.py.bench demo.rust demo.rust.compare demo.rust.compare.exact:x demo.rust.run game game.lives game.physics game.physics.thrust:timestep game.physics.thrust:cap
+game.*[retired]                              game.old
+game.*[NOT retired]                          game.lives game.physics
+**[retired]                                  game.old
+<hwut-end>

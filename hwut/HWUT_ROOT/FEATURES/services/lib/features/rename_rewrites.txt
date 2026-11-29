@@ -1,0 +1,1 @@
+'hwut.features.rename <old> <new>' moves the feature and makes every link, the keys of MATRIX.csv and the left side of PUBLISHED.csv follow; '--dry-run' names every file and line.

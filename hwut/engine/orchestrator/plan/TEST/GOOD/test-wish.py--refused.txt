@@ -63,13 +63,13 @@ REFUSED: '--feature' is gone: the runs of a feature are the label 'f/<id>' => '-
 REFUSED: '-k' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'hwut.features.tree --list'
 
 --- -l f/+net ---
-REFUSED: '--label f/+net' cannot be read -- 'f/+net': a definition names no implementation -- 'f/<id>' names an implementation id => hwut.features.tree --list
+REFUSED: '--label f/+net' cannot be read -- 'f/+net': a definition names no implementation -- 'f/**+net' is every place it holds => hwut.features.tree --list
 
 --- -l f/ ---
-REFUSED: '--label f/' cannot be read -- 'f/': '' is no implementation id -- 'f/<id>', the id's steps '[A-Za-z0-9_]+' joined by '.', a detail behind ':', a glob character in any step
+REFUSED: '--label f/' cannot be read -- 'f/': no query behind 'f/'
 
 --- -l f/a-b ---
-REFUSED: '--label f/a-b' cannot be read -- 'f/a-b': 'a-b' is no implementation id -- 'f/<id>', the id's steps '[A-Za-z0-9_]+' joined by '.', a detail behind ':', a glob character in any step
+REFUSED: '--label f/a-b' cannot be read -- 'f/a-b': 'a-b': 'a-b' is no step -- a name '[A-Za-z0-9_]+' ('*', '?' a glob of it), '*', '**', '+G', 'name+G'
 
 --- -l slow test-route.sh   (a bare target) ---
 REFUSED: '--label slow' beside 'test-route.sh': a label expression or wishlist arguments, never both -- sets are combined in labels => 'hwut.labels.create <name> test-route.sh ...', then '--label "slow AND <name>"'

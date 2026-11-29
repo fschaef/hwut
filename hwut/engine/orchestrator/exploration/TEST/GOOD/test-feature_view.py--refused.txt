@@ -1,5 +1,5 @@
 no tree   no 'HWUT_ROOT/FEATURES/' stands at '<root>' => hwut.features.init
-of before 'HWUT_ROOT/feature-forest.csv' at '<root>' belongs to the feature forest of before: the features stand in 'HWUT_ROOT/FEATURES/' now (spec/46) => move its blocks there, one file per feature
+of before 'HWUT_ROOT/feature-forest.csv' at '<root>' belongs to the feature forest of before: the features stand in 'HWUT_ROOT/FEATURES/' now => move its blocks there, one file per feature
 faults    FAULT F-2: FEATURES/a: 'this.txt' beside 'this-is-nope.txt': two descriptions of one feature => keep one
 FAULT F-1: FEATURES/a/b-c.txt: no entry of a feature directory -- 'this.txt', 'this-is-<G>.txt', '<m>-in-this.txt', '<name>.txt', '<name>/' => rename it ('-' -> '_') or move it out of FEATURES/
 FAULT F-3: FEATURES/a/this-is-nope.txt: '+nope' is no generic feature => write GENERIC_FEATURES/nope/this.txt

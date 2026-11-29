@@ -112,21 +112,21 @@ status: FAULT
 
 --- --cov-html without a document; naming no directory ---
     REFUSED: '--cov-html' links the feature document to the coverage pages; name the document with '--html=<file>' or '--ods=<file>'
-    usage: hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+    usage: hwut.features.report [<query> | +<G>]... [--strict] [--count <condition>] [--columns <query>] [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--json=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
 status: REFUSED
     REFUSED: 'nowhere' is no directory -- '--cov-html' names where 'hwut.cov.conv.to_html' wrote its pages
-    usage: hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+    usage: hwut.features.report [<query> | +<G>]... [--strict] [--count <condition>] [--columns <query>] [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--json=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
 status: REFUSED
 
 --- inside a TEST directory; a file that cannot be written ---
     'own.html' written -- 7 feature(s), 4 test(s)
 status: FAULT
     REFUSED: 'no/such/directory/x.html' cannot be written (No such file or directory)
-    usage: hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+    usage: hwut.features.report [<query> | +<G>]... [--strict] [--count <condition>] [--columns <query>] [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--json=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
 status: REFUSED
 
 --- '--html=' names no file ---
     REFUSED: 'hwut.features.report' does not take '--html='
-    usage: hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+    usage: hwut.features.report [<query> | +<G>]... [--strict] [--count <condition>] [--columns <query>] [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--json=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
 status: REFUSED
 <hwut-end>

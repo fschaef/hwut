@@ -1,0 +1,1 @@
+ATTRIBUTES.conf defines every axis of the declared state as an enumeration ('values'), a string ('pattern', the whole value matching) or a number ('number' with start, end, step, each optional), each with its default; no file, no axes.

@@ -91,12 +91,23 @@ candidates.
                 file beyond its root -- or the case's own '.txt' stands
                 beside it. Healed by 'unlink': the link goes, the text
                 it named is never touched.
-    --relations THE FEATURE TREE AGAINST THE LINKS (spec/46 4.3), judged
-                by the one detector 'hwut.features.report' asks too, and
-                said on stderr as NOTEs -- nothing is proposed: the tree
-                is the author's to write. A feature without description,
-                a link outside the relation, a generic feature nobody
-                derives from, a file of the past.
+    --relations WHAT A HAND EDIT OF THE FEATURE TREE LEFT BEHIND, against
+                the links. Proposed: 'feature <file>' where a link names
+                an id new below a feature that stands; 'rename <old>
+                <new>' where an id vanished and ONE feature with the same
+                file name or the same text appeared -- the links, the
+                rows of MATRIX.csv and PUBLISHED.csv follow; SIMILAR ids
+                as commented 'rename' lines, so an unedited proposal
+                applies only sure pairs; 'retire <id>:<label>' and
+                'unlink <dir>/<test> [<choice>] <link>' for a link to a
+                detail deleted -- keep one; 'matrix-forget <id>' for a
+                row naming nothing; 'published-follow <old> <new>' for a
+                published id whose feature moved. What the detector
+                'hwut.features.report' asks too finds besides -- a
+                feature without description, a generic feature nobody
+                derives from, a file of the past -- and the faults of the
+                tree are said on stderr as NOTEs: nothing is proposed for
+                them.
     (no option) A TREE WITHOUT A BOUNDARY (E-25): where no
                 'HWUT_ROOT/setup.conf' stands in or above the directory, the
                 proposal is 'root <dir>' and nothing else -- nothing

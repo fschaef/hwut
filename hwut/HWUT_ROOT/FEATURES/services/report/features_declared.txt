@@ -1,0 +1,1 @@
+The values of MATRIX.csv that deviate from their defaults stand under the feature's state, one line per axis; ', text changed since' where git dates the text after the row; without git one NOTE says it cannot be provided.

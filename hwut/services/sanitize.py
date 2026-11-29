@@ -186,6 +186,35 @@ ISSUE_KIND_TUPLE = (
         "TWO NOMINALS FOR ONE CASE: a '.txt' and a '.link' stand for it;",
         "the '.txt' is what is read (bookkeeper B-32).",
         "'unlink' removes the link; the case keeps its own '.txt'.")),
+    CIssueKind("feature-missing", "feature", (
+        "FEATURE MISSING: a link names no feature, and the id is new below",
+        "a feature that stands.",
+        "'feature' writes the file, empty; describe it. Where the link is a",
+        "slip instead, a 'rename' below may name the feature it meant.")),
+    CIssueKind("feature-moved", "rename", (
+        "FEATURE MOVED: links, rows of MATRIX.csv or lines of PUBLISHED.csv",
+        "name an id that vanished, and a feature with the same file name or",
+        "the same text appeared.",
+        "'rename <old> <new>' makes everything that names the old id name",
+        "the new one; the file has moved already. A commented line is only",
+        "SIMILAR: uncomment it where it is the one meant.")),
+    CIssueKind("detail-gone", "retire", (
+        "DETAIL GONE: a link names a detail whose paragraph was deleted.",
+        "'retire' writes its label into RETIRED_FEATURES/ -- the links then",
+        "count as none; 'unlink' below takes the link out of the header.",
+        "Keep one of the two lines.")),
+    CIssueKind("link-gone", "unlink", (
+        "A LINK TO A DETAIL GONE: 'unlink <run> <link>' takes the link out",
+        "of the test's header; the other links stay.")),
+    CIssueKind("matrix-dangling", "matrix-forget", (
+        "MATRIX ROW NAMES NOTHING: a row of FEATURES/MATRIX.csv names no",
+        "feature, and nothing pairs with it.",
+        "'matrix-forget' drops the row.")),
+    CIssueKind("published-dangling", "published-follow", (
+        "PUBLISHED ID LEFT BEHIND: a line of FEATURES/PUBLISHED.csv names an",
+        "id that vanished, and one feature pairs with it.",
+        "'published-follow <old> <new>' gives the published id to the new",
+        "one; the published id itself is never touched.")),
     CIssueKind("session", "remove", (
         "SESSION WRECKAGE: a 'TMP/session/' outlived its run; nothing reads",
         "it between runs, and the next run makes its own.",
@@ -221,6 +250,13 @@ ISSUE_KIND_TUPLE = (
         "that line and uncomment another -- or name any directory.")),
 )
 ISSUE_KIND_DB = {kind.name: kind for kind in ISSUE_KIND_TUPLE}
+FEATURE_KIND_SET = frozenset(("feature-missing", "feature-moved",
+                              "detail-gone", "link-gone", "matrix-dangling",
+                              "published-dangling"))
+_FEATURE_VERB_DB = {"feature": "feature-missing", "rename": "feature-moved",
+                    "retire": "detail-gone", "unlink": "link-gone",
+                    "matrix-forget": "matrix-dangling",
+                    "published-follow": "published-dangling"}
 
 #  The verbs, each once, in the order their first kind stands.
 #  (The verbs keep their order of before CR-8: the help names them.)
@@ -274,6 +310,17 @@ class CIssue:
                     root    <dir>
         """
         where = shown(base, self.directory).replace(os.sep, "/")
+        if self.kind in FEATURE_KIND_SET:
+            if self.kind == "feature-missing":
+                return shown(base, os.path.join(
+                    self.directory, "HWUT_ROOT", "FEATURES",
+                    self.word_tuple[0].replace(".", "/") + ".txt")) \
+                    .replace(os.sep, "/")
+            if self.kind == "link-gone":
+                return " ".join((shown(base, os.path.join(
+                    self.directory, self.word_tuple[0])).replace(os.sep, "/"),)
+                    + tuple(self.word_tuple[1:]))
+            return " ".join(self.word_tuple)
         if self.verb() == "root" or self.kind == "directory-gone":
             return where
         if self.kind == "directory-moved":
@@ -777,42 +824,53 @@ def moved_issue_of(issue, home_list, root):
 
 def registry_issue_list(root):
     """
-    RETURN: [0] list[CIssue], empty: the feature files are the author's
-                to write, and nothing pairs one id with another any more
-                (spec 43 section 6 -- 'register', 'redirect', 'repoint' and
-                'fold' are gone with the position that implied identity)
+    RETURN: [0] list[CIssue], what a hand edit of the feature tree left
+                behind (spec/46 stage 2, 5: 'feature_sanitize'): a file
+                to write, a move to follow, a detail gone, a row or a
+                published id naming nothing
             [1] list[str], what the ONE detector ('feature_detector')
-                notes of the tree and the links at 'root': a feature
-                without description, a link outside the relation, a
-                generic feature nobody derives from, a file of the past;
+                notes of the tree and the links at 'root' besides, and
+                the faults of the tree, for which nothing is proposed;
                 where no tree stands, nothing; where a tree above governs
-                this bubble, only that.
+                this project, only that.
     """
     from ..engine.orchestrator.exploration import feature_detector as fd
     from ..engine.orchestrator.exploration.feature_view import (view_of,
                                                                 ViewRefused)
     from ..engine.orchestrator.exploration.feature_tree import FEATURES_NAME
     from ..engine.orchestrator.exploration.tree_explorer import forest_top
+    from ..engine.orchestrator.exploration.feature_sanitize \
+        import proposal_list
     place = "HWUT_ROOT/%s/" % FEATURES_NAME
     top = forest_top(root)
     if os.path.normpath(top) != os.path.normpath(os.path.abspath(root)):
         return [], ["features: the '%s' at '%s' governs here "
                     "=> sanitize there"
                     % (place, os.path.relpath(top, os.path.abspath(root)))]
+    found, note_list = proposal_list(top)
+    issue_list = [CIssue(_FEATURE_VERB_DB[each.verb], top, each.word_tuple,
+                         note=each.note or None,
+                         commented_f=each.commented_f) for each in found]
     try:
         view = view_of(root)
     except ViewRefused as refusal:
         text = str(refusal)
         if "=> hwut.features.init" in text:
             past = fd.past_file_list(top)
-            return [], ["files of the past stand, and no '%s' => "
-                        "hwut.features.init: %s"
-                        % (place, ", ".join(past))] if past else []
-        return [], ["features: %s" % text]
+            return issue_list, ["files of the past stand, and no '%s' => "
+                                "hwut.features.init: %s"
+                                % (place, ", ".join(past))] if past else []
+        #  A ROW OR A LINE NAMING NOTHING is proposed above, not noted.
+        kept = [line for line in text.split("\n")
+                if not (("MATRIX.csv" in line or "PUBLISHED.csv" in line)
+                        and "names no" in line)]
+        return issue_list, note_list + (["features: %s" % "\n".join(kept)]
+                                        if kept else [])
     #  A PROJECT OF ITS OWN the face names itself (E-200), once.
-    return [], [each.text[len("NOTE  "):] if each.text.startswith("NOTE  ")
-                else each.text[len("NOTE: "):]
-                for each in fd.detect(view) if each.kind != fd.PROJECT]
+    return issue_list, note_list + [
+        each.text[len("NOTE  "):] if each.text.startswith("NOTE  ")
+        else each.text[len("NOTE: "):]
+        for each in fd.detect(view) if each.kind != fd.PROJECT]
 
 
 def books_issue_list(directory, app_set):

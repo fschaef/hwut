@@ -1,0 +1,1 @@
+'hwut.features.find <query>...' prints the implementation ids the queries find, one per line, sorted; '--count' the number per top-level feature; an empty answer succeeds.

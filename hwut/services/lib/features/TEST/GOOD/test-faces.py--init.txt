@@ -4,9 +4,13 @@
     'HWUT_ROOT/RETIRED_FEATURES/' written
     'HWUT_ROOT/FEATURES/DOCUMENTS.conf' written
     'HWUT_ROOT/FEATURES/PUBLISHED.csv' written
+    'HWUT_ROOT/FEATURES/ATTRIBUTES.conf' written
     exit 0
     HWUT_ROOT/
     HWUT_ROOT/FEATURES/
+    [HWUT_ROOT/FEATURES/ATTRIBUTES.conf]
+    | feature_attributes {
+    | }
     [HWUT_ROOT/FEATURES/DOCUMENTS.conf]
     | documents {
     | }

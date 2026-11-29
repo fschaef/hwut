@@ -6,19 +6,12 @@ STDOUT {
 --- an expression that cannot be read
 STATUS: 2
 STDOUT {
-    REFUSED: 'concern AND' cannot be read -- the expression ends where a label must stand
-    usage: hwut.labels.query [<expr>] [--expand] [--labels] [--directory=<path>]
-}
---- two expressions
-STATUS: 2
-STDOUT {
-    REFUSED: ONE expression holds the whole question; quote it: 'concern meta'
-    usage: hwut.labels.query [<expr>] [--expand] [--labels] [--directory=<path>]
-}
---- an option the face does not take
-STATUS: 2
-STDOUT {
-    REFUSED: 'hwut.labels.query' does not take: --sideways
-    usage: hwut.labels.query [<expr>] [--expand] [--labels] [--directory=<path>]
+    REFUSED: '--label concern AND' cannot be read -- the expression ends where a label must stand
+    usage: hwut.report.list [--fail] [--pass] [--since=<point>] [--until=<point>]
+                            [--glob <target>]... [--exclude <target>]...
+                            [--dir <glob>]... [--exclude-dir <glob>]...
+                            [--wishlist <file>]... [-l|--label <expr>]
+                            [--language=<name>]... [--faster-than=<sec>]
+                            [<file-glob> [choice-glob]...] [--directory=<path>]
 }
 <hwut-end>

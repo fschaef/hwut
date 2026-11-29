@@ -6,6 +6,6 @@ REFUSED: 'f/shot' asks for a feature: no 'HWUT_ROOT/FEATURES/' stands at '<tree>
 exit 2
 --- a misspelt option: the usage names the spelling
 REFUSED: 'hwut.features.report' does not take '--test-to-featre'
-usage: hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+usage: hwut.features.report [<query> | +<G>]... [--strict] [--count <condition>] [--columns <query>] [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--json=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
 exit 2
 <hwut-end>

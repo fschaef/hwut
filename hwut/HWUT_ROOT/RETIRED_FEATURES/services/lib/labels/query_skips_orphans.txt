@@ -1,2 +1,4 @@
 An entry naming a run the tree no longer offers is not printed by the query.
 The help of 'hwut.labels.query', 'THE DOMAIN'.
+
+retired: hwut.labels.query is gone (intend/46 S-ar, 2026-11-28)

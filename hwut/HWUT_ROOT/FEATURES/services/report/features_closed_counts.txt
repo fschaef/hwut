@@ -1,0 +1,1 @@
+A closed aggregate of 'hwut.features.report' shows 'implemented a/b    ok c/a' over the instances below it, details and generic members counted; '--strict' its folded state instead; '--count <condition>' how many of them answer a condition.

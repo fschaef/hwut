@@ -1,0 +1,20 @@
+-- F-13
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'none' names no type => exactly one of 'values', 'pattern', 'number'
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'two' names more than one type => exactly one of 'values', 'pattern', 'number'
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'regex': the pattern '[a-' does not compile: unterminated character set at position 0
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'range': start 10 exceeds end 0
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'step': a step of 0 -- a step is greater than 0
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'gone': the comparator 'nowhere.py' does not stand => a Python file in FEATURES/ that defines 'less(a, b)'
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'noless': the comparator 'noless.py' has no function 'less' => a Python file in FEATURES/ that defines 'less(a, b)'
+FAULT F-13: FEATURES/ATTRIBUTES.conf: 'open' is no axis name: '[A-Za-z_][A-Za-z0-9_]*', none of fail, feature, implemented, ok, open, retired, untested => rename the axis
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'bad': the default 'c' is none of a, b => bad: one of a, b
+FAULT F-13: FEATURES/ATTRIBUTES.conf: axis 'nodef': the default is missing -- 'default = ...' => nodef: one of a
+-- F-14
+FAULT F-14: FEATURES/MATRIX.csv:1: the column 'size' names no axis of ATTRIBUTES.conf => axes: review, approver, progress, weight, date
+FAULT F-14: FEATURES/MATRIX.csv:3: 'game.lives' has a row already => one row per feature
+FAULT F-14: FEATURES/MATRIX.csv:4: 'game.gone' names no implementation id -- did you mean 'game'? => hwut.features.rename follows a move; hwut.sanitize.propose names the row to forget
+FAULT F-14: FEATURES/MATRIX.csv:5: review: 'done' is none of open, reviewed, approved => review: one of open, reviewed, approved
+FAULT F-14: FEATURES/MATRIX.csv:1: the first column is 'id', not 'feature' => feature ; review ; approver ; progress ; weight ; date
+-- F-15
+FAULT F-15: FEATURES/MATRIX.csv: MATRIX.csv stands without ATTRIBUTES.conf => define the axes in FEATURES/ATTRIBUTES.conf, or remove MATRIX.csv
+<hwut-end>

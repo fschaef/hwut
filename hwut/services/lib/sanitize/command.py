@@ -86,7 +86,13 @@ ARITY_DB = {
     "move":   (2, 2, "<dir>/<test> <new-dir> | <old-dir> <new-dir>"),
     "book":   (1, 2, "<dir>/<test> [<choice>]"),
     "remark": (1, 2, "<dir>/<test> [<choice>]"),
-    "unlink": (1, 1, "<dir>/GOOD/<case>.link"),
+    "unlink": (1, 3, "<dir>/GOOD/<case>.link | <dir>/<test> [<choice>] "
+                     "<feature link>"),
+    "feature": (1, 1, "HWUT_ROOT/FEATURES/<path>.txt"),
+    "rename": (2, 2, "<old id> <new id>"),
+    "retire": (1, 1, "<id>:<label>"),
+    "matrix-forget": (1, 1, "<id>"),
+    "published-follow": (2, 2, "<old id> <new id>"),
     "ignore": (1, 1, "<dir>/<file>"),
     "run":    (2, 2, "<dir> <target>"),
     "root":   (1, 1, "<dir>"),
@@ -138,6 +144,10 @@ def line_of_text(text):
     if not stripped or stripped.startswith("#"): return None
     stripped = NOTE_RE.sub("", stripped)
     return line_of_words(stripped.split())
+
+
+class FeatureRefusal(Exception):
+    """The feature tree cannot be acted on; the text says why."""
 
 
 class CContext:
@@ -474,9 +484,123 @@ class CContext:
             return CDone(E_Done.NOTHING)
         return CDone(E_Done.DONE)
 
+    # -- the feature tree (spec/46 stage 2, 5) ------------------------------
+    def _feature_tree(self):
+        """RETURN: CTree, the feature tree governing the base, read past
+        the rows a hand edit left behind; raises FeatureRefusal."""
+        from hwut.engine.orchestrator.exploration.feature_tree \
+            import read_tree, TreeFault
+        from hwut.engine.orchestrator.exploration.tree_explorer \
+            import forest_top
+        top = forest_top(self.base)
+        try:
+            tree = read_tree(os.path.join(top, "HWUT_ROOT"), [])
+        except TreeFault as fault:
+            raise FeatureRefusal("the tree states faults:\n%s" % fault)
+        if tree is None:
+            raise FeatureRefusal("no HWUT_ROOT/FEATURES/ => "
+                                 "hwut.features.init")
+        return tree
+
+    def _feature_plan_done(self, plan_of):
+        """RETURN: CDone, the plan 'plan_of(tree)' done; REFUSED where the
+        tree or the plan is refused, NOTHING where it changes nothing."""
+        from hwut.engine.orchestrator.exploration.feature_edit \
+            import EditRefused, plan_done
+        try:
+            plan = plan_of(self._feature_tree())
+        except (EditRefused, FeatureRefusal) as error:
+            return CDone(E_Done.REFUSED, str(error))
+        if not plan.move_list and not plan.write_db:
+            return CDone(E_Done.NOTHING)
+        plan_done(plan)
+        return CDone(E_Done.DONE)
+
+    def _do_feature(self, word_tuple):
+        """RETURN: CDone -- the feature file written, empty: a link names
+                   it, and it is new below a feature that stands."""
+        path = self.path_of(word_tuple[0])
+        part = path.replace(os.sep, "/").partition("/HWUT_ROOT/FEATURES/")
+        if not part[1] or not path.endswith(".txt"):
+            return CDone(E_Done.REFUSED, "'feature' takes %s"
+                                         % ARITY_DB["feature"][2])
+        if os.path.exists(path):
+            return CDone(E_Done.NOTHING, "it stands")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8"):
+            pass
+        return CDone(E_Done.DONE)
+
+    def _do_rename(self, word_tuple):
+        """RETURN: CDone -- everything that names the old id names the
+                   new one (the file moved by hand); where the old id
+                   still stands, the whole rename."""
+        from hwut.engine.orchestrator.exploration.feature_edit \
+            import follow_planned, rename_planned
+        old, new = word_tuple
+
+        def plan_of(tree):
+            if old in tree.entry_db:
+                return rename_planned(tree, old, new)
+            return follow_planned(tree, old, new)
+        return self._feature_plan_done(plan_of)
+
+    def _do_retire(self, word_tuple):
+        """RETURN: CDone -- the label of a detail deleted by hand written
+                   into RETIRED_FEATURES/; a detail that stands retired
+                   with its paragraph."""
+        from hwut.engine.orchestrator.exploration.feature_edit \
+            import gone_detail_retired_planned, retire_planned
+        detail = word_tuple[0]
+
+        def plan_of(tree):
+            if detail in tree.entry_db:
+                return retire_planned(tree, detail)
+            return gone_detail_retired_planned(tree, detail)
+        return self._feature_plan_done(plan_of)
+
+    def _do_matrix_forget(self, word_tuple):
+        """RETURN: CDone -- the row of MATRIX.csv gone."""
+        from hwut.engine.orchestrator.exploration.feature_edit \
+            import matrix_forget_planned
+        return self._feature_plan_done(
+            lambda tree: matrix_forget_planned(tree, word_tuple[0]))
+
+    def _do_published_follow(self, word_tuple):
+        """RETURN: CDone -- the line of PUBLISHED.csv names the new id; the
+                   published id stays."""
+        from hwut.engine.orchestrator.exploration.feature_edit \
+            import follow_planned
+        return self._feature_plan_done(
+            lambda tree: follow_planned(tree, *word_tuple, matrix_f=False,
+                                        link_f=False))
+
+    def _feature_unlink(self, word_tuple):
+        """RETURN: CDone -- the feature link taken out of the test's
+                   header ('<dir>/<test> [<choice>] <link>')."""
+        from hwut.engine.orchestrator.exploration.feature_sanitize \
+            import link_removed
+        path = self.path_of(word_tuple[0])
+        link = word_tuple[-1]
+        try:
+            with open(path, encoding="utf-8") as handle:
+                before = handle.read()
+        except OSError as error:
+            return CDone(E_Done.REFUSED, str(error))
+        after = link_removed(before, link)
+        if after == before:
+            return CDone(E_Done.NOTHING, "the header names no '%s'" % link)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(after)
+        self._touch_set.add(os.path.dirname(path))
+        return CDone(E_Done.DONE)
+
     def _do_unlink(self, word_tuple):
         """RETURN: CDone -- the '.link' gone (bookkeeper B-32); the text it
-                   named is never touched."""
+                   named is never touched. With a run and a feature link,
+                   the link out of the test's header."""
+        if len(word_tuple) > 1 or not word_tuple[0].endswith(".link"):
+            return self._feature_unlink(word_tuple)
         path = self.path_of(word_tuple[0])
         if not path.endswith(".link") \
            or os.path.basename(os.path.dirname(path)) != "GOOD":

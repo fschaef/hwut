@@ -1,0 +1,1 @@
+The matrix of a generic feature folds its columns into blocks as wide as the page ('COLUMNS', else the terminal), the members repeated per block; '--columns <query>' keeps the deriving features named.

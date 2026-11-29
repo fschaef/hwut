@@ -20,13 +20,6 @@
 -- hwut.labels.create
    $ hwut.labels.create nightly --glob 'test-net*'
      exit 0
--- hwut.labels.query
-   $ hwut.labels.create nightly --glob 'test-net*'
-     exit 0
-   $ hwut.labels.query nightly
-     exit 0
-   $ hwut.run --label nightly
-     exit 0
 -- hwut.move
    $ hwut.move test-old.sh test-new.sh
      exit 0
@@ -55,6 +48,13 @@
    $ hwut.report --fail
      exit 3
    $ hwut.report --format=junit --out=result.xml
+     exit 0
+-- hwut.report.list
+   $ hwut.labels.create nightly --glob 'test-net*'
+     exit 0
+   $ hwut.report.list -l nightly
+     exit 0
+   $ hwut.run --label nightly
      exit 0
 -- hwut.run
    $ hwut.run

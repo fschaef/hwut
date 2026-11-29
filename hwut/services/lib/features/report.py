@@ -2,11 +2,13 @@
 ______________________________________________________________________________
 
 PURPOSE: THE 'hwut.features.report' COMMAND LINE -- print what the tree
-         claims to do, and which test runs prove it (spec/46 7.3).
+         claims to do, and which test runs prove it.
 
-    hwut.features.report [<id> | <id>.** | +<G>]... [--test-to-feature]
-                         [--feature-to-test] [--code] [--cov-dir=<dir>]
-                         [--html=<file>] [--ods=<file>] [--cov-html=<dir>]
+    hwut.features.report [<query> | +<G>]... [--strict]
+                         [--count <condition>] [--columns <query>]
+                         [--test-to-feature] [--feature-to-test] [--code]
+                         [--cov-dir=<dir>] [--html=<file>] [--ods=<file>]
+                         [--json=<file>] [--cov-html=<dir>]
                          [--directory=<path>]
 
 WHAT IS READ, in the 'HWUT_ROOT/' that begins the features:
@@ -14,6 +16,8 @@ WHAT IS READ, in the 'HWUT_ROOT/' that begins the features:
     HWUT_ROOT/FEATURES/                  the features, one file each
     HWUT_ROOT/FEATURES/GENERIC_FEATURES/ the generic features
     HWUT_ROOT/FEATURES/PUBLISHED.csv     the published ids, where it stands
+    HWUT_ROOT/FEATURES/ATTRIBUTES.conf   the axes of the declared state
+    HWUT_ROOT/FEATURES/MATRIX.csv        the values deviating from defaults
     HWUT_ROOT/RETIRED_FEATURES/          the retired
     a test's '@hwut { }' block           features = ["<id>", "$p.<id>"]
 
@@ -29,13 +33,28 @@ overrides and its own features:
         [IMPLEMENTED ok]   <id> -- <title>
             published   <its published id>
             [PASS] <path>/TEST/<test> [<choice>]
-        (+) <id> -- <title>  +<G>   <n> implemented, ...
+        (+) <id> -- <title>  +<G>      implemented 5/6    ok 4/5
             override [IMPLEMENTED ok]   <id> -- <title>
             own      [OPEN untested]    <id> -- <title>
     RETIRED         the retired ids
 
+    A CLOSED AGGREGATE -- a '(+)' line -- shows two counts over the
+    implementation ids below it, details and generic members included:
+    'implemented a/b', a of b implemented; 'ok c/a', of the implemented
+    c with every linked run passing. '--strict' prints its folded state
+    in their place ('OPEN fail'). '--count <condition>' (a filter of
+    'hwut.features.find --help', 'review==approved') adds 'count
+    <condition> n/b' under every closed aggregate.
+
+    DECLARED VALUES stand under a feature's state, one line per axis of
+    ATTRIBUTES.conf whose value deviates from its default ('review
+    approved'); ', text changed since' behind it where the feature's text
+    file changed after its row of MATRIX.csv, by git's dates -- a NOTE
+    says where git cannot tell. A declaration never overrides a computed
+    state: both stand.
+
     A feature with children or details is an AGGREGATE line; it folds ITS
-    OWN RUNS AND ITS CHILDREN'S (spec/46 5): IMPLEMENTED where no child
+    OWN RUNS AND ITS CHILDREN'S: IMPLEMENTED where no child
     is OPEN, else OPEN; its verdict the worst below it -- fail, then
     untested, then ok. A leaf -- no children, no details, or a detail --
     is IMPLEMENTED where a run links it. RETIRED has no verdict. The
@@ -43,17 +62,21 @@ overrides and its own features:
     below the top is read whichever directory the face is called in;
     every path is written from there.
 
-<id>, <id>.**: THE SUBTREE OF THE ID, EXPANDED -- generic members
-included -- the features above it as headers, folded and counted over
-what is kept; several ids are a union; no RETIRED, no OUTSIDE THE
-RELATION. Under an overridden member, its 'promise' (the generic text)
-stands beside its own. An id the tree does not hold is refused by name,
-with 'did you mean'; a retired one likewise.
+<query>: THE SUBTREE OF EACH FEATURE IT FINDS, EXPANDED -- generic
+members included ('hwut.features.find --help' says the query) -- the
+features above it as headers, folded and counted over what is kept;
+several queries are a union; no RETIRED, no OUTSIDE THE RELATION. Under
+an overridden member, its 'promise' (the generic text) stands beside its
+own. A plain id the tree does not hold is refused by name, with 'did you
+mean'; a retired one likewise. A query that finds nothing: EMPTY.
 
 +<G>: THE MATRIX OF A GENERIC FEATURE, members x deriving features: a
 row per member of G (leaves and details), a column per feature deriving
 from G ('#<n>', named below the table), the member's state in the cell:
-'ok', 'fail', 'untested', or 'open'; '*' marks an override.
+'ok', 'fail', 'untested', or 'open'; '*' marks an override. The columns
+fold into blocks as wide as the page ('COLUMNS', else the terminal),
+the members repeated per block; '--columns <query>' keeps the deriving
+features the query finds.
 
 --test-to-feature: THE LINKS AS A TABLE, one per TEST directory whose
 runs link a feature, in place of the tree -- a row per test run, a
@@ -65,6 +88,11 @@ column per feature linked there, the run's verdict where it links:
     test-pair.sh [odd]             .     .     <- NONSENSE?
       #1 a.line_pairing   IMPLEMENTED fail
       #2 a.missing_side   IMPLEMENTED fail
+
+    A feature below the features a directory's runs link that NO run
+    links is a column too, marked 'no test run': the gap as a shape.
+    '--directory=<path>' prints the tables of the TEST directories at
+    and below that path only.
 
 --feature-to-test: PER FEATURE, THE RUNS THAT LINK IT, a line per leaf
 and per feature with runs of its own; '(no run)' where none links it.
@@ -88,7 +116,12 @@ so, and the tree is not printed; both may be asked at once. With
 '--code' or '--cov-dir=<dir>' the 'Features' tab carries the code; with
 '--cov-html=<dir>' each source links to its coverage page.
 
-OUTSIDE THE RELATION (spec/46 4.3), named below the tree:
+--json=<file>: ONE OBJECT for scripts and CI -- hwut's version, the
+root, the axes, every feature sorted by id (definition, title, state,
+verdict, override, published id, attributes, runs), the links outside.
+The same tree gives the same bytes.
+
+OUTSIDE THE RELATION, named below the tree:
 
     a link that names no implementation id -- the nearest one named, and
         the new id where the migration's old->new table knows the old
@@ -110,11 +143,13 @@ EXIT STATUS
          feature
     1    the page was printed, and links stand outside the relation
     2    the command line cannot be read, no root bounds the tree, no
-         readable FEATURES/ stands at its top, or an id cuts nothing
-    3    no TEST directory stands below the top
+         readable FEATURES/ stands at its top, or a query cannot be meant
+    3    no TEST directory stands below the top, or the queries find
+         nothing
 ______________________________________________________________________________
 """
 import os
+import re
 import sys
 from   dataclasses import dataclass
 
@@ -126,16 +161,17 @@ from   hwut.engine.orchestrator.exploration.feature_tree \
                                  import OVERRIDE, INHERITED, WRITTEN, DETAIL
 from   hwut.engine.orchestrator.exploration.feature_view \
                                  import (view_of, view_kept, ViewRefused,
-                                         old_table_of, nearest_text,
-                                         IMPLEMENTED, OPEN,
+                                         old_table_of, IMPLEMENTED, OPEN,
                                          OK, FAIL, UNTESTED)
 from   ..cmdline import did_you_mean
 
 FACE  = "hwut.features.report"
-USAGE = ("usage: hwut.features.report [<id> | <id>.** | +<G>]... "
+USAGE = ("usage: hwut.features.report [<query> | +<G>]... "
+         "[--strict] [--count <condition>] [--columns <query>] "
          "[--test-to-feature] [--feature-to-test] [--code] "
          "[--cov-dir=<dir>] [--html=<file>] [--ods=<file>] "
-         "[--cov-html=<dir>] [--directory=<path>] [--help]")
+         "[--json=<file>] [--cov-html=<dir>] [--directory=<path>] "
+         "[--help]")
 
 _INDENT = "    "
 _WIDTH  = 78
@@ -150,7 +186,12 @@ class Request:
     directory, 'feature_to_test_f' the runs per feature, either in place
     of the tree; 'code_f' the code each feature's runs went through, read
     from 'cov_dir' or the nearest coverage output; 'html_path' and
-    'ods_path' the files the feature document is written to."""
+    'ods_path' the files the feature document is written to; 'id_tuple'
+    holds QUERIES (feature_query), each hit cutting the page; 'strict_f'
+    the folded verdict on a closed aggregate in place of its counts;
+    'count_condition' a condition every closed aggregate counts;
+    'json_path' the file the JSON is written to; 'column_query' the
+    deriving features a '+G' matrix shows."""
     directory:         str        = "."
     test_to_feature_f: bool       = False
     code_f:            bool       = False
@@ -161,6 +202,10 @@ class Request:
     id_tuple:          tuple      = ()
     generic_tuple:     tuple      = ()
     feature_to_test_f: bool       = False
+    strict_f:          bool       = False
+    count_condition:   str | None = None
+    json_path:         str | None = None
+    column_query:      str | None = None
 
 
 @dataclass(frozen=True)
@@ -247,6 +292,16 @@ def matrix_line_list(view, path):
     column_list = []
     for _, _, feature_id in test_directory.link_tuple:
         if feature_id not in column_list: column_list.append(feature_id)
+    #  THE GAP AS A SHAPE (spec/46 stage 2, 4.5): a feature below the
+    #  features linked here that no run links is a column, 'no test run'.
+    tree, run_db, gap_list = view.features, view.relation.run_db(), []
+    for feature_id in list(column_list):
+        for each in tree.subtree_tuple(feature_id)[1:]:
+            if each not in run_db and each not in column_list \
+               and each not in gap_list and not tree.children_of(each):
+                gap_list.append(each)
+    linked_n = len(column_list)
+    column_list += gap_list
     head_list = ["#%i" % (column + 1) for column in range(len(column_list))]
     cell_db   = {}               # (test, choice) -> {column: verdict}
     for test, choice, feature_id in test_directory.link_tuple:
@@ -277,9 +332,10 @@ def matrix_line_list(view, path):
     retired    = view.features.retired_set
     name_width = max(len(each) for each in column_list)
     head_width = max(len(head) for head in head_list)
-    for head, feature_id in zip(head_list, column_list):
+    for i, (head, feature_id) in enumerate(zip(head_list, column_list)):
         node  = view.node_of(feature_id)
-        state = view_state_text(node.state) if node is not None \
+        state = "no test run" if i >= linked_n \
+                else view_state_text(node.state) if node is not None \
                 else "retired" if feature_id in retired else "outside the relation"
         line_list.append("  %-*s %-*s  %s" % (head_width, head, name_width,
                                               feature_id, state))
@@ -330,6 +386,7 @@ def _node_detail_line_list(view, node, depth, width=11):
     if node.published:
         line_list.append("%s%-*s %s" % (lead, width, "published",
                                         node.published))
+    line_list += _declared_line_list(view, node, lead, width)
     line_list += ["%s[%s] %s" % (lead, run.verdict,
                                  run_text(view.run_path(run), run.test,
                                           run.choice))
@@ -337,6 +394,76 @@ def _node_detail_line_list(view, node, depth, width=11):
     line_list += _code_line_list((relation_code_db or {}).get(node.id),
                                  depth)
     return line_list
+
+
+#  WHAT A PAGE IS ASKED BEYOND THE TREE: set by '_view_do', read by the
+#  lines of each feature.
+declared_changed_set = frozenset()
+page_option = {"strict_f": False, "count": None}
+
+
+def _declared_line_list(view, node, lead, width):
+    """RETURN: list[str], one line per axis whose value for 'node'
+    deviates from its default (spec/46 stage 2, 4.2): '<axis>  <value>',
+    ', text changed since' behind where the text changed after its row."""
+    from hwut.engine.orchestrator.exploration.feature_attribute \
+        import value_of
+    tree = view.features
+    if not tree.axis_db or tree.matrix is None \
+       or node.id not in tree.matrix.row_db:
+        return []
+    line_list = []
+    for axis in tree.axis_db.values():
+        value = value_of(tree, node.id, axis)
+        if value == axis.default: continue
+        line_list.append("%s%-*s %s%s" % (lead, width, axis.name, value,
+                                          ", text changed since"
+                                          if node.id in declared_changed_set
+                                          else ""))
+    return line_list
+
+
+def instance_count(node):
+    """RETURN: [0] int, the implementation ids below 'node', details and
+    generic members included; [1] int, of them implemented; [2] int, of
+    the implemented, those whose every linked run passes."""
+    below, implemented, ok = 0, 0, 0
+    stack = list(node.child_tuple)
+    while stack:
+        each = stack.pop()
+        below += 1
+        if each.state.implementation == IMPLEMENTED:
+            implemented += 1
+            if each.state.verdict == OK: ok += 1
+        stack.extend(each.child_tuple)
+    return below, implemented, ok
+
+
+def _closed_tail(node):
+    """RETURN: str, what a closed aggregate shows behind its line: the two
+    counts 'implemented a/b    ok c/a' (spec/46 stage 2, 4.3); '--strict'
+    the folded verdict, 'OPEN fail'."""
+    if page_option["strict_f"]:
+        return view_state_text(node.state)
+    below, implemented, ok = instance_count(node)
+    return "implemented %i/%i    ok %i/%i" % (implemented, below, ok,
+                                              implemented)
+
+
+def _counted_line_list(node, depth):
+    """RETURN: list[str], '--count <condition>': 'count  <condition> n/b',
+    how many of the b features below the closed aggregate answer it."""
+    condition = page_option["count"]
+    if condition is None: return []
+    text, hit_set = condition
+    below, n = 0, 0
+    stack = list(node.child_tuple)
+    while stack:
+        each = stack.pop()
+        below += 1
+        n += each.id in hit_set
+        stack.extend(each.child_tuple)
+    return ["%s%-10s %s %i/%i" % (_INDENT * depth, "count", text, n, below)]
 
 
 def _promise_line_list(node, depth, expand_f):
@@ -394,16 +521,17 @@ def _node_line_list(view, node, depth, expand_f, mark=""):
 
 
 def _collapsed_line_list(view, node, depth, mark=""):
-    """RETURN: list[str], a deriving feature collapsed (spec/46 7.2): '(+)
+    """RETURN: list[str], a deriving feature collapsed : '(+)
     <id> -- <title>  +<G>' with its counts, then what it says itself --
     its overrides marked 'override', its own features marked 'own'; the
     inherited members are counted, not shown."""
     generic = ", ".join("+" + g for g in node.entry.generic_tuple)
     line_list = [_headed("%s(+) %s%s  %s" % (mark, node.id,
                                              _title_text(node), generic),
-                         _view_count_text(node.count_db), depth)]
+                         _closed_tail(node), depth)]
     line_list += ["%s%-10s %s" % (_INDENT * (depth + 1), "state",
                                   view_state_text(node.state))]
+    line_list += _counted_line_list(node, depth + 1)
     line_list += _node_detail_line_list(view, node, depth + 1, 10)
     for each in node.child_tuple:
         kind = each.entry.kind if each.entry is not None else ""
@@ -475,17 +603,32 @@ def _view_outside_line_list(view):
 _CELL_DB = {OK: "ok", FAIL: "fail", UNTESTED: "untested"}
 
 
-def generic_matrix_line_list(view, generic):
+def page_width():
+    """RETURN: int, the columns a page may fill: 'COLUMNS' where it says
+    a number, the terminal's width else, 80 where neither is known."""
+    import shutil
+    return max(shutil.get_terminal_size((80, 24)).columns, 20)
+
+
+def generic_matrix_line_list(view, generic, column_set=None, width_n=None):
     """RETURN: list[str], the matrix of 'generic' (spec/46 7.3): a row per
     member -- its path below a deriving feature, leaves and details -- a
     column per feature deriving from it ('#<n>', named below), the
     member's state in the cell ('*' an override); a line saying so where
-    nothing derives from it."""
+    nothing derives from it. IT FITS THE PAGE (spec/46 stage 2, 4.4): the
+    columns fold into blocks of as many as 'width_n' (the page's width)
+    holds, the member names repeated per block; 'column_set' keeps the
+    deriving features named, or standing below one named (None: all)."""
     tree = view.features
     column_list = [each for each in tree.deriving_tuple(generic)
-                   if view.node_of(each) is not None]
+                   if view.node_of(each) is not None
+                   and (column_set is None or each in column_set
+                        or column_set & set(tree.ancestor_tuple(each)))]
     if not column_list:
-        return ["+%s: no feature derives from it" % generic]
+        return ["+%s: no feature derives from it%s"
+                % (generic, " among the columns asked"
+                   if column_set is not None
+                   and tree.deriving_tuple(generic) else "")]
     def member_f(feature_id):
         entry = tree.entry_db[feature_id]
         if entry.kind == DETAIL:
@@ -513,13 +656,20 @@ def generic_matrix_line_list(view, generic):
     width_0 = max([len(m) for m in row_list] + [len(generic) + 1])
     width   = max([len(h) for h in head_list]
                   + [len(v) for v in cell_db.values()])
-    line_list = [("%-*s  %s" % (width_0, "+" + generic,
-                                "  ".join("%-*s" % (width, h)
-                                          for h in head_list))).rstrip()]
-    for member in row_list:
-        line_list.append(("%-*s  %s" % (width_0, member, "  ".join(
-            "%-*s" % (width, cell_db[(c, member)])
-            for c in column_list))).rstrip())
+    width_n   = width_n or page_width()
+    per_block = max(1, (width_n - width_0 - 2 + 2) // (width + 2))
+    line_list = []
+    for begin in range(0, len(column_list), per_block):
+        block = range(begin, min(begin + per_block, len(column_list)))
+        if line_list: line_list.append("")
+        line_list.append(("%-*s  %s" % (width_0, "+" + generic,
+                                        "  ".join("%-*s" % (width,
+                                                            head_list[i])
+                                                  for i in block))).rstrip())
+        for member in row_list:
+            line_list.append(("%-*s  %s" % (width_0, member, "  ".join(
+                "%-*s" % (width, cell_db[(column_list[i], member)])
+                for i in block))).rstrip())
     head_width = max(len(h) for h in head_list)
     for head, column in zip(head_list, column_list):
         node = view.node_of(column)
@@ -553,22 +703,38 @@ def _view_do(view, request, root, expand_f):
                         for state in (IMPLEMENTED, OPEN, OK, FAIL,
                                       UNTESTED))
     outside_n   = len(view.outside_tuple)
+    global declared_changed_set
+    from hwut.engine.orchestrator.exploration.feature_history \
+        import text_changed_of
+    declared_changed_set, history_note = text_changed_of(view.features)
+    if request.json_path:
+        return Result(tuple(_json_written(view, request, root)),
+                      count_tuple, outside_n)
     if request.html_path or request.ods_path:
         return Result(tuple(_document_written(view.relation, request, root,
                                               view)), count_tuple, outside_n)
-    note_list   = []
+    note_list   = [history_note] if history_note else []
+    page_option["strict_f"] = request.strict_f
+    page_option["count"]    = None if request.count_condition is None \
+        else (request.count_condition,
+              frozenset(_hits(view, "**[%s]" % request.count_condition)))
     relation_code_db = None
     if request.code_f or request.cov_dir:
         relation_code_db, note = _code_db(view, root, request.cov_dir)
         if note: note_list.append(note)
     if request.generic_tuple:
         line_list = []
+        column_set = None if request.column_query is None \
+                     else frozenset(_hits(view, request.column_query))
         for generic in request.generic_tuple:
             if line_list: line_list.append("")
-            line_list += generic_matrix_line_list(view, generic)
+            line_list += generic_matrix_line_list(view, generic, column_set)
     elif request.test_to_feature_f:
         line_list = []
-        for path in sorted(view.relation.test_directory_db):
+        #  '--directory=<path>': THAT DIRECTORY'S TABLES ONLY (4.5).
+        for path in sorted(
+                each for each in view.relation.test_directory_db
+                if not view.run_path(_CRunAt(each)).startswith("..")):
             found = matrix_line_list(view, path)
             if found: line_list += found + [""]
         if line_list: line_list.pop()
@@ -586,7 +752,89 @@ def _view_do(view, request, root, expand_f):
     line_list = note_list + line_list \
                 + ([] if cut_f else _view_outside_line_list(view))
     relation_code_db = None
+    page_option.update(strict_f=False, count=None)
     return Result(tuple(line_list), count_tuple, 0 if cut_f else outside_n)
+
+
+def _hits(view, text):
+    """
+    RETURN: tuple of str, the ids the query 'text' finds in the view's
+            tree, states from the view
+    RAISES: Refused, the query cannot be meant or does not fit the tree.
+    """
+    from hwut.engine.orchestrator.exploration.feature_query \
+        import parse_query, hit_tuple, QueryError
+    state_db = {each.id: each.state for each in view.node_list()}
+    try:
+        return hit_tuple(parse_query(text), view.features, state_db.get)
+    except QueryError as error:
+        raise Refused("REFUSED: %s" % error) from error
+
+
+def json_text(view, root):
+    """RETURN: str, the JSON of the view (spec/46 stage 2, 4.8): one
+    object -- hwut's version, the root, the axes, every feature sorted by
+    id with its state, verdict, attributes and runs, the retired, the
+    links outside. The same tree gives the same bytes."""
+    import json
+    from hwut.engine.orchestrator.exploration.feature_attribute \
+        import value_of
+    from ..system_report import version_text
+    tree = view.features
+    feature_list = []
+    for node in sorted(view.node_list(), key=lambda n: n.id):
+        entry = node.entry
+        feature_list.append({
+            "id":         node.id,
+            "definition": entry.definition
+                          if entry is not None
+                          and entry.definition.startswith("+") else None,
+            "title":      entry.title() if entry is not None else "",
+            "state":      node.state.implementation.lower(),
+            "verdict":    node.state.verdict,
+            "override":   entry is not None and entry.kind == OVERRIDE,
+            "published":  node.published or None,
+            "attributes": {axis.name: value_of(tree, node.id, axis)
+                           for axis in tree.axis_db.values()},
+            "runs":       [{"directory": view.run_path(run),
+                            "test":      run.test,
+                            "choice":    run.choice,
+                            "verdict":   run.verdict}
+                           for run in node.run_tuple]})
+    feature_list += [{"id": each, "definition": None, "title": "",
+                      "state": "retired", "verdict": None,
+                      "override": False, "published": None,
+                      "attributes": {}, "runs": []}
+                     for each in view.retired_tuple]
+    feature_list.sort(key=lambda each: each["id"])
+    document = {
+        "hwut":     version_text(),
+        "root":     os.path.relpath(view.top, root).replace(os.sep, "/"),
+        "axes":     {axis.name: {"kind": axis.kind, "default": axis.default}
+                     for axis in tree.axis_db.values()},
+        "features": feature_list,
+        "outside":  [{"run": run_text(view.run_path(_CRunAt(path)), test,
+                                      choice),
+                      "link": link, "reason": why}
+                     for path, test, choice, link, why
+                     in view.outside_tuple]}
+    return json.dumps(document, indent=2, sort_keys=False,
+                      ensure_ascii=False) + "\n"
+
+
+def _json_written(view, request, root):
+    """RETURN: list[str], "'<file>' written -- <n> feature(s)". RAISES
+    Refused where the file cannot be written."""
+    text = json_text(view, root)
+    try:
+        with open(request.json_path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+    except OSError as error:
+        raise Refused("REFUSED: '%s' cannot be written (%s)"
+                      % (request.json_path, error.strerror)) from error
+    return ["'%s' written -- %i feature(s)"
+            % (request.json_path,
+               len(view.node_list()) + len(view.retired_tuple))]
 
 
 def do(request):
@@ -620,18 +868,20 @@ def do(request):
                           % (generic, did_you_mean(generic,
                                                    sorted(tree.generic_db))))
     if request.id_tuple:
-        old_db = old_table_of(tree)
-        for feature_id in request.id_tuple:
-            if tree.retired_f(feature_id):
+        old_db, hit_set = old_table_of(tree), set()
+        for text in request.id_tuple:
+            if tree.retired_f(text):
                 raise Refused("REFUSED: '%s' is a RETIRED feature: it "
-                              "stands in RETIRED_FEATURES/" % feature_id)
-            if feature_id not in tree.entry_db:
-                new = old_db.get(feature_id)
-                raise Refused("REFUSED: '%s' is no implementation id%s"
-                              % (feature_id,
-                                 " -- renamed '%s' (spec/46 8)" % new if new
-                                 else nearest_text(tree, feature_id)))
-        view = view_kept(view, set(request.id_tuple))
+                              "stands in RETIRED_FEATURES/" % text)
+            if text in old_db and text not in tree.entry_db:
+                raise Refused("REFUSED: '%s' is no implementation id -- "
+                              "renamed '%s'" % (text, old_db[text]))
+            hit_set |= set(_hits(view, text))
+        if not hit_set:
+            raise Empty("EMPTY: %s finds no feature"
+                        % " ".join("'%s'" % each
+                                   for each in request.id_tuple))
+        view = view_kept(view, hit_set)
     return _view_do(view, request, root, bool(request.id_tuple))
 
 
@@ -749,6 +999,19 @@ def main(argv=None, write=None):
     html_path, ods_path       = None, None
     cov_html                  = None
     id_list, generic_list     = [], []
+    strict_f, count_condition = False, None
+    json_path, column_query   = None, None
+    argv = list(argv)
+    #  '--count <condition>', '--columns <query>': the word behind.
+    for option in ("--count", "--columns"):
+        while option in argv:
+            i = argv.index(option)
+            if i + 1 >= len(argv):
+                write("REFUSED: '%s' takes a %s behind it" % (
+                    option, "condition" if option == "--count" else "query"))
+                write(USAGE)
+                return E_ExitCode.REFUSED
+            argv[i:i + 2] = ["%s=%s" % (option, argv[i + 1])]
     for word in argv:
         if word == "--help":
             from ..._core import man_page
@@ -765,10 +1028,18 @@ def main(argv=None, write=None):
             feature_to_test_f = True
         elif word == "--matrix":
             write_refusal(write, "REFUSED: '--matrix' is "
-                          "'--test-to-feature' now (spec/46 7.3)", USAGE)
+                          "'--test-to-feature' now", USAGE)
             return E_ExitCode.REFUSED
         elif word == "--code":
             code_f = True
+        elif word == "--strict":
+            strict_f = True
+        elif word.startswith("--count="):
+            count_condition = word[len("--count="):]
+        elif word.startswith("--columns="):
+            column_query = word[len("--columns="):]
+        elif word.startswith("--json=") and word[len("--json="):]:
+            json_path = word[len("--json="):]
         elif word.startswith("--cov-dir="):
             cov_dir = word[len("--cov-dir="):]
         elif word.startswith("--html=") and word[len("--html="):]:
@@ -777,10 +1048,9 @@ def main(argv=None, write=None):
             ods_path = word[len("--ods="):]
         elif word.startswith("--cov-html=") and word[len("--cov-html="):]:
             cov_html = word[len("--cov-html="):]
-        elif word.startswith("+") and len(word) > 1:
+        elif re.fullmatch(r"\+[A-Za-z0-9_]+", word):
             if word[1:] not in generic_list: generic_list.append(word[1:])
         elif not word.startswith("-"):
-            if word.endswith(".**"): word = word[:-3]
             if word not in id_list: id_list.append(word)
         else:
             write("REFUSED: '%s' does not take '%s'" % (FACE, word))
@@ -794,15 +1064,21 @@ def main(argv=None, write=None):
         return E_ExitCode.REFUSED
     view_n = sum(bool(each) for each in (test_to_feature_f,
                                          feature_to_test_f, generic_list))
-    if view_n > 1 or (view_n and id_list):
-        write("REFUSED: one view at a time -- an id, '+<G>', "
-              "'--test-to-feature' or '--feature-to-test'")
+    if view_n > 1 or (id_list and (test_to_feature_f or generic_list)):
+        write("REFUSED: one view at a time -- a query, '+<G>', "
+              "'--test-to-feature' or '--feature-to-test' (which a query "
+              "may cut)")
+        write(USAGE)
+        return E_ExitCode.REFUSED
+    if column_query is not None and not generic_list:
+        write("REFUSED: '--columns' names the columns of a '+<G>' matrix")
         write(USAGE)
         return E_ExitCode.REFUSED
     return answered(do, Request(directory, test_to_feature_f, code_f,
                                 cov_dir, html_path, ods_path, cov_html,
                                 tuple(id_list), tuple(generic_list),
-                                feature_to_test_f),
+                                feature_to_test_f, strict_f,
+                                count_condition, json_path, column_query),
                     write, printed, USAGE)
 
 

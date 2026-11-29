@@ -4,7 +4,7 @@ ______________________________________________________________________________
 PURPOSE: THE 'hwut.features.tree' COMMAND LINE -- the feature tree as it is
          written, no runs, no states (spec/46 7.2).
 
-    hwut.features.tree [<id> | <id>.**] [--expand] [--doc] [--generic]
+    hwut.features.tree [<query>] [--expand] [--doc] [--generic]
                        [--list] [--directory=<path>]
 
 prints 'HWUT_ROOT/FEATURES/' sorted by name, each feature's children
@@ -17,7 +17,8 @@ behind,
 and below it only what it says itself: its overrides ('override') and its
 own features ('own'). A detail is shown as '<id>:<label>'.
 
-    <id>        the subtree of that feature; '<id>.**' the same, expanded
+    <query>     the subtree of each feature it finds ('hwut.features.find
+                --help' says the query); '<id>.**' expanded
     --expand    the expanded tree: every member of every generic feature
     --doc       each feature's text below its line (the title on the line
                 itself), indented; for an inherited member the generic's
@@ -30,9 +31,11 @@ own features ('own'). A detail is shown as '<id>:<label>'.
 EXIT STATUS (E-1, services/_exit.py):
     0  OK       printed
     1  FAULT    the tree states faults; each is named with its remedy
-    2  REFUSED  no 'HWUT_ROOT/setup.conf', no FEATURES/, an <id> the tree
-                does not hold, or the command line cannot be read
-    3  EMPTY    nothing to print
+    2  REFUSED  no 'HWUT_ROOT/setup.conf', no FEATURES/, a query that
+                cannot be meant or a plain id the tree does not hold, or
+                the command line cannot be read
+    3  EMPTY    nothing to print: no feature stands, or the query finds
+                none
 ______________________________________________________________________________
 """
 import os
@@ -41,8 +44,7 @@ import sys
 from hwut.engine.orchestrator.exploration.feature_tree \
     import (read_tree, TreeFault, FEATURES_NAME, WRITTEN, OVERRIDE,
             INHERITED, DETAIL)
-from hwut.engine.orchestrator.exploration.feature_view import (old_table_of,
-                                                               nearest_text)
+from ._query                             import hits_of
 from hwut.auxiliary.no_entry             import RECORD_DIRECTORY_NAME
 from ..._core                            import usage_line
 from ..._exit                            import E_ExitCode
@@ -130,7 +132,7 @@ def main(argv=None, write=None):
         if unknown or len(word_list) > 1:
             write("REFUSED: '%s' %s" % (NAME,
                   "does not take: %s" % ", ".join(unknown) if unknown
-                  else "takes one id at most: %s" % ", ".join(word_list)))
+                  else "takes one query at most: %s" % ", ".join(word_list)))
             write(USAGE)
             return E_ExitCode.REFUSED
         root = _common.root_of(directory, write)
@@ -153,21 +155,21 @@ def main(argv=None, write=None):
     else:
         root_tuple = tree.root_tuple
         if word_list:
-            feature_id = word_list[0]
-            if feature_id.endswith(".**"):
-                feature_id, expand_f = feature_id[:-3], True
-            if feature_id not in tree.entry_db:
-                new = old_table_of(tree).get(feature_id)
-                write("REFUSED: '%s' is no implementation id%s"
-                      % (feature_id, " -- renamed '%s' (spec/46 8)" % new
-                         if new else nearest_text(tree, feature_id)))
-                return E_ExitCode.REFUSED
-            #  A QUERY THAT REACHES INSIDE A GENERIC FEATURE EXPANDS THAT
-            #  FAR (spec/46 7.2).
-            if tree.entry_db[feature_id].kind in (INHERITED, OVERRIDE,
-                                                  DETAIL):
+            text = word_list[0]
+            if text.endswith(".**") and "[" not in text:
                 expand_f = True
-            root_tuple = (feature_id,)
+            try:
+                _, hit_list, _ = hits_of(root, [text], write, tree)
+            except _common.Refused as refusal:
+                return refusal.exit_code
+            #  A QUERY THAT REACHES INSIDE A GENERIC FEATURE EXPANDS THAT
+            #  FAR; a hit below another hit is shown under it.
+            if any(tree.entry_db[each].kind in (INHERITED, OVERRIDE, DETAIL)
+                   for each in hit_list):
+                expand_f = True
+            hit_set = set(hit_list)
+            root_tuple = tuple(each for each in hit_list
+                               if not hit_set & set(tree.ancestor_tuple(each)))
         if "--list" in option_set:
             line_list = sorted(each for top in root_tuple
                                for each in tree.subtree_tuple(top))
@@ -176,8 +178,10 @@ def main(argv=None, write=None):
             for each in root_tuple:
                 line_list += _line_list(tree, each, 0, expand_f, doc_f)
     if not line_list:
-        write("EMPTY: no feature stands in '%s/%s/'"
-              % (RECORD_DIRECTORY_NAME, FEATURES_NAME))
+        write("EMPTY: %s" % ("'%s' finds no feature" % word_list[0]
+                             if word_list else "no feature stands in "
+                             "'%s/%s/'" % (RECORD_DIRECTORY_NAME,
+                                          FEATURES_NAME)))
         return E_ExitCode.EMPTY
     for line in line_list:
         write(line)

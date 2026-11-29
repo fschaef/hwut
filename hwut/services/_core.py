@@ -162,9 +162,9 @@ EXAMPLE_DB = {
         "hwut.report --format=junit --out=result.xml",
     "hwut.labels.create":
         "hwut.labels.create nightly --glob 'test-net*'",
-    "hwut.labels.query":
+    "hwut.report.list":
         "hwut.labels.create nightly --glob 'test-net*'\n"
-        "hwut.labels.query nightly\n"
+        "hwut.report.list -l nightly\n"
         "hwut.run --label nightly",
     "hwut.about":
         "hwut.about --version",

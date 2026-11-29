@@ -3,9 +3,10 @@ ______________________________________________________________________________
 
 THE LABEL FACES -- 'hwut.labels.<verb>' <=> 'services/lib/labels/<verb>.py'
 (the naming law's dotted clause, disc-8): 'create', 'add', 'remove',
-'list', 'query', five acts on one file, 'HWUT_ROOT/labels.txt'. The
-underscore modules are theirs alone: '_file.py' reads and writes the
-file, '_faces.py' holds what the five share. The GRAMMAR lives with
+'list', four acts on one file, 'HWUT_ROOT/labels.txt'; 'query' is gone
+and only says so -- 'hwut.report.list -l <expr>' is the one way (intend/46
+S-ar). The underscore modules are theirs alone: '_file.py' reads and
+writes the file, '_faces.py' holds what the four share. The GRAMMAR lives with
 the engine ('plan/label.py'), because the selection evaluates it.
 
 'view_at(directory)' is the ONE DOOR through which any other face

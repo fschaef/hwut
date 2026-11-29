@@ -1,7 +1,7 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE LABEL EXPRESSION -- what '--label' and 'hwut.labels.query'
+PURPOSE: THE LABEL EXPRESSION -- what '--label' (and 'hwut.report.list -l')
          state about the sets a run belongs to (disc-8).
 
     expr := term (('AND' | 'OR') term)*
@@ -17,13 +17,15 @@ silences.
 No globs on label names, no counts, no arithmetic. A grammar that
 grows is a language nobody documents.
 
-'f/<id>' IS THE LABEL THAT TIES TO A FEATURE (intend/three-worlds,
-ruled 2026-10-31; spec/46): the runs linked to the feature whose
-implementation id is <id> ('demo.rust.compare.exact_comparison'), and to
-every feature below it in 'HWUT_ROOT/FEATURES/', generic members
-expanded. A GLOB ('*', '?', '[...]') may stand anywhere (intend/44 P-g):
-every implementation id it matches; one that matches none is refused. A
-definition ('+g.m') names no implementation and is refused.
+'f/<query>' IS THE LABEL THAT TIES TO A FEATURE (intend/three-worlds,
+ruled 2026-10-31; spec/46): the runs linked to each feature the query
+finds ('exploration/feature_query': 'demo.rust.compare.exact_comparison',
+'demo.**[open]', '**+cover', 'game.physics.thrust:*'), and to every
+feature below it in 'HWUT_ROOT/FEATURES/', generic members expanded. A
+query that finds nothing selects nothing; a plain id that stands nowhere
+is refused, with the nearest id. 'f/+G' alone names a definition and is
+refused: 'f/**+G' is every place G holds. The query is ONE token: inside
+its '[...]' blanks, brackets and commas belong to the filter.
 It is LIVE: the links decide at the time of use, nothing is stored. It
 names no other label, so it is a leaf of the label graph and no circle
 runs through it. The prefix is reserved: no customer label holds a '/'.
@@ -53,13 +55,9 @@ STANDARD_LABEL = "meta"
 #  'and' in lower case is a legal label without ambiguity.
 LABEL_NAME_REGEX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]*\Z")
 
-#  THE FEATURE LABEL: 'f/' and ONE feature id, base64url (spec 43, T-i).
+#  THE FEATURE LABEL: 'f/' and ONE query of the feature tree
+#  ('exploration/feature_query', spec/46 stage 2, 2.1).
 FEATURE_PREFIX       = "f/"
-#  AN IMPLEMENTATION ID (spec/46 3.3): steps '[A-Za-z0-9_]+' joined by
-#  '.', a detail behind ':'; a glob character may stand in any step.
-_STEP = r"[A-Za-z0-9_*?\[\]!]+"
-FEATURE_LABEL_REGEX  = re.compile(r"f/%s(\.%s)*(:%s)?\Z"
-                                  % (_STEP, _STEP, _STEP))
 
 
 def feature_label_f(name):
@@ -109,14 +107,7 @@ def parse_expression(text):
     meant: an unclosed bracket, a keyword where a term must stand, a
     dangling operator, a word no label may be. A ',' reads as 'OR'.
     """
-    token_list = _token_list(text)
-    if not token_list:
-        raise LabelExprError("the expression is empty")
-    tree, index = _parse_or(token_list, 0)
-    if index != len(token_list):
-        raise LabelExprError("'%s' stands after a complete expression"
-                             % token_list[index])
-    return tree
+    return parse_logic(_token_list(text), _label_atom, ("OR", ","))
 
 
 def label_name_tuple(tree):
@@ -337,82 +328,142 @@ def empty_view(boundary):
 def _token_list(text):
     """
     RETURN: list[str], the expression's tokens -- brackets and commas
-            split off, the rest split on blanks.
+            split off, the rest split on blanks. A feature label
+            'f/<query>' is ONE token however its filters are written:
+            inside '[...]' and quotes no blank, bracket or comma splits.
     """
-    spaced = text.replace("(", " ( ").replace(")", " ) ") \
-                 .replace(",", " , ")
-    return spaced.split()
+    token_list, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c.isspace():
+            i += 1
+        elif c in "(),":
+            token_list.append(c)
+            i += 1
+        else:
+            begin, depth, quote = i, 0, None
+            while i < n:
+                c = text[i]
+                if quote:
+                    if c == quote: quote = None
+                elif c in "\"'" and depth:
+                    quote = c
+                elif c == "[":
+                    depth += 1
+                elif c == "]":
+                    depth = max(depth - 1, 0)
+                elif depth == 0 and (c.isspace() or c in "(),"):
+                    break
+                i += 1
+            token_list.append(text[begin:i])
+    return token_list
 
 
-def _parse_or(token_list, index):
+def parse_logic(token_list, atom, or_word_tuple=("OR",), noun="a label"):
+    """
+    RETURN: tuple, 'token_list' as a tree of nested tuples -- ('not', t),
+            ('and', t, t), ('or', t, t) and what 'atom(token)' answers for
+            each term that is no keyword and no bracket.
+
+    THE ONE LOGIC GRAMMAR OF HWUT (intend/46 S-am): 'NOT' binds tightest,
+    then 'AND', then 'OR' (and each word of 'or_word_tuple'); brackets
+    group. Raises LabelExprError where the tokens cannot be meant; 'noun'
+    names what must stand where a term is missing.
+    """
+    if not token_list:
+        raise LabelExprError("the expression is empty")
+    grammar = (atom, tuple(or_word_tuple), noun)
+    tree, index = _parse_or(token_list, 0, grammar)
+    if index != len(token_list):
+        raise LabelExprError("'%s' stands after a complete expression"
+                             % token_list[index])
+    return tree
+
+
+def _parse_or(token_list, index, grammar):
     """
     RETURN: [0] tuple, the 'or'-level tree read from 'index' on.
             [1] int, where the reading stopped.
     """
-    tree, index = _parse_and(token_list, index)
+    tree, index = _parse_and(token_list, index, grammar)
     while index < len(token_list) \
-          and token_list[index] in ("OR", ","):
-        right, index = _parse_and(token_list, index + 1)
+          and token_list[index] in grammar[1]:
+        right, index = _parse_and(token_list, index + 1, grammar)
         tree = ("or", tree, right)
     return tree, index
 
 
-def _parse_and(token_list, index):
+def _parse_and(token_list, index, grammar):
     """
     RETURN: [0] tuple, the 'and'-level tree read from 'index' on.
             [1] int, where the reading stopped.
     """
-    tree, index = _parse_term(token_list, index)
+    tree, index = _parse_term(token_list, index, grammar)
     while index < len(token_list) and token_list[index] == "AND":
-        right, index = _parse_term(token_list, index + 1)
+        right, index = _parse_term(token_list, index + 1, grammar)
         tree = ("and", tree, right)
     return tree, index
 
 
-def _parse_term(token_list, index):
+def _parse_term(token_list, index, grammar):
     """
     RETURN: [0] tuple, one term read from 'index' on -- a negation, a
-            bracketed expression, the universe, or a label.
+            bracketed expression, or what the grammar's atom makes of
+            the token.
             [1] int, where the reading stopped.
 
     Raises LabelExprError where no term stands: the text ended, a
-    keyword or a stray bracket holds the place, or the word is no
-    label.
+    keyword or a stray bracket holds the place.
     """
+    atom, or_word_tuple, noun = grammar
     if index >= len(token_list):
-        raise LabelExprError("the expression ends where a label "
-                             "must stand")
+        raise LabelExprError("the expression ends where %s must stand"
+                             % noun)
     token = token_list[index]
     if token == "NOT":
-        tree, index = _parse_term(token_list, index + 1)
+        tree, index = _parse_term(token_list, index + 1, grammar)
         return ("not", tree), index
     if token == "(":
-        tree, index = _parse_or(token_list, index + 1)
+        tree, index = _parse_or(token_list, index + 1, grammar)
         if index >= len(token_list) or token_list[index] != ")":
             raise LabelExprError("a '(' stands without its ')'")
         return tree, index + 1
-    if token in ("AND", "OR", ")", ","):
-        raise LabelExprError("'%s' stands where a label must stand"
-                             % token)
+    if token in ("AND", ")") + or_word_tuple:
+        raise LabelExprError("'%s' stands where %s must stand"
+                             % (token, noun))
+    return atom(token), index + 1
+
+
+def _label_atom(token):
+    """
+    RETURN: tuple, one label term -- ('all',) or ('label', <name>).
+
+    Raises LabelExprError where the word is no label, or a feature label
+    whose query names a definition alone.
+    """
     if token == UNIVERSE_NAME:
-        return ("all",), index + 1
+        return ("all",)
     if feature_label_f(token):
-        if token.startswith(FEATURE_PREFIX + "+"):
+        query = token[len(FEATURE_PREFIX):]
+        if query.startswith("+") and "." not in query and "[" not in query:
             raise LabelExprError("'%s': a definition names no "
-                                 "implementation -- 'f/<id>' names an "
-                                 "implementation id => hwut.features.tree "
-                                 "--list" % token)
-        if FEATURE_LABEL_REGEX.match(token) is None:
-            raise LabelExprError("'%s': '%s' is no implementation id -- "
-                                 "'f/<id>', the id's steps '[A-Za-z0-9_]+' "
-                                 "joined by '.', a detail behind ':', a "
-                                 "glob character in any step"
-                                 % (token, token[len(FEATURE_PREFIX):]))
-        return ("label", token), index + 1
+                                 "implementation -- 'f/**%s' is every "
+                                 "place it holds => hwut.features.tree "
+                                 "--list" % (token, query))
+        if not query:
+            raise LabelExprError("'%s': no query behind 'f/'" % token)
+        from ..exploration.feature_query import parse_query, QueryError
+        try:
+            parse_query(query)
+        except QueryError as error:
+            raise LabelExprError("'%s': %s" % (token, error)) from error
+        return ("label", token)
+    if token == ",":
+        raise LabelExprError("',' stands where a label must stand")
     if LABEL_NAME_REGEX.match(token) is None:
         raise LabelExprError("a label is letters, digits, '_', '-', "
                              "'.' -- '%s' is not" % token)
-    return ("label", token), index + 1
+    return ("label", token)
 
 
 def _collect(tree, found):

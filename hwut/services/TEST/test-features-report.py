@@ -14,6 +14,11 @@
 #        cut             { features = ["services.report.features_cut_by_id"] }
 #        generic         { features = ["services.report.features_tree", "services.report.features_cut_by_id"] }
 #        tree            { features = ["services.report.features_tree", "services.report.features_outside", "services.report.features_nonsense", "services.report.features_documents"] }
+#        counts          { features = ["services.report.features_closed_counts"] }
+#        declared        { features = ["services.report.features_declared"] }
+#        json            { features = ["services.report.features_json"] }
+#        width           { features = ["services.report.features_matrix_width"] }
+#        gap             { features = ["services.report.features_gap_column"] }
 #    }
 #  }
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -23,7 +28,8 @@ PURPOSE: 'hwut.features.report' -- the page of a tree as 'HWUT_ROOT/FEATURES/'
          groups it: features, test runs and their verdicts (spec/46 7.3).
 
 CHOICES: tree, test_directory, test_to_feature, feature_to_test, code,
-         document, outside, empty, refused, cut, generic;
+         document, outside, empty, refused, cut, generic, counts,
+         declared, json, width, gap;
 
 DESCRIPTION:
 
@@ -53,6 +59,23 @@ DESCRIPTION:
                     links says so.
     feature_to_test '--feature-to-test': per feature, the runs that link
                     it; '(no run)' where none does.
+    counts          a closed aggregate shows 'implemented a/b    ok c/a'
+                    over the instances below it, details and generic
+                    members counted; '--strict' its folded state in
+                    their place; '--count <condition>' how many answer a
+                    condition; a query cuts the page; one that finds
+                    nothing, EMPTY.
+    declared        the values of MATRIX.csv that deviate stand under the
+                    feature; ', text changed since' where git dates the
+                    text after the row (two fixed commits); without git,
+                    one NOTE.
+    json            '--json=<file>' twice: the same bytes; its features,
+                    axes and runs.
+    width           the '+G' matrix of eleven ports at COLUMNS 72 and 200;
+                    '--columns <query>' keeps the ports named.
+    gap             '--test-to-feature': a feature below a linked one that
+                    no run links is a column, 'no test run';
+                    '--directory=<path>' that directory's table only.
     code            '--code': under each feature the lines its runs
                     executed and no other run did, the lines it shares
                     as a count, the linked runs not measured. Then: no
@@ -89,6 +112,7 @@ import os
 import re
 import sys
 import shutil
+import subprocess
 import tempfile
 import zipfile
 from   xml.dom import minidom
@@ -578,6 +602,146 @@ def run_refused():
     _in_tree(rootless, unbounded)
 
 
+AXES = ('feature_attributes {\n'
+        '    review   { values = ["open", "reviewed", "approved"]'
+        '  default = "open" }\n'
+        '    progress { number = { start = 0  end = 100 }  default = 0 }\n'
+        '}\n')
+
+
+def run_counts():
+    """RETURN: None. What a closed aggregate shows, three ways."""
+    def build(root):
+        generic_fixture(root)
+        _write(root, "HWUT_ROOT/FEATURES/ATTRIBUTES.conf", AXES)
+        _write(root, "HWUT_ROOT/FEATURES/MATRIX.csv",
+               "feature ; review\ngateway.can.receive ; approved\n"
+               "gateway.most.receive ; approved\n"
+               "gateway.most.ring ; reviewed\n")
+
+    def body():
+        for argv in ([], ["--strict"], ["--count", "review==approved"],
+                     ["--count=implemented AND NOT ok"],
+                     ["**[review==approved]"], ["gateway.*[fail]"],
+                     ["**[review==reviewed AND ok]"],
+                     ["--count", "review>open"]):
+            banner("hwut.features.report %s" % " ".join(argv))
+            _page(argv)
+    _in_tree(build, body)
+
+
+def _git(root, *argument_tuple, stamp=None):
+    """RETURN: None. git in 'root', the dates fixed where 'stamp'."""
+    environment = dict(os.environ, GIT_AUTHOR_NAME="hwut",
+                       GIT_AUTHOR_EMAIL="h@w", GIT_COMMITTER_NAME="hwut",
+                       GIT_COMMITTER_EMAIL="h@w")
+    if stamp:
+        environment.update(GIT_AUTHOR_DATE=stamp, GIT_COMMITTER_DATE=stamp)
+    subprocess.run(["git", "-C", root] + list(argument_tuple),
+                   check=True, capture_output=True, env=environment)
+
+
+def run_declared():
+    """RETURN: None. Declared values; 'text changed since' by git."""
+    def build(root):
+        fixture(root)
+        _write(root, "HWUT_ROOT/FEATURES/ATTRIBUTES.conf", AXES)
+        _write(root, "HWUT_ROOT/FEATURES/MATRIX.csv",
+               "feature ; review ; progress\n"
+               "engine.compare.core.line_pairing ; approved ; 60\n"
+               "engine.compare.whole_page ; reviewed ;\n")
+
+    def body():
+        banner("no git: one NOTE")
+        _page(["engine.compare.core"])
+        _git(".", "init", "-q", ".")
+        _git(".", "add", "-A")
+        _git(".", "commit", "-qm", "one", stamp="2026-01-01T10:00:00 +0000")
+        _write(".", "HWUT_ROOT/FEATURES/engine/compare/core/line_pairing.txt",
+               "Two streams are aligned line by line, see @pairing; "
+               "blank lines too. #core\n")
+        _git(".", "commit", "-qam", "two", stamp="2026-01-02T10:00:00 +0000")
+        banner("the text changed after its row")
+        _page(["engine.compare.core", "engine.compare.whole_page"])
+        _write(".", "HWUT_ROOT/FEATURES/engine/compare/whole_page.txt",
+               "A whole page is judged, at once.\n")
+        banner("a text changed and not committed")
+        _page(["engine.compare.whole_page"])
+    _in_tree(build, body)
+
+
+def run_json():
+    """RETURN: None. The JSON, twice."""
+    def build(root):
+        fixture(root)
+        _write(root, "HWUT_ROOT/FEATURES/ATTRIBUTES.conf", AXES)
+        _write(root, "HWUT_ROOT/FEATURES/MATRIX.csv",
+               "feature ; review\nengine.compare.whole_page ; approved\n")
+
+    def body():
+        import json
+        _page(["--json=a.json"])
+        _page(["--json=b.json"])
+        with open("a.json", "rb") as one, open("b.json", "rb") as two:
+            print("same bytes: %s" % (one.read() == two.read()))
+        with open("a.json", encoding="utf-8") as handle:
+            document = json.load(handle)
+        print("keys: %s" % ", ".join(document))
+        print("axes: %s" % document["axes"])
+        for feature in document["features"]:
+            if feature["id"] in ("engine.compare.whole_page",
+                                 "engine.compare.core.missing_side:mark",
+                                 "old_pairing"):
+                print(json.dumps(feature, sort_keys=True))
+        print("outside: %s" % [each["link"] for each in document["outside"]])
+    _in_tree(build, body)
+
+
+def run_width():
+    """RETURN: None. The matrix of a generic feature fits the page."""
+    def build(root):
+        _write(root, "HWUT_ROOT/setup.conf", "hwut {\n}\n")
+        _write(root, "HWUT_ROOT/FEATURES/GENERIC_FEATURES/port/this.txt",
+               "A port.\n")
+        for member in ("receive", "send", "errors"):
+            _write(root, "HWUT_ROOT/FEATURES/GENERIC_FEATURES/port/%s.txt"
+                   % member, "%s.\n" % member.title())
+        for n in range(11):
+            name = "port_%02i" % n
+            _write(root, "HWUT_ROOT/FEATURES/bus/%s/this-is-port.txt" % name,
+                   "Port %i.\n" % n)
+            _test(root, "bus/%s/TEST/test-io.sh" % name,
+                  ['features = ["bus.%s.receive"]' % name])
+        _write(root, "HWUT_ROOT/FEATURES/bus/this.txt", "The bus.\n")
+
+    def body():
+        for columns, argv in (("72", ["+port"]), ("200", ["+port"]),
+                              ("72", ["+port", "--columns",
+                                      "bus.port_1*"]),
+                              ("72", ["+port", "--columns", "bus.port_0?"])):
+            os.environ["COLUMNS"] = columns
+            banner("COLUMNS=%s hwut.features.report %s"
+                   % (columns, " ".join(argv)))
+            _page(argv)
+        del os.environ["COLUMNS"]
+    _in_tree(build, body)
+
+
+def run_gap():
+    """RETURN: None. The gap as a shape; one directory's table."""
+    def build(root):
+        fixture(root)
+        _test(root, "engine/compare/core/TEST/test-whole.sh",
+              ['title    = "Whole"', 'features = ["engine.compare.core"]'])
+
+    def body():
+        banner("--test-to-feature --directory=engine/compare/core")
+        _page(["--test-to-feature", "--directory=engine/compare/core"])
+        banner("--test-to-feature --directory=engine/plain: none links")
+        _page(["--test-to-feature", "--directory=engine/plain"])
+    _in_tree(build, body)
+
+
 if __name__ == "__main__":
     HwutRunner(
         argv       = sys.argv,
@@ -594,5 +758,10 @@ if __name__ == "__main__":
             "empty":          run_empty,
             "refused":        run_refused,
             "cut":            run_cut,
+            "counts":         run_counts,
+            "declared":       run_declared,
+            "json":           run_json,
+            "width":          run_width,
+            "gap":            run_gap,
         },
     ).run()

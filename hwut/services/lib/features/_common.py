@@ -122,3 +122,32 @@ def act_main(name, help_text, usage, argv, write, arity, act,
     for line in line_list:
         write(line)
     return E_ExitCode.OK
+
+
+def edit_done(plan_of, write, dry_run_f):
+    """
+    RETURN: E_ExitCode, the status of a face that edits the tree:
+            'plan_of()' answers the plan (feature_edit.CPlan); its lines
+            are printed, then -- '--dry-run' -- every file and line it
+            would change, or the files it moved and wrote. REFUSED where
+            the plan is refused (the reason printed): nothing is touched.
+    """
+    from hwut.engine.orchestrator.exploration.feature_edit \
+        import EditRefused, plan_done
+    try:
+        plan = plan_of()
+    except EditRefused as error:
+        write("REFUSED: %s" % error)
+        return E_ExitCode.REFUSED
+    for line in plan.line_list:
+        write(line)
+    if dry_run_f:
+        for line in plan.change_list:
+            write("    " + line)
+        for source, target in plan.move_list:
+            write("    move %s -> %s" % (source, target))
+        write("dry run: nothing written")
+        return E_ExitCode.OK
+    for line in plan_done(plan):
+        write("    " + line)
+    return E_ExitCode.OK

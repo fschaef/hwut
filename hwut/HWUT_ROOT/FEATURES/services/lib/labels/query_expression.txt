@@ -1,2 +1,2 @@
-The expression composes labels with 'AND', 'OR', 'NOT', brackets and ',' for 'OR'; 'all' is every run, and a bare query is 'all AND NOT meta'.
-The help of 'hwut.labels.query'; services E-19.
+The expression composes labels with 'AND', 'OR', 'NOT', brackets and ',' for 'OR'; 'all' is every run.
+'hwut.report.list -l <expr>'; services E-19.

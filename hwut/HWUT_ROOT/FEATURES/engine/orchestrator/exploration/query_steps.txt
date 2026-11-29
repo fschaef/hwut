@@ -1,0 +1,1 @@
+A query walks the expanded tree by steps -- a name, '*', '**', '+G', 'name+G' -- anchored at the top where it begins with a name, at any depth where it begins with '+G' or '**'.

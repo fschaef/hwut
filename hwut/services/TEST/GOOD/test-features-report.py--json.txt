@@ -1,0 +1,12 @@
+    'a.json' written -- 11 feature(s)
+status: FAULT
+    'b.json' written -- 11 feature(s)
+status: FAULT
+same bytes: True
+keys: hwut, root, axes, features, outside
+axes: {'review': {'kind': 'enumeration', 'default': 'open'}, 'progress': {'kind': 'number', 'default': '0'}}
+{"attributes": {"progress": "0", "review": "open"}, "definition": null, "id": "engine.compare.core.missing_side:mark", "override": false, "published": null, "runs": [{"choice": "gap", "directory": "engine/compare/core/TEST", "test": "test-pair.sh", "verdict": "FAIL"}], "state": "implemented", "title": "it is marked", "verdict": "fail"}
+{"attributes": {"progress": "0", "review": "approved"}, "definition": null, "id": "engine.compare.whole_page", "override": false, "published": null, "runs": [{"choice": "small", "directory": "engine/compare/TEST", "test": "test-pages.sh", "verdict": "PASS"}, {"choice": "large", "directory": "engine/compare/TEST", "test": "test-pages.sh", "verdict": "PASS"}], "state": "implemented", "title": "A whole page is judged.", "verdict": "ok"}
+{"attributes": {}, "definition": null, "id": "old_pairing", "override": false, "published": null, "runs": [], "state": "retired", "title": "", "verdict": null}
+outside: ['engine.compare.core.line_pairng', '+port.send', '$x.core']
+<hwut-end>

@@ -376,7 +376,7 @@ PYPE
           mkdir -p ../HWUT_ROOT
           echo "quick = NOT needs-outside AND NOT slow"; } >> ../HWUT_ROOT/labels.txt
         echo "== list"; "$BIN/hwut.labels.list"
-        echo "== query quick"; "$BIN/hwut.labels.query" quick
+        echo "== list -l quick"; "$BIN/hwut.report.list" -l quick
         echo "== a rewrite keeps the section"
         "$BIN/hwut.labels.add" slow --glob "test-l.sh y" > /dev/null
         sed -n '/^\[derived\]/,$p' ../HWUT_ROOT/labels.txt

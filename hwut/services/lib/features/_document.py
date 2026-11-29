@@ -13,8 +13,9 @@ PURPOSE: THE FEATURE DOCUMENT -- the features of a tree as
 FOUR TABS, and the ways between them:
 
     Matrix     one row per feature: its id, its brief (the title),
-               its state, and what IMPLEMENTS it -- the linked test runs
-               with their verdicts.
+               its state, its value on each axis of ATTRIBUTES.conf, and
+               what IMPLEMENTS it -- the linked test runs with their
+               verdicts.
                    the id             -> its place in 'Features'
                    a test run         -> its test's place in 'Tests'
     Features   one row per feature: where it is EXPLAINED -- id, title,
@@ -88,6 +89,7 @@ class CFeatureRow:
     document_tuple: tuple = ()
     published:   str = ""              # its published id
     key_text:    str = ""              # its keys, ', ' between
+    value_tuple: tuple = ()            # its value per axis, axis order
 
 
 @dataclass(frozen=True)
@@ -128,6 +130,7 @@ class CDocument:
     tree_tuple:    tuple = ()          # of CTreeRow
     code_f:        bool  = False       # a coverage output was read
     document_f:    bool  = False       # a feature names a document
+    axis_tuple:    tuple = ()          # the axes of ATTRIBUTES.conf
 
 
 def span_text(range_tuple):
@@ -182,6 +185,9 @@ def document_of_view(view, code_db=None, page_base=None, root_base=""):
     """
     import os
     from hwut.services.lib.features.report import view_state_text
+    from hwut.engine.orchestrator.exploration.feature_attribute \
+        import value_of
+    axis_list  = list(view.features.axis_db.values())
     relation   = view.relation
     test_db    = {}                    # (test path, test) -> index
     for path in sorted(relation.test_directory_db):
@@ -214,7 +220,9 @@ def document_of_view(view, code_db=None, page_base=None, root_base=""):
                 entry.marks.document_tuple, view.features.document_db),
             node.published,
             "" if entry is None else ", ".join(
-                "#" + key for key in entry.marks.key_tuple)))
+                "#" + key for key in entry.marks.key_tuple),
+            tuple(value_of(view.features, node.id, axis)
+                  for axis in axis_list)))
     tree  = view.features
     test_list = []
     for path in sorted(relation.test_directory_db):
@@ -243,7 +251,8 @@ def document_of_view(view, code_db=None, page_base=None, root_base=""):
         tuple((state, sum(1 for row in feature_list if row.state == state))
               for state in STATE_TUPLE),
         _view_tree_tuple(view, index_of), code_db is not None,
-        any(row.document_tuple for row in feature_list))
+        any(row.document_tuple for row in feature_list),
+        tuple(axis.name for axis in axis_list))
 
 
 def _view_tree_tuple(view, index_of):
@@ -468,10 +477,11 @@ def html_text(document):
             or '<li class="dim">no test run</li>'
         matrix.append(
             '<tr id="m-%i"><td class="id"><a href="#f-%i">%s</a></td>'
-            '<td>%s</td><td class="%s">%s</td><td><ul>%s</ul></td></tr>'
+            '<td>%s</td><td class="%s">%s</td>%s<td><ul>%s</ul></td></tr>'
             % (row.index, row.index, e(row.id_text),
                e(row.title or row.name), _token(row.state), e(row.state),
-               run_text))
+               "".join("<td>%s</td>" % e(value)
+                       for value in row.value_tuple), run_text))
         code_text = ""
         if document.code_f:
             code_text = "<td><ul>%s</ul></td>" % "".join(
@@ -562,7 +572,8 @@ def html_text(document):
         '<a id="tab-features" href="#features">Features</a>'
         '<a id="tab-tests" href="#tests">Tests</a></nav></header><main>',
         '<section id="matrix"><h2>Matrix</h2>',
-        table(("Feature", "Brief", "State", "Implemented by"), matrix),
+        table(("Feature", "Brief", "State") + document.axis_tuple
+              + ("Implemented by",), matrix),
         "</section>",
         '<section id="tree"><h2>Tree</h2>',
         _tree_bar(),
@@ -690,10 +701,11 @@ def ods_bytes(document):
         return "#%s.A%i" % (sheet, index + 2)
 
     matrix = [[[(row.id_text, at("Features", row.index))],
-               [row.title or row.name], [row.state],
-               [("%s  %s" % (text, verdict), at("Tests", index))
-                for text, verdict, index in row.run_tuple]
-               or ["no test run"]]
+               [row.title or row.name], [row.state]]
+              + [[value] if value else [] for value in row.value_tuple]
+              + [[("%s  %s" % (text, verdict), at("Tests", index))
+                  for text, verdict, index in row.run_tuple]
+                 or ["no test run"]]
               for row in document.feature_tuple]
     def outward(link):
         """RETURN: str, a link that leaves the spreadsheet. A relative
@@ -735,8 +747,8 @@ def ods_bytes(document):
              for row in document.test_tuple]
     content = "".join([
         _ODS_HEAD,
-        _ods_table("Matrix", ("Feature", "Brief", "State",
-                              "Implemented by"), matrix),
+        _ods_table("Matrix", ("Feature", "Brief", "State")
+                   + document.axis_tuple + ("Implemented by",), matrix),
         _ods_table("Tree", ("Where", "What", "State"), tree,
                    [row.depth for row in document.tree_tuple]),
         _ods_table("Features", ("Feature", "Name", "Title", "Doc",

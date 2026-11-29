@@ -89,7 +89,7 @@ def detect(view):
     for each in past_file_list(view.top):
         note_list.append(CNote(PAST_FILE, each,
             "NOTE  '%s' is a file of the past, read by nothing => its "
-            "content belongs in 'HWUT_ROOT/FEATURES/' (spec/46)" % each))
+            "content belongs in 'HWUT_ROOT/FEATURES/'" % each))
     return tuple(note_list)
 
 

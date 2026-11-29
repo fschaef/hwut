@@ -8,7 +8,7 @@ PURPOSE: THE FEATURES OF A TREE, joined with the test runs that prove them
     features_of(directory)   -> CTree   'HWUT_ROOT/FEATURES/', expanded
     view_of(directory)       -> CView   the tree joined with the links
     view_kept(view, id_set)  -> CView   cut to some features' subtrees
-    feature_label_case_set(root, name)  the runs of 'f/<id>'
+    feature_label_case_set(root, name)  the runs of 'f/<query>'
 
 THE TREE is 'feature_tree.read_tree' of the 'HWUT_ROOT/' that begins the
 features of the tree ('tree_explorer.forest_top'): the IMPLEMENTATION ids
@@ -32,8 +32,8 @@ below it: fail, then untested, then ok. RETIRED has no verdict. The
 COUNTS are those of the features with no children.
 ______________________________________________________________________________
 """
-import fnmatch
 import os
+import re
 from   dataclasses import dataclass
 
 from .feature_tree     import (read_tree, TreeFault, FEATURES_NAME,
@@ -43,6 +43,7 @@ from hwut.auxiliary.no_entry import (FOREST_FILE_NAME, DOC_FILE_NAME,
                                      EXTERNAL_FILE_NAME,
                                      RECORD_DIRECTORY_NAME)
 from .suggestion       import did_you_mean
+from .feature_query    import state_needed_f
 from .tree_explorer    import forest_top
 
 #  THE IMPLEMENTATION AXIS and the verdict beside it.
@@ -59,8 +60,6 @@ OUTSIDE_UNKNOWN    = "names no feature"
 OUTSIDE_DEFINITION = "a definition -- links name implementations"
 OUTSIDE_NAME       = "no 'hwut.conf' above names '$%s'"
 
-#  WHAT MAKES A WORD OF 'f/' A GLOB (intend/44 P-g).
-GLOB_CHARACTER_SET = frozenset("*?[")
 
 
 class ViewRefused(Exception):
@@ -124,7 +123,7 @@ def features_of(directory):
         if os.path.isfile(os.path.join(top, old)):
             raise ViewRefused(
                 "'%s' at '%s' belongs to the feature forest of before: the "
-                "features stand in '%s/%s/' now (spec/46) => move its "
+                "features stand in '%s/%s/' now => move its "
                 "blocks there, one file per feature"
                 % (old, top, RECORD_DIRECTORY_NAME, FEATURES_NAME))
     try:
@@ -156,15 +155,41 @@ def old_table_of(tree):
 
 
 def nearest_text(tree, word):
-    """RETURN: str, ' -- did you mean ...?' for the implementation ids
-    nearest 'word': among those below its nearest ancestor that stands,
-    else among every id; '' where none is near."""
-    above = word.replace(":", ".")
-    while above and above not in tree.entry_db:
-        above = above.rpartition(".")[0]
-    near = did_you_mean(word, list(tree.subtree_tuple(above)[1:])) \
-           if above else ""
-    return near or did_you_mean(word, sorted(tree.entry_db))
+    """
+    RETURN: str, ' -- did you mean ...?' for the implementation ids
+            nearest 'word': THE SIBLINGS FIRST (book D-91) -- where the
+            feature above it stands and has children (a detail: details),
+            those near it by the last step, else the three nearest of them
+            (a feature renamed, not misspelt); at the top, the ids near it
+            among every id; '' where none is near.
+    """
+    from .suggestion import distance_of, _listed
+    base, colon, label = word.partition(":")
+    if colon:
+        parent, step = base, label
+        sibling_list = [each for each in tree.children_of(base)
+                        if each.startswith(base + ":")] \
+                       if base in tree.entry_db else []
+    else:
+        parent, _, step = base.rpartition(".")
+        sibling_list = [each for each in (tree.children_of(parent)
+                                          if parent else tree.root_tuple)
+                        if ":" not in each[len(parent):]] \
+                       if not parent or parent in tree.entry_db else []
+    if sibling_list and (parent or colon):
+        from .suggestion import nearest_tuple
+        cut = ":" if colon else "."
+        step_db = {each.rpartition(cut)[2]: each for each in sibling_list}
+        near = nearest_tuple(step, sorted(step_db))
+        if near:
+            return " -- did you mean %s?" % _listed(tuple(step_db[each]
+                                                          for each in near))
+        #  NONE NEAR: a feature renamed, not misspelt -- the siblings, the
+        #  nearest first, before any ancestor (book D-91).
+        ranked = sorted(sibling_list, key=lambda each: (
+            distance_of(step, each.rpartition(cut)[2]), each))
+        return " -- did you mean %s?" % _listed(tuple(ranked[:3]))
+    return did_you_mean(word, sorted(tree.entry_db))
 
 
 def outside_why(tree, link, old_db=None):
@@ -179,7 +204,7 @@ def outside_why(tree, link, old_db=None):
     why = OUTSIDE_UNKNOWN
     new = (old_db or {}).get(link)
     if new is not None:
-        why += " -- renamed '%s' (spec/46 8)" % new
+        why += " -- renamed '%s'" % new
     else:
         why += nearest_text(tree, link)
     return why
@@ -382,12 +407,24 @@ def feature_label_case_set(root, name, strict_f=True):
     root = os.path.abspath(root)
     mark = (root, name, strict_f)
     if mark in _feature_label_db: return _feature_label_db[mark]
-    feature_id = name[2:]
-    glob_f = bool(GLOB_CHARACTER_SET & set(feature_id))
-    if feature_id.startswith("+"):
-        raise SelectionError("'%s' names a definition: 'f/<id>' names an "
-                             "implementation => hwut.features.tree --list"
-                             % name)
+    from .feature_query import parse_query, hit_tuple, QueryError
+    text = name[len("f/"):]
+    if re.fullmatch(r"\+[A-Za-z0-9_]+", text):
+        raise SelectionError("'%s' names a definition: 'f/**%s' is every "
+                             "place it holds => hwut.features.tree --list"
+                             % (name, text))
+    try:
+        query = parse_query(text)
+    except QueryError as error:
+        try:
+            new = old_table_of(features_of(root)).get(text)
+        except (ViewRefused, RootConfMissing):
+            new = None
+        if new is not None:
+            raise SelectionError("'%s' names no feature -- renamed 'f/%s' "
+                                 "=> hwut.features.tree --list"
+                                 % (name, new)) from error
+        raise SelectionError("'%s': %s" % (name, error)) from error
     try:
         tree = features_of(root)
     except (ViewRefused, RootConfMissing) as refusal:
@@ -396,26 +433,25 @@ def feature_label_case_set(root, name, strict_f=True):
             return frozenset()
         raise SelectionError("'%s' asks for a feature: %s"
                              % (name, refusal)) from refusal
-    if not glob_f and tree.retired_f(feature_id):
+    if query.plain_f() and tree.retired_f(query.plain_id()):
         raise SelectionError("'%s' names a RETIRED feature: no longer "
                              "claimed, no run proves it any more" % name)
-    wanted_id = [each for each in tree.entry_db
-                 if fnmatch.fnmatchcase(each, feature_id)] if glob_f \
-                else ([feature_id] if feature_id in tree.entry_db else [])
-    if not wanted_id:
+    try:
+        state_of = None
+        if state_needed_f(query):
+            state_of = {each.id: each.state
+                        for each in view_of(root).node_list()}.get
+        wanted_id = hit_tuple(query, tree, state_of)
+    except QueryError as error:
         if not strict_f:
             _feature_label_db[mark] = frozenset()
             return frozenset()
-        if glob_f:
-            raise SelectionError("'%s' matches no feature => "
-                                 "hwut.features.tree --list" % name)
-        new = old_table_of(tree).get(feature_id)
+        new = old_table_of(tree).get(query.plain_id()) \
+              if query.plain_f() else None
         raise SelectionError(
-            "'%s' names no feature: '%s' is no implementation id => "
-            "hwut.features.tree --list%s"
-            % (name, feature_id,
-               " -- renamed 'f/%s' (spec/46 8)" % new if new
-               else nearest_text(tree, feature_id)))
+            "'%s': %s => hwut.features.tree --list"
+            % (name, "'%s' names no feature -- renamed 'f/%s'"
+               % (query.plain_id(), new) if new else error)) from error
     top      = os.path.dirname(tree.top)
     relation = relation_of_tree(top)
     wanted   = set()

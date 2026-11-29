@@ -1,2 +1,4 @@
 '--expand' prints one full target per line; '--labels' prints each run with the labels it carries.
 The help of 'hwut.labels.query'.
+
+retired: hwut.labels.query is gone (intend/46 S-ar, 2026-11-28)

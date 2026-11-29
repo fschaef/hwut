@@ -76,14 +76,14 @@
 #                   'hwut.run.stability' said nothing (G-14). A LITERAL
 #                   target overrides the silence; a machine format on
 #                   stdout carries no warning line.
-# query_here        'hwut.labels.query' prints its targets FROM WHERE THE
-#                   CALLER STANDS (ruled 2026-10-09, f-7), so the pipe
-#                   its help names -- into '--wishlist' -- selects the
-#                   same runs from the root and from a test directory
-#                   (a run covers the tree BELOW where it stands: the
-#                   lines leading out of it select nothing there).
-#                   MEASURED before: root-relative lines; from a test
-#                   directory the pipe selected nothing.
+# query_here        the pipe of a label's runs into '--wishlist' selects
+#                   the same runs from the root and from a test
+#                   directory (ruled 2026-10-09, f-7). Since 2026-11-28
+#                   the face is 'hwut.report.list -l' ('hwut.labels.query'
+#                   is gone): its lines stand on the list's own ground,
+#                   './' the '--directory' asked, wherever it is called.
+#                   MEASURED before 2026-10-09: root-relative lines; from
+#                   a test directory the pipe selected nothing.
 # yes_gone          '--yes' is REFUSED BY NAME wherever it once stood
 #                   (E-66, E-68), with the word that replaced it.
 # pype_call         a '.pype' runs under this Python whatever its
@@ -136,7 +136,6 @@ face() {                # <launcher name> <argument>...
         hwut.labels.list)      python3 -m hwut.services.lib.labels.list "$@" ;;
         hwut.labels.add)       python3 -m hwut.services.lib.labels.add "$@" ;;
         hwut.labels.create)    python3 -m hwut.services.lib.labels.create "$@" ;;
-        hwut.labels.query)     python3 -m hwut.services.lib.labels.query "$@" ;;
         hwut.rename)           python3 -m hwut.services.rename "$@" ;;
         hwut.move)             python3 -m hwut.services.move "$@" ;;
         hwut.remove)           python3 -m hwut.services.remove "$@" ;;
@@ -350,8 +349,8 @@ PYTHON
         for where in "$WORK/TEST" "$WORK" "$WORK/other/TEST"; do
             cd "$where"
             echo "== in ${where#$WORK/}" | sed "s|$WORK|the root|"
-            face hwut.labels.query nightly --expand --directory="$WORK" | sed 's/^/   /'
-            face hwut.labels.query nightly --directory="$WORK" > "$WORK/wish.txt"
+            face hwut.report.list -l nightly --directory="$WORK" | sed 's/^/   /'
+            face hwut.report.list -l nightly --directory="$WORK" > "$WORK/wish.txt"
             face hwut.run --wishlist "$WORK/wish.txt" --brief --plain < /dev/null 2>&1 \
                 | grep "^RESULTS" | sed 's/,[^,]*sec.*//; s/^/   /'
         done ;;
