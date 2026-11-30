@@ -30,7 +30,7 @@
 #
 # boundary          a tree without 'HWUT_ROOT/setup.conf' (E-25, amended
 #                   2026-10-08): every face refuses in one line and
-#                   HINTS at 'hwut.sanitize root [dir]'. With no
+#                   HINTS at 'hwut.sanitize.root [dir]'. With no
 #                   directory that command ASKS -- a menu of the
 #                   repository's root, the current directory and 'q' --
 #                   and where nobody can answer it refuses and says so.
@@ -76,14 +76,14 @@
 #                   'hwut.run.stability' said nothing (G-14). A LITERAL
 #                   target overrides the silence; a machine format on
 #                   stdout carries no warning line.
-# query_here        the pipe of a label's runs into '--wishlist' selects
-#                   the same runs from the root and from a test
-#                   directory (ruled 2026-10-09, f-7). Since 2026-11-28
-#                   the face is 'hwut.report.list -l' ('hwut.labels.query'
-#                   is gone): its lines stand on the list's own ground,
-#                   './' the '--directory' asked, wherever it is called.
-#                   MEASURED before 2026-10-09: root-relative lines; from
-#                   a test directory the pipe selected nothing.
+# query_here        'hwut.report.list -l' (once 'hwut.labels.query')
+#                   writes its paths FROM THE CALLER'S DIRECTORY, whatever
+#                   '--directory' asks (ruled 2026-10-09, f-7; again
+#                   2026-11-29), so the pipe into '--wishlist' run from
+#                   the same directory selects the same runs from the
+#                   root and from a test directory (a run covers the tree
+#                   BELOW where it stands). MEASURED 2026-11-28: the
+#                   lines stood on the '--directory' asked.
 # yes_gone          '--yes' is REFUSED BY NAME wherever it once stood
 #                   (E-66, E-68), with the word that replaced it.
 # pype_call         a '.pype' runs under this Python whatever its
@@ -132,6 +132,7 @@ face() {                # <launcher name> <argument>...
         hwut.sanitize.propose) python3 -m hwut.services.lib.sanitize.propose "$@" ;;
         hwut.sanitize.apply)   python3 -m hwut.services.lib.sanitize.apply "$@" ;;
         hwut.sanitize)         python3 -m hwut.services.sanitize "$@" ;;
+        hwut.sanitize.root)    python3 -m hwut.services.lib.sanitize.root "$@" ;;
         hwut.config.show)      python3 -m hwut.services.lib.config.show "$@" ;;
         hwut.labels.list)      python3 -m hwut.services.lib.labels.list "$@" ;;
         hwut.labels.add)       python3 -m hwut.services.lib.labels.add "$@" ;;
@@ -295,23 +296,23 @@ print(sum(1 for a, b in zip(span, span[1:]) if b[0] < a[1]) and 'overlap' or 'on
             face $name < /dev/null 2>&1 | shown | cut -c1-100
             echo "STATUS: ${PIPESTATUS[0]}"
         done
-        echo "== hwut.sanitize root -- nobody to answer"
-        face hwut.sanitize root < /dev/null 2>&1 | shown
+        echo "== hwut.sanitize.root -- nobody to answer"
+        face hwut.sanitize.root < /dev/null 2>&1 | shown
         echo "STATUS: ${PIPESTATUS[0]}"
         asked() {       # <answer>... -- 'main' with the answers scripted
             python3 - "$@" <<'PYTHON' 2>&1 | shown
 import sys
-from hwut.services import sanitize
+from hwut.services.lib.sanitize import root as sanitize
 answer_list = sys.argv[1:]
 def ask(prompt):
     """RETURN: str, the next scripted answer, echoed as a terminal echoes it."""
     if not answer_list: raise EOFError
     print("%s%s" % (prompt, answer_list[0]))
     return answer_list.pop(0)
-print("STATUS: %d" % sanitize.main(["root"], ask=ask))
+print("STATUS: %d" % sanitize.main([], ask=ask))
 PYTHON
         }
-        echo "== hwut.sanitize root -- a wrong answer, then 'q'"
+        echo "== hwut.sanitize.root -- a wrong answer, then 'q'"
         asked x q
         ls ../.. | sed 's/^/    stands: /'
         echo "== hwut.sanitize.propose -o proposal.txt"
@@ -324,19 +325,19 @@ PYTHON
         echo "== a face, now"
         face hwut.report.list < /dev/null 2>&1 | shown
         echo "STATUS: ${PIPESTATUS[0]}"
-        echo "== hwut.sanitize root . -- a boundary stands above"
-        face hwut.sanitize root . 2>&1 | shown
+        echo "== hwut.sanitize.root . -- a boundary stands above"
+        face hwut.sanitize.root . 2>&1 | shown
         echo "STATUS: ${PIPESTATUS[0]}"
-        echo "== hwut.sanitize root -- asks nothing where one stands"
-        face hwut.sanitize root < /dev/null 2>&1 | shown
+        echo "== hwut.sanitize.root -- asks nothing where one stands"
+        face hwut.sanitize.root < /dev/null 2>&1 | shown
         echo "STATUS: ${PIPESTATUS[0]}"
-        echo "== hwut.sanitize root -- no repository above: [1] the current directory"
+        echo "== hwut.sanitize.root -- no repository above: [1] the current directory"
         mkdir -p "$WORK/plain/TEST"
         cd "$WORK/plain/TEST"
         asked 1
         ls | sed 's/^/    stands: /'
-        echo "== hwut.sanitize root nosuch"
-        face hwut.sanitize root nosuch 2>&1 | shown
+        echo "== hwut.sanitize.root nosuch"
+        face hwut.sanitize.root nosuch 2>&1 | shown
         echo "STATUS: ${PIPESTATUS[0]}" ;;
     query_here)
         page test-a.sh '#     title   = "a"\n#     choices = ["one", "two"]\n' 'echo "a $1"'
@@ -350,8 +351,8 @@ PYTHON
             cd "$where"
             echo "== in ${where#$WORK/}" | sed "s|$WORK|the root|"
             face hwut.report.list -l nightly --directory="$WORK" | sed 's/^/   /'
-            face hwut.report.list -l nightly --directory="$WORK" > "$WORK/wish.txt"
-            face hwut.run --wishlist "$WORK/wish.txt" --brief --plain < /dev/null 2>&1 \
+            face hwut.report.list -l nightly --directory="$WORK" > wish.txt
+            face hwut.run --wishlist wish.txt --brief --plain < /dev/null 2>&1 \
                 | grep "^RESULTS" | sed 's/,[^,]*sec.*//; s/^/   /'
         done ;;
     label_unknown)

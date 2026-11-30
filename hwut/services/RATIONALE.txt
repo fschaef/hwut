@@ -9037,3 +9037,32 @@ DECISION  - 'hwut.features.find', '.set', '.rename', '.retire'; the
           same runs either way.
 COST      GOODs of the faces, the report, the help pages and the sanitize
           verbs re-recorded with the rulings.
+
+E-239  ONE FACE PER SANITIZE COMMAND; 'unlink' SPLITS; PATHS FROM THE
+       CALLER'S DIRECTORY                                                (2026-11-29)
+------------------------------------------------------------------------------
+PROBLEM   E-125 made every command of a proposal available as
+          'hwut.sanitize <command> <entity>': a space form no other family
+          of faces has. 'unlink' did two fundamentally different acts, a
+          GOOD case's '.link' (a file in GOOD/ changes) and a test header's
+          feature link (the test runs as before). 'hwut.report.list -l'
+          wrote its paths from the '--directory' asked (E-238).
+DECISION  Ruled 2026-11-29 (claude/NOTE-to-development-sanitize-faces):
+          - every command is a face, 'hwut.sanitize.<command>'
+            ('services/lib/sanitize/<command>.py', one call of
+            'sanitize.command_main'); its '--help' says what it touches.
+            The word in a proposal and the face's last name are one word.
+            'hwut.sanitize' alone refuses and names the faces, and the
+            face a former spelling meant. REPLACES E-125's space form.
+          - 'unlink' splits: 'unlink_good <dir>/GOOD/<case>.link',
+            'unlink_feature <dir>/<test> [<choice>] <link>'; 'unlink'
+            alone is refused naming both.
+          - 'published-follow' goes (PUBLISHED.csv goes, intend/47).
+            'matrix-forget' is spelt 'matrix_forget': a face's name is a
+            module's name.
+          - 'hwut.report.list' writes its paths from the CALLER'S
+            directory (f-7, again): standing in 'hwut/' and asking
+            '--directory=services/TEST', './services/TEST/test-x.py'. The
+            pipe into '--wishlist' from the same directory selects the
+            same runs. A path above the caller reads './../...': the './'
+            stays the list's own ground.

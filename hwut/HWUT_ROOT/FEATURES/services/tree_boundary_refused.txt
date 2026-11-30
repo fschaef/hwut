@@ -1,2 +1,2 @@
-A tree without 'HWUT_ROOT/setup.conf' is refused by every face in one line that names the way out, 'hwut.sanitize root'.
+A tree without 'HWUT_ROOT/setup.conf' is refused by every face in one line that names the way out, 'hwut.sanitize.root'.
 RATIONALE E-25; 'hwut.sanitize.propose --help' (no option).

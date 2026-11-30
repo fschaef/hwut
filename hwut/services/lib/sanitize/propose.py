@@ -33,7 +33,7 @@ delete it, and it is not done; then
     hwut.sanitize.apply <file>
 
 does what is left. Every line is also a command line of its own:
-'hwut.sanitize <command> <concerned entity>' does just that one.
+'hwut.sanitize.<command> <concerned entity>' does just that one.
 
 -------------------------------------------------------------------
 WHAT IT LOOKS FOR -- each aspect by its own flag; NONE STATED MEANS ALL
@@ -89,7 +89,7 @@ candidates.
     --links     A '.link' IN A GOOD/ THAT IS INSANE (bookkeeper B-32): it
                 names nothing it may -- its text gone, another link, a
                 file beyond its root -- or the case's own '.txt' stands
-                beside it. Healed by 'unlink': the link goes, the text
+                beside it. Healed by 'unlink_good': the link goes, the text
                 it named is never touched.
     --relations WHAT A HAND EDIT OF THE FEATURE TREE LEFT BEHIND, against
                 the links. Proposed: 'feature <file>' where a link names
@@ -99,10 +99,9 @@ candidates.
                 rows of MATRIX.csv and PUBLISHED.csv follow; SIMILAR ids
                 as commented 'rename' lines, so an unedited proposal
                 applies only sure pairs; 'retire <id>:<label>' and
-                'unlink <dir>/<test> [<choice>] <link>' for a link to a
-                detail deleted -- keep one; 'matrix-forget <id>' for a
-                row naming nothing; 'published-follow <old> <new>' for a
-                published id whose feature moved. What the detector
+                'unlink_feature <dir>/<test> [<choice>] <link>' for a
+                link to a detail deleted -- keep one; 'matrix_forget
+                <id>' for a row naming nothing. What the detector
                 'hwut.features.report' asks too finds besides -- a
                 feature without description, a generic feature nobody
                 derives from, a file of the past -- and the faults of the
@@ -114,7 +113,7 @@ candidates.
                 else can be judged without one. The repository's root
                 stands uncommented, the current directory as a
                 commented alternative. Healed by 'root', which writes
-                the file; 'hwut.sanitize root' alone asks instead.
+                the file; 'hwut.sanitize.root' alone asks instead.
     --wallflowers
                 THE WALLFLOWERS (R-103): one 'ignore <dir>/<file>' line
                 per file no test speaks for, backups included. Asked for

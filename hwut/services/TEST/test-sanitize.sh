@@ -26,7 +26,8 @@
 #
 # THE THREE FACES OF SANITIZE (services E-125): 'hwut.sanitize.propose'
 # writes commands, 'hwut.sanitize.apply' does what a file still holds,
-# 'hwut.sanitize <command> <entity>' does one.
+# 'hwut.sanitize.<command> <entity>', one face per command, does one;
+# 'hwut.sanitize' alone refuses and names them (ruled 2026-11-29).
 #
 # propose      PROPOSE ACTS ON NOTHING -- what it found still stands --
 #              and '-o <file>' writes what stdout carries, byte for byte.
@@ -62,6 +63,7 @@ export PYTHONPATH="$ROOT"
 PROPOSE="python3 -m hwut.services.lib.sanitize.propose"
 APPLY="python3 -m hwut.services.lib.sanitize.apply"
 COMMAND="python3 -m hwut.services.sanitize"
+SANITIZE="python3 -m hwut.services.lib.sanitize"
 unset NO_COLOR CI COLUMNS
 
 case "$1" in
@@ -155,7 +157,7 @@ lock)
     echo "--- a holder that LIVES (this very shell):"
     live_lock tree/suite/TEST
     commands --directory=tree --lock
-    face "$COMMAND" remove tree/suite/TEST/TMP/lock
+    face "$SANITIZE.remove" tree/suite/TEST/TMP/lock
     echo "the lock still stands: $([ -d tree/suite/TEST/TMP/lock ] && echo yes || echo NO)"
     ;;
 
@@ -231,7 +233,7 @@ unreachable)
     printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n    ignore = ["test-hidden.sh"]\n}\n' \
         > tree/suite/TEST/hwut.conf
     commands --directory=tree --orphans
-    face "$COMMAND" forget tree/suite/TEST/test-hidden.sh
+    face "$SANITIZE.forget" tree/suite/TEST/test-hidden.sh
     echo "the nominal still stands: $([ -f tree/suite/TEST/GOOD/test-hidden.sh.txt ] \
           && echo yes || echo NO)"
     ;;
@@ -277,22 +279,25 @@ command)
     mkdir -p tree/suite/TEST/OUT
     touch tree/suite/TEST/OUT/a.txt
     echo "--- done:"
-    face "$COMMAND" remove tree/suite/TEST/OUT
+    face "$SANITIZE.remove" tree/suite/TEST/OUT
     echo "--- nothing to do, it is gone:"
-    face "$COMMAND" remove tree/suite/TEST/OUT
+    face "$SANITIZE.remove" tree/suite/TEST/OUT
     echo "--- the path is none that 'remove' takes:"
-    face "$COMMAND" remove tree/suite/TEST/GOOD
+    face "$SANITIZE.remove" tree/suite/TEST/GOOD
     echo "--- the book, from '--directory':"
-    face "$COMMAND" book suite/TEST/test-app.sh --directory=tree
-    face "$COMMAND" book suite/TEST/test-app.sh --directory=tree
+    face "$SANITIZE.book" suite/TEST/test-app.sh --directory=tree
+    face "$SANITIZE.book" suite/TEST/test-app.sh --directory=tree
     echo "--- no nominal, nothing to book:"
-    face "$COMMAND" book tree/suite/TEST/test-none.sh
+    face "$SANITIZE.book" tree/suite/TEST/test-none.sh
     echo "--- an offered case is no orphan:"
-    face "$COMMAND" forget tree/suite/TEST/test-app.sh
+    face "$SANITIZE.forget" tree/suite/TEST/test-app.sh
     echo "--- words that spell no command:"
     face "$COMMAND" frget tree/suite/TEST/test-app.sh
-    face "$COMMAND" run tree
+    face "$SANITIZE.run" tree
     face "$COMMAND"
+    echo "--- the space form names the face; 'unlink' names both:"
+    face "$COMMAND" forget tree/suite/TEST/test-app.sh
+    face "$COMMAND" unlink tree/suite/TEST/GOOD/x.link
     ;;
 
 veto)

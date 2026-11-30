@@ -734,7 +734,8 @@ def _view_do(view, request, root, expand_f):
         #  '--directory=<path>': THAT DIRECTORY'S TABLES ONLY (4.5).
         for path in sorted(
                 each for each in view.relation.test_directory_db
-                if not view.run_path(_CRunAt(each)).startswith("..")):
+                if not os.path.relpath(os.path.join(view.top, each),
+                                       view.asked).startswith("..")):
             found = matrix_line_list(view, path)
             if found: line_list += found + [""]
         if line_list: line_list.pop()
@@ -856,7 +857,7 @@ def do(request):
                       % directory)
     root = os.path.abspath(directory)
     try:
-        view = view_of(root)
+        view = view_of(root, os.getcwd())
     except (RootConfMissing, ViewRefused) as error:
         raise Refused("REFUSED: %s" % error) from error
     if not view.relation.test_directory_db:

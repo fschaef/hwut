@@ -67,9 +67,9 @@
    $ hwut.run.stability 'test-*' --repeat=5
      exit 0
 -- hwut.sanitize
-   $ hwut.sanitize root
+   $ hwut.sanitize.root
      (asks at a terminal)
-   $ hwut.sanitize remove TMP
+   $ hwut.sanitize.remove TMP
      exit 0
 -- hwut.sanitize.apply
    $ hwut.sanitize.propose -o heal.txt

@@ -87,7 +87,7 @@ program  gcc-14          road    gcc-14                 '-fcondition-coverage': 
 program  java            road    default-jdk-headless   JaCoCo
 program  lcov            road    lcov                   the lcov tracefile road
 program  gcovr           road    gcovr                  the same
-program  hg              road    mercurial              a repository root 'hwut.sanitize root' offers
+program  hg              road    mercurial              a repository root 'hwut.sanitize.root' offers
 program  svn             road    subversion             the same
 program  brz             road    breezy                 the same
 program  darcs           road    darcs                  the same

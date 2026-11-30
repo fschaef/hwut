@@ -3,7 +3,7 @@
 --- a list with one line: that one
 STATUS: 0
 STDOUT {
-    ./storage/TEST/test-b.sh
+    ./tree/storage/TEST/test-b.sh
 }
 --- the same list, its one line commented out
 STATUS: 3

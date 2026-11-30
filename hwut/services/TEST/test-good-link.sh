@@ -45,7 +45,7 @@
 #               a bubble below, the link following it inward (ruled
 #               2026-11-03, plan/42 P-8: no way out, every way in).
 # sanitize      '--links': a link naming nothing, a link beside its case's
-#               own '.txt'; 'unlink' heals both, and refuses a sound link.
+#               own '.txt'; 'unlink_good' heals both, and refuses a sound link.
 # inward        a link INTO a bubble below its own (ruled 2026-11-03, plan/42
 #               P-8): 'c/TEST' links to 'e/TEST' in the bubble 'e/'; the
 #               run passes; 'hwut.good.link.show' of the text inside names
@@ -204,7 +204,7 @@ case "$1" in
         said hwut.sanitize.apply heal.txt | grep -E "unlink|exit"
         echo "== c/TEST/GOOD holds"; ls c/TEST/GOOD
         echo "== a sound link is not sanitize's"
-        echo "unlink b/TEST/GOOD/test-a.sh--y.link" > sound.txt
+        echo "unlink_good b/TEST/GOOD/test-a.sh--y.link" > sound.txt
         said hwut.sanitize.apply sound.txt | grep -E "unlink|exit"
         ls b/TEST/GOOD ;;
     *)

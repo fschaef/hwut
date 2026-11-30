@@ -1,2 +1,2 @@
-'hwut.sanitize <command> <entity>' does one line of a proposal: done, nothing to do, or refused by the tree.
+'hwut.sanitize.<command> <entity>' -- one face per command -- does one line of a proposal: done, nothing to do, or refused by the tree.
 README 'hwut.sanitize'; RATIONALE E-125.

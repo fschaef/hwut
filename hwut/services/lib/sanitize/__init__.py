@@ -1,12 +1,16 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 """
-'hwut.sanitize's two further faces, and the commands all three share
+THE SANITIZE FACES, and the commands they share
 (services E-125).
 
-    command.py   the commands -- remove, forget, book, remark, run --
-                 each JUDGING AGAIN before it acts; the reader of one
-                 line; the re-run trigger. 'hwut.sanitize <command>
-                 <entity>' does one, 'hwut.sanitize.apply' a file.
+    command.py   the commands -- remove, forget, move, book, remark,
+                 unlink_good, unlink_feature, ignore, run, root, and the
+                 feature tree's -- each JUDGING AGAIN before it acts;
+                 the reader of one line; the re-run trigger.
+    <command>.py ONE FACE PER COMMAND, 'hwut.sanitize.<command>
+                 <entity>', does one (ruled 2026-11-29, replacing E-125's
+                 'hwut.sanitize <command>'); 'hwut.sanitize.apply' a
+                 file; 'hwut.sanitize' alone refuses and names them.
     propose.py   'hwut.sanitize.propose [-o <file>]': ACTS ON NOTHING.
                  Walks the tree and writes what it finds as commands,
                  kind by kind, each block headed by the problem and

@@ -20,8 +20,9 @@ DESCRIPTION
        occurred: its word before '[FAIL]', its phrase and the number of
        cases; a paragraph saying what it means; a paragraph opening 'In
        order to heal, ' saying how it is resolved; a paragraph on how
-       'hwut.sanitize' heals it, where a command does; and 'CONCERNED:',
-       the cases as HINTS lists them -- directory, application, choice.
+       a 'hwut.sanitize.<command>' face heals it, where one does; and
+       'CONCERNED:', the cases as HINTS lists them -- directory,
+       application, choice.
 
        A plain difference from GOOD is the ordinary business of a test
        and is not explained here; neither is a case the book never saw.
@@ -208,7 +209,7 @@ def explanation_line_list(token, case_list):
     RETURN: list of str, what 'hwut.help' says of one failure: the head
             (its word, its phrase, how many cases); then, each after an
             empty line, the table's paragraphs wrapped -- what it means,
-            how it is healed, how 'hwut.sanitize' heals it where it
+            how it is healed, how a 'hwut.sanitize.<command>' face heals it where one
             does; then 'CONCERNED:' and the cases.
     """
     failure = failure_of(token)
@@ -557,7 +558,7 @@ def platform_line_list(directory, wish):
 def installed_line(directory):
     """
     RETURN: str, 'INSTALLED: hwut <version> -- no 'HWUT_ROOT/setup.conf' in or
-                 above '<directory>' => hwut.sanitize root', where no
+                 above '<directory>' => hwut.sanitize.root', where no
                  tree bounds 'directory' -- what a person reads right
                  after installing.
             None, where a 'HWUT_ROOT/setup.conf' bounds it.
@@ -570,7 +571,7 @@ def installed_line(directory):
     except RootConfMissing:
         import hwut.adm.version as version
         return ("INSTALLED: hwut %s -- no 'HWUT_ROOT/setup.conf' in or above "
-                "'%s' => hwut.sanitize root"
+                "'%s' => hwut.sanitize.root"
                 % (version.string, os.path.abspath(directory)))
     return None
 

@@ -7,8 +7,8 @@ STATUS: 1
             test-ok.sh       GOOD file carries unaccepted lines
     RESULTS: 0 ok, 3 fail, 0.03 [sec] total
 --- '--unaccepted' selects the cases with NO nominal: test-two.sh
-    ./test-two.sh a
-    ./test-two.sh b
+    ./tree/suite/TEST/test-two.sh a
+    ./tree/suite/TEST/test-two.sh b
 --- accepting them, and nothing else, without a question
 STATUS: 0
     ACCEPTED  2 of 2

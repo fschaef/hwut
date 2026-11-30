@@ -593,7 +593,7 @@ PY
         echo "== hwut.features.report";     "$BIN/hwut.features.report" 2>&1 | shown
         echo "== hwut.sanitize.propose";    "$BIN/hwut.sanitize.propose" -o f.txt 2>&1 | shown
         echo "== hwut.renovate";            "$BIN/hwut.renovate" 2>&1 | shown
-        echo "== hwut.sanitize root editor"; "$BIN/hwut.sanitize" root editor 2>&1 | shown ;;
+        echo "== hwut.sanitize.root editor"; "$BIN/hwut.sanitize.root" editor 2>&1 | shown ;;
     move-one-base|move-no-empty)
         #  Book D-75 (move-one-base): a move across directories writes every
         #  path from where hwut was called. MEASURED before: "in

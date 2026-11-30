@@ -1,35 +1,35 @@
 --- 'test-a.sh one': app and choice
 STATUS: 0
 STDOUT {
-    ./messaging/net/TEST/test-a.sh one
-    ./messaging/queue/TEST/test-a.sh one
-    ./storage/TEST/test-a.sh one
+    ./tree/messaging/net/TEST/test-a.sh one
+    ./tree/messaging/queue/TEST/test-a.sh one
+    ./tree/storage/TEST/test-a.sh one
 }
 --- the same as '--glob'
 STATUS: 0
 STDOUT {
-    ./messaging/net/TEST/test-a.sh one
-    ./messaging/queue/TEST/test-a.sh one
-    ./storage/TEST/test-a.sh one
+    ./tree/messaging/net/TEST/test-a.sh one
+    ./tree/messaging/queue/TEST/test-a.sh one
+    ./tree/storage/TEST/test-a.sh one
 }
 --- one app, every choice of it
 STATUS: 0
 STDOUT {
-    ./messaging/net/TEST/test-a.sh one
-    ./messaging/net/TEST/test-a.sh two
-    ./messaging/queue/TEST/test-a.sh one
-    ./messaging/queue/TEST/test-a.sh two
-    ./storage/TEST/test-a.sh one
-    ./storage/TEST/test-a.sh two
+    ./tree/messaging/net/TEST/test-a.sh one
+    ./tree/messaging/net/TEST/test-a.sh two
+    ./tree/messaging/queue/TEST/test-a.sh one
+    ./tree/messaging/queue/TEST/test-a.sh two
+    ./tree/storage/TEST/test-a.sh one
+    ./tree/storage/TEST/test-a.sh two
 }
 --- two choices of one app
 STATUS: 0
 STDOUT {
-    ./messaging/net/TEST/test-a.sh one
-    ./messaging/net/TEST/test-a.sh two
-    ./messaging/queue/TEST/test-a.sh one
-    ./messaging/queue/TEST/test-a.sh two
-    ./storage/TEST/test-a.sh one
-    ./storage/TEST/test-a.sh two
+    ./tree/messaging/net/TEST/test-a.sh one
+    ./tree/messaging/net/TEST/test-a.sh two
+    ./tree/messaging/queue/TEST/test-a.sh one
+    ./tree/messaging/queue/TEST/test-a.sh two
+    ./tree/storage/TEST/test-a.sh one
+    ./tree/storage/TEST/test-a.sh two
 }
 <hwut-end>

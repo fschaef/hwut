@@ -1,11 +1,11 @@
 
 --- --test-to-feature --directory=engine/compare/core ---
-    TEST                  #1          #2          #3          #4          #5          #6          #7          #8
-    test-pair.sh [plain]  PASS        .           .           .           .           .           .           .
-    test-pair.sh [gap]    FAIL        FAIL        FAIL        .           .           .           .           .
-    test-pair.sh [odd]    .           .           .           .           .           .           .           .           <- NONSENSE?
-    test-stray.sh         .           .           .           NO VERDICT  NO VERDICT  NO VERDICT  .           .
-    test-whole.sh         .           .           .           .           .           .           NO VERDICT  .
+    engine/compare/core/TEST  #1          #2          #3          #4          #5          #6          #7          #8
+    test-pair.sh [plain]      PASS        .           .           .           .           .           .           .
+    test-pair.sh [gap]        FAIL        FAIL        FAIL        .           .           .           .           .
+    test-pair.sh [odd]        .           .           .           .           .           .           .           .           <- NONSENSE?
+    test-stray.sh             .           .           .           NO VERDICT  NO VERDICT  NO VERDICT  .           .
+    test-whole.sh             .           .           .           .           .           .           NO VERDICT  .
       #1 engine.compare.core.line_pairing       IMPLEMENTED fail
       #2 engine.compare.core.missing_side       IMPLEMENTED fail
       #3 engine.compare.core.missing_side:mark  IMPLEMENTED fail
@@ -17,11 +17,11 @@
     
     OUTSIDE THE RELATION
         test run, links outside the relation
-            TEST/test-stray.sh   'engine.compare.core.line_pairng': names no feature -- did you mean 'engine.compare.core.line_pairing'?
-            TEST/test-stray.sh   '+port.send': a definition -- links name implementations
-            TEST/test-stray.sh   '$x.core': no 'hwut.conf' above names '$x'
+            engine/compare/core/TEST/test-stray.sh   'engine.compare.core.line_pairng': names no feature -- did you mean 'engine.compare.core.line_pairing'?
+            engine/compare/core/TEST/test-stray.sh   '+port.send': a definition -- links name implementations
+            engine/compare/core/TEST/test-stray.sh   '$x.core': no 'hwut.conf' above names '$x'
         NONSENSE? test run, links to no feature => hwut.help
-            TEST/test-pair.sh [odd]
+            engine/compare/core/TEST/test-pair.sh [odd]
 status: FAULT
 
 --- --test-to-feature --directory=engine/plain: none links ---
@@ -29,10 +29,10 @@ status: FAULT
     
     OUTSIDE THE RELATION
         test run, links outside the relation
-            ../compare/core/TEST/test-stray.sh   'engine.compare.core.line_pairng': names no feature -- did you mean 'engine.compare.core.line_pairing'?
-            ../compare/core/TEST/test-stray.sh   '+port.send': a definition -- links name implementations
-            ../compare/core/TEST/test-stray.sh   '$x.core': no 'hwut.conf' above names '$x'
+            engine/compare/core/TEST/test-stray.sh   'engine.compare.core.line_pairng': names no feature -- did you mean 'engine.compare.core.line_pairing'?
+            engine/compare/core/TEST/test-stray.sh   '+port.send': a definition -- links name implementations
+            engine/compare/core/TEST/test-stray.sh   '$x.core': no 'hwut.conf' above names '$x'
         NONSENSE? test run, links to no feature => hwut.help
-            ../compare/core/TEST/test-pair.sh [odd]
+            engine/compare/core/TEST/test-pair.sh [odd]
 status: FAULT
 <hwut-end>

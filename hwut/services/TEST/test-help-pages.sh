@@ -100,7 +100,7 @@ for name in sorted(EXAMPLE_DB):
                 *EDITOR*)             echo "   \$ $line"
                                       echo "     (a person's step)"
                                       continue ;;
-                "hwut.sanitize root") echo "   \$ $line"
+                "hwut.sanitize.root") echo "   \$ $line"
                                       echo "     (asks at a terminal)"
                                       continue ;;
             esac

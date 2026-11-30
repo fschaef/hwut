@@ -21,11 +21,9 @@ A PROPOSAL, by verb:
                              of PUBLISHED.csv follow; the file has moved
                              already
     retire <id>:<label>      a link names a detail that is gone: its
-    unlink <run> <link>      label into RETIRED_FEATURES/, or the link out
+    unlink_feature <run> <link>  label into RETIRED_FEATURES/, or the link out
                              of the header -- the author keeps one
-    matrix-forget <id>       a row of MATRIX.csv naming no feature
-    published-follow <old> <new>  a line of PUBLISHED.csv whose left side
-                             vanished, paired as 'rename' is
+    matrix_forget <id>       a row of MATRIX.csv naming no feature
 
 Where pairing fails, SIMILAR candidates by Levenshtein -- a distance of
 at most a third of the longer name, three at most -- stand as COMMENTED
@@ -158,7 +156,7 @@ def proposal_list(top):
         base, colon, label = link.partition(":")
         if colon and base in tree.entry_db:
             detail_list.append(CProposal("retire", (link,)))
-            detail_list.append(CProposal("unlink", run_word + (link,)))
+            detail_list.append(CProposal("unlink_feature", run_word + (link,)))
             continue
         if link in seen: continue
         seen.add(link)
@@ -176,7 +174,7 @@ def proposal_list(top):
         for each, gap in similar_tuple(link, free):
             rename_list.append(CProposal("rename", (link, each), True,
                                          "similar, d=%i" % gap))
-    matrix_list, published_list = [], []
+    matrix_list = []
     for name, feature_id in dangling:
         if name == MATRIX_NAME:
             partner = _paired(top, tree, feature_id, sorted(tree.entry_db))
@@ -185,29 +183,22 @@ def proposal_list(top):
                 rename_list.append(CProposal("rename", (feature_id,
                                                         partner)))
             elif partner is None:
-                matrix_list.append(CProposal("matrix-forget",
+                matrix_list.append(CProposal("matrix_forget",
                                              (feature_id,)))
         elif name == PUBLISHED_NAME:
-            partner = _paired(top, tree, feature_id, sorted(tree.entry_db))
-            followed = any(each.verb == "rename" and not each.commented_f
-                           and (feature_id == each.word_tuple[0]
-                                or feature_id.startswith(
-                                    (each.word_tuple[0] + ".",
-                                     each.word_tuple[0] + ":")))
-                           for each in rename_list)
-            if partner is not None and followed:
-                continue
-            if partner is not None:
-                published_list.append(CProposal("published-follow",
-                                                (feature_id, partner)))
-            else:
+            #  PUBLISHED.csv GOES (intend/47): a 'rename' above follows
+            #  the feature; a line left alone is said, nothing proposed.
+            if not any(each.verb == "rename" and not each.commented_f
+                       and (feature_id == each.word_tuple[0]
+                            or feature_id.startswith(
+                                (each.word_tuple[0] + ".",
+                                 each.word_tuple[0] + ":")))
+                       for each in rename_list):
                 note_list.append("features: %s names '%s', which stands "
-                                 "nowhere, and no feature pairs with it => "
-                                 "edit FEATURES/%s by hand"
+                                 "nowhere => edit FEATURES/%s by hand"
                                  % (PUBLISHED_NAME, feature_id,
                                     PUBLISHED_NAME))
-    result = feature_list + rename_list + detail_list + matrix_list \
-             + published_list
+    result = feature_list + rename_list + detail_list + matrix_list
     return result, note_list
 
 

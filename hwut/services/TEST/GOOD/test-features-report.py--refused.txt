@@ -25,7 +25,7 @@ status: REFUSED
 
 --- a tree no 'HWUT_ROOT/setup.conf' bounds ---
     REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '<tree>' -- the tree has no boundary (the climb ends at the transient ground 'TMP/', E-24)
-HINT: use 'hwut.sanitize root [dir]' to place one.
+HINT: use 'hwut.sanitize.root [dir]' to place one.
     usage: hwut.features.report [<query> | +<G>]... [--strict] [--count <condition>] [--columns <query>] [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--json=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
 status: REFUSED
 <hwut-end>

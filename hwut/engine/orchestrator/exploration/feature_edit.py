@@ -972,7 +972,7 @@ def matrix_forget_planned(tree, feature_id):
     _first_cell_rewritten(plan, "%s/%s/%s" % (_record_name(tree),
                                               FEATURES_NAME, MATRIX_NAME),
                           lambda cell: None if cell == feature_id else cell)
-    plan.line_list.append("matrix-forget %s" % feature_id)
+    plan.line_list.append("matrix_forget %s" % feature_id)
     return plan
 
 

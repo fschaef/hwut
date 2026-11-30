@@ -62,7 +62,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 export PYTHONPATH="$ROOT"
 PROPOSE="python3 -m hwut.services.lib.sanitize.propose"
-COMMAND="python3 -m hwut.services.sanitize"
+SANITIZE="python3 -m hwut.services.lib.sanitize"
 APPLY="python3 -m hwut.services.lib.sanitize.apply"
 unset NO_COLOR CI COLUMNS
 
@@ -119,7 +119,7 @@ app() {                   #  <dir> [<hwut.conf body>]: one application
 }
 
 booked() {                #  <dir>: the application's nominal entered in the book
-    $COMMAND book "tree/$1/TEST/test-app.sh" > /dev/null 2>&1
+    $SANITIZE.book "tree/$1/TEST/test-app.sh" > /dev/null 2>&1
 }
 
 CONSTRAINED='#! /bin/bash
@@ -142,7 +142,7 @@ constrained() {           #  <dir>: 'test-c.sh' whose b and c break their law
     printf 'x ((load: 150))\n<hwut-end>\n' > "tree/$1/TEST/GOOD/test-c.sh--b.txt"
     printf 'x ((once: 3))\n<hwut-end>\n'   > "tree/$1/TEST/GOOD/test-c.sh--c.txt"
     for choice in a b c; do
-        $COMMAND book "tree/$1/TEST/test-c.sh" $choice > /dev/null 2>&1
+        $SANITIZE.book "tree/$1/TEST/test-c.sh" $choice > /dev/null 2>&1
     done
 }
 
@@ -177,7 +177,7 @@ catalogue)
     printf 'far\n<hwut-end>\n' > tree/s14-orphan-readded/TEST/GOOD/test-re.sh.txt
     far c07-readded test-re.sh
     printf 'far\n<hwut-end>\n' > tree/c07-readded/TEST/GOOD/test-re.sh.txt
-    $COMMAND book tree/c07-readded/TEST/test-re.sh > /dev/null 2>&1
+    $SANITIZE.book tree/c07-readded/TEST/test-re.sh > /dev/null 2>&1
 
     printf 'far\n<hwut-end>\n' > tree/s15-orphan-twice/TEST/GOOD/test-two.sh.txt
     far c08-one test-two.sh
@@ -203,7 +203,7 @@ Bookkeeper('tree/s09-book-stale/TEST').run_id_of('test-app.sh', allocate_f=True)
         > tree/n02-choiceless/TEST/test-b.sh
     chmod +x tree/n02-choiceless/TEST/test-b.sh
     printf 'b\n<hwut-end>\n' > tree/n02-choiceless/TEST/GOOD/test-b.sh--x.txt
-    $COMMAND book tree/n02-choiceless/TEST/test-b.sh x > /dev/null 2>&1
+    $SANITIZE.book tree/n02-choiceless/TEST/test-b.sh x > /dev/null 2>&1
     printf 'b\n<hwut-end>\n' > tree/n02-choiceless/TEST/GOOD/test-b.sh.txt
 
     #  A LIST THAT MEETS '}' ENDS WITH A FAULT (hwut_hocon).
@@ -224,8 +224,8 @@ Bookkeeper('tree/c01-aspirant/TEST').run_id_of('test-new.sh', allocate_f=True)"
           --silent > /dev/null 2>&1 )
 
     constrained c04-remarked
-    $COMMAND remark tree/c04-remarked/TEST/test-c.sh b > /dev/null 2>&1
-    $COMMAND remark tree/c04-remarked/TEST/test-c.sh c > /dev/null 2>&1
+    $SANITIZE.remark tree/c04-remarked/TEST/test-c.sh b > /dev/null 2>&1
+    $SANITIZE.remark tree/c04-remarked/TEST/test-c.sh c > /dev/null 2>&1
 
     app c05-unreachable '    ignore = ["test-hidden.sh"]\n'
     booked c05-unreachable

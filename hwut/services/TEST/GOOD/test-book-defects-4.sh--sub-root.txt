@@ -1,14 +1,16 @@
-== hwut.sanitize root a/b
+== hwut.sanitize.root a/b
 REFUSED: root a/b -- a root stands above: './HWUT_ROOT/setup.conf' => none below it: a root below a root is a project of its own, never run from above
 exit 1
-== hwut.sanitize sub-root a/b
-REFUSED: 'sub-root' is retired: a root below a root is a project of its own, never run from above => keep the tree one project, or move the directory out of it
-exit 2
-== hwut.sanitize root .
+== hwut.sanitize.root .
 nothing to do: root . -- a root stands: './HWUT_ROOT/setup.conf'
 exit 0
+== hwut.sanitize sub-root a/b
+REFUSED: 'sub-root' is retired: a root below a root is a project of its own, never run from above => keep the tree one project, or move the directory out of it
+usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
+       faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.feature, hwut.sanitize.rename, hwut.sanitize.retire, hwut.sanitize.unlink_feature, hwut.sanitize.matrix_forget, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
+exit 2
 == a/b holds no root: 0 file(s)
-== hwut.sanitize root (in a/)
+== hwut.sanitize.root (in a/)
 REFUSED: root -- a root stands above: '../HWUT_ROOT/setup.conf' => none below it: a root below a root is a project of its own, never run from above
 exit 2
 <hwut-end>

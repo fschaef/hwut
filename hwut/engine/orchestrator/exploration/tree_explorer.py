@@ -638,7 +638,7 @@ def inherited_spec(parent, child):
 #  THE WAY OUT, SAID WITH THE REFUSAL (services E-25, amended
 #  2026-10-08): a hint like the run's own towards 'hwut.help', on a line
 #  of its own under whatever the face says.
-ROOT_CONF_HINT_STR = "HINT: use 'hwut.sanitize root [dir]' to place one."
+ROOT_CONF_HINT_STR = "HINT: use 'hwut.sanitize.root [dir]' to place one."
 
 
 class RootConfMissing(Exception):

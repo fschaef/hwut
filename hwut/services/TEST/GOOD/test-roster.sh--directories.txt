@@ -13,7 +13,7 @@ ROSTER {
 EXIT: 1
             (directory)   in roster, no such directory
     RESULTS: 5 ok, 1 fail
-    forget gfx/TEST  # moved? hwut.sanitize move gfx/TEST lib/gfx/TEST
+    forget gfx/TEST  # moved? hwut.sanitize.move gfx/TEST lib/gfx/TEST
 --- forget
 done: forget gfx/TEST
 ROSTER {

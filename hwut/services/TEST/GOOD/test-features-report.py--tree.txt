@@ -54,19 +54,19 @@ status: FAULT
                 doc        Pairs lines.
                 [IMPLEMENTED fail] engine.compare.core.line_pairing -- Two streams are aligned line by line, see @pairing. #core
                     published   PAIR-1
-                    [PASS] core/TEST/test-pair.sh [plain]
-                    [FAIL] core/TEST/test-pair.sh [gap]
+                    [PASS] engine/compare/core/TEST/test-pair.sh [plain]
+                    [FAIL] engine/compare/core/TEST/test-pair.sh [gap]
                 AGGREGATE engine/compare/core/missing_side -- A line present on one side only is shown whole. 1 implemented, 0 open; 0 ok, 1 fail, 0 untested
                     state      IMPLEMENTED fail
-                    [FAIL] core/TEST/test-pair.sh [gap]
+                    [FAIL] engine/compare/core/TEST/test-pair.sh [gap]
                     [IMPLEMENTED fail] engine.compare.core.missing_side:mark -- it is marked
-                        [FAIL] core/TEST/test-pair.sh [gap]
+                        [FAIL] engine/compare/core/TEST/test-pair.sh [gap]
                 [OPEN untested]    engine.compare.core.untested -- Nobody tests it.
             [IMPLEMENTED untested] engine.compare.never_run -- Linked, and not in the book.
-                [NO VERDICT] TEST/test-fresh.sh
+                [NO VERDICT] engine/compare/TEST/test-fresh.sh
             [IMPLEMENTED ok]   engine.compare.whole_page -- A whole page is judged.
-                [PASS] TEST/test-pages.sh [small]
-                [PASS] TEST/test-pages.sh [large]
+                [PASS] engine/compare/TEST/test-pages.sh [small]
+                [PASS] engine/compare/TEST/test-pages.sh [large]
         [OPEN untested]    engine.plain -- Plain
     
     RETIRED                                                              1 retired
@@ -74,10 +74,10 @@ status: FAULT
     
     OUTSIDE THE RELATION
         test run, links outside the relation
-            core/TEST/test-stray.sh   'engine.compare.core.line_pairng': names no feature -- did you mean 'engine.compare.core.line_pairing'?
-            core/TEST/test-stray.sh   '+port.send': a definition -- links name implementations
-            core/TEST/test-stray.sh   '$x.core': no 'hwut.conf' above names '$x'
+            engine/compare/core/TEST/test-stray.sh   'engine.compare.core.line_pairng': names no feature -- did you mean 'engine.compare.core.line_pairing'?
+            engine/compare/core/TEST/test-stray.sh   '+port.send': a definition -- links name implementations
+            engine/compare/core/TEST/test-stray.sh   '$x.core': no 'hwut.conf' above names '$x'
         NONSENSE? test run, links to no feature => hwut.help
-            core/TEST/test-pair.sh [odd]
+            engine/compare/core/TEST/test-pair.sh [odd]
 status: FAULT
 <hwut-end>

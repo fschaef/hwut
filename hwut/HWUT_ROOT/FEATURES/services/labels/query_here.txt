@@ -1,2 +1,2 @@
-The runs of a label piped from 'hwut.report.list -l' into '--wishlist' select the same runs from the root and from a test directory: the lines stand on the list's own ground.
-Once 'hwut.labels.query'; ruled 2026-10-09 (f-7).
+'hwut.report.list -l' writes the paths of its runs from the caller's directory, whatever '--directory' asks, so its pipe into '--wishlist' from the same directory selects the same runs from the root and from a test directory.
+Once 'hwut.labels.query'; ruled 2026-10-09 (f-7), again 2026-11-29.

@@ -120,24 +120,25 @@ select)
     ;;
 
 roundtrip)
-    #  Print, comment a line out, read it back.
+    #  Print, comment a line out, read it back. The list is kept where
+    #  it was printed: its './' is the caller's directory (E-239).
     fixture
     $FACE --directory=tree --glob "messaging/**/test-a.sh" \
-        > tree/messaging.txt
+        > messaging.txt
     sed -i '1i # the messaging quick check -- kept by hand' \
-        tree/messaging.txt
-    sed -i 's|^\./messaging/net/TEST/test-a.sh two|# ./messaging/net/TEST/test-a.sh two   -- too slow|' \
-        tree/messaging.txt
-    echo "THE FILE {"; sed 's/^/    /' < tree/messaging.txt; echo "}"
+        messaging.txt
+    sed -i 's|^\./tree/messaging/net/TEST/test-a.sh two|# ./tree/messaging/net/TEST/test-a.sh two   -- too slow|' \
+        messaging.txt
+    echo "THE FILE {"; sed 's/^/    /' < messaging.txt; echo "}"
     echo "READ BACK:"
-    face --directory=tree --wishlist tree/messaging.txt
+    face --directory=tree --wishlist messaging.txt
     ;;
 
 travels)
     #  A list inside the subtree it describes: './' is its OWN ground.
     fixture
     $FACE --directory=tree --glob "messaging/queue/**" \
-        | sed 's|^\./messaging/queue/|./|' > tree/messaging/queue/list.txt
+        | sed 's|^\./tree/messaging/queue/|./|' > tree/messaging/queue/list.txt
     echo "THE FILE, beside the tests it names {"
     sed 's/^/    /' < tree/messaging/queue/list.txt
     echo "}"
@@ -157,10 +158,10 @@ spent)
         printf 'b\n<hwut-end>\n'        > "tree/$where/TEST/GOOD/test-b.sh.txt"
     done
     $FACE --directory=tree --glob "messaging/**/test-a.sh one" \
-        > tree/quick.txt
-    echo "THE LIST {"; sed 's/^/    /' < tree/quick.txt; echo "}"
+        > quick.txt
+    echo "THE LIST {"; sed 's/^/    /' < quick.txt; echo "}"
     echo "WHAT RAN:"
-    $RUN --directory=tree --wishlist tree/quick.txt --plain --brief \
+    $RUN --directory=tree --wishlist quick.txt --plain --brief \
          --deterministic --jobs=1 > run.txt 2>&1
     echo "STATUS: $?"
     #  directory, test, choice of every case that RAN -- read off the

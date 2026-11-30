@@ -86,13 +86,12 @@ ARITY_DB = {
     "move":   (2, 2, "<dir>/<test> <new-dir> | <old-dir> <new-dir>"),
     "book":   (1, 2, "<dir>/<test> [<choice>]"),
     "remark": (1, 2, "<dir>/<test> [<choice>]"),
-    "unlink": (1, 3, "<dir>/GOOD/<case>.link | <dir>/<test> [<choice>] "
-                     "<feature link>"),
+    "unlink_good": (1, 1, "<dir>/GOOD/<case>.link"),
+    "unlink_feature": (2, 3, "<dir>/<test> [<choice>] <feature link>"),
     "feature": (1, 1, "HWUT_ROOT/FEATURES/<path>.txt"),
     "rename": (2, 2, "<old id> <new id>"),
     "retire": (1, 1, "<id>:<label>"),
-    "matrix-forget": (1, 1, "<id>"),
-    "published-follow": (2, 2, "<old id> <new id>"),
+    "matrix_forget": (1, 1, "<id>"),
     "ignore": (1, 1, "<dir>/<file>"),
     "run":    (2, 2, "<dir> <target>"),
     "root":   (1, 1, "<dir>"),
@@ -566,16 +565,7 @@ class CContext:
         return self._feature_plan_done(
             lambda tree: matrix_forget_planned(tree, word_tuple[0]))
 
-    def _do_published_follow(self, word_tuple):
-        """RETURN: CDone -- the line of PUBLISHED.csv names the new id; the
-                   published id stays."""
-        from hwut.engine.orchestrator.exploration.feature_edit \
-            import follow_planned
-        return self._feature_plan_done(
-            lambda tree: follow_planned(tree, *word_tuple, matrix_f=False,
-                                        link_f=False))
-
-    def _feature_unlink(self, word_tuple):
+    def _do_unlink_feature(self, word_tuple):
         """RETURN: CDone -- the feature link taken out of the test's
                    header ('<dir>/<test> [<choice>] <link>')."""
         from hwut.engine.orchestrator.exploration.feature_sanitize \
@@ -595,17 +585,16 @@ class CContext:
         self._touch_set.add(os.path.dirname(path))
         return CDone(E_Done.DONE)
 
-    def _do_unlink(self, word_tuple):
+    def _do_unlink_good(self, word_tuple):
         """RETURN: CDone -- the '.link' gone (bookkeeper B-32); the text it
-                   named is never touched. With a run and a feature link,
-                   the link out of the test's header."""
-        if len(word_tuple) > 1 or not word_tuple[0].endswith(".link"):
-            return self._feature_unlink(word_tuple)
+                   named is never touched."""
         path = self.path_of(word_tuple[0])
         if not path.endswith(".link") \
            or os.path.basename(os.path.dirname(path)) != "GOOD":
-            return CDone(E_Done.REFUSED, "'unlink' takes %s -- nothing else"
-                                         % ARITY_DB["unlink"][2])
+            return CDone(E_Done.REFUSED, "'unlink_good' takes %s -- nothing "
+                                         "else; a feature link: "
+                                         "'unlink_feature'"
+                                         % ARITY_DB["unlink_good"][2])
         if not os.path.isfile(path):
             return CDone(E_Done.NOTHING, "nothing stands there")
         #  JUDGED AGAIN BEFORE IT ACTS: a sound link alone in its case is

@@ -12,7 +12,7 @@ so every face refuses -- and HINTS at the way out
 
 PLACING ONE IS 'hwut.sanitize's (services E-25, amended 2026-10-08):
 'hwut.sanitize.propose' proposes 'root <directory>' and
-'hwut.sanitize.apply' -- or 'hwut.sanitize root <directory>' -- writes
+'hwut.sanitize.apply' -- or 'hwut.sanitize.root <directory>' -- writes
 it. This module holds the TEXT that is written and the CANDIDATES;
 the asking is the sanitize face's.
 
@@ -20,7 +20,7 @@ THE CANDIDATES (ruled 2026-10-08) are the REPOSITORY ROOTS at or above
 the directory -- of the open-source version control tools, each by
 the marker it leaves ('REPOSITORY_MARK_TUPLE') -- and THE CURRENT
 DIRECTORY.
-'hwut.sanitize root' with no directory puts them before a person as a
+'hwut.sanitize.root' with no directory puts them before a person as a
 menu; 'hwut.sanitize.propose' writes them as commands.
 
 WHAT IS WRITTEN IS NOT AN EMPTY BLOCK (E-25). The file carries the
@@ -276,7 +276,7 @@ def candidate_list(directory):
     THAT IS THE WHOLE LIST (ruled 2026-10-08): where a project is under
     version control its root is where a boundary belongs, and where it
     is not, the person stands where they mean. Any other directory is
-    named in words: 'hwut.sanitize root <dir>'.
+    named in words: 'hwut.sanitize.root <dir>'.
 
     THE CLIMB ENDS WHERE THE CONFIGURATION CLIMB ENDS (exploration
     R-76): a test directory's transient ground 'TEST/TMP' is not

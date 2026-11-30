@@ -293,14 +293,24 @@ The faces:
                  acts. Reports as 'hwut.accept.apply' does, closing on
                  'Done n/m'.
 
-    hwut.sanitize  (sanitize.py)
-                 '<command> <concerned entity>' does ONE line of a
+    hwut.sanitize.<command>  (lib/sanitize/<command>.py)
+                 ONE FACE PER COMMAND (ruled 2026-11-29, replacing
+                 E-125's 'hwut.sanitize <command>') does ONE line of a
                  proposal: 'remove' (a session, a dead lock, 'OUT/',
                  'TMP/'), 'forget' (an orphan, through 'hwut.remove'),
-                 'book' (the standing nominal entered as accepted),
-                 'remark' (constraint findings written into the
-                 nominal), 'run' (a project's target). Refused where the
-                 tree no longer finds the entity insane (E-125).
+                 'move', 'book' (the standing nominal entered as
+                 accepted), 'remark' (constraint findings written into
+                 the nominal), 'unlink_good' (a GOOD case's broken link),
+                 'unlink_feature' (a header's link to a detail gone),
+                 'ignore', 'run' (a project's target), 'root'; and the
+                 feature tree's 'feature', 'rename', 'retire',
+                 'matrix_forget'. Refused where the tree no longer finds
+                 the entity insane (E-125). The judgement is
+                 'sanitize.py''s, one function per aspect.
+    hwut.sanitize  (sanitize.py)
+                 alone does nothing: it refuses and names the faces,
+                 and the face a former spelling ('hwut.sanitize forget
+                 ...') meant.
 
     (adm/bundle.sh)
                  '--app <name>' bundles ONE FACE whole -- its module,

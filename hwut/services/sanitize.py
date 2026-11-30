@@ -1,14 +1,19 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE 'hwut.sanitize' COMMAND LINE -- one sanitize command, done.
+PURPOSE: THE SANITIZE COMMANDS AS FACES -- one face per command,
+         'hwut.sanitize.<command> <concerned entity>' (ruled 2026-11-29,
+         replacing E-125's 'hwut.sanitize <command> ...'); and the
+         judgement of every aspect, which propose, apply and the faces
+         share.
 
-    hwut.sanitize <command> <concerned entity> [--directory=<path>]
+    hwut.sanitize.<command> <concerned entity> [--directory=<path>]
 
 THE COMMANDS ARE THE LINES OF A PROPOSAL (services E-125). What
-'hwut.sanitize.propose' writes, line by line, this face does one at a
+'hwut.sanitize.propose' writes, line by line, each face does one at a
 time, and 'hwut.sanitize.apply <file>' does for every line a file
-still holds. The verb names the ACT; the entity names what it acts on,
+still holds. A command's word in the file and its face's last name are
+one word. The verb names the ACT; the entity names what it acts on,
 relative to '--directory' (the current directory where none is given):
 
     remove <dir>/TMP/session     a session's wreckage
@@ -25,6 +30,15 @@ relative to '--directory' (the current directory where none is given):
                                  <new-dir> now, with nothing recorded of
                                  it there: its records carried after it,
                                  through 'hwut.move' (E-131)
+    unlink_good <dir>/GOOD/<case>.link
+                                 a link of a GOOD case that is broken or
+                                 doubled: the '.link' file goes, the
+                                 text it named stays
+    unlink_feature <dir>/<test> [<choice>] <feature link>
+                                 a link to a detail gone: the link leaves
+                                 the test header's 'features' list
+    ignore <dir>/<file>          a file the tree should not judge: named
+                                 in the directory's ignore list
     book   <dir>/<test> [<choice>]
                                  a nominal stands and the book
                                  disagrees: the standing nominal is
@@ -66,6 +80,8 @@ what the recordings of its directory rest on, so every test application
 there is TOUCHED: younger than every recording, every refreshing face
 runs it next time it is asked. 'run' touches every directory below its
 own.
+
+'hwut.sanitize' ALONE does nothing: it refuses and names the faces.
 
 EXIT STATUS (E-1, services/_exit.py):
     0  done, or nothing to do
@@ -176,13 +192,13 @@ ISSUE_KIND_TUPLE = (
         "'remark' writes each finding into the nominal after the line that",
         "caused it -- a variable never bound at the head -- and stains the",
         "book 'constraint'. Nothing is removed; mend the nominal.")),
-    CIssueKind("link-broken", "unlink", (
+    CIssueKind("link-broken", "unlink_good", (
         "LINK NAMES NOTHING: a '.link' stands in place of a case's GOOD and",
         "cannot be followed -- its text is gone, it names another link,",
         "or it reaches beyond its root (bookkeeper B-32).",
         "'unlink' removes the link; the case then has no GOOD, and is",
         "accepted anew or linked anew ('hwut.good.link').")),
-    CIssueKind("link-twice", "unlink", (
+    CIssueKind("link-twice", "unlink_good", (
         "TWO NOMINALS FOR ONE CASE: a '.txt' and a '.link' stand for it;",
         "the '.txt' is what is read (bookkeeper B-32).",
         "'unlink' removes the link; the case keeps its own '.txt'.")),
@@ -201,20 +217,16 @@ ISSUE_KIND_TUPLE = (
     CIssueKind("detail-gone", "retire", (
         "DETAIL GONE: a link names a detail whose paragraph was deleted.",
         "'retire' writes its label into RETIRED_FEATURES/ -- the links then",
-        "count as none; 'unlink' below takes the link out of the header.",
+        "count as none; 'unlink_feature' below takes the link out of the",
+        "header.",
         "Keep one of the two lines.")),
-    CIssueKind("link-gone", "unlink", (
-        "A LINK TO A DETAIL GONE: 'unlink <run> <link>' takes the link out",
-        "of the test's header; the other links stay.")),
-    CIssueKind("matrix-dangling", "matrix-forget", (
+    CIssueKind("link-gone", "unlink_feature", (
+        "A LINK TO A DETAIL GONE: 'unlink_feature <run> <link>' takes the link",
+        "out of the test's header; the other links stay.")),
+    CIssueKind("matrix-dangling", "matrix_forget", (
         "MATRIX ROW NAMES NOTHING: a row of FEATURES/MATRIX.csv names no",
         "feature, and nothing pairs with it.",
-        "'matrix-forget' drops the row.")),
-    CIssueKind("published-dangling", "published-follow", (
-        "PUBLISHED ID LEFT BEHIND: a line of FEATURES/PUBLISHED.csv names an",
-        "id that vanished, and one feature pairs with it.",
-        "'published-follow <old> <new>' gives the published id to the new",
-        "one; the published id itself is never touched.")),
+        "'matrix_forget' drops the row.")),
     CIssueKind("session", "remove", (
         "SESSION WRECKAGE: a 'TMP/session/' outlived its run; nothing reads",
         "it between runs, and the next run makes its own.",
@@ -251,12 +263,10 @@ ISSUE_KIND_TUPLE = (
 )
 ISSUE_KIND_DB = {kind.name: kind for kind in ISSUE_KIND_TUPLE}
 FEATURE_KIND_SET = frozenset(("feature-missing", "feature-moved",
-                              "detail-gone", "link-gone", "matrix-dangling",
-                              "published-dangling"))
+                              "detail-gone", "link-gone", "matrix-dangling"))
 _FEATURE_VERB_DB = {"feature": "feature-missing", "rename": "feature-moved",
-                    "retire": "detail-gone", "unlink": "link-gone",
-                    "matrix-forget": "matrix-dangling",
-                    "published-follow": "published-dangling"}
+                    "retire": "detail-gone", "unlink_feature": "link-gone",
+                    "matrix_forget": "matrix-dangling"}
 
 #  The verbs, each once, in the order their first kind stands.
 #  (The verbs keep their order of before CR-8: the help names them.)
@@ -267,6 +277,17 @@ VERB_TUPLE = ("remove",) \
                                                for kind in ISSUE_KIND_TUPLE)
                      if v != "remove")
 RETIRED_VERB_DB = {
+    #  'unlink' SPLIT IN TWO (2026-11-29): a GOOD case's link and a test
+    #  header's feature link are fundamentally different acts.
+    "unlink": "'unlink' is two commands now => 'unlink_good "
+              "<dir>/GOOD/<case>.link' (a GOOD file changes), "
+              "'unlink_feature <dir>/<test> [<choice>] <feature link>' (a "
+              "test header loses one link)",
+    "matrix-forget": "'matrix-forget' is spelt 'matrix_forget' => "
+                     "matrix_forget <id>",
+    "published-follow": "'published-follow' is retired: PUBLISHED.csv goes "
+                        "(intend/47) => 'rename <old> <new>' follows a "
+                        "moved feature",
     "sub-root": "'sub-root' is retired: a root below a root is a project of "
                 "its own, never run from above => keep the tree one project, "
                 "or move the directory out of it",
@@ -377,7 +398,7 @@ def root_asked(directory, write, ask):
                  'directory'
             None, where they quit: nothing is to be written
 
-    THE MENU OF 'hwut.sanitize root' WITH NO DIRECTORY (ruled
+    THE MENU OF 'hwut.sanitize.root' WITH NO DIRECTORY (ruled
     2026-10-08): the repository roots at or above, the current
     directory, and 'q'. It speaks the checklist's idiom: a number in
     brackets picks, the prompt is '> ', an answer that picks nothing is
@@ -738,7 +759,7 @@ def directory_issue_tuple(start, exploration, wish=None):
                 if os.path.basename(os.path.dirname(d)) == name]
         note = None
         if len(pair) == 1:
-            note = CCommandNote("moved? hwut.sanitize move %s %s",
+            note = CCommandNote("moved? hwut.sanitize.move %s %s",
                                 shown(os.getcwd(), pair[0])
                                 .replace(os.sep, "/"))
         issue_list.append(CIssue("directory-gone", gone, (), note=note))
@@ -1060,21 +1081,57 @@ def directory_issue_list(root, directory, result, aspect_set, wanted_f):
     return issue_list, note_list
 
 
-# -- THE FACE: one command ---------------------------------------------------
+# -- THE FACES: one per command -------------------------------------------
 HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip()
-USAGE = "usage: hwut.sanitize <command> <concerned entity> " \
+
+
+def face_name(verb):
+    """RETURN: str, the face of the command 'verb': 'hwut.sanitize.<verb>'."""
+    return "hwut.sanitize." + verb
+
+
+USAGE = "usage: hwut.sanitize.<command> <concerned entity> " \
         "[--directory=<path>]\n" \
-        "       commands: %s; a whole proposal: " \
+        "       faces: %s; a whole proposal: " \
         "'hwut.sanitize.propose', 'hwut.sanitize.apply'" \
-        % ", ".join(VERB_TUPLE)
+        % ", ".join(face_name(v) for v in VERB_TUPLE)
 
 
 def main(argv=None, write=None, ask=None):
     """
-    RETURN: E_ExitCode, the exit status (E-1): OK where the command was
-            done or had nothing to do, FAULT where the tree refused it
-            or acting failed, REFUSED where the command line cannot be
-            read.
+    RETURN: E_ExitCode, REFUSED -- 'hwut.sanitize' alone does nothing: it
+            names the faces, and the face a former spelling
+            ('hwut.sanitize forget ...') meant; OK for '--help'.
+    """
+    if write is None: write = print
+    if argv is None:  argv  = sys.argv[1:]
+    if "--help" in argv:
+        from ._core import man_page
+        write(man_page("hwut.sanitize", HELP, usage=USAGE.split("\n")[0]))
+        return E_ExitCode.OK
+    word_list = [each for each in argv if not each.startswith("-")]
+    verb = word_list[0] if word_list else None
+    if verb in RETIRED_VERB_DB:
+        write("REFUSED: %s" % RETIRED_VERB_DB[verb])
+    elif verb in VERB_TUPLE:
+        write("REFUSED: one face per command => %s %s"
+              % (face_name(verb), " ".join(argv[argv.index(verb) + 1:])))
+    else:
+        from .lib.cmdline import did_you_mean
+        near = did_you_mean(verb, VERB_TUPLE) if verb else ""
+        write("REFUSED: 'hwut.sanitize' does nothing alone%s => one of %s"
+              % (" -- '%s' is no command%s" % (verb, near) if verb else "",
+                 ", ".join(face_name(v) for v in VERB_TUPLE)))
+    write(USAGE)
+    return E_ExitCode.REFUSED
+
+
+def command_main(verb, argv=None, write=None, ask=None, help_text=""):
+    """
+    RETURN: E_ExitCode, the exit status (E-1) of the face of 'verb': OK
+            where the command was done or had nothing to do, FAULT where
+            the tree refused it or acting failed, REFUSED where the
+            command line cannot be read.
 
     'ask' reads one answer after a prompt -- only 'root' with no
     directory asks; 'input' where none is given, and NOT CALLED where
@@ -1085,28 +1142,29 @@ def main(argv=None, write=None, ask=None):
     and done by the same command.
     """
     from .lib.sanitize.command import (CContext, line_of_words,
-                                                   done_line_list)
+                                                   done_line_list, ARITY_DB)
+    name  = face_name(verb)
+    usage = "usage: %s %s [--directory=<path>]" % (name, ARITY_DB[verb][2])
     if write is None: write = print
     if argv is None:  argv  = sys.argv[1:]
     if "--help" in argv:
         from ._core import man_page
-        write(man_page("hwut.sanitize", HELP,
-                       usage=USAGE.split("\n")[0]))
+        write(man_page(name, help_text, usage=usage))
         return E_ExitCode.OK
 
-    base, word_list = ".", []
+    base, word_list = ".", [verb]
     for argument in argv:
         if argument.startswith("--directory="):
             base = argument[len("--directory="):]
         elif argument.startswith("-"):
-            write("REFUSED: 'hwut.sanitize' does not take: %s" % argument)
-            write(USAGE)
+            write("REFUSED: '%s' does not take: %s" % (name, argument))
+            write(usage)
             return E_ExitCode.REFUSED
         else:
             word_list.append(argument)
     if not os.path.isdir(base):
         write("REFUSED: the directory '%s' does not exist" % base)
-        write(USAGE)
+        write(usage)
         return E_ExitCode.REFUSED
     if word_list == ["root"]:
         #  'root' ALONE ASKS WHERE (ruled 2026-10-08). A boundary that
@@ -1133,7 +1191,7 @@ def main(argv=None, write=None, ask=None):
         if ask is None:
             if not sys.stdin.isatty():
                 write("REFUSED: 'root' with no directory asks where, and "
-                      "nobody can answer -- name it: 'hwut.sanitize root "
+                      "nobody can answer -- name it: 'hwut.sanitize.root "
                       "<dir>'")
                 return E_ExitCode.REFUSED
             ask = input
@@ -1144,7 +1202,7 @@ def main(argv=None, write=None, ask=None):
         word_list = ["root", chosen]
     command = line_of_words(word_list)
     if isinstance(command, str):
-        write_refusal(write, "REFUSED: %s" % command, USAGE)
+        write_refusal(write, "REFUSED: %s" % command, usage)
         return E_ExitCode.REFUSED
 
     context = CContext(base)

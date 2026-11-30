@@ -26,6 +26,6 @@
     exit 2
 >>> no HWUT_ROOT/setup.conf
     REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '.' -- the tree has no boundary
-    HINT: use 'hwut.sanitize root [dir]' to place one.
+    HINT: use 'hwut.sanitize.root [dir]' to place one.
     exit 2
 <hwut-end>

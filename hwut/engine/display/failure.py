@@ -311,7 +311,7 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "'.link' stands in its place and names nothing it may "
              "(bookkeeper B-32).",
              "Restore it from git, or record it with 'hwut.play' and "
-             "accept anew with 'hwut.accept'. A link: 'hwut.sanitize' says "
+             "accept anew with 'hwut.accept'. A link: 'hwut.sanitize.propose' says "
              "why it cannot be followed; 'hwut.good.link' writes it anew."),
     _failure(_F.NOMINAL_WITHOUT_END,
              "GOOD file does not end in <hwut-end>",
@@ -458,8 +458,8 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "records, and it does not stand: deleted, moved, or lost in a "
              "merge -- its books went with it, and without the roster the "
              "run would only have grown smaller (CR-2).",
-             "If it moved: 'hwut.sanitize move <old>/TEST <new>/TEST'. If "
-             "it is gone on purpose: 'hwut.sanitize forget <old>/TEST'.",
+             "If it moved: 'hwut.sanitize.move <old>/TEST <new>/TEST'. If "
+             "it is gone on purpose: 'hwut.sanitize.forget <old>/TEST'.",
              "'hwut.sanitize.propose' proposes 'move <old> <new>' where an "
              "unrecorded TEST directory holds a book naming the same "
              "applications, and 'forget <old>' else, which drops the "

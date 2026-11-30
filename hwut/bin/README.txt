@@ -39,8 +39,13 @@ no 'python3' stands on PATH, 'services/_no_python.sh', which says so
                         hwut.help     hwut.about    hwut.affected
                         hwut.remove
                         hwut.rename   hwut.move
-                        hwut.sanitize hwut.sanitize.propose
-                        hwut.sanitize.apply  hwut.pype
+                        hwut.sanitize.propose  hwut.sanitize.apply
+                        hwut.sanitize.<command>, one face per command:
+                          remove forget move book remark unlink_good
+                          unlink_feature ignore run root feature rename
+                          retire matrix_forget
+                        hwut.sanitize (alone: refuses, names the faces)
+                        hwut.pype
                         hwut.support (<language> <dir>, the language one
                         of 17: python, perl, c, cpp, java, rust, go, node,
                         verilog, vhdl, bash, powershell, erlang, guile,

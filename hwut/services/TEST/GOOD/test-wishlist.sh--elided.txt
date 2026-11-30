@@ -7,10 +7,10 @@ THE FILE {
 READ BACK, expanded:
 STATUS: 0
 STDOUT {
-    ./messaging/net/TEST/test-a.sh one
-    ./messaging/net/TEST/test-a.sh two
-    ./messaging/net/TEST/test-b.sh
-    ./storage/TEST/test-a.sh one
+    ./tree/messaging/net/TEST/test-a.sh one
+    ./tree/messaging/net/TEST/test-a.sh two
+    ./tree/messaging/net/TEST/test-b.sh
+    ./tree/storage/TEST/test-a.sh one
 }
 --- a ditto with no predecessor, refused by name
 STATUS: 2

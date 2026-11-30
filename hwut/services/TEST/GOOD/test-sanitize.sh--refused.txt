@@ -63,8 +63,8 @@ STDOUT {
 }
 STATUS: 2
 STDOUT {
-    REFUSED: 'hwut.sanitize' does not take: --sideways
-    usage: hwut.sanitize <command> <concerned entity> [--directory=<path>]
-           commands: remove, move, forget, book, remark, unlink, feature, rename, retire, matrix-forget, published-follow, ignore, run, root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
+    REFUSED: one face per command => hwut.sanitize.remove x/OUT
+    usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
+           faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.feature, hwut.sanitize.rename, hwut.sanitize.retire, hwut.sanitize.unlink_feature, hwut.sanitize.matrix_forget, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
 }
 <hwut-end>

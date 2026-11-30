@@ -1,2 +1,2 @@
-'hwut.sanitize root <dir>' writes 'HWUT_ROOT/setup.conf' with its language table; without <dir> it asks with a menu of the repository roots, the current directory and 'q', and refuses where nobody can answer.
+'hwut.sanitize.root <dir>' writes 'HWUT_ROOT/setup.conf' with its language table; without <dir> it asks with a menu of the repository roots, the current directory and 'q', and refuses where nobody can answer.
 RATIONALE E-25; 'hwut.sanitize --help' (root).

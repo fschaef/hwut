@@ -25,7 +25,7 @@ day (the numbered RATIONALE of 'engine' and 'services', 'adm/WORK',
 DISCUSSIONS), the feature tree 'HWUT_ROOT/FEATURES/' and
 'HWUT_ROOT/RETIRED_FEATURES/', whose files for a departing port a split
 removes, the roster 'HWUT_ROOT/directories.txt', whose entries for it
-'hwut.sanitize forget' drops (bookkeeper B-33), and 'GOOD/' directories: a
+'hwut.sanitize.forget' drops (bookkeeper B-33), and 'GOOD/' directories: a
 nominal prints what its test does, and a test that reaches a port names it
 in its own source, which is read.
 ______________________________________________________________________________

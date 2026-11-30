@@ -37,20 +37,32 @@ STDOUT {
 --- words that spell no command:
 STATUS: 2
 STDOUT {
-    REFUSED: unknown command 'frget' -- did you mean 'forget'?
-    usage: hwut.sanitize <command> <concerned entity> [--directory=<path>]
-           commands: remove, move, forget, book, remark, unlink, feature, rename, retire, matrix-forget, published-follow, ignore, run, root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
+    REFUSED: 'hwut.sanitize' does nothing alone -- 'frget' is no command -- did you mean 'forget'? => one of hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.feature, hwut.sanitize.rename, hwut.sanitize.retire, hwut.sanitize.unlink_feature, hwut.sanitize.matrix_forget, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root
+    usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
+           faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.feature, hwut.sanitize.rename, hwut.sanitize.retire, hwut.sanitize.unlink_feature, hwut.sanitize.matrix_forget, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
 }
 STATUS: 2
 STDOUT {
     REFUSED: 'run' takes <dir> <target>
-    usage: hwut.sanitize <command> <concerned entity> [--directory=<path>]
-           commands: remove, move, forget, book, remark, unlink, feature, rename, retire, matrix-forget, published-follow, ignore, run, root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
+    usage: hwut.sanitize.run <dir> <target> [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
-    REFUSED: no command -- one of remove, move, forget, book, remark, unlink, feature, rename, retire, matrix-forget, published-follow, ignore, run, root
-    usage: hwut.sanitize <command> <concerned entity> [--directory=<path>]
-           commands: remove, move, forget, book, remark, unlink, feature, rename, retire, matrix-forget, published-follow, ignore, run, root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
+    REFUSED: 'hwut.sanitize' does nothing alone => one of hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.feature, hwut.sanitize.rename, hwut.sanitize.retire, hwut.sanitize.unlink_feature, hwut.sanitize.matrix_forget, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root
+    usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
+           faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.feature, hwut.sanitize.rename, hwut.sanitize.retire, hwut.sanitize.unlink_feature, hwut.sanitize.matrix_forget, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
+}
+--- the space form names the face; 'unlink' names both:
+STATUS: 2
+STDOUT {
+    REFUSED: one face per command => hwut.sanitize.forget tree/suite/TEST/test-app.sh
+    usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
+           faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.feature, hwut.sanitize.rename, hwut.sanitize.retire, hwut.sanitize.unlink_feature, hwut.sanitize.matrix_forget, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
+}
+STATUS: 2
+STDOUT {
+    REFUSED: 'unlink' is two commands now => 'unlink_good <dir>/GOOD/<case>.link' (a GOOD file changes), 'unlink_feature <dir>/<test> [<choice>] <feature link>' (a test header loses one link)
+    usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
+           faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.feature, hwut.sanitize.rename, hwut.sanitize.retire, hwut.sanitize.unlink_feature, hwut.sanitize.matrix_forget, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
 }
 <hwut-end>

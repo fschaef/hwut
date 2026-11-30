@@ -20,11 +20,13 @@ it as text:
 tests that quick-check the messaging framework' -- which is a thing a
 person maintains and a glob is not.
 
-THE LEADING './' IS THE LIST'S OWN GROUND. A wishlist read back
-resolves './' against the DIRECTORY OF THE WISHLIST FILE, so a list
-beside the tree it describes travels with it. This face prints from
-the run's root, so a list saved at the root reads back unchanged, and
-a list saved elsewhere is relative to where it sits.
+THE PATHS ARE WRITTEN FROM THE CALLER'S DIRECTORY (ruled 2026-10-09,
+f-7, and again 2026-11-29), whatever '--directory' asks: standing in
+'hwut/' and asking '--directory=services/TEST', a line reads
+'./services/TEST/test-x.py'. So a line can be copied into the shell
+where it was printed, and a list saved where it was asked reads back
+the same runs: a wishlist read back resolves './' against the
+DIRECTORY OF THE WISHLIST FILE.
 
 WHAT IS PRINTED IS A TARGET, not a report: no verdict, no time, no
 count. A comment an author adds is theirs; this face adds none, so
@@ -104,16 +106,26 @@ def target_line(relative_directory, source_file, choice):
     return path if choice is None else "%s %s" % (path, choice)
 
 
-def line_tuple_of(root, wish, warning_list=None):
+def line_tuple_of(root, wish, warning_list=None, ground=None):
     """
     YIELD: [0] str  one wishlist line per selected case, in WALK ORDER
                     -- the order a run would take them, so a list read
-                    top to bottom reads as the run reads.
+                    top to bottom reads as the run reads -- its path
+                    written from 'ground' (the walk's root where None).
 
     Raises SelectionError where the wish names what the tree does not
     hold -- refused at the door, as everywhere.
     """
     if warning_list is None: warning_list = []
+    #  FROM THE CALLER'S DIRECTORY: the walk's directories are relative
+    #  to 'root'; written from 'ground' where one is given.
+    def line_of(where, source_file, choice):
+        """RETURN: str, the wishlist line of a case of the walk's
+        directory 'where', written from 'ground'."""
+        if ground is not None:
+            where = os.path.relpath(os.path.join(root, where), ground)
+        return target_line(where, source_file, choice)
+
     found = selection.of_tree(root, wish, view_at(root))
     warning_list.extend(found.warning_tuple)
     #  WHAT THE RUN FAILS BEFORE ANYTHING RUNS (services E-128, E-171): a
@@ -135,7 +147,7 @@ def line_tuple_of(root, wish, warning_list=None):
                                      tuple(result.fault_list),
                                      result.conf_fault_tuple):
             test, _, choice = name.partition(" ")
-            line_list.append(target_line(where, test, choice or None))
+            line_list.append(line_of(where, test, choice or None))
         return line_list
 
     #  THE WALK'S 'directory' IS RELATIVE to the root -- the very form a
@@ -149,7 +161,7 @@ def line_tuple_of(root, wish, warning_list=None):
             yield from unstood_line_list(previous)
         previous = entry.directory
         said_set.add(entry.directory)
-        yield target_line(entry.directory, entry.case.source_file,
+        yield line_of(entry.directory, entry.case.source_file,
                           entry.case.choice)
     if previous is not None:
         yield from unstood_line_list(previous)
@@ -159,9 +171,12 @@ def line_tuple_of(root, wish, warning_list=None):
 
 @dataclass(frozen=True)
 class Request:
-    """WHAT WAS ASKED of 'hwut.report.list' (E-101): the directory and the wish."""
+    """WHAT WAS ASKED of 'hwut.report.list' (E-101): the directory, the
+    wish, and the GROUND the lines are written from -- the face's caller's
+    directory; empty, a library call: the directory asked."""
     directory: str  = "."
     wish:      Wish = field(default_factory=Wish)
+    ground:    str  = ""
 
 
 @dataclass(frozen=True)
@@ -172,11 +187,13 @@ class Result:
     warning_tuple: tuple = ()
 
 
-def request_of(wish, directory, word_list):
-    """RETURN: Request, the record of a Wish and a directory."""
+def request_of(wish, directory, word_list, ground=""):
+    """RETURN: Request, the record of a Wish, a directory and the ground
+               its lines are written from ('' = the directory)."""
     return Request(
         directory = directory,
-        wish      = with_targets(wish, list(word_list))
+        wish      = with_targets(wish, list(word_list)),
+        ground    = ground
     )
 
 
@@ -205,7 +222,8 @@ def do(request):
     warning_list = []
     try:
         line_list = list(line_tuple_of(os.path.abspath(directory),
-                                       wish_of(request), warning_list))
+                                       wish_of(request), warning_list,
+                                       request.ground or None))
     except (RootConfMissing, SelectionError) as error:
         raise Refused("REFUSED: %s" % error) from error
     except LabelFileError as error:
@@ -268,8 +286,10 @@ def main(argv=None, write=None):
         write(USAGE)
         return E_ExitCode.REFUSED
 
-    return answered(do, request_of(wish, directory, word_list), write,
-                    printed)
+    #  THE FACE WRITES FROM ITS CALLER'S DIRECTORY; a library call keeps
+    #  the directory asked, so no caller's place enters its lines.
+    return answered(do, request_of(wish, directory, word_list, os.getcwd()),
+                    write, printed)
 
 
 if __name__ == "__main__":

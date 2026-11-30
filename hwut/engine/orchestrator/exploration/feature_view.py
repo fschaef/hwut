@@ -15,8 +15,7 @@ features of the tree ('tree_explorer.forest_top'): the IMPLEMENTATION ids
 of spec/46 section 3, generic features expanded. THE LINKS are the
 relation's ('feature_relation', the test headers' 'features = [...]',
 '$<name>' resolved), read over the whole tree below the top, whichever
-directory is asked: the directory asked only says from where the paths
-are written.
+directory is asked; the paths are written from the caller's directory.
 
 A LINK STANDS OUTSIDE THE RELATION (spec/46 4.3) where it names no
 implementation id -- the nearest id named, and the new id where the
@@ -241,6 +240,7 @@ class CView:
     outside_tuple:   tuple               # of (path, test, choice, link, why)
     top:             str
     asked:           str
+    ground:          str = ""            # the caller's directory
 
     def node_list(self):
         """RETURN: list of CNode, every feature of the view, the parent
@@ -271,10 +271,12 @@ class CView:
                           if not each.child_tuple])
 
     def run_path(self, run):
-        """RETURN: str, the TEST directory of 'run', addressed from the
-        directory the view was asked in ('/' between; '.' itself)."""
+        """RETURN: str, the TEST directory of 'run', addressed FROM THE
+        CALLER'S DIRECTORY (ruled 2026-11-29: one rule for every face
+        that prints paths of runs), '/' between, '.' itself."""
         return os.path.relpath(os.path.join(self.top, run.path),
-                               self.asked).replace(os.sep, "/")
+                               self.ground or self.asked) \
+                 .replace(os.sep, "/")
 
 
 def _count_of(node_list):
@@ -287,10 +289,12 @@ def _count_of(node_list):
     return count_db
 
 
-def view_of(directory):
+def view_of(directory, ground=None):
     """
     RETURN: CView, the features of the tree 'directory' stands in, joined
-            with every link below their top; paths written from
+            with every link below their top; paths written from 'ground'
+            -- a face passes the caller's directory (one rule for every
+            face that prints paths of runs, 2026-11-29) -- else from
             'directory'.
 
     RAISES: RootConfMissing, where no root bounds the tree; ViewRefused,
@@ -299,7 +303,8 @@ def view_of(directory):
     asked    = os.path.abspath(directory)
     tree     = features_of(asked)
     relation = relation_of_tree(os.path.dirname(tree.top))
-    return _view_joined(tree, relation, asked)
+    return _view_joined(tree, relation, asked,
+                        os.path.abspath(ground) if ground else asked)
 
 
 def outside_of(tree, relation):
@@ -318,7 +323,7 @@ def outside_of(tree, relation):
     return result
 
 
-def _view_joined(tree, relation, asked):
+def _view_joined(tree, relation, asked, ground):
     """RETURN: CView, 'tree' joined with 'relation' (asked at the top), as
     asked from 'asked'."""
     run_db = relation.run_db()
@@ -340,7 +345,7 @@ def _view_joined(tree, relation, asked):
     root_tuple = tuple(node(each) for each in tree.root_tuple)
     return CView(relation, tree, root_tuple, tuple(sorted(tree.retired_set)),
                  tuple(outside_of(tree, relation)),
-                 os.path.dirname(tree.top), asked)
+                 os.path.dirname(tree.top), asked, ground)
 
 
 def _childless(node):
@@ -377,7 +382,7 @@ def view_kept(view, id_set):
         return result
 
     return CView(view.relation, view.features, tuple(kept(view.root_tuple)),
-                 (), (), view.top, view.asked)
+                 (), (), view.top, view.asked, view.ground)
 
 
 # -- the label 'f/<id>' ------------------------------------------------------

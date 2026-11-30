@@ -35,7 +35,7 @@
 #              'moved?' where one directory bears the same name.
 # empty-dir    (CR-5) the last test moved out: before, 'orphans not judged
 #              -- the wish hides cases here', 'remove.propose' silent, and
-#              'hwut.sanitize move' said 'nothing is recorded of it'.
+#              'hwut.sanitize.move' said 'nothing is recorded of it'.
 # rename-noted (CR-6) renamed by hand: before, a bare 'forget', which drops
 #              the GOOD files; now the line is noted 'renamed? hwut.rename'.
 # rubbish-last (CR-8) before, 'remove <dir>/OUT' led every proposal.
@@ -146,20 +146,20 @@ directories)
     "$BIN/hwut.labels.create" screens --glob "test-screen.sh" > /dev/null
     echo "--- moved, nothing run"
     mv render gfx; proposed --directories
-    "$BIN/hwut.sanitize" move render/TEST gfx/TEST
+    "$BIN/hwut.sanitize.move" render/TEST gfx/TEST
     roster; grep -v '^#' HWUT_ROOT/labels.txt | sed 's/^/    /'
     echo "--- moved again, and run since"
     mkdir -p lib; mv gfx lib/gfx; ran; proposed --directories
     echo "--- forget"
-    "$BIN/hwut.sanitize" forget gfx/TEST; roster
+    "$BIN/hwut.sanitize.forget" gfx/TEST; roster
     echo "--- forget a directory that stands: refused"
-    "$BIN/hwut.sanitize" forget input/TEST; echo "STATUS: $?"
+    "$BIN/hwut.sanitize.forget" input/TEST; echo "STATUS: $?"
     ;;
 empty-dir)
     tree; mkdir -p world/TEST
     mv render/TEST/test-screen.sh world/TEST/
     echo "--- moved out"; proposed --orphans
-    ( cd render/TEST && "$BIN/hwut.sanitize" move test-screen.sh ../../world/TEST )
+    ( cd render/TEST && "$BIN/hwut.sanitize.move" test-screen.sh ../../world/TEST )
     echo "--- deleted"
     tree; rm render/TEST/test-screen.sh; proposed --orphans
     "$BIN/hwut.remove.propose" -o r.txt > /dev/null 2>&1
