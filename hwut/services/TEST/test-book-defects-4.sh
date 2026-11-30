@@ -315,12 +315,10 @@ PYEOF2
             ran above  --label slow
             ran above  --label fast ;;
         bubble-features)
-            #  THE BUBBLE BEGINS FEATURES OF ITS OWN (spec/46; the
-            #  showcase's case, ruled 2026-11-08): its own FEATURES/.
-            ( cd world && "$BIN/hwut.features.init" > /dev/null 2>&1 )
-            mkdir -p "$W/HWUT_ROOT/FEATURES/flows"
-            printf 'flows\n' > "$W/HWUT_ROOT/FEATURES/flows/this.txt"
-            printf 'a flow\n' > "$W/HWUT_ROOT/FEATURES/flows/flow.txt"
+            #  THE BUBBLE HAS FEATURE IDS OF ITS OWN (spec/47 1.1; the
+            #  showcase's case, ruled 2026-11-08): its own feature_db.csv.
+            printf 'feature ; reqif_id\nflows ;\nflows.flow ;\n' \
+                > "$W/HWUT_ROOT/feature_db.csv"
             sed -i 's/choices = \["x", "y"\]/features = ["flows.flow"] choices = ["x", "y"]/' "$W/TEST/test-w.sh"
             ( cd world && "$BIN/hwut.run" --plain > /dev/null 2>&1 )
             #  A FEATURE IS THE LABEL 'f/<feature>' (intend/three-worlds).

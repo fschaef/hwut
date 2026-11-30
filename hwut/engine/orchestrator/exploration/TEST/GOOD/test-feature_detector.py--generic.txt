@@ -1,3 +1,0 @@
-generic       NOTE  no feature derives from '+lone' => write 'this-is-lone.txt' into a feature's directory
-generic       NOTE  no feature derives from '+talk' => write 'this-is-talk.txt' into a feature's directory
-<hwut-end>

@@ -301,10 +301,12 @@ The faces:
                  'move', 'book' (the standing nominal entered as
                  accepted), 'remark' (constraint findings written into
                  the nominal), 'unlink_good' (a GOOD case's broken link),
-                 'unlink_feature' (a header's link to a detail gone),
-                 'ignore', 'run' (a project's target), 'root'; and the
-                 feature tree's 'feature', 'rename', 'retire',
-                 'matrix_forget'. Refused where the tree no longer finds
+                 'rename' (a link to an old id, through
+                 'hwut.features.rename'), 'unlink_feature' (a header's
+                 link to no feature id), 'ignore', 'run' (a project's
+                 target), 'root'. The feature tree's 'feature', 'retire',
+                 'matrix_forget' are hwuf's (spec/47 3.4). Refused where
+                 the tree no longer finds
                  the entity insane (E-125). The judgement is
                  'sanitize.py''s, one function per aspect.
     hwut.sanitize  (sanitize.py)

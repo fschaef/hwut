@@ -1,21 +1,7 @@
 exit 0
-.
-./GENERIC_FEATURES
-./GENERIC_FEATURES/compare
-./GENERIC_FEATURES/conf
-./GENERIC_FEATURES/cover
-./GENERIC_FEATURES/cover/compare
-./GENERIC_FEATURES/cover/conf
-./GENERIC_FEATURES/cover/pype
-./GENERIC_FEATURES/cover/region
-./GENERIC_FEATURES/cover/screen
-./GENERIC_FEATURES/pype
-./GENERIC_FEATURES/region
-./GENERIC_FEATURES/screen
-./demo
-./demo/cover
+setup.conf
     #  The feature names of the copied demonstration (spec/46 4.2): its
-        names = { p = "demo.cover" }
+        names = { p = "demo.python" }
 report exit 0
 0 link error(s) in the run
 <hwut-end>

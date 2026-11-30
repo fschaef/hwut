@@ -143,6 +143,6 @@ class ConfigFeatures:
     """OWED TO: the feature relation ('feature_relation.py').
 
     'feature_name_tuple' -- the features a test run PROVES, by their ids
-    (spec/46: the implementation ids of 'HWUT_ROOT/FEATURES/'). None:
+    (spec/47: the ids of 'HWUT_ROOT/feature_db.csv'). None:
     the run links to no feature."""
     feature_name_tuple: tuple | None = None

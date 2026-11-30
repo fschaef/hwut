@@ -1,5 +1,5 @@
-The Feature Faces -- the Forest, the Doc File, the Map
-------------------------------------------------------
+The Feature Faces -- the Ids of feature_db.csv
+----------------------------------------------
 
 coverage run --omit ./*.py -a *.py
 

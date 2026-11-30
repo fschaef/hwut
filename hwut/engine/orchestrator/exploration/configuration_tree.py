@@ -357,7 +357,12 @@ class DirectorySpec:
     'feature_name_db' holds the FEATURE NAMES of 'features { names = {
     p = "demo.rust" } }' (spec/46 4.2): '$p' at a link's beginning stands
     for the id. Names hold downward; a deeper 'hwut.conf' sets one anew.
-    None where nothing above names one."""
+    None where nothing above names one.
+
+    'feature_source' is 'features { source = "feature_db.csv" }' of a
+    'HWUT_ROOT/setup.conf' (spec/47 1.1): the file of feature ids the
+    links are checked against, relative to 'HWUT_ROOT/'. The root's
+    alone; None where it states none (the default name holds)."""
     title:           str | None = None   # the directory's own (X-INFO-DAT)
     on_entry:        str | None = None
     on_exit:         str | None = None
@@ -381,6 +386,7 @@ class DirectorySpec:
     platform_tuple:  tuple      = None   # of (name, spec): intend/26 o-53
     requires_tuple:  tuple      = None   # tool names: intend/26 o-57
     feature_name_db: dict       = None   # '$<name>' -> id: spec/46 4.2
+    feature_source:  str | None = None   # 'features.source': spec/47 1.1
     position:        Position   = None
 
 

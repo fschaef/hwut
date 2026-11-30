@@ -11,9 +11,9 @@ PURPOSE: THE LINKS OF THE TEST RUNS TO THE FEATURES -- per TEST directory,
 
     relation_of_tree(root)           -> CRelation
 
-WHAT A FEATURE IS AND WHERE IT STANDS is the tree's ('feature_tree',
-'HWUT_ROOT/FEATURES/'); a TEST directory defines nothing. 'feature_view'
-joins the two.
+WHAT A FEATURE IS is not known here: the ids stand in
+'HWUT_ROOT/feature_db.csv' ('feature_db'); a TEST directory defines
+nothing. 'feature_link' judges the links against the ids.
 
 THE RELATION
     A test run is addressed as '<path>/<test> [<choice>]', the path
@@ -26,7 +26,6 @@ ______________________________________________________________________________
 """
 import os
 import re
-import posixpath
 from   dataclasses import dataclass
 
 from ...bookkeeper.api import Bookkeeper
@@ -106,25 +105,6 @@ def _verdict_text(bookkeeper, test, choice):
     if verdict.passed_f:   return PASS
     if verdict.failed_f:   return FAIL
     return verdict.name
-
-
-def document_place(path, document):
-    """
-    RETURN: [0] str, where a feature's document stands, addressed from
-                the directory the relation was asked in ('/' between);
-                the document itself where it is a URL
-            [1] str, its '#<anchor>', '' where it names none
-            [2] bool, True where it is a URL ('<scheme>://...'), which
-                nothing here looks up
-
-    'path' is the directory whose file states the document, as the
-    relation addresses it; 'document' what the file states, a path from
-    that directory.
-    """
-    if "://" in document: return document, "", True
-    name, mark, anchor = document.partition("#")
-    place = posixpath.normpath(posixpath.join(path, name))
-    return place, mark + anchor, False
 
 
 def linked_name_tuple(parameters):

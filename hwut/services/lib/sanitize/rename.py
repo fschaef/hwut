@@ -1,16 +1,15 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'hwut.sanitize.rename' -- everything that names a feature moved by hand made to name its new id.
+PURPOSE: 'hwut.sanitize.rename' -- a link to an old id made to name the new one.
 
     hwut.sanitize.rename <concerned entity> [--directory=<path>]
 
-    <old id> <new id>    the links, the rows of MATRIX.csv, the lines
-                         of PUBLISHED.csv; where the old id still
-                         stands, the whole 'hwut.features.rename'
+    <old id> <new id>    the new id a row of 'HWUT_ROOT/feature_db.csv'
 
-TOUCHES test headers, 'hwut.conf' files and the tables of FEATURES/; the
-file has moved already.
+TOUCHES test headers and 'hwut.conf' files: every link and 'names' entry
+naming the old id, as 'hwut.features.rename <old id> <new id>' does
+(spec/47 2.4). The line is the one a '--list' file of that face holds.
 
 ONE LINE OF A PROPOSAL (services E-125): what 'hwut.sanitize.propose'
 writes as 'rename ...', this face does once and 'hwut.sanitize.apply'

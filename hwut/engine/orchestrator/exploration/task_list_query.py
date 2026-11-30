@@ -428,14 +428,14 @@ class CTestTaskListQuery(CTestTaskList):
         """
         RETURN: None. Fills 'feature_label_db' with the runs of every
                 feature label ('f/<id>') the wish names -- strictly:
-                a feature no forest or doc file knows is refused by name -- or
+                an id no 'feature_db.csv' row holds is refused by name -- or
                 a derived label of the view names, leniently: there an
                 unknown feature holds no run.
 
-        Raises SelectionError as 'feature_view.feature_label_case_set'
+        Raises SelectionError as 'feature_link.feature_label_case_set'
         does.
         """
-        from .feature_view import feature_label_case_set
+        from .feature_link import feature_label_case_set
         wanted = set()
         if self.wish.label_spec is not None:
             wanted = {name for name in label_name_tuple(

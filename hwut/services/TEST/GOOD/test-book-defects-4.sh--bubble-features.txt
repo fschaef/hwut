@@ -2,5 +2,5 @@
    TEST . . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
 RESULTS: 2 ok, 0 fail, <t> [sec], <t> [sec] total
 == above: hwut.run --label f/flows.flow
-REFUSED: 'f/flows.flow' asks for a feature: no 'HWUT_ROOT/FEATURES/' stands at '$WORK' => hwut.features.init
+REFUSED: 'f/flows.flow' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source = "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
 <hwut-end>

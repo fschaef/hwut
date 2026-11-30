@@ -339,11 +339,11 @@ PY
         "$BIN/hwut.run" --plain 2>&1 | grep -E "^END|^RESULTS" | shown ;;
     demo-documents)
         "$BIN/hwut.support" python "$WORK/demo" > /dev/null 2>&1; echo "exit $?"
-        #  SINCE spec/46: the copy carries the demonstration's features,
-        #  'FEATURES/demo/', and the generic features it derives from; its
-        #  'TEST/hwut.conf' names 'p', so the copied headers' '$p.<member>'
-        #  link.
-        ( cd "$WORK/demo/HWUT_ROOT/FEATURES" && find . -maxdepth 3 -type d | sort )
+        #  SINCE spec/47 2.5: the copy carries no feature directory and no
+        #  file of ids; its 'TEST/hwut.conf' names 'p', so the copied
+        #  headers' '$p.<member>' resolve as at home -- and, no file of ids
+        #  standing, none is judged.
+        ls "$WORK/demo/HWUT_ROOT"
         sed -n '/names/p' "$WORK/demo/TEST/hwut.conf"
         ( cd "$WORK/demo" && "$BIN/hwut.features.report" > /dev/null 2>&1; echo "report exit $?" )
         #  The run's verdicts are the machine's (the screen choices need a
@@ -587,9 +587,7 @@ PY
         page "$WORK/editor/TEST/test-e.sh" 'features = ["empty"] choices = ["x"]' 'echo "$1"'
         page test-t.sh 'choices = ["x"]' 'echo "$1"'
         cd "$WORK"
-        "$BIN/hwut.features.init" > /dev/null 2>&1
-        mkdir -p HWUT_ROOT
-        printf 'e\n' > HWUT_ROOT/FEATURES/empty.txt
+        printf 'feature ; reqif_id\nempty ;\n' > HWUT_ROOT/feature_db.csv
         echo "== hwut.features.report";     "$BIN/hwut.features.report" 2>&1 | shown
         echo "== hwut.sanitize.propose";    "$BIN/hwut.sanitize.propose" -o f.txt 2>&1 | shown
         echo "== hwut.renovate";            "$BIN/hwut.renovate" 2>&1 | shown
@@ -610,9 +608,7 @@ PY
             page "$WORK/world/TEST/test-$t.sh" 'features = ["same_seed"] choices = ["x"]' 'echo "$1"'
         done
         cd "$WORK"
-        "$BIN/hwut.features.init" > /dev/null 2>&1
-        mkdir -p HWUT_ROOT
-        printf 's\n' > HWUT_ROOT/FEATURES/same_seed.txt
+        printf 'feature ; reqif_id\nsame_seed ;\n' > HWUT_ROOT/feature_db.csv
         ( cd world/TEST && record && "$BIN/hwut.accept" --whole > /dev/null 2>&1 )
         ids() { sed -E 's/[A-Za-z0-9_-]{8}:same_seed/<id>:same_seed/g'; }
         if [ "$1" = move-one-base ]; then

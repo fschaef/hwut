@@ -1,59 +1,67 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.features.init, tree, find, set, rename, retire on scratch trees"
+#     title      = "The feature ids of feature_db.csv: read, reported, renamed in the links"
 #     choices {
-#         init     { features = ["services.lib.features.init_writes"] }
-#         tree     { features = ["services.lib.features.tree_prints"] }
-#         bubbles  { features = ["services.lib.features.forest_spans_bubbles"] }
-#         generic  { features = ["services.lib.features.tree_prints"] }
-#         find     { features = ["services.lib.features.find_prints", "services.lib.features.shorthand_calls"] }
-#         edit     { features = ["services.lib.features.set_writes", "services.lib.features.rename_rewrites", "services.lib.features.retire_withdraws"] }
+#         db       { features = ["services.lib.features.db_read"] }
+#         report   { features = ["services.lib.features.report_flat"] }
+#         links    { features = ["services.lib.features.run_hints_registration"] }
+#         label    { features = ["services.lib.features.label_glob"] }
+#         rename   { features = ["services.lib.features.rename_rewrites"] }
+#         sanitize { features = ["services.lib.features.sanitize_links"] }
 #     }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE FEATURE FACES that begin, print, ask and edit the tree, each
-         called as a person calls it, on a scratch tree.
+PURPOSE: WHAT hwut DOES WITH FEATURE IDS (spec/47 section 2): the file of
+         ids 'HWUT_ROOT/feature_db.csv' read, the links judged against it,
+         the flat 'hwut.features.report', 'f/<id|glob>', and
+         'hwut.features.rename' -- each face called as a person calls it,
+         on a scratch tree.
 
-CHOICES: init, tree, bubbles, generic, find, edit;
+CHOICES: db, report, links, label, rename, sanitize;
 
-init      FEATURES/, GENERIC_FEATURES/, RETIRED_FEATURES/ and the two files
-          written, each file with its comment; refused where FEATURES/
-          stands, where no 'HWUT_ROOT/setup.conf' stands, and for a word it
-          does not take.
+db        the file read: its ids sorted; a row out of order a NOTE; every
+          fault named with file and line -- the header, a row without ';',
+          an empty id, an id with '"', a definition, an id twice, two ids
+          differing by case only -- and then the file is not used;
+          'features { source = "..." }' names another file; an absolute
+          path is a fault of the root conf; no file: None.
+          'hwut.config.show --get features.source' prints the file's
+          absolute path; another key is refused naming the one it takes.
 
-tree      the tree with titles, sorted by name, children indented, details
-          as '<id>:<label>'; '--doc' with the texts; '--list' one id per
-          line, sorted; a subtree; an id that stands nowhere, refused with
-          'did you mean', and with the new id where the migration's table
-          knows the old one; a word it does not take; a tree with faults,
-          FAULT, every fault named.
+report    the page: per id state and verdict, its runs, the counts, the
+          block OUTSIDE (a link to no id with the nearest ids, the new id
+          of an old spelling, NONSENSE?), exit 1; ids and globs cut it,
+          no OUTSIDE; an id or a glob that selects nothing refused;
+          '--test-to-feature', '--feature-to-test'; '--json' with
+          "format"; the tree's options refused naming hwuf; no file of
+          ids: one line, exit 0; a faulty file: refused.
 
-bubbles   a 'HWUT_ROOT/setup.conf' below the root is another project
-          (intend/45 R-1, R-3): inside one without FEATURES/ the face
-          refuses, naming 'hwut.features.init'; one with its own tree
-          answers for itself.
+links     'hwut.run' ends with a LINK ERROR per link to no id; with 'HWUT_ROOT/FEATURES/' standing, ONE hint
+          that the file may be stale; a faulty file said once, no link
+          judged; no file, nothing.
 
-generic   collapsed by default: a deriving feature one line, '(+)', its
-          generic behind, its overrides and own features below; '--expand'
-          every member; a query that reaches inside a generic feature
-          expands that far, '<id>.**' expands; '--doc' with the promise of
-          an override; '--generic' the generic features with their bases
-          and members; '--list' the implementation ids.
+label     'f/<id>', 'f/<glob>' ('*' crossing '.' and ':'), 'f/"<id>"'
+          with a blank; an id that names nothing refused with the nearest
+          ids, an old spelling with its new id, a glob that selects
+          nothing refused; no file of ids refused naming it.
 
-find      'hwut.features.find': hits sorted, '--count' per top-level
-          feature, several queries a union, an empty answer exit 0, a
-          plain id that names nothing refused, no query refused with the
-          word on quoting; 'hwut.features.tree <query>'; the shorthand
-          faces: '--help' prints their one call, a missing word refused.
-edit      'hwut.features.set' with '--dry-run', then written; a refused
-          value; 'hwut.features.rename --dry-run' naming every file and
-          line, then done -- the header link, the application's link in
-          'hwut.conf', PUBLISHED.csv following; 'hwut.features.retire
-          --because=...' of a detail and of a feature.
+rename    'hwut.features.rename OLD NEW --dry-run', then done -- the
+          header link, a link through '$p', the application's link in
+          'hwut.conf'; '--list' with a swap in one pass; a merge keeps an
+          id once; refused: an OLD twice, a NEW that is no row, a line of
+          another form -- and nothing written; an OLD nobody uses a NOTE;
+          a 'names' value renamed, a link through it not renamed keeps
+          its id, written out.
+
+sanitize  'hwut.sanitize.propose --relations': 'rename' for an old
+          spelling, SIMILAR ids commented with a commented
+          'unlink_feature', an active 'unlink_feature' where none is near;
+          'hwut.sanitize.unlink_feature' and 'hwut.sanitize.rename' do one
+          line each, judged again.
 ______________________________________________________________________________
 """
 import os
@@ -63,172 +71,296 @@ import config                                                    # noqa F401
 from   config import HwutRunner                                  # noqa F401,E402
 
 import _fixture as fx                                            # noqa E402
-from hwut.services.lib.features import (init, tree, rename, retire, find,
-                                        set as set_face, compare, proof,
-                                        open as open_face)          # noqa E402
+from hwut.services.lib.features import report, rename           # noqa E402
+from hwut.engine.orchestrator.exploration import feature_db      # noqa E402
+from hwut.engine.orchestrator.exploration import feature_link    # noqa E402
+
+DB_HEAD = "feature ; reqif_id\n"
 
 
-def run_init():
-    """RETURN: None. 'hwut.features.init'."""
-    root = fx.tree()
-    fx.call("hwut.features.init", init, [], root)
-    for here, dir_list, file_list in sorted(os.walk(
-            os.path.join(root, "HWUT_ROOT"))):
-        dir_list.sort()
-        relative = os.path.relpath(here, root)
-        print("    %s/" % relative)
-        for name in sorted(file_list):
-            if name == "setup.conf": continue
-            fx.shown(root, os.path.join(relative, name))
-    fx.call("again: FEATURES/ stands", init, [], root)
-    fx.call("a word it does not take", init, ["gw"], root)
-    fx.call("no HWUT_ROOT/setup.conf", init, [], "/")
+def db_text(id_list):
+    """RETURN: str, a 'feature_db.csv' holding the ids of 'id_list'."""
+    return DB_HEAD + "".join("%s ;\n" % each for each in id_list)
 
 
-def run_tree():
-    """RETURN: None. 'hwut.features.tree'."""
-    root = fx.gateway()
-    fx.write(root, "HWUT_ROOT/feature-old-to-new.csv",
-             "keep-order ; gateway.forwarding.keep_order\n")
-    fx.call("hwut.features.tree", tree, [], root)
-    fx.call("--doc", tree, ["--doc"], root)
-    fx.call("--list", tree, ["--list"], root)
-    fx.call("a subtree", tree, ["gateway.forwarding"], root)
-    fx.call("a subtree, --list", tree, ["gateway.forwarding", "--list"],
-            root)
-    fx.call("an id that stands nowhere", tree, ["gateway.forwardng"], root)
-    fx.call("an old id", tree, ["keep-order"], root)
-    fx.call("a word it does not take", tree, ["-b"], root)
-    fx.write(root, "HWUT_ROOT/FEATURES/gateway/bad-name.txt", "\n")
-    fx.write(root, "HWUT_ROOT/FEATURES/PUBLISHED.csv", "nobody ; X\n")
-    fx.call("a tree with faults", tree, [], root)
+def project(id_list=None, test_db=None, extra_db=None):
+    """RETURN: str, a scratch project: 'HWUT_ROOT/feature_db.csv' with the
+    ids of 'id_list' (none where None), a shell test per entry of
+    'test_db' (path -> lines of its block), the files of 'extra_db'."""
+    file_db = dict(extra_db or {})
+    if id_list is not None:
+        file_db["HWUT_ROOT/feature_db.csv"] = db_text(sorted(id_list))
+    root = fx.tree(file_db)
+    for path, body in (test_db or {}).items():
+        fx.test(root, path, body)
+    return root
 
 
-def run_bubbles():
-    """RETURN: None. The tree and the bubbles below its root."""
-    root = fx.gateway()
-    fx.write(root, "inner/HWUT_ROOT/setup.conf", "hwut {\n}\n")
-    fx.write(root, "own/HWUT_ROOT/setup.conf", "hwut {\n}\n")
-    fx.write(root, "own/HWUT_ROOT/FEATURES/show/this.txt", "The showcase.\n")
-    fx.write(root, "own/HWUT_ROOT/FEATURES/show/case.txt", "A case.\n")
-    fx.call("from the top", tree, [], root)
-    fx.call("inside the bubble without a tree", tree, [],
-            os.path.join(root, "inner"))
-    fx.call("inside the bubble with one", tree, [],
-            os.path.join(root, "own"))
-
-
-GENERIC_DB = {
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/port/this.txt":
-        "What every port does.\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/port/receive.txt":
-        "A frame is received.\n[slot] in its slot\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/port/send.txt": "A frame is sent.\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/port/errors/this-is-errors.txt":
-        "Its errors.\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/errors/this.txt": "Bus errors.\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/errors/bus_off.txt": "Bus off.\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/errors/overrun.txt": "Overrun.\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/fast/this.txt": "A fast port.\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/fast/this-is-port.txt": "\n",
-    "HWUT_ROOT/FEATURES/GENERIC_FEATURES/fast/burst.txt": "Bursts.\n",
-    "HWUT_ROOT/FEATURES/gateway/this.txt": "The gateway.\n",
-    "HWUT_ROOT/FEATURES/gateway/port/this-is-port.txt": "The CAN port, 'port' by the name rule.\n",
-    "HWUT_ROOT/FEATURES/gateway/most/this-is-fast.txt": "The MOST port.\n",
-    "HWUT_ROOT/FEATURES/gateway/most/receive-in-this.txt":
-        "A MOST frame is received.\n[slot] in its MOST slot\n",
-    "HWUT_ROOT/FEATURES/gateway/most/ring.txt": "The ring closes.\n",
+IDS = ["play.ship", "play.ship.coast", "play.ship.damping",
+       "play.ship.thrust", "play.ship.thrust:timestep", "play.sea",
+       "SR 4711"]
+TESTS = {
+    "a/TEST/test-ship.sh": ['title = "ship"',
+                            'choices {',
+                            '    coast  { features = ["play.ship.coast"] }',
+                            '    thrust { features = ["play.ship.thrust:timestep"] }',
+                            '    slip   { features = ["play.ship.cost"] }',
+                            '    old    { features = ["play.ship.drag"] }',
+                            '    none   { }',
+                            '}'],
+    "b/TEST/test-sea.sh":  ['title = "sea"',
+                            'features = ["play.sea", "SR 4711"]'],
 }
+OLD_TABLE = "play.ship.drag ; play.ship.damping\n"
 
 
-def run_generic():
-    """RETURN: None. Two ports deriving from one generic feature."""
-    root = fx.tree(GENERIC_DB)
-    fx.call("hwut.features.tree", tree, [], root)
-    fx.call("--expand", tree, ["--expand"], root)
-    fx.call("a member reached: expanded that far", tree,
-            ["gateway.most.receive"], root)
-    fx.call("'.**': expanded", tree, ["gateway.port.**"], root)
-    fx.call("--doc, an override with its promise", tree,
-            ["gateway.most.receive", "--doc"], root)
-    fx.call("--generic", tree, ["--generic"], root)
-    fx.call("--list", tree, ["--list"], root)
+def links_shown(root, path):
+    """RETURN: None. Prints the lines of 'root/path' that hold links or
+    names -- 'features', 'names' -- below the file's name."""
+    print("    [%s]" % path)
+    with open(os.path.join(root, path), encoding="utf-8") as handle:
+        for line in handle.read().splitlines():
+            if "features" in line or "names" in line:
+                print("    | %s" % line)
 
 
-AXES = ('feature_attributes {\n'
-        '    review { values = ["open", "reviewed", "approved"]'
-        '  default = "open" }\n'
-        '}\n')
+def run_db():
+    """RETURN: None. The file read."""
+    fx.banner("a file, read")
+    root = project(None, extra_db={"HWUT_ROOT/feature_db.csv":
+        "# the projection\n" + DB_HEAD
+        + "b.two ;\na.one ; 4711\n\nc.three:label ;\n"})
+    db = feature_db.feature_db_of(root)
+    print("    ids:   %s" % ", ".join(db.id_tuple))
+    for line in db.note_tuple: print("    " + line)
+    print("    path:  %s" % fx.masked(db.path))
+    print("    glob 'a.*':  %s" % (db.glob_tuple("a.*"),))
+    print("    glob '*:*':  %s" % (db.glob_tuple("*:*"),))
+    print("    glob '[a]*': %s" % (db.glob_tuple("[a]*"),))
+
+    fx.banner("faults, each with file and line")
+    root = project(None, extra_db={"HWUT_ROOT/feature_db.csv":
+        "feature ; id\nno-semicolon\n ; \nq\"uote ;\n+G.m ;\nx ;\nx ;\n"
+        "Case ;\ncase ;\n"})
+    try:
+        feature_db.feature_db_of(root)
+    except feature_db.FeatureDbFault as fault:
+        print("    " + fx.masked(str(fault)).replace("\n", "\n    "))
+
+    fx.banner("'features { source }' names another file")
+    root = project(None, extra_db={
+        "HWUT_ROOT/setup.conf": 'hwut {\n    features { source = "ids/req.csv" }\n}\n',
+        "HWUT_ROOT/ids/req.csv": db_text(["DOORS.1", "DOORS.2"])})
+    db = feature_db.feature_db_of(root)
+    print("    %s: %s" % (fx.masked(db.path), ", ".join(db.id_tuple)))
+
+    from hwut.services.lib.config import show
+    fx.call("hwut.config.show --get features.source", show,
+            ["--get", "features.source"], root)
+    fx.call("hwut.config.show --get features.names", show,
+            ["--get", "features.names"], root)
+
+    fx.banner("an absolute 'source' is a fault of the root conf")
+    from hwut.engine.orchestrator.exploration import reader
+    _, _, fault_list = reader.read_conf(
+        'hwut {\n    features { source = "/etc/ids.csv" }\n}\n',
+        "HWUT_ROOT/setup.conf")
+    for each in fault_list: print("    %s" % each.message)
+
+    fx.banner("no file")
+    print("    %s" % feature_db.feature_db_of(project(None)))
 
 
-def run_find():
-    """RETURN: None. 'hwut.features.find', a query to the tree, the
-    shorthand faces."""
-    root = fx.gateway()
-    fx.write(root, "HWUT_ROOT/FEATURES/ATTRIBUTES.conf", AXES)
-    fx.write(root, "HWUT_ROOT/FEATURES/MATRIX.csv",
-             "feature ; review\ngateway.forwarding.fwd ; approved\n")
-    fx.call("gateway.**", find, ["gateway.**"], root)
-    fx.call("--count", find, ["**", "--count"], root)
-    fx.call("two queries, a union", find,
-            ["**[review==approved]", "**:*"], root)
-    fx.call("a query that finds none", find, ["gateway.*[review==reviewed]"],
-            root)
-    fx.call("a plain id that names nothing", find, ["gateway.forwardng"],
-            root)
-    fx.call("no query", find, [], root)
-    fx.call("a filter that does not fit", find, ["**[review>open]"], root)
-    fx.call("hwut.features.tree <query>", tree, ["**[review==approved]"],
-            root)
-    fx.call("hwut.features.compare --help", compare, ["--help"], root)
-    fx.call("hwut.features.proof, no word", proof, [], root)
-    fx.call("hwut.features.open gateway", open_face, ["gateway"], root)
+def run_report():
+    """RETURN: None. 'hwut.features.report'."""
+    root = project(IDS, TESTS, {"HWUT_ROOT/feature-old-to-new.csv": OLD_TABLE})
+    fx.call("hwut.features.report", report, [], root)
+    fx.call("hwut.features.report 'play.ship.*' play.sea", report,
+            ["play.ship.*", "play.sea"], root)
+    fx.call("hwut.features.report play.ship.cost", report,
+            ["play.ship.cost"], root)
+    fx.call("hwut.features.report play.ship.drag", report,
+            ["play.ship.drag"], root)
+    fx.call("hwut.features.report 'nowhere.*'", report, ["nowhere.*"], root)
+    fx.call("hwut.features.report --test-to-feature --directory=a", report,
+            ["--test-to-feature", "--directory=a"], root)
+    fx.call("hwut.features.report --feature-to-test 'play.ship.t*'",
+            report, ["--feature-to-test", "play.ship.t*"], root)
+    json_path = os.path.join(root, "f.json")
+    fx.call("hwut.features.report --json=f.json", report,
+            ["--json=f.json"], root)
+    with open(json_path, encoding="utf-8") as handle:
+        text = handle.read()
+    import re
+    text = re.sub(r'"hwut": "[^"]*"', '"hwut": "<version>"', text)
+    print("    " + "\n    ".join(fx.masked(text).splitlines()[:14]))
+    print("    ...")
+    for option in ("--html=x.html", "--code", "+G"):
+        fx.call("hwut.features.report %s" % option, report, [option], root)
+    fx.call("hwut.features.report (no feature_db.csv)", report, [],
+            project(None, TESTS))
+    fx.call("hwut.features.report (a faulty one)", report, [],
+            project(None, TESTS, {"HWUT_ROOT/feature_db.csv": "id ; x\n"}))
 
 
-def run_edit():
-    """RETURN: None. 'set', 'rename', 'retire' as a person calls them."""
-    root = fx.gateway()
-    fx.write(root, "HWUT_ROOT/FEATURES/ATTRIBUTES.conf", AXES)
-    fx.call("set --dry-run", set_face,
-            ["gateway.forwarding.*", "review=reviewed", "--dry-run"], root)
-    fx.shown(root, "HWUT_ROOT/FEATURES/MATRIX.csv")
-    fx.call("set", set_face, ["gateway.forwarding.*", "review=reviewed"],
-            root)
-    fx.shown(root, "HWUT_ROOT/FEATURES/MATRIX.csv")
-    fx.call("set, a refused value", set_face,
-            ["gateway", "review=done"], root)
-    fx.call("set, no assignment", set_face, ["gateway"], root)
-    fx.call("rename --dry-run", rename,
-            ["gateway.forwarding.keep_order", "gateway.forwarding.order",
-             "--dry-run"], root)
-    fx.call("rename", rename,
-            ["gateway.forwarding.keep_order", "gateway.forwarding.order"],
-            root)
-    fx.shown(root, "gw/TEST/hwut.conf")
-    with open(os.path.join(root, "gw/TEST/test-fwd.sh")) as handle:
-        print("    [gw/TEST/test-fwd.sh]")
-        print("".join("    | " + line for line in handle if "features" in line),
-              end="")
-    fx.shown(root, "HWUT_ROOT/FEATURES/PUBLISHED.csv")
-    fx.call("rename, the new id stands", rename,
-            ["gateway.forwarding.fwd", "gateway"], root)
-    fx.call("retire a detail", retire,
-            ["gateway.forwarding.order:bus", "--because=one bus only"], root)
-    fx.call("retire a feature", retire, ["gateway.forwarding.fwd"], root)
-    fx.shown(root, "HWUT_ROOT/RETIRED_FEATURES/gateway/forwarding/fwd.txt")
-    fx.shown(root, "HWUT_ROOT/FEATURES/MATRIX.csv")
-    fx.call("retire, no id", retire, [], root)
+def _run(root, directory):
+    """RETURN: None. 'hwut.run' in 'directory' of 'root', the run's own
+    lines dropped: what it ends with, after its RESULTS."""
+    import subprocess
+    done = subprocess.run(
+        [sys.executable, "-m", "hwut.services.run", "--plain", "--jobs=1"],
+        cwd=os.path.join(root, directory), capture_output=True, text=True,
+        env=dict(os.environ, PYTHONPATH=os.path.dirname(
+            config.HWUT_DIRECTORY)))
+    keep = False
+    for line in done.stdout.splitlines():
+        if line.startswith("RESULTS"): keep = True; continue
+        if keep and line.strip() and not line.startswith("|"):
+            print("    " + fx.masked(line))
+    print("    (end)")
+
+
+def run_links():
+    """RETURN: None. What 'hwut.run' ends with."""
+    for label, extra_db in (
+            ("no FEATURES/", {}),
+            ("HWUT_ROOT/FEATURES/ stands",
+             {"HWUT_ROOT/FEATURES/play/this.txt": "Play\n"})):
+        fx.banner("links, %s" % label)
+        extra_db = dict(extra_db,
+                        **{"HWUT_ROOT/feature-old-to-new.csv": OLD_TABLE})
+        _run(project(IDS, TESTS, extra_db), "a/TEST")
+    fx.banner("a faulty file, said once")
+    _run(project(None, TESTS, {"HWUT_ROOT/feature_db.csv":
+                               DB_HEAD + "x ;\nx ;\n"}), "a/TEST")
+    fx.banner("no file, nothing")
+    _run(project(None, TESTS), "a/TEST")
+
+
+def run_label():
+    """RETURN: None. 'f/<id>' and 'f/<glob>'."""
+    from hwut.engine.orchestrator.exploration.task_list import SelectionError
+    from hwut.engine.orchestrator.plan.label import parse_expression
+    root = project(IDS, TESTS, {"HWUT_ROOT/feature-old-to-new.csv": OLD_TABLE})
+    for name in ("f/play.ship.coast", "f/play.ship.*", "f/*:*",
+                 'f/"SR 4711"', "f/play.ship.cost", "f/play.ship.drag",
+                 "f/nowhere.*"):
+        feature_link.forget_labels()
+        try:
+            found = feature_link.feature_label_case_set(root, name)
+            print("    %-20s %s" % (name, ", ".join(sorted(
+                "%s [%s]" % (os.path.relpath(test, root), choice)
+                for test, choice in found)) or "(none)"))
+        except SelectionError as error:
+            print("    %-20s REFUSED: %s" % (name, error))
+    print("    tokens: %s" % (parse_expression('f/"SR 4711" OR f/a.*'),))
+    for text in ('f/"SR 4711', "f/+G.m", "f/"):
+        try:
+            parse_expression(text)
+        except Exception as error:                      # noqa: BLE001
+            print("    %-12s %s" % (text, error))
+    feature_link.forget_labels()
+    try:
+        feature_link.feature_label_case_set(project(None, TESTS),
+                                            "f/play.sea")
+    except SelectionError as error:
+        print("    no file:  %s" % fx.masked(str(error)))
+
+
+def run_rename():
+    """RETURN: None. 'hwut.features.rename'."""
+    ids = IDS + ["play.boat", "play.boat.coast", "play.ocean",
+                 "play.raft.coast"]
+    test_db = dict(TESTS)
+    test_db["c/TEST/test-p.sh"] = ['title = "p"',
+                                   'features = ["$p.coast", "$p.thrust", "play.sea"]']
+    extra_db = {"c/TEST/hwut.conf":
+                'hwut {\n    features { names = { p = "play.ship" } }\n'
+                '    apps { test-q.sh { features = ["play.ship.coast"] } }\n}\n'}
+    root = project(ids, test_db, extra_db)
+    fx.call("hwut.features.rename play.ship.coast play.boat.coast --dry-run",
+            rename, ["play.ship.coast", "play.boat.coast", "--dry-run"], root)
+    fx.call("hwut.features.rename play.ship.coast play.boat.coast",
+            rename, ["play.ship.coast", "play.boat.coast"], root)
+    links_shown(root, "a/TEST/test-ship.sh")
+    links_shown(root, "c/TEST/test-p.sh")
+    links_shown(root, "c/TEST/hwut.conf")
+
+    fx.banner("a list: a swap in one pass, a merge")
+    fx.write(root, "swap.txt", "# a swap\nrename play.sea play.ocean\n"
+             "rename play.ocean play.sea   # back\n"
+             "rename play.boat.coast play.raft.coast\n"
+             "rename play.ship.thrust:timestep play.raft.coast\n")
+    fx.write(root, "c/TEST/test-m.sh", "#! /bin/sh\n# @hwut {\n"
+             '#     features = ["play.boat.coast", "play.ship.thrust:timestep"]\n'
+             "# }\necho x\n")
+    fx.call("hwut.features.rename --list swap.txt", rename,
+            ["--list", "swap.txt"], root)
+    links_shown(root, "c/TEST/test-m.sh")
+    links_shown(root, "b/TEST/test-sea.sh")
+
+    fx.banner("refused, nothing written")
+    fx.write(root, "bad.txt", "rename play.sea play.ocean\n"
+             "rename play.sea play.boat\nrename play.boat no.such\n")
+    fx.call("hwut.features.rename --list bad.txt", rename,
+            ["--list", "bad.txt"], root)
+    fx.write(root, "form.txt", "move play.sea play.ocean\n")
+    fx.call("hwut.features.rename --list form.txt", rename,
+            ["--list", "form.txt"], root)
+    fx.call("hwut.features.rename play.sea", rename, ["play.sea"], root)
+    links_shown(root, "b/TEST/test-sea.sh")
+
+    fx.banner("an old id nobody uses")
+    fx.call("hwut.features.rename play.ship.damping play.sea", rename,
+            ["play.ship.damping", "play.sea"], root)
+
+    fx.banner("a 'names' value renamed")
+    fx.call("hwut.features.rename play.ship play.boat", rename,
+            ["play.ship", "play.boat"], root)
+    links_shown(root, "c/TEST/hwut.conf")
+    links_shown(root, "c/TEST/test-p.sh")
+
+
+def run_sanitize():
+    """RETURN: None. The links to no id, proposed and healed."""
+    import subprocess
+    root = project(IDS, TESTS, {"HWUT_ROOT/feature-old-to-new.csv": OLD_TABLE,
+                                "b/TEST/test-gone.sh": ""})
+    fx.test(root, "b/TEST/test-gone.sh", ['features = ["retired.long.ago"]'])
+    env = dict(os.environ, PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
+    bin_dir = os.path.join(config.HWUT_DIRECTORY, "bin")
+
+    def face(*argv):
+        done = subprocess.run([os.path.join(bin_dir, argv[0])] + list(argv[1:]),
+                              cwd=root, capture_output=True, text=True,
+                              env=env)
+        print(">>> %s" % " ".join(argv))
+        for line in (done.stdout + done.stderr).splitlines():
+            print("    " + fx.masked(line))
+        print("    exit %d" % done.returncode)
+
+    face("hwut.sanitize.propose", "--relations", "-o", "p.txt")
+    with open(os.path.join(root, "p.txt"), encoding="utf-8") as handle:
+        print("    [p.txt]")
+        for line in handle.read().splitlines(): print("    | %s" % line)
+    face("hwut.sanitize.rename", "play.ship.drag", "play.ship.damping")
+    face("hwut.sanitize.unlink_feature", "b/TEST/test-gone.sh",
+         "retired.long.ago")
+    face("hwut.sanitize.unlink_feature", "b/TEST/test-sea.sh", "play.sea")
+    face("hwut.sanitize.rename", "play.ship.drag", "play.ship.damping")
+    links_shown(root, "a/TEST/test-ship.sh")
+    links_shown(root, "b/TEST/test-gone.sh")
 
 
 if __name__ == "__main__":
     try:
         HwutRunner(
             argv       = sys.argv,
-            title      = "hwut.features.init, tree, find, set, rename, "
-                         "retire on scratch trees",
-            choice_map = {"init": run_init, "tree": run_tree,
-                          "bubbles": run_bubbles, "generic": run_generic,
-                          "find": run_find, "edit": run_edit},
+            title      = "The feature ids of feature_db.csv: read, "
+                         "reported, renamed in the links",
+            choice_map = {"db": run_db, "report": run_report,
+                          "links": run_links, "label": run_label,
+                          "rename": run_rename, "sanitize": run_sanitize},
         ).run()
     finally:
         fx.removed()

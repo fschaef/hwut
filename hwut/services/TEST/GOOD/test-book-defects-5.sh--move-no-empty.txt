@@ -4,7 +4,9 @@ test-a.sh
 == the moved test links
 # @hwut { features = ["same_seed"] choices = ["x"] }
 == hwut.features.report
-[IMPLEMENTED ok]   same_seed -- s
+same_seed   implemented ok
     [PASS] formation/TEST/test-a.sh [x]
     [PASS] world/TEST/test-b.sh [x]
+
+COUNT  1 implemented, 0 open; 1 ok, 0 fail, 0 untested
 <hwut-end>

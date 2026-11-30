@@ -14,8 +14,7 @@ ______________________________________________________________________________
 
 PURPOSE: THE FEATURE RELATION, read: what a test's block links, and what the
          links say per TEST directory of a tree (spec/46 section 4). What
-         a feature is and where it stands is the tree's
-         ('test-feature_tree.py').
+         the ids are is 'feature_db.csv''s ('test-feature_db.py').
 
 CHOICES: block, tree, names;
 

@@ -1,8 +1,0 @@
-game.physics.thrust:timestep                 game.physics.thrust:timestep
-game.physics.thrust:*                        game.physics.thrust:timestep game.physics.thrust:cap
-**:x                                         demo.py.compare.exact:x demo.rust.compare.exact:x
-**:*                                         demo.py.compare.exact:x demo.rust.compare.exact:x game.physics.thrust:timestep game.physics.thrust:cap
-+cover.compare.exact:x                       demo.py.compare.exact:x demo.rust.compare.exact:x
-game.**[review==reviewed]                    game.physics.thrust:cap
-game.physics.thrust:none                     REFUSED: 'game.physics.thrust:none' names no feature -- did you mean 'game.physics.thrust:cap' or 'game.physics.thrust:timestep'?
-<hwut-end>

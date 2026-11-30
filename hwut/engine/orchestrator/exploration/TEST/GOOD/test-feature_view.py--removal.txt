@@ -1,7 +1,0 @@
-gw/TEST test-fwd.sh None -> ('gateway.forwarding.fwd',)
-gw/TEST test-fwd.sh one -> ()
-gw/TEST test-order.sh None -> ('gateway.forwarding',)
-bus/TEST test-bus.sh None -> ('gateway.buses.decode', 'lonely')
-bus/TEST test-typo.sh None -> ()
-gw/TEST test-plain.sh None -> ()
-<hwut-end>

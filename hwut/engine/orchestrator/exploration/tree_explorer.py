@@ -120,6 +120,8 @@ ROOT_CONF_ONLY_REASON_DB = {
     "platform_tuple": "the platforms are defined once, in the outermost "
                       "root; below it a conf says 'requires = [ <tool> ]'"
                       " (intend/26 o-53)",
+    "feature_source": "a project's feature ids stand in ONE file, named "
+                      "by its root (spec/47 1.1)",
 }
 
 
@@ -140,7 +142,8 @@ KEY_OF_FIELD = {"variant_db":     "variant_group",
                 "language_setup": "language-setup",
                 "procsitter_db":  "procsitter",
                 "platform_tuple": "platform",
-                "requires_tuple": "requires"}
+                "requires_tuple": "requires",
+                "feature_source": "features.source"}
 
 #  THE BOUNDARY OF THE ASCENT, and the most dominant configuration
 #  there is. It plays BOTH ROLES: it is READ like any other conf --
@@ -252,20 +255,6 @@ def forest_owner_f(path):
     return inner_root_f(path)
 
 
-def forest_top(start):
-    """
-    RETURN: str, the ABSOLUTE directory whose forest governs the tree
-            'start' stands in: the nearest 'HWUT_ROOT/setup.conf''s
-            directory, whose 'HWUT_ROOT/FEATURES/' it is (its faces say
-            so where none stands).
-
-    Raises RootConfMissing where no 'HWUT_ROOT/setup.conf' bounds 'start'.
-    """
-    #  THE NEAREST ROOT IS THE PROJECT (intend/45 R-2): its forest, or
-    #  none -- a root above it is beyond the radar.
-    return root_conf_directory(start)
-
-
 def forest_gate_of(root):
     """
     RETURN: function, the bubble gate of a walk of the features from
@@ -279,23 +268,6 @@ def forest_gate_of(root):
     return lambda path: GATE_RUN \
            if os.path.normpath(path) == own or not forest_owner_f(path) \
            else GATE_HANDED
-
-
-def forest_inner_tuple(directory):
-    """
-    RETURN: tuple[str], empty: no forest below the root answers for the
-            root's runs -- one project, one forest (intend/45 R-1).
-    """
-    return ()
-
-
-def forest_note_tuple(directory):
-    """
-    RETURN: tuple[str], 'inner_root_note_tuple' for the walks of the
-            features: one NOTE per outermost project of its own below
-            'directory'; empty where there is none.
-    """
-    return inner_root_note_tuple(directory)
 
 
 #  WHAT A BUBBLE GATE ANSWERS for a bubble's root directory (spec/42

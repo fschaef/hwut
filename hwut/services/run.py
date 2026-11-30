@@ -654,25 +654,35 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
 def _link_error_line_list(directory):
     """
     RETURN: list of str, one line per link of a test run below
-            'directory' outside the relation (spec/46 4.3) -- the run, the
-            link, why and the remedy:
+            'directory' that names no feature id (spec/47 2.1) -- the run,
+            the link, why and the remedy:
                 LINK ERROR  <path>/<test> [<choice>]: '<link>' <why>
-            empty where every link names a feature, where no feature tree
-            stands, and where anything at all goes wrong: a link never
-            costs a run its result.
+            then, where a link error stands and a 'HWUT_ROOT/FEATURES/'
+            does, ONE hint that the file of ids may be stale ('hwuf.sync').
+            The faults of a faulty file of ids, said once, in place of
+            the links (none is checked). Empty where every link names a
+            feature, where no file of ids stands, and where anything at
+            all goes wrong: a link never costs a run its result.
     The exit status is not touched: only 'hwut.features.report' fails on
     a link (spec/46 4.3, s-3 (a)).
     """
+    from ..engine.orchestrator.exploration import feature_db
     try:
-        from ..engine.orchestrator.exploration.feature_view \
+        from ..engine.orchestrator.exploration.feature_link \
                                          import outside_link_list
         found = outside_link_list(directory)
+    except feature_db.FeatureDbFault as fault:
+        return str(fault).splitlines()
     except Exception:                                   # noqa: BLE001
         return []
-    return ["LINK ERROR  %s%s: '%s' %s"
-            % (test if path == "." else "%s/%s" % (path, test),
-               "" if choice is None else " [%s]" % choice, link, why)
-            for path, test, choice, link, why in found]
+    line_list = ["LINK ERROR  %s%s: '%s' %s"
+                 % (test if path == "." else "%s/%s" % (path, test),
+                    "" if choice is None else " [%s]" % choice, link, why)
+                 for path, test, choice, link, why in found]
+    if line_list and feature_db.features_directory_f(directory):
+        line_list.append(feature_db.STALE_HINT % feature_db.shown_of(
+            feature_db.source_of(directory)))
+    return line_list
 
 
 if __name__ == "__main__":

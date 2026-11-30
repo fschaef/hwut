@@ -15,8 +15,8 @@ other/TEST
     name fault  test-a.sh '$r.x'
 
 --- a faulty 'names' entry ---
-hwut { features { names = { p = "demo-rust" } } }    hwut.conf:1:29: TYPE: 'features.names.p': 'features { names = { p = "demo.rust" } }': a name, then the id it stands for
-hwut { features { names = { "1p" = "a" } } }         hwut.conf:1:29: TYPE: 'features.names.1p': 'features { names = { p = "demo.rust" } }': a name, then the id it stands for
-hwut { features { nombres = { } } }                  hwut.conf:1:19: VOCABULARY: 'features.nombres': 'features { names = { p = "demo.rust" } }': a name, then the id it stands for
-hwut { features = 3 }                                hwut.conf:1:19: TYPE: 'features { names = { p = "demo.rust" } }': a name, then the id it stands for
+hwut { features { names = { p = "demo-rust" } } }    hwut.conf:1:29: TYPE: 'features.names.p': 'features { names = { p = "demo.rust" }  source = "feature_db.csv" }': names, then the ids they stand for; the file of feature ids, beside 'HWUT_ROOT/setup.conf'
+hwut { features { names = { "1p" = "a" } } }         hwut.conf:1:29: TYPE: 'features.names.1p': 'features { names = { p = "demo.rust" }  source = "feature_db.csv" }': names, then the ids they stand for; the file of feature ids, beside 'HWUT_ROOT/setup.conf'
+hwut { features { nombres = { } } }                  hwut.conf:1:19: VOCABULARY: 'features.nombres': 'features { names = { p = "demo.rust" }  source = "feature_db.csv" }': names, then the ids they stand for; the file of feature ids, beside 'HWUT_ROOT/setup.conf'
+hwut { features = 3 }                                hwut.conf:1:19: TYPE: 'features { names = { p = "demo.rust" }  source = "feature_db.csv" }': names, then the ids they stand for; the file of feature ids, beside 'HWUT_ROOT/setup.conf'
 <hwut-end>

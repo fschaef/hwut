@@ -17,20 +17,20 @@ silences.
 No globs on label names, no counts, no arithmetic. A grammar that
 grows is a language nobody documents.
 
-'f/<query>' IS THE LABEL THAT TIES TO A FEATURE (intend/three-worlds,
-ruled 2026-10-31; spec/46): the runs linked to each feature the query
-finds ('exploration/feature_query': 'demo.rust.compare.exact_comparison',
-'demo.**[open]', '**+cover', 'game.physics.thrust:*'), and to every
-feature below it in 'HWUT_ROOT/FEATURES/', generic members expanded. A
-query that finds nothing selects nothing; a plain id that stands nowhere
-is refused, with the nearest id. 'f/+G' alone names a definition and is
-refused: 'f/**+G' is every place G holds. The query is ONE token: inside
-its '[...]' blanks, brackets and commas belong to the filter.
+'f/<id>' AND 'f/<glob>' ARE THE LABELS THAT TIE TO A FEATURE (intend/
+three-worlds, ruled 2026-10-31; spec/47 2.2): the runs linked to the id,
+or to every id of 'HWUT_ROOT/feature_db.csv' the glob matches -- '*' and
+'?' as fnmatch, '*' crossing '.' and ':', so 'f/play.ship.*' is
+everything below 'play.ship', details included; '[' is a letter like any
+other. An id or a glob that selects no row is refused, with the nearest
+ids. An id with a blank, '*' or '?' is quoted, and is then the id itself:
+'f/"SR 4*"'. 'f/+G' names a definition and is refused: a link names
+implementations. The label is ONE token.
 It is LIVE: the links decide at the time of use, nothing is stored. It
 names no other label, so it is a leaf of the label graph and no circle
 runs through it. The prefix is reserved: no customer label holds a '/'.
-THE ENGINE ANSWERS IT, not this module: the query hands the runs of the
-features asked into 'CLabelView.label_set_of' as 'extra'.
+THE ENGINE ANSWERS IT, not this module: the runs of the ids asked go into
+'CLabelView.label_set_of' as 'extra'.
 
 THIS MODULE PARSES AND EVALUATES; it does not read the labels file.
 The file is 'HWUT_ROOT/labels.txt' and its reader and writer are the label
@@ -55,8 +55,8 @@ STANDARD_LABEL = "meta"
 #  'and' in lower case is a legal label without ambiguity.
 LABEL_NAME_REGEX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]*\Z")
 
-#  THE FEATURE LABEL: 'f/' and ONE query of the feature tree
-#  ('exploration/feature_query', spec/46 stage 2, 2.1).
+#  THE FEATURE LABEL: 'f/' and one id or glob of 'HWUT_ROOT/feature_db.csv'
+#  (spec/47 2.2).
 FEATURE_PREFIX       = "f/"
 
 
@@ -329,8 +329,8 @@ def _token_list(text):
     """
     RETURN: list[str], the expression's tokens -- brackets and commas
             split off, the rest split on blanks. A feature label
-            'f/<query>' is ONE token however its filters are written:
-            inside '[...]' and quotes no blank, bracket or comma splits.
+            'f/"<id>"' is ONE token: inside its quotes no blank, bracket
+            or comma splits.
     """
     token_list, i, n = [], 0, len(text)
     while i < n:
@@ -341,18 +341,15 @@ def _token_list(text):
             token_list.append(c)
             i += 1
         else:
-            begin, depth, quote = i, 0, None
+            begin, quote = i, None
+            feature_f = text.startswith(FEATURE_PREFIX, begin)
             while i < n:
                 c = text[i]
                 if quote:
                     if c == quote: quote = None
-                elif c in "\"'" and depth:
+                elif c == '"' and feature_f:
                     quote = c
-                elif c == "[":
-                    depth += 1
-                elif c == "]":
-                    depth = max(depth - 1, 0)
-                elif depth == 0 and (c.isspace() or c in "(),"):
+                elif c.isspace() or c in "(),":
                     break
                 i += 1
             token_list.append(text[begin:i])
@@ -445,18 +442,18 @@ def _label_atom(token):
         return ("all",)
     if feature_label_f(token):
         query = token[len(FEATURE_PREFIX):]
-        if query.startswith("+") and "." not in query and "[" not in query:
+        quoted_f = len(query) >= 2 and query[0] == '"' and query[-1] == '"'
+        if '"' in (query[1:-1] if quoted_f else query):
+            raise LabelExprError("'%s': a quote stands open -- an id with "
+                                 "a blank, '*' or '?' is quoted whole: "
+                                 "f/\"SR 4*\"" % token)
+        bare = query[1:-1] if quoted_f else query
+        if not bare:
+            raise LabelExprError("'%s': no id behind 'f/'" % token)
+        if bare.startswith("+"):
             raise LabelExprError("'%s': a definition names no "
-                                 "implementation -- 'f/**%s' is every "
-                                 "place it holds => hwut.features.tree "
-                                 "--list" % (token, query))
-        if not query:
-            raise LabelExprError("'%s': no query behind 'f/'" % token)
-        from ..exploration.feature_query import parse_query, QueryError
-        try:
-            parse_query(query)
-        except QueryError as error:
-            raise LabelExprError("'%s': %s" % (token, error)) from error
+                                 "implementation -- a link names one, and "
+                                 "so does 'f/'" % token)
         return ("label", token)
     if token == ",":
         raise LabelExprError("',' stands where a label must stand")

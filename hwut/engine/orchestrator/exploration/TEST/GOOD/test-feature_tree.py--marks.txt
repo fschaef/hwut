@@ -1,7 +1,0 @@
-#fast and #safe_1, @iso26262, see [[game.thrust:dt]]       keys ('fast', 'safe_1') documents ('iso26262',) references ('game.thrust:dt',)
-'#quoted' "@quoted" `[[quoted]]` stay literal              keys () documents () references ()
-it's #kept, the apostrophe opens nothing                   keys ('kept',) documents () references ()
-# A heading, no key                                        keys () documents () references ()
-mail me at a@b.org; C#x is no key                          keys () documents () references ()
-[[+cover.compare]] names a definition, #fast twice #fast   keys ('fast',) documents () references ('+cover.compare',)
-<hwut-end>

@@ -1,11 +1,11 @@
 --- no 'HWUT_ROOT/FEATURES/': the remedy is another command
-REFUSED: no 'HWUT_ROOT/FEATURES/' stands at '<tree>' => hwut.features.init
-exit 2
+no feature source: 'HWUT_ROOT/feature_db.csv' does not stand -- no link is checked
+exit 0
 --- the same, asked of 'hwut.run -l f/shot'
-REFUSED: 'f/shot' asks for a feature: no 'HWUT_ROOT/FEATURES/' stands at '<tree>' => hwut.features.init
+REFUSED: 'f/shot' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source = "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
 exit 2
 --- a misspelt option: the usage names the spelling
 REFUSED: 'hwut.features.report' does not take '--test-to-featre'
-usage: hwut.features.report [<query> | +<G>]... [--strict] [--count <condition>] [--columns <query>] [--test-to-feature] [--feature-to-test] [--code] [--cov-dir=<dir>] [--html=<file>] [--ods=<file>] [--json=<file>] [--cov-html=<dir>] [--directory=<path>] [--help]
+usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--json=<file>] [--directory=<path>] [--help]
 exit 2
 <hwut-end>

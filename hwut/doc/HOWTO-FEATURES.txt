@@ -1,589 +1,107 @@
 ==============================================================================
-HOWTO-FEATURES -- say what a tree does, and see which test runs prove it
+HOWTO-FEATURES -- link test runs to feature ids, and see which ids they prove
 ==============================================================================
 
-A FEATURE is one thing a piece of software does, said in a sentence. A
-TEST RUN is one test application run with one choice; its verdict stands
-in 'GOOD/book.csv'. A test run is LINKED to the features it proves. From
-the links and the verdicts every feature has a state, on two axes:
+A FEATURE ID names one thing a piece of software does. hwut knows the ids
+and nothing of how they are structured: they stand, one per row, in ONE
+file at the root of the project (spec/47):
 
-    IMPLEMENTED    a leaf: a run links it              ok        every one passes
-                   with children: none OPEN            fail      one fails
-                                                       untested  none fails, one
-                                                                 never ran
-    OPEN           a leaf nobody links, or a child     untested
-                   OPEN
-    RETIRED        no longer claimed (section 5)       no verdict
+    HWUT_ROOT/feature_db.csv
 
-A feature FOLDS ITS OWN RUNS AND ITS CHILDREN'S, details included: its
-verdict is the worst below it -- fail, then untested, then ok. OPEN says
-nothing proves the claim; that is no failure. What is not tested is not
-implemented: readers of ISO vocabulary say "verified".
+        feature ; reqif_id
+        gateway.forwarding.forward ;
+        gateway.forwarding.keep_order ;
+        gateway.forwarding.keep_order:sender ;
 
-ONE FILE PER FEATURE, in 'HWUT_ROOT/FEATURES/' (spec/46):
+Nobody edits it by hand. It is a PROJECTION: hwuf writes it from its
+feature tree ('hwuf.sync'), or a requirements tool's export is written in
+the same two columns. The second column is a ReqIF id's, never read by
+hwut. Another file is named in 'HWUT_ROOT/setup.conf':
 
-    gateway/
-      HWUT_ROOT/setup.conf
-      HWUT_ROOT/FEATURES/gateway/this.txt                 The gateway ...
-      HWUT_ROOT/FEATURES/gateway/forwarding/forward.txt   A CAN frame is ...
-      HWUT_ROOT/FEATURES/gateway/forwarding/keep_order.txt
-      HWUT_ROOT/FEATURES/gateway/buses/can/this-is-port.txt
-      HWUT_ROOT/FEATURES/GENERIC_FEATURES/port/receive.txt
-      router/TEST/test-route.sh      features = ["gateway.forwarding.forward"]
-      can/TEST/test-frame.sh         features = ["$p.receive"]
+    hwut {
+        features { source = "requirements/feature_db.csv" }
+    }
 
-The example is a CAN-MOST gateway; every excerpt is the output of that tree.
+A path relative to 'HWUT_ROOT/'; the file is checked in with the tree.
 
 
-CONTENTS
+1  A LINK
 ______________________________________________________________________________
 
-1   Features and links
-2   The tree
-3   Generic features
-4   The report
-5   Retired features, published ids, documents
-6   Asking the tree: queries and 'hwut.features.find'
-7   Declared state: ATTRIBUTES.conf, MATRIX.csv, 'hwut.features.set'
-8   Renaming, moving, retiring
-9   Choosing runs by feature: the label 'f/<query>'
-10  Faults
-11  What hwut.run does with all this
-12  Reference
-
-
-1  FEATURES AND LINKS
-______________________________________________________________________________
-
-A test run LINKS to features in its '@hwut { }' block -- for the whole
-test, or per choice, where the choice's list replaces the test's:
+A test run names the ids it proves in its '@hwut { }' block:
 
     # @hwut {
-    #     title    = "Routing"
     #     features = ["gateway.forwarding.forward"]
     #     choices {
-    #         single { }
-    #         burst  { features = ["gateway.forwarding.forward",
-    #                              "gateway.forwarding.keep_order:sender"] }
+    #         order { features = ["gateway.forwarding.keep_order:sender"] }
     #     }
     # }
 
-A link names an IMPLEMENTATION ID (section 3), from any directory. A
-conf's application links the same way ('apps { delivery.json { ...
-features = ["..."] } }'). A run that links nothing, in a TEST directory
-whose other runs link, is NONSENSE? -- no failure, a question that
-'hwut.help' asks.
+A choice's list replaces the test's; '[]' links the choice to nothing. A
+'hwut.conf' above may name a prefix, and a link begin with it:
 
-NAMES. A 'hwut.conf' may name a prefix for its directory and below:
-
-    hwut {
-        features { names = { p = "gateway.buses.can" } }
-    }
-
-and a link begins with it: 'features = ["$p.receive"]'. A deeper
-'hwut.conf' may set a name anew. '$' reads 'names' only, never the
-environment. Two ports that name 'p' each link with the same header
-text, so a test copied from one port into the other links correctly.
+    hwut { features { names = { p = "gateway.forwarding" } } }
+    ...  features = ["$p.forward"]
 
 
-2  THE TREE
+2  THE LINK CHECK
 ______________________________________________________________________________
 
-'hwut.features.init' begins it:
+'hwut.run' ends with one line per link of a run below that names no row:
 
-    'HWUT_ROOT/FEATURES/' written
-    'HWUT_ROOT/FEATURES/GENERIC_FEATURES/' written
-    'HWUT_ROOT/RETIRED_FEATURES/' written
-    'HWUT_ROOT/FEATURES/DOCUMENTS.conf' written
-    'HWUT_ROOT/FEATURES/PUBLISHED.csv' written
+    LINK ERROR  TEST/test-gw.sh [order]: 'gateway.forwarding.kep_order'
+                names no feature -- did you mean
+                'gateway.forwarding.keep_order'?
 
-Then the author writes files. In a directory D:
-
-    this.txt              the description of D's feature
-    this-is-<G>.txt       D's feature derives from the generic feature G
-    <m>-in-this.txt       D's own description of member <m> of G
-    <name>.txt            a feature '<name>' below D
-    <name>/               a feature '<name>' below D, with children
-
-THE ID is the path below 'FEATURES/', '.' for '/', '.txt' and '/this.txt'
-dropped: 'gateway/forwarding/forward.txt' is 'gateway.forwarding.forward'.
-A name is '[A-Za-z0-9_]+' -- no '-', which would read as an operator --,
-not 'this', unique in its directory regardless of case. Upper-case names
-directly in 'FEATURES/' are hwut's. Every listing is read sorted by name.
-
-A FEATURE FILE IS PLAIN TEXT, its first line the title. A line beginning
-'[<label>]' begins a DETAIL, '<id>:<label>'; it ends before the next such
-line or at a blank line:
-
-    Order is kept per sender.
-    [sender] frames of one sender leave in the order they came
-    [bus] frames of one bus leave in the order they came #safety
-
-A detail is a feature of its own: linked, it is implemented; unlinked, it
-keeps its feature OPEN. A label is unique in its file and never reused.
-
-THREE MARKS stand anywhere in a text, outside quotes and backticks:
-'#<key>' a key, '@<name>' an external document of 'DOCUMENTS.conf',
-'[[<id>]]' a cross reference to another feature. '# Title' with a blank is
-a heading, 'a@b.org' no mark.
-
-'hwut.features.tree' prints the tree as written:
-
-    gateway -- The gateway forwards what reaches it.
-        gateway.buses -- The buses.
-            (+) gateway.buses.can -- The CAN port.  +port
-            (+) gateway.buses.most -- The MOST port.  +port
-                override gateway.buses.most.receive -- A MOST frame is received in its slot.
-                own gateway.buses.most.ring -- The ring closes after a restart.
-        gateway.forwarding -- Frames reach their destination.
-            gateway.forwarding.forward -- A CAN frame is forwarded to its MOST address. @iso11898
-            gateway.forwarding.keep_order -- Order is kept per sender.
-                gateway.forwarding.keep_order:sender -- frames of one sender leave in the order they came
-                gateway.forwarding.keep_order:bus -- frames of one bus leave in the order they came #safety
-
-'<id>' prints a subtree, '--doc' the texts, '--list' the implementation
-ids, one per line -- what a link and 'f/<id>' may name.
+The verdict of the run stands: a link never costs a run its result. An
+old spelling ('HWUT_ROOT/feature-old-to-new.csv') is named with its new
+id. Where 'HWUT_ROOT/FEATURES/' stands -- hwuf's tree -- one HINT says the
+file may be stale. A faulty file is said once, with every fault and its
+line, and then no link is checked; without a file none is.
 
 
-3  GENERIC FEATURES
+3  WHAT THE IDS ARE PROVEN BY
 ______________________________________________________________________________
 
-A GENERIC FEATURE says once what several features promise alike. It is a
-directory in 'FEATURES/GENERIC_FEATURES/', flat, named by it:
+    hwut.features.report                    per id: state, verdict, runs
+    hwut.features.report 'gateway.*'        the ids a glob selects
+    hwut.features.report --test-to-feature  per TEST directory, a table
+    hwut.features.report --feature-to-test  per id, its runs
+    hwut.features.report --json=f.json      for scripts, CI and hwuf
 
-    GENERIC_FEATURES/port/this.txt       A port.
-    GENERIC_FEATURES/port/receive.txt    A frame is received.
-    GENERIC_FEATURES/port/send.txt       A frame is sent.
+An id is IMPLEMENTED where a run links it, else OPEN; its verdict is the
+worst of its runs' -- fail, untested (no verdict), ok. The page ends with
+OUTSIDE: the links that name no id, and NONSENSE? -- a run linking none
+beside runs that do. The exit status is 1 where a link names no id.
 
-A feature DERIVES from it by 'this-is-port.txt' in its directory, and gets
-its members below it -- each with an id of its own, each defined by the
-generic text:
+The runs of an id are the label 'f/<id>'; 'f/<glob>' those of every id
+it selects ('*' crosses '.' and ':'); 'f/"SR 4711"' an id with a blank:
 
-    $ hwut.features.tree --list gateway.buses.most
-    gateway.buses.most
-    gateway.buses.most.receive
-    gateway.buses.most.ring
-    gateway.buses.most.send
-
-TWO SPACES. The DEFINITION ids name what is written: '+port.receive'. The
-IMPLEMENTATION ids name the expanded tree: 'gateway.buses.can.receive',
-'gateway.buses.most.receive'. Links name implementations; a link to
-'+port.receive' is an error. A feature without '+' -- 'gateway.forwarding'
--- is both at once.
-
-AN OVERRIDE describes one member anew for one feature, in the same
-directory: 'receive-in-this.txt'. Its id is unchanged; its details may only
-carry the labels of the member's definition. It names a DIRECT member of
-the generic feature; '<x>-in-this.txt' for a member <x> the generic lacks
-is a fault naming the nearest member, and '<m>.txt' for a member <m> is a
-fault saying "write '<m>-in-this.txt'".
-
-AN ADDITION is any other file of the deriving directory -- 'ring.txt' --:
-the feature's own. A feature takes nothing away from its generic: a member
-some features lack means the generic was cut too large.
-
-NESTING. A member of a generic feature may itself be a directory deriving
-from another one ('cover/compare/this-is-compare.txt'); a generic feature
-may derive from several bases, listed by name. A member named twice -- in
-two bases, or in a base and the derived -- and a circle are faults.
-
-THE NAME RULE. A directory that is exactly its generic -- no addition --
-and has no sibling deriving from the same, carries the generic's name:
-'compare/this-is-compare.txt'. Twins ('sync/', 'async/', or two ports) are
-named freely.
-
-'hwut.features.tree --generic' lists the generic features and their
-members; '--expand' shows every member of every deriving feature.
+    hwut.run --label 'f/gateway.forwarding.*'
 
 
-4  THE REPORT
+4  RENAMING
 ______________________________________________________________________________
 
-'hwut.features.report' joins the tree with the links and the book --
-COLLAPSED: a deriving feature is one line, and below it only what it says
-itself:
+    hwut.features.rename OLD NEW [--dry-run]
+    hwut.features.rename --list renames.txt     lines 'rename OLD NEW'
 
-    $ hwut.features.report
-    AGGREGATE gateway -- The gateway forwards what reaches it. 6 implemented, 2 open; 5 ok, 1 fail, 2 untested
-        state      OPEN fail
-        AGGREGATE gateway/buses -- The buses. 4 implemented, 1 open; 3 ok, 1 fail, 1 untested
-            state      OPEN fail
-            (+) gateway.buses.can -- The CAN port.  +port implemented 2/2    ok 2/2
-                state      IMPLEMENTED ok
-            (+) gateway.buses.most -- The MOST port.  +port implemented 2/3    ok 1/2
-                state      OPEN fail
-                override [IMPLEMENTED ok]   gateway.buses.most.receive -- A MOST frame is received in its slot.
-                    [PASS] most/TEST/test-frame.sh [rx]
-                own [OPEN untested]    gateway.buses.most.ring -- The ring closes after a restart.
-        AGGREGATE gateway/forwarding -- Frames reach their destination. 2 implemented, 1 open; 2 ok, 0 fail, 1 untested
-            state      OPEN untested
-            [IMPLEMENTED ok]   gateway.forwarding.forward -- A CAN frame is forwarded to its MOST address. @iso11898
-                [PASS] router/TEST/test-route.sh [single]
-                [PASS] router/TEST/test-route.sh [burst]
-            AGGREGATE gateway/forwarding/keep_order -- Order is kept per sender. 1 implemented, 1 open; 1 ok, 0 fail, 1 untested
-                state      OPEN untested
-                published  REQ-4711
-                [IMPLEMENTED ok]   gateway.forwarding.keep_order:sender -- frames of one sender leave in the order they came
-                    [PASS] router/TEST/test-route.sh [burst]
-                [OPEN untested]    gateway.forwarding.keep_order:bus -- frames of one bus leave in the order they came #safety
+rewrites the links and the 'names' values, nothing else -- not the file
+of ids: the new id is a row of it first. All pairs at once, so a swap
+needs no temporary id; any error, and nothing is written.
 
-    RETIRED                                                              1 retired
-        [RETIRED]  gateway.forwarding.drop_unknown
-
-    OUTSIDE THE RELATION
-        NONSENSE? test run, links to no feature => hwut.help
-            router/TEST/test-restart.sh [cold]
-
-A CLOSED AGGREGATE -- a '(+)' line -- shows two counts over the
-implementation ids below it, details and generic members counted:
-'implemented 2/3', two of three implemented; 'ok 1/2', of the two one
-with every linked run passing. '--strict' prints its folded state in
-their place ('OPEN fail'); '--count <condition>' adds how many of them
-answer a condition (section 6):
-
-    $ hwut.features.report --count review==approved
-            (+) gateway.buses.most -- The MOST port.  +port implemented 2/3    ok 0/2
-                state      OPEN fail
-                count      review==approved 1/3
-
-A QUERY CUTS THE PAGE (section 6) to the subtree of each feature it
-finds, EXPANDED -- generic members included --
-the features above as headers, counted over what is kept; several
-queries are a union. Under an override its promise stands:
-
-    $ hwut.features.report gateway.buses.most.receive
-    ...
-                [IMPLEMENTED ok]   gateway.buses.most.receive -- A MOST frame is received in its slot.
-                    promise     A frame is received.
-                    [PASS] most/TEST/test-frame.sh [rx]
-
-'+<G>' PRINTS THE MATRIX of a generic feature, members x deriving
-features; '*' marks an override:
-
-    $ hwut.features.report +port
-    +port    #1    #2
-    receive  ok    ok*
-    send     ok    fail
-      #1 gateway.buses.can   IMPLEMENTED ok
-      #2 gateway.buses.most   OPEN fail
-
-The matrix fits the page: its columns fold into blocks as wide as
-'COLUMNS' (else the terminal), the members repeated per block;
-'--columns <query>' keeps the deriving features the query finds.
-
-'--test-to-feature' prints per TEST directory a table, test runs down,
-features across, the verdict where a run links:
-
-    ../most/TEST        #1    #2
-    test-frame.sh [rx]  PASS  .
-    test-frame.sh [tx]  .     FAIL
-      #1 gateway.buses.most.receive  IMPLEMENTED ok
-      #2 gateway.buses.most.send     IMPLEMENTED fail
-
-A feature below the features a directory's runs link that NO run links
-is a column too, marked 'no test run': the gap as a shape.
-'--directory=<path>' prints the tables at and below that path only.
-
-'--feature-to-test' prints per feature the runs that link it. '--code'
-adds where a feature's runs went in the code, from the output of a
-'hwut.cov.run'; '--html=<file>' and '--ods=<file>' write the FEATURE
-DOCUMENT for somebody else to open: tabs Matrix (with a column per axis
-of section 7), Tree, Features, Tests, the same tree giving the same bytes;
-'--json=<file>' one object for scripts and CI, sorted by id. The whole
-tree below the top is read whichever directory the face is called in;
-every path is written from there. Nothing is run: the verdicts are the
-book's.
-
-EXIT STATUS 1 where links stand outside the relation (section 11): the
-report is the one face a link fails.
+'hwut.sanitize.propose --relations' proposes, for every link that names
+no id, 'rename OLD NEW' (an old spelling, sure; a similar id, commented)
+or 'unlink_feature <run> <link>'; 'hwut.sanitize.apply' does what the
+reader kept.
 
 
-5  RETIRED FEATURES, PUBLISHED IDS, DOCUMENTS
+5  THE TREE
 ______________________________________________________________________________
 
-RETIRED: a feature no longer claimed moves into 'HWUT_ROOT/RETIRED_FEATURES/',
-its path kept; the reason is plain text in the retired file. A retired
-detail moves with its label into the file of the same path there. A
-retired member of a generic feature is retired in every instance. A link
-to a retired feature is no error and counts as no link. An id in both
-trees is a fault. Revival is the move back.
-
-PUBLISHED IDS: what somebody outside calls a feature stands in
-'FEATURES/PUBLISHED.csv', one line per published feature:
-
-    gateway.forwarding.keep_order ; REQ-4711
-
-Both columns are unique; a line naming no feature is a fault. The report
-shows the published id beside its feature.
-
-DOCUMENTS: '@<name>' in a text names an external document; the name
-stands in 'FEATURES/DOCUMENTS.conf':
-
-    documents {
-        iso11898 { title = "ISO 11898-1:2015"  where = "https://www.iso.org/standard/63648.html" }
-    }
-
-The feature document links it. A requirement explains itself: only
-documents from outside are named.
-
-
-6  ASKING THE TREE: QUERIES AND 'hwut.features.find'
-______________________________________________________________________________
-
-A QUERY names features by their place and their state:
-
-    query  := step ( '.' step )* [ ':' label ]
-    step   := ( name | '*' | '**' | '+G' | name '+G' ) filter*
-    filter := '[' condition ']'
-
-'name' is the child of that name ('*' and '?' inside it a glob of the one
-step); '*' any child; '**' any depth, the empty one included, details
-reached; '+G' a feature deriving from G; 'name+G' the child 'name' where it
-derives from G; ':label' a detail, ':*' every detail. A query beginning
-with a name starts at the top of FEATURES/, one beginning with '+G' or
-'**' at any depth. The steps walk the EXPANDED tree.
-
-A CONDITION is joined by AND, OR, NOT and brackets, as '--label' joins
-labels:
-
-    implemented open retired ok fail untested     the state; on an
-                                                  aggregate the folded one
-    key==<key>                                    '#<key>' in its text, or
-                                                  above it
-    <axis> <op> <value>                           section 7
-
-'==' compares; '=' only assigns, in 'hwut.features.set'. Quote a query on
-the command line: '**[open]' is a glob to the shell.
-
-'hwut.features.find' prints the hits, one implementation id per line,
-sorted -- what a script reads; '--count' the number per top-level feature:
-
-    $ hwut.features.find '**[review==approved AND NOT ok]'
-    gateway.buses.most.receive
-    $ hwut.features.find '+port.receive' --count
-    gateway  2
-
-A query that finds nothing prints nothing and succeeds. A plain id that
-names nothing is refused, with the nearest id: that is a misspelling.
-'hwut.features.tree', '.report', '.set' and the label 'f/' take queries
-alike.
-
-THE SHORTHANDS are each one call of 'report' or 'find'; '--help' prints it:
-
-    hwut.features.matrix         hwut.features.report --ods=feature-matrix.ods
-    hwut.features.open [X]       hwut.features.find '[X.]**[open]'
-    hwut.features.proof X        hwut.features.report --feature-to-test X
-    hwut.features.links          hwut.features.report --test-to-feature --directory=.
-    hwut.features.compare G      hwut.features.report +G
-
-
-7  DECLARED STATE: ATTRIBUTES.conf, MATRIX.csv, 'hwut.features.set'
-______________________________________________________________________________
-
-What a person declares of a feature -- reviewed, approved by whom, how far
-along -- stands apart from its text. 'FEATURES/ATTRIBUTES.conf' defines
-the axes; every feature has each of them:
-
-    feature_attributes {
-        review   { values  = ["open", "reviewed", "approved"]
-                   default = "open" }
-        approver { pattern = "[a-z][a-z .]*"   default = "" }
-        progress { number  = { start = 0  end = 100  step = 10 }
-                   default = 0 }
-    }
-
-THREE TYPES. An ENUMERATION ('values') compares by '==' and '!=' only. A
-STRING ('pattern', the whole value matching) compares by a glob and orders
-by Unicode code points -- or by 'comparator = "<name>.py"', a script in
-FEATURES/ that defines 'less(a, b)'. A NUMBER ('number', each of 'start',
-'end', 'step' optional; no step is floating point) compares as a number:
-'[progress>60]', and '9' is not greater than '60'.
-
-'FEATURES/MATRIX.csv' holds the values that DEVIATE from the defaults, one
-row per feature, its full implementation id first -- a detail's
-included. One row per feature, NO INHERITANCE: a row of an aggregate says
-nothing about what stands below it. 'hwut.features.set' writes it, for
-every hit of a query, the rows sorted:
-
-    $ hwut.features.set 'gateway.buses.*.receive' review=approved approver=fr
-    2 feature(s): review open -> approved
-        gateway.buses.can.receive
-        gateway.buses.most.receive
-    2 feature(s): approver '' -> fr
-        gateway.buses.can.receive
-        gateway.buses.most.receive
-        written HWUT_ROOT/FEATURES/MATRIX.csv
-
-The query is expanded WHEN IT IS WRITTEN: a feature added later has no
-row. A value an axis refuses writes nothing at all; '<axis>=' sets the
-default back; '--dry-run' prints and writes nothing. The approver runs the
-face and checks MATRIX.csv in: that commit is the record of who approved.
-
-THE REPORT shows the values under the feature's state. Where the text
-changed after its row, by git's dates, it says so -- a declaration never
-overrides a computed state, and both stand:
-
-    $ hwut.features.report gateway.buses.most.receive
-                [IMPLEMENTED fail] gateway.buses.most.receive -- A MOST frame is received in its slot, the slot counted from 0.
-                    promise     A frame is received.
-                    review      approved, text changed since
-                    approver    fr, text changed since
-
-Without git a NOTE says, once, that this cannot be provided.
-
-
-8  RENAMING, MOVING, RETIRING
-______________________________________________________________________________
-
-A feature is created and edited as a FILE. A move by hand is possible
-('git mv'); 'hwut.features.rename' does it with everything that names
-the feature, in one act -- every link (written out or through '$name'),
-a 'names' entry where the prefix it names moves, the keys of MATRIX.csv,
-the left side of PUBLISHED.csv (the published id stays), '[[id]]' in the
-texts, and stored queries of 'HWUT_ROOT/labels.txt':
-
-    $ hwut.features.rename gateway.forwarding.keep_order gateway.forwarding.order --dry-run
-    rename gateway.forwarding.keep_order -> gateway.forwarding.order
-        router/TEST/test-route.sh:7: #         burst  { features = ["gateway.forwarding.forward", "gateway.forwarding.keep_order:sender"] }  ->  #         burst  { features = ["gateway.forwarding.forward", "gateway.forwarding.order:sender"] }
-        HWUT_ROOT/FEATURES/PUBLISHED.csv:3: gateway.forwarding.keep_order ; REQ-4711  ->  gateway.forwarding.order ; REQ-4711
-        move HWUT_ROOT/FEATURES/gateway/forwarding/keep_order.txt -> HWUT_ROOT/FEATURES/gateway/forwarding/order.txt
-    dry run: nothing written
-
-A detail is renamed by its label ('<id>:<old>' '<id>:<new>'); a generic
-feature '+G' with its directory, every 'this-is-G.txt' and every member
-named after it; a member '+G.m' with its file and every 'm-in-this.txt',
-in every instance. Every change is checked before the first file is
-touched: where anything is wrong, nothing is done.
-
-'hwut.features.retire' moves a feature, or a detail with its label, into
-RETIRED_FEATURES/; its rows of MATRIX.csv and its line of PUBLISHED.csv go
-with it, the published id is appended to the retired text, and
-'--because=<text>' the reason:
-
-    $ hwut.features.retire gateway.buses.most.ring "--because=the ring is the bus's own matter"
-    retire gateway.buses.most.ring -- 1 feature(s)
-        moved   HWUT_ROOT/FEATURES/gateway/buses/most/ring.txt -> HWUT_ROOT/RETIRED_FEATURES/gateway/buses/most/ring.txt
-        written HWUT_ROOT/RETIRED_FEATURES/gateway/buses/most/ring.txt
-
-Links stay: a link to a retired feature counts as none.
-
-AFTER A HAND EDIT, 'hwut.sanitize.propose --relations' proposes what
-follows: a feature file a new link misses, a move to follow -- paired by
-file name or identical text --, a detail gone, a row naming nothing:
-
-    $ git mv HWUT_ROOT/FEATURES/gateway/forwarding/forward.txt HWUT_ROOT/FEATURES/gateway/forwarding/relay.txt
-    $ hwut.sanitize.propose --relations -o heal.txt
-    ...
-    rename gateway.forwarding.forward gateway.forwarding.relay
-
-A candidate that is only SIMILAR stands commented; 'hwut.sanitize.apply
-heal.txt' does what is left.
-
-
-9  CHOOSING RUNS BY FEATURE: THE LABEL 'f/<query>'
-______________________________________________________________________________
-
-A feature reaches the runs as a LABEL: 'f/<query>' names the runs linked
-to each feature the query finds AND to every feature below it, in every
-face that takes '-l':
-
-    $ hwut.report.list -l f/gateway.forwarding
-    ./router/TEST/test-route.sh burst
-    ./router/TEST/test-route.sh single
-    $ hwut.run -l "f/gateway.**[review==approved] AND NOT slow"
-
-'f/' is LIVE: the links decide at the time of use. It combines as every
-label does and may stand in a derived label of 'HWUT_ROOT/labels.txt'.
-'f/gateway.buses.*.receive' is every port's receiving. A query that finds
-nothing selects nothing; refused by name: a plain id that stands nowhere,
-a retired one, a definition alone ('f/+port' -- 'f/**+port' is every
-place it holds):
-
-    $ hwut.report.list -l f/gateway.forwarding.keep_ordr
-    REFUSED: 'f/gateway.forwarding.keep_ordr': 'gateway.forwarding.keep_ordr' names no feature -- did you mean 'gateway.forwarding.keep_order'? => hwut.features.tree --list
-
-
-10  FAULTS
-______________________________________________________________________________
-
-A tree with a fault is not read. Every fault of one reading is named
-together, each with its path and its remedy:
-
-    $ hwut.features.tree
-    FAULT F-4: FEATURES/gateway/buses/most/recieve-in-this.txt: '+port' has no direct member 'recieve' -- nearest: 'receive' => name a member of the generic feature
-    FAULT F-1: FEATURES/gateway/forwarding/drop-unknown.txt: no entry of a feature directory -- 'this.txt', 'this-is-<G>.txt', '<m>-in-this.txt', '<name>.txt', '<name>/' => rename it ('-' -> '_') or move it out of FEATURES/
-
-The faults: F-1 an entry the tree does not know; F-2
-two descriptions or two structures in one directory; F-3 a generic
-feature that does not stand; F-4 an override of no direct member; F-5 a
-child named like a member; F-6 the name rule broken; F-7 a member named
-twice, a circle; F-8 names alike regardless of case, a refused name; F-9
-an id in both trees; F-10 a detail label twice, or unknown in an override;
-F-11 an '@name' DOCUMENTS.conf lacks, a '[[ref]]' naming nothing; F-12 a
-line of PUBLISHED.csv naming nothing, or doubled; F-13 an axis of
-ATTRIBUTES.conf of no type or two, a default its axis refuses, a pattern
-that does not compile, a range or step that cannot be, a comparator
-without 'less'; F-14 a row of MATRIX.csv for no feature or twice, a
-column for no axis, a value its axis refuses; F-15 MATRIX.csv without
-ATTRIBUTES.conf.
-
-
-11  WHAT hwut.run DOES WITH ALL THIS
-______________________________________________________________________________
-
-Nothing that changes a verdict. A test runs and is judged whether or not
-its links name a feature. A link OUTSIDE THE RELATION -- one that names no
-implementation id, a definition, an unknown '$name' -- stands in the last
-lines of the run, one line each, with what to do -- the nearest id
-first among its siblings:
-
-    LINK ERROR  router/TEST/test-route.sh [burst]: 'gateway.forwarding.keep_ordr:sender' names no feature -- did you mean 'gateway.forwarding.keep_order:sender'?
-
-Its exit status is untouched; 'hwut.help' explains. Only
-'hwut.features.report' fails on such a link. An old id of hwut's own tree
-from before the feature tree names its new id in the message
-('HWUT_ROOT/feature-old-to-new.csv').
-
-
-12  REFERENCE
-______________________________________________________________________________
-
-    hwut.features.init                       begins the tree
-    hwut.features.tree [<query>] [--expand] [--doc] [--generic] [--list]
-    hwut.features.find <query>... [--count]
-    hwut.features.set <query> <axis>=<value>... [--dry-run]
-    hwut.features.rename <old id> <new id> [--dry-run]
-    hwut.features.retire <id> [--because=<text>] [--dry-run]
-    hwut.features.report [<query> | +<G>]... [--strict]
-                         [--count <condition>] [--columns <query>]
-                         [--test-to-feature] [--feature-to-test] [--code]
-                         [--cov-dir=<dir>] [--html=<file>] [--ods=<file>]
-                         [--json=<file>] [--cov-html=<dir>]
-                         [--directory=<path>]
-    hwut.features.matrix, .open, .proof, .links, .compare   shorthands
-    hwut.help                                explains 'NONSENSE?' and the
-                                             links outside
-    hwut.sanitize.propose --relations [-o <file>]
-    <any face with a wish> -l f/<query>      the runs of features (a label)
-
-    HWUT_ROOT/FEATURES/<path>.txt            a feature
-    HWUT_ROOT/FEATURES/<path>/this.txt       a feature with children
-    HWUT_ROOT/FEATURES/<path>/this-is-<G>.txt   ... deriving from +G
-    HWUT_ROOT/FEATURES/<path>/<m>-in-this.txt   an override of member m
-    HWUT_ROOT/FEATURES/GENERIC_FEATURES/<G>/    a generic feature
-    HWUT_ROOT/FEATURES/DOCUMENTS.conf        documents { <name> { title where } }
-    HWUT_ROOT/FEATURES/PUBLISHED.csv         <implementation id> ; <published id>
-    HWUT_ROOT/FEATURES/ATTRIBUTES.conf       feature_attributes { <axis> { ... } }
-    HWUT_ROOT/FEATURES/MATRIX.csv            feature ; <axis> ; ...
-    HWUT_ROOT/RETIRED_FEATURES/              the retired, same structure
-    '@hwut { }' block                        features = ["<id>", "$<name>.<id>"]
-    'hwut.conf'                              features { names = { <name> = "<id>" } }
-
-The forest, the doc file and the map of before ('HWUT_ROOT/feature-forest.csv',
-'feature-doc.txt', 'feature-external-map.csv'), a TEST directory's
-'hwut-features.conf', 'hwut-root-features.conf' and 'hwut-feature-map.conf'
-are read by nothing; the detector names them. Every face answers '--help'
-with its full text. The complete statement is
-'adm/WORK/spec/46-feature-tree-stage-1.txt' and
-'adm/WORK/spec/46-feature-tree-stage-2.txt'; the rulings are
-'adm/WORK/intend/46-feature-structs.txt'.
+What a feature promises, how the ids are structured, generic features,
+attributes, queries over the tree and the feature document are hwuf's --
+"HWUF -- feature management side-kick", its chapter in the book. hwuf
+calls hwut only by its faces: 'hwut.features.report --json',
+'hwut.report --format=json', 'hwut.features.rename --list', 'hwut.run
+--wishlist'.

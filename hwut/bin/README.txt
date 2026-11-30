@@ -30,20 +30,14 @@ no 'python3' stands on PATH, 'services/_no_python.sh', which says so
                         hwut.dev.podman.build  hwut.dev.podman.enter
                         hwut.diff     hwut.report.details
                         hwut.run.stability  hwut.report.list  hwut.report
-                        hwut.features.init  hwut.features.tree
-                        hwut.features.find  hwut.features.set
-                        hwut.features.rename  hwut.features.retire
-                        hwut.features.report  hwut.features.matrix
-                        hwut.features.open  hwut.features.proof
-                        hwut.features.links  hwut.features.compare
+                        hwut.features.report  hwut.features.rename
                         hwut.help     hwut.about    hwut.affected
                         hwut.remove
                         hwut.rename   hwut.move
                         hwut.sanitize.propose  hwut.sanitize.apply
                         hwut.sanitize.<command>, one face per command:
                           remove forget move book remark unlink_good
-                          unlink_feature ignore run root feature rename
-                          retire matrix_forget
+                          rename unlink_feature ignore run root
                         hwut.sanitize (alone: refuses, names the faces)
                         hwut.pype
                         hwut.support (<language> <dir>, the language one

@@ -935,7 +935,7 @@ def _feature_retired_text(argument):
     """
     return ("'%s' is gone: the runs of a feature are the label "
             "'f/<id>' => '--label f/<id>'; the ids stand in "
-            "'hwut.features.tree --list'" % argument.split("=", 1)[0])
+            "'HWUT_ROOT/feature_db.csv'" % argument.split("=", 1)[0])
 
 
 def _label_remedy(first, second, either_form):

@@ -17,6 +17,13 @@ PURPOSE: THE 'hwut.config.show' COMMAND LINE -- what the framework READ. It
                                 would write -- the language table
                                 (E-25) -- for pasting into a root conf
                                 placed by hand; reads nothing
+    --get features.source       ONE VALUE, for a script and for hwuf
+                                (spec/47 s47-4): the ABSOLUTE path of the
+                                file of feature ids governing the
+                                directory -- the nearest root's
+                                'features.source', 'feature_db.csv'
+                                beside 'HWUT_ROOT/setup.conf' where it
+                                names none; whether it stands or not
     --help                      this text
 
 The plan -- what the framework INTENDS -- is 'hwut.plan', a face of its
@@ -43,7 +50,8 @@ from   ..._target                                     import entered
 
 USAGE = "usage: hwut.config.show [<source file>] [--no-default] " \
         "[--provenance] [--gnu] [-v|--verbose] [--directory=<path>] | " \
-        "hwut.config.show --root-conf-template"
+        "hwut.config.show --root-conf-template | " \
+        "hwut.config.show --get features.source [--directory=<path>]"
 
 HELP = """hwut.config.show -- the configuration the framework READ
 
@@ -69,6 +77,11 @@ OPTIONS
     --gnu               name it in the GNU error format,
                         'file:line:column', which an editor jumps to
     --directory=<path>  the directory to read; the current one else
+    --get features.source
+                        one value: the absolute path of the file of
+                        feature ids governing the directory (spec/47),
+                        whether it stands or not -- a reader of the
+                        configuration needs no reader of its own
     --help              this text
 
 What is shown is what the framework READ -- syntax checked, defaults
@@ -170,6 +183,44 @@ def labels_line_tuple(directory, name):
     return tuple(line_list), None
 
 
+#  THE KEYS '--get' ANSWERS: one, today (spec/47 s47-4).
+GET_KEY_TUPLE = ("features.source",)
+
+
+def got(argv, write):
+    """
+    RETURN: E_ExitCode, OK where the one value asked was printed -- for
+            'features.source' the absolute path of the file of feature
+            ids governing '--directory' (the current directory where none
+            is named); REFUSED where the key is none '--get' answers, a
+            word stands besides, or no root bounds the directory.
+    """
+    from ....engine.orchestrator.exploration.feature_db import source_of
+    i         = argv.index("--get")
+    key       = argv[i + 1] if i + 1 < len(argv) else None
+    rest      = argv[:i] + argv[i + 2:]
+    directory = "."
+    for argument in rest:
+        if argument.startswith("--directory="):
+            directory = argument[len("--directory="):] or "."
+        else:
+            write("REFUSED: '--get' takes a key and '--directory' alone: "
+                  "'%s'" % argument)
+            write(USAGE)
+            return E_ExitCode.REFUSED
+    if key not in GET_KEY_TUPLE:
+        write("REFUSED: '--get %s': the keys it answers are %s"
+              % (key or "", ", ".join(GET_KEY_TUPLE)))
+        write(USAGE)
+        return E_ExitCode.REFUSED
+    try:
+        write(source_of(directory))
+    except RootConfMissing as error:
+        write("REFUSED: %s" % error)
+        return E_ExitCode.REFUSED
+    return E_ExitCode.OK
+
+
 def main(argv=None, write=None):
     """
     RETURN: E_ExitCode, the exit status (E-1): OK where nothing was
@@ -190,6 +241,9 @@ def main(argv=None, write=None):
         from ..._boundary import ROOT_CONF_TEXT
         for line in ROOT_CONF_TEXT.rstrip("\n").split("\n"): write(line)
         return E_ExitCode.OK
+
+    if "--get" in argv:
+        return got(argv, write)
 
     directory  = "."
     option_set = set()

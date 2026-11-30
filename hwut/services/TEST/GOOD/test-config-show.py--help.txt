@@ -7,7 +7,8 @@ $ hwut.config.show --help
     USAGE
         hwut.config.show [<source file>] [--no-default] [--provenance] [--gnu]
                          [-v|--verbose]
-                         [--directory=<path>] | hwut.config.show --root-conf-template
+                         [--directory=<path>] | hwut.config.show --root-conf-template | hwut.config.show --get features.source
+                         [--directory=<path>]
 
     DESCRIPTION
         hwut.config.show                   the whole directory: 'hwut.conf' first,
@@ -32,6 +33,11 @@ $ hwut.config.show --help
         --gnu               name it in the GNU error format,
                             'file:line:column', which an editor jumps to
         --directory=<path>  the directory to read; the current one else
+        --get features.source
+                            one value: the absolute path of the file of
+                            feature ids governing the directory (spec/47),
+                            whether it stands or not -- a reader of the
+                            configuration needs no reader of its own
         --help              this text
 
     What is shown is what the framework READ -- syntax checked, defaults

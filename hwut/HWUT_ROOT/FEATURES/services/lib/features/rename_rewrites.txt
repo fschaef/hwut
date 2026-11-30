@@ -1,1 +1,2 @@
-'hwut.features.rename <old> <new>' moves the feature and makes every link, the keys of MATRIX.csv and the left side of PUBLISHED.csv follow; '--dry-run' names every file and line.
+'hwut.features.rename <old> <new>' and '--list <file>' rename feature ids in the links of the test headers, of a 'hwut.conf''s 'apps' and in 'names', all pairs at once; an old id twice or a new id that is no row of feature_db.csv refuses, and nothing is written; '--dry-run' names every file and line.
+spec/47 2.4.

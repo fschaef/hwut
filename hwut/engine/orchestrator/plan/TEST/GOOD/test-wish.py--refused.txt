@@ -48,28 +48,28 @@ REFUSED: '--label slow' beside '--since=2h': a label expression or wishlist argu
 REFUSED: '--label slow' beside '--glob': a label expression or wishlist arguments, never both -- sets are combined in labels => 'hwut.labels.create <name> --glob ...', then '--label "slow AND <name>"'
 
 --- -F scroll ---
-REFUSED: '-F' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'hwut.features.tree --list'
+REFUSED: '-F' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
 
 --- -e REQ-1 ---
-REFUSED: '-e' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'hwut.features.tree --list'
+REFUSED: '-e' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
 
 --- --keys=gui ---
-REFUSED: '--keys' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'hwut.features.tree --list'
+REFUSED: '--keys' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
 
 --- --feature=scroll ---
-REFUSED: '--feature' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'hwut.features.tree --list'
+REFUSED: '--feature' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
 
 --- -k gui ---
-REFUSED: '-k' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'hwut.features.tree --list'
+REFUSED: '-k' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
 
 --- -l f/+net ---
-REFUSED: '--label f/+net' cannot be read -- 'f/+net': a definition names no implementation -- 'f/**+net' is every place it holds => hwut.features.tree --list
+REFUSED: '--label f/+net' cannot be read -- 'f/+net': a definition names no implementation -- a link names one, and so does 'f/'
 
 --- -l f/ ---
-REFUSED: '--label f/' cannot be read -- 'f/': no query behind 'f/'
+REFUSED: '--label f/' cannot be read -- 'f/': no id behind 'f/'
 
 --- -l f/a-b ---
-REFUSED: '--label f/a-b' cannot be read -- 'f/a-b': 'a-b': 'a-b' is no step -- a name '[A-Za-z0-9_]+' ('*', '?' a glob of it), '*', '**', '+G', 'name+G'
+NOT REFUSED -- a law is broken
 
 --- -l slow test-route.sh   (a bare target) ---
 REFUSED: '--label slow' beside 'test-route.sh': a label expression or wishlist arguments, never both -- sets are combined in labels => 'hwut.labels.create <name> test-route.sh ...', then '--label "slow AND <name>"'

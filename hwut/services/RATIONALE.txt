@@ -9066,3 +9066,34 @@ DECISION  Ruled 2026-11-29 (claude/NOTE-to-development-sanitize-faces):
             pipe into '--wishlist' from the same directory selects the
             same runs. A path above the caller reads './../...': the './'
             stays the list's own ground.
+
+
+E-240  hwut KNOWS FEATURE IDS; THE TREE IS hwuf's                    (2026-11-30)
+------------------------------------------------------------------------------
+PROBLEM   The feature tree (spec/46) lived inside hwut: 7388 lines in 23
+          files, twelve faces, read by every 'hwut.run' to judge a link.
+          Tests refer to ids only (intend/46 S-av); where the ids come
+          from is not hwut's concern.
+DECISION  spec/47 (ruled 2026-11-29; intend/47):
+          - THE CONTRACT is 'HWUT_ROOT/feature_db.csv', 'feature ;
+            reqif_id', one id a row; 'features { source }' of the root conf
+            names another file. 'engine/orchestrator/exploration/
+            feature_db.py' reads it; a faulty file is said once with every
+            fault and is not used.
+          - THE LINK CHECK, 'f/<id|glob>', 'hwut.remove''s NOTE and the
+            LINKS part of 'hwut.help' judge against its rows
+            ('feature_link.py'); a link error with 'HWUT_ROOT/FEATURES/'
+            standing adds ONE hint: 'hwuf.sync'.
+          - 'hwut.features.report' is FLAT: per id state, verdict, runs;
+            OUTSIDE; '--json' with "format": 1. 'hwut.features.rename' is
+            links and 'names' only, one pair or '--list', all pairs at
+            once ('link_rename.py').
+          - sanitize proposes 'rename OLD NEW' (an old spelling; similar
+            ids commented) and 'unlink_feature'; 'feature', 'retire',
+            'matrix_forget' are hwuf's and refused naming it.
+          - The tree, its faces, the document and their tests leave for
+            'fschaef/hwuf'. PUBLISHED.csv goes (o-2).
+          - THE NEAREST ROOT governs (intend/45 R-2): a project of its own
+            below has its own file of ids, or none.
+REASON    "An optimally loose split": hwut knows the format of one file
+          and nothing of hwuf; hwuf knows that format and hwut's faces.

@@ -1,8 +1,10 @@
 == hwut.features.report
-[OPEN untested]    empty -- e
+empty   open untested
 
-OUTSIDE THE RELATION
-    feature tree, notes
+COUNT  0 implemented, 1 open; 0 ok, 0 fail, 1 untested
+
+OUTSIDE
+    project, notes
         editor/: a project of its own (HWUT_ROOT/setup.conf) => run hwut inside it
 == hwut.sanitize.propose
 NOTE  editor/: a project of its own (HWUT_ROOT/setup.conf) => run hwut inside it

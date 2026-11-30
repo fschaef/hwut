@@ -17,6 +17,7 @@ Two vocabularies, one per carrier (README 6):
 Every fault accumulates; validation completes.
 ______________________________________________________________________________
 """
+import os
 import re
 
 from .fault         import Fault, E_FaultKind
@@ -226,8 +227,9 @@ def validate_conf(hwut_node, file):
                     field_db["requires_tuple"] = tuple(dict.fromkeys(value))
         elif entry.key == "features":
             #  THE FEATURE NAMES OF A SUBTREE (spec/46 4.2).
-            value = _feature_names(entry, file, fault_list)
-            if value is not None: field_db["feature_name_db"] = value
+            value, source = _feature_names(entry, file, fault_list)
+            if value is not None:  field_db["feature_name_db"] = value
+            if source is not None: field_db["feature_source"]  = source
         elif entry.key == "variant_group":
             value = _variant_group(entry, file, fault_list)
             if value is not None: field_db["variant_db"] = value
@@ -258,23 +260,45 @@ _FEATURE_VALUE_RE = re.compile(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*\Z")
 
 def _feature_names(entry, file, fault_list):
     """
-    RETURN: dict, name -> implementation id, what 'features { names = {
-            <name> = "<id>" ... } }' states (spec/46 4.2)
-            None, the entry is faulty (fault recorded).
+    RETURN: [0] dict, name -> implementation id, what 'features { names =
+                { <name> = "<id>" ... } }' states (spec/46 4.2); empty
+                where it names none or the entry is faulty
+            [1] str, what 'features { source = "<file>" }' states (spec/47
+                1.1), a path relative to 'HWUT_ROOT/'; None where it
+                states none or a fault is recorded -- an absolute path
+                is one: the file is checked in with the tree.
     """
-    usage = ("'features { names = { p = \"demo.rust\" } }': a name, "
-             "then the id it stands for")
+    usage = ("'features { names = { p = \"demo.rust\" }  source = "
+             "\"feature_db.csv\" }': names, then the ids they stand for; "
+             "the file of feature ids, beside 'HWUT_ROOT/setup.conf'")
     if not isinstance(entry.node, ObjectNode):
         fault_list.append(Fault(E_FaultKind.TYPE, file,
                                 _position_of(entry.node, entry), usage))
-        return None
-    result = {}
+        return None, None
+    result, source = None, None
     for item in entry.node.entry_list:
+        if item.key == "source":
+            value = item.node.value if isinstance(item.node, ScalarNode) \
+                    else None
+            if not isinstance(value, str) or not value.strip():
+                fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                        item.key_position,
+                                        "'features.source': %s" % usage))
+            elif os.path.isabs(value):
+                fault_list.append(Fault(
+                    E_FaultKind.VOCABULARY, file, item.key_position,
+                    "'features.source' is '%s': an absolute path -- the "
+                    "file is checked in with the tree => a path relative "
+                    "to 'HWUT_ROOT/'" % value))
+            else:
+                source = value.strip()
+            continue
         if item.key != "names" or not isinstance(item.node, ObjectNode):
             fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
                                     item.key_position,
                                     "'features.%s': %s" % (item.key, usage)))
             continue
+        if result is None: result = {}
         for name in item.node.entry_list:
             value = name.node.value if isinstance(name.node, ScalarNode) \
                     else None
@@ -286,7 +310,7 @@ def _feature_names(entry, file, fault_list):
                     "'features.names.%s': %s" % (name.key, usage)))
                 continue
             result[name.key] = value
-    return result
+    return result, source
 
 
 def document_hwut_node(document, file, fault_list):

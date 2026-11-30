@@ -1005,38 +1005,27 @@ ruling stands, the page is evidence of a defect and must not be
 blessed.
 
 
-13  THE FEATURES -- 'feature_tree.py', 'feature_attribute.py',
-    'feature_relation.py', 'feature_view.py', 'feature_query.py',
-    'feature_detector.py', 'feature_act.py', 'feature_edit.py',
-    'feature_history.py', 'feature_sanitize.py', 'feature_code.py'
+13  THE FEATURE IDS AND THE LINKS -- 'feature_db.py', 'feature_relation.py',
+    'feature_link.py', 'link_rename.py'
 ______________________________________________________________________________
 
-ONE TREE OF FILES AND ONE BLOCK say what a tree claims to do and which test
-runs prove it (spec/46-feature-tree-stage-1 and -stage-2; intend/46):
+hwut KNOWS THE FEATURE IDS AND NOTHING OF HOW THEY ARE STRUCTURED
+(spec/47; intend/47). One file is the contract; whoever writes it -- hwuf
+from its tree, a requirements tool's export -- hwut reads it:
 
-    <top>/HWUT_ROOT/FEATURES/                  one file per feature
-    <top>/HWUT_ROOT/FEATURES/GENERIC_FEATURES/ one directory per generic
-                                               feature, flat
-    <top>/HWUT_ROOT/FEATURES/DOCUMENTS.conf    '@<name>' -> external document
-    <top>/HWUT_ROOT/FEATURES/PUBLISHED.csv     implementation id ; published id
-    <top>/HWUT_ROOT/FEATURES/ATTRIBUTES.conf   the axes of the declared state
-    <top>/HWUT_ROOT/FEATURES/MATRIX.csv        values deviating from defaults
-    <top>/HWUT_ROOT/RETIRED_FEATURES/          the retired, same structure
-    a test's '@hwut { }' block                 features = ["<id>", "$p.<id>"]
-    a 'hwut.conf'                              features { names = { p = "..." } }
+    <top>/HWUT_ROOT/feature_db.csv     'feature ; reqif_id', one id a row
+                                       ('features { source = "<file>" }'
+                                       of the root conf names another)
+    <top>/HWUT_ROOT/feature-old-to-new.csv
+                                       old spelling ; new id
+    a test's '@hwut { }' block         features = ["<id>", "$p.<id>"]
+    a 'hwut.conf'                      features { names = { p = "..." } }
 
-A FILE IS A FEATURE: 'a/b.txt' and 'a/b/this.txt' define 'a.b'; a
-directory deriving from a generic feature G holds 'this-is-G.txt' and
-gets G's members below it, each defined by G's text unless
-'<m>-in-this.txt' overrides it; '[label]' at a line's start begins a
-detail '<id>:label'. The DEFINITION ids name what is written ('+G.m' in a
-generic feature); the IMPLEMENTATION ids name the expanded tree, and only
-they are linked. Ids are '[A-Za-z0-9_]+' steps joined by '.': '-' is
-refused (S-c). Every listing is read sorted by name.
-
-'<top>' is the nearest 'HWUT_ROOT/setup.conf' ('tree_explorer.forest_top',
-intend/45 R-1): one project, one tree; a project of its own below is not
-walked ('forest_gate_of') and the detector names it.
+'<top>' is the nearest 'HWUT_ROOT/setup.conf' (intend/45 R-2): one
+project, one file of ids; a project of its own below is not walked
+('forest_gate_of'). 'HWUT_ROOT/FEATURES/' and 'RETIRED_FEATURES/' are
+hwuf's: hwut never reads them -- it looks only whether FEATURES/ stands,
+for the hint that the file may be stale.
 
 'features' is a test parameter: at the root, in a choice, in
 'app_defaults'. A choice's list replaces the root's; '[]' links the choice
@@ -1044,69 +1033,36 @@ to nothing. '$<name>' at a link's beginning stands for what the 'names' of
 the 'hwut.conf' files above say ('feature_name_db' of the DirectorySpec,
 inherited, a deeper conf setting a name anew).
 
-'feature_tree.py'      read_tree(record directory) -> CTree | None: the
-                       tree read and expanded -- CEntry per implementation
-                       id (kind written, inherited, override, detail;
-                       definition id; text, promise, marks), the generic
-                       features, the retired ids, the published ids, the
-                       documents, the axes and the matrix; every fault
-                       F-1..F-15 of one reading raised together
-                       (TreeFault), checked here and nowhere else; a row
-                       or published line naming nothing handed over
-                       instead where sanitize asks ('dangling_list')
-'feature_attribute.py' read_axes, read_matrix, matrix_text: the three
-                       types of an axis (enumeration, string, number),
-                       its refusals, MATRIX.csv read and written back
-                       (rows sorted, glued comments kept, defaults
-                       dropped); compared_f(axis, op, value, right) the
-                       comparisons by type, a string's comparator 'less'
-                       loaded from FEATURES/ without '__pycache__/'
-'feature_query.py'     parse_query(text) -> CQuery; hit_tuple(query, tree,
-                       state_of) the ids it finds, in tree order: steps
-                       over the expanded tree, filters in the one logic
-                       grammar of '--label' (plan/label.parse_logic),
-                       anchoring as '.gitignore'; an empty answer is one,
-                       a plain id naming nothing is refused
+'feature_db.py'        source_of(directory) the file; feature_db_of(dir)
+                       -> CFeatureDb | None, read once per state: the ids
+                       sorted, the NOTEs (a row out of order); every fault
+                       with file and line raised together (FeatureDbFault),
+                       and a faulty file is not used; glob_tuple(pattern)
+                       ('*', '?' as fnmatch, '[' a letter); nearest_text
+                       (the siblings first, book D-91); outside_why;
+                       old_table_of
 'feature_relation.py'  relation_of_tree(root) -> CRelation: per TEST
                        directory every link (test, choice, id) with
                        '$<name>' resolved, the links whose name nothing
                        names, the runs linking nothing; 'run_db()' the
                        runs of each id
-'feature_view.py'      features_of(directory) -> CTree, the forest of
-                       before refused by name; view_of(directory) ->
-                       CView: CNodes -- state folded from own runs and
-                       children's, details included, counts of the
-                       childless --, the retired, the links outside (no
-                       implementation id, a definition, an unknown
-                       '$name'; a retired link is none); the WHOLE tree
-                       below the top, whichever directory asks;
-                       view_kept(view, ids) the cut; feature_label_case_
-                       set(root, 'f/<query>') the runs of the label;
-                       outside_link_list, unproven_by_removal
-'feature_detector.py'  detect(view) -> CNote: undescribed directory, link
-                       outside, generic feature nobody derives from,
-                       project of its own, file of the past
-'feature_act.py'       init(top): the tree begun, ATTRIBUTES.conf with it
-'feature_edit.py'      set_planned, rename_planned, retire_planned ->
-                       CPlan: moves and whole texts, checked on a copy
-                       of the tree before anything is done; plan_done(plan)
-                       does it ('git mv' where git keeps a file);
-                       follow_planned, matrix_forget_planned,
-                       gone_detail_retired_planned for sanitize
-'feature_history.py'   text_changed_of(tree): the rows whose text changed
-                       after them, by git's dates; a NOTE without git
-'feature_sanitize.py'  proposal_list(top): what a hand edit left behind,
-                       as sanitize's proposals; link_removed(text, link)
-'feature_code.py'      code_db_of(relation, root, output, run_db) per
-                       feature id, the source ranges ONLY its linked runs
-                       executed, the shared ones counted (R-86)
+'feature_link.py'      link_view_of(directory, ground) -> CLinkView: per id
+                       its state (implemented where a run links it, open)
+                       and verdict (the worst of its runs'), the links
+                       outside, the NONSENSE? runs; outside_link_list,
+                       unproven_by_removal, feature_label_case_set(root,
+                       'f/<id|glob>') the runs of the label
+'link_rename.py'       pair_list_of(list text); rename_plan(root, pairs)
+                       -> CLinkPlan, every link and 'names' value mapped
+                       through all pairs at once, refused whole on an
+                       error; plan_written(plan); link_removed(text, link)
 
 'suggestion.py' holds 'did you mean' (moved from 'services/lib/cmdline',
 which re-exports it), so the engine's own refusals of a name can say it.
 
-The faces are 'services/lib/features/' (hwut.features.init, tree, find,
-set, rename, retire, report, and the shorthands matrix, open, proof,
-links, compare). The files of the past -- the
-forest, the doc file and the map of before in 'HWUT_ROOT/', a TEST
-directory's 'hwut-features.conf', 'hwut-root-features.conf',
-'hwut-feature-map.conf' -- are read by nothing; the detector names them.
+The faces are 'services/lib/features/' (hwut.features.report, rename).
+The tree, its queries, its document and its faces are hwuf's
+('fschaef/hwuf', 'hwuf.*'). The files of the past -- the forest, the doc
+file and the map of before in 'HWUT_ROOT/', a TEST directory's
+'hwut-features.conf', 'hwut-root-features.conf', 'hwut-feature-map.conf'
+-- are read by nothing.

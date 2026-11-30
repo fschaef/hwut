@@ -1,2 +1,2 @@
-'hwut.run' ends with one 'LINK ERROR' line per link below its directory outside the relation -- the run, the link, why and the remedy -- its exit status untouched; 'hwut.help' names each of them.
-spec/46 4.3.
+'hwut.run' ends with one 'LINK ERROR' line per link below its directory that names no id of HWUT_ROOT/feature_db.csv -- the run, the link, why and the remedy -- its exit status untouched; with HWUT_ROOT/FEATURES/ standing, one HINT that the file may be stale; a faulty file is said once and no link judged.
+spec/47 2.1.

@@ -35,8 +35,13 @@ relative to '--directory' (the current directory where none is given):
                                  doubled: the '.link' file goes, the
                                  text it named stays
     unlink_feature <dir>/<test> [<choice>] <feature link>
-                                 a link to a detail gone: the link leaves
-                                 the test header's 'features' list
+                                 a link that names no feature id: the
+                                 link leaves the test header's 'features'
+                                 list
+    rename <old id> <new id>     a link in an old spelling, or a slip of
+                                 a row of 'feature_db.csv': the links and
+                                 'names' follow, through
+                                 'hwut.features.rename' (spec/47 2.4)
     ignore <dir>/<file>          a file the tree should not judge: named
                                  in the directory's ignore list
     book   <dir>/<test> [<choice>]
@@ -202,31 +207,18 @@ ISSUE_KIND_TUPLE = (
         "TWO NOMINALS FOR ONE CASE: a '.txt' and a '.link' stand for it;",
         "the '.txt' is what is read (bookkeeper B-32).",
         "'unlink' removes the link; the case keeps its own '.txt'.")),
-    CIssueKind("feature-missing", "feature", (
-        "FEATURE MISSING: a link names no feature, and the id is new below",
-        "a feature that stands.",
-        "'feature' writes the file, empty; describe it. Where the link is a",
-        "slip instead, a 'rename' below may name the feature it meant.")),
-    CIssueKind("feature-moved", "rename", (
-        "FEATURE MOVED: links, rows of MATRIX.csv or lines of PUBLISHED.csv",
-        "name an id that vanished, and a feature with the same file name or",
-        "the same text appeared.",
-        "'rename <old> <new>' makes everything that names the old id name",
-        "the new one; the file has moved already. A commented line is only",
-        "SIMILAR: uncomment it where it is the one meant.")),
-    CIssueKind("detail-gone", "retire", (
-        "DETAIL GONE: a link names a detail whose paragraph was deleted.",
-        "'retire' writes its label into RETIRED_FEATURES/ -- the links then",
-        "count as none; 'unlink_feature' below takes the link out of the",
-        "header.",
-        "Keep one of the two lines.")),
-    CIssueKind("link-gone", "unlink_feature", (
-        "A LINK TO A DETAIL GONE: 'unlink_feature <run> <link>' takes the link",
-        "out of the test's header; the other links stay.")),
-    CIssueKind("matrix-dangling", "matrix_forget", (
-        "MATRIX ROW NAMES NOTHING: a row of FEATURES/MATRIX.csv names no",
-        "feature, and nothing pairs with it.",
-        "'matrix_forget' drops the row.")),
+    CIssueKind("link-renamed", "rename", (
+        "LINK TO AN OLD ID: a link names no row of 'feature_db.csv' -- an",
+        "old spelling the old-to-new table knows, or a slip near a row.",
+        "'rename <old> <new>' makes every link and 'names' entry that names",
+        "the old id name the new one ('hwut.features.rename'). A commented",
+        "line is only SIMILAR: uncomment it where it is the one meant.")),
+    CIssueKind("link-unknown", "unlink_feature", (
+        "LINK TO NO FEATURE: a link names no row of 'feature_db.csv' -- a",
+        "feature retired, or never written down.",
+        "'unlink_feature <run> <link>' takes the link out of the test's",
+        "header; the other links stay. Commented where a 'rename' above",
+        "may be what was meant: keep one.")),
     CIssueKind("session", "remove", (
         "SESSION WRECKAGE: a 'TMP/session/' outlived its run; nothing reads",
         "it between runs, and the next run makes its own.",
@@ -262,11 +254,7 @@ ISSUE_KIND_TUPLE = (
         "that line and uncomment another -- or name any directory.")),
 )
 ISSUE_KIND_DB = {kind.name: kind for kind in ISSUE_KIND_TUPLE}
-FEATURE_KIND_SET = frozenset(("feature-missing", "feature-moved",
-                              "detail-gone", "link-gone", "matrix-dangling"))
-_FEATURE_VERB_DB = {"feature": "feature-missing", "rename": "feature-moved",
-                    "retire": "detail-gone", "unlink_feature": "link-gone",
-                    "matrix_forget": "matrix-dangling"}
+FEATURE_KIND_SET = frozenset(("link-renamed", "link-unknown"))
 
 #  The verbs, each once, in the order their first kind stands.
 #  (The verbs keep their order of before CR-8: the help names them.)
@@ -283,11 +271,18 @@ RETIRED_VERB_DB = {
               "<dir>/GOOD/<case>.link' (a GOOD file changes), "
               "'unlink_feature <dir>/<test> [<choice>] <feature link>' (a "
               "test header loses one link)",
-    "matrix-forget": "'matrix-forget' is spelt 'matrix_forget' => "
-                     "matrix_forget <id>",
+    #  THE FEATURE TREE'S COMMANDS LEFT WITH IT (spec/47 3.4): hwuf's.
+    "feature": "'feature' writes a file of the feature tree: hwuf's => "
+               "hwuf.sanitize.feature",
+    "retire": "'retire' retires a feature of the tree: hwuf's => "
+              "hwuf.sanitize.retire",
+    "matrix_forget": "'matrix_forget' edits the tree's MATRIX.csv: hwuf's "
+                     "=> hwuf.sanitize.matrix_forget",
+    "matrix-forget": "'matrix-forget' edits the tree's MATRIX.csv: hwuf's "
+                     "=> hwuf.sanitize.matrix_forget",
     "published-follow": "'published-follow' is retired: PUBLISHED.csv goes "
-                        "(intend/47) => 'rename <old> <new>' follows a "
-                        "moved feature",
+                        "(intend/47) => 'rename <old> <new>' renames a "
+                        "link",
     "sub-root": "'sub-root' is retired: a root below a root is a project of "
                 "its own, never run from above => keep the tree one project, "
                 "or move the directory out of it",
@@ -332,12 +327,7 @@ class CIssue:
         """
         where = shown(base, self.directory).replace(os.sep, "/")
         if self.kind in FEATURE_KIND_SET:
-            if self.kind == "feature-missing":
-                return shown(base, os.path.join(
-                    self.directory, "HWUT_ROOT", "FEATURES",
-                    self.word_tuple[0].replace(".", "/") + ".txt")) \
-                    .replace(os.sep, "/")
-            if self.kind == "link-gone":
+            if self.kind == "link-unknown":
                 return " ".join((shown(base, os.path.join(
                     self.directory, self.word_tuple[0])).replace(os.sep, "/"),)
                     + tuple(self.word_tuple[1:]))
@@ -843,55 +833,77 @@ def moved_issue_of(issue, home_list, root):
                   payload=issue.payload, note=note)
 
 
+def similar_tuple(word, candidate_tuple):
+    """RETURN: tuple of (candidate, distance), at most three, nearest
+    first: those within a third of the longer name (Levenshtein)."""
+    from ..engine.orchestrator.exploration.suggestion import distance_of
+    scored = []
+    for each in candidate_tuple:
+        if abs(len(each) - len(word)) > max(len(word), len(each)) // 3:
+            continue
+        gap = distance_of(word, each)
+        if gap <= max(len(word), len(each)) // 3:
+            scored.append((gap, each))
+    return tuple((each, gap) for gap, each in sorted(scored)[:3])
+
+
 def registry_issue_list(root):
     """
-    RETURN: [0] list[CIssue], what a hand edit of the feature tree left
-                behind (spec/46 stage 2, 5: 'feature_sanitize'): a file
-                to write, a move to follow, a detail gone, a row or a
-                published id naming nothing
-            [1] list[str], what the ONE detector ('feature_detector')
-                notes of the tree and the links at 'root' besides, and
-                the faults of the tree, for which nothing is proposed;
-                where no tree stands, nothing; where a tree above governs
-                this project, only that.
+    RETURN: [0] list[CIssue], the links of the project at 'root' that
+                name no row of 'feature_db.csv' (spec/47 2.5), each with
+                what heals it: 'rename <old> <new>' where the old-to-new
+                table knows the old spelling; SIMILAR rows as commented
+                'rename' lines and a commented 'unlink_feature', so an
+                unedited proposal applies only sure pairs; an active
+                'unlink_feature' where nothing is near
+            [1] list[str], what is noted besides, nothing proposed: a
+                faulty file of ids; a link to a definition or through a
+                '$<name>' nobody names; where 'root' is not the root of
+                its project, only that. Nothing where no file of ids
+                stands.
     """
-    from ..engine.orchestrator.exploration import feature_detector as fd
-    from ..engine.orchestrator.exploration.feature_view import (view_of,
-                                                                ViewRefused)
-    from ..engine.orchestrator.exploration.feature_tree import FEATURES_NAME
-    from ..engine.orchestrator.exploration.tree_explorer import forest_top
-    from ..engine.orchestrator.exploration.feature_sanitize \
-        import proposal_list
-    place = "HWUT_ROOT/%s/" % FEATURES_NAME
-    top = forest_top(root)
+    from ..engine.orchestrator.exploration.feature_db import (
+        feature_db_of, root_of, old_table_of, FeatureDbFault,
+        OUTSIDE_UNKNOWN)
+    from ..engine.orchestrator.exploration.feature_link import outside_of
+    from ..engine.orchestrator.exploration.feature_relation \
+        import relation_of_tree
+    top = root_of(root)
     if os.path.normpath(top) != os.path.normpath(os.path.abspath(root)):
-        return [], ["features: the '%s' at '%s' governs here "
+        return [], ["features: the root at '%s' governs here "
                     "=> sanitize there"
-                    % (place, os.path.relpath(top, os.path.abspath(root)))]
-    found, note_list = proposal_list(top)
-    issue_list = [CIssue(_FEATURE_VERB_DB[each.verb], top, each.word_tuple,
-                         note=each.note or None,
-                         commented_f=each.commented_f) for each in found]
+                    % os.path.relpath(top, os.path.abspath(root))]
     try:
-        view = view_of(root)
-    except ViewRefused as refusal:
-        text = str(refusal)
-        if "=> hwut.features.init" in text:
-            past = fd.past_file_list(top)
-            return issue_list, ["files of the past stand, and no '%s' => "
-                                "hwut.features.init: %s"
-                                % (place, ", ".join(past))] if past else []
-        #  A ROW OR A LINE NAMING NOTHING is proposed above, not noted.
-        kept = [line for line in text.split("\n")
-                if not (("MATRIX.csv" in line or "PUBLISHED.csv" in line)
-                        and "names no" in line)]
-        return issue_list, note_list + (["features: %s" % "\n".join(kept)]
-                                        if kept else [])
-    #  A PROJECT OF ITS OWN the face names itself (E-200), once.
-    return issue_list, note_list + [
-        each.text[len("NOTE  "):] if each.text.startswith("NOTE  ")
-        else each.text[len("NOTE: "):]
-        for each in fd.detect(view) if each.kind != fd.PROJECT]
+        db = feature_db_of(top)
+    except FeatureDbFault as fault:
+        return [], ["features: %s" % fault]
+    if db is None: return [], []
+    old_db = old_table_of(top)
+    issue_list, note_list, renamed = [], [], {}
+    for path, test, choice, link, why in outside_of(
+            db, relation_of_tree(top), old_db):
+        run  = "%s/%s" % (path, test) if path != "." else test
+        word = (run,) if choice is None else (run, choice)
+        if not why.startswith(OUTSIDE_UNKNOWN):
+            note_list.append("features: %s%s: '%s' %s"
+                             % (run, "" if choice is None
+                                else " [%s]" % choice, link, why))
+            continue
+        new = old_db.get(link)
+        if new is not None and db.known_f(new):
+            if link not in renamed:
+                renamed[link] = ()
+                issue_list.append(CIssue("link-renamed", top, (link, new)))
+            continue
+        if link not in renamed:
+            renamed[link] = similar_tuple(link, db.id_tuple)
+            issue_list += [CIssue("link-renamed", top, (link, each),
+                                  note="similar, d=%i" % gap,
+                                  commented_f=True)
+                           for each, gap in renamed[link]]
+        issue_list.append(CIssue("link-unknown", top, word + (link,),
+                                 commented_f=bool(renamed[link])))
+    return issue_list, note_list
 
 
 def books_issue_list(directory, app_set):

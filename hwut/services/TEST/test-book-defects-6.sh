@@ -129,9 +129,9 @@ case "$1" in
         ( cd "$WORK/a/TEST" && "$BIN/hwut.play" --all --plain > /dev/null 2>&1 \
                             && "$BIN/hwut.accept" > /dev/null 2>&1 )
         cd "$WORK"
-        #  THE TREE STANDS AND KNOWS NOTHING OF 'one': the link error is
-        #  due (spec/46 4.3).
-        mkdir -p HWUT_ROOT/FEATURES
+        #  THE FILE OF IDS STANDS AND KNOWS NOTHING OF 'one': the link
+        #  error is due (spec/47 2.1).
+        printf 'feature ; reqif_id\ntwo ;\n' > HWUT_ROOT/feature_db.csv
         echo "== hwut.run --plain: the link error stands on stdout"
         "$BIN/hwut.run" --plain 2>&1 | grep -E "^LINK ERROR" | shown \
             | sed 's/^/    /'

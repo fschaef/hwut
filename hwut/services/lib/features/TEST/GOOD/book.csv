@@ -1,8 +1,8 @@
-# vut-register 5 generation:56 apps:8 marks:6=9
+# vut-register 5 generation:68 apps:8 marks:6=15
 test;choice;verdict;report;stain;test_id;choice_id;platform
-test-faces.py;bubbles;true;ok;;6;3
-;edit;true;ok;;6;7
-;find;true;ok;;6;8
-;generic;true;ok;;6;5
-;init;true;ok;;6;0
-;tree;true;ok;;6;2
+test-faces.py;db;true;ok;;6;9
+;label;true;ok;;6;12
+;links;true;ok;;6;11
+;rename;true;ok;;6;13
+;report;true;ok;;6;10
+;sanitize;true;ok;;6;14

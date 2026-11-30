@@ -1,14 +1,15 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'hwut.sanitize.unlink_feature' -- a link to a feature detail that is gone taken out of a test header.
+PURPOSE: 'hwut.sanitize.unlink_feature' -- a link that names no feature id taken out of a test header.
 
     hwut.sanitize.unlink_feature <concerned entity> [--directory=<path>]
 
     <dir>/<test> [<choice>] <feature link>
 
 TOUCHES THE HEADER LINE of the test: one entry leaves its 'features'
-list; the other links stay, the test runs as before. A GOOD case's link
+list; the other links stay, the test runs as before. Refused where the
+link names a row of 'HWUT_ROOT/feature_db.csv'. A GOOD case's link
 is 'hwut.sanitize.unlink_good'.
 
 ONE LINE OF A PROPOSAL (services E-125): what 'hwut.sanitize.propose'

@@ -228,61 +228,16 @@ def _marked_line_set(test_dir, language, replacement):
 
 def _demo_features_written(language, target):
     """
-    RETURN: int, the number of feature files written below
-            'target/HWUT_ROOT/FEATURES/': the demonstration's own,
-            'demo/this.txt' and 'demo/<language>/' as this installation's
-            tree holds them, and every generic feature they derive from,
-            with its bases; 'target/TEST/hwut.conf' naming 'p' (spec/46
-            4.2), so the copied headers' '$p.<member>' link as they did at
-            home.
-            0, and nothing written, where this installation carries no
-            readable tree or no 'demo.<language>'.
+    RETURN: int, 0: a copy takes no feature directory and no file of
+            feature ids with it (spec/47 2.5). It writes 'names' into
+            'target/TEST/hwut.conf' (spec/46 4.2) -- 'p' the
+            demonstration's own id, 'demo.<language>' -- so the copied
+            headers' '$p.<member>' resolve as they did at home. Where the
+            copy stands below no file of feature ids, no link is checked.
 
     A COPY KEEPS ITS LINKS (ND1).
     """
-    from ....engine.orchestrator.exploration.feature_tree import (
-        read_tree, TreeFault, FEATURES_NAME, GENERIC_NAME, WRITTEN)
-    from hwut.auxiliary.no_entry import RECORD_DIRECTORY_NAME
-    try:
-        tree = read_tree(os.path.join(HWUT, RECORD_DIRECTORY_NAME))
-    except TreeFault:
-        return 0
     demo_id = "demo." + language
-    if tree is None or demo_id not in tree.entry_db: return 0
-    generic_set, stack = set(), []
-    for each in tree.subtree_tuple(demo_id):
-        stack.extend(tree.entry_db[each].generic_tuple)
-    while stack:
-        name = stack.pop()
-        if name in generic_set or name not in tree.generic_db: continue
-        generic_set.add(name)
-        stack.extend(tree.generic_db[name].base_tuple)
-    home = os.path.join(HWUT, RECORD_DIRECTORY_NAME, FEATURES_NAME)
-    copy = os.path.join(target, RECORD_DIRECTORY_NAME, FEATURES_NAME)
-    #  ALONE IN ITS 'demo/', THE PORT IS NAMED BY THE NAME RULE (spec/46
-    #  3.6): a directory that is exactly its generic, with no twin beside
-    #  it, carries the generic's name.
-    entry = tree.entry_db[demo_id]
-    name  = entry.generic_tuple[0] if len(entry.generic_tuple) == 1 \
-            and not any(tree.entry_db[each].kind == WRITTEN
-                        for each in entry.child_tuple) else language
-    count = 0
-    for source, place in [(os.path.join("demo", "this.txt"),) * 2,
-                          (os.path.join("demo", language),
-                           os.path.join("demo", name))] \
-                         + [(os.path.join(GENERIC_NAME, each),) * 2
-                            for each in sorted(generic_set)]:
-        here = os.path.join(home, source)
-        if os.path.isfile(here):
-            os.makedirs(os.path.dirname(os.path.join(copy, place)),
-                        exist_ok=True)
-            shutil.copyfile(here, os.path.join(copy, place))
-            count += 1
-        elif os.path.isdir(here):
-            shutil.copytree(here, os.path.join(copy, place))
-            count += sum(len(name_list)
-                         for _, _, name_list in os.walk(here))
-    demo_id = "demo." + name
     #  THE NAMES STAND IN THE TEST DIRECTORY'S OWN CONF: every reading of
     #  the directory meets it, from above and from inside.
     conf  = os.path.join(target, "TEST", "hwut.conf")
@@ -300,7 +255,7 @@ def _demo_features_written(language, target):
         text += "hwut {\n" + block + "}\n"
     with open(conf, "w", encoding="utf-8") as fh:
         fh.write(text)
-    return count
+    return 0
 
 
 def written(language, target, replacement=None):
