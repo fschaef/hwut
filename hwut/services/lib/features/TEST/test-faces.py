@@ -23,16 +23,20 @@ PURPOSE: WHAT hwut DOES WITH FEATURE IDS (spec/47 section 2): the file of
 
 CHOICES: db, report, links, label, rename, sanitize;
 
-db        the file read: its ids sorted; a row out of order a NOTE; every
-          fault named with file and line -- the header, a row without ';',
-          an empty id, an id with '"', a definition, an id twice, two ids
-          differing by case only -- and then the file is not used;
+db        the file read: its rows 'reqif_id ; (feature)', a link naming a
+          row by either id, '~' the feature column alone; a row out of
+          order a NOTE; every fault named with file and line -- the
+          header, a row without ';' or with three cells, no ReqIF id, an
+          id with '"' or a leading '~', a definition, an id twice in its
+          column, one text in both columns, two ids differing by case
+          only -- and then the file is not used;
           'features { source = "..." }' names another file; an absolute
           path is a fault of the root conf; no file: None.
           'hwut.config.show --get features.source' prints the file's
           absolute path; another key is refused naming the one it takes.
 
-report    the page: per id state and verdict, its runs, the counts, the
+report    the page: per row (ReqIF id, feature id) state and verdict, its
+          runs by either id, the counts, the
           block OUTSIDE (a link to no id with the nearest ids, the new id
           of an old spelling, NONSENSE?), exit 1; ids and globs cut it,
           no OUTSIDE; an id or a glob that selects nothing refused;
@@ -75,12 +79,18 @@ from hwut.services.lib.features import report, rename           # noqa E402
 from hwut.engine.orchestrator.exploration import feature_db      # noqa E402
 from hwut.engine.orchestrator.exploration import feature_link    # noqa E402
 
-DB_HEAD = "feature ; reqif_id\n"
+DB_HEAD = "reqif_id ; (feature)\n"
 
 
-def db_text(id_list):
-    """RETURN: str, a 'feature_db.csv' holding the ids of 'id_list'."""
-    return DB_HEAD + "".join("%s ;\n" % each for each in id_list)
+def db_text(entry_list):
+    """RETURN: str, a 'feature_db.csv' of the rows of 'entry_list': a pair
+    (ReqIF id, feature id) as it stands; a feature id alone gets the
+    ReqIF id 'P-<n>', counted in the sorted order of these."""
+    pair_list = [each for each in entry_list if isinstance(each, tuple)]
+    for n, each in enumerate(sorted(each for each in entry_list
+                                    if not isinstance(each, tuple)), 1):
+        pair_list.append(("P-%02d" % n, each))
+    return DB_HEAD + "".join("%s ; %s\n" % each for each in sorted(pair_list))
 
 
 def project(id_list=None, test_db=None, extra_db=None):
@@ -89,7 +99,7 @@ def project(id_list=None, test_db=None, extra_db=None):
     'test_db' (path -> lines of its block), the files of 'extra_db'."""
     file_db = dict(extra_db or {})
     if id_list is not None:
-        file_db["HWUT_ROOT/feature_db.csv"] = db_text(sorted(id_list))
+        file_db["HWUT_ROOT/feature_db.csv"] = db_text(id_list)
     root = fx.tree(file_db)
     for path, body in (test_db or {}).items():
         fx.test(root, path, body)
@@ -98,7 +108,7 @@ def project(id_list=None, test_db=None, extra_db=None):
 
 IDS = ["play.ship", "play.ship.coast", "play.ship.damping",
        "play.ship.thrust", "play.ship.thrust:timestep", "play.sea",
-       "SR 4711"]
+       ("SR 4711", "")]
 TESTS = {
     "a/TEST/test-ship.sh": ['title = "ship"',
                             'choices {',
@@ -106,6 +116,9 @@ TESTS = {
                             '    thrust { features = ["play.ship.thrust:timestep"] }',
                             '    slip   { features = ["play.ship.cost"] }',
                             '    old    { features = ["play.ship.drag"] }',
+                            '    tilde  { features = ["~play.ship.damping"] }',
+                            '    byid   { features = ["P-05"] }',
+                            '    mark   { features = ["~SR 4711"] }',
                             '    none   { }',
                             '}'],
     "b/TEST/test-sea.sh":  ['title = "sea"',
@@ -129,9 +142,11 @@ def run_db():
     fx.banner("a file, read")
     root = project(None, extra_db={"HWUT_ROOT/feature_db.csv":
         "# the projection\n" + DB_HEAD
-        + "b.two ;\na.one ; 4711\n\nc.three:label ;\n"})
+        + "b.two ;\nR-1 ; a.one\n\nc.three ; c.three:label\n"})
     db = feature_db.feature_db_of(root)
-    print("    ids:   %s" % ", ".join(db.id_tuple))
+    print("    rows:  %s" % ", ".join(db.shown(each) for each in db.id_tuple))
+    for link in ("R-1", "a.one", "~a.one", "~R-1", "b.two", "~b.two"):
+        print("    link %-8s -> %s" % (link, db.row_of(link)))
     for line in db.note_tuple: print("    " + line)
     print("    path:  %s" % fx.masked(db.path))
     print("    glob 'a.*':  %s" % (db.glob_tuple("a.*"),))
@@ -140,8 +155,8 @@ def run_db():
 
     fx.banner("faults, each with file and line")
     root = project(None, extra_db={"HWUT_ROOT/feature_db.csv":
-        "feature ; id\nno-semicolon\n ; \nq\"uote ;\n+G.m ;\nx ;\nx ;\n"
-        "Case ;\ncase ;\n"})
+        "reqif_id ; feature\nno-semicolon\n ; orphan\nq\"uote ;\n+G.m ;\n"
+        "x ; a\nx ; b\ny ; x\nz ; a\nCase ;\ncase ;\n~t ;\nw ; b ; c\n"})
     try:
         feature_db.feature_db_of(root)
     except feature_db.FeatureDbFault as fault:
@@ -150,7 +165,7 @@ def run_db():
     fx.banner("'features { source }' names another file")
     root = project(None, extra_db={
         "HWUT_ROOT/setup.conf": 'hwut {\n    features { source = "ids/req.csv" }\n}\n',
-        "HWUT_ROOT/ids/req.csv": db_text(["DOORS.1", "DOORS.2"])})
+        "HWUT_ROOT/ids/req.csv": db_text([("DOORS.1", ""), ("DOORS.2", "")])})
     db = feature_db.feature_db_of(root)
     print("    %s: %s" % (fx.masked(db.path), ", ".join(db.id_tuple)))
 
@@ -243,7 +258,8 @@ def run_label():
     from hwut.engine.orchestrator.plan.label import parse_expression
     root = project(IDS, TESTS, {"HWUT_ROOT/feature-old-to-new.csv": OLD_TABLE})
     for name in ("f/play.ship.coast", "f/play.ship.*", "f/*:*",
-                 'f/"SR 4711"', "f/play.ship.cost", "f/play.ship.drag",
+                 'f/"SR 4711"', "f/P-05", "f/P-0*", "f/~play.ship.d*",
+                 "f/play.ship.cost", "f/play.ship.drag",
                  "f/nowhere.*"):
         feature_link.forget_labels()
         try:
@@ -311,8 +327,13 @@ def run_rename():
     links_shown(root, "b/TEST/test-sea.sh")
 
     fx.banner("an old id nobody uses")
-    fx.call("hwut.features.rename play.ship.damping play.sea", rename,
-            ["play.ship.damping", "play.sea"], root)
+    fx.call("hwut.features.rename P-02 play.boat", rename,
+            ["P-02", "play.boat"], root)
+
+    fx.banner("a link marked '~' keeps its mark")
+    fx.call("hwut.features.rename play.ship.damping play.ocean", rename,
+            ["play.ship.damping", "play.ocean"], root)
+    links_shown(root, "a/TEST/test-ship.sh")
 
     fx.banner("a 'names' value renamed")
     fx.call("hwut.features.rename play.ship play.boat", rename,

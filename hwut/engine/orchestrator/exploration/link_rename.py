@@ -20,8 +20,12 @@ stands below it is renamed by its own pair. A link through '$<name>'
 keeps its '$<name>' where the new id still begins with what the name
 stands for after the rename.
 
+A LINK NAMES ITS ROW BY TEXT -- the ReqIF id or the feature id: a pair
+renames the text it names. '~' before a link stays where the new text
+is a feature id.
+
 ERRORS, AND THEN NO ACTION AT ALL: one OLD twice in the list; a NEW that
-is no row of 'feature_db.csv'; no file of ids. An OLD that no link and
+names no row of 'feature_db.csv'; no file of ids. An OLD that no link and
 no 'names' uses is a NOTE. Two OLDs onto one NEW are a merge; a header
 then naming one id twice keeps it once.
 ______________________________________________________________________________
@@ -31,15 +35,30 @@ import re
 from   dataclasses import dataclass, field
 
 from .feature_db       import feature_db_of, root_of, FeatureDbFault, \
-                              source_of, shown_of
+                              source_of, shown_of, FEATURE_MARK
 
 _LINK_LIST_RE = re.compile(r"\bfeatures\s*=\s*\[[^\]]*\]", re.DOTALL)
 _QUOTED_RE    = re.compile(r'"([^"]*)"')
 _NAMES_RE     = re.compile(r"\bnames\s*=\s*\{[^}]*\}", re.DOTALL)
 _NAME_RE      = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
 
-#  A LINE OF A '--list' FILE: the word, then the old and the new id.
+#  A LINE OF A '--list' FILE: the word, then the old and the new id. An id
+#  holding a blank is quoted: rename "SR 4711" SR-4711.
 RENAME_WORD = "rename"
+_WORD_RE    = re.compile(r'"[^"]*"|\S+')
+
+
+def words_of(text):
+    """RETURN: list of str, the words of a line: split at blanks, a word
+    in double quotes one word, the quotes taken away."""
+    return [each[1:-1] if len(each) >= 2 and each[0] == each[-1] == '"'
+            else each for each in _WORD_RE.findall(text)]
+
+
+def word_text(word):
+    """RETURN: str, 'word' as a line writes it: quoted where it holds a
+    blank."""
+    return '"%s"' % word if any(each.isspace() for each in word) else word
 
 
 class RenameRefused(Exception):
@@ -61,8 +80,9 @@ class CLinkPlan:
 def pair_list_of(text, shown):
     """
     RETURN: list of (old, new), the pairs of a '--list' file, in its
-            order: lines 'rename OLD NEW'; '#' comments and empty lines
-            dropped -- the form of sanitize's 'rename' line, so a
+            order: lines 'rename OLD NEW', an id with a blank quoted;
+            '#' comments (at a line's start, or after a blank) and empty
+            lines dropped -- the form of sanitize's 'rename' line, so a
             proposal and a list are one format.
 
     Raises RenameRefused naming file and line where a line is not of
@@ -70,9 +90,9 @@ def pair_list_of(text, shown):
     """
     result = []
     for number, line in enumerate(text.splitlines(), 1):
-        body = line.split("#", 1)[0].strip()
+        body = re.sub(r'\s+#\s.*$|^#.*$', "", line.strip())
         if not body: continue
-        word_list = body.split()
+        word_list = words_of(body)
         if len(word_list) != 3 or word_list[0] != RENAME_WORD:
             raise RenameRefused("%s:%i: '%s' -- a line is '%s <old id> "
                                 "<new id>'" % (shown, number, body,
@@ -162,6 +182,7 @@ def rename_plan(root, pair_list):
     if not pair_list:
         raise RenameRefused("no pair to rename")
     mapping, error_list = {}, []
+    pair_list = [(old.lstrip(FEATURE_MARK), new) for old, new in pair_list]
     for old, new in pair_list:
         if old in mapping:
             error_list.append("'%s' is renamed twice: '%s' and '%s'"
@@ -190,6 +211,14 @@ def rename_plan(root, pair_list):
         used |= {value for value in name_db.values() if value in mapping}
 
         def link_of(raw, name_db=name_db, after_name_db=after_name_db):
+            #  '~' MARKS THE FEATURE COLUMN: it stays where the new text
+            #  is a feature id, and goes where it is a ReqIF id.
+            if raw.startswith(FEATURE_MARK):
+                found = link_of(raw[1:])
+                if found is None: return None
+                moved = link_resolved(found, after_name_db) or found
+                feature_f = db.row_of(FEATURE_MARK + moved) is not None
+                return FEATURE_MARK + found if feature_f else found
             resolved = link_resolved(raw, name_db)
             if resolved is None: return None
             found = _NAME_RE.match(raw)

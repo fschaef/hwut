@@ -14,6 +14,9 @@
     | #         thrust { features = ["play.ship.thrust:timestep"] }
     | #         slip   { features = ["play.ship.cost"] }
     | #         old    { features = ["play.ship.drag"] }
+    | #         tilde  { features = ["~play.ship.damping"] }
+    | #         byid   { features = ["P-05"] }
+    | #         mark   { features = ["~SR 4711"] }
     [c/TEST/test-p.sh]
     | #     features = ["play.boat.coast", "$p.thrust", "play.sea"]
     [c/TEST/hwut.conf]
@@ -49,9 +52,21 @@
     [b/TEST/test-sea.sh]
     | #     features = ["play.ocean", "SR 4711"]
 --- an old id nobody uses ---------------------------------------
->>> hwut.features.rename play.ship.damping play.sea
-    NOTE  'play.ship.damping': no link and no 'names' uses it
+>>> hwut.features.rename P-02 play.boat
+    NOTE  'P-02': no link and no 'names' uses it
     exit 0
+--- a link marked '~' keeps its mark ----------------------------
+>>> hwut.features.rename play.ship.damping play.ocean
+        written a/TEST/test-ship.sh
+    exit 0
+    [a/TEST/test-ship.sh]
+    | #         coast  { features = ["play.raft.coast"] }
+    | #         thrust { features = ["play.raft.coast"] }
+    | #         slip   { features = ["play.ship.cost"] }
+    | #         old    { features = ["play.ship.drag"] }
+    | #         tilde  { features = ["~play.ocean"] }
+    | #         byid   { features = ["P-05"] }
+    | #         mark   { features = ["~SR 4711"] }
 --- a 'names' value renamed -------------------------------------
 >>> hwut.features.rename play.ship play.boat
         written c/TEST/hwut.conf

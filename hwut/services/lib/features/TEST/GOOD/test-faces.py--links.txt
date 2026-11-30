@@ -1,10 +1,12 @@
 --- links, no FEATURES/ -----------------------------------------
     LINK ERROR  test-ship.sh [slip]: 'play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
     LINK ERROR  test-ship.sh [old]: 'play.ship.drag' names no feature -- renamed 'play.ship.damping'
+    LINK ERROR  test-ship.sh [mark]: '~SR 4711' names no feature -- 'SR 4711' is a ReqIF id; '~' names the feature column
     (end)
 --- links, HWUT_ROOT/FEATURES/ stands ---------------------------
     LINK ERROR  test-ship.sh [slip]: 'play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
     LINK ERROR  test-ship.sh [old]: 'play.ship.drag' names no feature -- renamed 'play.ship.damping'
+    LINK ERROR  test-ship.sh [mark]: '~SR 4711' names no feature -- 'SR 4711' is a ReqIF id; '~' names the feature column
     HINT  HWUT_ROOT/feature_db.csv may be stale -- 'hwuf.sync' writes it anew
     (end)
 --- a faulty file, said once ------------------------------------

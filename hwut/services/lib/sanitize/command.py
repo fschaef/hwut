@@ -139,7 +139,9 @@ def line_of_text(text):
     stripped = text.strip()
     if not stripped or stripped.startswith("#"): return None
     stripped = NOTE_RE.sub("", stripped)
-    return line_of_words(stripped.split())
+    #  AN ID WITH A BLANK IS QUOTED: rename "SR 4711" SR-4711.
+    from hwut.engine.orchestrator.exploration.link_rename import words_of
+    return line_of_words(words_of(stripped))
 
 
 class CContext:

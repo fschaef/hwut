@@ -9075,8 +9075,12 @@ PROBLEM   The feature tree (spec/46) lived inside hwut: 7388 lines in 23
           Tests refer to ids only (intend/46 S-av); where the ids come
           from is not hwut's concern.
 DECISION  spec/47 (ruled 2026-11-29; intend/47):
-          - THE CONTRACT is 'HWUT_ROOT/feature_db.csv', 'feature ;
-            reqif_id', one id a row; 'features { source }' of the root conf
+          - THE CONTRACT is 'HWUT_ROOT/feature_db.csv', 'reqif_id ;
+            (feature)', one requirement a row (ruled 2026-11-30 by voice):
+            the ReqIF id obligatory -- DOORS's interface, and hwuf's own
+            ReqIF export's -- the feature id optional; a link names either,
+            '~' marks the feature column; one text in both columns is a
+            fault; 'features { source }' of the root conf
             names another file. 'engine/orchestrator/exploration/
             feature_db.py' reads it; a faulty file is said once with every
             fault and is not used.

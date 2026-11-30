@@ -1,7 +1,10 @@
     f/play.ship.coast    a/TEST/test-ship.sh [coast]
-    f/play.ship.*        a/TEST/test-ship.sh [coast], a/TEST/test-ship.sh [thrust]
+    f/play.ship.*        a/TEST/test-ship.sh [byid], a/TEST/test-ship.sh [coast], a/TEST/test-ship.sh [thrust], a/TEST/test-ship.sh [tilde]
     f/*:*                a/TEST/test-ship.sh [thrust]
     f/"SR 4711"          b/TEST/test-sea.sh [None]
+    f/P-05               a/TEST/test-ship.sh [byid]
+    f/P-0*               a/TEST/test-ship.sh [byid], a/TEST/test-ship.sh [coast], a/TEST/test-ship.sh [thrust], a/TEST/test-ship.sh [tilde], b/TEST/test-sea.sh [None]
+    f/~play.ship.d*      a/TEST/test-ship.sh [tilde]
     f/play.ship.cost     REFUSED: 'f/play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
     f/play.ship.drag     REFUSED: 'f/play.ship.drag' names no feature -- renamed 'f/play.ship.damping'
     f/nowhere.*          REFUSED: 'f/nowhere.*' selects no feature

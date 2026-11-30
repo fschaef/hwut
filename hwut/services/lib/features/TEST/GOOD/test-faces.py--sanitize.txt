@@ -19,6 +19,7 @@
     | # rename play.ship.cost play.ship.coast  # similar, d=1
     | # rename play.ship.cost play.ship.thrust  # similar, d=4
     | rename play.ship.drag play.ship.damping
+    | # rename "~SR 4711" "SR 4711"  # similar, d=0
     | 
     | # LINK TO NO FEATURE: a link names no row of 'feature_db.csv' -- a
     | # feature retired, or never written down.
@@ -26,6 +27,7 @@
     | # header; the other links stay. Commented where a 'rename' above
     | # may be what was meant: keep one.
     | # unlink_feature a/TEST/test-ship.sh slip play.ship.cost
+    | # unlink_feature a/TEST/test-ship.sh mark "~SR 4711"
     | unlink_feature b/TEST/test-gone.sh retired.long.ago
 >>> hwut.sanitize.rename play.ship.drag play.ship.damping
     done: rename play.ship.drag play.ship.damping
@@ -46,6 +48,9 @@
     | #         thrust { features = ["play.ship.thrust:timestep"] }
     | #         slip   { features = ["play.ship.cost"] }
     | #         old    { features = ["play.ship.damping"] }
+    | #         tilde  { features = ["~play.ship.damping"] }
+    | #         byid   { features = ["P-05"] }
+    | #         mark   { features = ["~SR 4711"] }
     [b/TEST/test-gone.sh]
     | #     features = []
 <hwut-end>

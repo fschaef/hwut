@@ -1,36 +1,41 @@
 >>> hwut.features.report
-    SR 4711                     implemented untested
+    P-01 (play.sea)                    implemented untested
         [NO VERDICT] b/TEST/test-sea.sh
-    play.sea                    implemented untested
-        [NO VERDICT] b/TEST/test-sea.sh
-    play.ship                   open untested
-    play.ship.coast             implemented untested
+    P-02 (play.ship)                   open untested
+    P-03 (play.ship.coast)             implemented untested
         [NO VERDICT] a/TEST/test-ship.sh [coast]
-    play.ship.damping           open untested
-    play.ship.thrust            open untested
-    play.ship.thrust:timestep   implemented untested
+    P-04 (play.ship.damping)           implemented untested
+        [NO VERDICT] a/TEST/test-ship.sh [tilde]
+    P-05 (play.ship.thrust)            implemented untested
+        [NO VERDICT] a/TEST/test-ship.sh [byid]
+    P-06 (play.ship.thrust:timestep)   implemented untested
         [NO VERDICT] a/TEST/test-ship.sh [thrust]
+    SR 4711                            implemented untested
+        [NO VERDICT] b/TEST/test-sea.sh
     
-    COUNT  4 implemented, 3 open; 0 ok, 0 fail, 7 untested
+    COUNT  6 implemented, 1 open; 0 ok, 0 fail, 7 untested
     
     OUTSIDE
         test run, link names no feature
             a/TEST/test-ship.sh [slip]   'play.ship.cost': names no feature -- did you mean 'play.ship.coast'?
             a/TEST/test-ship.sh [old]   'play.ship.drag': names no feature -- renamed 'play.ship.damping'
+            a/TEST/test-ship.sh [mark]   '~SR 4711': names no feature -- 'SR 4711' is a ReqIF id; '~' names the feature column
         NONSENSE? test run, links to no feature => hwut.help
             a/TEST/test-ship.sh [none]
     exit 1
 >>> hwut.features.report 'play.ship.*' play.sea
-    play.sea                    implemented untested
+    P-01 (play.sea)                    implemented untested
         [NO VERDICT] b/TEST/test-sea.sh
-    play.ship.coast             implemented untested
+    P-03 (play.ship.coast)             implemented untested
         [NO VERDICT] a/TEST/test-ship.sh [coast]
-    play.ship.damping           open untested
-    play.ship.thrust            open untested
-    play.ship.thrust:timestep   implemented untested
+    P-04 (play.ship.damping)           implemented untested
+        [NO VERDICT] a/TEST/test-ship.sh [tilde]
+    P-05 (play.ship.thrust)            implemented untested
+        [NO VERDICT] a/TEST/test-ship.sh [byid]
+    P-06 (play.ship.thrust:timestep)   implemented untested
         [NO VERDICT] a/TEST/test-ship.sh [thrust]
     
-    COUNT  3 implemented, 2 open; 0 ok, 0 fail, 5 untested
+    COUNT  5 implemented, 0 open; 0 ok, 0 fail, 5 untested
     exit 0
 >>> hwut.features.report play.ship.cost
     REFUSED: 'play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
@@ -45,28 +50,35 @@
     usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--json=<file>] [--directory=<path>] [--help]
     exit 2
 >>> hwut.features.report --test-to-feature --directory=a
-    a/TEST                 #1          #2          #3          #4
-    test-ship.sh [coast]   NO VERDICT  .           .           .
-    test-ship.sh [thrust]  .           NO VERDICT  .           .
-    test-ship.sh [slip]    .           .           NO VERDICT  .
-    test-ship.sh [old]     .           .           .           NO VERDICT
-    test-ship.sh [none]    .           .           .           .           <- NONSENSE?
+    a/TEST                 #1          #2          #3          #4          #5          #6          #7
+    test-ship.sh [coast]   NO VERDICT  .           .           .           .           .           .
+    test-ship.sh [thrust]  .           NO VERDICT  .           .           .           .           .
+    test-ship.sh [slip]    .           .           NO VERDICT  .           .           .           .
+    test-ship.sh [old]     .           .           .           NO VERDICT  .           .           .
+    test-ship.sh [tilde]   .           .           .           .           NO VERDICT  .           .
+    test-ship.sh [byid]    .           .           .           .           .           NO VERDICT  .
+    test-ship.sh [mark]    .           .           .           .           .           .           NO VERDICT
+    test-ship.sh [none]    .           .           .           .           .           .           .           <- NONSENSE?
       #1 play.ship.coast            implemented untested
       #2 play.ship.thrust:timestep  implemented untested
       #3 play.ship.cost             names no feature
       #4 play.ship.drag             names no feature
+      #5 ~play.ship.damping         implemented untested
+      #6 P-05                       implemented untested
+      #7 ~SR 4711                   names no feature
     
     OUTSIDE
         test run, link names no feature
             a/TEST/test-ship.sh [slip]   'play.ship.cost': names no feature -- did you mean 'play.ship.coast'?
             a/TEST/test-ship.sh [old]   'play.ship.drag': names no feature -- renamed 'play.ship.damping'
+            a/TEST/test-ship.sh [mark]   '~SR 4711': names no feature -- 'SR 4711' is a ReqIF id; '~' names the feature column
         NONSENSE? test run, links to no feature => hwut.help
             a/TEST/test-ship.sh [none]
     exit 1
 >>> hwut.features.report --feature-to-test 'play.ship.t*'
-    play.ship.thrust   [open untested]
-        (no run)
-    play.ship.thrust:timestep   [implemented untested]
+    P-05 (play.ship.thrust)   [implemented untested]
+        [NO VERDICT] a/TEST/test-ship.sh [byid]
+    P-06 (play.ship.thrust:timestep)   [implemented untested]
         [NO VERDICT] a/TEST/test-ship.sh [thrust]
     exit 0
 >>> hwut.features.report --json=f.json
@@ -78,14 +90,14 @@
       "root": ".",
       "features": [
         {
-          "id": "SR 4711",
+          "reqif_id": "P-01",
+          "feature": "play.sea",
           "state": "implemented",
           "verdict": "untested",
           "runs": [
             {
               "directory": "b/TEST",
               "test": "test-sea.sh",
-              "choice": null,
     ...
 >>> hwut.features.report --html=x.html
     REFUSED: '--html=x.html' asks the feature tree: hwut knows the ids alone => hwuf.report
@@ -101,7 +113,7 @@
     exit 0
 >>> hwut.features.report (a faulty one)
     FAULT: 'HWUT_ROOT/feature_db.csv' is not used, no link is checked {
-        HWUT_ROOT/feature_db.csv:1: the header is 'id ; x', not 'feature ; reqif_id'
+        HWUT_ROOT/feature_db.csv:1: the header is 'id ; x', not 'reqif_id ; (feature)'
     }
     usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--json=<file>] [--directory=<path>] [--help]
     exit 2

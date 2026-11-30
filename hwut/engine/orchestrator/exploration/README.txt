@@ -1013,7 +1013,11 @@ hwut KNOWS THE FEATURE IDS AND NOTHING OF HOW THEY ARE STRUCTURED
 (spec/47; intend/47). One file is the contract; whoever writes it -- hwuf
 from its tree, a requirements tool's export -- hwut reads it:
 
-    <top>/HWUT_ROOT/feature_db.csv     'feature ; reqif_id', one id a row
+    <top>/HWUT_ROOT/feature_db.csv     'reqif_id ; (feature)', one row
+                                       per requirement: the ReqIF id
+                                       obligatory, the feature id not;
+                                       a link names either, '~' the
+                                       feature column alone
                                        ('features { source = "<file>" }'
                                        of the root conf names another)
     <top>/HWUT_ROOT/feature-old-to-new.csv

@@ -19,9 +19,12 @@ the file; else it is a LINK ERROR -- the nearest ids named, the new id
 where the old spellings ('feature-old-to-new.csv') know it -- the
 verdict of its run untouched.
 
-THE STATE of an id: IMPLEMENTED where a run links it, OPEN else. Its
+A ROW is named by its ReqIF id or its feature id ('~<feature id>' the
+feature column alone); the runs of both are the row's.
+
+THE STATE of a row: IMPLEMENTED where a run links it, OPEN else. Its
 verdict, the worst of its runs': fail, then untested, then ok; an open
-id is untested.
+row is untested.
 
 WITHOUT A FILE no link is checked, 'f/' is refused naming the file, and
 the report says there is no feature source (spec/47 2.7).
@@ -50,9 +53,11 @@ class LinkRefused(Exception):
 
 @dataclass(frozen=True)
 class CFeature:
-    """One id of the file: its state, its verdict, its linking runs
-    (feature_relation.CRun), walk order."""
+    """One row of the file: its ReqIF id, its feature id ('' where none),
+    its state, its verdict, its linking runs (feature_relation.CRun),
+    walk order -- by either id."""
     id:        str
+    name:      str
     state:     str
     verdict:   str
     run_tuple: tuple
@@ -150,10 +155,17 @@ def link_view_of(directory, ground=None):
     db       = db_or_refused(asked)
     top      = root_of(asked)
     relation = relation_of_tree(top)
-    run_db   = relation.run_db()
+    run_db   = {}                # ReqIF id -> runs, by either id
+    for link, run_tuple in relation.run_db().items():
+        row = db.row_of(link)
+        if row is None: continue
+        known = run_db.setdefault(row, [])
+        known += [run for run in run_tuple if run not in known]
     feature_tuple = tuple(
-        CFeature(each, IMPLEMENTED if run_db.get(each) else OPEN,
-                 verdict_of(run_db.get(each, ())), run_db.get(each, ()))
+        CFeature(each, db.feature_of(each),
+                 IMPLEMENTED if run_db.get(each) else OPEN,
+                 verdict_of(run_db.get(each, ())),
+                 tuple(run_db.get(each, ())))
         for each in db.id_tuple)
     unlinked = tuple((path, test, choice)
                      for path in sorted(relation.test_directory_db)
@@ -203,14 +215,15 @@ def unproven_by_removal(directory, test, choice=None):
     going, staying = set(), set()
     for path, each in relation_of_tree(top).test_directory_db.items():
         same = os.path.normpath(os.path.join(top, path)) == here
-        for app, app_choice, feature_id in each.link_tuple:
+        for app, app_choice, link in each.link_tuple:
+            row = db.row_of(link)
+            if row is None: continue
             if same and app == test \
                and (choice is None or app_choice == choice):
-                going.add(feature_id)
+                going.add(row)
             else:
-                staying.add(feature_id)
-    return tuple(sorted(each for each in going - staying
-                        if db.known_f(each)))
+                staying.add(row)
+    return tuple(db.shown(each) for each in sorted(going - staying))
 
 
 # -- the label 'f/<id|glob>' -------------------------------------------------
@@ -262,8 +275,9 @@ def feature_label_case_set(root, name, strict_f=True):
             return frozenset()
         raise SelectionError("'%s' asks for a feature: %s"
                              % (name, refusal)) from refusal
+    found  = db.row_of(pattern)
     wanted = set(db.glob_tuple(pattern)) if glob_f \
-             else ({pattern} if db.known_f(pattern) else set())
+             else ({found} if found is not None else set())
     if not wanted:
         if not strict_f:
             _feature_label_db[mark] = frozenset()
@@ -280,6 +294,7 @@ def feature_label_case_set(root, name, strict_f=True):
     case_set = frozenset(
         (os.path.normpath(os.path.join(top, path, test)), choice)
         for path, each in relation.test_directory_db.items()
-        for test, choice, linked in each.link_tuple if linked in wanted)
+        for test, choice, linked in each.link_tuple
+        if db.row_of(linked) in wanted)
     _feature_label_db[mark] = case_set
     return case_set

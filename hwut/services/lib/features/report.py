@@ -19,22 +19,25 @@ WHAT IS READ, at the root that bounds the tree ('HWUT_ROOT/setup.conf'):
     no folding, no attributes. Where no file of ids stands, the face says
     so and ends with exit 0.
 
-THE PAGE: one line per id, in the file's order, its state and verdict;
-under it the runs that link it, each with what 'GOOD/book.csv' says:
+THE PAGE: one line per row, in the file's order -- its ReqIF id, its
+feature id in brackets where it has one -- its state and verdict; under
+it the runs that link it by either id, each with what 'GOOD/book.csv'
+says:
 
-    <id>   implemented ok
+    HWUT-0001 (play.ship.coast)   implemented ok
         [PASS] <path>/TEST/<test> [<choice>]
-    <id>   open untested
+    SR-4711                       open untested
 
-    IMPLEMENTED where a run links the id, else OPEN. The verdict is the
+    IMPLEMENTED where a run links the row, else OPEN. The verdict is the
     worst of its runs': fail, then untested (a run without a verdict),
     then ok; an open id is untested. The counts close the page. The
     whole project below the root is read whichever directory the face is
     called in; every path is written from the caller's directory.
 
-<id>, <glob>: THE IDS ASKED, '*' and '?' as fnmatch -- '*' crosses '.'
-and ':', so 'play.ship.*' is everything below 'play.ship'; several are a
-union; no OUTSIDE. An id or a glob that selects no row is refused, with
+<id>, <glob>: THE ROWS ASKED, by ReqIF id or feature id ('~' the feature
+column alone); '*' and '?' as fnmatch -- '*' crosses '.' and ':', so
+'play.ship.*' is everything below 'play.ship'; several are a union; no
+OUTSIDE. An id or a glob that selects no row is refused, with
 the nearest ids.
 
 --test-to-feature: THE LINKS AS A TABLE, one per TEST directory whose
@@ -59,8 +62,9 @@ under an open one.
     "format"    1 -- raised on every change a reader must know of
     "hwut"      hwut's version
     "root"      the root, from the directory asked
-    "features"  every id in the file's order: "id", "state", "verdict",
-                "runs" [{"directory", "test", "choice", "verdict"}]
+    "features"  every row in the file's order: "reqif_id", "feature"
+                (null where none), "state", "verdict", "runs"
+                [{"directory", "test", "choice", "verdict"}]
     "outside"   the links that name no feature: "run", "link", "reason"
 
     The same project gives the same bytes.
@@ -150,6 +154,13 @@ def run_text(path, test, choice):
     return where if choice is None else "%s [%s]" % (where, choice)
 
 
+def name_text(feature):
+    """RETURN: str, a row as the page names it: 'SR-4711' or
+    'HWUT-0001 (play.ship.coast)'."""
+    return "%s (%s)" % (feature.id, feature.name) if feature.name \
+           else feature.id
+
+
 def state_text(feature):
     """RETURN: str, 'implemented ok', 'open untested', ... of a
     feature_link.CFeature."""
@@ -166,11 +177,12 @@ def count_text(count_db):
 def _id_line_list(view, feature_tuple):
     """RETURN: list[str], per feature its id and state, its runs under
     it."""
-    width = min(max([len(each.id) for each in feature_tuple] + [1]),
-                _ID_WIDTH_MAX)
+    width = min(max([len(name_text(each)) for each in feature_tuple]
+                    + [1]), _ID_WIDTH_MAX)
     line_list = []
     for each in feature_tuple:
-        line_list.append("%-*s   %s" % (width, each.id, state_text(each)))
+        line_list.append("%-*s   %s" % (width, name_text(each),
+                                        state_text(each)))
         line_list += ["%s[%s] %s" % (_INDENT, run.verdict,
                                      run_text(view.run_path(run.path),
                                               run.test, run.choice))
@@ -183,7 +195,7 @@ def feature_to_test_line_list(view, feature_tuple):
     '(no run)' where none does."""
     line_list = []
     for each in feature_tuple:
-        line_list.append("%s   [%s]" % (each.id, state_text(each)))
+        line_list.append("%s   [%s]" % (name_text(each), state_text(each)))
         if not each.run_tuple:
             line_list.append("%s(no run)" % _INDENT)
         line_list += ["%s[%s] %s" % (_INDENT, run.verdict,
@@ -237,7 +249,7 @@ def matrix_line_list(view, path):
     name_width = max(len(each) for each in column_list)
     head_width = max(len(head) for head in head_list)
     for head, feature_id in zip(head_list, column_list):
-        feature = feature_db.get(feature_id)
+        feature = feature_db.get(view.db.row_of(feature_id))
         state   = state_text(feature) if feature is not None \
                   else "names no feature"
         line_list.append("  %-*s %-*s  %s" % (head_width, head, name_width,
@@ -294,7 +306,8 @@ def json_text(view, directory):
         "hwut":     version_text(),
         "root":     os.path.relpath(view.top, directory).replace(os.sep,
                                                                  "/"),
-        "features": [{"id":      each.id,
+        "features": [{"reqif_id": each.id,
+                      "feature":  each.name or None,
                       "state":   each.state,
                       "verdict": each.verdict,
                       "runs":    [{"directory": view.run_path(run.path),

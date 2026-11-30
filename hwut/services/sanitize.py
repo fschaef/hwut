@@ -327,11 +327,13 @@ class CIssue:
         """
         where = shown(base, self.directory).replace(os.sep, "/")
         if self.kind in FEATURE_KIND_SET:
+            from ..engine.orchestrator.exploration.link_rename \
+                import word_text
             if self.kind == "link-unknown":
                 return " ".join((shown(base, os.path.join(
                     self.directory, self.word_tuple[0])).replace(os.sep, "/"),)
-                    + tuple(self.word_tuple[1:]))
-            return " ".join(self.word_tuple)
+                    + tuple(word_text(each) for each in self.word_tuple[1:]))
+            return " ".join(word_text(each) for each in self.word_tuple)
         if self.verb() == "root" or self.kind == "directory-gone":
             return where
         if self.kind == "directory-moved":
@@ -896,7 +898,7 @@ def registry_issue_list(root):
                 issue_list.append(CIssue("link-renamed", top, (link, new)))
             continue
         if link not in renamed:
-            renamed[link] = similar_tuple(link, db.id_tuple)
+            renamed[link] = similar_tuple(link.lstrip("~"), db.name_tuple)
             issue_list += [CIssue("link-renamed", top, (link, each),
                                   note="similar, d=%i" % gap,
                                   commented_f=True)

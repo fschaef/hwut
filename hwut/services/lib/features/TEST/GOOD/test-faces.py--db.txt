@@ -1,19 +1,29 @@
 --- a file, read ------------------------------------------------
-    ids:   a.one, b.two, c.three:label
-    NOTE  HWUT_ROOT/feature_db.csv:4: 'a.one' stands after 'b.two' -- the rows are sorted by id
+    rows:  R-1 (a.one), b.two, c.three (c.three:label)
+    link R-1      -> R-1
+    link a.one    -> R-1
+    link ~a.one   -> R-1
+    link ~R-1     -> None
+    link b.two    -> b.two
+    link ~b.two   -> None
+    NOTE  HWUT_ROOT/feature_db.csv:4: 'R-1' stands after 'b.two' -- the rows are sorted by ReqIF id
     path:  <root>/HWUT_ROOT/feature_db.csv
-    glob 'a.*':  ('a.one',)
-    glob '*:*':  ('c.three:label',)
+    glob 'a.*':  ('R-1',)
+    glob '*:*':  ('c.three',)
     glob '[a]*': ()
 --- faults, each with file and line -----------------------------
     FAULT: 'HWUT_ROOT/feature_db.csv' is not used, no link is checked {
-        HWUT_ROOT/feature_db.csv:1: the header is 'feature ; id', not 'feature ; reqif_id'
-        HWUT_ROOT/feature_db.csv:2: no ';' -- a row is 'feature ; reqif_id'
-        HWUT_ROOT/feature_db.csv:3: an empty id
+        HWUT_ROOT/feature_db.csv:1: the header is 'reqif_id ; feature', not 'reqif_id ; (feature)'
+        HWUT_ROOT/feature_db.csv:2: no ';' -- a row is 'reqif_id ; (feature)'
+        HWUT_ROOT/feature_db.csv:3: no ReqIF id -- it is obligatory ('orphan' has none)
         HWUT_ROOT/feature_db.csv:4: 'q"uote' holds '"' -- an id holds any letter but ';', '"' and a line break
         HWUT_ROOT/feature_db.csv:5: '+G.m' is a definition -- a row names an implementation, as a link does
         HWUT_ROOT/feature_db.csv:7: 'x' twice -- first at line 6
-        HWUT_ROOT/feature_db.csv:9: 'case' and 'Case' (line 8) differ by case only -- one file on a file system that ignores case
+        HWUT_ROOT/feature_db.csv:8: 'x' is a feature id here and a ReqIF id at line 6 -- a link naming it would be ambiguous
+        HWUT_ROOT/feature_db.csv:9: 'a' twice -- first at line 6
+        HWUT_ROOT/feature_db.csv:11: 'case' and 'Case' (line 10) differ by case only -- one file on a file system that ignores case
+        HWUT_ROOT/feature_db.csv:12: '~t' begins with '~' -- in a link it marks the feature column
+        HWUT_ROOT/feature_db.csv:13: 3 cells -- a row is 'reqif_id ; (feature)'
     }
 --- 'features { source }' names another file --------------------
     <root>/HWUT_ROOT/ids/req.csv: DOORS.1, DOORS.2

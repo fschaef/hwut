@@ -587,7 +587,7 @@ PY
         page "$WORK/editor/TEST/test-e.sh" 'features = ["empty"] choices = ["x"]' 'echo "$1"'
         page test-t.sh 'choices = ["x"]' 'echo "$1"'
         cd "$WORK"
-        printf 'feature ; reqif_id\nempty ;\n' > HWUT_ROOT/feature_db.csv
+        printf 'reqif_id ; (feature)\nempty ;\n' > HWUT_ROOT/feature_db.csv
         echo "== hwut.features.report";     "$BIN/hwut.features.report" 2>&1 | shown
         echo "== hwut.sanitize.propose";    "$BIN/hwut.sanitize.propose" -o f.txt 2>&1 | shown
         echo "== hwut.renovate";            "$BIN/hwut.renovate" 2>&1 | shown
@@ -608,7 +608,7 @@ PY
             page "$WORK/world/TEST/test-$t.sh" 'features = ["same_seed"] choices = ["x"]' 'echo "$1"'
         done
         cd "$WORK"
-        printf 'feature ; reqif_id\nsame_seed ;\n' > HWUT_ROOT/feature_db.csv
+        printf 'reqif_id ; (feature)\nsame_seed ;\n' > HWUT_ROOT/feature_db.csv
         ( cd world/TEST && record && "$BIN/hwut.accept" --whole > /dev/null 2>&1 )
         ids() { sed -E 's/[A-Za-z0-9_-]{8}:same_seed/<id>:same_seed/g'; }
         if [ "$1" = move-one-base ]; then

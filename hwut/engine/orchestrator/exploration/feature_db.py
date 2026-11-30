@@ -14,22 +14,30 @@ WHERE (1.1): the NEAREST 'HWUT_ROOT/setup.conf' bounds the project
 relative to 'HWUT_ROOT/', "feature_db.csv" where it names none. A root
 above the nearest one is beyond the radar.
 
-THE FORMAT (1.2): a projection onto feature ids; nobody edits it by hand.
+THE FORMAT (1.2, ruled 2026-11-30 by voice): one row per requirement;
+nobody edits it by hand.
 
-    feature ; reqif_id
-    demo.rust.compare.exact_comparison ;
-    game.physics.thrust:timestep       ;
+    reqif_id ; (feature)
+    HWUT-0001 ; demo.rust.compare.exact_comparison
+    HWUT-0002 ; game.physics.thrust:timestep
+    SR-4711   ;
 
-    - the header is exactly 'feature ; reqif_id'; the second column is
-      never read: it is a ReqIF export's
+    - THE ReqIF ID IS OBLIGATORY: the interface to DOORS and its kin, and
+      what hwuf's own ReqIF export carries; the FEATURE ID, hwuf's
+      readable name of it, is optional -- '(feature)' says so
+    - A LINK NAMES A ROW by either: 'SR-4711' or 'play.ship.coast';
+      '~play.ship.coast' names the feature column alone ('~', home: the
+      name hwuf gives) -- optional, for the reader
+    - one text is never a ReqIF id in one row and a feature id in another
+      (a link would be ambiguous): a FAULT
     - ';' separates, blanks around a cell are trimmed
     - '#' at the start of a line is a comment, an empty line nothing
-    - an id is FREE: any character but ';', a line break and '"'; not
-      empty; unique; ids differing by case only are a FAULT (file systems
-      that ignore case); a definition ('+G...') is no row -- a link
-      names implementations
-    - full ids in every row (intend/48); sorted by code point -- a row
-      out of order is a NOTE, never a refusal
+    - an id is FREE: any character but ';', a line break, '"' and a
+      leading '~'; unique in its column; two differing by case only are a
+      FAULT (file systems that ignore case); a definition ('+G...') is no
+      row -- a link names implementations
+    - full ids in every row (intend/48); sorted by ReqIF id, code point
+      -- a row out of order is a NOTE, never a refusal
 
 A FAULTY FILE IS NOT USED (1.3): its faults, each with file and line,
 are said once, and no link is checked -- as without a file (2.7).
@@ -44,8 +52,11 @@ from .suggestion             import did_you_mean
 
 #  THE DEFAULT NAME of the file and its header (spec/47 1.1, 1.2).
 FEATURE_DB_NAME   = "feature_db.csv"
-HEADER_TUPLE      = ("feature", "reqif_id")
-HEADER_TEXT       = "feature ; reqif_id"
+HEADER_TUPLE      = ("reqif_id", "(feature)")
+HEADER_TEXT       = "reqif_id ; (feature)"
+
+#  THE MARK OF THE FEATURE COLUMN in a link: '~play.ship.coast'.
+FEATURE_MARK      = "~"
 
 #  THE OLD SPELLINGS (spec/47 2.6): a link judged in an old spelling is
 #  refused with its new id. hwut's, beside the root conf.
@@ -67,32 +78,83 @@ class FeatureDbFault(Exception):
 
 @dataclass(frozen=True)
 class CFeatureDb:
-    """The ids of one 'feature_db.csv': where it stands (absolute), the
-    ids sorted, the NOTEs its reading raised (rows out of order)."""
+    """The rows of one 'feature_db.csv': where it stands (absolute), the
+    rows (reqif id, feature id or '') sorted by ReqIF id, the NOTEs its
+    reading raised (rows out of order)."""
     path:       str
-    id_tuple:   tuple                    # of str, sorted
+    row_tuple:  tuple                    # of (reqif_id, feature)
     note_tuple: tuple = ()               # of str
 
     @property
-    def id_set(self):
-        """RETURN: frozenset of str, the ids."""
-        return frozenset(self.id_tuple)
+    def id_tuple(self):
+        """RETURN: tuple of str, the ReqIF ids -- one per row -- sorted."""
+        return tuple(reqif for reqif, _ in self.row_tuple)
 
-    def known_f(self, feature_id):
-        """RETURN: True, 'feature_id' is a row of the file; False else."""
-        return feature_id in self.id_set
+    @property
+    def name_tuple(self):
+        """RETURN: tuple of str, every text a link may write: the ReqIF ids
+        and the feature ids, sorted."""
+        return tuple(sorted(set(self.id_tuple)
+                            | {feature for _, feature in self.row_tuple
+                               if feature}))
+
+    def _db(self):
+        """RETURN: [0] dict, ReqIF id -> feature id; [1] dict, feature id
+        -> ReqIF id."""
+        cached = self.__dict__.get("_db_cache")
+        if cached is None:
+            cached = (dict(self.row_tuple),
+                      {feature: reqif for reqif, feature in self.row_tuple
+                       if feature})
+            object.__setattr__(self, "_db_cache", cached)
+        return cached
+
+    def row_of(self, link):
+        """
+        RETURN: str, the ReqIF id of the row the link text 'link' names --
+                its ReqIF id or its feature id; '~<feature id>' the
+                feature column alone -- if success;
+                None, else.
+        """
+        reqif_db, feature_db = self._db()
+        if link.startswith(FEATURE_MARK):
+            return feature_db.get(link[1:])
+        if link in reqif_db: return link
+        return feature_db.get(link)
+
+    def known_f(self, link):
+        """RETURN: True, 'link' names a row of the file; False else."""
+        return self.row_of(link) is not None
+
+    def feature_of(self, reqif):
+        """RETURN: str, the feature id of the row 'reqif'; '' where it
+        has none."""
+        return self._db()[0].get(reqif, "")
+
+    def shown(self, reqif):
+        """RETURN: str, a row as a page names it: 'SR-4711' or
+        'HWUT-0001 (play.ship.coast)'."""
+        feature = self.feature_of(reqif)
+        return "%s (%s)" % (reqif, feature) if feature else reqif
 
     def glob_tuple(self, pattern):
         """
-        RETURN: tuple of str, the ids 'pattern' selects, sorted: '*' and
-                '?' as fnmatch -- '*' crosses '.' and ':' -- and '[' a
-                letter like any other (spec/47 2.2).
+        RETURN: tuple of str, the ReqIF ids of the rows 'pattern' selects,
+                sorted: by either column, '~' the feature column alone;
+                '*' and '?' as fnmatch -- '*' crosses '.' and ':' -- and
+                '[' a letter like any other (spec/47 2.2).
         """
+        feature_only_f = pattern.startswith(FEATURE_MARK)
+        if feature_only_f: pattern = pattern[1:]
         if not any(each in pattern for each in "*?"):
-            return (pattern,) if pattern in self.id_set else ()
+            found = self.row_of(FEATURE_MARK + pattern if feature_only_f
+                                else pattern)
+            return (found,) if found is not None else ()
         literal = pattern.replace("[", "[[]")
-        return tuple(each for each in self.id_tuple
-                     if fnmatch.fnmatchcase(each, literal))
+        return tuple(reqif for reqif, feature in self.row_tuple
+                     if (not feature_only_f
+                         and fnmatch.fnmatchcase(reqif, literal))
+                     or (feature and fnmatch.fnmatchcase(feature, literal)))
 
 
 def root_of(directory):
@@ -146,13 +208,15 @@ def shown_of(path):
 
 def read_feature_db(path, shown=None):
     """
-    RETURN: CFeatureDb, the ids 'path' holds -- its messages naming it
+    RETURN: CFeatureDb, the rows 'path' holds -- its messages naming it
             'shown' ('path' as it stands where None) -- if success;
             None, no file stands at 'path';
             raises FeatureDbFault, else -- every fault named with file and
-            line: a header that is not 'feature ; reqif_id', a row without
-            ';', an empty id, an id with '"', an id twice, two ids that
-            differ by case only, a definition ('+...').
+            line: a header that is not 'reqif_id ; (feature)', a row
+            without ';' or with another number of cells, no ReqIF id, an
+            id with '"' or a leading '~', an id twice in its column, one
+            text a ReqIF id in one row and a feature id in another, two
+            ids that differ by case only, a definition ('+...').
     """
     try:
         with open(path, encoding="utf-8") as handle:
@@ -167,16 +231,47 @@ def read_feature_db(path, shown=None):
     shown        = shown or path
     fault_list   = []
     note_list    = []
-    id_list      = []
-    line_of      = {}
-    folded_db    = {}
+    row_list     = []
+    line_of      = {}            # (column, text) -> line
+    folded_db    = {}            # casefolded text -> (column, text)
     header_f     = False
+    column_name  = ("ReqIF id", "feature id")
+
+    def text_fault(where, text, column):
+        """RETURN: str, the fault of the id 'text' in 'column' (0, 1);
+        None where it is sound -- and then it is recorded."""
+        if '"' in text:
+            return ("%s: '%s' holds '\"' -- an id holds any letter but "
+                    "';', '\"' and a line break" % (where, text))
+        if text.startswith(FEATURE_MARK):
+            return ("%s: '%s' begins with '~' -- in a link it marks the "
+                    "feature column" % (where, text))
+        if text.startswith("+"):
+            return ("%s: '%s' is a definition -- a row names an "
+                    "implementation, as a link does" % (where, text))
+        for other in (0, 1):
+            if (other, text) in line_of:
+                if other == column:
+                    return ("%s: '%s' twice -- first at line %i"
+                            % (where, text, line_of[(other, text)]))
+                return ("%s: '%s' is a %s here and a %s at line %i -- a "
+                        "link naming it would be ambiguous"
+                        % (where, text, column_name[column],
+                           column_name[other], line_of[(other, text)]))
+        folded = text.casefold()
+        if folded in folded_db:
+            other_column, other = folded_db[folded]
+            return ("%s: '%s' and '%s' (line %i) differ by case only -- "
+                    "one file on a file system that ignores case"
+                    % (where, text, other, line_of[(other_column, other)]))
+        return None
+
     for number, line in enumerate(line_list, 1):
         if not line.strip() or line.lstrip().startswith("#"): continue
         where = "%s:%i" % (shown, number)
         if ";" not in line:
-            fault_list.append("%s: no ';' -- a row is 'feature ; reqif_id'"
-                              % where)
+            fault_list.append("%s: no ';' -- a row is 'reqif_id ; "
+                              "(feature)'" % where)
             continue
         cell_tuple = tuple(each.strip() for each in line.split(";"))
         if not header_f:
@@ -185,34 +280,31 @@ def read_feature_db(path, shown=None):
                 fault_list.append("%s: the header is '%s', not '%s'"
                                   % (where, line.strip(), HEADER_TEXT))
             continue
-        feature_id = cell_tuple[0]
-        if not feature_id:
-            fault_list.append("%s: an empty id" % where)
-        elif '"' in feature_id:
-            fault_list.append("%s: '%s' holds '\"' -- an id holds any "
-                              "letter but ';', '\"' and a line break"
-                              % (where, feature_id))
-        elif feature_id.startswith("+"):
-            fault_list.append("%s: '%s' is a definition -- a row names an "
-                              "implementation, as a link does"
-                              % (where, feature_id))
-        elif feature_id in line_of:
-            fault_list.append("%s: '%s' twice -- first at line %i"
-                              % (where, feature_id, line_of[feature_id]))
-        elif feature_id.casefold() in folded_db:
-            other = folded_db[feature_id.casefold()]
-            fault_list.append("%s: '%s' and '%s' (line %i) differ by case "
-                              "only -- one file on a file system that "
-                              "ignores case" % (where, feature_id, other,
-                                                line_of[other]))
-        else:
-            if id_list and feature_id < id_list[-1]:
-                note_list.append("NOTE  %s: '%s' stands after '%s' -- the "
-                                 "rows are sorted by id"
-                                 % (where, feature_id, id_list[-1]))
-            id_list.append(feature_id)
-            line_of[feature_id] = number
-            folded_db[feature_id.casefold()] = feature_id
+        if len(cell_tuple) != 2:
+            fault_list.append("%s: %i cells -- a row is 'reqif_id ; "
+                              "(feature)'" % (where, len(cell_tuple)))
+            continue
+        reqif, feature = cell_tuple
+        if not reqif:
+            fault_list.append("%s: no ReqIF id -- it is obligatory%s"
+                              % (where, " ('%s' has none)" % feature
+                                 if feature else ""))
+            continue
+        fault = text_fault(where, reqif, 0)
+        if fault is None and feature and feature != reqif:
+            fault = text_fault(where, feature, 1)
+        if fault is not None:
+            fault_list.append(fault)
+            continue
+        if row_list and reqif < row_list[-1][0]:
+            note_list.append("NOTE  %s: '%s' stands after '%s' -- the rows "
+                             "are sorted by ReqIF id"
+                             % (where, reqif, row_list[-1][0]))
+        row_list.append((reqif, feature))
+        for column, text in ((0, reqif), (1, feature)):
+            if not text: continue
+            line_of[(column, text)] = number
+            folded_db.setdefault(text.casefold(), (column, text))
     if not header_f:
         fault_list.append("%s: no header -- the first row is '%s'"
                           % (shown, HEADER_TEXT))
@@ -220,7 +312,7 @@ def read_feature_db(path, shown=None):
         raise FeatureDbFault("FAULT: '%s' is not used, no link is checked "
                              "{\n%s\n}" % (shown, "\n".join(
                                  "    " + each for each in fault_list)))
-    return CFeatureDb(os.path.abspath(path), tuple(sorted(id_list)),
+    return CFeatureDb(os.path.abspath(path), tuple(sorted(row_list)),
                       tuple(note_list))
 
 
@@ -307,10 +399,11 @@ def nearest_text(db, word):
             '' where none is near.
     """
     from .suggestion import distance_of, nearest_tuple, _listed
+    if word.startswith(FEATURE_MARK): word = word[1:]
     parent, step, cut = _parent_and_step(word)
     sibling_list = []
     if parent:
-        for each in db.id_tuple:
+        for each in db.name_tuple:
             each_parent, _each_step, each_cut = _parent_and_step(each)
             if each_parent == parent and each_cut == cut:
                 sibling_list.append(each)
@@ -323,7 +416,7 @@ def nearest_text(db, word):
         ranked = sorted(sibling_list, key=lambda each: (
             distance_of(step, _parent_and_step(each)[1]), each))
         return " -- did you mean %s?" % _listed(tuple(ranked[:3]))
-    return did_you_mean(word, list(db.id_tuple))
+    return did_you_mean(word, list(db.name_tuple))
 
 
 def outside_why(db, link, old_db=None):
@@ -335,6 +428,9 @@ def outside_why(db, link, old_db=None):
     """
     if db.known_f(link):     return None
     if link.startswith("+"): return OUTSIDE_DEFINITION
+    if link.startswith(FEATURE_MARK) and db.known_f(link[1:]):
+        return OUTSIDE_UNKNOWN + " -- '%s' is a ReqIF id; '~' names the " \
+               "feature column" % link[1:]
     new = (old_db or {}).get(link)
     if new is not None:
         return OUTSIDE_UNKNOWN + " -- renamed '%s'" % new

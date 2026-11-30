@@ -2,21 +2,26 @@
 HOWTO-FEATURES -- link test runs to feature ids, and see which ids they prove
 ==============================================================================
 
-A FEATURE ID names one thing a piece of software does. hwut knows the ids
-and nothing of how they are structured: they stand, one per row, in ONE
-file at the root of the project (spec/47):
+A REQUIREMENT is one thing a piece of software must do. hwut knows the
+requirements by their ids and nothing of how they are structured: they
+stand, one per row, in ONE file at the root of the project (spec/47):
 
     HWUT_ROOT/feature_db.csv
 
-        feature ; reqif_id
-        gateway.forwarding.forward ;
-        gateway.forwarding.keep_order ;
-        gateway.forwarding.keep_order:sender ;
+        reqif_id ; (feature)
+        GW-0001  ; gateway.forwarding.forward
+        GW-0002  ; gateway.forwarding.keep_order
+        GW-0003  ; gateway.forwarding.keep_order:sender
+        SR-4711  ;
+
+THE ReqIF ID IS OBLIGATORY: it is the interface to DOORS and its kin, and
+what hwuf's own ReqIF export carries. THE FEATURE ID is optional: hwuf's
+readable name of the same row. A test links either. One text is never a
+ReqIF id in one row and a feature id in another.
 
 Nobody edits it by hand. It is a PROJECTION: hwuf writes it from its
 feature tree ('hwuf.sync'), or a requirements tool's export is written in
-the same two columns. The second column is a ReqIF id's, never read by
-hwut. Another file is named in 'HWUT_ROOT/setup.conf':
+the same columns. Another file is named in 'HWUT_ROOT/setup.conf':
 
     hwut {
         features { source = "requirements/feature_db.csv" }
@@ -28,10 +33,12 @@ A path relative to 'HWUT_ROOT/'; the file is checked in with the tree.
 1  A LINK
 ______________________________________________________________________________
 
-A test run names the ids it proves in its '@hwut { }' block:
+A test run names the rows it proves in its '@hwut { }' block, by ReqIF
+id or by feature id; '~' before a feature id says it is one, for the
+reader ('~', home: the name hwuf gives):
 
     # @hwut {
-    #     features = ["gateway.forwarding.forward"]
+    #     features = ["gateway.forwarding.forward", "SR-4711"]
     #     choices {
     #         order { features = ["gateway.forwarding.keep_order:sender"] }
     #     }
@@ -69,8 +76,8 @@ ______________________________________________________________________________
     hwut.features.report --feature-to-test  per id, its runs
     hwut.features.report --json=f.json      for scripts, CI and hwuf
 
-An id is IMPLEMENTED where a run links it, else OPEN; its verdict is the
-worst of its runs' -- fail, untested (no verdict), ok. The page ends with
+A row is IMPLEMENTED where a run links it by either id, else OPEN; its
+verdict is the worst of its runs' -- fail, untested (no verdict), ok. The page ends with
 OUTSIDE: the links that name no id, and NONSENSE? -- a run linking none
 beside runs that do. The exit status is 1 where a link names no id.
 
