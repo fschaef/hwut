@@ -1,0 +1,13 @@
+    f/play.ship.coast    a/TEST/test-ship.sh [coast]
+    f/play.ship.*        a/TEST/test-ship.sh [coast], a/TEST/test-ship.sh [thrust]
+    f/*:*                a/TEST/test-ship.sh [thrust]
+    f/"SR 4711"          b/TEST/test-sea.sh [None]
+    f/play.ship.cost     REFUSED: 'f/play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
+    f/play.ship.drag     REFUSED: 'f/play.ship.drag' names no feature -- renamed 'f/play.ship.damping'
+    f/nowhere.*          REFUSED: 'f/nowhere.*' selects no feature
+    tokens: ('or', ('label', 'f/"SR 4711"'), ('label', 'f/a.*'))
+    f/"SR 4711   'f/"SR 4711': a quote stands open -- an id with a blank, '*' or '?' is quoted whole: f/"SR 4*"
+    f/+G.m       'f/+G.m': a definition names no implementation -- a link names one, and so does 'f/'
+    f/           'f/': no id behind 'f/'
+    no file:  'f/play.sea' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source = "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
+<hwut-end>

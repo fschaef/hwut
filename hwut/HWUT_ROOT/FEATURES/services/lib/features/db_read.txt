@@ -1,0 +1,2 @@
+HWUT_ROOT/feature_db.csv, or the file 'features.source' names, is read: 'feature ; reqif_id', its ids sorted; a row out of order is a NOTE; every fault is named with file and line and the file is then not used.
+spec/47 1.

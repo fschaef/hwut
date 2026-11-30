@@ -1,0 +1,17 @@
+--- links, no FEATURES/ -----------------------------------------
+    LINK ERROR  test-ship.sh [slip]: 'play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
+    LINK ERROR  test-ship.sh [old]: 'play.ship.drag' names no feature -- renamed 'play.ship.damping'
+    (end)
+--- links, HWUT_ROOT/FEATURES/ stands ---------------------------
+    LINK ERROR  test-ship.sh [slip]: 'play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
+    LINK ERROR  test-ship.sh [old]: 'play.ship.drag' names no feature -- renamed 'play.ship.damping'
+    HINT  HWUT_ROOT/feature_db.csv may be stale -- 'hwuf.sync' writes it anew
+    (end)
+--- a faulty file, said once ------------------------------------
+    FAULT: 'HWUT_ROOT/feature_db.csv' is not used, no link is checked {
+        HWUT_ROOT/feature_db.csv:3: 'x' twice -- first at line 2
+    }
+    (end)
+--- no file, nothing --------------------------------------------
+    (end)
+<hwut-end>

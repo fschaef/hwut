@@ -1,0 +1,2 @@
+'hwut.sanitize.propose --relations' proposes 'rename' for a link in an old spelling and 'unlink_feature' for a link to no id; SIMILAR ids stand commented.
+spec/47 2.5.

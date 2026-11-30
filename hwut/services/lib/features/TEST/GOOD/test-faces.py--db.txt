@@ -1,0 +1,31 @@
+--- a file, read ------------------------------------------------
+    ids:   a.one, b.two, c.three:label
+    NOTE  HWUT_ROOT/feature_db.csv:4: 'a.one' stands after 'b.two' -- the rows are sorted by id
+    path:  <root>/HWUT_ROOT/feature_db.csv
+    glob 'a.*':  ('a.one',)
+    glob '*:*':  ('c.three:label',)
+    glob '[a]*': ()
+--- faults, each with file and line -----------------------------
+    FAULT: 'HWUT_ROOT/feature_db.csv' is not used, no link is checked {
+        HWUT_ROOT/feature_db.csv:1: the header is 'feature ; id', not 'feature ; reqif_id'
+        HWUT_ROOT/feature_db.csv:2: no ';' -- a row is 'feature ; reqif_id'
+        HWUT_ROOT/feature_db.csv:3: an empty id
+        HWUT_ROOT/feature_db.csv:4: 'q"uote' holds '"' -- an id holds any letter but ';', '"' and a line break
+        HWUT_ROOT/feature_db.csv:5: '+G.m' is a definition -- a row names an implementation, as a link does
+        HWUT_ROOT/feature_db.csv:7: 'x' twice -- first at line 6
+        HWUT_ROOT/feature_db.csv:9: 'case' and 'Case' (line 8) differ by case only -- one file on a file system that ignores case
+    }
+--- 'features { source }' names another file --------------------
+    <root>/HWUT_ROOT/ids/req.csv: DOORS.1, DOORS.2
+>>> hwut.config.show --get features.source
+    <root>/HWUT_ROOT/ids/req.csv
+    exit 0
+>>> hwut.config.show --get features.names
+    REFUSED: '--get features.names': the keys it answers are features.source
+    usage: hwut.config.show [<source file>] [--no-default] [--provenance] [--gnu] [-v|--verbose] [--directory=<path>] | hwut.config.show --root-conf-template | hwut.config.show --get features.source [--directory=<path>]
+    exit 2
+--- an absolute 'source' is a fault of the root conf ------------
+    'features.source' is '/etc/ids.csv': an absolute path -- the file is checked in with the tree => a path relative to 'HWUT_ROOT/'
+--- no file -----------------------------------------------------
+    None
+<hwut-end>

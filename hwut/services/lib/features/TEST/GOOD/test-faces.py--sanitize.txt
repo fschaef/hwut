@@ -1,0 +1,51 @@
+>>> hwut.sanitize.propose --relations -o p.txt
+    exit 0
+    [p.txt]
+    | # hwut.sanitize.propose -- in '.': relations
+    | #
+    | # One command per line, '<command> <concerned entity>', the entity
+    | # relative to the directory this was written in. Put '#' before a
+    | # line, or delete it, to leave it undone; then
+    | #
+    | #     hwut.sanitize.apply <this file>
+    | #
+    | # Every command judges again before it acts.
+    | 
+    | # LINK TO AN OLD ID: a link names no row of 'feature_db.csv' -- an
+    | # old spelling the old-to-new table knows, or a slip near a row.
+    | # 'rename <old> <new>' makes every link and 'names' entry that names
+    | # the old id name the new one ('hwut.features.rename'). A commented
+    | # line is only SIMILAR: uncomment it where it is the one meant.
+    | # rename play.ship.cost play.ship.coast  # similar, d=1
+    | # rename play.ship.cost play.ship.thrust  # similar, d=4
+    | rename play.ship.drag play.ship.damping
+    | 
+    | # LINK TO NO FEATURE: a link names no row of 'feature_db.csv' -- a
+    | # feature retired, or never written down.
+    | # 'unlink_feature <run> <link>' takes the link out of the test's
+    | # header; the other links stay. Commented where a 'rename' above
+    | # may be what was meant: keep one.
+    | # unlink_feature a/TEST/test-ship.sh slip play.ship.cost
+    | unlink_feature b/TEST/test-gone.sh retired.long.ago
+>>> hwut.sanitize.rename play.ship.drag play.ship.damping
+    done: rename play.ship.drag play.ship.damping
+    TOUCHED (the re-run trigger): 1 test application(s)
+    exit 0
+>>> hwut.sanitize.unlink_feature b/TEST/test-gone.sh retired.long.ago
+    done: unlink_feature b/TEST/test-gone.sh retired.long.ago
+    TOUCHED (the re-run trigger): 2 test application(s)
+    exit 0
+>>> hwut.sanitize.unlink_feature b/TEST/test-sea.sh play.sea
+    REFUSED: unlink_feature b/TEST/test-sea.sh play.sea -- 'play.sea' names a feature of 'feature_db.csv'
+    exit 1
+>>> hwut.sanitize.rename play.ship.drag play.ship.damping
+    nothing to do: rename play.ship.drag play.ship.damping -- no link names 'play.ship.drag'
+    exit 0
+    [a/TEST/test-ship.sh]
+    | #         coast  { features = ["play.ship.coast"] }
+    | #         thrust { features = ["play.ship.thrust:timestep"] }
+    | #         slip   { features = ["play.ship.cost"] }
+    | #         old    { features = ["play.ship.damping"] }
+    [b/TEST/test-gone.sh]
+    | #     features = []
+<hwut-end>

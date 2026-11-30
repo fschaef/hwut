@@ -1,0 +1,2 @@
+'hwut.features.report' prints per feature id its state, verdict and linking runs, the counts and the links that name no feature; ids and globs cut it; '--json' carries "format".
+spec/47 2.3.
