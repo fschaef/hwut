@@ -1,5 +1,5 @@
-# vut-register 5 generation:35 apps:9 marks:0=9,1=3,2=2,3=2,4=0,5=2,6=4,7=2,8=2
-test;choice;verdict;report;stain;test_id;choice_id
+# vut-register 5 generation:38 apps:9 marks:0=9,1=3,2=2,3=2,4=0,5=2,6=4,7=2,8=2
+test;choice;verdict;report;stain;test_id;choice_id;platform
 build.py;parallel;true;ok;;2;0
 ;serial;true;ok;;2;1
 chamber.py;cool;true;ok;;3;0

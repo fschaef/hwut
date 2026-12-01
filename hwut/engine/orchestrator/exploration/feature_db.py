@@ -48,7 +48,6 @@ import fnmatch
 from   dataclasses import dataclass
 
 from hwut.auxiliary.no_entry import RECORD_DIRECTORY_NAME, ROOT_CONF_NAME
-from .suggestion             import did_you_mean
 
 #  THE DEFAULT NAME of the file and its header (spec/47 1.1, 1.2).
 FEATURE_DB_NAME   = "feature_db.csv"
@@ -389,16 +388,19 @@ def _parent_and_step(word):
     return parent, step, "."
 
 
-def nearest_text(db, word):
+def nearest_id_tuple(db, word):
     """
-    RETURN: str, ' -- did you mean ...?' for the ids nearest 'word': THE
-            SIBLINGS FIRST (book D-91) -- the ids beside it under the same
-            id above (a detail: the details), those near it by the last
-            step, else the three nearest of them (an id renamed, not
+    RETURN: tuple of str, the ids of 'db' nearest 'word', at most three:
+            THE SIBLINGS FIRST (book D-91) -- the ids beside it under the
+            same id above (a detail: the details), those near it by the
+            last step, else the three nearest of them (an id renamed, not
             misspelt); without siblings, the ids near it among every id;
-            '' where none is near.
+            () where none is near.
+
+    THE ONE LIST OF "NEAREST": the run's LINK ERROR and the proposal of
+    'hwut.sanitize.propose --relations' name the same ids (book D-97).
     """
-    from .suggestion import distance_of, nearest_tuple, _listed
+    from .suggestion import distance_of, nearest_tuple
     if word.startswith(FEATURE_MARK): word = word[1:]
     parent, step, cut = _parent_and_step(word)
     sibling_list = []
@@ -410,13 +412,21 @@ def nearest_text(db, word):
     if sibling_list:
         step_db = {_parent_and_step(each)[1]: each for each in sibling_list}
         near = nearest_tuple(step, sorted(step_db))
-        if near:
-            return " -- did you mean %s?" % _listed(tuple(step_db[each]
-                                                          for each in near))
+        if near: return tuple(step_db[each] for each in near)
         ranked = sorted(sibling_list, key=lambda each: (
             distance_of(step, _parent_and_step(each)[1]), each))
-        return " -- did you mean %s?" % _listed(tuple(ranked[:3]))
-    return did_you_mean(word, list(db.name_tuple))
+        return tuple(ranked[:3])
+    return tuple(nearest_tuple(word, list(db.name_tuple)))
+
+
+def nearest_text(db, word):
+    """
+    RETURN: str, ' -- did you mean ...?' for the ids 'nearest_id_tuple'
+            names; '' where none is near.
+    """
+    from .suggestion import _listed
+    near = nearest_id_tuple(db, word)
+    return " -- did you mean %s?" % _listed(near) if near else ""
 
 
 def outside_why(db, link, old_db=None):

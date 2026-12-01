@@ -12,6 +12,7 @@
 #         out         { features = ["services.sanitize.out"] }
 #         orphans     { features = ["services.sanitize.orphans", "services.sanitize.rerun_trigger"] }
 #         unreachable { features = ["services.sanitize.orphans"] }
+#         nominals    { features = ["services.sanitize.orphans"] }
 #         apply       { features = ["services.sanitize.apply", "services.sanitize.rerun_trigger"] }
 #         target      { features = ["services.sanitize.target"] }
 #         refused     { features = ["services.face.refusal_by_name"] }
@@ -43,6 +44,12 @@
 #              it stands; a file that names no case is somebody's.
 # unreachable  A RECORD WHOSE APPLICATION STILL STANDS IS NOT AN ORPHAN.
 #              Never proposed, and 'forget' refuses it by name.
+# nominals     NOMINALS OF OFFERED CASES ARE NO ORPHANS (2026-11-30):
+#              'same' spells its one nominal without a choice; a declared
+#              output file's nominal 'test--report.stock.csv' reads back
+#              as choice 'report.stock'. MEASURED before (65f1d9a, the
+#              demo tree): the first a NOTE "name no offered case", the
+#              second proposed 'forget shop.py report.stock'.
 # apply        the proposal, applied: the report, and what went.
 # target       '--target' proposes one 'run' line; a target NO
 #              DIRECTORY BINDS is refused BY NAME.
@@ -69,7 +76,7 @@ unset NO_COLOR CI COLUMNS
 case "$1" in
     --hwut-info)
         echo "hwut.sanitize: propose, edit, apply -- what a tree accumulates;"
-        echo "CHOICES: propose, session, lock, nameless, out, orphans, unreachable, apply, target, refused, transient, command, veto, rejudge;"
+        echo "CHOICES: propose, session, lock, nameless, out, orphans, unreachable, nominals, apply, target, refused, transient, command, veto, rejudge;"
         exit 0 ;;
 esac
 
@@ -221,6 +228,20 @@ orphans)
     $PROPOSE --directory=tree --orphans -o p.txt 2> /dev/null
     face "$APPLY" p.txt
     listing
+    ;;
+
+nominals)
+    tree
+    printf '#! /bin/bash\n# @hwut {\n#     same    = true\n#     choices = ["a", "b"]\n# }\necho "x"\n' \
+        > tree/suite/TEST/test-same.sh
+    printf '#! /bin/bash\n# @hwut {\n#     choices { report { output = ["<stdout>", "stock.csv"] } }\n# }\necho "x"\n' \
+        > tree/suite/TEST/test-out.sh
+    chmod +x tree/suite/TEST/test-same.sh tree/suite/TEST/test-out.sh
+    printf 'x\n' > tree/suite/TEST/GOOD/test-same.sh.txt
+    printf 'x\n' > tree/suite/TEST/GOOD/test-out.sh--report.txt
+    printf 'a;1\n' > tree/suite/TEST/GOOD/test-out.sh--report.stock.csv
+    printf 'x\n' > tree/suite/TEST/GOOD/test-out.sh--gone.txt
+    commands --directory=tree --orphans
     ;;
 
 unreachable)

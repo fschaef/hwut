@@ -64,7 +64,5 @@ STDOUT {
 STATUS: 2
 STDOUT {
     REFUSED: one face per command => hwut.sanitize.remove x/OUT
-    usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
-           faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.rename, hwut.sanitize.unlink_feature, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
 }
 <hwut-end>

@@ -171,7 +171,7 @@ EXECUTION
     --events <file>     ALSO write the report stream to that file, one
                         line per event, '<t>:<kind>:<content>' (the
                         event line, engine/protocol/line.py) -- what a
-                        hwut that hands a bubble to a platform reads
+                        hwut that hands a directory to a platform reads
                         back (spec/42); not for a person
     --strategy=<words>  a comma list answering TWO questions. The
                         words may stand in either order and each has a

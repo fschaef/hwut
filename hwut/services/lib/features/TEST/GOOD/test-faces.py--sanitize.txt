@@ -15,11 +15,11 @@
     | # old spelling the old-to-new table knows, or a slip near a row.
     | # 'rename <old> <new>' makes every link and 'names' entry that names
     | # the old id name the new one ('hwut.features.rename'). A commented
-    | # line is only SIMILAR: uncomment it where it is the one meant.
-    | # rename play.ship.cost play.ship.coast  # similar, d=1
-    | # rename play.ship.cost play.ship.thrust  # similar, d=4
+    | # line is only NEAR -- an id the run's LINK ERROR names: uncomment
+    | # it where it is the one meant.
+    | # rename play.ship.cost play.ship.coast  # nearest, as the run names it
     | rename play.ship.drag play.ship.damping
-    | # rename "~SR 4711" "SR 4711"  # similar, d=0
+    | # rename "~SR 4711" "SR 4711"  # a ReqIF id: no '~'
     | 
     | # LINK TO NO FEATURE: a link names no row of 'feature_db.csv' -- a
     | # feature retired, or never written down.
@@ -53,4 +53,12 @@
     | #         mark   { features = ["~SR 4711"] }
     [b/TEST/test-gone.sh]
     | #     features = []
+--- a sibling renamed far: the run and the proposal name the same 
+    run:  -- did you mean 'fields.shield.bend', 'fields.shield.reload' or 'fields.shield.keeps_speed'?
+>>> hwut.sanitize.propose --relations -o p.txt
+    exit 0
+    | # rename fields.shield.speed fields.shield.bend  # nearest, as the run names it
+    | # rename fields.shield.speed fields.shield.reload  # nearest, as the run names it
+    | # rename fields.shield.speed fields.shield.keeps_speed  # nearest, as the run names it
+    | # unlink_feature p/TEST/test-field.sh speed fields.shield.speed
 <hwut-end>

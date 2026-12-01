@@ -38,7 +38,7 @@ def note(text):
 
 
 def adder():
-    """RETURN: None. Reset, the contract, three vectors."""
+    """RETURN: None. Reset, then three vectors: each row the stimulus and the sum."""
     image = int(open("TMP/image_id").read(), 16)
     with create_hub("launch", config_file="sim.conf", note=note,
                     image_id=image) as hub:

@@ -109,6 +109,7 @@ from ..engine.bookkeeper.api import (Bookkeeper, STORE_DIRECTORY_NAME,
                                                              nominal_stands_f)
 from ..engine.operations.run.multi_execute import SESSION_DIRECTORY_NAME
 from   ._exit import E_ExitCode
+from ..engine.orchestrator.exploration.selection import naming_of
 
 #  A record's TEST PART ends in one of these: it is the source file
 #  whole. The set is the languages a test application is written in;
@@ -212,7 +213,8 @@ ISSUE_KIND_TUPLE = (
         "old spelling the old-to-new table knows, or a slip near a row.",
         "'rename <old> <new>' makes every link and 'names' entry that names",
         "the old id name the new one ('hwut.features.rename'). A commented",
-        "line is only SIMILAR: uncomment it where it is the one meant.")),
+        "line is only NEAR -- an id the run's LINK ERROR names: uncomment",
+        "it where it is the one meant.")),
     CIssueKind("link-unknown", "unlink_feature", (
         "LINK TO NO FEATURE: a link names no row of 'feature_db.csv' -- a",
         "feature retired, or never written down.",
@@ -625,10 +627,19 @@ def orphan_issue_list(directory, app_set):
         for choice in bookkeeper.choices(test):
             case_set.add((test, choice))
 
+    shared_set = naming_of(app_set).same_nominal_set
     issue_db  = {}
     note_list = []
     for test, choice in sorted(case_set, key=lambda k: (k[0], k[1] or "")):
         if (test, choice) in offered: continue
+        #  A DECLARED OUTPUT FILE'S NOMINAL, 'test--report.stock.csv', reads
+        #  back as choice 'report.stock' (the key cannot tell where the
+        #  choice ends): its offered choice keeps it. Never deleted, so the
+        #  doubt goes to keeping.
+        if choice is not None and "." in choice \
+           and (test, choice.partition(".")[0]) in offered: continue
+        #  A SHARED NOMINAL ('same', B-30) is spelt without its choice.
+        if choice is None and test in shared_set: continue
         if test not in known_test_set:
             #  THE APPLICATION STILL STANDS AND EXPLORATION DOES NOT
             #  OFFER IT: unreachable. Deleting its records would destroy
@@ -835,26 +846,13 @@ def moved_issue_of(issue, home_list, root):
                   payload=issue.payload, note=note)
 
 
-def similar_tuple(word, candidate_tuple):
-    """RETURN: tuple of (candidate, distance), at most three, nearest
-    first: those within a third of the longer name (Levenshtein)."""
-    from ..engine.orchestrator.exploration.suggestion import distance_of
-    scored = []
-    for each in candidate_tuple:
-        if abs(len(each) - len(word)) > max(len(word), len(each)) // 3:
-            continue
-        gap = distance_of(word, each)
-        if gap <= max(len(word), len(each)) // 3:
-            scored.append((gap, each))
-    return tuple((each, gap) for gap, each in sorted(scored)[:3])
-
-
 def registry_issue_list(root):
     """
     RETURN: [0] list[CIssue], the links of the project at 'root' that
                 name no row of 'feature_db.csv' (spec/47 2.5), each with
                 what heals it: 'rename <old> <new>' where the old-to-new
-                table knows the old spelling; SIMILAR rows as commented
+                table knows the old spelling; the NEAREST rows, those the
+                run's LINK ERROR names (D-97), as commented
                 'rename' lines and a commented 'unlink_feature', so an
                 unedited proposal applies only sure pairs; an active
                 'unlink_feature' where nothing is near
@@ -866,7 +864,7 @@ def registry_issue_list(root):
     """
     from ..engine.orchestrator.exploration.feature_db import (
         feature_db_of, root_of, old_table_of, FeatureDbFault,
-        OUTSIDE_UNKNOWN)
+        OUTSIDE_UNKNOWN, nearest_id_tuple)
     from ..engine.orchestrator.exploration.feature_link import outside_of
     from ..engine.orchestrator.exploration.feature_relation \
         import relation_of_tree
@@ -898,11 +896,17 @@ def registry_issue_list(root):
                 issue_list.append(CIssue("link-renamed", top, (link, new)))
             continue
         if link not in renamed:
-            renamed[link] = similar_tuple(link.lstrip("~"), db.name_tuple)
+            #  THE RUN'S NEAREST (D-97): the LINK ERROR named these.
+            #  A '~' ON A ReqIF ID: the id itself, the mark dropped.
+            bare = link.lstrip("~")
+            if bare != link and db.known_f(bare):
+                renamed[link], note = (bare,), "a ReqIF id: no '~'"
+            else:
+                renamed[link] = nearest_id_tuple(db, link)
+                note          = "nearest, as the run names it"
             issue_list += [CIssue("link-renamed", top, (link, each),
-                                  note="similar, d=%i" % gap,
-                                  commented_f=True)
-                           for each, gap in renamed[link]]
+                                  note=note, commented_f=True)
+                           for each in renamed[link]]
         issue_list.append(CIssue("link-unknown", top, word + (link,),
                                  commented_f=bool(renamed[link])))
     return issue_list, note_list
@@ -1104,11 +1108,21 @@ def face_name(verb):
     return "hwut.sanitize." + verb
 
 
-USAGE = "usage: hwut.sanitize.<command> <concerned entity> " \
-        "[--directory=<path>]\n" \
-        "       faces: %s; a whole proposal: " \
-        "'hwut.sanitize.propose', 'hwut.sanitize.apply'" \
-        % ", ".join(face_name(v) for v in VERB_TUPLE)
+def _usage():
+    """RETURN: str, the usage block of 'hwut.sanitize' alone: the form of a
+    command, then the faces -- wrapped as every usage block (D-96)."""
+    from ._core import usage_line
+    word_tuple = tuple("%s," % face_name(v) for v in VERB_TUPLE[:-1]) \
+                 + ("%s;" % face_name(VERB_TUPLE[-1]), "a", "whole",
+                    "proposal:", "'hwut.sanitize.propose',",
+                    "'hwut.sanitize.apply'")
+    return "%s\n%s" % (
+        usage_line("usage:", ("hwut.sanitize.<command>",
+                              "<concerned entity>", "[--directory=<path>]")),
+        usage_line("       faces:", word_tuple))
+
+
+USAGE = _usage()
 
 
 def main(argv=None, write=None, ask=None):
@@ -1125,11 +1139,15 @@ def main(argv=None, write=None, ask=None):
         return E_ExitCode.OK
     word_list = [each for each in argv if not each.startswith("-")]
     verb = word_list[0] if word_list else None
+    #  A REFUSAL THAT NAMES THE WAY OUT stands alone: the usage block
+    #  after it would be noise (D-96).
     if verb in RETIRED_VERB_DB:
         write("REFUSED: %s" % RETIRED_VERB_DB[verb])
+        return E_ExitCode.REFUSED
     elif verb in VERB_TUPLE:
         write("REFUSED: one face per command => %s %s"
               % (face_name(verb), " ".join(argv[argv.index(verb) + 1:])))
+        return E_ExitCode.REFUSED
     else:
         from .lib.cmdline import did_you_mean
         near = did_you_mean(verb, VERB_TUPLE) if verb else ""

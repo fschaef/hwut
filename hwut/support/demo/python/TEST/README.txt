@@ -36,10 +36,10 @@ chamber.py        REGIONS, UNITS, LAWS: '##! verbatim', '##! table',
 protocol.sh       AN ORDER LAW AS A PYPE, fed live by a bash producer:
                   clean, broken (the violation report as GOOD), slow
                   ('tick:' and a wait guard over 'pype.time()')
-door.py           A PYPE THAT BINDS ITS VERDICT, '((breaches: N))', judged
-door.pype         by the header; modes inheriting two bases; 'caps'; a
-                  known-broken version whose GOOD is its violation
-                  report; potpourri against pype; analogies in a region
+door.py           A STATE MACHINE WATCHED BY A PYPE: 'door.pype' fires the
+door.pype         log's events into 'hwut_fsm'; kept (the transitions
+                  taken and not, 'ended in closed'), broken (a forbidden
+                  'slam', the violation as GOOD)
 
 garage.py         CASES GENERATED, NOT WRITTEN: 'space_iterator',
 garage-space.hocon 'hwut_hocon', 'DeterministicStream',

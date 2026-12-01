@@ -65,7 +65,11 @@ sanitize  'hwut.sanitize.propose --relations': 'rename' for an old
           spelling, SIMILAR ids commented with a commented
           'unlink_feature', an active 'unlink_feature' where none is near;
           'hwut.sanitize.unlink_feature' and 'hwut.sanitize.rename' do one
-          line each, judged again.
+          line each, judged again. THE NEAREST ARE THE RUN'S (book D-97,
+          2026-11-30): a sibling renamed far ('speed' -> 'keeps_speed')
+          is named by the LINK ERROR and by the proposal alike; MEASURED
+          before (5e50fac): the proposal ranked the whole id and missed
+          it. A '~' on a ReqIF id: the id without it.
 ______________________________________________________________________________
 """
 import os
@@ -371,6 +375,23 @@ def run_sanitize():
     face("hwut.sanitize.rename", "play.ship.drag", "play.ship.damping")
     links_shown(root, "a/TEST/test-ship.sh")
     links_shown(root, "b/TEST/test-gone.sh")
+
+    fx.banner("a sibling renamed far: the run and the proposal name the same")
+    root = project(["fields.shield", "fields.shield.bend",
+                    "fields.shield.reload", "fields.shield.keeps_speed"],
+                   {"p/TEST/test-field.sh": ['title = "field"',
+                                             'choices {',
+                                             '    speed { features = '
+                                             '["fields.shield.speed"] }',
+                                             '}']})
+    print("    run: %s" % fx.masked(feature_db.nearest_text(
+        feature_db.feature_db_of(root), "fields.shield.speed")))
+    face("hwut.sanitize.propose", "--relations", "-o", "p.txt")
+    with open(os.path.join(root, "p.txt"), encoding="utf-8") as handle:
+        for line in handle.read().splitlines():
+            if line.startswith(("# rename", "# unlink", "rename",
+                                "unlink")):
+                print("    | %s" % line)
 
 
 if __name__ == "__main__":
