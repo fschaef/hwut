@@ -1,0 +1,5 @@
+STATUS: 0
+COMMANDS {
+    forget tree/suite/TEST/test-out.sh gone
+}
+<hwut-end>
