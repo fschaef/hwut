@@ -82,7 +82,7 @@ FALLBACK_TEST_DIRECTORY = "TEST"
 INHERITABLE_FIELD_TUPLE = ("app_defaults", "language_setup", "ignore",
                            "admit",
                            "test_directory", "variant_db",
-                           "procsitter_db", "free_disk_min_mb",
+                           "free_disk_min_mb",
                            "script_caps", "platform_tuple",
                            "requires_tuple", "feature_name_db")
 LOCAL_FIELD_TUPLE       = ("on_entry", "on_exit", "on_before_test",
@@ -112,9 +112,6 @@ ROOT_CONF_ONLY_REASON_DB = {
                       "a file's language, its interpreter and its "
                       "coverage tools must not depend on where in the "
                       "tree it stands",
-    "procsitter_db":  "running a test with a cap unenforced is a "
-                      "responsibility taken ONCE, for the whole tree "
-                      "(R-48)",
     "free_disk_min_mb": "the floor is a property of the DISK, not of a "
                       "directory: every case on it shares one (D-24)",
     "platform_tuple": "the platforms are defined once, in the outermost "
@@ -140,7 +137,6 @@ def root_only_fault(name, conf_name, position):
 KEY_OF_FIELD = {"variant_db":     "variant_group",
                 "target_db":      "target",
                 "language_setup": "language-setup",
-                "procsitter_db":  "procsitter",
                 "platform_tuple": "platform",
                 "requires_tuple": "requires",
                 "feature_source": "features.source"}

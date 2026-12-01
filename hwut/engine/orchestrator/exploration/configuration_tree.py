@@ -83,9 +83,8 @@ class Caps(_Scope):
     Procsitter owns every default here; this record holds only what the
     author stated.
 
-    A cap procsitter cannot enforce refuses the test (R-48), unless
-    'HWUT_ROOT/setup.conf' acknowledges it: 'procsitter { <platform> { <cap> =
-    false } }'."""
+    A cap procsitter cannot enforce refuses the test (R-48), unless the
+    run tolerates it: '--ignore=<cap>'."""
     timeout_sec:          float | None = None
     cpu_sec:              int   | None = None   # RLIMIT_CPU: whole seconds
     memory_mb:            int   | None = None
@@ -280,14 +279,12 @@ class LanguageSetup:
                        and run in place of 'build.target'. Unstated
                        for a COMPILED test: noted 'NO_COVERAGE_TARGET'
                        on the book entry, the run continues with the
-                       target (coverage D-19)
-    'profiler'         declared, not yet consumed"""
+                       target (coverage D-19)"""
     extensions:      tuple      = ()
     interpreter:     str | None = None
     coverage:        str | None = None
     coverage_format: str | None = None
     coverage_target: str | None = None
-    profiler:        str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -380,8 +377,6 @@ class DirectorySpec:
     app_defaults_file_db:     dict = None # key -> the conf that stated it
     variant_db:      dict       = None   # alternative name -> Variant
     language_setup:  dict       = None
-    procsitter_db:   dict       = None   # platform -> frozenset of caps
-                                         #  acknowledged unenforceable (R-48)
     free_disk_min_mb: int       = None   # every disk's free-space floor
     platform_tuple:  tuple      = None   # of (name, spec): intend/26 o-53
     requires_tuple:  tuple      = None   # tool names: intend/26 o-57

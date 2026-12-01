@@ -11,10 +11,11 @@ CONFINEMENT -- cap not enforceable
         does not cap is worse than no cap: the author believes the test
         confined and it is not. So the case is not run, and fails.
     
-        In order to heal, acknowledge in 'hwut-root.conf' that the tests run
-        without the cap on this platform -- knowingly, for the whole tree:
+        In order to heal, delete the cap where the test states it, or
+        tolerate it for one run -- knowingly: the cap protects the host, not
+        the verdict, and the risk is the machine's:
     
-            procsitter { <platform> { network = false } }
+            hwut.run --ignore=network
     
         CONCERNED:
             .

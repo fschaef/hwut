@@ -42,7 +42,7 @@ from .reading.reading import judge_reading, \
                                                                lawyer_reading
 from .core.input_chunk_zip import generate_chunk_pairs, \
                                                                generate_chunk_pairs_type_aligned
-from .configuration import Configuration
+from ..configuration.compare import Configuration
 
 from ...auxiliary.async_helper import AsyncIterator_ensured
 

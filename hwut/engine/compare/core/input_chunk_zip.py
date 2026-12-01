@@ -18,7 +18,7 @@ _______________________________________________________________________________
 
 from ..reading.chunk_pipe import ChunkPipe
 from ..reading.input_chunk import InputChunkVoid, InputChunk_factory
-from ..configuration import Configuration
+from ...configuration.compare import Configuration
 from ..contract.enums import E_Chunk, BAD_CHUNK_SET
 
 from   typeguard import typechecked

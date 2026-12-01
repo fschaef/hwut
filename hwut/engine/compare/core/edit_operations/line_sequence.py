@@ -204,7 +204,7 @@ def _aligned_by_sections(subject, nominal, anchor_list, initial,
     where the search spends it, PHASE TWO aligns the section instead.
     """
     if matching is None:
-        from ...configuration import ConfigurationDiffDisplayParameters
+        from ....configuration.compare import ConfigurationDiffDisplayParameters
         matching = ConfigurationDiffDisplayParameters()
     aligner = _Aligner(subject, nominal, matching)
     cost, edit_list, analogy_db = 0, [], initial.analogy_db

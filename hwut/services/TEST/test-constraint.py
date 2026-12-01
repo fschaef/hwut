@@ -221,9 +221,9 @@ def test_interactive():
     from hwut.engine.bookkeeper.api import Store, Bookkeeper
     root, test = tree_of(load="50")
     try:
-        setup = Configuration()
-        setup.constraint_expression_list = ["load <= 100"]
-        setup.derive_constraint_db()
+        setup = Configuration().changed(
+                    constraint_expression_list=["load <= 100"]
+                ).with_constraint_db()
         class Key:
             test = "t.py"; choice = "b"; label = "t.py b"
         Key.setup = setup

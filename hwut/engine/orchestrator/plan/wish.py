@@ -210,7 +210,7 @@ PLATFORM_FACE_TEXT        = "hwut.run, hwut.play"
 PLATFORM_WORD_TUPLE       = ("-p", "--exclude-platform", "--exclude-local")
 PLATFORM_USAGE_TOKEN_TUPLE = ("[-p <platform>]...",
                               "[--exclude-platform <platform>]...",
-                              "[--exclude-local]")
+                              "[--exclude-local]", "[--ignore=<cap>]...")
 PLATFORM_HELP = """PLATFORM -- where the selected runs run
     EVERY PLATFORM DEFINED is specified: 'local', this machine, and each
     one 'HWUT_ROOT/setup.conf' names in 'platform = [...]'. A directory
@@ -225,7 +225,13 @@ PLATFORM_HELP = """PLATFORM -- where the selected runs run
                         takes the platform out of those specified: the
                         directories needing it are not run. May stand
                         several times
-    --exclude-local     '--exclude-platform local'"""
+    --exclude-local     '--exclude-platform local'
+    --ignore=<cap>      runs the cases stating a cap the supervisor cannot
+                        enforce on this platform ('network = false', a
+                        'file_handle_max_n', ...) WITHOUT it: the host
+                        takes the risk, knowingly. Without it such a case
+                        is refused, and the run names the cap at its
+                        start. May stand several times"""
 
 HELP = """SELECTION -- the wish; an absent keyword asks nothing
     --fail              the last recorded run's verdict was negative
@@ -341,6 +347,13 @@ class Wish:
     platform_tuple:    tuple = ()
     exclude_local_f:   bool  = False
     excluded_platform_tuple: tuple = ()
+    #  THE CAPS THE USER TOLERATES UNENFORCED (exploration R-48, ruled
+    #  again 2026-12-01): '--ignore=<cap>', each once, in order. A case
+    #  stating a cap the procsitter cannot enforce here runs only where
+    #  its cap stands here; it is refused else. The risk is the host's,
+    #  and only the one who runs may take it -- per run, on the command
+    #  line.
+    ignored_cap_tuple: tuple = ()
     #  THE PLATFORM THIS RUN IS (spec/42, THE RULE: "over there, a far
     #  run's own 'local' IS the platform it was handed to"): written by the
     #  near hand-over alone ('far_argv'), never by a person.
@@ -422,6 +435,7 @@ class Wish:
                 did.
         """
         word_list = ["--exclude-local"] if self.exclude_local_f else []
+        word_list += ["--ignore=%s" % cap for cap in self.ignored_cap_tuple]
         for name in self.excluded_platform_tuple:
             word_list += ["--exclude-platform", name]
         for name in self.platform_tuple:
@@ -533,6 +547,7 @@ class Wish:
         part_list.extend("--exclude-platform %s" % name
                          for name in self.excluded_platform_tuple)
         part_list.extend("-p %s" % name for name in self.platform_tuple)
+        part_list.extend("--ignore=%s" % cap for cap in self.ignored_cap_tuple)
         return " ".join(part_list)
 
 
@@ -590,6 +605,7 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
     platform_list    = []
     excluded_list    = []
     exclude_local_f  = False
+    ignored_cap_list = []
     as_platform      = None
     rest_list        = []
     #  THE FIRST WORD OF THE WISHLIST FAMILY, as typed: '-l' beside it
@@ -624,6 +640,23 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                 raise WishError("'--as-platform' is for the faces that run: "
                                 "%s" % PLATFORM_FACE_TEXT)
             as_platform = argument[len("--as-platform="):].strip() or None
+        elif argument == "--ignore" or argument.startswith("--ignore="):
+            if not platform_f:
+                raise WishError("'--ignore' is for the faces that run: %s"
+                                % PLATFORM_FACE_TEXT)
+            if argument == "--ignore":
+                if index >= len(argv):
+                    raise WishError("'--ignore' stands without a cap")
+                cap    = argv[index]
+                index += 1
+            else:
+                cap = argument[len("--ignore="):]
+            cap = cap.strip()
+            from .confinement import CAP_NAME_TUPLE
+            if cap not in CAP_NAME_TUPLE:
+                raise WishError("'--ignore=%s': no such cap => one of %s"
+                                % (cap, ", ".join(CAP_NAME_TUPLE)))
+            if cap not in ignored_cap_list: ignored_cap_list.append(cap)
         elif argument in PLATFORM_WORD_TUPLE or argument.startswith("-p=") \
              or argument.startswith("--exclude-platform="):
             word = argument.split("=", 1)[0]
@@ -816,6 +849,7 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                  platform_tuple=tuple(platform_list),
                  exclude_local_f=exclude_local_f,
                  excluded_platform_tuple=tuple(excluded_list),
+                 ignored_cap_tuple=tuple(ignored_cap_list),
                  as_platform=as_platform),
             rest_list)
 

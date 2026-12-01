@@ -1,3 +1,5 @@
+NOTE: 1 case(s) refused -- caps 'child_process_max_n', 'memory_mb' not enforceable on '<platform>': 'psutil' missing => pip install psutil, or run with --ignore=child_process_max_n --ignore=memory_mb
+NOTE: 2 case(s) refused -- caps 'child_process_max_n', 'memory_mb', 'network' not enforceable on '<platform>': 'psutil' missing => pip install psutil, or delete 'network' from the test's caps, or run with --ignore=child_process_max_n --ignore=memory_mb --ignore=network
 DIR  TEST                                                                     
 SKIP  test-free.sh ...................................... uncapped [FAIL]  ||0
       test-net.sh  a .................................... uncapped [FAIL]  ||0
@@ -13,8 +15,8 @@ HINTS
 ------------------------------------------------------------------------------
 ENVIRONMENT -- error around the test
     TEST
-        test-free.sh     cap not enforceable here; not run  (caps 'child_process_max_n', 'memory_mb' not enforceable on '<platform>': 'psutil' missing => pip install psutil, or hwut-root.conf: procsitter { <platform> { child_process_max_n = false  memory_mb = false } })
-        test-net.sh  a   :  (caps 'child_process_max_n', 'memory_mb', 'network' not enforceable on '<platform>': 'psutil' missing => pip install psutil, or hwut-root.conf: procsitter { <platform> { child_process_max_n = false  memory_mb = false  network = false } })
+        test-free.sh     cap not enforceable here; not run  (caps 'child_process_max_n', 'memory_mb' not enforceable on '<platform>': 'psutil' missing => pip install psutil, or run with --ignore=child_process_max_n --ignore=memory_mb)
+        test-net.sh  a   :  (caps 'child_process_max_n', 'memory_mb', 'network' not enforceable on '<platform>': 'psutil' missing => pip install psutil, or delete 'network' from the test's caps, or run with --ignore=child_process_max_n --ignore=memory_mb --ignore=network)
         :            b   :
 
 HINT: use 'hwut.help' for explanation of subtle issues.
@@ -40,11 +42,11 @@ CONFINEMENT -- cap not enforceable
         MISSING: 'psutil' -- the procsitter watches with it, and it is not
         on this machine. Install: 'pip install psutil'.
     
-        In order to heal, install what is missing, or acknowledge in
-        'hwut-root.conf' that the tests run without the cap on this platform
-        -- knowingly, for the whole tree:
+        In order to heal, install what is missing, or delete the cap where
+        the test states it, or tolerate it for one run -- knowingly: the cap
+        protects the host, not the verdict, and the risk is the machine's:
     
-            procsitter { <platform> { child_process_max_n = false  memory_mb = false } }
+            hwut.run --ignore=child_process_max_n --ignore=memory_mb
     
         CONCERNED:
             .
@@ -60,11 +62,11 @@ CONFINEMENT -- cap not enforceable
         MISSING: 'psutil' -- the procsitter watches with it, and it is not
         on this machine. Install: 'pip install psutil'.
     
-        In order to heal, install what is missing, or acknowledge in
-        'hwut-root.conf' that the tests run without the cap on this platform
-        -- knowingly, for the whole tree:
+        In order to heal, install what is missing, or delete the cap where
+        the test states it, or tolerate it for one run -- knowingly: the cap
+        protects the host, not the verdict, and the risk is the machine's:
     
-            procsitter { <platform> { child_process_max_n = false  memory_mb = false  network = false } }
+            hwut.run --ignore=child_process_max_n --ignore=memory_mb --ignore=network
     
         CONCERNED:
             .

@@ -1,3 +1,4 @@
+NOTE: '--ignore=network': 'network' is NOT enforced on '<platform>'; the cases stating it run without it
 DIR  TEST                                                                     
 START test-free.sh                                                         ||1
 END   test-free.sh ................................................. [OK]  ||0
@@ -15,4 +16,7 @@ DIRECTORIES                                             3 ok, 0 fail, <t>
 RESULTS: 3 ok, 0 fail, <t> [sec], <t> [sec] total
 |                                     ok                                     |
 STATUS: 0
+--- --ignore=memory_mb, enforced here
+NOTE: '--ignore=network': 'network' is NOT enforced on '<platform>'; the cases stating it run without it
+NOTE: '--ignore=memory_mb': 'memory_mb' is enforced on '<platform>'; nothing is ignored
 <hwut-end>

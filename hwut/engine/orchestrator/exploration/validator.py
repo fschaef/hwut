@@ -43,6 +43,12 @@ _CAP_POSITIVE_SET   = {"timeout_sec":         float,
                        "disk_mb":             int,
                        "file_handle_max_n":   int}
 _EXECUTE_VARIABLE   = re.compile(r"\$(\w+)")
+#  THE ROOT'S ACKNOWLEDGEMENT OF AN UNENFORCED CAP (R-80) IS STRUCK
+#  (R-48, 2026-12-01): a refused key, naming its replacement.
+PROCSITTER_STRUCK_TEXT = ("'procsitter' is struck (exploration R-48, "
+                          "2026-12-01): a cap the supervisor cannot "
+                          "enforce is tolerated per run => delete the "
+                          "entry; 'hwut.run --ignore=<cap>'")
 _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "on_after_test", "script_caps",
                        "ignore", "admit", "collision",
@@ -197,8 +203,11 @@ def validate_conf(hwut_node, file):
         elif entry.key == "language-setup":
             language_setup = _language_setup(entry, file, fault_list)
         elif entry.key == "procsitter":
-            value = _procsitter(entry, file, fault_list)
-            if value: field_db["procsitter_db"] = value
+            #  STRUCK 2026-12-01 (R-48 ruled again): a cap is tolerated
+            #  by who runs, per run -- never once for the whole tree.
+            fault_list.append(Fault(
+                E_FaultKind.VOCABULARY, file, entry.key_position,
+                PROCSITTER_STRUCK_TEXT))
         elif entry.key == "free_disk_min_mb":
             #  THE DISK'S FLOOR (D-24): free space no case may push a
             #  disk below -- a property of the disk, so the root's alone.
@@ -1096,8 +1105,7 @@ def _target_map(entry, file, fault_list):
     return result
 
 
-#  THE CAPS A TEST MAY STATE: the one vocabulary 'caps { }' and
-#  'procsitter { <platform> { } }' share.
+#  THE CAPS A TEST MAY STATE: the vocabulary of 'caps { }'.
 _CAP_NAME_SET = tuple(sorted(tuple(_CAP_POSITIVE_SET)
                              + ("network", "write_directory_list")))
 
@@ -1217,40 +1225,6 @@ def _platform_entry(item, file, fault_list):
     return (name, spec) if ok_f else None
 
 
-def _procsitter(entry, file, fault_list):
-    """
-    RETURN: dict, platform name -> frozenset of the caps ACKNOWLEDGED
-            as unenforceable there: 'procsitter { linux { network =
-            false } }' (R-48). A cap stated 'true' acknowledges
-            nothing; a platform acknowledging nothing is left out.
-    """
-    if not isinstance(entry.node, ObjectNode):
-        fault_list.append(Fault(
-            E_FaultKind.TYPE, file, entry.key_position,
-            "'procsitter' is an object of platform names"))
-        return {}
-    result = {}
-    for platform in entry.node.entry_list:
-        if not isinstance(platform.node, ObjectNode):
-            fault_list.append(Fault(
-                E_FaultKind.TYPE, file, platform.key_position,
-                "platform '%s' must carry an object of '<cap> = false'"
-                % platform.key))
-            continue
-        cap_set = set()
-        for inner in platform.node.entry_list:
-            if inner.key not in _CAP_NAME_SET:
-                fault_list.append(Fault(
-                    E_FaultKind.VOCABULARY, file, inner.key_position,
-                    "unknown cap '%s'; known: %s"
-                    % (inner.key, ", ".join(_CAP_NAME_SET))))
-                continue
-            value = _bool(inner, file, fault_list)
-            if value is False: cap_set.add(inner.key)
-        if cap_set: result[platform.key] = frozenset(cap_set)
-    return result
-
-
 def _language_setup(entry, file, fault_list):
     """
     RETURN: dict, language name -> LanguageSetup (R-73).
@@ -1274,7 +1248,9 @@ def _language_setup(entry, file, fault_list):
             continue
         field_db = {}
         for inner in language.node.entry_list:
-            if inner.key in ("interpreter", "coverage_target", "profiler"):
+            #  'profiler' is OUT of the vocabulary (R-73 amended 2026-12-01):
+            #  a key validated but consumed by nothing misleads its author.
+            if inner.key in ("interpreter", "coverage_target"):
                 value = _string(inner, file, fault_list)
                 if value is not None: field_db[inner.key] = value
             elif inner.key == "coverage":

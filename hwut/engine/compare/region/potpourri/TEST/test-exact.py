@@ -49,13 +49,14 @@ time, their efficiency, is somehow guaranteed.
 ______________________________________________________________________________
 """
 
+from dataclasses import replace
 import sys
 import os
 
 this_directory = os.path.join(os.path.dirname(sys.argv[0]), "../../../../../../")
 sys.path.insert(0, this_directory)
 
-from hwut.engine.compare.configuration import ConfigurationPatternFinder #noqa E402
+from hwut.engine.configuration.compare import ConfigurationPatternFinder #noqa E402
 import hwut.engine.compare.region.potpourri.pairing  as     pairing  #noqa E402
 from hwut.engine.compare.reading.pattern_finder import PatternFinder              #noqa E402
 from hwut.engine.compare.contract.analogy_db import AnalogyDb                  #noqa E402
@@ -67,9 +68,9 @@ if "--hwut-info" in sys.argv:
     sys.exit()
 
 config = ConfigurationPatternFinder()
-config.analogy_f               = True
-config.numeric_tolerance_ratio = 0.011
-config.equivalent_pattern_list = [ r"funny|happy", r"funny|smart", r"funny|glad", r"I|me" ]
+config = replace(config, analogy_f=True)
+config = replace(config, numeric_tolerance_ratio=0.011)
+config = replace(config, equivalent_pattern_list=[ r"funny|happy", r"funny|smart", r"funny|glad", r"I|me" ])
 pf                             = PatternFinder(config)
 
 def test_pure(subject_line_list, nominal_line_list):

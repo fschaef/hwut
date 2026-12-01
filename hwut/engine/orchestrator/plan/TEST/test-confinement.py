@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "Confinement: an unenforceable cap refuses the case, unless acknowledged"
+#     title   = "Confinement: an unenforceable cap refuses the case, unless tolerated"
 #     choices {
-#         acknowledged { features = ["engine.orchestrator.plan.cap_lack_acknowledged"] }
+#         tolerated    { features = ["engine.orchestrator.plan.cap_lack_acknowledged"] }
 #         gate         { features = ["engine.orchestrator.plan.unenforceable_cap_refused", "engine.orchestrator.plan.cap_lack_acknowledged"] }
 #         reason       { features = ["engine.orchestrator.plan.unenforceable_cap_refused"] }
 #         required     { features = ["engine.orchestrator.plan.required_caps"] }
@@ -14,11 +14,11 @@
 ______________________________________________________________________________
 
 PURPOSE: THE CONFINEMENT GATE ('plan/confinement.py', exploration R-48,
-         R-80) -- the caps a case requires against a capability board.
+         ruled again 2026-12-01) -- the caps a case requires against a capability board.
          Board and platform are STATED on this page; nothing is read
          from the machine it runs on.
 
-CHOICES: required, reason, acknowledged, gate;
+CHOICES: required, reason, tolerated, gate;
 
 DESCRIPTION:
 
@@ -28,14 +28,16 @@ required      what is in force for a case: the caps carrying a default,
 
 reason        the refusal line for one cap and for several; with the
               utility whose absence is the cause, and its install,
-              where the procsitter's 'UTILITY_DB' names one.
+              where the procsitter's 'UTILITY_DB' names one; 'delete'
+              for the caps the test states; '--ignore=<cap>' always.
 
-acknowledged  a board that watches nothing, and what remains refused
-              as the acknowledgement grows.
+tolerated     a board that watches nothing, and what remains refused
+              as '--ignore' tolerates more.
 
 gate          'admit_of' over an explored directory: per case, None or
-              the reason; the acknowledgement of ANOTHER platform lifts
-              nothing.
+              the reason; tolerated ('--ignore=network'): admitted. The
+              root's 'procsitter { }' (R-80) is struck: a fault.
+              MEASURED before (c062cd47): it lifted the refusal.
 ______________________________________________________________________________
 """
 import os
@@ -79,19 +81,20 @@ def test_reason():
                                (("memory_mb", "network"), "windows"),
                                (("cpu_sec", "file_size_mb"), "linux"),
                                (("cpu_sec",), "windows")):
-        head, _, remedy = reason_of(uncapped, platform).partition(" => ")
+        head, _, remedy = reason_of(uncapped, platform,
+                                    ("network",)).partition(" => ")
         print(head)
         print("    => %s" % remedy)
 
 
-def test_acknowledged():
+def test_tolerated():
     required = required_tuple(Caps(network=False))
-    for acknowledged in ((), ("network",),
-                         ("network", "memory_mb", "child_process_max_n"),
-                         ("network", "memory_mb", "child_process_max_n",
-                          "cpu_sec", "file_size_mb")):
-        print("acknowledged: %s" % (", ".join(acknowledged) or "(nothing)"))
-        for name in uncapped_tuple(required, acknowledged, BARE_BOARD) \
+    for tolerated in ((), ("network",),
+                      ("network", "memory_mb", "child_process_max_n"),
+                      ("network", "memory_mb", "child_process_max_n",
+                       "cpu_sec", "file_size_mb")):
+        print("tolerated: %s" % (", ".join(tolerated) or "(nothing)"))
+        for name in uncapped_tuple(required, tolerated, BARE_BOARD) \
                     or ("(runs)",):
             print("    %s" % name)
 
@@ -116,18 +119,18 @@ def test_gate():
               "#         open {}\n"
               "#         shut { caps { network = false } }\n"
               "#     }\n")
-        for label, conf in (
-            ("no acknowledgement", ""),
-            ("acknowledged for 'linux'",
-             "    procsitter { linux { network = false } }\n"),
-            ("acknowledged for 'windows' only",
-             "    procsitter { windows { network = false } }\n")):
+        for label, conf, tolerated in (
+            ("nothing tolerated", "", ()),
+            ("--ignore=network", "", ("network",)),
+            ("the root's 'procsitter { }': struck",
+             "    procsitter { linux { network = false } }\n", ())):
             os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
             with open(os.path.join(root, "HWUT_ROOT/setup.conf"), "w") as handle:
                 handle.write("hwut {\n%s}\n" % conf)
             inherited, fault_list = ascended_spec(directory)
             result = explore(directory, inherited=inherited)
-            admit  = admit_of(result.app_set, FULL_BOARD, "linux")
+            admit  = admit_of(result.app_set, FULL_BOARD, "linux",
+                              tolerated)
             print("%s" % label)
             for fault in list(fault_list) + list(result.fault_list):
                 print("    FAULT %s" % fault)
@@ -143,9 +146,9 @@ def test_gate():
 if __name__ == "__main__":
     HwutRunner(sys.argv,
                "Confinement: an unenforceable cap refuses the case, "
-               "unless acknowledged;", {
+               "unless tolerated;", {
         "required":     test_required,
         "reason":       test_reason,
-        "acknowledged": test_acknowledged,
+        "tolerated":    test_tolerated,
         "gate":         test_gate,
     }).run()

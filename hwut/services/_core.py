@@ -89,17 +89,14 @@ def setup_from_arguments(arguments):
             applied; the plain default setup when none was given.
     """
     from ..engine.compare.api import Configuration
-    configuration = Configuration()
+    member_db = {}
     if arguments.numeric is not None:
-        configuration.pattern_finder.numeric_tolerance_ratio = \
-                                                        arguments.numeric
+        member_db["numeric_tolerance_ratio"] = arguments.numeric
     if arguments.pattern is not None:
-        configuration.pattern_finder.equivalent_pattern_list = \
-                                                        list(arguments.pattern)
+        member_db["equivalent_pattern_list"] = list(arguments.pattern)
     if arguments.nothing is not None:
-        configuration.pattern_finder.visible_nothing_pattern_list = \
-                                                        list(arguments.nothing)
-    return configuration
+        member_db["visible_nothing_pattern_list"] = list(arguments.nothing)
+    return Configuration().finder_changed(**member_db)
 
 
 #  ------------------------------------------------------- the help page

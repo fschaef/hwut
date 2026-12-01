@@ -15,7 +15,7 @@ from typing import Dict, Any
 # --- IMPORTS (Adjust path as necessary) ---
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)) + "/../../../../")
 
-from ..configuration import Configuration
+from ...configuration.compare import Configuration
 from ..reading.line_element import E_ToleranceId
 from .ui import (feed,
                                                    SectionBeginInst,

@@ -5,9 +5,9 @@
 #     title   = "hwut.run: a cap that cannot be enforced fails the test, not run."
 #     features = ["services.run.cap_refused"]
 #     choices {
-#         acknowledged { }
+#         ignored      { }
 #         doors        { features = ["services.run.cap_refused_every_door"] }
-#         elsewhere    { }
+#         struck       { }
 #         help         { features = ["services.help.explains_cap_refusal"] }
 #         misspelt     { }
 #         plan         { features = ["services.run.cap_refused_every_door", "services.plan.agrees_with_run"] }
@@ -19,29 +19,32 @@
 # ---------------------------------------------------------------------------
 #
 # A page stating 'caps { network = false }' FAILS, not run, where the
-# procsitter cannot deny the network (exploration R-48, R-80; services
-# E-159): 'uncapped [FAIL]' in the flow, counted, the cap and the
-# 'HWUT_ROOT/setup.conf' entry that acknowledges it beside it in HINTS. The
-# other tests run.
+# procsitter cannot deny the network (exploration R-48, ruled again
+# 2026-12-01; services E-159): a NOTE at the run's start names the cap and
+# the ways out -- delete the cap, or '--ignore=<cap>' --, 'uncapped [FAIL]'
+# in the flow, counted, the same beside it in HINTS. The other tests run.
 #
 # THE PLATFORM'S WORD IS THE MACHINE'S FACT: it is shown as '<platform>'.
 #
-# refused       no acknowledgement: two choices fail 'uncapped', one test
-#               runs; the run exits 1.
-# acknowledged  'procsitter { <platform> { network = false } }': all run.
-# elsewhere     the acknowledgement names another platform: uncapped still.
-# misspelt      an unknown cap, and a word where a boolean belongs:
-#               faults by name, and nothing is acknowledged; the root
-#               file does not read, so every case fails by name (E-190).
+# refused       two choices fail 'uncapped', one test runs; the run exits 1.
+# ignored       '--ignore=network': all run; the NOTE at the start says the
+#               cap is not enforced. '--ignore=memory_mb', enforced here:
+#               "nothing is ignored".
+# struck        the root's acknowledgement 'procsitter { <platform> {
+#               network = false } }' (R-80) is STRUCK: a fault naming
+#               '--ignore'; the root file does not read, so every case
+#               fails by name (E-190). MEASURED before (c062cd47): it
+#               lifted the refusal for the whole tree.
+# misspelt      '--ignore=netwerk': refused by name, the caps listed.
 # doors         the face that runs WITHOUT a plan, 'hwut.play', refuses
-#               the same case by the same reason, and 'hwut.report.details'
-#               says it; 'hwut.accept' and 'hwut.merge' run nothing
+#               the same case by the same reason ('--ignore=network'
+#               plays it), and 'hwut.report.details' says it; 'hwut.accept' and 'hwut.merge' run nothing
 #               (E-165), so no cap concerns them. MEASURED 2026-10-22
 #               before: accept and merge refused too -- they ran.
 # plan          'hwut.plan' names the same cases 'UNCAPPED [FAIL]', by the
 #               same reason.
-# help          'hwut.help' explains the failure: the cap, the entry
-#               that acknowledges, the cases concerned.
+# help          'hwut.help' explains the failure: the cap, the ways out,
+#               the cases concerned.
 # utility       'psutil' taken away: EVERY case fails uncapped -- the default
 #               memory cap is a cap -- and run and 'hwut.help' both name
 #               'psutil' as missing, and how it is installed.
@@ -53,7 +56,8 @@ RUN="python3 -m hwut.services.run --jobs=1 --deterministic --no-colour"
 PLAN="python3 -m hwut.services.plan"
 HELP="python3 -m hwut.services.help"
 accepted() {            # play every case the words select, then bless (E-165)
-    python3 -m hwut.services.lib.run.play --all "$@" --plain > /dev/null 2>&1
+    python3 -m hwut.services.lib.run.play --all --ignore=network "$@" --plain \
+            > /dev/null 2>&1
     python3 -m hwut.services.accept --whole "$@"
 }
 ACCEPT=accepted
@@ -62,7 +66,7 @@ unset NO_COLOR CI COLUMNS
 case "$1" in
     --hwut-info)
         echo "hwut.run: a cap that cannot be enforced fails the test, not run.;"
-        echo "CHOICES: refused, acknowledged, elsewhere, misspelt, plan, help, utility, doors;"
+        echo "CHOICES: refused, ignored, struck, misspelt, plan, help, utility, doors;"
         exit 0 ;;
 esac
 
@@ -102,10 +106,9 @@ echo "<hwut-end>"
 PAGE
 chmod +x test-net.sh test-free.sh
 
-#  THE NOMINALS ARE RECORDED UNDER AN ACKNOWLEDGEMENT: a refused case is
+#  THE NOMINALS ARE RECORDED UNDER '--ignore=network': a refused case is
 #  never run, and so never accepted either.
-conf "    procsitter { $PLATFORM { network = false } }
-"
+conf ""
 $ACCEPT test-net.sh a > /dev/null 2>&1
 $ACCEPT test-net.sh b > /dev/null 2>&1
 $ACCEPT test-free.sh  > /dev/null 2>&1
@@ -114,21 +117,16 @@ case "$1" in
     refused)
         conf ""
         $RUN 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
-    acknowledged)
-        $RUN 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
-    elsewhere)
-        conf "    procsitter { no-such-platform { network = false } }
+    ignored)
+        $RUN --ignore=network 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}"
+        echo "--- --ignore=memory_mb, enforced here"
+        $RUN --ignore=network --ignore=memory_mb 2>&1 | grep "^NOTE" | shown ;;
+    struck)
+        conf "    procsitter { $PLATFORM { network = false } }
 "
         $RUN 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
     misspelt)
-        #  ONE ENTRY PER LINE: a fault names its column, and the
-        #  platform's word must not move it.
-        conf "    procsitter { $PLATFORM {
-        netwerk = false
-        network = \"ignore\"
-    } }
-"
-        $RUN 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
+        $RUN --ignore=netwerk 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
     doors)
         conf ""
         touch test-net.sh           # the source is younger than its recording
@@ -147,6 +145,10 @@ case "$1" in
             | grep -i "not run\|REFUSED\|provision" | shown
         echo "== nothing ran: the candidates are the fixture's own"
         ls OUT | grep -c "test-net" | sed 's/^/candidate files: /'
+        echo "== hwut.play test-net.sh a --ignore=network: it plays"
+        python3 -m hwut.services.lib.run.play test-net.sh a --ignore=network \
+                --plain 2>&1 | grep "^choice\|^RECORDED\|^REFUSED" | shown
+        echo "STATUS: ${PIPESTATUS[0]}"
         ;;
     plan)
         conf ""

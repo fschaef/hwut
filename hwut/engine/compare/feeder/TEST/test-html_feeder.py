@@ -14,7 +14,7 @@ import argparse
 sys.path.insert(0, "../../../../../")
 
 import hwut.engine.compare.feeder.html_feeder as html_feeder
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 
 
 SIGNATURE = '7qRUQmI7HIsQJfI1k-LB-SvAyei6EZAbGX_oynsCdkM'

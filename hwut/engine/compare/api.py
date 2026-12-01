@@ -43,7 +43,7 @@ test directly: a door is for callers, and a test of the potpourri
 solver is not a caller.
 ______________________________________________________________________________
 """
-from .configuration        import Configuration, ConfigurationDiffDisplayParameters
+from ..configuration.compare import Configuration, ConfigurationDiffDisplayParameters
 from .contract.enums       import RegionSyntaxError, BAD_REGION_NAME_TUPLE
 from .engine.constraints   import (ConstraintFinding, ConstraintSpecError,
                                    spec_fault_of as constraint_fault_of)

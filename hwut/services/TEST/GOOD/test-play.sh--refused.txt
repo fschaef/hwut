@@ -14,7 +14,7 @@ STDOUT {
     REFUSED: 'hwut.play' does not take: --sideways
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...
-                     [--exclude-local] [--directory=<path>]
+                     [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
 }
 --- two words too many
 STATUS: 2
@@ -22,7 +22,7 @@ STDOUT {
     REFUSED: 'hwut.play' plays ONE test, and one choice of it: <test-app> [<choice>]
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...
-                     [--exclude-local] [--directory=<path>]
+                     [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
 }
 --- no application named at all
 STATUS: 2
@@ -30,6 +30,6 @@ STDOUT {
     REFUSED: 'hwut.play' plays ONE test, and one choice of it: <test-app> [<choice>]
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...
-                     [--exclude-local] [--directory=<path>]
+                     [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
 }
 <hwut-end>

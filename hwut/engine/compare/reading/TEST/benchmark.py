@@ -1,9 +1,10 @@
+from dataclasses import replace
 import sys
 
 sys.path.insert(0, "../../../../../")
 import time
 import string
-from hwut.engine.compare.configuration import ConfigurationPatternFinder
+from hwut.engine.configuration.compare import ConfigurationPatternFinder
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
 from hwut.support.test_writing.python.deterministic_random import DeterministicStream
 
@@ -89,10 +90,10 @@ def run(n, complexity, seed):
     Benchmarks the PatternFinder and verifies the results.
     """
     config = ConfigurationPatternFinder()
-    config.analogy_f = True
-    config.numeric_tolerance_ratio = 0.5
-    config.whitespace_f = True
-    config.equivalent_pattern_list = [r"[\\/]+"]     # the slashes (C-18)
+    config = replace(config, analogy_f=True)
+    config = replace(config, numeric_tolerance_ratio=0.5)
+    config = replace(config, whitespace_f=True)
+    config = replace(config, equivalent_pattern_list=[r"[\\/]+"])  # the slashes (C-18)
 
     # Initialize the generator
     stream = string_stream(n=n, complexity=complexity, seed=seed)

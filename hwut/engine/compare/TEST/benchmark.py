@@ -11,7 +11,7 @@ import io
 # Adjust path to find the hwut package
 sys.path.insert(0, "../../../../")
 
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 import hwut.engine.compare.main as main
 from hwut.support.test_writing.python.deterministic_random import DeterministicStream
 
@@ -32,7 +32,7 @@ def setup_configuration():
     config.pattern_finder.equivalent_pattern_list.extend(HAPPY_REGEX)
 
     # 2. Define Numeric Tolerances
-    config.pattern_finder.numeric_tolerance_ratio = NUMERIC_TOLERANCE
+    config = config.finder_changed(numeric_tolerance_ratio=NUMERIC_TOLERANCE)
 
     return config
 

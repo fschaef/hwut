@@ -38,7 +38,7 @@ from itertools import zip_longest
 sys.path.insert(0, "../../../../../")
 
 from config import HwutRunner
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 import hwut.engine.compare.feeder.ui          as ui
 
 # --- Helper Functions ---
@@ -113,11 +113,11 @@ async def test_types_tolerance():
     Cover all E_ToleranceId types in both GOOD (Exact) and TOLERATED states.
     """
     cfg = Configuration()
-    cfg.pattern_finder.numeric_tolerance_ratio = 0.1
-    cfg.pattern_finder.whitespace_f = True
-    cfg.pattern_finder.analogy_f = True
-    cfg.pattern_finder.visible_nothing_pattern_list = ["<VN>"]
-    cfg.pattern_finder.equivalent_pattern_list = ["alpha|beta"]
+    cfg = cfg.finder_changed(numeric_tolerance_ratio=0.1)
+    cfg = cfg.finder_changed(whitespace_f=True)
+    cfg = cfg.finder_changed(analogy_f=True)
+    cfg = cfg.finder_changed(visible_nothing_pattern_list=["<VN>"])
+    cfg = cfg.finder_changed(equivalent_pattern_list=["alpha|beta"])
 
     # 1. STRING: Exact vs Diff
     s_str = "ExactString DiffString"

@@ -50,7 +50,7 @@ from functools import lru_cache
 from itertools import count
 from typing import Iterable, Tuple, FrozenSet
 
-from ..configuration import ConfigurationPatternFinder
+from ...configuration.compare import ConfigurationPatternFinder
 from .line_element import (E_ToleranceId,
                                                    TolerancePattern,
                                                    LineElement,

@@ -311,6 +311,11 @@ GRAVEYARD A validator that walks the struct after construction and
           reports unknown names: it runs LATER than the mistake, needs
           a list of legal names beside the class (a second place to be
           wrong), and catches nothing the language catches for free.
+AMENDED   2026-12-01 (exploration R-56 stands, r-10i): slotted AND
+          FROZEN. A change is a new configuration ('changed',
+          'finder_changed'); a misspelt member is refused by
+          'replace'. The classes stand in 'engine/configuration/
+          compare.py' (exploration R-38 AMENDED).
 
 
 C-9   THE 'unaccepted' REGION: CONTENT NOBODY HAS JUDGED           (2026-09-09)

@@ -42,7 +42,7 @@ from   io import StringIO
 
 from   config import HwutRunner # noqa F401
 
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 from hwut.auxiliary.async_helper import AsyncIterator_ensured
 from hwut.engine.compare.reading.chunk_pipe import AssociationChunkPipe
 from hwut.engine.compare.region.registry import RegionSyntaxError
@@ -54,9 +54,9 @@ if "--hwut-info" in sys.argv:
     sys.exit()
 
 config = Configuration()
-config.pattern_finder.analogy_f               = True
-config.pattern_finder.numeric_tolerance_ratio = 0.011
-config.pattern_finder.equivalent_pattern_list = [ r"funny|happy", r"funny|smart", r"funny|glad", r"I|me" ]
+config = config.finder_changed(analogy_f=True)
+config = config.finder_changed(numeric_tolerance_ratio=0.011)
+config = config.finder_changed(equivalent_pattern_list=[ r"funny|happy", r"funny|smart", r"funny|glad", r"I|me" ])
 
 async def test_core(line_list):
     text = "\n".join(line_list)

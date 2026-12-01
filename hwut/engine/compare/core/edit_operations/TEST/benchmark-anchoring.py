@@ -36,7 +36,7 @@ import bisect, json, os, random, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, *[".."] * 5)))
 
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
 from hwut.engine.compare.engine.line import Line
 from hwut.engine.compare.core.edit_operations.line_sequence import anchor_list_of

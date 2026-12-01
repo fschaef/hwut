@@ -1,19 +1,20 @@
-no acknowledgement
+nothing tolerated
     test-free.sh  -     admitted
-    test-net.sh   a     cap 'network' not enforceable on 'linux' => HWUT_ROOT/setup.conf: procsitter { linux { network = false } }
-    test-net.sh   b     cap 'network' not enforceable on 'linux' => HWUT_ROOT/setup.conf: procsitter { linux { network = false } }
+    test-net.sh   a     cap 'network' not enforceable on 'linux' => delete 'network' from the test's caps, or run with --ignore=network
+    test-net.sh   b     cap 'network' not enforceable on 'linux' => delete 'network' from the test's caps, or run with --ignore=network
     test-one.sh   open  admitted
-    test-one.sh   shut  cap 'network' not enforceable on 'linux' => HWUT_ROOT/setup.conf: procsitter { linux { network = false } }
-acknowledged for 'linux'
+    test-one.sh   shut  cap 'network' not enforceable on 'linux' => delete 'network' from the test's caps, or run with --ignore=network
+--ignore=network
     test-free.sh  -     admitted
     test-net.sh   a     admitted
     test-net.sh   b     admitted
     test-one.sh   open  admitted
     test-one.sh   shut  admitted
-acknowledged for 'windows' only
+the root's 'procsitter { }': struck
+    FAULT HWUT_ROOT/setup.conf:2:5: VOCABULARY: 'procsitter' is struck (exploration R-48, 2026-12-01): a cap the supervisor cannot enforce is tolerated per run => delete the entry; 'hwut.run --ignore=<cap>'
     test-free.sh  -     admitted
-    test-net.sh   a     cap 'network' not enforceable on 'linux' => HWUT_ROOT/setup.conf: procsitter { linux { network = false } }
-    test-net.sh   b     cap 'network' not enforceable on 'linux' => HWUT_ROOT/setup.conf: procsitter { linux { network = false } }
+    test-net.sh   a     cap 'network' not enforceable on 'linux' => delete 'network' from the test's caps, or run with --ignore=network
+    test-net.sh   b     cap 'network' not enforceable on 'linux' => delete 'network' from the test's caps, or run with --ignore=network
     test-one.sh   open  admitted
-    test-one.sh   shut  cap 'network' not enforceable on 'linux' => HWUT_ROOT/setup.conf: procsitter { linux { network = false } }
+    test-one.sh   shut  cap 'network' not enforceable on 'linux' => delete 'network' from the test's caps, or run with --ignore=network
 <hwut-end>

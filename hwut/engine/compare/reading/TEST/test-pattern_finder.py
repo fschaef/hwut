@@ -39,11 +39,12 @@ do:
     finding process.
 ______________________________________________________________________________
 """
+from dataclasses import replace
 import sys
 
 from   config import HwutRunner # noqa F401
 
-from hwut.engine.compare.configuration import ConfigurationPatternFinder
+from hwut.engine.configuration.compare import ConfigurationPatternFinder
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
 from hwut.engine.compare.reading.line_element import E_ToleranceId
 
@@ -56,10 +57,10 @@ if "--hwut-info" in sys.argv:
 
 def empty_config():
     config = ConfigurationPatternFinder()
-    config.analogy_f               = False
-    config.whitespace_f            = False
-    config.numeric_tolerance_ratio = 0
-    config.equivalent_pattern_list      = []
+    config = replace(config, analogy_f=False)
+    config = replace(config, whitespace_f=False)
+    config = replace(config, numeric_tolerance_ratio=0)
+    config = replace(config, equivalent_pattern_list=[])
     return config
 
 def show(pattern_finder):
@@ -77,35 +78,35 @@ if "setup" in sys.argv:
     show(PatternFinder(empty_config()))
 
     config = empty_config()
-    config.analogy_f = True
+    config = replace(config, analogy_f=True)
     show(PatternFinder(config))
 
     config = empty_config()
-    config.whitespace_f = True
+    config = replace(config, whitespace_f=True)
     show(PatternFinder(config))
 
     #  NO SLASH SWITCH (C-18): '/' and '\\' by an 'eq_pattern'.
     config = empty_config()
-    config.equivalent_pattern_list = [r"[\\/]+"]
+    config = replace(config, equivalent_pattern_list=[r"[\\/]+"])
     show(PatternFinder(config))
 
     config = empty_config()
-    config.numeric_tolerance_ratio = True
+    config = replace(config, numeric_tolerance_ratio=True)
     show(PatternFinder(config))
 
     config = empty_config()
-    config.equivalent_pattern_list = [ "hallo", "welt" ]
+    config = replace(config, equivalent_pattern_list=[ "hallo", "welt" ])
     show(PatternFinder(config))
 
     config = empty_config()
-    config.visible_nothing_pattern_list = [ "nothing", "error" ]
+    config = replace(config, visible_nothing_pattern_list=[ "nothing", "error" ])
     show(PatternFinder(config))
 
 if "tolerance_id" in sys.argv:
     config                         = empty_config()
-    config.analogy_f               = True
-    config.numeric_tolerance_ratio = 0.1
-    config.equivalent_pattern_list = ["otto", "fritz"]
+    config = replace(config, analogy_f=True)
+    config = replace(config, numeric_tolerance_ratio=0.1)
+    config = replace(config, equivalent_pattern_list=["otto", "fritz"])
     pattern_finder                 = PatternFinder(config)
     show(pattern_finder)
     print()
@@ -118,11 +119,11 @@ if "tolerance_id" in sys.argv:
 
 if "do" in sys.argv:
     config                              = empty_config()
-    config.analogy_f                    = True
-    config.numeric_tolerance_ratio      = 1.0
-    config.whitespace_f                 = True
-    config.equivalent_pattern_list      = [ "hallo" ]
-    config.visible_nothing_pattern_list = [ "nothing" ]
+    config = replace(config, analogy_f=True)
+    config = replace(config, numeric_tolerance_ratio=1.0)
+    config = replace(config, whitespace_f=True)
+    config = replace(config, equivalent_pattern_list=[ "hallo" ])
+    config = replace(config, visible_nothing_pattern_list=[ "nothing" ])
     pattern_finder                      = PatternFinder(config)
     show(pattern_finder)
 
@@ -138,15 +139,15 @@ if "do" in sys.argv:
 if "aggressive" in sys.argv:
     print("\n--- Aggressive Scenarios: Overlaps and Gaps ---")
     config = empty_config()
-    config.analogy_f = True
-    config.numeric_tolerance_ratio = 0.01
+    config = replace(config, analogy_f=True)
+    config = replace(config, numeric_tolerance_ratio=0.01)
     # Overlapping equivalence patterns: 'funny' belongs to three groups
-    config.equivalent_pattern_list = [
+    config = replace(config, equivalent_pattern_list=[
         r"funny|happy", # ID 0
         r"funny|smart", # ID 1
         r"funny|glad",  # ID 2
         r"I|me"         # ID 3
-    ]
+    ])
     pf = PatternFinder(config)
 
     def test_agg(string):
@@ -180,7 +181,7 @@ if "dot" in sys.argv:
     #  C-17: a dot belongs to a number only where digits or an exponent
     #  follow. Reported: 'A=1.' against 'A=1.01.' marked the last dot.
     config = empty_config()
-    config.numeric_tolerance_ratio = 0.02
+    config = replace(config, numeric_tolerance_ratio=0.02)
     pf = PatternFinder(config)
     for string in ("A=1.", "A=1.01.", "3. and 4.", "1.e5", "1.x", "12.5.", "-.5"):
         print("string: '%s'" % string)

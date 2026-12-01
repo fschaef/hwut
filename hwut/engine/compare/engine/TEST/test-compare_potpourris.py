@@ -34,7 +34,7 @@ import sys
 sys.path.insert(0, "../../../../../")
 
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 from hwut.engine.compare.contract.analogy_db import AnalogyDb
 from hwut.engine.compare.TEST.common import frame_with_potpourri_borders, \
                                                          get_Potpourri, \
@@ -46,9 +46,9 @@ if "--hwut-info" in sys.argv:
     sys.exit()
 
 config = Configuration()
-config.pattern_finder.analogy_f               = True
-config.pattern_finder.numeric_tolerance_ratio = 0.011
-config.pattern_finder.equivalent_pattern_list = [ r"funny|happy", r"funny|smart", r"funny|glad", r"I|me" ]
+config = config.finder_changed(analogy_f=True)
+config = config.finder_changed(numeric_tolerance_ratio=0.011)
+config = config.finder_changed(equivalent_pattern_list=[ r"funny|happy", r"funny|smart", r"funny|glad", r"I|me" ])
 pf = PatternFinder(config.pattern_finder)
 
 if "judge" in sys.argv:

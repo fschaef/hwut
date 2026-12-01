@@ -2,7 +2,8 @@
 --- the table imported: every member exists and declares ---
 import check passed
 
---- parameter, owning class, member(s), derived default ---
+--- parameter, owning class, member, declared default ---
+every class from 'engine/configuration/': ['bookkeeper', 'build', 'compare', 'deploy', 'features', 'plan', 'procsitter', 'pype', 'runner']
 build.framework    ConfigBuild         framework                                      None
 build.target       ConfigBuild         target                                         None
 caps.child_process_max_n ProcsitterConfig    max_pids                                       32
@@ -26,16 +27,16 @@ output             ConfigRunner        output                                   
 pype               ConfigCanonicalise  pype                                           None
 requires           ConfigRequires      tool_tuple                                     None
 same               ConfigStore         same_nominal_f                                 False
-tolerance.analogy  ConfigCompare       analogy_f, analogy_begin_marker, analogy_end_marker ('((', '))')  <adapted>
-tolerance.comment  ConfigCompare       ignored_line_f, ignored_line_begin_marker, ignored_line_end_marker ('##', '##')  <adapted>
-tolerance.constraint_module ConfigCompare       constraint_module                              None
-tolerance.constraints ConfigCompare       constraint_f, constraint_db                    ()  <adapted>
-tolerance.eq_pattern ConfigCompare       equivalent_pattern_list                        ()
-tolerance.nothing  ConfigCompare       visible_nothing_pattern_list                   ()
-tolerance.numeric_ratio ConfigCompare       numeric_tolerance_ratio                        0.0
-tolerance.regions  ConfigCompare       regions_f                                      True
+tolerance.analogy  ConfigurationFace   analogy_marker_pair                            ('((', '))')
+tolerance.comment  ConfigurationFace   comment_marker_pair                            ('##', '##')
+tolerance.constraint_module ConfigurationFace   constraint_module                              None
+tolerance.constraints ConfigurationFace   constraint_expression_list                     ()
+tolerance.eq_pattern ConfigurationFace   equivalent_pattern_list                        ()
+tolerance.nothing  ConfigurationFace   visible_nothing_pattern_list                   ()
+tolerance.numeric_ratio ConfigurationFace   numeric_tolerance_ratio                        0.0
+tolerance.regions  ConfigurationFace   regions_f                                      True
 tolerance.stderr_ignored ConfigRunner        stderr_ignored_f                               False
-tolerance.whitespace ConfigCompare       whitespace_f                                   True
+tolerance.whitespace ConfigurationFace   whitespace_f                                   True
 
 --- a member renamed behind our back ---
 Renamed -> 'tolerance.numeric_ratio': Renamed has no member 'numeric_tolerance_ratio'

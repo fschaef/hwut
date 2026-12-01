@@ -126,10 +126,8 @@ def conf(label, text):
                      [str(x) for x in spec.dependency[target]]))
         for name in sorted(spec.language_setup):
             setup = spec.language_setup[name]
-            print("language '%s': interpreter %r coverage %r "
-                  "profiler %r"
-                  % (name, setup.interpreter, setup.coverage,
-                     setup.profiler))
+            print("language '%s': interpreter %r coverage %r"
+                  % (name, setup.interpreter, setup.coverage))
         for name in sorted(app_db):
             print("app '%s':" % name)
             show_spec(app_db[name])
@@ -355,6 +353,16 @@ def test_conf():
          '            build   = "make"\n'
          '            choices = [\"one\", \"two\"]\n'
          '        }\n'
+         '    }\n'
+         '}\n')
+    #  R-73 amended 2026-12-01 (r-10k): 'profiler' is out of the
+    #  vocabulary. MEASURED before (c062cd47): validated, stored as
+    #  'LanguageSetup.profiler', consumed by nothing.
+    conf("'profiler' in a language: an unknown key",
+         'hwut {\n'
+         '    language-setup {\n'
+         '        python { interpreter = "python3"\n'
+         '                 profiler    = "cProfile" }\n'
          '    }\n'
          '}\n')
 

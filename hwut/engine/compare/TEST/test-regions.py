@@ -83,7 +83,7 @@ def _verdict(ok, sentence):
 def _configuration(regions_f):
     """RETURN: Configuration, with the framing switch as given."""
     configuration = Configuration()
-    configuration.pattern_finder.regions_f = regions_f
+    configuration = configuration.finder_changed(regions_f=regions_f)
     return configuration
 
 
@@ -128,9 +128,9 @@ def _class_no_comments(line):
     """RETURN: str, the class of 'line' with regions AND the ignored-line
     marker both off -- nothing left to claim it."""
     configuration = _configuration(False)
-    configuration.pattern_finder.ignored_line_f            = False
-    configuration.pattern_finder.ignored_line_begin_marker = "\x00"
-    configuration.pattern_finder.ignored_line_end_marker   = "\x00"
+    configuration = configuration.finder_changed(ignored_line_f=False)
+    configuration = configuration.finder_changed(ignored_line_begin_marker="\x00")
+    configuration = configuration.finder_changed(ignored_line_end_marker="\x00")
     return classify(line, PatternFinder(configuration.pattern_finder)).name
 
 
@@ -182,7 +182,7 @@ def test_content():
 def test_declared():
     """The switch is announced where every parameter is."""
     from dataclasses import fields
-    from hwut.engine.compare.configuration import ConfigurationPatternFinder
+    from hwut.engine.configuration.compare import ConfigurationPatternFinder
     from hwut.engine.orchestrator.exploration.relation import (RELATION,
                                                               default_of)
     declared = {f.name: f.default

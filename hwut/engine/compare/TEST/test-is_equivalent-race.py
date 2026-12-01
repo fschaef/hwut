@@ -26,7 +26,7 @@ import asyncio
 
 sys.path.insert(0, "../../../../")
 
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 import hwut.engine.compare.main        as     main
 import hwut.engine.compare.TEST.line_provider as line_provider
 from hwut.support.test_writing.python.deterministic_random import DeterministicStream

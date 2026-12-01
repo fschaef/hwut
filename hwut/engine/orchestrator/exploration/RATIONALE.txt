@@ -622,8 +622,7 @@ RATIONALE The record's 'None's are the store's business: it must record
 R-38  THE COMPONENT DECLARES; WE POINT AT MEMBERS
 ______________________________________________________________________________
 PROBLEM   A table of defaults keyed by HWUT's words obliges every owner
-          to learn HWUT's vocabulary -- procsitter above all, a toolbox
-          that serves no framework.
+          to learn HWUT's vocabulary.
 DECISION  The component owns the configuration CLASS and therefore the
           member names. HWUT points at MEMBERS; no component maintains a
           table for us, and none states a default in our words.
@@ -633,6 +632,25 @@ RATIONALE Consistency between the parameters written into a
           configuration and the knowledge of its defaults is needed
           anyway. One relation, and the two vocabularies stay
           disentangled -- ours expresses the RELATION, not the value.
+AMENDED   2026-12-01 (r-10i, A-5, G-6): the claim that procsitter is "a
+          toolbox that serves no framework" is struck -- procsitter is a
+          module of hwut like every other. The rest stands.
+          WHERE THE CLASSES LIVE, the general rule: 'engine/configuration/'
+          holds ONE FILE PER MODULE -- the module's configuration class,
+          every parameter with its default, one explanation per
+          parameter. The module IMPORTS its configuration from there and
+          restates nothing; RELATION points at those classes. procsitter
+          is no exception ('configuration/procsitter.py').
+          BUILT: 'compare/configuration.py' and
+          'procsitter/configuration.py' moved there; the stand-ins of
+          'owner_faces_provisional.py' (Build, Caps, Canonicalise,
+          Compare, Runner, Store, and Deploy, Requires, Features added
+          since) are gone -- each in its module's file; 'ConfigCompare'
+          gave way to compare's own face (R-56). 'ConfigCaps' keeps the
+          three caps procsitter does not enforce, in procsitter's file,
+          until A-4. MEASURED before (c062cd47): 18 of 33 rows pointed at
+          stand-ins, and 'ConfigCaps' restated 'timeout_sec = 60.0' where
+          the supervisor enforces 300 ('test-defaults.py instantiate').
 
 
 R-39  ONE RELATION TABLE, BOTH DIRECTIONS
@@ -818,6 +836,33 @@ NOTE      The documentation states the way out: '--ignore=<cap>' runs
           forgotten.
 AMENDED   R-80 (2026-10-07): the way out is an entry in
           'hwut-root.conf', not a switch.
+RULED AGAIN 2026-12-01 (G-1, r-10o): R-48 STANDS AS FIRST WRITTEN, and
+          its NOTE is built; R-80 (4) is struck.
+          - At its start the run names every cap a selected case
+            requires that the procsitter cannot enforce here: one
+            'NOTE: <n> case(s) refused -- <caps> not enforceable on
+            <platform> => <ways out>'.
+          - The case is refused unless who runs tolerates the cap
+            explicitly: '--ignore=<cap>', repeatable, on the faces that
+            run (hwut.run, hwut.play). A tolerated cap is said at the
+            start too ('--ignore=network': not enforced here; or
+            enforced here, nothing ignored). A misspelt cap is refused
+            naming the caps.
+          - The ways out the refusal names: install what is missing;
+            delete the cap where the test STATES it (a cap in force by
+            its default cannot be deleted); '--ignore=<cap>'.
+          - 'procsitter { <platform> { <cap> = false } }' in the root
+            conf is struck: a fault by name, naming '--ignore'.
+WHY       A cap protects the HOST that runs the test. It takes no part
+          in the verdict: OK judges the output against GOOD and nothing
+          else, so a cap not enforced does not falsify an OK. The risk
+          lies with the machine, and only the user may accept it -- by
+          a word on his own run, not by a file of the tree.
+MEASURED  before (c062cd47): the cap was NOT dropped silently -- R-80's
+          refusal stood, its way out the root conf's entry. Regression:
+          'services/TEST/test-run-uncapped.sh' (refused, ignored, struck,
+          misspelt, doors, plan, help, utility),
+          'plan/TEST/test-confinement.py' (reason, tolerated, gate).
 
 R-49  A STRING VALUE IS WRITTEN IN DOUBLE QUOTES
 ______________________________________________________________________________
@@ -943,6 +988,15 @@ GRAVEYARD Requiring a consistent database from outside: the caller
 
 R-56  COMPARE'S CONFIGURATION BECOMES FROZEN DATACLASSES
 ______________________________________________________________________________
+STANDS    2026-12-01 (r-10i), not re-discussed; with R-41 every
+          configuration class is a frozen dataclass. BUILT that day:
+          'Configuration', 'ConfigurationPatternFinder',
+          'ConfigurationDiffDisplayParameters' and 'ProcsitterConfig'
+          frozen; 'changed', 'finder_changed', 'with_constraint_db' hand
+          back a new one; 'ConfigurationFace' and 'face_applied' in
+          'engine/configuration/compare.py'; 'adapter.tolerance_applied'
+          writes through the face. MEASURED before (c062cd47): slotted,
+          mutable, assigned in place at ~100 sites.
 PROBLEM   R-41 reads a default out of a declaration, which a mutable
           slotted class cannot answer.
           'ConfigurationPatternFinder' is not slotted at all, so a
@@ -963,6 +1017,12 @@ RATIONALE The face is where one member of ours becomes the several
 
 R-57  AN ENTRY MAY CARRY AN ADAPTER; NO COMPONENT OWES A FACE
 ______________________________________________________________________________
+DROPPED   2026-12-01 (r-10i): the directory 'engine/configuration/' is
+          where a reader sees every parameter and its default, and
+          'hwut.config.show' prints the resolved values. One entry names
+          one member; compare's flat face of R-56 carries what one word
+          of ours is in several fields of compare's. The adapters are
+          gone from 'relation.py'.
 PROBLEM   One word of ours is several fields of a component's: 'analogy'
           is a flag and two markers, 'constraints' a flag and a
           database, 'comment' a beginning and an end. R-40 answered
@@ -1489,6 +1549,16 @@ GRAVEYARD A shipped table with the conf overriding it: the mess this
           Keeping 'language-setup' inheritable per directory (disc-2
           item 3): a table that differs by directory is a table an
           author cannot read in one place. Closed by this entry.
+AMENDED   2026-12-01 (r-10k): 'profiler' is OUT of the vocabulary --
+          validator, 'LanguageSetup', README. MEASURED before
+          (c062cd47): validated, stored, consumed by nothing; a key
+          that is validated but does nothing misleads its author, and
+          the release is to be solid. A conf stating it is refused as
+          any unknown key of a language ('test-validator.py conf').
+          Profiling stays a perspective (TODO, deferred): the tests
+          themselves its workload, a subset by labels, on coverage's
+          infrastructure -- one tool and one format per language
+          (TODO B-25).
 
 R-74  '%' IS THE SOURCE FILE'S STEM, WHEREVER A NAME IS STATED  (2026-08-30)
 ______________________________________________________________________________
@@ -1636,6 +1706,8 @@ COST      None. Exploration answers 66 ok, 0 fail, where it answered
           60 ok, 6 fail before and had done since R-78.
 
 R-80  THE REFUSAL OF R-48 IS LIFTED BY THE ROOT CONF, PER PLATFORM  (2026-10-07)
+          (4) STRUCK 2026-12-01: the way out is '--ignore=<cap>' per run
+          (R-48, RULED AGAIN). (1)-(3), (5)-(7) stand.
 
 PROBLEM   R-48 ruled the refusal and named a way out, '--ignore=<cap>',
           on the runner. NEITHER WAS BUILT (audit r10, G-1). MEASURED:

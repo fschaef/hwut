@@ -1,11 +1,11 @@
 cap 'network' not enforceable on 'linux'
-    => HWUT_ROOT/setup.conf: procsitter { linux { network = false } }
+    => delete 'network' from the test's caps, or run with --ignore=network
 caps 'child_process_max_n', 'memory_mb' not enforceable on 'linux': 'psutil' missing
-    => pip install psutil, or HWUT_ROOT/setup.conf: procsitter { linux { child_process_max_n = false  memory_mb = false } }
+    => pip install psutil, or run with --ignore=child_process_max_n --ignore=memory_mb
 caps 'memory_mb', 'network' not enforceable on 'windows': 'psutil' missing
-    => pip install psutil, or HWUT_ROOT/setup.conf: procsitter { windows { memory_mb = false  network = false } }
+    => pip install psutil, or delete 'network' from the test's caps, or run with --ignore=memory_mb --ignore=network
 caps 'cpu_sec', 'file_size_mb' not enforceable on 'linux': 'resource' missing
-    => HWUT_ROOT/setup.conf: procsitter { linux { cpu_sec = false  file_size_mb = false } }
+    => run with --ignore=cpu_sec --ignore=file_size_mb
 cap 'cpu_sec' not enforceable on 'windows'
-    => HWUT_ROOT/setup.conf: procsitter { windows { cpu_sec = false } }
+    => run with --ignore=cpu_sec
 <hwut-end>

@@ -35,7 +35,6 @@ DESCRIPTION
        parameters -- stays as it was.
 ______________________________________________________________________________
 """
-import copy
 import re
 
 from ....support.test_writing.python import hwut_hocon
@@ -154,9 +153,7 @@ def configuration_of(text, base):
     tolerance = validator._tolerance(entry_list[0], PANE_FILE, fault_list)
     if fault_list:
         return None, _fault_text(fault_list[0].position, fault_list[0].message)
-    options = copy.deepcopy(base)
-    tolerance_applied(options, tolerance)
-    return options, None
+    return tolerance_applied(base, tolerance), None
 
 
 _KEY_LINE_RE = re.compile(r"^\s*([A-Za-z_]+)\s*=")

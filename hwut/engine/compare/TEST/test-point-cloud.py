@@ -29,7 +29,7 @@ import asyncio
 
 sys.path.insert(0, os.path.join(os.path.dirname(sys.argv[0]), "../../../../"))
 
-from hwut.engine.compare.configuration import Configuration      # noqa: E402
+from hwut.engine.configuration.compare import Configuration      # noqa: E402
 import hwut.engine.compare.main          as     main  # noqa: E402
 from hwut.engine.compare.region.registry import RegionSyntaxError  # noqa: E402
 from hwut.support.test_writing.python.deterministic_random import DeterministicStream  # noqa: E402

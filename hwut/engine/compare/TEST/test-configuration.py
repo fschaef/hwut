@@ -28,10 +28,13 @@ declared      every default stands in the declaration and is read
               compare does when nothing is stated, and compare restates
               it nowhere.
 
-slots         assignment works as it always did; a MISSPELT field is
-              refused. Before, 'numeric_tolerence_ratio = 0.01' created
-              an attribute nothing read, and the author believed a
-              tolerance was in force when it was not.
+slots         FROZEN (R-56; it stands, ruled 2026-12-01): a change is a
+              new configuration ('finder_changed'), an assignment is
+              refused, and a MISSPELT field is refused by name. Before,
+              'numeric_tolerence_ratio = 0.01' created an attribute
+              nothing read, and the author believed a tolerance was in
+              force when it was not. MEASURED before (c062cd47): slotted,
+              not frozen -- assignment stood.
 
 constraint_db the relation runs BOTH WAYS: one expression reaches every
               variable it mentions, and one variable collects every
@@ -59,7 +62,7 @@ from   config import HwutRunner                                # noqa: F401
 
 from   dataclasses import fields
 
-from hwut.engine.compare.configuration import (
+from hwut.engine.configuration.compare import (
                         Configuration, ConfigurationPatternFinder,
                         related_variable_to_constraint_expression_db)
 from hwut.engine.compare.engine.constraint_namespace import (
@@ -101,25 +104,36 @@ def test_declared():
 
 
 def test_slots():
-    """RETURN: None. Assignment stands; a misspelling is refused."""
+    """RETURN: None. Frozen (R-56, ruled to stand 2026-12-01): a change
+    is a new configuration; assignment is refused; a misspelling is
+    refused by name."""
     config = Configuration()
 
-    banner("assignment works as it always did")
-    config.pattern_finder.numeric_tolerance_ratio = 0.01
-    config.pattern_finder.analogy_f               = False
+    banner("a change is a new configuration")
+    config = config.finder_changed(numeric_tolerance_ratio=0.01)
+    config = config.finder_changed(analogy_f=False)
     print("    numeric_tolerance_ratio %r"
           % config.pattern_finder.numeric_tolerance_ratio)
     print("    analogy_f               %r"
           % config.pattern_finder.analogy_f)
 
+    banner("assignment is refused: frozen")
+    try:
+        config.pattern_finder.numeric_tolerance_ratio = 0.5
+        print("    numeric_tolerance_ratio  NOT REFUSED")
+    except AttributeError as error:
+        print("    numeric_tolerance_ratio  refused: %s"
+              % type(error).__name__)
+
     banner("a misspelt field is refused")
     for name in ("numeric_tolerence_ratio", "analogy_marker",
                  "equivalent_patterns"):
         try:
-            setattr(config.pattern_finder, name, 1)
+            config.finder_changed(**{name: 1})
             print("    %-24s NOT REFUSED" % name)
-        except AttributeError as error:
-            print("    %-24s refused: %s" % (name, error))
+        except TypeError as error:
+            #  THE TYPE ALONE: the message's wording is the interpreter's.
+            print("    %-24s refused: %s" % (name, type(error).__name__))
 
 
 def test_constraint_db():
@@ -137,13 +151,13 @@ def test_constraint_db():
     config = Configuration()
     print("    before: constraint_f %r  db %r"
           % (config.pattern_finder.constraint_f, config.constraint_db))
-    config.constraint_expression_list = ["t > 0 and t < 100"]
-    config.derive_constraint_db()
+    config = config.changed(constraint_expression_list=["t > 0 and t < 100"])
+    config = config.with_constraint_db()
     print("    after:  constraint_f %r  db %r"
           % (config.pattern_finder.constraint_f, config.constraint_db))
 
-    config.constraint_expression_list = []
-    config.derive_constraint_db()
+    config = config.changed(constraint_expression_list=[])
+    config = config.with_constraint_db()
     print("    empty:  constraint_f %r  db %r"
           % (config.pattern_finder.constraint_f, config.constraint_db))
 

@@ -8,7 +8,7 @@ from ...core.edit_operations.edit import (E_EditId,
 def _diff_display_parameters_of(chunk):
     """RETURN: ConfigurationDiffDisplayParameters, the chunk's -- or the defaults, where
                the chunk carries no configuration."""
-    from ...configuration import ConfigurationDiffDisplayParameters
+    from ....configuration.compare import ConfigurationDiffDisplayParameters
     configuration = getattr(chunk, "configuration", None)
     return getattr(configuration, "diff_display_parameters", None) or ConfigurationDiffDisplayParameters()
 

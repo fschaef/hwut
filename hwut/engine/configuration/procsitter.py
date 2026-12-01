@@ -1,7 +1,10 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE PROCSITTER'S CONFIGURATION -- the per-call contract.
+PURPOSE: THE PROCSITTER'S CONFIGURATION -- the per-call contract
+         (exploration R-38, ruled 2026-12-01: procsitter is a module of
+         hwut like every other, and its configuration stands here, in
+         'engine/configuration/'; procsitter imports it).
 
 Every member is a CAP the procsitter ENFORCES, or the environment
 overlay it hands the call. A call's ENVIRONMENTAL needs -- network
@@ -14,7 +17,7 @@ ______________________________________________________________________________
 from dataclasses import dataclass
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class ProcsitterConfig:
     """THE PER-CALL CONTRACT: every field is a CAP the procsitter
     ENFORCES.
@@ -88,3 +91,22 @@ class ProcsitterConfig:
     min_free_disk_mb:   int   = 128
     env:                dict  | None = None
     scratch_dir:        str   | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigCaps:
+    """THE CAPS THE PROCSITTER DOES NOT ENFORCE YET -- they wait on A-4,
+    which gives procsitter a field for each. Until then a case that
+    states one to confine is refused (exploration R-48), unless the run
+    tolerates it ('--ignore=<cap>').
+
+    file_handle_max_n      open files the call may hold at once; None:
+                           unlimited.
+    network                whether the call may reach the network; True:
+                           it may.
+    write_directory_list   the directories the call may write; None: the
+                           test source's directory and all below it,
+                           filled in when the case runs."""
+    file_handle_max_n:    int   | None = None
+    network:              bool         = True
+    write_directory_list: tuple | None = None

@@ -17,7 +17,7 @@ PURPOSE: C-10, measured -- an 'unaccepted' nominal chunk pairs with
 ______________________________________________________________________________
 """
 import asyncio, io, sys
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 from hwut.engine.compare.reading.reading import lawyer_reading
 from hwut.engine.compare.core.input_chunk_zip import generate_chunk_pairs_type_aligned
 

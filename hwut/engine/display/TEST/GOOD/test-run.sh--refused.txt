@@ -13,7 +13,7 @@ STDOUT {
                     [--show-details] [--no-failure-summary] [--brief]
                     [--log <file>] [-p <platform>]...
                     [--exclude-platform <platform>]... [--exclude-local]
-                    [--directory=<path>]
+                    [--ignore=<cap>]... [--directory=<path>]
 }
 == an option nobody knows ==
 STATUS: 2

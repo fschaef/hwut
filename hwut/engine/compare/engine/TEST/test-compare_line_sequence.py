@@ -28,13 +28,14 @@ These tests only examine the outer layer of the API. The detailed functioning
 test are done in 'friends_pairing/TEST'.
 ______________________________________________________________________________
 """
+from dataclasses import replace
 import sys
 
 sys.path.insert(0, "../../../../../")
 
 from hwut.engine.compare.reading.input_chunk import InputChunkTerminal
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
-from hwut.engine.compare.configuration import ConfigurationPatternFinder
+from hwut.engine.configuration.compare import ConfigurationPatternFinder
 from hwut.engine.compare.contract.analogy_db import AnalogyDb
 from hwut.engine.compare.TEST.common import print_match_sequences_lists, \
                                                       print_friends_pairing_max_result, \
@@ -47,9 +48,9 @@ if "--hwut-info" in sys.argv:
     sys.exit()
 
 config = ConfigurationPatternFinder()
-config.analogy_f               = True
-config.numeric_tolerance_ratio = 0.011
-config.equivalent_pattern_list = [ r"funny|happy", r"funny|smart", r"funny|glad", r"I|me" ]
+config = replace(config, analogy_f=True)
+config = replace(config, numeric_tolerance_ratio=0.011)
+config = replace(config, equivalent_pattern_list=[ r"funny|happy", r"funny|smart", r"funny|glad", r"I|me" ])
 pf                             = PatternFinder(config)
 
 if "judge" in sys.argv:

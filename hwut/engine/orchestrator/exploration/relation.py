@@ -8,27 +8,22 @@ PURPOSE: One table relating HWUT's parameter names to the configuration
     read     the default a component DECLARES for a member
 
     RELATION = {
-        "tolerance.numeric_ratio":  (ConfigCompare, "numeric_tolerance_ratio"),
-        "analogy":  (ConfigCompare, ("analogy_f", "analogy_begin_marker",
-                                     "analogy_end_marker"), ANALOGY),
+        "tolerance.numeric_ratio": (ConfigurationFace, "numeric_tolerance_ratio"),
+        "build.target":            (ConfigBuild, "target"),
     }
 
-A plain entry names ONE member. An ADAPTED entry names several, and the
-adapter carries the two tiny functions that bridge the shapes:
-
-    forward     our value      -> {member: value, ...}
-    backward    {member: ...}  -> our value
-
-Backward is what makes a DEFAULT derivable: compare declares 'analogy_f',
-'analogy_begin_marker' and 'analogy_end_marker'; backward reads those three
-declarations and hands back the marker PAIR our vocabulary speaks in. So no
-default is restated here, and no component is asked to keep a second face in
-step with its own.
+EVERY CLASS NAMED HERE STANDS IN 'engine/configuration/', one file per
+module (ruled 2026-12-01): the class, every parameter with its default, one
+explanation per parameter. The module imports its configuration from there
+and restates nothing; this table points at members, and a reader sees every
+parameter and its default in that directory -- 'hwut.config.show' prints
+the resolved values.
 
 A configuration is a frozen dataclass, so its default stands in its
 declaration and 'dataclasses.fields()' reads it without constructing
-anything. A component takes part by declaring its configuration, and by
-nothing else.
+anything (R-41). ONE ENTRY NAMES ONE MEMBER: where one word of ours is
+several fields of a component's, the component declares a flat FACE
+(compare's 'ConfigurationFace', R-56) -- the adapter of R-57 is dropped.
 
 NO PARAMETER IS 'None' AS AN END RESULT. Where a component declares 'None',
 'None' IS the value: it documents that the thing is absent. The RECORD keeps
@@ -37,86 +32,24 @@ its own 'None's for a different reason: the store must know what was CHOSEN.
 The table is checked AT IMPORT against the classes it names.
 ______________________________________________________________________________
 """
-from dataclasses import dataclass, fields, replace, MISSING
+from dataclasses import fields, replace, MISSING
 
-from ...procsitter.api             import ProcsitterConfig
-from ...compare.api                import ConfigurationDiffDisplayParameters
-from ...bookkeeper.api             import CAPS_FIELD_DB
-from .owner_faces_provisional import (ConfigBuild, ConfigCaps,
-                                      ConfigDeploy, ConfigRequires,
-                                      ConfigCanonicalise, ConfigCompare,
-                                      ConfigFeatures, ConfigRunner,
-                                      ConfigStore)
-
-
-@dataclass(frozen=True)
-class Adapter:
-    """The two functions that bridge one word of ours and several members
-    of a component's own configuration."""
-    forward:  object          # our value      -> {member: value, ...}
-    backward: object          # {member: ...}  -> our value
+from ...configuration.procsitter import ProcsitterConfig, ConfigCaps
+from ...configuration.compare    import (ConfigurationFace,
+                                         ConfigurationDiffDisplayParameters)
+from ...configuration.build      import ConfigBuild
+from ...configuration.deploy     import ConfigDeploy
+from ...configuration.pype       import ConfigCanonicalise
+from ...configuration.bookkeeper import ConfigStore
+from ...configuration.runner     import ConfigRunner
+from ...configuration.plan       import ConfigRequires
+from ...configuration.features   import ConfigFeatures
+from ...bookkeeper.api           import CAPS_FIELD_DB
 
 
-def _analogy_forward(pair):
-    """RETURN: dict, the members that say what a marker pair says. The
-    EMPTY pair switches analogies off and leaves the markers alone."""
-    if not pair: return {"analogy_f": False}
-    return {"analogy_f":            True,
-            "analogy_begin_marker": pair[0],
-            "analogy_end_marker":   pair[1]}
-
-
-def _analogy_backward(member_db):
-    """RETURN: tuple, the marker pair the members describe; '()' where
-    analogies are off."""
-    if not member_db["analogy_f"]: return ()
-    return (member_db["analogy_begin_marker"],
-            member_db["analogy_end_marker"])
-
-
-def _constraints_forward(expression_list):
-    """RETURN: dict, the members that say what an expression list says.
-
-    The DATABASE is compare's to build ('constraint_db' relates a variable
-    to the expressions that mention it, R-55); this side states only that
-    constraints are in force and hands the expressions over as written.
-    """
-    return {"constraint_f":  bool(expression_list),
-            "constraint_db": tuple(expression_list)}
-
-
-def _constraints_backward(member_db):
-    """RETURN: tuple, the expressions; '()' where constraints are off."""
-    if not member_db["constraint_f"]: return ()
-    return tuple(member_db["constraint_db"] or ())
-
-
-def _comment_forward(pair):
-    """RETURN: dict, the members that say what a marker pair says. The
-    EMPTY pair switches ignored lines off and leaves the markers
-    alone."""
-    if not pair: return {"ignored_line_f": False}
-    return {"ignored_line_f":            True,
-            "ignored_line_begin_marker": pair[0],
-            "ignored_line_end_marker":   pair[1]}
-
-
-def _comment_backward(member_db):
-    """RETURN: tuple, the marker pair of an ignored line; '()' where
-    ignored lines are off."""
-    if not member_db["ignored_line_f"]: return ()
-    return (member_db["ignored_line_begin_marker"],
-            member_db["ignored_line_end_marker"])
-
-
-ANALOGY     = Adapter(_analogy_forward,     _analogy_backward)
-CONSTRAINTS = Adapter(_constraints_forward, _constraints_backward)
-COMMENT     = Adapter(_comment_forward,     _comment_backward)
-
-
-#  HWUT's word -> (class, member) or (class, (member, ...), adapter).
-#  A SCOPE of ours ('caps', 'build') relates leaf by leaf: the scope is
-#  our grammar, the members are the owner's.
+#  HWUT's word -> (class, member). A SCOPE of ours ('caps', 'build')
+#  relates leaf by leaf: the scope is our grammar, the members are the
+#  owner's.
 RELATION = {
     "build.framework":           (ConfigBuild, "framework"),
     "build.target":              (ConfigBuild, "target"),
@@ -140,27 +73,20 @@ RELATION = {
     #  EVERY LEXICAL TOLERANCE IS ONE SCOPE (E-42): there is no second
     #  place a tolerance may be written, and 'hwut.config.show' prints them
     #  inside the braces because the printer walks THESE keys.
-    "tolerance.numeric_ratio": (ConfigCompare, "numeric_tolerance_ratio"),
-    "tolerance.whitespace":    (ConfigCompare, "whitespace_f"),
-    "tolerance.eq_pattern":    (ConfigCompare, "equivalent_pattern_list"),
-    "tolerance.nothing":       (ConfigCompare,
+    "tolerance.numeric_ratio": (ConfigurationFace, "numeric_tolerance_ratio"),
+    "tolerance.whitespace":    (ConfigurationFace, "whitespace_f"),
+    "tolerance.eq_pattern":    (ConfigurationFace, "equivalent_pattern_list"),
+    "tolerance.nothing":       (ConfigurationFace,
                                 "visible_nothing_pattern_list"),
-    "tolerance.analogy":       (ConfigCompare, ("analogy_f",
-                                                "analogy_begin_marker",
-                                                "analogy_end_marker"),
-                                               ANALOGY),
-    "tolerance.constraints":   (ConfigCompare, ("constraint_f",
-                                                "constraint_db"),
-                                               CONSTRAINTS),
-    "tolerance.constraint_module": (ConfigCompare, "constraint_module"),
-    "tolerance.comment":       (ConfigCompare, ("ignored_line_f",
-                                                "ignored_line_begin_marker",
-                                                "ignored_line_end_marker"),
-                                               COMMENT),
+    "tolerance.analogy":       (ConfigurationFace, "analogy_marker_pair"),
+    "tolerance.constraints":   (ConfigurationFace,
+                                "constraint_expression_list"),
+    "tolerance.constraint_module": (ConfigurationFace, "constraint_module"),
+    "tolerance.comment":       (ConfigurationFace, "comment_marker_pair"),
     #  REGION FRAMING, SWITCHABLE LIKE EVERY OTHER LEXICAL FEATURE
     #  (C-4). 'tolerance.regions = false': '##!' and '####' are
     #  ordinary content -- what a text that TALKS ABOUT framing needs.
-    "tolerance.regions":       (ConfigCompare, "regions_f"),
+    "tolerance.regions":       (ConfigurationFace, "regions_f"),
     #  THE ONE LEAF THAT IS NOT COMPARE'S (services E-110, E-136): what
     #  a word on stderr means is the runner's to judge.
     "tolerance.stderr_ignored": (ConfigRunner, "stderr_ignored_f"),
@@ -188,10 +114,9 @@ RELATION = {
 
 
 def _member_list(entry):
-    """RETURN: list[str], the members one entry names -- one for a plain
-    entry, several for an adapted one."""
-    member = entry[1]
-    return [member] if isinstance(member, str) else list(member)
+    """RETURN: list[str], the member one entry names, as a list of one --
+    the shape '_assert_relation' walks."""
+    return [entry[1]]
 
 
 def _assert_relation():
@@ -232,23 +157,14 @@ def default_of(name):
     RETURN: the value the owning component DECLARES for parameter 'name'
             -- what fills the blank where the author stated nothing.
 
-    For an adapted entry the declarations of every member it names are
-    read and handed to the adapter's 'backward', so the default is
-    DERIVED from the component's own declaration and restated nowhere.
-
     A declared 'None' IS the value: it says the thing is absent -- no
     build framework, no canonicalisation. Nothing replaces it.
 
     Raises KeyError for a name the table does not carry: an unknown
     parameter is refused at the door, not defaulted.
     """
-    entry = RELATION[name]
-    cls   = entry[0]
-    if len(entry) == 2:
-        return _declared(cls, entry[1], name)
-    member_db = {member: _declared(cls, member, name)
-                 for member in _member_list(entry)}
-    return entry[2].backward(member_db)
+    cls, member = RELATION[name]
+    return _declared(cls, member, name)
 
 
 def configuration_of(cls, value_db):
@@ -261,12 +177,11 @@ def configuration_of(cls, value_db):
     author stated nothing. What comes back is COMPLETE.
     """
     change_db = {}
-    for name, entry in RELATION.items():
-        if entry[0] is not cls:            continue
+    for name, (owner, member) in RELATION.items():
+        if owner is not cls:               continue
         value = value_db.get(name)
         if value is None:                  continue
-        if len(entry) == 2: change_db[entry[1]] = value
-        else:               change_db.update(entry[2].forward(value))
+        change_db[member] = value
     return replace(cls(), **change_db)
 
 

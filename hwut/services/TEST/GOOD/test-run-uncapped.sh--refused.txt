@@ -1,3 +1,4 @@
+NOTE: 2 case(s) refused -- cap 'network' not enforceable on '<platform>' => delete 'network' from the test's caps, or run with --ignore=network
 DIR  TEST                                                                     
 SKIP  test-net.sh  a .................................... uncapped [FAIL]  ||0
       :            b .................................... uncapped [FAIL]  ||0
@@ -14,7 +15,7 @@ HINTS
 ------------------------------------------------------------------------------
 ENVIRONMENT -- error around the test
     TEST
-        test-net.sh  a   cap not enforceable here; not run  (cap 'network' not enforceable on '<platform>' => HWUT_ROOT/setup.conf: procsitter { <platform> { network = false } })
+        test-net.sh  a   cap not enforceable here; not run  (cap 'network' not enforceable on '<platform>' => delete 'network' from the test's caps, or run with --ignore=network)
         :            b   :
 
 HINT: use 'hwut.help' for explanation of subtle issues.

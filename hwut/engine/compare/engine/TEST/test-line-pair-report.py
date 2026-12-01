@@ -20,7 +20,7 @@ from hwut.engine.compare.core.line_pair import LinePair
 
 from hwut.engine.compare.reading.line_element import E_ToleranceId
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 
 
 if "--hwut-info" in sys.argv:
@@ -81,7 +81,7 @@ def TEST_monkey_chaos():
 # FRAMEWORK SUPPORT
 # ------------------------------------------------------------------------------
 cfg = Configuration()
-cfg.pattern_finder.numeric_tolerance_ratio = 0.01
+cfg = cfg.finder_changed(numeric_tolerance_ratio=0.01)
 pattern_finder = PatternFinder(cfg.pattern_finder)
 
 def FRAME_create_line(line_n, texts):

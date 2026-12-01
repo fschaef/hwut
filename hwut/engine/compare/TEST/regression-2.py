@@ -16,6 +16,7 @@ Covers:
 1. CSP Solver Crash (Mutable AnalogyDb passed to solver missing .merge())
 2. Boolean Logic Bug (Failure flag not tripping on mismatch)
 """
+from dataclasses import replace
 import sys
 
 # --- Path Setup ---
@@ -30,7 +31,7 @@ from hwut.engine.compare.contract.frozen_analogy_db import FrozenAnalogyDb # noq
 from hwut.engine.compare.engine.line import Line # noqa E402
 from hwut.engine.compare.contract.enums import E_ToleranceId # noqa E402
 from hwut.engine.compare.reading.pattern_finder import PatternFinder # noqa E402
-from hwut.engine.compare.configuration import Configuration # noqa E402
+from hwut.engine.configuration.compare import Configuration # noqa E402
 from hwut.engine.compare.core.edit_operations.edit import list_EditGOOD_line # noqa E402
 # --- Formatting Helpers ---
 
@@ -50,7 +51,8 @@ def create_numeric_conflict_db():
     # Configure pattern finder for numeric tolerance (10%)
     c = Configuration()
     pf_config = c.pattern_finder
-    pf_config.numeric_tolerance_ratio = 0.1
+    pf_config = replace(pf_config, numeric_tolerance_ratio=0.1)
+    c = c.changed(pattern_finder=pf_config)
     pf = PatternFinder(pf_config)
 
     # Subject: Two identical lines "1.0"
@@ -140,7 +142,7 @@ def test_bool_logic():
 
 def get_le_lists(s_text, n_text, visible_nothing="_"):
     c = Configuration()
-    c.pattern_finder.visible_nothing_pattern_list = [visible_nothing]
+    c = c.finder_changed(visible_nothing_pattern_list=[visible_nothing])
     pf = PatternFinder(c.pattern_finder)
 
     s_l = Line(1, s_text, pf)

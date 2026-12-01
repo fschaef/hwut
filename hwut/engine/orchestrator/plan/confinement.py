@@ -1,15 +1,15 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: AN UNENFORCEABLE CAP REFUSES THE TEST (exploration R-48, R-80)
-         -- judged BEFORE the run, per case, against the procsitter's
-         capability board.
+PURPOSE: AN UNENFORCEABLE CAP REFUSES THE TEST (exploration R-48, ruled
+         again 2026-12-01) -- judged BEFORE the run, per case, against
+         the procsitter's capability board.
 
     procsitter's board ------.
                              +--> uncapped_tuple() --> the refusal,
     the case's caps ---------'        minus what          by cap name,
-                                  'HWUT_ROOT/setup.conf'        with the line
-                                    acknowledges          that lifts it
+                                  '--ignore=<cap>'        with the ways
+                                    tolerates             out
 
 WHAT A CASE REQUIRES. The five caps that carry a default are in force
 for EVERY case, stated or not: the default is a cap. The three the
@@ -17,16 +17,18 @@ procsitter has no field for are required only where they are stated to
 confine -- 'network = false', a 'file_handle_max_n', a
 'write_directory_list'.
 
-THE ACKNOWLEDGEMENT is the root conf's alone and names platform and
-cap: 'procsitter { linux { network = false } }'. It says: this cap
-does not cap here, and the tests run regardless -- knowingly.
+THE TOLERANCE is the user's alone, per run: '--ignore=<cap>' on a face
+that runs. A cap protects the HOST, not the verdict -- OK judges the
+output against GOOD and nothing else -- so a cap not enforced falsifies
+no OK; the risk lies with the machine, and only who runs may take it.
+The root conf's 'procsitter { <platform> { <cap> = false } }' (R-80)
+is struck.
 ______________________________________________________________________________
 """
 from ...bookkeeper.api  import CAPS_FIELD_DB
 from ...procsitter.api  import (INSTALL_DB, capability_db,
                                 platform_name, utility_of)
 
-from hwut.auxiliary.no_entry import ROOT_CONF_NAME       # noqa: E402  (E-235)
 
 #  The opening of every refusal made here: the display groups by reason,
 #  and 'hwut.help' may recognise the kind by it.
@@ -38,6 +40,9 @@ _UNFIELDED_DB = {
     "network":              lambda value: value is False,
     "write_directory_list": lambda value: value is not None,
 }
+
+#  EVERY CAP IN THE AUTHOR'S WORDS: what '--ignore=<cap>' may name.
+CAP_NAME_TUPLE = tuple(sorted(tuple(CAPS_FIELD_DB) + tuple(_UNFIELDED_DB)))
 
 
 def required_tuple(*caps_tuple):
@@ -61,18 +66,18 @@ def required_tuple(*caps_tuple):
     return tuple(sorted(name_list))
 
 
-def uncapped_tuple(required, acknowledged=(), board=None):
+def uncapped_tuple(required, tolerated=(), board=None):
     """
     RETURN: tuple[str], those of 'required' the procsitter cannot watch
-            on this platform and 'acknowledged' does not cover; empty
-            where the case may run.
+            on this platform and 'tolerated' ('--ignore') does not cover;
+            empty where the case may run.
 
     'board' is the procsitter's capability board; its own where None.
     """
     if board is None: board = capability_db()
     return tuple(name for name in required
                  if not board[CAPS_FIELD_DB.get(name, name)]
-                 and name not in acknowledged)
+                 and name not in tolerated)
 
 
 def missing_utility_tuple(uncapped, platform):
@@ -88,21 +93,22 @@ def missing_utility_tuple(uncapped, platform):
                          if utility is not None}))
 
 
-def acknowledgement_of(uncapped, platform):
+def ignore_words_of(uncapped):
     """
-    RETURN: str, the 'HWUT_ROOT/setup.conf' entry that acknowledges the caps
-            'uncapped' on 'platform', as it is written there.
+    RETURN: str, the words that tolerate the caps 'uncapped' on a face
+            that runs: '--ignore=<cap>' each.
     """
-    return "procsitter { %s { %s } }" % (
-        platform, "  ".join("%s = false" % name for name in uncapped))
+    return " ".join("--ignore=%s" % name for name in uncapped)
 
 
-def reason_of(uncapped, platform):
+def reason_of(uncapped, platform, stated=()):
     """
     RETURN: str, the one-line refusal for the caps 'uncapped': what is
             not enforceable where, the utility whose absence is the
-            cause where one is, and behind ' => ' what lifts it -- the
-            install, the 'HWUT_ROOT/setup.conf' entry that acknowledges.
+            cause where one is, and behind ' => ' the ways out -- the
+            install, deleting the caps the test STATES ('stated'; a cap
+            in force by its default cannot be deleted), or running with
+            '--ignore=<cap>'.
     """
     utility_tuple = missing_utility_tuple(uncapped, platform)
     head = "%s %s %s '%s'" % (
@@ -112,35 +118,51 @@ def reason_of(uncapped, platform):
     if utility_tuple:
         head += ": %s missing" % ", ".join("'%s'" % u for u in utility_tuple)
     remedy_list = [INSTALL_DB[u] for u in utility_tuple if u in INSTALL_DB]
-    remedy_list.append("%s: %s" % (ROOT_CONF_NAME,
-                                   acknowledgement_of(uncapped, platform)))
+    deletable = [name for name in uncapped if name in stated]
+    if deletable:
+        remedy_list.append("delete %s from the test's caps"
+                           % ", ".join("'%s'" % name for name in deletable))
+    remedy_list.append("run with %s" % ignore_words_of(uncapped))
     return "%s => %s" % (head, ", or ".join(remedy_list))
 
 
-def uncapped_of(app_set, test, choice, board=None, platform=None):
+def uncapped_of(app_set, test, choice, board=None, platform=None,
+                tolerated=()):
     """
     RETURN: tuple[str], the caps in force for the case that are neither
-            watched on 'platform' nor acknowledged for it in the root
-            conf, in the author's words; empty where the case may run
-            -- or is no case of 'app_set'.
+            watched on 'platform' nor tolerated ('--ignore'), in the
+            author's words; empty where the case may run -- or is no case
+            of 'app_set'.
     """
     if platform is None: platform = platform_name()
+    caps_tuple = _caps_tuple_of(app_set, test, choice)
+    if caps_tuple is None: return ()
+    return uncapped_tuple(required_tuple(*caps_tuple), tolerated, board)
+
+
+def _caps_tuple_of(app_set, test, choice):
+    """RETURN: tuple, the case's 'Caps' records, application then choice
+    (None where unstated); None where 'test' is no application here."""
     app = app_set.app_db.get(test)
-    if app is None: return ()
-    parameters   = app.choice_db.get(choice)
-    acknowledged = (getattr(app_set.directory_spec, "procsitter_db", None)
-                    or {}).get(platform, ())
-    return uncapped_tuple(
-        required_tuple(None if app.root   is None else app.root.caps,
-                       None if parameters is None else parameters.caps),
-        acknowledged, board)
+    if app is None: return None
+    parameters = app.choice_db.get(choice)
+    return (None if app.root   is None else app.root.caps,
+            None if parameters is None else parameters.caps)
 
 
-def admit_of(app_set, board=None, platform=None):
+def stated_tuple(caps_tuple):
+    """RETURN: tuple[str], the caps the records 'caps_tuple' STATE, in
+    the author's words -- those a test could delete."""
+    return tuple(sorted({name for caps in caps_tuple if caps is not None
+                         for name in CAP_NAME_TUPLE
+                         if getattr(caps, name, None) is not None}))
+
+
+def admit_of(app_set, board=None, platform=None, tolerated=()):
     """
     RETURN: callable, 'admit(test, choice)': None where every cap in
-            force for the case is watched or acknowledged, the refusal
-            reason else.
+            force for the case is watched or tolerated ('--ignore'), the
+            refusal reason else.
 
     'board' and 'platform' stand in for the procsitter's own answers --
     for a test of this gate; None asks the procsitter.
@@ -148,8 +170,11 @@ def admit_of(app_set, board=None, platform=None):
     if platform is None: platform = platform_name()
 
     def admit(test, choice):
-        uncapped = uncapped_of(app_set, test, choice, board, platform)
-        return reason_of(uncapped, platform) if uncapped else None
+        uncapped = uncapped_of(app_set, test, choice, board, platform,
+                               tolerated)
+        if not uncapped: return None
+        return reason_of(uncapped, platform,
+                         stated_tuple(_caps_tuple_of(app_set, test, choice)))
     return admit
 
 
@@ -161,7 +186,7 @@ def uncapped_refusal_f(reason):
     return (" %s " % REASON_OPENER) in (reason or "")
 
 
-def refusal_of(app_set, test, choice):
+def refusal_of(app_set, test, choice, tolerated=()):
     """
     RETURN: str, why the case may not be RUN on this platform -- the
                  gate's own reason, as the plan states it;
@@ -172,7 +197,7 @@ def refusal_of(app_set, test, choice):
     'hwut.report.details' provision a candidate themselves, and ask
     here before they do.
     """
-    return admit_of(app_set)(test, choice)
+    return admit_of(app_set, tolerated=tolerated)(test, choice)
 
 
 def refusal_line_list(name, reason):
@@ -183,3 +208,37 @@ def refusal_line_list(name, reason):
     """
     head, _, remedy = reason.partition(" => ")
     return ["REFUSED: %s -- %s" % (name, head), "    => %s" % remedy]
+
+
+def start_note_tuple(reason_iterable, tolerated=(), board=None,
+                     platform=None):
+    """
+    RETURN: tuple of str, what the run says BEFORE its first case (R-48,
+            2026-12-01):
+
+            - per set of caps refused, one NOTE: the caps, how many cases
+              they keep from running, and the ways out;
+            - per '--ignore=<cap>', one NOTE: the cap runs unenforced on
+              'platform' -- or there is nothing to ignore, the procsitter
+              enforces it here.
+
+    'reason_iterable' holds the refusal reasons of the plan, any kind;
+    this gate's own are counted.
+    """
+    if platform is None: platform = platform_name()
+    if board    is None: board    = capability_db()
+    count_db = {}
+    for reason in reason_iterable:
+        if not uncapped_refusal_f(reason): continue
+        count_db[reason] = count_db.get(reason, 0) + 1
+    note_list = ["NOTE: %d case(s) refused -- %s" % (n, reason)
+                 for reason, n in sorted(count_db.items())]
+    for name in tolerated:
+        if board[CAPS_FIELD_DB.get(name, name)]:
+            note_list.append("NOTE: '--ignore=%s': '%s' is enforced on '%s'; "
+                             "nothing is ignored" % (name, name, platform))
+        else:
+            note_list.append("NOTE: '--ignore=%s': '%s' is NOT enforced on "
+                             "'%s'; the cases stating it run without it"
+                             % (name, name, platform))
+    return tuple(note_list)

@@ -46,13 +46,14 @@ DETERMINISM: all randomness comes from 'DeterministicStream' with fixed seeds,
 so the output is stable across runs and machines and can serve as a golden.
 ______________________________________________________________________________
 """
+from dataclasses import replace
 import sys
 import asyncio
 from   io import StringIO
 
 sys.path.insert(0, "../../../../")
 
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 import hwut.engine.compare.main          as     main
 from hwut.support.test_writing.python.deterministic_random import DeterministicStream
 
@@ -61,11 +62,12 @@ from hwut.support.test_writing.python.deterministic_random import DeterministicS
 def make_config():
     c  = Configuration()
     pf = c.pattern_finder
-    pf.analogy_f                    = True
-    pf.whitespace_f                 = True
-    pf.numeric_tolerance_ratio      = 0.1               # +/-10%
-    pf.equivalent_pattern_list      = [r"happy|glad"]
-    pf.visible_nothing_pattern_list = ["nothing", "nix"]
+    pf = replace(pf, analogy_f=True)
+    pf = replace(pf, whitespace_f=True)
+    pf = replace(pf, numeric_tolerance_ratio=0.1)  # +/-10%
+    pf = replace(pf, equivalent_pattern_list=[r"happy|glad"])
+    pf = replace(pf, visible_nothing_pattern_list=["nothing", "nix"])
+    c = c.changed(pattern_finder=pf)
     return c
 
 CONFIG    = make_config()
@@ -404,11 +406,11 @@ async def run_constraints(seed, cases):
 
     rng    = DeterministicStream(seed=seed)
     config = make_config()
-    config.constraint_db = {
+    config = config.changed(constraint_db={
         "t": "t > 0 and t < 100",
         "y": "y >= x",
         "m": "m == 2 or m >= t",
-    }
+    })
     NAMES = ["t", "x", "y", "m", "free"]
 
     def gen_cline(rng):

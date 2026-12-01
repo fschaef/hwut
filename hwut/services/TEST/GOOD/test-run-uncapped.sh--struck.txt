@@ -1,0 +1,27 @@
+DIR  TEST                                                                     
+ERROR HWUT_ROOT/setup.conf:3:5: VOCABULARY: 'procsitter' is struck (exploration R-48, 2026-12-01): a cap the supervisor cannot enforce is tolerated per run => delete the entry; 'hwut.run --ignore=<cap>'
+SKIP  test-free.sh .......................................... spec [FAIL]  ||0
+      test-net.sh  a ........................................ spec [FAIL]  ||0
+      :            b ........................................ spec [FAIL]  ||0
+
+==============================================================================
+DIRECTORIES                                             0 ok, 3 fail, <t>
+------------------------------------------------------------------------------
+   TEST . . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/3
+
+==============================================================================
+HINTS
+------------------------------------------------------------------------------
+BUILD -- build or launch error
+    TEST
+        test-free.sh     its configuration does not read
+        test-net.sh  a   :
+        :            b   :
+
+HINT: use 'hwut.help' for explanation of subtle issues.
+==============================================================================
+
+RESULTS: 0 ok, 3 fail, <t> [sec], <t> [sec] total
+|                                    fail                                    |
+STATUS: 1
+<hwut-end>

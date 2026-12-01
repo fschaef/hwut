@@ -38,6 +38,7 @@ PURPOSE: THE PROPOSAL GENERATOR (intend 21, section 4), fed with what the
                by word pair
 ______________________________________________________________________________
 """
+from dataclasses import replace
 import asyncio
 import io
 import re
@@ -107,7 +108,7 @@ def test_blanks():
     show("a   b\n", "a b\n")
     print("\n-- whitespace off: proposed")
     configuration = Configuration()
-    configuration.pattern_finder.whitespace_f = False
+    configuration = configuration.finder_changed(whitespace_f=False)
     show("a   b\n", "a b\n", configuration, whitespace_f=False)
 
 
@@ -122,7 +123,7 @@ def test_in_force():
     show("a 3\n", "a 4\n", numeric_ratio=0.3)
     print("\n-- a pattern in force is kept in the line, not proposed again")
     configuration = Configuration()
-    configuration.pattern_finder.equivalent_pattern_list = ["zz[0-9]+"]
+    configuration = configuration.finder_changed(equivalent_pattern_list=["zz[0-9]+"])
     show("id=ab12; k=zz1\n", "id=zz7; k=zz99\n", configuration,
          pattern_list=["zz[0-9]+"])
 
@@ -152,13 +153,16 @@ def test_applied():
             if match is None: continue
             key, value, note = match.groups()
             if key == "numeric_ratio":
-                finder.numeric_tolerance_ratio = float(value)
+                finder = replace(finder, numeric_tolerance_ratio=float(value))
                 continue
             if key == "eq_pattern" and note and label not in note: continue
             text_list = [t.replace('\\\\', '\\')
                          for t in re.findall(r'"((?:[^"\\]|\\.)*)"', value)]
-            if key == "eq_pattern": finder.equivalent_pattern_list = text_list
-            else:                   finder.visible_nothing_pattern_list = text_list
+            if key == "eq_pattern":
+                finder = replace(finder, equivalent_pattern_list=text_list)
+            else:
+                finder = replace(finder, visible_nothing_pattern_list=text_list)
+        configuration = configuration.changed(pattern_finder=finder)
         print("\n   compare, asked again, the eq_patterns %s:" % label)
         for pair in pair_list_of(subject, nominal, configuration):
             bad_n = sum(1 for cell in tuple(pair.cells_s) + tuple(pair.cells_n)

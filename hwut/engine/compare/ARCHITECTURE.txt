@@ -121,7 +121,7 @@ are the CLOSED axis -- an interface contract each region package fulfills.
     main.py                  Public API: is_equivalent(), associate(),
                              is_equivalent_by_association (reference Judge);
                              cross-check mode (VUT_COMPARE_CROSS_CHECK=1)
-    configuration.py         Configuration dataclass
+    (configuration)          in engine/configuration/compare.py (2026-12-01)
 
 
 DATA TYPES

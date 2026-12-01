@@ -77,7 +77,7 @@ from   typing      import Awaitable, Callable, Optional, Sequence
 #  THE COMPONENT'S CONFIGURATION lives in 'configuration.py'; it is
 #  re-exported here, so 'from .procsitter import ProcsitterConfig'
 #  keeps standing wherever it is already written.
-from   .configuration import ProcsitterConfig        # noqa: F401
+from   ..configuration.procsitter import ProcsitterConfig        # noqa: F401
 from   .capability    import capability_db
 
 try:                import resource

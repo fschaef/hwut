@@ -9,7 +9,7 @@ test-bookkeeper.py;damage;true;ok;;0;0
 ;protection;true;ok;;0;4
 ;record;true;ok;;0;5
 ;reproduce;true;ok;;0;6
-;setup_delta;true;ok;;0;7
+;setup_delta;true;ok;stderr-untolerated;0;7
 ;stain;true;ok;;0;9
 test-group_table.py;faults;true;ok;;2;0
 ;groups;true;ok;;2;1

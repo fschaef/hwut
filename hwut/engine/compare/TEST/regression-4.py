@@ -32,7 +32,7 @@ import sys
 import asyncio
 
 import config
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 import hwut.engine.compare.main as main
 
 TEXT_DB = {

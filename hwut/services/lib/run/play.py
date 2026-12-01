@@ -129,7 +129,7 @@ from ...report import (painted, color_wanted_f,
 #  section 2: play RUNS a test); every other is refused here by name as
 #  any word this face does not know. Its selection is its words: ONE
 #  test, one choice -- or, with '--all', the short form.
-WISH_TAKE_TUPLE = PLATFORM_WORD_TUPLE + ("--as-platform",)
+WISH_TAKE_TUPLE = PLATFORM_WORD_TUPLE + ("--as-platform", "--ignore")
 PARSER = face_parser("hwut.play", "Run one choice now and show it.",
                      wish_f=False,
                      word_help="the test application, and a choice",
@@ -245,10 +245,11 @@ def main(argv=None, write=None):
                          directory, write)
     if case is _REFUSED: return E_ExitCode.REFUSED
     choice_name   = case.choice
-    #  AN UNENFORCEABLE CAP REFUSES THE PLAY (exploration R-80): a play
-    #  RUNS the application, as unconfined as a run would.
+    #  AN UNENFORCEABLE CAP REFUSES THE PLAY (exploration R-48): a play
+    #  RUNS the application, as unconfined as a run would; '--ignore'
+    #  tolerates it, as on the run.
     reason = confinement.refusal_of(result.app_set, case.source_file,
-                                    choice_name) \
+                                    choice_name, wish.ignored_cap_tuple) \
              or _requires_refusal(directory, wish, result.app_set,
                                   case.source_file, choice_name)
     if reason is not None:
@@ -454,7 +455,9 @@ def _play_each(case_tuple, result, found, directory,
         name = case.source_file if case.choice is None \
                else "%s %s" % (case.source_file, case.choice)
         reason = confinement.refusal_of(result.app_set, case.source_file,
-                                        case.choice) \
+                                        case.choice,
+                                        () if wish is None
+                                        else wish.ignored_cap_tuple) \
                  or (_requires_refusal(directory, wish, result.app_set,
                                        case.source_file, case.choice)
                      if wish is not None else None)

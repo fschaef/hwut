@@ -26,6 +26,7 @@ Token Logic, Complexity). The output documents the input scenario and
 verifies if Judge and Lawyer agree.
 ________________________________________________________________________________
 """
+from dataclasses import replace
 import sys
 import io
 
@@ -34,16 +35,17 @@ sys.path.insert(0, "../" * 4)
 # 1. Setup Path to find 'hwut' package using the provided runner
 from config import HwutRunner # noqa e402
 
-from hwut.engine.compare.configuration import Configuration # noqa e402
+from hwut.engine.configuration.compare import Configuration # noqa e402
 import hwut.engine.compare.main        as main  # noqa e402
 
 # --- Configuration Factory ---
 def get_config():
     c = Configuration()
     pf = c.pattern_finder
-    pf.analogy_f = True
-    pf.numeric_tolerance_ratio = 0.1  # 10% Tolerance
-    pf.equivalent_pattern_list = [r"happy|glad"]
+    pf = replace(pf, analogy_f=True)
+    pf = replace(pf, numeric_tolerance_ratio=0.1)  # 10% Tolerance
+    pf = replace(pf, equivalent_pattern_list=[r"happy|glad"])
+    c = c.changed(pattern_finder=pf)
     return c
 
 CONFIG = get_config()

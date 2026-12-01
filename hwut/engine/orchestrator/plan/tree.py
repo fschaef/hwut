@@ -28,7 +28,7 @@ UNACCEPTED_REASON   = ("the nominal carries lines nobody has accepted: "
 NOT_ACCEPTED_REASON = "no nominal stands in GOOD/: not accepted, not run"
 
 
-def admit_of(directory, app_set=None):
+def admit_of(directory, app_set=None, tolerated=()):
     """
     RETURN: callable, 'admit(test, choice)': None where the case may be
             RUN, a refusal reason else. THE GATE, in one place, for the
@@ -52,9 +52,11 @@ def admit_of(directory, app_set=None):
 
     A THIRD, WHERE 'app_set' IS GIVEN (exploration R-48, R-80): a case
     that could run but states a cap the procsitter cannot enforce on
-    this platform, unacknowledged in 'HWUT_ROOT/setup.conf' -- 'confinement'.
+    this platform, not tolerated by '--ignore=<cap>' ('tolerated') --
+    'confinement'.
     """
-    confined = None if app_set is None else confinement.admit_of(app_set)
+    confined = None if app_set is None \
+               else confinement.admit_of(app_set, tolerated=tolerated)
 
     def admit(test, choice):
         info = of_case(directory, test, choice)
@@ -187,7 +189,7 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
             report_list, refused_list = [], []
         else:
             here  = os.path.join(tree_exploration.root, directory)
-            admit = admit_of(here, result.app_set)
+            admit = admit_of(here, result.app_set, wish.ignored_cap_tuple)
             if case_gate is not None:
                 admit = _joined_admit(case_gate(os.path.abspath(here),
                                                 result.app_set), admit)

@@ -41,7 +41,7 @@ import sys
 import io
 import asyncio
 
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 from hwut.engine.compare.core.edit_operations import core as edit_core
 from hwut.engine.compare.api import feeder_ui
 
@@ -288,7 +288,7 @@ def test_fixture():
             pattern_tuple = tuple(line.strip() for line in fh
                                   if line.strip() and not line.startswith("#"))
         if pattern_tuple:
-            setup.pattern_finder.equivalent_pattern_list = list(pattern_tuple)
+            setup = setup.finder_changed(equivalent_pattern_list=list(pattern_tuple))
             print("    eq_pattern(s): %s" % ", ".join(pattern_tuple))
     else:
         print("    no FIXTURE/setup.txt -- compare's DEFAULTS, which is")

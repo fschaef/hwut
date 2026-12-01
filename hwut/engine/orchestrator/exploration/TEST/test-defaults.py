@@ -27,13 +27,14 @@ table       the relation table covers the parameter vocabulary
             The scopes of the grammar ('caps', 'build') relate leaf by
             leaf, so their leaves are what is compared.
 
-declared    the import-time check standing, and every default printed.
-            An ADAPTED entry names several members of the component's
-            own configuration, and its default is DERIVED from their
-            declarations through the adapter's 'backward' -- compare's
-            three analogy fields become the marker pair our vocabulary
-            speaks in, and no default is restated here -- a default that changes is a contract change and
-            must be seen. A member renamed or a default forgotten in a
+declared    the import-time check standing, and every default printed;
+            every class from 'engine/configuration/', one file per
+            module (ruled 2026-12-01; MEASURED before: six stand-ins of
+            'owner_faces_provisional.py'). ONE ENTRY, ONE MEMBER: where
+            one word of ours is several fields of compare's, compare's
+            flat face ('ConfigurationFace', R-56) carries it -- the
+            adapter of R-57 is dropped. A default that changes is a
+            contract change and must be seen. A member renamed or a default forgotten in a
             component fails at the IMPORT of 'relation.py', naming
             parameter, class and member; the choice shows that it does.
 
@@ -102,14 +103,15 @@ def test_declared():
     banner("the table imported: every member exists and declares")
     print("import check passed")
 
-    banner("parameter, owning class, member(s), derived default")
+    banner("parameter, owning class, member, declared default")
+    print("every class from 'engine/configuration/': %s"
+          % sorted({RELATION[n][0].__module__.rsplit(".", 1)[-1]
+                    for n in RELATION}))
     for name in sorted(RELATION):
         entry  = RELATION[name]
         member = ", ".join(_member_list(entry))
-        mark   = "  <adapted>" if len(entry) == 3 else ""
-        print("%-18s %-19s %-46s %s%s"
-              % (name, entry[0].__name__, member,
-                 repr(default_of(name)), mark))
+        print("%-18s %-19s %-46s %s"
+              % (name, entry[0].__name__, member, repr(default_of(name))))
 
     banner("a member renamed behind our back")
     from dataclasses import dataclass

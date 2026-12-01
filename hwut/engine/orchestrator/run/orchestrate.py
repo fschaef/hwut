@@ -41,7 +41,8 @@ from ...                           import platforms
 from ..plan.wish                   import unrequired_platform_note_tuple
 from ..plan.label                  import parse_expression, selects_below_f
 from ..plan.form                   import E_NodeKind
-from ..plan.confinement            import uncapped_refusal_f
+from ..plan.confinement            import (uncapped_refusal_f,
+                                           start_note_tuple)
 from ..plan.determine              import EMPTY_SELECTION_STR
 from ..plan.tree                   import (determine_tree,
                                            NOT_ACCEPTED_REASON,
@@ -934,7 +935,10 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
-                 + pending_move_note_tuple(tree_plan) + tuple(made_list)
+                 + pending_move_note_tuple(tree_plan) + tuple(made_list) \
+                 + start_note_tuple((reason for entry in tree_plan
+                                     for _name, reason in entry.refused_tuple),
+                                    wish.ignored_cap_tuple)
     not_run_n, said_list = 0, []
     for decision in not_run_list:
         #  WHAT THE LABEL SELECTS NOTHING OF is not asked about: neither

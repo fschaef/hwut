@@ -15,6 +15,7 @@ This script validates fixes for:
 
 It uses HwutRunner for execution control.
 """
+from dataclasses import replace
 import sys
 
 # --- Path Setup ---
@@ -24,7 +25,7 @@ from hwut.engine.compare.core.edit_operations.line import do as calc_edit_ops
 from hwut.engine.compare.engine.line import Line
 from hwut.engine.compare.contract.enums import E_ToleranceId
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 
 # --- Formatting Helpers ---
 
@@ -63,10 +64,11 @@ def run_engine(s_text, n_text, visible_nothing=None):
     # 1. Configuration
     c = Configuration()
     pf_config = c.pattern_finder
-    pf_config.analogy_f = True
-    pf_config.numeric_tolerance_ratio = 0.1
+    pf_config = replace(pf_config, analogy_f=True)
+    pf_config = replace(pf_config, numeric_tolerance_ratio=0.1)
     if visible_nothing:
-        pf_config.visible_nothing_pattern_list = visible_nothing
+        pf_config = replace(pf_config, visible_nothing_pattern_list=visible_nothing)
+    c = c.changed(pattern_finder=pf_config)
 
     pf = PatternFinder(pf_config)
 

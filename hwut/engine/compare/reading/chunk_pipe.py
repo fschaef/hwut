@@ -41,7 +41,7 @@ from ..region.registry import RegionSyntaxError,  \
                                                         parse_shebang,      \
                                                         make_region_chunk,  \
                                                         handler_db
-from ..configuration import Configuration
+from ...configuration.compare import Configuration
 
 from itertools import count
 from typeguard import typechecked

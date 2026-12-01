@@ -37,7 +37,7 @@ from   io import StringIO
 sys.path.insert(0, "../../../../")
 
 import hwut.engine.compare.engine.pretty as     pretty
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 import hwut.engine.compare.main          as     main
 
 import asyncio
@@ -48,10 +48,10 @@ if "--hwut-info" in sys.argv:
     sys.exit()
 
 config = Configuration()
-config.pattern_finder.analogy_f               = True
-config.pattern_finder.whitespace_f            = True
-config.pattern_finder.numeric_tolerance_ratio = 0.1
-config.pattern_finder.equivalent_pattern_list = ["number|Zahl"]
+config = config.finder_changed(analogy_f=True)
+config = config.finder_changed(whitespace_f=True)
+config = config.finder_changed(numeric_tolerance_ratio=0.1)
+config = config.finder_changed(equivalent_pattern_list=["number|Zahl"])
 
 async def test(table):
     subject_line_list = [ x for x, y in table ]

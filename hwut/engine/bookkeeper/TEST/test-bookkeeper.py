@@ -312,9 +312,9 @@ def test_reproduce():
     versions beside the book; a copy here was read by nobody and
     churned with every moved default. The table carries the decision
     and nothing else."""
-    import hwut.engine.compare.configuration as compare_configuration
+    import hwut.engine.configuration.compare as compare_configuration
     loose = compare_configuration.Configuration()
-    loose.pattern_finder.numeric_tolerance_ratio = 0.01
+    loose = loose.finder_changed(numeric_tolerance_ratio=0.01)
 
     directory = _place("print('value 100.4')\n")
     entry_cfg = TestChoiceConfiguration(
@@ -405,11 +405,11 @@ def test_setup_delta():
     nothing, and an option compare has not invented yet is recorded the
     day it is used."""
     import dataclasses
-    import hwut.engine.compare.configuration as compare_configuration
+    import hwut.engine.configuration.compare as compare_configuration
 
     plain = compare_setup_delta(compare_configuration.Configuration())
     loose = compare_configuration.Configuration()
-    loose.pattern_finder.numeric_tolerance_ratio = 0.01
+    loose = loose.finder_changed(numeric_tolerance_ratio=0.01)
     chosen = compare_setup_delta(loose)
 
     #  AN OPTION COMPARE HAS NOT INVENTED YET. Compare invents one by
@@ -449,7 +449,9 @@ def test_setup_delta():
     compare_api.Configuration                        = FutureConfiguration
     try:
         future = FutureConfiguration()
-        future.pattern_finder.rounding_digits = 3
+        future = dataclasses.replace(future,
+                     pattern_finder=dataclasses.replace(future.pattern_finder,
+                                                        rounding_digits=3))
         invented = compare_setup_delta(future)
     finally:
         compare_configuration.ConfigurationPatternFinder = original_finder
@@ -457,14 +459,15 @@ def test_setup_delta():
         compare_api.Configuration                        = original_api_config
 
     #  AND AN OPTION THAT DOES NOT EXIST cannot be set at all: the
-    #  configuration is slotted, so a misspelt tolerance is refused where
-    #  it is written instead of being carried silently into the book.
+    #  configuration is frozen (R-56), so a misspelt tolerance is refused
+    #  where it is written instead of being carried silently into the
+    #  book. THE TYPE ALONE: the message's wording is the interpreter's.
     try:
-        compare_configuration.Configuration().pattern_finder \
-                            .numeric_tolerence_ratio = 0.01
+        compare_configuration.Configuration().finder_changed(
+                                            numeric_tolerence_ratio=0.01)
         refused = ""
-    except AttributeError as error:
-        refused = str(error)
+    except TypeError as error:
+        refused = "%s: numeric_tolerence_ratio" % type(error).__name__
 
     print("INSPECT: default setup -> %s" % plain)
     print("         chosen setup  -> %s" % chosen)

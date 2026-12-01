@@ -295,12 +295,14 @@ def _compare_of(parameters, directory=None):
 
     from ...compare.api import Configuration
     options = Configuration()
-    for leaf in ("search_budget", "margin", "lowest_n", "context_k"):
-        if stated["diff_display_parameters.%s" % leaf] is not None:
-            setattr(options.diff_display_parameters, leaf, stated["diff_display_parameters.%s" % leaf])
-
-    tolerance_applied(options, tolerance, directory)
-    return options
+    display = {leaf: stated["diff_display_parameters.%s" % leaf]
+               for leaf in ("search_budget", "margin", "lowest_n", "context_k")
+               if stated["diff_display_parameters.%s" % leaf] is not None}
+    if display:
+        options = options.changed(diff_display_parameters=replace(
+                                      options.diff_display_parameters,
+                                      **display))
+    return tolerance_applied(options, tolerance, directory)
 
 
 TOLERANCE_LEAF_TUPLE = ("numeric_ratio", "whitespace", "regions",
@@ -310,65 +312,39 @@ TOLERANCE_LEAF_TUPLE = ("numeric_ratio", "whitespace", "regions",
 
 def tolerance_applied(options, tolerance, directory=None):
     """
-    RETURN: None. Every leaf 'tolerance' STATES is set on 'options'
-            (compare's Configuration), by the mapping of '_compare_of';
-            an absent leaf leaves compare's value as it stands. A
-            'constraint_module' is read from 'directory' (the test
-            directory; None: where the face stands).
+    RETURN: Configuration, 'options' (compare's Configuration) with every
+            leaf 'tolerance' STATES written -- through the relation table
+            onto compare's face ('ConfigurationFace', R-56) and from there
+            by compare's own 'face_applied'; an absent leaf leaves
+            compare's value as it stands. A 'constraint_module' is read
+            from 'directory' (the test directory; None: where the face
+            stands). 'options' itself stands unchanged (frozen).
 
     ONE MAPPING, TWO USERS: the run's own configuration, and the merge
     screen's tolerance pane (intend 21), which applies the author's text
     onto the configuration the session holds.
+
+    'constraints = []' IS THE DEFAULT, not an off: it leaves compare as
+    it stands, so the printed default reads back as one. THE EXPRESSIONS
+    ARE COMPILED, NOT ONLY STORED (O-34): 'face_applied' derives
+    'constraint_db', which compare checks.
     """
-    finder = options.pattern_finder
-    stated = {"tolerance.%s" % leaf:
-                  getattr(tolerance, leaf) if tolerance is not None else None
-              for leaf in TOLERANCE_LEAF_TUPLE}
-    if stated["tolerance.numeric_ratio"] is not None:
-        finder.numeric_tolerance_ratio      = stated["tolerance.numeric_ratio"]
-    if stated["tolerance.eq_pattern"]     is not None:
-        finder.equivalent_pattern_list      = list(stated["tolerance.eq_pattern"])
-    if stated["tolerance.nothing"]        is not None:
-        finder.visible_nothing_pattern_list = list(stated["tolerance.nothing"])
-    if stated["tolerance.whitespace"] is not None:
-        finder.whitespace_f                 = stated["tolerance.whitespace"]
-    if stated["tolerance.regions"]    is not None:
-        finder.regions_f                    = stated["tolerance.regions"]
-
-    for name, flag, begin, end in (
-            ("tolerance.analogy", "analogy_f",
-                                  "analogy_begin_marker",
-                                  "analogy_end_marker"),
-            ("tolerance.comment", "ignored_line_f",
-                                  "ignored_line_begin_marker",
-                                  "ignored_line_end_marker")):
-        pair = stated[name]
-        if pair is None: continue
-        match len(pair):
-            case 0:
-                setattr(finder, flag, False)          # stated OFF
-            case 2:
-                setattr(finder, flag,  True)
-                setattr(finder, begin, pair[0])
-                setattr(finder, end,   pair[1])
-            case _:
-                raise AssertionError("'%s' is a marker PAIR; %d stated" \
-                       % (name, len(pair)))
-
-    if stated["tolerance.constraint_module"] is not None:
-        from ...compare.engine.constraint_namespace import module_path_of
-        options.constraint_module = module_path_of(
-                              stated["tolerance.constraint_module"], directory)
-        options.derive_constraint_db()
-    if stated["tolerance.constraints"]:
-        #  THE EXPRESSIONS ARE COMPILED HERE, NOT ONLY STORED: compare
-        #  checks 'constraint_db', never the list as written. Setting the
-        #  list alone left every page's 'constraints' unenforced (O-34).
-        #  'constraints = []' IS THE DEFAULT, not an off: it leaves
-        #  compare as it stands, so the printed default reads back as one.
-        options.constraint_expression_list = \
-                                     list(stated["tolerance.constraints"])
-        options.derive_constraint_db()
+    from ...configuration.compare import face_applied
+    from ..exploration.relation   import RELATION
+    member_db = {}
+    for leaf in TOLERANCE_LEAF_TUPLE:
+        value = getattr(tolerance, leaf) if tolerance is not None else None
+        if value is None: continue
+        if leaf == "constraints" and not value: continue
+        if leaf in ("analogy", "comment") and len(value) not in (0, 2):
+            #  OUR WORD in the refusal: the author wrote 'tolerance.<leaf>'.
+            raise AssertionError("'tolerance.%s' is a marker PAIR; %d stated"
+                                 % (leaf, len(value)))
+        if leaf == "constraint_module":
+            from ...compare.engine.constraint_namespace import module_path_of
+            value = module_path_of(value, directory)
+        member_db[RELATION["tolerance.%s" % leaf][1]] = value
+    return face_applied(options, member_db)
 
 
 def _root_of(app):

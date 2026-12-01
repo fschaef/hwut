@@ -52,6 +52,9 @@ TIER 1  A GREEN RESULT OR AN ACCEPTANCE CAN LIE
          display D-46, services E-135: exit REFUSED, 'hwut.help'
          names the missing utility). '--ignore=<cap>' struck. Pinned by
          'services/TEST/test-run-uncapped.sh' (G-10's page for G-1).
+         RE-RULED 2026-12-01 (r-10o): '--ignore=<cap>' BUILT as the way
+         out, the root conf's entry struck; the caps named at the run's
+         start (exploration R-48 RULED AGAIN).
          OWED, as G-1b below.
 [x] G-1b THE GATE ON THE FACES THAT RUN WITHOUT A PLAN
          DONE 2026-10-07 (exploration R-80 (7)); pinned by
@@ -352,7 +355,12 @@ TIER 3  BLOCKS REAL USE, OR DECIDED AND UNBUILT
          NEEDS: nothing.
          SEE: TODO C-4b; readers/lcov.py:19-20.
 
-[ ] A-5  'RELATION' NAMES SIX STAND-IN CLASSES  (with G-6, A-4, G-19)
+[x] A-5  'RELATION' NAMES SIX STAND-IN CLASSES  (with G-6, A-4, G-19)
+         DONE 2026-12-01 (exploration R-38 AMENDED, R-56 STANDS, R-57
+         DROPPED): 'engine/configuration/', one file per module; the
+         stand-ins gone; 'ConfigCaps' (three caps) in procsitter's file
+         until A-4; 'test-defaults.py declared' and 'instantiate'
+         re-recorded.
          18 of 27 rows of 'exploration/relation.py' point at
          'owner_faces_provisional.py' (ConfigBuild 2, ConfigCaps 3,
          ConfigCanonicalise 1, ConfigCompare 8, ConfigRunner 3,
@@ -540,18 +548,40 @@ TIER 5  WAITING ON A RULING
 
 [x] r-10o  G-1: refuse an unenforceable cap (R-48), or run and SAY so?
          RULED 2026-10-07: REFUSE (exploration R-80).
-[ ] r-10i  G-6: freeze compare's configuration (R-56), or amend to
+         RULED AGAIN 2026-12-01: R-48 unchanged -- refused, named at the
+         run's start; '--ignore=<cap>' (repeatable) is the user's way
+         out, per run; the root conf's 'procsitter { }' is struck
+         (exploration R-48 RULED AGAIN). Built 2026-12-01.
+[x] r-10i  G-6: freeze compare's configuration (R-56), or amend to
          'slotted' (C-8) and strike the face (R-57)?
-[ ] r-10j  a faulty 'hwut.conf': play refuses the directory; run,
+         RULED 2026-12-01: FREEZE (R-41, R-56 stand); R-57 dropped;
+         configuration classes in 'engine/configuration/', one file per
+         module (exploration R-38 AMENDED). Built 2026-12-01.
+[x] r-10j  a faulty 'hwut.conf': play refuses the directory; run,
          plan, accept go on. One law, or two?
+         SETTLED 2026-12-01 by services E-190 (ruled 2026-10-25): one
+         law -- a configuration that does not read fails every case it
+         governs; play and accept refuse, exit 1. CONFIRMED on c062cd47
+         by 'test-book-defects-5.sh conf-unread' (root, a parent's and a
+         TEST directory's own 'hwut.conf') and a probe. GAP (measured):
+         a test WITHOUT an @hwut header under a broken 'hwut.conf' is
+         never interviewed, so it has no case to fail: the directory
+         reads '[FAIL] 0/0' and the run prints no RESULTS line (exit 1)
+         -- the book's D-81 question.
 [ ] r-10c  0n r-3: with the procsitter tests green under their own
          caps (O-20), is "cap a containment test at all" still open?
 [ ] r-10d  B-2 residue: '--format' on hwut.run (reached by
          test-receiver.py alone) and hwut.plan's tree mode (reached by
          no face) -- wanted, or dropped?
 [ ] r-10e  B-24: build the kpsewhich check, or strike?
-[ ] r-10k  'profiler' (R-73): validated, stored, never consumed.
+[x] r-10k  'profiler' (R-73): validated, stored, never consumed.
          Consume, or out of the vocabulary?
+         RULED 2026-12-01: OUT of the vocabulary (exploration R-73
+         AMENDED); a conf stating it is refused as an unknown key.
+[ ] profiling  DEFERRED, not this release (r-10k, 2026-12-01): the
+         existing tests as the workload, a subset selected by labels;
+         reuse coverage's infrastructure -- one tool and one format
+         per language (TODO B-25).
 [ ] r-10l  '--global-conf' (D-2, G-8): never built; the upward search
          stands via R-69, R-73. Still wanted, or closed?
 [ ] r-10m  DOWN measures (todo-20): numeric deviation, matched pattern,

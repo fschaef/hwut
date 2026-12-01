@@ -129,8 +129,8 @@ from   ._target                         import entered
 from   .report                          import do, request_of
 from ..engine.orchestrator.exploration import selection
 from ..engine.orchestrator.plan.confinement import (
-           acknowledgement_of, missing_utility_tuple, reason_of,
-           uncapped_of, ROOT_CONF_NAME)
+           ignore_words_of, missing_utility_tuple, reason_of,
+           uncapped_of)
 from ..engine.procsitter.api import INSTALL_DB, platform_name
 from .lib.labels import view_at
 
@@ -292,7 +292,7 @@ def uncapped_occurrence_db_of(root, wish):
             choice): every selected case 'hwut.run' FAILS, 'uncapped',
             not run, because a
             cap in force for it is neither enforceable on this platform
-            nor acknowledged in the root conf (exploration R-80).
+            nor tolerated by '--ignore=<cap>' (exploration R-48).
             Judged NOW, by the gate the run asks -- a refused case
             leaves nothing in a book to read.
     """
@@ -314,7 +314,7 @@ def uncapped_explanation_line_list(uncapped, case_list, platform):
     RETURN: list of str, what 'hwut.help' says of one set of caps that
             cannot be enforced: the head (the refusal's own words, how
             many cases), what it means, the utility that is missing
-            where one is, the root conf entry that acknowledges, then
+            where one is, the ways out ('--ignore=<cap>'), then
             'CONCERNED:' and the cases.
     """
     #  THE PLATFORM'S WORD STANDS ON UNWRAPPED LINES ONLY -- the head
@@ -338,11 +338,10 @@ def uncapped_explanation_line_list(uncapped, case_list, platform):
             % (utility, " Install: '%s'." % how if how else
                         " It does not exist on this platform."))
     paragraph_list.append(
-        HEAL_OPENER_STR + "%sacknowledge in '%s' that the tests run "
-        "without the cap on this platform -- knowingly, for the whole "
-        "tree:"
-        % ("install what is missing, or " if utility_tuple else "",
-           ROOT_CONF_NAME))
+        HEAL_OPENER_STR + "%sdelete the cap where the test states it, "
+        "or tolerate it for one run -- knowingly: the cap protects the "
+        "host, not the verdict, and the risk is the machine's:"
+        % ("install what is missing, or " if utility_tuple else ""))
     line_list = ["uncapped -- %s  [%i case(s)]" % (head, len(case_list))]
     for paragraph in paragraph_list:
         line_list.append("")
@@ -350,7 +349,7 @@ def uncapped_explanation_line_list(uncapped, case_list, platform):
                          textwrap.wrap(paragraph, width=WRAP_WIDTH,
                                        break_on_hyphens=False))
     line_list.append("")
-    line_list.append("        " + acknowledgement_of(uncapped, platform))
+    line_list.append("        hwut.run " + ignore_words_of(uncapped))
     line_list.append("")
     line_list.append("    CONCERNED:")
     line_list.extend("        " + line

@@ -4,8 +4,8 @@ on_entry 'setup.sh'  on_exit 'teardown.sh'  ignore ('*.gen.c', 'tmp-*')
 collision ['test-a.py', 'test-b.py two']
 dependency test-b.py        <- ['test-a.py']
 dependency test-c.py two    <- ['test-a.py', 'test-b.py one']
-language 'heartfun': interpreter 'heartfun' coverage None profiler None
-language 'python': interpreter 'python3.12 -u' coverage 'coverage' profiler None
+language 'heartfun': interpreter 'heartfun' coverage None
+language 'python': interpreter 'python3.12 -u' coverage 'coverage'
 app 'test-gen.c':
 title    'generated parser'  language None  origin CONF  at 18:21
 root:
@@ -14,4 +14,10 @@ choice 'one':
     (nothing stated)
 choice 'two':
     (nothing stated)
+
+--- 'profiler' in a language: an unknown key ---
+on_entry None  on_exit None  ignore ()
+collision []
+language 'python': interpreter 'python3' coverage None
+FAULT hwut.conf:4:18: VOCABULARY: unknown key 'profiler' in language 'python'
 <hwut-end>

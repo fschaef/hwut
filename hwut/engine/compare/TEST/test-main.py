@@ -46,7 +46,7 @@ import sys
 
 sys.path.insert(0, "../../../../")
 
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 import hwut.engine.compare.main          as     main
 from hwut.engine.compare.TEST.common import print_list_sequence_pairs, \
                                                print_friends_pairing_max_result
@@ -60,11 +60,11 @@ if "--hwut-info" in sys.argv:
     sys.exit()
 
 config = Configuration()
-config.pattern_finder.analogy_f                    = False
-config.pattern_finder.whitespace_f                 = True
-config.pattern_finder.numeric_tolerance_ratio      = 0
-config.pattern_finder.equivalent_pattern_list      = []
-config.pattern_finder.visible_nothing_pattern_list = ["nothing", "nix"]
+config = config.finder_changed(analogy_f=False)
+config = config.finder_changed(whitespace_f=True)
+config = config.finder_changed(numeric_tolerance_ratio=0)
+config = config.finder_changed(equivalent_pattern_list=[])
+config = config.finder_changed(visible_nothing_pattern_list=["nothing", "nix"])
 
 def test_core(subject_txt, nominal_txt):
     print("--------------------------------------------------\n")
@@ -147,8 +147,8 @@ if sys.argv[1].endswith("-3"):
 elif sys.argv[1] == "numbers":
     async def verdict_of(ratio, subject_txt, nominal_txt):
         """RETURN: None. One line: the ratio, both texts, the verdict."""
-        config.pattern_finder.numeric_tolerance_ratio = ratio
-        verdict = await main.is_equivalent(config, StringIO(subject_txt),
+        ratio_config = config.finder_changed(numeric_tolerance_ratio=ratio)
+        verdict = await main.is_equivalent(ratio_config, StringIO(subject_txt),
                                            StringIO(nominal_txt))
         print("    ratio %-5g %-16r %-16r => %s"
               % (ratio, subject_txt, nominal_txt, verdict))
@@ -181,7 +181,7 @@ elif sys.argv[1] == "numbers":
         (0.01, "value 100",    "value 102"),
     ):
         asyncio.run(verdict_of(ratio, subject_txt, nominal_txt))
-    config.pattern_finder.numeric_tolerance_ratio = 0
+    config = config.finder_changed(numeric_tolerance_ratio=0)
 
     print("\n    THE LEXED NUMBERS, the sign included where it is one:")
     from hwut.engine.compare.reading.pattern_finder import PatternFinder

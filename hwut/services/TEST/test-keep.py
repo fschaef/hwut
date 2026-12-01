@@ -65,12 +65,11 @@ class Key:
 def configurations(regions_f=True):
     """RETURN: (Configuration, Configuration), the test's own and the one
                tried: numeric 0.047 and one pattern added."""
-    page = Configuration()
-    page.pattern_finder.regions_f = regions_f
-    tried = Configuration()
-    tried.pattern_finder.regions_f = regions_f
-    tried.pattern_finder.numeric_tolerance_ratio = 0.047
-    tried.pattern_finder.equivalent_pattern_list = ["id=[0-9abz]{3,4};", "a\\.b"]
+    page  = Configuration().finder_changed(regions_f=regions_f)
+    tried = Configuration().finder_changed(
+                regions_f               = regions_f,
+                numeric_tolerance_ratio = 0.047,
+                equivalent_pattern_list = ["id=[0-9abz]{3,4};", "a\\.b"])
     return page, tried
 
 

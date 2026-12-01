@@ -558,10 +558,10 @@ def test_the_compare_setup_is_recorded():
         MINIMAL   a default setup adds nothing at all.
     """
     import dataclasses
-    import hwut.engine.compare.configuration as compare_configuration
+    import hwut.engine.configuration.compare as compare_configuration
 
     loose = compare_configuration.Configuration()
-    loose.pattern_finder.numeric_tolerance_ratio = 0.01
+    loose = loose.finder_changed(numeric_tolerance_ratio=0.01)
 
     directory = tempfile.mkdtemp(prefix="hwut_sess_")
     with open(os.path.join(directory, "demo.py"), "w") as fh:
@@ -601,7 +601,7 @@ def test_the_compare_setup_is_recorded():
         options  = compare_configuration.Configuration()
         default  = getattr(options.pattern_finder, member.name)
         chosen   = _perturbed(default)
-        setattr(options.pattern_finder, member.name, chosen)
+        options  = options.finder_changed(**{member.name: chosen})
         delta    = compare_setup_delta(options)
         present  = member.name in delta
         if not present: unreached.append(member.name)

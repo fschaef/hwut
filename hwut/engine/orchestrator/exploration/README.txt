@@ -617,11 +617,11 @@ nearer 'hwut.conf' stating either is refused by name. 'apps' is the
 carrier for header-less files; a header describes one file and needs no
 such key.
 
-'procsitter { <platform> { <cap> = false } }' ACKNOWLEDGES a cap the
-procsitter does not enforce on '<platform>' ('linux', 'darwin',
-'windows', ...), in the words 'caps { }' uses (R-48, R-80). A case
-requiring such a cap is REFUSED without it. 'true' acknowledges
-nothing. The root's alone.
+A case requiring a cap the procsitter does not enforce on this platform
+is REFUSED (R-48); the run names the cap at its start. Who runs may
+tolerate it for that run: '--ignore=<cap>'. 'procsitter { <platform> {
+<cap> = false } }' in the root conf (R-80) is struck since 2026-12-01 and
+refused by name.
 
 'free_disk_min_mb = <n>' is the FLOOR of free space on every disk a case
 runs on (procsitter's default: 128). No case starts where its disk would
@@ -664,7 +664,9 @@ everything HWUT does with the file follows from that entry:
     coverage_target  the coverage-capable build target of a COMPILED
                      test, built and run in place of 'build.target'
                      under 'hwut.cov.run'; '%' the source file's stem (4.1)
-    profiler         declared, not yet consumed
+
+Any other key, 'profiler' among them (R-73, 2026-12-01), is refused as an
+unknown key of the language.
 
 The entry's NAME is the language, and the name is free: 'dep4711_c' is
 a language. A file selects it with 'language = "dep4711_c"'.
@@ -817,18 +819,20 @@ One table relates HWUT's parameter names to the configuration members that
 carry them:
 
     RELATION = {
-        "numeric":          (ConfigCompare, "numeric_tolerance_ratio"),
-        "caps.timeout_sec": (ConfigCaps,    "timeout_sec"),
-        "tolerance.analogy": (ConfigCompare, ("analogy_f",
-                                             "analogy_begin_marker",
-                                             "analogy_end_marker"),
-                                            ANALOGY),
+        "tolerance.numeric_ratio": (ConfigurationFace, "numeric_tolerance_ratio"),
+        "caps.timeout_sec":        (ProcsitterConfig,  "max_wall_clock_sec"),
+        "tolerance.analogy":       (ConfigurationFace, "analogy_marker_pair"),
         ...
     }
 
+Every class it names stands in 'engine/configuration/', one file per module
+(2026-12-01): the reader finds every parameter and its default there. One
+entry names one member; where one word of HWUT's is several fields of
+compare's, compare's flat face carries it (R-56).
+
 It serves both directions:
 
-    write     setattr the parsed values into a fresh configuration
+    write     the parsed values into a fresh configuration ('replace')
     read      the default the component DECLARES for the member
 
 A configuration is a frozen dataclass, so its default stands in its

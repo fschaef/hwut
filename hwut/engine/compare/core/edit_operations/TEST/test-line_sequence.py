@@ -34,7 +34,7 @@ from hwut.engine.compare.core.edit_operations.edit import E_EditId
 from hwut.engine.compare.TEST.common import prepare, print_match_sequences_lists, prepare_line_up
 from hwut.engine.compare.engine.line import Line
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 
 if "--hwut-info" in sys.argv:
     print("Edit Distance: Line list alignment;")
@@ -46,8 +46,8 @@ def _make_string_again(x):
     return " ".join(_._string for _ in x)
 
 cfg = Configuration()
-cfg.pattern_finder.numeric_tolerance_ratio = 0.01
-cfg.pattern_finder.equivalent_pattern_list = [ r"black|white" ]
+cfg = cfg.finder_changed(numeric_tolerance_ratio=0.01)
+cfg = cfg.finder_changed(equivalent_pattern_list=[ r"black|white" ])
 
 pattern_finder = PatternFinder(cfg.pattern_finder)
 

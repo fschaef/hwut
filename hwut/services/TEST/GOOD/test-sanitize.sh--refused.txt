@@ -14,7 +14,8 @@ STDERR {
                                  [--constraints] [--links] [--relations]
                                  [--transient] [--wallflowers] [-p <platform>]...
                                  [--exclude-platform <platform>]...
-                                 [--exclude-local] [--directory=<path>]
+                                 [--exclude-local] [--ignore=<cap>]...
+                                 [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
@@ -32,7 +33,8 @@ STDERR {
                                  [--constraints] [--links] [--relations]
                                  [--transient] [--wallflowers] [-p <platform>]...
                                  [--exclude-platform <platform>]...
-                                 [--exclude-local] [--directory=<path>]
+                                 [--exclude-local] [--ignore=<cap>]...
+                                 [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
@@ -50,7 +52,8 @@ STDERR {
                                  [--constraints] [--links] [--relations]
                                  [--transient] [--wallflowers] [-p <platform>]...
                                  [--exclude-platform <platform>]...
-                                 [--exclude-local] [--directory=<path>]
+                                 [--exclude-local] [--ignore=<cap>]...
+                                 [--directory=<path>]
 }
 STATUS: 2
 STDOUT {

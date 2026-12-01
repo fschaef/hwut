@@ -1,10 +1,13 @@
 
---- assignment works as it always did ---
+--- a change is a new configuration ---
     numeric_tolerance_ratio 0.01
     analogy_f               False
 
+--- assignment is refused: frozen ---
+    numeric_tolerance_ratio  refused: FrozenInstanceError
+
 --- a misspelt field is refused ---
-    numeric_tolerence_ratio  refused: 'ConfigurationPatternFinder' object has no attribute 'numeric_tolerence_ratio'
-    analogy_marker           refused: 'ConfigurationPatternFinder' object has no attribute 'analogy_marker'
-    equivalent_patterns      refused: 'ConfigurationPatternFinder' object has no attribute 'equivalent_patterns'
+    numeric_tolerence_ratio  refused: TypeError
+    analogy_marker           refused: TypeError
+    equivalent_patterns      refused: TypeError
 <hwut-end>

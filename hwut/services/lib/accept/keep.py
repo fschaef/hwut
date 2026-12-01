@@ -213,8 +213,7 @@ def _states_f(tolerance, options, page):
                read it, is 'options' on every key written."""
     from ....engine.compare.api import Configuration
     from ....engine.orchestrator.run.adapter import tolerance_applied
-    read = Configuration()
-    tolerance_applied(read, tolerance)
+    read = tolerance_applied(Configuration(), tolerance)
     read_db, meant_db = leaf_db_of(read), leaf_db_of(options)
     stated = dict(stated_pair_list(options, page))
     return all(read_db[leaf] == meant_db[leaf] for leaf in stated)

@@ -56,7 +56,7 @@ from hwut.services.lib.viewers import (E_DisplayTarget,      # noqa E402
 from hwut.engine.operations.interaction.port import (E_Intent,             # noqa E402
                                                       deliver)
 from hwut.services.lib.viewers.tui import TuiDisplay             # noqa E402
-from hwut.engine.compare.configuration import Configuration          # noqa E402
+from hwut.engine.configuration.compare import Configuration          # noqa E402
 
 #  HARNESS SHIM for the port's inverted 'merge_session' (door count:
 #  one): these suites were written against the corridor's signature,
@@ -178,11 +178,11 @@ def test_every_element_kind():
     insert/delete rows. Every tolerance kind of the reading appears;
     every meta note DOWN carries is shown."""
     configuration = Configuration()
-    configuration.pattern_finder.numeric_tolerance_ratio      = 0.01
-    configuration.pattern_finder.equivalent_pattern_list      = \
-                                                [r"v[0-9.]+-build[0-9]+"]
-    configuration.pattern_finder.visible_nothing_pattern_list = ["_"]
-    configuration.constraint_db = {"limit": "limit > 0"}
+    configuration = configuration.finder_changed(
+                        numeric_tolerance_ratio      = 0.01,
+                        equivalent_pattern_list      = [r"v[0-9.]+-build[0-9]+"],
+                        visible_nothing_pattern_list = ["_"])
+    configuration = configuration.changed(constraint_db={"limit": "limit > 0"})
 
     subject = ("id ((X9)) opened\n"
                "id ((X9)) reused\n"
@@ -320,11 +320,10 @@ def test_reading_view():
     by TOLERANCE KIND -- what CAN vary, under the given setup. The
     legend is part of the banner; the analogy's self-binding names the
     line where the value first bound."""
-    configuration = Configuration()
-    configuration.pattern_finder.numeric_tolerance_ratio      = 0.01
-    configuration.pattern_finder.equivalent_pattern_list      = \
-                                                [r"v[0-9.]+-build[0-9]+"]
-    configuration.pattern_finder.visible_nothing_pattern_list = ["_"]
+    configuration = Configuration().finder_changed(
+                        numeric_tolerance_ratio      = 0.01,
+                        equivalent_pattern_list      = [r"v[0-9.]+-build[0-9]+"],
+                        visible_nothing_pattern_list = ["_"])
 
     text = ("id ((X9)) opened\n"
             "count 42 items\n"

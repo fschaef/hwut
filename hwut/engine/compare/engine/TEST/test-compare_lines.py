@@ -49,7 +49,7 @@ from hwut.engine.compare.engine.line import Line
 from hwut.engine.compare.contract.analogy_db import AnalogyDb
 from hwut.engine.compare.TEST.common import prepare, print_match_sequences
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
-from hwut.engine.compare.configuration import Configuration
+from hwut.engine.configuration.compare import Configuration
 
 
 if "--hwut-info" in sys.argv:
@@ -62,7 +62,7 @@ def _make_string_again(x):
     return " ".join(_._string for _ in x)
 
 cfg = Configuration()
-cfg.pattern_finder.numeric_tolerance_ratio = 0.01
+cfg = cfg.finder_changed(numeric_tolerance_ratio=0.01)
 pattern_finder = PatternFinder(cfg.pattern_finder)
 
 if "judge" in sys.argv:

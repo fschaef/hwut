@@ -1,6 +1,6 @@
 == hwut.play test-net.sh a
 REFUSED: test-net.sh a -- cap 'network' not enforceable on '<platform>'
-    => HWUT_ROOT/setup.conf: procsitter { <platform> { network = false } }
+    => delete 'network' from the test's caps, or run with --ignore=network
 STATUS: 2
 == hwut.accept test-net.sh a: it runs nothing, no cap concerns it
 REFUSED lines: 0
@@ -10,4 +10,7 @@ REFUSED lines: 0
 provision:     not run -- cap 'network' not enforceable on '<platform>'
 == nothing ran: the candidates are the fixture's own
 candidate files: 2
+== hwut.play test-net.sh a --ignore=network: it plays
+RECORDED: test-net.sh--a.txt (digest: La0Bzw2tevs)
+STATUS: 0
 <hwut-end>
