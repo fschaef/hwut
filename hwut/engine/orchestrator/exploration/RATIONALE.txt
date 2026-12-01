@@ -651,6 +651,18 @@ AMENDED   2026-12-01 (r-10i, A-5, G-6): the claim that procsitter is "a
           until A-4. MEASURED before (c062cd47): 18 of 33 rows pointed at
           stand-ins, and 'ConfigCaps' restated 'timeout_sec = 60.0' where
           the supervisor enforces 300 ('test-defaults.py instantiate').
+AMENDED   2026-12-01, later (completes r-10i): EVERY FIELD of every
+          configuration class carries its explanation as
+          'field(..., metadata={"doc": "..."})' -- the ONLY place it
+          lives; the class docstrings no longer restate it. A field
+          without "doc" is a fault: 'engine/configuration/TEST/
+          test-doc.py' (every, fault). 'hwut.config.show' writes above
+          every parameter its explanation and its default as a comment
+          ('relation.doc_of', 'printer._doc_pair_list'); a comment reads
+          back as nothing (R-50). The other printers (play's case text,
+          the tests of the printer) do not. MEASURED before (f2c4c41c):
+          explanations in class docstrings in ten shapes, checked by
+          nothing, shown nowhere.
 
 
 R-39  ONE RELATION TABLE, BOTH DIRECTIONS

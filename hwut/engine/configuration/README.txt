@@ -3,7 +3,9 @@ engine/configuration -- EVERY PARAMETER OF HWUT, ITS DEFAULT, WHAT IT MEANS
 
 ONE FILE PER MODULE (exploration R-38..R-41, ruled 2026-12-01). Each file
 holds the module's configuration class: every parameter with its default
-value and one explanation per parameter. The module IMPORTS its
+value and its explanation as 'field(..., metadata={"doc": "..."})' -- the
+one place the explanation lives; a field without it is a fault
+('TEST/test-doc.py'). The module IMPORTS its
 configuration from here and restates nothing -- one source.
 'exploration/relation.py' (RELATION) points at these members, HWUT's words
 on the left; 'hwut.config.show' prints the values a case resolves to.
@@ -26,5 +28,6 @@ misspelt member is refused.
     pype.py         ConfigCanonicalise   the canonicalisation of the stream
     runner.py       ConfigRunner         how a test application is called
 
-A NEW PARAMETER: a member with its default and its explanation in the
-module's file here, one line in RELATION, the word in the validator.
+A NEW PARAMETER: a member with its default and its 'doc' in the module's
+file here, one line in RELATION, the word in the validator.
+'hwut.config.show' prints each 'doc' and default above the value.

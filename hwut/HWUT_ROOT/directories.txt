@@ -15,6 +15,7 @@
 ./engine/compare/reading/TEST
 ./engine/compare/region/potpourri/TEST
 ./engine/compare/region/potpourri/solver/TEST
+./engine/configuration/TEST
 ./engine/coverage/TEST
 ./engine/coverage/database/TEST
 ./engine/coverage/readers/TEST

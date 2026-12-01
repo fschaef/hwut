@@ -284,11 +284,11 @@ def main(argv=None, write=None):
     if name_list:
         text, fault_list = text_of_file(directory, name_list[0],
                                         no_default_f, provenance_f,
-                                        gnu_f, verbose_f)
+                                        gnu_f, verbose_f, doc_f=True)
     else:
         text, fault_list = text_of_directory(directory, None,
                                              no_default_f, provenance_f,
-                                             gnu_f, verbose_f)
+                                             gnu_f, verbose_f, doc_f=True)
     for fault in fault_list:
         write(str(fault))
     if text:

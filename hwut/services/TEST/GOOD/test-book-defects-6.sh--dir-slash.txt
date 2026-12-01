@@ -14,5 +14,6 @@
     RESULTS: 1 ok, 0 fail
     exit 0
 == --dir a/TEST/ --exclude-dir a/
+    RESULTS: 0 ok, 0 fail
     exit 3
 <hwut-end>

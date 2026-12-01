@@ -45,7 +45,7 @@ this choice's own word (see provenance.py).
                     them.
 ______________________________________________________________________________
 """
-from .relation      import RELATION, default_of
+from .relation      import RELATION, default_of, doc_of
 from .configuration_tree import E_Origin
 from .configuration_tree import KEY_TO_FIELD, ROOT_ONLY_KEY_SET
 
@@ -61,7 +61,7 @@ _CHOICES_ORIGIN_WORD = {E_Origin.HEADER:    "app",
 
 
 def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
-             verbose_f=False):
+             verbose_f=False, doc_f=False):
     """
     RETURN: str, the whole test application in the specification
             language: its title and every choice, with every parameter
@@ -74,6 +74,9 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
     is set here", which a reader assumes for every line he does not
     see, so absent the flag the nulls are not written -- and a scope
     ('build', 'caps') whose every member is null is not written either.
+    'doc_f' writes above every parameter its EXPLANATION and its default,
+    as a comment -- the 'doc' metadata of the member it relates to
+    ('engine/configuration/', 2026-12-01).
     """
     #  THE APPLICATION'S OWN PLACE: what every line of it inherits that
     #  has none nearer to hand.
@@ -101,7 +104,7 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
     pair_list.extend(_parameter_line_list(
         app.choice_db[first], (app.origin_db or {}).get(first, {}), 1,
         no_default_f, provenance_f, gnu_f, app_place, verbose_f,
-        key_set=ROOT_ONLY_KEY_SET))
+        key_set=ROOT_ONLY_KEY_SET, doc_f=doc_f))
 
     #  THE CHOICE LIST HAS A PROVENANCE OF ITS OWN -- the specification's
     #  source, which is the application's 'origin' -- and it reads in
@@ -123,7 +126,7 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
             app.choice_db[choice],
             (app.origin_db or {}).get(choice, {}), 3, no_default_f,
             provenance_f, gnu_f, app_place, verbose_f,
-            key_set=_CHOICE_KEY_SET))
+            key_set=_CHOICE_KEY_SET, doc_f=doc_f))
         pair_list.append((app_place, "%s}" % (_INDENT * 2)))
     pair_list.append((app_place, "%s}" % _INDENT))
     pair_list.append((app_place, "}"))
@@ -157,7 +160,7 @@ _CHOICE_KEY_SET = tuple(key for key in KEY_TO_FIELD
 def _parameter_line_list(parameters, origin_db, depth, no_default_f,
                          provenance_f=False, gnu_f=False,
                          enclosing_place=None, verbose_f=False,
-                         key_set=None):
+                         key_set=None, doc_f=False):
     """
     YIELD is a list here: [0] str | None  the line's PLACE, in the GNU
                                           error format, where it has one
@@ -170,6 +173,8 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
     brace pair says nothing. A NULL leaf is dropped unless 'verbose_f':
     "nothing set here" is what every unwritten line already says.
     'key_set' restricts the parameters to those named; all where None.
+    'doc_f': the explanation and the default above each parameter
+    ('_doc_pair_list').
     """
     result = []
     for key in KEY_TO_FIELD:
@@ -184,6 +189,7 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
             effective = _effective(key, value)
             if no_default_f and _default_f(origin): continue
             if effective is None and not verbose_f: continue
+            if doc_f: result.extend(_doc_pair_list(key, depth))
             result.append(_line(key, effective, origin, depth,
                                 provenance_f, gnu_f))
             continue
@@ -196,6 +202,7 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
             shown  = leaf if leaf is not None else default_of(name)
             if no_default_f and _default_f(origin): continue
             if shown is None and not verbose_f: continue
+            if doc_f: inner_list.extend(_doc_pair_list(name, depth + 1))
             inner_list.append(_line(member, shown, origin, depth + 1,
                                     provenance_f, gnu_f))
         if not inner_list: continue
@@ -207,6 +214,30 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
         result.extend(inner_list)
         result.append((scope_place, "%s}" % (_INDENT * depth)))
     return result
+
+
+_DOC_WIDTH = 78
+
+
+def _doc_pair_list(name, depth):
+    """
+    RETURN: list of (None, str), the comment lines above parameter 'name':
+            its explanation -- the 'doc' metadata of the member RELATION
+            relates it to -- wrapped to 78 columns, its default last
+            ('default: <value>'); [] where 'name' relates to no member.
+
+    A comment reads back as nothing (R-50): the printed text still pastes
+    into a configuration section.
+    """
+    import textwrap
+    doc = doc_of(name)
+    if doc is None: return []
+    indent = "%s# " % (_INDENT * depth)
+    text   = "%s -- default: %s" % (doc, value_text(default_of(name)))
+    return [(None, indent + line)
+            for line in textwrap.wrap(text, max(_DOC_WIDTH - len(indent), 30),
+                                      break_long_words=False,
+                                      break_on_hyphens=False)]
 
 
 def _gnu_place(file, position):

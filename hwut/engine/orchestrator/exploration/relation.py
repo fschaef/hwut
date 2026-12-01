@@ -167,6 +167,20 @@ def default_of(name):
     return _declared(cls, member, name)
 
 
+def doc_of(name):
+    """
+    RETURN: str, the EXPLANATION of parameter 'name': the 'doc' metadata
+            of the member RELATION relates it to -- the one place it
+            lives ('engine/configuration/', 2026-12-01).
+            None, 'name' relates to no member.
+    """
+    entry = RELATION.get(name)
+    if entry is None: return None
+    cls, member = entry
+    return next(f.metadata.get("doc") for f in fields(cls)
+                if f.name == member)
+
+
 def configuration_of(cls, value_db):
     """
     RETURN: an instance of 'cls', every member this table relates to it

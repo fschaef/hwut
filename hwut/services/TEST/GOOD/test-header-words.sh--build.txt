@@ -6,7 +6,13 @@ test-s.sh {
     choices {                                 # app
         - {
             build {
+                # the build system's call ('make', 'cmake', ...); None:
+                # nothing is built -- the source file is the test application
+                # -- default: null
                 framework = "make"            # app
+                # what the build makes and the run calls, '%' the source
+                # file's stem (R-74); None: 'app' (o-48: it was 'executable')
+                # -- default: null
                 target = "s.exe"              # app
             }
         }

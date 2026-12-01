@@ -6,13 +6,13 @@ PURPOSE: THE CONFIGURATION OF THE CANONICALISATION (pype) -- every parameter, it
          per module in 'engine/configuration/'). Owner: 'services/lib/pype'.
 ______________________________________________________________________________
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True, slots=True)
 class ConfigCanonicalise:
     """THE CANONICALISATION of a test's stream before it is compared.
-
-    pype        the pype file the stream passes through; None: no
-                canonicalisation -- the stream stands as it came."""
-    pype: str | None = None
+    Each field's explanation is its 'doc' metadata."""
+    pype: str | None = field(default=None, metadata={"doc":
+        "the pype file the stream passes through; None: no "
+        "canonicalisation -- the stream stands as it came"})

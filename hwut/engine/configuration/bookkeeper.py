@@ -6,13 +6,13 @@ PURPOSE: THE CONFIGURATION OF THE RESULT STORE (bookkeeper) -- every parameter, 
          per module in 'engine/configuration/'). Owner: 'engine/bookkeeper'.
 ______________________________________________________________________________
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True, slots=True)
 class ConfigStore:
-    """HOW THE STORE KEEPS a test's nominals.
-
-    same_nominal_f   all choices of one file share ONE nominal file: a
-                     storage economy (R-45); False: one per choice."""
-    same_nominal_f: bool = False
+    """HOW THE STORE KEEPS a test's nominals. Each field's explanation is
+    its 'doc' metadata."""
+    same_nominal_f: bool = field(default=False, metadata={"doc":
+        "all choices of one file share ONE nominal file: a storage "
+        "economy (R-45); False: one per choice"})

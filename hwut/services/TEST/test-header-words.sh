@@ -147,7 +147,7 @@ shown() { sed "s|$WORK|\$WORK|g; s/(digest: [A-Za-z0-9_-]*)/(digest: <tag>)/"; }
 word() {                # <header line> <grep pattern of the telling line>
     page test-w.sh "#     title = \"w\"\n#     $1\n" 'echo w'
     printf '%-52s => ' "$1"
-    $SHOW test-w.sh --no-default < /dev/null 2>&1 | grep -m1 "$2" \
+    $SHOW test-w.sh --no-default < /dev/null 2>&1 | grep -v "^ *#" | grep -m1 "$2" \
         | tr -s ' ' | sed 's/^ //' | cut -c1-70
 }
 
@@ -260,7 +260,7 @@ case "$1" in
         printf '#! /bin/bash\n# hwut {\n#     title = "no sigil"\n# }\n'  > e.sh
         for file in a.sql b.c c.c d.txt e.sh; do
             printf '%-6s => %s\n' $file \
-                   "$($SHOW $file --no-default 2>&1 | grep -m1 'title\|:[0-9]*:' | tr -s ' ')"
+                   "$($SHOW $file --no-default 2>&1 | grep -v '^ *#' | grep -m1 'title\|:[0-9]*:' | tr -s ' ')"
         done ;;
     tolerance)
         P=":[0-9]*:\|eq_pattern\|analogy\|constraints\|comment\|whitespace"

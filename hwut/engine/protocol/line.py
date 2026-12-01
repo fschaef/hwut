@@ -50,13 +50,14 @@ CONTENT_DB = {
     #  NO FREE TEXT: there is one reason a file is silent and the
     #  closing NOTE says it once, so the line carries names alone.
     "silent":     ("csv",    None),
+    "untested":   ("string", ("directory",)),
     "dir-done":   ("json",   None),
     "tree-done":  ("csv",    None),
     "not-run":    ("string", ("directory", "platform", "reason")),
 }
 #  THE FREE TEXT of a STRING kind.
 TEXT_FIELD_DB = {"fault": "text", "report": "text", "refused": "text",
-                 "not-run": "text"}
+                 "not-run": "text", "untested": "text"}
 
 #  'platform' RIDES LAST AND ONLY WHERE IT STANDS (vocabulary): a STRING
 #  kind carries it as one key more after its own, a CSV kind as one cell

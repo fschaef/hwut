@@ -1,0 +1,6 @@
+Configuration -- every parameter, its default, its explanation
+--------------------------------------------------------------
+
+coverage run --omit ./*.py -a *.py
+
+--not config.py

@@ -1,11 +1,28 @@
 == hwut.config.show test-p.sh
             caps {
+                # the call's total lifetime, from launch to end, in seconds;
+                # bounds a call that is WORKING -- default: 300.0
                 timeout_sec = 7.0             # app
+                # CPU seconds of the whole process group (RLIMIT_CPU); a call
+                # that spins is caught here even where the wall clock has room
+                # -- default: 300
                 cpu_sec = 300                 # default
+                # resident set size of the whole process group in MB, watched;
+                # exceeding it ends the call -- default: 512
                 memory_mb = 512               # default
+                # PER FILE (RLIMIT_FSIZE): one file the call writes may not
+                # grow past this many MB -- default: 10
                 file_size_mb = 10             # default
+                # processes the call may hold at once (RLIMIT_NPROC): the
+                # fork-bomb cap -- default: 32
                 child_process_max_n = 32      # default
+                # what the call HOLDS on disk in MB -- its scratch ground and
+                # the files it created under the work dir, walked over
+                # st_blocks; the many-files cap a per-file limit cannot catch;
+                # a sibling's files are not this call's (D-24) -- default: 100
                 disk_mb = 100                 # default
+                # whether the call may reach the network; True: it may --
+                # default: true
                 network = true                # default
             }
 == hwut.config.show test-p.sh --no-default
@@ -15,6 +32,8 @@ test-p.sh {
     choices {                                 # app
         a {
             caps {
+                # the call's total lifetime, from launch to end, in seconds;
+                # bounds a call that is WORKING -- default: 300.0
                 timeout_sec = 7.0             # app
             }
         }
@@ -27,6 +46,8 @@ test-p.sh {
     choices {                                 # app
         a {
             caps {
+                # the call's total lifetime, from launch to end, in seconds;
+                # bounds a call that is WORKING -- default: 300.0
                 timeout_sec = 7.0             # test-p.sh:4
             }
         }
@@ -39,6 +60,8 @@ test-p.sh:2:10:     language = "bash"                         # derived: extensi
 test-p.sh:2:10:     choices {
 test-p.sh:2:10:         a {
 test-p.sh:4:14:             caps {
+test-p.sh:2:10:                 # the call's total lifetime, from launch to end, in seconds;
+test-p.sh:2:10:                 # bounds a call that is WORKING -- default: 300.0
 test-p.sh:4:14:                 timeout_sec = 7.0
 test-p.sh:4:14:             }
 test-p.sh:2:10:         }

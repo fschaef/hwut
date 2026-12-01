@@ -6,28 +6,27 @@ PURPOSE: THE CONFIGURATION OF THE RUNNER -- every parameter, its default, and
          per module in 'engine/configuration/'). Owner: 'engine/orchestrator/run'.
 ______________________________________________________________________________
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True, slots=True)
 class ConfigRunner:
-    """HOW A TEST APPLICATION IS CALLED, and what its streams mean.
-
-    interactive_f     the application serves a SESSION: choices driven
-                      over stdin, several per call, no restart per choice
-                      (R-46); False: one call per choice.
-    stderr_ignored_f  the test writes to stderr on purpose ('tolerance {
-                      stderr_ignored = true }', services E-136); False: a
-                      word there is an error.
-    output            WHAT THE TEST PRODUCES (todo-1): the subjects in
-                      order. '<stdout>' names the one channel; every other
-                      entry is a FILE, read after the run has ended and
-                      then removed. stderr is NEVER here (E-5).
-    execute           the call itself, stated verbatim (R-68); None: the
-                      interpreter-derived call. '$file', '$choice' and
-                      '$filestem' expand at the call; '$choice' expands
-                      empty for the choice-less call."""
-    interactive_f:    bool = False
-    stderr_ignored_f: bool = False
-    output:           tuple = ("<stdout>",)
-    execute:          str | None = None
+    """HOW A TEST APPLICATION IS CALLED, and what its streams mean. Each
+    field's explanation is its 'doc' metadata."""
+    interactive_f:    bool = field(default=False, metadata={"doc":
+        "the application serves a SESSION: choices driven over stdin, "
+        "several per call, no restart per choice (R-46); False: one "
+        "call per choice"})
+    stderr_ignored_f: bool = field(default=False, metadata={"doc":
+        "the test writes to stderr on purpose ('tolerance { "
+        "stderr_ignored = true }', services E-136); False: a word there "
+        "is an error"})
+    output:           tuple = field(default=("<stdout>",), metadata={"doc":
+        "WHAT THE TEST PRODUCES, the subjects in order (todo-1): "
+        "'<stdout>' names the one channel, every other entry is a FILE "
+        "read after the run and then removed; stderr is never here "
+        "(E-5)"})
+    execute:          str | None = field(default=None, metadata={"doc":
+        "the call itself, stated verbatim (R-68); None: the "
+        "interpreter-derived call; '$file', '$choice' (empty for the "
+        "choice-less call) and '$filestem' expand at the call"})

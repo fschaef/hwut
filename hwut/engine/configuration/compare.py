@@ -38,24 +38,42 @@ from ..compare.engine.constraint_namespace import (
 
 @dataclass(frozen=True, slots=True)
 class ConfigurationPatternFinder:
-    strip_whitespace_f:           bool  = True
-    ignored_line_f:               bool  = True
-    #  REGION FRAMING IS A LEXICAL FEATURE LIKE THE REST, and like the
-    #  rest it can be switched off (C-4). False: '##! <handler>' and
-    #  '####' are ORDINARY CONTENT, compared as they stand. A text
-    #  that TALKS ABOUT framing -- a test of the region handlers, a
-    #  report quoting one -- needs this, and had no way to say it.
-    regions_f:              bool  = True
-    analogy_f:                    bool  = True
-    constraint_f:                 bool  = True   # '((name: value))' bindings
-    whitespace_f:                 bool  = True
-    numeric_tolerance_ratio:      float = 0.0    # [0:1] 0=equal values; 1=any number works
-    equivalent_pattern_list:      list  = field(default_factory=list)
-    visible_nothing_pattern_list: list  = field(default_factory=list)
-    ignored_line_begin_marker:    str   = "##"
-    ignored_line_end_marker:      str   = "##"
-    analogy_begin_marker:         str   = "(("
-    analogy_end_marker:           str   = "))"
+    """THE LEXER'S SWITCHES AND MARKERS. Each field's explanation is its
+    'doc' metadata."""
+    strip_whitespace_f:           bool  = field(default=True, metadata={"doc":
+        "blanks at the begin and end of each line are cut"})
+    ignored_line_f:               bool  = field(default=True, metadata={"doc":
+        "a line between the ignored-line markers is ignored; False: no "
+        "line is ignored for its markers"})
+    regions_f:                    bool  = field(default=True, metadata={"doc":
+        "'##! <handler>' and '####' frame regions; False: they are "
+        "ORDINARY CONTENT, compared as they stand -- what a text that "
+        "talks about framing needs (C-4)"})
+    analogy_f:                    bool  = field(default=True, metadata={"doc":
+        "the analogy markers frame an analogy; False: analogies off"})
+    constraint_f:                 bool  = field(default=True, metadata={"doc":
+        "'((name: value))' is a binding the constraints check; derived "
+        "from whether any constraint stands ('with_constraint_db')"})
+    whitespace_f:                 bool  = field(default=True, metadata={"doc":
+        "a run of blanks compares equal to any other run; False: every "
+        "blank counts"})
+    numeric_tolerance_ratio:      float = field(default=0.0, metadata={"doc":
+        "[0:1] how far a number may deviate, relative; 0.0: equal values, "
+        "1.0: any number; it never switches numbers off"})
+    equivalent_pattern_list:      list  = field(default_factory=list,
+        metadata={"doc": "regular expressions whose matches compare equal "
+                         "to one another"})
+    visible_nothing_pattern_list: list  = field(default_factory=list,
+        metadata={"doc": "regular expressions a match of which compares "
+                         "equal to nothing"})
+    ignored_line_begin_marker:    str   = field(default="##", metadata={"doc":
+        "the marker that opens an ignored line"})
+    ignored_line_end_marker:      str   = field(default="##", metadata={"doc":
+        "the marker that closes an ignored line"})
+    analogy_begin_marker:         str   = field(default="((", metadata={"doc":
+        "the marker that opens an analogy"})
+    analogy_end_marker:           str   = field(default="))", metadata={"doc":
+        "the marker that closes an analogy"})
 
 
 def _cross_check_default():
@@ -72,60 +90,53 @@ def _region_default():
 @dataclass(frozen=True, slots=True)
 class ConfigurationDiffDisplayParameters:
     """THE LINE LEVEL'S NUMBERS (intend 19; compare C-16), measured by
-    'core/edit_operations/TEST/benchmark-anchoring.py'.
-
-    'search_budget'  expansions a section's search may spend, line and
-                     element level together, before phase two takes the
-                     section; counted, not timed, so the result is the
-                     same on every machine. 20 000: every section below
-                     the knee (element work W = 8 192) fits; ~11 us each.
-    'margin'         how far the runner-up must stand above a pair for
-                     the pair to be 'clearly the closest'.
-    'lowest_n'       where no pair is, the n cheapest pairs anchor.
-    'context_k'      lines either side averaged into a pair's cost.
-    """
-    search_budget: int   = 20000
-    margin:        float = 0.10
-    lowest_n:      int   = 4
-    context_k:     int   = 1
+    'core/edit_operations/TEST/benchmark-anchoring.py'. Each field's
+    explanation is its 'doc' metadata."""
+    search_budget: int   = field(default=20000, metadata={"doc":
+        "expansions a section's search may spend, line and element level "
+        "together, before phase two takes the section; counted, not "
+        "timed, so the result is the same on every machine"})
+    margin:        float = field(default=0.10, metadata={"doc":
+        "how far the runner-up must stand above a pair for the pair to be "
+        "'clearly the closest'"})
+    lowest_n:      int   = field(default=4, metadata={"doc":
+        "where no pair is clearly closest, the n cheapest pairs anchor"})
+    context_k:     int   = field(default=1, metadata={"doc":
+        "lines either side averaged into a pair's cost"})
 
 
 @dataclass(frozen=True, slots=True)
 class Configuration:
-    """The compare module's configuration.
-
-    'constraint_expression_list' holds the constraints AS WRITTEN --
-    "x < y + 2", "abs(z) < epsilon". 'constraint_db' relates a VARIABLE
-    NAME to the constraints that must hold for it, and is derived from the
-    expressions by 'with_constraint_db()'; a binding element
-    '((name: value))' in the sequential outer text enters 'name' into the
-    constraint space and checks all its constraints -- see
-    'engine/constraints.py'.
-
-    'constraint_module' is the absolute path of the Python file whose
-    public names the constraints may use beside the fixed ones
-    ('engine/constraint_namespace.py'); None: the fixed names alone.
-
-    'region' is handler-scoped: shebang name -> {param: value}. A shebang
-    parameter ('##! potpourri max_comparisons=64') overrides the section;
-    the section overrides the handler's spec default. Valid parameter
-    names: see 'region/registry.py'.
-
-    'cross_check_f' is debug mode: every 'is_equivalent' call ALSO derives
-    the verdict via the Lawyer's full association and asserts agreement
-    (THE LAW, see 'contract/semantics.py'). Costly; buffers input streams
-    entirely. Never enable in production.
-    """
-    pattern_finder: ConfigurationPatternFinder = \
-                            field(default_factory=ConfigurationPatternFinder)
-    constraint_expression_list: list = field(default_factory=list)
-    constraint_db:              dict = field(default_factory=dict)
-    constraint_module:          str  = None
-    region:                     dict = field(default_factory=_region_default)
-    diff_display_parameters: ConfigurationDiffDisplayParameters = \
-                            field(default_factory=ConfigurationDiffDisplayParameters)
+    """The compare module's configuration. Each field's explanation is its
+    'doc' metadata; how the constraints work: 'engine/constraints.py'."""
+    pattern_finder: ConfigurationPatternFinder = field(
+        default_factory=ConfigurationPatternFinder, metadata={"doc":
+        "the lexer's switches and markers"})
+    constraint_expression_list: list = field(default_factory=list,
+        metadata={"doc": "the constraints AS WRITTEN ('x < y + 2', "
+                         "'abs(z) < epsilon')"})
+    constraint_db:              dict = field(default_factory=dict,
+        metadata={"doc": "variable name -> the constraints that must hold "
+                         "for it, derived from the expressions "
+                         "('with_constraint_db'); a binding '((name: "
+                         "value))' enters 'name' and checks them"})
+    constraint_module:          str  = field(default=None, metadata={"doc":
+        "absolute path of the Python file whose public names the "
+        "constraints may use beside the fixed ones; None: the fixed names "
+        "alone"})
+    region:                     dict = field(default_factory=_region_default,
+        metadata={"doc": "handler-scoped: shebang name -> {param: value}; "
+                         "a shebang parameter overrides the section, the "
+                         "section the handler's default "
+                         "('region/registry.py')"})
+    diff_display_parameters: ConfigurationDiffDisplayParameters = field(
+        default_factory=ConfigurationDiffDisplayParameters, metadata={"doc":
+        "the line level's numbers for the diff display"})
     cross_check_f:              bool = field(
-                                        default_factory=_cross_check_default)
+        default_factory=_cross_check_default, metadata={"doc":
+        "DEBUG: every comparison also derives the verdict through the full "
+        "association and asserts agreement; costly, buffers input whole; "
+        "from VUT_COMPARE_CROSS_CHECK; never in production"})
 
     def changed(self, **member_db):
         """RETURN: Configuration, this one with the members 'member_db'
@@ -178,43 +189,40 @@ def _pair_of(flag, begin, end):
 class ConfigurationFace:
     """WHAT HWUT MAY SET, flat (R-56): one member per parameter of its
     vocabulary. Every default is READ off the working declaration above,
-    so it is stated once.
-
-    numeric_tolerance_ratio       [0:1] how far a number may deviate,
-                                  relative; 0.0: equal values.
-    whitespace_f                  a run of blanks compares equal to any
-                                  other; False: every blank counts.
-    regions_f                     '##! <handler>' and '####' frame
-                                  regions; False: ordinary content (C-4).
-    equivalent_pattern_list       regular expressions whose matches
-                                  compare equal to one another.
-    visible_nothing_pattern_list  regular expressions a match of which
-                                  compares equal to nothing.
-    analogy_marker_pair           the marker pair around an analogy,
-                                  '((' and '))'; (): analogies off.
-    comment_marker_pair           the marker pair around an ignored line,
-                                  '##' and '##'; (): ignored lines off.
-    constraint_expression_list    the constraints as written ('x < 5');
-                                  (): none.
-    constraint_module             the Python file whose public names the
-                                  constraints may use; None: the fixed
-                                  names alone."""
-    numeric_tolerance_ratio:      float = _FINDER.numeric_tolerance_ratio
-    whitespace_f:                 bool  = _FINDER.whitespace_f
-    regions_f:                    bool  = _FINDER.regions_f
-    equivalent_pattern_list:      tuple = tuple(_FINDER.equivalent_pattern_list)
-    visible_nothing_pattern_list: tuple = tuple(
-                                         _FINDER.visible_nothing_pattern_list)
-    analogy_marker_pair:          tuple = _pair_of(
-                                         _FINDER.analogy_f,
-                                         _FINDER.analogy_begin_marker,
-                                         _FINDER.analogy_end_marker)
-    comment_marker_pair:          tuple = _pair_of(
-                                         _FINDER.ignored_line_f,
-                                         _FINDER.ignored_line_begin_marker,
-                                         _FINDER.ignored_line_end_marker)
-    constraint_expression_list:   tuple = ()
-    constraint_module:            str | None = None
+    so it is stated once; each explanation is the field's 'doc'
+    metadata."""
+    numeric_tolerance_ratio:      float = field(
+        default=_FINDER.numeric_tolerance_ratio, metadata={"doc":
+        "[0:1] how far a number may deviate, relative; 0.0: equal values"})
+    whitespace_f:                 bool  = field(
+        default=_FINDER.whitespace_f, metadata={"doc":
+        "a run of blanks compares equal to any other; False: every blank "
+        "counts"})
+    regions_f:                    bool  = field(
+        default=_FINDER.regions_f, metadata={"doc":
+        "'##! <handler>' and '####' frame regions; False: ordinary content "
+        "(C-4)"})
+    equivalent_pattern_list:      tuple = field(
+        default=tuple(_FINDER.equivalent_pattern_list), metadata={"doc":
+        "regular expressions whose matches compare equal to one another"})
+    visible_nothing_pattern_list: tuple = field(
+        default=tuple(_FINDER.visible_nothing_pattern_list), metadata={"doc":
+        "regular expressions a match of which compares equal to nothing"})
+    analogy_marker_pair:          tuple = field(
+        default=_pair_of(_FINDER.analogy_f, _FINDER.analogy_begin_marker,
+                         _FINDER.analogy_end_marker), metadata={"doc":
+        "the marker pair around an analogy; (): analogies off"})
+    comment_marker_pair:          tuple = field(
+        default=_pair_of(_FINDER.ignored_line_f,
+                         _FINDER.ignored_line_begin_marker,
+                         _FINDER.ignored_line_end_marker), metadata={"doc":
+        "the marker pair around an ignored line; (): ignored lines off"})
+    constraint_expression_list:   tuple = field(default=(), metadata={"doc":
+        "the constraints as written ('x < 5'); (): none"})
+    constraint_module:            str | None = field(default=None,
+        metadata={"doc": "the Python file whose public names the "
+                         "constraints may use; None: the fixed names "
+                         "alone"})
 
 
 def face_applied(base, member_db):

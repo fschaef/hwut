@@ -142,6 +142,11 @@ class CRunReportReceiver:
         refusal. A receiver that does not care ignores it."""
         pass
 
+    def on_untested(self, when, directory, text):
+        """RETURN: None. A TEST directory holding no test, and why
+        (services E-241). A receiver that does not care ignores it."""
+        pass
+
     def on_dir_done(self, when, directory, good, fail_db):
         """RETURN: None. One directory's run ended."""
 

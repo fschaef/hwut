@@ -50,6 +50,9 @@ KIND_DB = {
     #  X-SILENT: a candidate no carrier speaks for. No text -- there is
     #  one reason and the note says it once, at the end.
     "silent":     ({"directory": str, "node": str}, {}),
+    #  A TEST DIRECTORY WITHOUT A SINGLE TEST (2026-12-01, r-10j, D-81):
+    #  the hint that says why -- the unreadable conf, or the dubiousity.
+    "untested":   ({"directory": str, "text": str}, {}),
     "dir-done":   ({"directory": str, "good": bool,
                     "fail_db": dict}, {}),
     "tree-done":  ({"good": bool, "fail_n": int}, {"meta_n": int,

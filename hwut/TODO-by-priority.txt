@@ -568,6 +568,10 @@ TIER 5  WAITING ON A RULING
          never interviewed, so it has no case to fail: the directory
          reads '[FAIL] 0/0' and the run prints no RESULTS line (exit 1)
          -- the book's D-81 question.
+         MINIMUM BUILT 2026-12-01 (services E-241): RESULTS always
+         stands; one HINT per TEST directory without a test (the conf
+         that does not read, or the dubiousity). OPEN: FAIL or a state of
+         its own; wallflowers listed or not.
 [ ] r-10c  0n r-3: with the procsitter tests green under their own
          caps (O-20), is "cap a containment test at all" still open?
 [ ] r-10d  B-2 residue: '--format' on hwut.run (reached by

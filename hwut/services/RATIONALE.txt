@@ -9101,3 +9101,35 @@ DECISION  spec/47 (ruled 2026-11-29; intend/47):
             below has its own file of ids, or none.
 REASON    "An optimally loose split": hwut knows the format of one file
           and nothing of hwuf; hwuf knows that format and hwut's faces.
+
+
+E-241  A TEST DIRECTORY WITHOUT A TEST SAYS WHY; RESULTS ALWAYS STANDS
+______________________________________________________________________________
+PROBLEM   A TEST directory holding not one test application printed
+          '[FAIL] 0/0' (its conf does not read) or '[OK] 0/0' (nothing in
+          it is a test), no word of the cause, and -- nothing counted --
+          no RESULTS line: a script reading the last line found none
+          (book D-81; r-10j gap). MEASURED (f2c4c41c), six paths:
+          a broken conf with a header-less file; the same, no file; a
+          readable conf and only wallflowers; an empty directory; a broken
+          conf whose 'apps' entry still reads (the case fails, E-190 holds
+          -- no gap); three directories, one of each. Only a NOTE 'the
+          selection is empty: no test case answers the wish' stood, which
+          names the wish, not the directory; sanitize names nothing either.
+DECISION  2026-12-01 (session prompt, the MINIMUM; the rest open):
+          - THE RUN ALWAYS PRINTS RESULTS ('0 ok, 0 fail' included;
+            'results_line_list(always_f)', the run's flow only).
+          - ONE HINT per TEST directory holding no test, before the
+            wallflower NOTE (event 'untested', 'orchestrate.untested_text'):
+            'test files are configured either by an @hwut header or by
+            hwut.conf; <dir>/hwut.conf does not read (E-190) => <its first
+            fault>' -- or, the conf reading, the DUBIOUSITY: '...; none of
+            the <n> file(s) in <dir> is either -- a TEST directory without
+            a test'. A directory whose files carry faults of their own
+            gets none: those faults already say why.
+          OPEN (Frank-René decides): whether such a directory counts FAIL
+          or a state of its own; whether wallflowers are listed. A
+          header-less file under an unreadable conf still counts as a
+          wallflower, though the conf might have configured it.
+TESTS     'services/TEST/test-untested.sh' (conf-broken, conf-broken-empty,
+          wallflowers, empty, apps-survive, mixed).

@@ -12,11 +12,15 @@ $ hwut.config.show --no-default
         choices {                                 # app
             one {
                 tolerance {
+                    # [0:1] how far a number may deviate, relative; 0.0: equal
+                    # values -- default: 0.0
                     numeric_ratio = 0.01          # app
                 }
             }
             two {
                 tolerance {
+                    # [0:1] how far a number may deviate, relative; 0.0: equal
+                    # values -- default: 0.0
                     numeric_ratio = 0.01          # app
                 }
             }

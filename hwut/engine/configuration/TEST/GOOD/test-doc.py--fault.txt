@@ -1,0 +1,3 @@
+fault: bare: no 'doc'
+fault: blank: empty 'doc'
+<hwut-end>

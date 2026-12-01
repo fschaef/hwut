@@ -6,14 +6,13 @@ PURPOSE: THE CONFIGURATION OF THE DEPLOY -- every parameter, its default, and
          per module in 'engine/configuration/'). Owner: 'engine/operations/deploy_action.py'.
 ______________________________________________________________________________
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True, slots=True)
 class ConfigDeploy:
     """THE DEPLOY onto the platform a test reaches (intend/26 o-40, o-41).
-
-    flash       the call that puts the built application where it runs;
-                None: nothing is deployed -- the test reaches what it
-                tests without."""
-    flash:      str | None = None
+    Each field's explanation is its 'doc' metadata."""
+    flash: str | None = field(default=None, metadata={"doc":
+        "the call that puts the built application where it runs; None: "
+        "nothing is deployed -- the test reaches what it tests without"})

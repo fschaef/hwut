@@ -6,14 +6,13 @@ PURPOSE: THE CONFIGURATION OF THE FEATURE RELATION -- every parameter, its defau
          per module in 'engine/configuration/'). Owner: 'engine/orchestrator/exploration/feature_relation.py'.
 ______________________________________________________________________________
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True, slots=True)
 class ConfigFeatures:
-    """WHICH FEATURES A TEST RUN PROVES.
-
-    feature_name_tuple   the ids of 'HWUT_ROOT/feature_db.csv' the run
-                         links (spec/47); None: the run links to no
-                         feature."""
-    feature_name_tuple: tuple | None = None
+    """WHICH FEATURES A TEST RUN PROVES. Each field's explanation is its
+    'doc' metadata."""
+    feature_name_tuple: tuple | None = field(default=None, metadata={"doc":
+        "the ids of 'HWUT_ROOT/feature_db.csv' the run links (spec/47); "
+        "None: the run links to no feature"})

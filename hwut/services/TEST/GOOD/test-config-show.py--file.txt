@@ -3,65 +3,168 @@
 $ hwut.config.show test-a.py
     test-a.py {
         title = "A"
+        # all choices of one file share ONE nominal file: a storage economy
+        # (R-45); False: one per choice -- default: false
         same = false                              # default
+        # the application serves a SESSION: choices driven over stdin, several per
+        # call, no restart per choice (R-46); False: one call per choice --
+        # default: false
         interactive = false                       # default
         choices {                                 # app
             one {
                 caps {
+                    # the call's total lifetime, from launch to end, in seconds;
+                    # bounds a call that is WORKING -- default: 300.0
                     timeout_sec = 300.0           # default
+                    # CPU seconds of the whole process group (RLIMIT_CPU); a call
+                    # that spins is caught here even where the wall clock has room
+                    # -- default: 300
                     cpu_sec = 300                 # default
+                    # resident set size of the whole process group in MB, watched;
+                    # exceeding it ends the call -- default: 512
                     memory_mb = 512               # default
+                    # PER FILE (RLIMIT_FSIZE): one file the call writes may not
+                    # grow past this many MB -- default: 10
                     file_size_mb = 10             # default
+                    # processes the call may hold at once (RLIMIT_NPROC): the
+                    # fork-bomb cap -- default: 32
                     child_process_max_n = 32      # default
+                    # what the call HOLDS on disk in MB -- its scratch ground and
+                    # the files it created under the work dir, walked over
+                    # st_blocks; the many-files cap a per-file limit cannot catch;
+                    # a sibling's files are not this call's (D-24) -- default: 100
                     disk_mb = 100                 # default
+                    # whether the call may reach the network; True: it may --
+                    # default: true
                     network = true                # default
                 }
                 tolerance {
+                    # [0:1] how far a number may deviate, relative; 0.0: equal
+                    # values -- default: 0.0
                     numeric_ratio = 0.01          # app
+                    # a run of blanks compares equal to any other; False: every
+                    # blank counts -- default: true
                     whitespace = true             # default
+                    # regular expressions whose matches compare equal to one
+                    # another -- default: []
                     eq_pattern = []               # default
+                    # regular expressions a match of which compares equal to
+                    # nothing -- default: []
                     nothing = []                  # default
+                    # the marker pair around an analogy; (): analogies off --
+                    # default: ["((", "))"]
                     analogy = ["((", "))"]        # default
+                    # the constraints as written ('x < 5'); (): none -- default:
+                    # []
                     constraints = []              # default
+                    # the marker pair around an ignored line; (): ignored lines
+                    # off -- default: ["##", "##"]
                     comment = ["##", "##"]        # default
+                    # '##! <handler>' and '####' frame regions; False: ordinary
+                    # content (C-4) -- default: true
                     regions = true                # default
+                    # the test writes to stderr on purpose ('tolerance {
+                    # stderr_ignored = true }', services E-136); False: a word
+                    # there is an error -- default: false
                     stderr_ignored = false        # default
                 }
                 diff_display_parameters {
+                    # expansions a section's search may spend, line and element
+                    # level together, before phase two takes the section; counted,
+                    # not timed, so the result is the same on every machine --
+                    # default: 20000
                     search_budget = 20000         # default
+                    # how far the runner-up must stand above a pair for the pair
+                    # to be 'clearly the closest' -- default: 0.1
                     margin = 0.1                  # default
+                    # where no pair is clearly closest, the n cheapest pairs
+                    # anchor -- default: 4
                     lowest_n = 4                  # default
+                    # lines either side averaged into a pair's cost -- default: 1
                     context_k = 1                 # default
                 }
+                # WHAT THE TEST PRODUCES, the subjects in order (todo-1):
+                # '<stdout>' names the one channel, every other entry is a FILE
+                # read after the run and then removed; stderr is never here (E-5)
+                # -- default: ["<stdout>"]
                 output = ["<stdout>"]             # default
             }
             two {
                 caps {
+                    # the call's total lifetime, from launch to end, in seconds;
+                    # bounds a call that is WORKING -- default: 300.0
                     timeout_sec = 300.0           # default
+                    # CPU seconds of the whole process group (RLIMIT_CPU); a call
+                    # that spins is caught here even where the wall clock has room
+                    # -- default: 300
                     cpu_sec = 300                 # default
+                    # resident set size of the whole process group in MB, watched;
+                    # exceeding it ends the call -- default: 512
                     memory_mb = 512               # default
+                    # PER FILE (RLIMIT_FSIZE): one file the call writes may not
+                    # grow past this many MB -- default: 10
                     file_size_mb = 10             # default
+                    # processes the call may hold at once (RLIMIT_NPROC): the
+                    # fork-bomb cap -- default: 32
                     child_process_max_n = 32      # default
+                    # what the call HOLDS on disk in MB -- its scratch ground and
+                    # the files it created under the work dir, walked over
+                    # st_blocks; the many-files cap a per-file limit cannot catch;
+                    # a sibling's files are not this call's (D-24) -- default: 100
                     disk_mb = 100                 # default
+                    # whether the call may reach the network; True: it may --
+                    # default: true
                     network = true                # default
                 }
                 tolerance {
+                    # [0:1] how far a number may deviate, relative; 0.0: equal
+                    # values -- default: 0.0
                     numeric_ratio = 0.01          # app
+                    # a run of blanks compares equal to any other; False: every
+                    # blank counts -- default: true
                     whitespace = true             # default
+                    # regular expressions whose matches compare equal to one
+                    # another -- default: []
                     eq_pattern = []               # default
+                    # regular expressions a match of which compares equal to
+                    # nothing -- default: []
                     nothing = []                  # default
+                    # the marker pair around an analogy; (): analogies off --
+                    # default: ["((", "))"]
                     analogy = ["((", "))"]        # default
+                    # the constraints as written ('x < 5'); (): none -- default:
+                    # []
                     constraints = []              # default
+                    # the marker pair around an ignored line; (): ignored lines
+                    # off -- default: ["##", "##"]
                     comment = ["##", "##"]        # default
+                    # '##! <handler>' and '####' frame regions; False: ordinary
+                    # content (C-4) -- default: true
                     regions = true                # default
+                    # the test writes to stderr on purpose ('tolerance {
+                    # stderr_ignored = true }', services E-136); False: a word
+                    # there is an error -- default: false
                     stderr_ignored = false        # default
                 }
                 diff_display_parameters {
+                    # expansions a section's search may spend, line and element
+                    # level together, before phase two takes the section; counted,
+                    # not timed, so the result is the same on every machine --
+                    # default: 20000
                     search_budget = 20000         # default
+                    # how far the runner-up must stand above a pair for the pair
+                    # to be 'clearly the closest' -- default: 0.1
                     margin = 0.1                  # default
+                    # where no pair is clearly closest, the n cheapest pairs
+                    # anchor -- default: 4
                     lowest_n = 4                  # default
+                    # lines either side averaged into a pair's cost -- default: 1
                     context_k = 1                 # default
                 }
+                # WHAT THE TEST PRODUCES, the subjects in order (todo-1):
+                # '<stdout>' names the one channel, every other entry is a FILE
+                # read after the run and then removed; stderr is never here (E-5)
+                # -- default: ["<stdout>"]
                 output = ["<stdout>"]             # default
             }
         }
@@ -75,11 +178,15 @@ $ hwut.config.show test-a.py --no-default
         choices {                                 # app
             one {
                 tolerance {
+                    # [0:1] how far a number may deviate, relative; 0.0: equal
+                    # values -- default: 0.0
                     numeric_ratio = 0.01          # app
                 }
             }
             two {
                 tolerance {
+                    # [0:1] how far a number may deviate, relative; 0.0: equal
+                    # values -- default: 0.0
                     numeric_ratio = 0.01          # app
                 }
             }

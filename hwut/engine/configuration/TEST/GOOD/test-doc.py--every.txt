@@ -1,0 +1,72 @@
+bookkeeper.ConfigStore
+    same_nominal_f                 doc
+build.ConfigBuild
+    framework                      doc
+    target                         doc
+compare.Configuration
+    pattern_finder                 doc
+    constraint_expression_list     doc
+    constraint_db                  doc
+    constraint_module              doc
+    region                         doc
+    diff_display_parameters        doc
+    cross_check_f                  doc
+compare.ConfigurationDiffDisplayParameters
+    search_budget                  doc
+    margin                         doc
+    lowest_n                       doc
+    context_k                      doc
+compare.ConfigurationFace
+    numeric_tolerance_ratio        doc
+    whitespace_f                   doc
+    regions_f                      doc
+    equivalent_pattern_list        doc
+    visible_nothing_pattern_list   doc
+    analogy_marker_pair            doc
+    comment_marker_pair            doc
+    constraint_expression_list     doc
+    constraint_module              doc
+compare.ConfigurationPatternFinder
+    strip_whitespace_f             doc
+    ignored_line_f                 doc
+    regions_f                      doc
+    analogy_f                      doc
+    constraint_f                   doc
+    whitespace_f                   doc
+    numeric_tolerance_ratio        doc
+    equivalent_pattern_list        doc
+    visible_nothing_pattern_list   doc
+    ignored_line_begin_marker      doc
+    ignored_line_end_marker        doc
+    analogy_begin_marker           doc
+    analogy_end_marker             doc
+deploy.ConfigDeploy
+    flash                          doc
+features.ConfigFeatures
+    feature_name_tuple             doc
+plan.ConfigRequires
+    tool_tuple                     doc
+procsitter.ConfigCaps
+    file_handle_max_n              doc
+    network                        doc
+    write_directory_list           doc
+procsitter.ProcsitterConfig
+    max_wall_clock_sec             doc
+    max_cpu_time_sec               doc
+    max_memory_mb                  doc
+    max_pids                       doc
+    max_file_size_mb               doc
+    max_disk_mb                    doc
+    max_output_gap_sec             doc
+    min_free_disk_mb               doc
+    env                            doc
+    scratch_dir                    doc
+pype.ConfigCanonicalise
+    pype                           doc
+runner.ConfigRunner
+    interactive_f                  doc
+    stderr_ignored_f               doc
+    output                         doc
+    execute                        doc
+faults: 0
+<hwut-end>

@@ -12,11 +12,15 @@ test-n.sh {
     choices {                                 # app
         Upper {
             caps {
+                # the call's total lifetime, from launch to end, in seconds;
+                # bounds a call that is WORKING -- default: 300.0
                 timeout_sec = 7.0             # app
             }
         }
         title {
             caps {
+                # the call's total lifetime, from launch to end, in seconds;
+                # bounds a call that is WORKING -- default: 300.0
                 timeout_sec = 9.0
             }
         }

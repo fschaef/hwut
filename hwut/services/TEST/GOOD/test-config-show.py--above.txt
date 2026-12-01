@@ -6,8 +6,15 @@ $ hwut.config.show test-push.py --no-default
         choices {                                 # app
             - {
                 caps {
+                    # the call's total lifetime, from launch to end, in seconds;
+                    # bounds a call that is WORKING -- default: 300.0
                     timeout_sec = 10.0            # ../hwut.conf:3
+                    # CPU seconds of the whole process group (RLIMIT_CPU); a call
+                    # that spins is caught here even where the wall clock has room
+                    # -- default: 300
                     cpu_sec = 5                   # hwut.conf:3
+                    # resident set size of the whole process group in MB, watched;
+                    # exceeding it ends the call -- default: 512
                     memory_mb = 77                # HWUT_ROOT/setup.conf:3
                 }
             }
@@ -22,7 +29,11 @@ $ hwut.config.show test-push.py --no-default
         choices {                                 # app
             - {
                 caps {
+                    # the call's total lifetime, from launch to end, in seconds;
+                    # bounds a call that is WORKING -- default: 300.0
                     timeout_sec = 5.0             # hwut.conf:3
+                    # resident set size of the whole process group in MB, watched;
+                    # exceeding it ends the call -- default: 512
                     memory_mb = 77                # HWUT_ROOT/setup.conf:3
                 }
             }
@@ -37,7 +48,11 @@ $ hwut.config.show test-push.py --no-default --provenance
         choices {                                 # app
             - {
                 caps {
+                    # the call's total lifetime, from launch to end, in seconds;
+                    # bounds a call that is WORKING -- default: 300.0
                     timeout_sec = 10.0            # ../hwut.conf:3
+                    # resident set size of the whole process group in MB, watched;
+                    # exceeding it ends the call -- default: 512
                     memory_mb = 77                # HWUT_ROOT/setup.conf:3
                 }
             }

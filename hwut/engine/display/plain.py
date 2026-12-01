@@ -342,6 +342,7 @@ class CPlainFlow(CRunReportReceiver):
         self.fault_list  = []        # (directory, rendered fault line),
         self.refused_db  = {}        # directory -> [(node, reason), ...]
         self.silent_db   = {}        # directory -> [node, ...]
+        self.untested_db = {}        # directory -> hint (no test there)
         self.meta_n      = 0         # cases the standard label hid
         self.not_run_n   = 0         # test directories no platform took
         self.skip_n      = 0         # cases the wish did not want
@@ -1060,6 +1061,11 @@ class CPlainFlow(CRunReportReceiver):
         one note, at the end, in every tier but SILENT."""
         self.silent_db.setdefault(directory, []).append(node)
 
+    def on_untested(self, when, directory, text):
+        """RETURN: None. A TEST directory holding no test: its hint, held
+        for the closing block -- in every tier but SILENT (D-81)."""
+        self.untested_db[directory] = text
+
     def on_dir_done(self, when, directory, good, fail_db):
         """RETURN: None. Accounted for the roll-call; a line in the
         VERBOSE tier alone -- badge 'ROLL ', distinct from a single
@@ -1473,6 +1479,7 @@ class CPlainFlow(CRunReportReceiver):
         if not fail_dir_list:
             self._write_refused(write, w)
             self._write_frame_notes(write, w)
+            self._write_untested(write, w)
             self._write_silent(write, w)
             write("=" * w)
             self._write_final_bar(write, w)
@@ -1523,9 +1530,23 @@ class CPlainFlow(CRunReportReceiver):
             write(self.vocabulary.help_hint)
         self._write_refused(write, w)
         self._write_frame_notes(write, w)
+        self._write_untested(write, w)
         self._write_silent(write, w)
         write("=" * w)
         self._write_final_bar(write, w)
+
+    def _write_untested(self, write, w):
+        """
+        RETURN: None. One HINT per TEST directory that holds no test
+                (2026-12-01, r-10j, D-81): why -- its conf does not read,
+                or nothing in it is configured as a test. Nothing where
+                every directory holds one.
+        """
+        if not self.untested_db: return
+        write("")
+        for directory in sorted(self.untested_db):
+            write("HINT  %s: %s" % (self._named(directory),
+                                    self.untested_db[directory]))
 
     def _write_final_bar(self, write, w):
         """
@@ -1534,6 +1555,8 @@ class CPlainFlow(CRunReportReceiver):
                 nothing was counted.
 
         AN UNACCEPTED NOMINAL IS A FAILURE, counted as one (O-25).
+        THE LINE ALWAYS STANDS (2026-12-01, D-81): a script reading the
+        last lines finds one, '0 ok, 0 fail' included.
         """
         ok_n   = sum(1 for node_db in self.verdict_db.values()
                      for verdict in node_db.values() if verdict == "ok")
@@ -1547,7 +1570,7 @@ class CPlainFlow(CRunReportReceiver):
                         seconds=self._elapsed_seconds(),
                         total=None if self.started_at is None
                               else "%.2f" % (time.monotonic() - self.started_at),
-                        vocabulary=self.vocabulary)
+                        vocabulary=self.vocabulary, always_f=True)
         if not line_list: return
         write("")
         for line in line_list: write(line)
@@ -1765,14 +1788,16 @@ def hint_line_list(item_list, vocabulary, fail_ink=str, directory_ink=str):
 
 def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
                       refused_n=0, meta_n=0, seconds=None, total=None,
-                      vocabulary=RUN_VOCABULARY, not_run_n=0):
+                      vocabulary=RUN_VOCABULARY, not_run_n=0,
+                      always_f=False):
     """
     RETURN: list[str], THE CLOSING TWO LINES: one line of numbers under
             the prefix 'RESULTS:', then one bordered bar of width 'w'
             whose green, yellow and red regions are the ok, skipped and
             failed counts IN PROPORTION -- the shape of the run, read
-            before its numbers are. Empty where nothing was counted;
-            the numbers alone where nothing was drawn.
+            before its numbers are. Empty where nothing was counted --
+            unless 'always_f' (the run's own flow, D-81); the numbers
+            alone where nothing was drawn.
 
             RESULTS: <ok> ok, <fail> fail,
                      [<skip> skip,] [<refused> refused,] [<meta> meta,]
@@ -1805,7 +1830,8 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     drawn with the failures.
     """
     run_n = ok_n + fail_n
-    if run_n == 0 and skip_n == 0 and refused_n == 0 and not not_run_n:
+    if run_n == 0 and skip_n == 0 and refused_n == 0 and not not_run_n \
+       and not always_f:
         return []
 
     #  THE COUNTING WORDS ARE THE FLOW'S (D-40): 'ok' and 'fail' for a
