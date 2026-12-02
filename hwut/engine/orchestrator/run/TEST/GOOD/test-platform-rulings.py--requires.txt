@@ -1,0 +1,14 @@
+$ hwut.run --exclude-platform linux --exclude-dir xyz --requires=iverilog   [exit 0]
+    NOTE  the selection is empty: no test case answers the wish
+    DIRECTORIES                                             1 ok, 0 fail,
+       +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+       '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
+    RESULTS: 1 ok, 0 fail, 1 skip
+$ hwut.run --exclude-platform linux --exclude-dir xyz --requires=ghdl   [exit 2]
+    REFUSED: CONFIGURATION: '--requires=ghdl': no platform the run takes offers 'ghdl' => a platform announcing it, '-p <platform>'
+$ hwut.run --exclude-platform linux --requires   [exit 2]
+    REFUSED: '--requires' stands without a tool; write '--requires=<tool>[,<tool>]'
+$ hwut.run --exclude-platform linux --requires=a,,b   [exit 2]
+    REFUSED: '--requires=a,,b': an empty tool between commas
+SUCCESS: refused before the run, named; outside the wish silent.
+<hwut-end>

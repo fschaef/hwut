@@ -317,6 +317,67 @@ def case_refusal(decision, app_set, test, choice):
            % (", ".join(missing), decision.platform or LOCAL_PLATFORM)
 
 
+#  A CONFIGURATION ERROR (platforms P-2, P-4, P-5, P-8; ruled 2026-12-01):
+#  refused before the run, attributed to no test run -- nothing enters a
+#  book, no case fails.
+CONFIGURATION_OPENER = "CONFIGURATION:"
+
+
+def configuration_refusal_f(reason):
+    """RETURN: bool, the refusal 'reason' is a configuration error -- the
+    run is refused before it begins (P-5), no case is attributed it."""
+    return (reason or "").startswith(CONFIGURATION_OPENER)
+
+
+def requiring_conf_name(directory, tool, top):
+    """
+    RETURN: str, where 'tool' is REQUIRED for the absolute 'directory',
+            named from 'top': the nearest 'hwut.conf' at or above it that
+            states it ('<dir>/hwut.conf'), else the root's setup.conf.
+    """
+    from ..exploration.tree_explorer import own_requires
+    outermost = root_conf_directory(directory)
+    here = os.path.abspath(directory)
+    while True:
+        if tool in own_requires(here):
+            return "%s/hwut.conf" % _name_of(here, top)
+        if here == outermost or os.path.dirname(here) == here: break
+        here = os.path.dirname(here)
+    return "%s/%s" % (_name_of(outermost, top), ROOT_CONF_NAME)
+
+
+def unoffered_tuple(required, defined):
+    """RETURN: tuple of str, the tools of 'required' NO platform of
+    'defined' announces (P-1: only a platform's explicit 'tools'
+    answers a 'requires')."""
+    offered = {t for _, spec in defined for t in spec.get("tools", ())}
+    return tuple(t for t in dict.fromkeys(required) if t not in offered)
+
+
+def configuration_text(where, tool_tuple, out_text):
+    """
+    RETURN: str, the refusal of a configuration error: what -- the tools
+            '<where>' requires that no defined platform offers --, where
+            they are declared, and the way past: a platform announcing
+            them, or the wishlist ('out_text').
+    """
+    return "%s %s requires %s; no platform of %s offers %s => a platform " \
+           "announcing %s, or leave it out of the wish (%s)" \
+           % (CONFIGURATION_OPENER, where,
+              ", ".join("'%s'" % t for t in tool_tuple), ROOT_CONF_NAME,
+              "it" if len(tool_tuple) == 1 else "them",
+              "it" if len(tool_tuple) == 1 else "them", out_text)
+
+
+def unexplained_case_tuple(outermost, required):
+    """RETURN: tuple of str, the tools of 'required' 'HWUT_ROOT/tools.rst'
+    does not explain (P-8: it binds every 'requires', a test's header and
+    a choice included); empty where the file does not stand."""
+    explained = explained_tool_set(outermost)
+    if explained is None: return ()
+    return tuple(t for t in dict.fromkeys(required) if t not in explained)
+
+
 def owner_of(decision_db, directory):
     """
     RETURN: CBubbleDecision of the deepest bubble of 'decision_db' at or

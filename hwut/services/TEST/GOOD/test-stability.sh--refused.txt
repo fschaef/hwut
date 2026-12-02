@@ -6,9 +6,10 @@ STDOUT {
                               [--exclude <target>]... [--dir <glob>]...
                               [--exclude-dir <glob>]... [--wishlist <file>]...
                               [-l|--label <expr>] [--language=<name>]...
-                              [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                              [--repeat=<n>] [--cadence] [--byte-pedantic]
-                              [--strategy=<name>] [--verbose] [--directory=<path>]
+                              [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                              [<file-glob> [choice-glob]...] [--repeat=<n>]
+                              [--cadence] [--byte-pedantic] [--strategy=<name>]
+                              [--verbose] [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
@@ -18,9 +19,10 @@ STDOUT {
                               [--exclude <target>]... [--dir <glob>]...
                               [--exclude-dir <glob>]... [--wishlist <file>]...
                               [-l|--label <expr>] [--language=<name>]...
-                              [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                              [--repeat=<n>] [--cadence] [--byte-pedantic]
-                              [--strategy=<name>] [--verbose] [--directory=<path>]
+                              [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                              [<file-glob> [choice-glob]...] [--repeat=<n>]
+                              [--cadence] [--byte-pedantic] [--strategy=<name>]
+                              [--verbose] [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
@@ -30,9 +32,10 @@ STDOUT {
                               [--exclude <target>]... [--dir <glob>]...
                               [--exclude-dir <glob>]... [--wishlist <file>]...
                               [-l|--label <expr>] [--language=<name>]...
-                              [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                              [--repeat=<n>] [--cadence] [--byte-pedantic]
-                              [--strategy=<name>] [--verbose] [--directory=<path>]
+                              [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                              [<file-glob> [choice-glob]...] [--repeat=<n>]
+                              [--cadence] [--byte-pedantic] [--strategy=<name>]
+                              [--verbose] [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
@@ -42,9 +45,10 @@ STDOUT {
                               [--exclude <target>]... [--dir <glob>]...
                               [--exclude-dir <glob>]... [--wishlist <file>]...
                               [-l|--label <expr>] [--language=<name>]...
-                              [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                              [--repeat=<n>] [--cadence] [--byte-pedantic]
-                              [--strategy=<name>] [--verbose] [--directory=<path>]
+                              [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                              [<file-glob> [choice-glob]...] [--repeat=<n>]
+                              [--cadence] [--byte-pedantic] [--strategy=<name>]
+                              [--verbose] [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
@@ -54,9 +58,10 @@ STDOUT {
                               [--exclude <target>]... [--dir <glob>]...
                               [--exclude-dir <glob>]... [--wishlist <file>]...
                               [-l|--label <expr>] [--language=<name>]...
-                              [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                              [--repeat=<n>] [--cadence] [--byte-pedantic]
-                              [--strategy=<name>] [--verbose] [--directory=<path>]
+                              [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                              [<file-glob> [choice-glob]...] [--repeat=<n>]
+                              [--cadence] [--byte-pedantic] [--strategy=<name>]
+                              [--verbose] [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
@@ -66,9 +71,10 @@ STDOUT {
                               [--exclude <target>]... [--dir <glob>]...
                               [--exclude-dir <glob>]... [--wishlist <file>]...
                               [-l|--label <expr>] [--language=<name>]...
-                              [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                              [--repeat=<n>] [--cadence] [--byte-pedantic]
-                              [--strategy=<name>] [--verbose] [--directory=<path>]
+                              [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                              [<file-glob> [choice-glob]...] [--repeat=<n>]
+                              [--cadence] [--byte-pedantic] [--strategy=<name>]
+                              [--verbose] [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
@@ -78,8 +84,9 @@ STDOUT {
                               [--exclude <target>]... [--dir <glob>]...
                               [--exclude-dir <glob>]... [--wishlist <file>]...
                               [-l|--label <expr>] [--language=<name>]...
-                              [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                              [--repeat=<n>] [--cadence] [--byte-pedantic]
-                              [--strategy=<name>] [--verbose] [--directory=<path>]
+                              [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                              [<file-glob> [choice-glob]...] [--repeat=<n>]
+                              [--cadence] [--byte-pedantic] [--strategy=<name>]
+                              [--verbose] [--directory=<path>]
 }
 <hwut-end>

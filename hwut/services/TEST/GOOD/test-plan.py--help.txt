@@ -9,8 +9,9 @@ $ hwut.plan --help
                   [--glob <target>]... [--exclude <target>]...
                   [--dir <glob>]... [--exclude-dir <glob>]...
                   [--wishlist <file>]... [-l|--label <expr>]
-                  [--language=<name>]... [--faster-than=<sec>]
-                  [<file-glob> [choice-glob]...] [--directory=<path>]
+                  [--language=<name>]... [--requires=<tool>[,<tool>]]
+                  [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                  [--directory=<path>]
 
     DESCRIPTION
         hwut.plan           the plan of everything the directory offers:
@@ -73,6 +74,11 @@ $ hwut.plan --help
                             (it warns instead)
         --language=<name>   the runs of test applications of that language;
                             several are a union, narrowing against the rest
+        --requires=<tool>[,<tool>]
+                            the runs that REQUIRE one of the tools -- their
+                            directory's 'requires', their header's or their
+                            choice's; a tool no platform the run takes
+                            offers is refused before the run
         --faster-than=<seconds>
                             the runs this machine last saw finish faster
                             than that; one this machine never saw is not

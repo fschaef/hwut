@@ -1,6 +1,5 @@
 --- the probe's program not on PATH
 $ --exclude-platform linux
-    not-run  linux          ''         available linux/: requires ghdl, held by linux; specified local
     PLANNED: TEST, both/TEST, none/TEST, none/deep/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
@@ -11,7 +10,6 @@ $ --exclude-platform linux
     FAIL     none/deep/TEST test-e.sh -- platform local does not provide tool iverilog (not on PATH: hwut-bubble-probe; HWUT_ROOT/tools.rst probe)
 --- a stand-in first on PATH
 $ --exclude-platform linux
-    not-run  linux          ''         available linux/: requires ghdl, held by linux; specified local
     PLANNED: TEST, both/TEST, none/TEST, none/deep/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1

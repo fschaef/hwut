@@ -291,10 +291,13 @@ def _decided_elsewhere(directory, wish, arguments, word_list, write):
     from ....engine import platforms
     from ....engine.orchestrator.plan.bubble import (HANDED, NOT_RUN,
                                                      PlatformRefused,
+                                                     configuration_text,
                                                      governing_decision,
-                                                     missing_text)
+                                                     missing_text,
+                                                     requiring_conf_name,
+                                                     unoffered_tuple)
     from ....engine.orchestrator.exploration.tree_explorer import \
-        root_conf_directory
+        ascended_spec, root_conf_directory
     try:
         decision = governing_decision(directory, wish)
     except PlatformRefused as error:
@@ -308,6 +311,20 @@ def _decided_elsewhere(directory, wish, arguments, word_list, write):
     if decision.state == NOT_RUN and decision.reason == "reachable":
         write("REFUSED: %s" % missing_text(((decision.platform,
                                              decision.why),)))
+        return E_ExitCode.REFUSED
+    if decision.state == NOT_RUN and decision.platform_tuple \
+       and not decision.required_tuple:
+        #  NO DEFINED PLATFORM OFFERS WHAT IT REQUIRES: a configuration
+        #  error, refused (platforms P-2, P-5, ruled 2026-12-01).
+        defined = ascended_spec(root_conf_directory(directory))[0] \
+                  .platform_tuple or ()
+        lacking = unoffered_tuple(decision.platform_tuple, defined) \
+                  or tuple(decision.platform_tuple)
+        top = root_conf_directory(directory)
+        where = "; ".join(sorted({requiring_conf_name(decision.path, t, top)
+                                  for t in lacking}))
+        write("REFUSED: %s" % configuration_text(
+            where, lacking, "play another directory"))
         return E_ExitCode.REFUSED
     if decision.state == NOT_RUN:
         write("NOTE  %s" % decision.text)

@@ -20,8 +20,9 @@ STDOUT {
                             [--glob <target>]... [--exclude <target>]...
                             [--dir <glob>]... [--exclude-dir <glob>]...
                             [--wishlist <file>]... [-l|--label <expr>]
-                            [--language=<name>]... [--faster-than=<sec>]
-                            [<file-glob> [choice-glob]...] [--directory=<path>]
+                            [--language=<name>]... [--requires=<tool>[,<tool>]]
+                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                            [--directory=<path>]
 }
 --- ':/:' without a choice, refused by name
 STATUS: 2
@@ -31,8 +32,9 @@ STDOUT {
                             [--glob <target>]... [--exclude <target>]...
                             [--dir <glob>]... [--exclude-dir <glob>]...
                             [--wishlist <file>]... [-l|--label <expr>]
-                            [--language=<name>]... [--faster-than=<sec>]
-                            [<file-glob> [choice-glob]...] [--directory=<path>]
+                            [--language=<name>]... [--requires=<tool>[,<tool>]]
+                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                            [--directory=<path>]
 }
 --- a lone ':' is no elision mark
 STATUS: 2
@@ -42,7 +44,8 @@ STDOUT {
                             [--glob <target>]... [--exclude <target>]...
                             [--dir <glob>]... [--exclude-dir <glob>]...
                             [--wishlist <file>]... [-l|--label <expr>]
-                            [--language=<name>]... [--faster-than=<sec>]
-                            [<file-glob> [choice-glob]...] [--directory=<path>]
+                            [--language=<name>]... [--requires=<tool>[,<tool>]]
+                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                            [--directory=<path>]
 }
 <hwut-end>

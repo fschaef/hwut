@@ -1,0 +1,11 @@
+$ hwut.run --exclude-platform linux --exclude-dir xyz   [exit 2]
+    REFUSED: CONFIGURATION: none/TEST/test-h.sh (its header) requires 'xyz'; no platform of HWUT_ROOT/setup.conf offers it => a platform announcing it, or leave it out of the wish ('--exclude test-h.sh', a label)
+             CONFIGURATION: none/TEST/test-k.sh [two] (its header) requires 'qwe'; no platform of HWUT_ROOT/setup.conf offers it => a platform announcing it, or leave it out of the wish ('--exclude test-k.sh', a label)
+    written: nothing
+$ hwut.run --exclude-platform linux --exclude-dir xyz --exclude test-h.sh --exclude test-k.sh   [exit 0]
+    DIRECTORIES                                             2 ok, 0 fail,
+       +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+       '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 2 ok, 0 fail, 3 skip
+SUCCESS: refused before the run, named; outside the wish silent.
+<hwut-end>

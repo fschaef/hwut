@@ -127,3 +127,66 @@ COST      'hwut.help' walks the tree's confs (20 s on this tree). A
           labelled directory whose book lacks a run the label would
           take still counts it as not selected: the book is the
           knowledge, an application never interviewed.
+
+PL-5  A TOOL NO PLATFORM OFFERS IS A CONFIGURATION ERROR; WHAT NO
+      SPECIFIED PLATFORM TAKES IS OUTSIDE THE WISH (ruled 2026-12-01 on
+      the book's D-81, D-84, D-85, section 5 Q1/Q2; measured on c062cd4;
+      SUPERSEDES intend/45 R-6 for these cases)
+
+PROBLEM   A directory requiring a tool no defined platform announces was a
+          NOTE, '[PLATFORM not available] ... no platform holds it', and
+          counted 'directories not run'; a header requiring one was
+          REFUSED per case and the run went on. A directory a defined but
+          unspecified platform would take was said and counted the same
+          way -- the wish's own narrowing reported as a gap.
+
+DECISION  The author's rulings P-1..P-10:
+          P-1  explicit pairs with explicit: a 'requires' is answered only
+               by a platform's explicit 'tools'.
+          P-2  no defined platform offers a required tool: a
+               CONFIGURATION error; no attempt on 'local'.
+          P-3  a platform announcing a tool it does not provide: a
+               PROVISION error, as built (ENVIRONMENT FAIL, R-5).
+          P-4  a configuration error is attributed to no test run:
+               nothing enters a book, no case fails; it says what and
+               where it was declared.
+          P-5  refused BEFORE the run, as o-52, o-53 and a platform
+               missing; the way past is the wishlist ('--exclude-dir',
+               '--exclude', a label).
+          P-6  '-p' and '--exclude-platform' narrow like a place: what no
+               specified platform takes is outside the wish -- no NOTE, no
+               marker, not counted.
+          P-7  '--requires=<tool>[,<tool>]' selects the runs that require
+               a tool -- directory (inherited), header, choice; a tool no
+               specified platform offers is a configuration error.
+          P-8  'HWUT_ROOT/tools.rst' binds every 'requires' -- a
+               definition, a directory, a header, a choice.
+          P-9  a test run is its application and choice: one book row per
+               case; per-platform results need two tests.
+          P-10 D-81: exit 3 stays, RESULTS always printed (services E-241).
+
+BUILT     plan/bubble.py: 'unoffered_tuple', 'requiring_conf_name' (the
+          nearest hwut.conf stating the tool, else the root's setup.conf),
+          'configuration_text', 'unexplained_case_tuple',
+          CONFIGURATION_OPENER. run/orchestrate.py: a wanted directory
+          without a candidate -> PlatformRefused before the walk's tree is
+          planned; the case gate refuses a header or choice (tools.rst
+          first, then no platform), collected and raised before the
+          first event; a case whose tools no specified platform offers
+          answers OUTSIDE_WISH ('' -- plan/determine.py: not run, not
+          refused, not counted); remaining 'available' not-runs are not
+          said. wish.py: '--requires=' (Wish.required_tool_tuple, far
+          argv, states_nothing_f); task_list_query.py: the selection.
+          lib/run/play.py: a directory without a candidate REFUSED, the
+          same words. Page: run/TEST/test-platform-rulings.py.
+
+NOT COVERED  A case whose header requires a tool a SPECIFIED platform
+          offers while its bubble runs elsewhere ('local'): the o-59
+          REFUSED per case stays (test-bubble.py header). 'hwut.play' of
+          a directory a defined but unspecified platform takes keeps its
+          NOTE and EMPTY: play names the directory, so silence would hide
+          why nothing played. The '[PLATFORM not available]' marker in
+          display/plain.py has no case any more; left in place.
+          'tools.rst' unexplaining a DIRECTORY's 'requires' stays the
+          o-52 refusal, which the wishlist does not pass (it reads every
+          conf before the wish narrows).

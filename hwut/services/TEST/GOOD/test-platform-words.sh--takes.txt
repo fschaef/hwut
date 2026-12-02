@@ -4,14 +4,14 @@ $ run --plain
 $ run -p linux --plain
     STATUS: 3
     NOTE  -p linux: no directory below requires it
-    RESULTS: 0 ok, 0 fail, 1 directory not run
+    RESULTS: 0 ok, 0 fail
 $ run -p local --plain
     STATUS: 0
     RESULTS: 1 ok, 0 fail
 $ run --exclude-local -p linux --plain
     STATUS: 3
     NOTE  -p linux: no directory below requires it
-    RESULTS: 0 ok, 0 fail, 1 directory not run
+    RESULTS: 0 ok, 0 fail
 $ run --exclude-local --plain
     STATUS: 2
     REFUSED: the platform words leave no platform: defined local; excluded local

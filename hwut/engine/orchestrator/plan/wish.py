@@ -175,7 +175,8 @@ USAGE_TOKEN_TUPLE = ("[--fail]", "[--pass]", "[--since=<point>]",
                      "[--dir <glob>]...",
                      "[--exclude-dir <glob>]...",
                      "[--wishlist <file>]...", "[-l|--label <expr>]",
-                     "[--language=<name>]...", "[--faster-than=<sec>]")
+                     "[--language=<name>]...", "[--requires=<tool>[,<tool>]]",
+                     "[--faster-than=<sec>]")
 
 _USAGE_WORD_RE = re.compile(r"-{1,2}[A-Za-z][\w-]*")
 
@@ -288,6 +289,11 @@ HELP = """SELECTION -- the wish; an absent keyword asks nothing
                         (it warns instead)
     --language=<name>   the runs of test applications of that language;
                         several are a union, narrowing against the rest
+    --requires=<tool>[,<tool>]
+                        the runs that REQUIRE one of the tools -- their
+                        directory's 'requires', their header's or their
+                        choice's; a tool no platform the run takes
+                        offers is refused before the run
     --faster-than=<seconds>
                         the runs this machine last saw finish faster
                         than that; one this machine never saw is not
@@ -354,6 +360,12 @@ class Wish:
     #  and only the one who runs may take it -- per run, on the command
     #  line.
     ignored_cap_tuple: tuple = ()
+    #  THE RUNS THAT REQUIRE A TOOL (platforms P-7, ruled 2026-12-01):
+    #  '--requires=<tool>[,<tool>]', spelt as the configuration key; a
+    #  run is wanted where what it requires -- its directory's
+    #  'requires' (inherited), its header's, its choice's -- holds one of
+    #  them. A UNION, like '--language'.
+    required_tool_tuple: tuple = ()
     #  THE PLATFORM THIS RUN IS (spec/42, THE RULE: "over there, a far
     #  run's own 'local' IS the platform it was handed to"): written by the
     #  near hand-over alone ('far_argv'), never by a person.
@@ -400,6 +412,8 @@ class Wish:
             argv += ["--dir" if sign == "+" else "--exclude-dir", glob_text]
         if self.label_spec is not None: argv += ["--label", self.label_spec]
         argv += ["--language=" + name for name in self.language_tuple]
+        if self.required_tool_tuple:
+            argv.append("--requires=" + ",".join(self.required_tool_tuple))
         if self.faster_than_ms is not None:
             argv.append("--faster-than=%g" % (self.faster_than_ms / 1000.0))
         return argv
@@ -461,6 +475,7 @@ class Wish:
                     or self.exclude_dir_tuple or self.dir_tuple) \
                and self.since_spec is None and self.until_spec is None \
                and self.label_spec is None and not self.language_tuple \
+               and not self.required_tool_tuple \
                and self.faster_than_ms is None
 
     def states_no_case_rule_f(self):
@@ -478,6 +493,7 @@ class Wish:
                     or self.exclude_tuple) \
                and self.since_spec is None and self.until_spec is None \
                and self.label_spec is None and not self.language_tuple \
+               and not self.required_tool_tuple \
                and self.faster_than_ms is None
 
     def asks_glob_f(self):
@@ -538,6 +554,9 @@ class Wish:
             part_list.append('--label "%s"' % self.label_spec)
         part_list.extend("--language=%s" % name
                          for name in self.language_tuple)
+        if self.required_tool_tuple:
+            part_list.append("--requires=%s"
+                             % ",".join(self.required_tool_tuple))
         if self.faster_than_ms is not None:
             part_list.append("--faster-than=%g"
                              % (self.faster_than_ms / 1000.0))
@@ -601,6 +620,7 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
     digest_list      = []
     label_spec       = None
     language_list    = []
+    required_tool_list = []
     faster_than_ms   = None
     platform_list    = []
     excluded_list    = []
@@ -807,6 +827,20 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                 raise WishError("'--faster-than=%s': a span must be "
                                 "positive" % text)
             faster_than_ms = int(seconds * 1000)
+        elif argument == "--requires":
+            raise WishError("'--requires' stands without a tool; write "
+                            "'--requires=<tool>[,<tool>]'")
+        elif argument.startswith("--requires="):
+            tool_list = [t.strip() for t in
+                         argument[len("--requires="):].split(",")]
+            if not any(tool_list):
+                raise WishError("'--requires=' names no tool")
+            if not all(tool_list):
+                raise WishError("'%s': an empty tool between commas"
+                                % argument)
+            for tool in tool_list:
+                if tool not in required_tool_list:
+                    required_tool_list.append(tool)
         elif argument == "--language":
             raise WishError("'--language' stands without a name; write "
                             "'--language=python'")
@@ -850,6 +884,7 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                  exclude_local_f=exclude_local_f,
                  excluded_platform_tuple=tuple(excluded_list),
                  ignored_cap_tuple=tuple(ignored_cap_list),
+                 required_tool_tuple=tuple(required_tool_list),
                  as_platform=as_platform),
             rest_list)
 

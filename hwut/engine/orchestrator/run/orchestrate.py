@@ -33,10 +33,21 @@ from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
 from ..plan.bubble                 import (HANDED, NOT_RUN, RUN,
-                                           case_refusal, decider,
+                                           CONFIGURATION_OPENER,
+                                           PlatformRefused, _specified,
+                                           candidate_tuple,
+                                           case_refusal, case_required_tuple,
+                                           configuration_refusal_f,
+                                           configuration_text, decider,
                                            decision_tuple, missing_text,
                                            owner_of, PlatformMissing,
-                                           tool_absent_refusal_f)
+                                           requiring_conf_name,
+                                           tool_absent_refusal_f,
+                                           unexplained_case_tuple,
+                                           unoffered_tuple)
+from ..exploration.tree_explorer   import ascended_spec, root_conf_directory
+from hwut.auxiliary.no_entry       import TOOLS_FILE_NAME
+from ..plan.determine              import OUTSIDE_WISH
 from ...                           import platforms
 from ..plan.wish                   import unrequired_platform_note_tuple
 from ..plan.label                  import parse_expression, selects_below_f
@@ -916,6 +927,37 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     #  one (ruled 2026-11-27, "(b)") -- and that is not there is said,
     #  with the words that take it out: nothing is interviewed, nothing
     #  run, and nothing said of the tests it holds.
+    #  A CONFIGURATION ERROR STOPS THE RUN BEFORE IT BEGINS (platforms
+    #  P-2, P-5, ruled 2026-12-01): a wanted directory requiring a tool NO
+    #  defined platform offers -- refused, named, the way past the
+    #  wishlist; nothing is attributed to a test run (P-4).
+    outermost = root_conf_directory(root)
+    defined   = ascended_spec(outermost)[0].platform_tuple or ()
+    configuration_list = []
+    for d in not_run_list:
+        if d.reason != "available" or not d.platform_tuple: continue
+        if d.required_tuple or not owned(d): continue   # a candidate: P-6
+        #  No platform offers a tool -- or none offers them all at once.
+        lacking = unoffered_tuple(d.platform_tuple, defined) \
+                  or tuple(d.platform_tuple)
+        where = "; ".join(sorted({requiring_conf_name(d.path, t, root)
+                                  for t in lacking}))
+        configuration_list.append(configuration_text(
+            where, lacking, "'--exclude-dir %s', a label" % d.name))
+    #  '--requires=<tool>' ASKS FOR A TOOL NO PLATFORM THE RUN TAKES
+    #  OFFERS (P-7): the same configuration error.
+    specified, _shown = _specified(wish, defined)
+    offered = {t for name, spec in defined if name in specified
+               for t in spec.get("tools", ())}
+    asked = tuple(t for t in wish.required_tool_tuple if t not in offered)
+    if asked:
+        configuration_list.append(
+            "%s '--requires=%s': no platform the run takes offers %s => a "
+            "platform announcing it, '-p <platform>'"
+            % (CONFIGURATION_OPENER, ",".join(wish.required_tool_tuple),
+               ", ".join("'%s'" % t for t in asked)))
+    if configuration_list:
+        raise PlatformRefused(("\n" + " " * 9).join(configuration_list))
     missing_list = [(d.platform, d.why)
                     for d in not_run_list
                     if d.reason == "reachable" and owned(d)]
@@ -967,16 +1009,51 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
             return Bookkeeper(os.path.normpath(os.path.join(root, directory)))
     def case_gate(directory, app_set):
         """RETURN: callable, 'admit(test, choice)' refusing a case whose
-        header requires a tool its bubble's platform does not announce."""
+        header requires a tool no defined platform offers, or one
+        'HWUT_ROOT/tools.rst' does not explain -- configuration errors
+        (P-2, P-8) -- or one its bubble's platform does not announce."""
         owner = owner_of(decision_db, directory)
-        return lambda test, choice: case_refusal(owner, app_set, test,
-                                                 choice)
+
+        def admit(test, choice):
+            own = case_required_tuple(app_set, test, choice)
+            name = os.path.relpath(os.path.join(directory, test),
+                                   os.path.abspath(root))
+            case = "%s%s" % (name, " [%s]" % choice if choice else "")
+            unexplained = unexplained_case_tuple(outermost, own)
+            if unexplained:
+                return "%s %s requires %s; %s does not explain %s -- add " \
+                       "%s" % (CONFIGURATION_OPENER, case,
+                               ", ".join("'%s'" % t for t in unexplained),
+                               TOOLS_FILE_NAME,
+                               "it" if len(unexplained) == 1 else "them",
+                               ", ".join("'[[%s]]'" % t
+                                         for t in unexplained))
+            lacking = unoffered_tuple(own, defined)
+            if lacking:
+                return configuration_text(
+                    "%s (its header)" % case, lacking,
+                    "'--exclude %s', a label" % test)
+            #  NO SPECIFIED PLATFORM TAKES IT: outside the wish (P-6).
+            if owner is not None and own:
+                whole = tuple(owner.platform_tuple or ()) + own
+                if not any(c in specified
+                           for c in candidate_tuple(whole, defined)):
+                    return OUTSIDE_WISH
+            return case_refusal(owner, app_set, test, choice)
+        return admit
 
     tree_plan = determine_tree(tree, wish,
                                bookkeeper_factory = factory,
                                build_interview    = build_interview,
                                label_view         = label_view,
                                case_gate          = case_gate)
+    #  A CASE'S CONFIGURATION ERROR, as a directory's: refused before the
+    #  run (P-2, P-5, P-8), attributed to no test run (P-4).
+    configuration_list = list(dict.fromkeys(
+        reason for entry in tree_plan for _name, reason in entry.refused_tuple
+        if configuration_refusal_f(reason)))
+    if configuration_list:
+        raise PlatformRefused(("\n" + " " * 9).join(configuration_list))
     #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
@@ -985,7 +1062,11 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                                      for _name, reason in entry.refused_tuple),
                                     wish.ignored_cap_tuple)
     not_run_n, said_list = 0, []
-    for decision in not_run_list:
+    #  WHAT NO SPECIFIED PLATFORM TAKES IS OUTSIDE THE WISH (platforms
+    #  P-6, ruled 2026-12-01): no NOTE, no marker, not counted -- a
+    #  dentist need say nothing about my digestive tract. What no DEFINED
+    #  platform takes was refused above (P-2).
+    for decision in (d for d in not_run_list if d.reason != "available"):
         #  WHAT THE LABEL SELECTS NOTHING OF is not asked about: neither
         #  said nor counted (ruled 2026-11-27).
         mine_n = len(owned(decision))

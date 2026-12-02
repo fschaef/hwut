@@ -1,0 +1,4 @@
+$ hwut.run --exclude-platform linux --exclude-dir xyz   [exit 2]
+    REFUSED: CONFIGURATION: none/TEST/test-v.sh requires 'vcs'; HWUT_ROOT/tools.rst does not explain it -- add '[[vcs]]'
+SUCCESS: refused before the run, named; outside the wish silent.
+<hwut-end>

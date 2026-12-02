@@ -1,0 +1,10 @@
+$ hwut.run --exclude-platform linux   [exit 2]
+    REFUSED: CONFIGURATION: xyz/hwut.conf requires 'xyz'; no platform of HWUT_ROOT/setup.conf offers it => a platform announcing it, or leave it out of the wish ('--exclude-dir xyz', a label)
+    written: nothing
+$ hwut.run --exclude-platform linux --exclude-dir xyz   [exit 0]
+    DIRECTORIES                                             2 ok, 0 fail,
+       +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+       '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
+    RESULTS: 2 ok, 0 fail
+SUCCESS: refused before the run, named; outside the wish silent.
+<hwut-end>

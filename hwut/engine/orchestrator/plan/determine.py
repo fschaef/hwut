@@ -59,6 +59,12 @@ from .form import (CExclusionSet, CPlanLink, CPlanNode, CTestPlan,
 #  ('orchestrate', the book's reviewers 2026-10-19).
 EMPTY_SELECTION_STR = "the selection is empty: no test case answers the wish"
 
+#  'admit' answering '' -- the case is OUTSIDE THE WISH (platforms P-6,
+#  ruled 2026-12-01): no specified platform takes it; it is not run, not
+#  refused, not counted.
+OUTSIDE_WISH = ""
+
+
 def determine(app_set, task_list, build_interview=None, admit=None):
     """
     RETURN: [0] CTestPlan, what the wish comes to on this directory.
@@ -74,7 +80,8 @@ def determine(app_set, task_list, build_interview=None, admit=None):
     'build_interview' answers which build actions the selected cases
     need; the specification's own answer where none is handed down.
     'admit(source_file, choice)' answers None where the case may run
-    and a one-line reason where it may not (E-41: no nominal stands);
+    and a one-line reason where it may not (E-41: no nominal stands),
+    OUTSIDE_WISH ('') where no specified platform takes it (P-6);
     None admits everything.
 
     Raises SelectionError out of the task list, unchanged: a wish
@@ -87,17 +94,20 @@ def determine(app_set, task_list, build_interview=None, admit=None):
     report_list  = []
     refused_list = []
     if admit is not None:
-        admitted_list = []
+        admitted_list, outside_n = [], 0
         for case in case_list:
             reason = admit(case.source_file, case.choice)
             if reason is None:
                 admitted_list.append(case)
                 continue
+            if reason == OUTSIDE_WISH:
+                outside_n += 1          # P-6: not run, not said, not counted
+                continue
             name = case.source_file if case.choice is None \
                    else "%s %s" % (case.source_file, case.choice)
             refused_list.append((name, reason))
         case_list = admitted_list
-    if not case_list and not refused_list:
+    if not case_list and not refused_list and not (admit and outside_n):
         report_list.append(EMPTY_SELECTION_STR)
 
     case_list, implied_db = _closed(case_list, app_set)

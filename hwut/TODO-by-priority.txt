@@ -572,6 +572,12 @@ TIER 5  WAITING ON A RULING
          stands; one HINT per TEST directory without a test (the conf
          that does not read, or the dubiousity). OPEN: FAIL or a state of
          its own; wallflowers listed or not.
+[x] D-84, D-85, section 5 Q1/Q2  platforms, the book's questions.
+         RULED 2026-12-01 (platforms PL-5, P-1..P-10) and BUILT: a tool
+         no defined platform offers is a configuration error refused
+         before the run (directory, header, choice; tools.rst binds all);
+         what no specified platform takes is outside the wish, silent;
+         '--requires=<tool>' selects. intend/45 R-6 superseded.
 [ ] r-10c  0n r-3: with the procsitter tests green under their own
          caps (O-20), is "cap a containment test at all" still open?
 [ ] r-10d  B-2 residue: '--format' on hwut.run (reached by

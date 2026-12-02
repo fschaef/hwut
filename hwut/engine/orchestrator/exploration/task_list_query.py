@@ -219,6 +219,7 @@ class CTestTaskListQuery(CTestTaskList):
         """
         self._settle_label()
         self._settle_language(app_set)
+        self._settle_requires(app_set)
         every = CTestTaskListAll().get_test_cases(app_set)
         #  A wish stating nothing takes ALL AVAILABLE -- unless a
         #  standard label stands somewhere, for then 'available' is
@@ -260,6 +261,7 @@ class CTestTaskListQuery(CTestTaskList):
         """
         if self._dir_ruled_out_f():                         return False
         if self._outside_language_f(case):                  return False
+        if self._outside_requires_f(case):                  return False
         if self._excluded_f(case):                          return False
         if self.wish.asks_glob_f() and not self._glob_hit_f(case):
             return False
@@ -394,6 +396,33 @@ class CTestTaskListQuery(CTestTaskList):
         if not self.wish.language_tuple: return False
         return self.language_db.get(case.source_file) \
                not in self.wish.language_tuple
+
+    def _settle_requires(self, app_set):
+        """
+        RETURN: None. Settles the wish's tool question ('--requires',
+                platforms P-7) for THIS app set: what the directory
+                requires -- inherited down the hwut.conf files and its
+                own -- noted for the predicate, beside the app set.
+        """
+        if not self.wish.required_tool_tuple: return
+        from .tree_explorer import ascended_spec, own_requires
+        here = os.path.join(self.root or "", self.directory or "")
+        self.directory_required = tuple(
+            ascended_spec(here)[0].requires_tuple or ()) + own_requires(here)
+        self.requires_app_set   = app_set
+
+    def _outside_requires_f(self, case):
+        """
+        RETURN: bool, True where the wish names tools ('--requires') and
+                the case requires none of them -- neither its directory,
+                nor its header, nor its choice.
+        """
+        if not self.wish.required_tool_tuple: return False
+        from ..plan.bubble import case_required_tuple
+        required = set(self.directory_required) \
+                   | set(case_required_tuple(self.requires_app_set,
+                                             case.source_file, case.choice))
+        return not (required & set(self.wish.required_tool_tuple))
 
     def _settle_label(self):
         """

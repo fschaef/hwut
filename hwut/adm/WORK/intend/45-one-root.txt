@@ -100,6 +100,10 @@ R-6  A DIRECTORY NO PLATFORM CAN TAKE IS COUNTED REFUSED (o-1 (a),
      its section 5 Q1.
      WHAT IS COUNTED (o-3 (b), 2026-11-15): its TEST directories --
      'RESULTS: ..., 15 directories not run' (services E-229).
+     SUPERSEDED 2026-12-01 (platforms PL-5, P-2, P-5, P-6): a directory
+     no DEFINED platform can take is a configuration error, refused
+     before the run; one no SPECIFIED platform takes is outside the
+     wish -- neither said nor counted.
 
 R-7  EVERY PLATFORM CHECKS ITSELF (o-2 (b), 2026-11-15: "A container is
      a platform"). hwut over there probes the tools of the platform it

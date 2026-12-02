@@ -28,18 +28,19 @@ PURPOSE: THE CONSOLE OF adm/WORK/spec/42-platforms.txt section 6 (plan/42
 
 CHOICES: available, reachable, handed;
 
-available  'hwut.run --exclude-platform linux': linux/ stands in the tree
-           where the walk meets it,
-           '[PLATFORM not available]', the reason beside; linux/inner/
-           inherits ghdl and goes with it (intend/45 R-4).
+available  'hwut.run --exclude-platform linux': linux/ and linux/inner/
+           (it inherits ghdl; intend/45 R-4) are taken by no specified
+           platform -- outside the wish: no marker, no line, not counted
+           (platforms P-6, ruled 2026-12-01; MEASURED before: '[PLATFORM
+           not available]' with its reason, '2 directories not run').
 reachable  'hwut.run --exclude-local -p linux', a 'podman' that answers
            1 -- the image absent, no recipe: REFUSED before the run, the
            platform missing named with its reason and the words that take
            it out; no tree, nothing ran, no RESULTS (ruled 2026-11-26;
            MEASURED before: a '[PLATFORM not reachable]' marker per
            directory, '0 ok, 0 fail, 5 directories not run').
-handed     the same, a 'podman' that is this machine: '.' not available
-           (none/ with it); every directory of linux/ and both/ -- one
+handed     the same, a 'podman' that is this machine: '.' and none/
+           outside the wish, silent (P-6); every directory of linux/ and both/ -- one
            far run (intend/45 R-4) -- named with
            '(linux)' once -- the verdicts beside, RESULTS as ever.
 

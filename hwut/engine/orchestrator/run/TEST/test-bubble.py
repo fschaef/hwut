@@ -49,9 +49,11 @@ platform a wanted directory needs that cannot be made ready REFUSES the
 run before it begins. The choices below say S as they did before by
 '--exclude-platform linux' and '-p local -p linux'.
 
-local      S = {local}: '.', none/, both/ run here; linux/ NOT RUN,
-           'available', and linux/inner/ with it: it inherits ghdl
-           (intend/45 R-4; no inner root, nothing replaces).
+local      S = {local}: '.', none/, both/ run here; linux/ and
+           linux/inner/ (it inherits ghdl; intend/45 R-4) are taken by
+           no specified platform: outside the wish, no line, not counted
+           (platforms P-6, ruled 2026-12-01; MEASURED before: 'not-run
+           ... available', '2 directories not run').
 refused    REFUSED at the call, named, nothing explored: a 'platform' in
            a hwut.conf below the root (o-53); a tool 'HWUT_ROOT/tools.rst'
            beside the root does not explain (o-52).
@@ -60,12 +62,14 @@ first      the FIRST DEFINED wins, '-p' narrows and never orders (o-58):
            first; the definitions swapped -- both/ goes to linux.
 below      a 'hwut.conf' below none/ requires ghdl, which 'local' does
            not announce: that directory is decided on its own (intend/45
-           R-4) -- for linux, not specified: NOT RUN 'available'; its
-           sibling runs.
+           R-4) -- for linux, not specified: outside the wish, silent
+           (P-6); its sibling runs.
 header     a test's header requires ghdl, a choice's iverilog, another
-           choice's ghdl (o-59): 'hwut.run' refuses the cases 'local'
-           cannot hold, named in REFUSED, uncounted; the rest run;
-           'hwut.play' of a refused one says the same, REFUSED.
+           choice's ghdl: linux not specified -- the ghdl cases are
+           outside the wish, silent (P-6); linux specified, linux/ left
+           out -- 'hwut.run' refuses the cases 'local' cannot hold, named
+           in REFUSED, uncounted (o-59); the rest run; 'hwut.play' of
+           one names it, REFUSED.
 excluded   '--exclude-local -p linux', S = {linux}, a podman stand-in
            first on PATH answering 1 -- the image absent, no recipe:
            REFUSED before the run, 'PLATFORM missing: linux', the reason
@@ -368,19 +372,27 @@ def test_header():
                           "w") as fh:
                     fh.write("%s\n<hwut-end>\n"
                              % (good or stem.rsplit("--", 1)[1]))
-        done = subprocess.run([sys.executable, "-m", "hwut.services.run",
-                               "--plain", "--jobs=1", "--exclude-platform",
-                               "linux"], cwd=root,
-                              env=environment, capture_output=True,
-                              text=True)
-        print("$ hwut.run --exclude-platform linux   [exit %i]"
-              % done.returncode)
-        show_f = False
-        for line in done.stdout.splitlines():
-            if line.startswith("REFUSED"): show_f = True
-            if show_f and line.strip() and not line.startswith("="):
-                print("    %s" % seconds_cut(line.replace(root, "<root>")))
-            if line.startswith("RESULTS"): show_f = False
+        #  linux NOT SPECIFIED: what no specified platform takes is
+        #  outside the wish -- not refused, not counted (P-6, 2026-12-01).
+        #  linux SPECIFIED, its directory left out: the case cannot run
+        #  where its bubble runs -- refused, named (o-59).
+        for word_list in (["--exclude-platform", "linux"],
+                          ["-p", "local", "-p", "linux",
+                           "--exclude-dir", "linux"]):
+            done = subprocess.run([sys.executable, "-m", "hwut.services.run",
+                                   "--plain", "--jobs=1"] + word_list,
+                                  cwd=root, env=environment,
+                                  capture_output=True, text=True)
+            print("$ hwut.run %s   [exit %i]"
+                  % (" ".join(word_list), done.returncode))
+            show_f = False
+            for line in done.stdout.splitlines():
+                if line.startswith("REFUSED"): show_f = True
+                if (show_f or line.startswith("RESULTS")) and line.strip() \
+                   and not line.startswith("="):
+                    print("    %s"
+                          % seconds_cut(line.replace(root, "<root>")))
+                if line.startswith("RESULTS"): show_f = False
         done = subprocess.run([sys.executable, "-m",
                                "hwut.services.lib.run.play", "--plain",
                                "--exclude-platform", "linux",
@@ -394,7 +406,8 @@ def test_header():
             print("    %s" % line.replace(root, "<root>"))
     finally:
         shutil.rmtree(root); shutil.rmtree(bin_dir)
-    print("SUCCESS: the cases this platform cannot hold refused, named.")
+    print("SUCCESS: outside the wish silent; the cases this platform cannot "
+          "hold refused, named.")
 
 
 def test_excluded():

@@ -71,10 +71,12 @@ def admit_of(directory, app_set=None, tolerated=()):
 def _joined_admit(first, second):
     """
     RETURN: callable, 'admit(test, choice)': the refusal of 'first',
-            where it refuses, else that of 'second'.
+            where it refuses (or passes the case by in silence: ''),
+            else that of 'second'.
     """
     def admit(test, choice):
-        return first(test, choice) or second(test, choice)
+        reason = first(test, choice)
+        return second(test, choice) if reason is None else reason
     return admit
 
 

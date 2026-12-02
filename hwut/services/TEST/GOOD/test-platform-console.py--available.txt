@@ -2,7 +2,6 @@ $ hwut.run --exclude-platform linux   [exit 0]
     DIRECTORIES  (counts: 3 ok, 0 fail)
        +--- TEST . . . . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
        +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
-       +--- linux/  [PLATFORM not available]  requires ghdl, held by linux; specified local
        '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
-    RESULTS: 3 ok, 0 fail, 2 directories not run
+    RESULTS: 3 ok, 0 fail
 <hwut-end>
