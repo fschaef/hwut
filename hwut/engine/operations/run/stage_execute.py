@@ -19,6 +19,7 @@ from   ..result                   import (E_TestRunResult,
 from   ...procsitter.api   import Procsitter, E_Containment
 from   ...procsitter.api import Link, chain
 from   .core                      import (Supply, scratch_dir_of,
+                                          support_env,
                                           STDOUT, STDERR,
                                           application_argv,
                                           read_all,
@@ -66,6 +67,7 @@ class StageExecute(I_ExecuteProvider):
                                       "HWUT_NO_TERMINAL": "1"})
         caps = replace(caps, scratch_dir=scratch_dir_of(configuration,
                                                          self.choice_name))
+        caps = replace(caps, env=support_env(caps.env))
         #  THE ERROR WITNESS IS CLEARED BEFORE THE RUN, never after:
         #  what stands in 'OUT/' when this returns is THIS run's.
         self._clear_error_witness()

@@ -7,12 +7,12 @@ A test application constructs one HwutRunner and calls '.run()'.
     from hwut.support.test_writing.python.hwut_runner import HwutRunner
 
 THE IMPORT PATH (S7): under 'hwut.run' and 'hwut.play' the module is
-found because every 'hwut.*' launcher exports PYTHONPATH with the
-directory that holds 'hwut/', and the test application inherits it; an
-installed hwut has it on the path anyway. Run by hand from a source
-tree, the application needs the same: 'PYTHONPATH=<dir holding hwut>'.
-The module requires 'typeguard' (adm/requirement-list.txt), as hwut
-itself does.
+found because hwut puts a directory holding only 'hwut' (its own
+package) at the head of the PYTHONPATH of every program it runs; so any
+python finds it, also where hwut is installed isolated (pipx). Run by
+hand, outside hwut, the application needs 'PYTHONPATH=<dir holding
+hwut>'. Where 'typeguard' is importable the handlers' signatures are
+checked; without it they run unchecked.
 
     HwutRunner(sys.argv, "My Title;",
                { "first": test_first, "second": test_second },

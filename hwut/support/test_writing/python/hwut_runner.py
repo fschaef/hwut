@@ -7,7 +7,10 @@ import time
 import threading
 import tempfile
 from   typing    import Callable
-from   typeguard import typechecked
+try:
+    from typeguard import typechecked
+except ImportError:            # a python without typeguard: no checks
+    def typechecked(function): return function
 
 
 class HwutRunner:

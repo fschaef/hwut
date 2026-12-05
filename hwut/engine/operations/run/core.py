@@ -105,6 +105,38 @@ from   .provider       import (I_ExecuteProvider,
 SCRATCH_DIRECTORY_NAME = "TMP/scratch"
 
 
+def support_env(env=None):
+    """
+    RETURN: dict, 'env' with 'PYTHONPATH' led by a directory that holds
+            ONE entry, 'hwut' -> the package of the running hwut; so a
+            test program run by ANY python imports 'hwut.support...' of
+            the very hwut that runs it -- also where hwut stands
+            isolated (pipx, a foreign venv). The package alone is
+            offered, never its site-packages: hwut's dependencies do not
+            shadow the test program's own. The directory is made once
+            per user and package, under the system's temp directory.
+    """
+    import os, tempfile, hashlib
+    package = os.path.dirname(os.path.dirname(os.path.dirname(
+                  os.path.dirname(os.path.abspath(__file__)))))
+    digest  = hashlib.sha1(package.encode()).hexdigest()[:12]
+    lead    = os.path.join(tempfile.gettempdir(),
+                           "hwut-%s-%s" % (os.getuid(), digest))
+    link    = os.path.join(lead, "hwut")
+    if os.path.realpath(link) != os.path.realpath(package):
+        try:
+            os.makedirs(lead, exist_ok=True)
+            tmp = "%s.%d" % (link, os.getpid())
+            os.symlink(package, tmp)
+            os.replace(tmp, link)
+        except OSError:
+            return dict(env or {})
+    db       = dict(env or {})
+    inherited = db.get("PYTHONPATH", os.environ.get("PYTHONPATH", ""))
+    db["PYTHONPATH"] = lead + (os.pathsep + inherited if inherited else "")
+    return db
+
+
 def scratch_dir_of(configuration, choice_name=None):
     """
     RETURN: str, the absolute scratch ground of that call:

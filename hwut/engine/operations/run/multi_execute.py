@@ -108,7 +108,7 @@ from   ...procsitter.api   import Procsitter, E_Containment
 from   .containment               import token_of, detail_of
 from   ...procsitter.api import Link, chain
 from   .core                      import (Supply, STDOUT, STDERR,
-                                          scratch_dir_of,
+                                          scratch_dir_of, support_env,
                                           application_argv)
 from   .provider                  import (I_ExecuteProvider,
                                           I_ProxyProvider,
@@ -189,6 +189,7 @@ class MultiExecute(I_MultiProvider):
             caps = replace(caps, env={**(caps.env or {}),
                                       "HWUT_NO_TERMINAL": "1"})
         caps = replace(caps, scratch_dir=scratch_dir_of(configuration))
+        caps = replace(caps, env=support_env(caps.env))
         procsitter = Procsitter(caps,
                                 work_dir=str(configuration.test_directory))
         self._down   = Link()

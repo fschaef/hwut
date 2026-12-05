@@ -29,6 +29,7 @@ from ...operations.configuration import (E_SourceKind,
                                          TestChoiceConfiguration,
                                          TestConfiguration)
 from ...procsitter.api    import ProcsitterConfig
+from ...operations.run.core import support_env
 
 from ...bookkeeper.api    import CAPS_FIELD_DB as _CAPS_FIELD_DB
 
@@ -208,7 +209,8 @@ def script_config_of(directory_spec, env=None):
             'on_after_test' and the targets of 'hwut.execute' (B-17):
             'SCRIPT_CAPS' with the directory's 'script_caps' folded on,
             the root's 'free_disk_min_mb' as the floor, 'env' as the
-            environment overlay.
+            environment overlay, 'PYTHONPATH' led by hwut's own package
+            ('support_env').
     """
     base = SCRIPT_CAPS
     floor = getattr(directory_spec, "free_disk_min_mb", None)
@@ -219,8 +221,8 @@ def script_config_of(directory_spec, env=None):
         for source, target in _CAPS_FIELD_DB.items():
             value = getattr(stated, source)
             if value is not None: field_db[target] = value
-    if env is not None: field_db["env"] = env
-    return replace(base, **field_db) if field_db else base
+    field_db["env"] = support_env(env)
+    return replace(base, **field_db)
 
 
 def _choice_of(parameters, caps, directory=None):
