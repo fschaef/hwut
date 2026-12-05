@@ -39,7 +39,8 @@ async def run(directory_spec, directory, command, env=None):
     """
     RETURN: None, the handler 'command' ran to exit 0 -- 'bash -c' in
                   'directory', supervised, 'env' overlaid;
-            str, how it ended else -- 'exited <n>', or 'ended: <how>'
+            str, how it ended else -- 'exited <n>', its last stderr
+                 line beside ('exited <n> -- <line>'), or 'ended: <how>'
                  where the supervisor ended it.
     """
     procsitter = Procsitter(script_config_of(directory_spec, env),
@@ -48,5 +49,10 @@ async def run(directory_spec, directory, command, env=None):
     name   = record.containment.name
     if name == "OK_COMPLETED" and record.exit_code == 0: return None
     if name in ("OK_COMPLETED", "FAIL_COMPLETED"):
-        return "exited %s" % record.exit_code
+        #  WHY, where the script said it: its last line on stderr.
+        said = [line.strip() for line in
+                (getattr(record, "stderr_last_100_lines", "") or "")
+                .splitlines() if line.strip()]
+        reason = (" -- %s" % said[-1][:100]) if said else ""
+        return "exited %s%s" % (record.exit_code, reason)
     return "ended: %s" % name[len("FAIL_"):].lower().replace("_", " ")

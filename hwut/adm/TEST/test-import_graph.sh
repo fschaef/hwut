@@ -236,8 +236,8 @@ hwut)
     #  THE REAL TREE: the outer picture, and its own declaration.
     #  THE SUITES ARE EXCLUDED -- a test application imports whatever
     #  it tests, and is no part of the shape it examines. SO IS 'demo/'
-    #  (services E-180): the showcase and the Python demo are projects
-    #  hwut tests, not components of hwut.
+    #  (services E-180): the demonstrations are projects hwut tests, not
+    #  components of hwut.
     cd "$ROOT"
     python3 "$TOOL" . --depth=1 --exclude="*/TEST/*" \
         --exclude="*/test-*" --exclude="*/config.py" \

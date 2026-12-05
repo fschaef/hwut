@@ -27,7 +27,9 @@ STDOUT {
        +--- beta/TEST . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
     
-    NOTE  gamma/TEST  on_entry exited 1: false
+    NOTE  frame scripts that did not end well (helpers, no verdict):
+              gamma/TEST
+                  on_entry  exited 1: false
     ==============================================================================
     
     RESULTS: 5 ok, 1 fail, s.ss [sec], s.ss [sec] total

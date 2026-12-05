@@ -40,7 +40,7 @@ test-session.py;book;true;ok;;6;0
 ;recording;true;ok;;6;4
 ;refused;true;ok;;6;5
 ;request;true;ok;;6;6
-;setup;true;ok;stderr-untolerated;6;7
+;setup;true;ok;;6;7
 ;sidecars;true;ok;;6;8
 ;target;true;ok;;6;9
 ;the_arc;true;ok;;6;10

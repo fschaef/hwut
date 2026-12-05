@@ -4,8 +4,9 @@ DIRECTORIES                                             1 ok, 0 fail, <t>
    +--- broken/TEST . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/0
    +--- empty/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
    '--- good/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
-HINT  broken/TEST: test files are configured either by an @hwut header or by hwut.conf; broken/TEST/hwut.conf does not read (E-190) => hwut.conf:2:5: VOCABULARY: 'caps' at the root of hwut.conf: the root carries directory keys only; a test parameter belongs in 'app_defaults' (every application of the directory) or an 'apps' entry
-HINT  empty/TEST: test files are configured either by an @hwut header or by hwut.conf; none of the 0 file(s) in empty/TEST is either -- a TEST directory without a test
+HINT  TEST directories without a test (an @hwut header missing?):
+          empty/TEST
+HINT  broken/TEST: hwut.conf does not read (E-190) => hwut.conf:2:5: VOCABULARY: 'caps' at the root of hwut.conf: the root carries directory keys only; a test parameter belongs in 'app_defaults' (every application of the directory) or an 'apps' entry
 NOTE: 1 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
       list:   hwut.sanitize.propose --wallflowers -o <file>
       ignore: hwut.sanitize.apply <file>

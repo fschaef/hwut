@@ -1,4 +1,4 @@
-NOTE  on_after_test of test-a.sh y exited 1: echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y
+NOTE  on_after_test of test-a.sh y exited 1 -- no y wanted: echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }
 RECORDED: test-a.sh--y.txt (digest: RD2ZGKsLhuA)
 == log.txt
 entry

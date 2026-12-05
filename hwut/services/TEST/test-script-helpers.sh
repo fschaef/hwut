@@ -76,7 +76,7 @@ case "$1" in
 hwut {
     on_entry       = "echo entry >> log.txt"
     on_before_test = "echo before $HWUT_TEST $HWUT_CHOICE >> log.txt"
-    on_after_test  = "echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y"
+    on_after_test  = "echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }"
     on_exit        = "echo exit >> log.txt"
 }
 E

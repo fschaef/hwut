@@ -24,7 +24,7 @@ THE STAGE is the package 'hwut' as a user receives it:
 
     in    engine, services, auxiliary, of support/test_writing its
           LANGUAGES.conf and every port with 'home = "hwut"' (E-216),
-          ALL of 'support/' but the showcase as one archive,
+          ALL of 'support/' as one archive,
           'services/lib/support/support.tar.xz', which the face
           'hwut.support <language> <dir>' writes out from (E-217),
           adm/version.py, adm/requirement-list.txt, bin/.hwut.conf,
@@ -55,10 +55,9 @@ TOP_TUPLE  = ("engine", "services", "auxiliary")
 FILE_TUPLE = ("adm/version.py", "adm/requirement-list.txt",
               "bin/.hwut.conf")
 DOC_GLOB_RE = re.compile(r"^HOWTO-.*\.txt$")
-#  THE ARCHIVE: every file of 'support/' but the showcase, which is a root
-#  of its own and no part of the package (yet).
+#  THE ARCHIVE: every file of 'support/'. (The showcase, once left out
+#  here, is a repository of its own, hwut_showcase, since c3175578.)
 ARCHIVE         = os.path.join("services", "lib", "support", "support.tar.xz")
-ARCHIVE_LEAVE   = (os.path.join("support", "demo", "showcase"),)
 LEFT_BEHIND = ("TMP", "OUT", "WORK", "__pycache__", ".ruff_cache",
                "htmlcov", "hwut-traces*", "hwut.log", ".coverage",
                "_complete_db.py", "*.pyc")
@@ -98,7 +97,7 @@ def support_file_list():
     RETURN: list[str], every file of 'support/' (paths below hwut) the
             archive carries: the files git tracks where hwut is a git work
             tree -- so no build product rides along -- else every file but
-            what a run leaves; the showcase left out either way.
+            what a run leaves.
     """
     done = subprocess.run(["git", "-C", HWUT, "ls-files", "-z", "support"],
                           capture_output=True, text=True)
@@ -114,9 +113,7 @@ def support_file_list():
                           for n in name_list
                           if n not in left(directory, name_list)]
     return sorted(p for p in path_list
-                  if os.path.isfile(os.path.join(HWUT, p))
-                  and not p.startswith(tuple(a + os.sep
-                                             for a in ARCHIVE_LEAVE)))
+                  if os.path.isfile(os.path.join(HWUT, p)))
 
 
 def archived(path):

@@ -14,8 +14,8 @@ support -- WHAT HELPS A USER, BESIDE WHAT HWUT IS
                     README.txt.
     demo/           '<language>/', the demonstration in each language,
                     which 'hwut.support <language> <dir>' writes out with
-                    the support; 'showcase/', worked examples, a root of
-                    its own (not in the package).
+                    the support. The showcase -- worked examples, a root
+                    of its own -- is the repository hwut_showcase.
 
 'hwut.support <language> <dir>' writes '<dir>/<language>' (the support),
 '<dir>/TEST' (the demonstration) and '<dir>/HWUT_ROOT/setup.conf', and says how

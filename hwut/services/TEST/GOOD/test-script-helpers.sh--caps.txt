@@ -10,7 +10,9 @@ DIRECTORIES                                             2 ok, 0 fail, <t>
 ------------------------------------------------------------------------------
    sub/TEST . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
 
-NOTE  sub/TEST  on_entry ended: wall clock exceeded: sleep 5
+NOTE  frame scripts that did not end well (helpers, no verdict):
+          sub/TEST
+              on_entry  ended: wall clock exceeded: sleep 5
 
 NOTE: 2 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
       list:   hwut.sanitize.propose --wallflowers -o <file>

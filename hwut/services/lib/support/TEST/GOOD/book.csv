@@ -1,8 +1,8 @@
 # vut-register 5 generation:20 apps:1 marks:0=19
 test;choice;verdict;report;stain;test_id;choice_id;platform
-test-support.py;bash;true;ok;;0;0
-;c;true;ok;;0;1
-;cpp;true;ok;;0;2
+test-support.py;bash;false;not-equivalent-with-nominal;;0;0
+;c;false;not-equivalent-with-nominal;;0;1
+;cpp;false;not-equivalent-with-nominal;;0;2
 ;erlang;false;not-equivalent-with-nominal;;0;3
 ;faces;true;ok;;0;4
 ;fortran;false;not-equivalent-with-nominal;;0;5
@@ -14,7 +14,7 @@ test-support.py;bash;true;ok;;0;0
 ;perl;false;not-equivalent-with-nominal;;0;11
 ;powershell;false;not-equivalent-with-nominal;;0;12
 ;prolog;false;not-equivalent-with-nominal;;0;13
-;python;true;ok;;0;14
+;python;false;not-equivalent-with-nominal;;0;14
 ;refused;true;ok;;0;15
 ;rust;false;not-equivalent-with-nominal;;0;16
 ;verilog;false;not-equivalent-with-nominal;;0;17

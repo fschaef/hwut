@@ -25,10 +25,12 @@ STDOUT {
        +--- beta/TEST . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
     
-    NOTE  gamma/TEST  on_entry exited 1: false
+    NOTE  frame scripts that did not end well (helpers, no verdict):
+              gamma/TEST
+                  on_entry  exited 1: false
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.15 [sec], 0.16 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.12 [sec], 0.13 [sec] total
     |                              ok                               |    fail    |
 }
 == --dbd --jobs=1 ==
@@ -42,10 +44,12 @@ STDOUT {
        +--- beta/TEST . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
     
-    NOTE  gamma/TEST  on_entry exited 1: false
+    NOTE  frame scripts that did not end well (helpers, no verdict):
+              gamma/TEST
+                  on_entry  exited 1: false
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.17 [sec], 0.17 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.11 [sec], 0.12 [sec] total
     |                              ok                               |    fail    |
 }
 == --directory-by-directory, the long spelling ==
@@ -59,10 +63,12 @@ STDOUT {
        +--- beta/TEST . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
     
-    NOTE  gamma/TEST  on_entry exited 1: false
+    NOTE  frame scripts that did not end well (helpers, no verdict):
+              gamma/TEST
+                  on_entry  exited 1: false
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.18 [sec], 0.19 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.12 [sec], 0.13 [sec] total
     |                              ok                               |    fail    |
 }
 <hwut-end>

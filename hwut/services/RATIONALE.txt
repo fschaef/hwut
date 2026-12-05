@@ -9133,3 +9133,22 @@ DECISION  2026-12-01 (session prompt, the MINIMUM; the rest open):
           wallflower, though the conf might have configured it.
 TESTS     'services/TEST/test-untested.sh' (conf-broken, conf-broken-empty,
           wallflowers, empty, apps-survive, mixed).
+WORDED    2026-12-05 (Frank-René: 'better something like: TEST directories
+          without tests (may be @hwut missing): ... list of directories';
+          the same for the frame scripts). The directories where nothing
+          is configured as a test stand under ONE HINT, a list:
+              HINT  TEST directories without a test (an @hwut header missing?):
+                        empty/TEST
+          a conf that does not read keeps its own HINT, '<dir>: hwut.conf
+          does not read (E-190) => <fault>'. The scripts that did not end
+          well (E-158, E-207) stand under ONE NOTE, per directory, one line
+          per script run, its last stderr line beside the exit:
+              NOTE  frame scripts that did not end well (helpers, no verdict):
+                        sub/TEST
+                            on_after_test  test-a.sh y  exited 1 -- <stderr>
+                            on_after_test: <command, once>
+          a frame script ('on_entry', 'on_exit') on one line with its
+          command. MEASURED on the author's tree (26y12m05d): the empty
+          TEST directories under 'support/demo/showcase/' are not in git --
+          the showcase moved to hwut_showcase (c3175578, 2026-11-14); left
+          standing on disk by ignored files.

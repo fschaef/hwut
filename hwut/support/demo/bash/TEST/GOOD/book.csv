@@ -1,5 +1,5 @@
 # vut-register 5 generation:35 apps:9 marks:0=3,1=2,2=2,3=9,4=2,5=2,6=2,7=0,8=4
-test;choice;verdict;report;stain;test_id;choice_id
+test;choice;verdict;report;stain;test_id;choice_id;platform
 build.sh;parallel;true;ok;;1;0
 ;serial;true;ok;;1;1
 chamber.sh;cool;true;ok;;6;0

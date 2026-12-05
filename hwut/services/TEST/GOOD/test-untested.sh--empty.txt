@@ -2,7 +2,8 @@
 DIRECTORIES                                             0 ok, 0 fail, <t>
 ------------------------------------------------------------------------------
    TEST . . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
-HINT  TEST: test files are configured either by an @hwut header or by hwut.conf; none of the 0 file(s) here is either -- a TEST directory without a test
+HINT  TEST directories without a test (an @hwut header missing?):
+          TEST
 ==============================================================================
 RESULTS: 0 ok, 0 fail, <t> [sec], <t> [sec] total
 STATUS: 3

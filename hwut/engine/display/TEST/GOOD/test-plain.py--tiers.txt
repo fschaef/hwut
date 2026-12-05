@@ -26,7 +26,9 @@ EXECUTION -- application invocation error
 
 HINT: use 'hwut.help' for explanation of subtle issues.
 
-NOTE  suite/TEST  on_exit failed
+NOTE  frame scripts that did not end well (helpers, no verdict):
+          suite/TEST
+              on_exit  failed
 ==============================================================================
 
 RESULTS: 1 ok, 1 fail, 3.00 [sec]
@@ -55,7 +57,9 @@ EXECUTION -- application invocation error
 
 HINT: use 'hwut.help' for explanation of subtle issues.
 
-NOTE  suite/TEST  on_exit failed
+NOTE  frame scripts that did not end well (helpers, no verdict):
+          suite/TEST
+              on_exit  failed
 ==============================================================================
 
 RESULTS: 1 ok, 1 fail, 3.00 [sec]

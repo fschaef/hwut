@@ -2,7 +2,8 @@
 DIRECTORIES                                             0 ok, 0 fail, <t>
 ------------------------------------------------------------------------------
    TEST . . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
-HINT  TEST: test files are configured either by an @hwut header or by hwut.conf; none of the 1 file(s) here is either -- a TEST directory without a test
+HINT  TEST directories without a test (an @hwut header missing?):
+          TEST
 NOTE: 1 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
       list:   hwut.sanitize.propose --wallflowers -o <file>
       ignore: hwut.sanitize.apply <file>

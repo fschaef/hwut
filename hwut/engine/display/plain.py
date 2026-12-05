@@ -1537,14 +1537,22 @@ class CPlainFlow(CRunReportReceiver):
 
     def _write_untested(self, write, w):
         """
-        RETURN: None. One HINT per TEST directory that holds no test
-                (2026-12-01, r-10j, D-81): why -- its conf does not read,
-                or nothing in it is configured as a test. Nothing where
-                every directory holds one.
+        RETURN: None. The TEST directories that hold no test (2026-12-01,
+                r-10j, D-81; worded 2026-12-05): those where no file is
+                configured as a test gathered under ONE HINT, a list; a
+                conf that does not read one HINT per directory, its fault
+                beside it. Nothing where every directory holds one.
         """
         if not self.untested_db: return
+        empty_list = sorted(d for d, text in self.untested_db.items()
+                            if text == "no test")
         write("")
-        for directory in sorted(self.untested_db):
+        if empty_list:
+            write("HINT  TEST directories without a test (an @hwut header "
+                  "missing?):")
+            for directory in empty_list:
+                write("          %s" % self._named(directory))
+        for directory in sorted(set(self.untested_db) - set(empty_list)):
             write("HINT  %s: %s" % (self._named(directory),
                                     self.untested_db[directory]))
 
@@ -1591,17 +1599,40 @@ class CPlainFlow(CRunReportReceiver):
 
     def _write_frame_notes(self, write, w):
         """
-        RETURN: None. One NOTE per frame script that did not end well --
-                the directory as the DIR line names it, the role, how it
-                ended, the command as written (ruled 2026-10-17). Nothing
-                where every frame ended well.
+        RETURN: None. The frame scripts that did not end well (ruled
+                2026-10-17; worded 2026-12-05) under ONE NOTE: per
+                directory, as the DIR line names it, one line per script
+                run -- the role, the run it stood around, how it ended --,
+                then each role's command once, as written. Nothing where
+                every frame ended well.
         """
         if not self.frame_note_list: return
         write("")
-        for directory, role, exit, command in self.frame_note_list:
-            write("NOTE  %s  %s %s%s" % (self._named(directory), role,
-                                        exit,
-                                        ": %s" % command if command else ""))
+        write("NOTE  frame scripts that did not end well (helpers, no "
+              "verdict):")
+        directory_list = list(dict.fromkeys(d for d, *_ in
+                                            self.frame_note_list))
+        for directory in directory_list:
+            write("          %s" % self._named(directory))
+            mine = [(r, e, c) for d, r, e, c in self.frame_note_list
+                    if d == directory]
+            row_list = [(r.split(" of ", 1) + [""])[:2] for r, _e, _c in mine]
+            role_w = max(len(role) for role, _run in row_list)
+            run_w  = max(len(run) for _role, run in row_list)
+            for (role, run), (_r, exit, command) in zip(row_list, mine):
+                if not run:     # the frame: one run, its command beside
+                    write("              %s  %s%s"
+                          % (role.ljust(role_w), exit,
+                             ": %s" % command if command else ""))
+                    continue
+                write("              %s  %s  %s" % (role.ljust(role_w),
+                                                    run.ljust(run_w), exit))
+            command_db = {}     # around the test runs: each command once
+            for role, _exit, command in mine:
+                if command and " of " in role:
+                    command_db.setdefault(role.split(" of ")[0], command)
+            for role, command in command_db.items():
+                write("              %s: %s" % (role, command))
 
     def _write_silent(self, write, w):
         """

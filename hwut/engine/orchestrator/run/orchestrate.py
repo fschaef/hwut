@@ -635,44 +635,35 @@ def vanished_tuple(directory, app_set):
     return tuple(result)
 
 
-CONFIGURED_BY_STR = ("test files are configured either by an @hwut "
-                     "header or by hwut.conf")
+#  THE TWO WORDS OF AN 'untested' EVENT (2026-12-05): the display gathers
+#  the directories holding no configured test under one HINT; a conf that
+#  does not read stands per directory, its fault beside it.
+NO_TEST_STR      = "no test"
+CONF_UNREAD_STR  = "hwut.conf does not read (E-190)"
 
 
 def untested_text(directory, entry):
     """
-    RETURN: str, the hint for a TEST directory holding NOT ONE test
-            application (2026-12-01, r-10j, D-81):
+    RETURN: str, why the TEST directory holds NOT ONE test application
+            (2026-12-01, r-10j, D-81; worded 2026-12-05):
 
-            - its configuration does not read: no file without a header
-              can be told a wallflower from a test the conf configures --
-              'CONFIGURED_BY_STR; <dir>/hwut.conf does not read (E-190)
-              => <its first fault>';
-            - it reads, and nothing is a test: the DUBIOUSITY --
-              'CONFIGURED_BY_STR; none of the <n> file(s) in <dir> is
-              either -- a TEST directory without a test'.
+            - 'hwut.conf does not read (E-190) => <its first fault>' --
+              no file without a header can be told a wallflower from a
+              test the conf configures;
+            - 'no test' -- it reads, and no file is configured as a test,
+              neither by an '@hwut' header nor by hwut.conf.
 
             None, the directory holds a test, or a file's own fault
             already names what kept it from being one.
     """
     if entry.app_set.app_db: return None
-    named = "here" if os.path.normpath(directory) == "." else directory
     conf_fault_tuple = tuple(entry.conf_fault_tuple) \
                        + tuple(f for f in entry.fault_tuple
                                if getattr(f, "file", None) == "hwut.conf")
     if conf_fault_tuple:
-        fault = conf_fault_tuple[0]
-        where = getattr(fault, "file", None) or "hwut.conf"
-        if where == "hwut.conf" and named != "here":
-            where = os.path.join(directory, where)
-        return "%s; %s does not read (E-190) => %s" \
-               % (CONFIGURED_BY_STR, where, fault)
+        return "%s => %s" % (CONF_UNREAD_STR, conf_fault_tuple[0])
     if entry.fault_tuple: return None
-    silent_n = len(entry.app_set.silent_tuple)
-    return "%s; none of the %d file(s) %s is either -- a TEST " \
-           "directory without a test" \
-           % (CONFIGURED_BY_STR, silent_n,
-              named if named == "here" else "in %s" % named)
+    return NO_TEST_STR
 
 
 def no_good_file_tuple(refused_tuple):

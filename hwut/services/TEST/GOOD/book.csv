@@ -122,7 +122,7 @@ test-book-defects.sh;affected;true;ok;;41;5
 ;cov-outside;true;ok;;41;8
 ;coverage-ground;true;ok;;41;6
 ;frame-side;true;ok;;41;0
-;help-outside;true;ok;;41;11
+;help-outside;false;not-equivalent-with-nominal;;41;11
 ;jobs-help;true;ok;;41;9
 ;refused-band;true;ok;;41;4
 ;refused-remedy;true;ok;;41;10
@@ -282,7 +282,7 @@ test-header-words.sh;budget_spent;true;ok;;37;15
 ;values;true;ok;;37;13
 test-help-pages.sh;examples;true;ok;;40;0
 ;shape;false;not-equivalent-with-nominal;;40;1
-test-help.sh;empty;false;not-equivalent-with-nominal;;33;1
+test-help.sh;empty;true;ok;;33;1
 ;explain;false;not-equivalent-with-nominal;;33;0
 ;nonsense;false;not-equivalent-with-nominal;;33;3
 ;refused;false;not-equivalent-with-nominal;;33;2

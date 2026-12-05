@@ -2,7 +2,7 @@ DIR  sub/TEST
 START test-a.sh  x                                                         ||1
 END   :          x ................................................. [OK]  ||0
 START :          y                                                         ||1
-FRAME sub/TEST:on_after_test of test-a.sh y ......................... exited 1
+FRAME sub/TEST:on_after_test of test-a.sh y .......... exited 1 -- no y wanted
 END   :          y ................................................. [OK]  ||0
 
 ==============================================================================
@@ -10,7 +10,10 @@ DIRECTORIES                                             2 ok, 0 fail, <t>
 ------------------------------------------------------------------------------
    sub/TEST . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
 
-NOTE  sub/TEST  on_after_test of test-a.sh y exited 1: echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y
+NOTE  frame scripts that did not end well (helpers, no verdict):
+          sub/TEST
+              on_after_test  test-a.sh y  exited 1 -- no y wanted
+              on_after_test: echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }
 
 NOTE: 2 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
       list:   hwut.sanitize.propose --wallflowers -o <file>
