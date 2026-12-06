@@ -1,6 +1,11 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
+DEPRECATED: no run of hwut asks this any more (X-SILENT). A test application
+            is known by its 'hwut { }' header or by 'apps' in 'hwut.conf'. The
+            module is kept beside 'hwut.renovate', for a tree of hwut 1.0;
+            exploration reaches it only through an 'interviewer' handed in.
+
 PURPOSE: THE THIRD CARRIER (R-44). A file that carries no 'hwut' trigger and
          stands under no 'apps' entry may still be an hwut 1.0 test
          application. It is INTERVIEWED:
@@ -28,9 +33,9 @@ ______________________________________________________________________________
 """
 import os
 
-from .configuration_tree import (TestParameters, TestAppSpec, Caps, E_Origin,
+from ....engine.orchestrator.exploration.configuration_tree import (TestParameters, TestAppSpec, Caps, E_Origin,
                                  Tolerance)
-from .fault         import Position
+from ....engine.orchestrator.exploration.fault import Position
 from ....auxiliary.no_entry import TRANSIENT_DIRECTORY_NAME
 
 #  Caps of the interview itself. An interview is a question, not a test:
@@ -207,7 +212,7 @@ def _config_of(caps):
     spend is the cap that matters, and refusing every interview over
     a flag procsitter never claimed would refuse them all.
     """
-    from ...procsitter.api import ProcsitterConfig
+    from ....engine.procsitter.api import ProcsitterConfig
 
     import dataclasses
 
@@ -238,8 +243,8 @@ def _procsitter_runner(path, caps):
     """
     import asyncio
 
-    from ...procsitter.api import chain, Link
-    from ...procsitter.api   import Procsitter, E_Containment
+    from ....engine.procsitter.api import chain, Link
+    from ....engine.procsitter.api   import Procsitter, E_Containment
 
     config = _config_of(caps)
     if config is None: return None

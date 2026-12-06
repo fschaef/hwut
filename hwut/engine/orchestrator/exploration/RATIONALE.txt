@@ -2971,3 +2971,27 @@ COST      The page of a closed aggregate changes (two counts), every refusal
           lost its '(spec/46 ...)', the faces' tests and GOODs moved with
           the rulings; 'feature_link_edit' of before is not brought back:
           'feature_edit' writes what it needs.
+
+______________________________________________________________________________
+X-INTERVIEW-DEPRECATED  THE INTERVIEW LEAVES THE ENGINE           (2026-12-04)
+----------------------------------------------------------------------------
+PROBLEM   'hwut_info_interview.py' still stood in exploration, though no
+          run had asked an application '--hwut-info' since X-SILENT.
+          MEASURED: no face hands 'explore' a runner; 'hwut.renovate'
+          reads 'hwut-info.dat' and never the interview; the only callers
+          were two test pages. Standing there, it read as part of how a
+          run learns its test runs -- and was taken for that.
+
+DECISION  RULED (Frank-Rene): the module moves beside the renovate
+          service and is named for what it is:
+          'services/lib/renovate/deprecated_hwut_interview.py'.
+          Exploration imports it no longer (engine -> services is no
+          rule of adm/LAYERING.txt). 'explore' and the walks above it
+          take an 'interviewer', a callable '(directory, name) ->
+          TestAppSpec | None', where they took 'interview_runner'; None,
+          the default: nothing is asked.
+
+COST      Five signatures renamed ('explore', 'explore_tree',
+          'explore_tree_stream', 'text_of_directory',
+          'relation_of_tree'); 'test-interview.py' and 'test-printer.py'
+          hand the deprecated interview in themselves. No GOOD moved.

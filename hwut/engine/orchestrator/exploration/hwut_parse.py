@@ -90,7 +90,7 @@ def _inherited_of(directory):
     except RootConfMissing:   return None
 
 
-def text_of_directory(directory, interview_runner=None,
+def text_of_directory(directory, interviewer=None,
                       no_default_f=False, provenance_f=False,
                       gnu_f=False, verbose_f=False, doc_f=False):
     """
@@ -102,7 +102,7 @@ def text_of_directory(directory, interview_runner=None,
     from .tree_explorer import ascended_spec, RootConfMissing
     try:                      inherited, climb_fault_list = ascended_spec(directory)
     except RootConfMissing:   inherited, climb_fault_list = None, []
-    result = explore(directory, interview_runner=interview_runner,
+    result = explore(directory, interviewer=interviewer,
                      inherited=inherited)
     text_list = []
 

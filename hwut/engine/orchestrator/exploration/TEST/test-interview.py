@@ -59,10 +59,18 @@ import tempfile
 import config                                                       # noqa: F401
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
-from hwut.engine.orchestrator.exploration.hwut_info_interview import (specification_of,
+from hwut.services.lib.renovate.deprecated_hwut_interview import (specification_of,
                                                         interview,
                                                         INTERVIEW_CAPS)
 from hwut.engine.orchestrator.exploration.explorer import explore
+
+
+def _asking(runner):
+    """
+    RETURN: callable '(directory, name) -> TestAppSpec | None', the
+            deprecated interview asking through 'runner'.
+    """
+    return lambda directory, name: interview(directory, name, runner=runner)
 
 
 def banner(label):
@@ -150,7 +158,7 @@ def test_directory():
 
     try:
         print("interview caps: %r" % (INTERVIEW_CAPS,))
-        result = explore(directory, interview_runner=runner)
+        result = explore(directory, interviewer=_asking(runner))
         for app in result.app_set:
             print("%-24s %-9s '%s'  choices: %s"
                   % (app.source_file, app.origin.name, app.title,
@@ -187,7 +195,7 @@ def test_precedence():
         return None
 
     try:
-        result = explore(directory, interview_runner=runner)
+        result = explore(directory, interviewer=_asking(runner))
         for app in result.app_set:
             print("%-16s %s  '%s'"
                   % (app.source_file, app.origin.name, app.title))
@@ -260,7 +268,7 @@ def test_memo():
     asked again."""
     import stat, time
     from hwut.engine.orchestrator.exploration import explorer, finder
-    from hwut.engine.orchestrator.exploration import hwut_info_interview
+    from hwut.services.lib.renovate import deprecated_hwut_interview as hwut_info_interview
     directory = tempfile.mkdtemp()
     try:
         def put(name, text, executable_f=True):
@@ -289,7 +297,7 @@ def test_memo():
                   % list(result.app_set.silent_tuple))
             for round_n in (1, 2):
                 asked.clear()
-                explorer.explore(directory, interview_runner=counting)
+                explorer.explore(directory, interviewer=_asking(counting))
                 print("  walk %i with a runner: asked %s"
                       % (round_n, sorted(asked)))
             print("  memo file stands under TMP/: %s"
@@ -300,7 +308,7 @@ def test_memo():
             time.sleep(1.1)
             with open(app, "a") as handle: handle.write("# changed\n")
             asked.clear()
-            explorer.explore(directory, interview_runner=counting)
+            explorer.explore(directory, interviewer=_asking(counting))
             print("  after a change to old-app.py: asked %s" % sorted(asked))
             print("  TMP/ is never walked into: %s"
                   % ("TMP" in getattr(finder, "REFUSED_NAME_GLOB_TUPLE", ())

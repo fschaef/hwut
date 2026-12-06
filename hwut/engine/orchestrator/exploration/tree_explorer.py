@@ -273,7 +273,7 @@ def forest_gate_of(root):
 GATE_RUN, GATE_NOT_RUN, GATE_HANDED = "run", "not-run", "handed"
 
 
-def explore_tree_stream(root, interview_runner=None, fault_list=None,
+def explore_tree_stream(root, interviewer=None, fault_list=None,
                         note_list=None, boundary_f=True, bubble_gate=None,
                         wanted_f=None, entry_gate=None):
     """
@@ -355,10 +355,10 @@ def explore_tree_stream(root, interview_runner=None, fault_list=None,
     if test_directory_f(root, inherited):
         if state == GATE_RUN and (wanted_f is None or wanted_f(".")):
             yield (".", governed(explore(root,
-                                         interview_runner=interview_runner,
+                                         interviewer=interviewer,
                                          inherited=inherited), above_tuple))
     else:
-        yield from _walk_stream(root, ".", inherited, interview_runner,
+        yield from _walk_stream(root, ".", inherited, interviewer,
                                 fault_list, note_list, boundary_f,
                                 above_tuple=above_tuple,
                                 explore_f=(state == GATE_RUN),
@@ -406,7 +406,7 @@ def test_directory_f(directory, inherited):
     return os.path.basename(os.path.abspath(directory)) == marker
 
 
-def explore_tree(root, interview_runner=None, boundary_f=True,
+def explore_tree(root, interviewer=None, boundary_f=True,
                  bubble_gate=None, wanted_f=None, entry_gate=None):
     """
     RETURN: CTreeExploration -- every test directory below 'root',
@@ -424,7 +424,7 @@ def explore_tree(root, interview_runner=None, boundary_f=True,
     """
     fault_list  = []
     note_list   = []
-    result_list = list(explore_tree_stream(root, interview_runner,
+    result_list = list(explore_tree_stream(root, interviewer,
                                            fault_list, note_list,
                                            boundary_f, bubble_gate,
                                            wanted_f=wanted_f,
@@ -435,7 +435,7 @@ def explore_tree(root, interview_runner=None, boundary_f=True,
                             note_tuple   = tuple(note_list))
 
 
-def _walk_stream(root, relative, effective, interview_runner, fault_list,
+def _walk_stream(root, relative, effective, interviewer, fault_list,
                  note_list=None, boundary_f=True, folded_f=False,
                  above_tuple=(), explore_f=True, bubble_gate=None,
                  passed_list=None, wanted_f=None, entry_gate=None):
@@ -508,12 +508,12 @@ def _walk_stream(root, relative, effective, interview_runner, fault_list,
             if wanted_f is not None and not wanted_f(child_relative):
                 continue
             yield (child_relative,
-                   governed(explore(path, interview_runner=interview_runner,
+                   governed(explore(path, interviewer=interviewer,
                                     inherited=child_effective),
                             child_above))
         else:
             yield from _walk_stream(root, child_relative, child_effective,
-                                    interview_runner, fault_list,
+                                    interviewer, fault_list,
                                     note_list, boundary_f,
                                     folded_f=child_folded_f,
                                     above_tuple=child_above,

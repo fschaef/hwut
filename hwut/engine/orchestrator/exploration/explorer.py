@@ -20,7 +20,6 @@ from dataclasses    import dataclass
 from .              import finder
 from .              import reader
 from .              import satisfiability
-from .              import hwut_info_interview
 from .fault         import Fault, E_FaultKind
 from .              import provenance
 from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
@@ -188,15 +187,16 @@ def governed(result, above_tuple):
     return replace(result, conf_fault_tuple=tuple(above_tuple) + own_tuple)
 
 
-def explore(directory, interview_runner=None, inherited=None):
+def explore(directory, interviewer=None, inherited=None):
     """
     RETURN: ExplorationResult -- the CTestAppSet of 'directory' and the
             accumulated faults.
 
-    'interview_runner' calls a candidate that neither carrier speaks for
-    and returns its '--hwut-info' answer; the default runs it under
-    procsitter (R-44). It is a parameter so that a test may drive the
-    third carrier without a process.
+    'interviewer' -- a callable '(directory, name) -> TestAppSpec | None'
+    asked for a candidate that neither carrier speaks for; None, the
+    default: nothing is asked and such a file is silent (X-SILENT). The
+    one interviewer there is, DEPRECATED, stands beside 'hwut.renovate':
+    'services/lib/renovate/deprecated_hwut_interview.py'.
 
     'inherited' is the DirectorySpec the CONFIGURATION TREE hands down
     (R-69): its inheritable fields govern where this directory states
@@ -263,11 +263,10 @@ def explore(directory, interview_runner=None, inherited=None):
             #  silent files once at its end, so a test that stopped being
             #  seen does not vanish without a word.
             if name in conf_app_db:      continue
-            if interview_runner is not None:
-                #  An injected runner still asks: the interview lives on
-                #  as 'hwut.renovate's reader, not as a carrier.
-                spec = hwut_info_interview.interview(directory, name,
-                                                     runner=interview_runner)
+            if interviewer is not None:
+                #  An interviewer handed in still asks; none is handed in
+                #  by any run (the deprecated one: 'services/lib/renovate').
+                spec = interviewer(directory, name)
             if spec is None:
                 silent_list.append(name)
                 continue

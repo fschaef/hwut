@@ -72,6 +72,7 @@ import tempfile
 from config import HwutRunner                                # noqa: F401
 
 from hwut.engine.orchestrator.exploration import hwut_parse
+from hwut.services.lib.renovate.deprecated_hwut_interview import interview
 
 
 def banner(label):
@@ -102,13 +103,23 @@ def show_file(label, file_db, name):
         shutil.rmtree(directory, ignore_errors=True)
 
 
+def _interviewer(runner):
+    """
+    RETURN: callable '(directory, name) -> TestAppSpec | None', the
+            deprecated interview asking through 'runner';
+            None, where 'runner' is None -- nothing is asked.
+    """
+    if runner is None: return None
+    return lambda directory, name: interview(directory, name, runner=runner)
+
+
 def show_directory(label, file_db, runner=None):
     """RETURN: None. Prints the whole directory and its faults."""
     banner(label)
     directory = build_directory(file_db)
     try:
         text, fault_list = hwut_parse.text_of_directory(
-            directory, interview_runner=runner)
+            directory, interviewer=_interviewer(runner))
         print(text)
         for fault in fault_list:
             print("FAULT %s" % fault)

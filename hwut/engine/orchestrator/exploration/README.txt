@@ -336,8 +336,10 @@ the choice's own value overwrites -- one level down and every level down:
 ______________________________________________________________________________
 
 A specification reaches the exploration component on one of TWO carriers.
-The interview below is no longer one of them (X-SILENT): it is the reader
-'hwut.renovate' drives over a 1.0 tree.
+The interview below is no longer one of them (X-SILENT). It is DEPRECATED
+and stands beside 'hwut.renovate':
+'services/lib/renovate/deprecated_hwut_interview.py'. Exploration asks
+nothing unless an 'interviewer' is handed to 'explore'; no run hands one in.
 
     HEADER      the specification stands in the source file's own header,
                 inside a comment.
