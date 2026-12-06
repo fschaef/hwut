@@ -12,8 +12,9 @@ DIRECTORIES                                             2 ok, 0 fail, <t>
 
 NOTE  frame scripts that did not end well (helpers, no verdict):
           sub/TEST
-              on_after_test  test-a.sh y  exited 1 -- no y wanted
-              on_after_test: echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }
+              on_after_test  exited 1  1 of 2 runs  $ echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }
+                  -- no y wanted
+                  test-a.sh y
 
 NOTE: 2 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
       list:   hwut.sanitize.propose --wallflowers -o <file>

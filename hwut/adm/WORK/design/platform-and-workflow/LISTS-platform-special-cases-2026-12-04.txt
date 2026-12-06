@@ -1,0 +1,302 @@
+==============================================================================
+DESCRIPTION LISTS -- THE SPECIAL CASES OF THE PLATFORM MODEL      2026-12-04
+                                           consolidated 2026-12-06 (night)
+==============================================================================
+The GENERAL model is drawn (DIAGRAMS-platform-list-2026-12-04.txt) and
+ruled (RULINGS-platform-and-workflow-2026-12-05.txt, U-37 .. U-55, on top
+of U-1 .. U-36 of the session prompt). It is written up in two intends:
+
+    adm/WORK/intend/49-workflow-scheduler.txt   one plan, the workflow
+                                                scheduler, chunks
+    adm/WORK/intend/50-platform.txt             the platform, its steps as
+                                                work of the plan
+
+A SPECIAL CASE is not drawn again. It is described by TWO LISTS: how the
+PLATFORM of that kind carries out each step of the model, and how its
+DISPATCHER does. Frank-René accepted the lists of 'local', 'container' and
+'board' on 2026-12-04; the rulings of 2026-12-05 changed them where marked.
+The remote host's lists were accepted on 2026-12-06 (section 4).
+
+Until 2026-12-05 this file also carried the rulings of the day as they
+fell. They now stand in the RULINGS file, once; section 0 only points.
+
+Marks:  [today]     what the code of 668b396 already does
+        [to build]  not in the code yet
+        (r)         read out of a ruling, not confirmed
+
+==============================================================================
+0  THE SAME FOR EVERY PLATFORM  (pointers)
+==============================================================================
+
+  the directory          a unit of test design; the tests of one subject
+                                                                    U-44
+  order of a run         wish -> test runs -> tools -> platforms -> run
+                                                                    U-38
+  the plan               one for the whole run; tasks and links     U-46
+  the scheduler          manages the jobs; obeys the plan           U-47
+  the platform's steps   check, setup, launch, shutdown, teardown are
+                         tasks; START TESTS waits for every check
+                                                        U-48, U-49, U-50
+  what fails             six names; configuration error against
+                         provisioning error                   U-39, U-51
+  the task               the single test run; it says who carries it out
+                                                                    U-52
+  chunks                 sequential or parallel; <n> jobs           U-53
+  a living application   inside one dispatcher; no session in the plan
+                                                                    U-54
+  frame scripts          on 'local' -- for local, a container (as a
+                         toolbox) and a board; ON THE REMOTE HOST for
+                         the tests it carries out           U-45, U-63
+  the book, the locks    the orchestrator's bookkeeper; two locks
+                                                              U-37, U-42
+  a test run's stages    build, deploy, execute, compare, record    U-40
+
+==============================================================================
+1  LOCAL
+==============================================================================
+
+  ---- 1.1 THE PLATFORM 'local' ----
+  check        always passes. (U-49)
+  setup        the tool probes run here.
+               [to build: today there is no setup step; the tools are
+                checked while planning]
+  launch       nothing to start; one instance, as many jobs as '--jobs'
+               says.
+               [today: one budget for the whole machine]
+  shutdown     nothing. (r) It follows the last 'on_exit' of the run: the
+               frame scripts run on 'local' (U-45).
+  teardown     nothing.
+  errors       NOT AVAILABLE, NOT PROVIDED, NOT LAUNCHABLE,
+               NOT TERMINABLE, NOT REMOVABLE cannot happen. (r)
+
+  ---- 1.2 THE DISPATCHER OF 'local' ----
+  made         per chunk, by the factory of 'local': today's
+               TestRunDispatcher, cut down. [to build: today one per
+               directory, holding the lock and the book]
+  build        a process here, under the local procsitter. [today]
+  deploy       the same, where one is stated. [today]
+  a living     where one process serves several choices: started with
+  application  the chunk, ended when the chunk is done (U-54).
+               [today: a SESSION node, opened before the first choice,
+                closed after the last]
+  helpers      'on_before_test', 'on_after_test' around each test run.
+               [today]
+  execute      the test application runs here, under the local
+               procsitter. [today]
+  read back    stdout, stderr always, and the declared output files;
+               read directly. [today]
+  canonicalise here, between execute and compare. [today]
+  compare      here. [today]
+  errors       NOT FUNCTIONAL: a tool of build or deploy is not on this
+               machine. [to build: the code does not tell this apart]
+               BUILD FAILED, DEPLOY FAILED, EXECUTION FAILED.
+
+==============================================================================
+2  CONTAINER  (podman or docker)                       all of it [to build]
+==============================================================================
+Today the far side is a whole 'hwut.run' that plans, judges and writes the
+book itself.
+THIS SECTION IS THE CONTAINER AS A TOOLBOX (U-60): its tools are used, the
+work around them is done here. A container used as a remote host follows
+section 4.
+
+  ---- 2.1 THE PLATFORM 'container' ----
+  check        the platform's check script (U-49): podman or docker is on
+               this machine AND the image is found or a construction rule
+               for it is found.
+               [today: 'platforms.is_available' answers exactly this --
+                the engine on PATH, and the image stands or a 'recipe'
+                file stands]
+  setup        pull or build the image if it is missing, under
+               procsitter. THE IMAGE IS VERSIONED BY WHOEVER PROVIDES IT
+               (U-41): an image that stands under the entry's name
+               ('hwut-dev:3') is never rebuilt.
+  launch       per instance: start the container with its executor; on
+               the wire 'platform.setup', then 'platform.launch'; the
+               executor answers with its caps, its tools and the
+               identity of its compare; the heartbeat begins. THE TOOL
+               PROBES RUN HERE, in the image (U-43).
+  instances,   N instances, stated in the entry, all launched before the
+  jobs         platform's first test (U-48); the jobs come from this
+               machine's budget (U-36).
+  shutdown     'platform.shutdown' on the wire first, then stop the
+               container.
+  teardown     remove the image, only if the entry says so.
+  errors       NOT AVAILABLE   neither podman nor docker is here, or
+                               neither the image nor a rule to make it
+                               is found. (configuration error)
+               NOT PROVIDED    the image cannot be pulled or built,
+                               though the check passed. (provisioning
+                               error)
+               NOT LAUNCHABLE  the container does not start, the
+                               executor does not answer, or its compare
+                               is not ours.
+               NOT FUNCTIONAL  the wire breaks or the heartbeat stops.
+               NOT TERMINABLE  the container does not stop.
+               NOT REMOVABLE   the image cannot be removed.
+
+  ---- 2.2 THE DISPATCHER OF 'container' ----
+  made         per chunk, by the factory of the container platform.
+  build,       each is an order to the executor; the process runs in the
+  deploy,      container, under the image's procsitter.
+  helpers
+  a living     two orders on the wire, open and close (U-34); the
+  application  executor holds the process over the chunk.
+  execute      an order with a number; the test application runs in the
+               container.
+  read back    stdout and stderr come back on the wire, in numbered
+               chunks, then an end event with the exit status and the
+               procsitter's verdict; the declared files are read through
+               the mount.
+  canonicalise HERE (U-43). (r) Its script uses the tools of this machine
+               only.
+  compare      here. (A certified compare on the far side stays an
+               option for later, U-24.)
+  errors       NOT FUNCTIONAL: a tool of build or deploy is not in the
+               image. BUILD FAILED, DEPLOY FAILED, EXECUTION FAILED.
+
+==============================================================================
+3  BOARD  (hardware in the loop)                                 [to build]
+==============================================================================
+Pictures: platform-board-configuration.svg, and the example
+platform-board-example-fpga-quartus.svg.
+
+  ---- 3.1 THE PLATFORM 'board' ----
+  check        the check command stated in the entry: is the board
+               there? (U-49)
+  setup        the tool probes only: a board's tools are on this
+               machine.
+  launch       nothing to start; one instance, ONE JOB -- the one
+               board. While it is flashed, no test runs on it. Every
+               chunk on a board is therefore sequential.
+  jobs         a test run on the board holds the board's job AND one
+               job of 'local': the communication (U-57). (r) The flash
+               likewise.
+  shutdown,    nothing, unless the entry states a command.
+  teardown
+  errors       NOT AVAILABLE   the check command fails: the board is not
+                               there.
+               NOT PROVIDED, NOT LAUNCHABLE, NOT TERMINABLE,
+               NOT REMOVABLE
+                               only where the entry states a command for
+                               that step and it fails. (r)
+               NOT FUNCTIONAL  hwut has no wire to the board, so it
+                               cannot notice during the run.
+
+  ---- 3.2 THE DISPATCHER OF 'board' ----
+  made         per chunk; the local dispatcher.
+  build,       here, as for 'local'.
+  helpers,
+  a living
+  application
+  deploy       THE FLASH. The flash tool runs here, under the local
+               procsitter, and holds the one job.
+  execute      the test application runs here. It talks to the board
+               itself, through its hub (support/remote/PROTOCOL.txt);
+               hwut is not on that line.
+  read back,   here, as for 'local'.
+  canonicalise,
+  compare
+  errors       NOT FUNCTIONAL    the flash tool or a build tool is not
+                                 on this machine.
+               DEPLOY FAILED     the flash fails, or exits 77 (no
+                                 device).
+               EXECUTION FAILED  the test exits 77, e.g. the board no
+                                 longer answers.
+
+  Example, an FPGA board with Quartus Prime:
+      check    'jtagconfig': cable and FPGA there?
+      build    'quartus_sh --flow compile': compiles the Verilog, makes
+               the .sof
+      deploy   'quartus_pgm': programs the FPGA over USB-Blaster (JTAG)
+      UUT      the design; the target agent is part of the design
+
+==============================================================================
+4  REMOTE HOST  (ssh, packed daemon)                 ACCEPTED 2026-12-06
+==============================================================================
+Second step (U-35, U-32). Built from U-16 .. U-19, U-24, U-30 .. U-32,
+U-35 and U-49 .. U-51. Example: a Windows host 'win-ci' for a test
+application that must run on Windows.
+A CONTAINER MAY ALSO BE USED AS A REMOTE HOST (U-60): with a daemon inside,
+it follows this section, not section 2.
+THE DAEMON IS A SELF-RELIANT ORCHESTRATOR (U-62): it may be handed whole
+plans -- dependency graphs of flexible rigidity -- not only test runs. It
+is A REAL HWUT, only without the display (U-64).
+
+  ---- 4.1 THE PLATFORM 'remote host' ----
+  check        the host answers on ssh with the dedicated key, and its
+               host key is known (U-32).
+  setup        send the packed daemon over ssh, only where its hash
+               differs (U-32); bring THE CODE TO TEST onto the host, by
+               the means the daemon resource states ('git clone', an
+               archive; U-17) -- AT ONCE, when the platform is started,
+               once per run (U-58). A failure is NOT PROVIDED, found
+               before any test on the host starts.
+  launch       start the daemon over ssh; on the wire 'platform.setup',
+               then 'platform.launch'; the daemon answers with its caps,
+               its tools, its free jobs and the identity of its compare;
+               the heartbeat begins. THE TOOL PROBES RUN THERE, as for a
+               container (U-43).
+  instances,   one daemon, one instance; its jobs are the host's, as
+  jobs         the daemon announces them (U-11).
+               A test run there holds NO job of 'local': the host does
+               all the work (U-59).
+  shutdown     'platform.shutdown' on the wire first, then the daemon
+               ends and the ssh connection closes (U-19).
+  teardown     remove the daemon's working directory on the host, only if
+               the entry says so (U-8). The packed daemon stays, for the
+               hash comparison of the next setup.
+  errors       NOT AVAILABLE   no answer on ssh, the key refused, or the
+                               host key unknown. (configuration error)
+               NOT PROVIDED    the daemon cannot be sent, or the code
+                               cannot be brought onto the host.
+               NOT LAUNCHABLE  the daemon does not start or does not
+                               answer, or its compare is not ours.
+               NOT FUNCTIONAL  the connection breaks, the heartbeat stops,
+                               or the far side reports
+                               'platform.link-lost' (U-31).
+               NOT TERMINABLE  the daemon does not end.
+               NOT REMOVABLE   its working directory cannot be removed.
+
+  ---- 4.2 THE DISPATCHER OF 'remote host' ----
+  made         by the factory of the remote platform, for what it is
+               handed: a chunk, or a whole part of the plan whose tasks
+               are all bound to that host (U-62).
+  places       the far side places that part on the host's jobs itself:
+               its own workflow scheduler. (r)
+  frame        'on_entry', 'on_exit' and the other frame scripts run ON
+  scripts      THE HOST: they may prepare things there (U-63). Unlike a
+               container, whose frame runs here. A directory whose
+               tests run both here and on the host runs its frame on
+               each side, around that side's tests (U-65).
+  build,       each an order to the daemon (U-34); the process runs on
+  deploy,      the host, under the daemon's procsitter (U-14).
+  helpers
+  a living     two orders on the wire, open and close (U-34); the daemon
+  application  holds the process over the chunk.
+  execute      an order with a number; the test application runs on the
+               host.
+  canonicalise THERE, on the host, by the certified canonicaliser the
+               packed daemon carries (U-59, U-32).
+  compare      THERE, by the certified compare: the same module in the
+               same version as the hwut that runs (U-24). A daemon whose
+               compare is not ours is NOT LAUNCHABLE: hwut never talks to
+               a remote host without a certified compare and canonicaliser
+               (U-61).
+  read back    the VERDICT per test run on the wire, and what the
+               bookkeeper needs to record it; the book is written HERE
+               (U-24, U-37). The OUT file comes back through
+               access_file, a copy fetched over the same wire (U-16), so
+               that 'hwut.diff' and 'hwut.accept' work here. No returned
+               path writes outside the test directory (U-32).
+  errors       NOT FUNCTIONAL: a tool of build or deploy is not on the
+               host. BUILD FAILED, DEPLOY FAILED, EXECUTION FAILED.
+
+==============================================================================
+5  STILL OPEN
+==============================================================================
+  Every open fork now stands in the OPEN section of one of the two
+  intends: intend/50 o-1 .. o-13 (intend/49 has none left). Of the lists
+  alone:
+  - the lines marked (r) above.
+  - (r) of U-57: the flash, too, holds a job of 'local'.

@@ -1,0 +1,122 @@
+==============================================================================
+DIAGRAMS -- PLATFORM, WORKFLOW SCHEDULER, DISPATCHER              2026-12-04
+                                              the list of what was drawn
+                                              brought in line 2026-12-06
+==============================================================================
+Drawn in the sessions of 2026-12-03 .. 06 on PROMPT-platform-unification-
+FINAL and the rulings U-37 .. U-55. Nothing of it is built. All are
+produced by two scripts that travel together:
+
+    python3 draw_design.py <output directory>     (imports draw.py)
+
+------------------------------------------------------------------------------
+NEW 2026-12-06  (five) -- NOT YET REVIEWED by Frank-René
+------------------------------------------------------------------------------
+
+  roles-general-overview.svg
+      Who answers which question: DIRECTORY (what is tested), ORCHESTRATOR
+      (what is to be done), WORKFLOW SCHEDULER (when, with how many jobs),
+      DISPATCHER (how), PLATFORM (where); what is handed on and what
+      comes back.
+
+  orchestrator-general-wish-to-plan.svg
+      The orchestrator alone: the wish determines the test runs, the test
+      runs the tools, the tools the platforms; then the plan (U-38, U-46).
+      Beneath: what it keeps per directory while the run goes on -- the
+      lock, the book, the report.
+
+  plan-example-dependency-graph.svg
+      The plan of the worked example 'com_fpga/TEST' (a generator tested
+      locally, a link tested on the board 'de10') as its dependency
+      graph: the platforms' steps, START TESTS, the frame, build, deploy,
+      the test runs; supports links drawn double, ordering links single.
+
+  scheduler-general-gantt.svg                    (2026-12-06, morning)
+      The same example as a GANTT CHART: one row per dispatcher, a bar
+      per piece of work, finish-to-start dependencies, START TESTS as a
+      milestone; a PARALLEL chunk of three choices holding three jobs
+      until it is done (hatched 'held'), a SEQUENTIAL chunk on the board.
+      Beneath: the jobs each platform holds per time unit; a test run
+      on the board holds one job of 'local' too (U-57).
+      Replaces 'scheduler-general-cores-against-time.svg' of the night:
+      "for scheduler, dispatcher and parallel/sequential execution a
+      Gantt chart is more intuitive".
+
+  dispatcher-general-kinds-and-modes.svg         (changed 12-06, morning)
+      Who carries out a task (the application dispatcher made by the
+      platform's factory; RunScriptDispatcher; the platform's steps), the
+      chunk it is given in words, and what a dispatcher never does. The
+      drawn modes moved to the Gantt chart.
+
+------------------------------------------------------------------------------
+KEPT FROM 2026-12-04  (five) -- FOUR OF THEM CHANGED 2026-12-06
+------------------------------------------------------------------------------
+
+  platform-general-stages.svg                    CHANGED, approved before
+      The platform's stages UNPREPARED, PREPARED, ACTIVE with the methods
+      guarded by each; the four transitions; where each fails.
+      NEW: 'check' among the methods of UNPREPARED, its failure
+      NOT AVAILABLE (U-49), and a legend line: NOT AVAILABLE is a
+      configuration error, the other three red ones are provisioning
+      errors (U-51).
+
+  dispatcher-general-sequence-diagram.svg        CHANGED, approved before
+      Now four lifelines: orchestrator, WORKFLOW SCHEDULER, platform,
+      dispatcher. The orchestrator hands over the plan; the scheduler
+      starts check, setup, launch; in ACTIVE the region TEST RUNS, per
+      chunk: the scheduler gets the dispatcher from the platform's
+      factory and hands it the chunk; the verdict per test run comes
+      back; the orchestrator's bookkeeper records; the dispatcher goes
+      when the chunk is done. Then shutdown and teardown.
+      Before: three lifelines, the orchestrator commanding, "one per test
+      application".
+
+  test-run-general-stages.svg                    unchanged
+      build, deploy, execute, compare, record in one row; build and
+      deploy optional. Errors: NOT FUNCTIONAL, BUILD FAILED, DEPLOY
+      FAILED, EXECUTION FAILED. 'record' is the bookkeeper's.
+
+  platform-board-configuration.svg               CHANGED
+  platform-board-example-fpga-quartus.svg        CHANGED
+      A board in the roles of the model. NEW: the left column is the
+      (workflow) SCHEDULER, which starts the platform's steps, gets the
+      dispatcher and hands it the chunk; the ORCHESTRATOR beneath keeps
+      the BOOKKEEPER. The platform's frame SETUP became CHECK (the
+      entry's check command; 'jtagconfig' in the example). The
+      dispatcher is "one per chunk of test runs".
+
+  The special cases 'local' and 'container' have no picture: each is
+  described by two lists (LISTS-platform-special-cases-2026-12-04.txt).
+
+  The generator before these changes is kept as
+  'draw-before-2026-12-06.py'.
+
+------------------------------------------------------------------------------
+DROPPED
+------------------------------------------------------------------------------
+
+  MEASURE-AND-SEQUENCES-platform-2026-12-03.svg
+      the first SVG: the text file set in monospace, not a drawing.
+      (The .txt of the same name stays: the measurement table.)
+
+  platform-1-lifecycle.svg, platform-2-test-runs.svg
+      the general life cycle and the general test runs with the wire to
+      the far side; replaced by the dispatcher's general sequence
+      diagram.
+
+  platform-4-lifecycle-local.svg, -container.svg, -board.svg
+  platform-5-test-runs-local.svg, -container.svg, -board.svg
+      the model applied, per kind; replaced by the description lists
+      per special case.
+
+  platform-6-example-not-provided.svg, platform-6-example-not-functional.svg
+      two failure examples; covered by the failures in the two stages
+      diagrams.
+
+  Earlier names of kept diagrams:
+      platform-0-stages.svg, platform-general-state-machine.svg
+                                  -> platform-general-stages.svg
+      platform-0b-dispatcher.svg  -> dispatcher-general-sequence-diagram.svg
+      platform-3-active-alternatives.svg,
+      platform-3-test-runs-alternatives.svg
+                                  -> test-run-general-stages.svg

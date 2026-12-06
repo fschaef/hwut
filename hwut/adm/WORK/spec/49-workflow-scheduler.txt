@@ -1,0 +1,306 @@
+==============================================================================
+spec/49-workflow-scheduler -- ONE PLAN, ONE WORKFLOW SCHEDULER, PRECISELY
+==============================================================================
+
+VERSION: 3  (2026-12-06, draft; base 668b396; U-78: '--deterministic' stays)
+
+COMPONENTS: engine/orchestrator/{plan,scheduler,run}, engine/operations,
+            engine/bookkeeper, engine/protocol, services (hwut.run,
+            hwut.plan).
+INTEND:     adm/WORK/intend/49-workflow-scheduler.txt
+RULINGS:    claude/RULINGS-platform-and-workflow-2026-12-05.txt (U-n)
+
+WHAT, precisely enough to check a tree against it. Why: the intend. In
+which order: the plan file. Platforms (check, setup, launch, START TESTS,
+U-73's breaking supporter as seen by a platform) are spec/50's; this spec
+builds on 'local' alone.
+
+MARKS   (U-n)   ruled by Frank-René
+        [C-n]   a detail decided by Claude on 2026-12-06 because the
+                rulings leave it open ("details only"): STRIKE ANY THAT
+                IS WRONG. Listed together in section 10.
+        MEASURED  a fact of 668b396, file and line given.
+
+______________________________________________________________________________
+
+1  THE TASK                                                     (U-52, U-71)
+
+The code keeps its names until the rename cut (U-71, section 9):
+'CPlanNode' is the task, 'E_NodeKind' its kind.
+
+KINDS   TEST     one application, one choice              [today]
+        BUILD    one build action                         [today]
+        DEPLOY   one application's deploy                 [today]
+        FRAME    one directory's 'on_entry' or 'on_exit'  NEW (U-45)
+        SESSION  REMOVED in cut W-4 (U-54)
+
+FIELDS ADDED to CPlanNode
+        directory   str, root-relative, as 'CTreePlanEntry.directory'
+                    spells it. Every task has one, FRAME included.
+        role        FRAME only: 'on_entry' or 'on_exit'; None else.
+        command     FRAME only: the directory's own command string.
+        rank        int, set by the orchestrator (section 4); the
+                    scheduler starts the admissible task of LOWEST
+                    rank. Unique within a plan.
+
+IDENTITY  a task's KEY is (directory, name()). [C-1] 'name()' stays as
+          today ('app choice', 'build: ...'): every event already
+          carries 'directory', so no display line changes. A FRAME's
+          name() is its role: 'on_entry', 'on_exit'.
+
+______________________________________________________________________________
+
+2  THE LINKS AND THE LAWS                                       (R-33, U-56)
+
+ORDERING  'A -> B'  A terminates before B runs; nothing of A's verdict
+                    passes ("A before B means A terminates before B
+                    runs", 2026-12-06).
+SUPPORTS  'A ==> B' A broken, B fails, unrun (state UNSUPPORTED).
+
+THE LAWS of CTestPlan (MEASURED: plan/form.py 196-286, laws i-viii),
+as they stand after this spec:
+  (i)    keys collide                                     unchanged
+  (ii)   a link endpoint names no task                    unchanged
+  (iii)  WIDENED: an ORDERING link may join ANY two tasks. Today it
+         joins two TEST nodes only; a FRAME task (U-45) and the
+         injected links of 'linear' (section 4) need the widening.
+  (iv)   SUPPORTS leaves BUILD or DEPLOY; target TEST, or a DEPLOY a
+         BUILD feeds. SESSION drops out with W-4.
+  (v)    a DEPLOY supports choices of its own file only   unchanged
+  (vi)   no cycle among ORDERING links                    unchanged
+  (vii)  the [MISDEP] closure                             unchanged
+  (viii) an exclusion member covers a TEST task           unchanged
+  (ix)   NEW: every task has a rank, and no two ranks are equal.
+  (x)    NEW: a SUPPORTS link never crosses directories. [C-2] (No
+         rule today makes one; spec/50 adds platform steps, which do.)
+
+______________________________________________________________________________
+
+3  ONE PLAN FOR THE RUN                                         (U-46, U-56)
+
+'determine_tree' (MEASURED: plan/tree.py 140) keeps building one
+CTestPlan per directory. A new function joins them:
+
+    run_plan_of(tree_plan, strategy, duration_db) -> CTestPlan
+
+  1. every task of every directory's plan, its 'directory' set;
+  2. per directory D with 'on_entry': a FRAME task on_entry(D) and
+     on_entry(D) -> T for every task T of D;
+     per directory D with 'on_exit': a FRAME task on_exit(D) and
+     T -> on_exit(D) for every task T of D;
+     a directory with no task gets no FRAME task [C-3];
+  3. the strategy's injected links (section 4);
+  4. the ranks (section 4).
+
+A FRAME task is a task like any other: it holds one job (as today:
+"frame scripts take a slot like any work", scheduler.py 140), and its
+outcome carries no verdict (2026-10-17). [C-4] A FAILED on_entry does
+NOT stop its directory's tests -- today's behaviour (scheduler.py
+"NO VERDICT ... the work runs whatever the entry script's exit status
+was"); the display keeps saying it.
+
+'CTreePlan' stays the orchestrator's view per directory: reports,
+faults, refusals, counts. Nothing of it moves into the run plan.
+
+______________________________________________________________________________
+
+4  STRATEGIES = INJECTED LINKS + RANKS                    (U-56, U-67, U-68)
+
+THE RANK is the position of a task in ONE sort of the whole run plan,
+computed once before the run by the CRITERIA RECORD that exists today
+(MEASURED: run/strategy.py 186-236, 'sort_key_of'), with the plan
+index as the candidate's index. MEASURED equivalence: today's
+'Scheduler._selected' takes the minimum key over 'ready()', whose order
+is plan order and whose keys depend on the node alone -- so a rank
+fixed beforehand chooses exactly what '_selected' chooses.
+
+'big chunk first'  THE DEFAULT. Ranks by today's LONGEST_FIRST record:
+                   application weight (the sum of its choices,
+                   O-32) descending, the application's choices
+                   together, then the task's own duration descending,
+                   unmeasured last, plan order last. No link is
+                   injected.
+'linear'           = '--deterministic' (U-78: two spellings, one
+                   thing). Ranks by NAME_SORTED, and the
+                   orchestrator injects ORDERING links until ONE flow
+                   remains (U-56):
+                     a. directories in name order [C-5] (today:
+                        'linear,name-sorted' orders units by the same
+                        record over the directory name, orchestrate.py
+                        515-556);
+                     b. inside a directory: a topological order of its
+                        tasks, ties broken by rank;
+                     c. one ORDERING link from each task to the next
+                        in that sequence, frame included:
+                        on_exit(D1) -> on_entry(D2), or, where D1 has
+                        no frame, its last task -> D2's first.
+                   One job is used at a time; '--jobs' is idle (U-56).
+
+RETIRED   'successor', 'parallel', 'bundled', 'shortest-first',
+          'plan-order' and the bare 'name-sorted' (U-67, U-68).
+          'CStrategy', 'CLinear', 'CSuccessor', 'CParallel',
+          'CBundled' and 'CTreeScheduler._ordered' go.
+FACE      [C-6] '--strategy=linear' and '--strategy=big-chunk-first'
+          ('l', 'b'); '--deterministic' = '--strategy=linear' (U-78).
+          A retired word is refused, the remedy named:
+            hwut.run: '--strategy=successor' is retired (U-67); the
+            strategies are 'linear' and 'big-chunk-first'.
+
+THE HOOK (U-68): the scheduler reads 'rank' and the links, nothing
+else. A later pre-processor may rewrite ranks or add a soft link
+('preferred after') between 'run_plan_of' and the scheduler.
+
+______________________________________________________________________________
+
+5  THE WORKFLOW SCHEDULER                                  (U-47, U-53, U-70)
+
+ONE per run, replacing the per-directory 'Scheduler' and
+'CTreeScheduler'.
+
+    CWorkflowScheduler(dispatcher_of, budget, notify)
+        .run(run_plan) -> CRunReport
+
+  dispatcher_of  task -> I_Dispatcher: who carries it out (U-52). In
+                 W-1 the old per-directory dispatcher is reached
+                 through it; W-3 makes it per chunk.
+  budget         CBudget of JOBS (U-70); '--jobs' sets it, as today
+                 (budget.py 80, 'budget_of').
+  notify         as today: 'started', 'ended' (node, state, cause);
+                 'frame' goes -- a FRAME task's 'started'/'ended'
+                 carry it. [C-7] The display keeps printing the frame
+                 as it does today, reading the role from the task.
+
+THE LOOP (MEASURED shape: scheduler.py '_dispatch_all'; kept):
+  while not done:
+      while a job is free and ready() is not empty:
+          start the ready task of lowest rank
+      await the first ending; record it; repeat
+
+CHUNK      a chunk is ONE task, except a living application's choices
+           (W-4): the admissible choices of one living application on
+           one platform travel as ONE SEQUENTIAL chunk, in rank order,
+           holding one job. Larger and PARALLEL chunks: later (U-68).
+LAW        a result does not depend on the chunk it travelled in
+           (U-53).
+BREAKING AFTER STANDING (U-73) -- the mechanism, used by spec/50:
+           'state.broke(key)': a task that ENDED GOOD is broken later;
+           its SUPPORTS dependants that run are aborted (dispatcher
+           'abort(key)'), those waiting become UNSUPPORTED with
+           'cause' = key. ORDERING dependants are untouched. [C-8]
+
+______________________________________________________________________________
+
+6  THE DISPATCHER                                         (U-52, U-69, U-37)
+
+After W-3:
+
+    class I_Dispatcher:
+        async def run(self, chunk)  -> async iterator of CRecord
+        async def abort(self, key)  -> None
+
+  made        per chunk by 'dispatcher_of(task)'; gone after it.
+  ready-made  'RunScriptDispatcher' for FRAME tasks (U-45); the
+              platform's factory for the rest ('local' only here).
+  CRecord     key, good_f, report_db word, duration, detail, out_path
+              -- one per TEST as each finishes; BUILD, DEPLOY and FRAME
+              yield one each with good_f only. [C-9] 'out_path' names
+              the OUT file the dispatcher wrote, in OUT/ as today; the
+              bookkeeper records from it. (U-69 (r): the OUT file
+              travels with the record.)
+  never       takes a lock, writes GOOD/book.csv, decides order.
+
+MEASURED today: one I_Dispatcher per directory with six coroutines
+(scheduler.py 53-91; dispatcher.py 53), the LOCK taken at construction,
+'run_test_held' = provision + compare + RECORD in one call.
+
+______________________________________________________________________________
+
+7  WHAT THE ORCHESTRATOR KEEPS PER DIRECTORY                 (U-42, U-37)
+
+LOCK       taken before the FIRST task of D starts, released after its
+           LAST task ends (on_exit included). A directory the run plan
+           has no task for takes no lock. [C-10]
+BOOK       the bookkeeper writes GOOD/book.csv from each CRecord as it
+           arrives (U-37).
+REPORT     the per-directory events of today's 'CDirectoryWork.run'
+           (MEASURED: orchestrate.py 144-245: 'fault', 'report',
+           'refused', 'silent', 'untested', 'dir-begun', the terminal
+           'run-ended' of [MISDEP], unstood, no-good-file, ...) are
+           emitted when D's first task starts; 'dir-done' when its last
+           ends. [C-11] Under 'linear' this is exactly today's position
+           in the flow; under 'big chunk first' directories interleave
+           (U-67 (r)).
+A DIRECTORY WITH NO RUNNABLE TASK (every case refused, misdep, ...):
+           its events are emitted at the run's start, in name order.
+           [C-12]
+
+______________________________________________________________________________
+
+8  EVENTS AND FACES
+
+EVENTS     the vocabulary is unchanged (engine/protocol/vocabulary.py);
+           every event keeps its 'directory' field.
+hwut.plan  [C-13] prints per directory as today (the run plan's tasks
+           grouped by 'directory'); the FRAME tasks and the injected
+           links of 'linear' are printed only under a new
+           '--run-plan'. hwut.plan's GOOD pages stay unchanged.
+hwut.run   '--strategy' and '--deterministic' as section 4 (U-78);
+           '--jobs' unchanged.
+
+______________________________________________________________________________
+
+9  ACCEPTANCE, PER CUT
+
+Every cut green on a census of a clean extraction, before the next.
+
+W-1  ONE PLAN, ONE SCHEDULER (sections 1-5, 7, 8; dispatcher unchanged
+     behind 'dispatcher_of'). EXPECTED: every GOOD unchanged, EXCEPT
+     pages that run '--deterministic' or 'linear' with more than one
+     job: today one directory at a time with parallel tasks inside,
+     after W-1 one task at a time (U-56). [C-14] Those pages are
+     listed and measured BEFORE the cut (grep the tree for
+     '--deterministic', '--strategy', 'linear'), each one's move
+     classified as "the shape U-56 promises", or the cut stops. And
+     every page naming a retired strategy word moves.
+     MEASURED 2026-12-06: 14 pages name '--deterministic' or
+     '--strategy' (13 in services/TEST, engine/display/TEST/test-run.sh
+     with 18 uses); most say '--jobs=1' already, which W-1 leaves
+     unchanged; the rest ('--deterministic --no-colour --plain', ...)
+     are the ones to measure. engine/orchestrator/run/TEST/test-strategy.py
+     tests the retired classes and is rewritten for ranks and
+     injection.
+W-2  THE BOOK AND THE LOCK LEAVE THE DISPATCHER (section 6 'never',
+     section 7). EXPECTED: every GOOD unchanged.
+W-3  A DISPATCHER PER CHUNK; 'I_Dispatcher.run(chunk)'; the six
+     coroutines go. EXPECTED: every GOOD unchanged.
+W-4  THE SESSION LEAVES THE PLAN; a living application's choices are
+     one sequential chunk. EXPECTED: hwut.plan pages that print
+     SESSION nodes move (formatting, read by eye); nothing else.
+RENAME (U-71) 'CPlanNode' -> 'CTask', 'E_NodeKind' -> 'E_TaskKind',
+     hwut.plan's 'node' -> 'task'; 'slot' -> 'job' in budget.py.
+     A formatting cut, last; every moved line classified mechanically.
+
+______________________________________________________________________________
+
+10  THE DETAILS DECIDED HERE  [C-n] -- strike what is wrong
+
+C-1   a task's name() stays as today; its key is (directory, name()).
+C-2   a SUPPORTS link never crosses directories (until spec/50).
+C-3   a directory with no task gets no FRAME task.
+C-4   a failed on_entry does not stop its directory's tests (today's
+      behaviour).
+C-5   'linear' orders directories by name, as 'linear,name-sorted'
+      does today.
+C-6   '--strategy=linear|big-chunk-first' ('l', 'b'); a retired word
+      refused with its remedy.
+C-7   the 'frame' notification goes; FRAME tasks report through
+      'started'/'ended'; the display prints the frame as today.
+C-8   a supporter broken after it stood: running SUPPORTS dependants
+      aborted, waiting ones UNSUPPORTED; ORDERING dependants untouched.
+C-9   the dispatcher writes OUT as today; the record names it.
+C-10  the directory lock spans its first to its last task.
+C-11  a directory's report events go out when its first task starts.
+C-12  a directory with nothing to run reports at the run's start.
+C-13  hwut.plan unchanged; '--run-plan' shows the run plan.
+C-14  'linear' pages with more than one job are measured before W-1;
+      their move must be U-56's shape.

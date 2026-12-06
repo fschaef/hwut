@@ -9141,14 +9141,21 @@ WORDED    2026-12-05 (Frank-René: 'better something like: TEST directories
                         empty/TEST
           a conf that does not read keeps its own HINT, '<dir>: hwut.conf
           does not read (E-190) => <fault>'. The scripts that did not end
-          well (E-158, E-207) stand under ONE NOTE, per directory, one line
-          per script run, its last stderr line beside the exit:
+          well (E-158, E-207) stand under ONE NOTE, per directory, ONE LINE
+          PER SCRIPT in the frame's order -- role, exit, 'all N runs' or
+          'k of N runs', '$ <command>' --, the script's last stderr line
+          (newly kept) once where all share it, under the script where its
+          runs share it, per run where they differ; at most 8 runs named:
               NOTE  frame scripts that did not end well (helpers, no verdict):
-                        sub/TEST
-                            on_after_test  test-a.sh y  exited 1 -- <stderr>
-                            on_after_test: <command, once>
-          a frame script ('on_entry', 'on_exit') on one line with its
-          command. MEASURED on the author's tree (26y12m05d): the empty
+                        support/demo/vhdl/TEST
+                            on_entry        exited 1               $ make ... && ./fixture.exe open
+                            on_before_test  exited 1  all 28 runs  $ ./fixture.exe check before ...
+                            on_after_test   exited 1  all 28 runs  $ ./fixture.exe check after ...
+                            on_exit         exited 1               $ ./fixture.exe close
+                            stderr (all): *command line*:1:1:error: cannot load entity "fixture"
+          MEASURED before (the author's run, 2026-12-05): 58 lines, one per
+          script run in completion order, the stderr line on each. Page:
+          engine/display/TEST/test-plain.py frames. MEASURED on the author's tree (26y12m05d): the empty
           TEST directories under 'support/demo/showcase/' are not in git --
           the showcase moved to hwut_showcase (c3175578, 2026-11-14); left
           standing on disk by ignored files.

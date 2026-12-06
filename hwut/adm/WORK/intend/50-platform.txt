@@ -1,0 +1,332 @@
+==============================================================================
+intend/50-platform -- ONE MECHANISM: THE PLATFORM, ITS STAGES AS WORK OF
+                      THE PLAN, AND THE DISPATCHERS IT MAKES
+==============================================================================
+Born 2026-12-05, in conversation. Takes up PROMPT-platform-unification-
+FINAL-2026-12-03 (rulings U-1 .. U-36) and the rulings of 2026-12-04/05
+(U-37 .. U-55, claude/RULINGS-platform-and-workflow-2026-12-05.txt).
+Measured on 668b396. The UPPER of two intends (U-55): it stands on
+intend/49-workflow-scheduler and uses its terms (plan, task, link, chunk,
+dispatcher, job).
+
+Everything cited as U-n, P-n is Frank-René's. Everything marked (r) is
+read out of a ruling and not confirmed: STRIKE WHAT IS OVER-READ. (p)
+marks a proposal that awaits a ruling. Nothing in OPEN is presupposed.
+
+COMPONENTS CONCERNED:
+  engine/platforms               __init__.py (the function table over
+                                 '_KIND_DB'), container.py, local.py
+  engine/orchestrator/plan       bubble.py (which directory runs where),
+                                 form.py (the kinds this intend adds),
+                                 provision_deploy.py
+  engine/orchestrator/run        orchestrate.py ('platforms.start' before
+                                 the run, '_handed', PlatformMissing)
+  engine/protocol                the event line; the 'platform.*' kinds
+  engine/procsitter              U-13, U-14, U-28, U-29
+  engine/display                 the names of U-39; RESULTS (U-25)
+  support/remote                 the hub; PROTOCOL.txt invariant Q
+  services                       hwut.run ('--lenient', the exit status),
+                                 a face to check a platform (U-32)
+  adm/WORK/spec/42-platforms.txt, intend/26-hwut-bench.txt (the deploy
+                                 rung), intend/45-one-root.txt (R-5)
+  the HWUT book                  Ch. 11 real hardware, Ch. 12 platforms
+
+------------------------------------------------------------------------------
+1  INTENT
+------------------------------------------------------------------------------
+A PLATFORM IS WHERE A TEST RUNS, AND IT HAS A LIFE OF ITS OWN (U-1, U-3).
+'local', a container, a board, a remote host: one model, one class, one
+set of names for what can go wrong.
+
+Today there are two mechanisms. A container is a place a whole far
+'hwut.run' is handed a directory to (spec/42). A board is something a test
+application reaches by itself, with a deploy rung for the flash
+(spec/26). Neither has a life cycle hwut can speak about, and neither
+failure has a name.
+
+DONE CHANGES THIS:
+  - every test run is bound to ONE platform, by what it requires;
+  - a platform passes through stages, and each transition is WORK OF THE
+    PLAN (U-48), placed by the workflow scheduler like any other;
+  - before anything runs, every platform the run relies on is CHECKED by
+    its own check script (U-49, U-50);
+  - a platform makes the dispatchers for the test runs bound to it (U-27,
+    U-52);
+  - what fails has one of six names (U-39), and each name says whether it
+    is a configuration error, a provisioning error, or a note (U-51).
+
+------------------------------------------------------------------------------
+2  WHAT THE TREE HOLDS TODAY  (measured on 668b396)
+------------------------------------------------------------------------------
+  engine/platforms/__init__.py  157 lines. A function table over
+                                '_KIND_DB = {"container": container}';
+                                'local' reserved, no entry. Functions:
+                                is_available, start, run, relay, stop,
+                                keys, check, kind_tuple.
+                                NOTE THE NAME: today's 'check' answers the
+                                faults of an entry's own keys. Today's
+                                'is_available' is what U-49 calls the
+                                check.
+  container.py                  363 lines. 'is_available': the engine
+                                stands on PATH and the image stands, or a
+                                'recipe' file stands to build it from --
+                                U-49's check for a container, already.
+                                'start' builds the image where absent.
+                                'run' hands a bubble to a whole far
+                                'hwut.run' and re-roots its events.
+  plan/bubble.py                621 lines. THE PLATFORM IS DECIDED PER
+                                DIRECTORY: the tools a directory requires
+                                select the first platform announcing them
+                                (o-58). A case whose own 'requires' asks
+                                a tool that platform lacks is refused
+                                (o-59).
+  run/orchestrate.py            'platforms.start' before the run; a
+                                platform the wish wants and cannot reach:
+                                PlatformMissing, the run refused, nothing
+                                runs (2026-11-26, PL-3). No shutdown, no
+                                teardown.
+  exit statuses in use          0, 1, 2, 3, 130, 141, 143; 77 is the
+                                test's. 4 becomes E_ExitCode.INCOMPLETE
+                                (U-76).
+  tools.rst                     a 'probe:' is a list of program names
+                                looked up with shutil.which.
+  the census here               'hwut.run --plain --exclude-platform
+                                linux': 1358 ok, 63 fail (iverilog, vvp,
+                                zsh, pwsh, podman and others absent in
+                                this sandbox).
+
+------------------------------------------------------------------------------
+3  THE STAGES, AND THE CHECK
+------------------------------------------------------------------------------
+                  check        setup          launch
+                    ┌─┐
+                    ▼ │
+              UNPREPARED ────────> PREPARED ────────> ACTIVE
+                         <────────          <────────
+                          teardown           shutdown
+
+  check       the platform's own check script (U-49): is it there, or can
+              it be had? It constructs nothing and does not change the
+              stage (U-75); setup requires that it passed.
+  setup       once per PLATFORM: it comes to exist (an image is pulled or
+              built).
+  launch      once per INSTANCE (U-23, U-36), each its own task (U-74):
+              every test of the platform is supported by all of them.
+  shutdown    after its last test.
+  teardown    where the entry says so (U-8).
+
+  ONE CLASS 'Platform', every method guarded by its stage (U-5, U-33);
+  the kinds derive from it. How each kind carries out each step stands in
+  claude/LISTS-platform-special-cases-2026-12-04.txt, two lists per kind:
+  the platform's and its dispatcher's. Accepted for local, container,
+  board and the remote host (2026-12-06).
+
+------------------------------------------------------------------------------
+4  THE STAGES AS WORK OF THE PLAN
+------------------------------------------------------------------------------
+Each step of each platform is a TASK (U-48); START TESTS is a phony task
+between the checks and everything else (U-50).
+
+    check(local) ══╗
+                   ╠══> START TESTS ══> setup(P) ══> launch(P) ══> tests
+    check(de10)  ══╝                                               on P
+                                         tests on P ──> shutdown(P)
+                                                    ──> teardown(P)
+
+    ══>  supports: the source broken, the target fails
+    ──>  ordering: the target waits for the source to end, whatever its
+         outcome
+
+  - Up to the tests the links are SUPPORTS links; after them ORDERING
+    links: shutdown and teardown run always, and their failures are notes.
+  - (r) START TESTS supports every task that is not a check: no image is
+    built and no 'on_entry' runs for a run that is refused.
+  - Each of these tasks is carried out by a ready-made dispatcher that
+    calls the platform's own method (U-52). (r)
+  - Tests of one platform start as soon as THAT platform is ACTIVE. Local
+    tests run while a container's image is being built.
+  - (r) 'local' is a platform of every run that has a frame script: the
+    frame runs there (U-45), so shutdown(local) follows the last
+    'on_exit'.
+
+THE USER'S OWN CASE (intend/49, section 4), now with its platforms:
+
+    check(local) ══╗                 ╔═> setup(local) ═> launch(local) ═╗
+                   ╠═> START TESTS ══╣                                  ║
+    check(de10)  ══╝                 ╚═> setup(de10)  ═> launch(de10) ═╗║
+                                                                       ║║
+       on_entry ──┬──> short, long, burst  <═══════════════════════════╬╝
+                  └──> build ═> deploy ═> loopback ──> echo, stress <══╝
+                       ... ──> on_exit
+       short, long, burst   ──> shutdown(local)
+       loopback, echo, stress ──> shutdown(de10)
+
+    de10: check 'jtagconfig'; build 'quartus_sh --flow compile'; deploy
+    'quartus_pgm' (the flash, U-9); ONE job, so its chunks are
+    sequential. Every test run and the flash also hold one job of
+    'local': the communication (U-57).
+
+------------------------------------------------------------------------------
+5  WHAT CAN FAIL, AND WHAT IT IS
+------------------------------------------------------------------------------
+  step       name             what it is            what happens
+  ---------  ---------------  --------------------  -----------------------
+  check      NOT AVAILABLE    configuration error   the run stops before it
+                              (r)                   begins; nothing runs
+                                                    (U-50)
+  setup      NOT PROVIDED     provisioning error    its tests are red; the
+  launch     NOT LAUNCHABLE   provisioning error    other platforms run to
+  ACTIVE     NOT FUNCTIONAL   provisioning error    the end (U-51, U-10)
+                              (r)
+  shutdown   NOT TERMINABLE   note                  the tests ran
+  teardown   NOT REMOVABLE    note                  the tests ran
+
+  - "A platform that is supposed to run and does not do its job" (U-51).
+    Whoever provides a platform carries the same responsibility as whoever
+    writes the test (U-20).
+  - No restart of a failed platform (U-21).
+  - A platform failing while its tests run (U-73): tests not yet started
+    are red at once, running ones are aborted at once. The scheduler
+    needs a supporter that breaks after it stood (section 2: not there
+    today).
+  - Under '--lenient=platform' the red becomes 'not executed: platform'
+    and the book row is not overwritten (U-25).
+  - Platform problems end in ONE small NOTE after RESULTS (U-77): per
+    platform its failure name, the state it stopped in, a remedy, and its
+    log 'TMP/platform-<name>.log', written only when it had a problem.
+
+A TEST RUN has its own stages and failures (U-40): build, deploy,
+execute, compare, record; NOT FUNCTIONAL where a tool of build or deploy
+is not there; BUILD FAILED, DEPLOY FAILED, EXECUTION FAILED (working
+names, o-6).
+
+------------------------------------------------------------------------------
+6  THE PLATFORM AND ITS DISPATCHERS
+------------------------------------------------------------------------------
+  - A test run is bound to its platform by the tools it requires (P-1,
+    U-38): the directory's 'requires', the application's, the choice's.
+    A directory may hold tests of several platforms (U-44); A TEST
+    APPLICATION IS TIED TO ONE PLATFORM (U-72). A choice requiring a tool
+    its application's platform lacks is a configuration error. (r)
+    [today: decided per directory]
+  - The platform's factory makes the dispatcher for a chunk of test runs
+    bound to it (U-27, U-52). A dispatcher exists only while its platform
+    is ACTIVE and never causes a transition.
+  - Build, deploy and execution run where the platform's tools are
+    (U-24); canonicalise and compare are the dispatcher's, the record is
+    the bookkeeper's (U-37).
+  - Jobs (U-70): 'local' has as many as '--jobs' says; local containers
+    draw on the same budget (U-36); a board has one (U-23), and a test
+    run on it holds one job of 'local' as well (U-57).
+
+------------------------------------------------------------------------------
+7  THE FAR SIDE  (rulings stand; forks in OPEN)
+------------------------------------------------------------------------------
+  - Two protocols on two levels (U-18): hwut <-> platform is
+    engine/protocol's event line, extended; test <-> board stays
+    support/remote/PROTOCOL.txt, and hwut is not on that line.
+  - The far side of a CONTAINER AS A TOOLBOX is an EXECUTOR (U-35, U-60):
+    it takes orders per piece of work (U-34) and streams back; a back
+    channel pairs orders and replies. The container's whole far
+    'hwut.run' goes.
+  - The far side of a REMOTE HOST is a SELF-RELIANT ORCHESTRATOR (U-62):
+    it may be handed a whole part of the plan and places it on the host's
+    jobs itself; it canonicalises and compares with the certified
+    modules (U-59, U-61) and returns a verdict per test run.
+  - One wire (U-30); a heartbeat (U-31); the transitions are orders
+    (U-19).
+  - The remote host -- ssh, the packed daemon (U-17, U-32) -- is the
+    SECOND STEP.
+
+------------------------------------------------------------------------------
+8  FOR THE PLAN FILE: THE CUTS THIS SUGGESTS  (not ruled)
+------------------------------------------------------------------------------
+After intend/49's W-1 .. W-4. Each cut green on a census from a clean
+extraction.
+
+  PF-1 'Platform', the base class with guarded stages; Local and
+       Container on it, today's behaviour; the function table goes.
+  PF-2 the platform of a test application (U-72); a platform's factory
+       makes its dispatchers.
+  PF-3 the platform's steps and START TESTS as tasks; the check; the six
+       names in the display.
+  PF-4 strict by default, '--lenient' by stage, the exit status (U-20,
+       U-25, U-12).
+  PF-5 the general procsitter and base_caps (U-28, U-29); caps per
+       platform (U-13, U-14).
+  PF-6 the far executor for the container, the back channel, the wire
+       (U-35, U-18, U-19, U-30, U-31), as far as o-1 rules.
+  PF-7 the board (U-2, U-26, U-9).
+  PF-8 clean-up: PROTOCOL.txt invariant Q; the dead branch of '_handed';
+       '[PLATFORM not available]'; RATIONALE.
+  second step: the remote host.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+o-1  F-2  THE EXTENDED EVENT LINE: the fields of the 'platform.*' kinds,
+     the chunk size of raw output and file content, the daemon
+     resource's file name.
+       (p) proposed 2026-12-03, not ruled: content in base64 chunks of
+       32 KiB, numbered, with an end event; 'hwut-daemon.conf'; a
+       heartbeat 'platform.alive'.
+
+o-2  F-13  PROBES PER OPERATING SYSTEM. Measured: a 'probe:' is a list of
+     program names resolved by shutil.which, which is aware of the system
+     already (PATHEXT on Windows); no 'which' is run. What differs per
+     system is the NAME ('pwsh' or 'powershell', 'python3' or 'python').
+     How tools.rst states names per system. And: with U-35 no hwut runs
+     on the far side, so the lookup itself becomes an order to the
+     executor.
+
+o-3  F-20, F-21  THE VOCABULARY.
+     F-20: a kind is promised to be ASCII, at most 9 bytes;
+     'platform.alive' is 14, 'platform.link-lost' 18.
+       (a) the promise holds for RUN kinds; 'platform.*' is control
+           traffic the proxy consumes, which never reaches hwut's stream.
+       (b) short control kinds ('p.alive', 'p.lost', ...).
+     F-21: the line codec REFUSES an unknown kind; only the receiver
+     tolerates one. Under U-24 both sides are one version, so it cannot
+     bite between hwut and its executor; it bites a reader of '--events'
+     of a newer hwut.
+       (a) leave it; note it in the spec.
+       (b) the codec passes an unknown kind through.
+
+o-5  THE CHECK SCRIPT IN THE ENTRY.
+     - where an entry states it (a key 'check'; today 'check' names the
+       validation of an entry's keys in engine/platforms);
+     - what a kind supplies where none is stated (container: today's
+       'is_available');
+     - "the image is found in a registry": the session prompt's graveyard
+       holds "a registry for images". Meant here, as read: the engine's
+       own lookup of the name, local store or remote, not a registry hwut
+       runs. To be confirmed.
+
+o-6  THE NAMES OF A TEST RUN'S FAILURES. BUILD FAILED, DEPLOY FAILED,
+     EXECUTION FAILED are working names. What EXECUTION FAILED covers
+     beyond an exit of 77: an application that does not launch, a cap
+     exceeded, a living application that dies.
+
+o-9  STRICT AND LENIENT BY STAGE: the table.
+     (p)
+       stops at   name              default (strict)   --lenient=<stage>
+       ---------  ----------------  -----------------  ------------------
+       check      NOT AVAILABLE     run refused        run refused
+       setup      NOT PROVIDED      red                not executed:
+       launch     NOT LAUNCHABLE    red                  platform
+       ACTIVE     NOT FUNCTIONAL    red
+       a tool of  NOT FUNCTIONAL    red                not executed:
+       build or                                          platform
+       deploy
+       build      BUILD FAILED      red                not executed: build
+       deploy     DEPLOY FAILED     red (a 77 too)     not executed: deploy
+       execute    EXECUTION FAILED  red (a 77 too)     not executed:
+                                                         execution
+       compare    the verdict       ok or fail         ok or fail
+       shutdown   NOT TERMINABLE    note               note
+       teardown   NOT REMOVABLE     note               note
+
+o-13 THE REMOTE HOST'S SELF-RELIANT ORCHESTRATOR (U-62): how the near
+     scheduler cuts the part it hands over, and who counts the host's
+     jobs. The readings (r) of U-62 await confirmation. Built in the
+     second step.

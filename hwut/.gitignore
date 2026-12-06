@@ -14,3 +14,4 @@ build/
 **/htmlcov
 zz-trash.tgz
 **/hwut-wallflowers.txt
+**/benchmark.log

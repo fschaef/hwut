@@ -52,6 +52,80 @@ from .word                       import CInk
 from .vocabulary                 import RUN_VOCABULARY
 
 
+#  THE FRAME'S ORDER, and how many runs a frame note names one by one.
+FRAME_ROLE_ORDER = ("on_entry", "on_before_test", "on_after_test", "on_exit")
+RUN_SHOWN_N      = 8
+
+
+def frame_note_line_list(note_list, run_n):
+    """
+    RETURN: list of str, the lines of ONE directory's frame note (see
+            'CPlainDisplay._write_frame_notes'), from 'note_list' --
+            (role, exit, command), the role 'on_after_test of <run>'
+            around a test run -- and 'run_n', the test runs the
+            directory ran.
+    """
+    entry_list = []                 # (role, run, code, stderr, command)
+    for role, exit, command in note_list:
+        base, _of, run = role.partition(" of ")
+        code, _sep, said = exit.partition(" -- ")
+        entry_list.append((base, run, code, said, command))
+    said_set = {e[3] for e in entry_list}
+    shared   = said_set.pop() if len(said_set) == 1 \
+                                    and len(entry_list) > 1 else None
+
+    def rank(base):
+        """RETURN: int, the place of 'base' in the frame's order."""
+        return FRAME_ROLE_ORDER.index(base) \
+               if base in FRAME_ROLE_ORDER else len(FRAME_ROLE_ORDER)
+
+    group_db = {}                   # (base, code, command) -> [(run, said)]
+    for base, run, code, said, command in entry_list:
+        group_db.setdefault((base, code, command), []).append((run, said))
+    role_w = max(len(base) for base, *_ in group_db)
+    code_w = max(len(code) for _b, code, _c in group_db)
+    def counted(run_list):
+        """RETURN: (list, bool, str), the runs named, sorted; whether
+        they are all the directory ran; 'all N runs', 'k of N runs', or
+        '' for a frame script."""
+        named   = sorted(run for run, _said in run_list if run)
+        whole_f = bool(named) and bool(run_n) and len(set(named)) >= run_n
+        if not named: return named, whole_f, ""
+        if whole_f:   return named, whole_f, "all %i runs" % len(named)
+        return named, whole_f, "%i of %i runs" % (len(named),
+                                                  max(run_n, len(named)))
+
+    count_w = max(len(counted(r)[2]) for r in group_db.values())
+    line_list = []
+    for (base, code, command), run_list in sorted(
+            group_db.items(), key=lambda kv: (rank(kv[0][0]), kv[0][1])):
+        named, whole_f, count = counted(run_list)
+        cell_list = [base.ljust(role_w), code.ljust(code_w)] \
+                    + ([count.ljust(count_w)] if count_w else []) \
+                    + (["$ %s" % command] if command else [])
+        line_list.append("  ".join(cell_list).rstrip())
+        if not named:
+            if shared is None and run_list[0][1]:
+                line_list.append("    -- %s" % run_list[0][1])
+            continue
+        #  A STDERR LINE THE GROUP SHARES stands once under its head.
+        group_said = {said for _run, said in run_list}
+        uniform = group_said.pop() if shared is None \
+                                      and len(group_said) == 1 else None
+        if uniform: line_list.append("    -- %s" % uniform)
+        if whole_f and (shared is not None or uniform is not None): continue
+        each_f = shared is None and uniform is None
+        run_w  = max(len(run) for run in named[:RUN_SHOWN_N])
+        for run, said in sorted(run_list)[:RUN_SHOWN_N]:
+            line_list.append("    %s" % ("%s  -- %s" % (run.ljust(run_w), said)
+                                         if each_f and said else run))
+        if len(named) > RUN_SHOWN_N:
+            line_list.append("    ... (+%i)" % (len(named) - RUN_SHOWN_N))
+    if shared:
+        line_list.append("stderr (all): %s" % shared)
+    return line_list
+
+
 class E_Tier(Enum):
     VERBOSE = "verbose"
     PLAIN   = "plain"
@@ -339,6 +413,8 @@ class CPlainFlow(CRunReportReceiver):
         self.cause_db    = {}
         self.detail_db  = {}        # (directory, node) -> the report's numbers (O-19)        # (directory, node) -> cause node
         self.frame_note_list = []    # (directory, role, exit, command)
+        self.case_run_db = {}        # directory -> {test run node}: the
+        #                              N of a frame note's 'all N runs' 
         self.fault_list  = []        # (directory, rendered fault line),
         self.refused_db  = {}        # directory -> [(node, reason), ...]
         self.silent_db   = {}        # directory -> [node, ...]
@@ -839,6 +915,8 @@ class CPlainFlow(CRunReportReceiver):
         falls by the same rule and in the same place.
         """
         key      = (directory, node)
+        if node_kind not in ("SESSION", "BUILD", "DEPLOY"):
+            self.case_run_db.setdefault(directory, set()).add(node)
         began_f  = key in self.began_set
         if good: self.progress_ok_n   += 1
         else:    self.progress_fail_n += 1
@@ -1600,39 +1678,33 @@ class CPlainFlow(CRunReportReceiver):
     def _write_frame_notes(self, write, w):
         """
         RETURN: None. The frame scripts that did not end well (ruled
-                2026-10-17; worded 2026-12-05) under ONE NOTE: per
-                directory, as the DIR line names it, one line per script
-                run -- the role, the run it stood around, how it ended --,
-                then each role's command once, as written. Nothing where
-                every frame ended well.
+                2026-10-17; worded 2026-12-05) under ONE NOTE, per
+                directory as the DIR line names it:
+
+                - ONE LINE PER SCRIPT and exit, in the order of the frame
+                  (on_entry, on_before_test, on_after_test, on_exit): the
+                  role, how it exited, for a script around the test runs
+                  'all N runs' or 'k of N runs', then '$ <its command>' as
+                  written;
+                - under it the last stderr line, once, where the script's
+                  runs share it; under 'k of N' the runs, sorted, at most
+                  RUN_SHOWN_N, each with its stderr line where they differ;
+                - a last stderr line every script of the directory shares
+                  (two or more) said ONCE, 'stderr (all):'.
+
+                Nothing where every frame ended well.
         """
         if not self.frame_note_list: return
         write("")
         write("NOTE  frame scripts that did not end well (helpers, no "
               "verdict):")
-        directory_list = list(dict.fromkeys(d for d, *_ in
-                                            self.frame_note_list))
-        for directory in directory_list:
+        for directory in dict.fromkeys(d for d, *_ in self.frame_note_list):
             write("          %s" % self._named(directory))
-            mine = [(r, e, c) for d, r, e, c in self.frame_note_list
-                    if d == directory]
-            row_list = [(r.split(" of ", 1) + [""])[:2] for r, _e, _c in mine]
-            role_w = max(len(role) for role, _run in row_list)
-            run_w  = max(len(run) for _role, run in row_list)
-            for (role, run), (_r, exit, command) in zip(row_list, mine):
-                if not run:     # the frame: one run, its command beside
-                    write("              %s  %s%s"
-                          % (role.ljust(role_w), exit,
-                             ": %s" % command if command else ""))
-                    continue
-                write("              %s  %s  %s" % (role.ljust(role_w),
-                                                    run.ljust(run_w), exit))
-            command_db = {}     # around the test runs: each command once
-            for role, _exit, command in mine:
-                if command and " of " in role:
-                    command_db.setdefault(role.split(" of ")[0], command)
-            for role, command in command_db.items():
-                write("              %s: %s" % (role, command))
+            for line in frame_note_line_list(
+                    [(r, e, c) for d, r, e, c in self.frame_note_list
+                     if d == directory],
+                    len(self.case_run_db.get(directory, ()))):
+                write("              %s" % line)
 
     def _write_silent(self, write, w):
         """

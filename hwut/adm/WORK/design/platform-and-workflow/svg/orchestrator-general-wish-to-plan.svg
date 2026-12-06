@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="500" viewBox="0 0 1180 500" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif">
+<defs><marker id="ak" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1b1f24"/></marker><marker id="ab" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f5fa8"/></marker><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#b3261e"/></marker><marker id="as" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#5b6470"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="17" text-anchor="start" fill="#1b1f24" font-weight="bold" ><tspan x="24.0" dy="0">The orchestrator: wish in, plan out</tspan></text>
+<text x="24.0" y="54.0" font-size="12" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="24.0" dy="0">Nothing is run to learn this; it is read from the wish, the configuration files and the headers. One plan for the whole run.</tspan></text>
+<rect x="40.0" y="96.0" width="196.0" height="112.0" rx="10" fill="#ffffff" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="138.0" y="124.0" font-size="13" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="138.0" dy="0">THE WISH</tspan></text>
+<line x1="54" y1="136" x2="222" y2="136" stroke="#9aa3ad"/>
+<text x="138.0" y="157.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="138.0" dy="0">directories, files,</tspan><tspan x="138.0" dy="15.0">choices, labels,</tspan><tspan x="138.0" dy="15.0">platforms (-p)</tspan></text>
+<path d="M236.0,152.0 L259.0,152.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="266.0,152.0 256.0,156.0 256.0,148.0" fill="#1b1f24"/>
+<rect x="266.0" y="96.0" width="196.0" height="112.0" rx="10" fill="#ffffff" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="364.0" y="124.0" font-size="13" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="364.0" dy="0">TEST RUNS</tspan></text>
+<line x1="280" y1="136" x2="448" y2="136" stroke="#9aa3ad"/>
+<text x="364.0" y="157.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="364.0" dy="0">one application,</tspan><tspan x="364.0" dy="15.0">one choice each</tspan><tspan x="364.0" dy="15.0"></tspan></text>
+<path d="M462.0,152.0 L485.0,152.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="492.0,152.0 482.0,156.0 482.0,148.0" fill="#1b1f24"/>
+<rect x="492.0" y="96.0" width="196.0" height="112.0" rx="10" fill="#ffffff" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="590.0" y="124.0" font-size="13" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="590.0" dy="0">TOOLS</tspan></text>
+<line x1="506" y1="136" x2="674" y2="136" stroke="#9aa3ad"/>
+<text x="590.0" y="157.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="590.0" dy="0">what directory,</tspan><tspan x="590.0" dy="15.0">application and</tspan><tspan x="590.0" dy="15.0">choice require</tspan></text>
+<path d="M688.0,152.0 L711.0,152.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="718.0,152.0 708.0,156.0 708.0,148.0" fill="#1b1f24"/>
+<rect x="718.0" y="96.0" width="196.0" height="112.0" rx="10" fill="#ffffff" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="816.0" y="124.0" font-size="13" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="816.0" dy="0">PLATFORMS</tspan></text>
+<line x1="732" y1="136" x2="900" y2="136" stroke="#9aa3ad"/>
+<text x="816.0" y="157.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="816.0" dy="0">setup.conf: who</tspan><tspan x="816.0" dy="15.0">announces these</tspan><tspan x="816.0" dy="15.0">tools</tspan></text>
+<path d="M914.0,152.0 L937.0,152.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="944.0,152.0 934.0,156.0 934.0,148.0" fill="#1b1f24"/>
+<rect x="944.0" y="96.0" width="196.0" height="112.0" rx="10" fill="#dbe7f5" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="1042.0" y="124.0" font-size="13" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="1042.0" dy="0">THE PLAN</tspan></text>
+<line x1="958" y1="136" x2="1126" y2="136" stroke="#9aa3ad"/>
+<text x="1042.0" y="157.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="1042.0" dy="0">tasks, links,</tspan><tspan x="1042.0" dy="15.0">exclusion sets</tspan><tspan x="1042.0" dy="15.0"></tspan></text>
+<text x="251.0" y="228.0" font-size="10" text-anchor="middle" fill="#5b6470" font-weight="normal" ><tspan x="251.0" dy="0">determines</tspan></text>
+<text x="477.0" y="228.0" font-size="10" text-anchor="middle" fill="#5b6470" font-weight="normal" ><tspan x="477.0" dy="0">determine</tspan></text>
+<text x="703.0" y="228.0" font-size="10" text-anchor="middle" fill="#5b6470" font-weight="normal" ><tspan x="703.0" dy="0">determine</tspan></text>
+<text x="929.0" y="228.0" font-size="10" text-anchor="middle" fill="#5b6470" font-weight="normal" ><tspan x="929.0" dy="0">then</tspan></text>
+<path d="M1140.0,152.0 L1151.0,152.0 Q1160.0,152.0 1160.0,161.0 L1160.0,241.0 Q1160.0,250.0 1151.0,250.0 L1049.0,250.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="1042.0,250.0 1052.0,246.0 1052.0,254.0" fill="#1b1f24"/>
+<text x="1034.0" y="254.0" font-size="11" text-anchor="end" fill="#1b1f24" font-weight="bold" ><tspan x="1034.0" dy="0">to the workflow scheduler</tspan></text>
+<text x="40.0" y="296.0" font-size="11" text-anchor="start" fill="#1f5fa8" font-weight="bold" letter-spacing="0.6"><tspan x="40.0" dy="0">WHILE THE RUN GOES ON, IT KEEPS WHAT BELONGS TO THE SUBJECT -- PER DIRECTORY</tspan></text>
+<rect x="40.0" y="310.0" width="352.0" height="104.0" rx="8" fill="#dff1e3" stroke="#1e7a3c" stroke-width="1.6"/>
+<text x="56.0" y="334.0" font-size="12" text-anchor="start" fill="#14532d" font-weight="bold" ><tspan x="56.0" dy="0">THE LOCK</tspan></text>
+<text x="56.0" y="356.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="56.0" dy="0">taken before the directory's first task,</tspan><tspan x="56.0" dy="15.0">given back after its last.</tspan><tspan x="56.0" dy="15.0">A second hwut there is refused.</tspan></text>
+<rect x="412.0" y="310.0" width="352.0" height="104.0" rx="8" fill="#dff1e3" stroke="#1e7a3c" stroke-width="1.6"/>
+<text x="428.0" y="334.0" font-size="12" text-anchor="start" fill="#14532d" font-weight="bold" ><tspan x="428.0" dy="0">THE BOOK</tspan></text>
+<text x="428.0" y="356.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="428.0" dy="0">the dispatcher returns a verdict;</tspan><tspan x="428.0" dy="15.0">the orchestrator's bookkeeper</tspan><tspan x="428.0" dy="15.0">writes GOOD/book.csv.</tspan></text>
+<rect x="784.0" y="310.0" width="352.0" height="104.0" rx="8" fill="#dff1e3" stroke="#1e7a3c" stroke-width="1.6"/>
+<text x="800.0" y="334.0" font-size="12" text-anchor="start" fill="#14532d" font-weight="bold" ><tspan x="800.0" dy="0">THE REPORT</tspan></text>
+<text x="800.0" y="356.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="800.0" dy="0">'dir-begun' ... 'dir-done' frame a</tspan><tspan x="800.0" dy="15.0">directory's events, derived from its</tspan><tspan x="800.0" dy="15.0">tasks starting and ending.</tspan></text>
+<text x="40.0" y="448.0" font-size="12" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="40.0" dy="0">It orders nothing at run time: which task starts when, and with how many jobs, is the workflow scheduler's.</tspan></text>
+<text x="40.0" y="470.0" font-size="12" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="40.0" dy="0">The scheduler knows tasks, links and jobs -- no directory, no frame script, no book.</tspan></text>
+</svg>

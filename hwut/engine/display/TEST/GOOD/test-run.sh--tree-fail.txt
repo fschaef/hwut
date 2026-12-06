@@ -29,7 +29,7 @@ STDOUT {
     
     NOTE  frame scripts that did not end well (helpers, no verdict):
               gamma/TEST
-                  on_entry  exited 1: false
+                  on_entry  exited 1  $ false
     ==============================================================================
     
     RESULTS: 5 ok, 1 fail, s.ss [sec], s.ss [sec] total

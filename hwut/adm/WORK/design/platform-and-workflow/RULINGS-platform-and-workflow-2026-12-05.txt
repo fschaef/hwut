@@ -1,0 +1,495 @@
+==============================================================================
+RULINGS OF 2026-12-04 .. 06 -- PLATFORM, WORKFLOW SCHEDULER,
+DISPATCHER, DIRECTORY
+==============================================================================
+Continues the series U-1 .. U-36 of PROMPT-platform-unification-FINAL-
+2026-12-03.txt. Frank-René ruled every entry marked RULED; the NUMBERS
+U-37 .. U-55 are Claude's, given on 2026-12-05 so the intends can cite, and
+may be changed. Lines marked (r) are read out of a ruling and not confirmed:
+STRIKE WHAT IS OVER-READ.
+
+Cited by   adm/WORK/intend/49-workflow-scheduler.txt
+           adm/WORK/intend/50-platform.txt
+           claude/LISTS-platform-special-cases-2026-12-04.txt
+One law, one place: the rulings stand HERE; the other documents point.
+
+==============================================================================
+1  THE RULINGS
+==============================================================================
+
+  ---- of 2026-12-04 ----
+
+  U-37 THE BOOKKEEPER IS EXTERNAL TO THE DISPATCHER (separation of
+       concerns). The dispatcher returns a verdict; the orchestrator's
+       bookkeeper writes GOOD/book.csv. Amends U-35 ("the near dispatcher
+       holds the lock, the book and the order of nodes").
+
+  U-38 ORDER OF A RUN. The wish determines the test runs; the test runs
+       determine tools and/or platforms; the tools determine platforms;
+       then the platforms are activated; then the tests run. Nothing is
+       asked of a test application to learn this (the interview is long
+       abolished; F-19 withdrawn).
+
+  U-39 THE FAILURE NAMES OF A PLATFORM.
+           check fails        NOT AVAILABLE      (added 2026-12-05, U-49)
+           setup fails        NOT PROVIDED
+           launch fails       NOT LAUNCHABLE
+           fails while ACTIVE NOT FUNCTIONAL
+           shutdown fails     NOT TERMINABLE
+           teardown fails     NOT REMOVABLE
+       The first four are ERRORS (red): they hinder the execution of
+       tests. The last two are NOTES (blue): the tests ran; the platform
+       could not be ended or removed.
+
+  U-40 THE STAGES OF A TEST RUN: build, deploy, execute, compare, record.
+       Build and deploy are optional; every path is equally valid.
+       'record' is the bookkeeper's (U-37), not the dispatcher's.
+       NOT FUNCTIONAL leaves the START of a test run where a tool of build
+       or deploy is not there. The absence of the test's own executable is
+       not a platform's error. Working names of the other failures:
+       BUILD FAILED, DEPLOY FAILED, EXECUTION FAILED.
+
+  U-41 A CONTAINER'S IMAGE IS VERSIONED BY WHOEVER PROVIDES IT. The entry
+       names the image, version included ('hwut-dev:3'). An image that
+       stands under that name is never rebuilt; a changed recipe means a
+       new version in the name. Not hwut's duty. CLOSES F-14.
+       GRAVEYARD: a recipe hash as image label; "source younger than
+       target: rebuild".
+
+  U-42 TWO LOCKS, TWO OWNERS. The lock on GOOD/book.csv is the
+       bookkeeper's alone. The orchestrator holds its own lock PER
+       DIRECTORY: a second hwut in the same directory is refused, as
+       today. Several dispatchers work beneath it.
+
+  U-43 CONTAINER: canonicalising happens HERE (near); the tool probes run
+       at LAUNCH, in the image.
+
+  ---- of 2026-12-05 ----
+
+  U-44 THE DIRECTORY. "A directory is a unit of test design. It holds the
+       tests of one SUBJECT -- what is tested. It does not say where they
+       execute (the platform), how (the dispatcher) or when (the
+       scheduler). What belongs to the subject is the directory's: its
+       configuration, its frame ('on_entry', 'on_exit'), its book."
+       'some_module/TEST' holds the tests that relate to 'some_module';
+       'com_fpga' may have a message generator tested locally and other
+       things tested remotely.
+
+  U-45 THE FRAME SCRIPTS. 'on_entry' and 'on_exit' ALWAYS RUN ON THE
+       PLATFORM 'local', i.e. where hwut is called, whatever platforms the
+       directory's tests run on. They are tasks of the plan: 'on_entry' is
+       a dependency of all tests that run in the directory; 'on_exit'
+       depends on all tests of the directory being terminated. Both on
+       ORDERING links: the frame carries no verdict (ruling of
+       2026-10-17). They are carried out by a ready-made dispatcher, e.g.
+       'RunScriptDispatcher'.
+
+  U-46 WISH IN, PLAN OUT. The wish is the central concept of the
+       orchestrator: from it the orchestrator formulates the work and its
+       dependencies. ONE PLAN FOR THE WHOLE RUN. The plan is a dependency
+       tree, or forest.
+       Remark, not ruled: by its shape it is a directed acyclic graph; a
+       test has several predecessors.
+
+  U-47 THE WORKFLOW SCHEDULER ('workflow_scheduler'). The scheduler
+       manages COMPUTATIONAL RESOURCES; there is no meaning in restricting
+       it to a directory. It obeys the plan and knows neither directories
+       nor frame scripts.
+
+  U-48 THE PLATFORM'S TRANSITIONS ARE TASKS OF THE SCHEDULER, with
+       dependencies. Up to the tests the links are SUPPORTS links
+       (check ==> setup ==> launch ==> the platform's tests); after the
+       tests ORDERING links (tests -> shutdown -> teardown).
+       Amends U-27 ("the orchestrator alone drives the transitions"): the
+       orchestrator plans them, the scheduler starts them, the platform
+       carries them out. Amends U-4 and U-36 ("all N are launched before
+       the first test"): before the platform's own first test.
+
+  U-49 THE CHECK. A separate, cheap step BEFORE setup. Each platform
+       defines its CHECK SCRIPT, "the anchor defined by the platform": it
+       decides what 'there' means for this platform. The check does not
+       construct; it establishes that the platform can be had -- in his
+       words, for a container: "the check might either find the image in
+       a registry or a construction rule". A failed check is
+       NOT AVAILABLE. ("Registry": the session prompt's graveyard holds
+       "a registry for images"; what is meant is open, intend/50 o-5.)
+       Per kind:  local      always passes
+                  container  the engine is here AND the image is found or
+                             a construction rule for it is found
+                  board      the entry's check command: is the board there?
+       GRAVEYARD: a check of "podman or docker is installed" (Claude's
+       first table): a platform could pass it and not be there.
+
+  U-50 START TESTS. A PHONY task: nothing runs; it stands between the
+       platforms and the tests. It depends on the CHECK of every platform
+       the run relies on -- not on the whole setup, so tests of one
+       platform need not wait for another platform's construction. It
+       stands ALWAYS, in both modes. A failed START TESTS means THE RUN
+       STOPS BEFORE IT BEGINS: no test is reported as failed; the one
+       cause is reported (U-10, U-7).
+       The call to hwut.run defines the set of platforms the run relies
+       on.
+
+  U-51 CONFIGURATION ERROR AGAINST PROVISIONING ERROR. A platform that
+       passed its check and then fails setup or launch is "a platform
+       that is supposed to run and does not do its job": a PROVISIONING
+       error, not a configuration error. Its tests are red, or
+       'not executed: platform' under '--lenient=platform'; the other
+       platforms run to the end -- as U-10 has it for a platform that
+       fails during the run.
+       NARROWS U-10 and U-7: "the run stops before it begins" holds for
+       NOT AVAILABLE alone; NOT PROVIDED and NOT LAUNCHABLE join
+       NOT FUNCTIONAL.
+       (r) A failed check IS the configuration error of the ruling of
+       2026-12-01: refused before the run, nothing runs, the way past is
+       the wishlist.
+
+  U-52 THE TASK IS THE SINGLE TEST RUN (one application, one choice),
+       together with its dependencies; choices may depend on each other.
+       EVERY TASK SAYS WHO CARRIES IT OUT: a task of a test application
+       knows its platform, hence whose factory makes its dispatcher; the
+       other tasks have ready-made dispatchers (U-45).
+       GRAVEYARD, same day: "one dispatcher per directory and platform"
+       (2026-12-04); "one dispatcher per test application" as a rule --
+       it is now the most, not the rule.
+
+  U-53 CHUNKS AND MODES. The scheduler decides which choices one
+       dispatcher is given. A multi-choice dispatcher has two modes:
+         SEQUENTIAL  the order is specified and must be respected, because
+                     there may be a dependency. Always permitted. The
+                     scheduler may run a whole large set sequentially,
+                     even for one single dependency, because that chunk
+                     fits its gap ("time slot tetris").
+         PARALLEL    possible where the choices do not depend on each
+                     other. <n> choices in parallel mode occupy <n> jobs;
+                     the scheduler knows that and plans its budget.
+       The dispatcher never decides order.
+       - Verdicts come back per choice as each finishes.
+       - A parallel chunk counts as <n> jobs UNTIL THE CHUNK IS DONE;
+         the scheduler must consider that risk when it cuts the chunk. It
+         may, perhaps, observe the number of CPUs that are free.
+       - LAW: the result of a choice does not depend on which choices the
+         same process served before, unless a dependency is stated. Vice
+         versa, the scheduler cannot pack choices with dependencies into
+         a parallel dispatcher.
+       GRAVEYARD: a dispatcher that only runs sequences, parallelism as
+       several dispatchers side by side (Claude's (a)); a job of a
+       parallel chunk free again as soon as its choice has reported.
+
+  U-54 THE LIVING TEST APPLICATION. A test run may interact with one
+       living test application, if it provides that interface, and run
+       several choices without starting it again. That happens INSIDE ONE
+       SINGLE DISPATCHER OBJECT: in sequential mode one process serving
+       the choices in order, in parallel mode <n> processes.
+       THE SESSION NODE LEAVES THE PLAN: "a session is a workflow/
+       scheduler artifact or responsibility".
+
+  U-55 TWO INTENDS: 49-workflow-scheduler, then 50-platform on top of it.
+
+  ---- of 2026-12-06 ----
+
+  U-56 THE PLAN IS A DEPENDENCY GRAPH. DETERMINISM BY INJECTED
+       DEPENDENCIES. Under '--deterministic' the orchestrator injects
+       artificial dependencies until a single flow is possible; the
+       deterministic workflow is implemented by those injections, "very
+       much like" intend/49 o-1 (a). The scheduler stays as it is: it
+       obeys the links it is given.
+       (r) The injected links are ORDERING links: they carry no verdict.
+       (r) With a single possible flow, one job is used at a time;
+       '--jobs' changes nothing under '--deterministic'.
+       Settles the word of U-46: graph, not tree.
+
+  U-57 ON-BOARD EXECUTION TAKES A JOB OF 'local'. A test run on a board
+       (e.g. the de10) holds the board's one job AND one job of
+       'local': the communication -- the test application runs here and
+       talks to the board.
+       (r) The flash (deploy) likewise: its tool runs here.
+
+  U-58 THE CODE TO TEST ARRIVES ON A REMOTE HOST AT ONCE, when the
+       platform is started: once per run, in its setup, by the means the
+       daemon resource states (U-17). A failure is NOT PROVIDED.
+       GRAVEYARD: per application before its build; per chunk.
+
+  U-59 A REMOTE HOST DOES ALL THE WORK, AND HOLDS NO JOB OF 'local'.
+       A test run on a remote host is counted on the host's jobs only --
+       "if the remote host does all the work; i.e. it possesses a
+       certified compare module and canonicaliser". So canonicalise and
+       compare run THERE (U-24's certified compare; the packed daemon
+       carries them, U-32), and only the verdict comes back; the book is
+       written here.
+       The condition always holds once launched: a daemon whose compare
+       is not ours is NOT LAUNCHABLE (U-61).
+       The OUT file is fetched through access_file (U-16).
+       GRAVEYARD: one job of 'local' per remote test run, as for a
+       board (U-57).
+
+  U-60 TWO USES OF A CONTAINER. A container as a TOOLBOX: its tools are
+       used, canonicalise and compare happen here (U-43), its jobs are
+       this machine's. A container as a REMOTE HOST: a daemon inside does
+       all the work (U-59). The difference is the book writers' to
+       explain.
+
+  U-61 NEVER TALK TO A REMOTE HOST WITHOUT A CERTIFIED COMPARE AND
+       CANONICALISER. Its launch fails, NOT LAUNCHABLE.
+
+  U-62 WHAT A DISPATCHER IS HANDED IS A PLAN; THE REMOTE DISPATCHER IS A
+       MORE INDEPENDENT ANIMAL. The local scheduler has its own idea of
+       the dependencies and translates it for the local test run
+       dispatcher: it asks it to do certain choices only, or to do them
+       in sequential order (a chunk, U-53). The remote dispatcher may be
+       handed not only test runs but whole PLANS -- dependency graphs of
+       flexible rigidity -- and carries them out itself on the host's
+       jobs. The daemon is therefore a self-reliant orchestrator, not a
+       slimmed hwut that only turns orders into dispatcher calls.
+       (r) A chunk is the small case of a plan: sequential is a rigid
+       chain, parallel a set without links.
+       (r) The near scheduler hands over a part of the plan whose tasks
+       are all bound to that host -- its frame scripts included (U-63);
+       links to tasks of other platforms (a build elsewhere, the frame
+       of the directory's tests on 'local') stay with the near
+       scheduler: it hands the part over when its outside predecessors
+       are done, and the part's end stands for it towards its outside
+       successors.
+       (r) The host's jobs are the far scheduler's to place; the near
+       scheduler does not count them task by task.
+       (r) The injected links of '--deterministic' (U-56) travel with
+       the part.
+       (r) Verdicts still come back per test run as each finishes (U-53);
+       the book is written here (U-37).
+       GRAVEYARD: the daemon as a mere executor of orders (Claude's (a)).
+
+  U-63 THE FRAME SCRIPTS OF A REMOTE HOST RUN ON THE REMOTE HOST. 'on_entry',
+       'on_exit' and the other scripts of the frame may prepare things on
+       the remote host, so they are executed there too.
+       COUNTERPOSED: a CONTAINER (as a toolbox, U-60) only executes its
+       tools inside the container and uses the local machine; that is
+       why the frame scripts run locally for it -- and for 'local' and a
+       board. "This must be clearly understood and reported properly to
+       the book writers."
+       AMENDS U-45 ("always on 'local'"): always on 'local', except for
+       the tests a remote host carries out.
+
+  U-64 REMOTE EXECUTION MEANS A REAL HWUT RUNS THERE, only without the
+       display. Later, coverage runs there may be considered.
+       (r) It is handed its part of the plan (U-62); it does not walk
+       the tree, and the book is written here (U-24, U-37).
+
+  U-65 A DIRECTORY WHOSE TESTS RUN BOTH HERE AND ON A REMOTE HOST RUNS ITS
+       FRAME ON EACH SIDE (2026-12-06, Claude's (a)). Example 'com_win/TEST':
+       a generator tested on 'local', a Windows application on 'win-ci';
+       'on_entry' and 'on_exit' run once here, bracketing the local tests,
+       and once on 'win-ci', bracketing the tests there.
+       (r) The frame runs on a side only if that side carries out tests of
+       the directory: a directory tested only on a remote host has no
+       frame here.
+       (r) The scripts must work on both systems, or tell where they are;
+       how they are told (e.g. an environment variable naming the
+       platform) is open.
+       (r) Each side's frame is its own pair of tasks in the plan: SUPPORTS
+       up to that side's tests, ORDERING after them (U-45, U-48).
+       (r) The directory's book is written here, its lock spans both sides.
+       GRAVEYARD: frame on the remote side only (local tests lose their
+       preparation); refusing the split (contradicts U-44).
+
+  U-66 THE NAMED STRATEGIES STAY, EXPRESSED AS DEPENDENCIES. "We can
+       express them as dependencies; that is our tool, our language for
+       the plan." (intend/49 o-1 (a).) The orchestrator injects links, as
+       for '--deterministic' (U-56); the scheduler still knows no
+       directory (U-47).
+         linear     on_exit(D1) -> on_entry(D2) -> ...
+         parallel   no injection
+       (r) The selection orders ('longest-first', ...) are not about
+       directories: they choose among admissible tasks and stay the
+       scheduler's.
+       Measured on 668b396 (run/strategy.py): 'successor' (the default,
+       "at most two directories open") and 'bundled' ("open a further one
+       only where the open ones cannot fill the budget") decide by the
+       state of the run, not by the tree. How they become links is
+       intend/49 o-1, rewritten.
+       GRAVEYARD: only '--deterministic' remains (Claude's (b)).
+       SUPERSEDED in its list of strategies by U-67, the same day.
+
+  U-67 THREE STRATEGIES: linear, default, optimal.
+         linear    "for pretty display": deterministic, directory by
+                   directory, one job -- and slow.
+         default   "the big fat stuff comes first and the small stuff
+                   comes late." "In most cases this is probably
+                   undistinguishable from optimal."
+         optimal   the scheduler plays tetris, or solves a packing
+                   problem -- "if that even is worth the deal".
+       'successor', 'parallel' and 'bundled' are retired: "all bullshit".
+       (r) 'linear' and '--deterministic' are one thing: U-56's injected
+       links, on_exit(D1) -> on_entry(D2) and name order inside.
+       (r) 'default' is longest-first over the WHOLE run, by the
+       durations of hwut-traces.csv; it knows no directory, so the flow
+       of several directories interleaves. A readable flow is linear's.
+       (r) 'optimal' is not built until a measurement shows it beats
+       'default' on the tree, with its job count.
+       (r) The other selection orders ('plan-order', 'shortest-first',
+       'name-sorted') leave the option.
+       (r) Supersedes O-29 ("we bundle directories") and closes
+       intend/20 (bundled strategy) and its section 4 (the default).
+       GRAVEYARD: successor as a pool of two; bundled under one scheduler.
+       NARROWED by U-68, the same day: 'optimal' is not a strategy now.
+
+  U-68 FOR NOW, TWO: 'linear' AND 'big chunk first'. "Just have linear,
+       deterministic, and 'big chunk comes first' (under dependency
+       respect)." Design the scheduler properly, so that LATER a 'tetris
+       layer' may be added ABOVE it: "something like a 'pre-processor' to
+       the orchestrator's plan dependency tree, adding maybe a 'preferred
+       after' or so. But that is for later."
+       (r) 'linear' is '--deterministic' (U-56, U-67): one word, one thing.
+       (r) 'big chunk first': among the tasks the links admit, the one
+       with the longest expected duration starts first (hwut-traces.csv);
+       a chunk weighs the sum of its members. No link is ever broken for
+       it.
+       (r) THE HOOK FOR THE LATER LAYER: the scheduler does not compute a
+       policy of its own; it takes the order among admissible tasks from a
+       RANK the plan carries. Today the orchestrator fills the rank from
+       the durations; a pre-processor may later rewrite the plan (ranks,
+       or a soft link 'preferred after') without touching the scheduler.
+       (r) Settles intend/49 o-2 as (a): chunks of one test run, a living
+       application's choices one sequential chunk; nothing larger now.
+
+  U-69 WHAT A DISPATCHER RETURNS (intend/49 o-5). A test-run dispatcher
+       reports RECORDS to the bookkeeper. A coverage dispatcher (later)
+       reports coverage files, to be copied into a local directory.
+       Interactive access sessions and interactive diff sessions are all
+       linear: "a different ballgame", not the scheduler's.
+       (r) The OUT file travels with the record and the bookkeeper writes
+       it into the test directory; from a remote host it is fetched over
+       the wire first (U-16).
+       STRUCK (Claude's reading): "interactive" meant the living test
+       application. U-54's parallel mode stands.
+
+  U-70 JOBS, NOT CORES OR SLOTS (intend/49 o-6). "Slot == core, for now";
+       better still, drop both words and keep only JOBS, which is more
+       general -- the word of '--jobs'. The scheduler's budget is counted
+       in jobs; every task holds one job, as today (a board test run holds
+       the board's one job and one job of 'local', U-57). The documents
+       were cleaned the same day: where they said core or slot, they say
+       job.
+
+  U-71 THE WORD IS 'TASK' (intend/49 o-7): "more established terminology
+       in workflow management". The code ('CPlanNode'), 'hwut.plan' and
+       the book follow. (r) The rename is a formatting cut of its own,
+       after the behaviour cuts.
+
+  U-72 A TEST APPLICATION IS TIED TO ONE PLATFORM (intend/50 o-4 (a)).
+       (r) It is chosen from what the directory and the application
+       require; where several platforms announce the tools, the first in
+       setup.conf's order, as today (o-58).
+       (r) A choice whose own 'requires' names a tool that platform lacks
+       is a configuration error: refused before the run.
+       (r) A chunk is therefore always of one platform, and an
+       application's build stands on one platform only.
+       GRAVEYARD: the platform per test run (one application on two
+       platforms).
+
+  U-73 A PLATFORM THAT FAILS WHILE ITS TESTS RUN (NOT FUNCTIONAL): its
+       tests not yet started are red at once; those running are ABORTED at
+       once (intend/50 o-10 (b)).
+       (r) The aborted ones are red as NOT FUNCTIONAL, or 'not executed:
+       platform' under '--lenient=platform' (U-25); the other platforms
+       run on (U-51).
+       (r) Shutdown and teardown of the failed platform still run (ordering
+       links); where they fail, the notes NOT TERMINABLE, NOT REMOVABLE.
+       (r) The scheduler needs what it lacks today: a supporter that breaks
+       AFTER it stood, taking its standing and waiting dependants with it.
+       (r) A board has no wire to hwut, so this cannot be noticed there;
+       its tests fail by themselves (LISTS 3.1).
+       GRAVEYARD: running tests left to end and red (Claude's (a)); left
+       to end and counted as they report (c).
+
+  U-74 INSTANCES AS TASKS: ONE LAUNCH TASK PER INSTANCE (intend/50 o-11
+       (b)). A container entry with 3 instances has launch#1, launch#2,
+       launch#3; every test of the platform is supported by all of them.
+       (r) The launches are separate tasks, so the scheduler may run them
+       side by side, each holding a job, and a failure names its instance.
+       (r) U-36 stands: one instance failing makes the platform's tests
+       red (NOT LAUNCHABLE).
+       GRAVEYARD: one launch task that starts all N (Claude's (a)).
+
+  U-75 THE CHECK DOES NOT CHANGE THE STAGE (intend/50 o-12 (a)). After a
+       passed check the platform is still UNPREPARED; setup requires that
+       the check passed. The approved stages diagram stands (a loop on
+       UNPREPARED).
+       GRAVEYARD: a fourth stage CHECKED.
+
+  U-76 THE DEDICATED EXIT STATUS OF U-12 IS 4, named
+       E_ExitCode.INCOMPLETE (intend/50 o-8 (a)). A run with any test not
+       executed exits 4; it wins over the plain failure status (U-12).
+       Measured in use on 668b396: 0, 1, 2, 3, 130, 141, 143; 77 is the
+       test's.
+       (r) Named once, in one table, and documented in hwut.help (U-12).
+       GRAVEYARD: a high number (64 and above: BSD sysexits).
+
+  U-77 PLATFORM PROBLEMS: ONE SMALL NOTE (intend/50 o-7). "If we have
+       platform problems, one small note saying what platforms make
+       problems and tell about the log file."
+       (r) One NOTE at the end, after RESULTS, for all of them together:
+       the platforms and their names (U-39), and where the log stands.
+       (r) The notes NOT TERMINABLE, NOT REMOVABLE do not change the exit
+       status.
+       MEASURED AGAINST O-24 (engine/orchestrator/run/RATIONALE.txt): no
+       log file is written unless '--log <file>' asks; 'hwut.log' as a
+       default is gone. Which log the note points to is OPEN (intend/50
+       o-7, rewritten).
+       AMENDED the same day: "The notes shall specify the state or
+       something that indicates how to fix the problem." Each line of the
+       note names the platform, its failure name, the STATE it stopped in
+       and a REMEDY -- the law "every refusal names the thing and the
+       remedy" applied to platforms. E.g.
+         NOTE: platform 'hwut-dev:3' NOT PROVIDED (UNPREPARED): the image
+               cannot be built from 'recipe'; build it by hand with
+               'podman build -t hwut-dev:3 .' to see why.
+       THE LOG (intend/50 o-7 (a)): a platform log per failing platform,
+       'TMP/platform-<name>.log', written ONLY when that platform had a
+       problem: the raw output of its failing step. The note points to it.
+       Not the flow log of O-24, which stays on request.
+       GRAVEYARD: the note alone with quoted lines (Claude's (b)); "run
+       again with --log" (c).
+
+  U-78 '--deterministic' STAYS, MEANING EXACTLY '--strategy=linear'
+       (2026-12-06, by voice). First "je voulais retirer l'option
+       déterministique", minutes later taken back: "on laisse
+       déterministique, et même si ça a la même signification que
+       stratégie linéaire". Two spellings, one thing (U-56, U-68).
+       The 14 pages that say '--deterministic' keep saying it.
+       GRAVEYARD: retiring '--deterministic' (held for two minutes).
+
+  The remote host's two lists (LISTS, section 4) were accepted on
+  2026-12-06, the readings marked (r) in the draft included.
+
+==============================================================================
+2  WHAT THESE DO TO U-1 .. U-36
+==============================================================================
+
+  U-4   every needed platform active BEFORE ANY TEST   -> U-48, U-50: the
+        check of every platform before any test; setup and launch before
+        the platform's OWN tests.
+  U-7   setup or launch failing: NOT AVAILABLE, the run stops
+                                                       -> U-39, U-51
+  U-10  NOT AVAILABLE found at setup/launch            -> U-49, U-51: found
+        at the check; setup and launch failing are provisioning errors.
+  U-27  factory(dir); the orchestrator alone drives the transitions; one
+        slot per node                                  -> U-48, U-52, U-53
+  U-34  frame scripts are a case of run_process on the platform
+                                                       -> U-45: on 'local'
+  U-34  sessions are two orders of the wire            stands for the FAR
+        side; near, the session is the scheduler's (U-54).
+  U-35  the near dispatcher holds lock, book, order    -> U-37, U-42, U-47
+  U-36  all N instances launched before the first test -> U-48
+  F-14  the stale image                                closed by U-41
+  F-19  interview before or after activation           withdrawn (U-38)
+
+==============================================================================
+3  STANDING OPEN  (each is in the OPEN section of an intend)
+==============================================================================
+  intend/49   none. (o-1 .. o-7 closed 2026-12-06: U-66 .. U-71; o-3,
+              o-4: "A before B means A terminates before B runs".)
+  intend/50   o-1 .. o-3, o-5, o-6, o-9, o-13 (o-4: U-72, o-7: U-77,
+              o-8: U-76, o-10: U-73, o-11: U-74, o-12: U-75): F-2, F-13,
+              F-20, F-21; the check script in the entry; the names of a
+              test run's failures; the table of strict and lenient; the
+              remote host.

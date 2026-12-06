@@ -7,6 +7,7 @@
 #         badge    { features = ["engine.display.parallel_badge", "engine.display.two_modes"] }
 #         empty    { features = ["engine.display.empty_selection_noted"] }
 #         fault    { features = ["engine.display.faults_shown"] }
+#         frames   { features = ["engine.display.tiers"] }
 #         mixed    { features = ["engine.display.flow_line", "engine.display.flow_elision", "engine.display.two_modes", "engine.display.reason_word", "engine.display.directories_roll_call", "engine.display.hints_by_category"] }
 #         tiers    { features = ["engine.display.tiers"] }
 #         unknown  { features = ["engine.display.stream_stability"] }
@@ -24,7 +25,8 @@ PURPOSE: THE TIER-1 RENDERER over SCRIPTED event streams -- lists of
          'when' instants are SCRIPTED ISO instants, so the clock
          column is byte-exact and no wall clock enters a GOOD.
 
-CHOICES: allgreen, mixed, words, fault, empty, unknown, tiers, width;
+CHOICES: allgreen, mixed, words, fault, empty, unknown, tiers, width,
+         frames;
 
 DESCRIPTION:
 
@@ -54,6 +56,14 @@ unknown   the stability promise: an UNKNOWN KIND is ignored, an
 tiers     one failing stream under VERBOSE, QUIET and SILENT: what
           each adds or drops; SILENT writes nothing to stdout and the
           faults to stderr, prefixed and nicknamed.
+
+frames    the frame scripts that did not end well (worded 2026-12-05):
+          one line per script in the frame's order, 'all N runs' or 'k
+          of N runs', '$ <command>' once; a stderr line all share said
+          once, one a script's runs share under it, differing ones per
+          run; past RUN_SHOWN_N, '... (+k)'. MEASURED before: one line
+          per script run in completion order, the stderr line repeated
+          on each (the vhdl demo: 58 lines).
 ______________________________________________________________________________
 """
 import sys
@@ -407,6 +417,33 @@ def test_badge():
     flow(True)
 
 
+def test_frames():
+    """RETURN: None. The frame note's lines, three directories."""
+    from hwut.engine.display.plain import frame_note_line_list
+    gone = 'exited 1 -- cannot load entity "fixture"'
+    banner("every script fails alike: the vhdl demo's case")
+    note_list = [("on_exit", gone, "./fixture.exe close"),
+                 ("on_entry", gone, "make -s fixture.exe && ./fixture.exe open")]
+    for i in range(28):
+        note_list += [("on_after_test of t-%02i.vhd" % i, gone,
+                       "./fixture.exe check after $HWUT_TEST"),
+                      ("on_before_test of t-%02i.vhd" % i, gone,
+                       "./fixture.exe check before $HWUT_TEST")]
+    for line in frame_note_line_list(note_list, 28): print(line)
+    banner("some runs, a stderr line the script's runs share")
+    note_list = [("on_after_test of t-%02i.vhd" % i, "exited 1 -- locked",
+                  "./fixture.exe check after") for i in (9, 3, 11, 0, 1, 2,
+                                                         4, 5, 6, 7)]
+    note_list += [("on_entry", "exited 2", "false")]
+    for line in frame_note_line_list(note_list, 28): print(line)
+    banner("differing stderr lines, a capped script, no command")
+    note_list = [("on_before_test of b.sh y", "exited 1 -- no y", "chk"),
+                 ("on_before_test of a.sh x", "exited 1 -- no x", "chk"),
+                 ("on_entry", "ended: wall clock exceeded", "sleep 5"),
+                 ("on_exit", "failed", "")]
+    for line in frame_note_line_list(note_list, 4): print(line)
+
+
 if __name__ == "__main__":
     HwutRunner(sys.argv,
                "Tier 1, the plain console report, over scripted "
@@ -420,4 +457,5 @@ if __name__ == "__main__":
         "tiers":    test_tiers,
         "badge":    test_badge,
         "width":    test_width,
+        "frames":   test_frames,
     }).run()

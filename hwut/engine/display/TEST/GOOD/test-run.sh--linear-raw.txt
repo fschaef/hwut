@@ -27,10 +27,10 @@ STDOUT {
     
     NOTE  frame scripts that did not end well (helpers, no verdict):
               gamma/TEST
-                  on_entry  exited 1: false
+                  on_entry  exited 1  $ false
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.12 [sec], 0.13 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.10 [sec], 0.11 [sec] total
     |                              ok                               |    fail    |
 }
 == --dbd --jobs=1 ==
@@ -46,10 +46,10 @@ STDOUT {
     
     NOTE  frame scripts that did not end well (helpers, no verdict):
               gamma/TEST
-                  on_entry  exited 1: false
+                  on_entry  exited 1  $ false
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.11 [sec], 0.12 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.10 [sec], 0.11 [sec] total
     |                              ok                               |    fail    |
 }
 == --directory-by-directory, the long spelling ==
@@ -65,10 +65,10 @@ STDOUT {
     
     NOTE  frame scripts that did not end well (helpers, no verdict):
               gamma/TEST
-                  on_entry  exited 1: false
+                  on_entry  exited 1  $ false
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.12 [sec], 0.13 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.10 [sec], 0.12 [sec] total
     |                              ok                               |    fail    |
 }
 <hwut-end>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="470" viewBox="0 0 1180 470" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif">
+<defs><marker id="ak" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1b1f24"/></marker><marker id="ab" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f5fa8"/></marker><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#b3261e"/></marker><marker id="as" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#5b6470"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="17" text-anchor="start" fill="#1b1f24" font-weight="bold" ><tspan x="24.0" dy="0">The dispatcher: who carries out a task</tspan></text>
+<text x="24.0" y="54.0" font-size="12" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="24.0" dy="0">Every task says who carries it out. A dispatcher is made for one chunk and gone after it; it decides nothing. Chunks and their modes: see the scheduler's Gantt chart.</tspan></text>
+<rect x="40.0" y="84.0" width="540.0" height="150.0" rx="8" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="56.0" y="107.0" font-size="13" text-anchor="start" fill="#1b1f24" font-weight="bold" ><tspan x="56.0" dy="0">APPLICATION DISPATCHER</tspan></text>
+<text x="56.0" y="124.0" font-size="10" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="56.0" dy="0">made by the factory of the task's PLATFORM, for one chunk</tspan></text>
+<text x="56.0" y="146.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="56.0" dy="0">build   ·   deploy</tspan><tspan x="56.0" dy="15.0">per test run: execute, canonicalise, compare</tspan><tspan x="56.0" dy="15.0">one kind per platform kind: local, container,</tspan><tspan x="56.0" dy="15.0">board, remote host</tspan><tspan x="56.0" dy="15.0">a verdict per test run, as each finishes</tspan></text>
+<rect x="600.0" y="84.0" width="540.0" height="150.0" rx="8" fill="#ffffff" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="616.0" y="107.0" font-size="13" text-anchor="start" fill="#1b1f24" font-weight="bold" ><tspan x="616.0" dy="0">THE CHUNK IT IS GIVEN</tspan></text>
+<text x="616.0" y="124.0" font-size="10" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="616.0" dy="0">cut by the workflow scheduler</tspan></text>
+<text x="616.0" y="146.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="616.0" dy="0">SEQUENTIAL: an ordered list; one job; the order is binding.</tspan><tspan x="616.0" dy="15.0">PARALLEL: no dependency among its members; &lt;n&gt; choices</tspan><tspan x="616.0" dy="15.0">hold &lt;n&gt; jobs until the chunk is done.</tspan><tspan x="616.0" dy="15.0">A living test application: one process over a sequential</tspan><tspan x="616.0" dy="15.0">chunk, &lt;n&gt; processes over a parallel one.</tspan></text>
+<rect x="40.0" y="254.0" width="540.0" height="100.0" rx="8" fill="#dff1e3" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="56.0" y="277.0" font-size="13" text-anchor="start" fill="#1b1f24" font-weight="bold" ><tspan x="56.0" dy="0">RunScriptDispatcher</tspan></text>
+<text x="56.0" y="294.0" font-size="10" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="56.0" dy="0">ready-made; always on 'local'</tspan></text>
+<text x="56.0" y="316.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="56.0" dy="0">a directory's on_entry and on_exit</tspan><tspan x="56.0" dy="15.0">no verdict: the work runs whatever it returned</tspan></text>
+<rect x="600.0" y="254.0" width="540.0" height="100.0" rx="8" fill="#dbe7f5" stroke="#1f5fa8" stroke-width="1.6"/>
+<text x="616.0" y="277.0" font-size="13" text-anchor="start" fill="#1b1f24" font-weight="bold" ><tspan x="616.0" dy="0">THE PLATFORM'S STEPS</tspan></text>
+<text x="616.0" y="294.0" font-size="10" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="616.0" dy="0">ready-made; calls the platform's own method</tspan></text>
+<text x="616.0" y="316.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="616.0" dy="0">check, setup, launch, shutdown, teardown</tspan><tspan x="616.0" dy="15.0">START TESTS has no dispatcher: nothing runs</tspan></text>
+<rect x="40.0" y="374.0" width="1100.0" height="64.0" rx="8" fill="#fdecea" stroke="#b3261e" stroke-width="1.4"/>
+<text x="56.0" y="398.0" font-size="11" text-anchor="start" fill="#b3261e" font-weight="bold" letter-spacing="0.6"><tspan x="56.0" dy="0">A DISPATCHER NEVER</tspan></text>
+<text x="56.0" y="422.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="56.0" dy="0">decides order   ·   cuts a chunk   ·   takes the directory lock   ·   writes the book   ·   moves a platform's stage</tspan></text>
+</svg>

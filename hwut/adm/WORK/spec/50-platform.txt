@@ -1,0 +1,263 @@
+==============================================================================
+spec/50-platform -- THE PLATFORM, ITS STEPS AS TASKS, PRECISELY
+==============================================================================
+
+VERSION: 1  (2026-12-06, draft; base 668b396)
+
+COMPONENTS: engine/platforms, engine/orchestrator/{plan,run},
+            engine/protocol, engine/procsitter, engine/display,
+            services (hwut.run, _exit.py), support/remote.
+INTEND:     adm/WORK/intend/50-platform.txt
+STANDS ON:  adm/WORK/spec/49-workflow-scheduler.txt (one plan, ranks,
+            the breaking supporter, the per-chunk dispatcher)
+RULINGS:    claude/RULINGS-platform-and-workflow-2026-12-05.txt (U-n)
+
+WHAT, precisely. Built for 'local', 'container' (as a toolbox) and
+'board'. The remote host is the SECOND STEP (section 9).
+
+MARKS   (U-n) ruled; [D-n] a detail decided by Claude on 2026-12-06,
+        STRIKE ANY THAT IS WRONG (listed in section 10); MEASURED: a
+        fact of 668b396.
+
+______________________________________________________________________________
+
+1  THE CLASS                                              (U-1, U-5, U-33)
+
+    class Platform:                 # engine/platforms/platform.py
+        name, kind, spec            # the setup.conf entry
+        stage                       # E_PlatformStage
+        def check(self)    -> CStepResult
+        def setup(self)    -> CStepResult
+        def launch(self, instance) -> CStepResult
+        def shutdown(self, instance) -> CStepResult
+        def teardown(self) -> CStepResult
+        def dispatcher_of(self, chunk) -> I_Dispatcher     (spec/49 s.6)
+        def instance_n(self) -> int
+        def job_n(self) -> int      # jobs it offers (section 5)
+
+    E_PlatformStage   UNPREPARED, PREPARED, ACTIVE
+    CStepResult       good_f, failure (E_PlatformFailure or None),
+                      remedy (str), log_path (str or None)
+
+Every method asserts its stage (U-5): setup from UNPREPARED after a
+passed check (U-75), launch from PREPARED, shutdown from ACTIVE,
+teardown from PREPARED. 'check' does not change the stage (U-75).
+
+KINDS     Local, Container, Board derive from it. MEASURED today: a
+          function table over '_KIND_DB = {"container": container}'
+          (platforms/__init__.py 39); container.py's 'is_available'
+          already IS the check of U-49 for a container, its 'start'
+          the setup (it builds a missing image and logs the build).
+
+NAMES     [D-1] today's 'check(name, spec)' (the faults of an entry's
+          own keys) is renamed 'entry_faults'; 'check' means U-49.
+
+______________________________________________________________________________
+
+2  THE CHECK SCRIPT IN THE ENTRY                           (U-49; o-5)
+
+          [D-2] An entry may state 'check = <command>'. Exit 0: the
+          platform can be had; anything else: NOT AVAILABLE, the
+          command's last lines as the remedy's context.
+          Where none is stated, the kind supplies it:
+            local      passes
+            container  the engine on PATH AND (the image stands OR the
+                       recipe file stands) -- today's 'is_available'
+            board      none: a board entry MUST state 'check'
+                       (e.g. 'jtagconfig'); its absence is an entry
+                       fault, refused before the run.
+          [D-3] "found in a registry" (U-49) is the engine's own
+          lookup of the name ('podman image exists', or a pull at
+          setup); hwut runs no registry.
+
+______________________________________________________________________________
+
+3  THE PLATFORM OF A TEST APPLICATION                          (U-72)
+
+          The tools the directory and the application require choose
+          the platform: the first in setup.conf's order that announces
+          them all (as today, o-58). [D-4] A choice whose own
+          'requires' names a tool that platform lacks: a configuration
+          error, refused before the run, naming the choice, the tool
+          and the platform. MEASURED today: decided per DIRECTORY
+          (plan/bubble.py, 621 lines); this cut moves it to the
+          application.
+
+______________________________________________________________________________
+
+4  THE STEPS AS TASKS                                  (U-48, U-50, U-74)
+
+New kinds in E_NodeKind: CHECK, SETUP, LAUNCH, SHUTDOWN, TEARDOWN,
+PHONY. Each carries its platform (and LAUNCH/SHUTDOWN its instance).
+Their dispatcher is ready-made and calls the platform's own method
+(U-52).
+
+For every platform P the run relies on:
+
+    check(P) ==> START TESTS                         (one START TESTS)
+    START TESTS ==> setup(P) ==> launch(P,i)         i = 1..instance_n
+    launch(P,i) ==> every task bound to P            (all i, U-74)
+    START TESTS ==> every FRAME task                 [D-5]
+    every task bound to P -> shutdown(P,i) -> teardown(P)
+
+    ==>  supports (spec/49 s.2)     ->  ordering
+
+  - "relies on" = the platforms of the applications the wish selects,
+    plus 'local' where any FRAME task stands (U-45). (U-50)
+  - Law (x) of spec/49 is narrowed: SUPPORTS links leave platform
+    steps across directories.
+  - A failed check: START TESTS fails, hence NOTHING runs; the run
+    stops before it begins, the one cause reported, configuration
+    error (U-50, U-51). Exit REFUSED (2) [D-6].
+  - teardown(P) only where the entry says 'teardown = yes' (U-8);
+    else no TEARDOWN task.
+  - Ranks: platform steps rank before everything else [D-7], so a
+    container's setup starts at once and local tests fill the rest.
+
+______________________________________________________________________________
+
+5  JOBS                                                    (U-70, U-57)
+
+  local       job_n = '--jobs'.
+  container   draws on local's budget (U-36): its tasks hold a local
+              job.
+  board       job_n = 1. A board task holds the board's job AND one
+              local job (U-57), the flash included (U-57 (r)).
+  steps       every platform step holds one local job.
+
+______________________________________________________________________________
+
+6  FAILURES                                          (U-39, U-40, U-51,
+                                                      U-73, U-76, U-77)
+
+  E_PlatformFailure   NOT_AVAILABLE, NOT_PROVIDED, NOT_LAUNCHABLE,
+                      NOT_FUNCTIONAL, NOT_TERMINABLE, NOT_REMOVABLE
+  E_TestRunFailure    [D-8] BUILD_FAILED, DEPLOY_FAILED,
+                      EXECUTION_FAILED -- the working names become the
+                      names. EXECUTION FAILED covers: the application
+                      did not launch, it exited 77, a cap was exceeded,
+                      a living application died. Its detail says which.
+
+  NOT FUNCTIONAL (U-73): the platform calls 'state.broke(launch(P,i))'
+  (spec/49 s.5): running tasks on P are aborted, waiting ones become
+  UNSUPPORTED; shutdown and teardown still run (ordering).
+
+  STRICT AND LENIENT (U-20, U-25; o-9) [D-9], the table of intend/50
+  o-9 as proposed:
+
+    stops at        name              default        --lenient=<stage>
+    check           NOT AVAILABLE     run refused    run refused
+    setup           NOT PROVIDED      red            not executed: platform
+    launch          NOT LAUNCHABLE    red            not executed: platform
+    while active    NOT FUNCTIONAL    red            not executed: platform
+    a tool absent   NOT FUNCTIONAL    red            not executed: platform
+    build           BUILD FAILED      red            not executed: build
+    deploy          DEPLOY FAILED     red (77 too)   not executed: deploy
+    execute         EXECUTION FAILED  red (77 too)   not executed: execution
+    compare         the verdict       ok / fail      ok / fail
+    shutdown        NOT TERMINABLE    note           note
+    teardown        NOT REMOVABLE     note           note
+
+  'not executed' leaves the book row as it was (U-25).
+
+  EXIT     E_ExitCode.INCOMPLETE = 4 joins services/_exit.py (U-76):
+           any test not executed; wins over FAULT (1). Documented in
+           the module's table and in hwut.help.
+
+  THE NOTE (U-77), after RESULTS, one line per platform with a problem:
+
+    NOTE: platform '<name>' <FAILURE> (<STAGE>): <what>; <remedy>.
+          See TMP/platform-<name>.log
+
+  TMP/platform-<name>.log holds the raw output of the failing step,
+  written only then. MEASURED: container.start already sends a build's
+  output to a 'log' and prints its last 5 lines (container.py 149-180);
+  the log file and the NOTE replace that print.
+
+______________________________________________________________________________
+
+7  THE CONTAINER AS A TOOLBOX                                  (U-60, U-43)
+
+  The far side is an EXECUTOR (U-35): it takes one order per piece of
+  work and streams back. The whole far 'hwut.run' of today (container.py
+  'run', re-rooting its events) goes.
+  Canonicalise and compare: here (U-43). Frame scripts: here (U-63).
+
+  THE WIRE (U-30, U-31; o-1, o-3) [D-10]
+    - engine/protocol's event line, extended by control kinds the proxy
+      consumes and never passes into hwut's stream: 'platform.setup',
+      'platform.launch', 'platform.alive', 'platform.link-lost',
+      'platform.shutdown' (the 9-byte promise holds for RUN kinds only,
+      F-20 (a));
+    - raw output and file content in base64 chunks of 32 KiB, numbered,
+      closed by an end event;
+    - heartbeat 'platform.alive' every 5 s; three missed: NOT
+      FUNCTIONAL [D-11];
+    - an unknown kind is refused by the codec, as today; noted in the
+      wire's README (F-21 (a)).
+
+  PROBES (o-2) [D-12] a 'probe:' may name one program per system:
+    probe: pwsh | windows: pwsh, powershell
+  Resolved where the tool runs: for a container, an order to the
+  executor.
+
+______________________________________________________________________________
+
+8  THE BOARD                                               (U-2, U-9, U-26)
+
+  check    the entry's 'check' command (section 2).
+  setup    the tool probes, here.
+  launch   nothing, unless the entry states a command.
+  deploy   the flash, a DEPLOY task (U-9), here, holding the board's
+           job and a local job.
+  NOT FUNCTIONAL cannot be seen: hwut has no wire to the board; its
+  tests fail by themselves (LISTS 3.1).
+
+______________________________________________________________________________
+
+9  THE SECOND STEP: THE REMOTE HOST                        (U-58 .. U-65)
+
+Not specified here; intend/50 o-13 (how the near scheduler hands a part
+of the plan to the far one) stays open until then. The lists of LISTS
+section 4 are accepted and bind that spec.
+
+______________________________________________________________________________
+
+10  THE DETAILS DECIDED HERE  [D-n] -- strike what is wrong
+
+D-1   today's 'check' (entry keys) is renamed 'entry_faults'.
+D-2   an entry may state 'check = <command>'; local passes, container
+      uses today's is_available, a board must state one.
+D-3   "registry" = the engine's own image lookup; hwut runs none.
+D-4   a choice needing a tool its application's platform lacks: refused
+      before the run, naming choice, tool, platform.
+D-5   START TESTS supports every FRAME task: a refused run runs no
+      on_entry.
+D-6   a failed check exits REFUSED (2).
+D-7   platform steps rank before all other tasks.
+D-8   BUILD FAILED, DEPLOY FAILED, EXECUTION FAILED are the names;
+      EXECUTION FAILED's detail says which of four causes.
+D-9   the strict/lenient table as proposed in intend/50 o-9.
+D-10  the wire as proposed on 2026-12-03 (F-2, F-20 (a), F-21 (a)).
+D-11  heartbeat every 5 s, three missed = NOT FUNCTIONAL.
+D-12  a probe names its program per system with '| <system>: ...'.
+
+______________________________________________________________________________
+
+11  ACCEPTANCE, PER CUT  (after spec/49's W-1 .. W-4)
+
+PF-1  'Platform' base class; Local and Container on it; the function
+      table goes. EXPECTED: every GOOD unchanged.
+PF-2  the platform per application (section 3). EXPECTED: unchanged,
+      except pages that show a case refused for a tool its directory's
+      platform lacked; their refusal text moves.
+PF-3  steps and START TESTS as tasks, the check, the six names in the
+      display. EXPECTED: 'platform not available' pages move to the
+      new wording; hwut.plan '--run-plan' shows the steps.
+PF-4  the table of section 6, exit 4, the NOTE and its log. EXPECTED:
+      lenient pages move; exit 4 where tests were not executed.
+PF-5  procsitter caps per platform (U-13, U-14, U-28, U-29).
+PF-6  the container's executor and the wire (section 7).
+PF-7  the board (section 8).
+PF-8  clean-up: PROTOCOL.txt invariant Q, the dead branch of
+      '_handed', '[PLATFORM not available]', RATIONALE entries.

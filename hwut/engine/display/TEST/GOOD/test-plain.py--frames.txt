@@ -1,0 +1,29 @@
+
+--- every script fails alike: the vhdl demo's case ---
+on_entry        exited 1               $ make -s fixture.exe && ./fixture.exe open
+on_before_test  exited 1  all 28 runs  $ ./fixture.exe check before $HWUT_TEST
+on_after_test   exited 1  all 28 runs  $ ./fixture.exe check after $HWUT_TEST
+on_exit         exited 1               $ ./fixture.exe close
+stderr (all): cannot load entity "fixture"
+
+--- some runs, a stderr line the script's runs share ---
+on_entry       exited 2                 $ false
+on_after_test  exited 1  10 of 28 runs  $ ./fixture.exe check after
+    -- locked
+    t-00.vhd
+    t-01.vhd
+    t-02.vhd
+    t-03.vhd
+    t-04.vhd
+    t-05.vhd
+    t-06.vhd
+    t-07.vhd
+    ... (+2)
+
+--- differing stderr lines, a capped script, no command ---
+on_entry        ended: wall clock exceeded               $ sleep 5
+on_before_test  exited 1                    2 of 4 runs  $ chk
+    a.sh x  -- no x
+    b.sh y  -- no y
+on_exit         failed
+<hwut-end>

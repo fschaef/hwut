@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="560" viewBox="0 0 1180 560" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif">
+<defs><marker id="ak" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1b1f24"/></marker><marker id="ab" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#1f5fa8"/></marker><marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#b3261e"/></marker><marker id="as" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#5b6470"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="17" text-anchor="start" fill="#1b1f24" font-weight="bold" ><tspan x="24.0" dy="0">Who answers which question</tspan></text>
+<text x="24.0" y="54.0" font-size="12" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="24.0" dy="0">Four questions, four answerers, and none answers another's. The orchestrator turns a wish into a plan and keeps what belongs to the subject.</tspan></text>
+<text x="125.0" y="100.0" font-size="10" text-anchor="middle" fill="#1e7a3c" font-weight="bold" letter-spacing="0.6"><tspan x="125.0" dy="0">WHAT IS TESTED</tspan></text>
+<rect x="40.0" y="110.0" width="170.0" height="190.0" rx="10" fill="#dff1e3" stroke="#1e7a3c" stroke-width="2.0"/>
+<text x="125.0" y="138.0" font-size="14" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="125.0" dy="0">DIRECTORY</tspan></text>
+<line x1="54" y1="150" x2="196" y2="150" stroke="#9aa3ad"/>
+<text x="125.0" y="172.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="125.0" dy="0">a unit of test design:</tspan><tspan x="125.0" dy="15.0">the tests of one subject</tspan><tspan x="125.0" dy="15.0"></tspan><tspan x="125.0" dy="15.0">its configuration</tspan><tspan x="125.0" dy="15.0">its frame</tspan><tspan x="125.0" dy="15.0">its book</tspan></text>
+<text x="355.0" y="100.0" font-size="10" text-anchor="middle" fill="#1f5fa8" font-weight="bold" letter-spacing="0.6"><tspan x="355.0" dy="0">WHAT IS TO BE DONE</tspan></text>
+<rect x="250.0" y="110.0" width="210.0" height="190.0" rx="10" fill="#ffffff" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="355.0" y="138.0" font-size="14" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="355.0" dy="0">ORCHESTRATOR</tspan></text>
+<line x1="264" y1="150" x2="446" y2="150" stroke="#9aa3ad"/>
+<text x="355.0" y="172.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="355.0" dy="0">wish in, plan out</tspan><tspan x="355.0" dy="15.0"></tspan><tspan x="355.0" dy="15.0">holds the lock per directory</tspan><tspan x="355.0" dy="15.0">has the bookkeeper record</tspan><tspan x="355.0" dy="15.0">emits the report</tspan><tspan x="355.0" dy="15.0"></tspan><tspan x="355.0" dy="15.0">orders nothing at run time</tspan></text>
+<text x="605.0" y="100.0" font-size="10" text-anchor="middle" fill="#1f5fa8" font-weight="bold" letter-spacing="0.6"><tspan x="605.0" dy="0">WHEN, HOW MANY JOBS</tspan></text>
+<rect x="500.0" y="110.0" width="210.0" height="190.0" rx="10" fill="#ffffff" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="605.0" y="138.0" font-size="14" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="605.0" dy="0">WORKFLOW SCHEDULER</tspan></text>
+<line x1="514" y1="150" x2="696" y2="150" stroke="#9aa3ad"/>
+<text x="605.0" y="172.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="605.0" dy="0">obeys the plan</tspan><tspan x="605.0" dy="15.0">manages the jobs</tspan><tspan x="605.0" dy="15.0"></tspan><tspan x="605.0" dy="15.0">cuts chunks of test runs</tspan><tspan x="605.0" dy="15.0">starts the platform's steps</tspan><tspan x="605.0" dy="15.0"></tspan><tspan x="605.0" dy="15.0">knows no directory, no book</tspan></text>
+<text x="845.0" y="100.0" font-size="10" text-anchor="middle" fill="#1f5fa8" font-weight="bold" letter-spacing="0.6"><tspan x="845.0" dy="0">HOW</tspan></text>
+<rect x="750.0" y="110.0" width="190.0" height="190.0" rx="10" fill="#ffffff" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="845.0" y="138.0" font-size="14" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="845.0" dy="0">DISPATCHER</tspan></text>
+<line x1="764" y1="150" x2="926" y2="150" stroke="#9aa3ad"/>
+<text x="845.0" y="172.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="845.0" dy="0">carries out one chunk</tspan><tspan x="845.0" dy="15.0"></tspan><tspan x="845.0" dy="15.0">execute</tspan><tspan x="845.0" dy="15.0">canonicalise</tspan><tspan x="845.0" dy="15.0">compare</tspan><tspan x="845.0" dy="15.0"></tspan><tspan x="845.0" dy="15.0">decides nothing</tspan></text>
+<rect x="985.0" y="170.0" width="155.0" height="62.0" rx="8" fill="#eef3f9" stroke="#9aa3ad" stroke-width="1.3"/>
+<text x="1062.0" y="197.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="1062.0" dy="0">the test</tspan><tspan x="1062.0" dy="15.0">application</tspan></text>
+<text x="720.0" y="362.0" font-size="10" text-anchor="middle" fill="#1f5fa8" font-weight="bold" letter-spacing="0.6"><tspan x="720.0" dy="0">WHERE</tspan></text>
+<rect x="500.0" y="372.0" width="440.0" height="128.0" rx="10" fill="#ffffff" stroke="#1f5fa8" stroke-width="2.0"/>
+<text x="720.0" y="398.0" font-size="14" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="720.0" dy="0">PLATFORM</tspan></text>
+<line x1="514" y1="410" x2="926" y2="410" stroke="#9aa3ad"/>
+<text x="720.0" y="430.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="720.0" dy="0">its stages: UNPREPARED, PREPARED, ACTIVE</tspan><tspan x="720.0" dy="15.0">its check script   ·   its jobs</tspan><tspan x="720.0" dy="15.0">makes the dispatchers of its test runs</tspan></text>
+<rect x="270.0" y="392.0" width="170.0" height="60.0" rx="8" fill="#eef3f9" stroke="#1f5fa8" stroke-width="1.4"/>
+<text x="355.0" y="416.0" font-size="10" text-anchor="middle" fill="#1f5fa8" font-weight="bold" letter-spacing="0.6"><tspan x="355.0" dy="0">BOOKKEEPER</tspan></text>
+<text x="355.0" y="436.0" font-size="12" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="355.0" dy="0">GOOD/book.csv</tspan></text>
+<rect x="40.0" y="392.0" width="170.0" height="60.0" rx="30" fill="#ffffff" stroke="#1b1f24" stroke-width="1.3"/>
+<text x="125.0" y="418.0" font-size="12" text-anchor="middle" fill="#1b1f24" font-weight="bold" ><tspan x="125.0" dy="0">the wish</tspan></text>
+<text x="125.0" y="435.0" font-size="10" text-anchor="middle" fill="#5b6470" font-weight="normal" ><tspan x="125.0" dy="0">hwut.run &lt;what&gt; -p ...</tspan></text>
+<path d="M210.0,205.0 L243.0,205.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="250.0,205.0 240.0,209.0 240.0,201.0" fill="#1b1f24"/>
+<text x="0.0" y="0.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="0.0" dy="0"></tspan></text>
+<path d="M210.0,422.0 L223.0,422.0 Q232.0,422.0 232.0,413.0 L232.0,279.0 Q232.0,270.0 237.5,270.0 L243.0,270.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="250.0,270.0 240.0,274.0 240.0,266.0" fill="#1b1f24"/>
+<text x="0.0" y="0.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="0.0" dy="0"></tspan></text>
+<path d="M460.0,170.0 L493.0,170.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="500.0,170.0 490.0,174.0 490.0,166.0" fill="#1b1f24"/>
+<text x="480.0" y="162.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="480.0" dy="0">plan</tspan></text>
+<path d="M500.0,248.0 L467.0,248.0" fill="none" stroke="#5b6470" stroke-width="1.3" stroke-dasharray="5,4"/><polygon points="460.0,248.0 470.0,244.0 470.0,252.0" fill="#5b6470"/>
+<text x="480.0" y="240.0" font-size="11" text-anchor="middle" fill="#5b6470" font-weight="normal" ><tspan x="480.0" dy="0">ended</tspan></text>
+<path d="M710.0,170.0 L743.0,170.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="750.0,170.0 740.0,174.0 740.0,166.0" fill="#1b1f24"/>
+<text x="730.0" y="162.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="730.0" dy="0">chunk</tspan></text>
+<path d="M750.0,248.0 L717.0,248.0" fill="none" stroke="#5b6470" stroke-width="1.3" stroke-dasharray="5,4"/><polygon points="710.0,248.0 720.0,244.0 720.0,252.0" fill="#5b6470"/>
+<text x="730.0" y="240.0" font-size="11" text-anchor="middle" fill="#5b6470" font-weight="normal" ><tspan x="730.0" dy="0">verdict</tspan></text>
+<path d="M940.0,190.0 L978.0,190.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="985.0,190.0 975.0,194.0 975.0,186.0" fill="#1b1f24"/>
+<text x="962.0" y="182.0" font-size="11" text-anchor="middle" fill="#1b1f24" font-weight="normal" ><tspan x="962.0" dy="0">runs</tspan></text>
+<path d="M985.0,215.0 L947.0,215.0" fill="none" stroke="#5b6470" stroke-width="1.3" stroke-dasharray="5,4"/><polygon points="940.0,215.0 950.0,211.0 950.0,219.0" fill="#5b6470"/>
+<text x="963.0" y="229.0" font-size="11" text-anchor="middle" fill="#5b6470" font-weight="normal" ><tspan x="963.0" dy="0">output</tspan></text>
+<path d="M355.0,300.0 L355.0,385.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="355.0,392.0 351.0,382.0 359.0,382.0" fill="#1b1f24"/>
+<text x="363.0" y="350.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="363.0" dy="0">records the verdict</tspan></text>
+<path d="M570.0,300.0 L570.0,365.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="570.0,372.0 566.0,362.0 574.0,362.0" fill="#1b1f24"/>
+<text x="578.0" y="332.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="578.0" dy="0">check, setup, launch,</tspan></text>
+<text x="578.0" y="346.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="578.0" dy="0">shutdown, teardown</tspan></text>
+<path d="M845.0,372.0 L845.0,307.0" fill="none" stroke="#1b1f24" stroke-width="1.7"/><polygon points="845.0,300.0 849.0,310.0 841.0,310.0" fill="#1b1f24"/>
+<text x="853.0" y="340.0" font-size="11" text-anchor="start" fill="#1b1f24" font-weight="normal" ><tspan x="853.0" dy="0">makes</tspan></text>
+<text x="24.0" y="536.0" font-size="11" text-anchor="start" fill="#5b6470" font-weight="normal" ><tspan x="24.0" dy="0">Solid arrows: what is handed on.  Dashed arrows: what comes back, per test run, as each finishes.</tspan></text>
+</svg>

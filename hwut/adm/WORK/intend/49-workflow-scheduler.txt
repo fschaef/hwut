@@ -1,0 +1,361 @@
+==============================================================================
+intend/49-workflow-scheduler -- ONE PLAN FOR THE RUN, ONE SCHEDULER THAT
+                                OBEYS IT, DISPATCHERS THAT CARRY OUT CHUNKS
+==============================================================================
+Born 2026-12-05, in conversation, out of the session on the platform
+unification (PROMPT-platform-unification-FINAL-2026-12-03). Measured on
+668b396 (branch 26y11m14d-error-fixes-for-first-release-of-hwut-2.0).
+The LOWER of two intends (U-55); intend/50-platform stands on it.
+
+Everything marked RULED or cited as U-n is Frank-René's
+(claude/RULINGS-platform-and-workflow-2026-12-05.txt). Everything marked
+(r) is read out of a ruling and not confirmed: STRIKE WHAT IS OVER-READ.
+Nothing in OPEN is presupposed above it.
+
+COMPONENTS CONCERNED:
+  engine/orchestrator/plan       form.py (kinds of work, links, laws),
+                                 determine.py, tree.py (one plan per
+                                 directory today), printer.py
+  engine/orchestrator/scheduler  scheduler.py, state.py, budget.py
+  engine/orchestrator/run        orchestrate.py (CDirectoryWork,
+                                 CTreeScheduler), strategy.py,
+                                 dispatcher.py, coverage_dispatcher.py,
+                                 directory_script.py
+  engine/operations              session.py ('run_test_held': provision,
+                                 compare, record in one call)
+  engine/bookkeeper              the lock, the record (U-37, U-42)
+  engine/protocol                vocabulary.py ('dir-begun', 'dir-done')
+  engine/display                 the flow, per directory
+  services                       hwut.plan, hwut.run ('--strategy',
+                                 '--deterministic', '--jobs')
+  adm/WORK/intend/20-bundled-strategy.txt   cut D lands here (o-2)
+
+------------------------------------------------------------------------------
+0  TERMS
+------------------------------------------------------------------------------
+  WISH        what the call asks for: directories, files, choices, labels,
+              platforms (plan/wish.py).
+  PLAN        the work of ONE RUN and its dependencies. Nouns only, no
+              policy (form.py's own sentence, kept).
+  TASK        one piece of work the scheduler places (U-71). Today's word
+              in the code is NODE (CPlanNode); the code follows.
+  LINK        a dependency between two tasks. Two kinds, as today:
+                ORDERING  'x -> y'   x runs to completion before y starts;
+                                     no verdict enters (R-33)
+                SUPPORTS  'x ==> y'  x broken, y FAILS; it does not wait
+  CHUNK       what the scheduler hands ONE dispatcher at once: one or
+              more test runs of one application on one platform, in a
+              MODE (U-53). The small case of a plan: sequential is a
+              rigid chain, parallel a set without links. A remote
+              dispatcher may be handed a whole part of the plan (U-62).
+  DISPATCHER  the object that carries out one chunk; made for it, gone
+              after it.
+  JOB         the unit the scheduler counts its budget in (U-70), the
+              word of '--jobs'. Every task holds one. Today's word in the
+              code is SLOT (budget.py, O-12).
+
+------------------------------------------------------------------------------
+1  INTENT
+------------------------------------------------------------------------------
+FOUR QUESTIONS, FOUR ANSWERERS, AND NONE ANSWERS ANOTHER'S.
+
+    what is tested                 the DIRECTORY     (the subject, U-44)
+    where                          the PLATFORM      (intend/50)
+    how                            the DISPATCHER
+    when, with which resources     the SCHEDULER     (U-47)
+
+and above them the ORCHESTRATOR, which turns a wish into a plan (U-46) and
+keeps what belongs to the subject: the lock, the book, the report.
+
+Today the four are tied together by the directory. One plan, one
+scheduler, one dispatcher, one lock and one platform per directory:
+
+    CTreeScheduler                           which directory starts when
+      CDirectoryWork  (per directory)        makes the three below
+        CTestPlan                            the directory's work
+        Scheduler                            order, budget, FRAME, SESSIONS
+        TestRunDispatcher                    processes, compare, BOOK, LOCK
+
+That shape cannot say three things the rulings now say:
+
+  (1) A directory holds tests of several platforms (U-44). Today the
+      platform is decided per directory (plan/bubble.py, "which directory
+      runs where"); a case requiring a tool its directory's platform lacks
+      is refused (o-59).
+  (2) A platform comes up and goes down as work beside the tests, so that
+      local tests run while an image is being built (U-48). Today
+      'platforms.start' runs before the run, outside any plan.
+  (3) Computational resources are managed over the whole run (U-47).
+      Today two layers approximate it: a host-global budget shared by the
+      per-directory schedulers, and a strategy that decides when a
+      directory's unit starts.
+
+DONE CHANGES THIS: the orchestrator emits ONE plan for the run; ONE
+scheduler obeys it and manages the jobs; every task names who carries it
+out; a dispatcher lives for one chunk. The frame scripts, the sessions,
+the book and the lock leave the places where the directory had tied them.
+
+This intend can be built and proved on 'local' alone. Nothing in it needs
+a platform kind that does not exist today.
+
+------------------------------------------------------------------------------
+2  WHAT THE TREE HOLDS TODAY  (measured on 668b396)
+------------------------------------------------------------------------------
+  plan/form.py          362 lines. Kinds TEST, BUILD, DEPLOY, SESSION.
+                        Links ORDERING and SUPPORTS. Exclusion sets. Laws
+                        asserted at construction: (iii) an ORDERING link
+                        joins two TEST nodes only; (iv) a SUPPORTS link
+                        leaves BUILD, DEPLOY or SESSION.
+                        A TEST node is one (file, choice) call.
+  plan/determine.py     325 lines. A directory's 'dependency' relation
+                        becomes ORDERING links between TEST nodes.
+  plan/tree.py          247 lines. "One CTestPlan per test directory, in
+                        walk order (P-17)."
+  scheduler/            scheduler.py 355, state.py 207, budget.py 84.
+                        The Scheduler runs 'on_entry' before any dispatch
+                        and 'on_exit' after all work, through the
+                        dispatcher; opens a SESSION node by dispatch and
+                        closes it when every test it supports is terminal;
+                        starts ONE node per free slot, chosen by a
+                        selection order over durations (hwut-traces.csv).
+                        A supporter ending BAD leaves its dependants
+                        UNSUPPORTED. NOT THERE: a supporter that breaks
+                        after it stood. A session that dies mid-run is
+                        seen only by the tests that then fail on it.
+  run/orchestrate.py    1167 lines. CDirectoryWork (per directory) emits
+                        the directory's terminal events, makes the
+                        dispatcher, the Scheduler, runs it. CTreeScheduler
+                        runs the units under one CBudget and a strategy.
+  run/strategy.py       431 lines. WHEN A DIRECTORY STARTS: linear,
+                        successor, parallel, bundled (intend/20: "open a
+                        further directory only where the open ones cannot
+                        fill the budget"). WHICH ADMISSIBLE NODE STARTS:
+                        a selection order ('longest-first', ...).
+                        '--deterministic' is 'linear,name-sorted'.
+                        RULED (U-68): 'linear' and 'big chunk first'.
+  run/dispatcher.py     383 lines. I_Dispatcher has six coroutines:
+                        run_script, run_build, run_deploy, open_session,
+                        close_session, run_test. TestRunDispatcher takes
+                        the directory LOCK at construction and holds it
+                        until close; run_test is provision -> compare ->
+                        RECORD in one call ('run_test_held').
+  protocol/vocabulary   every event carries 'directory'; 'dir-begun' and
+                        'dir-done' frame a directory's events.
+
+So the plan's language (kinds, two links, exclusion sets, laws at the
+door) and the scheduler's state machine are kept. What moves is WHERE THE
+EDGE OF A PLAN IS, and who owns the frame, the session, the book and the
+lock.
+
+------------------------------------------------------------------------------
+3  THE ROLES
+------------------------------------------------------------------------------
+  ORCHESTRATOR   decides WHAT is to be done, and in which dependency.
+                 - wish in, plan out (U-46); the order of U-38
+                 - holds the lock per directory (U-42)
+                 - has the bookkeeper record each verdict (U-37)
+                 - emits the report stream; 'dir-begun' and 'dir-done'
+                   are derived from the tasks of a directory starting
+                   and ending (r)
+                 It orders nothing at run time.
+
+  SCHEDULER      decides WHEN, and with how many jobs (U-47).
+                 - asks the plan's state which tasks MAY start
+                 - cuts chunks, gets a dispatcher for each, counts jobs
+                 - reports every start and every ending
+                 It knows tasks, links, exclusion sets and jobs -- no
+                 directory, no frame script, no book.
+
+  DISPATCHER     decides nothing. It carries out one chunk and returns a
+                 verdict per test run as each finishes (U-53).
+
+      wish ──> ORCHESTRATOR ──plan──> SCHEDULER ──chunk──> DISPATCHER
+                    ^                     |                    |
+                    |   started, ended    |     verdict per    |
+                    └─────────────────────┘ <── test run ──────┘
+                    |
+                    └──> BOOKKEEPER: GOOD/book.csv
+
+------------------------------------------------------------------------------
+4  THE PLAN
+------------------------------------------------------------------------------
+ONE PLAN FOR THE WHOLE RUN (U-46).
+
+  kinds of task   TEST      one application, one choice (U-52) [today]
+                  BUILD     one build action                   [today]
+                  DEPLOY    one application's deploy           [today]
+                  FRAME     a directory's 'on_entry' or 'on_exit' (U-45)
+                                                               [to build]
+                  -- the kinds intend/50 adds: a platform's CHECK, SETUP,
+                     LAUNCH, SHUTDOWN, TEARDOWN, and the phony START TESTS
+                  SESSION leaves the plan (U-54).
+
+  links           as today, and:
+                  on_entry(D) -> every task of D -> on_exit(D)   ORDERING
+                  (the frame carries no verdict: the work runs whatever
+                  'on_entry' returned, and 'on_exit' runs always.)
+                  Law (iii) is widened: an ORDERING link may join a FRAME
+                  task and any task of its directory. [to build]
+
+  names           a task's name is unique in the run, so it carries its
+                  directory: 'com_fpga/TEST: link.py echo'. (r)
+                  [today: unique per directory]
+
+  each task says  who carries it out (U-52): an application's task names
+                  its platform; a FRAME task is 'local' (U-45), except
+                  for the tests a remote host carries out: there the
+                  frame runs on the host (U-63). A directory split
+                  between here and a remote host has a frame on each
+                  side, around that side's tests (U-65).
+
+THE USER'S OWN CASE, used through both intends: 'com_fpga/TEST' with a
+frame, a message generator tested locally and a link tested on a board.
+
+    generator.py   local   choices short, long, burst     (independent)
+    link.py        de10    build, deploy (the flash),
+                           choices loopback, echo, stress
+                           'echo' depends on 'loopback'
+
+    on_entry ──┬──> short ────────────────────────────────┬──> on_exit
+               ├──> long ─────────────────────────────────┤
+               ├──> burst ────────────────────────────────┤
+               └──> build ══> deploy ══> loopback ──> echo ┤
+                                     ══> echo              │
+                                     ══> stress ───────────┘
+
+    ──>  ordering        ══>  supports
+    (every task of the directory stands between on_entry and on_exit; the
+    links from on_entry to deploy and the tests are left out for the eye.)
+
+THE DIRECTORY STAYS A UNIT OF REPORT AND OF PROTECTION, not of scheduling:
+its events are framed by 'dir-begun' and 'dir-done', its lock is held from
+before its first task to after its last (U-42), its book is its own
+(U-44). All three are the orchestrator's.
+
+------------------------------------------------------------------------------
+5  THE WORKFLOW SCHEDULER
+------------------------------------------------------------------------------
+It obeys the plan and manages the jobs (U-47). Three steps, repeated:
+
+  ADMISSION   the plan's state says which tasks MAY start: every
+              predecessor terminal, no member of an exclusion set
+              standing. [today: CPlanState.ready()]
+
+  CUT         out of the admissible test runs it cuts CHUNKS (U-53). A
+              chunk is of one application on one platform, and is either
+
+                SEQUENTIAL  an ordered list; one job; as long as its
+                            test runs together. Always permitted where
+                            the order respects the dependencies.
+                PARALLEL    a set with no dependency among its members;
+                            <n> test runs occupy <n> jobs until the
+                            chunk is done.
+
+              BUILD, DEPLOY and FRAME tasks are chunks of one. (r)
+
+  PLACE       it hands each chunk to a dispatcher made for it and counts
+              the jobs. A chunk starts only where its jobs are free on
+              its platform.
+
+    A Gantt chart, one row per dispatcher (the drawn form:
+    scheduler-general-gantt.svg):
+
+    dispatcher A  local  PARALLEL     |short····held|
+                                      |long         |
+                                      |burst···held |
+    dispatcher B  local  build        |build     |
+    dispatcher D  de10   deploy                  |flash|
+    dispatcher C  de10   SEQUENTIAL                    |loopback|echo|stress|
+                                      ──────────────────────────────> time
+
+  - THE RISK IS THE SCHEDULER'S (U-53): a parallel chunk holds its <n>
+    jobs until its slowest member has ended. Durations per case and
+    machine stand in hwut-traces.csv [today]. It may, perhaps, observe the
+    number of CPUs that are free.
+  - LAW (U-53): the scheduler cannot pack test runs with a dependency
+    between them into a parallel chunk.
+  - A test run on a board holds the board's job AND one job of 'local'
+    (U-57).
+  - DETERMINISM IS NOT THE SCHEDULER'S (U-56): under '--deterministic'
+    the plan it is given admits one flow only.
+  - POLICY IS NOT THE SCHEDULER'S EITHER (U-68) (r): among admissible
+    tasks it starts the one of highest RANK, and the rank stands in the
+    plan. 'Big chunk first' is the orchestrator filling the rank from
+    the durations; a later pre-processor may rewrite ranks or add a soft
+    link 'preferred after' without touching the scheduler.
+  - THE SESSION IS THE SCHEDULER'S ARTIFACT (U-54): where an application
+    can stay alive, a sequential chunk of several of its choices IS the
+    session. No task of the plan says "open" or "close".
+  - AN ORDERING LINK MEANS ONE THING (2026-12-06, closes o-3, o-4): "A
+    before B means A terminates before B runs." Whether both share one
+    living process is the scheduler's choice and no test may rely on it
+    (U-53's law).
+
+WHAT THE CUT DOES NOT DECIDE: the outcome. The result of a test run is the
+same whichever chunk it travels in (U-53's law; the determinism law of
+2026-09-21). A page that moves when the job count moves is a defect.
+
+------------------------------------------------------------------------------
+6  THE DISPATCHER
+------------------------------------------------------------------------------
+  made        per chunk, by whom the task names (U-52): the factory of the
+              task's platform for an application's work; a ready-made one
+              for the rest -- 'RunScriptDispatcher' for the frame (U-45).
+  given       the chunk and its mode.
+  does        build, deploy, or per test run: execute, canonicalise,
+              compare (U-40). Where the application can stay alive, it
+              keeps ONE process over a sequential chunk and <n> processes
+              over a parallel one (U-54).
+  returns     a RECORD per test run, as each finishes, to the bookkeeper
+              (U-53, U-37, U-69); a coverage dispatcher (later) coverage
+              files, copied into a local directory. (r) The OUT file
+              travels with the record.
+  never       decides order; takes the directory lock; writes the book;
+              runs a frame script of its own accord.
+
+  [today: one I_Dispatcher object per directory with six coroutines; it
+   holds the lock and the book. To build: a dispatcher per chunk with one
+   entrance; 'run_test_held' is cut between compare and record.]
+
+------------------------------------------------------------------------------
+7  WHAT DOES NOT CHANGE
+------------------------------------------------------------------------------
+  - the two kinds of link and what they mean (R-33, P-5)
+  - exclusion sets (R-34), [MISDEP] (P-6), the laws at the door
+  - a failure is a value, never an exception (I_Dispatcher's law)
+  - the frame carries no verdict (2026-10-17)
+  - the event vocabulary and its 'directory' field
+  - every GOOD of hwut's own suite: this is a change of structure, and
+    the census before and after is its proof (section 8)
+  - '--deterministic' still yields ONE possible flow; now by injected
+    dependencies (U-56)
+
+------------------------------------------------------------------------------
+8  FOR THE PLAN FILE: THE CUTS THIS SUGGESTS  (not ruled)
+------------------------------------------------------------------------------
+Behaviour before formatting, structure before policy. Each cut green on a
+census from a clean extraction before the next begins.
+
+  W-1  ONE PLAN, ONE SCHEDULER. The run's plan is the directories' plans
+       joined; FRAME tasks on ordering links; the per-directory Scheduler
+       and CTreeScheduler become one. Chunks are of ONE test run.
+       'linear' (= '--deterministic') by injected dependencies (U-56,
+       U-67); 'big chunk first' by a rank the plan carries (U-68);
+       'successor', 'parallel', 'bundled' and the other selection
+       orders are retired. Expected: every GOOD
+       unchanged -- the injected links must reproduce today's
+       'linear,name-sorted' flow exactly.
+  W-2  THE BOOK AND THE LOCK LEAVE THE DISPATCHER (U-37, U-42).
+  W-3  A DISPATCHER PER CHUNK; every task names who carries it out
+       (U-52). On 'local' the factory is today's TestRunDispatcher, cut
+       down.
+  W-4  THE SESSION LEAVES THE PLAN (U-54): a living application's choices
+       travel as one sequential chunk.
+  W-5  LATER, NOT NOW (U-68): a 'tetris layer' as a pre-processor of
+       the plan (ranks, a soft link 'preferred after'); larger and
+       parallel chunks. Each step measured on the tree with its job count.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+(none: o-1 .. o-7 closed 2026-12-06, U-66 .. U-71)
