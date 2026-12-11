@@ -1,30 +1,62 @@
 
---- the session launches: opened once, closed once ---
+--- two jobs: x and y as ONE sequential chunk beside free.py; z, which waited, in a chunk of its own ---
 TRACE
-    open   session[i.py]          start   (standing: 1)
-    open   session[i.py]          end     good
-    test   i.py x                 start   (standing: 1)
-    test   i.py y                 start   (standing: 2)
-    test   i.py y                 end     good
+    open   living[i.py]           start   (standing: 1)
+    test   free.py                start   (standing: 2)
+    open   living[i.py]           end     good
+    test   i.py x                 start   (standing: 2)
+    test   free.py                end     good
     test   i.py x                 end     good
-    close  session[i.py]
+    test   i.py y                 start   (standing: 1)
+    test   i.py y                 end     good
+    close  living[i.py]
+    open   living[i.py]           start   (standing: 1)
+    open   living[i.py]           end     good
+    test   i.py z                 start   (standing: 1)
+    test   i.py z                 end     good
+    close  living[i.py]
 REPORT
     entry=None  exit=None  good=True
-    dispatched: session[i.py], i.py x, i.py y
-    session[i.py]          ENDED_GOOD
+    dispatched: i.py x, free.py, i.py y, i.py z
     i.py x                 ENDED_GOOD
     i.py y                 ENDED_GOOD
+    i.py z                 ENDED_GOOD
+    free.py                ENDED_GOOD
     most standing at once: 2
 
---- the session does not launch: never closed ---
+--- an ordering link INSIDE the chunk (what 'linear' injects): x -> y -> z is one chunk, opened once ---
 TRACE
-    open   session[i.py]          start   (standing: 1)
-    open   session[i.py]          end     BAD
+    open   living[i.py]           start   (standing: 1)
+    open   living[i.py]           end     good
+    test   i.py x                 start   (standing: 1)
+    test   i.py x                 end     good
+    test   i.py y                 start   (standing: 1)
+    test   i.py y                 end     good
+    test   i.py z                 start   (standing: 1)
+    test   i.py z                 end     good
+    close  living[i.py]
+REPORT
+    entry=None  exit=None  good=True
+    dispatched: i.py x, i.py y, i.py z
+    i.py x                 ENDED_GOOD
+    i.py y                 ENDED_GOOD
+    i.py z                 ENDED_GOOD
+    most standing at once: 1
+
+--- the application does not stand: every choice of the chunk failed, nothing to close ---
+TRACE
+    open   living[i.py]           start   (standing: 1)
+    open   living[i.py]           end     BAD
+    test   free.py                start   (standing: 1)
+    test   free.py                end     good
+    open   living[i.py]           start   (standing: 1)
+    open   living[i.py]           end     BAD
 REPORT
     entry=None  exit=None  good=False
-    dispatched: session[i.py]
-    session[i.py]          ENDED_BAD
-    i.py x                 UNSUPPORTED
-    i.py y                 UNSUPPORTED
+    dispatched: i.py x, i.py y, free.py, i.py z
+    i.py x                 ENDED_BAD
+    i.py y                 ENDED_BAD
+    i.py z                 ENDED_BAD
+    free.py                ENDED_GOOD
     most standing at once: 1
 <hwut-end>

@@ -43,8 +43,9 @@ bubble          an inner 'HWUT_ROOT/setup.conf' is a project of its own: not
                 root's test directory is reached.
 root-only       'platform' in a tree level's 'hwut.conf' and in a test
                 directory's own: refused, the root's alone.
-tools           'tools' on each entry, 'local' with 'tools' alone (intend/26
-                o-50, o-56): kept with the entry, a tuple.
+tools           'tools' on each entry, 'local' with 'tools' and its step
+                scripts (intend/26 o-50; run O-57, which amends o-56):
+                kept with the entry, a tuple.
 requires        'requires' in the root, added to by a tree level's
                 'hwut.conf' and a test directory's own (o-57); an inner
                 root is another project, not walked (intend/45 R-3).
@@ -52,7 +53,8 @@ tools-faults    'tools' and 'requires' that do not read: refused by name.
 not-list .. value-no-string
                 one fault each: the shape, the bare name, the name, the
                 kind, and the kind's own keys (checked by the kind,
-                ruling 14). A refused list reaches nothing.
+                ruling 14) -- 'local-keys': 'kind' is no key of 'local'
+                (run O-57). A refused list reaches nothing.
 ______________________________________________________________________________
 """
 import shutil

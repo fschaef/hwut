@@ -16,13 +16,17 @@ test-a.py {
     choices {                                 # app
         one {
             caps {
-                timeout_sec = 300.0           # default
-                cpu_sec = 300                 # default
-                memory_mb = 512               # default
-                file_size_mb = 10             # default
-                child_process_max_n = 32      # default
-                disk_mb = 100                 # default
-                network = true                # default
+                platform {
+                    local {
+                        timeout_sec = 300.0   # default
+                        cpu_sec = 300         # default
+                        memory_mb = 512       # default
+                        file_size_mb = 10     # default
+                        child_process_max_n = 32  # default
+                        disk_mb = 100         # default
+                        network = true        # default
+                    }
+                }
             }
             tolerance {
                 numeric_ratio = 0.0           # default
@@ -45,13 +49,17 @@ test-a.py {
         }
         two {
             caps {
-                timeout_sec = 300.0           # default
-                cpu_sec = 300                 # default
-                memory_mb = 512               # default
-                file_size_mb = 10             # default
-                child_process_max_n = 32      # default
-                disk_mb = 100                 # default
-                network = true                # default
+                platform {
+                    local {
+                        timeout_sec = 300.0   # default
+                        cpu_sec = 300         # default
+                        memory_mb = 512       # default
+                        file_size_mb = 10     # default
+                        child_process_max_n = 32  # default
+                        disk_mb = 100         # default
+                        network = true        # default
+                    }
+                }
             }
             tolerance {
                 numeric_ratio = 0.0           # default
@@ -82,13 +90,17 @@ test-b.py {
     choices {                                 # app
         - {
             caps {
-                timeout_sec = 300.0           # default
-                cpu_sec = 300                 # default
-                memory_mb = 512               # default
-                file_size_mb = 10             # default
-                child_process_max_n = 32      # default
-                disk_mb = 100                 # default
-                network = true                # default
+                platform {
+                    local {
+                        timeout_sec = 300.0   # default
+                        cpu_sec = 300         # default
+                        memory_mb = 512       # default
+                        file_size_mb = 10     # default
+                        child_process_max_n = 32  # default
+                        disk_mb = 100         # default
+                        network = true        # default
+                    }
+                }
             }
             tolerance {
                 numeric_ratio = 0.0           # default

@@ -3,7 +3,15 @@
     t.py one             TEST
     t.py                 TEST
     build[make all]      BUILD
-    session[t.py]        SESSION
+    deploy[t.py]         DEPLOY
+    on_entry             FRAME
+
+--- a LIVING application: no node for its process (W-4) ---
+    TEST   i.py x       living_f=True  chunk_key=(None, 'i.py')
+    TEST   i.py y       living_f=True  chunk_key=('d/TEST', 'i.py')
+    TEST   t.py one     living_f=False chunk_key=None
+    BUILD  build[make]  living_f=False chunk_key=None
+    kinds: TEST, BUILD, DEPLOY, FRAME, CHECK, SETUP, LAUNCH, SHUTDOWN, TEARDOWN, PHONY
 
 --- the TEST node's annotations ---
     t.py one   provenance=NAMED    implied_by=None       misdep_f=False

@@ -9,7 +9,7 @@
 #         select     { features = ["test_writing_support.powershell.random"] }
 #         unchosen   { features = ["test_writing_support.powershell.random"] }
 #     }
-#     caps        { file_size_mb = 2097152 }
+#     caps { platform { local { file_size_mb = 2097152 } } }
 #     interactive = true
 # }
 #

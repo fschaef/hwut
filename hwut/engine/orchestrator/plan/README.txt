@@ -26,22 +26,34 @@ work only; 'on_entry' and 'on_exit' are the scheduler's frame around it.
 1  THE NODES  (form.py)
 ______________________________________________________________________________
 
+The kinds of a directory's plan -- one class, three constructors -- are
+below; the run plan adds the FRAME (U-45) and, for every platform other
+than 'local' an application runs on, its STEPS (spec/50 section 4; plan
+P-28): 'CTask.step(kind, platform, instance)' for CHECK, SETUP,
+LAUNCH, SHUTDOWN (TEARDOWN: no kind asks one yet) and 'CTask.phony()'
+for the one 'start-tests' gate. A step carries no directory; it may
+support any task (laws iv and x narrowed). Built by
+'run_plan.platform_step_of', ranked first.
+
 Three kinds, one class, three constructors:
 
-    CPlanNode.test(file, choice, ...)     one (file, choice) call;
+    CTask.test(file, choice, ...)     one (file, choice) call;
                                           'choice' is 'None' for the
                                           choice-less application
-    CPlanNode.build(action, ...)          one build action, collected from
+    CTask.build(action, ...)          one build action, collected from
                                           test_run's multi-builder
-    CPlanNode.deploy(file, ...)           one application's deploy (o-47)
-    CPlanNode.session(file, ...)          one interactive application call
+    CTask.deploy(file, ...)           one application's deploy (o-47)
+
+A TEST node of an interactive application carries 'living_f': ONE
+process serves the file's choices. There is no node for that process;
+'chunk_key()' answers (directory, file) for such a node and 'None' for
+every other -- the scheduler cuts chunks by it (scheduler S-8).
 
 'name()' is the node's identity, unique per plan:
 
     TEST        'file'  or  'file choice'      -- the target form
     BUILD       'build[action]'
     DEPLOY      'deploy[file]'
-    SESSION     'session[file]'
 
 A TEST node carries:
 
@@ -61,13 +73,12 @@ ______________________________________________________________________________
     ORDERING    'x -> y'      TEST -> TEST. 'x' runs to completion before
                               'y' starts. The verdict of 'x' does not
                               enter.
-    SUPPORTS    'w ==> t'     BUILD/DEPLOY/SESSION ==> TEST, and BUILD ==>
+    SUPPORTS    'w ==> t'     BUILD/DEPLOY ==> TEST, and BUILD ==>
                               DEPLOY. The verdict-carrying link: 'w'
                               broken, 't' FAILS -- it does not wait --
                               and what 't' supports fails with it.
 
-A SESSION node and a DEPLOY node support the choices of their own file
-alone.
+A DEPLOY node supports the choices of its own file alone.
 
 
 3  THE EXCLUSION SETS  (form.py)
@@ -87,22 +98,27 @@ ______________________________________________________________________________
 'CTestPlan(node_list, link_list, exclusion_list)' refuses at the door, by
 name:
 
-    - two nodes of one name
+    - two nodes of one key (the name; in the run plan, section 10,
+      directory and name)
     - a link endpoint naming no node
-    - an ORDERING link whose ends are not both TEST
-    - a SUPPORTS link whose source is not BUILD/DEPLOY/SESSION, or whose
+    - a SUPPORTS link whose source is not BUILD/DEPLOY, or whose
       target is not TEST -- save a BUILD supporting a DEPLOY
-    - a SESSION or a DEPLOY supporting a choice of another file
+    - a DEPLOY supporting a choice of another file
     - a cycle in the ORDERING links -- resolved before the plan exists;
       asserted here
-    - an ORDERING link leaving a [MISDEP] node for a non-[MISDEP] node
+    - an ORDERING link leaving a [MISDEP] TEST node for a non-[MISDEP]
+      TEST node
     - an exclusion member covering no TEST node of the plan
+    - some nodes ranked and others not, or one rank twice
+    - a SUPPORTS link crossing directories
+
+An ORDERING link may join any two nodes.
 
 Derived at construction, deterministic:
 
-    before_db       TEST name -> names that run to completion first
-    supports_db     BUILD/DEPLOY/SESSION name -> names it supports
-    supporter_db    TEST/DEPLOY name -> names supporting it
+    before_db       key -> keys that run to completion first
+    supports_db     BUILD/DEPLOY key -> keys it supports
+    supporter_db    TEST/DEPLOY key -> keys supporting it
 
 
 5  THE PRINT  (printer.py)
@@ -112,17 +128,15 @@ ______________________________________________________________________________
 prints. One-way: a print is never read back as input. Order is construction
 order throughout. Sections print '(none)' where empty.
 
-    TEST PLAN: 5 node(s), 3 link(s), 1 exclusion set(s)
+    TEST PLAN: 4 task(s), 2 link(s), 1 exclusion set(s)
     NODES
         build[make]     BUILD
-        session[t.py]   SESSION
         t.py one        TEST
         t.py two        TEST     [MISDEP]
         u.py            TEST     <= required by t.py one
     LINKS
         u.py -> t.py one
         build[make] ==> t.py one
-        session[t.py] ==> t.py two
     EXCLUSIONS
         { t.py, u.py }
 
@@ -178,13 +192,13 @@ CLOSURE over 'dependency' to a fixed point, each implied case marked with
 the first target that required it; the BUILD INTERVIEW, whose actions become
 BUILD nodes with supports links; one DEPLOY node per application stating
 'deploy', supported by the BUILD nodes building it and supporting the
-file's TEST nodes (intend/26 o-47); one SESSION node per interactive file
-holding a selected case, supports-linked to that file's TEST nodes; ORDERING
+file's TEST nodes (intend/26 o-47); 'living_f' on the TEST nodes of an
+interactive file (P-24: no node for its process); ORDERING
 links out of 'dependency' restricted to what stands in the plan; the
 collision group as an exclusion set, pruned to the members covering a TEST
 node and dropped where fewer than two remain.
 
-Node order: BUILD nodes, then DEPLOY nodes, then SESSION nodes, then TEST
+Node order: BUILD nodes, then DEPLOY nodes, then TEST
 nodes in selection
 order. An empty selection yields an empty plan and a report.
 
@@ -215,11 +229,10 @@ ______________________________________________________________________________
 
 'E_ProvisionStage' names the rungs by which a test's output comes to
 exist: ACQUIRE (the empty rung), BUILD, DEPLOY, EXECUTE.
-'CPlanNode.provision_stage()' derives a node's rung from its kind.
+'CTask.provision_stage()' derives a node's rung from its kind.
 Determination is organised by the ladder: 'provision_build.py' raises
 BUILD nodes from the interview; 'provision_deploy.py' raises a DEPLOY node
-per application stating 'deploy'; 'provision_execute.py' raises SESSION
-nodes for the shared facet of execution; 'determine.py' raises the
+per application stating 'deploy'; 'determine.py' raises the
 TEST nodes, walks, closes and assembles. The scheduler is stage-blind.
 
 THE GATE (E-41). 'determine(app_set, task_list, admit=)' asks
@@ -231,3 +244,35 @@ the case, or the choice-less nominal every choice shares, in GOOD/ --
 and 'NOT_ACCEPTED_REASON' else. 'hwut.run' (determine_tree) and
 'hwut.plan' ask the same gate. 'CTreePlanEntry.refused_tuple' carries
 exploration's refusals followed by the gate's.
+
+
+10  THE RUN PLAN  (run_plan.py)
+______________________________________________________________________________
+
+'run_plan_of(tree_plan, strategy, duration_db_of)' joins the directories'
+plans into ONE CTestPlan for the run:
+
+    nodes       every node of every directory, 'directory' set; its key
+                is (directory, name). Exclusion sets carry their
+                directory and cover its nodes alone.
+    the frame   a FRAME node per stated 'on_entry' and 'on_exit'
+                ('CTask.frame'): 'on_entry -> T' and 'T -> on_exit'
+                for every node T of the directory, ORDERING links. A
+                directory whose plan holds no node gets none.
+    ranks       every node's position in one sort of the whole plan;
+                the admissible node of LOWEST rank starts.
+    strategy    E_RunStrategy.BIG_CHUNK_FIRST: ranks by the longest
+                expected duration (the application weighing most first,
+                its choices together, the unmeasured last); what a node
+                waits for -- its supporters, the nodes it is ordered
+                after -- is ranked before it; 'on_entry' ranked just
+                before its directory's first node, 'on_exit' just after
+                its last; no link injected.
+                E_RunStrategy.LINEAR: ranks by name; ORDERING links
+                injected until one flow remains -- directories in name
+                order, a topological order inside, the frame included;
+                no trace is read.
+
+'duration_db_of(directory)' answers node name -> milliseconds for a
+root-relative directory.
+

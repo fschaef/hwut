@@ -1,2 +1,2 @@
-'hwut.plan' prints the plan the framework intends -- nodes, links, exclusion sets -- with the cases a selected case requires marked as implied.
+'hwut.plan' draws the plan the orchestrator makes -- the one 'hwut.run' would run -- as a tree (plan/50 P-3), with the cases a selected case requires marked as implied.
 README 'hwut.plan'; 'hwut.plan --help'.

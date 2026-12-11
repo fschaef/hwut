@@ -32,8 +32,9 @@ STDOUT {
     RESULTS: 6 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
 }
-successor: digest identical to linear: True
-parallel: digest identical to linear: True
+big-chunk-first: peak standing at once: 2
+linear:          peak standing at once: 1
+linear: lines differing from big-chunk-first: 2
 == --jobs=1 ==
 STATUS: 0
 STDOUT {
@@ -68,6 +69,5 @@ STDOUT {
     RESULTS: 6 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
 }
-successor: digest identical to linear: True
-parallel: digest identical to linear: True
+linear: lines differing from big-chunk-first: 0
 <hwut-end>

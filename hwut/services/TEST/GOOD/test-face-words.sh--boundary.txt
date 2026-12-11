@@ -7,7 +7,7 @@ REFUSED: no 'HWUT_ROOT/setup.conf' stands above '.' -- a tree states its own bou
 HINT: use 'hwut.sanitize.root [dir]' to place one.
 STATUS: 2
 == hwut.plan
-REFUSED: no 'HWUT_ROOT/setup.conf' stands above '.' -- a tree states its own boundary, and the globa
+REFUSED: no 'HWUT_ROOT/setup.conf' stands in or above '.' -- the tree has no boundary (the climb end
 HINT: use 'hwut.sanitize.root [dir]' to place one.
 STATUS: 2
 == hwut.report

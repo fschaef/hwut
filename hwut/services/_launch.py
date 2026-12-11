@@ -207,41 +207,122 @@ def launch(module, face=None):
     #  (measured: +4.7 ms per call -> +2.5 ms).
     import gc
     gc.freeze()
+    #  THE WATCHER LISTENS BEFORE THERE IS A CHILD (E-242): a signal
+    #  arriving between the fork and the handlers killed the launcher by
+    #  the signal's default and left the face running, unwatched.
+    watcher = watcher_installed()
     child = os.fork()
     if child == 0:
+        watcher_removed(watcher)    # the child is no watcher
         import faulthandler
         faulthandler.enable()       # the crash names its Python stack
+        ending_before_guard(module, face)
         run_face(module, face)
         sys.exit(0)                 # the module ended without 'sys.exit'
-    watch(child, module, face)
+    watcher["child"] = child
+    watch(child, module, face, watcher)
 
 
-def watch(child, module, face):
+def watcher_installed():
     """
-    RETURN: never. Waits for 'child' and ends as it ended: its exit
-            status passed through; a crash signal reported and then
-            raised here; any other signal raised here unreported.
+    RETURN: dict, the watcher's state, its handlers standing:
+                'child'     the pid to pass a lone signal on to; None
+                            until the fork has answered
+                'pending'   the lone signals not yet passed on
+                'previous'  signal number -> the handler that stood
+                            before, for the child to get back
+
+    A signal the group delivers reached the child as well; one that came
+    to this process alone is passed on FORWARD_DELAY seconds later, once,
+    where the child still runs.
     """
     import signal
-    pending = []
+    watcher = {"child": None, "pending": [], "previous": {}}
 
     def lone(signal_n, frame):
-        """RETURN: None. A signal the group delivers reached the child as
-        well; one that came to this process alone is passed on later."""
-        pending.append(signal_n)
+        """RETURN: None. Noted; passed on later."""
+        watcher["pending"].append(signal_n)
         signal.setitimer(signal.ITIMER_REAL, FORWARD_DELAY)
 
     def forward(signal_n, frame):
-        """RETURN: None. The child still runs: the lone signal is passed
-        on, once."""
-        while pending:
-            try:                    os.kill(child, pending.pop(0))
+        """RETURN: None. The child still runs: the lone signals are
+        passed on, once. No child yet: they wait for the next alarm."""
+        if watcher["child"] is None:
+            signal.setitimer(signal.ITIMER_REAL, FORWARD_DELAY)
+            return
+        while watcher["pending"]:
+            try:                    os.kill(watcher["child"],
+                                            watcher["pending"].pop(0))
             except OSError:         pass
 
     for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"):
         if hasattr(signal, name):
-            signal.signal(getattr(signal, name), lone)
-    signal.signal(signal.SIGALRM, forward)
+            number = getattr(signal, name)
+            watcher["previous"][number] = signal.signal(number, lone)
+    watcher["previous"][signal.SIGALRM] = signal.signal(signal.SIGALRM,
+                                                        forward)
+    return watcher
+
+
+def watcher_removed(watcher):
+    """
+    RETURN: None. Every handler 'watcher_installed' replaced stands again
+            and no alarm is pending: the forked child is the face, not a
+            watcher.
+    """
+    import signal
+    signal.setitimer(signal.ITIMER_REAL, 0)
+    for number, previous in watcher["previous"].items():
+        signal.signal(number, signal.SIG_DFL if previous is None
+                              else previous)
+
+
+def ending_before_guard(module, face):
+    """
+    RETURN: None. SIGTERM is answered from the child's first moment: the
+            face's one line, '<face> ended forcefully.', and status 143 --
+            what '_exit.guarded' says once the face stands. 'guarded'
+            replaces this handler when the face's own code begins.
+
+    THE WINDOW IT CLOSES (E-242, measured 2026-12-07): between the fork
+    and 'guarded' the face IMPORTS, and a SIGTERM arriving there killed it
+    by the signal's default: no line. The watcher passes a lone signal on
+    FORWARD_DELAY seconds later, so a face whose imports take longer than
+    that -- a loaded machine -- ended silently. 'test-urgency.sh endings'
+    read exactly that on three census passes of four.
+    """
+    import signal
+    if not hasattr(signal, "SIGTERM"): return
+
+    def stop(signal_n, frame):
+        """RETURN: never. The one line, then the ending's own status;
+        no teardown: nothing of the face stands yet."""
+        try:
+            os.write(2, ("%s ended forcefully.\n"
+                         % (face or face_of(module))).encode())
+        except OSError:
+            pass                    # stderr is gone; the status still says it
+        os._exit(128 + signal_n)
+
+    try:
+        signal.signal(signal.SIGTERM, stop)
+    except (ValueError, OSError):
+        return                      # not the main thread: the default stays
+
+
+def watch(child, module, face, watcher=None):
+    """
+    RETURN: never. Waits for 'child' and ends as it ended: its exit
+            status passed through; a crash signal reported and then
+            raised here; any other signal raised here unreported.
+
+    'watcher'  the state of 'watcher_installed', its handlers standing
+               since before the fork; made here where none is given.
+    """
+    import signal
+    if watcher is None:
+        watcher = watcher_installed()
+        watcher["child"] = child
     _, status = os.waitpid(child, 0)    # retried after a handler (PEP 475)
     signal.setitimer(signal.ITIMER_REAL, 0)
     if os.WIFEXITED(status):

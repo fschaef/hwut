@@ -46,7 +46,7 @@ from hwut.engine.orchestrator.exploration.configuration_tree import KEY_TO_FIELD
 VALUE_DB = {
     #  test parameters
     "build":                   'build { framework = "make"  target = "app" }',
-    "caps":                    "caps { timeout_sec = 5 }",
+    "caps":                    "caps { platform { local { timeout_sec = 5 } } }",
     "deploy":                  'deploy = "./flash.sh"',
     "requires":                'requires = ["iverilog"]',
     "pype":                    'pype = "cat"',

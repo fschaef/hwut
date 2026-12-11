@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title   = "Deploy: a plan node between the build and the tests"
-#     choices = ["flashed", "failed", "absent", "unbuilt"]
+#     choices = ["flashed", "failed", "absent", "unbuilt", "booked", "lenient"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -16,10 +16,23 @@
 #          pass.
 # failed   exit 1: 'deploy[test-b.sh]' fails, 'deploy failed' with its last
 #          stderr line; both choices are 'unsupported', never run.
-# absent   exit 77: the device the image goes to is not reachable --
-#          'no-device' on the deploy, the choices unsupported.
+# absent   exit 77: the device the image goes to is not reachable -- the
+#          PLATFORM's failure (ruled 2026-12-08; run O-43): the deploy and
+#          the choices leave no line and no book row, '2 skip', one NOTE,
+#          exit 4. MEASURED before (bundle 27): 'no-device' on the deploy,
+#          the choices red, exit 1.
 # unbuilt  the build fails: the deploy and the choices are unsupported; the
 #          deploy command never runs.
+# booked   (plan/50 PF-4d; ruled 2026-12-08 (a); run O-42) the deploy
+#          fails: both choices red AND booked failed, report
+#          'deploy-failed'; 'hwut.run --fail' selects them. The build
+#          broken likewise: 'build-failed'. MEASURED before (bundle 26):
+#          the book kept the last green rows, '--fail' selected nothing.
+# lenient  '--lenient=deploy' with the deploy failing, '--lenient=build'
+#          with the build broken: the choices NOT EXECUTED -- no line, no
+#          book row written (the green rows stand), counted 'skip', a
+#          NOTE after RESULTS, exit 4. '--lenient=flash': refused, exit 2.
+#          MEASURED before (bundle 26): '--lenient' refused as unknown.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -31,7 +44,7 @@ unset NO_COLOR CI COLUMNS
 case "$1" in
     --hwut-info)
         echo "Deploy: a plan node between the build and the tests;"
-        echo "CHOICES: flashed, failed, absent, unbuilt;"
+        echo "CHOICES: flashed, failed, absent, unbuilt, booked, lenient;"
         exit 0 ;;
 esac
 
@@ -73,11 +86,15 @@ cat > test-b.sh <<'EOF'
 #         choices = ["x", "y"] }
 EOF
 
+book() {         # the book's rows of test-b.sh: choice, verdict, report
+    sed -n 's/^\(test-b.sh\)\{0,1\};\([xy]\);\([a-z]*\);\([a-z-]*\);.*/    \2 \3 \4/p' GOOD/book.csv
+}
+
 run() {
     rm -f flashed.log
     #  THE CAPTURE STANDS OUTSIDE THE TEST DIRECTORY: inside it would be a
     #  wallflower (exploration R-102).
-    "$BIN/hwut.run" --plain > ../out.txt 2>&1; status=$?
+    "$BIN/hwut.run" --plain "$@" > ../out.txt 2>&1; status=$?
     grep -vE "^(=|-|DIR |DIRECTORIES|   TEST|\||$)" ../out.txt | shown
     echo "exit: $status"
     echo "flash calls: $(cat flashed.log 2>/dev/null | wc -l)"
@@ -94,6 +111,25 @@ case "$1" in
     failed)  echo 1  > mode; run ;;
     absent)  echo 77 > mode; run ;;
     unbuilt) echo 0  > mode; rm -f app; touch broken; run ;;
+    booked)
+        echo 1 > mode
+        "$BIN/hwut.run" --plain > /dev/null 2>&1
+        echo "== deploy failed: the book"; book
+        "$BIN/hwut.run" --plain --fail > ../out.txt 2>&1
+        echo "== --fail: $(grep RESULTS ../out.txt | shown)"
+        echo 0 > mode; rm -f app; touch broken
+        "$BIN/hwut.run" --plain > /dev/null 2>&1
+        echo "== build broken: the book"; book ;;
+    lenient)
+        echo 1 > mode
+        echo "== --lenient=deploy, the deploy failing"; run --lenient=deploy
+        echo "   the book"; book
+        echo 0 > mode; rm -f app; touch broken
+        echo "== --lenient=build, the build broken"; run --lenient=build
+        echo "   the book"; book
+        echo "== --lenient=flash"
+        "$BIN/hwut.run" --plain --lenient=flash 2>&1 | head -1
+        echo "exit: ${PIPESTATUS[0]}" ;;
     *)
         echo "unknown choice '$1'"; exit 1 ;;
 esac

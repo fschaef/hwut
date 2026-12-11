@@ -1,0 +1,23 @@
+
+--- what the scheduler was told ---
+    started   build[make]
+    ended     build[make]  ENDED_BAD   cause=None record=good_f=False report=build-failed detail=exit 2
+    ended     a.py one     UNSUPPORTED cause=build[make] record=None
+    started   b.py
+    ended     b.py         ENDED_GOOD  cause=None record=good_f=True report=None detail=None
+    started   c.py
+    ended     c.py         ENDED_BAD   cause=None record=good_f=False report=not-equivalent-with-nominal detail=line 3
+    started   silent.py
+    broke     silent.py: the dispatcher of 'silent.py' answered no record
+    withdrawn silent.py
+
+--- states ---
+    build[make]  ENDED_BAD
+    a.py one     UNSUPPORTED
+    b.py         ENDED_GOOD
+    c.py         ENDED_BAD
+    silent.py    WITHDRAWN
+
+--- dispatchers made ---
+    4 for 4 tasks started; all distinct: True
+<hwut-end>

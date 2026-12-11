@@ -1,0 +1,47 @@
+
+--- nobody carries out the build: it and its test are withdrawn ---
+TRACE
+    test   after.py               start   (standing: 1)
+    test   after.py               end     good
+    test   free.py                start   (standing: 1)
+    test   free.py                end     good
+TOLD
+    withdrawn build[make]
+    withdrawn a.py one
+    started   after.py
+    ended     after.py
+    started   free.py
+    ended     free.py
+STATES
+    build[make]            WITHDRAWN
+    a.py one               WITHDRAWN
+    after.py               ENDED_GOOD
+    free.py                ENDED_GOOD
+    most standing at once: 1
+
+--- the dispatcher raises on the build: 'broke' is told ---
+TRACE
+    build  build[make]            RAISES
+    test   after.py               start   (standing: 1)
+    test   after.py               end     good
+    test   free.py                start   (standing: 1)
+    test   free.py                end     good
+TOLD
+    started   build[make]
+    broke     build[make]: the compiler is gone
+    withdrawn build[make]
+    withdrawn a.py one
+    started   after.py
+    ended     after.py
+    started   free.py
+    ended     free.py
+STATES
+    build[make]            WITHDRAWN
+    a.py one               WITHDRAWN
+    after.py               ENDED_GOOD
+    free.py                ENDED_GOOD
+    most standing at once: 1
+
+--- no 'broke' given: the exception goes up ---
+RAISED: the compiler is gone
+<hwut-end>

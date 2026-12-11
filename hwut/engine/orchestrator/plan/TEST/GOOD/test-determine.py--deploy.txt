@@ -1,6 +1,6 @@
 
 --- deploy: build ==> deploy ==> tests ---
-TEST PLAN: 7 node(s), 6 link(s), 1 exclusion set(s)
+TEST PLAN: 7 task(s), 6 link(s), 1 exclusion set(s)
 NODES
     build[make test-board.py]  BUILD
     deploy[test-board.py]      DEPLOY

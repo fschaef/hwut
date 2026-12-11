@@ -44,6 +44,11 @@ class E_ExitCode(IntEnum):
     FAULT   = 1
     REFUSED = 2
     EMPTY   = 3
+    #  A RUN NOT COMPLETE (spec/50 D-9; ruled 2026-12-08 (a)): a platform
+    #  failed -- its setup, its launch, or while active -- and its cases
+    #  were skipped, unbooked. It wins over FAULT (F-5): the result says
+    #  less than was asked.
+    INCOMPLETE = 4
     SIGPIPE = 141
     SIGINT  = 130
     SIGTERM = 143
@@ -170,6 +175,12 @@ def guarded(name, main_f, *argument_tuple, **argument_db):
         #  ARMED FOR A FATAL SIGNAL TOO, so that a face wedged in C code
         #  -- a terminal read, a lock -- names its line as well.
         __import__("faulthandler").enable()
+        #  THE LAUNCHER'S EARLY HANDLER ('_launch.ending_before_guard')
+        #  stands aside too: the signal goes through untouched.
+        try:
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        except (ValueError, OSError, AttributeError):
+            pass
         return main_f(*argument_tuple, **argument_db)
 
     #  EVERY ENDING, NOT ONLY A FORCED ONE (E-225): a face that ends

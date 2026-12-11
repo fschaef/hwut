@@ -1,0 +1,12 @@
+--- this system's program on PATH
+$ probe: hwut-p-general | <system>: hwut-p-mine | elsewhere: hwut-p-other
+  on PATH: hwut-p-mine   [exit 0]
+    END   test-t.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+--- the general and another system's on PATH, not this system's
+$ probe: hwut-p-general | <system>: hwut-p-mine | elsewhere: hwut-p-other
+  on PATH: hwut-p-general, hwut-p-other   [exit 4]
+    RESULTS: 0 ok, 0 fail, 1 skip, <t>
+    NOTE: platform 'local' NOT PROVIDED (provide): a declared tool its probe finds missing (platform local does not provide tool pwsh (not on PATH: hwut-p-mine; HWUT_ROOT/tools.rst probe)); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+SUCCESS: a probe resolves its programs for the system it runs on.
+<hwut-end>

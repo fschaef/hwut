@@ -1,0 +1,13 @@
+--- first run
+$ hwut.run -p local -p linux   [exit 4]
+    DIR  a/TEST
+    START test-a.sh
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+    NOTE: platform 'linux' NOT PROVIDED (setup): 'pip download hwut-daemon==<v> --platform win_amd64' failed: ERROR: No matching distribution found for hwut-daemon==<v> 'hwut.daemon.build' on a windows-amd64 machine fills <cache>/<v>/windows-amd64, or a copy of it from one; 1 application(s) not run, not booked; take it out: '--exclude-platform linux'.
+    b's book here:  no row
+    b's OUT here:   False
+    b's OUT there:  False
+    daemon sent:    no
+SUCCESS: an ssh host's part runs there and is booked here.
+<hwut-end>

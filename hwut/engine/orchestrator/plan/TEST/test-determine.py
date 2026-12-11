@@ -10,6 +10,7 @@
 #         misdep        { features = ["engine.orchestrator.plan.misdep_marked"] }
 #         pruned        { features = ["engine.orchestrator.plan.lone_exclusion_dropped"] }
 #         whole         { features = ["engine.orchestrator.plan.determined"] }
+#         platform      { features = ["engine.orchestrator.plan.determined"] }
 #     }
 #     interactive = true
 # }
@@ -20,7 +21,8 @@ ______________________________________________________________________________
 PURPOSE: DETERMINATION -- a wish and a directory turned into a plan,
          shown through the canonical print.
 
-CHOICES: whole, closure, pruned, empty, misdep, deterministic, deploy;
+CHOICES: whole, closure, pruned, empty, misdep, deterministic, deploy,
+         platform;
 
 DESCRIPTION:
 
@@ -34,6 +36,13 @@ closure  a wish naming ONE dependant: what it requires enters the plan
 pruned   a wish naming part of a collision group: a group left with one
          member constrains nothing and is dropped; a group keeping two
          stands.
+
+platform (plan/50 PF-2; spec/50 section 3, U-72; plan P-25) THE PLATFORM
+         OF A TEST APPLICATION ON ITS TEST NODES: 'platform_of(file)'
+         handed down, every choice of an application carries its
+         answer; no 'platform_of', no platform ('None'); the canonical
+         print is the same either way.
+         MEASURED before (07afff0 + bundle 19): a node knew no platform.
 
 empty    a wish matching nothing: an empty plan and a report, not a
          refusal.
@@ -117,6 +126,32 @@ def test_whole():
     try:
         banner("everything the directory offers")
         determined(app_set, Wish())
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def test_platform():
+    """RETURN: None. The platform of each application on its TEST nodes."""
+    app_set, directory = build_directory()
+    try:
+        first = sorted(app_set.app_db)[0]
+        print_db = {}
+        for title, platform_of in (
+                ("no 'platform_of'", None),
+                ("'%s' on linux, the others local" % first,
+                 lambda file: "linux" if file == first else "local")):
+            plan, _report, _refused = determine(
+                app_set, CTestTaskListQuery(Wish()), platform_of=platform_of)
+            banner(title)
+            for node in plan:
+                if node.kind.name != "TEST": continue
+                print("    %-24s %s" % (node.name(), node.platform))
+            line_list = []
+            print_plan(plan, line_list.append)
+            print_db[title] = line_list
+        banner("the canonical print")
+        print("    the same with and without: %s"
+              % (len({tuple(v) for v in print_db.values()}) == 1))
     finally:
         shutil.rmtree(directory, ignore_errors=True)
 
@@ -238,4 +273,5 @@ if __name__ == "__main__":
         "misdep":        test_misdep,
         "deterministic": test_deterministic,
         "deploy":        test_deploy,
+        "platform":      test_platform,
     }).run()

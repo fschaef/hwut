@@ -146,7 +146,8 @@ DECISION  The author's rulings P-1..P-10:
           P-2  no defined platform offers a required tool: a
                CONFIGURATION error; no attempt on 'local'.
           P-3  a platform announcing a tool it does not provide: a
-               PROVISION error, as built (ENVIRONMENT FAIL, R-5).
+               PROVISION error, as built (ENVIRONMENT FAIL, R-5;
+               skipped, never booked, since run O-55).
           P-4  a configuration error is attributed to no test run:
                nothing enters a book, no case fails; it says what and
                where it was declared.
@@ -190,3 +191,132 @@ NOT COVERED  A case whose header requires a tool a SPECIFIED platform
           'tools.rst' unexplaining a DIRECTORY's 'requires' stays the
           o-52 refusal, which the wishlist does not pass (it reads every
           conf before the wish narrows).
+
+----------------------------------------------------------------------------
+PL-6  A PLATFORM IS AN OBJECT WITH A STAGE; THE FUNCTION TABLE GOES
+      (2026-12-08; spec/50 section 1, D-1; U-1, U-5, U-33, U-75;
+       plan/50 PF-1, P-D1 .. P-D8)
+----------------------------------------------------------------------------
+PROBLEM   Eight functions over '(name, spec)', dispatched on the kind.
+          Nothing said what had been done to a platform: 'stop' could
+          be called on one never started, 'run' on one never made
+          ready. The steps of spec/50 (check, setup, launch, shutdown,
+          teardown) are to become tasks; a task needs something that
+          knows where it stands.
+DECISION  'platforms.of(name, spec)' answers a Platform at UNPREPARED;
+          the base class keeps the stage and asserts every step's
+          start, a kind writes '_check' .. '_teardown'. Mapped from
+          what stood: is_available -> check, start -> setup behind a
+          passed check, stop -> shutdown. MEASURED: every failure
+          'start' answered before building was 'is_available's own
+          answer, so check-then-setup says the same words; the check
+          remembers whether the image stood, so the engine is asked
+          ONCE as before (the page prints the calls; no nominal of
+          'available' or 'build' moved). Today's 'check(name, spec)'
+          is 'entry_faults' (D-1): a fact of the kind, asked before
+          any object exists.
+          No text a user reads moved. One nominal moved: 'imports'
+          lists the new module.
+COST      'setup(write, log)' keeps the two sinks of today's 'start'
+          until PF-4; 'is_ready', 'run', 'relay' stand as methods until
+          PF-3 / PF-6. 'dispatcher_of', 'instance_n', 'job_n' of spec
+          section 1 are not built: nobody calls them before PF-3.
+          'of' answers a fresh object per call: the decision's check
+          (plan/bubble.py) and the hand-over's walk are two objects
+          until the run-wide registry of PF-3.
+GRAVEYARD One cached object per name in the package: a stage that
+          outlives the run that set it, and test pages that inherit
+          each other's stages.
+          A 'launch' that starts the container and keeps it: that is
+          PF-6; here it would start what nothing uses.
+
+----------------------------------------------------------------------------
+PL-7  A CONTAINER IS A TOOLBOX; THE FAR 'hwut.run' GOES         (2026-12-08)
+      (U-60; rulings of 2026-12-08: "a container only provides the
+       toolbox in the background; the work is local. A container as a
+       remote host is something else: there hwut runs completely in its
+       environment" -- and (a): the far run goes now; plan/50 PF-C)
+----------------------------------------------------------------------------
+PROBLEM   'container' ran a whole far 'hwut.run' per platform in the
+          image and translated its events back: directories handed as a
+          whole, a second hwut with its own compare and book on the far
+          side of the mount, a directory on two platforms impossible.
+          That is the REMOTE HOST's shape (U-59), not a toolbox's.
+DECISION  LAUNCH starts the container once, idle ('sleep infinity'),
+          the project's root mounted at its own path, the user kept;
+          one STAND-IN per program of its tools ('HWUT_ROOT/tools.rst'
+          probes, else the tool's name) in a directory of its own:
+          'exec <engine> exec -i -w "$PWD" <container> <program> "$@"'.
+          'env_overlay()' leads PATH with that directory; the
+          orchestrator lays it over the calls of the applications whose
+          platform it is -- and of no other. SHUTDOWN removes the
+          container and the stand-ins. 'run', 'relay', 'translated',
+          '_status.py' are gone; so are '--as-platform', 'far_argv',
+          'platform_word_list' in the wish.
+          MEASURED (fake engine, engine/platforms/TEST 'toolbox';
+          engine/orchestrator/run/TEST 'stream'): the container started
+          ONCE and removed ONCE per run; test-b.sh's 'ghdl' executed in
+          its own directory through the stand-in; the run SIGTERMed while
+          the tool sleeps: exit 143, 'rm -f' on the way out, the tool's
+          process gone.
+COST      A path outside the mounted root, the caller's environment and
+          a terminal do not reach the tool. A tool's probe is not run in
+          the container (U-43 asks it at launch): a declared tool is
+          taken as there. The book no longer names a platform beside a
+          verdict (the far run set it); the console no longer marks a
+          directory '(linux)'. There is no remote host until spec/50
+          section 9. Proved here on a fake engine only (plan/50 OPEN
+          P-2).
+GRAVEYARD 'podman exec' of the whole test application (the first
+          proposal of 2026-12-08): the work would run in the container
+          -- struck: "the work is local".
+          Keeping the far run as a second kind until the remote host:
+          two container kinds, and the directory decision half alive.
+
+----------------------------------------------------------------------------
+PL-8  A FAILED STEP IS SAID ONCE, AFTER RESULTS; ITS OUTPUT GOES TO A LOG
+      (2026-12-08; spec/50 section 6, U-77; plan/50 PF-4a)
+----------------------------------------------------------------------------
+PROBLEM   A failed image build printed an ERROR line and the build's last
+          five lines into the flow, and the run said 'platform 'linux':
+          setup NOT PROVIDED -- ...' as a warning where it happened --
+          between the cases, gone by the time the run ends.
+DECISION  The step's record carries 'log' (the file holding its raw
+          output); the stream a new kind 'platform-failed' (name, step,
+          failure, text; optional log); the console holds it and writes,
+          AFTER RESULTS, one NOTE per platform:
+              NOTE: platform 'linux' NOT PROVIDED (setup): image build
+                    failed; take it out: '--exclude-platform linux'.
+                    See TMP/platform-linux.log
+          A container's failed build writes its whole output to
+          'TMP/platform-<name>.log' below the project's root -- only then
+          -- and prints nothing more than its 'BUILDING:' line. A
+          shutdown that fails (NOT TERMINABLE) is said the same way.
+COST      A script reading the LAST line of a run meets the NOTE, not
+          RESULTS, where a platform failed (U-77 places it so).
+          'setup(write, log)' keeps both sinks: 'write' for the one
+          'BUILDING:' line, 'log' for a caller that wants the lines as
+          they come (P-D4 amended).
+
+PL-9  THE CLEAN-UP OF THE PLATFORM WORK                        (2026-12-10)
+      (plan/50 PF-8; spec/50 section 11)
+----------------------------------------------------------------------------
+PROBLEM   Three remnants of the designs before spec/50, and words that
+          still described them.
+DECISION  '_handed': its branch went with the far 'hwut.run' (PL-7,
+          bundle 24); the feature texts 'bubble_handed_run_there' and
+          'bubble_handed_ended' now describe the toolbox they test (their
+          ids kept: a feature id is a requirement's name, renaming it
+          breaks traceability).
+          '[PLATFORM not available]': orchestrate says no not-run of
+          reason 'available' (P-6: outside the wish, not said); the
+          marker's branch in plain.py is gone, '[PLATFORM not reachable]'
+          the one marker.
+          PROTOCOL.txt invariant Q and support/remote README section 7:
+          a board MAY be a platform of kind 'board' (run O-49) -- its
+          one job keeps a deploy and its run adjacent; exit 77 is the
+          platform's failure, skipped, not booked (run O-43), no longer
+          'no-device [FAIL]', counted, booked, red.
+          MEASURED: a test exiting 77 -- 'no-device [SKIP]', NOTE
+          'platform 'local' NOT FUNCTIONAL (provide)', exit 4.
+COST      None in behaviour: words only, and one dead branch.

@@ -9,6 +9,7 @@
 #         too-old        { features = ["services.face.urgency_python_too_old"] }
 #         crash          { features = ["services.face.urgency_crash"] }
 #         endings        { features = ["services.face.launch_transparent"] }
+#         early-term     { features = ["services.face.launch_transparent"] }
 #     }
 # }
 #
@@ -32,6 +33,13 @@
 # endings        what the watcher must not change: 0, 2, 3 as the faces
 #                say them; SIGTERM sent to the launcher ALONE ends the
 #                face once ('ended forcefully', 143).
+# early-term     E-242 (2026-12-07): SIGTERM while the face still IMPORTS
+#                -- a 'bidict' on PYTHONPATH that sleeps -- ends it with
+#                the same one line and 143.
+#                MEASURED before (07afff0): no line; the face died by the
+#                signal's default before its guard stood, and 'endings'
+#                read that on a loaded machine, three census passes of
+#                four.
 #
 # THE BLOCK'S VALUES ARE MACHINE FACTS (determinism law): 'masked' keeps
 # each key and replaces its value by '...'; 'face' and 'problem' stand;
@@ -45,7 +53,7 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 case "$1" in
     --hwut-info)
         echo "The urgency reaction: a face that cannot run says what this machine is.;"
-        echo "CHOICES: module-absent, no-python, too-old, crash, endings;"
+        echo "CHOICES: module-absent, no-python, too-old, crash, endings, early-term;"
         exit 0 ;;
 esac
 
@@ -115,6 +123,34 @@ EOF
     sed -n '/^Fatal Python error/p; /^hwut\.run was killed/,$p' err.txt | masked
 fi
 
+watcher_stands() {      # <pid>: wait until the launcher WATCHES a face
+    #  THE SHIM IS BASH FIRST: it runs 'dirname', 'readlink' -- children
+    #  too -- and only then becomes python, which forks the face. A probe
+    #  that asked for "a child" alone signalled the SHIM on a loaded
+    #  machine, which dies by the signal and says nothing (measured
+    #  2026-12-07: the line missing in a census pass, present alone).
+    #  So: the process is python AND has a child.
+    for i in $(seq 300); do
+        case "$(ps -o comm= -p $1 2> /dev/null)" in
+            python*) [ "$(pgrep -P $1 | wc -l)" -ge 1 ] && return ;;
+        esac
+        sleep 0.1
+    done
+}
+
+if [ "$1" == "early-term" ]; then
+    mkdir -p fake/bidict
+    printf 'import time\ntime.sleep(30)\n' > fake/bidict/__init__.py
+    PYTHONPATH="$WORK/fake" "$BIN/hwut.run" --plain > out.txt 2> err.txt &
+    face=$!
+    watcher_stands $face
+    kill -TERM $face
+    wait $face
+    echo "hwut.run, TERM to the launcher while the face imports: status $?"
+    echo "stdout $(wc -c < out.txt) bytes"
+    sed 's/^/    stderr: /' err.txt
+fi
+
 if [ "$1" == "endings" ]; then
     "$BIN/hwut.about" > /dev/null 2>&1;            echo "hwut.about            status $?"
     "$BIN/hwut.run" --no-such-option > /dev/null 2>&1; echo "hwut.run --no-such   status $?"
@@ -125,12 +161,7 @@ if [ "$1" == "endings" ]; then
     writer=$!
     "$BIN/hwut.pype" f.pype < in > out.txt 2> err.txt &
     face=$!
-    #  THE WATCHER MUST STAND before it is signalled: the shim is
-    #  replaced by python, which forks the face.
-    for i in $(seq 100); do
-        [ "$(pgrep -P $face | wc -l)" -ge 1 ] && break
-        sleep 0.1
-    done
+    watcher_stands $face
     kill -TERM $face
     wait $face
     echo "hwut.pype, TERM to the launcher alone: status $?"

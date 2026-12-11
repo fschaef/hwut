@@ -252,8 +252,9 @@ extraction.
        names in the display.
   PF-4 strict by default, '--lenient' by stage, the exit status (U-20,
        U-25, U-12).
-  PF-5 the general procsitter and base_caps (U-28, U-29); caps per
-       platform (U-13, U-14).
+  PF-5 the general procsitter (U-28, U-29); caps per platform (U-13,
+       U-14) -- 'base_caps' STRUCK 2026-12-09: one 'caps' with a
+       'platform' region of free names (plan/50 PF-5).
   PF-6 the far executor for the container, the back channel, the wire
        (U-35, U-18, U-19, U-30, U-31), as far as o-1 rules.
   PF-7 the board (U-2, U-26, U-9).

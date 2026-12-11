@@ -1,0 +1,438 @@
+==============================================================================
+plan/49-workflow-scheduler -- ONE PLAN, ONE WORKFLOW SCHEDULER, IN ORDERED CUTS
+==============================================================================
+
+VERSION: 7  (2026-12-07; base 07afff0, branch
+             26y12m06d-platform-and-scheduler)
+
+COMPONENTS: engine/orchestrator/{plan,scheduler,run}, engine/protocol,
+            services (hwut.run, hwut.run.stability, hwut.plan, hwut.help,
+            completion).
+INTEND:     adm/WORK/intend/49-workflow-scheduler.txt
+SPEC:       adm/WORK/spec/49-workflow-scheduler.txt (VERSION 3)
+RULINGS:    adm/WORK/design/platform-and-workflow/RULINGS-platform-and-
+            workflow-2026-12-05.txt (U-n)
+
+A worker reads intend, spec and this file, finds STATE, performs the next
+step and ONLY the next step, proves it, bumps STATE and VERSION. A step
+that exposes a fork STOPS and reports. A CUT (W-1 .. W-4, RENAME) is one
+bundle on the author's current commit, proved on a clean extraction with
+the census (normal and meta pass).
+
+______________________________________________________________________________
+
+STATE
+
+    next step:      none; P-1 '--dbd' removed 2026-12-10 (run O-54)
+    RENAME done:    (2026-12-10, bundle 38) R-1 .. R-3, the event fields
+                    moved (R-2 ruled "B"); scheduler RATIONALE S-9.
+                    MOVED: 29 pages, each classified by rule.
+    done:           W-1.0 (2026-12-06): the measurement below.
+                    W-1.1 (2026-12-06, bundle 13): 'E_NodeKind.FRAME',
+                    'CPlanNode.frame', 'directory', 'role', 'command',
+                    'rank', 'key()'; laws (iii) widened, (ix), (x); the
+                    exclusion set's directory. test-form.py 'run-plan'
+                    new, 'refused' moved in one case (law iii).
+                    W-1.2 (bundle 13): 'plan/run_plan.py', 'run_plan_of',
+                    'joined_of'. test-run_plan.py 'joined'.
+                    W-1.3a (bundle 13): 'E_RunStrategy', 'rank_db_of',
+                    'linear_link_list'; THE EQUIVALENCE measured (72
+                    directory plans, 22768 placements, none differing);
+                    test-run_plan.py 'ranks', 'linear'. ADDITIVE: no
+                    face and no run reads any of it yet.
+                    W-1.3b .. W-1.8 (2026-12-07, bundle 14, which holds
+                    bundle 13): the cut W-1 whole. 'strategy.py' is the
+                    two strategies and the criteria; 'CWorkflowScheduler'
+                    (scheduler/workflow.py); 'CDirectoryWork' cut into
+                    begin / notify / end; the faces. The moved pages:
+                    section MOVED BY W-1.
+                    NOT BUILT, and why: C-8 'broke(key)' (needs the
+                    dispatcher's 'abort', W-3); C-13 '--run-plan' of
+                    hwut.plan (no page asks for it yet; with W-4, where
+                    hwut.plan's pages move anyway).
+                    FIXES after W-1 (2026-12-07, bundle 15, which holds
+                    13 and 14): the rank pulls what a node waits for
+                    (P-C16); a face ended by SIGTERM while it imports
+                    says so (services E-242: the root of the red
+                    'test-urgency.sh endings').
+                    W-2 (2026-12-07, bundle 16, which holds 13 .. 15):
+                    'run_test_held(book_f=False)' and 'booked';
+                    'CRecord'; the dispatcher handed a bookkeeper takes
+                    no lock and writes no book; 'CDirectoryWork' holds
+                    the lock and books (run O-36). test-endtoend.py
+                    'book' new. LEFT: the coverage run keeps its own
+                    lock (it books nothing); the dispatcher's
+                    standalone mode (no bookkeeper handed in) stands
+                    until W-3.
+                    W-3 (2026-12-07, bundle 17, which holds 13 .. 16):
+                    'I_Dispatcher.run(chunk)' answering CRecords,
+                    'abort'; 'CDoorDispatcher' (the six doors as an
+                    implementer's base); 'dispatcher_of' per task;
+                    'RunScriptDispatcher', 'CChunkDispatcher',
+                    'TestRunDispatcher.for_chunk' (scheduler S-7, run
+                    O-37). W-2.3 with it: report, detail, label, a
+                    frame's exit read off the record.
+                    LEFT: 'close_session' on the interface until W-4;
+                    'abort' without a caller until C-8 (spec/50); the
+                    coverage run's own lock, which IS the dispatcher's
+                    standalone mode (no bookkeeper handed in).
+                    W-4 (2026-12-07, bundle 18, which holds 13 .. 17;
+                    ruling (a) of 2026-12-07: no session event): no
+                    SESSION kind; 'living_f' and 'chunk_key()' on the
+                    TEST node; the scheduler cuts a living
+                    application's choices into one sequential chunk,
+                    one job, no second chunk of a key beside a running
+                    one, a choice waiting on an earlier task of its
+                    chunk joins it ('joins_f'); 'CDoorDispatcher'
+                    opens and closes inside 'run(chunk)'
+                    (plan P-24, scheduler S-8, run O-38).
+                    MOVED, read by eye: plan test-form.py derived,
+                    nodes, refused, stage; test-determine.py
+                    deterministic, whole; test-printer.py full;
+                    scheduler test-scheduler.py session (rewritten);
+                    run test-endtoend.py book, frame, stream
+                    (classified: SESSION lines, 'node_n', the clock);
+                    services test-header-words.sh session,
+                    test-plan.py help.
+                    LEFT: engine/display reads a SESSION kind
+                    tolerantly (RENAME cut); hwut.plan does not say
+                    which choices share a process (not ruled); C-13.
+    standing open:  P-1 '--dbd' (section OPEN). The C-n of spec/49: not
+                    yet struck or nodded; built as they stand.
+
+______________________________________________________________________________
+
+MEASURED (07afff0, 2026-12-06)
+
+BASE    the census here needs '--exclude-platform linux': docker is on
+        PATH, no daemon runs, so 'container.is_available' passes and the
+        image build fails ("REFUSED: PLATFORM missing: linux -- image
+        build failed"). Numbers: section CENSUS.
+
+M-1     TODAY'S DEFAULT is 'successor,longest-first' (strategy.py 337):
+        at most TWO directories open at a time. The new default opens
+        every directory whose task has the lowest rank: directories
+        interleave more than today (U-67 (r), C-11).
+M-2     'b' is today's shorthand of 'bundled' (strategy.py 347); C-6
+        gives it to 'big-chunk-first'. No page uses 'b'.
+M-3     '--dbd' / '--directory-by-directory' (services/run.py 141, 571)
+        is today 'linear' with the DEFAULT order. spec/49 does not name
+        it. -> OPEN P-1.
+M-4     READERS of the classes that go: services/run.py,
+        services/lib/run/stability.py (words_of), services/help.py,
+        engine/orchestrator/scheduler/TEST/test-scheduler.py (335 lines,
+        drives 'Scheduler' through a double), .../run/TEST/
+        test-strategy.py (211), test-orchestrator.py, test-endtoend.py,
+        engine/display/TEST/test-run.sh, services/TEST/test-complete.py
+        (the enum words of '--strategy').
+M-5     THE 14 PAGES of C-14, by what W-1 does to them:
+        a. '--jobs=1' on every strategy line -- one task at a time today
+           and after; expected unchanged: test-header-words.sh,
+           test-script-helpers.sh, test-run-uncapped.sh, test-diff.sh,
+           test-book-defects-4.sh, test-accept.sh, test-untested.sh,
+           test-wishlist.sh (services/TEST).
+        b. a 'linear' run with MORE THAN ONE JOB -- the shape moves from
+           "one directory, parallel inside" to "one task at a time"
+           (U-56):
+             services/TEST/test-run-disk.sh:95  '--jobs=2
+                 --strategy=linear,name-sorted' (also a retired word)
+             engine/display/TEST/test-run.sh:454, 459
+                 '--deterministic', no '--jobs'
+             engine/display/TEST/test-run.sh:177  'digest
+                 --strategy=linear', no '--jobs'
+        c. a RETIRED WORD on the line -- the line is rewritten or
+           becomes a refusal page:
+             test-run.sh:179 (successor, parallel in 'every_strategy'),
+             and the lines with 'p', 'lf', 'sf', 'po', 'bundled',
+             'linear,name-sorted', 'linear,parallel',
+             'parallel,longest-first' (about 30 lines in test-run.sh,
+             test-face-words.sh, test-book-defects.sh, test-run-disk.sh,
+             test-stability.sh, test-complete.py).
+        d. no run at all (help text, completion, a refusal of 'bogus',
+           'hopeful', 'nosuch'): the refusal's word list moves.
+        Each page of b, c, d is classified again on its real diff in
+        step W-1.8; a move matching no class stops the cut.
+M-6     EXCLUSION SETS name members by file ('file' or 'file choice',
+        form.py 168); in one joined plan a member would cover the
+        same-named file of another directory. -> detail P-C2.
+M-7     THE LOCK is taken when the directory's dispatcher is constructed
+        (dispatcher.py 56); a held lock raises there and the unit ends
+        as 'fault' + 'dir-done', its tasks counted nowhere
+        (orchestrate.py 556). -> detail P-C4.
+M-8     THE DISK GUARD (scheduler/disk_guard.py) is asked by the
+        dispatcher ('HOST_DISK_GUARD', dispatcher.py 41), not by the
+        scheduler: W-1 does not touch it.
+M-9     THE FAR BUBBLES ('tree_plan.handed_tuple', '_handed',
+        orchestrate.py 457) run after the local directories, outside
+        any plan. W-1 keeps that as it stands; PF-6 removes it.
+
+______________________________________________________________________________
+
+DETAILS DECIDED HERE  [P-Cn] -- the spec leaves them open; strike what is
+wrong
+
+P-C1    Law (ix) (every task ranked, ranks unique) binds the RUN PLAN
+        only. A directory's plan from 'determine_tree' carries
+        'rank = None' and 'directory = None'; 'run_plan_of' sets both.
+P-C2    In the run plan an exclusion set carries its directory and
+        covers tasks of that directory only (M-6).
+P-C3    'CPlanState' and the scheduler speak of a task by its KEY
+        (directory, name()); the notifications carry the task object,
+        as today.
+P-C4    A directory whose door cannot be passed (lock held, dispatcher
+        construction raises): 'fault' + 'dir-done' as today; its tasks
+        are WITHDRAWN -- terminal, not run, not counted -- and the run
+        goes on (M-7). The withdrawal is a state of the orchestrator's
+        'dispatcher_of', not a new verdict.
+P-C5    In W-1 'dispatcher_of' answers the directory's ONE dispatcher,
+        made when the first task of D starts and closed after its last
+        (the lock therefore spans exactly C-10). Sessions are closed as
+        today, by the scheduler, until W-4.
+P-C6    Traces are read per directory ('duration_db_of') when the run
+        plan is made; a task's duration key is (directory, name()).
+P-C7    'tree-begun', 'dir-begun' and their 'node_n' are computed as
+        today; a FRAME task is not counted in 'node_n' (it is not
+        today).
+
+P-C8    A FRAME node has no duration: 'on_entry' is ranked just before
+        the first-ranked node of its directory, 'on_exit' just after
+        its last. Ranked as unmeasured it would stand behind every
+        measured node of the run.
+P-C9    'linear' chains the nodes that are not [MISDEP]; a [MISDEP]
+        node is terminal before the run (law vii forbids the link).
+P-C10   The frame links join EVERY node of the directory, [MISDEP]
+        included: a directory of [MISDEP] nodes alone still runs its
+        frame, as today. A directory whose plan holds NO node runs no
+        frame (C-3) -- TODAY IT DOES (scheduler.py 'run' calls '_frame'
+        whatever the plan holds); the move is C-3's, watched in W-1.5.
+
+P-C16   (2026-12-07, "fix bugs die wir verursacht haben") Under 'big
+        chunk first' a node PULLS what it waits for: its supporters and
+        the nodes it is ordered after are ranked just before it where
+        the sort had put them later (plan RATIONALE P-23). MEASURED
+        before: test-run_plan.py 'ranks', test-b.py (5000 ms) started
+        seventh of ten; after: fourth.
+
+______________________________________________________________________________
+
+CUT W-1 -- ONE PLAN, ONE SCHEDULER (spec sections 1-5, 7, 8)
+
+W-1.0   DONE. Measure (C-14): section MEASURED.
+
+W-1.1   THE TASK AND THE LAWS  (plan/form.py)
+        'E_NodeKind.FRAME'; CPlanNode gains 'directory', 'role',
+        'command', 'rank'; 'CPlanNode.frame(directory, role, command)';
+        'key()' = (directory, name()). Laws: (iii) widened, (ix) and (x)
+        new (P-C1). 'CExclusionSet.directory' (P-C2).
+        PROOF: plan/TEST pages unchanged; new choices in the form's page
+        for laws (iii), (ix), (x), one per law.
+
+W-1.2   THE RUN PLAN  (plan/run_plan.py, new)
+        'run_plan_of(tree_plan, strategy, duration_db_of)': join, FRAME
+        tasks and their ordering links (C-3), no strategy yet.
+        PROOF: new page 'test-run-plan.py': a tree of two directories,
+        one with a frame, one without; the printed tasks and links.
+
+W-1.3   RANKS AND 'linear'  (run/strategy.py)
+        'rank_db_of(run_plan, criteria)' over 'sort_key_of' (kept);
+        'linear_links_of(run_plan)' (spec 4 a-c). 'CStrategy',
+        'CLinear', 'CSuccessor', 'CParallel', 'CBundled', STRATEGY_DB,
+        the retired enum members go; 'words_of' reads 'linear',
+        'big-chunk-first', 'l', 'b' and refuses a retired word with its
+        remedy (C-6).
+        PROOF: 'test-strategy.py' rewritten: (a) THE EQUIVALENCE -- for
+        a plan and a trace, the rank order equals what today's
+        '_selected' chooses step by step (recorded from the old code
+        BEFORE it goes, as the page's nominal); (b) 'linear' leaves
+        exactly one admissible task at every step; (c) each retired
+        word's refusal.
+
+W-1.4   THE WORKFLOW SCHEDULER  (scheduler/workflow.py, new)
+        'CWorkflowScheduler(dispatcher_of, budget, notify).run(plan)';
+        the loop of '_dispatch_all', lowest rank first; FRAME tasks
+        through 'dispatcher.run_script'; 'frame' notification gone
+        (C-7); 'state.broke(key)' (C-8) with its own page, unused until
+        spec/50. 'CPlanState' keyed by task key (P-C3).
+        'scheduler/scheduler.py' ('Scheduler') goes; 'I_Dispatcher' and
+        'CRunReport' stay.
+        PROOF: 'test-scheduler.py' moved onto the new class, every
+        choice kept, its nominals unchanged except the frame lines
+        (classified); new choices: two directories under one budget,
+        'broke'.
+
+W-1.5   THE ORCHESTRATOR PER DIRECTORY  (run/orchestrate.py)
+        'CDirectoryWork.run' is cut in three: 'begin' (the report events
+        and 'dir-begun', C-11; the dispatcher made, P-C5), the
+        'notify' translation (unchanged text; FRAME tasks emit the
+        'frame' event as today, C-7), 'end' ('close', notices,
+        'dir-done'). 'CTreeScheduler.run' builds the run plan, runs ONE
+        scheduler, emits a task-less directory's events at the start in
+        name order (C-12), then gone directories and far bubbles as
+        today (M-9). '_ordered', '_guarded' go; P-C4 takes '_guarded's
+        place.
+        PROOF: run/TEST pages (test-orchestrator, test-endtoend,
+        test-bubble, test-platform-rulings, test-receiver) unchanged or
+        classified.
+
+W-1.6   THE FACES  (services)
+        hwut.run: '--strategy=linear|big-chunk-first', '--deterministic'
+        = '--strategy=linear' (U-78), '--dbd' per P-1; the help text.
+        hwut.run.stability: passes the word on, refuses as hwut.run.
+        hwut.help, completion: the new word list.
+        hwut.plan: '--run-plan' (C-13); without it unchanged.
+        PROOF: the pages of M-5 c, d re-recorded, each diff read.
+
+W-1.7   THE DOCUMENTS
+        RATIONALE entries (scheduler, run, services): the one plan; the
+        rank; 'linear' by injection; the retired strategies and what
+        the measurements of O-27, O-28, intend 20 said (graveyard);
+        README/INTERNALS of scheduler and run. spec/49 VERSION bumped
+        with the P-Cn that stand. doc/HOWTO-HWUT-BRAINSTORM.txt: what
+        the cut teaches about pages reading a flow.
+
+W-1.8   THE GATE
+        Clean extraction of the author's head + the bundle; census,
+        normal and meta, twice; every moved GOOD classified against
+        M-5 (a: must not move; b: U-56's shape; c, d: the word list).
+        'hwut.run.stability --repeat=10' on the pages of M-5 b.
+        Deliver: bundle, apply line, numbers, the note for the book
+        writers (the strategy words; directories interleave by
+        default; 'linear' is one task at a time).
+
+______________________________________________________________________________
+
+MOVED BY W-1 -- every moved nominal, against its rule
+
+  U-56 ('linear' is one task at a time)
+        engine/display test-run.sh jobs-budget: the peak at two jobs is
+        shown under 'big-chunk-first' (2); 'linear' differs in that one
+        line (1).
+  THE WORDS (U-67, C-6)
+        engine/display test-run.sh busy, tree-fail, tree-green,
+        strategy-refused: 'big-chunk-first' compared where 'successor'
+        and 'parallel' stood; the refusal's vocabulary.
+        services test-face-words.sh strategy: the page rewritten on the
+        two words; test-run-disk.sh wait: 'big-chunk-first' where
+        'linear,name-sorted' stood, nominal UNCHANGED;
+        test-stability.sh refused: the refusal's vocabulary.
+        run test-strategy.py: rewritten ('words', 'together'); the
+        choices linear, successor, parallel, bundled, contract are gone
+        from page, GOOD and book.
+  C-3 (no node, no frame)
+        run test-orchestrator.py empty: a directory whose selection is
+        empty no longer runs 'on_entry'.
+  C-12 (nothing to run: reported before the first task)
+        services test-book-defects-5.sh conf-unread: a directory whose
+        configuration does not read reports BEFORE the other
+        directory's first START; it used to arrive between that
+        directory's START and END, by a race of two open directories
+        ('END test-c.sh x' -> 'END : x', the display's elision).
+  THE SCHEDULER'S OWN PAGE
+        scheduler test-scheduler.py workers (one word of a refusal),
+        budget (two directories in one plan); new: rank, withdrawn.
+  M-5 a, as predicted: not one of the '--jobs=1' pages moved.
+
+DETAILS DECIDED WHILE BUILDING  [P-Cn, continued]
+
+P-C11   C-10 is NOT taken to the letter: a directory with nothing to run
+        still makes and closes its dispatcher, as today (bookkeeper,
+        lock). Whether an empty directory needs the lock is W-2's.
+P-C12   C-12 says "in name order"; built: the tree's own order (the
+        walk), which is what every page showed. No nominal moved.
+P-C13   'orchestrator(strategy=None)' is LINEAR. 'hwut.cov.run' names
+        none and so runs one task at a time. It did before: one
+        directory at a time, and one test at a time inside it whatever
+        '--jobs' says (coverage D-22; test-face-words.sh
+        'coverage_serial').
+P-C14   '--dbd' reads '--strategy=linear', the sentence its own help
+        said. P-1 stays open.
+P-C15   A dispatcher that raises: 'fault' at once; the directory's
+        'dir-done' when its last running task has ended (it was at
+        once, the running tasks orphaned).
+
+______________________________________________________________________________
+
+CUT W-2 -- THE BOOK AND THE LOCK LEAVE THE DISPATCHER (spec 6, 7)
+
+W-2.1   'CRecord' (key, good_f, report word, duration, detail,
+        out_path, C-9); 'run_test_held' split: the dispatcher provides,
+        compares and answers a CRecord; the bookkeeper records from it.
+        BUILT: name, good_f, report, detail, out_db (subject -> the
+        candidate's path), test, choice, booking. NO 'duration': the
+        observation database gets it at the booking, from the
+        operation's own records; nobody reads it off the record yet.
+W-2.2   The lock moves to the orchestrator's 'begin'/'end' of a
+        directory (C-10); 'TestRunDispatcher.__init__' takes none.
+W-2.3   'report_of', 'detail_of', 'label_of', 'notice_list' read from
+        the record, not from the dispatcher.
+W-2.4   Gate. EXPECTED: every GOOD unchanged.
+
+CUT W-3 -- A DISPATCHER PER CHUNK (spec 6)
+
+W-3.1   'I_Dispatcher.run(chunk)' -> async iterator of CRecord,
+        'abort(key)'; 'RunScriptDispatcher' for FRAME tasks.
+W-3.2   The 'local' factory makes a dispatcher per chunk; what the
+        per-directory dispatcher held across tasks (rooms, variants,
+        the coverage dispatcher's state) moves to the orchestrator's
+        directory record or to the factory. MEASURE FIRST what that
+        state is (dispatcher.py 56-200, coverage_dispatcher.py).
+W-3.3   The six coroutines go; doubles in the test pages move.
+W-3.4   Gate. EXPECTED: every GOOD unchanged.
+
+CUT W-4 -- THE SESSION LEAVES THE PLAN (spec 1, 5; U-54)
+
+W-4.1   'determine' makes no SESSION node; law (iv) loses it.
+W-4.2   The scheduler cuts the admissible choices of one living
+        application into ONE SEQUENTIAL chunk, rank order, one job;
+        the dispatcher opens and closes the application inside
+        'run(chunk)'.
+W-4.3   A living application that does not launch: each of its choices
+        'launch-failed', as today's UNSUPPORTED says it -- wording
+        measured before the cut.
+W-4.4   Gate. EXPECTED: hwut.plan pages printing SESSION nodes move
+        (read by eye); nothing else.
+
+CUT RENAME (U-71, U-70) -- after spec/50's PF-1 .. PF-8
+
+R-1     'CPlanNode' -> 'CTask', 'E_NodeKind' -> 'E_TaskKind',
+        'E_NodeState' -> 'E_TaskState'; hwut.plan's 'node' -> 'task';
+        'slot' -> 'job' in budget.py and the texts.
+R-2     Every reader of the spelt lines (grep the bare words 'node',
+        'slot' in pages, pypes, the display, the protocol fields).
+        The EVENT FIELDS 'node', 'node_kind', 'node_n' are wire:
+        whether they move is asked before the cut.
+R-3     Gate: every moved line classified mechanically.
+
+______________________________________________________________________________
+
+CENSUS (the base, 07afff0, '--exclude-platform linux', 2 cores)
+
+        normal  1359 ok, 63 fail, 5 meta           (702 s)
+        meta    1296 ok, 59 fail, 67 skip, 5 meta  ('--glob test-*', 727 s)
+
+        THE 63, none of them this work's:
+          17  services/lib/support/TEST test-support.py -- 'false' in
+              the author's committed register too; the nominal lists
+              'hwut-root.conf' where the tree now holds 'HWUT_ROOT'.
+          11  support/remote/iverilog/TEST -- iverilog, vvp not on PATH.
+          35  services/TEST (10), support/test_writing/{bash,python}
+              (16), support/demo/{bash,python} (4), viewers/keyed (3),
+              adm/packaging (1), bin (1) -- the Python module 'vterm'
+              and several language tools are absent here; NOT yet
+              triaged case by case. The gate of every cut is "the same
+              63 and 59", by name.
+
+______________________________________________________________________________
+
+OPEN
+
+P-1     '--dbd' ('--directory-by-directory'). Today: 'linear' with the
+        default order. After U-56/U-78 'linear' is one flow in name
+        order and '--deterministic' is its second spelling.
+          (a) '--dbd' is RETIRED, refused with the remedy
+              ('--strategy=linear'). Two spellings stay, as U-78 says.
+          (b) '--dbd' becomes a THIRD spelling of 'linear'.
+          (c) '--dbd' keeps a meaning of its own: one directory at a
+              time, big chunk first inside -- a third strategy, which
+              U-67 retired with 'successor' and 'bundled'.
+        BUILT meanwhile: (b), P-C14.

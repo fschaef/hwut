@@ -1,9 +1,9 @@
-kind_tuple()       = ('container',)
-keys('container')  = ('image', 'recipe', 'engine')
+kind_tuple()       = ('board', 'container', 'ssh')
+keys('container')  = ('image', 'recipe', 'engine', 'role', 'check', 'setup', 'launch', 'shutdown', 'teardown')
 keys('host')       = None
 keys('local')      = None
-  OK  : the first release knows 'container' alone
-  OK  : 'container' knows image, recipe, engine
+  OK  : the kinds are 'board' (PF-7), 'container' and 'ssh' (PF-6c)
+  OK  : 'container' knows image, recipe, engine, role (spec/50 section 9) and the step scripts every kind takes (D-2, 2026-12-10)
   OK  : an unknown kind has no keys
   OK  : 'local' is a reserved name, no kind
 SUCCESS: kinds and their keys.

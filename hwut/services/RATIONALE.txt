@@ -8576,7 +8576,8 @@ READ OUT  A TOOL IS NOT A PROGRAM (hwut-tools.rst): 'erlang' needs
           machine hwut runs on; a container is what its recipe makes. The
           o-52 check reads the declarations, not the probed set.
 GRAVEYARD (2) the tool's own name on PATH -- false absences. (3) a probe
-          in 'local' itself -- o-56: 'local' takes 'tools' alone. (B,
+          in 'local' itself -- o-56: 'local' takes 'tools' alone [AMENDED
+          by run O-57: and its step scripts]. (B,
           before 1) undeclared tools found on PATH announced -- what is
           installed would decide what runs, against P-21.
 CHECKED   engine/orchestrator/run/TEST test-bubble.py [probe]: the probe's
@@ -8673,7 +8674,8 @@ DECISION  intend/45 R-1 .. R-7 (Frank-Rene, 2026-11-15):
                ARE RETIRED.
           R-5  no platform takes it: not run ('available'); a platform
                declaring a tool whose 'probe:' line finds a program
-               missing: its cases FAIL, not run --
+               missing: its cases FAIL, not run [AMENDED by run O-55:
+               skipped, never booked, on every platform] --
                    platform local does not provide tool iverilog (not on
                    PATH: iverilog, vvp; hwut-tools.rst probe)
                verdict 'tool-not-provided', ENVIRONMENT. AMENDS E-226:
@@ -9159,3 +9161,59 @@ WORDED    2026-12-05 (Frank-René: 'better something like: TEST directories
           TEST directories under 'support/demo/showcase/' are not in git --
           the showcase moved to hwut_showcase (c3175578, 2026-11-14); left
           standing on disk by ignored files.
+
+
+E-242  A FACE ENDED BY SIGTERM SAYS SO FROM ITS FIRST MOMENT    (2026-12-07)
+______________________________________________________________________________
+PROBLEM   'test-urgency.sh endings' turned red on three census passes of
+          four once new pages stood in the tree (bundles 13, 14), green
+          alone, green under load, green in its directory's pass. The
+          line "hwut.pype ended forcefully." was missing; the status was
+          143 all the same.
+          ROOT: the line is written by '_exit.guarded', which the face
+          reaches only AFTER its imports. The watcher ('_launch.watch')
+          passes a lone SIGTERM on FORWARD_DELAY (2 s) later. A face
+          still importing then -- a loaded machine -- died by the
+          signal's default: no line. MEASURED on the unchanged tree: a
+          'bidict' on PYTHONPATH that sleeps, TERM to the launcher:
+          status 143, stderr empty. The census's neighbours decide the
+          import time; new pages changed the neighbours.
+          MEANING: nothing was lost but the sentence -- the face ended,
+          the status said 143. A caller reading stderr for the reason
+          found none.
+          TWO WINDOWS MORE, found when the first fix alone still read
+          red in a census pass:
+          (b) THE LAUNCHER installed its own handlers AFTER the fork
+              ('watch'): a signal in between killed it by default and
+              left the face running, unwatched. Read off the code, not
+              measured apart.
+          (c) THE PAGE asked "has the launcher a child?" -- but the shim
+              is bash first and runs 'dirname', 'readlink': children
+              too. On a loaded machine it signalled the SHIM, which
+              dies by the signal and says nothing.
+          MEASURED under load (ten busy loops on two cores, twelve
+          rounds of 'early-term' and 'endings'): 3 of 24 differ with
+          fix (a) alone; 0 of 24 with (a), (b), (c).
+DECISION  RULED (Frank-René, 2026-12-07: "fix bugs die wir verursacht
+          haben").
+          (a) The forked child installs a SIGTERM handler before the
+              face is imported ('_launch.ending_before_guard'): the
+              same one line, then 'os._exit(143)' -- no teardown,
+              nothing of the face stands yet. 'guarded' replaces it
+              when the face's code begins and restores it after; under
+              '--debug-exception' it is taken away, the signal goes
+              through untouched.
+          (b) The watcher's handlers stand BEFORE the fork
+              ('watcher_installed'); the child puts back what stood
+              ('watcher_removed'). A lone signal that arrives before
+              the fork has answered waits for the next alarm.
+          (c) The page waits until the launcher is python AND has a
+              child ('watcher_stands').
+COST      SIGINT while the face imports still ends with the
+          interpreter's KeyboardInterrupt traceback: not asked, not
+          touched. A signal to the bash shim before it became python
+          ends silently, as any shell script does.
+TESTS     'services/TEST/test-urgency.sh early-term' (new); 'endings'
+          unchanged.
+GRAVEYARD Making the page wait a fixed time before it signals: no time
+          is long enough on a loaded machine.

@@ -1,0 +1,2 @@
+A case the platform cannot provide for -- a device not reachable (exit 77), an interpreter or program it does not hold -- is skipped and leaves no row in the book; one NOTE per platform and cause, exit 4.
+RATIONALE O-43.

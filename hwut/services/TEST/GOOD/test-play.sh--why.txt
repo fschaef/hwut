@@ -22,7 +22,7 @@ STDOUT {
       RESOLVED   no-such-tool-xyz: NOT FOUND on PATH
       CWD        <work>/suite/TEST
       call[0]    containment fail-launch   exit None   wall <t>s
-      REPORT     test-app-launch-failed
+      REPORT     interpreter-not-found
       stderr          0 bytes
       stdout          0 bytes
     NOT RECORDED: the run did not complete, and a partial subject is never stored as if whole

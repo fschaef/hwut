@@ -97,9 +97,9 @@ printf 'hwut.config.show    %s      %s        %s      -\n' \
               --directory=ok_dir --bogus)"
 printf 'hwut.plan           %s      %s        %s      %s\n' \
     "$(status python3 -m hwut.services.plan \
-              --directory=ok_dir)" \
+              --directory=run_ok)" \
     "$(status python3 -m hwut.services.plan \
-              --directory=fault_dir)" \
+              --directory=run_fault)" \
     "$(status python3 -m hwut.services.plan \
               --directory=ok_dir --bogus)" \
     "$(status python3 -m hwut.services.plan \

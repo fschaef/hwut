@@ -816,3 +816,140 @@ BIN DISCIPLINE
       its choices queued behind other tests. Reproduce on a fresh
       extraction, instrument a throwaway copy, read the session's record:
       the containment was named there all along
+    - A PAGE THAT LOOPS OVER A VOCABULARY NAMES IT IN A LITERAL. Measured
+      2026-12-07 (run O-35, the strategies retired): 'test-run.sh' showed
+      "every other strategy" by 'for strategy in successor parallel' --
+      a reader of the words that no grep for the classes finds. When a
+      word of a face goes, grep the pages for the BARE WORD, and let the
+      page compare against what the face lists rather than a list of its
+      own where it can.
+    - A PAGE BUILT ON A SHAPE SAYS WHICH STRATEGY GIVES THE SHAPE. The
+      same day: 'test-run.sh jobs-budget' counted the most work standing
+      at once under 'linear' -- which was one directory at a time,
+      parallel inside -- and read 2 at two jobs. 'linear' became one task
+      at a time and the page read 1: its subject (the budget) had not
+      moved, its carrier had. The page now states the strategy that lets
+      two stand and shows the other beside it as one differing line.
+    - THE STATIC-ANALYSIS PAGE IS PART OF THE GATE, SO ASK IT FIRST.
+      Measured 2026-12-06: bundle 13's first cut turned
+      'adm/TEST test-static-analysis.sh' red with one unused variable,
+      found only by the census on the clean extraction, twelve minutes
+      later. 'ruff check --select F <changed files>' answers in a second.
+    - A CHOICE THAT GOES, GOES FROM THE BOOK TOO. The same cut: five
+      choices of 'test-strategy.py' were removed from page and GOOD and
+      the directory turned red -- "in book, no such choice". 'hwut.remove
+      <test> <choice> --dont-ask' takes the row out; the changed
+      'GOOD/book.csv' then TRAVELS with the bundle, the one case where a
+      register does.
+    - THE FLAKE OF 'test-urgency.sh endings', NAMED. Measured 2026-12-07
+      (three of four census passes with new pages in the tree red, none
+      of five without; green alone, green under load, green in its
+      directory's pass): the page sends TERM to the launcher as soon as
+      the launcher HAS a child; the launcher passes the signal on
+      FORWARD_DELAY (2 s) later; a child that is still importing then
+      dies before its handler stands, and "hwut.pype ended forcefully."
+      is never written. PROVED on a throwaway copy of the pristine tree:
+      a 3.5 s sleep in front of the face's imports, and the line is gone.
+      The census's neighbours decide the import time; new pages change
+      the neighbours. A page that signals a process waits for what the
+      process SAYS when ready, not for its existence.
+      AND THE FIRST FIX WAS NOT THE WHOLE OF IT: the page asked "has the
+      launcher a child?", and the shim is bash first -- 'dirname' and
+      'readlink' are children too -- so it signalled the shim. A cause
+      proved on a throwaway copy is A cause; the census on a clean
+      extraction said there was another, and a load loop (ten busy
+      processes, twelve rounds) made it countable: 3 of 24 before, 0 of
+      24 after. Reproduce a load flake with LOAD, in a loop, before and
+      after the fix.
+    - WHO READS WHAT A SEAM CARRIES SITS IN ANOTHER DIRECTORY. Measured
+      2026-12-07 (run O-37): the report, detail and label of a task
+      moved from "asked of the dispatcher by name" onto the task's
+      record. The component's own pages, the display's and coverage's
+      stayed green; 'services/TEST test-cov_run.py stage' did not -- a
+      coverage case whose build broke never ran, has no record, and
+      lost its label. Before cutting a seam, run the directory of every
+      FACE that drives it, not only the component's.
+
+    - A RULE BUILT TO THE LETTER MEETS THE RULE BUILT BEFORE IT. Measured
+      2026-12-07 (scheduler S-8): "the admissible choices of a living
+      application travel as one chunk" was green on every page -- and
+      under 'linear', whose injected links make each task wait for the
+      one before, no second choice was ever admissible: one launch per
+      choice. No page showed it; a three-line fixture run on the base
+      and on the working tree did (second choice 'no-session' there,
+      'killed' here). Before cutting, run the new rule under EVERY
+      strategy on a fixture a user would write, base beside working
+      tree, and read the two flows side by side.
+    - A SHELL VARIABLE OF THE SESSION IS READ BY THE PAGES. Measured
+      2026-12-07: 'export B=<bin>' for my own convenience turned
+      'test-book-defects-5.sh propose-ignore' red ('b 1' became 'b
+      <path>'): the page uses '$B'. Run the gate from a shell that
+      exports nothing but PYTHONPATH.
+    - A PAGE RUN BY HAND IS NOT THE PAGE RUN BY HWUT. Measured 2026-12-08:
+      'python3 test-bubble.py excluded' said 'no directory holding
+      hwut/... above the recipe'; under 'hwut.run' the same choice
+      built. Under hwut a page's temp directory lies in the tree's
+      'TMP/scratch', so climbing from it finds the tree; by hand it lies
+      in /tmp and finds nothing. Read a moved nominal from 'hwut.play'
+      or 'hwut.run' OUT, never from a bare interpreter call.
+    - A ZOMBIE ANSWERS 'kill(pid, 0)'. Measured 2026-12-08: a tool killed
+      with its process group stayed 'alive' by os.kill(pid, 0) -- its
+      parent gone and no init reaping in the sandbox. Read the state
+      ('/proc/<pid>/stat', 'Z') before calling a process alive.
+    - A LAW NARROWED WAKES THE CODE THAT LEANED ON IT. Measured
+      2026-12-08 (run O-39): law (x) kept every SUPPORTS link inside its
+      directory, so a task could only end UNSUPPORTED after its
+      directory had begun; a platform's step crossing the boundary
+      ended a task of a directory not yet begun -- 'emit' was None, the
+      run raised, the face hung. When a law is narrowed, grep for what
+      relied on it holding, and drive the new case once by hand.
+    - 'accept' JUDGES STALENESS BY THE PAGE, NOT BY THE CODE IT TESTS.
+      Measured 2026-12-08: 'hwut.accept --whole test-receiver.py format'
+      after an edit to engine/protocol/vocabulary.py blessed the OUT of
+      the run BEFORE the edit; the next run failed. After changing the
+      code under test, 'hwut.run' the page first, read the diff, then
+      accept.
+
+A TOKEN SPLIT IS A SPELLING MOVE (2026-12-08, run O-43). Splitting
+'test-app-launch-failed' into it and 'interpreter-not-found' left
+'hwut.play' comparing the report to the old string alone: a program the
+platform lacks read as 'EMPTY: the choice produced no output', exit 3,
+instead of FAULT, exit 1 (services test-play.sh 'why'). Before splitting
+a token, grep every reader of its VALUE, not only its enum member.
+
+A FILTER THAT DROPS A LINE KIND CANNOT SEE ITS DEFECT (2026-12-09, run
+O-44). run test-provision-unbooked.py kept only END/SKIP/RESULTS/NOTE
+lines of the flow; a provision-skipped case left its START without an
+END, and the page blessed it green (bundle 28). A page that filters a
+flow keeps BOTH halves of every pair it shows: START with END.
+
+AN INSTRUMENT'S CONTROL CAN POISON THE MEASUREMENT (2026-12-09, run
+O-49). run test-board.py 'one-job' first proved its emulator sees an
+overlap by starting two sessions at once on ONE pty. Two clients on one
+line may read each other's answers; a CLOSE got lost and the emulator
+counted every later session as overlapping -- one run in three read 6 of
+6. Prove the instrument on a COPY of it (a fresh emulator), never on the
+one the measurement then uses. And the measurement's own negative control
+(the run without the mechanism, on a throwaway copy of the tree: 4 of 6
+overlapping) is what says the zero means something.
+
+A KEY LIST HAS READERS IN OTHER DIRECTORIES (2026-12-09, run O-48, O-49).
+'role' and 'board' moved the list of a 'container''s keys and of the
+kinds; the census found exploration test-platform.py 'key-unknown' after
+the platforms pages were re-recorded. Grep the printed list ('image,
+recipe, engine', 'known: container') across the tree before cutting.
+
+A FOREIGN TOOL'S MESSAGE IN A GOOD IS A MACHINE FACT (2026-12-10, run
+O-50). run test-ssh-host.py 'fetch' first failed with 'git fetch -q
+nowhere': its GOOD carried git's own last line, which differs between git
+versions. A page that shows a step failing makes it fail in its own words
+('echo no revision v9 >&2; exit 3'); what is under test is hwut's
+handling, not git's prose.
+
+AN EXIT CODE THAT MEANS TWO THINGS CANNOT BE READ ALONE (2026-12-10, run
+O-53). A container's probe ran 'sh -c "command -v vvp"' and read exit 1
+as "missing", anything else as "no shell". The stand-in's /bin/sh is
+dash, whose 'command -v' answers 127 for a missing name -- the engine's
+127 for an absent 'sh' too. Every tool read as present; the page stayed
+green on the very case it was written for. Ask the ambiguous part first
+('sh -c "exit 0"'), then read the answer you need.

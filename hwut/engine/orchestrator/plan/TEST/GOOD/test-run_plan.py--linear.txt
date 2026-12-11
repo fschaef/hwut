@@ -1,0 +1,37 @@
+
+--- linear: the ranks ---
+    rank  0  FRAME   alpha/TEST: on_entry
+    rank  1  BUILD   alpha/TEST: build[make test-a.py]
+    rank  2  TEST    alpha/TEST: test-a.py one
+    rank  3  TEST    alpha/TEST: test-a.py two
+    rank  4  TEST    alpha/TEST: test-b.py
+    rank  5  FRAME   alpha/TEST: on_exit
+    rank  6  TEST    beta/TEST: test-a.py
+    rank  7  TEST    beta/TEST: test-z.py
+    rank  8  TEST    delta/TEST: test-d.py
+    rank  9  FRAME   delta/TEST: on_exit
+
+--- the links 'linear' injected ---
+    alpha/TEST: build[make test-a.py] -> alpha/TEST: test-a.py one
+    alpha/TEST: test-a.py one -> alpha/TEST: test-a.py two
+    alpha/TEST: test-a.py two -> alpha/TEST: test-b.py
+    alpha/TEST: on_exit -> beta/TEST: test-a.py
+    beta/TEST: test-a.py -> beta/TEST: test-z.py
+    beta/TEST: test-z.py -> delta/TEST: test-d.py
+
+--- the one flow ---
+    alpha/TEST: on_entry                 (of 1 admissible)
+    alpha/TEST: build[make test-a.py]    (of 1 admissible)
+    alpha/TEST: test-a.py one            (of 1 admissible)
+    alpha/TEST: test-a.py two            (of 1 admissible)
+    alpha/TEST: test-b.py                (of 1 admissible)
+    alpha/TEST: on_exit                  (of 1 admissible)
+    beta/TEST: test-a.py                 (of 1 admissible)
+    beta/TEST: test-z.py                 (of 1 admissible)
+    delta/TEST: test-d.py                (of 1 admissible)
+    delta/TEST: on_exit                  (of 1 admissible)
+    more than one admissible at any step: False
+
+--- no trace is read ---
+    directories asked for durations: []
+<hwut-end>

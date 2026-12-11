@@ -11,7 +11,6 @@
 #         take    { features = ["engine.orchestrator.plan.wish_taken_by_face"] }
 #         one-reader { features = ["engine.orchestrator.plan.wish_one_reader"] }
 #         platform { features = ["engine.orchestrator.plan.wish_platform_words"] }
-#         far      { features = ["engine.orchestrator.plan.wish_far_argv"] }
 #     }
 #     interactive = true
 # }
@@ -23,7 +22,7 @@ PURPOSE: THE WISH -- the selection keywords read off a command line, and
          the cases they select out of a directory.
 
 CHOICES: parsing, anchors, refused, globs, base, take, one-reader,
-         platform, far;
+         platform;   (far: retired with the far run, plan/50 PF-C)
 
 DESCRIPTION:
 
@@ -72,13 +71,6 @@ platform '-p <platform>', '--exclude-platform <platform>' and
          the platform words ('hwut.play');
          the NOTE for a '-p' no bubble requires -- 'local' required
          where a bubble says no 'platform'.
-
-far      the words a far 'hwut.run' takes for a bubble handed to a
-         platform ('Wish.far_argv', spec/42 section 4): targets and
-         directory rules re-rooted at the bubble, one outside it dropped,
-         a bare name kept; nothing wanted there, None; every other word
-         as given; no '-p'; '--as-platform=' first. '--as-platform' on a
-         face that does not run: refused.
 
 base     the base questions answered out of a book: '--fail', '--pass',
          '--since=' shunning the never-run, '--until=' wanting them --
@@ -447,37 +439,6 @@ def test_platform():
     print("    no '-p': %r" % (unrequired_platform_note_tuple(wish, ()),))
 
 
-def test_far():
-    """RETURN: None. A wish as a far run's words, per bubble."""
-    for argv, word_list in (
-            ([], []),
-            (["--fail", "-p", "linux"], ["support/demo/c/TEST/test.c", "one"]),
-            ([], ["test-*.py"]),
-            ([], ["other/x.py"]),
-            ([], ["**/test-x.py"]),
-            (["--dir", "support"], []),
-            (["--dir", "other/a"], []),
-            (["--dir", "demo"], []),
-            (["--dir", "support/demo", "--exclude-dir", "support/demo/go"], []),
-            (["--exclude", "support/a/b.py", "--exclude", "z/q.py"], []),
-            (["-l", "f/display"], []),
-            (["--language=c", "--since=2h", "--faster-than=2.5",
-              "--unaccepted"], [])):
-        wish, _ = parse_wish(argv, platform_f=True)
-        if word_list: wish = with_targets(wish, word_list)
-        banner("%s  %s" % (" ".join(argv) or "-", " ".join(word_list)))
-        far = wish.far_argv("support", "linux")
-        print("    far: %s" % ("None -- not handed: nothing wanted there"
-                               if far is None else " ".join(far)))
-    banner("'--as-platform' read, spelt back; refused where nothing runs")
-    wish, _ = parse_wish(["--as-platform=linux"], platform_f=True)
-    print("    wish: %s   as_platform=%r" % (wish, wish.as_platform))
-    try:
-        parse_wish(["--as-platform=linux"])
-    except WishError as error:
-        print("    REFUSED: %s" % error)
-
-
 def wish_build_list(top):
     """
     RETURN: list of str, '<path>:<line>' for every call 'Wish(...)' in
@@ -530,5 +491,4 @@ if __name__ == "__main__":
         "take":    test_take,
         "one-reader": test_one_reader,
         "platform": test_platform,
-        "far":      test_far,
     }).run()

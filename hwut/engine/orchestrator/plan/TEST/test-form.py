@@ -7,6 +7,7 @@
 #         derived { features = ["engine.orchestrator.plan.derived_tables"] }
 #         nodes   { features = ["engine.orchestrator.plan.node_kinds"] }
 #         refused { features = ["engine.orchestrator.plan.construction_laws"] }
+#         run-plan { features = ["engine.orchestrator.plan.construction_laws", "engine.orchestrator.plan.node_kinds"] }
 #         stage   { features = ["engine.orchestrator.plan.provision_stage"] }
 #     }
 #     interactive = true
@@ -18,7 +19,7 @@ ______________________________________________________________________________
 PURPOSE: THE FORM -- nodes, links, exclusion sets, and the construction
          laws of 'CTestPlan'.
 
-CHOICES: nodes, derived, refused, closure;
+CHOICES: nodes, derived, refused, closure, run-plan;
 
 DESCRIPTION:
 
@@ -34,6 +35,16 @@ refused  every construction law, violated one at a time: the plan never
 closure  the R-35 closure asserted by the form: an ordering link may
          leave a [MISDEP] node for a [MISDEP] node alone; and a cycle
          in the ordering links is refused, naming its members.
+
+run-plan the form as THE RUN PLAN uses it (spec/49, 2026-12-06): a node
+         carries its directory and its key is (directory, name); the
+         FRAME node; an ordering link may join any two nodes (law iii
+         widened); every node ranked or none, no rank twice (law ix);
+         no SUPPORTS link across directories (law x); an exclusion set
+         covers its own directory alone.
+         MEASURED before (07afff0): an ordering link ending at a BUILD
+         node was refused ("both ends must be TEST nodes"); the choice
+         'refused' showed it and shows the widened law now.
 ______________________________________________________________________________
 """
 import sys
@@ -41,8 +52,8 @@ from config import HwutRunner                                # noqa: F401
 
 from hwut.engine.orchestrator.plan.form import (E_ProvisionStage,
                                                 CExclusionSet, CPlanLink,
-                                               CPlanNode, CTestPlan,
-                                               E_LinkKind, E_NodeKind,
+                                               CTask, CTestPlan,
+                                               E_LinkKind, E_TaskKind,
                                                E_Provenance)
 
 
@@ -55,31 +66,26 @@ def banner(label):
 def small_plan():
     """
     RETURN: CTestPlan, the standing example: two applications, one
-            build, one interactive session, one implied case, one
-            [MISDEP] pair, one exclusion set.
+            build, one living (interactive) application, one implied
+            case, one [MISDEP] pair, one exclusion set.
     """
     node_list = [
-        CPlanNode.build("make"),
-        CPlanNode.session("test-i.py"),
-        CPlanNode.test("test-a.py", "one"),
-        CPlanNode.test("test-a.py", "two"),
-        CPlanNode.test("test-i.py", "x"),
-        CPlanNode.test("test-i.py", "y"),
-        CPlanNode.test("test-b.py", None,
+        CTask.build("make"),
+        CTask.test("test-a.py", "one"),
+        CTask.test("test-a.py", "two"),
+        CTask.test("test-i.py", "x", living_f=True),
+        CTask.test("test-i.py", "y", living_f=True),
+        CTask.test("test-b.py", None,
                        provenance = E_Provenance.IMPLIED,
                        implied_by = "test-a.py one"),
-        CPlanNode.test("test-c.py", None, misdep_f=True),
-        CPlanNode.test("test-d.py", None, misdep_f=True),
+        CTask.test("test-c.py", None, misdep_f=True),
+        CTask.test("test-d.py", None, misdep_f=True),
     ]
     link_list = [
         CPlanLink(E_LinkKind.ORDERING, "test-b.py",    "test-a.py one"),
         CPlanLink(E_LinkKind.ORDERING, "test-c.py",    "test-d.py"),
         CPlanLink(E_LinkKind.SUPPORTS, "build[make]",  "test-a.py one"),
         CPlanLink(E_LinkKind.SUPPORTS, "build[make]",  "test-a.py two"),
-        CPlanLink(E_LinkKind.SUPPORTS, "session[test-i.py]",
-                                       "test-i.py x"),
-        CPlanLink(E_LinkKind.SUPPORTS, "session[test-i.py]",
-                                       "test-i.py y"),
     ]
     exclusion_list = [
         CExclusionSet(("test-a.py", "test-i.py x")),
@@ -90,18 +96,32 @@ def small_plan():
 def test_nodes():
     """RETURN: None. The three kinds, names and annotations."""
     banner("names, one per kind")
-    for node in (CPlanNode.test("t.py", "one"),
-                 CPlanNode.test("t.py", None),
-                 CPlanNode.build("make all"),
-                 CPlanNode.session("t.py")):
+    for node in (CTask.test("t.py", "one"),
+                 CTask.test("t.py", None),
+                 CTask.build("make all"),
+                 CTask.deploy("t.py"),
+                 CTask.frame("d/TEST", "on_entry", "true")):
         print("    %-20s %s" % (node.name(), node.kind.name))
 
+    banner("a LIVING application: no node for its process (W-4)")
+    from dataclasses import replace
+    for node in (CTask.test("i.py", "x", living_f=True),
+                 replace(CTask.test("i.py", "y", living_f=True),
+                         directory="d/TEST"),
+                 replace(CTask.test("t.py", "one"),
+                         directory="d/TEST"),
+                 replace(CTask.build("make"), directory="d/TEST")):
+        print("    %-6s %-12s living_f=%-5s chunk_key=%s"
+              % (node.kind.name, node.name(), node.living_f,
+                 node.chunk_key()))
+    print("    kinds: %s" % ", ".join(kind.name for kind in E_TaskKind))
+
     banner("the TEST node's annotations")
-    named   = CPlanNode.test("t.py", "one")
-    implied = CPlanNode.test("u.py", None,
+    named   = CTask.test("t.py", "one")
+    implied = CTask.test("u.py", None,
                              provenance = E_Provenance.IMPLIED,
                              implied_by = "t.py one")
-    misdep  = CPlanNode.test("v.py", None, misdep_f=True)
+    misdep  = CTask.test("v.py", None, misdep_f=True)
     for node in (named, implied, misdep):
         print("    %-10s provenance=%-8s implied_by=%-10s misdep_f=%s"
               % (node.name(), node.provenance.name,
@@ -109,11 +129,11 @@ def test_nodes():
 
     banner("provenance and implied_by contradict: refused")
     try:
-        CPlanNode.test("t.py", "one", implied_by="u.py")
+        CTask.test("t.py", "one", implied_by="u.py")
     except AssertionError as error:
         print("REFUSED: %s" % error)
     try:
-        CPlanNode.test("t.py", "one",
+        CTask.test("t.py", "one",
                        provenance=E_Provenance.IMPLIED)
     except AssertionError as error:
         print("REFUSED: %s" % error)
@@ -153,10 +173,9 @@ def test_derived():
 
 def test_refused():
     """RETURN: None. Every construction law, violated one at a time."""
-    a   = CPlanNode.test("a.py", "one")
-    b   = CPlanNode.test("b.py", None)
-    mk  = CPlanNode.build("make")
-    ses = CPlanNode.session("a.py")
+    a   = CTask.test("a.py", "one")
+    b   = CTask.test("b.py", None)
+    mk  = CTask.build("make")
 
     def refused(label, node_list, link_list=(), exclusion_list=()):
         banner(label)
@@ -167,33 +186,32 @@ def test_refused():
             print("REFUSED: %s" % error)
 
     refused("two nodes of one name",
-            [a, CPlanNode.test("a.py", "one")])
+            [a, CTask.test("a.py", "one")])
     refused("a link source naming no node",
             [a], [CPlanLink(E_LinkKind.ORDERING, "ghost.py", "a.py one")])
     refused("a link target naming no node",
             [a], [CPlanLink(E_LinkKind.ORDERING, "a.py one", "ghost.py")])
-    refused("an ordering link whose end is a BUILD node",
-            [a, mk],
-            [CPlanLink(E_LinkKind.ORDERING, "build[make]", "a.py one")])
+    banner("an ordering link whose end is a BUILD node: law (iii) "
+           "widened, it stands")
+    plan = CTestPlan([a, mk], [CPlanLink(E_LinkKind.ORDERING,
+                                         "build[make]", "a.py one")])
+    print("before_db: %s" % plan.before_db)
     refused("a supports link whose source is a TEST node",
             [a, b],
             [CPlanLink(E_LinkKind.SUPPORTS, "b.py", "a.py one")])
     refused("a supports link whose target is a BUILD node",
             [a, mk],
             [CPlanLink(E_LinkKind.SUPPORTS, "build[make]", "build[make]")])
-    refused("a session supporting a choice of another file",
-            [CPlanNode.test("b.py", "one"), ses],
-            [CPlanLink(E_LinkKind.SUPPORTS, "session[a.py]", "b.py one")])
-    dep = CPlanNode.deploy("a.py")
+    dep = CTask.deploy("a.py")
     refused("a deploy supporting a choice of another file",
-            [CPlanNode.test("b.py", "one"), dep],
+            [CTask.test("b.py", "one"), dep],
             [CPlanLink(E_LinkKind.SUPPORTS, "deploy[a.py]", "b.py one")])
     refused("a deploy supporting a deploy",
-            [dep, CPlanNode.deploy("b.py")],
+            [dep, CTask.deploy("b.py")],
             [CPlanLink(E_LinkKind.SUPPORTS, "deploy[a.py]",
                        "deploy[b.py]")])
     refused("an exclusion member naming only a DEPLOY node",
-            [a, CPlanNode.deploy("c.py")], (), [CExclusionSet(("c.py",))])
+            [a, CTask.deploy("c.py")], (), [CExclusionSet(("c.py",))])
     refused("an exclusion member covering no TEST node",
             [a], (), [CExclusionSet(("a.py one", "ghost.py"))])
     refused("an exclusion member naming only a BUILD node",
@@ -203,8 +221,8 @@ def test_refused():
 def test_closure():
     """RETURN: None. The R-35 closure and the cycle assertion."""
     banner("[MISDEP] -> non-[MISDEP]: refused")
-    m = CPlanNode.test("m.py", None, misdep_f=True)
-    a = CPlanNode.test("a.py", None)
+    m = CTask.test("m.py", None, misdep_f=True)
+    a = CTask.test("a.py", None)
     try:
         CTestPlan([m, a],
                   [CPlanLink(E_LinkKind.ORDERING, "m.py", "a.py")])
@@ -213,7 +231,7 @@ def test_closure():
         print("REFUSED: %s" % error)
 
     banner("[MISDEP] -> [MISDEP]: stands")
-    n = CPlanNode.test("n.py", None, misdep_f=True)
+    n = CTask.test("n.py", None, misdep_f=True)
     plan = CTestPlan([m, n],
                      [CPlanLink(E_LinkKind.ORDERING, "m.py", "n.py")])
     print("%d node(s); before_db: %s"
@@ -221,9 +239,9 @@ def test_closure():
              {k: list(v) for k, v in plan.before_db.items()}))
 
     banner("a cycle in the ordering links: refused, members named")
-    a = CPlanNode.test("a.py", None)
-    b = CPlanNode.test("b.py", None)
-    c = CPlanNode.test("c.py", None)
+    a = CTask.test("a.py", None)
+    b = CTask.test("b.py", None)
+    c = CTask.test("c.py", None)
     try:
         CTestPlan([a, b, c],
                   [CPlanLink(E_LinkKind.ORDERING, "a.py", "b.py"),
@@ -236,15 +254,101 @@ def test_closure():
 
 
 
+def test_run_plan():
+    """RETURN: None. The form as the run plan uses it: directory, key,
+    FRAME, rank, and the laws (iii) widened, (ix), (x)."""
+    from dataclasses import replace
+
+    def refused(label, node_list, link_list=(), exclusion_list=()):
+        banner(label)
+        try:
+            CTestPlan(node_list, link_list, exclusion_list)
+            print("NOT REFUSED -- a law is broken")
+        except AssertionError as error:
+            print("REFUSED: %s" % error)
+
+    banner("keys: the name alone, or (directory, name)")
+    bare = CTask.test("a.py", "one")
+    x_a  = replace(bare, directory="x/TEST")
+    y_a  = replace(bare, directory="y/TEST")
+    x_mk = replace(CTask.build("make"), directory="x/TEST")
+    for node in (bare, x_a, y_a, x_mk):
+        print("    %-6s %r" % (node.kind.name, node.key()))
+
+    banner("the FRAME node")
+    entry = CTask.frame("x/TEST", "on_entry", "./setup.sh")
+    leave = CTask.frame("x/TEST", "on_exit", "./clean.sh")
+    for node in (entry, leave):
+        print("    %-6s name %r key %r command %r stage %r"
+              % (node.kind.name, node.name(), node.key(), node.command,
+                 node.provision_stage()))
+    try:
+        CTask.frame("x/TEST", "on_pause", "true")
+        print("NOT REFUSED -- a law is broken")
+    except AssertionError as error:
+        print("REFUSED: %s" % error)
+
+    banner("one name in two directories; the frame around one of them")
+    plan = CTestPlan(
+        [entry, x_mk, x_a, leave, y_a],
+        [CPlanLink(E_LinkKind.ORDERING, entry.key(), x_mk.key()),
+         CPlanLink(E_LinkKind.ORDERING, entry.key(), x_a.key()),
+         CPlanLink(E_LinkKind.SUPPORTS, x_mk.key(), x_a.key()),
+         CPlanLink(E_LinkKind.ORDERING, x_mk.key(), leave.key()),
+         CPlanLink(E_LinkKind.ORDERING, x_a.key(), leave.key()),
+         CPlanLink(E_LinkKind.ORDERING, leave.key(), y_a.key())])
+    for node in plan:
+        print("    %r" % (node.key(),))
+        print("        after:        %s"
+              % list(plan.before_db.get(node.key(), ())))
+        print("        supported by: %s"
+              % list(plan.supporter_db.get(node.key(), ())))
+
+    refused("two nodes of one key",
+            [x_a, replace(bare, directory="x/TEST")])
+    refused("a [MISDEP] test before a healthy test: the closure holds",
+            [replace(x_a, misdep_f=True), y_a],
+            [CPlanLink(E_LinkKind.ORDERING, x_a.key(), y_a.key())])
+    banner("a [MISDEP] test before its directory's on_exit: stands")
+    plan = CTestPlan([replace(x_a, misdep_f=True), leave],
+                     [CPlanLink(E_LinkKind.ORDERING, x_a.key(),
+                                leave.key())])
+    print("before_db: %s" % plan.before_db)
+
+    refused("law (ix): one node ranked, one not",
+            [replace(x_a, rank=0), y_a])
+    refused("law (ix): one rank twice",
+            [replace(x_a, rank=3), replace(y_a, rank=3)])
+    banner("law (ix): every node ranked, no rank twice: stands")
+    plan = CTestPlan([replace(x_a, rank=1), replace(y_a, rank=0)])
+    print("ranks: %s" % [(node.key(), node.rank) for node in plan])
+
+    refused("law (x): a SUPPORTS link across directories",
+            [x_mk, y_a],
+            [CPlanLink(E_LinkKind.SUPPORTS, x_mk.key(), y_a.key())])
+    refused("a cycle through a frame, members named",
+            [entry, x_a],
+            [CPlanLink(E_LinkKind.ORDERING, entry.key(), x_a.key()),
+             CPlanLink(E_LinkKind.ORDERING, x_a.key(), entry.key())])
+
+    banner("an exclusion set covers its own directory alone")
+    plan = CTestPlan([x_a, y_a], (),
+                     [CExclusionSet(("a.py",), directory="x/TEST")])
+    for node in plan:
+        print("    %r: %i set(s)"
+              % (node.key(), len(plan.exclusion_sets_of(node.key()))))
+    refused("an exclusion member covering no TEST node of its directory",
+            [y_a], (), [CExclusionSet(("a.py",), directory="x/TEST")])
+
+
 def test_stage():
     """THE PROVISION LADDER (P-18): 'provision_stage()' is DERIVED from
-    the kind, stored nowhere -- a SESSION is the shared facet of
-    EXECUTE, a TEST is the case itself on the same rung."""
-    build   = CPlanNode.build("make lib")
-    deploy  = CPlanNode.deploy("test-app.py")
-    session = CPlanNode.session("test-app.py")
-    test    = CPlanNode.test("test-app.py", "one")
-    for node in (build, deploy, session, test):
+    the kind, stored nowhere -- a TEST is the case itself on the
+    EXECUTE rung."""
+    build   = CTask.build("make lib")
+    deploy  = CTask.deploy("test-app.py")
+    test    = CTask.test("test-app.py", "one")
+    for node in (build, deploy, test):
         print("    %-22s %-8s -> %s"
               % (node.name(), node.kind.name,
                  node.provision_stage().name))
@@ -258,6 +362,7 @@ if __name__ == "__main__":
         "nodes":   test_nodes,
         "derived": test_derived,
         "refused": test_refused,
+        "run-plan": test_run_plan,
         "stage":    test_stage,
         "closure": test_closure,
     }).run()

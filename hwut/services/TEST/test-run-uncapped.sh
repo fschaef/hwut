@@ -93,7 +93,7 @@ cat > test-net.sh <<'PAGE'
 # @hwut {
 #     title   = "network denied"
 #     choices = ["a", "b"]
-#     caps { network = false }
+#     caps { platform { local { network = false } } }
 # }
 echo "choice $1"
 echo "<hwut-end>"

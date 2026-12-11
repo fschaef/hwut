@@ -79,8 +79,10 @@ def fold(event_iterable):
             if not fits("directory_list"): continue
             directory_list = list(item["directory_list"])
         elif kind == "run-ended":
-            if not fits("directory", "node", "verdict"): continue
-            key             = (item["directory"], item["node"])
+            if not fits("directory", "task", "verdict"): continue
+            #  A CASE ITS PLATFORM LEFT (run O-43) HAS NO VERDICT.
+            if item.get("skipped"): continue
+            key             = (item["directory"], item["task"])
             verdict_db[key] = item["verdict"]
             if "cause" in item: cause_db[key] = item["cause"]
             if "detail" in item: detail_db[key] = item["detail"]
@@ -88,8 +90,8 @@ def fold(event_iterable):
             if not fits("directory", "role", "good"): continue
             frame_db[(item["directory"], item["role"])] = item["good"]
         elif kind == "refused":
-            if not fits("directory", "node"): continue
-            refused_db[(item["directory"], item["node"])] = \
+            if not fits("directory", "task"): continue
+            refused_db[(item["directory"], item["task"])] = \
                 item.get("text", "")
         elif kind == "fault":
             if not fits("directory", "text"): continue

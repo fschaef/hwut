@@ -1,0 +1,30 @@
+
+--- no 'platform_of' ---
+    test-a.py one            None
+    test-a.py two            None
+    test-b.py                None
+    test-c.py                None
+    test-heir.py             None
+    test-i.py x              None
+    test-i.py y              None
+    test-lost.py             None
+    test-net.py              None
+    test-port.py one         None
+    test-port.py two         None
+
+--- 'test-a.py' on linux, the others local ---
+    test-a.py one            linux
+    test-a.py two            linux
+    test-b.py                local
+    test-c.py                local
+    test-heir.py             local
+    test-i.py x              local
+    test-i.py y              local
+    test-lost.py             local
+    test-net.py              local
+    test-port.py one         local
+    test-port.py two         local
+
+--- the canonical print ---
+    the same with and without: True
+<hwut-end>

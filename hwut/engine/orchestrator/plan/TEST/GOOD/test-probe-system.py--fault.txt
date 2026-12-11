@@ -1,0 +1,6 @@
+--- a system part without ':'
+$ probe: hwut-x | windows hwut-y
+  on PATH: hwut-x, hwut-y   [exit 2]
+    REFUSED: HWUT_ROOT/tools.rst: [[pwsh]] 'probe:' '| windows hwut-y' is not '| <system>: <programs>'
+SUCCESS: a probe resolves its programs for the system it runs on.
+<hwut-end>

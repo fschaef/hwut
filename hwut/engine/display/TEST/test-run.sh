@@ -61,8 +61,8 @@
 # beside this file -- per directory, sorted; the closing blocks pass
 # through verbatim. THE DIGEST IS STRATEGY-FREE: it records WHAT ran,
 # not when. Every tree choice runs the LINEAR strategy and shows its
-# digest, then runs every other strategy and shows that its digest is
-# byte-identical -- the homogeneity law (O-15). A flow of two or more
+# digest, then runs the other strategy ('big-chunk-first') and shows
+# that its digest is byte-identical -- the homogeneity law (O-15). A flow of two or more
 # runs blessed RAW says '--deterministic --jobs=1': the first fixes the
 # ORDER, the second the SHAPE -- the default budget is the recording
 # machine's core count (O-30, display D-16).
@@ -172,16 +172,29 @@ digest() {              # <args...>  -- status, digested stdout, stderr
     fi
 }
 
-every_strategy() {      # <args...> -- the linear digest shown, every
+every_strategy() {      # <args...> -- the linear digest shown, the
                         # other strategy's digest compared to it
+                        # (spec/49: two strategies, 'linear' and
+                        # 'big-chunk-first'; before 2026-12-07 the
+                        # retired 'successor' and 'parallel' stood here)
     digest --strategy=linear "$@" | tee digest-linear.txt
-    for strategy in successor parallel; do
+    for strategy in big-chunk-first; do
         digest --strategy=$strategy "$@" > digest-$strategy.txt
         cmp -s digest-linear.txt digest-$strategy.txt \
             && echo "$strategy: digest identical to linear: True" \
             || { echo "$strategy: digest identical to linear: FALSE";
                  diff digest-linear.txt digest-$strategy.txt; }
     done
+}
+
+peak_of_linear() {      # <args...> -- 'linear' is ONE task at a time
+                        # whatever '--jobs' says (U-56): its digest is
+                        # the default's except for the peak
+    digest --strategy=linear "$@" > digest-linear.txt
+    diff digest-big.txt digest-linear.txt | grep '^[<>]' \
+        | sed 's/^< */big-chunk-first: /; s/^> */linear:          /'
+    echo "linear: lines differing from big-chunk-first: $(
+        diff digest-big.txt digest-linear.txt | grep -c '^[<>]')"
 }
 
 fixture_tree() {        # [<beta-two-nominal>] -- three directories,
@@ -380,8 +393,12 @@ tree-fail)
 jobs-budget)
     #  '--jobs' is HOST-GLOBAL: two slots across three directories
     #  means at most two pieces of work ever stand at once; with one
-    #  slot, one. The digest counts [START]/[END] and names the peak --
-    #  the same peak under every strategy.
+    #  slot, one. The digest counts [START]/[END] and names the peak.
+    #  Shown under the default, 'big-chunk-first'; 'linear' is ONE task
+    #  at a time whatever '--jobs' says (U-56, spec/49), so at two jobs
+    #  its peak -- and nothing else -- differs. MEASURED before
+    #  (07afff0): 'linear' meant one DIRECTORY at a time, its two tests
+    #  side by side, and its peak at two jobs was 2.
     fixture_tree
     echo "== --jobs=2 =="
     #  NOTHING IS PINNED ANY MORE. This choice counts the most work
@@ -390,26 +407,26 @@ jobs-budget)
     #  (D-15). Under the old delay a START was held, so whether a line
     #  STOOD AT ALL depended on the speed of the machine, and this
     #  fixture had to say '--start-delay=0' to escape it.
-    PYPE=test-run--jobs-budget.pype every_strategy --directory=tree \
-        --jobs=2
+    PYPE=test-run--jobs-budget.pype digest --strategy=big-chunk-first \
+        --directory=tree --jobs=2 | tee digest-big.txt
+    PYPE=test-run--jobs-budget.pype peak_of_linear --directory=tree --jobs=2
     echo "== --jobs=1 =="
-    PYPE=test-run--jobs-budget.pype every_strategy --directory=tree \
-        --jobs=1
+    PYPE=test-run--jobs-budget.pype digest --strategy=big-chunk-first \
+        --directory=tree --jobs=1 | tee digest-big.txt
+    PYPE=test-run--jobs-budget.pype peak_of_linear --directory=tree --jobs=1
     ;;
 
 linear-raw)
     #  THE SERIAL RUN OF OLD, and the flow blessed RAW -- so it says
-    #  '--deterministic' (O-30): linear, name-sorted, no trace read.
-    #  Blessed raw under the default, this page would record last
-    #  week's timings. '--dbd' keeps its own meaning (linear, default
-    #  order) and is shown quiet, where order does not print.
+    #  '--deterministic' (O-30): '--strategy=linear' (U-78), no trace
+    #  read. Blessed raw under the default, this page would record last
+    #  week's timings. '--dbd' was a third spelling of it and is gone
+    #  (ruled 2026-12-10, plan/49 P-1): refused like any unknown word.
     fixture_tree_fail
     echo "== --deterministic --jobs=1 =="
     face --directory=tree --deterministic --jobs=1
-    echo "== --dbd --jobs=1 =="
-    face --directory=tree --dbd --jobs=1 --quiet
-    echo "== --directory-by-directory, the long spelling =="
-    face --directory=tree --directory-by-directory --jobs=1 --quiet
+    echo "== --dbd, gone =="
+    refusal --directory=tree --dbd --jobs=1 --quiet
     ;;
 
 strategy-refused)

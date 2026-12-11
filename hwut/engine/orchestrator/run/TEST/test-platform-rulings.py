@@ -37,9 +37,10 @@
 #            named by that same file; nothing written in any directory
 #            (P-4). '--exclude-dir xyz' -- the way past -- runs the rest;
 #            linux/, taken by no specified platform, is silent (P-6).
-# header     a test's header requires xyz, a choice's another: REFUSED
-#            before the run, the case named; '--exclude <test>' runs the
-#            rest.
+# header     two test applications' headers each require a tool no
+#            platform offers: REFUSED before the run, each case named;
+#            '--exclude <test>' runs the rest. (A choice states no
+#            'requires': ruled 2026-12-08, plan P-25.)
 # tools      'HWUT_ROOT/tools.rst' explains iverilog, ghdl, xyz; a header
 #            requiring vcs: REFUSED, tools.rst does not explain it (P-8).
 # requires   '--requires=iverilog' selects the runs that require it --
@@ -139,12 +140,12 @@ def test_directory(root):
 
 
 def test_header(root):
-    """RETURN: None. A header and a choice requiring a tool no platform
-    offers."""
+    """RETURN: None. Two applications' headers requiring a tool no
+    platform offers."""
     test(root, "none/TEST", "test-h.sh", 'title = "H"  requires = ["xyz"]')
     test(root, "none/TEST", "test-k.sh",
-         'title = "K"  choices { one { requires = ["iverilog"] } '
-         'two { requires = ["qwe"] } }', ("one", "two"))
+         'title = "K"  requires = ["qwe"]  choices = ["one", "two"]',
+         ("one", "two"))
     run(root, NO_LINUX + ["--exclude-dir", "xyz"])
     written(root)
     run(root, NO_LINUX + ["--exclude-dir", "xyz", "--exclude", "test-h.sh",

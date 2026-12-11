@@ -1,0 +1,7 @@
+$ hwut.run --plain --jobs=1 --deterministic   [exit 1]
+    START test-slow.sh
+    END   test-slow.sh ........................................ killed [FAIL]
+            test-slow.sh   killed; wall-clock cap exceeded  (cap 1.0 s, ran <t> s)
+    RESULTS: 0 ok, 1 fail, <t>
+SUCCESS: the caps of a case are its platform's block over the general part.
+<hwut-end>

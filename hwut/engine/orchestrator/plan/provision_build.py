@@ -12,7 +12,7 @@ ______________________________________________________________________________
 """
 from abc import ABC, abstractmethod
 
-from .form import CPlanNode, CPlanLink, E_LinkKind
+from .form import CTask, CPlanLink, E_LinkKind
 
 
 class I_BuildInterview(ABC):
@@ -60,7 +60,7 @@ class SpecificationBuildInterview(I_BuildInterview):
 
 def build_nodes(build_interview, case_list, name_of):
     """
-    RETURN: [0] list[CPlanNode], one BUILD node per action answered.
+    RETURN: [0] list[CTask], one BUILD node per action answered.
             [1] list[CPlanLink], one SUPPORTS link per case an action
                 supports, dropping a pair that names no TEST node of
                 the plan.
@@ -68,7 +68,7 @@ def build_nodes(build_interview, case_list, name_of):
     node_list = []
     link_list = []
     for action, pair_tuple in build_interview.actions(case_list):
-        node = CPlanNode.build(action)
+        node = CTask.build(action)
         node_list.append(node)
         for pair in pair_tuple:
             target = name_of.get(pair)

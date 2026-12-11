@@ -9,6 +9,7 @@ STDOUT {
                     [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
                     [<file-glob> [choice-glob]...] [--no-store] [--timing]
                     [--jobs=<n>] [--strategy=<name>] [--deterministic]
+                    [--lenient=<stage[,stage]>]
                     [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
                     [--show-timing] [--show-jobs] [--show-details]
                     [--no-failure-summary] [--brief] [--log <file>]

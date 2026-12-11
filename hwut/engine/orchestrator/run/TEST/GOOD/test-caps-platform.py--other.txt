@@ -1,0 +1,4 @@
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: CONFIGURATION: test-slow.sh:4:23: 'caps' names platform 'board'; the test runs on 'local' => write 'caps { platform { local { ... } } }', or take the block out
+SUCCESS: the caps of a case are its platform's block over the general part.
+<hwut-end>

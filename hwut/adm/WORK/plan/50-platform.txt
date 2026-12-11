@@ -1,0 +1,398 @@
+==============================================================================
+plan/50-platform -- THE PLATFORM, ITS STEPS AS TASKS, IN ORDERED CUTS
+==============================================================================
+
+VERSION: 11 (2026-12-08; base 07afff0 + bundle 18, branch
+             26y12m06d-platform-and-scheduler)
+
+COMPONENTS: engine/platforms, engine/orchestrator/{plan,run,exploration},
+            engine/protocol, engine/procsitter, engine/display,
+            services (hwut.run, hwut.play, _exit.py), support/remote.
+INTEND:     adm/WORK/intend/50-platform.txt
+SPEC:       adm/WORK/spec/50-platform.txt (VERSION 1)
+STANDS ON:  adm/WORK/plan/49-workflow-scheduler.txt, cuts W-1 .. W-4
+RULINGS:    adm/WORK/design/platform-and-workflow/RULINGS-platform-and-
+            workflow-2026-12-05.txt (U-n)
+
+A worker reads intend, spec and this file, finds STATE, performs the next
+step and ONLY the next step, proves it, bumps STATE and VERSION. A step
+that exposes a fork STOPS and reports. A CUT (PF-1 .. PF-8) is one bundle
+on the author's current commit, proved on a clean extraction with the
+census (normal and meta pass). EVERY CUT BEGINS BY MEASURING what it is
+about to move and writing it under MEASURED.
+
+______________________________________________________________________________
+
+STATE
+
+    next step:      none: PF-1 .. PF-8 done, the RENAME cut of plan/49
+                    done (bundle 38); open: P-1 .. P-6 of this plan;
+    PF-8 done:      (2026-12-10, bundle 37) '_handed' feature texts,
+                    the dead marker, invariant Q and the hub README's
+                    board section (platforms PL-9).
+    P-7 done:       (2026-12-10) the refusal names the faulty entries
+                    (run O-51); MOVED: run test-board.py 'entry'.
+    PF-6c done:     (2026-12-10, bundle 36) the ssh host, the packed
+                    daemon's cache, 'hwut.daemon.build', records read
+                    untrusted (run O-50). NEW: run test-ssh-host.py.
+                    approved 2026-12-09: "Both pf are good as proposed";
+    PF-7 done:      (2026-12-09, bundle 35) the board: 'check' a
+                    command (required), launch/shutdown/teardown
+                    commands, tools probed here, one job (run O-49).
+                    MOVED: platforms test-container.py 'imports',
+                    'keys'; exploration test-platform.py 'kind-missing',
+                    'kind-unknown'. NEW: run test-board.py,
+                    board_emulator.py (a board on a pty).
+    PF-6b done:     (2026-12-09) D-12: a 'probe:' per system, with
+                    alternatives; a host's tools probed by its daemon
+                    (plan P-29). NEW: plan test-probe-system.py, run
+                    test-remote-host.py 'probe'.
+    bundle 33:      (2026-12-09) PF-6a: a container with 'role = "host"'
+                    is a remote host; its daemon runs the part, every
+                    record booked here (run O-48). MOVED: platforms
+                    test-container.py 'imports', 'keys'. NEW: run
+                    test-remote-host.py. PROVED on a stand-in engine
+                    only (P-2): the real container is the author's run.
+                    PF-5 done (bundles 30-32);
+    bundle 29:      (2026-12-09) disk-short the platform's; a begun case
+                    its platform left closed 'END ... [SKIP]' (run
+                    O-44). MOVED: run test-provision-unbooked.py (all),
+                    test-receiver.py 'format'; protocol test-line.py
+                    'quoting', 'refused', 'roundtrip'; services
+                    test-run-disk.sh 'short', test-device.sh
+                    'unreachable', test-deploy.sh 'absent'.
+    PF-4e done:     (2026-12-08, bundle 28; D-8 STRUCK: no
+                    E_TestRunFailure; ruled: launch failure split, a
+                    device not reachable and an interpreter missing are
+                    the platform's -- skipped, never booked, NOTE, exit
+                    4; run O-43 holds the law of what is booked;
+                    bundle 29: disk-short too, ruled 2026-12-09). NEW:
+                    run test-provision-unbooked.py 'device',
+                    'interpreter', 'noxbit', 'disk'; feature
+                    'provision_unbooked'. MOVED: services test-deploy.sh
+                    'absent' (red, exit 1 -> 2 skip, exit 4),
+                    test-device.sh 'unreachable' (likewise),
+                    test-play.sh 'why' (REPORT interpreter-not-found).
+    PF-4d done:     (2026-12-08, bundle 27; ruled (a): strict books the
+                    cases of a broken build or deploy FAILED,
+                    'build-failed' / 'deploy-failed', so '--fail' finds
+                    them; '--lenient=build[,deploy]' leaves them NOT
+                    EXECUTED -- no line, row kept, 'skip', NOTE, exit 4;
+                    run O-42). NEW: services test-deploy.sh 'booked',
+                    'lenient'. MOVED (usage line): display test-run.sh
+                    'refused', 'short-form'; services test-cmdline.py
+                    'faces', test-enter.sh 'refused', test-face-words.sh
+                    'tiers'; (vocabulary 'unrun_n'): run
+                    test-receiver.py 'format', protocol test-line.py
+                    'roundtrip'.
+    PF-4c done:     (2026-12-08, bundle 26; ruled (a): setup and launch
+                    failures as NOT FUNCTIONAL -- the platform's cases
+                    and tasks skipped, unbooked, counted in the NOTE;
+                    E_ExitCode.INCOMPLETE = 4 for a run with such a
+                    platform, winning over FAULT; run O-41). MOVED:
+                    run test-bubble.py 'excluded' (2 red -> 2 skip,
+                    exit 4), 'gone' (exit 1 -> 4); services
+                    test-exit.sh 'law' (the enum's new member).
+    done:           PF-1 (2026-12-08, bundle 19, which holds 13 .. 18;
+                    platforms PL-6). MOVED: test-container.py 'imports'
+                    (one line: the new module). NEW: choice 'stages',
+                    under the feature 'platform_availability' until a
+                    feature of its own is registered (hwuf).
+                    PF-2 (2026-12-08, bundle 20, which holds 13 .. 19;
+                    ruling (a) of 2026-12-08; plan P-25): the platform
+                    per application, on the TEST node; another platform
+                    than the directory's refused by name. D-4 STRUCK
+                    (ruling 2026-12-08; plan P-26; bundle 21 replaces
+                    20): a choice states no 'requires' -- a header
+                    fault. MOVED, read by eye: run test-bubble.py
+                    'header', test-platform-rulings.py 'header' (both
+                    fixtures rewritten), exploration test-namespace.py
+                    (one cell). NEW: plan test-determine.py 'platform'.
+                    PF-C (2026-12-08, bundle 22, which holds 13 .. 21;
+                    rulings of 2026-12-08: the container a TOOLBOX, the
+                    far run gone; platforms PL-7, plan P-27): the
+                    applications run here, their tools through stand-ins
+                    in an idle container; a directory may hold
+                    applications of several platforms. RETIRED choices:
+                    run test-bubble.py handed (now 'toolbox'),
+                    far-empty, book; platforms test-container.py stream,
+                    stop; plan test-wish.py far; services
+                    test-platform-console.py handed (now 'toolbox').
+                    MOVED, read by eye: test-bubble.py first, header,
+                    excluded, stream, sigterm, play; test-container.py
+                    argv, imports; test-platform-console.py toolbox.
+                    PF-3 (2026-12-08, bundle 23, which holds 13 .. 22;
+                    plan P-28, run O-39): check, start-tests, setup,
+                    launch, shutdown are tasks of the run plan, ranked
+                    first; a failed setup leaves its platform's cases
+                    red, the others run. MOVED, read by eye: plan
+                    test-form.py nodes (the kinds); run test-bubble.py
+                    first, toolbox (UNPREPARED), excluded (the setup in
+                    the run). NEW: plan test-run_plan.py 'steps'.
+                    PF-4a (2026-12-08, bundle 24, which holds 13 .. 23;
+                    platforms PL-8): the strict column of spec s.6 --
+                    the NOTE after RESULTS per failed platform, the
+                    step's raw output in TMP/platform-<name>.log, the
+                    event 'platform-failed'. MOVED, read by eye:
+                    platforms test-container.py build; run
+                    test-bubble.py excluded, test-receiver.py format
+                    (the new kind's fields); protocol test-line.py
+                    roundtrip (15 kinds).
+                    PF-4b (2026-12-08, bundle 25, which holds 13 ..
+                    24; ruled 2026-12-08: (b), the others skipped
+                    without a book entry; run O-40): NOT FUNCTIONAL
+                    by 'functional()' where a case of P fails; the
+                    waiting cases withdrawn, the running ones unbooked,
+                    counted 'skip', one NOTE. NEW: run test-bubble.py
+                    'gone'.
+    standing open:  section OPEN.
+
+______________________________________________________________________________
+
+MEASURED  (07afff0 + bundle 18, 2026-12-08)
+
+M-1  engine/platforms: __init__.py 157 lines (the function table),
+     container.py 363, local.py 50, _status.py 16. One page,
+     TEST/test-container.py, seven choices (available, build, argv,
+     keys, imports, stream, stop); it prints EVERY ENGINE CALL a service
+     makes ('$ podman image inspect ...'): a second inspect is a moved
+     nominal.
+M-2  The table's services and who calls them, outside the package:
+       is_available   plan/bubble.py 486 (the decision of a directory)
+       is_ready       run/orchestrate.py 1024 ('missing_platform_tuple')
+       start          run/orchestrate.py 659 ('_handed'), 1135 (every
+                      handed platform before the run), lib/run/play.py 335
+       run            run/orchestrate.py 684 ('_handed', in a thread)
+       relay          lib/run/play.py 344
+       stop           run/orchestrate.py 693, lib/run/play.py 348 (both
+                      in a 'finally')
+       check          exploration/validator.py 1220 (the entry's keys)
+       kind_tuple     exploration/validator.py 1212 .. 1218
+       LOCAL, FAR_EMPTY_STATUS   validator.py, orchestrate.py 699
+     services/lib/dev/podman/_common.py takes 'CONTAINERFILE', 'engine',
+     'root_of' from container.py itself.
+M-3  Every failure 'start' answers BEFORE it builds is 'is_available's
+     own answer (container.py 149 .. 180: no engine; image absent and no
+     recipe / recipe no file). Hence: check, then setup, says what
+     'start' says -- provided setup does not inspect the image a second
+     time (M-1).
+M-4  'stop' ends every far process of the platform's NAME
+     ('_live_db[name]', container.py 58, 303): the state is the
+     module's, not an object's.
+M-5  The platform is decided per DIRECTORY in plan/bubble.py (621
+     lines); a handed bubble is ONE far 'hwut.run' (container.py 'run',
+     its events re-rooted by 'translated').
+M-7  (PF-2) Who refused a case for a tool: 'case_refusal' alone
+     (plan/bubble.py), called by the run's case gate
+     (run/orchestrate.py) and by 'hwut.play' (lib/run/play.py). ONE
+     nominal shows it: run/TEST test-bubble.py 'header'. The decision
+     record did not carry D and S; the gate's closure did.
+M-6  This sandbox has docker on PATH and no daemon: every page bound to
+     platform 'linux' is excluded from the census
+     ('--exclude-platform linux'). PF-6 (the executor inside a
+     container) CANNOT BE MEASURED HERE beyond fake engines; see OPEN
+     P-2.
+
+______________________________________________________________________________
+
+THE DETAILS DECIDED HERE  [P-Dn] -- strike what is wrong
+
+P-D1  'platforms.of(name, spec)' answers the Platform object: Local for
+      the reserved name, else the class of 'spec["kind"]'. A fresh
+      object per call; who walks the steps holds its object. (A run-wide
+      registry comes with PF-3, where the steps are tasks of the one
+      plan.)
+P-D2  PF-1 builds of spec section 1: the class, 'stage',
+      'E_PlatformStage', 'E_PlatformFailure' (all six names),
+      'CStepResult', and the five steps with their stage assertions.
+      'dispatcher_of', 'instance_n', 'job_n' are NOT built in PF-1:
+      nobody calls them before PF-3 / PF-5, and a method nobody calls
+      is a method nobody tested.
+P-D3  The steps of a container in PF-1, from what stands (M-3):
+        check     today's 'is_available'; remembers whether the image
+                  stood
+        setup     today's 'start' behind a passed check: builds the
+                  image where the check saw none; no second inspect
+        launch    nothing (the far run is per bubble until PF-6)
+        shutdown  today's 'stop'
+        teardown  nothing (U-8: only where the entry asks; PF-3)
+      'local': every step passes.
+P-D4  'setup(write=None, log=None)': the two sinks of today's 'start'
+      stay as optional arguments so that 'BUILDING: ...' and the
+      build's last lines are said as today. They LEAVE with PF-4 (the
+      NOTE and TMP/platform-<name>.log replace the print, spec s.6).
+P-D5  'CStepResult.remedy' carries today's one-line 'why', verbatim;
+      'failure' is NOT_AVAILABLE from check, NOT_PROVIDED from setup.
+      No text a user reads moves in PF-1.
+P-D6  What is no step stays, as methods, until its cut: 'is_ready()'
+      (PF-3: the CHECK task replaces the upfront question), 'run(...)'
+      and 'relay(...)' (PF-6: the far 'hwut.run' goes). On 'local' both
+      raise, as today.
+P-D7  What is a fact of a KIND, not of a platform, stays a function of
+      the package: 'kind_tuple()', 'keys(kind)', 'entry_faults(name,
+      spec)' (D-1: today's 'check'), 'LOCAL', 'FAR_EMPTY_STATUS'. An
+      entry with faults has no Platform object.
+P-D8  'shutdown' after a step that failed: the callers' 'finally' calls
+      it only where 'launch' passed; the stage assertion stands
+      unweakened.
+
+______________________________________________________________________________
+
+THE CUTS
+
+PF-1  THE CLASS                                          (spec s.1; D-1)
+      EXPECTED: every GOOD unchanged.
+  PF-1.1  engine/platforms/platform.py: E_PlatformStage,
+          E_PlatformFailure, CStepResult, Platform (P-D2, P-D8).
+  PF-1.2  Local and Container on it (P-D3 .. P-D6); 'of', 'entry_faults'
+          (P-D1, P-D7); the function table goes.
+  PF-1.3  the callers of M-2 move to the object.
+  PF-1.4  TEST/test-container.py asks the object; a new choice 'stages'
+          (every step from the wrong stage refused; check leaves the
+          stage; the walk UNPREPARED -> PREPARED -> ACTIVE -> PREPARED).
+  PF-1.5  README, RATIONALE (PL-6), census, bundle 19.
+
+PF-2  THE PLATFORM OF A TEST APPLICATION                 (spec s.3; D-4)
+      MEASURE FIRST: which pages show a case refused for a tool its
+      directory's platform lacked; what of bubble.py's 621 lines is the
+      decision and what the hand-over.
+PF-C  THE CONTAINER RUNS SINGLE TEST APPLICATIONS  (ruling (a) of
+      2026-12-08: BEFORE PF-3; the far 'hwut.run' goes at once)
+      A platform is an environment or tool provider; its dispatcher
+      runs ONE test application in that environment, output and files
+      come back, compared and booked here. A directory may hold
+      applications of several platforms (one lock, one book, here);
+      the refusal 'one directory on two platforms' goes. 'Everything
+      on Windows' is a META TEST: a test application bound to that
+      platform that calls hwut there and packs the results into its
+      output -- one TEST, one GOOD, one book row.
+      MEASURE FIRST: what the far run carries today ('--as-platform',
+      'translated', 'PlatformMissing', '_handed', 'relay'); what a
+      dispatcher needs to run one application through an engine.
+      Proved here on fake engines only (OPEN P-2); the real run is the
+      author's.
+PF-3  STEPS AND 'START TESTS' AS TASKS                (spec s.4, s.2, s.5)
+      E_NodeKind CHECK, SETUP, LAUNCH, SHUTDOWN, TEARDOWN, PHONY; the
+      links of s.4; law (x) narrowed; D-5 .. D-7; 'check = <command>'
+      (D-2); 'dispatcher_of', 'instance_n', 'job_n'; the run-wide
+      platform registry; spec/49 C-8 ('broke', 'abort') gets its
+      caller; spec/49 C-13 ('hwut.plan --run-plan').
+P-D9  'local' has no step tasks: its steps pass by definition.
+P-D10 One instance per platform: launch[P 1], shutdown[P 1].
+P-D11 No TEARDOWN task: no kind's entry may say 'teardown' yet (U-8).
+P-D12 The check runs before the run AND as the CHECK task: the first
+      keeps D-6 (a platform not available REFUSES the run, exit 2), the
+      second is the task spec section 4 asks for.
+PF-4  FAILURES, EXIT 4, THE NOTE                          (spec s.6; D-9)
+      SPLIT (2026-12-08, my sequencing): PF-4a the strict column, the
+      NOTE and the log (done); PF-4b NOT FUNCTIONAL (done, ruled (b):
+      skipped, unbooked); PF-4c setup/launch failures skipped likewise,
+      E_ExitCode.INCOMPLETE = 4 (done, ruled (a)); PF-4d strict books
+      a broken build's cases failed, '--lenient=build,deploy' leaves
+      them not executed (done, ruled (a)); PF-4e the E_TestRunFailure
+      names (D-8).
+PF-5  PROCSITTER CAPS PER PLATFORM              (U-13, U-14, U-28, U-29)
+      CUTS: PF-5a (bundle 30) the region and its reading, the general
+      part still allowed everywhere -- run O-45; PF-5b (bundle 31)
+      'none' (procsitter without a limit) -- run O-46; PF-5c (bundle 32)
+      the general part refused outside setup.conf, the header's
+      platform and the known names checked, 'hwut.renovate' moving
+      general caps, the tree migrated -- run O-47. PF-5 DONE; PF-5c the consistency checks, the mechanical
+      migration, the general part refused outside setup.conf. Ruled
+      2026-12-09 (a): the rule covers all SIX caps -- app_defaults.caps,
+      the header's, a choice's, build.caps, deploy.caps, script_caps.
+      RULED 2026-12-09 (by voice, drawn and accepted): ONE MECHANISM,
+      NO EXCEPTION.
+        caps {
+            timeout_sec = 120              <- for every platform
+            memory_mb   = 512
+            platform {                     <- a region of FREE NAMES only
+                board { timeout_sec = 900 }    (as 'apps', 'choices':
+                linux { memory_mb = none }      no free name beside a
+            }                                   framework key)
+        }
+      (1)-(3) AMENDED 2026-12-09 (by voice; the first drawing showed a
+          local value beaten by a root one -- two axes contradicting):
+      (1) The GENERAL part of 'caps' stands in setup.conf ALONE. Every
+          other place -- hwut.conf, the test's header -- states only
+          'caps.platform.<name>' (ruled: "les caps globales uniquement
+          dans le setup.conf ... toutes les autres relatives à une
+          plateforme").
+      (2) ONE SEARCH PATH, first found wins, for a case on platform P:
+            the header's caps.platform.P   -> the hwut.conf chain's
+            caps.platform.P (nearest first) -> setup.conf's
+            caps.platform.P -> setup.conf's general caps -> procsitter's
+            default.  Field by field: each cap is looked up alone.
+      (3) Cost accepted ("oui"): a value wanted on every platform is
+          written once per platform -- a test is made for one platform
+          ("un test, en général, c'est fait pour une plateforme
+          spécifique").
+      (3b) A CONSISTENCY CHECK follows ("ça permet quand même un test de
+          cohérence"): a general 'caps' outside setup.conf is a
+          configuration fault, its remedy 'write caps.platform.<name>';
+          a platform name no platform defines is a fault too; IN A
+          TEST'S HEADER, 'caps.platform.<name>' must name the platform of
+          its test application -- any other name is a VALIDATOR fault
+          with its position (ruled 2026-12-09: "oui, exact").
+      (3c) 'local' is a platform like any other: a header's caps for a
+          local test read 'caps { platform { local { timeout_sec = 5 }
+          } }'. The common case stays one line in setup.conf; the long
+          form marks the exception, which is to be seen.
+      (3d) MIGRATION, a cost accepted: every header and hwut.conf whose
+          'caps' is general moves under 'platform.<its platform>' --
+          mechanical (the test's platform is known), by a renovation
+          face, not by hand.
+          Drawn: caps-chemin-de-recherche.svg (scenarios A..E).
+      (4) 'none' removes a limit (a value like any other: it overrides
+          and is inherited).
+      (5) 'base_caps' (intend/50 PF-5, U-28/U-29) is STRUCK, ruled
+          2026-12-09: "il faut qu'on lève le base caps, ça n'a plus de
+          base maintenant; le caps en général donne toute la
+          fonctionnalité". MEASURED: 'base_caps' was planned only, never
+          built (no key in exploration, setup.conf or procsitter).
+PF-6  THE REMOTE HOST -- a container used as one first (U-58 .. U-65,
+      U-60; LISTS section 4, accepted 2026-12-06; spec s.9)
+      AMENDED 2026-12-09: the toolbox has its own scheme and is DONE
+      (PF-C); "the container's executor" is STRUCK -- the toolbox has no
+      far side. The wire (D-10), the heartbeat (D-11) and the probes per
+      system (D-12) belong to the remote host. A container as a remote
+      host follows the remote host's scheme, not the toolbox's: a daemon
+      inside, a real hwut without display, does all the work (U-59, U-62,
+      U-64). See OPEN P-2 (no container engine, no ssh here).
+PF-7  THE BOARD                                               (spec s.8)
+PF-8  CLEAN-UP              (PROTOCOL.txt Q, '_handed', the dead marker)
+
+After PF-8: the RENAME cut of plan/49 ('task' for 'node', 'job' for
+'slot'; engine/display's tolerant SESSION branches go with it).
+
+______________________________________________________________________________
+
+CENSUS  (this sandbox: 2 cores, '--exclude-platform linux')
+
+    base 07afff0        normal 1359 ok, 63 fail    meta 1296 / 59 / 67
+    bundle 18           normal 1365 ok, 63 fail    meta 1302 / 59 / 67
+
+______________________________________________________________________________
+
+OPEN
+
+P-1  RULED AND DONE 2026-12-10 (run O-54): '--dbd' removed.
+P-2  PF-6 CANNOT BE PROVED IN THIS SANDBOX (M-6): no container engine
+     runs here. Either the author's machine is the gate for PF-6 (a
+     bundle proved here on fake engines only, the real run his), or
+     PF-6 waits for a sandbox with podman.
+P-7  DONE 2026-12-10 (run O-51): the refusal names every faulty
+     platform entry of the root conf.
+P-8  RULED 2026-12-10 (run O-50): one distribution 'hwut-daemon', a
+     wheel per system; a near cache filled by 'hwut.daemon.build' or
+     from PyPI. To do outside the tree: claim 'hwut-daemon' on PyPI; a
+     release matrix building the wheel on linux, windows, darwin.
+P-6  DONE 2026-12-10 (run O-52, bundle 39): a run that raises ends,
+     its error said as a fault, its stream closed.
+P-4  RULED AND DONE 2026-12-10 (run O-54): platforms do not enter
+     book.csv. Open, "may be": a wishlist naming platforms for queries.
+P-5  DONE 2026-12-10 (run O-53, bundle 40): a toolbox probes its tools
+     in its image at launch; a case needing a missing one is skipped,
+     unbooked, NOTE, exit 4 (O-43).
+P-3  RULED AND DONE 2026-12-10 (run O-54): hwut.plan draws the
+     orchestrator's run plan as a tree; one process said.

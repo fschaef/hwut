@@ -1,7 +1,7 @@
 // @hwut {
 //     title     = "Demo: a climate chamber's step response -- regions, units, a string law"
 //     build     { framework = "make", target = "%.exe"
-//                 caps { timeout_sec = 900 } }
+//                 caps { platform { local { timeout_sec = 900 } } } }
 //     tolerance { constraints = ["overshoot <= 0.5 K",
 //                                "settle <= 4 min",
 //                                "verdict == 'settled'"] }

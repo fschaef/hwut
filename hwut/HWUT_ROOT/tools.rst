@@ -13,10 +13,23 @@ an announcement is a hint, not a complete list.
 A ``probe:`` line under a tool names the programs it needs on PATH. Where
 a platform declares such a tool and one of them is not found there, the
 declaration stands -- it is the contract -- and every case of a directory
-requiring the tool FAILS, not run: ``platform local does not provide tool
-iverilog (not on PATH: iverilog, vvp; HWUT_ROOT/tools.rst probe)`` (intend/45
-R-5, R-7; services E-228). A tool without a ``probe:`` line is taken as
+requiring the tool is SKIPPED, never booked: the platform's provision, not
+the test's fault, on every platform, ``local`` included. The NOTE names it,
+``platform local does not provide tool iverilog (not on PATH: iverilog, vvp;
+HWUT_ROOT/tools.rst probe)``, and the run exits 4 (run O-55; intend/45 R-7). A tool without a ``probe:`` line is taken as
 declared.
+
+What differs per system is a program's name; the line says it (spec/50
+D-12)::
+
+    probe: pwsh | windows: pwsh, powershell
+
+The part before the first ``|`` holds in general; ``<system>: ...``
+replaces it on that system (``linux``, ``windows``, ``darwin``). Programs
+are separated by blanks, each needed; names joined by commas are
+alternatives, any one enough. A part that does not read refuses the run.
+A tool is probed where it runs: a remote host's by its daemon, on the
+host; a toolbox's stand-ins take the ``linux`` names.
 
 [[iverilog]]
     Icarus Verilog -- ``iverilog`` and its runtime ``vvp``: the simulator

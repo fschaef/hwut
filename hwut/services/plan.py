@@ -2,16 +2,35 @@
 ______________________________________________________________________________
 
 PURPOSE: THE 'hwut.plan' COMMAND LINE -- what the framework INTENDS. It
-         explores the directory, selects what the wish states, and
-         prints the TEST PLAN: the nodes, links and exclusion sets the
-         scheduler will obey (P-2, P-4, P-16).
+         asks the ORCHESTRATOR for the plan 'hwut.run' would run on the
+         tree below the directory, under the wish, and DRAWS it as a
+         tree (ruled 2026-12-10, plan/50 P-3: "let 'hwut.plan' draw what
+         the orchestrator produces in a pretty tree like manner"):
 
-    hwut.plan                   the plan of everything the directory
-                                offers
+             RUN PLAN: 5 task(s) in 2 directory(ies); strategy ...
+                 platform linux   check -> setup -> launch 1 -> shutdown 1
+                 a/TEST
+                 +--- on_entry
+                 +--- build[make test-a]
+                 |    +--- test-a one
+                 |    '--- test-a two
+                 '--- test-b.sh  (one process)
+                      +--- x
+                      '--- y
+
+         Each directory in the order the run would start its first
+         task, its tasks in the order the run would start them; a task
+         stands under the build or deploy that supports it; the choices
+         of a living application stand under it, one process.
+
+    hwut.plan                   the plan of everything the tree below
+                                the directory offers
     <the wish>                  which cases are wanted; the keywords
                                 and their meaning stand in
                                 'plan/wish.py', spliced into --help
     --directory=<path>          where to read; the current one else
+    --deterministic             the order of '--strategy=linear', the
+                                tree's alone (as 'hwut.run' takes it)
     --help                      this text
 
 A <point> is a span ('90s', '2h', '7d') or an anchor ('today',
@@ -28,14 +47,10 @@ import sys
 
 from .lib.face import write_refusal
 from ..engine.orchestrator.exploration.task_list import SelectionError
-from ..engine.orchestrator.exploration import selection
 from .lib.labels import view_at
 from .lib.labels._file import LabelFileError
 from   hwut.engine.orchestrator.exploration.tree_explorer \
-                                                    import (RootConfMissing,
-                                                            ascended_spec)
-from ..engine.orchestrator.plan.determine import determine
-from ..engine.orchestrator.plan.tree import admit_of
+                                                    import RootConfMissing
 from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP,
                                                                WishError,
                                                                parse_wish,
@@ -58,15 +73,21 @@ PARSER = face_parser("hwut.plan",
                      word_metavar="[<file-glob> [choice-glob]...]")
 PARSER.add_argument("--directory", default=None,
                     help="the directory to read; the current one else")
-ARG_DB = {"--directory": True}
+PARSER.add_argument("--deterministic", action="store_true",
+                    help="the order of '--strategy=linear'")
+ARG_DB = {"--directory": True, "--deterministic": False}
 USAGE  = usage_of(PARSER, ARG_DB)
 
-HELP = """hwut.plan -- the TEST PLAN the framework intends
+HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
 
-    hwut.plan           the plan of everything the directory offers:
-                        the nodes (TEST, BUILD, SESSION), the links
-                        ('x -> y' ordering, 'w ==> t' supports), and
-                        the exclusion sets
+    hwut.plan           the plan of everything the tree below the
+                        directory offers: per directory its tasks in the
+                        order the run would start them, each under the
+                        build or deploy that supports it, a living
+                        application's choices under it (one process);
+                        a platform's steps on one line; the exclusion
+                        sets
+    --deterministic     the order of '--strategy=linear': the tree's
 
 """ + WISH_HELP + """
 
@@ -84,6 +105,7 @@ A <point> is a SPAN back from now -- a number and one of 's', 'm',
 
 OTHER
     --directory=<path>  the directory to read; the current one else
+    --deterministic     the order of '--strategy=linear' 
     --help              this text
 
 The plan is printed, never read back: to replay is to re-determine,
@@ -92,6 +114,7 @@ enter by implication, marked '<= required by <target>'. A case whose
 dependencies cannot be met carries '[MISDEP]': it is selected,
 reported as failure, and does not run. A link that stands inside a
 dependency cycle is listed and carries '[CYCLE]': it orders nothing.
+A test bound to a platform other than 'local' says 'on <platform>'.
 On a terminal both tags stand on the failure's red.
 
 The configuration the framework READ is the service 'hwut.config.show'.
@@ -106,12 +129,18 @@ EXIT STATUS
 
 
 @dataclass(frozen=True)
-class Node:
-    """One node of the plan, as a page shows it (E-101)."""
+class Row:
+    """One line of the drawn plan (E-101): its directory, the glyphs
+    before it, the task's name and kind, and its tags."""
+    directory:   str
+    prefix:      str
     name:        str
     kind:        str
     misdep_f:    bool = False
     implied_by:  str | None = None
+    platform:    str | None = None
+    note:        str = ""
+    after_tuple: tuple = ()     # the tasks it waits for (a dependency)
 
 
 @dataclass(frozen=True)
@@ -131,26 +160,35 @@ class Request:
     record made of it stays plain ('record_check' walks into it)."""
     directory: str  = "."
     wish:      Wish = field(default_factory=Wish)
+    deterministic_f: bool = False
 
 
 @dataclass(frozen=True)
 class Result:
     """WHAT HAPPENED: the wish as it reads, what was reported, what was
-    refused, and the plan -- nodes, links, exclusion sets."""
+    refused, and the plan -- drawn rows, platform steps, cycle links,
+    exclusion sets."""
     wish_text:      str = ""
+    strategy:       str = ""
     report_tuple:   tuple = ()
     refused_tuple:  tuple = ()      # (name, reason)
     fault_tuple:    tuple = ()      # the faults, as text
     warning_tuple:  tuple = ()      # E-21: a glob the silence swallowed
-    node_tuple:     tuple = ()      # of Node
-    link_tuple:     tuple = ()      # of Link
-    exclusion_tuple:tuple = ()      # of tuple[str]
+    note_tuple:     tuple = ()      # a directory not run here, said
+    step_tuple:     tuple = ()      # (platform, 'check -> setup ...')
+    row_tuple:      tuple = ()      # of Row
+    task_n:         int = 0
+    directory_n:    int = 0
+    cycle_tuple:    tuple = ()      # of Link
+    exclusion_tuple:tuple = ()      # of (directory, tuple[str])
+    test_n:         int = 0
     fault_f:        bool = False
 
 
-def request_of(wish, directory):
-    """RETURN: Request, a Wish and a directory, as asked."""
-    return Request(directory=directory, wish=wish)
+def request_of(wish, directory, deterministic_f=False):
+    """RETURN: Request, a Wish, a directory and the order, as asked."""
+    return Request(directory=directory, wish=wish,
+                   deterministic_f=deterministic_f)
 
 
 def wish_of(request):
@@ -160,70 +198,192 @@ def wish_of(request):
 
 def do(request):
     """
-    RETURN: Result, the plan the request determines -- its nodes, links
-            and exclusion sets, the wish as it reads, what was reported
-            and what was refused.
+    RETURN: Result, the run plan the ORCHESTRATOR makes of the request --
+            what 'hwut.run' would run on the tree below the directory --
+            as rows of a tree; the wish as it reads, what was reported,
+            refused and found faulty.
 
-    RAISES: Refused, where no root conf stands above the directory or
-            the wish names what the tree does not hold; Fault, where a
-            label file cannot be read.
+    RAISES: Refused, where no root conf stands above the directory, the
+            wish names what the tree does not hold, or the run would be
+            refused before it begins (a platform missing, a tool no
+            platform offers); Fault, where a label file cannot be read.
 
-    IT NEVER PRINTS (E-101).
+    IT NEVER PRINTS (E-101), and it RUNS NOTHING: the platforms are
+    checked, as 'hwut.run' checks them before its run, never set up.
     """
+    import os
+    from ..engine.bookkeeper.traces import duration_db_of
+    from ..engine.orchestrator.plan.form import E_TaskKind
+    from ..engine.orchestrator.plan.run_plan import run_plan_of
+    from ..engine.orchestrator.run.orchestrate import orchestrate
+    from ..engine.orchestrator.run.strategy import (DEFAULT_STRATEGY,
+                                                    E_RunStrategy)
     directory = request.directory or "."
     wish      = wish_of(request)
-    try:
-        inherited, ascent_fault_list = ascended_spec(directory)
-    except RootConfMissing as error:
-        raise Refused("REFUSED: %s" % error) from error
     try:
         label_view = view_at(directory)
     except LabelFileError as error:
         raise Fault("FAULT: %s" % error) from error
-    #  A LABEL OR A LANGUAGE NOBODY DECLARED IS REFUSED BY NAME (E-19,
-    #  R-75) -- the selection raises it, before the determination does.
-    try:
-        found = selection.of_directory(directory, wish, label_view,
-                                       inherited=inherited)
-    except SelectionError as error:
+    except RootConfMissing as error:
         raise Refused("REFUSED: %s" % error) from error
-    result = found.result_db["."]
     try:
-        plan, report_list, refused_list = determine(
-            result.app_set, found.query_db["."],
-            admit=admit_of(directory, result.app_set))
+        tree_plan = orchestrate(directory, wish, label_view=label_view)
     except (RootConfMissing, SelectionError) as error:
         raise Refused("REFUSED: %s" % error) from error
-    fault_tuple = tuple(str(f) for f in ascent_fault_list) \
-                  + tuple(str(f) for f in found.fault_tuple)
+    strategy = E_RunStrategy.LINEAR if request.deterministic_f \
+               else DEFAULT_STRATEGY
+    root = tree_plan.root
+    plan = run_plan_of(tree_plan, strategy,
+                       lambda d: duration_db_of(os.path.normpath(
+                                     os.path.join(root, d))))
+    rank_of = {node.key(): node.rank for node in plan}
+    #  THE PLATFORMS' STEPS, one line each, in the order they rank.
+    step_db = {}
+    for node in sorted((n for n in plan if n.directory is None
+                        and n.kind is not E_TaskKind.PHONY),
+                       key=lambda n: n.rank):
+        word = node.kind.name.lower()
+        if node.instance is not None: word += " %i" % node.instance
+        step_db.setdefault(node.platform, []).append(word)
+    #  THE DIRECTORIES, in the order their first task would start.
+    node_db = {}
+    for node in plan:
+        if node.directory is not None:
+            node_db.setdefault(node.directory, []).append(node)
+    parent_db = {}
+    for link in plan.link_tuple:
+        if link.kind is not E_LinkKind.SUPPORTS: continue
+        source, target = link.source, link.target
+        if not isinstance(source, tuple) or not isinstance(target, tuple):
+            continue
+        if source[0] != target[0]: continue
+        known = parent_db.get(target)
+        if known is None or rank_of.get(source, 0) < rank_of.get(known, 0):
+            parent_db[target] = source
+    #  A DEPENDENCY OF THE DIRECTORY'S OWN (its plan's ORDERING links, not
+    #  the strategy's): the test says what it waits for.
+    after_db = {}
+    for entry in tree_plan:
+        for link in entry.plan.link_tuple:
+            if link.kind is E_LinkKind.ORDERING:
+                after_db.setdefault((entry.directory, str(link.target)),
+                                    []).append(str(link.source))
+    row_list, test_n = [], 0
+    for name in sorted(node_db, key=lambda d: min(n.rank
+                                                  for n in node_db[d])):
+        node_list = sorted(node_db[name], key=lambda n: n.rank)
+        test_n   += sum(1 for n in node_list if n.kind is E_TaskKind.TEST)
+        row_list.append(Row(name, "", "", "DIRECTORY"))
+        child_db = {}
+        for node in node_list:
+            child_db.setdefault(parent_db.get(node.key()), []).append(node)
+        row_list.extend(_drawn(child_db, None, "", name, after_db))
+    cycle_list, exclusion_list = [], []
+    for entry in tree_plan:
+        for link in getattr(entry.plan, "cycle_link_tuple", ()):
+            cycle_list.append(Link(_where(entry.directory, link.source),
+                                   "->", str(link.target), cycle_f=True))
+        for exclusion in entry.plan.exclusion_tuple:
+            exclusion_list.append((entry.directory,
+                                   tuple(exclusion.member_tuple)))
     return Result(
         wish_text      = str(wish),
-        report_tuple   = tuple(str(r) for r in report_list),
-        refused_tuple  = tuple((str(n), str(r)) for n, r in
-                               tuple(result.refused_tuple) + tuple(refused_list)),
-        fault_tuple    = fault_tuple,
-        warning_tuple  = tuple(found.warning_tuple),
-        node_tuple     = tuple(Node(node.name(), node.kind.name,
-                                    bool(node.misdep_f),
-                                    node.implied_by
-                                    if node.provenance is E_Provenance.IMPLIED
-                                    else None)
-                               for node in plan.node_tuple),
-        link_tuple     = tuple(Link(str(l.source),
-                                    "->" if l.kind is E_LinkKind.ORDERING else "==>",
-                                    str(l.target)) for l in plan.link_tuple)
-                         + tuple(Link(str(link.source), "->",
-                                      str(link.target), cycle_f=True)
-                                 for link in getattr(plan, "cycle_link_tuple",
-                                                     ())),
-        exclusion_tuple= tuple(tuple(e.member_tuple) for e in plan.exclusion_tuple),
-        fault_f        = bool(result.fault_list))
+        strategy       = strategy.value,
+        report_tuple   = tuple(_where(entry.directory, r)
+                               for entry in tree_plan
+                               for r in entry.report_tuple),
+        refused_tuple  = tuple((_where(entry.directory, n), str(r))
+                               for entry in tree_plan
+                               for n, r in entry.refused_tuple),
+        fault_tuple    = tuple(str(f) for f in tree_plan.fault_tuple)
+                         + tuple(str(f) for entry in tree_plan
+                                 for f in entry.fault_tuple),
+        warning_tuple  = tuple(tree_plan.warning_tuple),
+        note_tuple     = tuple(d.text for d in tree_plan.not_run_tuple),
+        step_tuple     = tuple((name, " -> ".join(word_list))
+                               for name, word_list in step_db.items()),
+        row_tuple      = tuple(row_list),
+        task_n         = sum(len(v) for v in node_db.values()),
+        directory_n    = len(node_db),
+        cycle_tuple    = tuple(cycle_list),
+        exclusion_tuple= tuple(exclusion_list),
+        test_n         = test_n,
+        fault_f        = bool(tree_plan.fault_tuple)
+                         or any(entry.fault_tuple for entry in tree_plan))
+
+
+def _where(directory, text):
+    """RETURN: str, 'text' -- a name, a report -- with its directory
+    before it, '<directory>: <text>', unless the directory is the one
+    asked about ('.')."""
+    return str(text) if directory in (".", "") \
+           else "%s: %s" % (directory, text)
+
+
+def _drawn(child_db, parent, prefix, directory, after_db):
+    """
+    RETURN: list of Row, the tasks under 'parent' (None: the directory's
+            top) and below them, each with the glyphs before it --
+            '+--- ' for one with a sibling after it, "'--- " for the last,
+            '|    ' or five blanks carried down. The choices of a LIVING
+            application (one process, spec/49 W-4) stand under one row of
+            their file.
+    """
+    from ..engine.orchestrator.plan.form import E_TaskKind
+    item_list = []                      # (row name, kind, node or None, kids)
+    for node in child_db.get(parent, ()):
+        if node.kind is E_TaskKind.TEST and node.living_f \
+           and node.choice is not None:
+            if item_list and item_list[-1][2] is None \
+               and item_list[-1][0] == node.file:
+                item_list[-1][3].append(node)
+                continue
+            item_list.append((node.file, "TEST", None, [node]))
+            continue
+        item_list.append((node.name(), node.kind.name, node, None))
+    row_list = []
+    for index, (name, kind, node, member_list) in enumerate(item_list):
+        last_f = index == len(item_list) - 1
+        glyph  = "'--- " if last_f else "+--- "
+        below  = prefix + ("     " if last_f else "|    ")
+        if node is None:                            # one process
+            platform = member_list[0].platform
+            row_list.append(Row(directory, prefix + glyph, name, kind,
+                                platform=platform
+                                if platform not in (None, "local") else None,
+                                note="one process"))
+            for at, member in enumerate(member_list):
+                end_f = at == len(member_list) - 1
+                row_list.append(_row(member, directory, below
+                                     + ("'--- " if end_f else "+--- "),
+                                     member.choice, after_db))
+            continue
+        row_list.append(_row(node, directory, prefix + glyph, name,
+                             after_db))
+        row_list.extend(_drawn(child_db, node.key(), below, directory,
+                               after_db))
+    return row_list
+
+
+def _row(node, directory, prefix, name, after_db):
+    """RETURN: Row, the task 'node' drawn as 'name' after 'prefix', with
+    the tasks of its directory it waits for ('after_db')."""
+    platform = getattr(node, "platform", None)
+    return Row(directory, prefix, name, node.kind.name,
+               misdep_f   = bool(node.misdep_f),
+               implied_by = node.implied_by
+                            if node.provenance is E_Provenance.IMPLIED
+                            else None,
+               platform   = platform
+                            if platform not in (None, "local") else None,
+               after_tuple= tuple(after_db.get((directory, node.name()),
+                                               ())))
 
 
 def printed(result, write, ink=None):
-    """RETURN: E_ExitCode. The page 'hwut.plan' has always written, out
-               of the record: the faults, the wish, the reports, the
-               refusals, then the plan.
+    """RETURN: E_ExitCode. The page of 'hwut.plan', out of the record: the
+               faults, the wish, the reports, the refusals, the notes,
+               then the RUN PLAN drawn as a tree.
 
     'ink' paints the two failure tags, '[MISDEP]' and '[CYCLE]', as the
     run paints a failure's tag; None writes them plain.
@@ -240,36 +400,38 @@ def printed(result, write, ink=None):
         write("%s: %s -- %s" % ("UNCAPPED [FAIL]"
                                 if uncapped_refusal_f(reason) else "REFUSED",
                                 name, reason))
-    write("TEST PLAN: %d node(s), %d link(s), %d exclusion set(s)"
-          % (len(result.node_tuple), len(result.link_tuple),
-             len(result.exclusion_tuple)))
-    write("NODES")
-    if not result.node_tuple: write("    (none)")
-    else:
-        width = max(len(node.name) for node in result.node_tuple)
-        for node in result.node_tuple:
-            text = "%-*s  %-7s" % (width, node.name, node.kind)
-            if node.misdep_f:             text += "  " + tag("[MISDEP]")
-            if node.implied_by is not None:
-                text += "  <= required by %s" % node.implied_by
-            write("    %s" % text.rstrip())
-    write("LINKS")
-    if not result.link_tuple: write("    (none)")
-    else:
-        for link in result.link_tuple:
-            #  A LINK INSIDE A CYCLE IS SHOWN AND MARKED (ruled
-            #  2026-10-09): it orders nothing, and the reader must see
-            #  why its ends are [MISDEP].
-            write("    %s %s %s%s" % (link.source, link.arrow, link.target,
-                                      "  " + tag("[CYCLE]") if link.cycle_f
-                                      else ""))
-    write("EXCLUSIONS")
-    if not result.exclusion_tuple: write("    (none)")
-    else:
-        for member_tuple in result.exclusion_tuple:
-            write("    { %s }" % ", ".join(member_tuple))
-    if result.fault_f:        return E_ExitCode.FAULT
-    if not result.node_tuple: return E_ExitCode.EMPTY
+    for text in result.note_tuple: write("NOTE  %s" % text)
+    write("RUN PLAN: %d task(s) in %d director%s; strategy %s"
+          % (result.task_n, result.directory_n,
+             "y" if result.directory_n == 1 else "ies", result.strategy))
+    if not result.row_tuple and not result.step_tuple:
+        write("    (none)")
+    for platform, text in result.step_tuple:
+        write("    platform %s   %s" % (platform, text))
+    for row in result.row_tuple:
+        if row.kind == "DIRECTORY":
+            write("    %s" % row.directory)
+            continue
+        text = "%s%s" % (row.prefix, row.name)
+        if row.note:                  text += "  (%s)" % row.note
+        if row.platform:              text += "  on %s" % row.platform
+        if row.after_tuple:
+            text += "  after %s" % ", ".join(row.after_tuple)
+        if row.misdep_f:              text += "  " + tag("[MISDEP]")
+        if row.implied_by is not None:
+            text += "  <= required by %s" % row.implied_by
+        write("    %s" % text)
+    for link in result.cycle_tuple:
+        #  A LINK INSIDE A CYCLE IS SHOWN AND MARKED (ruled 2026-10-09):
+        #  it orders nothing, and the reader must see why its ends are
+        #  [MISDEP].
+        write("    %s %s %s  %s" % (link.source, link.arrow, link.target,
+                                    tag("[CYCLE]")))
+    for directory, member_tuple in result.exclusion_tuple:
+        write("    %s" % _where(directory, "exclusive { %s }"
+                                           % ", ".join(member_tuple)))
+    if result.fault_f:   return E_ExitCode.FAULT
+    if not result.test_n: return E_ExitCode.EMPTY
     return E_ExitCode.OK
 
 
@@ -316,7 +478,8 @@ def main(argv=None, write=None):
     from ..engine.display.word import CInk, colour_decision
     ink = CInk(colour_decision(os.environ, write is print
                                            and sys.stdout.isatty()))
-    return answered(do, request_of(with_targets(wish, word_list), directory),
+    return answered(do, request_of(with_targets(wish, word_list), directory,
+                                   bool(arguments.deterministic)),
                     write, lambda result, out: printed(result, out, ink))
 
 

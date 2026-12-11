@@ -30,45 +30,12 @@ STDOUT {
                   on_entry  exited 1  $ false
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.10 [sec], 0.11 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.09 [sec], 0.11 [sec] total
     |                              ok                               |    fail    |
 }
-== --dbd --jobs=1 ==
-STATUS: 1
+== --dbd, gone ==
+STATUS: 2
 STDOUT {
-    
-    ==============================================================================
-    DIRECTORIES                                             5 ok, 1 fail, hh:mm:ss
-    ------------------------------------------------------------------------------
-       +--- alpha/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
-       +--- beta/TEST . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
-       '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
-    
-    NOTE  frame scripts that did not end well (helpers, no verdict):
-              gamma/TEST
-                  on_entry  exited 1  $ false
-    ==============================================================================
-    
-    RESULTS: 5 ok, 1 fail, 0.10 [sec], 0.11 [sec] total
-    |                              ok                               |    fail    |
-}
-== --directory-by-directory, the long spelling ==
-STATUS: 1
-STDOUT {
-    
-    ==============================================================================
-    DIRECTORIES                                             5 ok, 1 fail, hh:mm:ss
-    ------------------------------------------------------------------------------
-       +--- alpha/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
-       +--- beta/TEST . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
-       '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
-    
-    NOTE  frame scripts that did not end well (helpers, no verdict):
-              gamma/TEST
-                  on_entry  exited 1  $ false
-    ==============================================================================
-    
-    RESULTS: 5 ok, 1 fail, 0.10 [sec], 0.12 [sec] total
-    |                              ok                               |    fail    |
+    REFUSED: 'hwut.run' does not take: --dbd
 }
 <hwut-end>

@@ -14,9 +14,4 @@
     a.py one   50
     a.py three 40
     d.py fresh -
---- application weights ---
-    a.py  weight 990, first at plan index 0
-    b.py  weight 1500, first at plan index 3
-    c.py  weight 1500, first at plan index 5
-    d.py  weight None, first at plan index 6
 <hwut-end>

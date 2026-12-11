@@ -1,20 +1,15 @@
 == hwut.plan
 hwut.conf:1:7: DIRECTORY: dependency cycle: test-a.sh -> test-c.sh -> test-a.sh
 WISH: (all)
-TEST PLAN: 5 node(s), 4 link(s), 0 exclusion set(s)
-NODES
-    test-a.sh  TEST     [MISDEP]
-    test-b.sh  TEST
-    test-c.sh  TEST     [MISDEP]
-    test-d.sh  TEST     [MISDEP]
-    test-e.sh  TEST
-LINKS
-    test-a.sh -> test-d.sh
-    test-b.sh -> test-e.sh
+RUN PLAN: 5 task(s) in 1 directory; strategy big-chunk-first
+    .
+    +--- test-a.sh  [MISDEP]
+    +--- test-b.sh
+    +--- test-c.sh  [MISDEP]
+    +--- test-d.sh  after test-a.sh  [MISDEP]
+    '--- test-e.sh  after test-b.sh
     test-c.sh -> test-a.sh  [CYCLE]
     test-a.sh -> test-c.sh  [CYCLE]
-EXCLUSIONS
-    (none)
 STATUS: 1
 == hwut.run
 ERROR hwut.conf:1:7: DIRECTORY: dependency cycle: test-a.sh -> test-c.sh -> test-a.sh

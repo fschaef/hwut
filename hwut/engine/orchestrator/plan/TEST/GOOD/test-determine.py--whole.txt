@@ -1,10 +1,9 @@
 
 --- everything the directory offers ---
 WISH: (all)
-TEST PLAN: 13 node(s), 7 link(s), 1 exclusion set(s)
+TEST PLAN: 12 task(s), 5 link(s), 1 exclusion set(s)
 NODES
     build[make test-a.py]  BUILD
-    session[test-i.py]     SESSION
     test-a.py one          TEST
     test-a.py two          TEST
     test-b.py              TEST
@@ -22,8 +21,6 @@ LINKS
     test-lost.py -> test-heir.py
     build[make test-a.py] ==> test-a.py one
     build[make test-a.py] ==> test-a.py two
-    session[test-i.py] ==> test-i.py x
-    session[test-i.py] ==> test-i.py y
 EXCLUSIONS
     { test-net.py, test-port.py two }
 <hwut-end>

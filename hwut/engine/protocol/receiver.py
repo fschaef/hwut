@@ -94,11 +94,11 @@ class CRunReportReceiver:
         dict at all (then 'kind' is '?' and 'raw' carries the item)."""
 
     # -- one handler per kind, NAMED parameters, concrete no-ops -------
-    def on_tree_begun(self, when, directory_list, node_n=None):
+    def on_tree_begun(self, when, directory_list, task_n=None):
         """RETURN: None. The run begins; the test directories in walk
         order."""
 
-    def on_dir_begun(self, when, directory, node_n):
+    def on_dir_begun(self, when, directory, task_n):
         """RETURN: None. One directory's run begins."""
 
     def on_frame(self, when, directory, role, good, command=None,
@@ -107,16 +107,16 @@ class CRunReportReceiver:
         well, 'command' is what ran and 'exit' how it ended ('exited 1',
         'ended: <how>')."""
 
-    def on_run_begun(self, when, directory, node, node_kind):
-        """RETURN: None. One node's work was dispatched."""
+    def on_run_begun(self, when, directory, task, task_kind):
+        """RETURN: None. One task's work was dispatched."""
 
-    def on_run_ended(self, when, directory, node, node_kind, good,
+    def on_run_ended(self, when, directory, task, task_kind, good,
                      verdict, cause=None, report=None, detail=None,
-                     book=None, deviates=None):
-        """RETURN: None. One node's work ended; 'verdict' says WHY
+                     book=None, deviates=None, skipped=None):
+        """RETURN: None. One task's work ended; 'verdict' says WHY
         coarsely, 'report' is the operation's own finer word where one
         is known, 'detail' the report's numbers where it has them
-        (O-19), and 'cause' names the node whose breaking failed this
+        (O-19), and 'cause' names the task whose breaking failed this
         one, where one did."""
 
     def on_fault(self, when, directory, text):
@@ -131,12 +131,12 @@ class CRunReportReceiver:
         that decides nothing -- a glob that met only silenced runs;
         tree-level, before any run."""
 
-    def on_refused(self, when, directory, node, text):
+    def on_refused(self, when, directory, task, text):
         """RETURN: None. A file or test NOT RUN, by name and reason
         (E-41): a backup-shaped candidate, a test with no nominal."""
 
 
-    def on_silent(self, when, directory, node):
+    def on_silent(self, when, directory, task):
         """RETURN: None. A candidate carrying no 'hwut { }' and named
         under no 'apps' (X-SILENT): no application, no fault, no
         refusal. A receiver that does not care ignores it."""
@@ -145,6 +145,13 @@ class CRunReportReceiver:
     def on_untested(self, when, directory, text):
         """RETURN: None. A TEST directory holding no test, and why
         (services E-241). A receiver that does not care ignores it."""
+        pass
+
+    def on_platform_failed(self, when, name, step, failure, text, log=None):
+        """RETURN: None. A platform's step failed (spec/50 section 6):
+        what it stopped at, its failure's name, what went wrong, and the
+        log of its raw output where one was written. A receiver that
+        does not care ignores it."""
         pass
 
     def on_dir_done(self, when, directory, good, fail_db):
@@ -156,6 +163,6 @@ class CRunReportReceiver:
         counted (ruling 21)."""
 
     def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
-                     not_run_n=0):
+                     not_run_n=0, unrun_n=0):
         """RETURN: None. The run ended; 'None' follows on the
         queue."""

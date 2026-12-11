@@ -5,12 +5,17 @@ bare.sh {
     choices {                                 # hwut.conf
         - {
             caps {
-                # the call's total lifetime, from launch to end, in seconds;
-                # bounds a call that is WORKING -- default: 300.0
-                timeout_sec = 11.0            # hwut.conf:3
-                # resident set size of the whole process group in MB, watched;
-                # exceeding it ends the call -- default: 512
-                memory_mb = 99                # hwut.conf:3
+                platform {
+                    local {
+                        # the call's total lifetime, from launch to end, in
+                        # seconds; bounds a call that is WORKING -- default:
+                        # 300.0
+                        timeout_sec = 11.0    # hwut.conf:3
+                        # resident set size of the whole process group in MB,
+                        # watched; exceeding it ends the call -- default: 512
+                        memory_mb = 99        # hwut.conf:3
+                    }
+                }
             }
         }
     }
@@ -21,12 +26,17 @@ test-a.sh {
     choices {                                 # app
         - {
             caps {
-                # the call's total lifetime, from launch to end, in seconds;
-                # bounds a call that is WORKING -- default: 300.0
-                timeout_sec = 3.0             # test-a.sh:4
-                # resident set size of the whole process group in MB, watched;
-                # exceeding it ends the call -- default: 512
-                memory_mb = 99                # hwut.conf:3
+                platform {
+                    local {
+                        # the call's total lifetime, from launch to end, in
+                        # seconds; bounds a call that is WORKING -- default:
+                        # 300.0
+                        timeout_sec = 3.0     # test-a.sh:4
+                        # resident set size of the whole process group in MB,
+                        # watched; exceeding it ends the call -- default: 512
+                        memory_mb = 99        # hwut.conf:3
+                    }
+                }
             }
         }
     }
@@ -37,12 +47,17 @@ test-b.sh {
     choices {                                 # app
         - {
             caps {
-                # the call's total lifetime, from launch to end, in seconds;
-                # bounds a call that is WORKING -- default: 300.0
-                timeout_sec = 11.0            # hwut.conf:3
-                # resident set size of the whole process group in MB, watched;
-                # exceeding it ends the call -- default: 512
-                memory_mb = 99                # hwut.conf:3
+                platform {
+                    local {
+                        # the call's total lifetime, from launch to end, in
+                        # seconds; bounds a call that is WORKING -- default:
+                        # 300.0
+                        timeout_sec = 11.0    # hwut.conf:3
+                        # resident set size of the whole process group in MB,
+                        # watched; exceeding it ends the call -- default: 512
+                        memory_mb = 99        # hwut.conf:3
+                    }
+                }
             }
         }
     }

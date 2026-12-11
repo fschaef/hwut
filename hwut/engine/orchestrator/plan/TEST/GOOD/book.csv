@@ -1,4 +1,4 @@
-# vut-register 5 generation:38 apps:6 marks:0=7,1=5,2=3,3=2,4=9,5=5
+# vut-register 5 generation:39 apps:6 marks:0=7,1=5,2=3,3=2,4=9,5=5
 test;choice;verdict;report;stain;test_id;choice_id;platform
 test-confinement.py;gate;true;ok;;5;1
 ;reason;true;ok;;5;2
@@ -23,7 +23,6 @@ test-tree_plan.py;refused;true;ok;;3;0
 ;tree;true;ok;;3;1
 test-wish.py;anchors;true;ok;;4;0
 ;base;true;ok;;4;1
-;far;true;ok;;4;8
 ;globs;true;ok;;4;2
 ;one-reader;true;ok;;4;6
 ;parsing;true;ok;;4;3

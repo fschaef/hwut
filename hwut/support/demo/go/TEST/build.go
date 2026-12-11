@@ -1,7 +1,7 @@
 // @hwut {
 //     title   = "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
 //     build   { framework = "make", target = "%.exe"
-//               caps { file_size_mb = 256 } }
+//               caps { platform { local { file_size_mb = 256 } } } }
 //     pype    = "build.pypes"
 //     same    = true
 //     choices = ["serial", "parallel"]

@@ -11,7 +11,7 @@
 #         text       { features = ["test_writing_support.powershell.vterm"] }
 #         unnoticed  { features = ["test_writing_support.powershell.vterm"] }
 #     }
-#     caps        { file_size_mb = 2097152 }
+#     caps { platform { local { file_size_mb = 2097152 } } }
 #     interactive = true
 # }
 #

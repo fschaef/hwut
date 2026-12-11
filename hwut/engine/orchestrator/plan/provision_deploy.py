@@ -13,12 +13,12 @@ PURPOSE: THE DEPLOY RUNG of the provision ladder (P-18; intend/26 o-47) --
          its tests FAIL. The deploy runs once per run, never per choice.
 ______________________________________________________________________________
 """
-from .form import CPlanNode, CPlanLink, E_LinkKind
+from .form import CTask, CPlanLink, E_LinkKind
 
 
 def deploy_nodes(case_list, name_of, build_link_list):
     """
-    RETURN: [0] list[CPlanNode], one DEPLOY node per file whose case
+    RETURN: [0] list[CTask], one DEPLOY node per file whose case
                 states 'deploy { flash }', in first-met order.
             [1] list[CPlanLink], the SUPPORTS links: each DEPLOY node to
                 every TEST node of its file, and every BUILD node that
@@ -38,7 +38,7 @@ def deploy_nodes(case_list, name_of, build_link_list):
     link_list = []
     file_of   = {name: pair[0] for pair, name in name_of.items()}
     for file in file_list:
-        node = CPlanNode.deploy(file)
+        node = CTask.deploy(file)
         node_list.append(node)
         builder_list = []
         for link in build_link_list:

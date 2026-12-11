@@ -24,31 +24,18 @@ PURPOSE: THE 'hwut.run' COMMAND LINE -- the tree run made visible. It
     --jobs=<n>                  the host-global bound on work standing
                                 at once, across every directory; the
                                 number of CPUs else
-    --strategy=<words>          a comma list answering two questions;
-                                either order, each word long or short.
-                                WHEN A DIRECTORY STARTS: linear|l (one
-                                after another, in walk order),
-                                successor|s (the next starts while the
-                                current runs; the default), parallel|p
-                                (all at once), bundled|b (a further one
-                                only where the open ones cannot fill
-                                the budget).
-                                WHICH ADMISSIBLE NODE STARTS:
-                                longest-first|lf (the longest this
-                                machine last measured; the default),
-                                plan-order|po, shortest-first|sf.
-                                    --strategy=parallel,longest-first
-                                    --strategy=p,lf
-                                    --strategy=p
-                                    --strategy=sf
-                                An unnamed question keeps its default;
-                                two words of one question are refused
-    --deterministic             '--strategy=linear,name-sorted': the
-                                order depends on the tree alone, never
-                                on a trace. FOR TESTS THAT RECORD
-                                HWUT'S OWN OUTPUT
-    --dbd --directory-by-directory
-                                '--strategy=linear'
+    --strategy=<word>           how the run's one plan is ordered:
+                                big-chunk-first|b (the default): the
+                                longest work this machine last measured
+                                starts first, across every directory;
+                                linear|l: one task at a time, directory
+                                by directory in name order -- the order
+                                depends on the tree alone
+    --deterministic             '--strategy=linear'. FOR TESTS THAT
+                                RECORD HWUT'S OWN OUTPUT
+    --lenient=build[,deploy]    a broken build or deploy leaves its
+                                cases NOT EXECUTED (unbooked, skipped,
+                                exit 4) instead of booked failed
     -v --verbose                every event as it arrives
     --plain                     the default rendering, statable
     --quiet                     the closing blocks alone
@@ -61,6 +48,8 @@ EXIT STATUS (E-1, services/_exit.py):
     1  a test failed, or a fault was met
     2  the command line cannot be read
     3  the command line reads, and asks for nothing
+    4  a platform failed and its cases were skipped, unbooked: the run
+       is incomplete (wins over 1)
 ______________________________________________________________________________
 """
 import sys
@@ -108,9 +97,7 @@ from ..engine.orchestrator.run.dispatcher import test_run_dispatcher_factory
 from ..engine.orchestrator.exploration.variant import name_tuple_of
 from ..engine.orchestrator.run.orchestrate import orchestrator
 from ..engine.orchestrator.run.strategy import (
-           DEFAULT_STRATEGY, DEFAULT_SELECTION_ORDER,
-           E_SchedulerTestRun_Strategy, E_SchedulerTestRun_SelectionOrder,
-           strategy_of, words_of, DETERMINISTIC_SPEC)
+           DEFAULT_STRATEGY, E_RunStrategy, words_of, DETERMINISTIC_SPEC)
 from ..engine.protocol.summary import fold
 from   ._exit                                        import E_ExitCode
 from   ._target                                      import entered
@@ -134,12 +121,11 @@ PARSER.add_argument("--timing", action="store_true")
 PARSER.add_argument("--jobs", default=None, metavar="n")
 PARSER.add_argument("--strategy", default=None, metavar="name")
 PARSER.add_argument("--deterministic", action="store_true")
+PARSER.add_argument("--lenient", default=None, metavar="stage[,stage]")
 PARSER.add_argument("--directory", default=None)
 #  TAKEN, NOT ADVERTISED: what the usage line never named.
 PARSER.add_argument("--force-run", action="store_true", help=argparse.SUPPRESS)
 PARSER.add_argument("--variant", default="", help=argparse.SUPPRESS)
-PARSER.add_argument("--dbd", "--directory-by-directory", action="store_true",
-                    help=argparse.SUPPRESS)
 #  A WORD FOR A HWUT THAT READS ANOTHER (spec/42 section 5): the stream's
 #  events, one line each ('engine/protocol/line.py'), not for a person.
 PARSER.add_argument("--events", default=None, metavar="file",
@@ -173,53 +159,46 @@ EXECUTION
                         event line, engine/protocol/line.py) -- what a
                         hwut that hands a directory to a platform reads
                         back (spec/42); not for a person
-    --strategy=<words>  a comma list answering TWO questions. The
-                        words may stand in either order and each has a
-                        short spelling; an unnamed question keeps its
-                        default, and two words of one question are
-                        refused rather than silently settled.
+    --strategy=<word>   how the ONE plan of the run is ordered. Every
+                        directory's work stands in that plan; a job
+                        that comes free takes the admissible task of
+                        lowest rank, whatever directory it belongs to.
 
-                        WHEN A DIRECTORY'S RUN STARTS
-                            linear     l   one after another, in walk
-                                           order
-                            successor  s   the next directory starts
-                                           while the current one runs
-                                           (the default, O-29)
-                            parallel   p   all at once
-                            bundled    b   a further directory only
-                                           where the open ones cannot
-                                           fill the budget (O-31)
+                            big-chunk-first  b  the default. The
+                                                application weighing
+                                                most on this machine's
+                                                last measurement first,
+                                                its choices together;
+                                                what nobody measured
+                                                goes last. Directories
+                                                interleave.
+                            linear           l  ONE task at a time,
+                                                whatever '--jobs' says:
+                                                directory by directory
+                                                in name order, name
+                                                order inside. Reads no
+                                                trace.
 
-                        WHICH ADMISSIBLE NODE STARTS, where more than
-                        one may
-                            longest-first   lf  the longest duration
-                                                this machine last
-                                                measured (the default);
-                                                a node never measured
-                                                goes first
-                            plan-order      po  the plan's own order
-                            shortest-first  sf  the shortest first
-                            name-sorted     ns  by name, ascending;
-                                                reads no trace
+                        The words 'successor', 'parallel', 'bundled',
+                        'longest-first', 'shortest-first',
+                        'name-sorted', 'plan-order' and their
+                        shorthands are retired and refused.
 
-                            --strategy=parallel,longest-first
-                            --strategy=p,lf          the same thing
-                            --strategy=longest-first,p   and so is this
-                            --strategy=p             parallel, longest
-                            --strategy=sf            linear, shortest
-
-    --deterministic     exactly '--strategy=linear,name-sorted'. THE
-                        ORDER THEN DEPENDS ON THE TREE ALONE -- not on
+    --deterministic     exactly '--strategy=linear'. THE ORDER THEN
+                        DEPENDS ON THE TREE ALONE -- not on
                         'hwut-traces.csv', not on the machine, not on
                         the day. Any test whose GOOD holds hwut's own
                         flow says this, or pipes the flow through a
                         '.pype' that sorts it; otherwise the nominal
                         records last week's timings (O-30).
-    --dbd               '--strategy=linear': one directory after
-    --directory-by-directory
-                        another. The order INSIDE is still the
-                        default's; for the serial run of old, walk
-                        order and all, say '--deterministic'.
+    --lenient=build[,deploy]
+                        a broken build or deploy leaves its cases NOT
+                        EXECUTED: no line, no book row, counted as
+                        'skip', one NOTE after RESULTS, exit 4. Without
+                        it they are red and booked failed ('build-
+                        failed', 'deploy-failed'), so that '--fail'
+                        finds them. A platform's failure skips its cases
+                        either way (spec/50 D-9).
 
 """ + RENDERING_HELP + """
 
@@ -230,6 +209,9 @@ EXIT STATUS
         wish, a directory that does not exist
     3   the command line reads, and asks for nothing: a wish that
         selects no test, a tree holding no test directory
+    4   a platform failed -- its setup, its launch, or while the run
+        ran -- and its cases were skipped, not booked: the run is
+        incomplete; this wins over 1 (the NOTE after RESULTS names it)
 
 OTHER
     --help              this text"""
@@ -247,13 +229,14 @@ class Execution:
     variants, timing, and stability bypasses."""
     record:          bool | None = None
     worker_max_n:    int | None  = None
-    strategy:        E_SchedulerTestRun_Strategy = DEFAULT_STRATEGY
-    selection_order: E_SchedulerTestRun_SelectionOrder \
-                                 = DEFAULT_SELECTION_ORDER
+    strategy:        E_RunStrategy = DEFAULT_STRATEGY
     variant_text:    str         = ""
     timing_f:        bool        = False
     despite_stain_f: bool        = False
     force_run_f:     bool        = False
+    #  THE STAGES WHOSE FAILURE LEAVES ITS CASES NOT EXECUTED instead of
+    #  booked FAILED (spec/50 D-9; plan/50 PF-4d): 'build', 'deploy'.
+    lenient_tuple:   tuple       = ()
 
 
 @dataclass(frozen=True)
@@ -269,6 +252,9 @@ class Request:
     directory: str       = "."
     wish:      Wish      = field(default_factory=Wish)
     execution: Execution = field(default_factory=Execution)
+    #  THE COMMAND LINE AS GIVEN: what a remote host's daemon runs its
+    #  part by (spec/50 s.9).
+    argv:      tuple     = ()
 
 
 @dataclass(frozen=True)
@@ -284,6 +270,9 @@ class Tally:
     #  never EMPTY -- 'nothing answered the wish' and 'what answered it
     #  may not run' are different news.
     refused_n:   int = 0
+    #  A PLATFORM FAILED AND ITS CASES WERE SKIPPED (spec/50 D-9): the run
+    #  is INCOMPLETE whatever else passed.
+    incomplete_f: bool = False
     #  OF THOSE, FOR WANT OF AN ENFORCEABLE CAP (exploration R-80): the
     #  run is REFUSED whatever else passed -- a suite may not read green
     #  while tests the author confined did not run.
@@ -400,14 +389,12 @@ async def _drive(root, request: Request, flow, event_sink=None,
                              variant_tuple   = name_tuple_of(exec_conf.variant_text),
                              timing_f        = exec_conf.timing_f,
                              despite_stain_f = exec_conf.despite_stain_f,
-                             force_run_f     = exec_conf.force_run_f,
-                             #  A FAR RUN MEASURES ON ITS PLATFORM: the
-                             #  book says which (spec/42 section 6).
-                             platform        = request.wish.as_platform),
+                             force_run_f     = exec_conf.force_run_f),
                          worker_max_n = exec_conf.worker_max_n,
-                         strategy        = strategy_of(exec_conf.strategy),
-                         selection_order = exec_conf.selection_order,
-                         label_view      = label_view)
+                         strategy        = exec_conf.strategy,
+                         label_view      = label_view,
+                         lenient_set     = frozenset(exec_conf.lenient_tuple),
+                         argv            = request.argv)
     event_list = []
     #  THE WAKE: a run that merely takes long emits no event, so a
     #  flow holding its START line back would never release it. The
@@ -477,12 +464,21 @@ def do(request: Request, sink=None, flow=None, write=None):
                  fault_tuple = tuple(str(f) for f in summary.fault_tuple),
                  good_f      = summary.good_f,
                  empty_f     = not summary.verdict_db,
-                 refused_n   = len(summary.refused_db))
+                 refused_n   = len(summary.refused_db),
+                 incomplete_f = any(
+                     (item.get("kind") == "platform-failed"
+                      and item.get("step") != "shutdown")
+                     or (item.get("kind") == "tree-done"
+                         and item.get("unrun_n"))
+                     for item in event_list))
 
 
 def exit_code_of(tally):
     """RETURN: E_ExitCode, what a run that came to 'tally' exits with
                (E-1) -- the one place the rule stands."""
+    #  INCOMPLETE FIRST (F-5): cases a failed platform left unrun outweigh
+    #  every verdict of those that ran.
+    if tally.incomplete_f: return E_ExitCode.INCOMPLETE
     if tally.fault_tuple or tally.good_f is False or tally.fail_n > 0 \
        or (tally.case_n and tally.good_f is None):
         return E_ExitCode.FAULT
@@ -564,25 +560,30 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
         return E_ExitCode.REFUSED
 
     # Execution bounds and constraints
-    #  '--strategy' CARRIES BOTH QUESTIONS AS A COMMA LIST (O-27):
-    #  'parallel,longest-first', or 'p,lf'. The words may stand in
-    #  either order; 'words_of' refuses an unknown one and a
-    #  contradiction, and defaults whichever enum went unnamed.
-    strategy        = E_SchedulerTestRun_Strategy.LINEAR if arguments.dbd \
-                      else DEFAULT_STRATEGY
-    selection_order = DEFAULT_SELECTION_ORDER
-    #  '--deterministic' IS SUGAR for '--strategy=linear,name-sorted'
-    #  (O-30). Both given is refused: the one says 'I choose', the
+    #  '--deterministic' IS '--strategy=linear' (U-78); '--dbd', a third
+    #  spelling, is gone (ruled 2026-12-10, plan/49 P-1). '--deterministic'
+    #  beside '--strategy=' is refused: the one says 'I choose', the
     #  other 'choose nothing that the tree does not state'.
+    strategy = DEFAULT_STRATEGY
     if arguments.deterministic and arguments.strategy is not None:
         return _abort(write, "'--deterministic' and '--strategy=' cannot "
                       "both stand: the first IS '--strategy=%s'"
                       % DETERMINISTIC_SPEC)
     if arguments.deterministic: arguments.strategy = DETERMINISTIC_SPEC
+    #  '--lenient=build,deploy' (spec/50 D-9; ruled 2026-12-08 (a)): a
+    #  platform's failure skips by default; these two stages may.
+    lenient_tuple = ()
+    if arguments.lenient is not None:
+        lenient_tuple = tuple(word.strip()
+                              for word in arguments.lenient.split(","))
+        alien = [word for word in lenient_tuple
+                 if word not in ("build", "deploy")]
+        if alien or not lenient_tuple:
+            return _abort(write, "'--lenient=' takes 'build', 'deploy' or "
+                          "'build,deploy', not '%s'" % arguments.lenient)
     if arguments.strategy is not None:
-        strategy, selection_order, refusal = words_of(arguments.strategy)
+        strategy, refusal = words_of(arguments.strategy)
         if refusal is not None: return _abort(write, refusal)
-        if arguments.dbd: strategy = E_SchedulerTestRun_Strategy.LINEAR
 
     worker_max_n = os.cpu_count() or 1
     if arguments.jobs is not None:
@@ -606,12 +607,13 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             record          = False if arguments.no_store else None,
             worker_max_n    = worker_max_n,
             strategy        = strategy,
-            selection_order = selection_order,
             variant_text    = arguments.variant,
             timing_f        = arguments.timing,
             despite_stain_f = despite_stain_f,
-            force_run_f     = force_run_f or arguments.force_run
-        )
+            force_run_f     = force_run_f or arguments.force_run,
+            lenient_tuple   = lenient_tuple
+        ),
+        argv      = tuple(argv)
     )
 
     #  The face knows its own sink; display knows what a terminal is

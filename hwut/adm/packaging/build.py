@@ -8,6 +8,12 @@ PURPOSE: BUILDING THE INSTALLATION PACKAGES (adm/WORK/spec/24). The SAME
     python3 adm/packaging/build.py stage <dir>     the stage alone
     python3 adm/packaging/build.py wheel <dir>     hwut-<version>-py3-none-any.whl
     python3 adm/packaging/build.py deb <dir>       hwut_<version>_all.deb
+    python3 adm/packaging/build.py daemon <dir>    hwut_daemon-<version>-py3-none-<tag>.whl
+                                                   for THIS machine's system:
+                                                   the packed daemon of a
+                                                   remote host (plan/50
+                                                   PF-6c), run once on each
+                                                   system the release serves
     python3 adm/packaging/build.py image <dir>     ghcr.io/fschaef/hwut:<version>,
                                                    the deb in 'adm/packaging/
                                                    Containerfile'; <dir> the
@@ -378,8 +384,10 @@ def main(argv):
             2, the command line cannot be read.
             1, the build failed (said on stderr).
     """
-    if len(argv) != 2 or argv[0] not in ("stage", "wheel", "deb", "image"):
-        sys.stderr.write("usage: build.py stage|wheel|deb|image <dir>\n")
+    if len(argv) != 2 or argv[0] not in ("stage", "wheel", "deb", "image",
+                                         "daemon"):
+        sys.stderr.write("usage: build.py stage|wheel|deb|image|daemon "
+                         "<dir>\n")
         return 2
     command, directory = argv
     try:
@@ -388,6 +396,9 @@ def main(argv):
                 sys.stderr.write("REFUSED: '%s' is not empty\n" % directory)
                 return 2
             print("STAGED: %s" % stage(directory))
+        elif command == "daemon":
+            from hwut.services import daemon_build
+            return int(daemon_build.main(["--wheel", directory]))
         elif command == "wheel":
             print("BUILT: %s" % wheel(directory))
         elif command == "deb":

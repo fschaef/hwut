@@ -1,0 +1,9 @@
+--- first run
+$ hwut.run -p local -p linux   [exit 2]
+    REFUSED: PLATFORM missing: linux -- host 'ci@unknown' does not answer on ssh with the key, or its host key is not known: Host key verification failed.
+    b's book here:  no row
+    b's OUT here:   False
+    b's OUT there:  False
+    daemon sent:    no
+SUCCESS: an ssh host's part runs there and is booked here.
+<hwut-end>

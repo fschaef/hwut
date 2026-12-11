@@ -1,0 +1,35 @@
+
+--- the stated durations [ms] ---
+    alpha/TEST: test-a.py one     300
+    alpha/TEST: test-a.py two     400
+    alpha/TEST: test-b.py        5000
+    beta/TEST: test-a.py         900
+    beta/TEST: test-z.py         100
+
+--- big chunk first: the ranks ---
+    rank  0  FRAME   alpha/TEST: on_entry
+    rank  1  BUILD   alpha/TEST: build[make test-a.py]
+    rank  2  TEST    alpha/TEST: test-a.py one
+    rank  5  TEST    alpha/TEST: test-a.py two
+    rank  3  TEST    alpha/TEST: test-b.py
+    rank  6  FRAME   alpha/TEST: on_exit
+    rank  4  TEST    beta/TEST: test-a.py
+    rank  7  TEST    beta/TEST: test-z.py
+    rank  8  TEST    delta/TEST: test-d.py
+    rank  9  FRAME   delta/TEST: on_exit
+
+--- no link is injected ---
+    links with durations 13, without 13
+
+--- the flow at one job: lowest rank of the admissible ---
+    alpha/TEST: on_entry                 (of 4 admissible)
+    alpha/TEST: build[make test-a.py]    (of 4 admissible)
+    alpha/TEST: test-a.py one            (of 5 admissible)
+    alpha/TEST: test-b.py                (of 5 admissible)
+    beta/TEST: test-a.py                 (of 4 admissible)
+    alpha/TEST: test-a.py two            (of 3 admissible)
+    alpha/TEST: on_exit                  (of 3 admissible)
+    beta/TEST: test-z.py                 (of 2 admissible)
+    delta/TEST: test-d.py                (of 1 admissible)
+    delta/TEST: on_exit                  (of 1 admissible)
+<hwut-end>

@@ -457,7 +457,7 @@ def main(argv=None, write=None, write_error=None):
         #  READ ONLY TO REFUSE EARLY (O-27). Stability hands the spec
         #  back to 'hwut.run' verbatim; it parses here so that a bad
         #  word is named at the door rather than once per repetition.
-        _, _, refusal = words_of(arguments.strategy)
+        _, refusal = words_of(arguments.strategy)
         if refusal is not None:
             write_refusal(write, "REFUSED: %s" % refusal, USAGE)
             return E_ExitCode.REFUSED

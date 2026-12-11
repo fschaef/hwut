@@ -1,0 +1,33 @@
+the wrong stage, 'local' (each step asserts where it starts)
+    (new)                                                     -> UNPREPARED
+    REFUSED  setup without a passed check       platform 'local': setup without a passed check
+    REFUSED  launch before setup                platform 'local': launch from stage UNPREPARED
+    REFUSED  shutdown before launch             platform 'local': shutdown from stage UNPREPARED
+    REFUSED  teardown before setup              platform 'local': teardown from stage UNPREPARED
+    REFUSED  setup while active                 platform 'local': setup from stage ACTIVE
+    REFUSED  teardown while active              platform 'local': teardown from stage ACTIVE
+    REFUSED  instance 1 launched twice          platform 'local': instance 1 launched twice
+    REFUSED  shutdown of instance 2, not launched platform 'local': instance 2 was not launched
+the walk, a container whose image is built
+    (new)                                                     -> UNPREPARED
+    check        passed                                       -> UNPREPARED
+    check        passed                                       -> UNPREPARED
+    setup        passed                                       -> PREPARED
+    check        passed                                       -> PREPARED
+    launch 1     passed                                       -> ACTIVE
+    launch 2     passed                                       -> ACTIVE
+    shutdown 1   passed                                       -> ACTIVE
+    shutdown 2   passed                                       -> PREPARED
+    teardown     passed                                       -> UNPREPARED
+    REFUSED  setup again without a new check    platform 'linux': setup without a passed check
+a setup that fails
+    check        passed                                       -> UNPREPARED
+    setup        NOT PROVIDED: image build failed             -> UNPREPARED
+check, then setup, of an image that stands: the engine calls
+    $ podman image inspect hwut-dev
+  OK  : every step from the wrong stage: refused
+  OK  : check changes no stage; ACTIVE until the last instance ended
+  OK  : a failed setup: NOT PROVIDED, the stage stays UNPREPARED
+  OK  : the image asked for once
+SUCCESS: the stages of a platform.
+<hwut-end>

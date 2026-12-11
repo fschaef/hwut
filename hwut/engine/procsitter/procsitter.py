@@ -567,8 +567,12 @@ class Procsitter:
         #  it is rounded UP, so a stated cap is never silently
         #  tightened.
         import math
-        cpu_sec    = int(math.ceil(self.config.max_cpu_time_sec))
-        fsize_byte = int(math.ceil(self.config.max_file_size_mb * 1024 * 1024))
+        #  NO LIMIT ('none', plan/50 PF-5b): the rlimit is left alone.
+        cpu_sec    = None if self.config.max_cpu_time_sec is None \
+                     else int(math.ceil(self.config.max_cpu_time_sec))
+        fsize_byte = None if self.config.max_file_size_mb is None \
+                     else int(math.ceil(self.config.max_file_size_mb
+                                        * 1024 * 1024))
 
         def preexec():
             # Child context, post-fork pre-exec: keep it minimal; a cap
@@ -576,12 +580,14 @@ class Procsitter:
             # NOTE: RLIMIT_NPROC is NOT set here -- it is a per-REAL-USER
             # cap, not per-call, and starves legitimate builds on a busy
             # machine (module header). max_pids is the watchdog's job.
-            with suppress(ValueError, OSError, TypeError):
-                resource.setrlimit(resource.RLIMIT_CPU,
-                                   (cpu_sec, cpu_sec + 1))
-            with suppress(ValueError, OSError, TypeError):
-                resource.setrlimit(resource.RLIMIT_FSIZE,
-                                   (fsize_byte, fsize_byte))
+            if cpu_sec is not None:
+                with suppress(ValueError, OSError, TypeError):
+                    resource.setrlimit(resource.RLIMIT_CPU,
+                                       (cpu_sec, cpu_sec + 1))
+            if fsize_byte is not None:
+                with suppress(ValueError, OSError, TypeError):
+                    resource.setrlimit(resource.RLIMIT_FSIZE,
+                                       (fsize_byte, fsize_byte))
 
         return preexec, unenforced
 
@@ -628,7 +634,8 @@ class Procsitter:
                     await self._kill_ladder(process)
                     return
             else:
-                if now - t0 >= self.config.max_wall_clock_sec:
+                if self.config.max_wall_clock_sec is not None \
+                   and now - t0 >= self.config.max_wall_clock_sec:
                     state.set_cause(E_Containment.FAIL_WALL_CLOCK_EXCEEDED)
                     await self._kill_ladder(process)
                     return
@@ -643,6 +650,7 @@ class Procsitter:
                 if main is not None:
                     self._sample(main, state)
                     if state.peak_memory_mb is not None \
+                       and self.config.max_memory_mb is not None \
                        and state.peak_memory_mb > self.config.max_memory_mb \
                        and self._current_memory_mb(main) \
                            > self.config.max_memory_mb:
@@ -650,6 +658,7 @@ class Procsitter:
                         await self._kill_ladder(process)
                         return
                     if state.peak_pids is not None \
+                       and self.config.max_pids is not None \
                        and state.peak_pids > self.config.max_pids:
                         state.set_cause(E_Containment.FAIL_PIDS_EXCEEDED)
                         await self._kill_ladder(process)
@@ -659,7 +668,8 @@ class Procsitter:
                     if usage_mb is not None:
                         state.peak_disk_mb = max(state.peak_disk_mb or 0.0,
                                                  usage_mb)
-                        if usage_mb > self.config.max_disk_mb:
+                        if self.config.max_disk_mb is not None \
+                           and usage_mb > self.config.max_disk_mb:
                             state.set_cause(
                                 E_Containment.FAIL_DISK_USAGE_EXCEEDED)
                             await self._kill_ladder(process)

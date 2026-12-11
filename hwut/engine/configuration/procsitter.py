@@ -20,23 +20,24 @@ from dataclasses import dataclass, field
 @dataclass(frozen=True, slots=True)
 class ProcsitterConfig:
     """THE PER-CALL CONTRACT: every field is a CAP the procsitter
-    ENFORCES. Each field's explanation is its 'doc' metadata."""
-    max_wall_clock_sec: float = field(default=300.0, metadata={"doc":
+    ENFORCES. Each field's explanation is its 'doc' metadata. A limit
+    set to None is NO LIMIT: the author wrote 'none' (plan/50 PF-5b)."""
+    max_wall_clock_sec: float | None = field(default=300.0, metadata={"doc":
         "the call's total lifetime, from launch to end, in seconds; "
         "bounds a call that is WORKING"})
-    max_cpu_time_sec:   int   = field(default=300, metadata={"doc":
+    max_cpu_time_sec:  int | None = field(default=300, metadata={"doc":
         "CPU seconds of the whole process group (RLIMIT_CPU); a call "
         "that spins is caught here even where the wall clock has room"})
-    max_memory_mb:      int   = field(default=512, metadata={"doc":
+    max_memory_mb:     int | None = field(default=512, metadata={"doc":
         "resident set size of the whole process group in MB, watched; "
         "exceeding it ends the call"})
-    max_pids:           int   = field(default=32, metadata={"doc":
+    max_pids:          int | None = field(default=32, metadata={"doc":
         "processes the call may hold at once (RLIMIT_NPROC): the "
         "fork-bomb cap"})
-    max_file_size_mb:   int   = field(default=10, metadata={"doc":
+    max_file_size_mb:  int | None = field(default=10, metadata={"doc":
         "PER FILE (RLIMIT_FSIZE): one file the call writes may not grow "
         "past this many MB"})
-    max_disk_mb:        int   = field(default=100, metadata={"doc":
+    max_disk_mb:       int | None = field(default=100, metadata={"doc":
         "what the call HOLDS on disk in MB -- its scratch ground and the "
         "files it created under the work dir, walked over st_blocks; the "
         "many-files cap a per-file limit cannot catch; a sibling's files "

@@ -27,7 +27,7 @@ from ....support.test_writing.python.hwut_hocon import (ScalarNode,
 from ...bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
 from ...compare.api import constraint_fault_of
 from ...              import platforms
-from .configuration_tree import (TestParameters, TestAppSpec, DirectorySpec,
+from .configuration_tree import (NO_LIMIT, TestParameters, TestAppSpec, DirectorySpec,
                             LanguageSetup, Build, Deploy, Caps, Tolerance, DiffDisplayParameters, Target, E_Origin,
                             KEY_TO_FIELD, ROOT_ONLY_KEY_SET, Variant,
                             BUILD_FRAMEWORK_TUPLE)
@@ -393,6 +393,14 @@ def _choices(entry, file, fault_list, choice_position_db=None):
                         E_FaultKind.VOCABULARY, file, inner.key_position,
                         "'%s' cannot be a choice attribute"
                         % inner.key))
+                elif inner.key == "requires":
+                    #  THE PLATFORM IS THE APPLICATION'S (ruled 2026-12-08;
+                    #  plan P-25): a choice chooses none.
+                    fault_list.append(Fault(
+                        E_FaultKind.VOCABULARY, file, inner.key_position,
+                        "'requires' cannot be a choice attribute: the "
+                        "platform is chosen for the test application => "
+                        "state it beside 'title'"))
                 elif inner.key in KEY_TO_FIELD:
                     _parameter(inner, parameters, file, fault_list,
                                position_db)
@@ -423,6 +431,16 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
             for inner in entry.node.entry_list:
                 position_db["%s.%s" % (key, inner.key)] = \
                                                     inner.key_position
+                #  EACH CAP OF EACH PLATFORM'S BLOCK has its own place
+                #  (plan/50 PF-5): 'caps.platform.local.timeout_sec'.
+                if key == "caps" and inner.key == "platform" \
+                   and isinstance(inner.node, ObjectNode):
+                    for block in inner.node.entry_list:
+                        if not isinstance(block.node, ObjectNode): continue
+                        for cap in block.node.entry_list:
+                            position_db["caps.platform.%s.%s"
+                                        % (block.key, cap.key)] = \
+                                                    cap.key_position
             #  WHERE THE LAWS STAND, for a refusal judged after the fold
             #  ('explorer._constraint_module_refused'): the list's place,
             #  as this door names it.
@@ -470,8 +488,8 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
         value = _deploy(entry, file, fault_list)
         if value is not None: parameter_db["deploy"] = value
     elif key == "requires":
-        #  THE TOOLS ONE TEST NEEDS (intend/26 o-59): the header's, or a
-        #  choice's, added to its directory's.
+        #  THE TOOLS ONE TEST APPLICATION NEEDS (intend/26 o-59; ruled
+        #  2026-12-08): the header's, added to its directory's.
         value = _string_list_or_empty(entry, file, fault_list)
         if value is not None and any(not t.strip() for t in value):
             fault_list.append(Fault(
@@ -842,7 +860,7 @@ def _diff_display_parameters(entry, file, fault_list):
     return DiffDisplayParameters(**field_db)
 
 
-def _caps(entry, file, fault_list):
+def _caps(entry, file, fault_list, platform_f=False):
     """
     RETURN: Caps, what the author permits the process to spend and reach.
             None, the value is no scope (fault recorded).
@@ -859,6 +877,10 @@ def _caps(entry, file, fault_list):
 
     field_db = {}
     for inner in node.entry_list:
+        #  'none' -- NO LIMIT (plan/50 PF-5b): a value, not an absence.
+        if inner.key in _CAP_POSITIVE_SET and _null_f(inner.node):
+            field_db[inner.key] = NO_LIMIT
+            continue
         if inner.key in _CAP_POSITIVE_SET:
             value = _number(inner, file, fault_list)
             if value is None: continue
@@ -875,11 +897,60 @@ def _caps(entry, file, fault_list):
             value = _string_list(inner, file, fault_list)
             if value is not None:
                 field_db["write_directory_list"] = value
+        elif inner.key == "platform" and not platform_f:
+            value = _caps_platform(inner, file, fault_list)
+            if value is not None:
+                field_db["platform_db"] = value
+                field_db["platform_position_db"] = {
+                    name.key: (file, name.key_position)
+                    for name in inner.node.entry_list}
         else:
             fault_list.append(Fault(
                 E_FaultKind.VOCABULARY, file, inner.key_position,
-                "unknown cap '%s'" % inner.key))
+                "unknown cap '%s'" % inner.key
+                if inner.key != "platform" else
+                "'platform' stands in 'caps' alone, not in a platform's "
+                "block"))
+    #  THE GENERAL PART STANDS IN THE ROOT ALONE (plan/50 PF-5c, ruled
+    #  2026-12-09): elsewhere a cap is said for a platform by name.
+    if not platform_f and not _root_conf_f(file):
+        for inner in node.entry_list:
+            if inner.key in field_db and inner.key != "platform_db" \
+               and inner.key != "platform":
+                fault_list.append(Fault(
+                    E_FaultKind.VOCABULARY, file, inner.key_position,
+                    "'%s' for every platform stands in 'HWUT_ROOT/"
+                    "setup.conf' alone => say it for a platform: 'caps { "
+                    "platform { local { %s = ... } } }' ('hwut.renovate' "
+                    "rewrites it)" % (inner.key, inner.key)))
+                break
     return Caps(**field_db)
+
+
+def _root_conf_f(file):
+    """RETURN: bool, True where 'file' is a 'HWUT_ROOT/setup.conf'."""
+    part_list = os.path.normpath(str(file)).split(os.sep)
+    return part_list[-2:] == ["HWUT_ROOT", "setup.conf"]
+
+
+def _caps_platform(entry, file, fault_list):
+    """
+    RETURN: dict, platform name -> Caps, the region of FREE NAMES in
+            'caps { platform { <name> { ... } } }' (plan/50 PF-5);
+            None, the value is no scope (fault recorded).
+    """
+    node = entry.node
+    if not isinstance(node, ObjectNode):
+        fault_list.append(Fault(
+            E_FaultKind.TYPE, file, _position_of(node, entry),
+            "'platform' in 'caps' is a scope: one block per platform "
+            "name, 'platform { board { timeout_sec = 900 } }'"))
+        return None
+    platform_db = {}
+    for inner in node.entry_list:
+        caps = _caps(inner, file, fault_list, platform_f=True)
+        if caps is not None: platform_db[inner.key] = caps
+    return platform_db
 
 
 #  What each marker pair encloses, for the message that refuses a bad one.
@@ -1119,8 +1190,9 @@ def _platform(entry, file, fault_list):
             None, else: every fault recorded by name, nothing run.
 
     hwut reads 'name', 'kind' and 'tools' (intend/26 o-50); every other
-    key is the kind's, and the kind checks it ('platforms.check', ruling
-    14). 'local' takes 'tools' alone (o-56).
+    key is the kind's, and the kind checks it ('platforms.entry_faults', ruling
+    14). 'local' takes 'tools' and the step scripts (run O-57; o-56 before:
+    'tools' alone).
     """
     if not isinstance(entry.node, ListNode):
         fault_list.append(Fault(
@@ -1195,14 +1267,12 @@ def _platform_entry(item, file, fault_list):
             "a 'platform' entry without 'name'"))
         return None
     if name == platforms.LOCAL:
-        other_tuple = tuple(k for k in spec if k not in ("name", "tools"))
-        if other_tuple:
-            fault_list.append(Fault(
-                E_FaultKind.VOCABULARY, file,
-                position_db.get(other_tuple[0], item.position),
-                "platform 'local' takes 'tools' alone -- it is this "
-                "machine, called as ever (intend/26 o-56)"))
-            return None
+        for key, text in platforms.entry_faults(
+                name, {k: v for k, v in spec.items() if k != "tools"}):
+            fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
+                                    position_db.get(key, item.position),
+                                    text))
+            ok_f = False
         return (name, spec) if ok_f else None
     kind = spec.get("kind")
     if kind is None:
@@ -1217,8 +1287,8 @@ def _platform_entry(item, file, fault_list):
             "platform '%s': kind '%s' is not known -- known: %s"
             % (name, kind, ", ".join(platforms.kind_tuple()))))
         return None
-    for key, text in platforms.check(name, {k: v for k, v in spec.items()
-                                            if k != "tools"}):
+    for key, text in platforms.entry_faults(
+            name, {k: v for k, v in spec.items() if k != "tools"}):
         fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
                                 position_db.get(key, item.position), text))
         ok_f = False

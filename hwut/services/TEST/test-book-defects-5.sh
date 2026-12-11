@@ -4,7 +4,7 @@
 # @hwut {
 #     title    = "The book writers' D-63 onwards and the defect list on a52f2a3 (R1, ND-, Q2, S8)"
 #     features = ["services.book.defects_round_2"]
-#     caps     { file_size_mb = 64 }    # 'build-caps' nests a build that writes 12 MB
+#     caps { platform { local { file_size_mb = 64 } } }    # 'build-caps' nests a build that writes 12 MB
 #     choices  = ["header-once", "pipe-quiet", "units-written", "exponent-law",
 #                 "zero-law", "play-neighbour", "play-cut-short",
 #                 "play-no-launch", "propose-ignore", "runner-words",
@@ -261,7 +261,7 @@ EOF
         grep -E "^FAULT|^NOT PLAYED|^RECORDED|^nothing" o.txt | shown ;;
     play-cut-short)
         { echo '#! /bin/bash'; echo '# @hwut { choices = ["x"] }'; echo 'echo "half"'; } > test-cut.sh
-        page test-slow.sh 'choices = ["x"] caps { timeout_sec = 1 }' 'echo "before"' 'sleep 5'
+        page test-slow.sh 'choices = ["x"] caps { platform { local { timeout_sec = 1 } } }' 'echo "before"' 'sleep 5'
         chmod +x test-cut.sh
         for t in test-cut.sh test-slow.sh; do
             echo "== hwut.play $t x"
@@ -372,7 +372,11 @@ PY
         cd "$WORK"
         probe() {
             echo "== hwut.run"
-            "$BIN/hwut.run" --plain > o.txt 2>&1; echo "exit $?"
+            #  '--deterministic': two choices of 'z/TEST' run here, and
+            #  which of two concurrent runs ENDS first is no fact of the
+            #  subject (O-30). MEASURED 2026-12-07: without it the END
+            #  line read 'x' in one pass and 'y' in the next.
+            "$BIN/hwut.run" --plain --deterministic > o.txt 2>&1; echo "exit $?"
             grep -E "^ERROR|FAIL\]|^END|configuration does not read|^RESULTS" o.txt \
                 | grep -v "^ *[|+']" | shown
             echo "== hwut.report.list --fail"; "$BIN/hwut.report.list" --fail
@@ -671,7 +675,7 @@ END
         echo "== a build writing 12 MB, the default caps (10 MB per file)"
         big ""
         echo "== the same, 'build { caps { file_size_mb = 20 } }'"
-        big "caps { file_size_mb = 20 }" ;;
+        big "caps { platform { local { file_size_mb = 20 } } }" ;;
     currencies)
         #  E-206 (RQ-7, ruled 2026-10-29): EUR, USD, GBP, CHF, JPY, each a
         #  dimension of its own, no conversion. MEASURED before: all five

@@ -60,12 +60,10 @@ COLUMNS AND BLOCKS -- what the flow line carries, and what closes it
                         the flow carries no clock
     --show-jobs         a '|<n>|' column with the work standing at that
                         moment; absent, no such column
-    --show-details      every line the run has to give: the BUILD and
-                        SESSION nodes that provision a test, and what
-                        else is provision rather than test. Absent,
-                        only the tests and the directory's own lines
-                        speak -- a FAILING provision node always does,
-                        for a failed precondition is a test result
+    --show-details      today no more than without it: the SESSION
+                        lines it showed left the plan (plan/49 W-4);
+                        a BUILD and a failing provision task speak
+                        either way
     --no-failure-summary
                         drop the closing HINTS block; absent, every
                         hint is named there

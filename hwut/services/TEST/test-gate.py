@@ -322,8 +322,9 @@ def test_plan_agrees():
          "the plan refuses the new test and the new choice"),
         (refused == run_not_run,
          "and the run runs neither: both failed"),
-        (any("test-old.py" == text.strip().split()[0] for text in plan_list
-             if text.strip() and not text.startswith(("REFUSED", "WISH", "REPORT"))),
+        #  A TASK OF THE DRAWN PLAN stands after its glyphs ('+--- ',
+        #  "'--- "; plan/50 P-3).
+        (any(text.rstrip().endswith("--- test-old.py") for text in plan_list),
          "the accepted test is in the plan"),
     ])
     shutil.rmtree(root, ignore_errors=True)

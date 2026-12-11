@@ -28,7 +28,7 @@ DESCRIPTION
        each, rather than three operations each remembering.
 ______________________________________________________________________________
 """
-from   dataclasses import dataclass, field
+from   dataclasses import dataclass, field, replace
 from   enum        import Enum
 from   typing      import Mapping, Optional, Sequence
 from ..bookkeeper.api import STAIN_STDERR_WORD
@@ -106,6 +106,9 @@ class Outcome:
     result:      object                       # TestResult | AcceptResult
     recorded_db: Mapping[str, str] = None
     entry:       Optional[dict]    = None     # the book entry, as written
+    #  WHAT THE BOOK STILL HAS TO BE TOLD ('booked'): configuration,
+    #  goal, choice, stderr ignored. None once booked.
+    pending:     Optional[tuple]   = None
 
     @property
     def verdict(self):
@@ -240,9 +243,15 @@ async def refresh(configuration, choice_name, bookkeeper, force_run=False):
 
 
 async def run_test_held(configuration, request=None, store=None,
-                        provision=None, bookkeeper=None):
+                        provision=None, bookkeeper=None, book_f=True):
     """
     RETURN: Outcome, the operation's result and what the ceremony did.
+
+    'book_f' False: the ceremony provides, compares and records the
+    candidate -- and writes NOTHING into the book. The caller books the
+    Outcome himself ('booked'), when and where he keeps the book: the
+    orchestrator, whose bookkeeper is external to the dispatcher
+    (spec/49 section 7; U-37).
 
     THE HELD ENTRY: the caller HOLDS the test directory and has verified
     the configuration -- an orchestrator spanning a session locks ONCE
@@ -343,18 +352,40 @@ async def run_test_held(configuration, request=None, store=None,
                                                choice_name, groundwork,
                                                request.record)
 
-    #  A DISPLAY DOES NOT RECORD (B-7): a viewing is not a run of
-    #  record, and must not write a verdict into the book.
+    outcome = Outcome(result=result, recorded_db=recorded_db, entry=None,
+                      pending=(configuration, goal, choice_name,
+                               stderr_ignored_f))
+    if book_f: return booked(store, outcome)
+    return outcome
+
+
+def booked(store, outcome):
+    """
+    RETURN: Outcome, 'outcome' with its entry as the book now holds it:
+            the verdict and the report written by the store's
+            bookkeeper, the constraint and stderr notes beside them.
+            The same Outcome, untouched, where it was booked already or
+            was a DISPLAY.
+
+    A DISPLAY DOES NOT RECORD (B-7): a viewing is not a run of record,
+    and must not write a verdict into the book.
+
+    THE SECOND HALF OF 'run_test_held', its own function so that who
+    ran the test and who keeps the book need not be the same (U-37).
+    """
+    if outcome.pending is None: return outcome
+    configuration, goal, choice_name, stderr_ignored_f = outcome.pending
+    result, test_name = outcome.result, configuration.key_name
     entry = None
     if goal is not E_Goal.DISPLAY:
         entry = store.bookkeeper.record(result, configuration, goal,
                                         choice_name)
         _noted_constraint(store, test_name, choice_name, result,
-                          recorded_db)
+                          outcome.recorded_db)
         if goal is not E_Goal.NOMINAL:
             _noted_stderr(store, test_name, choice_name, result,
                           stderr_ignored_f)
-    return Outcome(result=result, recorded_db=recorded_db, entry=entry)
+    return replace(outcome, entry=entry, pending=None)
 
 
 def _noted_stderr(store, test, choice, result, ignored_f):

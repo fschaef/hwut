@@ -1,0 +1,12 @@
+
+--- one dispatcher per chunk, one record per task ---
+    FRAME  on_entry      by RunScriptDispatcher
+        record: name=on_entry good_f=True report=None exit=None booking=False
+    FRAME  on_exit       by RunScriptDispatcher
+        record: name=on_exit good_f=False report=None exit=exited 3 booking=False
+    TEST   test-ok.sh    by CChunkDispatcher
+        record: name=test-ok.sh good_f=True report=None exit=None booking=True
+    TEST   test-diff.sh  by CChunkDispatcher
+        record: name=test-diff.sh good_f=False report=not-equivalent-with-nominal exit=None booking=True
+    all distinct: True
+<hwut-end>

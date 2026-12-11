@@ -144,9 +144,9 @@ def test_header():
            '    build {\n'
            '        framework  = "make"\n'
            '        target     = "special.exe"\n'
-           '        caps { timeout_sec = 300 }\n'
+           '        caps { platform { local { timeout_sec = 300 } } }\n'
            '    }\n'
-           '    caps {\n'
+           '    caps { platform { local {\n'
            '        timeout_sec          = 30\n'
            '        cpu_sec              = 20\n'
            '        memory_mb            = 512\n'
@@ -155,7 +155,7 @@ def test_header():
            '        file_handle_max_n    = 64\n'
            '        network              = false\n'
            '        write_directory_list = ["tmp", "out"]\n'
-           '    }\n'
+           '    } } }\n'
            '    pype        = \"strip.pype\"\n'
            '    tolerance {\n'
            '        numeric_ratio = 0.01\n'
@@ -171,7 +171,7 @@ def test_header():
            '    choices {\n'
            '        one { }\n'
            '        two { tolerance { numeric_ratio = 0.05 }\n'
-           '              caps { timeout_sec = 5 } }\n'
+           '              caps { platform { local { timeout_sec = 5 } } } }\n'
            '    }\n'
            '}\n')
 
@@ -246,7 +246,7 @@ def test_deploy():
     header("the scope: 'flash' and 'caps'",
            '@hwut {\n'
            '    title   = "T"\n'
-           '    deploy { flash = "./copy.sh"  caps { timeout_sec = 600 } }\n'
+           '    deploy { flash = "./copy.sh"  caps { platform { local { timeout_sec = 600 } } } }\n'
            '}\n')
     header("refused: an unknown key, a wrong shape, an empty command",
            '@hwut {\n'
@@ -267,8 +267,8 @@ def test_types():
            '    tolerance { numeric_ratio = 1.5  whitespace = "maybe"\n'
            '                analogy = ["((", "))", "extra"] }\n'
            '    build   = yes\n'
-           '    caps    { timeout_sec = \"fast\"  memory_mb = -1\n'
-           '              bandwidth   = 10 }\n'
+           '    caps    { platform { local { timeout_sec = \"fast\"  memory_mb = -1\n'
+           '              bandwidth   = 10 } } }\n'
            '    choices = [\"one\", { a = 1 }]\n'
            '}\n')
 

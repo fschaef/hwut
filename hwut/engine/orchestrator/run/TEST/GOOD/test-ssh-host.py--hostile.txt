@@ -1,0 +1,14 @@
+--- first run
+$ hwut.run -p local -p linux   [exit 4]
+    DIR  a/TEST
+    START test-a.sh
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+    NOTE: platform 'linux' NOT FUNCTIONAL (active): host 'linux' sent a record of 'test-b.sh' that may not be read (a record may not build 'posix.system'); not booked; take it out: '--exclude-platform linux'.
+    b's book here:  no row
+    b's OUT here:   False
+    b's OUT there:  False
+    daemon sent:    sent .hwut/daemon/<v>/hwut-daemon
+    the command ran here: False
+SUCCESS: an ssh host's part runs there and is booked here.
+<hwut-end>

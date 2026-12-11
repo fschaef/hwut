@@ -19,6 +19,9 @@ EXIT STATUS, common to every face -- ONE enum, 'E_ExitCode'
                 refused at the door, by name, with the usage line
     3  EMPTY    the command line reads, and asks for NOTHING: a wish
                 that selects no test, a tree holding no test directory
+    4  INCOMPLETE  a platform failed (setup, launch, or while active)
+                and its cases were skipped, unbooked -- 'hwut.run'
+                alone; wins over FAULT (spec/50 D-9, F-5)
   141  SIGPIPE  the unix convention 128+13: the reader hung up; the
                 face went quiet instead of crashing
 
@@ -34,8 +37,12 @@ The faces:
                  can be read back (R-50).
 
     hwut.plan    (plan.py)
-                 what the framework INTENDS: the test plan -- nodes,
-                 links, exclusion sets (see orchestrator/plan). The
+                 what the framework INTENDS: the plan the ORCHESTRATOR
+                 makes of the tree below the directory -- the one
+                 'hwut.run' would run --, drawn as a tree: a platform's
+                 steps, each directory's tasks in the run's order under
+                 what supports them, a living application as one
+                 process, the exclusion sets (plan/50 P-3). The
                  selection keywords state the wish: '--fail', '--pass',
                  '--since=<point>', '--until=<point>', '--glob
                  <target>' (several times, OR'ed among themselves;

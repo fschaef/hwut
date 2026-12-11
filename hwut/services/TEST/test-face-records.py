@@ -96,10 +96,9 @@ def test_reuse():
     print("   the plan is empty; what matters is that it is a RECORD")
     result = plan.do(plan.Request(directory=TEST))
     print("    wish        : %s" % result.wish_text)
-    print("    nodes       : %s" % [node.name for node in result.node_tuple])
-    print("    kinds       : %s" % sorted({n.kind for n in result.node_tuple}))
-    print("    links       : %s" % [(l.source, l.arrow, l.target)
-                                    for l in result.link_tuple])
+    print("    rows        : %s" % [row.name for row in result.row_tuple])
+    print("    kinds       : %s" % sorted({r.kind for r in result.row_tuple}))
+    print("    steps       : %s" % list(result.step_tuple))
     print("    exclusions  : %s" % [list(e) for e in result.exclusion_tuple])
     print("    fault_f     : %s" % result.fault_f)
 

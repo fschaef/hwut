@@ -23,7 +23,7 @@ from dataclasses import replace
 
 from ...bookkeeper.api  import StoreConfig
 from ..exploration.selection import naming_of           # noqa: F401
-from ..exploration.configuration_tree import BUILD_FRAMEWORK_TUPLE
+from ..exploration.configuration_tree import BUILD_FRAMEWORK_TUPLE, NO_LIMIT
 from ...operations.build_action  import BuildConfig, E_BuildSystem
 from ...operations.configuration import (E_SourceKind,
                                          TestChoiceConfiguration,
@@ -64,7 +64,7 @@ def interpreter_of(language, language_setup):
 
 def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
                           timing_f=False, language_setup=None,
-                          free_disk_min_mb=None):
+                          free_disk_min_mb=None, platform=None):
     """
     RETURN: TestConfiguration for 'app' as it stands in 'directory' --
             source kind and interpreter from the language, the build
@@ -87,6 +87,11 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
     'free_disk_min_mb' is the root's floor of free space on every disk
     (D-24); None leaves procsitter's own.
 
+    'platform' names the platform the application runs on ('local' where
+    None): every 'caps' -- the application's, each choice's, the
+    build's, the deploy's -- is read for it (plan/50 PF-5): its block
+    of 'caps.platform' over the general part.
+
     'timing_f' asks for the RUN'S CADENCE ('--timing'): the per-line
     delta times are kept beside the candidate. It is the ONLY thing
     that raises a StoreConfig here -- WHERE and HOW MUCH is kept is the
@@ -108,7 +113,9 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
     #  where the header names no choice at all.
     base  = ProcsitterConfig() if free_disk_min_mb is None \
             else ProcsitterConfig(min_free_disk_mb=free_disk_min_mb)
-    caps  = _caps_of(app.root, base) if app.root is not None else base
+    platform = platform or "local"
+    caps  = _caps_of(app.root, base, platform) if app.root is not None \
+            else base
     interpreter = None
     if build is not None:
         source_kind = E_SourceKind.COMPILED
@@ -121,7 +128,8 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
     #  EVERY CHOICE CARRIES ITS OWN CAPS, COMPLETE (O-20): the record
     #  resolves no default, so the fold happens HERE, once, and the
     #  consumers read what they are handed.
-    choice_db = {choice: _choice_of(parameters, _caps_of(parameters, caps),
+    choice_db = {choice: _choice_of(parameters,
+                                    _caps_of(parameters, caps, platform),
                                     directory)
                  for choice, parameters in app.choice_db.items()}
 
@@ -136,7 +144,7 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
         #  'build { caps { ... } }' CAPS THE BUILD (configuration_tree.Build:
         #  "the caps at choice level cap the RUN"), folded onto the
         #  application's.
-        build_caps     = (_caps_of(root.build, caps)
+        build_caps     = (_caps_of(root.build, caps, platform)
                           if build is not None and root.build is not None
                              and root.build.caps is not None else None),
         #  'deploy = "<command>"' IS 'deploy { flash = "<command>" }'
@@ -145,7 +153,7 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
         deploy         = (tuple(shlex.split(root.deploy.flash))
                           if root.deploy is not None
                              and root.deploy.flash else None),
-        deploy_caps    = (_caps_of(root.deploy, caps)
+        deploy_caps    = (_caps_of(root.deploy, caps, platform)
                           if root.deploy is not None
                              and root.deploy.caps is not None else None),
         interactive    = any(p.interactive for p in
@@ -177,10 +185,12 @@ def _build_of(parameters, source_file):
     return BuildConfig(_BUILD_SYSTEM_DB[framework], [target])
 
 
-def _caps_of(parameters, inherited=None):
+def _caps_of(parameters, inherited=None, platform="local"):
     """
-    RETURN: ProcsitterConfig, the stated caps folded onto 'inherited',
-            or onto procsitter's own defaults where none is given.
+    RETURN: ProcsitterConfig, the stated caps -- read for 'platform':
+            its 'caps.platform' block over the general part (plan/50
+            PF-5) -- folded onto 'inherited', or onto procsitter's own
+            defaults where none is given.
 
     CAPS TRAVEL BY INHERITANCE (O-20): the application's word stands
     over procsitter's, and a choice's word stands over both. A cap the
@@ -190,10 +200,13 @@ def _caps_of(parameters, inherited=None):
     base = inherited if inherited is not None else ProcsitterConfig()
     field_db = {}
     caps = parameters.caps
+    if caps is not None: caps = caps.for_platform(platform)
     if caps is not None:
         for source, target in _CAPS_FIELD_DB.items():
             value = getattr(caps, source)
-            if value is not None: field_db[target] = value
+            #  'none' IS NO LIMIT (plan/50 PF-5b): procsitter's None.
+            if value is NO_LIMIT:  field_db[target] = None
+            elif value is not None: field_db[target] = value
     return replace(base, **field_db) if field_db else base
 
 
@@ -202,7 +215,7 @@ def _caps_of(parameters, inherited=None):
 SCRIPT_CAPS = ProcsitterConfig(max_wall_clock_sec=60.0)
 
 
-def script_config_of(directory_spec, env=None):
+def script_config_of(directory_spec, env=None, platform="local"):
     """
     RETURN: ProcsitterConfig, the caps a script of the directory runs
             under -- 'on_entry', 'on_exit', 'on_before_test',
@@ -210,17 +223,22 @@ def script_config_of(directory_spec, env=None):
             'SCRIPT_CAPS' with the directory's 'script_caps' folded on,
             the root's 'free_disk_min_mb' as the floor, 'env' as the
             environment overlay, 'PYTHONPATH' led by hwut's own package
-            ('support_env').
+            ('support_env'). 'script_caps' is read for 'platform'
+            (plan/50 PF-5): a directory's scripts run where hwut runs,
+            'local' unless said.
     """
     base = SCRIPT_CAPS
     floor = getattr(directory_spec, "free_disk_min_mb", None)
     if floor is not None: base = replace(base, min_free_disk_mb=floor)
     stated = getattr(directory_spec, "script_caps", None)
+    if stated is not None and hasattr(stated, "for_platform"):
+        stated = stated.for_platform(platform)
     field_db = {}
     if stated is not None:
         for source, target in _CAPS_FIELD_DB.items():
             value = getattr(stated, source)
-            if value is not None: field_db[target] = value
+            if value is NO_LIMIT:  field_db[target] = None
+            elif value is not None: field_db[target] = value
     field_db["env"] = support_env(env)
     return replace(base, **field_db)
 

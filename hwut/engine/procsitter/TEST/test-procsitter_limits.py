@@ -29,7 +29,7 @@
 #     #  and every choice after it. The outer cap is raised to what the
 #     #  storm can reach; 'interactive' keeps every choice in ONE
 #     #  process, so the cap is the application's (O-20).
-#     caps { child_process_max_n = 128 }
+#     caps { platform { local { child_process_max_n = 128 } } }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

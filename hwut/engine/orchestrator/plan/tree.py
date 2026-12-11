@@ -28,7 +28,7 @@ UNACCEPTED_REASON   = ("the nominal carries lines nobody has accepted: "
 NOT_ACCEPTED_REASON = "no nominal stands in GOOD/: not accepted, not run"
 
 
-def admit_of(directory, app_set=None, tolerated=()):
+def admit_of(directory, app_set=None, tolerated=(), caps_platform_of=None):
     """
     RETURN: callable, 'admit(test, choice)': None where the case may be
             RUN, a refusal reason else. THE GATE, in one place, for the
@@ -56,7 +56,8 @@ def admit_of(directory, app_set=None, tolerated=()):
     'confinement'.
     """
     confined = None if app_set is None \
-               else confinement.admit_of(app_set, tolerated=tolerated)
+               else confinement.admit_of(app_set, tolerated=tolerated,
+                                         caps_platform_of=caps_platform_of)
 
     def admit(test, choice):
         info = of_case(directory, test, choice)
@@ -96,6 +97,13 @@ class CTreePlanEntry:
     wish_skipped_n: int = 0      # cases the wish did not want
     refused_tuple: tuple = ()   # (name, reason): not run, and said so
     conf_fault_tuple: tuple = () # the unreadable configuration governing it
+    #  THE TOOLBOX PER APPLICATION (plan/50 PF-C): source file -> what
+    #  its platform lays over the environment of its calls; None: nothing.
+    env_db:        dict | None = None
+    #  THE TOOLBOX'S OWN PROBES (U-43, plan/50 P-5): source file -> (its
+    #  Platform, the tools the application requires of it); its
+    #  'lacking_db' is known once the platform launched.
+    toolbox_db:    dict | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,13 +119,17 @@ class CTreePlan:
     #  at the end (R-6).
     not_run_tuple: tuple = ()
     not_run_n:     int   = 0
-    #  THE BUBBLES HANDED TO A PLATFORM (spec/42 sections 4, 5): pairs
-    #  (CBubbleDecision, the far 'hwut.run's words), each run there.
-    handed_tuple:  tuple = ()
+    #  THE PLATFORMS OF THE RUN other than 'local' (plan/50 PF-C): each a
+    #  Platform, PREPARED by 'orchestrate', ACTIVE while the run runs.
+    platform_tuple: tuple = ()
     #  THE DIRECTORIES THE ROSTER RECORDS AND THE DISK DOES NOT HOLD
     #  (CR-2), root-relative as the walk names its own: each one FAILING
     #  case, 'in roster, no such directory'.
     gone_tuple:    tuple = ()
+    #  THE PARTS HANDED TO REMOTE HOSTS (spec/50 s.9): (platform name,
+    #  its entry, the test applications bound to it) -- outside this
+    #  plan, run by each host's daemon, booked here.
+    host_part_tuple: tuple = ()
 
     def __iter__(self):
         """YIELD: [0] CTreePlanEntry  one directory's entry, walk
@@ -139,7 +151,8 @@ class CTreePlan:
 
 def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
                    label_view=None,
-                   build_interview=None, case_gate=None):
+                   build_interview=None, case_gate=None,
+                   case_platform=None):
     """
     RETURN: CTreePlan, one plan per test directory of
             'tree_exploration', each determined for 'wish'.
@@ -153,6 +166,10 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
     run where its bubble runs, the refusal else (a tool its header
     requires and its platform does not announce, intend/26 o-59); None
     admits every case.
+
+    'case_platform' takes the same two and answers a callable
+    'platform_of(test)': the platform of a test application (spec/50
+    section 3), which its TEST nodes carry; None leaves them without.
 
     Raises AssertionError where the wish asks the base and no factory
     was handed down -- refused at the door, not answered by guessing.
@@ -191,12 +208,16 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
             report_list, refused_list = [], []
         else:
             here  = os.path.join(tree_exploration.root, directory)
-            admit = admit_of(here, result.app_set, wish.ignored_cap_tuple)
+            platform_of = None if case_platform is None else \
+                          case_platform(os.path.abspath(here), result.app_set)
+            admit = admit_of(here, result.app_set, wish.ignored_cap_tuple,
+                             platform_of)
             if case_gate is not None:
                 admit = _joined_admit(case_gate(os.path.abspath(here),
                                                 result.app_set), admit)
             plan, report_list, refused_list = determine(
-                result.app_set, task_list, admit=admit)
+                result.app_set, task_list, admit=admit,
+                platform_of=platform_of)
         refused_list = list(result.refused_tuple) + refused_list
         if label_view is not None and wish.glob_tuple:
             met, visible = task_list.glob_reach(result.app_set)

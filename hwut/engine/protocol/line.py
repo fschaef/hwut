@@ -46,7 +46,7 @@ CONTENT_DB = {
     "run-ended":  ("csv",    None),
     "fault":      ("string", ("directory",)),
     "report":     ("string", ("directory",)),
-    "refused":    ("string", ("directory", "node")),
+    "refused":    ("string", ("directory", "task")),
     #  NO FREE TEXT: there is one reason a file is silent and the
     #  closing NOTE says it once, so the line carries names alone.
     "silent":     ("csv",    None),

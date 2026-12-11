@@ -366,57 +366,6 @@ class Wish:
     #  'requires' (inherited), its header's, its choice's -- holds one of
     #  them. A UNION, like '--language'.
     required_tool_tuple: tuple = ()
-    #  THE PLATFORM THIS RUN IS (spec/42, THE RULE: "over there, a far
-    #  run's own 'local' IS the platform it was handed to"): written by the
-    #  near hand-over alone ('far_argv'), never by a person.
-    as_platform:       str | None = None
-
-    def far_argv(self, bubble, platform):
-        """
-        RETURN: list of str, the words a far 'hwut.run' takes to run what
-                this wish wants of the bubble at 'bubble' (relative to
-                the near root, '.' the root itself) -- spec/42 section 4:
-                its targets and directory rules RE-ROOTED at the bubble,
-                one outside it dropped, every other word as given, no
-                '-p' (over there, S = {local}), and '--as-platform=' naming
-                'platform': its 'local' IS that platform -- if the wish
-                wants anything there.
-                None, else: targets or '--dir' rules stood and none of
-                them reaches into the bubble.
-        """
-        target_list = [t for t in (_rerooted(g, bubble)
-                                   for g in self.glob_tuple) if t is not None]
-        if self.glob_tuple and not target_list: return None
-        rule_list, wanted_f = [], not any(sign == "+" for sign, _
-                                          in self.dir_rule_tuple)
-        for sign, glob_text in self.dir_rule_tuple:
-            if glob_text.rstrip("/") in _ancestor_tuple(bubble):
-                wanted_f = wanted_f or sign == "+"
-                continue
-            rerooted = _rerooted(glob_text, bubble)
-            if rerooted is None: continue
-            rule_list.append((sign, rerooted))
-            wanted_f = wanted_f or sign == "+"
-        if not wanted_f: return None
-        argv = ["--as-platform=%s" % platform]
-        if self.fail_f:       argv.append("--fail")
-        if self.pass_f:       argv.append("--pass")
-        if self.unaccepted_f: argv.append("--unaccepted")
-        if self.no_bubbles_f: argv.append("--no-bubbles")
-        if self.since_spec is not None: argv.append("--since=" + self.since_spec)
-        if self.until_spec is not None: argv.append("--until=" + self.until_spec)
-        for target in target_list:  argv += ["--glob", target]
-        for target in (_rerooted(e, bubble) for e in self.exclude_tuple):
-            if target is not None: argv += ["--exclude", target]
-        for sign, glob_text in rule_list:
-            argv += ["--dir" if sign == "+" else "--exclude-dir", glob_text]
-        if self.label_spec is not None: argv += ["--label", self.label_spec]
-        argv += ["--language=" + name for name in self.language_tuple]
-        if self.required_tool_tuple:
-            argv.append("--requires=" + ",".join(self.required_tool_tuple))
-        if self.faster_than_ms is not None:
-            argv.append("--faster-than=%g" % (self.faster_than_ms / 1000.0))
-        return argv
 
     def specified_platform_set(self, defined_name_tuple=()):
         """
@@ -441,20 +390,6 @@ class Wish:
         if self.exclude_local_f and LOCAL_PLATFORM not in name_list:
             name_list.append(LOCAL_PLATFORM)
         return tuple(name_list)
-
-    def platform_word_list(self):
-        """
-        RETURN: list of str, the platform words as the command line gave
-                them -- what a far run takes to specify as the near run
-                did.
-        """
-        word_list = ["--exclude-local"] if self.exclude_local_f else []
-        word_list += ["--ignore=%s" % cap for cap in self.ignored_cap_tuple]
-        for name in self.excluded_platform_tuple:
-            word_list += ["--exclude-platform", name]
-        for name in self.platform_tuple:
-            word_list += ["-p", name]
-        return word_list
 
     def states_nothing_f(self):
         """
@@ -530,8 +465,7 @@ class Wish:
         """
         if self.states_nothing_f() and not self.platform_tuple \
            and not self.exclude_local_f \
-           and not self.excluded_platform_tuple \
-           and self.as_platform is None:
+           and not self.excluded_platform_tuple:
             return "(all)"
         part_list = []
         if self.fail_f:                 part_list.append("--fail")
@@ -560,8 +494,6 @@ class Wish:
         if self.faster_than_ms is not None:
             part_list.append("--faster-than=%g"
                              % (self.faster_than_ms / 1000.0))
-        if self.as_platform is not None:
-            part_list.append("--as-platform=%s" % self.as_platform)
         if self.exclude_local_f:        part_list.append("--exclude-local")
         part_list.extend("--exclude-platform %s" % name
                          for name in self.excluded_platform_tuple)
@@ -626,7 +558,6 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
     excluded_list    = []
     exclude_local_f  = False
     ignored_cap_list = []
-    as_platform      = None
     rest_list        = []
     #  THE FIRST WORD OF THE WISHLIST FAMILY, as typed: '-l' beside it
     #  is refused, naming it (R-b).
@@ -653,13 +584,6 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
             #  RETIRED (RQ-9, E-202): it asked what every walk now does.
             raise WishError(NO_BOUNDARY_RETIRED_TEXT)
         elif argument == "--pass":  pass_f = True
-        elif argument.startswith("--as-platform="):
-            #  THE HAND-OVER'S OWN WORD (spec/42, THE RULE): not shown in
-            #  any usage; a face that does not run is refused it.
-            if not platform_f:
-                raise WishError("'--as-platform' is for the faces that run: "
-                                "%s" % PLATFORM_FACE_TEXT)
-            as_platform = argument[len("--as-platform="):].strip() or None
         elif argument == "--ignore" or argument.startswith("--ignore="):
             if not platform_f:
                 raise WishError("'--ignore' is for the faces that run: %s"
@@ -884,38 +808,8 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                  exclude_local_f=exclude_local_f,
                  excluded_platform_tuple=tuple(excluded_list),
                  ignored_cap_tuple=tuple(ignored_cap_list),
-                 required_tool_tuple=tuple(required_tool_list),
-                 as_platform=as_platform),
+                 required_tool_tuple=tuple(required_tool_list)),
             rest_list)
-
-
-def _rerooted(text, bubble):
-    """
-    RETURN: str, a target or directory glob of the near root as the far
-            run under 'bubble' reads it: a bare name (no '/' in its file
-            part) unchanged; a path below 'bubble' with that prefix
-            taken off; a path whose first component is a glob unchanged
-            -- it may reach in anywhere -- if it applies there.
-            None, else: a path that lies outside the bubble.
-    """
-    file_part, blank, rest = text.partition(" ")
-    if "/" not in file_part or bubble in (".", ""): return text
-    prefix = bubble.rstrip("/") + "/"
-    if file_part.startswith(prefix):
-        return file_part[len(prefix):] + blank + rest
-    if any(mark in file_part.split("/")[0] for mark in _GLOB_MARK_TUPLE):
-        return text
-    return None
-
-
-def _ancestor_tuple(bubble):
-    """
-    RETURN: tuple of str, 'bubble' and every directory above it, as the
-            near root names them: 'a/b' -> ('a/b', 'a').
-    """
-    part_list = [p for p in bubble.split("/") if p not in ("", ".")]
-    return tuple("/".join(part_list[:n])
-                 for n in range(len(part_list), 0, -1))
 
 
 def unrequired_platform_note_tuple(wish, required_iterable):

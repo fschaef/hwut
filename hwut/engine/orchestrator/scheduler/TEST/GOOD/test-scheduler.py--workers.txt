@@ -32,5 +32,5 @@ REPORT
     most standing at once: 3
 
 --- a bound below one: refused ---
-REFUSED: worker_max_n is 0; a bound below one schedules nothing
+REFUSED: budget is 0; a bound below one schedules nothing
 <hwut-end>

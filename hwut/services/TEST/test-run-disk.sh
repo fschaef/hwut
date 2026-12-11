@@ -14,8 +14,11 @@
 # 'HWUT_ROOT/setup.conf' is every disk's floor; a case needs twice its
 # 'caps { disk_mb }' free above it.
 #
-# short   a floor above anything a disk holds: every case 'no-disk
-#         [FAIL]', not run, its numbers in HINTS.
+# short   a floor above anything a disk holds: every case not run --
+#         the PLATFORM's (ruled 2026-12-09; run O-43): 'no-disk [SKIP]',
+#         no book row, '2 skip', the NOTE with the numbers, exit 4.
+#         MEASURED before (bundle 28): 'no-disk [FAIL]', numbers in
+#         HINTS, exit 1.
 # wait    two cases of 'disk_mb = 1000' with room for one: run with two
 #         workers, the second starts after the first ended. The floor is
 #         set 3000 MB below what stands free now (the page needs that
@@ -63,7 +66,7 @@ shown() {               # stdin -> stdout: no machine-chosen word
 
 cat > test-a.sh <<'PAGE'
 #! /bin/bash
-# @hwut { title = "first"  caps { disk_mb = 1000 } }
+# @hwut { title = "first"  caps { platform { local { disk_mb = 1000 } } } }
 sleep 1
 touch a.done
 echo "a"
@@ -71,7 +74,7 @@ echo "<hwut-end>"
 PAGE
 cat > test-b.sh <<'PAGE'
 #! /bin/bash
-# @hwut { title = "second"  caps { disk_mb = 1000 } }
+# @hwut { title = "second"  caps { platform { local { disk_mb = 1000 } } } }
 if [ -f a.done ]; then echo "a had ended: yes"; else echo "a had ended: no"; fi
 echo "<hwut-end>"
 PAGE
@@ -92,7 +95,10 @@ case "$1" in
         FREE=$(python3 -c "import shutil; print(int(shutil.disk_usage('.').free / 1048576))")
         conf "    free_disk_min_mb = $((FREE - 3000))
 "
-        $RUN --jobs=2 --strategy=linear,name-sorted 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
+        #  TWO AT ONCE, so 'big-chunk-first': 'linear' is one task at a
+        #  time whatever '--jobs' says (spec/49, U-56). The tree is made
+        #  anew and nothing has measured it: the rank is plan order.
+        $RUN --jobs=2 --strategy=big-chunk-first 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
     local)
         conf ""
         printf 'hwut {\n    free_disk_min_mb = 512\n}\n' > hwut.conf

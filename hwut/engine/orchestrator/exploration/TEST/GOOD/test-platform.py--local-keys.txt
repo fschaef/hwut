@@ -1,5 +1,5 @@
 HWUT_ROOT/setup.conf:  hwut { platform = [ { name = "local", kind = "container" } ] }
     TEST         platform_tuple=None
                  runs not: 1 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:36: VOCABULARY: platform 'local' takes 'tools' alone -- it is this machine, called as ever (intend/26 o-56)
+    FAULT HWUT_ROOT/setup.conf:2:36: VOCABULARY: platform 'local': key 'kind' is not a 'local' key -- check, setup, launch, shutdown, teardown
 <hwut-end>

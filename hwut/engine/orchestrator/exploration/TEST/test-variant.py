@@ -92,7 +92,7 @@ def variant_db_of(text=CONF):
     RETURN: [0] dict, alternative name -> Variant, as 'hwut.conf' says.
             [1] list of Fault, what the declaration got wrong.
     """
-    spec, _, fault_list = read_conf(text, "hwut.conf")
+    spec, _, fault_list = read_conf(text, "HWUT_ROOT/setup.conf")
     return (spec.variant_db or {}), fault_list
 
 

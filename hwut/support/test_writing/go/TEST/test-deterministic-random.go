@@ -1,7 +1,7 @@
 // @hwut {
 //     title      = "DeterministicStream RNG and SelectionMarker spread"
 //     build      { framework = "make", target = "%.exe"
-//                  caps { file_size_mb = 256 } }
+//                  caps { platform { local { file_size_mb = 256 } } } }
 //     choices {
 //          gauss      { features = ["test_writing_support.go.random"] }
 //          primitives { features = ["test_writing_support.go.random"] }

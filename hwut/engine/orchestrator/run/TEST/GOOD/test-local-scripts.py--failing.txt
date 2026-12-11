@@ -1,0 +1,6 @@
+$ hwut.run --plain  [exit 4]
+    RESULTS: 0 ok, 0 fail, 1 skip, <t>
+    NOTE: platform 'local' NOT PROVIDED (setup): 'echo no compiler; exit 2' exited 2: no compiler; 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+    steps.log, first seen: (none)
+SUCCESS: 'local' runs its entry's scripts as every platform does.
+<hwut-end>

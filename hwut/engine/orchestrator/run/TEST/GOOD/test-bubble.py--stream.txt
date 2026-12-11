@@ -1,10 +1,11 @@
-near  [exit 0] RESULTS: 3 ok, 0 fail
-    both/TEST test-d.sh ok linux
-    linux/TEST test-b.sh ok linux
-    linux/inner/TEST test-c.sh ok linux
-local [exit 0] RESULTS: 3 ok, 0 fail   (the far run's words, at the root)
-    both/TEST test-d.sh ok -
-    linux/TEST test-b.sh ok -
-    linux/inner/TEST test-c.sh ok -
-SUCCESS: what runs there is what runs here, but for 'platform'; one far run takes every directory decided for linux.
+$ hwut.run --exclude-local -p linux   [exit 0] RESULTS: 3 ok, 0 fail
+    both/TEST test-d.sh ok
+    linux/TEST test-b.sh ok
+    linux/inner/TEST test-c.sh ok
+the container was asked:
+    run -d --name hwut-linux-<pid>-1
+    exec in TEST: ghdl
+    rm -f hwut-linux-<pid>-1
+stand-in directories left: none
+SUCCESS: the applications run here; their tool runs in the container, which stands from the first case to the last.
 <hwut-end>

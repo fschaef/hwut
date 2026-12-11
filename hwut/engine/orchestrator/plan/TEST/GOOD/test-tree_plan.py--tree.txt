@@ -1,7 +1,7 @@
 
 --- everything ---
 [ alpha/TEST ]
-TEST PLAN: 3 node(s), 2 link(s), 0 exclusion set(s)
+TEST PLAN: 3 task(s), 2 link(s), 0 exclusion set(s)
 NODES
     build[make test-a.py]  BUILD
     test-a.py              TEST
@@ -13,7 +13,7 @@ EXCLUSIONS
     (none)
 
 [ beta/TEST ]
-TEST PLAN: 1 node(s), 0 link(s), 0 exclusion set(s)
+TEST PLAN: 1 task(s), 0 link(s), 0 exclusion set(s)
 NODES
     test-z.py  TEST
 LINKS
@@ -23,7 +23,7 @@ EXCLUSIONS
 
 --- one glob: 'beta' comes up empty, and says so ---
 [ alpha/TEST ]
-TEST PLAN: 2 node(s), 1 link(s), 0 exclusion set(s)
+TEST PLAN: 2 task(s), 1 link(s), 0 exclusion set(s)
 NODES
     build[make test-a.py]  BUILD
     test-a.py              TEST
@@ -34,7 +34,7 @@ EXCLUSIONS
 
 [ beta/TEST ]
 REPORT: the selection is empty: no test case answers the wish
-TEST PLAN: 0 node(s), 0 link(s), 0 exclusion set(s)
+TEST PLAN: 0 task(s), 0 link(s), 0 exclusion set(s)
 NODES
     (none)
 LINKS

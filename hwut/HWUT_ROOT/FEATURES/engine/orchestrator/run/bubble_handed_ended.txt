@@ -1,2 +1,2 @@
-A near run ended by a signal while a bubble runs on its platform ends the far run with it.
-adm/WORK/spec/42-platforms.txt, section 4; intend/42 ruling 14; services E-55.
+A near run ended by a signal while a toolbox container stands ends the tool's processes and removes the container.
+adm/WORK/spec/50-platform.txt, section 7; services E-55 (was: the far 'hwut.run', spec/42 section 4).

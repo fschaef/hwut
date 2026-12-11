@@ -1,0 +1,24 @@
+$ hwut.run --plain --jobs=1 --deterministic   [exit 0]
+    START test-slow.sh
+    END   test-slow.sh ................................................. [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+$ hwut.config.show --no-default test-slow.sh   [exit 0]
+    test-slow.sh {
+        title = "Slow"
+        choices {                                 # app
+            - {
+                caps {
+                    platform {
+                        local {
+                            # the call's total lifetime, from launch to end, in
+                            # seconds; bounds a call that is WORKING -- default:
+                            # 300.0
+                            timeout_sec = none    # HWUT_ROOT/setup.conf:3
+                        }
+                    }
+                }
+            }
+        }
+    }
+SUCCESS: the caps of a case are its platform's block over the general part.
+<hwut-end>

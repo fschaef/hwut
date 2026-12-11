@@ -497,34 +497,49 @@ KEYS -- closed; an unknown key is refused
     The tests of one board are a collision group (R-32); the group covers
     the board's deploy too (section 5, plan P-20).
 
-    A BOARD IS A DEVICE, NOT A PLATFORM (o-49). A platform holds the TOOLS
-    a subtree needs (quartus, iverilog) and is defined once, in the
-    project's HWUT_ROOT/setup.conf, with 'tools = [ ... ]'; a hwut.conf below
-    says 'requires = [ <tool> ... ]', and every hwut.conf below adds to it
-    (o-50 .. o-58; intend/45 R-4 -- BUILT): each directory runs on the
-    first platform defined that announces all it requires, '-p'
+    A BOARD IS A DEVICE THE TEST TALKS TO; it MAY ALSO BE A PLATFORM of
+    its own (spec/50 section 8; run O-49). A platform holds the TOOLS a
+    subtree needs (quartus, iverilog) and is defined once, in the
+    project's HWUT_ROOT/setup.conf, with 'tools = [ ... ]'; a hwut.conf
+    below says 'requires = [ <tool> ... ]', and every hwut.conf below adds
+    to it (o-50 .. o-58; intend/45 R-4 -- BUILT): each directory runs on
+    the first platform defined that announces all it requires, '-p'
     narrowing; a platform declaring a tool it lacks fails the cases
-    requiring it, named (R-5). A device is what one test talks to; the test reaches it
-    itself, through its hub.
+    requiring it, named (R-5). A device is what one test talks to; the
+    test reaches it itself, through its hub -- hwut is not on that line.
 
-    THE DEVICE NOT REACHABLE -- exit status 77 (o-49; BUILT). Only the test
-    knows what it talks to; it says so:
+    A platform of kind 'board' adds what hwut CAN know of a board:
+
+        platform = [ { name = "de10", kind = "board",
+                       check = "jtagconfig", tools = ["quartus"] } ]
+
+        check   the command says whether the board is there; NOT
+                AVAILABLE and the run refused, else
+        one job its flash (the application's 'deploy') and each test of
+                it hold the board's one job and one of 'local': nothing
+                else of that board runs between them
+
+    THE DEVICE NOT REACHABLE -- exit status 77 (o-49; run O-43, ruled
+    2026-12-08: the platform's failure). Only the test knows what it talks
+    to; it says so:
 
         create_hub(...)  device absent --> stderr "serial: no device
                                            /dev/serial/by-id/usb-Altera_..."
                                        --> exit 77
 
-        END   :          x ..................................... no-device [FAIL]
-                test-b.sh  x   device not reachable  (serial: no device ...)
+        END   test-b.sh .......................... no-device [SKIP]
+        RESULTS: 0 ok, 0 fail, 1 skip
+        NOTE: platform 'local' NOT FUNCTIONAL (provide): a device not
+              reachable (serial: no device ...); 1 case(s) skipped, not
+              booked; take it out: '--exclude-local'.
 
     hwut_remote does both where it cannot open the link for want of the
     device; the writer writes nothing. hwut does not compare the output;
-    the test FAILS with E_TestRunResult.DEVICE_UNREACHABLE
-    ('device-unreachable', brief 'no-device'), the last stderr line its
-    NOTE; counted, booked, red; its dependents fail with it. The same 77
-    from a deploy fails the deploy node, and its tests unsupported. Every
-    other exit status stays behaviour. Measured: services/TEST/
-    test-device.sh, test-deploy.sh.
+    the case is SKIPPED -- not judged, not booked --, the last stderr line
+    its NOTE, the run's exit 4 (incomplete). The same 77 from a deploy is
+    the platform's failure too: its tests skipped, unbooked. Every other
+    exit status stays behaviour. Measured: services/TEST/test-device.sh,
+    test-deploy.sh; run test-provision-unbooked.py.
 
     CONDITION ON HWUT: no other build or deploy of the group runs between
     the deploy and the run of one application. Delivery step 4 verifies it.
@@ -686,7 +701,7 @@ KEYS -- closed; an unknown key is refused
       image identity, printed as '##'  the capture, triggered and
       and compared                       timestamped on the target
     ownership: collision group,        the host API and its errors
-      providing platform
+      a board platform's one job
     session: one choice = one run
     picture: rows and '##'
 

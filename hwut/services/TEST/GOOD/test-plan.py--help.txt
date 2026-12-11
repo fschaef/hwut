@@ -2,7 +2,7 @@
 --- --help ---
 $ hwut.plan --help
     NAME
-        hwut.plan -- the TEST PLAN the framework intends
+        hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
 
     USAGE
         hwut.plan [--fail] [--pass] [--since=<point>] [--until=<point>]
@@ -11,13 +11,17 @@ $ hwut.plan --help
                   [--wishlist <file>]... [-l|--label <expr>]
                   [--language=<name>]... [--requires=<tool>[,<tool>]]
                   [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                  [--directory=<path>]
+                  [--directory=<path>] [--deterministic]
 
     DESCRIPTION
-        hwut.plan           the plan of everything the directory offers:
-                            the nodes (TEST, BUILD, SESSION), the links
-                            ('x -> y' ordering, 'w ==> t' supports), and
-                            the exclusion sets
+        hwut.plan           the plan of everything the tree below the
+                            directory offers: per directory its tasks in the
+                            order the run would start them, each under the
+                            build or deploy that supports it, a living
+                            application's choices under it (one process);
+                            a platform's steps on one line; the exclusion
+                            sets
+        --deterministic     the order of '--strategy=linear': the tree's
 
     SELECTION -- the wish; an absent keyword asks nothing
         --fail              the last recorded run's verdict was negative
@@ -101,6 +105,7 @@ $ hwut.plan --help
 
     OTHER
         --directory=<path>  the directory to read; the current one else
+        --deterministic     the order of '--strategy=linear'
         --help              this text
 
     The plan is printed, never read back: to replay is to re-determine,
@@ -109,6 +114,7 @@ $ hwut.plan --help
     dependencies cannot be met carries '[MISDEP]': it is selected,
     reported as failure, and does not run. A link that stands inside a
     dependency cycle is listed and carries '[CYCLE]': it orders nothing.
+    A test bound to a platform other than 'local' says 'on <platform>'.
     On a terminal both tags stand on the failure's red.
 
     The configuration the framework READ is the service 'hwut.config.show'.

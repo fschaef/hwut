@@ -1,7 +1,7 @@
 // @hwut {
 //     title   = "Demo: what hwut tolerates, and where it is said"
 //     build   { framework = "make", target = "%.exe"
-//               caps { file_size_mb = 256 } }
+//               caps { platform { local { file_size_mb = 256 } } } }
 //     choices {
 //         plain       { features = ["$p", "$p.compare.exact_comparison"] }
 //         tolerance   { features = ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]

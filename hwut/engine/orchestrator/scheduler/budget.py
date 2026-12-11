@@ -6,14 +6,14 @@ PURPOSE: THE BUDGET -- how many pieces of work may stand at once on
          Scheduler of a run; a Scheduler given a bare number makes a
          private one.
 
-    budget = CBudget(4)          four slots; CBudget(None) is no bound
-    if budget.take_f(): ...      a slot, now, or nothing
-    await budget.take()          a slot, when one is free
-    budget.give()                the slot back; a waiter is woken
+    budget = CBudget(4)          four jobs; CBudget(None) is no bound
+    if budget.take_f(): ...      a job, now, or nothing
+    await budget.take()          a job, when one is free
+    budget.give()                the job back; a waiter is woken
     await budget.changed()       resolves on the next 'give()'
 
-A slot is a slot: frame scripts, builds, session launches and tests all
-take one (O-12). 'peak' records the most slots ever held at one time.
+A job is a job: frame scripts, builds, session launches and tests all
+take one (O-12). 'peak' records the most jobs ever held at one time.
 ______________________________________________________________________________
 """
 import asyncio
@@ -26,7 +26,7 @@ class CBudget:
 
     def __init__(self, limit=None):
         """
-        RETURN: CBudget, with 'limit' slots; 'None' is no bound.
+        RETURN: CBudget, with 'limit' jobs; 'None' is no bound.
 
         Raises AssertionError where 'limit' is below one -- a budget of
         zero schedules nothing and is refused at the door.
@@ -40,11 +40,11 @@ class CBudget:
         self._waiter_deque = deque()     # futures of take() and changed()
 
     def free_f(self):
-        """RETURN: bool, True where a slot may be taken now."""
+        """RETURN: bool, True where a job may be taken now."""
         return self.limit is None or self.held_n < self.limit
 
     def take_f(self):
-        """RETURN: bool, True where a slot was taken, now; False where
+        """RETURN: bool, True where a job was taken, now; False where
         none is free, and nothing changed."""
         if not self.free_f(): return False
         self.held_n += 1
@@ -52,18 +52,18 @@ class CBudget:
         return True
 
     async def take(self):
-        """RETURN: None, once a slot is held -- immediately where one is
+        """RETURN: None, once a job is held -- immediately where one is
         free, else after a 'give()' made one free."""
         while not self.take_f():
             await self.changed()
 
     def give(self):
-        """RETURN: None. Returns one slot; every pending 'changed()' and
+        """RETURN: None. Returns one job; every pending 'changed()' and
         'take()' waiter is woken.
 
-        Raises AssertionError where no slot is held.
+        Raises AssertionError where no job is held.
         """
-        assert self.held_n > 0, "give() without a slot held"
+        assert self.held_n > 0, "give() without a job held"
         self.held_n -= 1
         while self._waiter_deque:
             future = self._waiter_deque.popleft()

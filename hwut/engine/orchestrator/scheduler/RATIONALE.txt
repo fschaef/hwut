@@ -112,3 +112,147 @@ COST      The floor is added to the need, which the ruling does not
 GRAVEYARD Waiting forever where nothing is reserved (nothing would ever
           make room). A gate in the scheduler (it knows no caps; the
           dispatcher does).
+
+----------------------------------------------------------------------------
+S-6  ONE WORKFLOW SCHEDULER FOR THE RUN                         (2026-12-07)
+     (spec/49 section 5; U-46, U-47, U-53, U-68)
+----------------------------------------------------------------------------
+PROBLEM   One 'Scheduler' per directory, each with its own plan, its own
+          frame and a selection made at run time; a strategy above them
+          deciding when a directory may open. A scheduler bound to a
+          directory, and nothing a pre-processor could rewrite.
+DECISION  'CWorkflowScheduler' (workflow.py) executes the ONE run plan
+          (plan P-22). It starts the admissible node of LOWEST RANK and
+          asks nobody; it knows no directory and no platform. The frame
+          is FRAME nodes of the plan and goes through 'run_script';
+          the 'frame' notification went with it. WHO carries a node out
+          is asked of 'dispatcher_of(node)' when the node is about to
+          start. 'None', or a dispatcher that raises, WITHDRAWS the
+          node: terminal, no verdict, no job, and what it supports with
+          it (E_NodeState.WITHDRAWN; 'broke' is told of a raise). The
+          caller's business between endings and the next start -- a
+          directory's lock and book to let go of -- is the 'settle'
+          coroutine. 'Scheduler' and its 'ready_n' are gone;
+          'I_Dispatcher' and 'CRunReport' stay in scheduler.py.
+          MEASURED: seven of the nine nominals of test-scheduler.py
+          stand byte for byte on the new class; 'workers' moved in one
+          word of a refusal, 'budget' in its two-job flow (one plan
+          ranks across directories).
+          'CPlanState' COUNTS who waits on what ('_wait_n', the free
+          list) instead of asking every node at every start. MEASURED
+          over the run plan of hwut's own tree (2882 nodes), an
+          instant dispatcher, two jobs: 7.4 s of the scheduler's own
+          time before, 1.1 s after ('big-chunk-first'; 'linear' 0.3 s).
+          Checked against the full rule on 29864 steps of random runs
+          over that plan, failures and withdrawals included: no
+          difference.
+COST      The free list is still read whole at every start: with F
+          nodes admissible, F per start.
+          C-8 of spec/49 ('broke(key)' for a supporter that stood and
+          then broke) is NOT built: it needs the dispatcher's 'abort',
+          which comes with W-3.
+GRAVEYARD A WITHDRAWN node reported as a failed test: the test did not
+          fail, its directory's door did; the fault says so, as before.
+          The scheduler closing a directory when its last node ended:
+          it would have to know directories.
+
+----------------------------------------------------------------------------
+S-7  A DISPATCHER PER CHUNK; THE TASK COMES BACK AS A RECORD    (2026-12-07)
+     (spec/49 cut W-3, section 6; U-52, U-69)
+----------------------------------------------------------------------------
+PROBLEM   One I_Dispatcher per directory with six coroutines, each
+          answering a bool; what stood beside the verdict (report,
+          detail, label, a script's exit) was fetched afterwards from
+          the dispatcher by name. A platform's dispatcher, on another
+          machine, can be handed a chunk and answer records; it cannot
+          be asked six questions and then five more.
+DECISION  'I_Dispatcher.run(chunk)' answers one 'CRecord' per task;
+          'abort(key)'. The scheduler asks 'dispatcher_of' per task --
+          a chunk is one task until W-4 -- drives 'run' and hands the
+          record on with 'ended'. A dispatcher that answers no record
+          broke: its task is withdrawn.
+          THE SIX DOORS ARE AN IMPLEMENTER'S FORM, not the seam:
+          'CDoorDispatcher' makes 'run(chunk)' and the record from
+          them. A test's double changed one word (its base class);
+          every nominal of test-scheduler.py stands.
+COST      'close_session(node)' stays on the interface until the
+          session leaves the plan (W-4): a SESSION task is opened by
+          one chunk and closed after others.
+          'abort' has no caller yet: C-8 ('broke(key)' for a supporter
+          that stood and then broke) comes with spec/50, where a
+          platform can break.
+GRAVEYARD Rewriting every dispatcher as a generator over chunks now:
+          the real dispatcher and both doubles would have moved for no
+          behaviour.
+
+
+----------------------------------------------------------------------------
+S-8  A LIVING APPLICATION'S CHOICES ARE ONE SEQUENTIAL CHUNK    (2026-12-07)
+     (spec/49 cut W-4, section 5; U-53, U-54; ruling (a) of 2026-12-07)
+----------------------------------------------------------------------------
+PROBLEM   The scheduler opened a session as a task, ran its choices as
+          further tasks -- each on a job of its own, two at once
+          against ONE process -- and closed it when it saw the last
+          one end. Three things the scheduler knew about a process.
+DECISION  When a task with a 'chunk_key()' is chosen, every other task
+          of that key admissible at that moment joins it: one chunk,
+          rank order, ONE job, one 'run(chunk)'. The dispatcher opens,
+          serves one after another, lets go. A task of the key that
+          waited (an ordering link, an exclusion) travels in a LATER
+          chunk; no second chunk of a key starts while one runs --
+          MEASURED on the first draft: 'i.py z' was opened beside the
+          running chunk of 'i.py x, y'; two processes of one
+          application at once. Each member's record is handed on as it
+          arrives ('ended'), the next member is announced 'started'.
+          THE STREAM CARRIES NO SESSION EVENT (ruling (a)). An
+          application that does not open: every task of the chunk ends
+          BAD with the report the opening gave, where it stood
+          UNSUPPORTED before.
+          A CHOICE WAITING ON AN EARLIER TASK OF ITS OWN CHUNK JOINS
+          IT ('CPlanState.joins_f'): one after another is what an
+          ordering link asks for, and never 'at the same time' is what
+          an exclusion set asks for. MEASURED on the first draft:
+          under 'linear', whose injected links chain the tasks, every
+          choice travelled alone -- one launch per choice, and a
+          second choice of a dead application said 'killed' where the
+          base says 'no-session'. With the rule the flow of the base
+          stands, less the session lines.
+COST      The choices of one living application no longer run two at
+          once. Measured before: "standing: 2" in test-scheduler.py
+          'session'; they were two clients of one stdin.
+          A chunk whose application will not open is opened again for
+          every later chunk of the key: one failed launch per chunk,
+          not one per file.
+GRAVEYARD Keeping the process open across chunks: the dispatcher of
+          another machine is handed chunks, not a lifetime.
+          A SESSION event without a SESSION node: a line for something
+          the plan no longer names.
+
+S-9  ONE WORD IN THE CODE AND ON THE WIRE: TASK, JOB              (2026-12-10)
+      (plan/49 CUT RENAME, U-70, U-71; R-2 ruled 2026-12-10: "B" -- the
+       event fields move)
+----------------------------------------------------------------------------
+PROBLEM   The plan said 'node' where the rulings say 'task', the budget
+          'slot' where they say 'job'; the event stream carried 'node',
+          'node_kind', 'node_n'.
+DECISION  'CPlanNode' -> 'CTask', 'E_NodeKind' -> 'E_TaskKind',
+          'E_NodeState' -> 'E_TaskState'; hwut.plan and the engine's
+          printer say 'TEST PLAN: <n> task(s)'; budget.py says 'job'. THE
+          WIRE: the fields 'task', 'task_kind', 'task_n' (vocabulary,
+          line, receiver and every handler's parameters, summary). Local
+          names ('node' for a variable, the scheduler's internal
+          'notify(..., node=...)') stay: R-1 names classes and the words a
+          person reads. The config parser's nodes are another thing and
+          are not touched. The display's tolerant SESSION branches went
+          with it (W-4 made no SESSION task): '_provision_hidden_f' is
+          gone; '--show-details' shows nothing more today, said in its
+          help -- whether it is retired is not ruled.
+          GATE (R-3): every moved line classified by rule -- the inverse
+          renames, JSON lines compared as data (sorted keys moved
+          'report' before 'task'), seconds ignored; the one left,
+          display test-plain.py 'allgreen', moved because its input no
+          longer feeds a SESSION task (the fold counted it).
+COST      A reader of '--events' outside hwut reads 'task' now, once.
+          Feature ids that say 'node' ('plan.node_kinds',
+          'run.bubble_handed_*') keep their names: an id is a
+          requirement's name.

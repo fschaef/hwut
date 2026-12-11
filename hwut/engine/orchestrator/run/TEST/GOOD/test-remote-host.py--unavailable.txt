@@ -1,0 +1,5 @@
+$ hwut.run -p local -p linux   [exit 2]
+    REFUSED: PLATFORM missing: linux -- image 'hwut-dev' absent and no recipe
+    b's book: no row
+SUCCESS: a remote host's part is run by its daemon and booked here.
+<hwut-end>

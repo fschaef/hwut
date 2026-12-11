@@ -1,0 +1,41 @@
+the default: BIG_CHUNK_FIRST
+
+'linear'                 LINEAR
+'l'                      LINEAR
+'big-chunk-first'        BIG_CHUNK_FIRST
+'b'                      BIG_CHUNK_FIRST
+'l,linear'               LINEAR
+' b , big-chunk-first '  BIG_CHUNK_FIRST
+'l,b'                    REFUSED: '--strategy=l,b': 'linear' and 'big-chunk-first' cannot both stand
+'bogus'                  REFUSED: '--strategy=bogus': 'bogus' names no strategy -- one of 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,,b'                   REFUSED: '--strategy=l,,b': an empty word stands between the commas
+''                       REFUSED: '--strategy=': an empty word stands between the commas
+
+--- every retired word, alone and beside a word that stands ---
+'successor'              REFUSED: '--strategy=successor': 'successor' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,successor'            REFUSED: '--strategy=l,successor': 'successor' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'parallel'               REFUSED: '--strategy=parallel': 'parallel' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,parallel'             REFUSED: '--strategy=l,parallel': 'parallel' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'bundled'                REFUSED: '--strategy=bundled': 'bundled' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,bundled'              REFUSED: '--strategy=l,bundled': 'bundled' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'longest-first'          REFUSED: '--strategy=longest-first': 'longest-first' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,longest-first'        REFUSED: '--strategy=l,longest-first': 'longest-first' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'shortest-first'         REFUSED: '--strategy=shortest-first': 'shortest-first' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,shortest-first'       REFUSED: '--strategy=l,shortest-first': 'shortest-first' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'name-sorted'            REFUSED: '--strategy=name-sorted': 'name-sorted' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,name-sorted'          REFUSED: '--strategy=l,name-sorted': 'name-sorted' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'plan-order'             REFUSED: '--strategy=plan-order': 'plan-order' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,plan-order'           REFUSED: '--strategy=l,plan-order': 'plan-order' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'s'                      REFUSED: '--strategy=s': 's' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,s'                    REFUSED: '--strategy=l,s': 's' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'p'                      REFUSED: '--strategy=p': 'p' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,p'                    REFUSED: '--strategy=l,p': 'p' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'lf'                     REFUSED: '--strategy=lf': 'lf' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,lf'                   REFUSED: '--strategy=l,lf': 'lf' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'sf'                     REFUSED: '--strategy=sf': 'sf' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,sf'                   REFUSED: '--strategy=l,sf': 'sf' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'ns'                     REFUSED: '--strategy=ns': 'ns' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,ns'                   REFUSED: '--strategy=l,ns': 'ns' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'po'                     REFUSED: '--strategy=po': 'po' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+'l,po'                   REFUSED: '--strategy=l,po': 'po' is retired; the strategies are 'linear', 'big-chunk-first' (short: 'b', 'l')
+<hwut-end>

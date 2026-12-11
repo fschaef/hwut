@@ -1,0 +1,2 @@
+A container used as a remote host ('role = "host"'): the cases bound to it go to its daemon as one part; their events come back into the near console, every record is booked here.
+plan/50 PF-6; spec/50 section 9; run RATIONALE O-48.

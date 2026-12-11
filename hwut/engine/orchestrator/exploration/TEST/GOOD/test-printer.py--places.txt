@@ -5,7 +5,11 @@ test-a.py {
     choices {                                 # app
         two {
             caps {
-                timeout_sec = 30.0            # test-a.py:4
+                platform {
+                    local {
+                        timeout_sec = 30.0    # test-a.py:4
+                    }
+                }
             }
             tolerance {
                 numeric_ratio = 0.05          # test-a.py:5
@@ -21,9 +25,13 @@ test-a.py:1:10: test-a.py {
 test-a.py:1:10:     title = "Tolerances"
 test-a.py:1:10:     choices {
 test-a.py:1:10:         two {
-test-a.py:4:17:             caps {
-test-a.py:4:17:                 timeout_sec = 30.0
-test-a.py:4:17:             }
+test-a.py:4:33:             caps {
+test-a.py:1:10:                 platform {
+test-a.py:1:10:                     local {
+test-a.py:4:33:                         timeout_sec = 30.0
+test-a.py:1:10:                     }
+test-a.py:1:10:                 }
+test-a.py:4:33:             }
 test-a.py:5:35:             tolerance {
 test-a.py:5:35:                 numeric_ratio = 0.05
 hwut.conf:3:21:                 whitespace = false

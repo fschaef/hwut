@@ -1,21 +1,24 @@
 $ -p local -p linux
-    handed   .              linux      far: hwut.run --as-platform=linux -p local -p linux
-             takes: linux/TEST, linux/inner/TEST
-    PLANNED: TEST, both/TEST, none/TEST
+    toolbox  linux      UNPREPARED programs: iverilog, ghdl
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
+    PLANNED: TEST, both/TEST, linux/TEST, linux/inner/TEST, none/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
-    EXPLORED linux/TEST         0
-    EXPLORED linux/inner/TEST   0
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
     EXPLORED both/TEST          1
 $ -p local -p linux
-    handed   .              linux      far: hwut.run --as-platform=linux -p local -p linux
-             takes: both/TEST, linux/TEST, linux/inner/TEST
-    PLANNED: TEST, none/TEST
+    toolbox  linux      UNPREPARED programs: iverilog, ghdl
+    on linux  both/TEST test-d.sh
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
+    PLANNED: TEST, both/TEST, linux/TEST, linux/inner/TEST, none/TEST
     EXPLORED TEST               1
     EXPLORED none/TEST          1
-    EXPLORED linux/TEST         0
-    EXPLORED linux/inner/TEST   0
-    EXPLORED both/TEST          0
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
+    EXPLORED both/TEST          1
 $ -p local
     PLANNED: TEST, both/TEST, none/TEST
     EXPLORED TEST               1

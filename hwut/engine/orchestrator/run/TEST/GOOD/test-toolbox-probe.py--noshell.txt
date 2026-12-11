@@ -1,0 +1,8 @@
+$ hwut.run -p linux --exclude-local   [exit 0]
+    END   test-g.sh .................................................... [OK]
+    END   test-i.sh .................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+    g's book: ['test-g.sh;;true;ok;;0']
+    i's book: ['test-i.sh;;true;ok;;0']
+SUCCESS: a tool the image lacks is the platform's, never the test's.
+<hwut-end>

@@ -1,12 +1,9 @@
+NOTE: 2 case(s) refused -- cap 'network' not enforceable on '<platform>' => delete 'network' from the test's caps, or run with --ignore=network
 WISH: (all)
 UNCAPPED [FAIL]: test-net.sh a -- cap 'network' not enforceable on '<platform>' => delete 'network' from the test's caps, or run with --ignore=network
 UNCAPPED [FAIL]: test-net.sh b -- cap 'network' not enforceable on '<platform>' => delete 'network' from the test's caps, or run with --ignore=network
-TEST PLAN: 1 node(s), 0 link(s), 0 exclusion set(s)
-NODES
-    test-free.sh  TEST
-LINKS
-    (none)
-EXCLUSIONS
-    (none)
+RUN PLAN: 1 task(s) in 1 directory; strategy big-chunk-first
+    .
+    '--- test-free.sh
 STATUS: 0
 <hwut-end>

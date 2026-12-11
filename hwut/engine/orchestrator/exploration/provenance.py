@@ -95,7 +95,37 @@ def of_choice(spec, choice, app_defaults, directory_spec, directory=None):
                                  directory)
         else:
             result[name] = Provenance("default")
+    #  THE CAPS OF THE PLATFORM 'local', cap by cap (plan/50 PF-5): what
+    #  the printer writes under 'platform { local { } }'.
+    for name in [n for n in _name_list() if n.startswith("caps.")]:
+        member = name.split(".", 1)[1]
+        key    = "caps.platform.%s.%s" % (CAPS_ORIGIN_PLATFORM, member)
+        if _block_stated_f(choice_parameters, member):
+            result[key] = _made(carrier, None, spec.source_file,
+                                choice_position_db, key, conf_file)
+        elif _block_stated_f(spec.root_parameters, member):
+            result[key] = _made(carrier, "app", spec.source_file,
+                                root_position_db, key, conf_file)
+        elif app_defaults is not None \
+             and _block_stated_f(app_defaults, member):
+            stated_in = conf_file_db.get(key) or conf_file
+            result[key] = _made(stated_in, None, stated_in,
+                                conf_position_db, key, stated_in, directory)
     return result
+
+
+#  THE PLATFORM WHOSE CAPS CARRY A PROVENANCE OF THEIR OWN: the one the
+#  printer writes them under (printer.CAPS_PRINT_PLATFORM).
+CAPS_ORIGIN_PLATFORM = "local"
+
+
+def _block_stated_f(parameters, member):
+    """RETURN: bool, the record's 'caps.platform.local' block states
+    'member'."""
+    caps = None if parameters is None else parameters.caps
+    if caps is None or not caps.platform_db: return False
+    block = caps.platform_db.get(CAPS_ORIGIN_PLATFORM)
+    return block is not None and getattr(block, member, None) is not None
 
 
 def _made(carrier, own_text, file, position_db, name, conf_file,

@@ -1,0 +1,20 @@
+$ hwut.config.show --no-default test-slow.sh   [exit 0]
+    test-slow.sh {
+        title = "Slow"
+        choices {                                 # app
+            - {
+                caps {
+                    platform {
+                        local {
+                            # the call's total lifetime, from launch to end, in
+                            # seconds; bounds a call that is WORKING -- default:
+                            # 300.0
+                            timeout_sec = 5.0     # app
+                        }
+                    }
+                }
+            }
+        }
+    }
+SUCCESS: the caps of a case are its platform's block over the general part.
+<hwut-end>

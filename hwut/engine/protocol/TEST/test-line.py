@@ -85,13 +85,13 @@ def test_roundtrip():
 
 def test_quoting():
     """The three forms."""
-    e = event("run-ended", LATER, directory="a/TEST", node="x y", node_kind="TEST",
+    e = event("run-ended", LATER, directory="a/TEST", task="x y", task_kind="TEST",
               good=False, verdict="test-failed", cause='say "no"',
               report="tail, with ] inside")
     line = line_of(e, ORIGIN)
     print("  " + line)
     back = event_of(line, ORIGIN)
-    r  = event("refused", LATER, directory="suite/TEST", node="test-c.sh two",
+    r  = event("refused", LATER, directory="suite/TEST", task="test-c.sh two",
                text="no nominal: stands, really")
     rl = line_of(r, ORIGIN); rb = event_of(rl, ORIGIN)
     print("  " + rl)
@@ -104,7 +104,7 @@ def test_quoting():
         (line.endswith(",") and back.get("detail") is None, "an absent optional is an empty cell, and reads back absent"),
         (back["report"] == "tail, with ] inside" and back["good"] is False, "the cells read back typed"),
         ('"test-c.sh two": ' in rl, "a STRING key with a space is double-quoted"),
-        (rb["text"] == "no nominal: stands, really" and rb["node"] == "test-c.sh two",
+        (rb["text"] == "no nominal: stands, really" and rb["task"] == "test-c.sh two",
          "the text runs verbatim to the end, colons and commas and all"),
         (dl.endswith('"fail_db": {}}') and event_of(dl)["fail_db"] == {}, "a JSON kind carries its dict, empty included"),
     ])

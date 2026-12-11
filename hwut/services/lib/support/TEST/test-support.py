@@ -2,8 +2,7 @@
 #
 # @hwut {
 #     title    = "hwut.support <language>: the support and its demonstration, written out and importable (E-217)"
-#     caps     { timeout_sec = 1800 cpu_sec = 7200 memory_mb = 8192 file_size_mb = 512
-#                child_process_max_n = 512 disk_mb = 8192 }   # each choice builds and runs a whole demonstration, twice
+#     caps { platform { local { timeout_sec = 1800  cpu_sec = 7200  memory_mb = 8192  file_size_mb = 512  child_process_max_n = 512  disk_mb = 8192 } } }   # each choice builds and runs a whole demonstration, twice
 #     choices {
 #         faces      { features = ["services.lib.support.faces"] }
 #         refused    { features = ["services.lib.support.refused"] }
@@ -19,7 +18,7 @@
 #         vhdl       { features = ["services.lib.support.written", "services.lib.support.importable"] }
 #         bash       { features = ["services.lib.support.written", "services.lib.support.importable"] }
 #         powershell { features = ["services.lib.support.written", "services.lib.support.importable"]
-#                      caps { file_size_mb = 2097152 } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
+#                      caps { platform { local { file_size_mb = 2097152 } } } }   # .NET maps a 2 TiB file (W^X), as the demonstration says
 #         erlang     { features = ["services.lib.support.written", "services.lib.support.importable"] }
 #         guile      { features = ["services.lib.support.written", "services.lib.support.importable"] }
 #         haskell    { features = ["services.lib.support.written", "services.lib.support.importable"] }

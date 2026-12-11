@@ -64,6 +64,14 @@ ______________________________________________________________________________
             container  the engine on PATH AND (the image stands OR the
                        recipe file stands) -- today's 'is_available'
             board      none: a board entry MUST state 'check'
+          GENERALISED (ruled 2026-12-10, run O-56): not 'check' alone --
+          every step takes a script of its name ('check', 'setup',
+          'launch', 'shutdown', 'teardown') in every platform, 'local'
+          included (run O-57: no exception; empty by default);
+          a platform's particularities are scripts, the kind's own step
+          the common part. Check, setup, launch: the script after the
+          kind's step; shutdown, teardown: before it. Run where the
+          platform's work is (an ssh host: there, in 'root').
                        (e.g. 'jtagconfig'); its absence is an entry
                        fault, refused before the run.
           [D-3] "found in a registry" (U-49) is the engine's own
@@ -132,6 +140,8 @@ ______________________________________________________________________________
 
   E_PlatformFailure   NOT_AVAILABLE, NOT_PROVIDED, NOT_LAUNCHABLE,
                       NOT_FUNCTIONAL, NOT_TERMINABLE, NOT_REMOVABLE
+  [D-8 STRUCK 2026-12-08: no E_TestRunFailure; what is booked against
+  the test and what never is: engine/orchestrator/run RATIONALE O-43]
   E_TestRunFailure    [D-8] BUILD_FAILED, DEPLOY_FAILED,
                       EXECUTION_FAILED -- the working names become the
                       names. EXECUTION FAILED covers: the application
@@ -178,6 +188,16 @@ ______________________________________________________________________________
 
 7  THE CONTAINER AS A TOOLBOX                                  (U-60, U-43)
 
+  [AMENDED 2026-12-09 -- ruled again, and finally: "Container als Toolbox
+  hat ein eigenes Schema ... Container als Remote Host hat auch ein
+  eigenes Schema entsprechend dem Remote Host. Und es gibt überhaupt
+  keinen Grund, das irgendwie zu verbinden." The toolbox is BUILT (plan/50
+  PF-C): the container lends its TOOLS (stand-ins over 'exec'); the work,
+  the files, the frame, canonicalise and compare are LOCAL. It has no
+  executor, no wire, no heartbeat -- what follows of this section is
+  STRUCK for the toolbox; the wire belongs to the REMOTE HOST (section 9),
+  a container used as one included (U-60).]
+
   The far side is an EXECUTOR (U-35): it takes one order per piece of
   work and streams back. The whole far 'hwut.run' of today (container.py
   'run', re-rooting its events) goes.
@@ -212,22 +232,88 @@ ______________________________________________________________________________
            job and a local job.
   NOT FUNCTIONAL cannot be seen: hwut has no wire to the board; its
   tests fail by themselves (LISTS 3.1).
+  BUILT 2026-12-09 (plan/50 PF-7, run O-49): keys check (required),
+  launch, shutdown, teardown; one job, held beside a job of 'local' by
+  every task bound to the board, the flash included.
 
 ______________________________________________________________________________
 
-9  THE SECOND STEP: THE REMOTE HOST                        (U-58 .. U-65)
+9  THE REMOTE HOST -- A CONTAINER USED AS ONE FIRST       (U-58 .. U-65)
 
-Not specified here; intend/50 o-13 (how the near scheduler hands a part
-of the plan to the far one) stays open until then. The lists of LISTS
-section 4 are accepted and bind that spec.
+  Specified 2026-12-09 from LISTS section 4 (accepted 2026-12-06) and
+  U-58 .. U-65; the (r) readings of U-62 are built as they stand unless
+  struck. Its own scheme -- nothing shared with the toolbox (section 7)
+  but the Platform class.
 
-______________________________________________________________________________
+  THE ENTRY  'role = "host"' in a platform's definition makes it a remote
+  host; 'role = "toolbox"' (the default) keeps section 7. Kinds: a
+  container used as a host (engine + image) now; ssh (U-32) later, the
+  same far side behind another transport.
+
+  THE FAR SIDE  the DAEMON: a real hwut without display (U-64), started
+  as 'python3 -m hwut.services.daemon' on the host; it reads ORDERS from
+  its stdin and writes EVENTS to its stdout -- the WIRE (D-10), one
+  engine/protocol event line per message.
+
+  STEPS (LISTS 4.1)
+    check    container: the engine here and the image found (as section
+             7); ssh: the host answers, its key known (later).
+    setup    container: the image as section 7; THE CODE TO TEST comes
+             through the mount, the tree at the same path (r); ssh: the
+             packed daemon and the code sent once (U-58, later).
+    launch   start the daemon; 'platform.setup', 'platform.launch' on the
+             wire; it answers 'platform.ready' with its caps, its tools,
+             its free jobs and the IDENTITY OF ITS COMPARE (the hwut
+             version and the hash of engine/compare); not ours: NOT
+             LAUNCHABLE (U-61). The heartbeat 'platform.alive' every 5 s
+             begins (D-11); three missed: NOT FUNCTIONAL.
+    shutdown 'platform.shutdown' on the wire, then the daemon ends.
+    teardown nothing, unless the entry says so.
+
+  THE HAND-OVER (U-62 (r); intend/50 o-13 closed so)
+    The near orchestrator hands the daemon a PART OF THE PLAN: every test
+    run bound to that host, with its directories' frame scripts (U-63)
+    and the injected links of '--deterministic' (U-56) -- as ONE order
+    'plan.run' naming the wish (directories, files, choices, strategy,
+    '--lenient', the ignored caps). The part stands in the near plan as
+    one task of the host; it starts when its outside predecessors are
+    done; its end stands for it towards its outside successors.
+    The daemon plans, schedules on the host's jobs, builds, runs,
+    canonicalises and compares itself (U-59) and sends per test run, as
+    each ends, its RECORD on the wire: verdict, report, detail, the OUT
+    text (access_file, U-16; a copy, never a path written outside the
+    test directory, U-32). It writes NO book.
+    The near side forwards every run kind of the far stream into its own
+    console (one display), re-rooted to the near paths; it BOOKS each
+    record here (U-37) and counts it in RESULTS. Platform kinds
+    ('platform.*') never reach the near stream.
+
+  JOBS  the host's, as the daemon announces them; a test run there holds
+  none of 'local' (U-59).
+
+  FAILURES  as LISTS 4.1; NOT FUNCTIONAL while active (connection breaks,
+  heartbeat stops, 'platform.link-lost'): the part's unfinished cases are
+  skipped, unbooked, one NOTE (O-40, O-41), exit 4.
+
+  PROOF HERE  no engine, no ssh: a fake engine starts the daemon as a
+  local subprocess (P-2); the real container is the author's machine.
+
+________________________________________________________________________  SSH (built 2026-12-10, run O-50): 'kind = "ssh"', keys host, root,
+  key, port, system and the step scripts (D-2; 'fetch' became the
+  'setup' script, run O-56). The packed daemon from the near
+  cache (<cache>/<version>/<system>/), filled by 'hwut.daemon.build' or
+  'pip download hwut-daemon==<version> --platform <tag>'; sent where the
+  host's copy answers another sha256. Records read by an unpickler that
+  builds only hwut.engine's dataclasses and enums.
+
+______
 
 10  THE DETAILS DECIDED HERE  [D-n] -- strike what is wrong
 
 D-1   today's 'check' (entry keys) is renamed 'entry_faults'.
 D-2   an entry may state 'check = <command>'; local passes, container
-      uses today's is_available, a board must state one.
+      uses today's is_available, a board must state one. Generalised
+      to every step (run O-56).
 D-3   "registry" = the engine's own image lookup; hwut runs none.
 D-4   a choice needing a tool its application's platform lacks: refused
       before the run, naming choice, tool, platform.
@@ -241,6 +327,10 @@ D-9   the strict/lenient table as proposed in intend/50 o-9.
 D-10  the wire as proposed on 2026-12-03 (F-2, F-20 (a), F-21 (a)).
 D-11  heartbeat every 5 s, three missed = NOT FUNCTIONAL.
 D-12  a probe names its program per system with '| <system>: ...'.
+      BUILT 2026-12-09 (plan P-29): the system's part replaces the
+      general one; names joined by commas are alternatives, any one
+      enough ('pwsh, powershell' in its own example); a part that does
+      not read refuses the run; a host's tools probed by its daemon.
 
 ______________________________________________________________________________
 

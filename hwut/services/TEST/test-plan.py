@@ -10,6 +10,7 @@
 #         refused      { features = ["services.face.refusal_by_name", "services.wish.fail_beside_pass_refused"] }
 #         "short-form" { features = ["services.wish.short_form"] }
 #         wish         { features = ["services.plan.wish_narrows", "services.wish.glob", "services.face.empty_said"] }
+#         tree         { features = ["services.plan.drawn_tree"] }
 #     }
 #     interactive = true
 # }
@@ -26,7 +27,14 @@ questions ('--fail', '--since=', ...) read the directory's own result
 base; a base is not laid here, so the wish choices below use globs --
 the base questions have their suite in plan/TEST/test-wish.py.
 
-CHOICES: plan, wish, faults, refused, short-form, help;
+CHOICES: plan, wish, faults, refused, short-form, help, tree;
+
+tree   (plan/50 P-3, ruled 2026-12-10) the plan the ORCHESTRATOR makes of a
+       tree, drawn: a toolbox platform's steps on one line, two
+       directories in the order they would start, a frame, a build with
+       the choices it supports, a living application as one process, a
+       test bound to the platform 'on linux'. The engine is a stand-in;
+       nothing is set up, nothing runs.
 
 DESCRIPTION:
 
@@ -82,11 +90,15 @@ def build_directory(extra_db=None):
     RETURN: str, a directory holding FILE_DB and whatever 'extra_db'
             adds, for the caller to remove.
     """
-    directory = tempfile.mkdtemp(prefix="hwut_plan_")
+    root = tempfile.mkdtemp(prefix="hwut_plan_")
     #  THE TREE'S BOUNDARY: every face ascends collecting
     #  'hwut.conf' until it meets this file; a tree without one
-    #  is refused, so a fixture states its own.
-    tree_boundary(directory)
+    #  is refused, so a fixture states its own -- ONE LEVEL ABOVE the
+    #  test directory: a 'hwut.conf' at the root is a tree level, where
+    #  'collision' and 'dependency' are refused (hwut.plan draws what
+    #  the run would run, plan/50 P-3).
+    tree_boundary(root)
+    directory = os.path.join(root, "TEST")
     os.makedirs(os.path.join(directory, "GOOD"))
     for name, content in dict(FILE_DB, **(extra_db or {})).items():
         with open(os.path.join(directory, name), "w") as fh:
@@ -127,7 +139,7 @@ def test_plan():
         banner("implication: 'test-b.py' pulls in what it requires")
         call(directory, ["--glob", "test-b.py"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_wish():
@@ -140,7 +152,7 @@ def test_wish():
         banner("a glob matching nothing: an empty plan, reported")
         call(directory, ["--glob", "test-*.pt"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_faults():
@@ -151,7 +163,7 @@ def test_faults():
         banner("the fault prints; the plan of what stands follows")
         call(directory, [])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_refused():
@@ -167,7 +179,7 @@ def test_refused():
         banner("an OPTION the face does not take")
         call(directory, ["--sideways"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_short_form():
@@ -185,7 +197,7 @@ def test_short_form():
         banner("a globbed app")
         call(directory, ["test-*.py"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_help():
@@ -195,7 +207,60 @@ def test_help():
         banner("--help")
         call(directory, ["--help"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
+
+
+PODMAN = """#! %s
+import sys
+sys.exit(0 if sys.argv[1:3] in (["image", "inspect"],
+                                ["container", "inspect"]) else 9)
+"""
+
+
+def test_tree():
+    """RETURN: None. A tree of two directories and a toolbox, drawn."""
+    root = tempfile.mkdtemp(prefix="hwut_plan_tree_")
+    bin_dir = os.path.join(root, "bin")
+    try:
+        os.makedirs(bin_dir)
+        with open(os.path.join(bin_dir, "podman"), "w") as fh:
+            fh.write(PODMAN % sys.executable)
+        os.chmod(os.path.join(bin_dir, "podman"), 0o755)
+        os.makedirs(os.path.join(root, "HWUT_ROOT"))
+        with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+            fh.write('hwut {\n    platform = [ { name = "local" }, { name '
+                     '= "linux", kind = "container", image = "hwut-dev", '
+                     'tools = ["ghdl"] } ]\n}\n')
+        page_db = {
+            "a/TEST/hwut.conf": 'hwut {\n    on_entry = "true"\n}\n',
+            "a/TEST/test-a.sh": '#! /bin/sh\n# @hwut { title = "a"  build '
+                                '= "make"  choices { one {} two {} } }\n',
+            "a/TEST/Makefile":  "test-a:\n\ttrue\n",
+            "a/TEST/test-s.sh": '#! /bin/sh\n# @hwut { title = "s"  '
+                                'interactive = true  choices { x {} y {} } '
+                                '}\n',
+            "b/hwut.conf":      'hwut {\n    requires = ["ghdl"]\n}\n',
+            "b/TEST/test-b.sh": '#! /bin/sh\n# @hwut { title = "b" }\n'}
+        for name, text in page_db.items():
+            path = os.path.join(root, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as fh: fh.write(text)
+        for name in ("a/TEST/test-a.sh--one", "a/TEST/test-a.sh--two",
+                     "a/TEST/test-s.sh--x", "a/TEST/test-s.sh--y",
+                     "b/TEST/test-b.sh"):
+            directory, base = os.path.split(name)
+            os.makedirs(os.path.join(root, directory, "GOOD"), exist_ok=True)
+            open(os.path.join(root, directory, "GOOD", base + ".txt"),
+                 "w").close()
+        saved = os.environ["PATH"]
+        os.environ["PATH"] = bin_dir + os.pathsep + saved
+        try:
+            banner("a toolbox, two directories, drawn in the run's order")
+            call(root, ["--deterministic"])
+        finally:
+            os.environ["PATH"] = saved
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":
@@ -207,4 +272,5 @@ if __name__ == "__main__":
         "refused":    test_refused,
         "short-form": test_short_form,
         "help":       test_help,
+        "tree":       test_tree,
     }).run()

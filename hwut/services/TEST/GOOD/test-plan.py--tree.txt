@@ -1,0 +1,18 @@
+
+--- a toolbox, two directories, drawn in the run's order ---
+$ hwut.plan --deterministic
+    WISH: (all)
+    RUN PLAN: 7 task(s) in 2 directories; strategy linear
+        platform linux   check -> setup -> launch 1 -> shutdown 1
+        a/TEST
+        +--- on_entry
+        +--- build[make test-a.sh]
+        |    +--- test-a.sh one
+        |    '--- test-a.sh two
+        '--- test-s.sh  (one process)
+             +--- x
+             '--- y
+        b/TEST
+        '--- test-b.sh  on linux
+    [status 0]
+<hwut-end>

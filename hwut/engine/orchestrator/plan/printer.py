@@ -26,7 +26,7 @@ def print_plan(plan, write=None):
     """
     if write is None: write = print
 
-    write("TEST PLAN: %d node(s), %d link(s), %d exclusion set(s)"
+    write("TEST PLAN: %d task(s), %d link(s), %d exclusion set(s)"
           % (len(plan.node_tuple), len(plan.link_tuple),
              len(plan.exclusion_tuple)))
 

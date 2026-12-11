@@ -10,6 +10,7 @@ DESCRIPTION
        and the cadence when asked for.
 ______________________________________________________________________________
 """
+import os
 import asyncio
 from pathlib import Path
 from   dataclasses import replace
@@ -101,9 +102,26 @@ class StageExecute(I_ExecuteProvider):
 
         if record.containment is E_Containment.FAIL_LAUNCH:
             #  THE CAUSE BESIDE THE WORD (D-43): a file without its 'x'
-            #  bit and no language to call it is named so in HINTS.
+            #  bit and no language to call it is named so in HINTS --
+            #  the TEST's own fault. Anything else that cannot be called
+            #  -- an interpreter, a program, a shebang's target the
+            #  platform does not hold -- is the PLATFORM's: a provision
+            #  error, never booked (ruled 2026-12-08; run O-43).
             from ..diagnosis import launch_detail_of
             self.detail = launch_detail_of(argv[0])
+            #  THE PLATFORM'S: a bare name PATH does not hold, or a file
+            #  that stands, callable, and still cannot start (its '#!'
+            #  interpreter absent). A file that does not stand was never
+            #  made -- the test's.
+            if self.detail is None and (os.sep not in str(argv[0])
+                                        or os.path.isfile(argv[0])):
+                self.detail = "'%s' cannot be called here" \
+                              % _wanted_program(argv[0])
+                return Supply(product     = None,
+                              report      = E_TestRunResult
+                                            .INTERPRETER_NOT_FOUND,
+                              record_list = record_list,
+                              detail      = self.detail)
             return Supply(product     = None,
                           report      = E_TestRunResult
                                         .TEST_APP_LAUNCH_FAILED,
@@ -242,3 +260,20 @@ def read_declared_files(configuration, choice_name, raw_db):
             pass
     if missing_f: return E_TestRunResult.OUTPUT_FILE_NOT_FOUND
     return None
+
+
+def _wanted_program(command):
+    """
+    RETURN: str, the program the platform lacks for 'command': the
+                 interpreter its '#!' line names, where 'command' is a
+                 file that has one;
+            'command' itself, else (a bare name, or a file without one).
+    """
+    try:
+        with open(command, "rb") as fh:
+            head = fh.readline(256)
+    except OSError:
+        return command
+    if not head.startswith(b"#!"): return command
+    word_list = head[2:].decode("utf-8", "replace").split()
+    return word_list[0] if word_list else command

@@ -5,6 +5,7 @@ ERROR a/hwut.conf:2:5: VOCABULARY: unknown key 'no_such_key'
 SKIP  test-c.sh  x .......................................... spec [FAIL]
       :          y .......................................... spec [FAIL]
 END   :          x ................................................. [OK]
+END   :          y ................................................. [OK]
         test-c.sh  x   its configuration does not read
 RESULTS: 2 ok, 2 fail, <t> [sec], <t> [sec] total
 == hwut.report.list --fail
@@ -24,7 +25,8 @@ exit 1
 ERROR hwut.conf:2:5: VOCABULARY: unknown key 'no_such_key'
 SKIP  test-c.sh  x .......................................... spec [FAIL]
       :          y .......................................... spec [FAIL]
-END   test-c.sh  x ................................................. [OK]
+END   :          x ................................................. [OK]
+END   :          y ................................................. [OK]
         test-c.sh  x   its configuration does not read
 RESULTS: 2 ok, 2 fail, <t> [sec], <t> [sec] total
 == hwut.report.list --fail

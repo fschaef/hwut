@@ -11,9 +11,9 @@
 --- hwut.plan, called as a library -- nothing is accepted yet, so ---
    the plan is empty; what matters is that it is a RECORD
     wish        : (all)
-    nodes       : []
+    rows        : []
     kinds       : []
-    links       : []
+    steps       : []
     exclusions  : []
     fault_f     : False
 

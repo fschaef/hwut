@@ -3,10 +3,23 @@ $ --exclude-local -p linux
          => --exclude-platform linux, or a label: 'hwut.help'
     EXPLORED: nothing
 $ --exclude-local -p linux
-    REFUSED: PLATFORM missing: linux -- image build failed
-         BUILDING: image 'hwut-dev' from <root>/Containerfile
-         ERROR: image 'hwut-dev' not built from <root>/Containerfile
-         => --exclude-platform linux, or a label: 'hwut.help'
-    EXPLORED: nothing
-SUCCESS: a platform missing refused before the run; nothing explored of it.
+    toolbox  linux      UNPREPARED programs: iverilog, ghdl
+    on linux  both/TEST test-d.sh
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
+    PLANNED: both/TEST, linux/TEST, linux/inner/TEST
+    EXPLORED TEST               0
+    EXPLORED none/TEST          0
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
+    EXPLORED both/TEST          1
+$ hwut.run -p local -p linux   [exit 4]
+    BUILDING: image 'hwut-dev' from <root>/Containerfile
+    END   test-top.sh .................................................. [OK]
+    END   test-d.sh .................................................... [OK]
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 3 ok, 0 fail, 2 skip
+    NOTE: platform 'linux' NOT PROVIDED (setup): image build failed; 2 case(s) skipped, not booked; take it out: '--exclude-platform linux'.
+          See TMP/platform-linux.log
+SUCCESS: a platform not available refused before the run; one whose setup fails leaves its cases skipped, unbooked, the others run.
 <hwut-end>

@@ -3,6 +3,7 @@ THE ENUM (services/_exit.py):
     FAULT    = 1
     REFUSED  = 2
     EMPTY    = 3
+    INCOMPLETE = 4
     SIGPIPE  = 141
     SIGINT   = 130
     SIGTERM  = 143

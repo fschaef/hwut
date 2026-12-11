@@ -1,0 +1,6 @@
+the face ended by itself: True   [exit 1]
+    ERROR hwut's run broke off: RuntimeError: injected: the run task raised (inject.py:4) -- a defect of hwut; the traceback stands on stderr
+    RESULTS: 0 ok, 0 fail, <t>
+stderr begins with a traceback: True
+SUCCESS: a run that raises ends, and says so.
+<hwut-end>

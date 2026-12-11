@@ -3,7 +3,7 @@ REPORT STREAM, format 1
 One JSON object per event. Every event carries 'format' (int),
 'kind' (str) and 'when' (ISO-8601 UTC instant of the event).
 After 'tree-done' one null closes the stream. A 'run-ended'
-may arrive WITHOUT a 'run-begun': a node that never
+may arrive WITHOUT a 'run-begun': a task that never
 dispatched -- [MISDEP], or failed by its supporter -- ends
 without starting.
 
@@ -14,12 +14,12 @@ a consumer may zero-pad one into an integer.
 
 tree-begun
     directory_list   list   every test directory of the tree, walk order
-    node_n           int    (optional) how many nodes the directory's plan holds -- on 'tree-begun', the whole tree's
+    task_n           int    (optional) how many tasks the directory's plan holds -- on 'tree-begun', the whole tree's
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 dir-begun
     directory        str    the test directory, RELATIVE to the root, '/'-separated
-    node_n           int    how many nodes the directory's plan holds -- on 'tree-begun', the whole tree's
+    task_n           int    how many tasks the directory's plan holds -- on 'tree-begun', the whole tree's
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 frame
@@ -32,71 +32,81 @@ frame
 
 run-begun
     directory        str    the test directory, RELATIVE to the root, '/'-separated
-    node             str    the plan node's name, e.g. 'test-a.py one', 'build[make test-a.py]'
-    node_kind        str    'TEST', 'BUILD', 'DEPLOY' or 'SESSION'
+    task             str    the task's name, e.g. 'test-a.py one', 'build[make test-a.py]'
+    task_kind        str    'TEST', 'BUILD' or 'DEPLOY'
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 run-ended
     directory        str    the test directory, RELATIVE to the root, '/'-separated
-    node             str    the plan node's name, e.g. 'test-a.py one', 'build[make test-a.py]'
-    node_kind        str    'TEST', 'BUILD', 'DEPLOY' or 'SESSION'
+    task             str    the task's name, e.g. 'test-a.py one', 'build[make test-a.py]'
+    task_kind        str    'TEST', 'BUILD' or 'DEPLOY'
     good             bool   true where the thing stood
     verdict          str    WHY it ended so: ok, test-failed, build-failed, launch-failed, unsupported, misdep, unaccepted, no-good-file, uncapped, deploy-failed, tool-not-provided, ... (open; unknown reads not-ok)
-    cause            str    (optional) the node whose breaking failed this one; absent else
+    cause            str    (optional) the task whose breaking failed this one; absent else
     report           str    (optional) the operation's own word for WHY (open list, e.g. 'pype-failed', 'test-app-stalled'); absent where nothing finer than the verdict is known
     detail           str    (optional) the report's numbers, where it has them: which cap, the cap, the peak (O-19); absent else
     book             str    (optional) coverage run: the book's last verdict of the case, 'true', 'false', '' where it has none
     deviates         bool   (optional) coverage run: its verdict contradicts the book (coverage D-48); never booked
+    skipped          bool   (optional) a case begun, then left by its platform -- a device not reachable, a program not to be called, no room on the disk (run O-43): its START closed, no verdict, no booking
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 fault
     directory        str    the test directory, RELATIVE to the root, '/'-separated
-    text             str    one line, verbatim; on 'refused': WHY the node named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why
+    text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 warning
-    text             str    one line, verbatim; on 'refused': WHY the node named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why
+    text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 report
     directory        str    the test directory, RELATIVE to the root, '/'-separated
-    text             str    one line, verbatim; on 'refused': WHY the node named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why
+    text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 refused
     directory        str    the test directory, RELATIVE to the root, '/'-separated
-    node             str    the plan node's name, e.g. 'test-a.py one', 'build[make test-a.py]'
-    text             str    one line, verbatim; on 'refused': WHY the node named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why
+    task             str    the task's name, e.g. 'test-a.py one', 'build[make test-a.py]'
+    text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 silent
     directory        str    the test directory, RELATIVE to the root, '/'-separated
-    node             str    the plan node's name, e.g. 'test-a.py one', 'build[make test-a.py]'
+    task             str    the task's name, e.g. 'test-a.py one', 'build[make test-a.py]'
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 untested
     directory        str    the test directory, RELATIVE to the root, '/'-separated
-    text             str    one line, verbatim; on 'refused': WHY the node named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why
+    text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 dir-done
     directory        str    the test directory, RELATIVE to the root, '/'-separated
     good             bool   true where the thing stood
-    fail_db          dict   node name -> terminal state, the failures alone
+    fail_db          dict   task name -> terminal state, the failures alone
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 tree-done
     good             bool   true where the thing stood
-    fail_n           int    how many nodes failed, tree-wide
+    fail_n           int    how many tasks failed, tree-wide
     meta_n           int    (optional) how many cases the standard label 'meta' hid from a wish that named no label -- excluded, not run, not refused; stated once in the closing numbers
     skip_n           int    (optional) how many cases the wish did not want -- present in the tree, not selected, not run; the SKIPPED of the closing bar
     not_run_n        int    (optional) how many test directories no platform took -- not run, said once in the closing numbers (intend/45 R-6)
+    unrun_n          int    (optional) how many cases were NOT EXECUTED because their build or deploy broke and '--lenient' names that stage -- unbooked, among 'skip_n' (spec/50 D-9)
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 not-run
     directory        str    the test directory, RELATIVE to the root, '/'-separated
     platform         str    the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
     reason           str    why a bubble is not run: 'available' -- no platform both specified and required; 'reachable' -- the one that is cannot be reached
-    text             str    one line, verbatim; on 'refused': WHY the node named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why
+    text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
+
+platform-failed
+    name             str    on 'platform-failed': the platform's name
+    step             str    on 'platform-failed': the step it stopped at -- 'check', 'setup', 'launch', 'shutdown', 'teardown'
+    failure          str    on 'platform-failed': the failure's name -- 'NOT PROVIDED', 'NOT LAUNCHABLE', 'NOT TERMINABLE', ...
+    text             str    one line, verbatim; on 'refused': WHY the task named was not run (E-41); on 'warning': a finding about the wish that decides nothing; on 'not-run': the NOTE that says why; on 'platform-failed': what went wrong
+    log              str    (optional) on 'platform-failed': the file holding the step's raw output, relative to the project's root; absent where none was written
+    platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 <hwut-end>

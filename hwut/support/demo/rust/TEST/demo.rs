@@ -1,7 +1,7 @@
 // @hwut {
 //     title   = "Demo: what hwut tolerates, and where it is said"
 //     build   { framework = "make", target = "%.exe"
-//               caps { timeout_sec = 900 } }
+//               caps { platform { local { timeout_sec = 900 } } } }
 //     choices {
 //         plain       { features = ["$p", "$p.compare.exact_comparison"] }
 //         tolerance   { features = ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]

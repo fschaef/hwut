@@ -54,11 +54,17 @@
 #                   D-4); VERBOSE, PLAIN, QUIET, SILENT each a subset of
 #                   the one above, two together refused; SILENT is
 #                   silent on stdout and says a fault on stderr (D-5).
-# strategy          '--strategy=linear,<order>': 'longest-first' starts
-#                   the directory whose LONGEST measured case is
-#                   longest (run O-33), 'shortest-first' the other end,
-#                   'name-sorted' the tree's own order; 'bundled' is a
-#                   word of the option and the default is not it (O-31).
+# strategy          '--strategy=' at one job, three directories with a
+#                   measured case each (spec/49, run O-35; 2026-12-07):
+#                   'big-chunk-first' ('b', and the default) starts the
+#                   longest measured case first, whatever its
+#                   directory; 'linear' ('l') and '--deterministic' go
+#                   in the tree's own name order and read no trace; a
+#                   retired word ('linear,longest-first', 'bundled',
+#                   'p') and an unknown one are refused.
+#                   MEASURED before (07afff0): the option answered two
+#                   questions, 'linear,longest-first' ordered the
+#                   DIRECTORIES by their longest case (run O-33).
 # coverage_serial   under 'hwut.cov.run' one test runs at a time in a
 #                   directory, whatever '--jobs' says (coverage D-22):
 #                   three choices that each note when they began and
@@ -244,11 +250,18 @@ case "$1" in
         done
         face hwut.accept --whole < /dev/null > /dev/null 2>&1
         face hwut.run --silent < /dev/null > /dev/null 2>&1
-        for words in "linear,longest-first" "linear,shortest-first" \
-                     "linear,name-sorted" "bundled,longest-first" \
-                     "linear,parallel" "nosuch"; do
+        for words in "big-chunk-first" "b" "linear" "l" \
+                     "linear,longest-first" "bundled" "p" \
+                     "linear,big-chunk-first" "nosuch"; do
             printf '%-24s ' "$words"
             face hwut.run --strategy=$words --jobs=1 --plain --no-colour < /dev/null 2>&1 \
+                | grep "^DIR\|REFUSED" | sed 's/^DIR  *//; s/ *$//' | cut -c1-48 \
+                | tr '\n' ' '
+            echo
+        done
+        for option in "" "--deterministic" "--dbd"; do
+            printf '%-24s ' "${option:-(no option)}"
+            face hwut.run $option --jobs=1 --plain --no-colour < /dev/null 2>&1 \
                 | grep "^DIR\|REFUSED" | sed 's/^DIR  *//; s/ *$//' | cut -c1-48 \
                 | tr '\n' ' '
             echo

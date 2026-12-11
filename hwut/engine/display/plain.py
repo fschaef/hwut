@@ -310,8 +310,9 @@ class CPlainFlow(CRunReportReceiver):
         seconds column before the line, 'jobs_f' a '|<n>|' one; absent
         both, the flow carries the badge and the name alone -- what a
         person reads is what ran, not when it ran or how many stood
-        beside it. 'detail_f' shows the SESSION and BUILD nodes,
-        which are otherwise silent unless they FAIL. 'failure_summary_f'
+        beside it. 'detail_f' ('--show-details') shows nothing more
+        today: what it showed, the SESSION, left the plan (plan/49 W-4);
+        a BUILD speaks anyway. 'failure_summary_f'
         keeps the closing HINTS block, which stands by default.
 
         'brief_f' IS NOT A TIER. A tier says HOW MUCH is shown --
@@ -419,6 +420,7 @@ class CPlainFlow(CRunReportReceiver):
         self.refused_db  = {}        # directory -> [(node, reason), ...]
         self.silent_db   = {}        # directory -> [node, ...]
         self.untested_db = {}        # directory -> hint (no test there)
+        self.platform_failure_list = []   # (name, step, failure, text, log)
         self.meta_n      = 0         # cases the standard label hid
         self.not_run_n   = 0         # test directories no platform took
         self.skip_n      = 0         # cases the wish did not want
@@ -626,11 +628,11 @@ class CPlainFlow(CRunReportReceiver):
         if self.when_first is None: self.when_first = when
         self.when_last = when
 
-    def on_tree_begun(self, when, directory_list, node_n=None):
+    def on_tree_begun(self, when, directory_list, task_n=None):
         """RETURN: None. The roll-call's order registered in walk
-        order; a line in the VERBOSE tier alone. 'node_n', the whole
+        order; a line in the VERBOSE tier alone. 'task_n', the whole
         plan's size, is what the progress line divides by."""
-        self.progress_total = node_n or 0
+        self.progress_total = task_n or 0
         for directory in directory_list:
             if directory not in self.dir_order:
                 self.dir_order.append(directory)
@@ -667,7 +669,7 @@ class CPlainFlow(CRunReportReceiver):
         pad  = " " * max(self.width - len(text), 0)
         self.write(self.ink.dir_band(text + pad))
 
-    def on_dir_begun(self, when, directory, node_n):
+    def on_dir_begun(self, when, directory, task_n):
         """RETURN: None. The directory registered for the roll-call;
         its band is printed by '_band' the moment its first line
         needs it, not here -- see '_band' for why."""
@@ -696,29 +698,11 @@ class CPlainFlow(CRunReportReceiver):
             said = exit or "failed"
             self._line(when, "FRAME", "FRAME", body, body_ink, said, said)
 
-    def _provision_hidden_f(self, node_kind):
-        """
-        RETURN: bool, True where a node of this kind does not speak:
-                a SESSION is PROVISION, and only the tests, the builds
-                and the directory's own lines make a flow worth
-                reading. '--show-details' shows it; the VERBOSE tier
-                shows everything.
-
-        A BUILD SPEAKS: it opens with 'BUILD' and closes with 'BUILT'
-        -- the reader waiting on a compile sees what is compiling.
-
-        A FAILING provision node always speaks, wherever this is
-        asked: a failed precondition is a test result, not a silence.
-        """
-        if self.detail_f:                    return False
-        if self.tier is E_Tier.VERBOSE:      return False
-        return node_kind == "SESSION"
-
-    def on_run_begun(self, when, directory, node, node_kind):
+    def on_run_begun(self, when, directory, task, task_kind):
         """
         RETURN: None. A 'START' line, written AT THE LAUNCH -- in
                 NORMAL mode, where the tier speaks at all, and where
-                the node is not a silent provision one.
+                the task is not a silent provision one.
                 None and NO LINE under '--brief', which announces no
                 launch at all; and none where the tier is QUIET or
                 SILENT, which have no flow.
@@ -729,19 +713,18 @@ class CPlainFlow(CRunReportReceiver):
         on and reports this one.
         """
         self.parallel_n += 1
-        self.began_set.add((directory, node))
+        self.began_set.add((directory, task))
         if self.brief_f:                               return
         if self.tier in (E_Tier.QUIET, E_Tier.SILENT): return
         self._band(when, directory)
-        if self._provision_hidden_f(node_kind):        return
-        body, body_ink = self._run_body(directory, node)
+        body, body_ink = self._run_body(directory, task)
         #  THE SCREEN GAINS AN ANNOUNCEMENT, and the line that opens it
         #  counts itself. AN 'END  ' IS NOW OWED to this run, and
         #  'announced_set' is the record of that debt -- the badge of
         #  its closing line is decided by nothing else.
         self.screen_n += 1
-        self.announced_set.add((directory, node))
-        if node_kind == "BUILD":
+        self.announced_set.add((directory, task))
+        if task_kind == "BUILD":
             self._line(when, "BUILD", self.ink.build("BUILD"), body, body_ink)
         else:
             self._line(when, "START", self.ink.start("START"), body, body_ink)
@@ -887,9 +870,9 @@ class CPlainFlow(CRunReportReceiver):
         self.progress_write(self.ink.progress(text) + " " + bar)
         self.progress_shown_f = True
 
-    def on_run_ended(self, when, directory, node, node_kind, good,
+    def on_run_ended(self, when, directory, task, task_kind, good,
                      verdict, cause=None, report=None, detail=None,
-                     book=None, deviates=None):
+                     book=None, deviates=None, skipped=None):
         """
         RETURN: None. ONE LINE, and its badge is decided by ONE
                 QUESTION -- is a 'START' owed a closing?
@@ -897,9 +880,9 @@ class CPlainFlow(CRunReportReceiver):
                     'END  '  an announced run: its START stands above
                     'DONE '  a run that was never announced, which
                              under '--brief' is every run, and under
-                             NORMAL only a provision node that failed
+                             NORMAL only a provision task that failed
                              where its kind is otherwise silent
-                    'SKIP '  a node that never ran at all
+                    'SKIP '  a task that never ran at all
 
         THE FLOW SAYS [OK] OR [FAIL], AND ONE WORD BEFORE [FAIL] WHERE
         THE FAILURE IS NOT ABOUT EQUIVALENCE (display D-31): 'spec',
@@ -914,15 +897,18 @@ class CPlainFlow(CRunReportReceiver):
         still working when its line was made. NORMAL's screen count
         falls by the same rule and in the same place.
         """
-        key      = (directory, node)
-        if node_kind not in ("SESSION", "BUILD", "DEPLOY"):
-            self.case_run_db.setdefault(directory, set()).add(node)
+        key      = (directory, task)
+        if skipped:
+            self._skipped_line(when, directory, task, report, key)
+            return
+        if task_kind not in ("BUILD", "DEPLOY"):
+            self.case_run_db.setdefault(directory, set()).add(task)
         began_f  = key in self.began_set
         if good: self.progress_ok_n   += 1
         else:    self.progress_fail_n += 1
         try:
             self.label = (book, deviates)
-            self._run_ended_line(when, directory, node, node_kind,
+            self._run_ended_line(when, directory, task, task_kind,
                                  good, verdict, cause, report, detail,
                                  began_f, key)
             self.label = (None, None)
@@ -934,23 +920,22 @@ class CPlainFlow(CRunReportReceiver):
                 self.announced_set.discard(key)
                 self.screen_n = max(self.screen_n - 1, 0)
 
-    def _run_ended_line(self, when, directory, node, node_kind, good,
+    def _run_ended_line(self, when, directory, task, task_kind, good,
                         verdict, cause, report, detail, began_f, key):
         """
         RETURN: None. The one line 'on_run_ended' owes, written -- or
-                nothing, where the tier has no flow or the node is a
-                silent provision one that did not fail.
+                nothing, where the tier has no flow.
 
         SPLIT OUT SO THE COUNTS FALL EXACTLY ONCE. Every early return
         here is a path on which no line is written, and the caller's
         'finally' still lowers what the launch raised.
         """
-        #  A PASSING PROVISION NODE IS NO CASE. SESSION, BUILD and DEPLOY wrap
+        #  A PASSING PROVISION TASK IS NO CASE. BUILD and DEPLOY wrap
         #  cases; counted, they would make this run's numbers disagree
         #  with the cases it prints and with 'hwut.report', which counts
         #  cases. A FAILING one is recorded -- a failed precondition is a
         #  test result -- whatever the tier shows.
-        if not (good and node_kind in ("SESSION", "BUILD", "DEPLOY")):
+        if not (good and task_kind in ("BUILD", "DEPLOY")):
             self.verdict_db.setdefault(key[0], {})[key[1]] = verdict
         if report is not None: self.report_db[key] = report
         if cause  is not None: self.cause_db[key]  = cause
@@ -960,14 +945,11 @@ class CPlainFlow(CRunReportReceiver):
 
         if self.tier in (E_Tier.QUIET, E_Tier.SILENT): return
         self._band(when, directory)
-        #  A FAILING provision node speaks even where its kind is
-        #  otherwise silent: a failed precondition is a test result.
-        if good and self._provision_hidden_f(node_kind):  return
         #  'announced_set' ANSWERS WHETHER A START STANDS ABOVE. It is
         #  the only question the badge asks, and under '--brief' the
         #  answer is always no.
         announced_f = key in self.announced_set
-        body, body_ink = self._run_body(directory, node)
+        body, body_ink = self._run_body(directory, task)
 
         if not began_f:
             #  A NODE THAT NEVER RAN STILL CARRIES ITS VERDICT. An
@@ -986,14 +968,14 @@ class CPlainFlow(CRunReportReceiver):
                 self._line(when, "SKIP ", self.ink.warn("SKIP "),
                            body, body_ink, right, right_ink)
             return
-        #  'END  ' CLOSES THE 'START' THIS NODE OPENED; a node whose
+        #  'END  ' CLOSES THE 'START' THIS NODE OPENED; a task whose
         #  START was never released is 'DONE ' -- it finished before
         #  it was worth announcing.
         badge = "END  " if announced_f else "DONE "
         #  A BUILD THAT STANDS CLOSES WITH 'BUILT'; one that failed keeps
         #  the closing every failure has -- 'BUILT' beside '[FAIL]' would
         #  contradict itself.
-        built_f = node_kind == "BUILD" and good and announced_f
+        built_f = task_kind == "BUILD" and good and announced_f
         if built_f: badge = "BUILT"
         #  '||n' UPON PRINT. An 'END  ' closes an announcement that is
         #  still open while its own line is written, so it prints the
@@ -1037,6 +1019,35 @@ class CPlainFlow(CRunReportReceiver):
             elif book == "false": slot_ink = self.ink.fail("[ ]") + "  "
             else:                 slot_ink = slot
         return "%s %s" % (right, slot), "%s %s" % (right_ink, slot_ink)
+
+    def _skipped_line(self, when, directory, node, report, key):
+        """
+        RETURN: None. The START of a case its platform left (run O-43)
+                closed: 'END' with the reason word and '[SKIP]' --
+                'no-device [SKIP]' -- no verdict, no count of ok or fail;
+                the platform's NOTE after RESULTS counts it.
+        """
+        began_f = key in self.began_set
+        try:
+            if self.tier in (E_Tier.QUIET, E_Tier.SILENT) or not began_f:
+                return
+            self._band(when, directory)
+            announced_f = key in self.announced_set
+            if not announced_f: return
+            body, body_ink = self._run_body(directory, node)
+            word = self.vocabulary.reason_word(report) if report else None
+            tag  = "[SKIP]"
+            self._line(when, "END  ", "END  ", body, body_ink,
+                       tag if word is None else "%s %s" % (word, tag),
+                       self.ink.warn(tag) if word is None
+                       else "%s %s" % (word, self.ink.warn(tag)))
+        finally:
+            if began_f:
+                self.began_set.discard(key)
+                self.parallel_n = max(self.parallel_n - 1, 0)
+            if key in self.announced_set:
+                self.announced_set.discard(key)
+                self.screen_n = max(self.screen_n - 1, 0)
 
     def _fail_right(self, token):
         """
@@ -1105,6 +1116,11 @@ class CPlainFlow(CRunReportReceiver):
         if self.tier is E_Tier.SILENT: return
         self._flow(text, text)
 
+    def on_platform_failed(self, when, name, step, failure, text, log=None):
+        """RETURN: None. A platform's step that failed: held for the NOTE
+        after RESULTS (spec/50 section 6; U-77), one per platform."""
+        self.platform_failure_list.append((name, step, failure, text, log))
+
     def on_not_run(self, when, directory, platform, reason, text):
         """RETURN: None. A bubble not run here (spec/42): its NOTE,
         verbatim, in every tier but SILENT, before any run -- where a
@@ -1114,7 +1130,7 @@ class CPlainFlow(CRunReportReceiver):
         if self.tier is E_Tier.SILENT: return
         self._flow("NOTE  %s" % text, "NOTE  %s" % text)
 
-    def on_refused(self, when, directory, node, text):
+    def on_refused(self, when, directory, task, text):
         """RETURN: None. Not run, by name and reason: a line IN THE FLOW
         where it happened, and the closing REFUSED block which names
         the reason. Both stand in every tier but SILENT -- a refusal is
@@ -1122,7 +1138,7 @@ class CPlainFlow(CRunReportReceiver):
         was passed over read as though the case had never been asked
         for (B-17). An aspirant is no refusal: it FAILS 'unaccepted'
         (O-25)."""
-        self.refused_db.setdefault(directory, []).append((node, text))
+        self.refused_db.setdefault(directory, []).append((task, text))
         if self.tier is E_Tier.SILENT: return
         #  UNDER ITS OWN DIRECTORY'S BAND: a refusal arrives before the
         #  directory's first run does, and without the band it stood
@@ -1130,14 +1146,14 @@ class CPlainFlow(CRunReportReceiver):
         self._band(when, directory)
         tag        = "[REFUSED]"
         ink_tag    = self.ink.tag_refused(tag)
-        body, body_ink = self._run_body(directory, node)
+        body, body_ink = self._run_body(directory, task)
         self._line(when, "DONE ", "DONE ", body, body_ink, tag, ink_tag)
 
-    def on_silent(self, when, directory, node):
+    def on_silent(self, when, directory, task):
         """RETURN: None. A candidate no carrier speaks for: held for the
         closing SILENT note (X-SILENT). Not a refusal, not a fault --
         one note, at the end, in every tier but SILENT."""
-        self.silent_db.setdefault(directory, []).append(node)
+        self.silent_db.setdefault(directory, []).append(task)
 
     def on_untested(self, when, directory, text):
         """RETURN: None. A TEST directory holding no test: its hint, held
@@ -1175,7 +1191,7 @@ class CPlainFlow(CRunReportReceiver):
                           key=lambda p: (rank.get(p[1][0], -1), p[0]))]
 
     def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
-                     not_run_n=0):
+                     not_run_n=0, unrun_n=0):
         """RETURN: None. The stream's own closing word, held for the
         tail; a line in the VERBOSE tier alone. 'skip_n' is what the
         wish did not want; 'meta_n' what the standard label hid --
@@ -1188,6 +1204,8 @@ class CPlainFlow(CRunReportReceiver):
         self.skip_n = skip_n or 0
         #  WHAT NO PLATFORM TOOK (intend/45 R-6): its test directories.
         self.not_run_n = not_run_n or 0
+        #  NOT EXECUTED UNDER '--lenient' (spec/50 D-9): said in a NOTE.
+        self.unrun_n = unrun_n or 0
         if self.tier is not E_Tier.VERBOSE: return
         self._line(when, "TREE ", self.ink.bold("TREE "),
                    "done, %d failure(s)" % fail_n,
@@ -1479,8 +1497,8 @@ class CPlainFlow(CRunReportReceiver):
         """
         RETURN: str, a bubble NOT RUN in the final tree: 'left_ink' -- the
                 tree's part and the bubble's name, painted -- then its
-                marker, '[PLATFORM not available]' or '[PLATFORM not
-                reachable]', and the NOTE's reason beside it. No count:
+                marker, '[PLATFORM not reachable]', and the NOTE's reason
+                beside it. No count:
                 the fold counts nothing of it (ruling 21).
         """
         marker, reason = not_run
@@ -1561,6 +1579,7 @@ class CPlainFlow(CRunReportReceiver):
             self._write_silent(write, w)
             write("=" * w)
             self._write_final_bar(write, w)
+            self._write_platform_notes(write)
             return
         write("")
         write("=" * w)
@@ -1612,6 +1631,28 @@ class CPlainFlow(CRunReportReceiver):
         self._write_silent(write, w)
         write("=" * w)
         self._write_final_bar(write, w)
+        self._write_platform_notes(write)
+
+    def _write_platform_notes(self, write):
+        """
+        RETURN: None. AFTER RESULTS, one NOTE per platform whose step
+                failed (spec/50 section 6; U-77) -- what it stopped at,
+                the failure's name, what went wrong, the way past; the
+                log of the step's raw output beneath, where one was
+                written. Nothing where every platform did its work.
+        """
+        if getattr(self, "unrun_n", 0):
+            write("NOTE: %i case(s) not executed, not booked: their build "
+                  "or deploy failed ('--lenient')." % self.unrun_n)
+        said = set()
+        for name, step, failure, text, log in self.platform_failure_list:
+            if (name, step, failure) in said: continue
+            said.add((name, step, failure))
+            way = "--exclude-local" if name == "local" \
+                  else "--exclude-platform %s" % name
+            write("NOTE: platform '%s' %s (%s): %s; take it out: "
+                  "'%s'." % (name, failure, step, text, way))
+            if log: write("      See %s" % log)
 
     def _write_untested(self, write, w):
         """
@@ -1799,14 +1840,16 @@ class CPlainFlow(CRunReportReceiver):
 def _not_run_marker(directory, platform, reason, text):
     """
     RETURN: (str, str), a bubble not run as the final tree says it: the
-            marker -- '[PLATFORM not available]' for reason 'available',
-            '[PLATFORM not reachable]' else -- and the reason beside it:
+            marker '[PLATFORM not reachable]' and the reason beside it:
             the NOTE's 'text' without what the line already says, the
-            bubble's '<directory>/: ' and, where not reachable,
-            "platform '<platform>' not reachable: ".
+            bubble's '<directory>/: ' and "platform '<platform>' not
+            reachable: ".
+
+    ONE MARKER: a bubble whose platforms none is specified is outside the
+    wish and is not said at all (platforms P-6, ruled 2026-12-01); the
+    marker '[PLATFORM not available]' went with it (plan/50 PF-8).
     """
-    marker = "[PLATFORM not available]" if reason == "available" \
-             else "[PLATFORM not reachable]"
+    marker = "[PLATFORM not reachable]"
     for prefix in ("%s/: " % directory,
                    "platform '%s' not reachable: " % platform):
         if text.startswith(prefix): text = text[len(prefix):]

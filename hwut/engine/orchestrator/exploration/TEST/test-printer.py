@@ -133,11 +133,11 @@ def test_file():
               {"test-a.py": '# @hwut {\n'
                             '#     title   = "Tolerances"\n'
                             '#     tolerance { numeric_ratio = 0.01 }\n'
-                            '#     caps    { timeout_sec = 30 }\n'
+                            '#     caps { platform { local { timeout_sec = 30 } } }\n'
                             '#     choices {\n'
                             '#         one { }\n'
                             '#         two { tolerance { numeric_ratio = 0.05 }\n'
-                            '#               caps { network = false } }\n'
+                            '#               caps { platform { local { network = false } } } }\n'
                             '#     }\n'
                             '# }\n'},
               "test-a.py")
@@ -148,7 +148,7 @@ def test_no_default():
     file_db = {"test-a.py": '# @hwut {\n'
                             '#     title   = "Tolerances"\n'
                             '#     tolerance { numeric_ratio = 0.01 }\n'
-                            '#     caps    { timeout_sec = 30 }\n'
+                            '#     caps { platform { local { timeout_sec = 30 } } }\n'
                             '#     choices { two { tolerance { numeric_ratio = 0.05 } } }\n'
                             '# }\n',
                "hwut.conf": 'hwut {\n'
@@ -199,7 +199,7 @@ def test_places():
     file_db = {"test-a.py": '# @hwut {\n'
                             '#     title   = "Tolerances"\n'
                             '#     tolerance { numeric_ratio = 0.01 }\n'
-                            '#     caps    { timeout_sec = 30 }\n'
+                            '#     caps { platform { local { timeout_sec = 30 } } }\n'
                             '#     choices { two { tolerance { numeric_ratio = 0.05 } } }\n'
                             '# }\n',
                "hwut.conf": 'hwut {\n'
@@ -309,7 +309,7 @@ WHOLE_HEADER = (
     '#     tolerance { eq_pattern = ["[\\\\\\\\/]+"] }\n'
     '#     choices {\n'
     '#         one { }\n'
-    '#         two { caps { timeout_sec = 5 } }\n'
+    '#         two { caps { platform { local { timeout_sec = 5 } } } }\n'
     '#     }\n'
     '# }\n')
 

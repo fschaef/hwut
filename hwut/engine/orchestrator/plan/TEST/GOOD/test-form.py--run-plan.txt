@@ -1,0 +1,60 @@
+
+--- keys: the name alone, or (directory, name) ---
+    TEST   'a.py one'
+    TEST   ('x/TEST', 'a.py one')
+    TEST   ('y/TEST', 'a.py one')
+    BUILD  ('x/TEST', 'build[make]')
+
+--- the FRAME node ---
+    FRAME  name 'on_entry' key ('x/TEST', 'on_entry') command './setup.sh' stage None
+    FRAME  name 'on_exit' key ('x/TEST', 'on_exit') command './clean.sh' stage None
+REFUSED: FRAME node of 'x/TEST': role 'on_pause' is neither of on_entry, on_exit
+
+--- one name in two directories; the frame around one of them ---
+    ('x/TEST', 'on_entry')
+        after:        []
+        supported by: []
+    ('x/TEST', 'build[make]')
+        after:        [('x/TEST', 'on_entry')]
+        supported by: []
+    ('x/TEST', 'a.py one')
+        after:        [('x/TEST', 'on_entry')]
+        supported by: [('x/TEST', 'build[make]')]
+    ('x/TEST', 'on_exit')
+        after:        [('x/TEST', 'build[make]'), ('x/TEST', 'a.py one')]
+        supported by: []
+    ('y/TEST', 'a.py one')
+        after:        [('x/TEST', 'on_exit')]
+        supported by: []
+
+--- two nodes of one key ---
+REFUSED: two nodes named 'x/TEST: a.py one'
+
+--- a [MISDEP] test before a healthy test: the closure holds ---
+REFUSED: 'x/TEST: a.py one' [MISDEP] -> 'y/TEST: a.py one' without [MISDEP]: the R-35 closure is violated
+
+--- a [MISDEP] test before its directory's on_exit: stands ---
+before_db: {('x/TEST', 'on_exit'): (('x/TEST', 'a.py one'),)}
+
+--- law (ix): one node ranked, one not ---
+REFUSED: 1 of 2 nodes carry a rank: a plan ranks every node or none
+
+--- law (ix): one rank twice ---
+REFUSED: two nodes of rank 3
+
+--- law (ix): every node ranked, no rank twice: stands ---
+ranks: [(('x/TEST', 'a.py one'), 1), (('y/TEST', 'a.py one'), 0)]
+
+--- law (x): a SUPPORTS link across directories ---
+REFUSED: supports link 'x/TEST: build[make] ==> y/TEST: a.py one' crosses directories
+
+--- a cycle through a frame, members named ---
+REFUSED: ordering links carry a cycle: x/TEST: on_entry -> x/TEST: a.py one -> x/TEST: on_entry -- resolved before the plan exists (R-35)
+
+--- an exclusion set covers its own directory alone ---
+    ('x/TEST', 'a.py one'): 1 set(s)
+    ('y/TEST', 'a.py one'): 0 set(s)
+
+--- an exclusion member covering no TEST node of its directory ---
+REFUSED: exclusion member 'a.py' covers no TEST node of the plan
+<hwut-end>

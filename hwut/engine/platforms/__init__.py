@@ -1,43 +1,41 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE PLATFORMS HELPER (intend/42, rulings 14, 16, 20) -- where a
-         bubble runs, asked of the platform's KIND.
+PURPOSE: THE PLATFORMS (spec/50 section 1; intend/42 rulings 14, 16) --
+         where test applications run. A platform is an OBJECT walked
+         through its steps ('platform.py'); this package hands it out.
 
-    is_available(name, spec)              may the platform run a bubble now
-    start(name, spec, write)              made ready (an image built)
-    run(name, spec, bubble, wish, sink)   the bubble run there, its events
-                                          into 'sink'
-    relay(name, spec, bubble_path, directory, argv, write)
-                                          a face run there, its lines into
-                                          'write' ('hwut.play')
-    stop(name, spec)                      left as found
-    keys(kind)                            the keys a kind knows
-    check(name, spec)                     the faults of an entry's own keys
-    kind_tuple()                          the kinds a conf may name
+    of(name, spec)              the Platform of an entry: 'Local' for the
+                                reserved name, else the class of its kind
+    entry_faults(name, spec)    the faults of an entry's own keys
+    keys(kind)                  the keys a kind knows
+    kind_tuple()                the kinds a conf may name
 
 'spec' is the platform's entry in a 'HWUT_ROOT/setup.conf', as read: hwut
 knows 'name' and 'kind'; every other key is the kind's (ruling 14).
-'local' is the reserved platform (ruling 16): no entry, no keys, always
-available -- the machine this hwut runs on.
+'local' is the reserved platform (ruling 16): no kind, always available --
+the machine this hwut runs on; a platform like every other, its entry may
+state the step scripts (run O-57).
 
 THE ENGINE IMPORTS NOTHING OF THE FACES: this package imports only the
 engine and the standard library (spec/42 section 4).
 ______________________________________________________________________________
 """
-#  RE-EXPORTED for the orchestrator, which asks the helper and never a
-#  kind: the status a far 'hwut.run' answers where its wish selected
-#  nothing ('_status.py').
-from ._status import FAR_EMPTY_STATUS       # noqa: F401
-from . import container
-from . import local
+from .board     import Board
+from .container import Container
+from .ssh       import Ssh
+from .local     import Local
+from .platform  import (CStepResult, E_PlatformFailure,        # noqa: F401
+                        E_PlatformStage, Platform)
 
 LOCAL = "local"
 
 #  THE KINDS A CONF MAY NAME (ruling 15: built in, no plugins). 'local' is
 #  no kind: it is the reserved name, and has no entry to carry one.
 _KIND_DB = {
-    "container": container,
+    Board.KIND:     Board,
+    Container.KIND: Container,
+    Ssh.KIND:       Ssh,
 }
 
 
@@ -56,11 +54,18 @@ def keys(kind):
             is one of 'kind_tuple()'.
             None, else.
     """
-    module = _KIND_DB.get(kind)
-    return None if module is None else module.KEY_TUPLE
+    kind_class = _KIND_DB.get(kind)
+    return None if kind_class is None else kind_class.KEY_TUPLE
 
 
-def check(name, spec):
+def scripted_f(spec):
+    """RETURN: bool, True where the entry 'spec' states a step script
+    (check .. teardown) -- the steps of its platform are planned."""
+    from .platform import STEP_KEY_TUPLE
+    return any((spec or {}).get(key) for key in STEP_KEY_TUPLE)
+
+
+def entry_faults(name, spec):
     """
     RETURN: tuple of (str, str), one (key, text) per fault of the entry's
             own keys -- the keys beside 'name' and 'kind', which only the
@@ -70,88 +75,44 @@ def check(name, spec):
             Empty, where the kind takes the entry as it stands.
 
     'spec["kind"]' must be one of 'kind_tuple()': the conf's reader
-    refuses an unknown kind before it asks.
+    refuses an unknown kind before it asks. An entry with faults has no
+    Platform object ('of' is asked after this answered empty).
     """
-    return _module_of(name, spec).check(name, spec)
+    return _class_of(name, spec).entry_faults(name, spec)
 
 
-def is_available(name, spec):
+def of(name, spec, program_tuple=(), root=None):
     """
-    RETURN: (True, ""), the platform 'name' can run a bubble now.
-            (False, why), else -- 'why' one line, the text of the NOTE
-            beside '[PLATFORM not reachable]'.
-    """
-    return _module_of(name, spec).is_available(name, spec)
-
-
-def is_ready(name, spec):
-    """
-    RETURN: (True, ""), the platform 'name' runs a bubble now with
-            nothing to make first -- its image stands.
-            (False, why), else -- 'why' one line: what is missing, or
-            what the next run must make first.
-    """
-    return _module_of(name, spec).is_ready(name, spec)
-
-
-def start(name, spec, write, log=None):
-    """
-    RETURN: (True, ""), the platform is ready to run a bubble.
-            (False, why), else -- what went wrong already said by
-            'write' where it is more than 'why'.
-
-    'write' takes one console line; 'log' one line for the run's log
-    (dropped where None).
-    """
-    return _module_of(name, spec).start(name, spec, write, log)
-
-
-def run(name, spec, bubble, wish, sink, root=None):
-    """
-    RETURN: int, the far run's exit status -- 0 where every far case
-            stood, 'FAR_EMPTY_STATUS' where the far wish selected
-            nothing (no fault: '_status.py'). Every far event reached
-            'sink' as it happened, a local event's shape, its
-            'directory' relative to the near root (ruling 20).
-
-    'bubble' is the bubble's directory relative to 'root', the near
-    run's root (the working directory where None); 'wish' the list of
-    words the far 'hwut.run' takes for it.
-    """
-    return _module_of(name, spec).run(name, spec, bubble, wish, sink,
-                                      root=root)
-
-
-def relay(name, spec, bubble_path, directory, argv, write):
-    """
-    RETURN: int, the far face's exit status. 'argv' -- the face's path
-            first, under the hwut's own 'bin/' -- ran there in
-            'directory', inside the bubble at 'bubble_path' (both
-            absolute); each line it printed reached 'write' as it came.
-
-    A face that RUNS a test and shows what it read ('hwut.play', ruling 7)
-    dives to the platform as 'hwut.run' does; what it shows is text, not
-    events, so it is relayed, not translated.
-    """
-    return _module_of(name, spec).relay(name, spec, bubble_path, directory,
-                                        argv, write)
-
-
-def stop(name, spec):
-    """
-    RETURN: None. The platform left as it was found; called in a
-            'finally', a signal included (E-55).
-    """
-    _module_of(name, spec).stop(name, spec)
-
-
-def _module_of(name, spec):
-    """
-    RETURN: module, the one that serves platform 'name' -- 'local' for
-            the reserved name, else the module of 'spec["kind"]'.
+    RETURN: Platform, the platform 'name' at stage UNPREPARED -- 'Local'
+            for the reserved name, else the class of 'spec["kind"]' over
+            the entry 'spec'; 'program_tuple' the programs of its tools,
+            'root' the project's root (see 'Platform'). A fresh object
+            each call: who walks its steps holds it.
 
     Raises KeyError where the kind is not known: the conf's reader
-    refuses that before any service is asked.
+    refuses that before any platform is asked for.
     """
-    if name == LOCAL: return local
+    return _class_of(name, spec)(name, spec, program_tuple, root)
+
+
+def _class_of(name, spec):
+    """
+    RETURN: class, the Platform class that serves 'name' -- 'Local' for
+            the reserved name, else the class of 'spec["kind"]'.
+
+    Raises KeyError where the kind is not known.
+    """
+    if name == LOCAL: return Local
+    #  A CONTAINER IN THE ROLE OF A REMOTE HOST (U-60; spec/50 section 9):
+    #  its own scheme, the daemon's.
+    if spec.get("kind") == Container.KIND and spec.get("role") == "host":
+        from .host import Host
+        return Host
     return _KIND_DB[spec["kind"]]
+
+
+def host_f(spec):
+    """RETURN: bool, True where the entry 'spec' is a remote host -- a
+    container in the role 'host', or an 'ssh' entry (spec/50 section 9)."""
+    return bool(spec) and (spec.get("role") == "host"
+                           or spec.get("kind") == Ssh.KIND)

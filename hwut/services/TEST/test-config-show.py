@@ -141,13 +141,15 @@ def test_above():
     names that conf by its path from there."""
     ground = tempfile.mkdtemp(prefix="hwut_show_")
     conf   = 'hwut {\n    app_defaults {\n        caps { %s }\n    }\n}\n'
+    #  BELOW THE ROOT A CAP IS SAID FOR A PLATFORM (plan/50 PF-5c).
+    local  = 'hwut {\n    app_defaults {\n        caps { platform { local { %s } } }\n    }\n}\n'
     try:
         directory = os.path.join(ground, "physics", "TEST")
         os.makedirs(directory)
         for path, text in (
                 ("HWUT_ROOT/setup.conf",         conf % "memory_mb = 77"),
-                ("physics/hwut.conf",      conf % "timeout_sec = 10"),
-                ("physics/TEST/hwut.conf", conf % "cpu_sec = 5"),
+                ("physics/hwut.conf",      local % "timeout_sec = 10"),
+                ("physics/TEST/hwut.conf", local % "cpu_sec = 5"),
                 ("physics/TEST/test-push.py", '# @hwut { title = "Push" }\n')):
             os.makedirs(os.path.dirname(os.path.join(ground, path)),
                         exist_ok=True)
@@ -156,7 +158,7 @@ def test_above():
         call(directory, ["test-push.py", "--no-default"])
         banner("the same, the test directory's own conf stating the value")
         with open(os.path.join(directory, "hwut.conf"), "w") as fh:
-            fh.write(conf % "timeout_sec = 5")
+            fh.write(local % "timeout_sec = 5")
         call(directory, ["test-push.py", "--no-default"])
         banner("--provenance")
         os.remove(os.path.join(directory, "hwut.conf"))

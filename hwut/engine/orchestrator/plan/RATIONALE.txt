@@ -336,3 +336,246 @@ GRAVEYARD 'platform' in each bubble's root with "local" bare (spec/42 v8);
           the refusal of |F(B)| > 1; ordering by the command line (o-55,
           struck by o-58).
 
+P-22 ONE FORM FOR THE DIRECTORY'S PLAN AND THE RUN PLAN (2026-12-06;
+     spec/49 sections 1 .. 4; U-45, U-46, U-56, U-68)
+----------------------------------------------------------------------------
+PROBLEM   One plan per directory, the frame outside it, and the order
+          decided at run time by a selection over what is admissible: a
+          scheduler bound to a directory, and nothing a pre-processor
+          could rewrite.
+DECISION  'CTestPlan' serves both. A directory's plan carries neither
+          directory nor rank and keys a node by its name; the run plan
+          ('run_plan.run_plan_of') keys by (directory, name), carries
+          the FRAME nodes on ORDERING links, ranks every node, and holds
+          the links a strategy injects. Law (iii) is widened (an
+          ORDERING link joins any two nodes); the R-35 closure binds
+          TEST to TEST; laws (ix) rank and (x) no SUPPORTS link across
+          directories are new. An exclusion set carries its directory.
+          MEASURED: over the 72 directory plans of hwut's own tree,
+          four traces each, both criteria records (22768 placements),
+          the rank fixed beforehand chooses step by step what
+          'Scheduler._selected' chose.
+          The FRAME is ranked by its directory: 'on_entry' just before
+          the directory's first-ranked node, 'on_exit' just after its
+          last. Ranked by a duration it does not have it would stand
+          behind every measured node of the run and hold its
+          directory's heavy nodes back.
+COST      A key is a string in one plan and a pair in the other.
+GRAVEYARD A key of (None, name) in a directory's plan: every caller and
+          page that names a node by its name would have moved.
+          A separate class for the run plan: two sets of laws to keep
+          alike.
+
+P-23 WHAT A NODE WAITS FOR IS RANKED BEFORE IT (2026-12-07)
+----------------------------------------------------------------------------
+PROBLEM   'big chunk first' sorts by measured duration. A BUILD, a
+          SESSION, a DEPLOY has none and sorted LAST, as it did inside
+          one directory. In one plan for the run that reaches further.
+          MEASURED (test-run_plan.py 'ranks', one job): 'test-b.py',
+          5000 ms, the heaviest test of the tree, started SEVENTH of
+          ten -- behind every measured test of the other directories,
+          because the build of the test it is ordered after ranked
+          last. The big chunk went last: the strategy defeated by its
+          own sort.
+DECISION  RULED (Frank-Rene, 2026-12-07: "fix bugs die wir verursacht
+          haben"). After the sort, a node PULLS its predecessors: the
+          sources of its SUPPORTS and ORDERING links, and theirs in
+          turn, are moved to just before it where the sort had put them
+          later ('run_plan._pulled'). The same page: 'test-b.py' starts
+          fourth, behind its 'on_entry', the build and the test it is
+          ordered after -- as early as its links allow. Only the rank
+          moves; the scheduler reads the rank and the links, nothing
+          else (U-68). 'linear' is untouched: it ranks by name and its
+          links decide.
+COST      The rank is no longer what 'Scheduler._selected' chose inside
+          a directory that holds a build or a dependency (the
+          equivalence of P-22 is of the sort alone). An application's
+          choices no longer stand together where one of them is pulled
+          forward by another test.
+GRAVEYARD A supporter carried by its tests alone (BUILD, DEPLOY,
+          SESSION): 'test-b.py' still started sixth -- it waits on an
+          ORDERING link, not a SUPPORTS link. A duration invented for
+          the build: no trace states it per node of the plan.
+
+
+----------------------------------------------------------------------------
+P-24 A LIVING APPLICATION HAS NO NODE                           (2026-12-07)
+     (spec/49 cut W-4, sections 1, 5; U-54; ruling (a) of 2026-12-07)
+----------------------------------------------------------------------------
+PROBLEM   'session[file]' was a node: a supporter of the file's
+          choices that ran no test, took a job while it launched, was
+          closed by the scheduler when its last choice ended, and
+          printed two events and a line per file that named nothing a
+          user wrote. A platform's dispatcher cannot hold a process
+          open between two chunks it was handed separately.
+DECISION  No SESSION kind. A TEST node of an interactive application
+          carries 'living_f'; 'chunk_key()' answers (directory, file)
+          for it, None for every other node. The plan says WHICH
+          choices share a process; who starts and ends the process is
+          the dispatcher's, inside one chunk (scheduler S-8).
+          'provision_execute.py' is gone; law (iv) reads BUILD and
+          DEPLOY. The print carries no session line and no session
+          link: hwut.plan of two interactive choices reads
+          '2 node(s), 0 link(s)'.
+COST      The print no longer shows that two choices share a process:
+          'living_f' is not printed. Whether hwut.plan says it, and in
+          which word, was not ruled and is not built.
+GRAVEYARD A 'chunk' field naming an arbitrary group: nothing but the
+          living application groups today; the key is derived.
+
+----------------------------------------------------------------------------
+P-25 THE PLATFORM IS THE APPLICATION'S; A DIRECTORY ON TWO WAITS (2026-12-08)
+     (spec/50 section 3, D-4; U-72; plan/50 PF-2; ruling (a) of 2026-12-08)
+----------------------------------------------------------------------------
+PROBLEM   The platform was decided per directory. A header requiring a
+          tool its directory's platform lacked was refused in one
+          sentence, application and choice alike ('requires ghdl; local
+          does not hold it', o-59), though the two mean different
+          things: an application that belongs elsewhere, and a choice
+          asking for what its application's platform cannot give.
+DECISION  'application_platform(decision, app_set, test)': the first
+          defined platform, among those specified, announcing what the
+          directory AND the application's header require. Every TEST
+          node carries it ('CPlanNode.platform', via 'platform_of').
+            - the application's platform IS its directory's: runs.
+            - it is ANOTHER one: the case is refused by name,
+              uncounted, the rest runs -- "requires ghdl: platform
+              'linux' holds it, its directory runs on 'local'; one
+              directory on two platforms is not run yet" (ruling (a):
+              near and far run would both want the directory's lock
+              and book; the split comes with the executor, PF-6).
+            - a CHOICE requires a tool its application's platform does
+              not announce: a CONFIGURATION error, the run refused
+              before it begins, exit 2, naming choice, tool and
+              platform (D-4).
+          The decision record carries D and S ('defined_tuple',
+          'specified_set') so that 'hwut.play' decides alike.
+COST      MEASURED on run/TEST test-bubble.py 'header': a run that
+          ended 0 with '4 ok, 0 fail, 2 refused' now ends 2 with
+          nothing run, for ONE choice's 'requires' -- D-4 as it stands.
+          A choice's 'requires' can no longer take a case out quietly;
+          it is a statement checked against the application's platform.
+          Nobody reads 'CPlanNode.platform' before PF-3.
+GRAVEYARD Running the split directory one side after the other: a
+          special road in the scheduler that falls with PF-6 (ruling
+          (a), option (b)).
+
+----------------------------------------------------------------------------
+P-26 A CHOICE STATES NO 'requires'; spec/50 D-4 STRUCK           (2026-12-08)
+     (ruling of 2026-12-08: "D-4 means every choice can set up its own
+      requires. No. Where it makes sense, the granularity is the test
+      application." Supersedes the third case of P-25.)
+----------------------------------------------------------------------------
+PROBLEM   P-25 built D-4: a choice's 'requires' checked against its
+          application's platform, a CONFIGURATION error where the
+          platform lacked the tool. MEASURED: one such choice ended a
+          run that had ended 0 with exit 2, nothing run. And it kept
+          alive the idea that a choice has tools of its own.
+DECISION  'requires' is stated by a directory (hwut.conf) and by a test
+          application's header, nowhere else. In a choice it is a
+          header fault, at its line: "'requires' cannot be a choice
+          attribute: the platform is chosen for the test application
+          => state it beside 'title'". 'case_required_tuple' answers
+          the application's tools; 'case_refusal' has two answers left
+          beside the absent tool: the application's platform is not
+          its directory's, or no specified platform holds its tools.
+          A configuration error about a header's 'requires' names the
+          APPLICATION, once -- not each of its choices.
+COST      A header that stated 'requires' in a choice no longer parses;
+          its application is reported faulty and does not run. In this
+          tree: two fixtures (run/TEST test-bubble.py, test-platform-
+          rulings.py), rewritten. The book's D-85 ("also ... a choice")
+          loses its last clause.
+
+----------------------------------------------------------------------------
+P-27 EVERY DIRECTORY RUNS HERE; A PLATFORM IS SET UP FOR ITS
+     APPLICATIONS                                               (2026-12-08)
+     (plan/50 PF-C; platforms PL-7; supersedes the hand-over of intend/45
+      R-4 and the 'one directory on two platforms' refusal of P-25)
+----------------------------------------------------------------------------
+PROBLEM   A directory decided for a container was HANDED: not walked
+          here, gathered per platform into one far run. With the
+          container a toolbox there is nothing to hand.
+DECISION  The decision has two states: RUN (on 'local' or on a platform
+          whose check passes) and NOT_RUN ('available', 'reachable').
+          Every RUN directory is walked here; its applications' TEST
+          nodes carry their platform (P-25). After determination,
+          'orchestrate' sets up each platform a TEST node runs on
+          ('_provided': check, setup; a failure is PlatformMissing, the
+          run refused before it begins) and lays its toolbox over that
+          application's calls ('CTreePlanEntry.env_db'); 'orchestrator()'
+          launches them ('launched'), CTreeScheduler shuts them down
+          before 'tree-done' and on the way out. 'hwut.play' does the
+          same for its one application. A local tool's probe judges
+          only cases whose platform is 'local'.
+COST      An image is built after the walk, not before it: a platform
+          is known per application only once headers are read
+          (MEASURED: test-bubble.py 'excluded' -- 'EXPLORED: nothing'
+          before; three directories explored now; nothing run, nothing
+          written).
+
+----------------------------------------------------------------------------
+P-28 A PLATFORM'S STEPS ARE TASKS OF THE RUN PLAN               (2026-12-08)
+     (spec/50 section 4, D-5 .. D-7; U-48, U-50, U-52, U-74; plan/50 PF-3,
+      P-D9 .. P-D12)
+----------------------------------------------------------------------------
+PROBLEM   Setup ran in 'orchestrate' (an image build before the first
+          event, the run refused where it failed), launch in
+          'orchestrator()', shutdown at the run's end: three moments the
+          scheduler knew nothing of. A container's image build held up
+          every local test; a failed setup refused a run whose check had
+          passed -- a provisioning error treated as a configuration one
+          (ruled 2026-12-05 (a): "its tests red, the other platforms run
+          to the end").
+DECISION  E_NodeKind CHECK, SETUP, LAUNCH, SHUTDOWN, TEARDOWN, PHONY;
+          'CPlanNode.step', 'CPlanNode.phony'; names 'setup[linux]',
+          'launch[linux 1]', 'start-tests'. 'run_plan.platform_step_of'
+          adds, per platform other than 'local' a TEST node runs on:
+          check ==> start-tests ==> setup ==> launch ==> every task
+          bound to it (its TEST nodes and what supports them) and ==>
+          shutdown; those tasks -> shutdown; start-tests ==> every other
+          node. The steps rank first (D-7). Laws (iv) and (x) let a step
+          support any task of any directory. A step failing leaves what
+          it supports UNSUPPORTED -- each case red, its cause the step
+          ('supporter failed; not run <- setup[linux]').
+          MEASURED (run/TEST test-bubble.py 'excluded'): the image not
+          built, linux's two cases red, local's three ok, exit 1; before:
+          'PLATFORM missing: linux -- image build failed', nothing run.
+COST      THE CHECK RUNS TWICE: before the run ('_provided', so that a
+          platform not available still REFUSES it, D-6) and as the
+          CHECK task -- cheap by design (U-75). 'local' has no steps:
+          they pass by definition (P-D9). One instance per platform
+          (P-D10). No TEARDOWN task: no kind asks one (U-8; P-D11).
+          A step's failure is said as a 'warning' line until plan/50
+          PF-4 (the NOTE, exit 4).
+
+P-29 A 'probe:' NAMES ITS PROGRAMS PER SYSTEM, WHERE THE TOOL RUNS (2026-12-09)
+     (spec/50 D-12; intend/50 o-2, F-13; plan/50 PF-6b, approved
+      2026-12-09: "Both pf are good as proposed")
+----------------------------------------------------------------------------
+PROBLEM   A program's name differs per system ('pwsh' or 'powershell',
+          'python3' or 'python'); a 'probe:' was one list of names, each
+          needed, and was looked up on this machine alone -- a remote
+          host's tools were not probed at all.
+DECISION  probe: <programs> [| <system>: <programs>] ...
+          The part before the first '|' holds in general; '<system>:'
+          REPLACES it on that system (platform.system(), lower case).
+          Programs are separated by blanks, each needed; names joined by
+          commas are ALTERNATIVES, any one enough -- missing, said as
+          'hwut-a1 or hwut-a2'. 'CProbe' (bubble.py) reads the line.
+          A part that does not read -- no ':', a system named twice, no
+          program before the first '|' -- REFUSES the run by its tool:
+          read halfway it would probe a program nobody named.
+          WHERE IT RUNS: 'bubble.PROBE_HERE' is the platform this process
+          stands on -- 'local'; a remote host's daemon sets it to the host
+          (O-48), so the host's tools are probed there and a breach
+          skips its cases there, never booked (run O-55). Nothing is
+          probed for a host on the near side. A toolbox's stand-ins take
+          the 'linux' names, every alternative a stand-in.
+          MEASURED (plan test-probe-system.py 'system', 'alternatives',
+          'fault'; run test-remote-host.py 'probe').
+COST      A system name is free: a misspelt one ('windwos') is never
+          used and never refused. A comma always means alternatives;
+          a program name with a comma cannot be probed.
+GRAVEYARD One program per system without alternatives (D-12's letter):
+          'pwsh, powershell' in its own example needs them.

@@ -1,0 +1,2 @@
+Every platform, 'local' included, takes one script per step in its entry -- 'check', 'setup', 'launch', 'shutdown', 'teardown': check, setup and launch run theirs after the kind's own step, shutdown and teardown before it; where the platform's work is (an ssh host: there, in 'root'; 'local', a board, a container: here); a script that fails fails its step as its name says; a 'teardown' script plans a TEARDOWN step.
+spec/50 D-2, U-8; run RATIONALE O-56.

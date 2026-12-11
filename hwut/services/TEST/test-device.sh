@@ -12,10 +12,12 @@
 # last stderr line is the NOTE. Every other status stays behaviour.
 #
 # unreachable   a test recorded with its device present, then run with the
-#               device gone: it exits 77 -- '[FAIL]', 'no-device', the
-#               stderr line beside it, counted in RESULTS, the run's exit 1.
+#               device gone: it exits 77 -- the PLATFORM's failure (ruled
+#               2026-12-08; run O-43): no line, no book row, '1 skip', the
+#               NOTE naming the stderr line, the run's exit 4.
 #               MEASURED 2026-11-07 before: 'stderr [FAIL]' -- the half
-#               picture compared, the device named nowhere.
+#               picture compared, the device named nowhere; (bundle 27):
+#               '[FAIL]', 'no-device', booked, exit 1.
 # other-status  a test that exits 3 with its rows: compared as ever (the
 #               status is behaviour) -- it passes.
 # ---------------------------------------------------------------------------

@@ -40,7 +40,7 @@ import sys
 from config import HwutRunner                                # noqa: F401
 
 from hwut.engine.orchestrator.plan.form import (CExclusionSet, CPlanLink,
-                                                CPlanNode, CTestPlan,
+                                                CTask, CTestPlan,
                                                 E_LinkKind)
 from hwut.engine.orchestrator.scheduler.state import CPlanState
 
@@ -61,10 +61,10 @@ def show(state):
 
 def test_admission():
     """RETURN: None. The states at construction."""
-    plan = CTestPlan([CPlanNode.build("make"),
-                      CPlanNode.test("a.py", "one"),
-                      CPlanNode.test("a.py", "two"),
-                      CPlanNode.test("z.py", None, misdep_f=True)],
+    plan = CTestPlan([CTask.build("make"),
+                      CTask.test("a.py", "one"),
+                      CTask.test("a.py", "two"),
+                      CTask.test("z.py", None, misdep_f=True)],
                      [CPlanLink(E_LinkKind.SUPPORTS, "build[make]",
                                 "a.py one")])
     state = CPlanState(plan)
@@ -86,9 +86,9 @@ def test_admission():
 def test_supports():
     """RETURN: None. A supporter ending, both ways."""
     def plan_of():
-        return CTestPlan([CPlanNode.build("make"),
-                          CPlanNode.test("a.py", "one"),
-                          CPlanNode.test("a.py", "two")],
+        return CTestPlan([CTask.build("make"),
+                          CTask.test("a.py", "one"),
+                          CTask.test("a.py", "two")],
                          [CPlanLink(E_LinkKind.SUPPORTS, "build[make]",
                                     "a.py one"),
                           CPlanLink(E_LinkKind.SUPPORTS, "build[make]",
@@ -118,10 +118,10 @@ def test_chain():
     """RETURN: None. build ==> deploy ==> tests: a break anywhere
     leaves everything below it unsupported (intend/26 o-47)."""
     def plan_of():
-        return CTestPlan([CPlanNode.build("make"),
-                          CPlanNode.deploy("a.py"),
-                          CPlanNode.test("a.py", "one"),
-                          CPlanNode.test("a.py", "two")],
+        return CTestPlan([CTask.build("make"),
+                          CTask.deploy("a.py"),
+                          CTask.test("a.py", "one"),
+                          CTask.test("a.py", "two")],
                          [CPlanLink(E_LinkKind.SUPPORTS, "build[make]",
                                     "deploy[a.py]"),
                           CPlanLink(E_LinkKind.SUPPORTS, "build[make]",
@@ -159,10 +159,10 @@ def test_chain():
 
 def test_exclusion():
     """RETURN: None. A running member withholds admission."""
-    plan = CTestPlan([CPlanNode.test("net.py", None),
-                      CPlanNode.test("port.py", "one"),
-                      CPlanNode.test("port.py", "two"),
-                      CPlanNode.test("free.py", None)],
+    plan = CTestPlan([CTask.test("net.py", None),
+                      CTask.test("port.py", "one"),
+                      CTask.test("port.py", "two"),
+                      CTask.test("free.py", None)],
                      (),
                      [CExclusionSet(("net.py", "port.py two"))])
     state = CPlanState(plan)
@@ -181,8 +181,8 @@ def test_exclusion():
 def test_ordering():
     """RETURN: None. A terminal state satisfies the link, whatever it
     says."""
-    plan = CTestPlan([CPlanNode.test("a.py", None),
-                      CPlanNode.test("b.py", None)],
+    plan = CTestPlan([CTask.test("a.py", None),
+                      CTask.test("b.py", None)],
                      [CPlanLink(E_LinkKind.ORDERING, "a.py", "b.py")])
 
     banner("'a.py' runs: 'b.py' waits")

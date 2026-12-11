@@ -1,0 +1,27 @@
+
+--- the factory offers the directory's bookkeeper ---
+    bookkeeper_of: True
+
+--- a dispatcher HANDED the bookkeeper: no lock, no book ---
+    holds a lock:          False
+    test-ok.sh
+        verdict True; the book's row after the run: none
+        record: good_f=True report=None test=test-ok.sh choice=None subjects=['stdout']
+        booked by the holder: row true, ok; note: REGISTERED test-ok.sh
+    test-diff.sh
+        verdict False; the book's row after the run: none
+        record: good_f=False report=not-equivalent-with-nominal test=test-diff.sh choice=None subjects=['stdout']
+        booked by the holder: row false, not-equivalent-with-nominal; note: REGISTERED test-diff.sh
+
+--- a dispatcher made WITHOUT a bookkeeper keeps both, as before ---
+    holds a lock:          True
+    test-mark.sh: verdict True; the book's row after the run: true, ok; a record to book: False
+
+--- the orchestrator's run: every case booked, the lock let go ---
+    events: 41, faults: 1
+    test-ok.sh     true, ok
+    test-diff.sh   false, not-equivalent-with-nominal
+    test-cut.sh    false, terminated-without-hwut-end
+    test-tol.sh    true, ok
+    the directory can be held again: True
+<hwut-end>

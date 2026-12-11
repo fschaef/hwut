@@ -69,18 +69,18 @@ class Shown(CRunReportReceiver):
         print("    misfit   %-10s fields: %s"
               % (kind, ", ".join(sorted(fields))))
 
-    def on_run_ended(self, when, directory, node, node_kind, good,
+    def on_run_ended(self, when, directory, task, task_kind, good,
                      verdict, cause=None, report=None, detail=None,
-                     book=None, deviates=None):
+                     book=None, deviates=None, skipped=None):
         """RETURN: None. The named surface, shown."""
-        print("    run-ended when=%s directory=%s node=%s good=%s "
+        print("    run-ended when=%s directory=%s task=%s good=%s "
               "verdict=%s cause=%s report=%s detail=%s book=%s "
               "deviates=%s"
-              % (when, directory, node, good, verdict, cause, report,
+              % (when, directory, task, good, verdict, cause, report,
                  detail, book, deviates))
 
     def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
-                     not_run_n=0):
+                     not_run_n=0, unrun_n=0):
         """RETURN: None."""
         print("    tree-done when=%s good=%s fail_n=%d"
               % (when, good, fail_n))
@@ -127,7 +127,7 @@ def test_dispatch():
     """RETURN: None. Named handlers, growth, unknown kinds."""
     banner("a run-ended with a cause")
     received([event("run-ended", "T01", directory="alpha/TEST",
-                    node="test-a.py", node_kind="TEST", good=False,
+                    task="test-a.py", task_kind="TEST", good=False,
                     verdict="unsupported", cause="build[make]")])
 
     banner("a NEWER stream's extra field: on_any sees it, the named "

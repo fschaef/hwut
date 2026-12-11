@@ -1,0 +1,4 @@
+$ hwut.run --jobs=1   [exit 2]
+    REFUSED: PLATFORM missing: emu -- 'test -e <tmp>/<emu>/tty' exited 1: no output
+SUCCESS: a board runs its tests here, one at a time.
+<hwut-end>

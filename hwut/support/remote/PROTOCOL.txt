@@ -131,8 +131,8 @@ PROTOCOL.txt -- THE LINE, THE VERBS, RECEPTION AND RECOVERY
     N recovery         acted, not acted, restarted,   hwut_remote.     5
                        busy, refused, silent, ended   session
     O picture class    row, '##'                      the writer  README
-    Q ownership        collision group * providing    hwut (R-32), README
-                       platform                       platforms
+    Q ownership        collision group * a board      hwut (R-32,  README
+                       platform's one job             run O-49)       7
 
     THE LAW OF EACH AXIS
 
@@ -164,9 +164,9 @@ PROTOCOL.txt -- THE LINE, THE VERBS, RECEPTION AND RECOVERY
     O  A row is a function of the stimuli and the UUT; what else the rows
        depend on, the test prints in its own words.
     Q  One owner per board; within a collision group the deploy and the
-       run of one application are adjacent; a board's tests run only on the
-       platform that provides its name; a case whose board is absent
-       exits 77 and is not judged.
+       run of one application are adjacent -- a board platform's one job
+       holds them so; a case whose board is absent exits 77, is the
+       platform's failure, not judged, not booked (run O-43).
 
     THE COUPLINGS -- every place where two axes depend on each other; all
     are necessary.

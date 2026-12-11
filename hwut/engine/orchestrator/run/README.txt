@@ -45,52 +45,64 @@ ______________________________________________________________________________
 
 'CTreeScheduler(dispatcher_factory, worker_max_n, clock, strategy).run(
 tree_plan, queue)' emits 'tree-begun' with the directory list in walk
-order, the walk's own faults, then runs the directories under ONE
-host-global budget of 'worker_max_n' slots ('None' is no bound), each
-started when the STRATEGY says (section 2a). The budget is a
-CBudget (scheduler/budget.py) made here and handed to every directory's
-Scheduler; frame scripts, builds, session launches and tests each take
-one slot. 'tree-done' follows the last directory; one 'None' closes the
-queue.
+order and the walk's own faults, joins the directories' plans into ONE run
+plan under the STRATEGY (section 2a; plan/run_plan.py), and runs it through
+one CWorkflowScheduler (scheduler/workflow.py) under ONE host-global budget
+of 'worker_max_n' jobs ('None' is no bound); frame scripts, builds, session
+launches and tests each take one job. 'tree-done' follows; one 'None'
+closes the queue.
 
-Each directory is a CDirectoryWork -- THE UNIT OF PLACEABLE WORK:
+A DIRECTORY IS A UNIT OF TEST DESIGN. Each is a CDirectoryWork -- what is
+the directory's: its report, its dispatcher, its lock, 'dir-begun' and
+'dir-done':
 
-    CDirectoryWork(root, entry, dispatcher_factory)
-        .directory                      root-relative
-        .run(emit, budget) -> CDirDone  good_f, fail_n
+    CDirectoryWork(root, entry, dispatcher_factory, node_tuple)
+        .directory            root-relative
+        .begin(emit)          when the first of its tasks is about to start
+        .notify(kind, node, ...)   per task, as the scheduler says it
+        .end() -> CDirDone    when its last task stands terminal
 
-'run' emits the entry's faults and reports, 'dir-begun', one 'run-ended
-verdict=misdep' per [MISDEP] node, then constructs the directory's
-dispatcher INSIDE the unit -- 'dispatcher_factory' takes the absolute
-directory path and the entry and answers its I_Dispatcher; bookkeeper,
-store and the directory lock live in that dispatcher -- drives the
-node-level Scheduler under the directory's frame, closes the dispatcher,
-and emits 'dir-done'. Nothing crosses the unit's edge but 'emit' and the
-budget. A unit that RAISES (a held lock, a raising dispatcher) becomes a
-'fault' and a 'dir-done good=false' from the tree scheduler; the other
-units run on.
+'begin' emits the entry's faults and reports, 'dir-begun', one 'run-ended'
+per case that is terminal before anything runs, and constructs the
+directory's dispatcher -- 'dispatcher_factory' takes the absolute directory
+path and the entry and answers its I_Dispatcher; bookkeeper, store and the
+directory lock live in that dispatcher. 'notify' translates 'started' and
+'ended' into 'run-begun' and 'run-ended'; a FRAME task says 'frame'. 'end'
+closes the dispatcher and emits its notices and 'dir-done'.
+
+A directory with nothing to run begins and ends before the first task
+starts, in the tree's order. A door that does not open (a held lock) and a
+dispatcher that RAISES become a 'fault' and a 'dir-done good=false'; the
+directory's remaining tasks are withdrawn, counted nowhere; the others run
+on.
 
 Across directories, the ORDER of events is not promised: 'dir-begun' of
-one directory may follow 'run-begun' of another. Within one directory the
-order is the Scheduler's. 'clock' answers the 'when' string and is a
-parameter so that a test may state it. Event 'directory' fields are
-RELATIVE to the root; no event carries a machine-chosen path.
+one directory may follow 'run-begun' of another. 'clock' answers the
+'when' string and is a parameter so that a test may state it. Event
+'directory' fields are RELATIVE to the root; no event carries a
+machine-chosen path.
 
 
 2a THE STRATEGY  (strategy.py)
 ______________________________________________________________________________
 
-'CStrategy.run(guarded_list) -> list[CDirDone]' is the template: units in
-walk order; unit 'index' starts when 'may_start(index, running)' answers
-True, 'running' the set of indices in flight; the hook is asked again on
-every ending; results come back in walk order. The hook is the strategy:
+A strategy acts on the run plan before the scheduler starts: it fixes every
+task's rank and, under 'linear', injects ordering links. E_RunStrategy:
 
-    linear     not running          one after another (the default)
-    successor  len(running) < 2     the next starts beside the current
-    parallel   True                 all at once
+    BIG_CHUNK_FIRST  'big-chunk-first', 'b'   the face's default: the
+                     longest expected duration first, across every
+                     directory; an application's choices together; the
+                     unmeasured last
+    LINEAR           'linear', 'l'            one task at a time,
+                     directories in name order, name order inside; no
+                     trace read. '--deterministic' is this.
 
-'strategy_of(name)' answers one by name; 'STRATEGY_DB' lists them;
-'DEFAULT_STRATEGY_NAME' is 'linear'.
+'words_of(spec)' reads the value of '--strategy=' and answers the
+strategy, or a refusal: an empty word, two different strategies, an
+unknown word, a RETIRED word ('successor', 'parallel', 'bundled',
+'longest-first', 'shortest-first', 'name-sorted', 'plan-order' and their
+shorthands). 'orchestrator(strategy=None)' is LINEAR. 'sort_key_of' and
+CRITERIA_DB are the criteria a rank is sorted by.
 
 
 3  THE SUMMARY  (summary.py)
@@ -122,16 +134,38 @@ fields are dropped before the call). The catch-alls take '**fields':
 5  THE REAL DISPATCHER  (dispatcher.py, adapter.py)
 ______________________________________________________________________________
 
-'TestRunDispatcher(directory, entry, record=None)' binds the seam onto
-operations: one directory lock and one Store for its lifetime
-(DirectoryBusy refused at the door), 'run_test_held' per choice,
-'build_action' per BUILD node, a MultiExecute per session with the
-choice's own ChoiceExecute plugged as the provision. 'record' is the
-store knob (n-1). 'report_of(node)' answers the operation's own word
-for a failure; the tree scheduler puts it on the wire as
-'run-ended.report' (O-6). 'test_run_dispatcher_factory(record=)'
-yields the factory 'orchestrator()' consumes: callable(directory,
-entry) -> dispatcher.
+'TestRunDispatcher(directory, entry, record=None, bookkeeper=None)' is
+the WORKSHOP of one directory: what outlives a chunk -- the
+configurations, one Store, a standing session, room held on the disk --
+and the doors onto operations: 'run_test_held' per choice, 'build_action'
+per BUILD node, a MultiExecute per session with the choice's own
+ChoiceExecute plugged as the provision. 'record' is the store knob (n-1).
+The operation's own word for a failure travels on the task's CRecord;
+the tree scheduler puts it on the wire as 'run-ended.report' (O-6).
+
+A DISPATCHER PER CHUNK: 'for_chunk(chunk)' answers the dispatcher the
+scheduler is handed -- the ready-made 'RunScriptDispatcher' for a FRAME
+task ('on_entry', 'on_exit': a supervised 'bash -c' in the directory), a
+'CChunkDispatcher' over the workshop else -- made when the chunk is about
+to start and gone after it.
+
+THE BOOK AND THE LOCK ARE THE ORCHESTRATOR'S. Handed a 'bookkeeper', the
+dispatcher takes no lock and writes no book: it reads nominals and
+writes candidates through it, and 'record_of(node)' answers a CRecord
+(scheduler/scheduler.py) per test run -- verdict, report, detail, the
+candidates written, and 'booking(bookkeeper)', which writes the book's
+row and answers the register's NOTE where it has one. CDirectoryWork
+makes the bookkeeper, holds its lock from 'begin' to 'end', and books
+each record as its 'ended' arrives. Made WITHOUT a bookkeeper, the
+dispatcher makes its own, takes the lock at construction (DirectoryBusy
+refused at the door) and books each run itself.
+
+'test_run_dispatcher_factory(record=)' yields the factory
+'orchestrator()' consumes: callable(directory, entry, bookkeeper=None)
+-> dispatcher, with 'bookkeeper_of(directory, entry)' answering the
+directory's Bookkeeper. A factory without 'bookkeeper_of' (a test's
+double, the coverage run) is called with (directory, entry) and keeps
+what it keeps.
 
 'adapter.py' maps exploration's resolved CTestApp onto operations'
 TestConfiguration: language -> interpreter argv, stated build ->

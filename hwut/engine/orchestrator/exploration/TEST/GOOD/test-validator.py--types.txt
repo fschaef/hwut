@@ -2,7 +2,7 @@
 --- wrong shapes, each named ---
 title    'T'  language None  origin HEADER  at 1:8
 root:
-    caps = Caps(timeout_sec=None, cpu_sec=None, memory_mb=None, file_size_mb=None, child_process_max_n=None, disk_mb=None, file_handle_max_n=None, network=None, write_directory_list=None)
+    caps = Caps(timeout_sec=None, cpu_sec=None, memory_mb=None, file_size_mb=None, child_process_max_n=None, disk_mb=None, file_handle_max_n=None, network=None, write_directory_list=None, platform_db={'local': Caps(timeout_sec=None, cpu_sec=None, memory_mb=None, file_size_mb=None, child_process_max_n=None, disk_mb=None, file_handle_max_n=None, network=None, write_directory_list=None, platform_db=None, platform_position_db=None)}, platform_position_db={'local': ('f.py', Position(line=6, column=26))})
     tolerance = Tolerance(numeric_ratio=None, whitespace=None, regions=None, eq_pattern=None, nothing=None, analogy=None, constraints=None, constraint_module=None, comment=None, stderr_ignored=None)
 choice 'one':
     (nothing stated)
@@ -10,8 +10,8 @@ FAULT f.py:3:33: TYPE: 'numeric_ratio' is a relative ratio in [0..1]
 FAULT f.py:3:51: TYPE: 'whitespace' must be a boolean
 FAULT f.py:4:27: TYPE: 'analogy' names two markers, the opening and the closing; 3 given
 FAULT f.py:5:15: TYPE: 'build' is a framework name or a scope of 'framework', 'target' and 'caps'
-FAULT f.py:6:29: TYPE: 'timeout_sec' must be a number
-FAULT f.py:6:49: TYPE: 'memory_mb' must be greater than zero
+FAULT f.py:6:48: TYPE: 'timeout_sec' must be a number
+FAULT f.py:6:68: TYPE: 'memory_mb' must be greater than zero
 FAULT f.py:7:15: VOCABULARY: unknown cap 'bandwidth'
 FAULT f.py:8:24: TYPE: the list form of 'choices' carries names only
 <hwut-end>

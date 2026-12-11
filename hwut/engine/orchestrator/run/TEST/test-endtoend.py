@@ -3,6 +3,8 @@
 # @hwut {
 #     title      = "End to end: the wire over real processes"
 #     choices {
+#         book    { features = ["engine.orchestrator.run.directory_lock"] }
+#         chunk   { features = ["engine.orchestrator.run.real_processes"] }
 #         frame   { features = ["engine.orchestrator.run.frame_per_directory"] }
 #         nostore { features = ["engine.orchestrator.run.store_knob"] }
 #         stream  { features = ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.finer_report_word", "engine.orchestrator.run.summary_fold", "engine.orchestrator.run.parameters_reach_owners", "engine.orchestrator.run.real_processes"] }
@@ -55,7 +57,7 @@ The FIXTURE TREE provokes every verdict the wire knows:
                         protocol; its choice never runs    report names
                                                            the fall
 
-CHOICES: stream, frame, nostore;
+CHOICES: stream, frame, nostore, book, chunk;
 
 DESCRIPTION:
 
@@ -69,6 +71,22 @@ frame    'on_entry' fails: said as a FRAME event ('exited 1'), the
 nostore  the store knob (n-1): record=False -- the same run, and the
          store holds NO candidate afterwards; record=None (default)
          stores every subject beside its freshness sidecar.
+
+book     THE BOOK AND THE LOCK ARE THE ORCHESTRATOR'S (spec/49 W-2,
+         U-37): a dispatcher handed the directory's bookkeeper takes
+         no lock and leaves the book untouched after a run -- it
+         answers a record, and booking that record writes the row and
+         says the register's NOTE; a dispatcher made without one keeps
+         lock and book, as before; and after the orchestrator's own
+         run every case stands in the book and the directory can be
+         held again.
+
+chunk    A DISPATCHER PER CHUNK over the real machinery (spec/49 W-3):
+         the directory's workshop answers a dispatcher of its own for
+         each chunk -- the ready-made RunScriptDispatcher for a FRAME
+         task, a CChunkDispatcher else -- and each answers its task as
+         a CRecord: a frame script that fails says how it ended, a
+         test says verdict and report.
 ______________________________________________________________________________
 """
 import asyncio
@@ -81,7 +99,8 @@ from config import HwutRunner                                # noqa: F401
 
 from hwut.engine.orchestrator.plan.wish import Wish
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
-from hwut.engine.orchestrator.run.orchestrate import orchestrator
+from hwut.engine.orchestrator.run.orchestrate import (orchestrate,
+                                                      orchestrator)
 from hwut.engine.orchestrator.run.dispatcher import \
                                              test_run_dispatcher_factory
 from hwut.engine.protocol.summary import fold
@@ -304,10 +323,145 @@ def test_nostore():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_book():
+    """RETURN: None. THE BOOK AND THE LOCK ARE THE ORCHESTRATOR'S
+    (spec/49 cut W-2; U-37): the dispatcher handed a bookkeeper takes no
+    lock and writes no book -- it answers a record, and whoever keeps
+    the book books from it.
+    MEASURED before (07afff0 + W-1): the dispatcher took the directory
+    lock at construction and 'run_test' wrote the book's row itself;
+    'record_of' did not exist."""
+    from hwut.engine.bookkeeper.api import DirectoryBusy
+
+    root = fixture()
+    try:
+        factory   = test_run_dispatcher_factory()
+        tree_plan = orchestrate(root, Wish())
+        entry     = [entry for entry in tree_plan
+                     if entry.directory == "suite/TEST"][0]
+        path      = os.path.join(root, "suite", "TEST")
+        node_db   = {node.name(): node for node in entry.plan}
+
+        def row(bookkeeper, name):
+            found = bookkeeper.result(name, None)
+            if found is None: return "none"
+            return "%s, %s" % (found["verdict"].value, found["report"])
+
+        banner("the factory offers the directory's bookkeeper")
+        print("    bookkeeper_of: %s" % hasattr(factory, "bookkeeper_of"))
+        bookkeeper = factory.bookkeeper_of(path, entry)
+
+        banner("a dispatcher HANDED the bookkeeper: no lock, no book")
+        dispatcher = factory(path, entry, bookkeeper=bookkeeper)
+        print("    holds a lock:          %s" % (dispatcher.lock is not None))
+
+        async def one(name):
+            verdict = await dispatcher.run_test(node_db[name])
+            await dispatcher.close()
+            return verdict
+
+        for name in ("test-ok.sh", "test-diff.sh"):
+            dispatcher = factory(path, entry, bookkeeper=bookkeeper)
+            verdict = asyncio.run(one(name))
+            record  = dispatcher.record_of(name)
+            print("    %s" % name)
+            print("        verdict %s; the book's row after the run: %s"
+                  % (verdict, row(bookkeeper, name)))
+            print("        record: good_f=%s report=%s test=%s choice=%s "
+                  "subjects=%s"
+                  % (record.good_f, record.report, record.test,
+                     record.choice, sorted(record.out_db or ())))
+            notice = record.booking(bookkeeper)
+            print("        booked by the holder: row %s; note: %s"
+                  % (row(bookkeeper, name),
+                     None if notice is None else notice.split(":")[0]))
+
+        banner("a dispatcher made WITHOUT a bookkeeper keeps both, as before")
+        dispatcher = factory(path, entry)
+        print("    holds a lock:          %s" % (dispatcher.lock is not None))
+        verdict = asyncio.run(one("test-mark.sh"))
+        print("    test-mark.sh: verdict %s; the book's row after the run: %s; "
+              "a record to book: %s"
+              % (verdict, row(bookkeeper, "test-mark.sh"),
+                 dispatcher.record_of("test-mark.sh") is not None))
+
+        banner("the orchestrator's run: every case booked, the lock let go")
+        event_list = run(root)
+        print("    events: %d, faults: %d"
+              % (len(event_list) - 1,
+                 sum(1 for item in event_list
+                     if item and item["kind"] == "fault")))
+        for name in ("test-ok.sh", "test-diff.sh", "test-cut.sh",
+                     "test-tol.sh"):
+            print("    %-14s %s" % (name, row(bookkeeper, name)))
+        try:
+            lock = bookkeeper.held()
+            lock.__enter__()
+            lock.__exit__(None, None, None)
+            print("    the directory can be held again: True")
+        except DirectoryBusy as error:
+            print("    STILL HELD: %s" % error)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_chunk():
+    """RETURN: None. The dispatchers the workshop makes per chunk, and
+    the records they answer."""
+    from hwut.engine.orchestrator.plan.form import CTask
+
+    root = fixture()
+    try:
+        factory   = test_run_dispatcher_factory()
+        tree_plan = orchestrate(root, Wish())
+        entry     = [entry for entry in tree_plan
+                     if entry.directory == "suite/TEST"][0]
+        path      = os.path.join(root, "suite", "TEST")
+        node_db   = {node.name(): node for node in entry.plan}
+        workshop  = factory(path, entry,
+                            bookkeeper=factory.bookkeeper_of(path, entry))
+
+        async def one(node):
+            dispatcher = workshop.for_chunk((node,))
+            record_list = [record async for record
+                           in dispatcher.run((node,))]
+            return dispatcher, record_list
+
+        async def all_of():
+            answer = []
+            for node in (CTask.frame("suite/TEST", "on_entry", "true"),
+                         CTask.frame("suite/TEST", "on_exit",
+                                         "exit 3"),
+                         node_db["test-ok.sh"],
+                         node_db["test-diff.sh"]):
+                answer.append((node,) + await one(node))
+            await workshop.close()
+            return answer
+
+        banner("one dispatcher per chunk, one record per task")
+        seen = []
+        for node, dispatcher, record_list in asyncio.run(all_of()):
+            seen.append(dispatcher)
+            print("    %-6s %-13s by %s"
+                  % (node.kind.name, node.name(),
+                     type(dispatcher).__name__))
+            for record in record_list:
+                print("        record: name=%s good_f=%s report=%s "
+                      "exit=%s booking=%s"
+                      % (record.name, record.good_f, record.report,
+                         record.exit, record.booking is not None))
+        print("    all distinct: %s"
+              % (len(set(map(id, seen))) == len(seen)))
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
 if __name__ == "__main__":
     HwutRunner(sys.argv,
                "End to end: the wire over real processes;", {
         "stream":  test_stream,
         "frame":   test_frame,
         "nostore": test_nostore,
+        "book":    test_book,
+        "chunk":   test_chunk,
     }).run()

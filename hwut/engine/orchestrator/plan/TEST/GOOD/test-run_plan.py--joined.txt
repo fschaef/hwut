@@ -1,0 +1,39 @@
+
+--- the directories of the tree plan, and their frames ---
+    alpha/TEST  nodes 4  on_entry './setup.sh'  on_exit './clean.sh'
+    beta/TEST   nodes 2  on_entry None  on_exit None
+    delta/TEST  nodes 1  on_entry None  on_exit './clean.sh'
+    gamma/TEST  nodes 0  on_entry './setup.sh'  on_exit None
+
+--- the nodes of the run plan, plan order ---
+    FRAME   alpha/TEST: on_entry
+    BUILD   alpha/TEST: build[make test-a.py]
+    TEST    alpha/TEST: test-a.py one
+    TEST    alpha/TEST: test-a.py two
+    TEST    alpha/TEST: test-b.py
+    FRAME   alpha/TEST: on_exit
+    TEST    beta/TEST: test-a.py
+    TEST    beta/TEST: test-z.py
+    TEST    delta/TEST: test-d.py
+    FRAME   delta/TEST: on_exit
+
+--- the links ---
+    alpha/TEST: on_entry -> alpha/TEST: build[make test-a.py]
+    alpha/TEST: on_entry -> alpha/TEST: test-a.py one
+    alpha/TEST: on_entry -> alpha/TEST: test-a.py two
+    alpha/TEST: on_entry -> alpha/TEST: test-b.py
+    alpha/TEST: test-a.py one -> alpha/TEST: test-b.py
+    alpha/TEST: build[make test-a.py] ==> alpha/TEST: test-a.py one
+    alpha/TEST: build[make test-a.py] ==> alpha/TEST: test-a.py two
+    alpha/TEST: build[make test-a.py] -> alpha/TEST: on_exit
+    alpha/TEST: test-a.py one -> alpha/TEST: on_exit
+    alpha/TEST: test-a.py two -> alpha/TEST: on_exit
+    alpha/TEST: test-b.py -> alpha/TEST: on_exit
+    alpha/TEST: on_entry -> alpha/TEST: on_exit
+    delta/TEST: test-d.py -> delta/TEST: on_exit
+
+--- the exclusion sets ---
+    alpha/TEST: ['test-a.py two', 'test-b.py']
+        covers alpha/TEST: test-a.py two
+        covers alpha/TEST: test-b.py
+<hwut-end>

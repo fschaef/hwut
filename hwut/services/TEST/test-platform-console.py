@@ -5,7 +5,7 @@
 #     choices {
 #         available { features = ["services.console.bubble_not_available"] }
 #         reachable { features = ["services.console.bubble_not_reachable"] }
-#         handed    { features = ["services.console.bubble_measured_there"] }
+#         toolbox   { features = ["services.console.bubble_measured_there"] }
 #     }
 # }
 #
@@ -26,7 +26,7 @@ PURPOSE: THE CONSOLE OF adm/WORK/spec/42-platforms.txt section 6 (plan/42
     linux/inner/      hwut.conf, inherits ghdl (o-57)        C = {linux}
     both/             requires = [ iverilog ]                C = {local, linux}
 
-CHOICES: available, reachable, handed;
+CHOICES: available, reachable, toolbox;
 
 available  'hwut.run --exclude-platform linux': linux/ and linux/inner/
            (it inherits ghdl; intend/45 R-4) are taken by no specified
@@ -39,10 +39,12 @@ reachable  'hwut.run --exclude-local -p linux', a 'podman' that answers
            it out; no tree, nothing ran, no RESULTS (ruled 2026-11-26;
            MEASURED before: a '[PLATFORM not reachable]' marker per
            directory, '0 ok, 0 fail, 5 directories not run').
-handed     the same, a 'podman' that is this machine: '.' and none/
-           outside the wish, silent (P-6); every directory of linux/ and both/ -- one
-           far run (intend/45 R-4) -- named with
-           '(linux)' once -- the verdicts beside, RESULTS as ever.
+toolbox    the same, a 'podman' that is this machine: '.' and none/
+           outside the wish, silent (P-6); every directory of linux/ and
+           both/ RUN HERE, their tools from the container (U-60; plan/50
+           PF-C) -- named as any directory, the verdicts beside, RESULTS
+           as ever. MEASURED before (07afff0 + bundle 21): one far run,
+           its directories named with '(linux)'.
 
 Each choice prints the final tree, its header's clock cut, and the
 RESULTS line without its seconds.
@@ -61,21 +63,18 @@ LINUX = ('{ name = "linux", kind = "container", image = "hwut-dev", '
 LOCAL = '{ name = "local", tools = ["iverilog"] }'
 
 _HERE_PODMAN = """#! %s
-# A CONTAINER THAT IS THIS MACHINE: 'image inspect' stands; 'run' changes to
-# '-w' and executes the words after the image, as the image would.
+# A CONTAINER THAT IS THIS MACHINE (plan/50 PF-C): 'image inspect' stands;
+# 'run -d' and 'rm -f' succeed; 'exec ... -w <dir> <c> <prog> <words>' runs
+# <prog> here, in <dir>.
 import os, sys
 argv = sys.argv[1:]
-if argv[:2] == ["image", "inspect"]: sys.exit(0)
+if argv[:2] == ["image", "inspect"] or argv[0] in ("run", "rm"): sys.exit(0)
 i, cwd = 1, None
-while i < len(argv):
-    word = argv[i]
-    if word in ("-v", "-e", "--user"): i += 2; continue
-    if word == "-w": cwd = argv[i + 1]; i += 2; continue
-    if word.startswith("-"): i += 1; continue
-    break
-command = argv[i + 1:]
+while argv[i].startswith("-"):
+    if argv[i] == "-w": cwd = argv[i + 1]; i += 2; continue
+    i += 1
 os.chdir(cwd)
-os.execvp(command[0], command)
+os.execvp(argv[i + 1], argv[i + 1:])
 """
 
 
@@ -170,14 +169,14 @@ if __name__ == "__main__":
     if "--hwut-info" in sys.argv:
         print("The console of a run with bubbles: marker lines, the "
               "platform named;")
-        print("CHOICES: available, reachable, handed;")
+        print("CHOICES: available, reachable, toolbox;")
         sys.exit(0)
     choice = sys.argv[1]
     if choice == "available":
         console(["--exclude-platform", "linux"])
     elif choice == "reachable":
         console(["--exclude-local", "-p", "linux"], "#! /bin/sh\nexit 1\n")
-    elif choice == "handed":
+    elif choice == "toolbox":
         console(["--exclude-local", "-p", "linux"],
                 _HERE_PODMAN % sys.executable)
     print("<hwut-end>")

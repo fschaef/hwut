@@ -1,2 +1,2 @@
-Where the value names no strategy it is 'successor'; where it names no selection order it is longest-first.
-RATIONALE O-27, O-29, O-31.
+Where no strategy is named it is 'big-chunk-first': the longest expected duration first, across every directory.
+RATIONALE O-35.

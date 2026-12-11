@@ -1,0 +1,11 @@
+$ hwut.renovate --apply   [exit 0]
+    .
+        test-slow.sh: caps { timeout_sec = 5 } -> caps { platform { local { timeout_sec = 5 } } }
+            applied
+    test-slow.sh, line 4: #   caps { platform { local { timeout_sec = 5 } } }
+$ hwut.run --plain --jobs=1 --deterministic   [exit 0]
+    START test-slow.sh
+    END   test-slow.sh ................................................. [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+SUCCESS: the caps of a case are its platform's block over the general part.
+<hwut-end>

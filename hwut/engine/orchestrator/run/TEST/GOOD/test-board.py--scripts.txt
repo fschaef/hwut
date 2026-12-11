@@ -1,0 +1,15 @@
+$ hwut.run --jobs=1 --deterministic   [exit 0]
+    END   test-a.sh .................................................... [OK]
+    END   deploy[test-d1.sh] ........................................... [OK]
+    END   test-d1.sh ................................................... [OK]
+    RESULTS: 2 ok, 0 fail, <t>
+    steps.log, first seen: check setup launch shutdown teardown
+$ hwut.run --jobs=1 --deterministic   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    END   deploy[test-d1.sh] ........................................... [OK]
+    END   test-d1.sh ................................................... [OK]
+    NOTE: platform 'emu' NOT REMOVABLE (teardown): 'echo stuck; exit 3' exited 3: stuck; take it out: '--exclude-platform emu'.
+    RESULTS: 2 ok, 0 fail, <t>
+    steps.log, first seen: check setup launch shutdown
+SUCCESS: a board runs its tests here, one at a time.
+<hwut-end>

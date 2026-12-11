@@ -1,0 +1,15 @@
+
+--- one job: b, a, on_entry of c, c -- the rank, the link permitting ---
+    test   b.py                   start   (standing: 1)
+    test   b.py                   end     good
+    settle
+    test   a.py                   start   (standing: 1)
+    test   a.py                   end     good
+    settle
+    script on_entry               start   (standing: 1)
+    script on_entry               end     good
+    settle
+    test   c.py                   start   (standing: 1)
+    test   c.py                   end     good
+    settle
+<hwut-end>

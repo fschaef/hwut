@@ -587,8 +587,8 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "The platform this directory runs on declares a tool it "
              "requires, and the tool's 'probe:' line in 'HWUT_ROOT/tools.rst' "
              "finds a program missing on that platform: the declaration "
-             "is the contract, its breach a failing case (intend/45 R-5, "
-             "R-7).",
+             "is the contract, its breach the platform's -- the case is "
+             "skipped, never booked, the NOTE names it (run O-55).",
              "Install what the reason names on that platform, or take the "
              "tool out of its 'tools' in 'HWUT_ROOT/setup.conf'."),
     _failure(_F.UNCAPPED, "cap not enforceable here; not run",

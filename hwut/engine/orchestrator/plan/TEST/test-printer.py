@@ -29,7 +29,7 @@ import sys
 from config import HwutRunner                                # noqa: F401
 
 from hwut.engine.orchestrator.plan.form import (CExclusionSet, CPlanLink,
-                                                  CPlanNode, CTestPlan,
+                                                  CTask, CTestPlan,
                                                   E_LinkKind, E_Provenance)
 from hwut.engine.orchestrator.plan.printer import print_plan
 
@@ -37,17 +37,16 @@ from hwut.engine.orchestrator.plan.printer import print_plan
 def test_full():
     """RETURN: None. Every node kind, annotation and link kind."""
     node_list = [
-        CPlanNode.build("make"),
-        CPlanNode.session("test-i.py"),
-        CPlanNode.test("test-a.py", "one"),
-        CPlanNode.test("test-a.py", "two"),
-        CPlanNode.test("test-i.py", "x"),
-        CPlanNode.test("test-i.py", "y"),
-        CPlanNode.test("test-b.py", None,
+        CTask.build("make"),
+        CTask.test("test-a.py", "one"),
+        CTask.test("test-a.py", "two"),
+        CTask.test("test-i.py", "x", living_f=True),
+        CTask.test("test-i.py", "y", living_f=True),
+        CTask.test("test-b.py", None,
                        provenance = E_Provenance.IMPLIED,
                        implied_by = "test-a.py one"),
-        CPlanNode.test("test-c.py", None, misdep_f=True),
-        CPlanNode.test("test-d.py", None, misdep_f=True,
+        CTask.test("test-c.py", None, misdep_f=True),
+        CTask.test("test-d.py", None, misdep_f=True,
                        provenance = E_Provenance.IMPLIED,
                        implied_by = "test-c.py"),
     ]
@@ -56,10 +55,6 @@ def test_full():
         CPlanLink(E_LinkKind.ORDERING, "test-c.py",   "test-d.py"),
         CPlanLink(E_LinkKind.SUPPORTS, "build[make]", "test-a.py one"),
         CPlanLink(E_LinkKind.SUPPORTS, "build[make]", "test-a.py two"),
-        CPlanLink(E_LinkKind.SUPPORTS, "session[test-i.py]",
-                                       "test-i.py x"),
-        CPlanLink(E_LinkKind.SUPPORTS, "session[test-i.py]",
-                                       "test-i.py y"),
     ]
     exclusion_list = [
         CExclusionSet(("test-a.py", "test-i.py x")),
@@ -75,9 +70,9 @@ def test_empty():
 
 def test_bare():
     """RETURN: None. Nodes alone; the choice-less TEST node's name."""
-    print_plan(CTestPlan([CPlanNode.test("solo.py", None),
-                          CPlanNode.test("duo.py", "one"),
-                          CPlanNode.test("duo.py", "two")]))
+    print_plan(CTestPlan([CTask.test("solo.py", None),
+                          CTask.test("duo.py", "one"),
+                          CTask.test("duo.py", "two")]))
 
 
 if __name__ == "__main__":

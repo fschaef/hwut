@@ -14,5 +14,5 @@ DIRECTORIES                                             2 ok, 0 fail, 00:00:05
 
 RESULTS: 2 ok, 0 fail, 5.00 [sec]
 |                                     ok                                     |
-[fold: good_f=True fail_n=0 verdict_n=3 fault_n=0]
+[fold: good_f=True fail_n=0 verdict_n=2 fault_n=0]
 <hwut-end>

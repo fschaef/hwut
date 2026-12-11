@@ -20,8 +20,10 @@ THE STEPS, in order:
     3b DEPLOYS: per application stating 'deploy', one DEPLOY node,
        supported by the BUILD nodes building it and supporting the
        file's TEST nodes (intend/26 o-47; provision_deploy.py).
-    4  SESSIONS: per interactive file holding a selected case, one
-       SESSION node, supports-linked to that file's TEST nodes (P-5).
+    4  LIVING APPLICATIONS: the TEST nodes of an interactive file say
+       'living_f'. The plan holds NO node for the application's process
+       (spec/49 W-4, U-54): the scheduler hands its admissible choices
+       to one dispatcher as one sequential chunk.
     5  ORDERING LINKS out of 'dependency', restricted to targets that
        stand in the plan and never leaving a [MISDEP] node for a node
        that is not one (the R-35 closure the form asserts).
@@ -29,7 +31,7 @@ THE STEPS, in order:
        covering a TEST node of the plan; a set left with fewer than two
        members constrains nothing and is dropped.
 
-NODE ORDER: BUILD nodes, then DEPLOY nodes, then SESSION nodes, then TEST nodes in
+NODE ORDER: BUILD nodes, then DEPLOY nodes, then TEST nodes in
 selection order. Determination is deterministic -- the same wish on the
 same directory yields the same plan, and the print may be blessed
 byte-exact (P-4).
@@ -37,10 +39,8 @@ byte-exact (P-4).
 THE PROVISION LADDER (P-18) is the organising figure: this module
 walks the selection and raises the TEST nodes; each HOISTED rung has
 its own file, 'provision_<stage>.py' -- build actions
-(provision_build.py), the deploy (provision_deploy.py), the shared
-facet of execution
-(provision_execute.py) -- and acquisition lands someday as one more
-rung, not a redesign. The scheduler stays STAGE-BLIND: stage meaning
+(provision_build.py), the deploy (provision_deploy.py) -- and
+acquisition lands someday as one more rung, not a redesign. The scheduler stays STAGE-BLIND: stage meaning
 enters only through node kind, read by the dispatcher alone.
 ______________________________________________________________________________
 """
@@ -48,8 +48,7 @@ from ..exploration.configuration_tree import Target
 from .provision_build   import (SpecificationBuildInterview,
                                 build_nodes)
 from .provision_deploy  import deploy_nodes
-from .provision_execute import session_nodes
-from .form import (CExclusionSet, CPlanLink, CPlanNode, CTestPlan,
+from .form import (CExclusionSet, CPlanLink, CTask, CTestPlan,
                    E_LinkKind, E_Provenance)
 
 
@@ -65,7 +64,8 @@ EMPTY_SELECTION_STR = "the selection is empty: no test case answers the wish"
 OUTSIDE_WISH = ""
 
 
-def determine(app_set, task_list, build_interview=None, admit=None):
+def determine(app_set, task_list, build_interview=None, admit=None,
+              platform_of=None):
     """
     RETURN: [0] CTestPlan, what the wish comes to on this directory.
             [1] list[str], the reports met -- an empty selection says
@@ -83,6 +83,9 @@ def determine(app_set, task_list, build_interview=None, admit=None):
     and a one-line reason where it may not (E-41: no nominal stands),
     OUTSIDE_WISH ('') where no specified platform takes it (P-6);
     None admits everything.
+    'platform_of(source_file)' answers the platform of a test
+    application (spec/50 section 3); its TEST nodes carry it. None: the
+    nodes carry no platform.
 
     Raises SelectionError out of the task list, unchanged: a wish
     naming what does not exist is refused at the door, by name.
@@ -113,7 +116,7 @@ def determine(app_set, task_list, build_interview=None, admit=None):
     case_list, implied_db = _closed(case_list, app_set)
 
     test_node_list = [
-        CPlanNode.test(file       = case.source_file,
+        CTask.test(file       = case.source_file,
                        choice     = case.choice,
                        misdep_f   = case.misdep_f,
                        provenance = (E_Provenance.IMPLIED
@@ -122,7 +125,10 @@ def determine(app_set, task_list, build_interview=None, admit=None):
                                      else E_Provenance.NAMED),
                        implied_by = implied_db.get((case.source_file,
                                                     case.choice)),
-                       payload    = case)
+                       payload    = case,
+                       living_f   = bool(case.parameters.interactive),
+                       platform   = None if platform_of is None
+                                    else platform_of(case.source_file))
         for case in case_list]
 
     name_of = {(node.file, node.choice): node.name()
@@ -132,18 +138,13 @@ def determine(app_set, task_list, build_interview=None, admit=None):
         build_nodes(build_interview, case_list, name_of)
     deploy_node_list, deploy_link_list = \
         deploy_nodes(case_list, name_of, build_link_list)
-    session_node_list, session_link_list = \
-        session_nodes(case_list, app_set, name_of)
-
     ordering_link_list, cycle_link_list = \
         _ordering_links(app_set, name_of, case_list)
     exclusion_list     = _exclusion_sets(app_set, test_node_list)
 
-    plan = CTestPlan(build_node_list + deploy_node_list
-                                     + session_node_list + test_node_list,
+    plan = CTestPlan(build_node_list + deploy_node_list + test_node_list,
                      ordering_link_list + build_link_list
-                                        + deploy_link_list
-                                        + session_link_list,
+                                        + deploy_link_list,
                      exclusion_list)
     #  THE LINKS OF A CYCLE order nothing and the form refuses them
     #  (R-35): they ride BESIDE the plan, for the page that shows it.

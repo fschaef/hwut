@@ -1260,3 +1260,851 @@ DECISION  RULED (Frank-Rene, 2026-09-27): "fix this please!". The one
 
 COST      A page whose output violated its own constraints would turn
           red. MEASURED: none in this tree -- the census stayed 853/0.
+
+------------------------------------------------------------------------------
+O-35  ONE RUN PLAN; THE STRATEGY IS ITS RANKS AND LINKS         (2026-12-07)
+      (spec/49 cut W-1; U-44 .. U-47, U-56, U-67, U-68, U-78)
+------------------------------------------------------------------------------
+PROBLEM   A strategy object (CLinear, CSuccessor, CParallel, CBundled)
+          decided WHEN a directory's unit started, a selection order
+          WHICH admissible node started inside it, and 'CTreeScheduler'
+          sorted the units by their longest case: three places deciding
+          one order, per directory, at run time.
+
+DECISION  RULED (U-46, U-56, U-67): one plan per run, and the strategy
+          acts on it BEFORE the scheduler starts. 'CTreeScheduler' joins
+          the directories' plans ('plan/run_plan.py') and runs ONE
+          'CWorkflowScheduler' (scheduler S-6).
+          TWO STRATEGIES (E_RunStrategy): 'big-chunk-first', the default
+          -- ranks by the longest expected duration, across every
+          directory -- and 'linear' -- ordering links injected until
+          one flow remains, name order, no trace read. '--deterministic'
+          IS '--strategy=linear' (U-78).
+          RETIRED: 'successor', 'parallel', 'bundled', the selection
+          orders as words ('longest-first', 'shortest-first',
+          'name-sorted', 'plan-order') and their shorthands; each is
+          refused with the vocabulary ('words_of'). 'b' reads
+          'big-chunk-first' now; it read 'bundled'.
+          A DIRECTORY IS A UNIT OF TEST DESIGN (U-44): 'CDirectoryWork'
+          keeps what is the directory's -- report, dispatcher, lock,
+          'dir-begun', 'dir-done' -- and is cut in three: 'begin' when
+          the first of its tasks is about to start, 'notify' per task,
+          'end' when its last task stands terminal (spec/49 C-10, C-11).
+          A directory with nothing to run reports before the first task
+          starts, in the tree's order (C-12).
+          A DOOR THAT DOES NOT OPEN (a held lock), a dispatcher that
+          raises: 'fault' + 'dir-done', as '_guarded' said it; the
+          directory's tasks are WITHDRAWN, counted nowhere.
+          'orchestrator(strategy=None)' is 'linear': a caller that names
+          no strategy gets the tree's own order.
+
+COST      MOVED, each read against its rule:
+          - 'linear' at more than one job is ONE task at a time (U-56);
+            it was one directory at a time, parallel inside
+            (display test-run.sh 'jobs-budget': peak 2 -> 1).
+          - a directory whose selection is EMPTY no longer runs its
+            frame (spec/49 C-3; test-orchestrator.py 'empty').
+          - by default every directory may be open at once; it was two
+            ('successor'). The flow interleaves directories more.
+          - 'hwut.cov.run' names no strategy and so runs 'linear'. It
+            ran one test at a time before (coverage D-22).
+          - '--dbd' is '--strategy=linear'; its own meaning (linear,
+            the default order inside) went with the directory
+            strategies. Whether the word stays is open (plan/49 P-1).
+          A BUILD node is ranked as unmeasured, as before; across
+          directories that holds a heavy test behind a build back
+          (plan P-22, COST).
+
+GRAVEYARD THE RETIRED STRATEGIES, and what was measured of them:
+          'successor' 16.2 s at 16 jobs against 13.0 s ideal (O-29);
+          'bundled' opened a further directory only where the open ones
+          could not fill the budget (intend 20, O-31) -- one plan under
+          one budget does that by construction; 'parallel' made the
+          flow stop reading as bundled (O-28). 'shortest-first' and
+          'plan-order' won nothing that was measured (O-27).
+          The directory's weight as its longest case (O-33): there is
+          no directory to weigh any more; the application weighs.
+
+------------------------------------------------------------------------------
+O-36  THE BOOK AND THE LOCK ARE THE ORCHESTRATOR'S              (2026-12-07)
+      (spec/49 cut W-2, sections 6 'never' and 7; U-37, U-42)
+------------------------------------------------------------------------------
+PROBLEM   The dispatcher took the directory lock at construction and
+          'run_test_held' provided, compared AND recorded in one call:
+          who ran a test also kept the book. A dispatcher per chunk
+          (W-3), and one on another machine (spec/50), cannot hold a
+          directory's lock or write its book.
+
+DECISION  RULED (U-37): the bookkeeper is external to the dispatcher;
+          writing 'GOOD/book.csv' is the orchestrator's duty; the lock
+          is the bookkeeper's own.
+          - 'operations.session.run_test_held(book_f=False)' provides,
+            compares and records the CANDIDATE, and writes nothing into
+            the book; 'booked(store, outcome)' is the other half.
+          - 'TestRunDispatcher(bookkeeper=...)' takes no lock and
+            answers a 'CRecord' per test run ('record_of'): verdict,
+            report, detail, the candidates written (the OUT file
+            travels with the record, U-69), and 'booking(bookkeeper)'.
+          - 'CDirectoryWork' makes the directory's bookkeeper (the
+            factory's 'bookkeeper_of'), holds its lock from 'begin' to
+            'end', and books each record when its 'ended' arrives --
+            before the 'run-ended' event goes out. The register's
+            attention (E-41, 'REGISTERED ...') is said at the booking.
+          A booking that raises is the directory's fault ('broke').
+          MEASURED: every nominal of run/TEST unchanged; the census's
+          count in plan/49.
+
+COST      The book's row is written after the dispatcher's 'run_test'
+          has returned -- after 'on_after_test', which ran after the
+          row was written before. The register's entry for an unknown
+          case is made after its run, not before it.
+          NOT MOVED: the coverage run. Its dispatcher books nothing and
+          its factory offers no bookkeeper; it keeps its own lock until
+          it is cut per chunk (W-3).
+          A dispatcher made without a bookkeeper keeps lock and book:
+          two modes in one class, until W-3 removes the standalone one
+          or names its caller.
+
+GRAVEYARD The record carrying the operation's result for the
+          orchestrator to book from: the orchestrator would have to
+          know operations. 'booking' is a callable made where
+          operations is known.
+          The orchestrator locking through a Bookkeeper of its own
+          beside the dispatcher's: two bookkeepers per directory were
+          what B-30 removed.
+
+------------------------------------------------------------------------------
+O-37  THE DIRECTORY'S WORKSHOP MAKES A DISPATCHER PER CHUNK     (2026-12-07)
+      (spec/49 cut W-3; U-45, U-52; scheduler S-7)
+------------------------------------------------------------------------------
+PROBLEM   The scheduler held one dispatcher per directory for the whole
+          of the directory's work; the frame scripts went through it.
+
+MEASURED  What the per-directory dispatcher holds ACROSS tasks
+          (dispatcher.py, coverage_dispatcher.py): the configurations
+          of every application and the build table (made once, from
+          the entry); the Store; 'session_db' -- a session is opened by
+          one task and serves others; 'disk_db' -- the room a session
+          holds; the reports, details and records by node name; the
+          notices; for coverage: the setups, one asyncio lock (one run
+          at a time, D-22), the outcomes written at 'close()', the
+          labels, the run list.
+
+DECISION  That is the directory's WORKSHOP and stays one object per
+          directory, owned by CDirectoryWork: 'TestRunDispatcher'. The
+          scheduler is never handed it. 'for_chunk(chunk)' answers the
+          chunk's dispatcher, made now, gone after:
+          'RunScriptDispatcher' -- ready-made, needs no workshop -- for
+          a FRAME task (U-45); 'CChunkDispatcher' else.
+          'CDirectoryWork.notify' reads report, detail, label and a
+          frame's exit off the record. A TASK THAT NEVER RAN has no
+          record; for it the workshop is still asked by name
+          ('_said_of'): the coverage run labels a case whose build
+          broke. MEASURED: reading the record alone, 'services
+          test-cov_run.py stage' lost the '[ ]' of such a case -- found
+          by the census on the clean extraction, not by the directories
+          run before the cut.
+          MEASURED: every nominal unchanged; new: test-scheduler.py
+          'chunk', test-endtoend.py 'chunk'.
+
+COST      'CChunkDispatcher' is a thin object today: what it will hold
+          of its own comes with W-4 (a living application opened and
+          closed inside 'run(chunk)') and spec/50 (a platform's
+          dispatcher). The workshop is 'local' knowledge standing in
+          the orchestrator's directory unit until the Platform class
+          makes it (PF-3).
+
+GRAVEYARD A factory object per directory beside the dispatcher: the
+          same state under a second name.
+
+
+----------------------------------------------------------------------------
+O-38  THE WORKSHOP OPENS AND CLOSES A LIVING APPLICATION PER CHUNK (2026-12-07)
+      (spec/49 cut W-4; scheduler S-8, plan P-24)
+----------------------------------------------------------------------------
+PROBLEM   'open_session' / 'close_session' were called by the
+          scheduler, hours apart, through 'CChunkDispatcher'.
+DECISION  Both are called by 'CDoorDispatcher.run(chunk)' around the
+          chunk's tasks, 'close_session' in a 'finally'. The workshop
+          keeps the room and the process for exactly that long.
+          'session_refused(first, node)' copies the launch's report
+          and detail to every task of a chunk that did not open: the
+          verdict line reads as it did.
+          The event stream of a directory loses 'run-begun' /
+          'run-ended' with 'node_kind' SESSION; 'node_n' counts no
+          session. MECHANICALLY CLASSIFIED: test-endtoend.py 'frame'
+          and 'stream' differ from their old nominals in the SESSION
+          lines, 'node_n' and the clock ticks, and in nothing else.
+COST      '--show-details' shows no session line. engine/display
+          still reads a SESSION kind tolerantly (plain.py); it goes
+          with the RENAME cut, where its readers move anyway.
+
+----------------------------------------------------------------------------
+O-39  THE TREE SCHEDULER ROUTES A PLATFORM'S STEPS              (2026-12-08)
+      (plan/50 PF-3; plan P-28)
+----------------------------------------------------------------------------
+PROBLEM   Every task of the run plan belonged to a directory; a
+          platform's step belongs to none.
+DECISION  A task whose kind is a platform step goes to the ready-made
+          'PlatformStepDispatcher' (each step the platform's own method,
+          off the loop); its notices to no directory -- a failed step is
+          said as a 'warning', 'platform 'linux': setup NOT PROVIDED --
+          <remedy>'; what a setup tells ('BUILDING: ...') as warnings.
+          A task left unsupported by a step before its directory's first
+          task started BEGINS its directory: MEASURED on the first draft,
+          'emit' was None, the run raised, and the face waited for ever
+          (the run task's death leaves the queue open -- pre-existing).
+          A cause that is a step is named alone. 'orchestrator()' no
+          longer launches; the scheduler's way out still shuts down a
+          platform left ACTIVE (a signal, a fault).
+COST      The steps emit no 'run-begun'/'run-ended': the display has no
+          line for a platform. A run task that raises still leaves the
+          face waiting -- named here, not fixed (OPEN in plan/50).
+
+----------------------------------------------------------------------------
+O-40  A PLATFORM GONE DURING THE RUN: ITS WAITING CASES SKIPPED, UNBOOKED
+      (2026-12-08; spec/50 section 6; ruled 2026-12-08: "(b), the others
+       skipped without an entry in the book"; plan/50 PF-4b)
+----------------------------------------------------------------------------
+PROBLEM   A container that dies mid-run left every later case of its
+          platform to fail on its own -- N red verdicts booked against
+          the tests for one fault of the platform.
+DECISION  Where a case of platform P ends BAD and P is ACTIVE, the tree
+          scheduler asks 'P.functional()' -- for a container one
+          '<engine> container inspect <name>'. Gone: the cases still
+          waiting on 'launch[P 1]' are WITHDRAWN
+          ('CWorkflowScheduler.withdraw_supported'; shutdown kept), a
+          case still running ends UNBOOKED ('CDirectoryWork.skip_f');
+          neither says a line or writes a book row. They count as
+          'skip' in RESULTS, and after RESULTS one NOTE:
+              NOTE: platform 'linux' NOT FUNCTIONAL (active): container
+                    '...' is gone; 1 case(s) skipped, not booked; take
+                    it out: '--exclude-platform linux'.
+          The case whose failure revealed it stays red, booked.
+          The container is removed at the end all the same (the
+          shutdown task).
+          MEASURED (run/TEST test-bubble.py 'gone'): 1 ok, 1 fail, 1
+          skip, exit 1; linux/inner/TEST's book holds no row.
+COST      One engine call per failing case of a living platform. The
+          case that revealed the loss is booked red, though its failure
+          may be the platform's. A case running when the platform dies
+          is not aborted: it ends, unbooked.
+GRAVEYARD A heartbeat every 5 s (D-11): the remote host's, oversized for
+          a local container. No detection at all: N verdicts for one
+          fault.
+
+O-41  A PLATFORM THAT CANNOT BE SET UP OR LAUNCHED: ITS CASES SKIPPED;
+      THE RUN EXITS 4
+      (2026-12-08; spec/50 section 6, D-9; ruled 2026-12-08: "(a) wie
+       NOT FUNCTIONAL: uebersprungen, nicht gebucht, NOTE"; plan/50
+       PF-4c)
+----------------------------------------------------------------------------
+PROBLEM   A setup or launch that failed left the platform's cases
+          'unsupported': red, booked against the tests, for a fault of
+          the platform (bundle 25: 'excluded' 3 ok, 2 fail, exit 1).
+DECISION  A SETUP or LAUNCH task ending BAD marks its platform broken
+          (as O-40's probe does). Every task it leaves unsupported --
+          TEST, BUILD, DEPLOY -- ends UNBOOKED, without a line; each
+          TEST counts as 'skip'. After RESULTS one NOTE per platform,
+          its count and its log:
+              NOTE: platform 'linux' NOT PROVIDED (setup): image build
+                    failed; 2 case(s) skipped, not booked; take it out:
+                    '--exclude-platform linux'.
+                    See TMP/platform-linux.log
+          A run in which any platform failed this way, or while active
+          (O-40), exits 4 -- E_ExitCode.INCOMPLETE -- winning over 1
+          (F-5): the result says less than was asked. A failed SHUTDOWN
+          is said at once and changes no exit.
+          MEASURED (run/TEST test-bubble.py 'excluded'): 3 ok, 0 fail,
+          2 skip, exit 4; 'gone': exit 4.
+COST      A real test failure in the same run hides behind exit 4; the
+          RESULTS line still counts it. '--lenient' now concerns build
+          and deploy alone (PF-4d).
+GRAVEYARD The cases red and booked (bundle 25): N verdicts for one
+          platform fault. Exit 1 for a skipped platform: indistinguish-
+          able from a failing test.
+
+O-42  A BROKEN BUILD OR DEPLOY: ITS CASES BOOKED FAILED; '--lenient' LEAVES
+      THEM NOT EXECUTED
+      (2026-12-08; spec/50 D-9, U-25; ruled 2026-12-08: "(a)"; plan/50
+       PF-4d)
+----------------------------------------------------------------------------
+PROBLEM   A case left unsupported by a broken build was red on the
+          console, counted as failed, exit 1 -- and its book row stayed
+          as it was: green from the last good build. 'hwut.run --fail'
+          selected nothing; book and console contradicted each other.
+          '--lenient' did not exist (refused as unknown).
+DECISION  STRICT (the default): such a case is booked FAILED, its report
+          'build-failed' or 'deploy-failed' ('Bookkeeper.note_unbuilt');
+          the console as before. '--fail' finds it.
+          '--lenient=build', '=deploy', '=build,deploy': a case whose
+          build or deploy broke is NOT EXECUTED -- no line, no book row
+          written (the old row stands, U-25), counted 'skip'; a deploy
+          the broken build never fed is not said either. The broken task
+          itself stays red. After RESULTS:
+              NOTE: 2 case(s) not executed, not booked: their build or
+                    deploy failed ('--lenient').
+          The run exits 4 (INCOMPLETE, O-41); 'tree-done' carries the
+          count as the optional 'unrun_n'. Any other word is refused,
+          exit 2. A platform's failure skips its cases with or without
+          '--lenient' (O-40, O-41).
+          MEASURED (services test-deploy.sh 'booked', 'lenient').
+COST      A broken build overwrites the last green row; the green row is
+          in git's history of the book. '--lenient' hides the cases from
+          the line flow: the NOTE alone counts them. A receiver of the
+          stream meets one more optional field of 'tree-done'.
+GRAVEYARD The row kept under strict too (bundle 26): '--fail' blind to
+          a broken build. '--lenient' for setup and launch (struck by
+          the ruling: a platform's failure skips by default).
+
+O-43  WHAT COUNTS AGAINST THE TEST, AND WHAT THE BOOK NEVER HEARS OF
+      (2026-12-08; ruled 2026-12-08: E_TestRunFailure is superfluous (D-8
+       struck); "test-app-launch-failed ... a provision error that we do
+       not count on the test itself" -- split; "wenn ein Geraet nicht
+       erreichbar ist, ist das ein Scheitern der Plattform ... einen
+       Eintrag in book.csv darf es dann nicht geben"; "if the platform
+       fails, that is a configuration or setup error"; plan/50 PF-4e)
+----------------------------------------------------------------------------
+PROBLEM   Three namings stood or were proposed for one question -- the
+          report tokens (the book), the console's categories (display
+          D-34), and D-8's E_TestRunFailure. None said which failures
+          are the TEST's, booked, and which the PLATFORM's. Exit 77 and
+          an interpreter missing on the platform were booked red against
+          the test; a file without its x bit shared their token.
+DECISION  No third naming: the report token says what happened, the
+          console's category where to look. THE LAW, in one place:
+
+          BOOKED, verdict false -- the test's own; '--fail' finds it
+            DEVIATION   not-equivalent-*, unaccepted
+            NOMINAL     the GOOD missing, unfinished, without <hwut-end>,
+                        its regions unreadable; a constraint broken
+            EXECUTION   a cap exceeded, stalled, no output, ended without
+                        <hwut-end>, untolerated stderr, its pype failing,
+                        the multi session gone
+            BUILD       build-failed, target-not-built, deploy-failed
+                        (O-42; not booked under '--lenient')
+            LAUNCH      test-app-launch-failed: the file has no x bit and
+                        no language calls it; the application refused a
+                        choice by name; the file to start was never made
+
+          NEVER BOOKED -- configuration, setup, provision: the row stands
+            refused before the run, exit 2: a platform not available, a
+            header that does not read, a wish that does not read, a tool
+            no platform offers
+            skipped, a NOTE per platform, exit 4 (O-40, O-41, here): a
+            platform's setup, launch or loss; a DEVICE NOT REACHABLE
+            (exit 77, of the test or of its deploy -- the deploy and its
+            cases leave no line); an INTERPRETER OR PROGRAM NOT TO BE
+            CALLED ('interpreter-not-found': a bare name PATH does not
+            hold, a file that stands callable whose '#!' interpreter is
+            absent); NO ROOM ON THE DISK ('disk-short', D-24; ruled
+            2026-12-09: "disk-short, c'est clairement une erreur de
+            plateforme")
+            not executed, a NOTE, exit 4: '--lenient=build,deploy' (O-42)
+            not started, red, unbooked: a stained choice (its stain is
+            the book's cell)
+            a display: never (B-7)
+
+          The provision NOTE:
+              NOTE: platform 'local' NOT FUNCTIONAL (provide): a device
+                    not reachable (serial: no board on /dev/ttyUSB0); 1
+                    case(s) skipped, not booked; take it out:
+                    '--exclude-local'.
+          For 'local' the way past is '--exclude-local'.
+          MEASURED (run test-provision-unbooked.py 'device',
+          'interpreter', 'noxbit', 'disk'; services test-deploy.sh
+          'absent').
+COST      A device unplugged for one test is said per platform, not per
+          test (the NOTE counts; 'hwut.play' of the case still shows it).
+          The other cases of the platform run on: one missing device or
+          interpreter does not make the whole platform go.
+          'hwut.play' keeps its own words (a FAULT naming the report).
+GRAVEYARD E_TestRunFailure (D-8): a third naming, mapped twice. 77 booked
+          as the test's failure (intend/26 o-49): the device is the
+          platform's.
+
+O-44  NO ROOM ON THE DISK IS THE PLATFORM'S; A CASE BEGUN AND LEFT IS
+      CLOSED 'END ... [SKIP]'
+      (2026-12-09; ruled 2026-12-09: "disk-short, c'est clairement une
+       erreur de plateforme"; "oui, c'est ça": the START closed by END
+       marked skip; amends O-43)
+----------------------------------------------------------------------------
+PROBLEM   (1) 'disk-short' stood red, unbooked, exit 1 -- O-43 left it
+          open. (2) The three provision errors (77, a program not to be
+          called, no room) are known only once the case has begun: O-43
+          left its 'START' line standing without an 'END' (bundle 28;
+          its page filtered START lines out and did not see it).
+DECISION  'disk-short' joins O-43's platform column: skipped, never
+          booked, NOTE 'NOT PROVIDED (provide): no room on the disk (...)',
+          exit 4. A begun case its platform left is CLOSED on the flow:
+              START test-dev.sh
+              END   test-dev.sh ...................... no-device [SKIP]
+          -- 'run-ended' with the optional 'skipped': no verdict, no ok
+          or fail count, not in the summary's verdicts, no booking; the
+          NOTE after RESULTS counts it. A case never begun (its deploy
+          met no device) prints no line.
+          MEASURED (run test-provision-unbooked.py, all four choices,
+          START lines now shown; services test-run-disk.sh 'short',
+          test-device.sh 'unreachable', test-deploy.sh 'absent').
+COST      'run-ended' carries one more optional field: one more CSV
+          column on the wire (protocol test-line.py moved), one more
+          parameter for a receiver's 'on_run_ended'.
+GRAVEYARD START left open (bundle 28). Holding every START until its END
+          (the whole flow and its GOODs move).
+
+O-45  CAPS PER PLATFORM: A REGION 'platform' IN EVERY 'caps'
+      (2026-12-09; ruled 2026-12-09 by voice, drawn: one mechanism, no
+       exception; plan/50 PF-5 -- this is PF-5a)
+----------------------------------------------------------------------------
+PROBLEM   A cap was the same on every platform: a slow board and the host
+          under one wall clock. 'base_caps' (intend/50) was planned and
+          never built; it is struck.
+DECISION  Every 'caps' -- 'app_defaults.caps', the header's, a choice's,
+          'build.caps', 'deploy.caps', 'script_caps' -- may hold a region
+          'platform' of FREE NAMES:
+              caps { timeout_sec = 60
+                     platform { board { timeout_sec = 900 } } }
+          The chain merges 'caps.platform.<name>.<cap>' as a key of its
+          own, field by field ('Caps.merged_with'). A case runs under
+          its platform's block over the general part ('for_platform');
+          a field the block leaves unstated is the general's. The
+          platform is the one its TEST tasks carry ('local' else);
+          'hwut.play' reads it from the platform it launches; a
+          directory's scripts read 'local'. 'platform' inside a
+          platform's block is a VOCABULARY fault, by position.
+          'hwut.config.show' writes the region under 'caps'.
+          MEASURED (run test-caps-platform.py 'root', 'header', 'other',
+          'nested', 'show').
+COST      Until PF-5c the general part may still stand anywhere, so a
+          named block at the root beats a general value in a header (the
+          drawn "surprise"); PF-5c confines the general part to
+          setup.conf and makes the search path exact. The printer shows
+          a block's values without their places.
+GRAVEYARD 'base_caps'. A platform qualifying 'caps' from outside
+          ('caps board { }'): free names beside framework keys.
+
+O-46  'none' REMOVES A LIMIT
+      (2026-12-09; ruled 2026-12-09 by voice: "pour enlever une limite,
+       une valeur explicite none ... oui, tout à fait"; plan/50 PF-5b)
+----------------------------------------------------------------------------
+PROBLEM   A cap could be raised, never removed: a slow board, a container
+          that holds its own memory limit, had to state a large number.
+          'timeout_sec = none' read "bound to nothing", the test refused.
+DECISION  A numeric cap written 'none' (the reader's null) is NO LIMIT:
+          'configuration_tree.NO_LIMIT', a value like any other -- it
+          overrides and is inherited, in the general part as in a
+          platform's block ('platform { board { timeout_sec = none } }').
+          The adapter hands procsitter None; procsitter sets no rlimit
+          and its watchdog checks nothing for a None limit (wall clock,
+          CPU, memory, processes, file size, disk); the disk guard
+          reserves nothing beyond the floor. 'hwut.config.show' writes
+          'none'.
+          MEASURED (run test-caps-platform.py 'none': general 1 s, local
+          'none', a 2 s test ok; procsitter with every limit None: a
+          20 MB file under the 10 MB default, OK_COMPLETED).
+COST      'null' reads as 'none' too: the reader makes no difference
+          between the two words. A run without a wall clock can wait for
+          ever; that is what the author asked for.
+
+O-47  THE GENERAL CAPS STAND IN THE ROOT ALONE; A HEADER NAMES ITS OWN
+      PLATFORM; THE TREE MIGRATED
+      (2026-12-09; ruled 2026-12-09 by voice -- "les caps globales
+       uniquement dans le setup.conf ... toutes les autres relatives à
+       une plateforme"; "ça permet quand même un test de cohérence";
+       "oui, exact" for the header check; (a): all six caps; plan/50
+       PF-5c)
+----------------------------------------------------------------------------
+PROBLEM   With a general part allowed everywhere, a local general value
+          and a named block at the root contradicted the reader's "the
+          nearest wins" (the drawn surprise).
+DECISION  ONE SEARCH PATH. A cap stated for every platform outside
+          'HWUT_ROOT/setup.conf' is a VOCABULARY fault at its key, the
+          remedy named ('say it for a platform: caps { platform { local {
+          ... } } }', 'hwut.renovate' rewrites it). For a case on P the
+          first value found wins: the header's 'caps.platform.P', the
+          hwut.conf chain's (nearest first), setup.conf's, setup.conf's
+          general part, procsitter's default -- cap by cap.
+          CONSISTENCY, refused before the run (CONFIGURATION): a header
+          (or 'apps' entry) whose caps name a platform its test does not
+          run on, by its line; any caps naming a platform no definition
+          names (known: 'local' and the root's 'platform' list).
+          The confinement gate reads a case's caps for its platform.
+          'hwut.config.show' writes an application's caps under 'platform
+          { local { } }' -- what a local case runs under, each value with
+          its own place ('caps.platform.local.<cap>' provenance) -- so
+          the printed form reads back (X-PRINTED); another platform's
+          block as written.
+          'hwut.renovate' moves every general cap of a header or
+          hwut.conf -- the root's, a choice's, 'build's, 'deploy's,
+          'app_defaults'', 'script_caps' -- under 'platform { local { } }'
+          where neither names 'requires' (else named for the author). The
+          tree was migrated so: 63 files (the demos' 17 hwut.conf, 46
+          headers); the fixtures pages write by hand.
+          MEASURED (run test-caps-platform.py 'general', 'unknown',
+          'renovate', 'other').
+COST      A value wanted on every platform is written once per platform
+          below the root. A comment inside a migrated caps block is lost
+          (the amending rewrites a scope on one line). 'hwut.play' and the
+          faces without a plan read the confinement for 'local'.
+GRAVEYARD The projection with the general part anywhere (PF-5a's
+          interim).
+
+O-48  A CONTAINER AS A REMOTE HOST: ITS DAEMON DOES THE PART, THE BOOK IS
+      HERE
+      (2026-12-09; ruled 2026-12-09: "Container als Toolbox hat ein
+       eigenes Schema ... Container als Remote Host hat auch ein eigenes
+       Schema entsprechend dem Remote Host"; plan/50 PF-6, spec/50
+       section 9, U-58 .. U-65, U-60 -- this is PF-6a)
+----------------------------------------------------------------------------
+PROBLEM   A platform whose tests must run far -- not borrow tools, as the
+          toolbox does (O-38) -- had no way there: the far 'hwut.run' was
+          struck in bundle 24 and nothing stood in its place.
+DECISION  A 'container' entry with 'role = "host"' is a REMOTE HOST
+          (class Host; 'role' defaults to "toolbox"; another value is a
+          fault at its key). The two schemes share nothing but the engine
+          calls that start and stop the container.
+          THE PART: the near run takes the cases bound to a host out of
+          its plan (OUTSIDE_WISH near) and sends them as ONE part: the
+          near command line and directory ('plan.run'). The DAEMON
+          ('hwut.services.lib.run.daemon', a real hwut without display)
+          runs it with '--plain', 'HOST_SELF' its own name: the cases
+          bound to it run as 'local' there, all others are OUTSIDE_WISH.
+          THE WIRE: JSON lines over the engine's 'exec -i'. 'platform.
+          launch' -> 'platform.ready' (version, compare, jobs);
+          'run.event' for the case events (forwarded into the near
+          console); 'platform.record' -- the Outcome, pickled, base64 --
+          for every record the far bookkeeper would write
+          ('RECORD_SINK'); 'plan.done'; 'platform.shutdown' ->
+          'platform.bye'. 'platform.alive' every 5 s
+          ('HWUT_DAEMON_HEARTBEAT_SEC').
+          BOOKED HERE (U-37): every record lands in the near bookkeeper of
+          its directory, the platform column the host's name. The far
+          side still takes the directory lock: it guards the directory
+          against another run while the part runs; it writes nothing.
+          IDENTITY (U-61): 'engine/platforms/identity.py' -- version and
+          the sha256 over engine/compare -- read on both sides; another
+          answer is NOT LAUNCHABLE, the part not run, not booked.
+          SILENCE: three heartbeats missed, or the wire closed, is NOT
+          FUNCTIONAL. Both are platform failures: skipped, NOTE, exit 4
+          (O-41). An image absent without a recipe refuses the run before
+          it begins (NOT AVAILABLE, exit 2), as for every platform.
+          MEASURED (run test-remote-host.py 'host', 'foreign', 'silent',
+          'unavailable', on a stand-in engine: no container runs here,
+          P-2).
+COST      The host's hwut must be this hwut (the image holds python3, the
+          hwut parent mounted at its own path). A part is all-or-nothing
+          for the console: a far case's NOTEs other than its events are
+          not relayed. Probes per system (D-12) are not built.
+GRAVEYARD The container's executor beside the toolbox (struck 2026-12-09:
+          the toolbox has no far side). A far 'hwut.run' per bubble
+          (bundle 24).
+
+O-49  A BOARD: ITS CHECK A COMMAND, ITS FLASH A DEPLOY, ONE JOB
+      (2026-12-09; plan/50 PF-7, spec/50 section 8, LISTS 3.1; approved
+       2026-12-09: "Both pf are good as proposed")
+----------------------------------------------------------------------------
+PROBLEM   A board -- hardware in the loop -- was no kind: 'kind = "board"'
+          was refused 'not known'.
+DECISION  engine/platforms/board.py, kind 'board', keys 'check' (it MUST
+          stand, D-2: a fault at the entry otherwise), 'launch',
+          'shutdown', 'teardown' -- each a shell command run in the
+          project's root; exit 0 passes, anything else fails the step as
+          its name says (NOT AVAILABLE, NOT LAUNCHABLE, NOT TERMINABLE,
+          NOT REMOVABLE), the remedy "'<command>' exited <n>: <last
+          line>", the output in 'TMP/platform-<name>.log'. Setup does
+          nothing: the board's tools are this machine's, PROBED HERE
+          (plan P-29; 'bubble.here_platform_tuple'), a breach failing
+          its cases here, named for the board.
+          The test application runs here and talks to the board itself;
+          the flash is the application's 'deploy', here. hwut has no
+          wire to the board: NOT FUNCTIONAL cannot be seen.
+          ONE BOARD, ONE JOB: 'Platform.job_n()' (None: no bound of its
+          own; a board 1). The workflow scheduler holds, for a task BOUND
+          to such a platform ('run_plan.bound_db_of': its TEST nodes and
+          what supports them, the flash included), one of its jobs AND
+          one of 'local' (U-57); a task whose platform has no job free
+          waits.
+          MEASURED (run test-board.py 'flash', 'absent', 'entry',
+          'one-job', 'tool') on a board emulated on a pseudo-terminal
+          (board_emulator.py). 'one-job': three directories on the board
+          under '--jobs=4', six sessions, none overlapping; the same run
+          with 'job_n' None on a throwaway copy: 4 of 6 overlapping.
+COST      Every chunk on a board is sequential, the flash included. A
+          board entry's fault is shown as an ERROR; where a directory
+          requires its tool the run is refused 'no platform offers it'
+          and the fault is not named -- pre-existing for every kind
+          (plan/50 P-7).
+
+O-50  A REMOTE HOST OVER SSH: A PACKED DAEMON FROM A CACHE, THE CODE
+      FETCHED, THE RECORDS UNTRUSTED
+      (2026-12-10; ruled 2026-12-10: "b, but may be have a
+       'hwut.daemon.build' app that builds the daemon for the operation
+       that it is running on" -- one distribution 'hwut-daemon', one
+       wheel per system, near cache, played back and ruled "yes";
+       plan/50 PF-6c, spec/50 section 9, LISTS 4.1, U-32, U-58)
+----------------------------------------------------------------------------
+PROBLEM   A remote host that is a machine of its own -- Windows, another
+          Linux -- had no way in: the container host (O-48) relies on the
+          tree at the same path and hwut inside the image.
+DECISION  'kind = "ssh"' (engine/platforms/ssh.py): keys 'host', 'root'
+          (both required), 'fetch', 'key', 'port', 'system', 'teardown'.
+          CHECK: 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes host
+          exit' -- never a password, never a new host key; NOT AVAILABLE
+          and the run refused, else.
+          SETUP: the host's system asked ('uname -sm', else '%OS%
+          %PROCESSOR_ARCHITECTURE%'; the entry's 'system' wins); 'root'
+          made; the PACKED DAEMON of this version for that system taken
+          from the cache (engine/platforms/daemon_cache.py:
+          <cache>/<version>/<system>/hwut-daemon[.exe]; $HWUT_DAEMON_CACHE,
+          else ~/.cache/hwut/daemon), fetched into it by 'pip download
+          hwut-daemon==<version> --platform <tag>' where missing --
+          PIP_FIND_LINKS and PIP_NO_INDEX serve a site without network
+          from a directory; sent to '.hwut/daemon/<version>/' in the
+          host's home where the copy there answers another '--sha256';
+          then 'fetch' in 'root'. Each a NOT PROVIDED with its remedy.
+          LAUNCH: 'ssh -T host <daemon> --self <name>'; the wire as for
+          every host -- 'daemon_talk.py', shared with the container host.
+          THE PART runs in 'root' there; THE RECORDS come home and are
+          booked here; the OUT stays there.
+          UNTRUSTED (U-32): a record is read by '_RecordUnpickler', which
+          builds only dataclasses and enums of 'hwut.engine' and a few
+          stdlib types; anything else is refused and is the host's
+          failure -- NOT FUNCTIONAL, NOTE, exit 4, the record not booked,
+          nothing run here.
+          THE DAEMON IS MADE by 'hwut.daemon.build' (services/
+          daemon_build.py, PyInstaller, one file, engine/compare's sources
+          inside for the identity) for the system it runs on, into the
+          cache; '--wheel <dir>' and 'adm/packaging/build.py daemon <dir>'
+          make the release's wheel 'hwut_daemon-<version>-py3-none-<tag>'.
+          MEASURED: run test-ssh-host.py 'ssh', 'resend', 'absent',
+          'nodaemon', 'fetch', 'hostile' on a stand-in ssh; by hand, the
+          real packed daemon (38 MB, linux-x86_64) ran the 'ssh' case's
+          part, its identity this hwut's.
+COST      The release builds one wheel per system on that system. The
+          name 'hwut-daemon' must be claimed on PyPI before anyone else
+          does: pip would fetch an executable under it. The Windows
+          commands (mkdir, 'cd /d', '%OS%') are written, not run: no
+          Windows host here. 'fetch' stands in the entry, not in a file
+          on the host as U-17 says ((r), strike it).
+GRAVEYARD All daemons in the hwut wheel (above PyPI's 100 MB). An extra
+          'hwut[hosts]' (installs the near system's wheel, not the
+          host's). 'pickle.loads' on a host's record (code execution
+          here).
+
+O-51  A REFUSAL FOR AN UNOFFERED TOOL NAMES THE FAULTY PLATFORM ENTRIES
+      (2026-12-10; plan/50 P-7, measured 2026-12-09 for 'container' and
+       'board')
+----------------------------------------------------------------------------
+PROBLEM   A platform entry with a fault is not defined (validator.py
+          drops it). A directory requiring the tool that entry announces
+          was refused "no platform of HWUT_ROOT/setup.conf offers it" --
+          before the walk printed the root's faults: the cause was not
+          named anywhere, the remedy pointed at the wish.
+DECISION  'configuration_text' takes the root conf's faults
+          ('ascended_spec(...)[1]') and appends, for every fault at a
+          platform entry, "; an entry with a fault is not defined --
+          <file:line:column: KIND: text>". Its three callers pass them:
+          orchestrate's directory and header refusals, hwut.play's.
+          MEASURED: run test-board.py 'entry' (d1/ requires the board's
+          tool, the board lacks 'check').
+COST      The refusal names every faulty platform entry, whether or not it
+          announced the tool: a fault's text does not carry the entry's
+          'tools', and naming one too many is the safer error.
+
+O-52  A RUN THAT RAISES STILL ENDS: ITS ERROR SAID, ITS STREAM CLOSED
+      (2026-12-10; plan/50 P-6, met in PF-3, O-39)
+----------------------------------------------------------------------------
+PROBLEM   The run task runs beside the face, which reads its queue until a
+          None closes it. A run task that RAISED died with the queue open
+          ('Task exception was never retrieved'): the face waited for
+          ever. MEASURED: an injected raise hung until a 30 s guard killed
+          it, exit 124.
+DECISION  'CTreeScheduler.run' catches the exception: a 'fault' -- "hwut's
+          run broke off: <type>: <text> (<file>:<line>) -- a defect of
+          hwut; the traceback stands on stderr" --, the traceback on
+          stderr, then 'tree-done' (good false) and the closing None. The
+          platforms still ACTIVE are shut down as before ('finally').
+          The face ends, exit 1.
+          MEASURED: run test-run-raises.py 'raises'.
+COST      A defect of hwut now ends a run as a FAULT, not as a hang: a
+          script sees exit 1 and the ERROR line, not a stuck job.
+
+O-53  A TOOLBOX PROBES ITS TOOLS IN ITS IMAGE; A TOOL MISSING THERE IS THE
+      PLATFORM'S
+      (2026-12-10; plan/50 P-5; U-43, LISTS 2.1 "THE TOOL PROBES RUN HERE,
+       in the image"; the law of O-43 -- recalled by the author
+       2026-12-10: "on a parlé en général des erreurs ... et des
+       catégories des erreurs")
+----------------------------------------------------------------------------
+PROBLEM   Nothing was probed in a container's image. A case calling a
+          program the image lacks ran, its stand-in's 'exec' answered
+          "not found", the output deviated -- and the case was BOOKED red:
+          the machine's fault written against the test.
+DECISION  At launch a toolbox asks its image, for every program of each
+          tool's 'probe:' line (the 'linux' names, D-12), 'sh -c "command
+          -v <p> || command -v <alternative>"'; what none answers stands
+          in 'Container.lacking_db'. The SHELL IS ASKED FIRST ('sh -c
+          "exit 0"'): a missing name is exit 1 in bash and 127 in dash,
+          the same 127 an engine gives for 'sh' absent -- an image without
+          a shell is not probed, its tools taken as declared (o-50).
+          A case bound to the toolbox that requires a tool found missing
+          (its directory's and its header's 'requires'; 'toolbox_db' of the
+          plan entry) is not run: report 'interpreter-not-found' -- a
+          program the platform cannot call (O-43) --, its detail
+          "platform 'linux' lacks tool iverilog (vvp) in its image":
+          skipped, never booked, the NOTE, exit 4. A host is not probed
+          here: its daemon probes there (P-29).
+          MEASURED: run test-toolbox-probe.py 'lacking', 'noshell'.
+COST      One 'exec' per program at each launch. 'local' still FAILS a
+          case whose tool its probe misses (R-5, counted, exit 1): the
+          same fact, two verdicts -- before O-43 and after; not
+          re-opened here. [Closed by O-55: skipped everywhere.]
+
+O-54  THREE RULINGS OF 2026-12-10: '--dbd' GONE, NO PLATFORM IN THE BOOK,
+      'hwut.plan' DRAWS THE RUN PLAN
+      (ruled 2026-12-10: "P-1: if --dbd is a spelling for linear, remove
+       it. P-3: hwut.plan was a debug output. let 'hwut.plan' draw when
+       the orchestrator produces in a pretty tree like manner. P-4:
+       platforms do not enter book.csv."; plan/49 P-1, plan/50 P-3, P-4)
+----------------------------------------------------------------------------
+DECISION  '--dbd' / '--directory-by-directory' are gone from 'hwut.run':
+          refused like any unknown word. '--deterministic' and
+          '--strategy=linear' stay.
+          THE BOOK HOLDS NO PLATFORM: the column is out of the table
+          (bookkeeper '_COLUMN_TUPLE'); an older book's 'platform' column
+          reads as an unknown one and is gone at its next write; the
+          Bookkeeper takes no platform; 'hwut.report' says none. A
+          remote host's records are booked AFTER its part ended and the
+          host was shut down: the far daemon holds the directory's lock
+          while it runs, and booking each record as it came collided
+          with it about one run in six (MEASURED on run
+          test-remote-host.py 'probe'; O-48 amended).
+          'hwut.plan' asks the orchestrator for the plan 'hwut.run' would
+          run on the tree below the directory (platforms checked, nothing
+          set up, nothing run) and draws it: a platform's steps on one
+          line; each directory in the order its first task would start;
+          its tasks in rank order under the build or deploy that
+          supports them; a living application's choices under its file
+          as one process; a test's dependencies 'after ...'; a test bound
+          to another platform 'on <platform>'; cycle links '[CYCLE]', the
+          exclusion sets. '--deterministic' gives the order of
+          '--strategy=linear'. The refusals and reports name their
+          directory unless it is the one asked about.
+          MEASURED: services test-plan.py (all, 'tree' new), test-gate.py
+          'plan_agrees'; bookkeeper test-bookkeeper.py 'platform'.
+COST      'hwut.plan' in a directory that is no test directory nor above
+          one draws an empty plan, as 'hwut.run' runs nothing there; the
+          plan pages' fixtures stand as real trees now. A wish that might
+          name platforms for queries (the author's "may be") is not
+          built.
+
+O-55  A TOOL MISSING IS THE PLATFORM'S, ON EVERY PLATFORM: SKIPPED, NOT
+      BOOKED -- 'local' INCLUDED (ruled 2026-12-10)
+PROBLEM   One fact, two verdicts. A tool a platform declares and its probe
+          finds missing counted against the test on 'local', a board and a
+          remote host (R-5: FAIL, booked, exit 1), and was skipped in a
+          toolbox (O-53: NOTE, not booked, exit 4). The author: "I think it
+          is a platform setup error and the test, even in local shall be
+          counted as not booked / skipped."
+DECISION  THIS IS THE ONE PLACE THE RULE STANDS; every other text points
+          here. A tool a platform declares whose 'probe:' line finds a
+          program missing is a PROVISION fact of the O-43 law (token
+          'tool-not-provided' in PROVISION_SET), on every platform --
+          'local', a board, a remote host, a toolbox. The cases requiring
+          it are skipped: never run, never booked, the NOTE
+              platform 'local' NOT PROVIDED (provide): a declared tool its
+              probe finds missing (platform local does not provide tool
+              pwsh (...)); 1 case(s) skipped, not booked; take it out: ...
+          and the run exits 4 where nothing else failed. The declaration
+          stays the contract (R-5 keeps that half): the tool is not
+          withdrawn, no other platform is chosen, the program is named.
+          AMENDS R-5 (its 'FAIL, counted') and closes the COST of O-53.
+          A NOT-DECLARED tool (no platform offers it) stays a
+          CONFIGURATION refusal, exit 2 (P-2): that is the author's
+          setup, not the platform's provision.
+          MEASURED before (07afff0 + bundle 41): /tmp fixture, 'local'
+          declaring pwsh, probe 'hwut-none': '1 ok, 1 fail', exit 1, a
+          book row 'false'. After: '1 ok, 0 fail, 1 skip', the NOTE,
+          exit 4, no book row.
+          MEASURED: run test-board.py 'tool', test-remote-host.py
+          'probe', test-toolbox-probe.py 'lacking', test-bubble.py
+          'probe'; plan test-probe-system.py 'system', 'alternatives'.
+COST      A skipped case leaves no line in the directory's TEST listing
+          (O-40, as every provision skip); its last booked verdict stands
+          untouched.
+
+O-56  A PLATFORM'S PARTICULARITIES ARE SCRIPTS, ONE PER STEP, IN EVERY
+      KIND (ruled 2026-12-10)
+PROBLEM   'fetch' was a key of 'ssh' alone (O-50), 'check'/'launch'/
+          'shutdown'/'teardown' commands a board's alone (O-49): each
+          kind grew keys of its own for what is one idea. The author:
+          "about the 'fetch'; this is one method, we want the platform
+          to be open to that ... we want to adapt platforms based on the
+          general solution using scripts for particularities".
+DECISION  The Platform base takes, for every kind [and 'local': O-57],
+          one script per step in the entry, keyed by the step's
+          name: 'check', 'setup', 'launch', 'shutdown', 'teardown'
+          (spec/50 D-2, generalised). The kind's own step is the common
+          part; the script the particular one.
+              check, setup, launch   the script AFTER the kind's step,
+                                     where it passed
+              shutdown, teardown     the script BEFORE it (undone in
+                                     reverse)
+          A script runs where the platform's work is: an ssh host, there,
+          in 'root' ('_script_ran' over ssh); a board and a container,
+          here, in the project's root. Exit other than 0 fails the step
+          by its name (NOT AVAILABLE .. NOT REMOVABLE), the command, its
+          exit and last line the remedy, its output in
+          'TMP/platform-<name>.log'. A launch whose script fails is shut
+          down again. A 'setup' script may take 1800 s, the others 120 s.
+          'fetch' IS GONE: it is the ssh entry's 'setup' script -- one
+          use among others. An entry still naming it is refused at its
+          key ("not an 'ssh' key -- ..., setup, ...").
+          A board has no step of its own any more: its entry's scripts
+          alone, 'check' required (as O-49).
+          A 'TEARDOWN' STEP IS PLANNED where the entry states a
+          'teardown' script (U-8): after the platform's shutdown,
+          supported by its setup. MEASURED before (07afff0 + bundle 41):
+          nothing called 'teardown()' -- an ssh or board 'teardown' never
+          ran. A failed teardown is the platform's: NOTE, exit 4 (O-43).
+          A 'check' script is asked any number of times (U-75): measured,
+          a board's ran four times in one run (the plan's decision per
+          directory, the check before the run, the CHECK task); it
+          states, it changes nothing.
+          MEASURED: run test-board.py 'scripts' (new), test-ssh-host.py
+          'setup' (was 'fetch'); platforms test-container.py 'keys';
+          exploration test-platform.py 'key-unknown'.
+COST      An author with 'fetch' in an ssh entry renames it 'setup'.
+          A book holding the old choice 'fetch' of test-ssh-host.py
+          names it 'in book, no such choice': 'hwut.sanitize.forget
+          engine/orchestrator/run/TEST/test-ssh-host.py fetch'.
+          A container's scripts run here, not in the container: a
+          script that wants the container calls the engine itself.
+GRAVEYARD A '{revision}' word substituted into 'fetch' (proposed with
+          O-50): not built, the script says what it fetches.
+
+O-57  'LOCAL' IS A PLATFORM LIKE EVERY OTHER: ITS SCRIPTS, EMPTY BY
+      DEFAULT (ruled 2026-12-10)
+PROBLEM   O-56 gave the step scripts to every kind but 'local'; the
+          validator refused every key of a 'local' entry but 'tools'
+          (o-56 of intend/26), and the run plan never planned a step of
+          'local'. The author: "il ne faut pas d'exception pour local ...
+          Local, c'est une plateforme comme tous les autres. Sauf que
+          peut-être les scripts sont vides."
+DECISION  'local' takes the five step scripts, run here in the project's
+          root; any other key but 'tools' is refused at its key, the keys
+          it knows named ('kind' included: 'local' is no kind). Where its
+          entry states a script, its steps are planned as any platform's
+          and every test naming no platform is BOUND to it; where it
+          states none -- the default -- nothing is planned and every run
+          stays as before. Its failures are the platform's (O-43): a
+          failing 'setup' skips its cases, NOTE, exit 4.
+          A REMOTE HOST'S DAEMON calls its own platform 'local' (spec/50
+          s.9): the near machine's 'local' scripts do not run there
+          ('_local_scripted_f' asks 'bubble.PROBE_HERE').
+          MEASURED before (07afff0 + bundle 42): "platform 'local' takes
+          'tools' alone". MEASURED: run test-local-scripts.py (steps,
+          failing, none, keys); exploration test-platform.py
+          'local-keys' (its fault's words).
+COST      With a 'local' script, every local test waits for local's
+          launch, as a container's tests wait for theirs.

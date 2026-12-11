@@ -77,6 +77,17 @@ class _Scope:
         })
 
 
+class _NoLimit:
+    """A CAP WRITTEN 'none' (plan/50 PF-5b, ruled 2026-12-09): NO LIMIT.
+    A value like any other -- it overrides and is inherited; the run
+    reads it as procsitter's None; the printer writes it 'none'."""
+    __slots__ = ()
+    def __repr__(self): return "none"
+
+
+NO_LIMIT = _NoLimit()
+
+
 @dataclass(frozen=True, slots=True)
 class Caps(_Scope):
     """What a process may spend and may reach: procsitter's parameters.
@@ -94,6 +105,58 @@ class Caps(_Scope):
     file_handle_max_n:    int   | None = None
     network:              bool  | None = None
     write_directory_list: tuple | None = None
+    #  THE CAPS PER PLATFORM (plan/50 PF-5, ruled 2026-12-09): platform
+    #  name -> Caps, a region of FREE NAMES only ('caps { platform {
+    #  board { timeout_sec = 900 } } }'). Merged name by name, field by
+    #  field, as every scope; read through 'for_platform'.
+    platform_db:          dict  | None = None
+    #  WHERE EACH PLATFORM'S BLOCK STANDS: name -> (file, Position), for
+    #  the refusals that name a line (plan/50 PF-5c). Merged as the
+    #  blocks are; dropped by 'for_platform'.
+    platform_position_db: dict  | None = None
+
+    def merged_with(self, other):
+        """
+        RETURN: Caps, every field 'other' states taking other's value;
+                'platform_db' merged NAME BY NAME, each platform's caps
+                field by field -- 'caps.platform.board.timeout_sec' is a
+                key of its own.
+        """
+        bare = dict(platform_db=None, platform_position_db=None)
+        merged = _Scope.merged_with(replace(self, **bare),
+                                    replace(other, **bare))
+        mine, theirs = self.platform_db or {}, other.platform_db or {}
+        if not mine and not theirs: return merged
+        platform_db = dict(mine)
+        for name, caps in theirs.items():
+            platform_db[name] = _merged(platform_db.get(name), caps)
+        position_db = dict(self.platform_position_db or {})
+        position_db.update(other.platform_position_db or {})
+        return replace(merged, platform_db=platform_db,
+                       platform_position_db=position_db or None)
+
+    def for_platform(self, name):
+        """
+        RETURN: Caps, what a case on platform 'name' runs under: the
+                platform's block over the general part, field by field
+                -- a field the block does not state is the general's
+                ("si le wall n'est pas spécifié dans une plateforme, ça
+                prend celui du cadre général"); no 'platform_db' left.
+        """
+        bare    = dict(platform_db=None, platform_position_db=None)
+        general = replace(self, **bare)
+        block   = (self.platform_db or {}).get(name)
+        if block is None: return general
+        return _Scope.merged_with(general, replace(block, **bare))
+
+    def general_key_tuple(self):
+        """
+        RETURN: tuple[str], the caps this record states for EVERY
+                platform -- its general part; () where it states none.
+        """
+        return tuple(name for name in self.__dataclass_fields__
+                     if name not in ("platform_db", "platform_position_db")
+                     and getattr(self, name) is not None)
 
 
 #  THE FRAMEWORKS A RUN CAN DRIVE -- the one list; the run's adapter maps
@@ -410,6 +473,29 @@ class CTestApp:
     #  R-73: True where 'language' was DERIVED from the file's extension
     #  through 'language-setup', not stated by the header. Never silent.
     language_derived_f: bool = False
+    #  THE PLATFORMS ITS OWN CARRIER NAMES IN 'caps.platform' (plan/50
+    #  PF-5c): name -> (file, Position), from every 'caps' of the header
+    #  (or of its 'apps' entry) -- the root's, each choice's, 'build's,
+    #  'deploy's. Each must be the platform it runs on.
+    carrier_caps_platform_db: dict = None
+
+
+def caps_platform_position_db(parameters_iterable):
+    """
+    RETURN: dict, platform name -> (file, Position), every name the
+            'caps.platform' regions of 'parameters_iterable' state --
+            in 'caps', 'build.caps' and 'deploy.caps'; {} where none.
+    """
+    result = {}
+    for parameters in parameters_iterable:
+        if parameters is None: continue
+        for caps in (parameters.caps,
+                     getattr(parameters.build, "caps", None),
+                     getattr(parameters.deploy, "caps", None)):
+            if caps is not None and caps.platform_position_db:
+                for name, place in caps.platform_position_db.items():
+                    result.setdefault(name, place)
+    return result
 
 
 @dataclass(frozen=True, slots=True)

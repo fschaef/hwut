@@ -7,7 +7,7 @@
 #     #  THIS TEST STORMS ON PURPOSE (O-21): its 'pids' offender forks
 #     #  40 past an INNER cap of 4. The outer supervisor watches the
 #     #  same process group, so it says what it costs.
-#     caps { child_process_max_n = 128 }
+#     caps { platform { local { child_process_max_n = 128 } } }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -96,7 +96,7 @@ offender_plain() {
 
 offender() {            # $1 dir  $2 name  $3 cap statement  $4 body
     local d=$1 name=$2 cap=$3 body=$4
-    printf '#!/bin/bash\n# @hwut { title = "%s"  caps { %s } }\n%s\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title = "%s"  caps { platform { local { %s } } } }\n%s\necho "<hwut-end>"\n' \
         "$name" "$cap" "$body" > $d/test-$name.sh
     chmod +x $d/test-$name.sh
     printf '<hwut-end>\n' > $d/GOOD/test-$name.sh.txt
@@ -118,7 +118,7 @@ offender_multi() {
 # @hwut { title = "multi"
 #         choices = ["a_first", "b_blow", "c_after", "d_last"]
 #         interactive = true
-#         caps { child_process_max_n = 4  timeout_sec = 20 } }
+#         caps { platform { local { child_process_max_n = 4  timeout_sec = 20 } } } }
 while read -r verb choice out err; do
     case "$verb" in
         quit) echo "bye"; exit 0 ;;

@@ -1,4 +1,4 @@
-TEST PLAN: 3 node(s), 0 link(s), 0 exclusion set(s)
+TEST PLAN: 3 task(s), 0 link(s), 0 exclusion set(s)
 NODES
     solo.py     TEST
     duo.py one  TEST

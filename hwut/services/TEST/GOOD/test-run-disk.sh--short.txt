@@ -1,26 +1,17 @@
 DIR  TEST                                                                     
 START test-a.sh                                                            ||1
-END   test-a.sh .......................................... no-disk [FAIL]  ||0
+END   test-a.sh .......................................... no-disk [SKIP]  ||0
 START test-b.sh                                                            ||1
-END   test-b.sh .......................................... no-disk [FAIL]  ||0
+END   test-b.sh .......................................... no-disk [SKIP]  ||0
 
 ==============================================================================
-DIRECTORIES                                             0 ok, 2 fail, <t>
+DIRECTORIES                                             0 ok, 0 fail, <t>
 ------------------------------------------------------------------------------
-   TEST . . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/2
-
-==============================================================================
-HINTS
-------------------------------------------------------------------------------
-ENVIRONMENT -- error around the test
-    TEST
-        test-a.sh   disk has no room; not run  (free <n> MB on $WORK/TEST; needs 2000 MB above the floor of <n> MB)
-        test-b.sh   :
-
-HINT: use 'hwut.help' for explanation of subtle issues.
+   TEST . . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
 ==============================================================================
 
-RESULTS: 0 ok, 2 fail, <t> [sec], <t> [sec] total
-|                                    fail                                    |
-STATUS: 1
+RESULTS: 0 ok, 0 fail, 2 skip, <t> [sec], <t> [sec] total
+|                                    skip                                    |
+NOTE: platform 'local' NOT PROVIDED (provide): no room on the disk (free <n> MB on $WORK/TEST; needs 2000 MB above the floor of <n> MB); 2 case(s) skipped, not booked; take it out: '--exclude-local'.
+STATUS: 4
 <hwut-end>

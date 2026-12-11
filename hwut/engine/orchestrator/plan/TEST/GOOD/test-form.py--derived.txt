@@ -1,8 +1,7 @@
 
 --- the plan ---
-9 node(s):
+8 node(s):
     build[make]
-    session[test-i.py]
     test-a.py one
     test-a.py two
     test-i.py x
@@ -17,13 +16,10 @@
 
 --- supports_db ---
     build[make]          ==> test-a.py one, test-a.py two
-    session[test-i.py]   ==> test-i.py x, test-i.py y
 
 --- supporter_db ---
     test-a.py one    <== build[make]
     test-a.py two    <== build[make]
-    test-i.py x      <== session[test-i.py]
-    test-i.py y      <== session[test-i.py]
 
 --- exclusion_sets_of ---
     test-a.py one    { test-a.py, test-i.py x }

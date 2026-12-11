@@ -1,50 +1,38 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'local' -- the machine this hwut runs on (ruling 16). Always
-         available; nothing to start or stop; never handed a bubble:
-         the orchestrator runs a local bubble itself.
+PURPOSE: 'local' -- the machine this hwut runs on (ruling 16). A platform
+         like every other (ruled 2026-12-10, run O-57): no step of its own,
+         always there; its entry may state the step scripts every kind
+         takes ('platform.py') -- run here, in the project's root. Empty,
+         as by default, every step passes and nothing is planned for it.
+
+    platform = [ { name = "local", setup = "make -C tools",
+                   tools = ["gcc"] } ]
 ______________________________________________________________________________
 """
-KEY_TUPLE = ()
+from .platform import Platform, STEP_KEY_TUPLE
 
 
-def check(name, spec):
-    """RETURN: (), always: 'local' takes no keys, and its reader refuses
-    any before asking."""
-    return ()
+class Local(Platform):
+    """The reserved platform: no kind, its steps its entry's scripts."""
+    KIND      = None
+    KEY_TUPLE = STEP_KEY_TUPLE
 
+    @classmethod
+    def entry_faults(cls, name, spec):
+        """
+        RETURN: tuple of (str, str), one (key, text) per fault of the
+                'local' entry's own keys: a key that is no step script
+                ('kind' included: 'local' is no kind), a script that is no
+                non-empty string. Empty, where the entry reads.
+        """
+        return tuple([(key, "platform 'local': key '%s' is not a 'local' "
+                            "key -- %s" % (key, ", ".join(STEP_KEY_TUPLE)))
+                      for key in spec
+                      if key != "name" and key not in STEP_KEY_TUPLE]
+                     + cls.script_faults(name, spec))
 
-def is_available(name, spec):
-    """RETURN: (True, ""), always: the local machine is where we are."""
-    return (True, "")
-
-
-def is_ready(name, spec):
-    """RETURN: (True, ""), always: the local machine is where we are."""
-    return (True, "")
-
-
-def start(name, spec, write, log=None):
-    """RETURN: (True, ""), always: nothing to make ready."""
-    return (True, "")
-
-
-def run(name, spec, bubble, wish, sink, root=None):
-    """
-    RETURN: never. Raises AssertionError: a local bubble is run by the
-            orchestrator itself, never handed over.
-    """
-    raise AssertionError("platform 'local' is never handed a bubble")
-
-
-def relay(name, spec, bubble_path, directory, argv, write):
-    """
-    RETURN: never. Raises AssertionError: a local face runs itself.
-    """
-    raise AssertionError("platform 'local' is never handed a face")
-
-
-def stop(name, spec):
-    """RETURN: None. Nothing was started."""
-    return None
+    def is_ready(self):
+        """RETURN: (True, ""), always: the local machine is where we are."""
+        return (True, "")

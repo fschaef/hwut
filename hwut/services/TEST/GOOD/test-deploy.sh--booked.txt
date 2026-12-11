@@ -1,0 +1,8 @@
+== deploy failed: the book
+    x false deploy-failed
+    y false deploy-failed
+== --fail: RESULTS: 0 ok, 3 fail, <t> [sec], <t> [sec] total
+== build broken: the book
+    x false build-failed
+    y false build-failed
+<hwut-end>

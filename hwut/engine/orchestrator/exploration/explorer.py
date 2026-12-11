@@ -23,6 +23,7 @@ from .              import satisfiability
 from .fault         import Fault, E_FaultKind
 from .              import provenance
 from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
+                                 caps_platform_position_db,
                             TestParameters)
 
 
@@ -384,4 +385,7 @@ def _resolve(spec, directory_spec=None, directory=None):
                     origin      = spec.origin,
                     position    = spec.position,
                     origin_db   = origin_db,
-                    doc         = getattr(spec, "doc", None))
+                    doc         = getattr(spec, "doc", None),
+                    carrier_caps_platform_db = caps_platform_position_db(
+                        [spec.root_parameters, *spec.choice_db.values()])
+                    or None)

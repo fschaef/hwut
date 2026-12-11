@@ -103,6 +103,7 @@ from   hwut.engine.orchestrator.exploration.tree_explorer \
 from ....engine.orchestrator.run.adapter import (
                                                        test_configuration_of)
 from ....engine.orchestrator.plan import confinement
+from ....engine.operations.configuration import configuration_with_env
 from   hwut.engine.orchestrator.exploration.task_list \
                                                    import SelectionError
 from   hwut.engine.orchestrator.exploration.task_list_query \
@@ -266,6 +267,23 @@ def main(argv=None, write=None):
                                              .language_setup,
                         free_disk_min_mb=result.app_set.directory_spec
                                                .free_disk_min_mb)
+    #  THE APPLICATION'S PLATFORM (plan/50 PF-C): its toolbox laid over
+    #  the play's calls, shut down when the play ends.
+    platform = _toolbox(directory, wish, result.app_set, case.source_file,
+                        write)
+    if platform is _REFUSED: return E_ExitCode.REFUSED
+    if platform is not None:
+        #  ITS CAPS READ FOR ITS PLATFORM (plan/50 PF-5).
+        configuration = test_configuration_of(
+                            result.app_set.app_db[case.source_file],
+                            os.path.abspath(directory),
+                            language_setup=result.app_set.directory_spec
+                                                 .language_setup,
+                            free_disk_min_mb=result.app_set.directory_spec
+                                                   .free_disk_min_mb,
+                            platform=platform.name)
+        configuration = configuration_with_env(configuration,
+                                               platform.env_overlay())
     try:
         return asyncio.run(_play(configuration, choice_name,
                                  found.bookkeeper_db["."],
@@ -277,6 +295,8 @@ def main(argv=None, write=None):
     except DirectoryBusy as error:
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
+    finally:
+        if platform is not None: _shut(platform, write)
 
 
 def _decided_elsewhere(directory, wish, arguments, word_list, write):
@@ -284,12 +304,11 @@ def _decided_elsewhere(directory, wish, arguments, word_list, write):
     RETURN: E_ExitCode where the play is not played HERE -- REFUSED where
             the confs are refused (PlatformRefused), EMPTY where the
             bubble is not run or the directory not entered (its NOTE
-            said), the far play's own status where
-            it is handed to its platform (its lines relayed).
-            None, else: the bubble runs here, as ever.
+            said).
+            None, else: the directory runs here -- its applications'
+            tools from their platform ('_toolbox').
     """
-    from ....engine import platforms
-    from ....engine.orchestrator.plan.bubble import (HANDED, NOT_RUN,
+    from ....engine.orchestrator.plan.bubble import (NOT_RUN,
                                                      PlatformRefused,
                                                      configuration_text,
                                                      governing_decision,
@@ -316,47 +335,71 @@ def _decided_elsewhere(directory, wish, arguments, word_list, write):
        and not decision.required_tuple:
         #  NO DEFINED PLATFORM OFFERS WHAT IT REQUIRES: a configuration
         #  error, refused (platforms P-2, P-5, ruled 2026-12-01).
-        defined = ascended_spec(root_conf_directory(directory))[0] \
-                  .platform_tuple or ()
+        climbed, root_fault_list = ascended_spec(
+                                       root_conf_directory(directory))
+        defined = climbed.platform_tuple or ()
         lacking = unoffered_tuple(decision.platform_tuple, defined) \
                   or tuple(decision.platform_tuple)
         top = root_conf_directory(directory)
         where = "; ".join(sorted({requiring_conf_name(decision.path, t, top)
                                   for t in lacking}))
         write("REFUSED: %s" % configuration_text(
-            where, lacking, "play another directory"))
+            where, lacking, "play another directory", root_fault_list))
         return E_ExitCode.REFUSED
     if decision.state == NOT_RUN:
         write("NOTE  %s" % decision.text)
         write("nothing played: the directory is not run here")
         return E_ExitCode.EMPTY
-    if decision.state != HANDED: return None
-    name, spec = decision.platform, decision.spec
-    ready_f, why = platforms.start(name, spec, write)
-    if not ready_f:
-        write("REFUSED: %s" % missing_text(((name, why),)))
-        return E_ExitCode.REFUSED
-    far_argv = ["hwut.play", "--as-platform=%s" % name] + list(word_list)
-    for flag in ("raw", "pyped", "stderr", "plain", "all"):
-        if getattr(arguments, flag): far_argv.append("--" + flag)
+    return None
+
+
+def _toolbox(directory, wish, app_set, source_file, write):
+    """
+    RETURN: Platform, the platform the application 'source_file' runs
+            on, other than 'local', checked, set up and LAUNCHED: its
+            toolbox stands until its 'shutdown' (plan/50 PF-C).
+            None, where it runs on 'local' or no root bounds it.
+            _REFUSED, where the platform cannot be had -- said, with the
+            words that take it out.
+    """
+    from ....engine.orchestrator.plan.bubble import (application_platform,
+                                                     governing_decision,
+                                                     missing_text,
+                                                     platform_of)
+    from ....engine.orchestrator.exploration.tree_explorer import \
+        ascended_spec, root_conf_directory
     try:
-        #  THE PROJECT'S ROOT IS MOUNTED: the far play climbs to it.
-        status = platforms.relay(name, spec,
-                                 root_conf_directory(directory),
-                                 os.path.abspath(directory), far_argv, write)
-    finally:
-        platforms.stop(name, spec)
-    try:
-        return E_ExitCode(status)
-    except ValueError:
-        return E_ExitCode.FAULT
+        decision = governing_decision(directory, wish)
+        top      = root_conf_directory(directory)
+    except Exception:                       # refused or unbounded: said
+        return None                         # where the play decides
+    name = application_platform(decision, app_set, source_file)
+    if name in (None, "", "local"): return None
+    platform = platform_of(ascended_spec(top)[0].platform_tuple or (), name,
+                           top)
+    started = platform.provided(write)
+    if started.good_f: started = platform.launch()
+    if not started.good_f:
+        write("REFUSED: %s" % missing_text(((name, started.remedy),)))
+        if started.log_path: write("         See %s" % started.log_path)
+        return _REFUSED
+    return platform
+
+
+def _shut(platform, write):
+    """RETURN: None. 'platform' shut down; a failure said as a NOTE."""
+    ended = platform.shutdown()
+    if not ended.good_f:
+        write("NOTE  platform '%s': %s -- %s"
+              % (platform.name, ended.failure.value, ended.remedy))
 
 
 def _requires_refusal(directory, wish, app_set, test, choice):
     """
-    RETURN: str, why the case may not play here -- its header requires a
-            tool the platform of its bubble does not announce (intend/26
-            o-59); None, where it may, or where no root bounds it.
+    RETURN: str, why the case may not play here -- as 'case_refusal'
+            says it: its application's platform is not its directory's
+            (spec/50 section 3); None, where it may, or
+            where no root bounds it.
     """
     from ....engine.orchestrator.plan.bubble import (case_refusal,
                                                      governing_decision)
@@ -490,6 +533,24 @@ def _play_each(case_tuple, result, found, directory,
                                                  .language_setup,
                             free_disk_min_mb=result.app_set.directory_spec
                                                    .free_disk_min_mb)
+        platform = None if wish is None else \
+                   _toolbox(directory, wish, result.app_set,
+                            case.source_file, write)
+        if platform is _REFUSED:
+            worst = E_ExitCode.FAULT
+            continue
+        if platform is not None:
+            #  ITS CAPS READ FOR ITS PLATFORM (plan/50 PF-5).
+            configuration = test_configuration_of(
+                                app, os.path.abspath(directory),
+                                language_setup=result.app_set.directory_spec
+                                                     .language_setup,
+                                free_disk_min_mb=result.app_set
+                                                 .directory_spec
+                                                 .free_disk_min_mb,
+                                platform=platform.name)
+            configuration = configuration_with_env(configuration,
+                                                   platform.env_overlay())
         try:
             code = asyncio.run(_play(configuration, case.choice,
                                      found.bookkeeper_db["."],
@@ -501,6 +562,8 @@ def _play_each(case_tuple, result, found, directory,
         except DirectoryBusy as error:
             write("REFUSED: %s" % error)
             return E_ExitCode.REFUSED
+        finally:
+            if platform is not None: _shut(platform, write)
         if code is not E_ExitCode.OK: worst = E_ExitCode.FAULT
     return worst
 
@@ -969,13 +1032,16 @@ def _write_diagnosis(configuration, choice_name, provision, channel_db,
 def _launch_failed_f(provision):
     """
     RETURN: bool, True if the provision's record says the application
-            did not launch (report 'test-app-launch-failed');
+            did not launch (report 'test-app-launch-failed', or
+            'interpreter-not-found': the platform cannot call it --
+            run O-43);
             False, else -- or where no record stands.
     """
     delivered = getattr(provision, "last_provided", None)
     record    = getattr(delivered, "provision", None)
     report    = getattr(record, "report", None)
-    return getattr(report, "value", report) == "test-app-launch-failed"
+    return getattr(report, "value", report) in ("test-app-launch-failed",
+                                                "interpreter-not-found")
 
 
 def _compare_options(configuration, choice_name):

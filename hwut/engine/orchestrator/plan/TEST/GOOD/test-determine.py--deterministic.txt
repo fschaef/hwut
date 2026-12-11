@@ -1,5 +1,5 @@
 
 --- ten determinations of one directory ---
     distinct prints: 1
-    lines of the one print: 25
+    lines of the one print: 22
 <hwut-end>

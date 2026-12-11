@@ -1,0 +1,4 @@
+$ hwut.run --plain --jobs=1 --deterministic   [exit 2]
+    REFUSED: CONFIGURATION: HWUT_ROOT/setup.conf:3:20: 'caps' names platform 'nowhere', which no platform definition names (known: local)
+SUCCESS: the caps of a case are its platform's block over the general part.
+<hwut-end>

@@ -25,7 +25,7 @@ DESCRIPTION
        inside it.
 ______________________________________________________________________________
 """
-from   dataclasses import dataclass, field
+from   dataclasses import dataclass, field, replace
 from   enum        import Enum
 from   pathlib     import Path
 from   typing      import Mapping, Optional, Sequence
@@ -99,6 +99,31 @@ def caps_of(configuration, choice_name):
     choice = configuration.choice_db.get(choice_name)
     if choice is None or choice.caps is None: return configuration.caps
     return choice.caps
+
+
+def configuration_with_env(configuration, overlay):
+    """
+    RETURN: TestConfiguration, 'configuration' whose every call -- the
+            build, the deploy, the application, each choice with caps of
+            its own -- has 'overlay' laid over its environment: the
+            toolbox of the application's platform (plan/50 PF-C).
+            'configuration' itself, where 'overlay' is empty.
+    """
+    if not overlay: return configuration
+
+    def laid(caps):
+        """RETURN: ProcsitterConfig, 'caps' with 'overlay' over its env;
+        None where 'caps' is None."""
+        if caps is None: return None
+        return replace(caps, env={**(caps.env or {}), **overlay})
+
+    choice_db = {name: choice if choice.caps is None
+                       else replace(choice, caps=laid(choice.caps))
+                 for name, choice in configuration.choice_db.items()}
+    return replace(configuration, caps=laid(configuration.caps),
+                   build_caps=laid(configuration.build_caps),
+                   deploy_caps=laid(configuration.deploy_caps),
+                   choice_db=choice_db)
 
 
 #  THE FILE A BUILD SYSTEM READS where it is called with no other word --

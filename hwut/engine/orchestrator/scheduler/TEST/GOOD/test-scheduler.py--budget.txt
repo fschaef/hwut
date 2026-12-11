@@ -1,5 +1,5 @@
 
---- one slot shared by two schedulers ---
+--- one job, two directories in one plan ---
 TRACE
     script on_entry               start   (standing: 1)
     script on_entry               end     good
@@ -19,23 +19,23 @@ TRACE
     script on_exit                end     good
     most standing at once: 1   budget peak: 1
 
---- two slots shared by two schedulers ---
+--- two jobs, two directories in one plan ---
 TRACE
     script on_entry               start   (standing: 1)
     script on_entry               start   (standing: 2)
     script on_entry               end     good
     script on_entry               end     good
     test   a1.py                  start   (standing: 1)
-    test   b1.py                  start   (standing: 2)
-    test   b1.py                  end     good
-    test   a1.py                  end     good
-    test   b2.py                  start   (standing: 1)
     test   a2.py                  start   (standing: 2)
     test   a2.py                  end     good
+    test   a1.py                  end     good
+    script on_exit                start   (standing: 1)
+    test   b1.py                  start   (standing: 2)
+    script on_exit                end     good
+    test   b1.py                  end     good
+    test   b2.py                  start   (standing: 1)
     test   b2.py                  end     good
     script on_exit                start   (standing: 1)
-    script on_exit                start   (standing: 2)
-    script on_exit                end     good
     script on_exit                end     good
     most standing at once: 2   budget peak: 2
 

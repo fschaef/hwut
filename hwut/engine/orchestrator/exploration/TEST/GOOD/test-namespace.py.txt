@@ -2,7 +2,7 @@ key                      root      root.def  dir       dir.def   dir.app   heade
 build                    -         +         -         +         +         +         +       
 caps                     -         +         -         +         +         +         +       
 deploy                   -         +         -         +         +         +         +       
-requires                 .         +         .         +         +         +         +       
+requires                 .         +         .         +         +         +         -       
 pype                     -         +         -         +         +         +         +       
 tolerance                -         +         -         +         +         +         +       
 diff_display_parameters  -         +         -         +         +         +         +       

@@ -30,21 +30,21 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
                                    so, the run is REFUSED before it
                                    begins: PlatformMissing (ruled
                                    2026-11-26)
-    first of F(d) reachable        HANDED -- every directory handed to one
-                                   platform goes in ONE far 'hwut.run'
-                                   ('run/orchestrate.py'): the root, the
-                                   wish, '--as-platform' and the near
-                                   run's platform words
+    first of F(d) reachable        run here, its applications' tools
+                                   from that platform -- a container is a
+                                   TOOLBOX (U-60; plan/50 PF-C): the
+                                   applications run here, the tools they
+                                   call in the container
 
-OVER THERE ('Wish.as_platform'), every directory is decided alike, and runs
-where it was decided for the platform handed to; the others are ELSEWHERE,
-passed by in silence.
+THE PLATFORM IS THE APPLICATION'S (spec/50 section 3; plan P-25): a test
+application requiring tools of its own runs on the first platform, among
+those specified, announcing what its directory and its header require
+('application_platform'); a directory may hold applications of several.
 
 THE DECLARATION IS THE CONTRACT (R-5, R-7, amending E-226): a tool a
 platform declares whose 'probe:' line in 'HWUT_ROOT/tools.rst' finds a program
-missing -- on 'local' near, on the platform handed to over there -- stays
-announced; the cases of a directory requiring it FAIL, not run,
-'tool-not-provided' ('tool_absent_reason'). A tool without a 'probe:' line
+missing on 'local' stays announced; the cases of a directory requiring it are
+skipped, never booked, 'tool-not-provided' ('tool_absent_reason'; run O-55). A tool without a 'probe:' line
 is taken as declared (o-50) -- a tool is an informal name, not a program.
 
 REFUSED AT THE START (PlatformRefused): a 'platform' in any hwut.conf
@@ -58,6 +58,7 @@ top itself.
 ______________________________________________________________________________
 """
 import os
+import platform as platform_module
 import re
 import shutil
 from dataclasses import dataclass
@@ -70,10 +71,6 @@ from .wish                       import LOCAL_PLATFORM
 
 RUN       = "run"
 NOT_RUN   = "not-run"
-HANDED    = "handed"
-#  OVER THERE, A DIRECTORY DECIDED FOR ANOTHER PLATFORM (intend/45 R-4): the
-#  far run passes it by in silence -- the platform it was decided for runs it.
-ELSEWHERE = "elsewhere"
 
 @dataclass(frozen=True, slots=True)
 class CBubbleDecision:
@@ -83,7 +80,7 @@ class CBubbleDecision:
     platform_tuple: tuple        # its 'requires' as read; None: none
     required_tuple: tuple        # C(B), the candidates, D's order
     feasible_tuple: tuple        # F(B), D's order
-    state:          str          # RUN, NOT_RUN, HANDED
+    state:          str          # RUN, NOT_RUN
     platform:       str = ""     # the platform taken; '' where none
     spec:           dict = None  # that platform's entry, 'recipe' absolute
     reason:         str = ""     # 'available', 'reachable' (NOT_RUN)
@@ -93,8 +90,8 @@ class CBubbleDecision:
     tool_tuple:     tuple = ()   # what the platform taken announces
     absent_tuple:   tuple = ()   # of (tool, programs): 'local' declares
                                  # it, its probe finds not (E-226)
-    directory_tuple: tuple = ()  # HANDED, grouped: the test directories
-                                 # the far run takes, from the root
+    defined_tuple:  tuple = ()   # D: (name, entry) as decided over
+    specified_set:  frozenset = frozenset()     # S
 
 
 class PlatformRefused(SelectionError):
@@ -145,8 +142,7 @@ def decision_tuple(top, wish):
     #  project of its own, never walked from here (R-3).
     outermost = root_conf_directory(top)
     declared  = ascended_spec(outermost)[0].platform_tuple or ()
-    defined, absent = probed(declared, outermost,
-                             wish.as_platform or LOCAL_PLATFORM)
+    defined, absent = probed(declared, outermost)
     specified, shown = _specified(wish, defined)
     #  THE PLATFORM WORDS LEAVE NOTHING (ruled 2026-11-26): every defined
     #  platform excluded is no run.
@@ -183,7 +179,7 @@ def decision_tuple(top, wish):
     #  walk ('decider', intend/45 R-4).
     path, name, required = read_list[0]
     return (_decided(path, name, required, defined, specified, shown,
-                     wish.as_platform, outermost, absent),)
+                     outermost, absent),)
 
 
 def _conf_spec_tuple(outermost):
@@ -212,26 +208,23 @@ def decider(top, wish):
             the ABSOLUTE 'directory' requiring the tools 'required' (what
             it inherits and states, o-57) under 'wish' (intend/45 R-4):
             RUN where the first defined platform announcing all of it,
-            among those specified, is 'local' -- over there: is the
-            platform handed to; HANDED or NOT_RUN 'reachable' where it is
-            another; NOT_RUN 'available' where none is; over there
-            ELSEWHERE where it is another than the one handed to.
+            among those specified, is 'local' or passes its check; NOT_RUN
+            'reachable' where it does not; NOT_RUN 'available' where none
+            is.
 
     Raises RootConfMissing where no root bounds 'top'.
     """
     top       = os.path.abspath(top)
     outermost = root_conf_directory(top)
     defined, absent = probed(ascended_spec(outermost)[0].platform_tuple
-                             or (), outermost,
-                             wish.as_platform or LOCAL_PLATFORM)
+                             or (), outermost)
     specified, shown = _specified(wish, defined)
 
     def decide(directory, required):
         """RETURN: CBubbleDecision of 'directory' requiring 'required'."""
         return _decided(directory, _name_of(directory, top),
                         tuple(dict.fromkeys(required or ())), defined,
-                        specified, shown, wish.as_platform, outermost,
-                        absent)
+                        specified, shown, outermost, absent)
     return decide
 
 
@@ -256,16 +249,11 @@ def governing_decision(directory, wish):
 def case_required_tuple(app_set, test, choice):
     """
     RETURN: tuple of str, the tools the case 'test' 'choice' of 'app_set'
-            requires in its own header -- the application's 'requires',
-            then its choice's (intend/26 o-59); empty where it says none,
-            or is no case of 'app_set'.
+            requires in its own header: its APPLICATION's 'requires' -- a
+            choice states none (ruled 2026-12-08); empty where it says
+            none, or is no application of 'app_set'.
     """
-    app = app_set.app_db.get(test)
-    if app is None: return ()
-    parameters = app.choice_db.get(choice)
-    return tuple(dict.fromkeys(
-               tuple(getattr(app.root, "requires", None) or ())
-               + tuple(getattr(parameters, "requires", None) or ())))
+    return application_required_tuple(app_set, test)
 
 
 #  THE OPENER OF A REFUSAL THAT FAILS (intend/45 R-5): 'orchestrate' counts
@@ -275,43 +263,82 @@ TOOL_ABSENT_OPENER = "does not provide tool"
 
 def tool_absent_refusal_f(reason):
     """RETURN: bool, the refusal 'reason' is a platform's breach of what it
-    declares (R-5) -- the case fails, not run."""
+    declares (R-5) -- the case is skipped, not booked (run O-55)."""
     return (" %s " % TOOL_ABSENT_OPENER) in (reason or "")
 
 
-def tool_absent_reason(decision, required):
+def tool_absent_reason(decision, required, platform=None):
     """
     RETURN: str, 'platform local does not provide tool iverilog (not on
-            PATH: iverilog, vvp; HWUT_ROOT/tools.rst probe)' where the platform
-            of 'decision' declares a tool of 'required' its probe finds
-            missing (intend/45 R-5, R-7); None, else.
+            PATH: iverilog, vvp; HWUT_ROOT/tools.rst probe)' where the
+            platform that runs it -- 'platform', else that of 'decision' --
+            is 'local' and declares a tool of 'required' its probe finds
+            missing on this machine (intend/45 R-5, R-7) -- or, in a remote
+            host's daemon, is that host (D-12); None, else: a container's
+            tools are probed in the container, not here.
     """
+    platform = platform or decision.platform or LOCAL_PLATFORM
+    if platform not in (LOCAL_PLATFORM,) \
+                       + here_platform_tuple(decision.defined_tuple):
+        return None
     pair_list = [(tool, lacking) for tool, lacking in decision.absent_tuple
                  if tool in required]
     if not pair_list: return None
     program_list = list(dict.fromkeys(p for _, lacking in pair_list
                                       for p in lacking))
     return "platform %s does not provide tool %s (not on PATH: %s; %s probe)" \
-           % (decision.platform or LOCAL_PLATFORM,
-              ", ".join(t for t, _ in pair_list), ", ".join(program_list),
+           % (platform, ", ".join(t for t, _ in pair_list), ", ".join(program_list),
               TOOLS_FILE_NAME)
+
+
+def application_required_tuple(app_set, test):
+    """
+    RETURN: tuple of str, the tools the APPLICATION 'test' of 'app_set'
+            requires in its header, its choices' own left out; empty
+            where it says none, or is no application of 'app_set'.
+    """
+    app = app_set.app_db.get(test)
+    if app is None: return ()
+    return tuple(dict.fromkeys(getattr(app.root, "requires", None) or ()))
+
+
+def application_platform(decision, app_set, test):
+    """
+    RETURN: str, the platform of the test application 'test' (spec/50
+            section 3; U-72): the first defined platform, among those
+            specified, announcing every tool its directory AND the
+            application require -- the directory's own platform where the
+            application requires nothing more, or where the definitions
+            are out of sight (over there).
+            None, where no specified platform announces them all.
+    """
+    here = decision.platform or LOCAL_PLATFORM
+    own  = application_required_tuple(app_set, test)
+    if not own or not decision.defined_tuple: return here
+    required = tuple(dict.fromkeys(tuple(decision.platform_tuple or ())
+                                   + own))
+    for name in candidate_tuple(required, decision.defined_tuple):
+        if name in decision.specified_set: return name
+    return None
 
 
 def case_refusal(decision, app_set, test, choice):
     """
-    RETURN: str, why the case may not run where its bubble runs -- 'requires
-            ghdl; local does not hold it' -- its header requiring a tool the
-            platform of 'decision' does not announce (intend/26 o-59);
+    RETURN: str, why the case may not run, one of
+              - 'platform local does not provide tool ...': a tool its
+                platform declares and its probe finds missing (R-5);
+              - 'requires ghdl; local does not hold it ...': no specified
+                platform holds what the application requires (o-59).
             None, where it may, or where 'decision' is None.
     """
     if decision is None: return None
-    required = tuple(decision.platform_tuple or ()) \
-               + case_required_tuple(app_set, test, choice)
-    absent = tool_absent_reason(decision, required)
+    own      = application_required_tuple(app_set, test)
+    required = tuple(decision.platform_tuple or ()) + own
+    platform = application_platform(decision, app_set, test)
+    absent = tool_absent_reason(decision, required, platform)
     if absent is not None: return absent
-    missing = tuple(t for t in case_required_tuple(app_set, test, choice)
-                    if t not in decision.tool_tuple)
-    if not missing: return None
+    if platform is not None: return None
+    missing = tuple(t for t in own if t not in decision.tool_tuple)
     return "requires %s; %s does not hold it => a platform " \
            "announcing it, '-p <platform>' (intend/26 o-59)" \
            % (", ".join(missing), decision.platform or LOCAL_PLATFORM)
@@ -354,19 +381,34 @@ def unoffered_tuple(required, defined):
     return tuple(t for t in dict.fromkeys(required) if t not in offered)
 
 
-def configuration_text(where, tool_tuple, out_text):
+def configuration_text(where, tool_tuple, out_text, fault_list=()):
     """
     RETURN: str, the refusal of a configuration error: what -- the tools
             '<where>' requires that no defined platform offers --, where
             they are declared, and the way past: a platform announcing
-            them, or the wishlist ('out_text').
+            them, or the wishlist ('out_text'). Where a platform entry of
+            the root conf has a fault ('fault_list', the root's own), it
+            is not defined: the refusal names each such fault, for the
+            entry may be the one that offers the tool (plan/50 P-7).
     """
-    return "%s %s requires %s; no platform of %s offers %s => a platform " \
+    text = "%s %s requires %s; no platform of %s offers %s => a platform " \
            "announcing %s, or leave it out of the wish (%s)" \
            % (CONFIGURATION_OPENER, where,
               ", ".join("'%s'" % t for t in tool_tuple), ROOT_CONF_NAME,
               "it" if len(tool_tuple) == 1 else "them",
               "it" if len(tool_tuple) == 1 else "them", out_text)
+    dropped = platform_fault_tuple(fault_list)
+    if dropped:
+        text += "; an entry with a fault is not defined -- %s" \
+                % "; ".join(dropped)
+    return text
+
+
+def platform_fault_tuple(fault_list):
+    """RETURN: tuple of str, each fault of 'fault_list' at a platform
+    entry ('platform ...'), as it prints: 'file:line:column: KIND: ...'."""
+    return tuple(str(fault) for fault in fault_list
+                 if getattr(fault, "message", "").startswith("platform '"))
 
 
 def unexplained_case_tuple(outermost, required):
@@ -429,40 +471,22 @@ def candidate_tuple(required, defined):
                  if set(required) <= set(spec.get("tools", ())))
 
 
-def _decided(path, name, required, defined, specified, shown, as_platform,
-             outermost, absent=()):
+def _decided(path, name, required, defined, specified, shown, outermost,
+             absent=()):
     """
-    RETURN: CBubbleDecision of one bubble: RUN where the platform taken
-            is 'local' (or, over there, the platform handed to); NOT_RUN
-            'available' where no candidate is specified; else NOT_RUN
-            'reachable' or HANDED, as 'platforms.is_available' answers.
+    RETURN: CBubbleDecision of one directory: RUN where the platform taken
+            is 'local' or passes its check -- its 'spec' the entry the
+            platform object is made from; NOT_RUN 'available' where no
+            candidate is specified; NOT_RUN 'reachable' where the check
+            fails.
     """
     candidates = candidate_tuple(required, defined)
     feasible   = tuple(c for c in candidates if c in specified)
-    if as_platform is not None:
-        #  OVER THERE (intend/45 R-4): every directory is decided as the
-        #  near run decided it -- the same definitions, the same words --
-        #  and runs here where it was decided FOR THIS PLATFORM; the far
-        #  run passes the others by. Definitions out of sight: what was
-        #  handed runs.
-        if (feasible and feasible[0] == as_platform) \
-           or (not defined and required):
-            tool_tuple = tools_of(defined, as_platform) or tuple(required)
-            return CBubbleDecision(path=path, name=name,
-                                   platform_tuple=required or None,
-                                   required_tuple=(LOCAL_PLATFORM,),
-                                   feasible_tuple=(LOCAL_PLATFORM,),
-                                   state=RUN, platform=as_platform,
-                                   tool_tuple=tool_tuple,
-                                   absent_tuple=absent)
-        return CBubbleDecision(path=path, name=name,
-                               platform_tuple=required or None,
-                               required_tuple=candidates,
-                               feasible_tuple=feasible, state=ELSEWHERE)
     here = LOCAL_PLATFORM
     common = dict(path=path, name=name, platform_tuple=required or None,
                   required_tuple=candidates, feasible_tuple=feasible,
-                  absent_tuple=absent)
+                  absent_tuple=absent, defined_tuple=tuple(defined),
+                  specified_set=frozenset(specified))
     if not feasible:
         if not required:
             text = "%s/: requires no tool -- runs on local; specified %s" \
@@ -483,15 +507,44 @@ def _decided(path, name, required, defined, specified, shown, as_platform,
         return CBubbleDecision(state=RUN, platform=platform,
                                tool_tuple=tool_tuple, **common)
     spec = _resolved(dict(defined)[platform], outermost)
-    available_f, why = platforms.is_available(platform, spec)
-    if not available_f:
+    checked = platforms.of(platform, spec).check()
+    why     = checked.remedy
+    if not checked.good_f:
         return CBubbleDecision(state=NOT_RUN, platform=platform, spec=spec,
                                reason="reachable", why=why,
                                text="%s/: platform '%s' not reachable: %s"
                                     % (name, platform, why),
                                tool_tuple=tool_tuple, **common)
-    return CBubbleDecision(state=HANDED, platform=platform, spec=spec,
+    return CBubbleDecision(state=RUN, platform=platform, spec=spec,
                            tool_tuple=tool_tuple, **common)
+
+
+def platform_of(defined, name, outermost):
+    """
+    RETURN: Platform, the platform 'name' of the definitions 'defined', at
+            stage UNPREPARED: its entry resolved ('_resolved'), the
+            programs of its tools -- each tool's 'probe:' programs in
+            'HWUT_ROOT/tools.rst', the tool's own name where it has none --
+            and the project's root 'outermost' below which its
+            applications run.
+    """
+    spec     = dict(defined).get(name, {})
+    db       = probe_db(outermost)
+    #  A TOOLBOX IS A LINUX IMAGE (D-12): its programs are linux's.
+    programs = tuple(dict.fromkeys(
+                   program
+                   for tool in spec.get("tools", ())
+                   for program in (db[tool].name_tuple("linux")
+                                   if tool in db else ()) or (tool,)))
+    platform = platforms.of(name, _resolved(spec, outermost), programs,
+                            outermost)
+    #  A TOOLBOX PROBES ITS TOOLS IN ITS IMAGE AT LAUNCH (U-43, P-5): the
+    #  'linux' names of each tool's 'probe:' line.
+    if hasattr(platform, "probe_item_db"):
+        platform.probe_item_db = {tool: db[tool].program_tuple("linux")
+                                  for tool in spec.get("tools", ())
+                                  if tool in db}
+    return platform
 
 
 def _resolved(spec, path):
@@ -525,10 +578,10 @@ _PROBE_RE     = re.compile(r"^\s+probe:[ \t]*(.*?)\s*$")
 
 def probe_db(outermost):
     """
-    RETURN: dict, tool -> tuple of str: the programs a 'probe:' line under
-            its '[[tool]]' in 'HWUT_ROOT/tools.rst' beside the outermost root
-            names ('probe: iverilog vvp'); empty where the file does not
-            stand or names none (E-226).
+    RETURN: dict, tool -> CProbe: the 'probe:' line under its '[[tool]]'
+            in 'HWUT_ROOT/tools.rst' beside the outermost root ('probe:
+            iverilog vvp'; 'probe: pwsh | windows: pwsh, powershell');
+            empty where the file does not stand or names none (E-226).
     """
     path = os.path.join(outermost, TOOLS_FILE_NAME)
     if not os.path.isfile(path): return {}
@@ -540,27 +593,123 @@ def probe_db(outermost):
                 tool = mark.group(1); continue
             probe = _PROBE_RE.match(line)
             if probe is not None and tool is not None:
-                db[tool] = tuple(probe.group(1).split())
+                db[tool] = CProbe.of(probe.group(1))
     return db
 
 
-def probed(defined, outermost, here=LOCAL_PLATFORM):
+#  THE SYSTEM A PROBE IS RESOLVED FOR (D-12): the one this process runs
+#  on -- 'linux', 'windows', 'darwin'.
+SYSTEM = platform_module.system().lower()
+
+#  THE PLATFORM THIS PROCESS STANDS ON (D-12, spec/50 s.9): 'local'; in a
+#  remote host's daemon, the host's name -- its tools are probed there,
+#  where they run.
+PROBE_HERE = LOCAL_PLATFORM
+
+
+@dataclass(frozen=True)
+class CProbe:
+    """
+    A tool's 'probe:' line (D-12): the programs it needs, in general and
+    per system. A program is one name, or ALTERNATIVES joined by commas,
+    any one of which is enough ('pwsh, powershell').
+
+        probe: <programs> [| <system>: <programs>] ...
+    """
+    general:   tuple = ()          # of tuples of alternatives
+    system_db: tuple = ()          # of (system, tuple of alternatives)
+    fault:     str   = None        # what is wrong with the line, or None
+
+    @staticmethod
+    def of(text):
+        """
+        RETURN: CProbe, the line's 'text' after 'probe:' read: the part
+                before the first '|' in general, each further part
+                '<system>: <programs>' for that system alone.
+        """
+        def programs(part):
+            part = re.sub(r"\s*,\s*", ",", part.strip())
+            return tuple(tuple(name for name in item.split(",") if name)
+                         for item in part.split())
+        head, *rest = text.split("|")
+        system_list, fault = [], None
+        for part in rest:
+            system, colon, names = part.partition(":")
+            system = system.strip().lower()
+            if not colon or not re.fullmatch(r"[a-z0-9_]+", system) \
+               or not programs(names):
+                fault = ("'|%s' is not '| <system>: <programs>'"
+                         % part.rstrip()); continue
+            if system in dict(system_list):
+                fault = "system '%s' named twice" % system; continue
+            system_list.append((system, programs(names)))
+        if not programs(head):
+            fault = fault or "no program before the first '|'"
+        return CProbe(general=programs(head), system_db=tuple(system_list),
+                      fault=fault)
+
+    def program_tuple(self, system=None):
+        """
+        RETURN: tuple of tuples of str, the programs for 'system' (this
+                process's where None): its own part where the line has
+                one, else the general part.
+        """
+        return dict(self.system_db).get(system or SYSTEM, self.general)
+
+    def lacking(self, system=None, which=None):
+        """
+        RETURN: tuple of str, each program for 'system' none of whose
+                alternatives 'which' (shutil.which) finds, alternatives
+                said as 'pwsh or powershell'; empty where all are found.
+        """
+        which = which or shutil.which
+        return tuple(" or ".join(item)
+                     for item in self.program_tuple(system)
+                     if all(which(name) is None for name in item))
+
+    def name_tuple(self, system=None):
+        """
+        RETURN: tuple of str, every program name for 'system', each
+                alternative included -- what a toolbox lays a stand-in
+                for.
+        """
+        return tuple(name for item in self.program_tuple(system)
+                     for name in item)
+
+
+def here_platform_tuple(defined, here=None):
+    """
+    RETURN: tuple of str, the platforms whose tools run on THIS machine:
+            'here' (PROBE_HERE where None) and every board of 'defined'
+            (LISTS 3.1) -- their tools are probed here and a breach skips
+            their cases here (run O-55).
+    """
+    return (here or PROBE_HERE,) + tuple(
+               name for name, spec in defined
+               if spec.get("kind") == platforms.Board.KIND)
+
+
+def probed(defined, outermost, here=None):
     """
     RETURN: (defined, absent): 'defined' AS DECLARED -- the declaration is
-            the contract (intend/45 R-5): the same on both sides of a
-            hand-over, so both decide alike -- and 'absent', a tuple of
-            (tool, programs not on PATH), one pair per tool platform
-            'here' declares whose 'probe:' line in 'HWUT_ROOT/tools.rst' finds
-            a program missing ON THIS MACHINE. 'here' is 'local' near,
-            the platform handed to over there (R-7). A tool without a
-            'probe:' line is taken as declared (o-50).
+            the contract (intend/45 R-5) -- and 'absent', a tuple of
+            (tool, programs not on PATH), one pair per tool the platform
+            'here' (PROBE_HERE where None: 'local', or the host a daemon
+            serves) or a board declares whose 'probe:' line in 'HWUT_ROOT/tools.rst'
+            finds a program missing ON THIS MACHINE, for its system
+            (D-12). A tool without a 'probe:' line is taken as declared
+            (o-50).
     """
     db = probe_db(outermost) if defined else {}
     if not db: return defined, ()
     absent = []
-    for tool in tools_of(defined, here):
-        lacking = tuple(p for p in db.get(tool, ())
-                        if shutil.which(p) is None)
+    #  A BOARD'S TOOLS ARE THIS MACHINE'S (LISTS 3.1): probed here too.
+    tool_list = list(tools_of(defined, here or PROBE_HERE))
+    for name in here_platform_tuple(defined, here):
+        tool_list += [t for t in tools_of(defined, name) if t not in tool_list]
+    for tool in tool_list:
+        probe   = db.get(tool)
+        lacking = () if probe is None else probe.lacking()
         if lacking: absent.append((tool, lacking))
     return defined, tuple(absent)
 
@@ -574,7 +723,11 @@ def _unexplained_tuple(outermost, defined, read_list):
     """
     explained = explained_tool_set(outermost)
     if explained is None: return ()
-    line_list = []
+    #  A 'probe:' LINE THAT DOES NOT READ (D-12) is refused by its tool:
+    #  read halfway, it would probe a program nobody named.
+    line_list = ["%s: [[%s]] 'probe:' %s" % (TOOLS_FILE_NAME, tool, probe.fault)
+                 for tool, probe in probe_db(outermost).items()
+                 if probe.fault is not None]
     for name, spec in defined:
         for tool in spec.get("tools", ()):
             if tool not in explained:

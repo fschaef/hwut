@@ -35,6 +35,5 @@ STDOUT {
     RESULTS: 5 ok, 1 fail, s.ss [sec], s.ss [sec] total
     |                              ok                               |    fail    |
 }
-successor: digest identical to linear: True
-parallel: digest identical to linear: True
+big-chunk-first: digest identical to linear: True
 <hwut-end>

@@ -113,11 +113,11 @@ def test_gate():
         _page(directory, "test-free.sh", "")
         _page(directory, "test-net.sh",
               "#     choices = [\"a\", \"b\"]\n"
-              "#     caps { network = false }\n")
+              "#     caps { platform { local { network = false } } }\n")
         _page(directory, "test-one.sh",
               "#     choices {\n"
               "#         open {}\n"
-              "#         shut { caps { network = false } }\n"
+              "#         shut { caps { platform { local { network = false } } } }\n"
               "#     }\n")
         for label, conf, tolerated in (
             ("nothing tolerated", "", ()),

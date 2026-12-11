@@ -1,7 +1,13 @@
-linear,longest-first     slow/TEST mid/TEST quick/TEST DIRECTORIES                                      
-linear,shortest-first    quick/TEST mid/TEST slow/TEST DIRECTORIES                                      
-linear,name-sorted       mid/TEST quick/TEST slow/TEST DIRECTORIES                                      
-bundled,longest-first    slow/TEST mid/TEST quick/TEST DIRECTORIES                                      
-linear,parallel          REFUSED: '--strategy=linear,parallel': 'linear'  
-nosuch                   REFUSED: '--strategy=nosuch': 'nosuch' names nei 
+big-chunk-first          slow/TEST mid/TEST quick/TEST DIRECTORIES                                      
+b                        slow/TEST mid/TEST quick/TEST DIRECTORIES                                      
+linear                   mid/TEST quick/TEST slow/TEST DIRECTORIES                                      
+l                        mid/TEST quick/TEST slow/TEST DIRECTORIES                                      
+linear,longest-first     REFUSED: '--strategy=linear,longest-first': 'lon 
+bundled                  REFUSED: '--strategy=bundled': 'bundled' is reti 
+p                        REFUSED: '--strategy=p': 'p' is retired; the str 
+linear,big-chunk-first   REFUSED: '--strategy=linear,big-chunk-first': 'l 
+nosuch                   REFUSED: '--strategy=nosuch': 'nosuch' names no  
+(no option)              slow/TEST mid/TEST quick/TEST DIRECTORIES                                      
+--deterministic          mid/TEST quick/TEST slow/TEST DIRECTORIES                                      
+--dbd                    REFUSED: 'hwut.run' does not take: --dbd 
 <hwut-end>

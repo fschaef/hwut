@@ -10,15 +10,21 @@ PURPOSE: THE REAL DISPATCHER (O-7) -- the one file that knows both the
     run_build     -> operations/build_action, one action
     open_session  -> operations/run MultiExecute stands up
     run_test      -> the per-choice ceremony, 'run_test_held':
-                     provision -> compare -> Bookkeeper record; for a
-                     session's choice, the provision is the session's
-                     own ChoiceExecute
+                     provision -> compare; for a session's choice, the
+                     provision is the session's own ChoiceExecute
     close_session -> spend and shut down
 
-ONE LOCK, ONE STORE, ONE LIFETIME: the dispatcher takes the directory
-lock at construction and holds it until 'close()' -- the mutex is
-non-recursive, so the per-choice ceremony enters through the HELD door
-('run_test_held'), never the standalone one.
+THE BOOK AND THE LOCK ARE NOT THE DISPATCHER'S (spec/49 W-2; U-37). The
+orchestrator holds the directory from its first task to its last and
+keeps the book: the dispatcher is HANDED the directory's Bookkeeper,
+reads nominals and writes candidates through its Store, and answers a
+CRecord per test run ('record_of'); the orchestrator books from it. The
+per-choice ceremony enters through the HELD door ('run_test_held',
+'book_f=False'), never the standalone one.
+
+A DISPATCHER MADE WITHOUT A BOOKKEEPER -- a caller outside the
+orchestrator -- makes its own, takes the lock at construction, holds it
+to 'close()' and books each run itself, as before.
 
 THE FINER WORD: beside the boolean the scheduler consumes, the
 dispatcher keeps each failed node's E_TestRunResult word in
@@ -26,20 +32,23 @@ dispatcher keeps each failed node's E_TestRunResult word in
 it on the wire as 'run-ended.report' (O-6).
 ______________________________________________________________________________
 """
+import asyncio
 from ...operations.build_action     import build
 from ...operations.deploy_action    import deploy
 from ...operations.run.multi_execute import MultiExecute
 from ...operations.run.stage_canonicalise import StageCanonicalise
 from ...operations.run.core         import Provision
-from ...operations.session          import Request, run_test_held
+from ...operations.session          import Request, booked, run_test_held
 from ...operations.result           import E_TestRunResult
 from ...bookkeeper.api   import Bookkeeper
 
 from ...bookkeeper.api import Store, DirectoryBusy, unstable_f
 from .                              import directory_script
-from ..scheduler.scheduler          import I_Dispatcher
+from ..scheduler.scheduler          import (CDoorDispatcher, CRecord,
+                                            I_Dispatcher)
+from ..plan.form                    import E_TaskKind
 from ..scheduler.disk_guard         import HOST_DISK_GUARD
-from ...operations.configuration    import caps_of
+from ...operations.configuration    import caps_of, configuration_with_env
 from ...bookkeeper.api import ObservationDb, ObservationFault
 from .adapter                       import (naming_of,
                                             test_configuration_of,
@@ -50,16 +59,113 @@ from .adapter                       import (naming_of,
 FRAME_CAPS = SCRIPT_CAPS
 
 
-class TestRunDispatcher(I_Dispatcher):
-    """Drives one directory's plan against the real machinery."""
+class RunScriptDispatcher(I_Dispatcher):
+    """THE READY-MADE DISPATCHER OF A FRAME TASK (spec/49 section 6;
+    U-45): 'on_entry' and 'on_exit' run where hwut runs -- a supervised
+    'bash -c <command>' in the directory ('directory_script', E-207)."""
+
+    def __init__(self, directory_spec, directory):
+        """
+        RETURN: RunScriptDispatcher for the frame scripts of 'directory'
+                under the caps 'directory_spec' states for scripts.
+        """
+        self.directory_spec = directory_spec
+        self.directory      = directory
+
+    async def run(self, chunk):
+        """
+        YIELD: [0] CRecord, of each FRAME task of 'chunk': 'good_f'
+                   where the command ran to a good end; 'exit' how it
+                   ended else -- the exit status, or the containment
+                   where the supervisor ended it.
+        """
+        for node in chunk:
+            assert node.kind is E_TaskKind.FRAME, \
+                   "RunScriptDispatcher was handed the %s task '%s'" \
+                   % (node.kind.name, node.name())
+            how = await directory_script.run(self.directory_spec,
+                                             self.directory, node.command)
+            yield CRecord(name=node.name(), good_f=how is None, exit=how)
+
+
+class PlatformStepDispatcher(I_Dispatcher):
+    """THE READY-MADE DISPATCHER OF A PLATFORM'S STEPS (spec/50 section 4;
+    U-52): each step calls the platform's own method, off the loop (a
+    setup builds an image); the PHONY gate does nothing and stands."""
+
+    def __init__(self, platform_db, say):
+        """
+        RETURN: PlatformStepDispatcher over 'platform_db' (name ->
+                Platform). 'say' takes one line a step has to tell (a
+                setup's 'BUILDING: ...').
+        """
+        self.platform_db = platform_db
+        self.say         = say
+
+    async def run(self, chunk):
+        """
+        YIELD: [0] CRecord   one per step of 'chunk': 'good_f' what the
+                             step answered; 'report' the failure's name
+                             ('NOT PROVIDED'); 'detail' its remedy.
+        """
+        for node in chunk:
+            if node.kind is E_TaskKind.PHONY:
+                yield CRecord(name=node.name(), good_f=True)
+                continue
+            platform = self.platform_db[node.platform]
+            step = {E_TaskKind.CHECK:    platform.check,
+                    E_TaskKind.SETUP:    lambda p=platform:
+                                             p.setup(self.say),
+                    E_TaskKind.LAUNCH:   lambda p=platform, n=node:
+                                             p.launch(n.instance),
+                    E_TaskKind.SHUTDOWN: lambda p=platform, n=node:
+                                             p.shutdown(n.instance),
+                    E_TaskKind.TEARDOWN: platform.teardown}[node.kind]
+            result = await asyncio.to_thread(step)
+            yield CRecord(name=node.name(), good_f=result.good_f,
+                          report=None if result.failure is None
+                                 else result.failure.value,
+                          detail=result.remedy or None,
+                          log=result.log_path)
+
+
+class CChunkDispatcher(I_Dispatcher):
+    """THE DISPATCHER OF ONE CHUNK of a directory's work (spec/49 W-3):
+    made when the chunk is about to start, gone after it. What outlives
+    a chunk -- the configurations, the store, a standing session, the
+    room held on the disk -- is the directory's workshop's
+    (TestRunDispatcher), which this hands the chunk to."""
+
+    def __init__(self, workshop):
+        """RETURN: CChunkDispatcher over the directory's workshop."""
+        self.workshop = workshop
+
+    def run(self, chunk):
+        """
+        RETURN: async iterator of CRecord, one per task of 'chunk', as
+                the workshop's doors answer them. For the choices of a
+                LIVING application the application is opened for this
+                chunk, serves its choices one after another and is let
+                go of when the chunk ends (U-54).
+        """
+        return self.workshop.run(chunk)
+
+
+class TestRunDispatcher(CDoorDispatcher):
+    """THE WORKSHOP OF ONE DIRECTORY: its work carried out against the
+    real machinery, one door per kind of work. The scheduler never
+    holds it: 'for_chunk' answers the dispatcher of a chunk."""
 
     def __init__(self, directory, entry, record=None, variant_tuple=(),
                  timing_f=False,
-                 despite_stain_f=False, force_run_f=False, platform=None):
+                 despite_stain_f=False, force_run_f=False, platform=None,
+                 bookkeeper=None):
         """
-        RETURN: TestRunDispatcher holding 'directory': its Bookkeeper
-                and Store made here, the directory LOCK taken here and
-                held to 'close()'.
+        RETURN: TestRunDispatcher for 'directory', its Store over the
+                'bookkeeper' handed in -- whose holder keeps the lock
+                and the book. Where none is handed in: its own
+                Bookkeeper made here, the directory LOCK taken here and
+                held to 'close()', every run booked here.
 
         'entry'    the directory's CTreePlanEntry: its app_set names
                    what exists; the plan's nodes are resolved against
@@ -82,29 +188,28 @@ class TestRunDispatcher(I_Dispatcher):
                    (spec/42 section 6): the book says it beside each
                    verdict.
 
-        Raises DirectoryBusy where another live process holds the
-        directory -- refused at the door, never queued.
+        Raises DirectoryBusy where no bookkeeper was handed in and
+        another live process holds the directory -- refused at the
+        door, never queued.
         """
         self.directory  = directory
         self.record     = True if record is None else record
+        #  WHO KEEPS THE BOOK: the one who handed the bookkeeper in.
+        self.book_f     = bookkeeper is None
         #  ONE BOOKKEEPER FOR THE DIRECTORY (B-30): 'same' -- all
         #  choices share one nominal -- is an application's word, and
         #  the naming law names the applications that state it. There
         #  was a second bookkeeper per such application, made here and
         #  nowhere else; every other face named a nominal per choice.
-        self.bookkeeper = Bookkeeper(directory, naming_of(entry.app_set),
-                                     platform=platform)
+        self.bookkeeper = bookkeeper if bookkeeper is not None \
+                          else bookkeeper_of(directory, entry)
         self.store      = Store(self.bookkeeper)
         #  THE DIRECTORY IS HELD THROUGH THE BOOKKEEPER (B-9): it is
         #  the locking proxy; every write it makes inside the session
-        #  sees the lock held and does not take it again.
-        self.lock       = self.store.bookkeeper.held()
-        try:
-            self.lock.__enter__()
-        except DirectoryBusy:
-            raise DirectoryBusy(
-                "the directory '%s' is held by a live process"
-                % directory)
+        #  sees the lock held and does not take it again. Held HERE only
+        #  where nobody above holds it.
+        self.lock       = held_lock(self.bookkeeper, directory) \
+                          if self.book_f else None
         self.despite_stain_f = despite_stain_f
         self.force_run_f    = force_run_f
         #  THE REGISTER, for the E-41 attention: a test that runs here
@@ -120,13 +225,27 @@ class TestRunDispatcher(I_Dispatcher):
         variant_db      = getattr(directory_spec, "variant_db", None)
         language_setup  = getattr(directory_spec, "language_setup", None)
         free_disk_min_mb = getattr(directory_spec, "free_disk_min_mb", None)
+        #  THE TOOLBOX OF EACH APPLICATION'S PLATFORM (plan/50 PF-C):
+        #  what the orchestrator laid down per file ('env_db'), over
+        #  every call of that application.
+        self.entry = entry
+        env_db = getattr(entry, "env_db", None) or {}
+        #  EACH APPLICATION'S CAPS ARE READ FOR ITS PLATFORM (plan/50
+        #  PF-5): the platform its TEST tasks carry, 'local' else.
+        platform_of_file = {node.file: node.platform
+                            for node in getattr(entry, "plan", ()) or ()
+                            if getattr(node, "platform", None)}
         self.config_db  = {app.source_file:
-                               test_configuration_of(app, directory,
-                                                     variant_tuple,
-                                                     variant_db,
-                                                     timing_f,
-                                                     language_setup,
-                                                     free_disk_min_mb)
+                               configuration_with_env(
+                                   test_configuration_of(app, directory,
+                                                         variant_tuple,
+                                                         variant_db,
+                                                         timing_f,
+                                                         language_setup,
+                                                         free_disk_min_mb,
+                                                         platform_of_file.get(
+                                                             app.source_file)),
+                                   env_db.get(app.source_file))
                            for app in entry.app_set}
         #  BUILD action name -> the configuration whose build it is.
         self.build_db   = {}
@@ -143,6 +262,7 @@ class TestRunDispatcher(I_Dispatcher):
         self.session_db = {}
         self.report_db  = {}
         self.detail_db = {}
+        self.record_db = {}           # test node name -> its CRecord
         self.frame_exit_db = {}       # role -> 'exited <n>' | 'ended: <how>'
         self.disk_db    = {}          # session file -> its disk reservation
 
@@ -155,7 +275,26 @@ class TestRunDispatcher(I_Dispatcher):
         for answer in self.disk_db.values():
             HOST_DISK_GUARD.release(answer)
         self.disk_db = {}
-        self.lock.__exit__(None, None, None)
+        if self.lock is not None: self.lock.__exit__(None, None, None)
+
+    def for_chunk(self, chunk):
+        """
+        RETURN: I_Dispatcher, the dispatcher of 'chunk', made now and
+                gone after it: the ready-made RunScriptDispatcher where
+                the chunk is a FRAME task, a CChunkDispatcher over this
+                workshop else.
+        """
+        if all(node.kind is E_TaskKind.FRAME for node in chunk):
+            return RunScriptDispatcher(self.directory_spec, self.directory)
+        return CChunkDispatcher(self)
+
+    def record_of(self, node_name):
+        """
+        RETURN: CRecord, what the test run of that node came to, for
+                whoever keeps the book / None, where the node ran no
+                test or the dispatcher booked it itself.
+        """
+        return self.record_db.get(node_name)
 
     def report_of(self, node_name):
         """
@@ -183,7 +322,8 @@ class TestRunDispatcher(I_Dispatcher):
         running there to end.
         """
         caps = caps_of(configuration, choice)
-        need = 2.0 * caps.max_disk_mb
+        #  NO LIMIT ('none'): nothing reserved beyond the floor.
+        need = 0.0 if caps.max_disk_mb is None else 2.0 * caps.max_disk_mb
         try:
             observed = ObservationDb(self.directory).get(
                            configuration.key_name, choice, "Run")
@@ -272,11 +412,14 @@ class TestRunDispatcher(I_Dispatcher):
 
     async def open_session(self, node):
         """
-        RETURN: bool, the session stood up. The application call is
-                LAZY (R-46): a dead command surfaces as the first
-                choice's launch failure, which the wire lifts back to
-                'launch-failed' (O-6). The process itself starts with
-                the first choice (services E-196).
+        RETURN: bool, the living application of the TEST node 'node'
+                stands for the chunk that begins with it; False where
+                the disk has no room for it -- said as that node's
+                report ('_room'). The application call is LAZY (R-46):
+                a dead command surfaces as the first choice's launch
+                failure, which the wire lifts back to 'launch-failed'
+                (O-6). The process itself starts with the first choice
+                (services E-196).
         """
         configuration = self.config_db[node.file]
         #  ONE PROCESS SERVES THE SESSION: its room is held as long.
@@ -291,13 +434,43 @@ class TestRunDispatcher(I_Dispatcher):
         self.session_db[node.file] = multi
         return True
 
+    def session_refused(self, first, node):
+        """
+        RETURN: None. The living application could not be opened for
+                the chunk that began with 'first': the choice 'node'
+                failed for the same reason, and says it -- the report
+                and the detail 'first' was given.
+        """
+        for said_db in (self.report_db, self.detail_db):
+            if first.name() in said_db:
+                said_db[node.name()] = said_db[first.name()]
+
     async def close_session(self, node):
-        """RETURN: None. The session spent: shut down and forgotten."""
+        """RETURN: None. The chunk is over: the living application is
+        shut down and forgotten, its room on the disk given back."""
         multi = self.session_db.pop(node.file, None)
         if multi is not None:
             await multi.close()
         answer = self.disk_db.pop(node.file, None)
         if answer is not None: HOST_DISK_GUARD.release(answer)
+
+    def toolbox_lacking(self, file):
+        """
+        RETURN: str, "platform 'linux' lacks tool iverilog in its image
+                (iverilog, vvp)" where the application 'file' runs on a
+                toolbox whose launch found a tool it requires missing;
+                None, else.
+        """
+        bound = (getattr(self.entry, "toolbox_db", None) or {}).get(file)
+        if bound is None: return None
+        platform, required = bound
+        pair_list = [(tool, platform.lacking_db[tool]) for tool in required
+                     if tool in getattr(platform, "lacking_db", {})]
+        if not pair_list: return None
+        return "platform '%s' lacks %s in its image" \
+               % (platform.name, "; ".join("tool %s (%s)"
+                                           % (tool, ", ".join(lacking))
+                                           for tool, lacking in pair_list))
 
     async def run_test(self, node):
         """
@@ -321,15 +494,18 @@ class TestRunDispatcher(I_Dispatcher):
         if unstable_f(stain):
             self.report_db[node.name()] = E_TestRunResult.UNSTABLE.value
             return False
-        if self.register.run_id_of(configuration.key_name,
-                                   node.choice) is None:
-            self.register.run_id_of(configuration.key_name, node.choice,
-                                    allocate_f=True)
-            self.notice_list.append(
-                "REGISTERED %s%s: a nominal stands and the register "
-                "had no entry -- accepted outside the book (E-41)"
-                % (configuration.key_name,
-                   "" if node.choice is None else " " + node.choice))
+        #  A TOOL THE TOOLBOX'S IMAGE LACKS (U-43, plan/50 P-5): a program
+        #  the platform cannot call -- the platform's failure, never the
+        #  test's: skipped, not booked, the NOTE (run O-43).
+        lacking = self.toolbox_lacking(node.file)
+        if lacking:
+            self.report_db[node.name()] = "tool-not-provided"
+            self.detail_db[node.name()] = lacking
+            return False
+        if self.book_f:
+            notice = registered(self.register, configuration.key_name,
+                                node.choice)
+            if notice is not None: self.notice_list.append(notice)
         provision     = None
         answer        = None
         multi         = self.session_db.get(node.file)
@@ -349,7 +525,8 @@ class TestRunDispatcher(I_Dispatcher):
                     Request(choice=node.choice, record=self.record,
                             force_run=self.force_run_f),
                     store=self.store,
-                    provision=provision)
+                    provision=provision,
+                    book_f=self.book_f)
             finally:
                 await self._helper("on_after_test", node)
         finally:
@@ -362,7 +539,75 @@ class TestRunDispatcher(I_Dispatcher):
             if not detail and comparison is not None:
                 detail = comparison.detail
             if detail: self.detail_db[node.name()] = detail
+        if not self.book_f:
+            self.record_db[node.name()] = CRecord(
+                name    = node.name(),
+                good_f  = bool(outcome.verdict),
+                report  = self.report_db.get(node.name()),
+                detail  = self.detail_db.get(node.name()),
+                out_db  = outcome.recorded_db,
+                test    = configuration.key_name,
+                choice  = node.choice,
+                outcome = outcome,
+                booking = lambda bookkeeper, outcome=outcome,
+                                 test=configuration.key_name,
+                                 choice=node.choice:
+                              _booking(bookkeeper, outcome, test, choice))
         return bool(outcome.verdict)
+
+
+def _booking(bookkeeper, outcome, test, choice):
+    """
+    RETURN: str,  the NOTE where the register had no entry for the case
+                  ('registered');
+            None, else.
+            Either way the Outcome stands in the book now: verdict,
+            report, notes -- written through 'bookkeeper', the one of
+            whoever keeps the book.
+    """
+    notice = registered(bookkeeper, test, choice)
+    booked(Store(bookkeeper), outcome)
+    return notice
+
+
+def bookkeeper_of(directory, entry):
+    """
+    RETURN: Bookkeeper, THE ONE of the directory for this run (B-30):
+            its naming law from the directory's applications. No platform:
+            platforms never enter the book (plan/50 P-4).
+    """
+    return Bookkeeper(directory, naming_of(entry.app_set))
+
+
+def held_lock(bookkeeper, directory):
+    """
+    RETURN: the bookkeeper's lock on its directory, ENTERED: held until
+            its '__exit__(None, None, None)'.
+
+    Raises DirectoryBusy where another live process holds the directory
+    -- refused at the door, never queued.
+    """
+    lock = bookkeeper.held()
+    try:
+        lock.__enter__()
+    except DirectoryBusy:
+        raise DirectoryBusy(
+            "the directory '%s' is held by a live process" % directory)
+    return lock
+
+
+def registered(register, test, choice):
+    """
+    RETURN: str,  the NOTE where the register had no entry for the case
+                  and one was made now: a test that runs passed the
+                  nominal gate, so something was accepted for it (E-41).
+            None, where the register knew the case.
+    """
+    if register.run_id_of(test, choice) is not None: return None
+    register.run_id_of(test, choice, allocate_f=True)
+    return "REGISTERED %s%s: a nominal stands and the register " \
+           "had no entry -- accepted outside the book (E-41)" \
+           % (test, "" if choice is None else " " + choice)
 
 
 def test_run_dispatcher_factory(record=None, variant_tuple=(),
@@ -374,10 +619,15 @@ def test_run_dispatcher_factory(record=None, variant_tuple=(),
             factory 'orchestrator()' consumes, the store knob, the
             variant selection and the cadence demand bound.
     """
-    return lambda directory, entry: TestRunDispatcher(
-                                        directory, entry, record=record,
-                                        variant_tuple=variant_tuple,
-                                        timing_f=timing_f,
-                                        despite_stain_f=despite_stain_f,
-                                        force_run_f=force_run_f,
-                                        platform=platform)
+    def made(directory, entry, bookkeeper=None):
+        return TestRunDispatcher(directory, entry, record=record,
+                                 variant_tuple=variant_tuple,
+                                 timing_f=timing_f,
+                                 despite_stain_f=despite_stain_f,
+                                 force_run_f=force_run_f,
+                                 platform=platform, bookkeeper=bookkeeper)
+    #  THE ORCHESTRATOR KEEPS THE BOOK AND THE LOCK (U-37): it makes the
+    #  directory's bookkeeper through this and hands it back in.
+    made.bookkeeper_of = lambda directory, entry: bookkeeper_of(
+                                                      directory, entry)
+    return made

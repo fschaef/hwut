@@ -22,7 +22,7 @@ FORMAT = 1
 
 #  Everything that leads to the executability of a test IS the test
 #  (O-3): 'run-ended' therefore names WHY in 'verdict', and 'cause'
-#  names the node whose breaking failed this one. The verdict words
+#  names the task whose breaking failed this one. The verdict words
 #  are OPEN under the add-only promise.
 VERDICT_TUPLE = ("ok", "test-failed", "build-failed", "launch-failed",
                  "unsupported", "misdep", "unaccepted", "no-good-file",
@@ -31,25 +31,30 @@ VERDICT_TUPLE = ("ok", "test-failed", "build-failed", "launch-failed",
 #  kind -> (required {field: type}, optional {field: type}).
 #  'when' is on EVERY event and stated once below the table.
 KIND_DB = {
-    "tree-begun": ({"directory_list": list}, {"node_n": int}),
-    "dir-begun":  ({"directory": str, "node_n": int}, {}),
+    "tree-begun": ({"directory_list": list}, {"task_n": int}),
+    "dir-begun":  ({"directory": str, "task_n": int}, {}),
     "frame":      ({"directory": str, "role": str, "good": bool},
                    {"command": str, "exit": str}),
-    "run-begun":  ({"directory": str, "node": str,
-                    "node_kind": str}, {}),
-    "run-ended":  ({"directory": str, "node": str, "node_kind": str,
+    "run-begun":  ({"directory": str, "task": str,
+                    "task_kind": str}, {}),
+    "run-ended":  ({"directory": str, "task": str, "task_kind": str,
                     "good": bool, "verdict": str}, {"cause": str,
                                                     "report": str,
                                                     "detail": str,
                                                     "book": str,
-                                                    "deviates": bool}),
+                                                    "deviates": bool,
+                                                    #  begun, then left
+                                                    #  by the platform
+                                                    #  (run O-43): closed,
+                                                    #  never a verdict
+                                                    "skipped": bool}),
     "fault":      ({"directory": str, "text": str}, {}),
     "warning":    ({"text": str}, {}),
     "report":     ({"directory": str, "text": str}, {}),
-    "refused":    ({"directory": str, "node": str, "text": str}, {}),
+    "refused":    ({"directory": str, "task": str, "text": str}, {}),
     #  X-SILENT: a candidate no carrier speaks for. No text -- there is
     #  one reason and the note says it once, at the end.
-    "silent":     ({"directory": str, "node": str}, {}),
+    "silent":     ({"directory": str, "task": str}, {}),
     #  A TEST DIRECTORY WITHOUT A SINGLE TEST (2026-12-01, r-10j, D-81):
     #  the hint that says why -- the unreadable conf, or the dubiousity.
     "untested":   ({"directory": str, "text": str}, {}),
@@ -57,12 +62,23 @@ KIND_DB = {
                     "fail_db": dict}, {}),
     "tree-done":  ({"good": bool, "fail_n": int}, {"meta_n": int,
                                                      "skip_n": int,
-                                                     "not_run_n": int}),
+                                                     "not_run_n": int,
+                                                     #  cases NOT EXECUTED:
+                                                     #  build or deploy
+                                                     #  broke, '--lenient'
+                                                     #  (spec/50 D-9)
+                                                     "unrun_n": int}),
     #  A BUBBLE NOT RUN HERE (spec/42 section 6, rulings 13, 21): no
     #  platform both specified and required ('available'), or the one
     #  that is cannot be reached ('reachable'). Nothing of it is counted.
     "not-run":    ({"directory": str, "platform": str, "reason": str,
                     "text": str}, {}),
+    #  A PLATFORM'S STEP THAT FAILED (spec/50 section 6; U-77): 'name' the
+    #  platform, 'step' the step ('setup', 'launch', 'shutdown'),
+    #  'failure' its name ('NOT PROVIDED'), 'text' what went wrong; 'log'
+    #  the file holding the step's raw output, where one was written.
+    "platform-failed": ({"name": str, "step": str, "failure": str,
+                         "text": str}, {"log": str}),
 }
 
 #  WHERE A VERDICT WAS MEASURED (spec/42 section 6): every kind may
@@ -74,11 +90,19 @@ for _required_db, _optional_db in KIND_DB.values():
     if PLATFORM_FIELD not in _required_db: _optional_db[PLATFORM_FIELD] = str
 
 _FIELD_TEXT_DB = {
+    "name":           "on 'platform-failed': the platform's name",
+    "step":           "on 'platform-failed': the step it stopped at -- "
+                      "'check', 'setup', 'launch', 'shutdown', 'teardown'",
+    "failure":        "on 'platform-failed': the failure's name -- 'NOT "
+                      "PROVIDED', 'NOT LAUNCHABLE', 'NOT TERMINABLE', ...",
+    "log":            "on 'platform-failed': the file holding the step's "
+                      "raw output, relative to the project's root; absent "
+                      "where none was written",
     "when":           "ISO-8601 UTC instant of the event",
     "directory":      "the test directory, RELATIVE to the root, "
                       "'/'-separated",
     "directory_list": "every test directory of the tree, walk order",
-    "node_n":         "how many nodes the directory's plan holds -- on "
+    "task_n":         "how many tasks the directory's plan holds -- on "
                       "'tree-begun', the whole tree's",
     "role":           "'on_entry' or 'on_exit'",
     "command":        "the frame script's command as written -- where it "
@@ -86,33 +110,41 @@ _FIELD_TEXT_DB = {
     "exit":           "how the frame script ended where it did not end "
                       "well: 'exited <n>', 'ended: <how>'",
     "good":           "true where the thing stood",
-    "node":           "the plan node's name, e.g. 'test-a.py one', "
+    "task":           "the task's name, e.g. 'test-a.py one', "
                       "'build[make test-a.py]'",
-    "node_kind":      "'TEST', 'BUILD', 'DEPLOY' or 'SESSION'",
+    "task_kind":      "'TEST', 'BUILD' or 'DEPLOY'",
     "verdict":        "WHY it ended so: " + ", ".join(VERDICT_TUPLE)
                       + ", ... (open; unknown reads not-ok)",
-    "cause":          "the node whose breaking failed this one; "
+    "cause":          "the task whose breaking failed this one; "
                       "absent else",
     "detail":         "the report's numbers, where it has them: which "
                       "cap, the cap, the peak (O-19); absent else",
     "book":           "coverage run: the book's last verdict of the "
                       "case, 'true', 'false', '' where it has none",
+    "skipped":        "a case begun, then left by its platform -- a "
+                      "device not reachable, a program not to be "
+                      "called, no room on the disk (run O-43): its START "
+                      "closed, no verdict, no booking",
     "deviates":       "coverage run: its verdict contradicts the book "
                       "(coverage D-48); never booked",
     "report":         "the operation's own word for WHY (open list, "
                       "e.g. 'pype-failed', 'test-app-stalled'); "
                       "absent where nothing finer than the verdict "
                       "is known",
-    "text":           "one line, verbatim; on 'refused': WHY the node "
+    "text":           "one line, verbatim; on 'refused': WHY the task "
                       "named was not run (E-41); on 'warning': a "
                       "finding about the wish that decides nothing; on "
-                      "'not-run': the NOTE that says why",
-    "fail_db":        "node name -> terminal state, the failures "
+                      "'not-run': the NOTE that says why; on "
+                      "'platform-failed': what went wrong",
+    "fail_db":        "task name -> terminal state, the failures "
                       "alone",
-    "fail_n":         "how many nodes failed, tree-wide",
+    "fail_n":         "how many tasks failed, tree-wide",
     "skip_n":         "how many cases the wish did not want -- present in "
                       "the tree, not selected, not run; the SKIPPED of the "
                       "closing bar",
+    "unrun_n":        "how many cases were NOT EXECUTED because their "
+                      "build or deploy broke and '--lenient' names that "
+                      "stage -- unbooked, among 'skip_n' (spec/50 D-9)",
     "not_run_n":      "how many test directories no platform took -- "
                       "not run, said once in the closing numbers "
                       "(intend/45 R-6)",
@@ -140,7 +172,7 @@ def format_text():
         "(int),",
         "'kind' (str) and 'when' (%s)." % _FIELD_TEXT_DB["when"],
         "After 'tree-done' one null closes the stream. A 'run-ended'",
-        "may arrive WITHOUT a 'run-begun': a node that never",
+        "may arrive WITHOUT a 'run-begun': a task that never",
         "dispatched -- [MISDEP], or failed by its supporter -- ends",
         "without starting.",
         "",

@@ -1,0 +1,56 @@
+
+--- beta on linux: the ranks ---
+    rank  0  CHECK   check[linux]
+    rank  1  PHONY   start-tests
+    rank  2  SETUP   setup[linux]
+    rank  3  LAUNCH  launch[linux 1]
+    rank  4  SHUTDOWN shutdown[linux 1]
+    rank  5  FRAME   alpha/TEST: on_entry
+    rank  6  BUILD   alpha/TEST: build[make test-a.py]
+    rank  7  TEST    alpha/TEST: test-a.py one
+    rank 10  TEST    alpha/TEST: test-a.py two
+    rank  8  TEST    alpha/TEST: test-b.py
+    rank 11  FRAME   alpha/TEST: on_exit
+    rank  9  TEST    beta/TEST: test-a.py
+    rank 12  TEST    beta/TEST: test-z.py
+    rank 13  TEST    delta/TEST: test-d.py
+    rank 14  FRAME   delta/TEST: on_exit
+
+--- the links of the steps ---
+    check[linux] ==> start-tests
+    start-tests ==> setup[linux]
+    setup[linux] ==> launch[linux 1]
+    launch[linux 1] ==> shutdown[linux 1]
+    launch[linux 1] ==> beta/TEST: test-a.py
+    beta/TEST: test-a.py -> shutdown[linux 1]
+    launch[linux 1] ==> beta/TEST: test-z.py
+    beta/TEST: test-z.py -> shutdown[linux 1]
+    start-tests ==> alpha/TEST: on_entry
+    start-tests ==> alpha/TEST: build[make test-a.py]
+    start-tests ==> alpha/TEST: test-a.py one
+    start-tests ==> alpha/TEST: test-a.py two
+    start-tests ==> alpha/TEST: test-b.py
+    start-tests ==> alpha/TEST: on_exit
+    start-tests ==> delta/TEST: test-d.py
+    start-tests ==> delta/TEST: on_exit
+
+--- the flow at one job ---
+    check[linux]                         (of 1 admissible)
+    start-tests                          (of 1 admissible)
+    setup[linux]                         (of 3 admissible)
+    launch[linux 1]                      (of 3 admissible)
+    alpha/TEST: on_entry                 (of 4 admissible)
+    alpha/TEST: build[make test-a.py]    (of 4 admissible)
+    alpha/TEST: test-a.py one            (of 5 admissible)
+    alpha/TEST: test-b.py                (of 5 admissible)
+    beta/TEST: test-a.py                 (of 4 admissible)
+    alpha/TEST: test-a.py two            (of 3 admissible)
+    alpha/TEST: on_exit                  (of 3 admissible)
+    beta/TEST: test-z.py                 (of 2 admissible)
+    shutdown[linux 1]                    (of 2 admissible)
+    delta/TEST: test-d.py                (of 1 admissible)
+    delta/TEST: on_exit                  (of 1 admissible)
+
+--- 'local' alone ---
+    steps: []
+<hwut-end>

@@ -8,8 +8,8 @@
 #         argv      { features = ["engine.platforms.platform_container_call"] }
 #         keys      { features = ["engine.platforms.platform_kind_keys"] }
 #         imports   { features = ["engine.platforms.imports_no_face"] }
-#         stream    { features = ["engine.platforms.platform_stream_translated"] }
-#         stop      { features = ["engine.platforms.platform_stop_ends_run"] }
+#         stages    { features = ["engine.platforms.platform_availability"] }
+#         toolbox   { features = ["engine.platforms.platform_container_call"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }
@@ -17,32 +17,53 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE PLATFORMS HELPER (spec/42 section 4), its container engine
-         replaced by A FAKE ON PATH: a script named 'podman' or
-         'docker' that answers 'image inspect', 'build' and 'run' by
-         what a file beside it says, and notes every call. No
-         container, no daemon: the page states the helper's answers and
-         the engine calls it makes.
+PURPOSE: THE PLATFORM OBJECTS (spec/50 section 1; spec/42 section 4), the
+         container engine replaced by A FAKE ON PATH: a script named
+         'podman' or 'docker' that answers 'image inspect', 'build' and
+         'run' by what a file beside it says, and notes every call. No
+         container, no daemon: the page states what each step answers
+         and the engine calls it makes.
 
-CHOICES: available, build, argv, keys, imports, stream, stop;
+CHOICES: available, build, argv, keys, imports, stages, toolbox;
 
-available  'local' always; no engine on PATH; an engine asked for that
+toolbox    (plan/50 PF-C; U-60, ruled 2026-12-08: "a container only
+           provides the toolbox in the background; the work is local")
+           LAUNCH: the container started once, idle, the root mounted at
+           its own path; one stand-in per program of its tools, in a
+           directory of its own; 'env_overlay' leads PATH with it. A
+           stand-in called in a directory of the root: the engine asked
+           to 'exec' the program there, the words passed, its exit
+           status the program's. SHUTDOWN: the container removed, the
+           stand-ins gone. A container that does not start: NOT
+           LAUNCHABLE, the engine's last word, nothing left behind.
+           MEASURED before (07afff0 + bundle 21): launch did nothing; a
+           whole far 'hwut.run' per bubble ('run'), its events
+           translated ('stream', 'stop' -- retired with it).
+
+stages     (plan/50 PF-1; U-5, U-75; 2026-12-08, platforms PL-6) THE
+           STAGES OF A PLATFORM: check leaves the stage and may be
+           asked anywhere; setup without a passed check, launch before
+           setup, shutdown of what was not launched, teardown while
+           active -- each refused by name; the walk UNPREPARED ->
+           PREPARED -> ACTIVE -> PREPARED -> UNPREPARED; a setup that
+           fails leaves UNPREPARED; check then setup asks the engine
+           for the image ONCE.
+           MEASURED before (07afff0 + bundle 18): a table of functions
+           over '(name, spec)'; no stage, 'stop' callable at any time.
+available  the CHECK: 'local' always; no engine on PATH; an engine asked for that
            is not there; the image stands; absent with a recipe;
            absent with no recipe; absent with a recipe that is no file.
-build      'start': the image stands, nothing built; absent, built (one
-           BUILDING line); the build fails (the ERROR line, the build's
-           last five of eight lines, 'image build failed').
-argv       the run's engine call for podman and for docker: the bubble
-           the working directory; the bubble and the hwut mounted at their
-           own paths -- one mount where the bubble lies inside the hwut;
-           the far 'hwut.run' silent, '--events /dev/stdout', the words.
-stream     'run' over a far run that prints event lines (spec/42 section
-           5): tree-begun and tree-done dropped, each 'directory' put
-           below the bubble ('.' the bubble), 'platform' added, the time
-           kept; a line no event, a 'fault'; a far status 2, a 'fault';
-           0 and 1 told by the events alone.
-stop       a far run still standing when its reader stops: 'stop' ends
-           it, and the reading returns (E-55).
+build      check, then SETUP: the image stands, nothing built; absent, built (one
+           BUILDING line); the build fails: 'image build failed', the
+           console says nothing more, the build's eight lines in
+           'TMP/platform-linux.log' below the root (spec/50 section 6,
+           plan/50 PF-4; MEASURED before: the ERROR line and the last
+           five lines on the console).
+argv       the LAUNCH's engine call for podman and for docker: detached,
+           named, removed when it stops, the user kept, the root mounted
+           at its own path and the working directory, HOME=/tmp, idle;
+           and the stand-in's text: 'exec -i -w "$PWD"', the program,
+           its words.
 keys       the kinds a conf may name; the keys of 'container'; an
            unknown kind; the reserved 'local'.
 imports    every module of engine/platforms read with 'ast': no import
@@ -75,6 +96,8 @@ if word == "image":
 if word == "build":
     for line in say.get("build_lines", []): print(line)
     sys.exit(say.get("build", 0))
+if word in ("exec", "rm"):
+    sys.exit(say.get(word, 0))
 for line in say.get("run_lines", []): print(line, flush=True)
 if say.get("sleep"):
     import time
@@ -127,6 +150,11 @@ class Fake:
         calls = os.path.join(self.bin, "calls.txt")
         if os.path.exists(calls): os.remove(calls)
 
+    def forget(self):
+        """RETURN: None. The calls noted so far forgotten."""
+        calls = os.path.join(self.bin, "calls.txt")
+        if os.path.exists(calls): os.remove(calls)
+
     def no_engine(self):
         """RETURN: None. PATH holds no engine at all."""
         for name in container.ENGINE_TUPLE:
@@ -161,9 +189,10 @@ def spec_of(fake, **kw):
 
 
 def ask(fake, title, name, spec):
-    """RETURN: (bool, str), what 'is_available' answered; it shown with
-    the engine calls it made."""
-    answer = platforms.is_available(name, spec)
+    """RETURN: (bool, str), what the platform's check answered -- whether
+    it passed, and its remedy; it shown with the engine calls it made."""
+    result = platforms.of(name, spec).check()
+    answer = (result.good_f, result.remedy)
     print("%-36s -> (%s, %r)" % (title, answer[0], fake.shown(answer[1])))
     for argv in fake.call_list():
         print("    $ %s" % " ".join(argv))
@@ -171,7 +200,7 @@ def ask(fake, title, name, spec):
 
 
 def test_available():
-    """RETURN: None. 'is_available' asked for local and for every state
+    """RETURN: None. The check asked for local and for every state
     of a container, each answer shown and checked."""
     fake = Fake()
     try:
@@ -210,22 +239,29 @@ def test_available():
 
 
 def begin(fake, title, spec):
-    """RETURN: (bool, str), what 'start' answered; its console lines,
-    the answer and the engine calls shown."""
+    """RETURN: (bool, str), what check and then setup answered -- whether
+    the platform stands PREPARED, and the failed step's remedy; its
+    console lines, the answer and the engine calls shown."""
     line_list, log_list = [], []
-    answer = platforms.start("linux", spec, line_list.append,
-                             log_list.append)
+    result = platforms.of("linux", spec, root=fake.root).provided(
+                 line_list.append, log_list.append)
+    answer = (result.good_f, result.remedy)
     print("%s" % title)
     for line in line_list:  print("    | %s" % fake.shown(line))
     print("    -> (%s, %r); %i line(s) to the log"
           % (answer[0], answer[1], len(log_list)))
+    if result.log_path is not None:
+        with open(os.path.join(fake.root, result.log_path)) as fh:
+            kept = fh.read().splitlines()
+        print("    log: %s, %i line(s)" % (result.log_path, len(kept)))
+        log_list = kept
     for argv in fake.call_list():
         print("    $ %s" % " ".join(argv))
     return answer, line_list, log_list
 
 
 def test_build():
-    """RETURN: None. 'start' over an image that stands, one built, one
+    """RETURN: None. Check and setup over an image that stands, one built, one
     whose build fails -- console, log and engine calls checked."""
     fake = Fake()
     eight = ["step %i" % i for i in range(1, 8)] + ["Error: no such file"]
@@ -256,50 +292,231 @@ def test_build():
         (built_log == ["STEP 1/2: FROM scratch", "COMMIT hwut-dev"],
          "the build's output goes to the log, not the console"),
         (failed == (False, "image build failed")
-         and failed_lines[1].startswith("ERROR: image 'hwut-dev' not built")
-         and [l.strip() for l in failed_lines[2:]] == eight[-5:],
-         "a failed build: the ERROR line, the last five lines, "
-         "'image build failed'"),
-        (len(failed_log) == 8, "the failed build's whole output in the log"),
+         and len(failed_lines) == 1,
+         "a failed build: 'image build failed', nothing more on the "
+         "console (spec/50 section 6)"),
+        (failed_log == eight,
+         "the failed build's whole output in 'TMP/platform-linux.log'"),
     ])
     verdict(ok, "an absent image built; a failed build said.")
 
 
 def test_argv():
-    """RETURN: None. The run's engine call for podman and docker, shown
-    and checked word by word."""
-    home, inside, outside = "/home/u/work", "/home/u/work/hwut/support", \
-                            "/home/u/project/board"
-    wish = ["--as-platform=linux", "--glob", "demo/c/TEST/test.c"]
-    podman = container.run_argv("podman", "hwut-dev", home, inside, wish,
-                                1000, 1000)
-    docker = container.run_argv("docker", "hwut-dev", home, inside, wish,
-                                1000, 1000)
-    apart  = container.run_argv("podman", "hwut-dev", home, outside, wish,
-                                1000, 1000)
-    for argv in (podman, docker, apart):
+    """RETURN: None. The launch's engine call for podman and docker, and
+    a stand-in's text, shown and checked word by word."""
+    root = "/home/u/work"
+    podman = container.launch_argv("podman", "hwut-dev", "hwut-linux-7-1",
+                                   root, 1000, 1000)
+    docker = container.launch_argv("docker", "hwut-dev", "hwut-linux-7-1",
+                                   root, 1000, 1000)
+    text   = container.stand_in_text("podman", "hwut-linux-7-1", "ghdl")
+    for argv in (podman, docker):
         print("$ %s" % " ".join(argv))
+    print("stand-in 'ghdl':")
+    for line in text.splitlines(): print("    %s" % line)
     ok = check([
-        (podman[:5] == ["podman", "run", "--rm", "-i", "--userns=keep-id"],
-         "podman keeps the user by '--userns=keep-id'"),
+        (podman[:6] == ["podman", "run", "-d", "--rm", "--name",
+                        "hwut-linux-7-1"],
+         "detached, removed when it stops, named"),
+        ("--userns=keep-id" in podman, "podman keeps the user by "
+                                       "'--userns=keep-id'"),
         ("--user=1000:1000" in docker and "--userns=keep-id" not in docker,
          "docker keeps the user by '--user'"),
         (podman.count("-v") == 1
-         and podman[podman.index("-v") + 1] == "%s:%s" % (home, home),
-         "a bubble inside the hwut: one mount, at its own path"),
-        ([apart[i + 1] for i, w in enumerate(apart) if w == "-v"]
-         == ["%s:%s" % (home, home), "%s:%s" % (outside, outside)],
-         "a bubble apart: the hwut and the bubble, each at its own path"),
-        (podman[podman.index("-w") + 1] == inside,
-         "the bubble is the working directory"),
+         and podman[podman.index("-v") + 1] == "%s:%s" % (root, root),
+         "the root, one mount, at its own path"),
+        (podman[podman.index("-w") + 1] == root,
+         "the root is the working directory"),
         (podman[podman.index("-e") + 1] == "HOME=/tmp", "HOME=/tmp"),
-        (podman[podman.index("hwut-dev") + 1:]
-         == ["/home/u/work/hwut/bin/hwut.run", "--silent", "--events",
-             "/dev/stdout"] + wish,
-         "the hwut that runs here, silent, its events on stdout, "
-         "the words after"),
+        (podman[podman.index("hwut-dev") + 1:] == ["sleep", "infinity"],
+         "idle: it waits for the stand-ins"),
+        (text.splitlines()[-1]
+         == 'exec podman exec -i -w "$PWD" hwut-linux-7-1 ghdl "$@"',
+         "the stand-in: the caller's directory, stdin, the words"),
     ])
-    verdict(ok, "the bubble's run, one engine call.")
+    verdict(ok, "the launch, one engine call; a stand-in, one line.")
+
+
+def active(fake):
+    """RETURN: Platform, the fixture's container walked to ACTIVE: its
+    check and setup passed, its one instance launched."""
+    platform = platforms.of("linux", spec_of(fake))
+    assert platform.provided().good_f and platform.launch().good_f
+    return platform
+
+
+def refused(title, step):
+    """RETURN: bool, True where 'step' raised AssertionError -- its text
+    shown; False, else."""
+    try:
+        step()
+    except AssertionError as error:
+        print("    REFUSED  %-34s %s" % (title, error))
+        return True
+    print("    TAKEN    %s" % title)
+    return False
+
+
+def test_stages():
+    """RETURN: None. The stages of a platform: the steps refused from the
+    wrong stage, the walk, a failing setup, one engine call for the
+    image."""
+    def said(title, platform, result=None):
+        """RETURN: None. One line: the step, what it answered, the stage
+        after it."""
+        answer = "" if result is None else \
+                 ("passed" if result.good_f
+                  else "%s: %s" % (result.failure.value, result.remedy))
+        print("    %-12s %-44s -> %s" % (title, answer, platform.stage.name))
+
+    fake = Fake()
+    try:
+        print("the wrong stage, 'local' (each step asserts where it starts)")
+        local = platforms.of("local", {})
+        said("(new)", local)
+        wrong = [
+            refused("setup without a passed check", local.setup),
+            refused("launch before setup", local.launch),
+            refused("shutdown before launch", local.shutdown),
+            refused("teardown before setup", local.teardown),
+        ]
+        local.check(); local.setup(); local.launch()
+        wrong += [
+            refused("setup while active", local.setup),
+            refused("teardown while active", local.teardown),
+            refused("instance 1 launched twice", local.launch),
+            refused("shutdown of instance 2, not launched",
+                    lambda: local.shutdown(2)),
+        ]
+
+        print("the walk, a container whose image is built")
+        fake.engine("podman", image=False, build=0)
+        walk = platforms.of("linux", spec_of(fake))
+        said("(new)", walk)
+        stage_list = [walk.stage]
+        for title, step in (("check", walk.check), ("check", walk.check),
+                            ("setup", walk.setup), ("check", walk.check),
+                            ("launch 1", lambda: walk.launch(1)),
+                            ("launch 2", lambda: walk.launch(2)),
+                            ("shutdown 1", lambda: walk.shutdown(1)),
+                            ("shutdown 2", lambda: walk.shutdown(2)),
+                            ("teardown", walk.teardown)):
+            said(title, walk, step())
+            stage_list.append(walk.stage)
+        again = refused("setup again without a new check", walk.setup)
+
+        print("a setup that fails")
+        fake.engine("podman", image=False, build=1,
+                    build_lines=["Error: no such file"])
+        broken = platforms.of("linux", spec_of(fake))
+        said("check", broken, broken.check())
+        failed = broken.setup()
+        said("setup", broken, failed)
+
+        print("check, then setup, of an image that stands: the engine calls")
+        fake.engine("podman", image=True)
+        fake.call_list()
+        stands = platforms.of("linux", spec_of(fake))
+        stands.check(); stands.setup()
+        call_list = fake.call_list()
+        for argv in call_list: print("    $ %s" % " ".join(argv))
+    finally:
+        fake.close()
+    stage = platforms.E_PlatformStage
+    ok = check([
+        (all(wrong) and again, "every step from the wrong stage: refused"),
+        (stage_list == [stage.UNPREPARED, stage.UNPREPARED, stage.UNPREPARED,
+                        stage.PREPARED, stage.PREPARED, stage.ACTIVE,
+                        stage.ACTIVE, stage.ACTIVE, stage.PREPARED,
+                        stage.UNPREPARED],
+         "check changes no stage; ACTIVE until the last instance ended"),
+        (not failed.good_f
+         and failed.failure is platforms.E_PlatformFailure.NOT_PROVIDED
+         and broken.stage is stage.UNPREPARED,
+         "a failed setup: NOT PROVIDED, the stage stays UNPREPARED"),
+        (len(call_list) == 1, "the image asked for once"),
+    ])
+    verdict(ok, "the stages of a platform.")
+
+
+def test_toolbox():
+    """RETURN: None. The container as a toolbox: launch, a stand-in
+    called, shutdown; a launch that fails."""
+    import subprocess
+
+    def shown(text, platform):
+        """RETURN: str, 'text' with the root, the temp directory and the
+        process number cut."""
+        text = fake.shown(text).replace(tempfile.gettempdir(), "<tmp>")
+        return text.replace("-%i-" % os.getpid(), "-<pid>-")
+
+    fake = Fake()
+    try:
+        fake.engine("podman", image=True, exec=3)
+        box = platforms.of("linux", spec_of(fake), ("ghdl", "vvp"),
+                           fake.root)
+        box.provided()
+        fake.forget()
+        print("launch")
+        launched = box.launch()
+        print("    -> %s, stage %s"
+              % ("passed" if launched.good_f
+                 else shown(launched.remedy, box), box.stage.name))
+        for argv in fake.call_list():
+            print("    $ %s" % shown(" ".join(argv), box))
+        fake.forget()
+        directory = box.stand_in_directory()
+        print("    stand-ins in %s: %s"
+              % (shown(directory, box), sorted(os.listdir(directory))))
+        lead = box.env_overlay()["PATH"].split(os.pathsep)[0]
+        print("    PATH led by: %s" % shown(lead, box))
+        print("a stand-in called in <root>/sub, words '-a top.vhd'")
+        os.makedirs(os.path.join(fake.root, "sub"))
+        done = subprocess.run([os.path.join(directory, "ghdl"), "-a",
+                               "top.vhd"], cwd=os.path.join(fake.root, "sub"),
+                              stdin=subprocess.DEVNULL)
+        call = fake.call_list()
+        for argv in call: print("    $ %s" % shown(" ".join(argv), box))
+        fake.forget()
+        print("    exit %i (the program's)" % done.returncode)
+        print("shutdown")
+        ended = box.shutdown()
+        print("    -> %s, stage %s" % ("passed" if ended.good_f
+                                       else ended.remedy, box.stage.name))
+        for argv in fake.call_list():
+            print("    $ %s" % shown(" ".join(argv), box))
+        gone_f = not os.path.exists(directory)
+        print("    stand-ins gone: %s" % gone_f)
+        print("a container that does not start")
+        fake.engine("podman", image=True, run=125,
+                    run_lines=["Error: short-name resolution failed"])
+        broken = platforms.of("linux", spec_of(fake), ("ghdl",), fake.root)
+        broken.provided()
+        failed = broken.launch()
+        print("    -> %s: %s, stage %s"
+              % (failed.failure.value, shown(failed.remedy, broken),
+                 broken.stage.name))
+        left_f = os.path.exists(broken.stand_in_directory())
+    finally:
+        fake.close()
+    stage = platforms.E_PlatformStage
+    ok = check([
+        (launched.good_f and box.stage is stage.PREPARED,
+         "launched, then shut down: PREPARED again"),
+        (lead == directory, "PATH led by the stand-ins"),
+        (call and call[0][1:4] == ["exec", "-i", "-w"]
+         and call[0][-3:] == ["ghdl", "-a", "top.vhd"]
+         and call[0][4].endswith("/sub"),
+         "exec in the caller's directory, the program, its words"),
+        (done.returncode == 3, "the program's exit status"),
+        (ended.good_f and gone_f, "the container removed, the stand-ins "
+                                  "gone"),
+        (not failed.good_f and failed.failure
+         is platforms.E_PlatformFailure.NOT_LAUNCHABLE
+         and broken.stage is stage.PREPARED and not left_f,
+         "a container that does not start: NOT LAUNCHABLE, nothing left"),
+    ])
+    verdict(ok, "the container provides the tools; the work is here.")
 
 
 def test_keys():
@@ -310,10 +527,13 @@ def test_keys():
     print("keys('host')       = %r" % (platforms.keys("host"),))
     print("keys('local')      = %r" % (platforms.keys("local"),))
     ok = check([
-        (platforms.kind_tuple() == ("container",),
-         "the first release knows 'container' alone"),
-        (platforms.keys("container") == ("image", "recipe", "engine"),
-         "'container' knows image, recipe, engine"),
+        (platforms.kind_tuple() == ("board", "container", "ssh"),
+         "the kinds are 'board' (PF-7), 'container' and 'ssh' (PF-6c)"),
+        (platforms.keys("container") == ("image", "recipe", "engine", "role",
+                                         "check", "setup", "launch",
+                                         "shutdown", "teardown"),
+         "'container' knows image, recipe, engine, role (spec/50 section 9) "
+         "and the step scripts every kind takes (D-2, 2026-12-10)"),
         (platforms.keys("host") is None, "an unknown kind has no keys"),
         (platforms.keys("local") is None,
          "'local' is a reserved name, no kind"),
@@ -346,6 +566,8 @@ def foreign_import_list(path, package):
         for name in name_list:
             top = name.split(".")[0]
             if name == "hwut.engine" or name.startswith("hwut.engine."):
+                continue
+            if name == "hwut.adm.version":                 # A DATUM, NOT A FACE
                 continue
             if top != "hwut" and top in sys.stdlib_module_names:
                 continue
@@ -386,7 +608,7 @@ def test_imports():
 
 _FAR_LINE_LIST = [
     '0.00:tree-begun:{"when": "2026-11-03T10:00:00+00:00", '
-    '"directory_list": ["TEST"], "node_n": 1}',
+    '"directory_list": ["TEST"], "task_n": 1}',
     "0.00:dir-begun:TEST,1",
     "0.01:run-begun:TEST,test-a.sh,TEST",
     "0.20:run-ended:TEST,test-a.sh,TEST,false,test-failed,,,",
@@ -396,95 +618,6 @@ _FAR_LINE_LIST = [
     '{"test-a.sh": "ENDED_BAD"}}',
     "0.22:tree-done:false,1,,",
 ]
-
-
-def test_stream():
-    """RETURN: None. 'run' over a far run that prints event lines: each
-    near event shown, then the claims."""
-    fake = Fake()
-    try:
-        result = {}
-        for status in (1, 2):
-            fake.engine("podman", image=True, run=status,
-                        run_lines=_FAR_LINE_LIST)
-            event_list = []
-            code = platforms.run("linux", spec_of(fake), "support",
-                                 ["--as-platform=linux"], event_list.append,
-                                 root=fake.root)
-            print("far status %i -> run returned %i" % (status, code))
-            for item in event_list:
-                shown = {k: v for k, v in item.items() if k != "format"}
-                #  A FAULT THE NEAR SIDE MAKES is stamped now: a machine
-                #  fact, kept off the page.
-                if item["kind"] == "fault": shown["when"] = "<now>"
-                print("    %s" % fake.shown(json.dumps(shown, sort_keys=True)))
-            result[status] = event_list
-    finally:
-        fake.close()
-    near = result[1]
-    kind_list = [item["kind"] for item in near]
-    ok = check([
-        ("tree-begun" not in kind_list and "tree-done" not in kind_list,
-         "the far tree-begun and tree-done are dropped"),
-        (all(item.get("directory", "support").startswith("support")
-             for item in near)
-         and near[0]["directory"] == "support/TEST",
-         "each directory below the bubble"),
-        (all(item.get("platform") == "linux" for item in near),
-         "every event carries 'platform'"),
-        (near[2]["when"] == "2026-11-03T10:00:00.200000+00:00",
-         "the time kept, reckoned from the far tree-begun"),
-        (any(item["kind"] == "fault" and "said: the far run said" in
-             item["text"] for item in near),
-         "a line no event: a fault, the line verbatim"),
-        (not any("ended with status" in item.get("text", "")
-                 for item in near),
-         "status 1: told by the events, no fault"),
-        (result[2][-1]["kind"] == "fault"
-         and result[2][-1]["text"] == "support/: platform 'linux' ended "
-                                      "with status 2",
-         "status 2: a fault naming it"),
-    ])
-    verdict(ok, "the far stream, translated.")
-
-
-def test_stop():
-    """RETURN: None. A far run that sleeps: 'stop' ends it."""
-    import threading
-    import time
-    fake = Fake()
-    try:
-        fake.engine("podman", image=True, sleep=60)
-        returned = []
-        reader = threading.Thread(
-            target=lambda: returned.append(
-                platforms.run("linux", spec_of(fake), "support", [],
-                              lambda item: None, root=fake.root)))
-        reader.start()
-        running = os.path.join(fake.bin, "running.txt")
-        for _ in range(200):
-            if os.path.exists(running): break
-            time.sleep(0.05)
-        pid = int(open(running).read())
-        started = time.monotonic()
-        platforms.stop("linux", spec_of(fake))
-        reader.join(15)
-        took = time.monotonic() - started
-        try:
-            os.kill(pid, 0); alive_f = True
-        except OSError:
-            alive_f = False
-    finally:
-        fake.close()
-    print("far run started; stop called; the reader returned: %s"
-          % (not reader.is_alive()))
-    ok = check([
-        (not alive_f, "the far process is gone"),
-        (not reader.is_alive() and took < 15,
-         "the reading returned, not after the far run's minute"),
-        (returned and returned[0] != 0, "its status says it was ended"),
-    ])
-    verdict(ok, "stop ends a far run that outlives its reader.")
 
 
 if __name__ == "__main__":
@@ -497,8 +630,8 @@ if __name__ == "__main__":
             "argv":      test_argv,
             "keys":      test_keys,
             "imports":   test_imports,
-            "stream":    test_stream,
-            "stop":      test_stop,
+            "stages":    test_stages,
+            "toolbox":   test_toolbox,
         },
         happy      = "SUCCESS.*",
     ).run()
