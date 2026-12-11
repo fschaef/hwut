@@ -12,6 +12,7 @@
 #         general   { features = ["engine.orchestrator.run.caps_per_platform"] }
 #         unknown   { features = ["engine.orchestrator.run.caps_per_platform"] }
 #         renovate  { features = ["engine.orchestrator.run.caps_per_platform"] }
+#         elsewhere { features = ["engine.orchestrator.run.caps_per_platform"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }
@@ -25,7 +26,7 @@
 # 'platform'", the test refused.
 #
 # CHOICES: root, header, other, nested, show, none, general, unknown,
-#          renovate;
+#          renovate, elsewhere;
 #
 # root    setup.conf: general timeout 1 s, 'platform.local' 10 s; a test
 #         sleeping 2 s on local: ok -- the local block stands over the
@@ -34,7 +35,8 @@
 #         wall clock (cap 1.0 s) -- the nearer block wins.
 # other   the header names 'board' only: REFUSED, a configuration error
 #         -- a header's caps name the platform its test runs on, 'local'
-#         here (PF-5c, ruled 2026-12-09). MEASURED before (bundle 31): the
+#         here (PF-5c, ruled 2026-12-09); said once for every such case,
+#         the repair and 'hwut.help' named (run O-58). MEASURED before (bundle 31): the
 #         local case kept the root's local 10 s, ok.
 # nested  'platform' inside a platform's block: refused, by position.
 # show    'hwut.config.show' writes the region under 'caps'.
@@ -49,6 +51,14 @@
 #         definition names: refused, a configuration error, by its place.
 # renovate (PF-5c) 'hwut.renovate --apply' moves a header's general caps
 #         under 'platform { local { } }'; the run then reads it.
+# elsewhere (run O-58, ruled 2026-12-11) the header requires 'farcc',
+#         which only platform 'far' announces: 'hwut.renovate --apply'
+#         moves its general caps under 'platform { far { } }' -- the
+#         platform the test runs on by the definitions. MEASURED before
+#         (07afff0 + bundle 44): 'left to you ... names requires' here,
+#         and a 'requires' inherited from a hwut.conf above went
+#         unseen: the caps landed under 'local' (39 refusals on the
+#         author's machine).
 import os
 import re
 import shutil
@@ -117,7 +127,12 @@ CASE_DB = {
     "general": "caps { timeout_sec = 5 }",
     "unknown": None,
     "renovate": "caps { timeout_sec = 5 }",
+    "elsewhere": 'requires = ["farcc"]\n#   caps { timeout_sec = 5 }',
 }
+ELSEWHERE_ROOT_CONF = ('hwut {\n    platform = [ { name = "local" }\n'
+                       '                 { name = "far", kind = "board", '
+                       'check = "true",\n'
+                       '                   tools = ["farcc"] } ]\n}\n')
 UNKNOWN_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 10\n"
                      "        platform { nowhere { timeout_sec = 1 } } } }\n}\n")
 NONE_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 1\n"
@@ -126,15 +141,23 @@ NONE_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 1\n"
 if "--hwut-info" in sys.argv:
     print("Caps per platform: 'caps { platform { <name> { ... } } }';")
     print("CHOICES: root, header, other, nested, show, none, general, "
-          "unknown, renovate;")
+          "unknown, renovate, elsewhere;")
     sys.exit(0)
 
 CHOICE = sys.argv[1]
 ROOT = tree(CASE_DB[CHOICE],
             {"none": NONE_ROOT_CONF,
-             "unknown": UNKNOWN_ROOT_CONF}.get(CHOICE, ROOT_CONF))
+             "unknown": UNKNOWN_ROOT_CONF,
+             "elsewhere": ELSEWHERE_ROOT_CONF}.get(CHOICE, ROOT_CONF))
+if CHOICE == "elsewhere":
+    with open(os.path.join(ROOT, "HWUT_ROOT", "tools.rst"), "w") as fh:
+        fh.write("[[farcc]]\n    The far cross compiler.\n")
 try:
-    if CHOICE == "renovate":
+    if CHOICE == "elsewhere":
+        face(ROOT, "renovate", "--apply")
+        with open(os.path.join(ROOT, "TEST", "test-slow.sh")) as fh:
+            print("    test-slow.sh, line 5: %s" % fh.read().split("\n")[4])
+    elif CHOICE == "renovate":
         face(ROOT, "renovate", "--apply")
         with open(os.path.join(ROOT, "TEST", "test-slow.sh")) as fh:
             print("    test-slow.sh, line 4: %s" % fh.read().split("\n")[3])

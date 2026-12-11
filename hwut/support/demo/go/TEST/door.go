@@ -1,7 +1,7 @@
 // @hwut {
 //     title   = "Demo: a door's state machine, watched by a pype"
 //     build   { framework = "make", target = "%.exe"
-//               caps { platform { local { file_size_mb = 256 } } } }
+//               caps { platform { linux { file_size_mb = 256 } } } }
 //     pype    = "door.pype"
 //     choices {
 //         kept   { features = ["$p", "$p.pype.fsm_law_kept"] }

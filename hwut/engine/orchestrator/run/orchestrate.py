@@ -30,6 +30,7 @@ ______________________________________________________________________________
 """
 import asyncio
 import os
+import re
 from dataclasses import dataclass, replace
 from datetime    import datetime, timezone
 
@@ -1525,9 +1526,9 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                                case_platform      = case_platform)
     #  A CASE'S CONFIGURATION ERROR, as a directory's: refused before the
     #  run (P-2, P-5, P-8), attributed to no test run (P-4).
-    configuration_list = list(dict.fromkeys(
+    configuration_list = caps_grouped(list(dict.fromkeys(
         reason for entry in tree_plan for _name, reason in entry.refused_tuple
-        if configuration_refusal_f(reason)))
+        if configuration_refusal_f(reason))))
     if configuration_list:
         raise PlatformRefused(("\n" + " " * 9).join(configuration_list))
     #  THE PLATFORMS THE RUN'S APPLICATIONS RUN ON (plan/50 PF-C, PF-3):
@@ -1574,6 +1575,44 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                    host_part_tuple = tuple(host_part_list))
 
 
+
+
+#  A CASE'S CAPS FOR ANOTHER PLATFORM, as the case gate words it.
+_CAPS_ELSEWHERE_RE = re.compile(
+    r"^%s (\S+): 'caps' names platform '([^']+)'; the test runs on "
+    r"'([^']+)'" % re.escape(CONFIGURATION_OPENER))
+
+
+def caps_grouped(reason_list):
+    """
+    RETURN: list of str, 'reason_list' with every refusal of caps naming
+            another platform said ONCE (ruled 2026-12-11, run O-58): the
+            first case, how many more, the repair and where it is
+            explained --
+
+                CONFIGURATION: 'caps' names a platform the test does not
+                run on: support/demo/go/TEST/build.go:4:36 names 'local',
+                runs on 'linux'; and 38 more => 'hwut.sanitize.propose
+                --caps'; every file in 'hwut.help'
+
+            in the place of the first; every other reason as it stands.
+    """
+    match_list = [(i, m) for i, m in
+                  ((i, _CAPS_ELSEWHERE_RE.match(r))
+                   for i, r in enumerate(reason_list)) if m]
+    if not match_list: return reason_list
+    first_i, first = match_list[0]
+    more_n = len(match_list) - 1
+    text = ("%s 'caps' names a platform the test does not run on: %s "
+            "names '%s', runs on '%s'%s => 'hwut.sanitize.propose --caps'"
+            "; every file in 'hwut.help'"
+            % (CONFIGURATION_OPENER, first.group(1), first.group(2),
+               first.group(3),
+               "; and %i more" % more_n if more_n else ""))
+    drop_set = {i for i, _ in match_list}
+    return [text if i == first_i else r
+            for i, r in enumerate(reason_list)
+            if i == first_i or i not in drop_set]
 
 def _local_scripted_f(defined):
     """

@@ -2108,3 +2108,60 @@ DECISION  'local' takes the five step scripts, run here in the project's
           'local-keys' (its fault's words).
 COST      With a 'local' script, every local test waits for local's
           launch, as a container's tests wait for theirs.
+
+O-58  CAPS FOR ANOTHER PLATFORM: REFUSED, SAID ONCE, HEALED BY SANITIZE
+      (ruled 2026-12-11)
+PROBLEM   On the author's machine (07afff0 + bundle 43) 'hwut' refused 39
+          cases, one CONFIGURATION line each: "'caps' names platform
+          'local'; the test runs on 'linux'". ROOT: the O-47 migration
+          ('hwut.renovate') moved every general cap under 'local' where
+          the header and its own hwut.conf named no 'requires' -- it never
+          asked where the test runs; the go, rust and verilator demos
+          inherit their 'requires' from above and run on 'linux'. Their
+          hwut.conf blocks for 'local' were SILENTLY UNUSED: those caps
+          were lost. My gate excluded 'linux', and the cases fell outside
+          the wish unseen. The author: "would that not be a job for
+          'hwut.sanitize'. Actually, that is a case where a single note
+          would be appropriate mentioning one case and hwut.help
+          elaborate"; "(a) of course, we cannot run with a configuration
+          that is not functional. that would mean we run in an
+          unspecified manner".
+DECISION  (a) THE CASE STAYS REFUSED before the run (O-47), exit 2 -- a
+          test never runs under caps written for another platform.
+          SAID ONCE: every such refusal folds into one line
+          ('caps_grouped'): the first case, its platforms, how many more,
+          the repair and where it is explained --
+              CONFIGURATION: 'caps' names a platform the test does not
+              run on: support/demo/go/TEST/build.go:4:36 names 'local',
+              runs on 'linux'; and 38 more => 'hwut.sanitize.propose
+              --caps'; every file in 'hwut.help'
+          'hwut.help' carries the section CAPS FOR ANOTHER PLATFORM: what
+          it means, how it is healed, every header and hwut.conf.
+          HEALED BY SANITIZE: aspect 'caps' (in a bare proposal too),
+          kind 'caps-elsewhere', verb and face 'hwut.sanitize.move_caps
+          <dir>/<file> <platform>': every caps block of the carrier for
+          another platform made one of the platform its tests run on,
+          a block standing for it keeping its own words. A hwut.conf
+          whose tests run on several platforms is left to the author,
+          said. 'script_caps' is never moved: a directory's scripts run
+          on 'local' (O-45).
+          THE PLATFORM BY THE DEFINITIONS ALONE ('bubble.
+          declared_platform_of', 'required_platform_of'): the first
+          defined platform announcing every tool the directory (inherited)
+          and the header require -- what the run binds with every
+          platform specified, on any machine; no probe, no reachability.
+          'hwut.renovate' takes the same platform now (a header read from
+          its text: the ones renovated do not parse yet); several: left
+          to the author.
+          THE TREE REPAIRED by 'hwut.sanitize.apply' of the proposal: 54
+          files (headers and hwut.conf of the demos and test_writing).
+          FOUND ON THE WAY: 'is_ready' stood on 'local' and 'container'
+          only; 'hwut.help' crashed on a board or ssh platform
+          (AttributeError). The base answers it from 'check' now.
+          MEASURED: services test-sanitize-caps.py (grouped, help,
+          propose, apply, several, refused); run test-caps-platform.py
+          'other' (the one line), 'elsewhere' (renovate to the test's
+          platform); test-board.py 'ready'.
+COST      THE GATE ASKS 'linux' TOO: a configuration pass with every
+          platform specified ('hwut.plan' over the tree) beside the
+          census, which still excludes it.

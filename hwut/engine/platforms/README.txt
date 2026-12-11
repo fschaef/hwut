@@ -120,7 +120,10 @@ does not reach the tool (its working directory does); stdin passes, a
 terminal does not. A tool's probe ('HWUT_ROOT/tools.rst') is not run in
 the container yet: a declared tool is taken as there.
 
-UNTIL ITS CUT: 'is_ready()' (PF-3) stands as a method.
+'is_ready()' (PF-3) stands on every platform: the base answers from
+'check' -- the kind's and the entry's script; a container adds its image
+still to build (run O-58: a board and an ssh host had none, and
+'hwut.help' crashed on them).
 
 SPEC:  adm/WORK/spec/50-platform.txt, section 1; adm/WORK/spec/42-
        platforms.txt, sections 4 (the services) and 5 (the stream).

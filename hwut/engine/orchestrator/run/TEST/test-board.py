@@ -9,6 +9,7 @@
 #         one-job { features = ["engine.orchestrator.run.board"] }
 #         tool    { features = ["engine.orchestrator.run.board", "engine.orchestrator.plan.probe_per_system"] }
 #         scripts { features = ["engine.orchestrator.run.board", "engine.platforms.step_scripts"] }
+#         ready   { features = ["engine.orchestrator.run.board"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }
@@ -26,7 +27,7 @@
 # MEASURED BEFORE (bundle 34): 'board' was "kind 'board' is not known --
 # known: container".
 #
-# CHOICES: flash, absent, entry, one-job, tool, scripts;
+# CHOICES: flash, absent, entry, one-job, tool, scripts, ready;
 #
 # flash    the board there: 'check' passes; d1's deploy flashes 'd1.img'
 #          over the tty, its test asks the board and finds the image;
@@ -53,6 +54,11 @@
 #          said, the cases ok, exit 4 (the platform's, O-43). MEASURED before (07afff0 + bundle 41): 'setup' was
 #          "not a 'board' key", and a 'teardown' never ran -- no TEARDOWN
 #          task was planned.
+# ready    'is_ready', which 'hwut.help' asks of every platform a
+#          directory needs: a board whose check passes, and one whose
+#          check fails -- (False, the remedy). MEASURED before (07afff0
+#          + bundle 44): AttributeError, 'Board' had no 'is_ready';
+#          'hwut.help' crashed on a tree with a board (run O-58).
 import os
 import re
 import shutil
@@ -278,9 +284,18 @@ def test_scripts():
     stopped(emulator_dir, process)
 
 
+def test_ready():
+    """RETURN: None. A board's readiness, as 'hwut.help' asks it."""
+    sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
+    from hwut.engine import platforms
+    for check in ("true", "echo no probe attached >&2; exit 2"):
+        print("check %-40s %s" % (repr(check), platforms.of(
+            "emu", {"kind": "board", "check": check}).is_ready()))
+
+
 if "--hwut-info" in sys.argv:
     print("A board: checked by its command, flashed by a deploy, one job;")
-    print("CHOICES: flash, absent, entry, one-job, tool, scripts;")
+    print("CHOICES: flash, absent, entry, one-job, tool, scripts, ready;")
     sys.exit(0)
 
 {"flash":   test_flash,
@@ -288,6 +303,7 @@ if "--hwut-info" in sys.argv:
  "entry":   test_entry,
  "one-job": test_one_job,
  "tool":    test_tool,
- "scripts": test_scripts}[sys.argv[1]]()
+ "scripts": test_scripts,
+ "ready":   test_ready}[sys.argv[1]]()
 print("SUCCESS: a board runs its tests here, one at a time.")
 print("<hwut-end>")

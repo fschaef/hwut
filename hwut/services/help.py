@@ -64,6 +64,12 @@ DESCRIPTION
        the rest, or an anti-label of those directories with
        '--label "NOT <label>"'. Judged now; nothing is built.
 
+       CAPS FOR ANOTHER PLATFORM, AFTER THAT (run O-58): every test's
+       header and 'hwut.conf' whose caps name a platform its tests do not
+       run on -- the run refuses them in one line and points here: what
+       it means, every file, and 'hwut.sanitize.move_caps' that heals it.
+       Judged now.
+
        A FILE THAT IS NOT SEEN is one the globs of 'ignore' in 'hwut.conf'
        name -- a name without '/' in every directory below, a glob with
        '/' anchored at that conf's directory, like '.gitignore'. Any other
@@ -555,6 +561,56 @@ def platform_line_list(directory, wish):
     return line_list
 
 
+#  THE CAPS PART (run O-58): what the next run refuses, judged now.
+CAPS_HEADING_STR = "CAPS FOR ANOTHER PLATFORM -- the next run refuses them"
+
+
+def caps_line_list(directory):
+    """
+    RETURN: list of str, the caps part -- every carrier below 'directory'
+            (a test's header, a 'hwut.conf') whose caps name a platform
+            its tests do not run on ('sanitize.caps_issue_list'): what
+            it means, how it is healed, and CONCERNED, one line each.
+            Empty where none stands, or no tree bounds 'directory'.
+    """
+    from . import sanitize
+    from ..engine.orchestrator.exploration.tree_explorer import \
+        RootConfMissing, explore_tree_stream
+    concerned, left = [], []
+    try:
+        for where, result in explore_tree_stream(directory):
+            if result is None or result.fault_list: continue
+            path = os.path.normpath(os.path.join(directory, where))
+            found, refused = sanitize.caps_issue_list(path, result)
+            for issue in found:
+                concerned.append("%-44s %s, runs on '%s'"
+                                 % (os.path.normpath(os.path.join(
+                                        where, issue.word_tuple[0])),
+                                    issue.note, issue.word_tuple[1]))
+            left.extend(r.replace(os.path.abspath(directory) + os.sep, "")
+                        for r in refused)
+    except (RootConfMissing, OSError):
+        return []
+    if not concerned and not left: return []
+    return ["A test's header or a 'hwut.conf' states caps for a platform",
+            "its tests do not run on. The run refuses those tests before it",
+            "begins: a test never runs under caps written for another",
+            "platform -- that would be a run in an unspecified manner",
+            "(run O-47, O-58). The platform a test runs on is the first",
+            "the root defines that announces every tool it requires.",
+            "",
+            "In order to heal, write the block for the platform the tests",
+            "run on. 'hwut.sanitize.move_caps <dir>/<file> <platform>' does",
+            "it for one file; for all of them:",
+            "    hwut.sanitize.propose --caps -o heal.txt",
+            "    hwut.sanitize.apply heal.txt",
+            "A 'hwut.conf' whose tests run on several platforms is left to",
+            "you: one block per platform.",
+            "",
+            "CONCERNED:"] + ["    " + line for line in concerned] \
+           + ["    %s" % line for line in left]
+
+
 def installed_line(directory):
     """
     RETURN: str, 'INSTALLED: hwut <version> -- no 'HWUT_ROOT/setup.conf' in or
@@ -632,8 +688,10 @@ def main(argv=None, write=None):
     unregistered  = unregistered_of(directory)
     platform_list = platform_line_list(directory,
                                        with_targets(wish, word_list))
+    caps_list     = caps_line_list(directory)
     if not occurrence_db and not coverage_db and not uncapped_db \
-       and not nonsense_list and not unregistered and not platform_list:
+       and not nonsense_list and not unregistered and not platform_list \
+       and not caps_list:
         write("nothing to explain: no case below '%s' failed for a "
               "reason other than a plain difference from GOOD" % directory)
         return E_ExitCode.EMPTY
@@ -723,6 +781,16 @@ def main(argv=None, write=None):
             write("")
         write(PLATFORM_HEADING_STR)
         for line in platform_list:
+            write(("    " + line) if line else "")
+    #  CAPS FOR ANOTHER PLATFORM, last (run O-58): the run's one line on
+    #  it, said out -- every carrier, and the repair.
+    if caps_list:
+        if occurrence_db or coverage_db or uncapped_db or nonsense_list \
+           or unregistered or platform_list:
+            write("")
+        write(CAPS_HEADING_STR)
+        write("")
+        for line in caps_list:
             write(("    " + line) if line else "")
     return E_ExitCode.OK
 

@@ -1,7 +1,7 @@
 // @hwut {
 //     title      = "TriggerDispatcher: schedule, priority, and the end of time"
 //     build      { framework = "make", target = "%.exe"
-//                  caps { platform { local { memory_mb = 2048 } } } }
+//                  caps { platform { linux { memory_mb = 2048 } } } }
 //     choices {
 //         abstract    { features = ["test_writing_support.verilog.timeline"] }
 //         cancel      { features = ["test_writing_support.verilog.timeline"] }

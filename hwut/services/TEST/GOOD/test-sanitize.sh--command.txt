@@ -37,14 +37,14 @@ STDOUT {
 --- words that spell no command:
 STATUS: 2
 STDOUT {
-    REFUSED: 'hwut.sanitize' does nothing alone -- 'frget' is no command -- did you mean 'forget'? => one of hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.rename, hwut.sanitize.unlink_feature, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root
+    REFUSED: 'hwut.sanitize' does nothing alone -- 'frget' is no command -- did you mean 'forget'? => one of hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.move_caps, hwut.sanitize.unlink_good, hwut.sanitize.rename, hwut.sanitize.unlink_feature, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root
     usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
            faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget,
                   hwut.sanitize.book, hwut.sanitize.remark,
-                  hwut.sanitize.unlink_good, hwut.sanitize.rename,
-                  hwut.sanitize.unlink_feature, hwut.sanitize.ignore,
-                  hwut.sanitize.run, hwut.sanitize.root; a whole proposal:
-                  'hwut.sanitize.propose', 'hwut.sanitize.apply'
+                  hwut.sanitize.move_caps, hwut.sanitize.unlink_good,
+                  hwut.sanitize.rename, hwut.sanitize.unlink_feature,
+                  hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a
+                  whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
 }
 STATUS: 2
 STDOUT {
@@ -53,14 +53,14 @@ STDOUT {
 }
 STATUS: 2
 STDOUT {
-    REFUSED: 'hwut.sanitize' does nothing alone => one of hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.unlink_good, hwut.sanitize.rename, hwut.sanitize.unlink_feature, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root
+    REFUSED: 'hwut.sanitize' does nothing alone => one of hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.move_caps, hwut.sanitize.unlink_good, hwut.sanitize.rename, hwut.sanitize.unlink_feature, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root
     usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
            faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget,
                   hwut.sanitize.book, hwut.sanitize.remark,
-                  hwut.sanitize.unlink_good, hwut.sanitize.rename,
-                  hwut.sanitize.unlink_feature, hwut.sanitize.ignore,
-                  hwut.sanitize.run, hwut.sanitize.root; a whole proposal:
-                  'hwut.sanitize.propose', 'hwut.sanitize.apply'
+                  hwut.sanitize.move_caps, hwut.sanitize.unlink_good,
+                  hwut.sanitize.rename, hwut.sanitize.unlink_feature,
+                  hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root; a
+                  whole proposal: 'hwut.sanitize.propose', 'hwut.sanitize.apply'
 }
 --- the space form names the face; 'unlink' names both:
 STATUS: 2

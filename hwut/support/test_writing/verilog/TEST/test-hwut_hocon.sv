@@ -1,7 +1,7 @@
 // @hwut {
 //     title      = "HOCON parser: subset (A), annotated tree"
 //     build      { framework = "make", target = "%.exe"
-//                  caps { platform { local { memory_mb = 2048 } } } }
+//                  caps { platform { linux { memory_mb = 2048 } } } }
 //     choices {
 //         comments  { features = ["test_writing_support.verilog.hocon"] }
 //         faults    { features = ["test_writing_support.verilog.hocon"] }

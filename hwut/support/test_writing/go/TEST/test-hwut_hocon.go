@@ -1,7 +1,7 @@
 // @hwut {
 //     title      = "HOCON parser: subset (A), annotated tree"
 //     build      { framework = "make", target = "%.exe"
-//                  caps { platform { local { file_size_mb = 256 } } } }
+//                  caps { platform { linux { file_size_mb = 256 } } } }
 //     choices {
 //          comments  { features = ["test_writing_support.go.hocon"] }
 //          faults    { features = ["test_writing_support.go.hocon"] }

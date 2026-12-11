@@ -1,7 +1,7 @@
 // @hwut {
 //     title     = "Demo: a terminal program's screen, as a person sees it"
 //     build     { framework = "make", target = "%.exe"
-//                 caps { platform { local { timeout_sec = 900 } } } }
+//                 caps { platform { linux { timeout_sec = 900 } } } }
 //     tolerance { regions    = false
 //                 comment    = false
 //                 whitespace = false }

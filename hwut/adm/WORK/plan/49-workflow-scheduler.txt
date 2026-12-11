@@ -97,8 +97,8 @@ STATE
                     LEFT: engine/display reads a SESSION kind
                     tolerantly (RENAME cut); hwut.plan does not say
                     which choices share a process (not ruled); C-13.
-    standing open:  P-1 '--dbd' (section OPEN). The C-n of spec/49: not
-                    yet struck or nodded; built as they stand.
+    standing open:  the C-n of spec/49: not yet struck or nodded; built
+                    as they stand. (P-1 ruled and done, run O-54.)
 
 ______________________________________________________________________________
 
@@ -117,7 +117,7 @@ M-2     'b' is today's shorthand of 'bundled' (strategy.py 347); C-6
         gives it to 'big-chunk-first'. No page uses 'b'.
 M-3     '--dbd' / '--directory-by-directory' (services/run.py 141, 571)
         is today 'linear' with the DEFAULT order. spec/49 does not name
-        it. -> OPEN P-1.
+        it. -> P-1 (ruled, removed: run O-54).
 M-4     READERS of the classes that go: services/run.py,
         services/lib/run/stability.py (words_of), services/help.py,
         engine/orchestrator/scheduler/TEST/test-scheduler.py (335 lines,
@@ -345,7 +345,7 @@ P-C13   'orchestrator(strategy=None)' is LINEAR. 'hwut.cov.run' names
         '--jobs' says (coverage D-22; test-face-words.sh
         'coverage_serial').
 P-C14   '--dbd' reads '--strategy=linear', the sentence its own help
-        said. P-1 stays open.
+        said. [Superseded: '--dbd' removed, run O-54.]
 P-C15   A dispatcher that raises: 'fault' at once; the directory's
         'dir-done' when its last running task has ended (it was at
         once, the running tasks orphaned).
@@ -426,7 +426,10 @@ ______________________________________________________________________________
 
 OPEN
 
-P-1     '--dbd' ('--directory-by-directory'). Today: 'linear' with the
+P-1     RULED AND DONE 2026-12-10 (run O-54): "if --dbd is a spelling
+        for linear, remove it" -- removed; '--dbd' is refused as any
+        unknown option. The fork as it stood:
+        '--dbd' ('--directory-by-directory'). Today: 'linear' with the
         default order. After U-56/U-78 'linear' is one flow in name
         order and '--deterministic' is its second spelling.
           (a) '--dbd' is RETIRED, refused with the remedy

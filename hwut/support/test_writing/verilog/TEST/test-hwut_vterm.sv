@@ -1,7 +1,7 @@
 // @hwut {
 //     title      = "A terminal's screen read by a test: libvterm through DPI-C."
 //     build      { framework = "make", target = "%.exe"
-//                  caps { platform { local { memory_mb = 2048 } } } }
+//                  caps { platform { linux { memory_mb = 2048 } } } }
 //     choices {
 //         attributes { features = ["test_writing_support.verilog.vterm"] }
 //         colours    { features = ["test_writing_support.verilog.vterm"] }

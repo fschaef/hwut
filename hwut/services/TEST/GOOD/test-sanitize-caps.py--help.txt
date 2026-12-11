@@ -1,0 +1,22 @@
+CAPS FOR ANOTHER PLATFORM -- the next run refuses them
+    A test's header or a 'hwut.conf' states caps for a platform
+    its tests do not run on. The run refuses those tests before it
+    begins: a test never runs under caps written for another
+    platform -- that would be a run in an unspecified manner
+    (run O-47, O-58). The platform a test runs on is the first
+    the root defines that announces every tool it requires.
+
+    In order to heal, write the block for the platform the tests
+    run on. 'hwut.sanitize.move_caps <dir>/<file> <platform>' does
+    it for one file; for all of them:
+        hwut.sanitize.propose --caps -o heal.txt
+        hwut.sanitize.apply heal.txt
+    A 'hwut.conf' whose tests run on several platforms is left to
+    you: one block per platform.
+
+    CONCERNED:
+        test-one.sh                                  names 'local', runs on 'far'
+        test-two.sh                                  names 'local', runs on 'far'
+        hwut.conf                                    names 'local', runs on 'far'
+SUCCESS: caps for another platform are said once and healed.
+<hwut-end>

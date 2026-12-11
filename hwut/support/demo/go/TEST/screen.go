@@ -1,7 +1,7 @@
 // @hwut {
 //     title     = "Demo: a terminal program's screen, as a person sees it"
 //     build     { framework = "make", target = "%.exe"
-//                 caps { platform { local { file_size_mb = 256 } } } }
+//                 caps { platform { linux { file_size_mb = 256 } } } }
 //     tolerance { regions    = false
 //                 comment    = false
 //                 whitespace = false }

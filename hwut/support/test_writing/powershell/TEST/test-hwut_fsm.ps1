@@ -10,7 +10,7 @@
 #         report    { features = ["test_writing_support.powershell.fsm"] }
 #         syntax    { features = ["test_writing_support.powershell.fsm"] }
 #     }
-#     caps { platform { local { file_size_mb = 2097152 } } }
+#     caps { platform { linux { file_size_mb = 2097152 } } }
 #     interactive = true
 # }
 #

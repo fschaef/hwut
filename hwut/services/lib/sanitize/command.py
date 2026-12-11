@@ -92,6 +92,7 @@ ARITY_DB = {
     "ignore": (1, 1, "<dir>/<file>"),
     "run":    (2, 2, "<dir> <target>"),
     "root":   (1, 1, "<dir>"),
+    "move_caps": (2, 2, "<dir>/<file> <platform>"),
 }
 assert set(ARITY_DB) == set(sanitize.VERB_TUPLE)
 
@@ -579,6 +580,40 @@ class CContext:
         #  the head -- as a run writes it.
         bookkeeper.note_nominal_remark(test, choice, "stdout",
                                        list(issue.payload))
+        self._touch_set.add(directory)
+        return CDone(E_Done.DONE)
+
+    def _do_move_caps(self, word_tuple):
+        """RETURN: CDone -- every caps block of the carrier naming a
+                   platform its tests do not run on made one of
+                   'platform' (run O-58); NOTHING where none stands;
+                   REFUSED where the tests run elsewhere, or on several."""
+        from ...renovate import caps_platform_moved
+        from ....engine.orchestrator.exploration import finder
+        path     = self.path_of(word_tuple[0])
+        platform = word_tuple[1]
+        directory, file = os.path.split(path)
+        if not os.path.isfile(path):
+            return CDone(E_Done.NOTHING, "no such file stands")
+        result, refusal = self._explored(directory)
+        if refusal is not None: return refusal
+        found, refused = sanitize.caps_issue_list(directory, result)
+        issue = next((i for i in found if i.word_tuple[0] == file), None)
+        if issue is None:
+            return CDone(E_Done.NOTHING if not refused else E_Done.REFUSED,
+                         "its caps name no platform its tests do not run "
+                         "on" if not refused
+                         else refused[0].replace(self.base + os.sep, ""))
+        if issue.word_tuple[1] != platform:
+            return CDone(E_Done.REFUSED, "its tests run on '%s', not '%s'"
+                                         % (issue.word_tuple[1], platform))
+        from ...renovate import caps_platform_name_set
+        conf_f = (file == finder.CONF_NAME)
+        with open(path, encoding="utf-8") as fh: text = fh.read()
+        for named in sorted(caps_platform_name_set(text, conf_f)):
+            if named != platform:
+                text = caps_platform_moved(text, conf_f, named, platform)
+        with open(path, "w", encoding="utf-8") as fh: fh.write(text)
         self._touch_set.add(directory)
         return CDone(E_Done.DONE)
 

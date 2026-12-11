@@ -1,0 +1,4 @@
+$ run --plain   [exit 2]
+    REFUSED: CONFIGURATION: 'caps' names a platform the test does not run on: test-one.sh:4:23 names 'local', runs on 'far'; and 1 more => 'hwut.sanitize.propose --caps'; every file in 'hwut.help'
+SUCCESS: caps for another platform are said once and healed.
+<hwut-end>

@@ -322,6 +322,40 @@ def application_platform(decision, app_set, test):
     return None
 
 
+def declared_platform_of(directory, app_set, test):
+    """
+    RETURN: str, the platform the test application 'test' of 'directory'
+            runs on BY THE DEFINITIONS ALONE -- the first platform the
+            root defines announcing every tool its directory (inherited
+            down the hwut.conf files) and its header require; 'local'
+            where nothing is required. What 'hwut.run' binds it to with
+            every platform specified, on any machine: no probe, no
+            reachability is asked.
+            None, where no definition announces them all.
+    """
+    return required_platform_of(directory,
+                                application_required_tuple(app_set, test))
+
+
+def required_platform_of(directory, own_required=()):
+    """
+    RETURN: str, the first platform the root defines announcing every tool
+            the directory requires (inherited down the hwut.conf files)
+            and 'own_required' -- an application's header's, read by
+            whoever has it; 'local' where nothing is required.
+            None, where no definition announces them all.
+    """
+    from ..exploration.tree_explorer import own_requires
+    outermost = root_conf_directory(directory)
+    defined   = ascended_spec(outermost)[0].platform_tuple or ()
+    required  = tuple(dict.fromkeys(
+                    tuple(ascended_spec(directory)[0].requires_tuple or ())
+                    + tuple(own_requires(directory))
+                    + tuple(own_required or ())))
+    found = candidate_tuple(required, defined)
+    return found[0] if found else None
+
+
 def case_refusal(decision, app_set, test, choice):
     """
     RETURN: str, why the case may not run, one of

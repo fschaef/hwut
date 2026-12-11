@@ -1,7 +1,7 @@
 // @hwut {
 //     title      = "space_iterator: every combination of a parameter basis"
 //     build      { framework = "make", target = "%.exe"
-//                  caps { platform { local { file_size_mb = 256 } } } }
+//                  caps { platform { linux { file_size_mb = 256 } } } }
 //     choices {
 //          product { features = ["test_writing_support.go.space"] }
 //          edges   { features = ["test_writing_support.go.space"] }

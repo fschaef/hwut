@@ -4,7 +4,7 @@
 #         edges   { features = ["test_writing_support.powershell.space"] }
 #         product { features = ["test_writing_support.powershell.space"] }
 #     }
-#     caps { platform { local { file_size_mb = 2097152 } } }
+#     caps { platform { linux { file_size_mb = 2097152 } } }
 #     interactive = true
 # }
 #

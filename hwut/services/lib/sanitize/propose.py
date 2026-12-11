@@ -101,6 +101,14 @@ candidates.
                 id is near. A faulty file of ids, a link to a definition
                 and a '$<name>' nobody names are said on stderr as NOTEs:
                 nothing is proposed for them.
+    --caps      CAPS FOR ANOTHER PLATFORM (run O-58): a test's header or a
+                'hwut.conf' whose 'caps' name a platform its tests do not
+                run on -- the run refuses them. Healed by 'move_caps
+                <dir>/<file> <platform>': every such block made one of the
+                platform the tests run on, by the definitions alone. A
+                'hwut.conf' whose tests run on several platforms is said
+                on stderr, left to the author. 'script_caps' is never
+                moved: a directory's scripts run on 'local'.
     (no option) A TREE WITHOUT A BOUNDARY (E-25): where no
                 'HWUT_ROOT/setup.conf' stands in or above the directory, the
                 proposal is 'root <dir>' and nothing else -- nothing

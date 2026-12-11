@@ -1,0 +1,35 @@
+$ apply heal.txt   [exit 0]
+    ==============================================================================
+    EXECUTION:
+    ------------------------------------------------------------------------------
+     move_caps a/TEST/test-one.sh far ..................................... [DONE]
+     move_caps a/TEST/test-two.sh far ..................................... [DONE]
+     move_caps a/TEST/hwut.conf far ....................................... [DONE]
+    ==============================================================================
+    Done 3/3
+    TOUCHED (the re-run trigger): 2 test application(s)
+    a/TEST/hwut.conf: script_caps { platform { local { timeout_sec = 20 } } }
+    a/TEST/hwut.conf: app_defaults { caps { platform { far { timeout_sec = 30 } } } }
+    a/TEST/test-one.sh: #   caps { platform { far { timeout_sec = 5 } } }
+    a/TEST/test-two.sh: #   caps { platform { far { memory_mb = 512 } } }
+$ propose --caps   [exit 3]
+    # hwut.sanitize.propose -- in '.': caps
+    #
+    # One command per line, '<command> <concerned entity>', the entity
+    # relative to the directory this was written in. Put '#' before a
+    # line, or delete it, to leave it undone; then
+    #
+    #     hwut.sanitize.apply <this file>
+    #
+    # Every command judges again before it acts.
+    
+    # nothing to sanitize
+    NOTE: b/TEST/hwut.conf: caps name 'board'; its tests run on 'far', 'local' -- write the blocks per platform yourself
+$ plan    [exit 3]
+    WISH: (all)
+    REFUSED: test-one.sh -- no nominal stands in GOOD/: not accepted, not run
+    REFUSED: test-two.sh -- no nominal stands in GOOD/: not accepted, not run
+    RUN PLAN: 0 task(s) in 0 directories; strategy big-chunk-first
+        (none)
+SUCCESS: caps for another platform are said once and healed.
+<hwut-end>

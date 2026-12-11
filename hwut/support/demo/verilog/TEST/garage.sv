@@ -1,7 +1,7 @@
 // @hwut {
 //     title    = "Demo: a garage's space counter -- a space, a stream and races, generated"
 //     build    { framework = "make", target = "%.exe"
-//                caps { platform { local { memory_mb = 2048  file_size_mb = 256  disk_mb = 1024 } } } }
+//                caps { platform { linux { memory_mb = 2048  file_size_mb = 256  disk_mb = 1024 } } } }
 //     interactive = true
 //     choices {
 //         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]

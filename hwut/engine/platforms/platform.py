@@ -264,6 +264,18 @@ class Platform:
             self._checked_f = False
         return result
 
+    def is_ready(self):
+        """
+        RETURN: (True, ""), the platform can be had now: its 'check' --
+                the kind's and the entry's script -- passes.
+                (False, why), else -- 'why' the check's remedy.
+
+        What 'hwut.help' asks of every platform a directory needs; a kind
+        with more to say (a container's image to build) says it itself.
+        """
+        result = self.check()
+        return (True, "") if result.good_f else (False, result.remedy)
+
     #  THE ENTRY'S SCRIPTS -------------------------------------------------
     @classmethod
     def script_faults(cls, name, spec):

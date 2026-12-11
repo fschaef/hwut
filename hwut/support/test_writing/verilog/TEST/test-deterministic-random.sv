@@ -1,7 +1,7 @@
 // @hwut {
 //     title      = "DeterministicStream RNG and SelectionMarker spread"
 //     build      { framework = "make", target = "%.exe"
-//                  caps { platform { local { memory_mb = 2048 } } } }
+//                  caps { platform { linux { memory_mb = 2048 } } } }
 //     choices {
 //         gauss      { features = ["test_writing_support.verilog.random"] }
 //         primitives { features = ["test_writing_support.verilog.random"] }

@@ -128,7 +128,7 @@ TRANSIENT_ROOT_TUPLE   = OWN_GROUND_NAME_TUPLE    # services E-24
 #  What a bare proposal asks about. Not the targets: running somebody's
 #  script is never implied.
 ASPECT_TUPLE = ("session", "lock", "out", "directories", "orphans", "books",
-                "constraints", "links", "relations")
+                "constraints", "links", "relations", "caps")
 #  Asked for by name only; a bare proposal never takes the candidates.
 EXPLICIT_ASPECT_TUPLE = ("transient", "wallflowers")
 
@@ -198,6 +198,14 @@ ISSUE_KIND_TUPLE = (
         "'remark' writes each finding into the nominal after the line that",
         "caused it -- a variable never bound at the head -- and stains the",
         "book 'constraint'. Nothing is removed; mend the nominal.")),
+    CIssueKind("caps-elsewhere", "move_caps", (
+        "CAPS FOR ANOTHER PLATFORM: a header's or a 'hwut.conf''s caps name",
+        "a platform its tests do not run on -- the run refuses them before",
+        "it begins, not run in an unspecified manner (run O-47, O-58).",
+        "'move_caps <dir>/<file> <platform>' makes every such block one of",
+        "the platform its tests run on, by the definitions alone; a block",
+        "standing for that platform keeps its own words. A 'hwut.conf'",
+        "whose tests run on several platforms is left to you, said.")),
     CIssueKind("link-broken", "unlink_good", (
         "LINK NAMES NOTHING: a '.link' stands in place of a case's GOOD and",
         "cannot be followed -- its text is gone, it names another link,",
@@ -1007,6 +1015,55 @@ def constraint_issue_list(directory, result):
     return issue_list
 
 
+def caps_issue_list(directory, result):
+    """
+    RETURN: [0] list[CIssue], one 'caps-elsewhere' per carrier of the
+                directory -- a test's header, its 'hwut.conf' -- whose
+                caps name a platform its tests do not run on, and whose
+                tests run on ONE platform: word_tuple (file, platform),
+                'note' the platforms named.
+            [1] list[str], the carriers whose tests run on several
+                platforms: left to the author, said.
+
+    The platform is the definitions' alone ('declared_platform_of'): what
+    the run binds the test to with every platform specified, on any
+    machine.
+    """
+    from .renovate import caps_platform_name_set
+    from ..engine.orchestrator.plan.bubble import declared_platform_of
+    from ..engine.orchestrator.exploration import finder
+    issue_list, note_list = [], []
+    bound_db = {}
+    for name in sorted(result.app_set.app_db):
+        bound_db[name] = declared_platform_of(directory, result.app_set,
+                                              name)
+    def judged(file, conf_f, bound_set):
+        path = os.path.join(directory, file)
+        try:
+            with open(path, encoding="utf-8") as fh: text = fh.read()
+        except (OSError, UnicodeDecodeError):
+            return
+        foreign = sorted(caps_platform_name_set(text, conf_f) - bound_set)
+        if not foreign or None in bound_set: return
+        if len(bound_set) != 1:
+            note_list.append("%s: caps name %s; its tests run on %s -- "
+                             "write the blocks per platform yourself"
+                             % (os.path.join(directory, file),
+                                ", ".join("'%s'" % n for n in foreign),
+                                ", ".join("'%s'" % n
+                                          for n in sorted(bound_set))))
+            return
+        issue_list.append(CIssue("caps-elsewhere", directory,
+                                 (file, next(iter(bound_set))),
+                                 note="names %s" % ", ".join(
+                                     "'%s'" % n for n in foreign)))
+    for name, bound in bound_db.items():
+        judged(name, False, {bound})
+    if bound_db and os.path.isfile(os.path.join(directory, finder.CONF_NAME)):
+        judged(finder.CONF_NAME, True, set(bound_db.values()))
+    return issue_list, note_list
+
+
 def link_issue_list(directory):
     """
     RETURN: list[CIssue], every '.link' in the directory's GOOD/ that is
@@ -1071,6 +1128,10 @@ def directory_issue_list(root, directory, result, aspect_set, wanted_f):
         issue_list.extend(constraint_issue_list(directory, result))
     if "links" in aspect_set:
         issue_list.extend(link_issue_list(directory))
+    if "caps" in aspect_set and not result.fault_list:
+        found, refused = caps_issue_list(directory, result)
+        issue_list.extend(found)
+        note_list.extend(r.replace(directory, where, 1) for r in refused)
 
     if "wallflowers" in aspect_set:
         #  ONE LINE PER FILE NOBODY SPOKE FOR (R-102): the list the run
