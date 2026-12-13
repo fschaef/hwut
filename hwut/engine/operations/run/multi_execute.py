@@ -97,6 +97,7 @@ DESCRIPTION
 ______________________________________________________________________________
 """
 import asyncio
+import os
 from   dataclasses import replace
 import shutil
 from   pathlib import Path
@@ -331,7 +332,8 @@ class MultiExecute(I_MultiProvider):
             return ticket
         out, err = self._sink_pair(token)
         asyncio.ensure_future(self._down.feed(
-            ("run %s %s %s\n" % (token, out, err)).encode()))
+            ("run %s %s %s\n" % (wire_word(token), wire_word(out),
+                                 wire_word(err))).encode()))
         return ticket
 
     def provider(self, choice_name):
@@ -352,11 +354,17 @@ class MultiExecute(I_MultiProvider):
 
     def _sink_pair(self, token):
         """
-        RETURN: (str, str), the RELATIVE sink paths of that token --
-                'TMP/session/<file>--<choice>.out' and '.err'.
+        RETURN: (str, str), the sink paths of that token, ABSOLUTE on the
+                machine the session runs on -- '<test directory>/TMP/
+                session/<file>--<choice>.out' and '.err'.
 
-        Relative, so no machine-chosen absolute path crosses the wire;
-        the app's working directory is the test directory.
+        ABSOLUTE (B-45, ruled 2026-12-13): a choice that changes the
+        working directory must not lose the next choice's sinks. The
+        session is always started by the hwut of the machine it runs on,
+        in that machine's tree under its own HWUT_ROOT; so the path is
+        that root's, never this caller's. A blank or a backslash in it
+        travels escaped ('wire_word'), so a directory with a space is
+        one field on the line.
 
         THE SAME KEY LAW AS A RECORD (configuration.key_name): the
         SOURCE FILE WHOLE, extension and all, then the choice. Named
@@ -367,7 +375,9 @@ class MultiExecute(I_MultiProvider):
         """
         stem = self.configuration.key_name
         if token != "-": stem = "%s--%s" % (stem, token)
-        base = "%s/%s" % (SESSION_DIRECTORY_NAME, stem)
+        base = os.path.join(os.path.abspath(
+                   str(self.configuration.test_directory)),
+                   SESSION_DIRECTORY_NAME, stem)
         return base + ".out", base + ".err"
 
     def _read_sinks(self, token):
@@ -388,6 +398,17 @@ class MultiExecute(I_MultiProvider):
                 errors="surrogateescape" if name == STDOUT else "replace")
             path.unlink()
         return raw_db
+
+
+def wire_word(text):
+    """
+    RETURN: str, 'text' as ONE field of a DOWN line: every backslash
+            and every blank (space, TAB) preceded by a backslash -- 'odd
+            dir' -> 'odd\\ dir'. A text without either travels as it is,
+            so a runner that knows no escape reads what it always read.
+    """
+    return text.replace("\\", "\\\\").replace(" ", "\\ ") \
+               .replace("\t", "\\\t")
 
 
 class ChoiceExecute(I_ProxyProvider, I_ExecuteProvider):

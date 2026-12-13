@@ -484,8 +484,16 @@ def _byte_line(directory, subject, good_path, out_path):
         except OSError:
             return None
     out, good = text_list
-    if not bytes_subject_f(subject, out, good) or out == good: return None
-    return byte_difference_of(subject, out, good)
+    if bytes_subject_f(subject, out, good):
+        if out == good: return None
+        return byte_difference_of(subject, out, good)
+    #  A FILE OF THE BANK OF FORMATS (run O-64): its own sentence -- with
+    #  the exact numbers, the tolerance being the test's, not this page's.
+    from ....engine.operations.run.stage_execute import text_name_f
+    if text_name_f(subject): return None
+    from ....engine.compare.formats import compare
+    ok, said = compare(subject, out, good)
+    return None if ok else said
 
 
 def build_pack(directory, application, choice, raw_f,
@@ -559,7 +567,7 @@ def build_pack(directory, application, choice, raw_f,
                  "choice:        %s"
                  % (choice if choice is not None else "<none>"),
                  "verdict:       %s" % verdict] \
-              + ["bytes:         %s" % line for line in byte_list] \
+              + ["differs:       %s" % line for line in byte_list] \
               + [
                  "status report: %s" % status]
     if provision_line is not None:

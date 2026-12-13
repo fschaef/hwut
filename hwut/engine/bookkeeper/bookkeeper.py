@@ -572,6 +572,60 @@ def nominal_path_list(directory, test, choice=None):
             and name.startswith(prefix_tuple)]
 
 
+
+#  THE BOOK ROW OF AN EXTRA FILE (run O-64): '<choice>//<file>', a
+#  choice-less test's '//<file>'.
+FILE_ROW_MARK = "//"
+
+
+def file_row_key(choice_name, file):
+    """RETURN: str, the book's choice key of the extra file 'file' of the
+    choice 'choice_name' (None: the choice-less test) -- 'a//r.json'."""
+    return "%s%s%s" % (choice_name or "", FILE_ROW_MARK, file)
+
+
+def file_row_split(choice_key):
+    """
+    RETURN: (str, str), a file row's choice (None for a choice-less test)
+            and its file -- 'a//r.json' -> ('a', 'r.json');
+            None, where 'choice_key' is no file row.
+    """
+    if FILE_ROW_MARK not in choice_key: return None
+    choice, _, file = choice_key.partition(FILE_ROW_MARK)
+    return (choice or None), file
+
+
+def _base_choice_key(choice_key):
+    """RETURN: str, the book's choice key that 'choice_key' belongs to --
+    a file row's choice ('<none>' for a choice-less test's), else
+    'choice_key' itself."""
+    split = file_row_split(choice_key)
+    if split is None: return choice_key
+    return NO_CHOICE_KEY if split[0] is None else split[0]
+
+
+def _file_rows_booked(choice_db, choice_name, result):
+    """
+    RETURN: None. One row per extra file the run compared, its verdict
+            and its report ('ok', 'not-equivalent-with-nominal'); a file
+            row of this choice the run no longer compared is dropped --
+            the case's 'output' no longer names it (run O-64).
+    """
+    comparison = getattr(result, "comparison", None)
+    verdict_db = dict(getattr(comparison, "subject_verdict_db", None) or {})
+    file_db    = {name: good_f for name, good_f in verdict_db.items()
+                  if name not in ("stdout", "stderr")}
+    prefix = file_row_key(choice_name, "")
+    for key in [k for k in choice_db if k.startswith(prefix)
+                and file_row_split(k) is not None
+                and file_row_split(k)[0] == choice_name
+                and file_row_split(k)[1] not in file_db]:
+        del choice_db[key]
+    for file, good_f in file_db.items():
+        choice_db[file_row_key(choice_name, file)] = {
+            "verdict": E_TestVerdict.of_bool(good_f),
+            "report":  "ok" if good_f else "not-equivalent-with-nominal"}
+
 class Bookkeeper:
     """ONE test directory's book: the naming, the entries, the
     reproducible configurations, and the divergence verdicts.
@@ -1240,6 +1294,7 @@ class Bookkeeper:
         choice_book["verdict"] = entry["verdict"]
         choice_book["report"]  = entry["report"]
         choice_book.pop("platform", None)          # P-4: never booked
+        _file_rows_booked(choice_db, choice_name, result)
         self._write_book(content)
         return entry
 
@@ -1664,7 +1719,20 @@ class Bookkeeper:
         return {name: book[name] for name in ("verdict", "report")
                 if name in book}
 
-
+    def file_result_tuple(self, test, choice):
+        """
+        RETURN: tuple of (str, dict), each extra file of the choice the
+                book holds a row for (run O-64) -- its book key
+                ('a//r.json') and its decision ('verdict', 'report') --
+                sorted; empty where it holds none.
+        """
+        choice_db = self.book().get(test, {}).get("choices", {})
+        return tuple((key, {name: row[name] for name in ("verdict", "report")
+                            if name in row})
+                     for key, row in sorted(choice_db.items())
+                     if file_row_split(key) is not None
+                     and file_row_split(key)[0] == choice
+                     and "verdict" in row)
 
     def divergence(self, declared_db):
         """
@@ -1692,8 +1760,9 @@ class Bookkeeper:
                 continue
             declared = {NO_CHOICE_KEY if c is None else c
                         for c in declared_db[test]}
+            #  A FILE ROW (run O-64) stands and falls with its choice.
             missing  = sorted(key for key in test_book.get("choices", {})
-                              if key not in declared)
+                              if _base_choice_key(key) not in declared)
             if missing:
                 non_responsive[test] = \
                     [None if key == NO_CHOICE_KEY else key

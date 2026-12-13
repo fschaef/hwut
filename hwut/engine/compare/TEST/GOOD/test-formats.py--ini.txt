@@ -1,0 +1,5 @@
+c.ini      ratio 0.0   equal
+c.ini      ratio 0.0   'c.ini' (comparator: ini): [s] x: '2' where the GOOD has '1'
+c.ini      ratio 0.0   'c.ini' (comparator: ini): [s] z: missing
+c.ini      ratio 0.0   'c.ini' (comparator: ini): the output does not parse -- line 2 is no section and no 'key = value'
+<hwut-end>

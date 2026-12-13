@@ -119,6 +119,11 @@ class CRunReportReceiver:
         (O-19), and 'cause' names the task whose breaking failed this
         one, where one did."""
 
+    def on_file_ended(self, when, directory, task, file, comparator, good):
+        """RETURN: None. One extra file of the case 'task' was compared:
+        by 'comparator' ('json', 'bytes', ...), 'good' its verdict (run
+        O-64)."""
+
     def on_fault(self, when, directory, text):
         """RETURN: None. A fault of exploration or the walk."""
 

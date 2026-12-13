@@ -221,13 +221,17 @@ package body hwut_runner is
             interactive_begin;
             while not endfile(input) loop
                 readline(input, l);
-                --  THE FIELDS: words between blanks and tabs, five at most
+                --  THE FIELDS: words between blanks and tabs, five at most;
+                --  a backslash makes the next character part of the field --
+                --  '\ ' a blank, '\\' a backslash (B-45: an absolute path
+                --  may hold a space).
                 n := 0; i := l'left;
                 while i <= l'right and n < 5 loop
                     while i <= l'right and (l(i) = ' ' or l(i) = HT or l(i) = CR) loop i := i + 1; end loop;
                     exit when i > l'right;
                     field(n) := new string'("");
                     while i <= l'right and l(i) /= ' ' and l(i) /= HT and l(i) /= CR loop
+                        if l(i) = '\' and i < l'right then i := i + 1; end if;
                         write(field(n), l(i to i)); i := i + 1;
                     end loop;
                     n := n + 1;

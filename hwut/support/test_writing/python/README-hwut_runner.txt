@@ -71,7 +71,10 @@ descriptor. Descriptors 1 and 2 are then pointed at a session stray sink
 sink. Output written before '.run()' precedes the session; the framework's
 UP reader skips lines that match no UP message.
 
-DOWN grammar, one command per line, fields separated by blanks:
+DOWN grammar, one command per line, fields separated by blanks; a
+backslash makes the next character part of the field -- "\ " a blank,
+"\\" a backslash (B-45: hwut sends absolute paths, and a directory
+may hold a space):
 
     run <choice> <sink-out> <sink-err>
     info

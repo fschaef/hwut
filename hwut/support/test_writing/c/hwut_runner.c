@@ -190,6 +190,30 @@ _find_choice(HwutRunner* self, const char* token, HwutRunner_Function* function)
     return 0;
 }
 
+/* RETURN: the next field of '*cursor', unescaped in place, '*cursor' past
+ *         it; NULL where none is left. Fields are split at blanks and
+ *         tabs; a backslash makes the next character part of the field --
+ *         '\ ' a blank, '\\' a backslash (B-45: an absolute path may hold
+ *         a space).                                                        */
+static char*
+_wire_word(char** cursor)
+{
+    char* read  = *cursor;
+    char* write;
+    char* begin;
+    while( *read == ' ' || *read == '\t' || *read == '\r' || *read == '\n' ) ++read;
+    if( ! *read ) { *cursor = read; return NULL; }
+    begin = write = read;
+    while( *read && *read != ' ' && *read != '\t' && *read != '\r' && *read != '\n' ) {
+        if( *read == '\\' && read[1] ) ++read;
+        *write++ = *read++;
+    }
+    if( *read ) ++read;
+    *write  = '\0';
+    *cursor = read;
+    return begin;
+}
+
 static int
 _interprete(HwutRunner* self, char* line)
 /* RETURN: 1, the session goes on; 0, it ends.                              */
@@ -197,9 +221,8 @@ _interprete(HwutRunner* self, char* line)
     char  text[512];
     char* field[5];
     int   n = 0;
-    char* save = NULL;
-    char* word = strtok_r(line, " \t", &save);
-    while( word && n < 5 ) { field[n++] = word; word = strtok_r(NULL, " \t", &save); }
+    char* word = _wire_word(&line);
+    while( word && n < 5 ) { field[n++] = word; word = _wire_word(&line); }
     if( word ) n = 5;                                   /* too many: bad */
     if( n == 1 && (! strcmp(field[0], "quit") || ! strcmp(field[0], "q") || ! strcmp(field[0], "exit")) )
         return 0;

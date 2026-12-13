@@ -13,6 +13,26 @@ except ImportError:            # a python without typeguard: no checks
     def typechecked(function): return function
 
 
+
+def wire_fields(line):
+    """RETURN: list of str, the fields of a DOWN line: split at blanks;
+    a backslash makes the next character part of the field -- '\\ ' a
+    blank, '\\\\' a backslash (B-45: a path with a space is one field).
+    """
+    field_list, field, escaped_f, open_f = [], [], False, False
+    for c in line.rstrip("\r\n"):
+        if escaped_f:
+            field.append(c); escaped_f = False; open_f = True
+        elif c == "\\":
+            escaped_f = True; open_f = True
+        elif c in " \t":
+            if open_f: field_list.append("".join(field))
+            field, open_f = [], False
+        else:
+            field.append(c); open_f = True
+    if open_f: field_list.append("".join(field))
+    return field_list
+
 class HwutRunner:
     """Front end of a HWUT test application.
 
@@ -233,7 +253,7 @@ class HwutRunner:
         Interpretes one DOWN command line of interactive mode. Replies on
         the UP channel; never raises.
         """
-        fields = line.split()
+        fields = wire_fields(line)
         match fields:
             case ["quit" | "q" | "exit"]:
                 return False

@@ -1,0 +1,4 @@
+$ hwut.accept --force test-w.sh a [exit 1]
+REFUSED: 'test-w.sh a .result.json' -- 'result.json' (comparator: json) does not parse -- <the parser's words>
+ACCEPTED  3 of 4
+<hwut-end>

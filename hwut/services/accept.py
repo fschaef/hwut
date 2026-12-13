@@ -1611,9 +1611,22 @@ def accept_one(directory, result, bookkeeper, case_sequence,
         #  BYTES HOLD NO REGION AND NO CONSTRAINT: a file not named '.txt'
         #  (run O-62), or bytes that are not UTF-8 (O-61), are compared
         #  byte for byte and accepted whole.
-        bytes_f = bytes_subject_f(key.subject, text)
-        fault = None if bytes_f \
+        from ..engine.operations.run.stage_execute import text_name_f
+        from ..engine.compare.formats import parse_fault_of
+        #  A FILE IN A FORMAT OF THE BANK holds no region either; one that
+        #  does not parse is refused, as a region that does not read
+        #  (run O-64).
+        format_f = key.subject not in ("stdout", "stderr") \
+                   and not text_name_f(key.subject)
+        bytes_f  = bytes_subject_f(key.subject, text) or format_f
+        fault = parse_fault_of(key.subject, text) if format_f \
+                else None if bytes_f \
                 else region_fault_text(key_setup_of(key, config_db), text)
+        if fault is not None and format_f:
+            write("REFUSED: '%s' -- %s" % (key.name, fault))
+            skipped_list.append(key)
+            refused_f = True
+            continue
         if fault is not None:
             write("REFUSED region: '%s' -- the candidate's regions cannot "
                   "be read: %s" % (key.name, fault))

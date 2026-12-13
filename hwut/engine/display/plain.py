@@ -1106,6 +1106,29 @@ class CPlainFlow(CRunReportReceiver):
         self._flow("%sNOTE  %s" % (prefix, text),
                    "%sNOTE  %s" % (prefix_ink, text))
 
+    def on_file_ended(self, when, directory, task, file, comparator, good):
+        """
+        RETURN: None. ONE LINE PER EXTRA FILE (run O-64), right under its
+                case's line, no badge -- it counts no case, the case's
+                line carries the AND:
+
+                    END   test-w.sh  a .......................... [OK]
+                          :          a//result.json (comparator: json) [OK]
+        """
+        if self.tier in (E_Tier.QUIET, E_Tier.SILENT) or self.brief_f:
+            return
+        base, choice = _split_node(task)
+        name = "%s//%s (comparator: %s)" % (choice or "", file, comparator)
+        body, body_ink = self._run_body(directory, "%s %s" % (base, name))
+        if good:
+            self._line(when, "     ", "     ", body, body_ink,
+                       self.vocabulary.tag_good,
+                       self.ink.tag_ok(self.vocabulary.tag_good))
+        else:
+            right, right_ink = self._fail_right("not-equivalent-with-nominal")
+            self._line(when, "     ", "     ", body, body_ink,
+                       right, right_ink)
+
     def on_warning(self, when, text):
         """RETURN: None. A finding about the WISH that decides nothing
         -- a glob that met only silenced runs -- verbatim, in every

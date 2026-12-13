@@ -482,6 +482,10 @@ class CDirectoryWork:
         emit("run-ended", directory=directory,
              task=node.name(), task_kind=node.kind.name,
              good=good_f, verdict=verdict, **extra)
+        #  ONE LINE PER EXTRA FILE (run O-64), under the case's.
+        for file, comparator, file_good_f in file_verdict_tuple(record):
+            emit("file-ended", directory=directory, task=node.name(),
+                 file=file, comparator=comparator, good=file_good_f)
 
     def _booked_f(self, record):
         """
@@ -1019,7 +1023,8 @@ class CTreeScheduler:
 
 #  WHAT A REMOTE HOST'S FAR RUN SENDS ON INTO THE NEAR STREAM: the cases
 #  and their frame; its tree and directory frames are its own.
-HOST_FORWARD_KIND_SET = frozenset(("run-begun", "run-ended", "frame",
+HOST_FORWARD_KIND_SET = frozenset(("run-begun", "run-ended", "file-ended",
+                                   "frame",
                                    "fault", "refused", "platform-failed"))
 
 
@@ -1202,6 +1207,23 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
     return tuple(sorted(
         tuple((name, "spec-broken") for name in broken_tuple) + later,
         key=lambda pair: tuple(pair[0].partition(" ")[::2])))
+
+
+def file_verdict_tuple(record):
+    """
+    RETURN: tuple of (str, str, bool), each extra file the test run of
+            'record' compared -- its name, its comparator, its verdict --
+            sorted by name; empty where the run compared none, or holds
+            no outcome (run O-64).
+    """
+    from ...compare.formats import comparator_of
+    outcome    = getattr(record, "outcome", None)
+    result     = getattr(outcome, "result", None)
+    comparison = getattr(result, "comparison", None)
+    verdict_db = getattr(comparison, "subject_verdict_db", None) or {}
+    return tuple((name, comparator_of(name), bool(good_f))
+                 for name, good_f in sorted(verdict_db.items())
+                 if name not in ("stdout", "stderr"))
 
 
 def selected_unstood(root, entry):

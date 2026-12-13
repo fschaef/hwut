@@ -42,8 +42,8 @@ async def equivalent(options, name, subject_reader, nominal_reader,
                      finding_list=None):
     """
     RETURN: (True, None),  subject and nominal are equivalent;
-            (True, ""),    a file subject that is not UTF-8 equals its
-                           GOOD byte for byte;
+            (True, ""),    a file subject compared byte for byte, or in
+                           its format (run O-64), equals its GOOD;
             (False, str),  a file subject that is not UTF-8 differs from
                            its GOOD: the sentence naming the first byte
                            that differs (run O-61);
@@ -55,12 +55,19 @@ async def equivalent(options, name, subject_reader, nominal_reader,
     else goes to compare's door as ever.
     """
     import io
-    from ..run.stage_execute import bytes_subject_f
+    from ..run.stage_execute import bytes_subject_f, text_name_f
+    from ...compare.formats  import compare
     if name not in (STDOUT_SUBJECT, "stderr"):
         subject, nominal = subject_reader.read(), nominal_reader.read()
         if bytes_subject_f(name, subject, nominal):
             if subject == nominal: return True, ""
             return False, byte_difference_of(name, subject, nominal)
+        if not text_name_f(name):
+            #  THE BANK OF FORMATS (run O-64): the parsed data compared,
+            #  numbers by the test's tolerance.
+            ok, said = compare(name, subject, nominal,
+                               _ratio_of(options))
+            return ok, ("" if ok else said)
         subject_reader = io.StringIO(subject)
         nominal_reader = io.StringIO(nominal)
     ok = await is_equivalent(options, subject_reader, nominal_reader,
@@ -93,6 +100,13 @@ def nominal_utf8_fault_of(nominal):
         return "%s:%i: not UTF-8 (byte 0x%02x at column %i)" \
                % (os.path.relpath(str(path)), line_n, data[error.start],
                   column)
+
+
+def _ratio_of(options):
+    """RETURN: float, the test's 'numeric_ratio' as compare holds it; 0.0
+    where the options carry none."""
+    finder = getattr(options, "pattern_finder", None)
+    return getattr(finder, "numeric_tolerance_ratio", 0.0) or 0.0
 
 
 def byte_difference_of(name, subject, nominal):
@@ -193,6 +207,11 @@ class EquivalenceCheck:
                 report = E_TestRunResult.UNEXPECTED_STDERR
                 notify(self.observer, "verdict", "stderr", False)
 
+        #  EVERY EXTRA FILE HAS ITS LINE (run O-64): where the case holds
+        #  one, no subject cuts the judging short -- each gets a verdict.
+        fast_fail_f = self.config.fast_fail and \
+                      all(n in (STDOUT_SUBJECT, "stderr")
+                          for n in self.config.subjects)
         for name in sorted(self.config.subjects):
             nominal = self.config.subjects[name]
             if name not in provided:
@@ -200,7 +219,7 @@ class EquivalenceCheck:
                 if report is E_TestRunResult.OK:
                     report = E_TestRunResult.OUTPUT_FILE_NOT_FOUND
                 notify(self.observer, "verdict", name, False)
-                if self.config.fast_fail: break
+                if fast_fail_f: break
                 continue
 
             try:
@@ -210,7 +229,7 @@ class EquivalenceCheck:
                 if report is E_TestRunResult.OK:
                     report = E_TestRunResult.NOMINAL_FILE_NOT_FOUND
                 notify(self.observer, "verdict", name, False)
-                if self.config.fast_fail: break
+                if fast_fail_f: break
                 continue
 
             #  THE TERMINAL TOKEN (R-70): EVERY STDOUT NOMINAL ENDS IN
@@ -244,7 +263,7 @@ class EquivalenceCheck:
                 notify(self.observer, "verdict", name, False)
                 close = getattr(nominal_reader, "close", None)
                 if close is not None: close()
-                if self.config.fast_fail: break
+                if fast_fail_f: break
                 continue
 
             #  A NOMINAL WITH AN UNACCEPTED REGION (C-9) fails BY
@@ -263,7 +282,7 @@ class EquivalenceCheck:
                 notify(self.observer, "verdict", name, False)
                 close = getattr(nominal_reader, "close", None)
                 if close is not None: close()
-                if self.config.fast_fail: break
+                if fast_fail_f: break
                 continue
 
             subject_reader = provided[name].open()
@@ -324,7 +343,7 @@ class EquivalenceCheck:
                 detail_list.extend(f.text() for f in finding_list)
             verdict_db[name] = bool(ok)
             notify(self.observer, "verdict", name, bool(ok))
-            if not ok and self.config.fast_fail: break
+            if not ok and fast_fail_f: break
 
         return Comparison(subject_verdict_db=verdict_db, report=report,
                           finding_db=finding_db,

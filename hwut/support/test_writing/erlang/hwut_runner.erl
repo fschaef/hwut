@@ -220,7 +220,7 @@ session(R, Environment, Pending) ->
         {line, <<>>} -> session(R, Environment, Pending);
         {line, ""}   -> session(R, Environment, Pending);
         {line, Line} ->
-            case interprete(R, Environment, string:lexemes(Line, " \t"), Pending) of
+            case interprete(R, Environment, wire_fields(Line), Pending) of
                 {continue, Pending1} -> session(R, Environment, Pending1);
                 stop                 -> drain(Pending)
             end;
@@ -349,3 +349,21 @@ row(_, [], _, Cur) -> lists:reverse(Cur);
 row(Ca, [Cb | B], [Diagonal, Above | Prev], [Left | _] = Cur) ->
     Sub = Diagonal + (if Ca == Cb -> 0; true -> 1 end),
     row(Ca, B, [Above | Prev], [min(min(Left + 1, Above + 1), Sub) | Cur]).
+
+%% RETURN: the fields of a DOWN line, strings, split at blanks; a backslash
+%%         makes the next character part of the field -- '\\ ' a blank,
+%%         '\\\\' a backslash (B-45: an absolute path may hold a space).
+wire_fields(Line) ->
+    wire_fields(unicode:characters_to_list(Line), [], false, []).
+
+wire_fields([], Cur, Open, Acc) ->
+    lists:reverse(wire_close(Cur, Open, Acc));
+wire_fields([$\\, C | Rest], Cur, _, Acc) ->
+    wire_fields(Rest, [C | Cur], true, Acc);
+wire_fields([C | Rest], Cur, Open, Acc) when C =:= $\s; C =:= $\t; C =:= $\r; C =:= $\n ->
+    wire_fields(Rest, [], false, wire_close(Cur, Open, Acc));
+wire_fields([C | Rest], Cur, _, Acc) ->
+    wire_fields(Rest, [C | Cur], true, Acc).
+
+wire_close(_, false, Acc) -> Acc;
+wire_close(Cur, true, Acc) -> [lists:reverse(Cur) | Acc].

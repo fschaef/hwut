@@ -48,6 +48,10 @@ KIND_DB = {
                                                     #  (run O-43): closed,
                                                     #  never a verdict
                                                     "skipped": bool}),
+    #  ONE LINE PER EXTRA FILE of a case (run O-64): its comparator and
+    #  its verdict; the case's own 'run-ended' carries the AND.
+    "file-ended": ({"directory": str, "task": str, "file": str,
+                    "comparator": str, "good": bool}, {}),
     "fault":      ({"directory": str, "text": str}, {}),
     "warning":    ({"text": str}, {}),
     "report":     ({"directory": str, "text": str}, {}),
@@ -110,6 +114,11 @@ _FIELD_TEXT_DB = {
     "exit":           "how the frame script ended where it did not end "
                       "well: 'exited <n>', 'ended: <how>'",
     "good":           "true where the thing stood",
+    "file":           "on 'file-ended': the extra file's name, as 'output' "
+                      "names it (run O-64)",
+    "comparator":     "on 'file-ended': how the file was compared -- "
+                      "'text', 'json', 'csv', 'ini', 'xml', 'program', "
+                      "'bytes'",
     "task":           "the task's name, e.g. 'test-a.py one', "
                       "'build[make test-a.py]'",
     "task_kind":      "'TEST', 'BUILD' or 'DEPLOY'",

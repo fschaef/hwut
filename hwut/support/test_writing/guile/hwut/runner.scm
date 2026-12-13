@@ -209,7 +209,7 @@ the UP channel."
 (define (interprete runner line)
   "RETURN: #t, the session goes on; #f, it ends ('quit', 'q', 'exit').
 Interpretes one DOWN command and answers on the UP channel; never raises."
-  (let ((field-list (string-tokenize line)))
+  (let ((field-list (wire-fields line)))
     (cond
      ((and (= (length field-list) 1) (member (car field-list) '("quit" "q" "exit")))
       #f)
@@ -333,3 +333,17 @@ Levenshtein distance to 'needle', the first of equals; #f, where 'needle' is
                          (dele (+ (cadr p) 1))
                          (sub  (+ (car p) (if (char=? ca (car bs)) 0 1))))
                     (row (cdr bs) (cdr p) (cons (min ins dele sub) cur))))))))))
+
+(define (wire-fields line)
+  "RETURN: the fields of a DOWN line, a list of strings, split at blanks; a
+backslash makes the next character part of the field -- '\\ ' a blank,
+'\\\\' a backslash (B-45: an absolute path may hold a space)."
+  (let loop ((chars (string->list line)) (cur '()) (open #f) (acc '()))
+    (define (close) (if open (cons (list->string (reverse cur)) acc) acc))
+    (cond
+     ((null? chars) (reverse (close)))
+     ((and (char=? (car chars) #\\) (pair? (cdr chars)))
+      (loop (cddr chars) (cons (cadr chars) cur) #t acc))
+     ((memv (car chars) '(#\space #\tab #\return #\newline))
+      (loop (cdr chars) '() #f (close)))
+     (else (loop (cdr chars) (cons (car chars) cur) #t acc)))))

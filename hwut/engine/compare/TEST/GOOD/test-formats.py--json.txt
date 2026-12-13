@@ -1,0 +1,10 @@
+r.json     ratio 0.0   equal
+r.json     ratio 0.0   'r.json' (comparator: json): at $.a: 1.01 where the GOOD has 1
+r.json     ratio 0.02  equal
+r.json     ratio 0.0   'r.json' (comparator: json): at $.a: "1" where the GOOD has 1
+r.json     ratio 0.0   'r.json' (comparator: json): at $.a[0]: 1 where the GOOD has 2
+r.json     ratio 0.0   'r.json' (comparator: json): at $.a: 1 element(s) where the GOOD has 2
+r.json     ratio 0.0   'r.json' (comparator: json): at $.a.b: true where the GOOD has false
+r.json     ratio 0.0   'r.json' (comparator: json): the output does not parse -- <the parser's words>
+r.json     ratio 0.0   'r.json' (comparator: json): the output does not parse -- key "a" given twice
+<hwut-end>

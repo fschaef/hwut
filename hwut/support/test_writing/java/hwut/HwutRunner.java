@@ -232,10 +232,22 @@ public final class HwutRunner {
         return 0;
     }
 
+    /** RETURN: String[], the fields of a DOWN line: split at blanks; a
+     *          backslash makes the next character part of the field --
+     *          '\ ' a blank, '\\' a backslash (B-45: an absolute path may
+     *          hold a space). */
+    static String[] wireFields(String line) {
+        java.util.List<String> fieldList = new java.util.ArrayList<>();
+        java.util.regex.Matcher m =
+            java.util.regex.Pattern.compile("(?:\\\\.|[^\\s\\\\])+").matcher(line);
+        while (m.find()) fieldList.add(m.group().replaceAll("\\\\(.)", "$1"));
+        return fieldList.toArray(new String[0]);
+    }
+
     /** RETURN: boolean, true where the session goes on; false where it ends.
      *          One DOWN command is interpreted; replies go UP; never throws. */
     private boolean interprete(String line) {
-        String[] field = line.split("\\s+");
+        String[] field = wireFields(line);
         if (field.length == 1 && List.of("quit", "q", "exit").contains(field[0])) return false;
         if (field.length == 1 && field[0].equals("info")) {
             for (String infoLine : infoBlockLines()) up("info: " + infoLine);

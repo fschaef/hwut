@@ -1,0 +1,10 @@
+m.c        ratio 0.0   equal
+m.c        ratio 0.0   'm.c' (comparator: program): after "char*s=\"a ": " b\";" where the GOOD has "b\";"
+m.c        ratio 0.0   equal
+m.c        ratio 0.0   'm.c' (comparator: program): after "int": "main()" where the GOOD has " main()"
+m.py       ratio 0.0   equal
+m.py       ratio 0.0   'm.py' (comparator: program): line 2 (GOOD line 2): "  return 1" where the GOOD has "    return 1"
+m.py       ratio 0.0   equal
+m.sql      ratio 0.0   equal
+m.hs       ratio 0.0   equal
+<hwut-end>

@@ -185,6 +185,12 @@ class CRow:
                else "%s %s" % (self.source_file, self.choice)
 
     @property
+    def file_row_f(self):
+        """RETURN: bool, True where the row is an extra file's ('a//r.json',
+        run O-64): listed under its case, counted with it, not as one."""
+        return self.choice is not None and "//" in self.choice
+
+    @property
     def good_f(self):
         """
         RETURN: bool, True where the book says it stood and no repetition
@@ -402,7 +408,8 @@ def _tallied(entry_stream, fail_box):
     all, which is the thing streaming exists to avoid.
     """
     for entry in entry_stream:
-        fail_box[0] += sum(1 for row in entry[2] if not row.good_f)
+        fail_box[0] += sum(1 for row in entry[2]
+                           if not row.good_f and not row.file_row_f)
         yield entry
 
 
@@ -497,6 +504,20 @@ def entry_stream_of(root, wish, silent_db=None, reach=None):
                 stain       = bookkeeper.stain(test, case.choice),
                 title       = getattr(app_db.get(case.source_file),
                                       "title", "") or ""))
+            #  ONE ROW PER EXTRA FILE (run O-64), its verdict booked
+            #  beside the case's.
+            for key, file_run in bookkeeper.file_result_tuple(test,
+                                                              case.choice):
+                row_list.append(CRow(
+                    directory   = directory,
+                    source_file = case.source_file,
+                    choice      = key,
+                    verdict     = file_run.get("verdict"),
+                    report      = file_run.get("report", ""),
+                    when        = "",
+                    stain       = None,
+                    title       = getattr(app_db.get(case.source_file),
+                                          "title", "") or ""))
         #  WHAT THE RUN FAILS BEFORE ANYTHING RUNS (E-128): a header
         #  that does not parse, a test or choice the book records and
         #  the directory no longer declares. The run counts each as a
@@ -731,13 +752,16 @@ def traditional_line_tuple(entry_list, width, color_f=False):
     yield ""
     previous = ""
     for directory, _, row_list in seen_list:
-        fail_n = sum(1 for row in row_list if not row.good_f)
+        #  CASES ARE COUNTED (run O-64): an extra file's row is its
+        #  case's, whose verdict is the AND.
+        case_list = [row for row in row_list if not row.file_row_f]
+        fail_n = sum(1 for row in case_list if not row.good_f)
         text, shown = verdict_of(not fail_n)
         #  PADDED BY HAND, not by '%-8s': the width belongs to the
         #  plain text, and 'shown' may carry escapes that '%-8s' would
         #  count as columns.
         yield "    %6s %-4d %s%s %s" \
-              % (fail_n if fail_n else "", len(row_list),
+              % (fail_n if fail_n else "", len(case_list),
                  shown, " " * (8 - len(text)),
                  elided(previous, directory))
         previous = directory
@@ -751,7 +775,8 @@ def traditional_line_tuple(entry_list, width, color_f=False):
     #  run it pushed the summary off the screen, which is the one part
     #  a person scrolls back for.
     yield rule_dashes
-    total_n = sum(len(row_list) for _, _, row_list in seen_list)
+    total_n = sum(1 for _, _, row_list in seen_list for row in row_list
+                  if not row.file_row_f)
     tail    = "(%d test%s)" % (total_n, "" if total_n == 1 else "s")
     yield tail.rjust(width)
     yield ""

@@ -7,7 +7,8 @@
 #     choices  = ["accept-clean", "accept-again", "eq-pattern",
 #                 "output-missing", "signal", "exclude-typo", "pype-door",
 #                 "ask-eof", "label-words", "orphan", "good-latin1",
-#                 "platform-caps", "cov-faces", "since-date", "busy-pid"]
+#                 "platform-caps", "cov-faces", "since-date", "busy-pid",
+#                 "living-chdir"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -62,6 +63,12 @@
 #                 MEASURED before: "held by a live process".
 #                 (SIGTERM ends the tests within the launcher's forward
 #                 delay -- measured on b1a59b7 + bundle 50, not B-15's.)
+# living-chdir    B-45: a living application (Python, 'interactive =
+#                 true') in a directory with a SPACE; its choice 'chdir'
+#                 moves to '/', and the choice after it still answers --
+#                 the sinks are absolute, a blank escaped on the wire
+#                 (ruled 2026-12-13, run O-63). MEASURED before:
+#                 'no-session [FAIL]' for the choice after it.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -73,7 +80,7 @@ unset NO_COLOR CI COLUMNS
 case "$1" in
     --hwut-info)
         echo "The book writers' report of 2026-12-06/08: the small fixes;"
-        echo "CHOICES: accept-clean, accept-again, eq-pattern, output-missing, signal, exclude-typo, pype-door, ask-eof, label-words, orphan, good-latin1, platform-caps, cov-faces, since-date, busy-pid;"
+        echo "CHOICES: accept-clean, accept-again, eq-pattern, output-missing, signal, exclude-typo, pype-door, ask-eof, label-words, orphan, good-latin1, platform-caps, cov-faces, since-date, busy-pid, living-chdir;"
         exit 0 ;;
 esac
 
@@ -192,5 +199,24 @@ case "$1" in
         for i in $(seq 300); do grep -qs START "$WORK/first.txt" && break; sleep 0.1; done
         said hwut.run --plain | grep -E "^\\\$|DirectoryBusy"
         wait $first ;;
+    living-chdir)
+        mkdir -p "$WORK/odd dir/TEST"
+        cd "$WORK/odd dir/TEST"
+        cat > test-live.py <<EOT
+#! /usr/bin/env python3
+# @hwut { title = "live" interactive = true choices = ["after", "chdir", "where"] }
+import os, sys
+sys.path.insert(0, "$ROOT/hwut/support/test_writing/python")
+from hwut_runner import HwutRunner
+def after(): print("still here")
+def chdir(): os.chdir("/"); print("moved")
+def where(): print("answered")
+HwutRunner(sys.argv, "live",
+           {"after": after, "chdir": chdir, "where": where}).run()
+EOT
+        chmod +x test-live.py
+        "$BIN/hwut.play" --all test-live.py > /dev/null 2>&1
+        "$BIN/hwut.accept" test-live.py > /dev/null 2>&1
+        said hwut.run --plain --jobs=1 --deterministic | grep -E "^\\\$|END|RESULTS" ;;
 esac
 echo "<hwut-end>"

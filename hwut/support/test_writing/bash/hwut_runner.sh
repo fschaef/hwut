@@ -171,7 +171,9 @@ _hwut_runner_interprete() {
     #          reported 'done' by its own background job when it ends.
     local self=$1 line=$2 fields
     local -n _hr_self=$1
-    read -ra fields <<< "$line"
+    #  WITHOUT '-r': read's own escape is the protocol's -- '\ ' a blank
+    #  inside a field, '\\' a backslash (B-45).
+    read -a fields <<< "$line"
     case ${#fields[@]}:${fields[0]} in
         1:quit|1:q|1:exit)
             return 1 ;;

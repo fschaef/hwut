@@ -217,7 +217,8 @@ impl HwutRunner {
 
     /// RETURN: bool, true where the session goes on; false where it ends.
     fn interprete(&mut self, line: &str) -> bool {
-        let field: Vec<&str> = line.split_whitespace().collect();
+        let owned = wire_fields(line);
+        let field: Vec<&str> = owned.iter().map(|s| s.as_str()).collect();
         match field.as_slice() {
             ["quit"] | ["q"] | ["exit"] => return false,
             ["info"] => {
@@ -307,4 +308,27 @@ pub fn levenshtein_distance(a: &str, b: &str) -> usize {
         previous = current;
     }
     previous[b.len()]
+}
+
+/// RETURN: Vec<String>, the fields of a DOWN line: split at blanks; a
+/// backslash makes the next character part of the field -- '\ ' a blank,
+/// '\\' a backslash (B-45: an absolute path may hold a space).
+fn wire_fields(line: &str) -> Vec<String> {
+    let mut field_list = Vec::new();
+    let mut field = String::new();
+    let (mut escaped, mut open) = (false, false);
+    for c in line.chars() {
+        if escaped {
+            field.push(c); escaped = false; open = true;
+        } else if c == '\\' {
+            escaped = true; open = true;
+        } else if c == ' ' || c == '\t' || c == '\r' || c == '\n' {
+            if open { field_list.push(std::mem::take(&mut field)); }
+            open = false;
+        } else {
+            field.push(c); open = true;
+        }
+    }
+    if open { field_list.push(field); }
+    field_list
 }

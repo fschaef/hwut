@@ -347,25 +347,32 @@ contains
     end function
 
     pure function words(line) result(field)
-        ! RETURN: the words of 'line', split at blanks and tabs -- Python's
-        !         'str.split()' on one line.
+        ! RETURN: the fields of 'line', split at blanks and tabs; a backslash
+        !         makes the next character part of the field -- '\ ' a
+        !         blank, '\\' a backslash (B-45: an absolute path may hold
+        !         a space).
         character(*), intent(in)  :: line
         type(string), allocatable :: field(:)
-        integer                   :: i, begin
+        character(len(line))      :: word
+        integer                   :: i, n
+        logical                   :: escaped_f, open_f
         allocate(field(0))
-        begin = 0
-        do i = 1, len(line) + 1
-            if( i <= len(line) ) then
-                if( line(i:i) /= " " .and. line(i:i) /= TAB ) then
-                    if( begin == 0 ) begin = i
-                    cycle
-                end if
-            end if
-            if( begin > 0 ) then
-                call push(field, line(begin:i - 1))
-                begin = 0
+        n = 0; escaped_f = .false.; open_f = .false.
+        do i = 1, len(line)
+            if( escaped_f ) then
+                n = n + 1; word(n:n) = line(i:i)
+                escaped_f = .false.
+            else if( line(i:i) == "\" ) then
+                escaped_f = .true.; open_f = .true.
+            else if( line(i:i) == " " .or. line(i:i) == TAB ) then
+                if( open_f ) call push(field, word(1:n))
+                n = 0; open_f = .false.
+            else
+                n = n + 1; word(n:n) = line(i:i)
+                open_f = .true.
             end if
         end do
+        if( open_f ) call push(field, word(1:n))
     end function
 
     subroutine read_line(line, end_f)

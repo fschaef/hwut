@@ -176,7 +176,10 @@ sub _interprete {
     # RETURN: 1, the session goes on; 0, it ends. Answers on the UP channel;
     #         never dies.
     my ($self, $line) = @_;
-    my @field = split ' ', $line;
+    #  THE FIELDS (B-45): split at blanks; a backslash makes the next
+    #  character part of the field -- '\ ' a blank, '\\' a backslash.
+    my @field = map { (my $w = $_) =~ s/\\(.)/$1/g; $w }
+                $line =~ /((?:\\.|[^\s\\])+)/g;
     if (@field == 1 && $field[0] =~ /^(quit|q|exit)$/) { return 0 }
     if (@field == 1 && $field[0] eq "info") {
         $self->_up("info: $_") for $self->info_block_lines;

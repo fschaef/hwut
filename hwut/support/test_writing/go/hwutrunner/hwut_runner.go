@@ -247,11 +247,39 @@ func (self *HwutRunner) modeInteractive() int {
 }
 
 // interprete
+// RETURN: []string, the fields of a DOWN line: split at blanks; a backslash
+// makes the next character part of the field -- '\ ' a blank, '\\' a
+// backslash (B-45: an absolute path may hold a space).
+func wireFields(line string) []string {
+	var fieldList []string
+	var field []rune
+	escaped, open := false, false
+	for _, c := range line {
+		switch {
+		case escaped:
+			field, escaped, open = append(field, c), false, true
+		case c == '\\':
+			escaped, open = true, true
+		case c == ' ' || c == '\t' || c == '\r' || c == '\n':
+			if open {
+				fieldList = append(fieldList, string(field))
+			}
+			field, open = nil, false
+		default:
+			field, open = append(field, c), true
+		}
+	}
+	if open {
+		fieldList = append(fieldList, string(field))
+	}
+	return fieldList
+}
+
 //
 // RETURN: bool, true where the session goes on, false where it ends. One
 // DOWN command is executed and answered on the UP channel.
 func (self *HwutRunner) interprete(line string) bool {
-	field := strings.Fields(line)
+	field := wireFields(line)
 	switch {
 	case len(field) == 1 && (field[0] == "quit" || field[0] == "q" || field[0] == "exit"):
 		return false

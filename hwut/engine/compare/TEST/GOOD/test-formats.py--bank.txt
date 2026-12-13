@@ -1,0 +1,14 @@
+r.json     -> json
+R.JSON     -> json
+d.csv      -> csv
+c.ini      -> ini
+x.xml      -> xml
+t.txt      -> text
+m.c        -> program
+m.py       -> program
+q.sql      -> program
+m.hs       -> program
+f.bin      -> bytes
+noext      -> bytes
+a.tar.gz   -> bytes
+<hwut-end>

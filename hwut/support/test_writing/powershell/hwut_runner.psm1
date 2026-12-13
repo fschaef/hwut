@@ -344,7 +344,10 @@ class HwutRunner {
             never throws.
     #>
     hidden [bool] Interprete([string]$line, [System.Collections.Generic.List[object]]$pending) {
-        $field = [regex]::Split($line, '\s+')
+        #  THE FIELDS (B-45): split at blanks; a backslash makes the next
+        #  character part of the field -- '\ ' a blank, '\\' a backslash.
+        $field = @([regex]::Matches($line, '(?:\\.|[^\s\\])+') |
+                   ForEach-Object { [regex]::Replace($_.Value, '\\(.)', '$1') })
         if ($field.Count -eq 1 -and $field[0] -cin @('quit', 'q', 'exit')) { return $false }
         if ($field.Count -eq 1 -and $field[0] -ceq 'info') {
             foreach ($l in $this.InfoBlockLines()) { $this.Up('info: ' + $l) }

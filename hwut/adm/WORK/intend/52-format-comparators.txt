@@ -1,0 +1,175 @@
+==============================================================================
+intend/52-format-comparators -- A BANK OF FORMATS FOR EXTRA FILES
+==============================================================================
+COMPONENTS CONCERNED: engine/operations (run/stage_execute, consume),
+                      engine/compare, engine/display, services (play,
+                      accept, report, details, help), engine/orchestrator
+                      (exploration: the 'output' key), the book.
+
+WHY
+---
+Ruled 2026-12-13 (run O-62): an extra file is text only when named
+'.txt'; everything else is compared as its bytes. Ruled the same morning,
+beside it: "may be have a list of easy to parse formats such as csv,
+json, ini and xml by the side of txt. we will mention them in the book.
+in the run output and the report they will receive an extra line such as
+'output.json' ... (comparator: json) ... [OK]. The total verdict is, of
+course, and of all verdicts, stdout and extra files. Here, develop the
+bank of supported formats. May be also have standard program files like
+'.py', '.c' simply whitespace and comment stripped."
+
+A test that writes 'result.json' today must print it to stdout to be
+compared with sense: as bytes, a key moved or a number re-spelt fails.
+A format the bank knows is compared AS THAT FORMAT: what the format says
+is the same, is the same.
+
+WHAT DONE CHANGES
+-----------------
+
+      extra file 'x.<ext>' named in 'output'
+                     │
+          the bank, by extension (O-62's rule, widened)
+                     │
+   ┌────────┬────────┼────────┬────────┬──────────────┐
+  .txt     .csv     .json    .ini     .xml     .py .c ...      anything
+  text     rows     tree     sections tree     tokens, no       else:
+  (as now) of cells          of keys           comments, no     BYTES
+                                               whitespace       (O-62)
+                     │
+        one verdict per file, its comparator named:
+        END   test-w.sh  a  'output.json' ...... (comparator: json) [OK]
+                     │
+        the case's verdict = AND of stdout and every file
+
+READ OUT (consequences, to be struck where over-read)
+-----------------------------------------------------
+r-1  The extension decides, case ignored, as O-62. Nothing in the file
+     is sniffed.
+r-2  Each comparator reads both sides into the format's own structure;
+     a side that does not parse is its own verdict ('json does not
+     parse: line 3, column 7'), not a byte difference.
+r-3  The case's verdict is the AND of stdout's and every file's -- as
+     today; what is new is that each file's verdict is SHOWN, in the run
+     output and in 'hwut.report', one line per file.
+r-4  A comparator names the first difference in the format's own terms
+     (a JSON path, a CSV row and column, an INI section and key, an XML
+     path, a program's line) -- in the detail and in
+     'hwut.report.details'.
+r-5  The GOOD file is stored as the bytes the test wrote (O-61, O-62);
+     the comparison is the format's. 'hwut.accept' takes it whole.
+r-6  The bank is one table (extension -> comparator), in one module;
+     the book prints it; 'hwut.help output' lists it.
+
+RULED (2026-12-13, 10:16)
+-------------------------
+o-1  "compare numbers with the numeric tolerance, if they appear as
+     numeric objects at the parsed output."
+o-2  "both JSON and CSV with key column that is shebang like '#: sep=" "
+     record_sep="\r\n|\n" trim=true'; all that needs to go into the
+     note for the book writers."
+o-3  "RFC 4180 by default with the quotes; shebang line overwrites"
+o-4  "one rule for a family of many. if easily possible. if not, drop the
+     issue and compare binary."
+o-5  "one run line per file; notably that would get also a line in the
+     book.csv. entry in choice as <choice>//<output-file>; one line per
+     output file."
+o-6  "no. the test would have to rename the output file. since it is only
+     checked after the test, no racing condition is threatening."
+o-7  "with the known data formats we compare the parsed data. we do not
+     rely on canonical or whatsoever."
+
+READ OUT OF THE RULINGS (r) -- to be struck where over-read
+-----------------------------------------------------------
+R-1  NUMERIC OBJECT. JSON: a number value (not a string holding digits).
+     CSV, INI and XML have no types: a cell, a value, an attribute or a
+     text node is numeric where its WHOLE trimmed text reads as one number
+     to hwut's number reader; anything else compares as text, exactly.
+     Where both sides are numeric, the test's tolerance ('numeric_ratio'
+     ...) decides, as on stdout; one numeric and one not: different.
+R-2  THE SHEBANG LINE is the FILE'S FIRST LINE, written by the test into
+     the file: '#: key=0 sep=";" record_sep="\r\n|\n" trim=true'. It
+     configures the reading of THIS file; it is itself not data. Words:
+     'sep' (a field separator), 'record_sep' (a regular expression),
+     'trim' (blanks around a field dropped), 'key' (the column, by index
+     or by header name, that makes the rows UNORDERED and paired by it;
+     without 'key' rows are ordered), 'header' (true: the first row names
+     the columns). The same '#:' line heads a JSON file? -- no: JSON
+     takes no shebang; its objects are unordered by the format, its
+     arrays ordered.
+R-3  CSV without a '#:' line: RFC 4180 -- ',' between fields, CRLF or LF
+     between records, double quotes around a field, a doubled quote
+     inside; no header, rows ordered.
+R-4  PROGRAM FILES: one rule per comment family, string literals kept
+     whole ('#' inside a string is no comment); blanks and line ends
+     between tokens do not count, inside a string they do. Families:
+       '#'          .py .sh .bash .pl .rb .r .yaml .yml .toml .cmake
+       '//' '/* */' .c .h .cc .cpp .hpp .java .js .ts .go .rs .cs .swift
+                    .kt .scala
+       '--'         .sql .lua .hs .vhd .vhdl .ada
+     A language whose literals one rule cannot respect (heredocs, Python
+     triple quotes, Rust raw strings) -- the rule is applied anyway and
+     the book says where it errs; or that family is dropped to bytes (o-4:
+     "if not, drop").
+R-5  THE BOOK: one row per file, choice spelt '<choice>//<file>' (a
+     choice-less test '//<file>'); the case's own row stands as now and
+     carries the AND. Every face that reads the book -- report, failed
+     selection ('--fail'), stability, sanitize, rename, labels -- sees
+     the file rows as rows of their own; '--fail' selects the CASE when
+     one of its file rows failed (a file cannot run alone).
+R-6  THE RUN LINE per file, under the case's line:
+         END   :   a ............................................ [OK]
+               :   a//result.json  (comparator: json) ........... [OK]
+     '.txt' files get the line too (comparator: text), and bytes files
+     (comparator: bytes).
+R-7  A FILE THAT DOES NOT PARSE IN ITS FORMAT is the file row's verdict
+     ('json does not parse: line 3, column 7'); 'hwut.accept' refuses a
+     candidate that does not parse, like a region that does not read.
+R-8  XML: elements compared by name, attributes as an unordered set,
+     children in order, text nodes trimmed, whitespace-only text dropped,
+     comments and processing instructions dropped. INI: sections
+     unordered, keys in a section unordered, ';' and '#' comment lines
+     dropped.
+
+RULED ON THE READ-OUTS (2026-12-13, 10:53)
+------------------------------------------
+"R2 only for CSV; no other format; this needs to be noted to the book
+writers. R-4; yes; have a little dictionary for comment range regular
+expressions per extension; also a 'whitespace shrinker' per extension.
+That also needs to go to the book writers. all others are good."
+BUILT 2026-12-13: run O-64 ('engine/compare/formats.py', PROGRAM_DB the
+dictionary). Note to the book writers:
+'NOTE-to-book-writers-format-bank-2026-12-13.md'.
+
+OPEN (superseded by RULED above; kept for the fork's wording)
+---------------------------------------------------------------
+o-1  NUMBERS INSIDE A FORMAT. Does a number in a CSV cell, a JSON value,
+     an INI value compare by the test's tolerance ('numeric_ratio' etc.,
+     as stdout's numbers do), or exactly as written?
+       (a) the test's tolerance applies to the values, as on stdout --
+           one law for numbers everywhere; '1.0' = '1.00'.
+       (b) exact as written -- the format compares structure only;
+           tolerances stay stdout's.
+o-2  ORDER. JSON object keys are unordered by the format; arrays, CSV
+     rows, INI sections, XML children are ordered by the text.
+       (a) the format's own law: key order free, everything else
+           ordered.
+       (b) the format's law, plus CSV rows unordered where the first row
+           is a header and a key column is named (as '##! table key=').
+o-3  CSV DIALECT. RFC 4180 (quotes, doubled quotes, ',' only), or the
+     separator sniffed (',', ';', TAB) per file?
+o-4  PROGRAM FILES ('.py', '.c', '.h', '.cpp', '.java', '.js', '.sh',
+     ...): "whitespace and comment stripped". Which list, and is a
+     string literal kept whole (a '#' inside a Python string is no
+     comment)?
+       (a) a real tokenizer per language (Python's 'tokenize'; a C
+           lexer for the C family) -- exact, a list of a few.
+       (b) one rule per comment family ('#', '//' and '/* */', '--')
+           with string literals respected -- many languages, less exact.
+o-5  THE RUN LINE. One line per extra file below the case's line (the
+     shape quoted above), or the files folded into the case's line
+     ('[OK]' with a count) and spelt out only where one fails?
+o-6  A FORMAT THE TEST WANTS OTHERWISE. May a test say 'compare
+     result.json as bytes' (or as text) -- an 'output' entry with a
+     comparator named -- or does the extension rule alone?
+o-7  XML: whitespace between elements, attribute order, comments,
+     namespaces -- the usual canonical form (C14N), or a stated subset?

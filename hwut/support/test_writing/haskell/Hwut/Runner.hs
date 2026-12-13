@@ -168,7 +168,7 @@ modeInteractive options title choices = do
     up "bye"
   where
     interprete :: (String -> IO ()) -> Fd -> String -> IO Bool
-    interprete up controlFd line = case words line of
+    interprete up controlFd line = case wireWords line of
         [w] | w `elem` ["quit", "q", "exit"] -> return False
         ["info"] -> do
             mapM_ (up . ("info: " ++)) (infoBlockLines options title choices)
@@ -261,3 +261,15 @@ levenshteinBestMatch _ []    = Nothing
 levenshteinBestMatch needle haystack
     | needle `elem` haystack = Just needle
     | otherwise              = Just (minimumBy (comparing (levenshteinDistance needle)) haystack)
+
+-- | RETURN: the fields of a DOWN line, split at blanks; a backslash makes
+-- the next character part of the field -- '\ ' a blank, '\\' a backslash
+-- (B-45: an absolute path may hold a space).
+wireWords :: String -> [String]
+wireWords = go [] Nothing
+  where
+    go acc cur ('\\' : c : rest) = go acc (Just (maybe [c] (c :) cur)) rest
+    go acc cur (c : rest)
+      | c `elem` " \t\r\n" = go (maybe acc (\w -> reverse w : acc) cur) Nothing rest
+      | otherwise            = go acc (Just (maybe [c] (c :) cur)) rest
+    go acc cur [] = reverse (maybe acc (\w -> reverse w : acc) cur)

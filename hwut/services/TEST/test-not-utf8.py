@@ -32,10 +32,10 @@
 #       extra files, ruled (a) 2026-12-12; run O-61): recorded, accepted
 #       and stored byte for byte, '\r\n' and NUL included; compared byte
 #       for byte -- one byte changed fails; 'hwut.report.details' marks
-#       the foreign bytes and names the first difference. A file not
-#       named '.txt' is bytes WHATEVER IT HOLDS (run O-62, ruled
-#       2026-12-13): 'data.csv' in UTF-8 keeps its '\r\n', and '1.00'
-#       against '1.0' fails, though the values are equal. A '.txt' file
+#       the foreign bytes and names the first difference. A file whose
+#       extension the bank of formats does not know is bytes WHATEVER
+#       IT HOLDS (run O-62, O-64): 'data.dat' in UTF-8 keeps its '\r\n',
+#       and '1.00' against '1.0' fails, though the values are equal. A '.txt' file
 #       in UTF-8 reads as text, as ever ('\r\n' is '\n').
 #       MEASURED before (b1a59b7 + bundle 49): 'a\377b\r\nc\000d' stored
 #       as 'a', U+FFFD, 'b\nc\000d'.
@@ -114,14 +114,14 @@ def file_tree(byte_text):
 
 def write_file_test(test_dir, byte_text, number="1.0"):
     """RETURN: None. (Re)writes x/TEST/test-f.sh with 'byte_text' for
-    'blob.bin' and 'number' in 'data.csv' (UTF-8, '\\r\\n')."""
+    'blob.bin' and 'number' in 'data.dat' (UTF-8, '\\r\\n')."""
     path = os.path.join(test_dir, "test-f.sh")
     with open(path, "w") as fh:
         fh.write('#! /bin/sh\n# @hwut { title = "f" '
-                 'output = ["stdout", "blob.bin", "text.txt", "data.csv"] }\n'
+                 'output = ["stdout", "blob.bin", "text.txt", "data.dat"] }\n'
                  "printf '%s' > blob.bin\n"
                  "printf 'one\\r\\ntwo\\r\\n' > text.txt\n"
-                 "printf 'n %s\\r\\n' > data.csv\n"
+                 "printf 'n %s\\r\\n' > data.dat\n"
                  'echo ok\necho "<hwut-end>"\n' % (byte_text, number))
     os.chmod(path, 0o755)
 
@@ -148,7 +148,7 @@ def details(root):
     for line in text.splitlines():
         if line.startswith("==["):
             show_f = "BLOB" in line or "TEXT" in line or "DATA" in line
-        if line.startswith(("verdict:", "bytes:")) or show_f:
+        if line.startswith(("verdict:", "differs:")) or show_f:
             print("    %s" % line.replace("\0", "<NUL>").rstrip())
 
 
@@ -161,9 +161,9 @@ if CHOICE == "file":
         face(ROOT, "hwut.services.accept", "test-f.sh")
         stored_bytes(ROOT, "GOOD", "blob.bin")
         stored_bytes(ROOT, "GOOD", "text.txt")
-        stored_bytes(ROOT, "GOOD", "data.csv")
+        stored_bytes(ROOT, "GOOD", "data.dat")
         face(ROOT, "hwut.services.run", "--plain")
-        print("--- 'data.csv': '1.00' where the GOOD has '1.0'")
+        print("--- 'data.dat': '1.00' where the GOOD has '1.0'")
         write_file_test(os.path.join(ROOT, "x", "TEST"),
                         "a\\377b\\r\\nc\\000d", "1.00")
         face(ROOT, "hwut.services.run", "--plain")

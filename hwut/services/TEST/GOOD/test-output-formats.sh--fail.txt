@@ -1,0 +1,7 @@
+$ hwut.run --plain --fail [exit 0]
+END   :          a ................................................. [OK]
+      :          a//data.csv (comparator: csv) ..................... [OK]
+      :          a//result.json (comparator: json) ................. [OK]
+      :          a//x.bin (comparator: bytes) ...................... [OK]
+RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
+<hwut-end>

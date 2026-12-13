@@ -333,13 +333,16 @@ def text_name_f(name):
 def bytes_subject_f(name, *text_list):
     """
     RETURN: True,  the subject 'name' is compared byte for byte, never
-                   with a tolerance: a file subject not named '.txt'
-                   (run O-62), or any whose text holds bytes that are not
+                   with a tolerance: a file subject whose extension the
+                   bank of formats does not know (run O-62, O-64), or a
+                   '.txt' or a stream whose text holds bytes that are not
                    UTF-8 (run O-61);
-            False, else -- the streams, and a '.txt' file in UTF-8.
+            False, else -- the streams, a '.txt' file in UTF-8, and a
+                   file the bank compares in its format.
     """
     if name not in ("stdout", "stderr") and not text_name_f(name):
-        return True
+        from ...compare.formats import comparator_of
+        return comparator_of(name) == "bytes"
     return any(raw_f(text) for text in text_list)
 
 

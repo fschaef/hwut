@@ -259,15 +259,23 @@ package hwut_runner;
         endtask
 
         protected function void words_of(string line, ref string word_list[$]);
-            // RETURN: nothing; 'word_list' holds the words of 'line', split
-            //         at blanks and tabs.
+            // RETURN: nothing; 'word_list' holds the fields of 'line', split
+            //         at blanks and tabs; a backslash makes the next
+            //         character part of the field -- '\ ' a blank, '\\' a
+            //         backslash (B-45: an absolute path may hold a space).
             string word = "";
+            bit    open_f = 0;
             word_list = {};
             for (int i = 0; i <= line.len(); i++) begin
-                if (i == line.len() || line[i] == " " || line[i] == "\t") begin
-                    if (word.len()) word_list.push_back(word);
-                    word = "";
-                end else word = {word, string'(line[i])};
+                if (i < line.len() && line[i] == "\\" && i + 1 < line.len()) begin
+                    i++;
+                    word = {word, string'(line[i])}; open_f = 1;
+                end else if (i == line.len() || line[i] == " " || line[i] == "\t") begin
+                    if (open_f) word_list.push_back(word);
+                    word = ""; open_f = 0;
+                end else begin
+                    word = {word, string'(line[i])}; open_f = 1;
+                end
             end
         endfunction
 

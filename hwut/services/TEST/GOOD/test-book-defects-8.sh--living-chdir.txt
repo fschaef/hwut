@@ -1,0 +1,6 @@
+$ hwut.run --plain --jobs=1 --deterministic [exit 0]
+END   :             after .......................................... [OK]
+END   :             chdir .......................................... [OK]
+END   :             where .......................................... [OK]
+RESULTS: 3 ok, 0 fail, <t> [sec], <t> [sec] total
+<hwut-end>

@@ -2305,3 +2305,75 @@ COST      Who wants tolerances on a CSV, a log, a JSON names it '.txt' or
           prints it to stdout. No standing page compared a non-'.txt'
           file with a tolerance (measured: 'result.csv', 'stock.csv' in
           the exploration and sanitize fixtures pass unchanged).
+
+O-63  A LIVING APPLICATION'S SINKS ARE ABSOLUTE; A BLANK TRAVELS ESCAPED
+                                        (ruled 2026-12-13, built 2026-12-13)
+PROBLEM   B-45: the DOWN line named the sinks relative to the test
+          directory ('TMP/session/...'); a choice that changed the
+          working directory made the next choice's sinks unopenable, the
+          process ended, and that choice was reported 'no-session'.
+          MEASURED (b1a59b7 + bundle 52): 'after' [OK], 'chdir' [OK],
+          'where' 'no-session [FAIL]'.
+DECISION  Ruled: paths relative to where HWUT_ROOT stands, and blanks
+          carried by an escape ("either a list of strings, or ... quotes
+          or backslashed space"). The session is always started by the
+          hwut of the machine it runs on -- on an ssh host or a board,
+          the hwut there, in its own tree under its own HWUT_ROOT -- so
+          the sink is that tree's test directory joined with
+          'TMP/session/<key>.out': absolute THERE, never the caller's.
+          On the wire ('multi_execute.wire_word') a backslash and a blank
+          are preceded by a backslash; every runner splits the line at
+          unescaped blanks and drops the escape (README-hwut_runner:
+          the DOWN grammar). A line without either reads as before.
+          MEASURED: services test-book-defects-8.sh 'living-chdir' (a
+          directory with a space, a choice moving to '/'); the runners
+          of python, bash, c (and cpp), node, go, perl, java and rust
+          driven by hand with an escaped path after a 'chdir'.
+COST      The ports of fortran, vhdl, guile, erlang, prolog, verilog,
+          haskell and powershell were changed without a compiler here.
+          A runner older than this protocol meets a path with a blank as
+          'fail - bad-command' -- before, such a path never travelled.
+
+O-64  THE BANK OF FORMATS: AN EXTRA FILE COMPARED AS ITS FORMAT; A LINE AND
+      A BOOK ROW PER FILE                (ruled 2026-12-13, built 2026-12-13)
+PROBLEM   O-62 left two kinds: '.txt' (text, every tolerance) and bytes.
+          A test writing 'result.json' had to print it to stdout to be
+          compared with sense: as bytes, a key moved or a number re-spelt
+          fails. And a file's verdict was folded into its case's -- which
+          file failed was not on the page.
+DECISION  Ruled (intend/52, its RULED section and read-outs R-1 to R-8;
+          R-2 struck to CSV alone, R-4 a dictionary per extension):
+          - THE BANK, by extension ('engine/compare/formats.py'): '.json',
+            '.csv', '.ini', '.xml' compared as the parsed data; program
+            files ('.c' '.py' '.sql' ... PROGRAM_DB) compared with their
+            comments removed (a literal kept whole) and their whitespace
+            shrunk ('flat' or 'lines', per extension); '.txt' as text;
+            anything else bytes (O-62). No canonical form is relied on.
+          - A NUMERIC OBJECT -- a JSON number; a CSV cell, INI value, XML
+            attribute or text that reads WHOLE as a number -- compares by
+            the test's 'numeric_ratio', the GOOD's value the pole.
+          - CSV: RFC 4180 by default; a first line '#: sep= record_sep=
+            trim= header= key=' overwrites it, for CSV alone; with 'key'
+            the records pair by it, their order free.
+          - JSON object keys unordered; INI sections and keys unordered;
+            XML attributes unordered, children ordered, text trimmed.
+          - A FILE THAT DOES NOT PARSE is its verdict, its fault said;
+            'hwut.accept' refuses such a candidate.
+          - ONE RUN LINE PER FILE under its case, no badge, its
+            comparator named; ONE BOOK ROW PER FILE, choice '<choice>//
+            <file>' (a choice-less test '//<file>'); a row the case no
+            longer writes is dropped; a file row stands and falls with
+            its choice in every orphan check. The case's verdict is the
+            AND; with a file in the case no subject cuts the judging
+            short -- every file gets its verdict. 'hwut.report' lists the
+            file rows under the case and counts cases; 'hwut.report.
+            details' says the first difference ('differs:').
+          - NO OVERRIDE: a test that wants another comparison names the
+            file otherwise (o-6).
+          MEASURED: engine/compare test-formats.py (each comparator);
+          services test-output-formats.sh (run, report, accept, fail).
+COST      A '.csv' or '.json' file compared before as text (O-61) or
+          bytes (O-62) now compares as its format. The JSON and XML
+          parse faults carry Python's words, which differ between its
+          versions. JUnit and TAP list the file rows as cases of their
+          own; the run and the page count cases.

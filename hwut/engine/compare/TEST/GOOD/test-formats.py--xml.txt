@@ -1,0 +1,6 @@
+x.xml      ratio 0.0   equal
+x.xml      ratio 0.0   'x.xml' (comparator: xml): at /r: 1 child element(s) where the GOOD has 2
+x.xml      ratio 0.0   'x.xml' (comparator: xml): at /r/c: element <d> where the GOOD has <c>
+x.xml      ratio 0.0   'x.xml' (comparator: xml): at /r@a: 'x' where the GOOD has 'y'
+x.xml      ratio 0.0   'x.xml' (comparator: xml): the output does not parse -- <the parser's words>
+<hwut-end>

@@ -179,8 +179,7 @@ mode_interactive(R) :-
 session(R, P0, P) :-
     read_line_to_string(user_input, Line0),
     (   Line0 == end_of_file -> P = P0
-    ;   split_string(Line0, " \t\r", " \t\r", Fields0),
-        exclude(==(""), Fields0, Fields),
+    ;   wire_fields(Line0, Fields),
         (   Fields == [] -> session(R, P0, P)
         ;   interprete(Fields, R, P0, P1, Go),
             ( Go == true -> session(R, P1, P) ; P = P1 )
@@ -304,3 +303,26 @@ lev_cells([Cb|Bs], Ca, Diag, [Up|Ups], Left, [C|Cs]) :-
     ( Ca == Cb -> Sub is Diag ; Sub is Diag + 1 ),
     C is min(min(Left + 1, Up + 1), Sub),
     lev_cells(Bs, Ca, Up, Ups, C, Cs).
+
+%   wire_fields(+Line, -Fields)
+%   RETURN: the fields of a DOWN line, strings, split at blanks; a
+%           backslash makes the next character part of the field --
+%           '\ ' a blank, '\\' a backslash (B-45: an absolute path may
+%           hold a space).
+wire_fields(Line, Fields) :-
+    string_chars(Line, Chars),
+    wire_fields_(Chars, [], open(false), Fields).
+
+wire_fields_([], Cur, open(O), Fields) :-
+    ( O == true -> reverse(Cur, W), string_chars(S, W), Fields = [S] ; Fields = [] ).
+wire_fields_(['\\', C|Rest], Cur, _, Fields) :- !,
+    wire_fields_(Rest, [C|Cur], open(true), Fields).
+wire_fields_([C|Rest], Cur, open(O), Fields) :-
+    memberchk(C, [' ', '\t', '\r', '\n']), !,
+    (   O == true
+    ->  reverse(Cur, W), string_chars(S, W), Fields = [S|More]
+    ;   Fields = More
+    ),
+    wire_fields_(Rest, [], open(false), More).
+wire_fields_([C|Rest], Cur, _, Fields) :-
+    wire_fields_(Rest, [C|Cur], open(true), Fields).

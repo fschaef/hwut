@@ -44,6 +44,7 @@ CONTENT_DB = {
     "frame":      ("csv",    None),
     "run-begun":  ("csv",    None),
     "run-ended":  ("csv",    None),
+    "file-ended": ("csv",    None),
     "fault":      ("string", ("directory",)),
     "report":     ("string", ("directory",)),
     "refused":    ("string", ("directory", "task")),

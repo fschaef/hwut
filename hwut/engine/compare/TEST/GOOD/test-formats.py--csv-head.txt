@@ -1,0 +1,8 @@
+d.csv      ratio 0.0   equal
+d.csv      ratio 0.0   'd.csv' (comparator: csv): the record of key '2' (line 3), column 'v': '9' where the GOOD has '8'
+d.csv      ratio 0.0   'd.csv' (comparator: csv): the record of key '2' is missing
+d.csv      ratio 0.0   equal
+d.csv      ratio 0.0   'd.csv' (comparator: csv): the '#:' lines differ
+d.csv      ratio 0.0   'd.csv' (comparator: csv): the output does not parse -- the '#:' line names 'colour'; it takes sep, record_sep, trim, header, key
+d.csv      ratio 0.0   'd.csv' (comparator: csv): the output does not parse -- key 'nope' names no column
+<hwut-end>

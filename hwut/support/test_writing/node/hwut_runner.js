@@ -190,7 +190,10 @@ class HwutRunner {
      *         ends. Interpretes one DOWN command line; answers on the UP
      *         channel; never throws. */
     async _interprete(line) {
-        const field = line.split(/\s+/);
+        //  THE FIELDS (B-45): split at blanks; a backslash makes the next
+        //  character part of the field -- '\ ' a blank, '\\' a backslash.
+        const field = (line.match(/(?:\\.|[^\s\\])+/g) || [])
+                          .map(word => word.replace(/\\(.)/g, '$1'));
         if (field.length === 1 && ['quit', 'q', 'exit'].includes(field[0])) return false;
         if (field.length === 1 && field[0] === 'info') {
             for (const l of this.info_block_lines()) this._up('info: ' + l);

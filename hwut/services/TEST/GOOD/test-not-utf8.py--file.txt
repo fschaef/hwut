@@ -1,27 +1,27 @@
 $ play test-f.sh --plain   [exit 0]
          1 | ok
          2 | <hwut-end>
-    RECORDED: test-f.sh.blob.bin, test-f.sh.data.csv, test-f.sh.txt, test-f.sh.text.txt (digest: <d>)
+    RECORDED: test-f.sh.blob.bin, test-f.sh.data.dat, test-f.sh.txt, test-f.sh.text.txt (digest: <d>)
     OUT/blob.bin: 61 ff 62 0d 0a 63 00 64
 $ accept test-f.sh   [exit 0]
     GOOD/blob.bin: 61 ff 62 0d 0a 63 00 64
     GOOD/text.txt: 6f 6e 65 0a 74 77 6f 0a
-    GOOD/data.csv: 6e 20 31 2e 30 0d 0a
+    GOOD/data.dat: 6e 20 31 2e 30 0d 0a
 $ run --plain   [exit 0]
     END   test-f.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, <t>
---- 'data.csv': '1.00' where the GOOD has '1.0'
+--- 'data.dat': '1.00' where the GOOD has '1.0'
 $ run --plain   [exit 1]
     END   test-f.sh .................................................. [FAIL]
     RESULTS: 0 ok, 1 fail, <t>
 $ details test-f.sh   [exit 0]
-    verdict:       OUT not equivalent to GOOD: blob.bin, data.csv, stdout, text.txt
-    bytes:         'data.csv' compared byte for byte -- 8 byte(s) against 7, the first difference at byte 5 (0x30 where the GOOD has 0x0d)
+    verdict:       OUT not equivalent to GOOD: blob.bin, data.dat, stdout, text.txt
+    differs:       'data.dat' compared byte for byte -- 8 byte(s) against 7, the first difference at byte 5 (0x30 where the GOOD has 0x0d)
     ==[ GOOD BLOB.BIN: GOOD/test-f.sh.blob.bin ]====================================
     a((\xff))b
     c<NUL>d
     
-    ==[ GOOD DATA.CSV: GOOD/test-f.sh.data.csv ]====================================
+    ==[ GOOD DATA.DAT: GOOD/test-f.sh.data.dat ]====================================
     n 1.0
     
     ==[ GOOD TEXT.TXT: GOOD/test-f.sh.text.txt ]====================================
@@ -32,7 +32,7 @@ $ details test-f.sh   [exit 0]
     a((\xff))b
     c<NUL>d
     
-    ==[ OUT DATA.CSV: OUT/test-f.sh.data.csv ]======================================
+    ==[ OUT DATA.DAT: OUT/test-f.sh.data.dat ]======================================
     n 1.00
     
     ==[ OUT TEXT.TXT: OUT/test-f.sh.text.txt ]======================================
@@ -43,13 +43,13 @@ $ run --plain   [exit 1]
     END   test-f.sh .................................................. [FAIL]
     RESULTS: 0 ok, 1 fail, <t>
 $ details test-f.sh   [exit 0]
-    verdict:       OUT not equivalent to GOOD: blob.bin, data.csv, stdout, text.txt
-    bytes:         'blob.bin' compared byte for byte -- 8 byte(s) against 8, the first difference at byte 1 (0xfe where the GOOD has 0xff)
+    verdict:       OUT not equivalent to GOOD: blob.bin, data.dat, stdout, text.txt
+    differs:       'blob.bin' compared byte for byte -- 8 byte(s) against 8, the first difference at byte 1 (0xfe where the GOOD has 0xff)
     ==[ GOOD BLOB.BIN: GOOD/test-f.sh.blob.bin ]====================================
     a((\xff))b
     c<NUL>d
     
-    ==[ GOOD DATA.CSV: GOOD/test-f.sh.data.csv ]====================================
+    ==[ GOOD DATA.DAT: GOOD/test-f.sh.data.dat ]====================================
     n 1.0
     
     ==[ GOOD TEXT.TXT: GOOD/test-f.sh.text.txt ]====================================
@@ -60,7 +60,7 @@ $ details test-f.sh   [exit 0]
     a((\xfe))b
     c<NUL>d
     
-    ==[ OUT DATA.CSV: OUT/test-f.sh.data.csv ]======================================
+    ==[ OUT DATA.DAT: OUT/test-f.sh.data.dat ]======================================
     n 1.0
     
     ==[ OUT TEXT.TXT: OUT/test-f.sh.text.txt ]======================================
