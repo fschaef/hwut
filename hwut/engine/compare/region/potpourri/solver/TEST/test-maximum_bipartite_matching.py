@@ -21,11 +21,6 @@ sys.path.insert(0, this_directory)
 from hwut.engine.compare.region.potpourri.solver.maximum_bipartite_matching import do   #noqa E402
 import scenario_generator                                             as     gen  #noqa E402
 
-if "--hwut-info" in sys.argv:
-    print("Bipartite Matching: Augmenting Path Algorithm;")
-    print("CHOICES: basic, stress, chain;")
-    sys.exit()
-
 def run_test(name, adj):
     print(f"--- Scenario: {name} ---")
     start = time.time()

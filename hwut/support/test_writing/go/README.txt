@@ -9,8 +9,8 @@ test author here, with the same behaviour and the same printed words -- one
 package per module, in the module 'hwut/support/test_writing/go' ('go.mod'):
 
     hwutrunner/             hwut_runner.py           the front end of a test
-                                                     application: --hwut-info,
-                                                     one choice, --interactive
+                                                     application: one choice,
+                                                     --interactive
     deterministicrandom/    deterministic_random.py  a random stream that is
                                                      the same everywhere
     deterministictimeline/  deterministic_timeline.py races drawn as strings

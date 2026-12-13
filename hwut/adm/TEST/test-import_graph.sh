@@ -63,13 +63,6 @@ ROOT=$(cd "$HERE/../.." && pwd)      # the tree root: adm/TEST is two below
 TOOL="$ROOT/adm/import_graph.py"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "adm/import_graph.py: who depends on whom, and the layering;"
-        echo "CHOICES: depth, formats, layering, shared, unreadable, refused, hwut, door;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

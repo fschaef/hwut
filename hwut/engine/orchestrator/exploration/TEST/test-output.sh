@@ -32,13 +32,6 @@ ACCEPT="python3 -m hwut.services.accept"
 PLAY="python3 -m hwut.services.lib.run.play"
 export PYTHONPATH="$ROOT"
 
-case "$1" in
-    --hwut-info)
-        echo "The 'output' parameter: declared subjects, files included.;"
-        echo "CHOICES: declare, refuse, cycle, forgotten;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

@@ -24,12 +24,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(sys.argv[0]), "../../../../"))
 from hwut.engine.configuration.compare import Configuration      # noqa: E402
 import hwut.engine.compare.main        as     main  # noqa: E402
 
-if "--hwut-info" in sys.argv:
-    print("Potpourri Variants: subset, duplicates;")
-    print("CHOICES: subset, duplicates, combined;")
-    sys.exit()
-
-
 def make_config():
     config = Configuration()
     config = config.finder_changed(numeric_tolerance_ratio=0.1)

@@ -12,7 +12,6 @@ The provenances, in the order they overrule one another:
                       that carries this application; the line is the key's
     "../hwut.conf:<n>"  the same of a conf ABOVE the directory, named by
                       its path from the test directory (R-87)
-    "--hwut-info"     the application said it through its info block
     "default"         the component that owns the parameter declared it
 
 The names are the relation table's, so a scope's leaf reads
@@ -73,11 +72,10 @@ def of_choice(spec, choice, app_defaults, directory_spec, directory=None):
     conf_file_db       = getattr(directory_spec, "app_defaults_file_db",
                                  None) or {}
 
-    #  An application whose carrier is 'hwut.conf' or the interview has
-    #  ONE provenance for everything it states: the carrier that spoke.
+    #  An application whose carrier is 'hwut.conf' has ONE provenance
+    #  for everything it states: the carrier that spoke.
     carrier = None
-    if   spec.origin is E_Origin.INTERVIEW: carrier = "--hwut-info"
-    elif spec.origin is E_Origin.CONF:      carrier = "hwut.conf"
+    if spec.origin is E_Origin.CONF: carrier = "hwut.conf"
 
     conf_file = "hwut.conf"
     for name in _name_list():
@@ -138,8 +136,6 @@ def _made(carrier, own_text, file, position_db, name, conf_file,
     word. A carrier speaks in its own name instead.
     """
     position = position_db.get(name) or position_db.get(name.split(".")[0])
-    if carrier == "--hwut-info":
-        return Provenance("--hwut-info", file)
     if (carrier is not None and carrier.endswith(".conf")) \
        or carrier is None and file == conf_file:
         #  THE CONF THAT SPOKE: the directory's own is 'hwut.conf'; one

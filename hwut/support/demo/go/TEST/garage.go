@@ -45,7 +45,7 @@
 //              in ONE step. 'overbooked == 0'.
 //
 // THE FRONT END is 'hwutrunner': the choice map below is the whole command
-// line, '--hwut-info' included. 'interactive = true': hwut starts the
+// line. 'interactive = true': hwut starts the
 // application ONCE and asks for the choices one after another; the Go
 // runner starts each choice as a child of its own -- a choice's output
 // equals what it prints when run alone.

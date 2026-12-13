@@ -129,12 +129,6 @@ def test_fault():
         "a system part without ':'")
 
 
-if "--hwut-info" in sys.argv:
-    print("A 'probe:' names its programs per system and may offer "
-          "alternatives;")
-    print("CHOICES: system, alternatives, fault;")
-    sys.exit(0)
-
 {"system":       test_system,
  "alternatives": test_alternatives,
  "fault":        test_fault}[sys.argv[1]]()

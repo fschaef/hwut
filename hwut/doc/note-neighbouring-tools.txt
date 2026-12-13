@@ -24,7 +24,7 @@ Consequence for positioning: free description of behaviour is not the
 differentiator. That continent is settled. The differentiators are:
 
   - tolerant comparison (analogies, numeric tolerance, potpourri)
-  - --hwut-info choice combinatorics
+  - choice combinatorics: one application, many choices
   - language independence at the process boundary
   - integrated coverage, with numbers that travel
     (binary .cover: 45x smaller than lcov, 30x faster to read than

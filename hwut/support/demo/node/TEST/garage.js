@@ -58,7 +58,7 @@ race-atomic  the same six interleavings, the gate checking and admitting
              'overbooked == 0'.
 
 THE FRONT END is hwut's HwutRunner: the choice map below is the whole
-command line, '--hwut-info' included. The header says
+command line. The header says
 'interactive = true': hwut starts the application ONCE and asks for the
 choices one after another -- an accelerator only: a choice's output equals
 what it prints when run alone (node's runner runs each in a child).

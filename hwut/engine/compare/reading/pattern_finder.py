@@ -99,6 +99,17 @@ class PatternFinder:
         for pattern in config.visible_nothing_pattern_list:
             _register(E_ToleranceId.VISIBLE_NOTHING, pattern)
 
+        # THE EXACT TEXT '((=01234))' (B-14, ruled 2026-12-08/13): what
+        # stands between '((=' and '))' is compared character by
+        # character -- no number, no blank, no analogy is read in it. A
+        # postcode, a formatter's '%05d', a version keep their spelling.
+        # The markers are the analogy's, so it stands where analogies
+        # are switched on; on both sides, as an analogy does.
+        if config.analogy_f:
+            b = re.escape(config.analogy_begin_marker)
+            e = re.escape(config.analogy_end_marker)
+            _register(E_ToleranceId.STRING, f"{b}=(?:.|\\n)*?{e}")
+
         # CONSTRAINT BINDING '((name: number|"string"))' -- registered
         # BEFORE the analogy pattern: both use the same markers and regex
         # alternation prefers the earlier alternative, so the more specific

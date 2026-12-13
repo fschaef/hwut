@@ -28,11 +28,6 @@ from hwut.engine.compare.region.potpourri.solver.csp_arc_consistency import (pro
 
 from hwut.support.test_writing.python.deterministic_random import DeterministicStream                                 #noqa E402
 
-if "--hwut-info" in sys.argv:
-    print("Propagate Blockers: Constraint Propagation;")
-    # no CHOICE, only one functionality: 'nasty problem'
-    sys.exit(0)
-
 class Statistics:
     """Analyzes the complexity of the generated problem.
     """

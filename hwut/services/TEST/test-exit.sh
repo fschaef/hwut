@@ -25,13 +25,6 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 export PYTHONPATH="$ROOT"
 
-case "$1" in
-    --hwut-info)
-        echo "The exit status law: one enum, every face relates.;"
-        echo "CHOICES: law, signal, unraisable;"
-        exit 0 ;;
-esac
-
 #  EVERY CHOICE IN A SCRATCH DIRECTORY. 'signal' once built its tree in
 #  the page's own directory: 'tree/', 'out.txt' and 'err.txt' were left
 #  in 'services/TEST' and committed (2026-09-10), and each run wrote a

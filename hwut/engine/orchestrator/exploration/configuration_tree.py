@@ -22,7 +22,6 @@ from .fault      import Position
 class E_Origin(Enum):
     HEADER    = auto()   # the specification stands in the file's header
     CONF      = auto()   # the specification stands under 'apps'
-    INTERVIEW = auto()   # the application answered '--hwut-info' (R-44)
 
 
 #  HOCON key -> TestParameters field.
@@ -39,6 +38,7 @@ KEY_TO_FIELD = {
     "execute":     "execute",
     "output":      "output",
     "features":    "features",
+    "exit":        "exit",
 }
 
 #  Stated at the ROOT only. Neither is a statement a single choice can
@@ -293,6 +293,10 @@ class TestParameters(_Scope):
     #  None: it links to no feature. Stated in a choice, the tuple
     #  REPLACES the root's.
     features:    tuple | None = None
+    #  THE EXIT STATUS THE TEST MEANS (F-11, ruled 2026-12-13): None, 0;
+    #  an int, that status; 'any', whatever it is. Another status fails
+    #  the case 'exit-status'.
+    exit:        object = None
 
     def overwritten_by(self, other):
         """

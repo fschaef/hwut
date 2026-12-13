@@ -84,6 +84,19 @@ class TestChoiceConfiguration:
     #  = true }', services E-136). False: a word there fails the run
     #  ('unexpected-stderr') and refuses an acceptance.
     stderr_ignored_f: bool                     = False
+    #  THE EXIT STATUS THE TEST MEANS ('exit', F-11): 0 unless stated;
+    #  'any' accepts every status.
+    exit_status:    object                     = 0
+
+
+def exit_detail_of(choice, exit_code):
+    """RETURN: str, why the status 'exit_code' fails the case -- the
+    status, what the test means, the remedy; None where it is meant."""
+    expected = 0 if choice is None else choice.exit_status
+    if expected == "any" or exit_code == expected: return None
+    return "exit %s where %s is meant; a status the test means is " \
+           "stated: 'exit = %s', or 'exit = \"any\"'" \
+           % (exit_code, expected, exit_code)
 
 
 def caps_of(configuration, choice_name):

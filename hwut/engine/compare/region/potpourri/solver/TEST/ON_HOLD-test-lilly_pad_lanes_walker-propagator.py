@@ -27,11 +27,6 @@ from hwut.engine.compare.region.potpourri.solver.csp_arc_consistency import (pro
                                                                      bitmask_to_pad_ids,
                                                                      pad_ids_to_bitmask)
 
-if "--hwut-info" in sys.argv:
-    print("Propagate Blockers: Constraint Propagation;")
-    print("CHOICES: basic, dead_end, chain, oscillation, missing_keys, unsolvable;")
-    sys.exit()
-
 def print_db(label, db_list):
     print("%s" % label)
     # Check if list is empty or effectively empty (all zeros)

@@ -4,7 +4,6 @@
 # PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN POWERSHELL -- the port of
 #          'python/hwut_runner.py', the same modes, the same words:
 #
-#     app --hwut-info      the info block; exit 0.
 #     app <choice>         one choice; test output on stdout and stderr,
 #                          '<hwut-end>' after it. '-' runs a choice-less test.
 #     app --interactive    choices started over stdin, output into two named
@@ -34,8 +33,8 @@
 # stream; an exception leaving a choice is printed there, status 1.
 #
 # THE INTERACTIVE PROTOCOL is Python's, line for line:
-#     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-#     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+#     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+#     UP    done <choice> <status> | fail <choice> <reason> | bye
 #
 # IN ONE PROCESS (Python's sequential scheme): PowerShell cannot point its own
 # descriptors 1 and 2 at a file without a foreign call, and a child per choice
@@ -114,10 +113,10 @@ class HwutRunner {
     'option' holds:
         argv        the command line as Python's 'sys.argv' -- the script,
                     then the arguments.
-        title       title line of the info block.
+        title       the application's title; kept, not read (O-66).
         choice_map  choice name -> script block; '-' alone: choice-less.
-        happy       pattern(s) for the info block's 'HAPPY:' lines.
-        same_f      $true => the info block carries 'SAME;'.
+        happy       kept, not read: the '@hwut' header speaks (O-66).
+        same_f      kept, not read (O-66).
         parallel    $null -- choices one after another, in this process;
                     'process' -- each in a child pwsh, concurrently.
     #>
@@ -162,7 +161,6 @@ class HwutRunner {
     #>
     [int] Dispatch() {
         $word = $this.choice
-        if ($word -in @('-h', '--hi', '--hwut-info', '--sos', '--wtf')) { return $this.MODE_hwut_info() }
         if ($word -ceq '--interactive') { return $this.MODE_interactive() }
         $sink = [System.Environment]::GetEnvironmentVariable($script:CHILD_ENV)
         if ($null -ne $sink -and $null -ne $word) {
@@ -224,28 +222,6 @@ class HwutRunner {
         $status = $this.RunChoice($name)
         if ($status -eq 0) { [Console]::Out.WriteLine('<hwut-end>') }
         return $status
-    }
-
-    <#
-    RETURN: int, 0. Prints the info block.
-    #>
-    [int] MODE_hwut_info() {
-        foreach ($line in $this.InfoBlockLines()) { [Console]::Out.WriteLine($line) }
-        return 0
-    }
-
-    <#
-    RETURN: string[], the lines of the info block: title, CHOICES, HAPPY,
-            SAME, INTERACTIVE -- each ending in ';'.
-    #>
-    [string[]] InfoBlockLines() {
-        $result = [System.Collections.Generic.List[string]]::new()
-        $result.Add($(if ($this.title.EndsWith(';')) { $this.title } else { $this.title + ';' }))
-        if (-not $this.choice_map.ContainsKey($script:NONE)) { $result.Add('CHOICES: ' + ($this.sorted_choice_list -join ', ') + ';') }
-        foreach ($h in $this.happy) { $result.Add('HAPPY: ' + $h + ';') }
-        if ($this.same_f) { $result.Add('SAME;') }
-        $result.Add('INTERACTIVE;')
-        return $result.ToArray()
     }
 
     <#
@@ -349,11 +325,6 @@ class HwutRunner {
         $field = @([regex]::Matches($line, '(?:\\.|[^\s\\])+') |
                    ForEach-Object { [regex]::Replace($_.Value, '\\(.)', '$1') })
         if ($field.Count -eq 1 -and $field[0] -cin @('quit', 'q', 'exit')) { return $false }
-        if ($field.Count -eq 1 -and $field[0] -ceq 'info') {
-            foreach ($l in $this.InfoBlockLines()) { $this.Up('info: ' + $l) }
-            $this.Up('done - 0')
-            return $true
-        }
         if ($field.Count -eq 4 -and $field[0] -ceq 'run') {
             $token = $field[1]
             $found = $this.FindChoice($token)

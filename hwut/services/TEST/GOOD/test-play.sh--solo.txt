@@ -36,6 +36,7 @@ STDOUT {
             same = false                              # default
             interactive = false                       # default
             output = ["<stdout>"]                     # default
+            exit = 0                                  # default
         }
     
     ===== OUTPUT =================================================
@@ -94,6 +95,7 @@ STDOUT {
             same = false                              # default
             interactive = false                       # default
             output = ["<stdout>"]                     # default
+            exit = 0                                  # default
         }
     
     ===== OUTPUT =================================================
@@ -147,6 +149,7 @@ STDOUT {
             same = false                              # default
             interactive = false                       # default
             output = ["<stdout>"]                     # default
+            exit = 0                                  # default
         }
     
     ===== OUTPUT =================================================

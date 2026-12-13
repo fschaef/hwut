@@ -39,13 +39,6 @@ RUN="python3 -m hwut.services.run"
 SHOW="python3 -m hwut.services.lib.config.show"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "A test named by path ENTERS its directory (E-47).;"
-        echo "CHOICES: enter, refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

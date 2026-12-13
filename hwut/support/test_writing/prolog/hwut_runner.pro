@@ -12,7 +12,6 @@
     The command line (SWI's 'argv' flag: what follows the file) selects the
     mode:
 
-        swipl t.pro --hwut-info     the info block; exit 0
         swipl t.pro <choice>        normal mode: one choice; its output on
                                     stdout and stderr, then '<hwut-end>'.
                                     '-' runs a choice-less application
@@ -27,8 +26,8 @@
     caller's module; a choice-less application gives ONE goal instead of a
     list. The options:
 
-        happy(Patterns)     the info block's 'HAPPY:' lines (texts)
-        same(true)          the info block carries 'SAME;'
+        happy(Patterns)     kept, not read: the '@hwut' header speaks (O-66)
+        same(true)          kept, not read (O-66)
         parallel(process)   interactive mode runs the choices concurrently
 
     A CHOICE ENDS by succeeding. One that fails or raises ends with status 1,
@@ -58,7 +57,7 @@
 %!  hwut_runner_run(+Title, :ChoiceMap, +Options) is det.
 %
 %   RETURN: true, upon the end of the mode the command line selects; a
-%           refusal halts with status 1, '--hwut-info' with 0 (see the head).
+%           refusal halts with status 1 (see the head).
 hwut_runner_run(Title, Module:Map, Options) :-
     set_stream(user_output, encoding(utf8)),
     set_stream(user_error,  encoding(utf8)),
@@ -85,8 +84,6 @@ runner(Title, M, Map, Options, runner(Title, Choices, Sorted, Happy, Same, Paral
 
 none_f(runner(_, [('-')-_], _, _, _, _)).
 
-dispatch(W, R) :- memberchk(W, ['-h', '--hi', '--hwut-info', '--sos', '--wtf']), !,
-    forall(info_line(R, L), format("~w~n", [L])), halt(0).
 dispatch('--interactive', R) :- !, mode_interactive(R).
 dispatch('$no_word', R) :- !,
     (   none_f(R) -> R = runner(_, [_-G], _, _, _, _), run_one(G)
@@ -130,20 +127,6 @@ choice_status(G, Status) :-
           ( print_message(error, E), Status = 1 )),
     flush_output(user_output), flush_output(user_error).
 
-%!  info_line(+Runner, -Line) is nondet.
-%
-%   RETURN: Line, one line of the info block after the other: title, CHOICES,
-%           HAPPY patterns, SAME, INTERACTIVE.
-info_line(runner(Title, _, _, _, _, _), L) :-
-    text_to_string(Title, T),
-    ( string_concat(_, ";", T) -> L = T ; string_concat(T, ";", L) ).
-info_line(R, L) :-
-    \+ none_f(R), choice_list_text(R, T), format(string(L), "CHOICES: ~w;", [T]).
-info_line(runner(_, _, _, Happy, _, _), L) :-
-    member(H, Happy), format(string(L), "HAPPY: ~w;", [H]).
-info_line(runner(_, _, _, _, true, _), "SAME;").
-info_line(_, "INTERACTIVE;").
-
 choice_list_text(runner(_, _, Sorted, _, _, _), T) :-
     atomic_list_concat(Sorted, ', ', A), atom_string(A, T).
 
@@ -158,10 +141,10 @@ choice_list_text(runner(_, _, Sorted, _, _, _), T) :-
    fd 1 and fd 2 are pointed at its sinks; so nothing but the protocol is
    written on the session's fd 1. Its fd 2 points at a stray sink.
 
-   DOWN (one command per line):  run <choice> <sink-out> <sink-err> | info
+   DOWN (one command per line):  run <choice> <sink-out> <sink-err>
                                  | quit | q | exit
    UP (one message per line):    done <choice> <status> | fail <choice>
-                                 <reason> | info: <line> | bye
+                                 <reason> | bye
 */
 mode_interactive(R) :-
     flush_output(user_output), flush_output(user_error),
@@ -190,9 +173,6 @@ session(R, P0, P) :-
 %   RETURN: one DOWN command;
 %           Go 'false' where the session ends.
 interprete([Q], _, P, P, false) :- memberchk(Q, ["quit", "q", "exit"]), !.
-interprete(["info"], R, P, P, true) :- !,
-    forall(info_line(R, L), ( string_concat("info: ", L, U), up(U) )),
-    up("done - 0").
 interprete(["run", Token, Out, Err], R, P0, P, true) :- !,
     (   find_choice(Token, R, G)
     ->  R = runner(_, _, _, _, _, Parallel),

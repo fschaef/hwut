@@ -70,13 +70,6 @@ REPORT="python3 -m hwut.services.lib.report.wallflowers"
 RUN="python3 -m hwut.services.run"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.config.ignore: the answer to the wallflower NOTE.;"
-        echo "CHOICES: paths, wishlist, wallflowers, reported, refused, refused_too, no_default, anchored, selection, pype_named;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

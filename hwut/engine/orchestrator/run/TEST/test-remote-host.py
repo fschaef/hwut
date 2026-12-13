@@ -188,11 +188,6 @@ def run(mode=None, probe=None):
     print("    b's book: %s" % (row_list or "no row"))
 
 
-if "--hwut-info" in sys.argv:
-    print("A container used as a remote host: its daemon does the part;")
-    print("CHOICES: host, foreign, silent, unavailable, probe;")
-    sys.exit(0)
-
 if sys.argv[1] == "probe":
     run(probe="ghdl")
     run(probe="ghdl hwut-ghdl-lib")

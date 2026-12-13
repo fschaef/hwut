@@ -75,13 +75,6 @@ export PYTHONPATH="$ROOT"
 export PATH="$ROOT/hwut/bin:$PATH"    # '#! /usr/bin/env hwut.pype' filters
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The hwut.run face: the tree run, rendered live.;"
-        echo "CHOICES: green, fail, nostore, timing, empty, refused, tiers, colour, tree-green, tree-fail, jobs-budget, linear-raw, busy, strategy-refused, labels, short-form;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

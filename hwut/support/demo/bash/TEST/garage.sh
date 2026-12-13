@@ -40,7 +40,7 @@
 #              'overbooked == 0'.
 #
 # THE FRONT END is 'hwut_runner.sh': the choice map below is the whole
-# command line, '--hwut-info' included; 'interactive = true' starts the
+# command line; 'interactive = true' starts the
 # application once and asks for the choices one after another.
 #______________________________________________________________________________
 source "$(dirname "${BASH_SOURCE[0]}")/support.sh"

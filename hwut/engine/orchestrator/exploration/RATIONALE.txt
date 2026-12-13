@@ -3017,3 +3017,14 @@ DECISION  Refused where the header is read, by position: a choice or an
 COST      An 'output' file in a subdirectory ('build/x.log') is refused
           too: its GOOD name could not hold the '/'; the test copies it
           up. No page of the tree named one.
+
+
+R-107 A TEST NAME CARRIES NO BLANK                                (2026-12-13)
+PROBLEM   B-44: 'test-a b.sh' was explored and run; every face reads
+          'test choice' as two words, so 'hwut.play test-a b.sh' took
+          'b.sh' for a choice.
+DECISION  RULED 2026-12-13 ("no space in test names, please"): a test
+          whose name holds white space is refused where the directory
+          is read, a TYPE fault naming it.
+          MEASURED: services test-book-defects-8.sh 'blank-name'.
+COST      Such a file is renamed.

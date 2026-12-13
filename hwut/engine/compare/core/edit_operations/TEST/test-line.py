@@ -39,11 +39,6 @@ from   config import HwutRunner # noqa F401
 import hwut.engine.compare.core.edit_operations.line   as     edit_distance_line
 from hwut.engine.compare.TEST.common import prepare, print_match_sequences
 
-if "--hwut-info" in sys.argv:
-    print("Lines;")
-    print("CHOICES: basic, visible-nothing, special, analogies;")
-    sys.exit()
-
 def test_mseq(a, b):
     subject = tuple(prepare(a))
     nominal = tuple(prepare(b, True))

@@ -9,8 +9,8 @@ node.js test author here, with the same behaviour and the same printed words
 -- one CommonJS module per Python module, the Python names kept:
 
     hwut_runner.js            hwut_runner.py           the front end of a test
-      HwutRunner                                       application: --hwut-info,
-                                                       one choice, --interactive
+      HwutRunner                                       application: one choice,
+                                                       --interactive
     deterministic_random.js   deterministic_random.py  a random stream that is
       DeterministicStream, SelectionMarker             the same everywhere
     deterministic_timeline.js deterministic_timeline.py races drawn as strings

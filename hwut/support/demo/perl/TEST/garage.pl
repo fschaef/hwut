@@ -55,7 +55,7 @@
 #              in ONE step under the counter's lock. 'overbooked == 0'.
 #
 # THE FRONT END is hwut's Hwut::Runner: the choice map below is the whole
-# command line, '--hwut-info' included. The header says
+# command line. The header says
 # 'interactive = true': hwut starts the application ONCE and asks for the
 # choices one after another in that one process -- an accelerator only: a
 # choice's output equals what it prints when run alone.

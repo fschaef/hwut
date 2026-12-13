@@ -8,8 +8,8 @@ Every module a Python test author is given in '../python' is given to a C
 test author here, with the same behaviour and the same printed words:
 
     hwut_runner.h           hwut_runner.py           the front end of a test
-                                                     application: --hwut-info,
-                                                     one choice, --interactive
+                                                     application: one choice,
+                                                     --interactive
     deterministic_random.h  deterministic_random.py  a random stream that is
                                                      the same everywhere
     deterministic_timeline.h deterministic_timeline.py races drawn as strings

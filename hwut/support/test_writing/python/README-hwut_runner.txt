@@ -32,7 +32,6 @@ test; then it is the only entry.
 1  COMMAND LINE -- THE TWO FRAMEWORK MODES
 ______________________________________________________________________________
 
-    app --hwut-info     print the info block; exit 0.
     app <choice>        NORMAL MODE. Run one choice. Test output flows on
                         the process's stdout and stderr. Exit status is the
                         process's exit status; 77 is reserved: "the device
@@ -42,18 +41,10 @@ ______________________________________________________________________________
     app                 the choice-less test. Where the application has
                         choices it refuses, naming them, exit 1: the menu
                         that asked here is 'hwut.play's (services E-189).
-    app -h | --hi | --sos | --wtf     same as '--hwut-info'.
 
-Info block:
-
-    <title>;
-    CHOICES: <name>, <name>, ...;         (absent for a choice-less app)
-    HAPPY: <pattern>;                     (zero or more)
-    SAME;                                 (if 'same_f')
-    INTERACTIVE;                          (always)
-
-'INTERACTIVE;' announces: the app accepts '--interactive'. Every app with a
-HwutRunner front end announces it.
+The application tells hwut nothing about itself on the command line: its
+'@hwut' header (or its directory's 'hwut.conf') speaks for it. 'title',
+'happy' and 'same_f' are still accepted by the constructor and not read.
 
 
 2  INTERACTIVE MODE
@@ -77,7 +68,6 @@ backslash makes the next character part of the field -- "\ " a blank,
 may hold a space):
 
     run <choice> <sink-out> <sink-err>
-    info
     quit | q | exit
 
 '<choice>' is a choice name, a decimal index into the sorted choice list,
@@ -91,8 +81,6 @@ UP grammar, one message per line:
     done <choice> <status>       the choice ran; see BARRIER
     fail <choice> <reason>       the command did not execute
                                  reasons: unknown-choice, bad-command
-    info: <line>                 reply lines to 'info', one per info-block
-                                 line, terminated by 'done - 0'
     bye                          session end; every child is reaped
 
 End of session: 'quit' or end of stdin. Both drain outstanding children,

@@ -4,7 +4,6 @@
 // PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN NODE.JS -- the port of
 //          'python/hwut_runner.py', the same modes, the same words:
 //
-//     app --hwut-info      the info block; exit 0.
 //     app <choice>         one choice; test output on stdout and stderr,
 //                          '<hwut-end>' after it. '-' runs a choice-less test.
 //     app --interactive    choices started over stdin, output into two named
@@ -29,8 +28,8 @@
 // choices run concurrently) are as in Python.
 //
 // THE INTERACTIVE PROTOCOL is Python's, line for line:
-//     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-//     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+//     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+//     UP    done <choice> <status> | fail <choice> <reason> | bye
 //
 // ONE CHILD PROCESS PER CHOICE (where node differs): node cannot point its
 // own descriptors 1 and 2 at a file ('dup2' is not in its library). So in
@@ -61,10 +60,10 @@ class HwutRunner {
      *
      * 'argv'        the command line as Python's 'sys.argv' -- the script,
      *               then the arguments (default 'process.argv.slice(1)').
-     * 'title'       title line of the info block.
+     * 'title'       the application's title; kept, not read (O-66).
      * 'choice_map'  choice name -> function; '-' alone: choice-less.
-     * 'happy'       pattern(s) for the info block's 'HAPPY:' lines.
-     * 'same_f'      true => the info block carries 'SAME;'.
+     * 'happy'       kept, not read: the '@hwut' header speaks (O-66).
+     * 'same_f'      kept, not read (O-66).
      * 'parallel'    undefined -- choices one after another; 'process' --
      *               concurrently. */
     constructor({ argv, title, choice_map, happy, same_f, parallel } = {}) {
@@ -91,7 +90,6 @@ class HwutRunner {
      *         status is set by the mode. */
     async run() {
         const word = this.choice;
-        if (['-h', '--hi', '--hwut-info', '--sos', '--wtf'].includes(word)) return this.MODE_hwut_info();
         if (word === '--interactive')            return this.MODE_interactive();
         if (word === null)
             return NONE in this.choice_map ? this.MODE_run_test(NONE) : this.MODE_choice_missing();
@@ -140,23 +138,6 @@ class HwutRunner {
         if (!childF || !process.env.HWUT_NO_TERMINAL) writeOut('<hwut-end>\n');
     }
 
-    /* RETURN: never; exits with status 0. Prints the info block. */
-    MODE_hwut_info() {
-        for (const line of this.info_block_lines()) writeOut(line + '\n');
-        process.exit(0);
-    }
-
-    /* RETURN: array of strings, the lines of the info block: title, CHOICES,
-     *         HAPPY, SAME, INTERACTIVE -- each ending in ';'. */
-    info_block_lines() {
-        const result = [this.title.endsWith(';') ? this.title : this.title + ';'];
-        if (!(NONE in this.choice_map)) result.push('CHOICES: ' + this.sorted_choice_list.join(', ') + ';');
-        for (const h of this.happy) result.push('HAPPY: ' + h + ';');
-        if (this.same_f) result.push('SAME;');
-        result.push('INTERACTIVE;');
-        return result;
-    }
-
     /* RETURN: Promise of undefined; resolved when the session ends ('quit'
      *         or the end of stdin) and every child is reported, 'bye' last.
      *         Descriptor 1 stays the UP channel; what this process writes to
@@ -195,11 +176,6 @@ class HwutRunner {
         const field = (line.match(/(?:\\.|[^\s\\])+/g) || [])
                           .map(word => word.replace(/\\(.)/g, '$1'));
         if (field.length === 1 && ['quit', 'q', 'exit'].includes(field[0])) return false;
-        if (field.length === 1 && field[0] === 'info') {
-            for (const l of this.info_block_lines()) this._up('info: ' + l);
-            this._up('done - 0');
-            return true;
-        }
         if (field.length === 4 && field[0] === 'run') {
             const [, token, sinkOut, sinkErr] = field;
             const [choice, foundF] = this._find_choice(token);

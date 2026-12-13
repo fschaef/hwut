@@ -477,11 +477,6 @@ def _report_failures(failures):
 
 
 # --- HWUT entry ---------------------------------------------------------------
-if "--hwut-info" in sys.argv:
-    print("Generative Judge/Lawyer consistency net;")
-    print("CHOICES: consistency, reflexive, metamorphic, constraints;")
-    sys.exit()
-
 CHOICE = sys.argv[1] if len(sys.argv) > 1 else "consistency"
 if   CHOICE == "consistency": asyncio.run(run_consistency(seed=0x51EED, cases=400))
 elif CHOICE == "reflexive":   asyncio.run(run_reflexive(seed=0xBEEF,   cases=300))

@@ -63,13 +63,6 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The book's D-93, D-92 and the constraint module;"
-        echo "CHOICES: unit-hex, unit-word, module-names, module-replaces, module-inherited, module-faults, maths-units, maths-refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"

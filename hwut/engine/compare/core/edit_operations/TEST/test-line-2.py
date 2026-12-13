@@ -18,11 +18,6 @@ from   config import HwutRunner # noqa F401
 import hwut.engine.compare.core.edit_operations.line as edit_distance_line
 from hwut.engine.compare.TEST.common import prepare
 
-if "--hwut-info" in sys.argv:
-    print("Lines: Transposition and Visible Nothing;")
-    print("CHOICES: transpose, visible-nothing;")
-    sys.exit()
-
 def test_mseq(a, b):
     # 'prepare' tokenizes strings based on a predefined line_element_db
     subject = tuple(prepare(a))

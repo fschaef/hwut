@@ -31,13 +31,6 @@ export PYTHONPATH="$ROOT"
 SHOW="python3 -m hwut.services.lib.config.show"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.config.show: what a conf states, where it states it.;"
-        echo "CHOICES: app_defaults, provenance, stray;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

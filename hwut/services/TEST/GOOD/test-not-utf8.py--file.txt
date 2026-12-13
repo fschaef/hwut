@@ -15,25 +15,25 @@ $ run --plain   [exit 1]
     END   test-f.sh .................................................. [FAIL]
     RESULTS: 0 ok, 1 fail, <t>
 $ details test-f.sh   [exit 0]
-    verdict:       OUT not equivalent to GOOD: blob.bin, data.dat, stdout, text.txt
+    verdict:       OUT not equivalent to GOOD: data.dat
     differs:       'data.dat' compared byte for byte -- 8 byte(s) against 7, the first difference at byte 5 (0x30 where the GOOD has 0x0d)
     ==[ GOOD BLOB.BIN: GOOD/test-f.sh.blob.bin ]====================================
-    a((\xff))b
-    c<NUL>d
+    a((\xff))b((\x0d))
+    c((\x00))d
     
     ==[ GOOD DATA.DAT: GOOD/test-f.sh.data.dat ]====================================
-    n 1.0
+    n 1.0((\x0d))
     
     ==[ GOOD TEXT.TXT: GOOD/test-f.sh.text.txt ]====================================
     one
     two
     
     ==[ OUT BLOB.BIN: OUT/test-f.sh.blob.bin ]======================================
-    a((\xff))b
-    c<NUL>d
+    a((\xff))b((\x0d))
+    c((\x00))d
     
     ==[ OUT DATA.DAT: OUT/test-f.sh.data.dat ]======================================
-    n 1.00
+    n 1.00((\x0d))
     
     ==[ OUT TEXT.TXT: OUT/test-f.sh.text.txt ]======================================
     one
@@ -43,28 +43,33 @@ $ run --plain   [exit 1]
     END   test-f.sh .................................................. [FAIL]
     RESULTS: 0 ok, 1 fail, <t>
 $ details test-f.sh   [exit 0]
-    verdict:       OUT not equivalent to GOOD: blob.bin, data.dat, stdout, text.txt
+    verdict:       OUT not equivalent to GOOD: blob.bin
     differs:       'blob.bin' compared byte for byte -- 8 byte(s) against 8, the first difference at byte 1 (0xfe where the GOOD has 0xff)
     ==[ GOOD BLOB.BIN: GOOD/test-f.sh.blob.bin ]====================================
-    a((\xff))b
-    c<NUL>d
+    a((\xff))b((\x0d))
+    c((\x00))d
     
     ==[ GOOD DATA.DAT: GOOD/test-f.sh.data.dat ]====================================
-    n 1.0
+    n 1.0((\x0d))
     
     ==[ GOOD TEXT.TXT: GOOD/test-f.sh.text.txt ]====================================
     one
     two
     
     ==[ OUT BLOB.BIN: OUT/test-f.sh.blob.bin ]======================================
-    a((\xfe))b
-    c<NUL>d
+    a((\xfe))b((\x0d))
+    c((\x00))d
     
     ==[ OUT DATA.DAT: OUT/test-f.sh.data.dat ]======================================
-    n 1.0
+    n 1.0((\x0d))
     
     ==[ OUT TEXT.TXT: OUT/test-f.sh.text.txt ]======================================
     one
     two
+--- 'text.txt' holding the byte 0xff
+$ play test-f.sh --plain   [exit 0]
+         1 | ok
+         2 | <hwut-end>
+    NOT RECORDED: 'text.txt' is not UTF-8 -- 1 byte(s), first at line 1, column 4 (0xff); a '.txt' file is text; name it otherwise to compare its bytes
 SUCCESS: a file subject not named '.txt', or not UTF-8, is its bytes.
 <hwut-end>

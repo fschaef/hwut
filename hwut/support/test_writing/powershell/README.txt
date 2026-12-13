@@ -10,8 +10,8 @@ words -- one script module ('.psm1') per Python module, its classes named as
 Python's:
 
     hwut_runner.psm1            hwut_runner.py           the front end of a test
-      HwutRunner, Out-Py                                 application: --hwut-info,
-                                                         one choice, --interactive
+      HwutRunner, Out-Py                                 application: one choice,
+                                                         --interactive
     deterministic_random.psm1   deterministic_random.py  a random stream that is
       DeterministicStream, SelectionMarker               the same everywhere
     deterministic_timeline.psm1 deterministic_timeline.py races drawn as strings

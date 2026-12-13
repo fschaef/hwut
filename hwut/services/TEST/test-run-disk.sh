@@ -41,13 +41,6 @@ accepted() {            # play every case the words select, then bless (E-165)
 ACCEPT=accepted
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.run: a case starts where its disk has room for it;"
-        echo "CHOICES: short, wait, local;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/TEST"

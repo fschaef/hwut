@@ -10,8 +10,8 @@ printed words:
 
     hwut/HwutRunner.java          hwut_runner.py           the front end of a
                                                            test application:
-                                                           --hwut-info, one
-                                                           choice, --interactive
+                                                           one choice,
+                                                           --interactive
     hwut/DeterministicStream.java deterministic_random.py  a random stream that
     hwut/SelectionMarker.java                              is the same everywhere
     hwut/Trigger.java             deterministic_timeline.py races drawn as

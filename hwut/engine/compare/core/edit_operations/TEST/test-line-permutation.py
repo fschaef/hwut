@@ -50,11 +50,6 @@ import hwut.engine.compare.core.edit_operations.line   as      edit_operations_l
 
 from    itertools import combinations
 
-if "--hwut-info" in sys.argv:
-    print("Lines: Permutation LineElement-types;")
-    print("CHOICES: different, different-2, different-good-2, different-void-2, same;")
-    sys.exit()
-
 E_ToleranceId_member_list              = ['STRING', 'VISIBLE_NOTHING', 'ANALOGY', 'NUMERIC', 'EQUIVALENCE_PATTERN', 'SEPERATOR', 'CONSTRAINT_BINDING']
 E_ToleranceId_when_tests_where_written = set(E_ToleranceId_member_list)
 E_ToleranceId_current                  = set(E_ToleranceId.__members__.keys())

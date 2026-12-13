@@ -9,8 +9,8 @@ SystemVerilog test author here, as a PACKAGE of the same name, with the same
 behaviour and the same printed words (SV RATIONALE SV-1):
 
     hwut_runner.sv            hwut_runner.py           the front end of a test
-                                                       application: --hwut-info,
-                                                       one choice, --interactive
+                                                       application: one choice,
+                                                       --interactive
     deterministic_random.sv   deterministic_random.py  a random stream that is
                                                        the same everywhere
     deterministic_timeline.sv deterministic_timeline.py races drawn as strings
@@ -61,7 +61,7 @@ stem with '_' for '-'), the '*_dpi.c' and '../c/*.c' it reaches compiled AS
 C by $(CC) into the target's own directory '<target>.obj' (removed after
 the link). The build runs IN THE TEST DIRECTORY, where the Makefile stands
 (services E-210); 'TEST/Makefile' is the example. 'test-x.exe' IS the
-simulation: hwut calls it with a choice, '--hwut-info' or '--interactive',
+simulation: hwut calls it with a choice or '--interactive',
 and 'run()' ends the process with the mode's exit status. A choice is a
 task: it may fork, wait on events and consume simulation time.
 

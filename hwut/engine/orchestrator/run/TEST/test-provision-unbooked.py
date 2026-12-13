@@ -135,11 +135,6 @@ def test_disk(root):
     return True
 
 
-if "--hwut-info" in sys.argv:
-    print("What the platform cannot provide: skipped, never booked;")
-    print("CHOICES: device, interpreter, noxbit, disk;")
-    sys.exit(0)
-
 ROOT = tree() if sys.argv[1] != "disk" \
        else tree("hwut {\n    free_disk_min_mb = 999999999\n}\n")
 try:

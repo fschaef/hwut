@@ -127,6 +127,14 @@ def validate_header(hwut_node, file, origin=E_Origin.HEADER,
     fault_list  = []
     #  The application's own name stands in the book's key column.
     _book_name_fault(source_file, "test", file, None, fault_list)
+    #  NO BLANK IN A TEST'S NAME (B-44, ruled 2026-12-13): every face
+    #  reads 'test choice' as two words; a name holding a blank could be
+    #  listed and never played.
+    if any(c.isspace() for c in str(source_file)):
+        fault_list.append(Fault(
+            E_FaultKind.TYPE, file, None,
+            "test '%s' carries a blank; the faces read 'test choice' as "
+            "two words -- choose a name without one" % source_file))
     parameters  = {}
     position_db = {}
     title       = None
@@ -520,6 +528,9 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
     elif key in ("same", "interactive"):
         value = _bool(entry, file, fault_list)
         if value is not None: parameter_db[KEY_TO_FIELD[key]] = value
+    elif key == "exit":
+        value = _exit(entry, file, fault_list)
+        if value is not None: parameter_db["exit"] = value
     elif key == "build":
         value = _build(entry, file, fault_list)
         if value is not None: parameter_db["build"] = value
@@ -1573,6 +1584,26 @@ def _number(entry, file, fault_list):
     fault_list.append(Fault(
         E_FaultKind.TYPE, file, _position_of(node, entry),
         "'%s' must be a number" % entry.key))
+    return None
+
+
+def _exit(entry, file, fault_list):
+    """RETURN: int | str | None, the exit status a test means: 0..255
+    but 77, or 'any'; None and a fault where it is neither (F-11)."""
+    node = entry.node
+    if _null_f(node):
+        _nothing_stated(entry, file, fault_list)
+        return None
+    value = node.value if isinstance(node, ScalarNode) else None
+    if value == "any": return "any"
+    if isinstance(value, int) and not isinstance(value, bool) \
+       and 0 <= value <= 255 and value != 77:
+        return value
+    fault_list.append(Fault(
+        E_FaultKind.TYPE, file, _position_of(node, entry),
+        "'exit' is a status 0..255, or \"any\"%s"
+        % (" -- 77 is reserved: the device is not reachable"
+           if value == 77 else "")))
     return None
 
 

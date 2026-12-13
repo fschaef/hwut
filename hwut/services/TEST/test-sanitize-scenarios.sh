@@ -66,13 +66,6 @@ SANITIZE="python3 -m hwut.services.lib.sanitize"
 APPLY="python3 -m hwut.services.lib.sanitize.apply"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.sanitize.propose: every scenario it reports, once;"
-        echo "CHOICES: catalogue;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

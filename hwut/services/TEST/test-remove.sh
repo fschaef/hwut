@@ -53,13 +53,6 @@ RUN="python3 -m hwut.services.run"
 STABILITY="python3 -m hwut.services.lib.run.stability"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The removal faces: a test, or one choice, forgotten.;"
-        echo "CHOICES: whole, choice, untouched, unknown, asking, stain, labels, refused, words, unbooked;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

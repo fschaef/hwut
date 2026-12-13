@@ -102,6 +102,7 @@ RELATION = {
     "interactive":     (ConfigRunner, "interactive_f"),
     "execute":         (ConfigRunner, "execute"),
     "output":          (ConfigRunner, "output"),
+    "exit":            (ConfigRunner, "exit_status"),
 
     #  WHICH FEATURES THE RUN PROVES. Read by the faces that report and
     #  sanitize the feature relation; 'hwut.run' does not read it.

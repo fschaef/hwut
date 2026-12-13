@@ -337,16 +337,16 @@ test files at multiple levels:
     feeder/TEST/                 output formatting tests
     engine/input/TEST/           pattern_finder, chunk_pipe tests
 
-Each test directory has the standard HWUT layout: 'hwut-info.dat' lists
-test files and exclusions; each '<test>.py' responds to '--hwut-info' with
-its CHOICES; outputs go to 'OUT/' and are compared against 'GOOD/'.
+Each test directory has the standard HWUT layout: 'hwut.conf' states the
+directory's title and exclusions; each '<test>.py' states its choices in its
+'@hwut' header; outputs go to 'OUT/' and are compared against 'GOOD/'.
 
 Notable test patterns:
   - regression-1 / 2 / 3        scenario-based regression suites
   - test-*-race.py              async timing scenarios with jitter injection
   - benchmark.py                non-test performance probes
 
-Coverage is collected with 'coverage run' as configured in 'hwut-info.dat'.
+Coverage is collected with 'hwut.cov'.
 Helpers ('common.py', 'line_provider.py', 'tmp.py', 'benchmark*.py') are excluded
 from both test runs and coverage.
 

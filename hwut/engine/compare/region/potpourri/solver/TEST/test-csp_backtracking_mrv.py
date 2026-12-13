@@ -35,11 +35,6 @@ import scenario_generator_adb as gen                                           #
 # Import your algorithm module
 from hwut.engine.compare.region.potpourri.solver.csp_backtracking_mrv import do # noqa E402
 
-if "--hwut-info" in sys.argv:
-    print("CSP Backtracking MRV: Friends Pairing Stress Test;")
-    print("CHOICES: soduko, backtracking, massive-pipe, lane-trap;")
-    sys.exit()
-
 def test(name, potential_db):
     print(f"--- CSP Scenario: {name} ---")
     # Initial state: Empty analogy DB, empty pair DB

@@ -26,13 +26,6 @@
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 
-case "$1" in
-    --hwut-info)
-        echo "adm/requirement-check.sh: ok, MISSING, OLD; exit 1 for the census;"
-        echo "CHOICES: census, road, support;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cp "$HERE/../requirement-check.sh" "$WORK/"

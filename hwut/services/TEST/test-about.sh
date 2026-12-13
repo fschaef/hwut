@@ -30,13 +30,6 @@ VUT=$(cd "$HERE/../.." && pwd)
 FACE="$VUT/bin/hwut.about"
 unset PYTHONPATH
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.about: the version, and where this installation stands.;"
-        echo "CHOICES: page, refused, version;"
-        exit 0 ;;
-esac
-
 STATED=$(sed -n 's/^string *= *"\(.*\)"$/\1/p' "$VUT/adm/version.py")
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT

@@ -59,13 +59,6 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "Linked nominals (bookkeeper B-32);"
-        echo "CHOICES: read-through, writers, faces, isolate, remove, move, sanitize, inward;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

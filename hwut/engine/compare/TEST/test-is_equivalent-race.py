@@ -65,11 +65,7 @@ async def run_test(subject_timeline, nominal_timeline):
     print(f"Lines Consumed - Subject: {subject.lines_consumed}, Nominal: {nominal.lines_consumed}")
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("Async Racing: is_equivalent Early Abort;")
-        print("CHOICES: subject-slow, nominal-slow, jittery;")
-        sys.exit()
-    elif "subject-slow" in sys.argv:
+    if "subject-slow" in sys.argv:
         # Subject is sparse (Priority 1), Nominal is dense
         asyncio.run(run_test("1   "*10, "1111"*10))
     elif "nominal-slow" in sys.argv:

@@ -24,11 +24,6 @@ sys.path.insert(0, this_directory)
 
 from hwut.engine.compare.contract.frozen_analogy_db import FrozenAnalogyDb
 
-if "--hwut-info" in sys.argv:
-    print("FrozenAnalogyDb Validation Suite;")
-    print("CHOICES: flyweight, consistency, immutability, member_functions, hybrid_masks;")
-    sys.exit()
-
 def print_row(test_name, stimulus, expected, result):
     print(f"| {test_name:<25} | {stimulus:<35} | {expected:<12} | {result:<8} |")
 

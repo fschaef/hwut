@@ -4,7 +4,6 @@
 // Package hwutrunner is the FRONT END OF A HWUT TEST APPLICATION IN GO -- the
 // port of 'python/hwut_runner.py': the same modes, the same words.
 //
-//	app --hwut-info      the info block; exit 0.
 //	app <choice>         one choice; test output on stdout and stderr,
 //	                     '<hwut-end>' after it. '-' runs a choice-less test.
 //	app --interactive    choices started over stdin, output into two named
@@ -28,8 +27,8 @@
 //
 // THE INTERACTIVE PROTOCOL is Python's, line for line:
 //
-//	DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-//	UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+//	DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+//	UP    done <choice> <status> | fail <choice> <reason> | bye
 //
 // EVERY CHOICE RUNS IN A CHILD PROCESS of its own -- the application started
 // again on that one choice, its stdout and stderr the two sinks: a choice
@@ -66,8 +65,8 @@ type HwutRunner struct {
 	Argv      []string
 	Title     string
 	ChoiceMap map[string]func()
-	Happy     []string // patterns of the info block's 'HAPPY:' lines
-	Same      bool     // the info block carries 'SAME;'
+	Happy     []string // kept, not read: the '@hwut' header speaks (O-66)
+	Same      bool     // kept, not read (O-66)
 	Parallel  bool     // interactive mode: one child per choice, concurrently
 
 	sortedChoiceList []string
@@ -82,8 +81,8 @@ type HwutRunner struct {
 // 'choiceMap', or one that holds NoChoice beside other choices (an
 // application has choices or has none, not both).
 //
-// 'argv' is the command line ('os.Args'), 'title' the info block's title
-// line, 'choiceMap' maps a choice's name to its test function.
+// 'argv' is the command line ('os.Args'), 'title' the application's
+// title (kept, not read), 'choiceMap' maps a choice's name to its test function.
 func New(argv []string, title string, choiceMap map[string]func()) *HwutRunner {
 	if len(choiceMap) == 0 {
 		panic("hwutrunner.New: no choice")
@@ -111,7 +110,7 @@ func (self *HwutRunner) noneF() bool {
 // Run
 //
 // RETURN: int, the exit status of the mode the command line selects -- 0
-// where the info block was printed, a choice ran, or an interactive session
+// where a choice ran or an interactive session
 // ended; 1 where a choice is missing or names none of the application's.
 // The caller hands it to 'os.Exit'.
 func (self *HwutRunner) Run() int {
@@ -124,11 +123,6 @@ func (self *HwutRunner) Run() int {
 		return self.modeSink(word)
 	}
 	switch {
-	case givenF && (word == "-h" || word == "--hi" || word == "--hwut-info" || word == "--sos" || word == "--wtf"):
-		for _, line := range self.infoBlockLines() {
-			fmt.Println(line)
-		}
-		return 0
 	case givenF && word == "--interactive":
 		return self.modeInteractive()
 	case !givenF:
@@ -175,29 +169,6 @@ func (self *HwutRunner) modeSink(name string) int {
 		fmt.Println("<hwut-end>")
 	}
 	return 0
-}
-
-// infoBlockLines
-//
-// RETURN: []string, the lines of the info block: the title (with its ';'),
-// 'CHOICES: ...;' where the application has choices, a 'HAPPY: ...;' per
-// pattern, 'SAME;' where set, 'INTERACTIVE;'.
-func (self *HwutRunner) infoBlockLines() []string {
-	title := self.Title
-	if !strings.HasSuffix(title, ";") {
-		title += ";"
-	}
-	result := []string{title}
-	if !self.noneF() {
-		result = append(result, "CHOICES: "+strings.Join(self.sortedChoiceList, ", ")+";")
-	}
-	for _, pattern := range self.Happy {
-		result = append(result, "HAPPY: "+pattern+";")
-	}
-	if self.Same {
-		result = append(result, "SAME;")
-	}
-	return append(result, "INTERACTIVE;")
 }
 
 // ------------------------------------------------------------ interactive mode
@@ -275,7 +246,6 @@ func wireFields(line string) []string {
 	return fieldList
 }
 
-//
 // RETURN: bool, true where the session goes on, false where it ends. One
 // DOWN command is executed and answered on the UP channel.
 func (self *HwutRunner) interprete(line string) bool {
@@ -283,11 +253,6 @@ func (self *HwutRunner) interprete(line string) bool {
 	switch {
 	case len(field) == 1 && (field[0] == "quit" || field[0] == "q" || field[0] == "exit"):
 		return false
-	case len(field) == 1 && field[0] == "info":
-		for _, infoLine := range self.infoBlockLines() {
-			self.up("info: " + infoLine)
-		}
-		self.up("done - 0")
 	case len(field) == 4 && field[0] == "run":
 		token := field[1]
 		name, found := self.findChoice(token)

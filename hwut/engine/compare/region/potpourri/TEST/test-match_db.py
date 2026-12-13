@@ -53,12 +53,6 @@ from hwut.engine.compare.contract.analogy_db import AnalogyDb                   
 from   copy import copy                                                         #noqa E402
 
 
-if "--hwut-info" in sys.argv:
-    print("MatchDb;")
-    print("CHOICES: analogy_interferences, extract_ultimates, pairing;")
-    sys.exit()
-
-
 # ---------------------------------------------------------------------------
 # helpers (internal only; outputs must remain unchanged)
 # ---------------------------------------------------------------------------

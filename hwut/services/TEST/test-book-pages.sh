@@ -34,13 +34,6 @@ export PYTHONPATH="$ROOT"
 BIN="$ROOT/hwut/bin"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "book and tree disagree: every page says it alike;"
-        echo "CHOICES: run, run_fail, report, report_fail, machine;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"

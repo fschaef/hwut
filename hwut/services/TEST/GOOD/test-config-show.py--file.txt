@@ -94,6 +94,10 @@ $ hwut.config.show test-a.py
                 # read after the run and then removed; stderr is never here (E-5)
                 # -- default: ["<stdout>"]
                 output = ["<stdout>"]             # default
+                # the exit status the test means (F-11): another one fails the
+                # case 'exit-status'; "any" accepts every status; 77 is the
+                # device's, never stated -- default: 0
+                exit = 0                          # default
             }
             two {
                 caps {
@@ -178,6 +182,10 @@ $ hwut.config.show test-a.py
                 # read after the run and then removed; stderr is never here (E-5)
                 # -- default: ["<stdout>"]
                 output = ["<stdout>"]             # default
+                # the exit status the test means (F-11): another one fails the
+                # case 'exit-status'; "any" accepts every status; 77 is the
+                # device's, never stated -- default: 0
+                exit = 0                          # default
             }
         }
     }

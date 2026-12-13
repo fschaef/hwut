@@ -286,7 +286,7 @@ def main(argv=None, write=None):
                                         no_default_f, provenance_f,
                                         gnu_f, verbose_f, doc_f=True)
     else:
-        text, fault_list = text_of_directory(directory, None,
+        text, fault_list = text_of_directory(directory,
                                              no_default_f, provenance_f,
                                              gnu_f, verbose_f, doc_f=True)
     for fault in fault_list:

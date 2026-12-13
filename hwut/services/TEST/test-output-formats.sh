@@ -29,13 +29,6 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "Extra files by format: a run line and a book row per file;"
-        echo "CHOICES: run, report, accept, fail;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT" "$WORK/x/TEST"

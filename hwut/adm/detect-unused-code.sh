@@ -12,11 +12,6 @@
 # AUTHOR: Frank-Rene Schaefer
 #_______________________________________________________________________
 
-if [[ "$1" == "--hwut-info" || "$1" == "-h" ]]; then
-    echo "Detect unused python code with 'vulture'."
-    exit 0
-fi
-
 set -u
 
 # Default subtree and whitelist location

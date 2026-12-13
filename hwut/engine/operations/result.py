@@ -116,6 +116,11 @@ class E_TestRunResult(Enum):
 
     # THE SUBJECTS AND NOMINALS:
     OUTPUT_FILE_NOT_FOUND       = "output-file-not-found"
+    #  A STATUS THE TEST DOES NOT MEAN (F-11, ruled 2026-12-13): the
+    #  output complete, '<hwut-end>' said, and the process ends 1 -- a
+    #  sanitizer, an 'atexit' handler, a destructor at shutdown speaks
+    #  there. The case fails; the status and the remedy are named.
+    EXIT_STATUS                 = "exit-status"
     #  STDOUT IS UTF-8 BY RULE (B-12, ruled 2026-12-08 "also verbieten
     #  und markieren"): a byte that is not UTF-8 is never recorded, never
     #  compared; the case fails, the bytes named (run O-60).

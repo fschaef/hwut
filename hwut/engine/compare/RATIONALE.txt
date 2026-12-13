@@ -934,3 +934,17 @@ COST      A GOOD holding such a dotted run reads it as text now: its text
           is unchanged, only how it is compared. A writer who grouped
           digits with dots ('1.234.567') and wanted a value compares
           text.
+
+
+C-27  '((=...))' IS EXACT TEXT                                    (2026-12-13)
+PROBLEM   B-14: under the default tolerance numbers compare by value --
+          'zip 01234' equalled 'zip 1234', a formatter's '%05d' could
+          break and pass.
+DECISION  RULED 2026-12-08 (spelled '((=...))'): what stands between the
+          analogy's markers and an '=' is ONE text element, compared
+          character by character -- no number, blank or analogy is read
+          in it. On both sides, as an analogy; only where analogies are
+          on. A bare number keeps its value comparison (C-11).
+          MEASURED: services test-book-defects-8.sh 'exact-text'.
+COST      An analogy whose text began with '=' is exact text now; no
+          GOOD of the tree held one.

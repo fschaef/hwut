@@ -634,7 +634,8 @@ KEYS -- closed; an unknown key is refused
 
     HwutRunner(sys.argv, "Adder on MAX 10;", {"adder": adder}).run()
 
-    Nothing runs at import: '--hwut-info' needs no build and no board.
+    Nothing runs at import: a choice that is not run needs no build and
+    no board.
     The directory's hwut.conf says requires = [ "quartus" ]; the
     test names its configuration file, never the platform. The hub finds
     the bench reset by 'loader'. The board absent: exit 77 (section 7).

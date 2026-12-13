@@ -166,11 +166,6 @@ def console(argv, podman_text=None):
 
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("The console of a run with bubbles: marker lines, the "
-              "platform named;")
-        print("CHOICES: available, reachable, toolbox;")
-        sys.exit(0)
     choice = sys.argv[1]
     if choice == "available":
         console(["--exclude-platform", "linux"])

@@ -37,6 +37,7 @@ test-a.py {
                 context_k = 1                 # default
             }
             output = ["<stdout>"]             # default
+            exit = 0                          # default
         }
     }
 }

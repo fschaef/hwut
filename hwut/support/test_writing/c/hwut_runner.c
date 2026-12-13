@@ -55,32 +55,6 @@ _function_of(HwutRunner* self, const char* name)
 }
 
 static void
-_info_lines(HwutRunner* self, void (*put)(HwutRunner*, const char*))
-/* RETURN: nothing; every line of the info block went through 'put'.        */
-{
-    char line[4096];
-    int  i, k;
-    size_t n = strlen(self->title);
-    snprintf(line, sizeof(line), "%s%s", self->title, (n && self->title[n - 1] == ';') ? "" : ";");
-    put(self, line);
-    if( ! _none_f(self) ) {
-        k = snprintf(line, sizeof(line), "CHOICES: ");
-        for(i = 0; i < self->choice_n; ++i)
-            k += snprintf(line + k, sizeof(line) - (size_t)k, "%s%s", i ? ", " : "", self->sorted[i]);
-        snprintf(line + k, sizeof(line) - (size_t)k, ";");
-        put(self, line);
-    }
-    for(i = 0; self->happy && self->happy[i]; ++i) {
-        snprintf(line, sizeof(line), "HAPPY: %s;", self->happy[i]);
-        put(self, line);
-    }
-    if( self->same_f ) put(self, "SAME;");
-    put(self, "INTERACTIVE;");
-}
-
-static void _put_stdout(HwutRunner* self, const char* line) { (void)self; printf("%s\n", line); }
-
-static void
 _choice_list_text(HwutRunner* self, char* out, size_t size)
 {
     int i, k = 0;
@@ -108,9 +82,6 @@ _up(HwutRunner* self, const char* message)
     size_t n = strlen(message);
     if( write(self->control_fd, message, n) < 0 || write(self->control_fd, "\n", 1) < 0 ) {}
 }
-
-static void _put_up_info(HwutRunner* self, const char* line)
-{ char text[4200]; snprintf(text, sizeof(text), "info: %s", line); _up(self, text); }
 
 static int
 _exit_code_of(int status)
@@ -226,11 +197,6 @@ _interprete(HwutRunner* self, char* line)
     if( word ) n = 5;                                   /* too many: bad */
     if( n == 1 && (! strcmp(field[0], "quit") || ! strcmp(field[0], "q") || ! strcmp(field[0], "exit")) )
         return 0;
-    if( n == 1 && ! strcmp(field[0], "info") ) {
-        _info_lines(self, _put_up_info);
-        _up(self, "done - 0");
-        return 1;
-    }
     if( n == 4 && ! strcmp(field[0], "run") ) {
         HwutRunner_Function function;
         if( ! _find_choice(self, field[1], &function) ) {
@@ -287,11 +253,6 @@ HwutRunner_run(HwutRunner* self)
     char        list[4096];
     HwutRunner_Function function;
 
-    if( word && (! strcmp(word, "-h") || ! strcmp(word, "--hi") || ! strcmp(word, "--hwut-info")
-                 || ! strcmp(word, "--sos") || ! strcmp(word, "--wtf")) ) {
-        _info_lines(self, _put_stdout);
-        return 0;
-    }
     if( word && ! strcmp(word, "--interactive") ) return _mode_interactive(self);
     _choice_list_text(self, list, sizeof(list));
     if( ! word ) {

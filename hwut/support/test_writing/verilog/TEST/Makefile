@@ -11,7 +11,7 @@
 # build runs here, where this Makefile stands).
 #
 # '<target>.exe' is the simulation itself ('verilator --binary'): hwut calls
-# it with a choice, '--hwut-info' or '--interactive' as any test application.
+# it with a choice or '--interactive' as any test application.
 #______________________________________________________________________________
 VERILATOR ?= verilator
 CC        ?= cc

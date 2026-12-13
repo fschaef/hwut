@@ -51,13 +51,6 @@ BIN="$ROOT/hwut/bin"
 export PYTHONPATH="$ROOT"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "test management: the roster, 'HWUT_ROOT/', and what sanitize says of moves;"
-        echo "CHOICES: roster, gone, scope, directories, empty-dir, rename-noted, rubbish-last, pending-move, old-place;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

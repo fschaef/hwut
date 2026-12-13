@@ -35,13 +35,6 @@ ROOT=$(cd "$HERE/../.." && pwd)
 TOOL="$ROOT/adm/bundle.sh"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "adm/bundle.sh --self: a bundle that lands in a standing tree;"
-        echo "CHOICES: self, refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

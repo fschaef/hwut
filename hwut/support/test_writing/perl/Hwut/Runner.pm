@@ -4,7 +4,6 @@
 # PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN PERL -- the port of
 #          'python/hwut_runner.py', the same modes, the same words:
 #
-#     app --hwut-info      the info block; exit 0.
 #     app <choice>         one choice; test output on stdout and stderr,
 #                          '<hwut-end>' after it. '-' runs a choice-less test.
 #     app --interactive    choices started over stdin, output into two named
@@ -26,8 +25,8 @@
 # ('process': one forked child per choice) are as in Python.
 #
 # THE INTERACTIVE PROTOCOL is Python's, line for line:
-#     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-#     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+#     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+#     UP    done <choice> <status> | fail <choice> <reason> | bye
 #______________________________________________________________________________
 package Hwut::Runner;
 use strict;
@@ -81,9 +80,7 @@ sub run {
     # RETURN: nothing. Dispatches on the first command line argument.
     my ($self) = @_;
     my $word = $self->{choice};
-    my %info = map { $_ => 1 } ("-h", "--hi", "--hwut-info", "--sos", "--wtf");
-    if    (defined $word && $info{$word})          { $self->mode_hwut_info }
-    elsif (defined $word && $word eq "--interactive") { $self->mode_interactive }
+    if    (defined $word && $word eq "--interactive") { $self->mode_interactive }
     elsif (!defined $word) {
         exists $self->{choice_map}{$NONE} ? $self->mode_run_test($NONE)
                                           : $self->mode_choice_missing;
@@ -127,29 +124,6 @@ sub mode_run_test {
 }
 
 
-sub mode_hwut_info {
-    # RETURN: never; exits 0. The info block.
-    my ($self) = @_;
-    print "$_\n" for $self->info_block_lines;
-    exit 0;
-}
-
-
-sub info_block_lines {
-    # RETURN: list of strings, the lines of the info block: title, CHOICES,
-    #         HAPPY, SAME, INTERACTIVE -- each ending in ';'.
-    my ($self) = @_;
-    my $title = $self->{title};
-    my @line  = ($title =~ /;$/ ? $title : "$title;");
-    push @line, "CHOICES: " . join(", ", @{$self->{sorted}}) . ";"
-        unless exists $self->{choice_map}{$NONE};
-    push @line, "HAPPY: $_;" for @{$self->{happy}};
-    push @line, "SAME;" if $self->{same_f};
-    push @line, "INTERACTIVE;";
-    return @line;
-}
-
-
 sub mode_interactive {
     # RETURN: nothing; returns when the session ends ('quit' or end of input).
     #         The original stdout is the UP channel; fd 1 and fd 2 point at a
@@ -181,11 +155,6 @@ sub _interprete {
     my @field = map { (my $w = $_) =~ s/\\(.)/$1/g; $w }
                 $line =~ /((?:\\.|[^\s\\])+)/g;
     if (@field == 1 && $field[0] =~ /^(quit|q|exit)$/) { return 0 }
-    if (@field == 1 && $field[0] eq "info") {
-        $self->_up("info: $_") for $self->info_block_lines;
-        $self->_up("done - 0");
-        return 1;
-    }
     if (@field == 4 && $field[0] eq "run") {
         my (undef, $token, $sink_out, $sink_err) = @field;
         my ($choice, $found_f) = $self->_find_choice($token);

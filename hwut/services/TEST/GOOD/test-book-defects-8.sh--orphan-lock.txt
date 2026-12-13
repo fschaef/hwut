@@ -1,0 +1,5 @@
+$ hwut.run --plain [exit 1]
+ERROR DirectoryBusy: the directory '$WORK/x/TEST' is held by an orphan of an earlier run, pid <n> -- end it, then run again
+$ hwut.run --plain [exit 0]
+RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
+<hwut-end>

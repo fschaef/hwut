@@ -75,6 +75,7 @@ from .. import preferences
 from . import (NO_LINE_IN_GOOD_TEXT,
                                             NO_LINE_IN_OUTPUT_TEXT)
 from ....engine.display.colour import ELEMENT_ROLE_DB
+from ....engine.operations.run.core import shown
 import shutil
 import asyncio
 import tempfile
@@ -443,8 +444,8 @@ class TuiDisplay(DisplayAdapter):
             self._write("S %4s %4s | %s\n"
                         % (s_n, "", self._unpaired_text(
                                self._side_text(item.cells_s, "subject"),
-                               "".join(cell.subject or ""
-                                       for cell in item.cells_s))))
+                               shown("".join(cell.subject or ""
+                                             for cell in item.cells_s)))))
             self._write("N %4s %4s | %s\n" % ("", "", NO_LINE_IN_GOOD_TEXT))
         elif n_n and not s_n:
             #  GOOD HOLDS A LINE OUTPUT DOES NOT: OUTPUT's row says so,
@@ -457,8 +458,8 @@ class TuiDisplay(DisplayAdapter):
             self._write("N %4s %4s | %s\n"
                         % ("", n_n, self._side_text(item.cells_n, "nominal")
                                     if not self.color_f
-                                    else "".join(cell.nominal or ""
-                                                 for cell in item.cells_n)))
+                                    else shown("".join(cell.nominal or ""
+                                                       for cell in item.cells_n))))
         else:
             self.bad_pair_n += 1
             self._write("S %4s %4s | %s\n"
@@ -467,7 +468,7 @@ class TuiDisplay(DisplayAdapter):
             self._write("N %4s %4s | %s\n"
                         % ("", n_n, self._side_text(item.cells_n,
                                                     "nominal")))
-        for note in self._note_list(item):
+        for note in map(shown, self._note_list(item)):
             #  ONE STREAM, ONE PLACE (E-56): 'S:2/N:2' is the same
             #  line said twice where the reading fed a stream against
             #  itself.
@@ -519,7 +520,7 @@ class TuiDisplay(DisplayAdapter):
                          % (s_n if k == 0 else "", l,
                             gutter if k == 0 else " ",
                             n_n if k == 0 else "", r)).rstrip() + "\n")
-        for note in self._note_list(item):
+        for note in map(shown, self._note_list(item)):
             self._write("%4s ^ %s\n" % ("", note))
 
     def _column_width(self):
@@ -540,7 +541,8 @@ class TuiDisplay(DisplayAdapter):
         own; the wrap counts them."""
         span_list = []
         for cell in cell_list:
-            text     = getattr(cell, value_name) or ""
+            #  A CONTROL CHARACTER IS SHOWN, NEVER OBEYED (B-53).
+            text     = shown(getattr(cell, value_name) or "")
             category = self._category(cell)
             if span_list and span_list[-1][0] == category:
                 span_list[-1][1] += text
@@ -637,7 +639,8 @@ class TuiDisplay(DisplayAdapter):
         say WHERE a category holds, not how compare tokenised."""
         span_list = []                        # (category, text) runs
         for cell in cell_list:
-            text     = getattr(cell, value_name) or ""
+            #  A CONTROL CHARACTER IS SHOWN, NEVER OBEYED (B-53).
+            text     = shown(getattr(cell, value_name) or "")
             category = self._category(cell)
             if span_list and span_list[-1][0] == category:
                 span_list[-1][1] += text

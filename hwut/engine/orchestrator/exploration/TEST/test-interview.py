@@ -1,12 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The interview: hwut 1.0 answers, and is read"
+#     title      = "hwut 1.0's answer: read for renovate, never by a walk"
 #     choices {
 #         block      { features = ["engine.orchestrator.exploration.interview_read"] }
-#         directory  { features = ["engine.orchestrator.exploration.interview_only_where_silent"] }
 #         memo       { features = ["engine.orchestrator.exploration.untriggered_file_silent"] }
-#         precedence { features = ["engine.orchestrator.exploration.interview_only_where_silent"] }
 #         procsitter { features = ["engine.orchestrator.exploration.interview_read"] }
 #         relic      { features = ["engine.orchestrator.exploration.info_dat_not_read"] }
 #         silence    { features = ["engine.orchestrator.exploration.interview_read"] }
@@ -17,13 +15,14 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE THIRD CARRIER. A file that neither carrier speaks for is
-         interviewed -- 'app --hwut-info' -- and its answer is read as a
-         specification. It is the migration path: an hwut 1.0 test
-         application carries no 'hwut' trigger, because it predates the
-         trigger.
+PURPOSE: hwut 1.0'S ANSWER, READ FOR 'hwut.renovate' ONLY (O-66). An hwut
+         1.0 test application carries no 'hwut' trigger, because it
+         predates the trigger; it answered '--hwut-info'. That option is
+         deprecated: no walk asks it, and a file neither carrier speaks
+         for is SILENT. The reader stands beside renovate
+         ('services/lib/renovate/deprecated_hwut_interview.py').
 
-CHOICES: block, silence, directory, precedence, procsitter;
+CHOICES: block, silence, procsitter, memo, relic;
 
 DESCRIPTION:
 
@@ -38,18 +37,9 @@ silence     every way of failing to be a test application yields no
             empty answer, and a runner reporting that the file did not
             answer at all.
 
-directory   a 1.0 application beside a modern one: both explore, the
-            first through the interview, the second through its header.
-            The origin says which is which.
-
-precedence  the interview is reached ONLY where both carriers are
-            silent. A file carrying a header is never run to be read,
-            and neither is a file named under 'apps'.
-
 The runner is a parameter here: what is under test is the reading of the
-answer and the place of the interview in the order, not the running of a
-process. The procsitter call is built ('_procsitter_runner', the
-'procsitter' choice); exploration no longer interviews (X-SILENT).
+answer, not the running of a process. The procsitter call is built
+('_procsitter_runner', the 'procsitter' choice); no walk interviews.
 ______________________________________________________________________________
 """
 import os
@@ -60,17 +50,7 @@ import config                                                       # noqa: F401
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
 from hwut.services.lib.renovate.deprecated_hwut_interview import (specification_of,
-                                                        interview,
-                                                        INTERVIEW_CAPS)
-from hwut.engine.orchestrator.exploration.explorer import explore
-
-
-def _asking(runner):
-    """
-    RETURN: callable '(directory, name) -> TestAppSpec | None', the
-            deprecated interview asking through 'runner'.
-    """
-    return lambda directory, name: interview(directory, name, runner=runner)
+                                                        interview)
 
 
 def banner(label):
@@ -84,7 +64,7 @@ def show(spec):
     if spec is None:
         print("not a test application")
         return
-    print("title '%s'  origin %s" % (spec.title, spec.origin.name))
+    print("title '%s'" % spec.title)
     stated = ["%s=%r" % (name, getattr(spec.root_parameters, name))
               for name in spec.root_parameters.__dataclass_fields__
               if getattr(spec.root_parameters, name) is not None]
@@ -129,81 +109,6 @@ def test_silence():
 
     banner("keywords but no title")
     show(specification_of("CHOICES: one, two;\nSAME;\n", "x.sh"))
-
-
-def test_directory():
-    """RETURN: None. A 1.0 application beside a modern one."""
-    banner("both explore; the origin says which carrier spoke")
-    directory = tempfile.mkdtemp(prefix="hwut_interview_")
-    file_db = {
-        "otto-von-bismarck.bas": "REM an hwut 1.0 test application\n",
-        "test-modern.py":        '# @hwut { title = "modern" }\n',
-        "not-a-test.dat":        "just data\n",
-    }
-    for name, content in file_db.items():
-        with open(os.path.join(directory, name), "w") as fh:
-            fh.write(content)
-
-    answer_db = {
-        "otto-von-bismarck.bas": "Iron and Blood;\n"
-                                 "CHOICES: one, two;\n"
-                                 "SAME;\nINTERACTIVE;\n",
-    }
-
-    def runner(path, caps):
-        """RETURN: str, the answer of 'path'; None where it does not
-        answer. Caps are shown once, so what an interview permits is
-        visible."""
-        return answer_db.get(os.path.basename(path))
-
-    try:
-        print("interview caps: %r" % (INTERVIEW_CAPS,))
-        result = explore(directory, interviewer=_asking(runner))
-        for app in result.app_set:
-            print("%-24s %-9s '%s'  choices: %s"
-                  % (app.source_file, app.origin.name, app.title,
-                     ", ".join("-" if c is None else c
-                               for c in sorted(app.choice_db,
-                                               key=lambda c: (c is None,
-                                                              c or "")))))
-        for fault in result.fault_list:
-            print("FAULT %s" % fault)
-    finally:
-        shutil.rmtree(directory, ignore_errors=True)
-
-
-def test_precedence():
-    """RETURN: None. The interview is the LAST resort."""
-    banner("a header-carrying file and an 'apps' entry are never run")
-    directory = tempfile.mkdtemp(prefix="hwut_interview_")
-    file_db = {
-        "test-header.py": '# @hwut { title = "header speaks" }\n',
-        "legacy.bas":     "REM named under apps\n",
-        "hwut.conf":      'hwut {\n'
-                          '    apps { legacy.bas { title = "conf speaks" } }\n'
-                          '}\n',
-    }
-    for name, content in file_db.items():
-        with open(os.path.join(directory, name), "w") as fh:
-            fh.write(content)
-
-    asked_list = []
-
-    def runner(path, caps):
-        """RETURN: None. Records who was asked; answers nothing."""
-        asked_list.append(os.path.basename(path))
-        return None
-
-    try:
-        result = explore(directory, interviewer=_asking(runner))
-        for app in result.app_set:
-            print("%-16s %s  '%s'"
-                  % (app.source_file, app.origin.name, app.title))
-        print("interviewed: %s" % (sorted(asked_list) or "nobody"))
-        for fault in result.fault_list:
-            print("FAULT %s" % fault)
-    finally:
-        shutil.rmtree(directory, ignore_errors=True)
 
 
 def test_procsitter():
@@ -259,13 +164,12 @@ def test_procsitter():
 
 
 def test_memo():
-    """RETURN: None. THE INTERVIEW IS NO CARRIER (X-SILENT): a plain
+    """RETURN: None. THE INTERVIEW IS NO CARRIER (X-SILENT, O-66): a
     walk asks NOTHING, whatever a file would have answered, and a file
     no carrier speaks for is SILENT -- named once by the run, no
-    application and no fault. The interview lives on as the reader an
-    injected runner drives ('hwut.renovate'), and there X-INTERVIEW's
-    memo still holds: the second walk asks nothing, a changed file is
-    asked again."""
+    application and no fault. The reader lives on beside 'hwut.renovate',
+    and there X-INTERVIEW's memo still holds: the second round asks
+    nothing, a changed file is asked again."""
     import stat, time
     from hwut.engine.orchestrator.exploration import explorer, finder
     from hwut.services.lib.renovate import deprecated_hwut_interview as hwut_info_interview
@@ -295,10 +199,14 @@ def test_memo():
             print("  a plain walk: asked %s" % sorted(asked))
             print("  ... and the files are SILENT: %s"
                   % list(result.app_set.silent_tuple))
+            def ask_all():
+                for name in sorted(os.listdir(directory)):
+                    if os.path.isfile(os.path.join(directory, name)):
+                        interview(directory, name)
             for round_n in (1, 2):
                 asked.clear()
-                explorer.explore(directory, interviewer=_asking(counting))
-                print("  walk %i with a runner: asked %s"
+                ask_all()
+                print("  round %i of the reader: asked %s"
                       % (round_n, sorted(asked)))
             print("  memo file stands under TMP/: %s"
                   % os.path.isfile(hwut_info_interview.memo_path(directory)))
@@ -308,7 +216,7 @@ def test_memo():
             time.sleep(1.1)
             with open(app, "a") as handle: handle.write("# changed\n")
             asked.clear()
-            explorer.explore(directory, interviewer=_asking(counting))
+            ask_all()
             print("  after a change to old-app.py: asked %s" % sorted(asked))
             print("  TMP/ is never walked into: %s"
                   % ("TMP" in getattr(finder, "REFUSED_NAME_GLOB_TUPLE", ())
@@ -356,7 +264,5 @@ if __name__ == "__main__":
         "memo":       test_memo,
         "relic":      test_relic,
         "silence":    test_silence,
-        "directory":  test_directory,
-        "precedence": test_precedence,
         "procsitter": test_procsitter,
     }).run()

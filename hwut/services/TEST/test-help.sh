@@ -37,13 +37,6 @@ HELP="python3 -m hwut.services.help"
 RUN="python3 -m hwut.services.run"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.help: the subtle failures of the last results, explained;"
-        echo "CHOICES: explain, empty, nonsense, refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

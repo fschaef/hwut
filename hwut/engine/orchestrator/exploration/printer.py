@@ -56,8 +56,7 @@ _VALUE_COLUMN = 46
 #  What the 'choices {' line says about where the list came from --
 #  the provenance vocabulary of 'provenance.py', applied to the whole.
 _CHOICES_ORIGIN_WORD = {E_Origin.HEADER:    "app",
-                        E_Origin.CONF:      "hwut.conf",
-                        E_Origin.INTERVIEW: "--hwut-info"}
+                        E_Origin.CONF:      "hwut.conf"}
 
 
 def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
@@ -108,8 +107,7 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
 
     #  THE CHOICE LIST HAS A PROVENANCE OF ITS OWN -- the specification's
     #  source, which is the application's 'origin' -- and it reads in
-    #  the leaves' own words: 'app' (the header), 'hwut.conf', or
-    #  '--hwut-info'. A block whose members all say where they came
+    #  the leaves' own words: 'app' (the header) or 'hwut.conf'. A block whose members all say where they came
     #  from while the block itself says nothing left the one question a
     #  reader of choices asks first unanswered.
     choices_text = "%schoices {" % _INDENT

@@ -4,7 +4,6 @@
 // PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN RUST -- the port of
 //          'python/hwut_runner.py': the same modes, the same words.
 //
-//     app --hwut-info      the info block; exit 0.
 //     app <choice>         one choice; test output on stdout and stderr,
 //                          '<hwut-end>' after it. '-' runs a choice-less test.
 //     app --interactive    choices started over stdin, output into two named
@@ -23,12 +22,12 @@
 //     }
 //
 // A choice-less test names its one function "-". Before 'run' a test may set
-// 'happy' (patterns), 'same_f' and 'parallel_f' (interactive: choices run
-// concurrently).
+// 'parallel_f' (interactive: choices run concurrently); 'title', 'happy' and
+// 'same_f' are kept and not read (O-66).
 //
 // THE INTERACTIVE PROTOCOL is Python's, line for line:
-//     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-//     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+//     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+//     UP    done <choice> <status> | fail <choice> <reason> | bye
 // EVERY CHOICE RUNS IN A CHILD PROCESS of its own ('fork'): a choice that
 // calls 'std::process::exit' or panics ends that choice, not the session --
 // what Python gets by catching SystemExit -- and no choice inherits
@@ -57,8 +56,8 @@ pub struct HwutRunner {
 impl HwutRunner {
     /// RETURN: HwutRunner, ready for 'run()'.
     ///
-    /// 'argv' is the command line ('std::env::args()'), 'title' the info
-    /// block's title line, 'choice_list' maps a choice's name to its
+    /// 'argv' is the command line ('std::env::args()'), 'title' the
+    /// application's title (kept, not read: O-66), 'choice_list' maps a choice's name to its
     /// function -- the one name "-" for a choice-less test.
     pub fn new(argv: Vec<String>, title: &str, choice_list: Vec<(&str, fn())>) -> HwutRunner {
         let choice_list: Vec<(String, fn())> =
@@ -85,27 +84,12 @@ impl HwutRunner {
         self.choice_list.iter().find(|(n, _)| n == name).map(|(_, f)| *f)
     }
 
-    /// RETURN: Vec<String>, the lines of the info block.
-    fn info_block_lines(&self) -> Vec<String> {
-        let mut result = vec![if self.title.ends_with(';') { self.title.clone() }
-                              else { format!("{};", self.title) }];
-        if !self.none_f() { result.push(format!("CHOICES: {};", self.sorted.join(", "))); }
-        for pattern in &self.happy { result.push(format!("HAPPY: {};", pattern)); }
-        if self.same_f { result.push("SAME;".to_string()); }
-        result.push("INTERACTIVE;".to_string());
-        result
-    }
-
     /// RETURN: i32, the exit status of the mode the command line selects (see
     ///         the head of this file); a refusal is 1.
     pub fn run(&mut self) -> i32 {
         let word = self.argv.get(1).cloned();
         let list = self.sorted.join(", ");
         match word.as_deref() {
-            Some("-h") | Some("--hi") | Some("--hwut-info") | Some("--sos") | Some("--wtf") => {
-                for line in self.info_block_lines() { println!("{}", line); }
-                0
-            }
             Some("--interactive") => self.mode_interactive(),
             None => {
                 if self.none_f() { return self.run_one(self.choice_list[0].1); }
@@ -221,10 +205,6 @@ impl HwutRunner {
         let field: Vec<&str> = owned.iter().map(|s| s.as_str()).collect();
         match field.as_slice() {
             ["quit"] | ["q"] | ["exit"] => return false,
-            ["info"] => {
-                for info_line in self.info_block_lines() { self.up(&format!("info: {}", info_line)); }
-                self.up("done - 0");
-            }
             ["run", token, sink_out, sink_err] => {
                 match self.find_choice(token) {
                     None => self.up(&format!("fail {} unknown-choice", token)),

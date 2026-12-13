@@ -65,11 +65,6 @@ def tree():
     return root
 
 
-if "--hwut-info" in sys.argv:
-    print("A run that raises still ends: its error said, its stream closed;")
-    print("CHOICES: raises;")
-    sys.exit(0)
-
 root = tree()
 try:
     try:

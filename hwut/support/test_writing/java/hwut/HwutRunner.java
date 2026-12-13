@@ -4,7 +4,6 @@
  * PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN JAVA -- the port of
  *          'python/hwut_runner.py': the same modes, the same words.
  *
- *     app --hwut-info      the info block; exit 0.
  *     app <choice>         one choice; test output on stdout and stderr,
  *                          '<hwut-end>' after it. '-' runs a choice-less test.
  *     app --interactive    choices started over stdin, output into two named
@@ -31,8 +30,8 @@
  * program's name is not in it, as it is in Python's 'sys.argv'.
  *
  * THE INTERACTIVE PROTOCOL is Python's, line for line:
- *     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
- *     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+ *     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+ *     UP    done <choice> <status> | fail <choice> <reason> | bye
  * EVERY CHOICE RUNS IN A JVM OF ITS OWN -- the command line this one was
  * started with, its arguments replaced by '--hwut-child <choice>' (Java
  * cannot fork): a choice that calls 'System.exit' or crashes ends that
@@ -80,7 +79,8 @@ public final class HwutRunner {
 
     /** RETURN: HwutRunner, with no choice yet; 'choice' adds them, 'run'
      *          starts. 'args' is the command line as 'main' receives it,
-     *          'title' the info block's title line. */
+     *          'title' the application's title, kept and not
+     *          read: the '@hwut' header speaks (O-66). */
     public HwutRunner(String[] args, String title) {
         this.args  = args;
         this.title = title;
@@ -110,10 +110,10 @@ public final class HwutRunner {
         return this;
     }
 
-    /** RETURN: this; 'pattern' adds the info block's 'HAPPY:' lines. */
+    /** RETURN: this; 'pattern' is kept and not read (O-66). */
     public HwutRunner happy(String... pattern) { happyList.addAll(Arrays.asList(pattern)); return this; }
 
-    /** RETURN: this; 'flag' true => the info block carries 'SAME;'. */
+    /** RETURN: this; 'flag' is kept and not read (O-66). */
     public HwutRunner same(boolean flag) { sameF = flag; return this; }
 
     /** RETURN: this; 'flag' true => interactive choices run concurrently,
@@ -121,16 +121,13 @@ public final class HwutRunner {
     public HwutRunner parallel(boolean flag) { parallelF = flag; return this; }
 
     /** RETURN: never; exits with the status of the mode the command line
-     *          selects: 0 after the info block, a choice run, a session
+     *          selects: 0 after a choice run, a session
      *          ended; 1 where a choice is missing, unknown, or (alone in
      *          its JVM) threw -- its stack trace on stderr. */
     public void run() {
         String word = args.length > 0 ? args[0] : null;
         int    status;
-        if (word != null && List.of("-h", "--hi", "--hwut-info", "--sos", "--wtf").contains(word)) {
-            for (String line : infoBlockLines()) System.out.println(line);
-            status = 0;
-        } else if ("--interactive".equals(word)) {
+        if ("--interactive".equals(word)) {
             status = modeInteractive();
         } else if (CHILD_FLAG.equals(word) && args.length == 2) {
             String name = "-".equals(args[1]) ? null : args[1];
@@ -249,10 +246,7 @@ public final class HwutRunner {
     private boolean interprete(String line) {
         String[] field = wireFields(line);
         if (field.length == 1 && List.of("quit", "q", "exit").contains(field[0])) return false;
-        if (field.length == 1 && field[0].equals("info")) {
-            for (String infoLine : infoBlockLines()) up("info: " + infoLine);
-            up("done - 0");
-        } else if (field.length == 4 && field[0].equals("run")) {
+        if (field.length == 4 && field[0].equals("run")) {
             String token = field[1];
             Object[] found = findChoice(token);
             if (found == null) up("fail " + token + " unknown-choice");
@@ -356,18 +350,6 @@ public final class HwutRunner {
     private List<String> printableChoiceList() {
         List<String> result = new ArrayList<>();
         for (String c : sortedChoiceList()) result.add(c == null ? "-" : c);
-        return result;
-    }
-
-    /** RETURN: List of String, the lines of the info block: title, CHOICES,
-     *          HAPPY patterns, SAME, INTERACTIVE. */
-    private List<String> infoBlockLines() {
-        List<String> result = new ArrayList<>();
-        result.add(title.endsWith(";") ? title : title + ";");
-        if (!noneF()) result.add("CHOICES: " + String.join(", ", sortedChoiceList()) + ";");
-        for (String pattern : happyList) result.add("HAPPY: " + pattern + ";");
-        if (sameF) result.add("SAME;");
-        result.add("INTERACTIVE;");
         return result;
     }
 

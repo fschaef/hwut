@@ -1,21 +1,21 @@
 
 --- a full block ---
-title 'My Title'  origin INTERVIEW
+title 'My Title'
 root: tolerance=Tolerance(numeric_ratio=None, whitespace=None, regions=None, eq_pattern=('[0-9]+', '0x[0-9a-f]+'), nothing=None, analogy=None, constraints=None, constraint_module=None, comment=None, stderr_ignored=None)  same=True  interactive=True
 choices: alpha, beta
 
 --- a choice-less application ---
-title 'Solitary'  origin INTERVIEW
+title 'Solitary'
 root: interactive=True
 choices: -
 
 --- the least a block can be ---
-title 'Bare'  origin INTERVIEW
+title 'Bare'
 root: (nothing)
 choices: -
 
 --- a line beyond the block is passed over in silence ---
-title 'My Title'  origin INTERVIEW
+title 'My Title'
 root: interactive=True
 choices: one
 <hwut-end>

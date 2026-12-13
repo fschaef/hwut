@@ -9,8 +9,8 @@ Haskell test author here, with the same behaviour and the same printed words:
 
     Hwut/Runner.hs                hwut_runner.py          the front end of a
                                                           test application:
-                                                          --hwut-info, one
-                                                          choice, --interactive
+                                                          one choice,
+                                                          --interactive
     Hwut/DeterministicRandom.hs   deterministic_random.py a random stream
                                                           that is the same
                                                           everywhere

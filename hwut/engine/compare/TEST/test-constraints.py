@@ -35,12 +35,6 @@ from hwut.engine.compare.engine.constraints import ConstraintSpecError, \
                                                   ConstraintDb        # noqa: E402
 from hwut.engine.compare.region.registry import RegionSyntaxError  # noqa: E402
 
-if "--hwut-info" in sys.argv:
-    print("Stateful Constraints: bindings, space, dependencies, errors;")
-    print("CHOICES: basic, deps, strings, lawyer, errors;")
-    sys.exit()
-
-
 def make_config(constraint_db):
     config = Configuration()
     config = config.changed(constraint_db=constraint_db)

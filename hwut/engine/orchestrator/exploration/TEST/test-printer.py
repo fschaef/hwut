@@ -32,8 +32,8 @@ file       one source file, printed IN THE SPECIFICATION LANGUAGE:
 origins    the provenances, in a comment, and only where the value is
            not this choice's own word: 'app' from the application's
            root, 'hwut.conf:<line>' from 'app_defaults' or from an
-           'apps' entry, '--hwut-info' from the interview, 'default'
-           from the owning component.
+           'apps' entry, 'default' from the owning component. A file
+           neither carrier speaks for is silent and printed by nobody.
 
 no_default '--no-default' drops every value nobody stated. A scope
            whose every leaf would go is dropped whole; a specification
@@ -72,7 +72,6 @@ import tempfile
 from config import HwutRunner                                # noqa: F401
 
 from hwut.engine.orchestrator.exploration import hwut_parse
-from hwut.services.lib.renovate.deprecated_hwut_interview import interview
 
 
 def banner(label):
@@ -103,23 +102,12 @@ def show_file(label, file_db, name):
         shutil.rmtree(directory, ignore_errors=True)
 
 
-def _interviewer(runner):
-    """
-    RETURN: callable '(directory, name) -> TestAppSpec | None', the
-            deprecated interview asking through 'runner';
-            None, where 'runner' is None -- nothing is asked.
-    """
-    if runner is None: return None
-    return lambda directory, name: interview(directory, name, runner=runner)
-
-
-def show_directory(label, file_db, runner=None):
+def show_directory(label, file_db):
     """RETURN: None. Prints the whole directory and its faults."""
     banner(label)
     directory = build_directory(file_db)
     try:
-        text, fault_list = hwut_parse.text_of_directory(
-            directory, interviewer=_interviewer(runner))
+        text, fault_list = hwut_parse.text_of_directory(directory)
         print(text)
         for fault in fault_list:
             print("FAULT %s" % fault)
@@ -188,10 +176,7 @@ def test_origins():
                                   '                tolerance { comment = ["//", "//"] } }\n'
                                   '    }\n'
                                   '}\n',
-                    "gen.c":      "int main() { return 0; }\n"},
-                   runner=lambda path, caps:
-                       "Iron and Blood;\nCHOICES: one;\nSAME;\n"
-                       if os.path.basename(path) == "legacy.bas" else None)
+                    "gen.c":      "int main() { return 0; }\n"})
 
 
 def test_places():

@@ -4,7 +4,6 @@
 // PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN SYSTEMVERILOG -- the port
 //          of 'python/hwut_runner.py': the same modes, the same words.
 //
-//     app --hwut-info      the info block; exit 0.
 //     app <choice>         one choice; test output on stdout and stderr,
 //                          '<hwut-end>' after it. '-' runs a choice-less test.
 //     app --interactive    choices started over stdin, output into two named
@@ -29,12 +28,13 @@
 // 'run' ENDS THE PROCESS with the mode's exit status -- a simulation ends by
 // '$finish' or not at all, and the protocol wants the status. A choice is a
 // TASK: it may wait, fork and consume simulation time. A choice-less test
-// names its one choice "-". Before 'run' a test may set 'happy' (patterns),
-// 'same_f' and 'parallel_f' (interactive: choices run concurrently).
+// names its one choice "-". Before 'run' a test may set 'parallel_f'
+// (interactive: choices run concurrently); 'title', 'happy' and 'same_f' are
+// kept and not read: the '@hwut' header speaks (O-66).
 //
 // THE INTERACTIVE PROTOCOL is Python's, line for line:
-//     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-//     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+//     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+//     UP    done <choice> <status> | fail <choice> <reason> | bye
 // EVERY CHOICE RUNS IN A CHILD PROCESS of its own ('fork', through DPI-C): the
 // child is the whole simulation, copied where the parent stood, so it runs
 // the choice and ends; a choice that exits or crashes ends that choice, not
@@ -105,8 +105,8 @@ package hwut_runner;
         string title;
         string choice_list[$];      // as given
         string sorted[$];           // as hwut is told them
-        string happy[$];            // 'HAPPY: <pattern>;' each
-        bit    same_f;              // 'SAME;'
+        string happy[$];            // kept, not read (O-66)
+        bit    same_f;              // kept, not read (O-66)
         bit    parallel_f;          // interactive: choices run concurrently
         protected int    pending_pid[$];
         protected string pending_token[$];
@@ -135,21 +135,6 @@ package hwut_runner;
             return 0;
         endfunction
 
-        function void info_lines(ref string line_list[$]);
-            // RETURN: nothing; 'line_list' holds the info block, line by line.
-            string text = title;
-            if (text.len() == 0 || text[text.len() - 1] != ";") text = {text, ";"};
-            line_list = {text};
-            if (!none_f()) begin
-                text = "CHOICES: ";
-                foreach (sorted[i]) text = {text, (i ? string'(", ") : string'("")), sorted[i]};
-                line_list.push_back({text, ";"});
-            end
-            foreach (happy[i]) line_list.push_back({"HAPPY: ", happy[i], ";"});
-            if (same_f) line_list.push_back("SAME;");
-            line_list.push_back("INTERACTIVE;");
-        endfunction
-
         function string choice_list_text();
             // RETURN: the sorted choices, ', ' between each two.
             string text = "";
@@ -163,12 +148,6 @@ package hwut_runner;
             //         refusal exits 1.
             string word = hwut_sv_argc() > 1 ? hwut_sv_argv(1) : "";
             string best;
-            if (hwut_sv_argc() > 1 && word inside {"-h", "--hi", "--hwut-info", "--sos", "--wtf"}) begin
-                string line_list[$] = {};
-                info_lines(line_list);
-                foreach (line_list[i]) $display("%s", line_list[i]);
-                exit_(0);
-            end
             if (word == "--interactive") begin
                 mode_interactive();
                 exit_(0);
@@ -288,13 +267,6 @@ package hwut_runner;
             words_of(line, field);
             if (field.size() == 1 && field[0] inside {"quit", "q", "exit"}) begin
                 go_on_f = 0;
-                return;
-            end
-            if (field.size() == 1 && field[0] == "info") begin
-                string line_list[$] = {};
-                info_lines(line_list);
-                foreach (line_list[i]) hwut_sv_up({"info: ", line_list[i]});
-                hwut_sv_up("done - 0");
                 return;
             end
             if (field.size() == 4 && field[0] == "run") begin

@@ -132,10 +132,6 @@ CHOICE_DB = {
 }
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("The keyed merge screen AS DRAWN.;")
-        print("CHOICES: %s;" % ", ".join(sorted(CHOICE_DB)))
-        sys.exit(0)
     try:
         CHOICE_DB[sys.argv[1]]()
     except LibraryMissing as error:

@@ -62,13 +62,6 @@ export PYTHONPATH="$ROOT"
 FACE="python3 -m hwut.services.execute"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.execute: a target over the tree, or shell commands in every test directory.;"
-        echo "CHOICES: run, absence, default, reasons, lock, passthrough, quiet, vocabulary, refused, help, command, command-refused, boundary;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

@@ -82,6 +82,7 @@ _PRECEDENCE = (
     # -- the subjects and nominals
     E_TestRunResult.NOT_UTF8,
     E_TestRunResult.OUTPUT_FILE_NOT_FOUND,
+    E_TestRunResult.EXIT_STATUS,
     E_TestRunResult.NOMINAL_FILE_NOT_FOUND,
     #  -- READABILITY precedes completeness: a text whose region
     #     framing is broken cannot be read at all, so nothing that

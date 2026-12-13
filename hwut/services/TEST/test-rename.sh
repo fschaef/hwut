@@ -52,13 +52,6 @@ RENAME="python3 -m hwut.services.rename"
 MOVE="python3 -m hwut.services.move"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The rename face: the boundary records follow the name.;"
-        echo "CHOICES: labels, across, notes;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

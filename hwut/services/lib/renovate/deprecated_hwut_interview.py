@@ -1,10 +1,10 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-DEPRECATED: no run of hwut asks this any more (X-SILENT). A test application
-            is known by its 'hwut { }' header or by 'apps' in 'hwut.conf'. The
-            module is kept beside 'hwut.renovate', for a tree of hwut 1.0;
-            exploration reaches it only through an 'interviewer' handed in.
+DEPRECATED: no run of hwut asks this any more (X-SILENT, O-66). A test
+            application is known by its 'hwut { }' header or by 'apps' in
+            'hwut.conf'. The module is kept beside 'hwut.renovate', for a
+            tree of hwut 1.0; exploration does not reach it.
 
 PURPOSE: THE THIRD CARRIER (R-44). A file that carries no 'hwut' trigger and
          stands under no 'apps' entry may still be an hwut 1.0 test
@@ -59,7 +59,8 @@ MEMO_DIRECTORY = TRANSIENT_DIRECTORY_NAME
 def interview(directory, name, runner=None):
     """
     RETURN: TestAppSpec, the configuration the test application states
-            through '--hwut-info', with origin 'E_Origin.INTERVIEW'.
+            through '--hwut-info', as renovate would write it: origin
+            'E_Origin.HEADER'.
             None, the file is not a test application -- it did not answer,
             answered unreadably, exited non-zero, or was capped.
 
@@ -182,7 +183,8 @@ def specification_of(text, name):
                        language        = None,
                        root_parameters = root,
                        choice_db       = choice_db,
-                       origin          = E_Origin.INTERVIEW,
+                       #  What renovate makes of the answer: a header.
+                       origin          = E_Origin.HEADER,
                        position        = Position(1, 1))
 
 

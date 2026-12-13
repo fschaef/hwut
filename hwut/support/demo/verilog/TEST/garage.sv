@@ -57,7 +57,7 @@
 //              in ONE step under the counter's lock. 'overbooked == 0'.
 //
 // THE FRONT END is hwut's HwutRunner: the test derives it, and its 'play'
-// is the whole choice map, '--hwut-info' included. The header says
+// is the whole choice map. The header says
 // 'interactive = true': hwut starts the simulation ONCE and asks for the
 // choices one after another (each in a child of its own) -- an accelerator
 // only: a choice's output equals what it prints when run alone.

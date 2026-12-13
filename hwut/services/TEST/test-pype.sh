@@ -43,13 +43,6 @@ export PYTHONPATH="$ROOT"
 BIN="$ROOT/hwut/bin"
 PYPE="python3 -m hwut.services.pype"
 
-case "$1" in
-    --hwut-info)
-        echo "The pype service face: the filter behind one door.;"
-        echo "CHOICES: help, filter, shebang, refused, fault, exit;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

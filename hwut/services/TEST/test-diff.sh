@@ -44,14 +44,6 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 DIFF="python3 -m hwut.services.lib.run.diff --console"
 export PYTHONPATH="$ROOT"
 
-case "$1" in
-    --hwut-info)
-        echo "The diff service face: the diff convention, on stdout.;"
-        echo "CHOICES: differing, tolerated, reading, side-by-side, regions, store, stderr, stderr-alone, stains, named;"
-        echo "HAPPY: SUCCESS.*;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

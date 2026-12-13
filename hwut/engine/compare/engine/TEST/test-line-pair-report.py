@@ -23,12 +23,6 @@ from hwut.engine.compare.reading.pattern_finder import PatternFinder
 from hwut.engine.configuration.compare import Configuration
 
 
-if "--hwut-info" in sys.argv:
-    print("LinePair: subject_and_nominal_line_element_lists();")
-    choices = ["monkey", "visible-nothing", "accordion", "exhaustion"]
-    print(f"CHOICES: {', '.join(choices)};")
-    sys.exit()
-
 # ------------------------------------------------------------------------------
 # TEST SCENARIOS
 # ------------------------------------------------------------------------------

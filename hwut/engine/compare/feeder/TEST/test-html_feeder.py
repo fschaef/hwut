@@ -90,23 +90,16 @@ Then turned into butter and sat on the grass.
 """
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("The HTML generator feeder;")
-        sys.exit()
     parser = argparse.ArgumentParser(description="VUT UI Feeder Test Script")
 
     parser.add_argument("--inspect", type=int, help="Print cell data for a specific line number to stdout instead of HTML")
-    parser.add_argument("--hwut-info", action="store_true", help="Show test purpose")
 
     args = parser.parse_args()
 
     s_stream = io.StringIO(subject)
     n_stream = io.StringIO(nominal)
 
-    if args.hwut_info:
-        print("Testing UI-feeder producing HTML with hovers and Analogy Provenance tracking.")
-    else:
-        asyncio.run(html_feeder.run(s_stream, n_stream, sys.stdout, Configuration()))
+    asyncio.run(html_feeder.run(s_stream, n_stream, sys.stdout, Configuration()))
 
     import time
     time.sleep(0.01)

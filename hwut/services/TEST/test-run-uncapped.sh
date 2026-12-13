@@ -63,13 +63,6 @@ accepted() {            # play every case the words select, then bless (E-165)
 ACCEPT=accepted
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.run: a cap that cannot be enforced fails the test, not run.;"
-        echo "CHOICES: refused, ignored, struck, misspelt, plan, help, utility, doors;"
-        exit 0 ;;
-esac
-
 PLATFORM=$(python3 -c \
    'from hwut.engine.procsitter.api import platform_name; print(platform_name())')
 

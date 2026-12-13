@@ -48,11 +48,6 @@ from hwut.engine.compare.reading.chunk_pipe import AssociationChunkPipe
 from hwut.engine.compare.region.registry import RegionSyntaxError
 import asyncio
 
-if "--hwut-info" in sys.argv:
-    print("ChunkPipe;")
-    print("CHOICES: normal, special, comment;")
-    sys.exit()
-
 config = Configuration()
 config = config.finder_changed(analogy_f=True)
 config = config.finder_changed(numeric_tolerance_ratio=0.011)

@@ -35,7 +35,9 @@
 #       the foreign bytes and names the first difference. A file whose
 #       extension the bank of formats does not know is bytes WHATEVER
 #       IT HOLDS (run O-62, O-64): 'data.dat' in UTF-8 keeps its '\r\n',
-#       and '1.00' against '1.0' fails, though the values are equal. A '.txt' file
+#       and '1.00' against '1.0' fails, though the values are equal.
+#       A '.txt' file that is not UTF-8 is refused as stdout is (run
+#       O-65, ruled 2026-12-13): NOT RECORDED, the byte named. A '.txt' file
 #       in UTF-8 reads as text, as ever ('\r\n' is '\n').
 #       MEASURED before (b1a59b7 + bundle 49): 'a\377b\r\nc\000d' stored
 #       as 'a', U+FFFD, 'b\nc\000d'.
@@ -92,12 +94,6 @@ def stored(root):
     print("    OUT/: %s" % (", ".join(name_list) or "(nothing)"))
 
 
-if "--hwut-info" in sys.argv:
-    print("stdout is UTF-8 by rule: a foreign byte is marked, never "
-          "recorded, the case fails;")
-    print("CHOICES: play, run, fffd, file;")
-    sys.exit(0)
-
 def file_tree(byte_text):
     """RETURN: str, a tree's root: x/TEST/test-f.sh writing 'blob.bin'
     (a printf format, not UTF-8) and 'text.txt' (UTF-8, '\\r\\n'), both
@@ -112,7 +108,7 @@ def file_tree(byte_text):
     return root
 
 
-def write_file_test(test_dir, byte_text, number="1.0"):
+def write_file_test(test_dir, byte_text, number="1.0", txt="one\\r\\ntwo\\r\\n"):
     """RETURN: None. (Re)writes x/TEST/test-f.sh with 'byte_text' for
     'blob.bin' and 'number' in 'data.dat' (UTF-8, '\\r\\n')."""
     path = os.path.join(test_dir, "test-f.sh")
@@ -120,9 +116,9 @@ def write_file_test(test_dir, byte_text, number="1.0"):
         fh.write('#! /bin/sh\n# @hwut { title = "f" '
                  'output = ["stdout", "blob.bin", "text.txt", "data.dat"] }\n'
                  "printf '%s' > blob.bin\n"
-                 "printf 'one\\r\\ntwo\\r\\n' > text.txt\n"
+                 "printf '%s' > text.txt\n"
                  "printf 'n %s\\r\\n' > data.dat\n"
-                 'echo ok\necho "<hwut-end>"\n' % (byte_text, number))
+                 'echo ok\necho "<hwut-end>"\n' % (byte_text, txt, number))
     os.chmod(path, 0o755)
 
 
@@ -173,6 +169,12 @@ if CHOICE == "file":
                         "a\\376b\\r\\nc\\000d")
         face(ROOT, "hwut.services.run", "--plain")
         details(ROOT)
+        #  A '.txt' FILE IS TEXT, AND TEXT IS UTF-8 (run O-65): refused as
+        #  stdout is.
+        print("--- 'text.txt' holding the byte 0xff")
+        write_file_test(os.path.join(ROOT, "x", "TEST"),
+                        "a\\376b\\r\\nc\\000d", txt="one\\377\\n")
+        face(ROOT, "hwut.services.lib.run.play", "test-f.sh", "--plain")
     finally:
         shutil.rmtree(ROOT)
     print("SUCCESS: a file subject not named '.txt', or not UTF-8, is "

@@ -50,12 +50,6 @@ from hwut.engine.compare.reading.pattern_finder import PatternFinder
 from hwut.engine.compare.reading.line_element import E_ToleranceId
 
 
-if "--hwut-info" in sys.argv:
-    print("Tolerance PatternFinder;")
-    print("CHOICES: setup, tolerance_id, do, aggressive, dot, dotted;")
-    sys.exit()
-
-
 def empty_config():
     config = ConfigurationPatternFinder()
     config = replace(config, analogy_f=False)

@@ -26,6 +26,10 @@ class ConfigRunner:
         "'<stdout>' names the one channel, every other entry is a FILE "
         "read after the run and then removed; stderr is never here "
         "(E-5)"})
+    exit_status:      object = field(default=0, metadata={"doc":
+        "the exit status the test means (F-11): another one fails the "
+        "case 'exit-status'; \"any\" accepts every status; 77 is the "
+        "device's, never stated"})
     execute:          str | None = field(default=None, metadata={"doc":
         "the call itself, stated verbatim (R-68); None: the "
         "interpreter-derived call; '$file', '$choice' (empty for the "

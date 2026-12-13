@@ -34,13 +34,6 @@ LIST="python3 -m hwut.services.lib.report.list"
 GONE="python3 -m hwut.services.lib.labels.query"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.report.list -l: the runs a label expression names.;"
-        echo "CHOICES: wishlist, silence, doors, gone;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

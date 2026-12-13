@@ -11,7 +11,6 @@
 --
 -- The command line selects the mode:
 --
---     app --hwut-info      the info block; exit 0
 --     app <choice>         one choice; its output on stdout and stderr,
 --                          then '<hwut-end>'
 --     app --interactive    choices started by commands on stdin; each one's
@@ -57,10 +56,10 @@ import           System.Posix.Types    (Fd)
 data Choices = Choices [(String, IO ())]
              | ChoiceLess (IO ())
 
--- | What the info block says beyond title and choices.
+-- | Kept and not read: the '@hwut' header speaks for the test (O-66).
 data RunnerOptions = RunnerOptions
-    { happyList :: [String]     -- ^ patterns of the 'HAPPY:' lines
-    , sameF     :: Bool         -- ^ True: the block says 'SAME;'
+    { happyList :: [String]     -- ^ kept, not read
+    , sameF     :: Bool         -- ^ kept, not read
     }
 
 -- | RETURN: RunnerOptions, no 'HAPPY:' pattern, no 'SAME;'.
@@ -68,7 +67,7 @@ defaultRunnerOptions :: RunnerOptions
 defaultRunnerOptions = RunnerOptions [] False
 
 -- | RETURN: IO (), once the mode the command line selects has run; a
---           refusal exits with status 1. 'title' heads the info block,
+--           refusal exits with status 1. 'title' is kept, not read,
 --           'choiceList' names each choice's action.
 hwutRunner :: String -> [(String, IO ())] -> IO ()
 hwutRunner title choiceList = hwutRunnerWith defaultRunnerOptions title (Choices choiceList)
@@ -81,8 +80,6 @@ hwutRunnerWith options title choices = do
     arguments <- getArgs
     let word = case arguments of { (w : _) -> Just w; [] -> Nothing }
     case word of
-        Just w | w `elem` ["-h", "--hi", "--hwut-info", "--sos", "--wtf"] ->
-            mapM_ putStrLn (infoBlockLines options title choices)
         Just "--interactive" -> modeInteractive options title choices
         Nothing -> case choices of
             ChoiceLess action -> runOne action
@@ -121,16 +118,6 @@ runOne action = do
     putStrLn "<hwut-end>"
     hFlush stdout
 
--- | RETURN: [String], the lines of the info block: title, CHOICES, HAPPY,
---           SAME, INTERACTIVE.
-infoBlockLines :: RunnerOptions -> String -> Choices -> [String]
-infoBlockLines options title choices =
-       [ if not (null title) && last title == ';' then title else title ++ ";" ]
-    ++ [ "CHOICES: " ++ intercalate ", " (sortedChoiceList choices) ++ ";" | Choices _ <- [choices] ]
-    ++ [ "HAPPY: " ++ h ++ ";" | h <- happyList options ]
-    ++ [ "SAME;" | sameF options ]
-    ++ [ "INTERACTIVE;" ]
-
 -- ----------------------------------------------------------- interactive mode
 
 -- | RETURN: IO (), once the session ended ('quit' or end of input). The
@@ -141,7 +128,7 @@ infoBlockLines options title choices =
 --   DOWN (stdin, one per line):  run <choice> <sink-out> <sink-err> | info
 --                                | quit | q | exit
 --   UP:                          done <choice> <status> | fail <choice>
---                                <reason> | info: <line> | bye
+--                                <reason> | bye
 modeInteractive :: RunnerOptions -> String -> Choices -> IO ()
 modeInteractive options title choices = do
     hFlush stdout >> hFlush stderr
@@ -170,10 +157,6 @@ modeInteractive options title choices = do
     interprete :: (String -> IO ()) -> Fd -> String -> IO Bool
     interprete up controlFd line = case wireWords line of
         [w] | w `elem` ["quit", "q", "exit"] -> return False
-        ["info"] -> do
-            mapM_ (up . ("info: " ++)) (infoBlockLines options title choices)
-            up "done - 0"
-            return True
         ["run", token, sinkOut, sinkErr] -> do
             case findChoice token of
                 Nothing     -> up ("fail " ++ token ++ " unknown-choice")

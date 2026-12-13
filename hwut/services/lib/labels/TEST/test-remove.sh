@@ -31,13 +31,6 @@ ADD="python3 -m hwut.services.lib.labels.add"
 REMOVE="python3 -m hwut.services.lib.labels.remove"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.labels.remove: take a label off what a wish selects.;"
-        echo "CHOICES: take, delete, doors;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

@@ -54,7 +54,7 @@ race-atomic  the same six interleavings, the gate checking and admitting
              in ONE step under the counter's lock. 'overbooked == 0'.
 
 THE FRONT END is hwut's runner, 'hwut_runner_run': the choice map below is
-the whole command line, '--hwut-info' included. The header says
+the whole command line. The header says
 'interactive = true': hwut starts the application ONCE and asks for the
 choices one after another in that one process -- an accelerator only: a
 choice's output equals what it prints when run alone (the runner forks a

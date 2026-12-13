@@ -152,6 +152,7 @@ def _stated_value(member):
         case "execute":     return "./run-me --now"
         case "output":      return ("<stdout>", "extra.log")
         case "features":    return ("line-pairing",)
+        case "exit":        return 3
         case _:
             assert False, ("the sweep does not know how to state '%s'"
                            % member.name)
@@ -184,6 +185,8 @@ def _arrivals(parameters):
         arrival.append("compare")
     if plain_choice.output != carried_choice.output:
         arrival.append("output")
+    if plain_choice.exit_status != carried_choice.exit_status:
+        arrival.append("exit_status")
     if naming_of([_app(parameters)]) != naming_of([_app(TestParameters())]):
         arrival.append("naming")
     #  'features' IS NOT THE RUN'S: a test runs and is judged whether or

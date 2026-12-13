@@ -8,8 +8,8 @@ Every module a Python test author is given in '../python' is given to a Perl
 test author here, under the same name and with the same behaviour:
 
     Hwut::Runner                hwut_runner.py           the front end of a test
-                                                         application: --hwut-info,
-                                                         one choice, --interactive
+                                                         application: one choice,
+                                                         --interactive
     Hwut::DeterministicStream   deterministic_random.py  a random stream that is
     Hwut::SelectionMarker                                the same everywhere
     Hwut::TriggerDispatcher     deterministic_timeline.py  races drawn as strings

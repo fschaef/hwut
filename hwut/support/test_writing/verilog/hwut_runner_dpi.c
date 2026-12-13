@@ -5,12 +5,11 @@
  *          the command line, the end of the process, and -- for the
  *          interactive protocol -- the UP channel, a line of stdin, a child
  *          process per choice and its exit status. SystemVerilog has none of
- *          these; everything else of the runner (the info block, the
- *          dispatch, the protocol's words) is SystemVerilog.
+ *          these; everything else of the runner (the dispatch, the protocol's words) is SystemVerilog.
  *
  * THE COMMAND LINE is read from '/proc/self/cmdline': the simulator's 'main'
  * keeps 'argv' to itself, and '$value$plusargs' sees '+name=value' alone,
- * while hwut calls 'test-x.exe <choice>', '--hwut-info', '--interactive'.
+ * while hwut calls 'test-x.exe <choice>' or 'test-x.exe --interactive'.
  *
  * THE END is '_exit' after both streams are flushed: the simulation does not
  * run to '$finish' (which would print its own line), and no destructor of a

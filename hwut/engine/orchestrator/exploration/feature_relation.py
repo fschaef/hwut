@@ -160,7 +160,7 @@ def test_directory_of(directory, path, app_set):
                           tuple(name_fault_list))
 
 
-def relation_of_tree(root, interviewer=None, fault_list=None):
+def relation_of_tree(root, fault_list=None):
     """
     RETURN: CRelation, every TEST directory below 'root' with its runs
             and their links -- a bubble below with no forest of its own
@@ -170,7 +170,7 @@ def relation_of_tree(root, interviewer=None, fault_list=None):
     Raises RootConfMissing where no 'HWUT_ROOT/setup.conf' bounds the tree.
     """
     return relation_of_exploration(
-        root, explore_tree_stream(root, interviewer, fault_list,
+        root, explore_tree_stream(root, fault_list,
                                   boundary_f=False,
                                   bubble_gate=forest_gate_of(root)))
 

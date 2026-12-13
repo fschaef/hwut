@@ -36,13 +36,6 @@ export PYTHONPATH="$ROOT"
 CREATE="python3 -m hwut.services.lib.labels.create"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.labels.create: a NEW label, a snapshot of a wish.;"
-        echo "CHOICES: snapshot, union, empty, doors;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

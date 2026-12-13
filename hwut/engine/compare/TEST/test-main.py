@@ -54,11 +54,6 @@ from   io import StringIO
 import asyncio
 
 
-if "--hwut-info" in sys.argv:
-    print("Line Comparison;")
-    print("CHOICES: compare, compare-2, associate, associate-2, compare-3, associate-3, numbers;")
-    sys.exit()
-
 config = Configuration()
 config = config.finder_changed(analogy_f=False)
 config = config.finder_changed(whitespace_f=True)

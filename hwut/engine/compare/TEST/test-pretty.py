@@ -42,11 +42,6 @@ import hwut.engine.compare.main          as     main
 
 import asyncio
 
-if "--hwut-info" in sys.argv:
-    print("ChunkPair.description();")
-    print("CHOICES: line-sequence, potpourri;")
-    sys.exit()
-
 config = Configuration()
 config = config.finder_changed(analogy_f=True)
 config = config.finder_changed(whitespace_f=True)

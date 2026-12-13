@@ -119,13 +119,6 @@ accepted() {            # play every case the words select, then bless (E-165)
 ACCEPT=accepted
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "A word in a test's header, through the face.;"
-        echo "CHOICES: budget_spent, build, carrier, climb, constraint, constraint_refused, cycle, directory, execute, namespace, pattern_first, printed, pype_fails, region, same, session, tolerance, values;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/TEST"

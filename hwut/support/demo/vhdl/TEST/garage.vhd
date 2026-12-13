@@ -39,7 +39,7 @@
 -- race-atomic  the same, the gate checking and admitting in ONE step.
 --
 -- THE FRONT END is the support's 'HwutRunner': the choices below are the
--- whole command line, '--hwut-info' included. 'interactive = true': hwut
+-- whole command line. 'interactive = true': hwut
 -- starts the application ONCE and asks for the choices one after another.
 --
 -- A GATE IS A TRIGGER OF KIND 'GATE_NAIVE' OR 'GATE_ATOMIC' -- VHDL's

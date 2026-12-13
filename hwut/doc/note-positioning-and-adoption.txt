@@ -60,7 +60,7 @@ anyone else can answer them:
   3. Language independence with nothing installed into the subject.
      The HWUT for C is the HWUT for Haskell.
   4. Tolerant comparison: analogies, numeric tolerance, potpourri.
-  5. --hwut-info choice combinatorics.
+  5. Choice combinatorics: one application, many choices.
 
 Free description of behaviour is the value, but it is not the
 differentiator — see note-neighbouring-tools.txt. Lead with 1 to 3.

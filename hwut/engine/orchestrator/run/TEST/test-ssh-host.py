@@ -246,12 +246,6 @@ def case(entry_f=None, hostile=False, more_env=None, twice=False, title=""):
             shutil.rmtree(path, ignore_errors=True)
 
 
-if "--hwut-info" in sys.argv:
-    print("A remote host over ssh: the packed daemon sent, the code fetched, "
-          "booked here;")
-    print("CHOICES: ssh, resend, absent, nodaemon, setup, hostile;")
-    sys.exit(0)
-
 choice = sys.argv[1]
 if choice == "ssh":
     case()

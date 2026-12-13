@@ -42,11 +42,6 @@ from hwut.engine.compare.TEST.common import print_match_sequences_lists, \
                                                       get_sequence_of_Line, \
                                                       get_LineSequence
 
-if "--hwut-info" in sys.argv:
-    print("Line Sequence;")
-    print("CHOICES: judge, info;")
-    sys.exit()
-
 config = ConfigurationPatternFinder()
 config = replace(config, analogy_f=True)
 config = replace(config, numeric_tolerance_ratio=0.011)

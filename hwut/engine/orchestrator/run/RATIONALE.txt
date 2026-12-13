@@ -2377,3 +2377,77 @@ COST      A '.csv' or '.json' file compared before as text (O-61) or
           parse faults carry Python's words, which differ between its
           versions. JUnit and TAP list the file rows as cases of their
           own; the run and the page count cases.
+
+
+O-65  A '.txt' FILE IS TEXT, AND TEXT IS UTF-8                   (2026-12-13)
+PROBLEM   O-62 made '.txt' the one extra file compared as text; a '.txt'
+          holding a byte that is not UTF-8 was read with surrogateescape
+          (O-61) and compared as text -- a text that is none.
+DECISION  RULED 2026-12-13 ("yes, .txt which is not utf8 cannot be
+          compared as text and therefore refused"): such a file is
+          refused as stdout is (O-60) -- never recorded, never compared;
+          the case fails 'not-utf8', the file and its first byte named
+          ('txt_utf8_detail_of', both roads). Another extension holds
+          bytes.
+          MEASURED: services test-not-utf8.py 'file'.
+COST      A test writing bytes into a '.txt' renames the file.
+
+
+O-66  '--hwut-info' IS GONE; ITS READER STANDS BESIDE RENOVATE   (2026-12-13)
+PROBLEM   hwut 1.0's '--hwut-info' lived on after X-SILENT: an
+          'interviewer' hook in exploration, an origin
+          'E_Origin.INTERVIEW', a provenance '--hwut-info', the option and
+          a session command 'info' in all 17 runners, an arm answering it
+          in about 160 test pages and demos. MEASURED: no walk handed an
+          interviewer in; nobody sent 'info' over a session.
+DECISION  RULED 2026-12-13 ("--hwut-info has be deprecated for hwut 2.0;
+          please, remove all references to it. we only use it in
+          'rennovate'"):
+          - exploration: the hook, the origin, the provenance and the
+            carrier's README section are gone; a file neither carrier
+            speaks for is silent (X-SILENT).
+          - the runners: the option and the session command 'info' are
+            gone; 'title', 'happy', 'same_f' are kept in every
+            constructor and not read -- 110 Python callers alone pass
+            them.
+          - the pages and demos: the arm is gone.
+          - 'services/lib/renovate/deprecated_hwut_interview.py' and its
+            page ('test-interview.py': block, silence, procsitter, memo,
+            relic) stay; its spec says origin HEADER, what renovate
+            writes. RATIONALE and WORK keep their history.
+          MEASURED: exploration test-printer.py 'origins' (the interview
+          row gone), test-interview.py 'memo' (the memo works now -- the
+          old page asked through a runner, which is never memoised).
+COST      An hwut 1.0 application is no test until renovate writes its
+          header. The feature 'interview_only_where_silent' is gone from
+          'HWUT_ROOT/FEATURES'; 'feature_db.csv' keeps its row until
+          'hwuf.sync'.
+
+
+O-67  A CONTROL CHARACTER IS SHOWN, NEVER OBEYED                 (2026-12-13)
+PROBLEM   B-53: 'title\033]0;HACKED\007' retitled the reader's terminal
+          when 'hwut.play' or 'hwut.diff' showed it; '\033[2J' would
+          clear it; a colour sequence coloured the rest of the display.
+DECISION  RULED 2026-12-13 (mark in display only): every control
+          character but tab and line end, and every byte held by
+          surrogateescape, is shown '((\x1b))' ('((\u0085))' for a C1
+          control) -- in play's live pane and reading, in the diff, in
+          'hwut.report.details' ('core.shown'). The recording and every
+          GOOD keep the character.
+          MEASURED: services test-book-defects-8.sh 'control-shown'.
+COST      A carriage return shows '((\x0d))' at a line's end.
+
+
+O-68  A STATUS THE TEST DOES NOT MEAN FAILS                      (2026-12-13)
+PROBLEM   F-11: a test that printed its output and '<hwut-end>' and
+          ended 1 or 3 passed; a sanitizer, an 'atexit' handler, a
+          destructor at shutdown report only there.
+DECISION  RULED 2026-12-13, (a): where the stream is whole ('<hwut-end>'
+          its last line, or a pype owns it), a status other than the one
+          meant fails the case 'exit-status', the status and the remedy
+          named; play says NOT RECORDED. The header key 'exit' states the
+          status meant: 0..255 but 77 (the device's), or "any"; per
+          choice. A stream cut short says so first.
+          MEASURED: services test-book-defects-8.sh 'exit-status'.
+COST      A living application's process end belongs to no choice and
+          is not judged. A test meaning its status states it.

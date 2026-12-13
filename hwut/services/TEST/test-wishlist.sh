@@ -60,13 +60,6 @@ FACE="python3 -m hwut.services.lib.report.list"
 RUN="python3 -m hwut.services.run"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The hwut.report.list face: the list, printed and spent.;"
-        echo "CHOICES: dirs, print, select, roundtrip, travels, spent, empty, elided, labels, short-form, refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

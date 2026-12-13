@@ -14,7 +14,7 @@ JIT needs one, and reporting a number it never got is how a comparison
 lies.
 
 NOT a HWUT test application: it is a measurement, and its output is a
-number that differs per machine. It answers '--hwut-info' with nothing.
+number that differs per machine.
 ______________________________________________________________________________
 """
 import sys
@@ -107,6 +107,4 @@ def main():
 
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        sys.exit(0)
     main()

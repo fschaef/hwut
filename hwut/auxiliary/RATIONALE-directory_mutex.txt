@@ -84,3 +84,22 @@ GRAVEYARD Not locking a directory without tests: the lock is the
           bookkeeper's (B-9), taken before anybody knows what the
           directory holds.
 PINNED    'auxiliary/TEST/test-directory-mutex.py ground'.
+
+
+D-5  A TEST OF A DEAD HOLDER HOLDS THE DIRECTORY                  (2026-12-13)
+PROBLEM   B-15: a run killed by SIGKILL left its lock to be broken --
+          the holder was gone -- while the test it started ran on; the
+          next run started beside it, two writing one directory.
+          MEASURED on b1a59b7 + bundle 50.
+DECISION  RULED 2026-12-13, (b): nothing is killed. The lock names
+          every process its holder starts there ('TMP/lock/started.txt',
+          'pid started', written by procsitter at the spawn through
+          'note_started'). A lock whose holder is gone is broken only
+          when none of them lives -- the pair (pid, start time), as the
+          holder's own; else 'DirectoryBusy: ... held by an orphan of an
+          earlier run, pid N -- end it, then run again'. As portable as
+          the holder's liveness: psutil, or '/proc'.
+PINNED    services test-book-defects-8.sh 'orphan-lock'.
+COST      One stat and one appended line per spawn in a held directory.
+          A process the test started is not named -- the test is.
+GRAVEYARD (a) killing the orphans; PDEATHSIG (Linux alone).

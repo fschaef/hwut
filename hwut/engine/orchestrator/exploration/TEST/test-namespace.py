@@ -57,6 +57,7 @@ VALUE_DB = {
     "execute":                 'execute = "./$file"',
     "output":                  'output = ["<stdout>"]',
     "features":                'features = ["f"]',
+    "exit":                    "exit = 3",
     #  a specification's structure
     "title":                   'title = "T"',
     "language":                'language = "bash"',
@@ -173,6 +174,4 @@ def main():
 
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("The configuration namespace: which key is read where.;"); sys.exit(0)
     main()

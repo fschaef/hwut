@@ -28,11 +28,6 @@ from hwut.engine.configuration.compare import Configuration      # noqa: E402
 import hwut.engine.compare.main          as     main  # noqa: E402
 from hwut.engine.compare.region.registry import RegionSyntaxError  # noqa: E402
 
-if "--hwut-info" in sys.argv:
-    print("Table Region: ordered, unordered, key, columns, errors;")
-    print("CHOICES: modes, columns, key, errors;")
-    sys.exit()
-
 CONFIG = Configuration()
 
 

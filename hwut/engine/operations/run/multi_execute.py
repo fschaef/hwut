@@ -105,7 +105,11 @@ from   pathlib import Path
 from   ..result                   import (E_TestRunResult,
                                           DEVICE_EXIT_CODE, last_line_of)
 from   .stage_execute             import (read_declared_files,
-                                          missing_detail_of)
+                                          missing_detail_of,
+                                          txt_utf8_detail_of,
+                                          _terminated_f)
+from   ..configuration            import exit_detail_of
+from   ..consume.terminal         import pype_owned_f
 from   ...procsitter.api   import Procsitter, E_Containment
 from   .containment               import token_of, detail_of
 from   ...procsitter.api import Link, chain
@@ -540,6 +544,22 @@ class ChoiceExecute(I_ProxyProvider, I_ExecuteProvider):
                         self.detail = "stdout is not UTF-8 -- %s; print " \
                                       "bytes as hex, or write them to a " \
                                       "file named in 'output'" % utf8_fault
+                #  A '.txt' FILE IS UTF-8 BY RULE (run O-65), as stdout.
+                txt_fault = txt_utf8_detail_of(raw_db)
+                if txt_fault is not None and report is E_TestRunResult.OK:
+                    report, self.detail = E_TestRunResult.NOT_UTF8, txt_fault
+                #  A STATUS THE TEST DOES NOT MEAN (F-11), as on the
+                #  plain road: judged where the stream is whole.
+                if report is E_TestRunResult.OK and answer >= 0 \
+                   and (pype_owned_f(session.configuration,
+                                     self.choice_name)
+                        or _terminated_f(raw_db.get(STDOUT))):
+                    exit_detail = exit_detail_of(
+                        session.configuration.choice_db.get(
+                            self.choice_name), answer)
+                    if exit_detail is not None:
+                        report, self.detail = E_TestRunResult.EXIT_STATUS, \
+                                              exit_detail
                 return Supply(product     = (raw_db, None),
                               report      = report,
                               record_list = record,

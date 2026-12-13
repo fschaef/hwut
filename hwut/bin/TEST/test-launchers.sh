@@ -38,13 +38,6 @@ BIN=$(cd "$HERE/.." && pwd)
 export COLUMNS=300
 unset NO_COLOR
 
-case "$1" in
-    --hwut-info)
-        echo "The launcher roof: every shim answers with its face's voice.;"
-        echo "CHOICES: answer, path;"
-        exit 0 ;;
-esac
-
 FACE_LIST="config.show plan run play accept accept.propose accept.apply renovate
            merge execute cov.run cov.formats cov.conv.to_humans cov.conv.to_lcov cov.conv.to_html cov.conv.to_cobertura cov.conv.to_jacoco cov.conv.to_json cov.conv.to_tex cov.conv.to_pdf dev.podman.build dev.podman.enter diff report.details run.stability report.list
            report help remove remove.propose remove.apply

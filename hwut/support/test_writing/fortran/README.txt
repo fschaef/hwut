@@ -9,8 +9,8 @@ Fortran test author here (Fortran 2018, gfortran 13), with the same behaviour
 and the same printed words:
 
     hwut_runner.f90           hwut_runner.py           the front end of a test
-                                                       application: --hwut-info,
-                                                       one choice, --interactive
+                                                       application: one choice,
+                                                       --interactive
     deterministic_random.f90  deterministic_random.py  a random stream that is
                                                        the same everywhere
     deterministic_timeline.f90 deterministic_timeline.py races drawn as strings

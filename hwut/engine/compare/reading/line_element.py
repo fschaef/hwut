@@ -79,6 +79,10 @@ class LineElement:
                 return LineElementSeparator(content)
             case E_ToleranceId.CONSTRAINT_BINDING:
                 return LineElementConstraintBinding(content)
+            case E_ToleranceId.STRING:
+                #  THE EXACT TEXT '((=...))' (B-14): taken whole as text,
+                #  so nothing in it is read as a number or a blank.
+                return LineElementString(content)
             case _:
                 raise AssertionError("")
 

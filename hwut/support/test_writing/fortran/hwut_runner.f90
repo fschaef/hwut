@@ -4,7 +4,6 @@
 ! PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN FORTRAN -- the port of
 !          'python/hwut_runner.py': the same modes, the same words.
 !
-!     app --hwut-info      the info block; exit 0.
 !     app <choice>         one choice; test output on stdout and stderr,
 !                          '<hwut-end>' after it. '-' runs a choice-less test.
 !     app --interactive    choices started over stdin, output into two named
@@ -34,8 +33,8 @@
 ! (interactive: choices run concurrently).
 !
 ! THE INTERACTIVE PROTOCOL is Python's, line for line:
-!     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-!     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+!     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+!     UP    done <choice> <status> | fail <choice> <reason> | bye
 ! EVERY CHOICE RUNS IN A CHILD PROCESS of its own ('fork' of libc, through
 ! 'hwut_posix'): a choice that says 'stop 3' or crashes ends that choice, not
 ! the session -- what Python gets by catching SystemExit. Fortran's units
@@ -125,31 +124,6 @@ contains
         choice_index = 0
     end function
 
-    function info_lines(self) result(line_list)
-        ! RETURN: the lines of the info block: the title (';' ended), the
-        !         CHOICES, the HAPPY patterns, SAME, INTERACTIVE.
-        class(HwutRunner), intent(in) :: self
-        type(string), allocatable     :: line_list(:)
-        integer                       :: i, n
-        n = len(self%title)
-        allocate(line_list(0))
-        if( n > 0 ) then
-            if( self%title(n:n) == ";" ) then
-                call push(line_list, self%title)
-            else
-                call push(line_list, self%title // ";")
-            end if
-        else
-            call push(line_list, ";")
-        end if
-        if( .not. none_f(self) ) call push(line_list, "CHOICES: " // join(self%sorted, ", ") // ";")
-        do i = 1, size(self%happy)
-            call push(line_list, "HAPPY: " // self%happy(i)%s // ";")
-        end do
-        if( self%same_f ) call push(line_list, "SAME;")
-        call push(line_list, "INTERACTIVE;")
-    end function
-
     subroutine run_one(self, i)
         ! RETURN: nothing; the choice at position 'i' ran, then '<hwut-end>'
         !         (R-70).
@@ -176,7 +150,6 @@ contains
         !         with 1.
         class(HwutRunner), intent(inout) :: self
         character(:), allocatable        :: word, best
-        type(string), allocatable        :: line_list(:)
         integer                          :: i, n
 
         if( command_argument_count() < 1 ) then
@@ -193,12 +166,6 @@ contains
         call get_command_argument(1, word)
 
         select case( word )
-        case( "-h", "--hi", "--hwut-info", "--sos", "--wtf" )
-            line_list = info_lines(self)
-            do i = 1, size(line_list)
-                call say(line_list(i)%s)
-            end do
-            call finish(0)
         case( "--interactive" )
             call mode_interactive(self)
             call finish(0)
@@ -313,7 +280,6 @@ contains
         class(HwutRunner), intent(inout) :: self
         character(*), intent(in)         :: line
         type(string), allocatable        :: field(:)
-        type(string), allocatable        :: line_list(:)
         integer                          :: i, status
 
         field = words(line)
@@ -322,13 +288,6 @@ contains
             select case( field(1)%s )
             case( "quit", "q", "exit" )
                 go_on = .false.
-                return
-            case( "info" )
-                line_list = info_lines(self)
-                do i = 1, size(line_list)
-                    call up(self, "info: " // line_list(i)%s)
-                end do
-                call up(self, "done - 0")
                 return
             end select
         else if( size(field) == 4 ) then

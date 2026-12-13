@@ -48,13 +48,6 @@ export PYTHONPATH="$ROOT"
 BIN="$ROOT/hwut/bin"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "Defects found re-measuring the book's chapters 1-5 (D-27 to D-31);"
-        echo "CHOICES: play-no-colour, apply-names, region-analogy, output-constraint, diff-head, conflict-named, details-judgement;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"

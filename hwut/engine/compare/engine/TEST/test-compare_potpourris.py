@@ -40,11 +40,6 @@ from hwut.engine.compare.TEST.common import frame_with_potpourri_borders, \
                                                          get_Potpourri, \
                                                          print_friends_pairing_max_result
 
-if "--hwut-info" in sys.argv:
-    print("Potpourri;")
-    print("CHOICES: judge, info;")
-    sys.exit()
-
 config = Configuration()
 config = config.finder_changed(analogy_f=True)
 config = config.finder_changed(numeric_tolerance_ratio=0.011)

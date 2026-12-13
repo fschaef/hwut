@@ -98,12 +98,6 @@ def log(root):
             print("    log| %s" % masked(line))
 
 
-if "--hwut-info" in sys.argv:
-    print("A failed build says what the compiler said: the hint, the log, "
-          "play;")
-    print("CHOICES: run, play, ok;")
-    sys.exit(0)
-
 CHOICE = sys.argv[1]
 ROOT = tree("node" if CHOICE == "ok" else "nod")
 try:

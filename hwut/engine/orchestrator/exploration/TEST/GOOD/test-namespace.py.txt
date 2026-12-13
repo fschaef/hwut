@@ -11,6 +11,7 @@ interactive              -         +         -         +         +         +    
 execute                  -         +         -         +         +         +         +       
 output                   -         +         -         +         +         +         +       
 features                 ?         +         ?         +         +         +         +       
+exit                     -         +         -         +         +         +         +       
 title                    +         -         +         -         +         +         -       
 language                 -         -         -         -         +         +         -       
 choices                  -         -         -         -         +         +         -       

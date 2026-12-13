@@ -248,6 +248,27 @@ def marked_line(raw):
     return raw.decode("utf-8", errors="hwut-mark")
 
 
+#  A CONTROL CHARACTER, SHOWN (B-53): what a terminal would OBEY -- an
+#  escape sequence that retitles the window or clears the screen, a
+#  bell -- is shown the way a foreign byte is, '((\x1b))'. DISPLAY ONLY:
+#  the recording and every GOOD keep the character itself. The tab and
+#  the line end are text and stay.
+_SHOWN_TABLE = {code: "((\\x%02x))" % code
+                for code in list(range(0x00, 0x20)) + [0x7f]
+                if code not in (0x09, 0x0a)}
+_SHOWN_TABLE.update({code: "((\\u%04x))" % code
+                     for code in range(0x80, 0xa0)})
+#  A byte held by 'surrogateescape' (run O-61) shows as the byte it was.
+_SHOWN_TABLE.update({0xdc00 + b: "((\\x%02x))" % b for b in range(0x80, 0x100)})
+
+
+def shown(text):
+    """RETURN: str, 'text' fit for a terminal: every control character
+    but tab and line end, and every byte held by 'surrogateescape',
+    written as '((\\x<hex>))' ('((\\u<hex>))' for a C1 control)."""
+    return text.translate(_SHOWN_TABLE)
+
+
 def utf8_fault_of(text):
     """
     RETURN: str, what is not UTF-8 in 'text' -- decoded with
@@ -286,7 +307,7 @@ async def read_all(reader, on_line=None, errors="replace"):
         raw = await reader.readline()
         if not raw: break
         line_list.append(raw)
-        on_line(marked_line(raw))
+        on_line(shown(marked_line(raw)))          # display only (B-53)
     return b"".join(line_list).decode("utf-8", errors=errors)
 
 
@@ -310,7 +331,7 @@ async def read_all_timed(reader, on_line=None, errors="replace"):
         delta_list.append(round(now - mark, 6))
         mark = now
         line_list.append(raw)
-        if on_line is not None: on_line(marked_line(raw))
+        if on_line is not None: on_line(shown(marked_line(raw)))
     return (b"".join(line_list).decode("utf-8", errors=errors),
             tuple(delta_list))
 

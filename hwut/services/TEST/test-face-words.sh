@@ -111,13 +111,6 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 export PYTHONPATH="$ROOT"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "A word typed at a face.;"
-        echo "CHOICES: book, boundary, coverage_serial, glob_silenced, label_unknown, language_unknown, propose, pype_call, query_here, shape, strategy, tiers, yes_gone;"
-        exit 0 ;;
-esac
-
 #  THE FACES, AS 'bin/' NAMES THEM: a launcher is two lines over the
 #  module, and the module is what a page may call from any directory.
 face() {                # <launcher name> <argument>...

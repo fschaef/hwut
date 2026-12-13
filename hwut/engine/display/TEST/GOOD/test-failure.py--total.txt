@@ -1,4 +1,4 @@
-INSPECT: failures            = 63
+INSPECT: failures            = 64
          report tokens absent = none
   OK  : every report token is a failure of the table
   OK  : every failure has its brief line

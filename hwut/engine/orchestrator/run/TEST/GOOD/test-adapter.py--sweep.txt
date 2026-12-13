@@ -12,6 +12,7 @@ INSPECT: every member of 'TestParameters', stated alone
          execute          execute
          output           output
          features         feature relation
+         exit             exit_status
   OK  : every stated parameter reaches a component -- none is silently dropped
 SUCCESS: what an author states, a component receives.
 <hwut-end>

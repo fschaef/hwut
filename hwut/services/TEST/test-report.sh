@@ -74,13 +74,6 @@ RUN="python3 -m hwut.services.run"
 STABILITY="python3 -m hwut.services.lib.run.stability"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The hwut.report face: the databases, rendered.;"
-        echo "CHOICES: traditional, width, junit, tap, json, stain, stain_last_ok, never_run, not_in_book, refused, color, run_agrees, run_width;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

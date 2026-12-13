@@ -9271,3 +9271,18 @@ DECISION  One law each, the fix where the fault is:
           python test-deterministic-random.py 'refused'.
 COST      New words in pages that show these lines. The other ports of
           'deterministic_random' keep their behaviour for B-18.
+
+
+E-244  THE DETAILS NAME WHAT DIFFERS                              (2026-12-13)
+PROBLEM   The book writers: 'hwut.report.details' printed 'verdict: OUT
+          not equivalent to GOOD: fleet.csv, frame.ppm, state.json,
+          stdout' where one subject differed.
+DECISION  Where the case failed, the verdict names the subjects that
+          differ: each extra file as its book row says (run O-64),
+          stdout judged under the test's configuration. Where every
+          subject agrees and the case failed all the same -- an exit
+          status, a stderr -- the reason alone is said: 'failed (exit
+          status not meant); OUT equivalent to GOOD: stdout'.
+          MEASURED: test-output-formats.sh 'report', test-not-utf8.py
+          'file'.
+COST      stdout is compared once more when the details are asked.

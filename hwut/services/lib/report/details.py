@@ -127,7 +127,65 @@ def bookkeeper_of(directory):
         return Bookkeeper(directory)
 
 
-def judgement_text(bookkeeper, test, choice, subject_tuple):
+def _differing_tuple(directory, bookkeeper, test, choice, shared_tuple,
+                     good_db, out_db):
+    """
+    RETURN: tuple of str, the subjects that differ, sorted -- each extra
+            file as the book's row says (run O-64), stdout judged here
+            by compare's engine under the test's own configuration;
+            None, where stdout cannot be judged here (the reading fails):
+            then nobody is named who might not differ.
+    """
+    differing = [key.partition("//")[2]
+                 for key, run in bookkeeper.file_result_tuple(test, choice)
+                 if run.get("verdict") is not None
+                 and not run["verdict"].passed_f]
+    if "stdout" in shared_tuple:
+        equivalent_f = _stdout_equivalent_f(directory, test, choice,
+                                            good_db["stdout"],
+                                            out_db["stdout"])
+        if equivalent_f is None: return None
+        if not equivalent_f: differing.append("stdout")
+    return tuple(sorted(name for name in differing if name in shared_tuple))
+
+
+def _stdout_equivalent_f(directory, test, choice, good_path, out_path):
+    """
+    RETURN: True,  the stdout OUT is equivalent to its GOOD under the
+                   test's configuration, as the run judged it;
+            False, it is not;
+            None,  it cannot be judged here.
+    """
+    import asyncio
+    from ....engine.compare.api import Configuration, is_equivalent
+    from ....engine.orchestrator.exploration.explorer import explore
+    from ....engine.orchestrator.exploration.tree_explorer import \
+                                                         ascended_spec
+    from ....engine.orchestrator.run.adapter import test_configuration_of
+    try:
+        inherited, _ = ascended_spec(directory)
+        app_set = explore(directory, inherited=inherited).app_set
+        app = app_set.app_db.get(test)
+        setup = None
+        if app is not None:
+            configuration = test_configuration_of(
+                app, directory,
+                language_setup=app_set.directory_spec.language_setup)
+            setup = configuration.choice_configuration(choice).compare
+        if setup is None: setup = Configuration()
+        texts = []
+        for path in (out_path, good_path):
+            with io.open(os.path.join(directory, path), "r",
+                         encoding="utf-8") as handle:
+                texts.append(handle.read())
+        return bool(asyncio.run(is_equivalent(setup, io.StringIO(texts[0]),
+                                              io.StringIO(texts[1]))))
+    except Exception:                                      # noqa: BLE001
+        return None
+
+
+def judgement_text(bookkeeper, test, choice, subject_tuple,
+                   differing_tuple=None):
     """
     RETURN: str, the run's JUDGEMENT of the case, as the book records it:
                  'OUT equivalent to GOOD: <subjects>' where it passed,
@@ -144,12 +202,22 @@ def judgement_text(bookkeeper, test, choice, subject_tuple):
     entry   = bookkeeper.result(test, choice)
     verdict = None if entry is None else entry.get("verdict")
     shown   = ", ".join(subject_tuple)
+    #  ONLY WHAT DIFFERS IS NAMED where the run failed (the book writers,
+    #  2026-12-13): every subject was named, one of four differing.
+    if verdict is not None and verdict.failed_f and differing_tuple:
+        shown = ", ".join(differing_tuple)
     if verdict is None:
         return "not judged -- the book holds no verdict; 'hwut.run' judges"
     if verdict.passed_f:
         return "OUT equivalent to GOOD: %s" % shown
     if verdict.failed_f:
         report = entry.get("report") or ""
+        if differing_tuple == () and report \
+           and report not in QUIET_REASON_SET:
+            #  EVERY SUBJECT AGREES and the case failed all the same --
+            #  an exit status, a stderr: the reason alone is the verdict.
+            return "failed (%s); OUT equivalent to GOOD: %s" \
+                   % (phrase(report), ", ".join(subject_tuple))
         #  A PLAIN DIFFERENCE SAYS NOTHING MORE (its phrase would only
         #  repeat it); any other reason is named.
         return "OUT not equivalent to GOOD%s: %s" % (
@@ -508,12 +576,13 @@ def build_pack(directory, application, choice, raw_f,
     source_path = os.path.join(directory, application)
 
     def read(relative_path):
-        """RETURN: str, the file's text, a byte that is not UTF-8
-        marked where it stands ('((\\xff))', run O-61)."""
-        from ....engine.operations.run.core import marked_line
+        """RETURN: str, the file's text, a byte that is not UTF-8 and a
+        control character marked where they stand ('((\\xff))', run
+        O-61; '((\\x1b))', B-53)."""
+        from ....engine.operations.run.core import marked_line, shown
         with io.open(os.path.join(directory, relative_path), "rb") \
              as file_handle:
-            return marked_line(file_handle.read())
+            return shown(marked_line(file_handle.read()))
 
     #  -- metadata ------------------------------------------------------
     #  THE HEAD NAMES THE PLACE, THE SUBJECT AND BOTH READINGS. A pack
@@ -536,8 +605,13 @@ def build_pack(directory, application, choice, raw_f,
     if not shared_tuple:
         verdict = "none -- no comparison was possible"
     else:
-        verdict = judgement_text(bookkeeper_of(directory), application,
-                                 choice, shared_tuple)
+        bookkeeper = bookkeeper_of(directory)
+        verdict = judgement_text(bookkeeper, application, choice,
+                                 shared_tuple,
+                                 _differing_tuple(directory, bookkeeper,
+                                                  application, choice,
+                                                  shared_tuple, good_db,
+                                                  out_db))
 
     #  THE STATUS REPORT is what the RECORDS say: which streams stand.
     #  A missing provision is a RESULT, stated as one.

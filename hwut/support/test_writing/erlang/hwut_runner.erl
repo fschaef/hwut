@@ -4,7 +4,6 @@
 %% PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN ERLANG -- the port of
 %%          'python/hwut_runner.py': the same modes, the same words.
 %%
-%%     app --hwut-info      the info block; exit 0.
 %%     app <choice>         one choice; test output on stdout, '<hwut-end>'
 %%                          after it. '-' runs a choice-less test.
 %%     app --interactive    choices started over stdin, output into two
@@ -34,8 +33,8 @@
 %% written to the error sink (stderr in normal mode).
 %%
 %% THE INTERACTIVE PROTOCOL is Python's, line for line:
-%%     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-%%     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+%%     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+%%     UP    done <choice> <status> | fail <choice> <reason> | bye
 %% EACH CHOICE STARTS FROM THE STATE AT SESSION ENTRY, as Python's
 %% 'process' scheme gives it: no process survives a choice that the next
 %% one meets, and the OS environment a choice changed ('os:putenv') is set
@@ -53,8 +52,7 @@
 run(Argv, Title, ChoiceMap) -> run(Argv, Title, ChoiceMap, #{}).
 
 %% RETURN: never; the VM halts with the status of the mode the command line
-%%         'Argv' selects (see the head): 0 for the info block, a session
-%%         and a choice that returned; the choice's own status else; 1 for
+%%         'Argv' selects (see the head): 0 for a session and a choice that returned; the choice's own status else; 1 for
 %%         a refusal.
 run(Argv, Title, ChoiceMap, Options) when map_size(ChoiceMap) > 0 ->
     true = (not is_map_key(none, ChoiceMap)) orelse map_size(ChoiceMap) == 1,
@@ -68,9 +66,6 @@ run(Argv, Title, ChoiceMap, Options) when map_size(ChoiceMap) > 0 ->
                 same_f     = maps:get(same, Options, false),
                 parallel   = maps:get(parallel, Options, none)},
     case Argv of
-        [W | _] when W == "-h"; W == "--hi"; W == "--hwut-info"; W == "--sos"; W == "--wtf" ->
-            [say(L) || L <- info_lines(R)],
-            halt_flushed(0);
         ["--interactive" | _] ->
             interactive(R),
             halt_flushed(0);
@@ -163,17 +158,6 @@ say(IoData) -> io:put_chars([IoData, $\n]).
 %% RETURN: never; the VM halts with 'Status' once its output is written.
 halt_flushed(Status) -> halt(Status, [{flush, true}]).
 
-%% RETURN: [binary], the lines of the info block: title, CHOICES, HAPPY
-%%         patterns, SAME, INTERACTIVE.
-info_lines(#runner{title = Title, choice_map = Map, happy = Happy, same_f = SameF} = R) ->
-    TitleLine = case binary:last(Title) of $; -> Title; _ -> <<Title/binary, ";">> end,
-    Choices   = case is_map_key(none, Map) of
-                    true  -> [];
-                    false -> [iolist_to_binary(["CHOICES: ", choice_list_text(R), ";"])]
-                end,
-    [TitleLine] ++ Choices ++ [<<"HAPPY: ", H/binary, ";">> || H <- Happy]
-        ++ [<<"SAME;">> || SameF] ++ [<<"INTERACTIVE;">>].
-
 %% RETURN: iolist, the sorted choices joined by ', ' -- the choice-less one
 %%         as '-'.
 choice_list_text(#runner{sorted = Sorted}) ->
@@ -248,10 +232,6 @@ drain(Pending) ->
 %%         Replies on the UP channel; never raises.
 interprete(_, _, [Quit], _) when Quit == "quit"; Quit == "q"; Quit == "exit" ->
     stop;
-interprete(R, _, ["info"], Pending) ->
-    [up(["info: ", L]) || L <- info_lines(R)],
-    up("done - 0"),
-    {continue, Pending};
 interprete(R, Environment, ["run", Token, SinkOut, SinkErr], Pending) ->
     case find_choice(R, Token) of
         error ->

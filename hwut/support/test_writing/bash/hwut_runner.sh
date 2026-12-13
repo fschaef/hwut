@@ -4,7 +4,6 @@
 # PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN BASH -- the port of
 #          'python/hwut_runner.py': the same modes, the same words.
 #
-#     app --hwut-info      the info block; exit 0.
 #     app <choice>         one choice; test output on stdout and stderr,
 #                          '<hwut-end>' after it. '-' runs a choice-less test.
 #     app --interactive    choices started over stdin, output into two named
@@ -23,13 +22,13 @@
 #
 # THE OBJECT is an associative array named by the caller; the choice map is
 # another, choice name -> function name. A choice-less test maps '-'. Before
-# 'hwut_runner_run' a test may set 'runner[same_f]=1', 'runner[parallel]=
-# process' (interactive: choices run concurrently) and append HAPPY patterns
-# to the array named in 'runner[happy]' (default '<runner>_happy').
+# 'hwut_runner_run' a test may set 'runner[parallel]=process' (interactive:
+# choices run concurrently). 'runner[same_f]' and 'runner[happy]' are
+# accepted and not read: the '@hwut' header speaks for the test (O-66).
 #
 # THE INTERACTIVE PROTOCOL is Python's, line for line:
-#     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
-#     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+#     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+#     UP    done <choice> <status> | fail <choice> <reason> | bye
 # EVERY CHOICE RUNS IN A SUBSHELL of its own: an 'exit' in a choice ends that
 # choice, not the session -- what Python gets by catching SystemExit -- and
 # no choice inherits another's variables.
@@ -61,24 +60,6 @@ _hwut_runner_none_f() {
     (( ${#_hr_map[@]} == 1 )) && [[ -n ${_hr_map[-]+x} ]]
 }
 
-_hwut_runner_info_lines() {
-    #  RETURN: 0, REPLY_LIST = the lines of the runner '$1's info block:
-    #             title, CHOICES, HAPPY patterns, SAME, INTERACTIVE.
-    local -n _hr_self=$1
-    local -n _hr_happy=${_hr_self[happy]} _hr_sorted=${_hr_self[sorted]}
-    local title=${_hr_self[title]} pattern list
-    [[ $title == *";" ]] || title+=";"
-    local lines=("$title")
-    if ! _hwut_runner_none_f "$1"; then
-        printf -v list '%s, ' "${_hr_sorted[@]}"
-        lines+=("CHOICES: ${list%, };")
-    fi
-    for pattern in "${_hr_happy[@]}"; do lines+=("HAPPY: $pattern;"); done
-    (( ${_hr_self[same_f]} )) && lines+=("SAME;")
-    lines+=("INTERACTIVE;")
-    REPLY_LIST=("${lines[@]}")
-}
-
 _hwut_runner_choice_list_text() {
     #  RETURN: 0, REPLY = the sorted choices of runner '$1', joined by ', '.
     local -n _hr_self=$1
@@ -89,16 +70,11 @@ _hwut_runner_choice_list_text() {
 
 hwut_runner_run() {
     #  RETURN: never; exits with the status of the mode the command line
-    #          '$2' selects (see the head): 0 for the info block and a choice
-    #          that ran, 1 for a refusal.
+    #          '$2' selects (see the head): 0 for a choice that ran, 1 for a refusal.
     local self=$1 word=${2-} have_word_f=$(( $# >= 2 ))
     local -n _hr_self=$1
     local -n _hr_map=${_hr_self[choice_map]}
     case $word in
-        -h|--hi|--hwut-info|--sos|--wtf)
-            _hwut_runner_info_lines "$self"
-            printf '%s\n' "${REPLY_LIST[@]}"
-            exit 0 ;;
         --interactive)
             _hwut_runner_interactive "$self"
             exit 0 ;;
@@ -177,11 +153,6 @@ _hwut_runner_interprete() {
     case ${#fields[@]}:${fields[0]} in
         1:quit|1:q|1:exit)
             return 1 ;;
-        1:info)
-            _hwut_runner_info_lines "$self"
-            local info_line
-            for info_line in "${REPLY_LIST[@]}"; do _hwut_runner_up "info: $info_line"; done
-            _hwut_runner_up "done - 0" ;;
         4:run)
             if ! _hwut_runner_find_choice "$self" "${fields[1]}"; then
                 _hwut_runner_up "fail ${fields[1]} unknown-choice"

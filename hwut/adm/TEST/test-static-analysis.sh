@@ -67,14 +67,6 @@ ROOT=$(cd "$HERE/../.." && pwd)      # the tree root: adm/TEST is two below
 CONFIG="$ROOT/adm/ruff.toml"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "Static analysis: what this tree tolerates;"
-        echo "HAPPY: ruff [0-9]+\\.[0-9]+\\.[0-9]+;"
-        echo "HAPPY: total tolerated: [0-9]+;"
-        exit 0 ;;
-esac
-
 if ! command -v ruff > /dev/null 2>&1; then
     echo "PRECONDITION MISSING: 'ruff' is not installed"
     echo "    the static analysis of this tree cannot be asked"

@@ -8,8 +8,8 @@ Every module a Python test author is given in '../python' is given to an
 Erlang test author here, with the same behaviour and the same printed words:
 
     hwut_runner.erl            hwut_runner.py           the front end of a test
-                                                        application: --hwut-info,
-                                                        one choice, --interactive
+                                                        application: one choice,
+                                                        --interactive
     deterministic_random.erl   deterministic_random.py  a random stream that is
                                                         the same everywhere
     deterministic_timeline.erl deterministic_timeline.py races drawn as strings

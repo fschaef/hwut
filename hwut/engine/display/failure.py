@@ -50,6 +50,7 @@ class E_Failure(Enum):
     NOT_EQUIVALENT_SHRANK       = "not-equivalent-shrank"
     NOT_EQUIVALENT_WITH_NOMINAL = "not-equivalent-with-nominal"
     OUTPUT_FILE_NOT_FOUND       = "output-file-not-found"
+    EXIT_STATUS                 = "exit-status"
     NOT_UTF8                    = "not-utf8"
     OUTPUT_REGION_SYNTAX_ERROR  = "output-region-syntax-error"
     COMPARE_ERROR               = "compare-error"
@@ -248,6 +249,7 @@ _brief_failure_db = {
     _F.RECORDING_MISSING:           (_C.EXECUTION,  "no-output"),
     _F.OUTPUT_FILE_NOT_FOUND:       (_C.EXECUTION,  "no-output"),
     _F.NOT_UTF8:                    (_C.EXECUTION,  "not-utf8"),
+    _F.EXIT_STATUS:                 (_C.EXECUTION,  "exit-status"),
     _F.TEST_APP_CONTAINED:          (_C.EXECUTION,  "killed"),
     _F.TEST_APP_WALL_CLOCK_EXCEEDED: (_C.EXECUTION,  "killed"),
     _F.TEST_APP_CPU_TIME_EXCEEDED:  (_C.EXECUTION,  "killed"),
@@ -531,6 +533,12 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "'hwut.play' shows them marked, '((\\xff))'.",
              "Print such bytes as hex, or write them to a file named in "
              "'output' -- an extra file is compared byte for byte."),
+    _failure(_F.EXIT_STATUS, "exit status not meant",
+             "The application said '<hwut-end>' and ended with a status "
+             "the test does not mean (F-11): a sanitizer, an 'atexit' "
+             "handler or a destructor at shutdown reports there.",
+             "Find what ended it so; where the status is meant, state "
+             "it: 'exit = <status>', or 'exit = \"any\"'."),
     _failure(_F.OUTPUT_FILE_NOT_FOUND, "output file missing",
              "The header names an output file the run never wrote (R-71).",
              "Write it, or remove it from 'output = [...]'."),

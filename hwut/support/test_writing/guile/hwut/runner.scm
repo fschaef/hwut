@@ -11,16 +11,14 @@
 ;;;
 ;;; The command line selects the mode:
 ;;;
-;;;     app --hwut-info      print the info block; exit 0.
 ;;;     app <choice>         run one choice; its output on stdout and stderr,
 ;;;                          then '<hwut-end>'. '-' runs a choice-less app.
 ;;;     app --interactive    choices are started via stdin, one per line:
 ;;;                              run <choice> <sink-out> <sink-err>
-;;;                              info
 ;;;                              quit | q | exit
 ;;;                          answered on the ORIGINAL stdout: 'done <choice>
-;;;                          <status>', 'fail <choice> <reason>', 'info:
-;;;                          <line>', and 'bye' at the session's end.
+;;;                          <status>', 'fail <choice> <reason>', and 'bye'
+;;;                          at the session's end.
 ;;;     app                  the choice-less test; where the app has choices,
 ;;;                          refused, naming them (services E-189).
 ;;;
@@ -58,10 +56,10 @@
   "RETURN: hwut-runner, ready for 'hwut-runner-run'.
 
 'argv' is the command line ('(command-line)': the script's name first);
-'title' the info block's title line; 'choice-map' an association list of
-choice name (string) and thunk, or a single thunk for the choice-less test;
-'happy' a string or a list of strings, the info block's 'HAPPY:' patterns;
-'same?' #t puts 'SAME;' into the info block."
+'title' the application's title; 'choice-map' an association list of
+choice name (string) and thunk, or a single thunk for the choice-less test.
+'title', 'happy' and 'same?' are kept and not read: the '@hwut' header
+speaks for the test (O-66)."
   (let ((less? (procedure? choice-map)))
     (when (null? choice-map)
       (error "make-hwut-runner: an empty choice map"))
@@ -74,13 +72,11 @@ choice name (string) and thunk, or a single thunk for the choice-less test;
 ;;  ------------------------------------------------------------- dispatching
 (define (hwut-runner-run runner)
   "RETURN: unspecified, where a choice ran or an interactive session ended;
-the process exits (status 0 after '--hwut-info', 1 after a refused choice)
-else. Dispatches on the first argument after the script's name."
+the process exits (status 1 after a refused choice) else. Dispatches on the first argument after the script's name."
   (utf-8-ports!)
   (let* ((argv   (runner-argv runner))
          (word   (if (< (length argv) 2) #f (cadr argv))))
     (cond
-     ((member word '("-h" "--hi" "--hwut-info" "--sos" "--wtf")) (mode-hwut-info runner))
      ((equal? word "--interactive")                              (mode-interactive runner))
      ((not word)
       (if (not (runner-choice-less? runner))
@@ -140,27 +136,6 @@ process's own stdout and stderr, then '<hwut-end>' is printed (R-70)."
   (run-choice runner choice)
   (display "<hwut-end>\n"))
 
-(define (mode-hwut-info runner)
-  "RETURN: never; exits with status 0 after printing the info block."
-  (for-each (lambda (line) (display line) (newline)) (info-block-lines runner))
-  (force-output)
-  (exit 0))
-
-(define (info-block-lines runner)
-  "RETURN: list of strings, the info block: title (with its ';'), CHOICES,
-HAPPY patterns, 'SAME;' where asked, and 'INTERACTIVE;' always."
-  (let ((title (runner-title runner)))
-    (append
-     (list (if (string-suffix? ";" title) title (string-append title ";")))
-     (if (not (runner-choice-less? runner))
-         (list (string-append "CHOICES: "
-                              (string-join (runner-sorted-choice-list runner) ", ")
-                              ";"))
-         '())
-     (map (lambda (h) (string-append "HAPPY: " h ";")) (runner-happy-list runner))
-     (if (runner-same? runner) '("SAME;") '())
-     '("INTERACTIVE;"))))
-
 (define (run-choice runner choice)
   "RETURN: unspecified, once the thunk of 'choice' (#f: the choice-less
 test) has returned."
@@ -213,11 +188,6 @@ Interpretes one DOWN command and answers on the UP channel; never raises."
     (cond
      ((and (= (length field-list) 1) (member (car field-list) '("quit" "q" "exit")))
       #f)
-     ((equal? field-list '("info"))
-      (for-each (lambda (l) (up runner (string-append "info: " l)))
-                (info-block-lines runner))
-      (up runner "done - 0")
-      #t)
      ((and (= (length field-list) 4) (equal? (car field-list) "run"))
       (let* ((token  (list-ref field-list 1))
              (choice (find-choice runner token)))

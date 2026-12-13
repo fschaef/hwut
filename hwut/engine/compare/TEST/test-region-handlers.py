@@ -29,12 +29,6 @@ from hwut.engine.configuration.compare import Configuration      # noqa: E402
 import hwut.engine.compare.main          as     main  # noqa: E402
 from hwut.engine.compare.region.registry import RegionSyntaxError  # noqa: E402
 
-if "--hwut-info" in sys.argv:
-    print("Region Handlers: shebang framing, verbatim, ignore, params, errors;")
-    print("CHOICES: verbatim, ignore, params, errors;")
-    sys.exit()
-
-
 def make_config():
     config = Configuration()
     config = config.finder_changed(numeric_tolerance_ratio=0.1)

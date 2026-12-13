@@ -177,11 +177,6 @@ def test_play(root):
 
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("A tool no platform offers: a configuration error, refused "
-              "before the run;")
-        print("CHOICES: directory, header, tools, requires, play;")
-        sys.exit(0)
     the_root = tree()
     try:
         {"directory": test_directory, "header": test_header,

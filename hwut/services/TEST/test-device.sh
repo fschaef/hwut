@@ -9,7 +9,7 @@
 # intend/26 o-49 (ruled 2026-11-07): a test whose device -- a board, a
 # simulator -- is missing or does not come up FAILS, like a test that cannot
 # be built; exit status 77 is its reason, the output is NOT compared, the
-# last stderr line is the NOTE. Every other status stays behaviour.
+# last stderr line is the NOTE. Every other status is the test's to state ('exit', run O-68).
 #
 # unreachable   a test recorded with its device present, then run with the
 #               device gone: it exits 77 -- the PLATFORM's failure (ruled
@@ -18,8 +18,9 @@
 #               MEASURED 2026-11-07 before: 'stderr [FAIL]' -- the half
 #               picture compared, the device named nowhere; (bundle 27):
 #               '[FAIL]', 'no-device', booked, exit 1.
-# other-status  a test that exits 3 with its rows: compared as ever (the
-#               status is behaviour) -- it passes.
+# other-status  a test that exits 3 with its rows and states 'exit = 3':
+#               compared as ever -- it passes. A status it does not state
+#               fails 'exit-status' (F-11, run O-68).
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -27,13 +28,6 @@ export PYTHONPATH="$ROOT"
 BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
-
-case "$1" in
-    --hwut-info)
-        echo "Exit 77: the device a test talks to is not reachable;"
-        echo "CHOICES: unreachable, other-status;"
-        exit 0 ;;
-esac
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -73,7 +67,7 @@ EOF
         grep -E "^END|RESULTS|no device|no-device|not reachable" out.txt | shown
         echo "exit: $status" ;;
     other-status)
-        printf '#! /bin/bash\n# @hwut { choices = ["x"] }\necho "rows"\necho "<hwut-end>"\nexit 3\n' > test-s.sh
+        printf '#! /bin/bash\n# @hwut { choices { x { exit = 3 } } }\necho "rows"\necho "<hwut-end>"\nexit 3\n' > test-s.sh
         chmod +x test-s.sh
         "$BIN/hwut.play" test-s.sh x --plain > /dev/null 2>&1
         "$BIN/hwut.accept" test-s.sh x > /dev/null 2>&1

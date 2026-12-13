@@ -178,6 +178,16 @@ def _missing_detail(provision):
     return getattr(provided.provision, "detail", None) \
            or "a file named in 'output' was not written"
 
+def _exit_detail(provision):
+    """RETURN: str, the detail of a provision whose status the test does
+    not mean (F-11); None for any other."""
+    from ....engine.operations.result import E_TestRunResult
+    provided = getattr(provision, "last_provided", None)
+    report   = getattr(getattr(provided, "provision", None), "report", None)
+    if report is not E_TestRunResult.EXIT_STATUS: return None
+    return getattr(provided.provision, "detail", None) \
+           or "an exit status the test does not mean"
+
 def banner(name, color_f=False):
     """
     RETURN: str, the region's own line: '===== <name> =====...', padded
@@ -939,6 +949,9 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
             #  STDOUT IS UTF-8 BY RULE (B-12): the bytes named, never
             #  stored.
             write("NOT RECORDED: %s" % _not_utf8_detail(provision))
+        elif _exit_detail(provision) is not None:
+            #  A STATUS THE TEST DOES NOT MEAN (F-11): named.
+            write("NOT RECORDED: %s" % _exit_detail(provision))
         else:
             write("NOT RECORDED: the run did not complete, and a partial "
                   "subject is never stored as if whole")

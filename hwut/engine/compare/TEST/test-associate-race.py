@@ -59,10 +59,7 @@ async def test(subject_timeline, nominal_timeline):
     print("<hwut-end>")
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("Async Racing: associate Stream Flow;")
-        print("CHOICES: nominal-slow, subject-slow, jittery;")
-    elif "nominal-slow" in sys.argv:
+    if "nominal-slow" in sys.argv:
         t_sub = "11" * 10
         t_nom = "2 " * 10
         asyncio.run(test(t_sub, t_nom))

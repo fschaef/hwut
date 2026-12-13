@@ -113,13 +113,6 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "Defects of the book writers' round 2 and the agent swarm (D-34 onwards);"
-        echo "CHOICES: plus-sign, entry-goto, refusal-exit, propose-too-large, not-executable, stability-names, record-bless, accept-asks-nothing, digest, pype-eof, pype-inline, pype-first-match, diff-broken, propose-aligned, demo-root, cov-dir, labels-derived, play-choices, book-vanished;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"

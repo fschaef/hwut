@@ -62,6 +62,11 @@ except ImportError:
 #  always safe to type, the lock included.
 LOCK_DIRECTORY_NAME = TRANSIENT_DIRECTORY_NAME + "/lock"
 _HOLDER_FILE_NAME   = "holder.json"
+#  THE TESTS A HOLDER STARTED (B-15, ruled 2026-12-13): one line per
+#  process, 'pid started'. A holder that died without its release -- a
+#  SIGKILL -- leaves them named, and the next run does not start while
+#  one of them lives: two runs would write one directory at once.
+_STARTED_FILE_NAME  = "started.txt"
 
 
 def _process_start_time(pid):
@@ -98,6 +103,66 @@ def liveness_can_be_asked():
     holders. The reduced capability is REPORTED, never pretended to.
     """
     return _process_start_time(os.getpid()) is not None
+
+
+def note_started(directory, pid):
+    """
+    RETURN: None. Process 'pid', started by this process in 'directory',
+            is named in the lock that this process holds there -- so an
+            orphan it leaves is known to the next run (B-15). Nothing
+            where this process holds no lock there: a build's scratch, a
+            face that took none.
+
+    Appended, one short line: a write of that size is whole or absent.
+    """
+    path = Path(directory) / LOCK_DIRECTORY_NAME
+    try:
+        with open(path / _HOLDER_FILE_NAME, "r") as fh:
+            if json.load(fh).get("pid") != os.getpid(): return
+        started = _process_start_time(pid)
+        if started is None: return
+        with open(path / _STARTED_FILE_NAME, "a") as fh:
+            fh.write("%i %r\n" % (pid, started))
+    except Exception:                                   # noqa: BLE001
+        return                    # no lock, or one mid-write: no claim
+
+
+def _living_orphan_pid(path):
+    """
+    RETURN: int, a process the dead holder of the lock at 'path' started
+            and that still lives -- the same pid, the same start time;
+            None where none does.
+    """
+    try:
+        with open(path / _STARTED_FILE_NAME, "r") as fh:
+            line_list = fh.read().split("\n")
+    except OSError:
+        return None
+    for line in line_list:
+        try:
+            pid_text, started_text = line.split()
+            pid, recorded = int(pid_text), float(started_text)
+        except ValueError:
+            continue
+        started = _process_start_time(pid)
+        if started is not None and abs(started - recorded) <= 1.0:
+            return pid
+    return None
+
+
+def busy_text(directory, busy):
+    """
+    RETURN: str, why the directory 'directory' cannot be taken, as a run
+            says it: held by a live process, or by an orphan of an
+            earlier run (B-15) -- the pid named where it is known.
+    """
+    pid = getattr(busy, "pid", None)
+    if getattr(busy, "orphan_f", False):
+        return "the directory '%s' is held by an orphan of an earlier " \
+               "run%s -- end it, then run again" % (directory,
+                                                   holder_text(pid))
+    return "the directory '%s' is held by a live process%s" \
+           % (directory, holder_text(pid))
 
 
 def holder_text(pid):
@@ -150,6 +215,7 @@ class MkdirMutex:
         self.poll_sec     = poll_sec
         self.max_hold_sec = max_hold_sec
         self.taken        = False
+        self.orphan_pid   = None     # a living test of a dead holder
 
     def holder(self):
         """
@@ -264,6 +330,12 @@ class MkdirMutex:
             except FileExistsError:
                 holder = self.holder()
                 if self._holder_is_gone(holder):
+                    #  AN ORPHAN STILL WRITES HERE (B-15): its holder died
+                    #  unreleased, and a test it started lives on. The
+                    #  lock stands until that test is gone; nothing is
+                    #  killed -- a person decides.
+                    self.orphan_pid = _living_orphan_pid(self.path)
+                    if self.orphan_pid is not None: return False
                     attempt_n += 1
                     if attempt_n > attempt_max: return False
                     self._break()
@@ -286,10 +358,11 @@ class MkdirMutex:
 
     def _break(self):
         """RETURN: None. Removes a lock whose holder is gone."""
-        try:
-            (self.path / _HOLDER_FILE_NAME).unlink()
-        except OSError:
-            pass
+        for name in (_HOLDER_FILE_NAME, _STARTED_FILE_NAME):
+            try:
+                (self.path / name).unlink()
+            except OSError:
+                pass
         try:
             self.path.rmdir()
         except OSError:
@@ -320,6 +393,15 @@ class MkdirMutex:
         release in a 'finally' of its own.
         """
         if not self.acquire():
+            if self.orphan_pid is not None:
+                #  A TEST OF A RUN THAT DIED UNRELEASED STILL LIVES (B-15).
+                busy = DirectoryBusy(
+                    "test directory '%s' is held by an orphan of an "
+                    "earlier run%s -- end it, then run again"
+                    % (self.directory, holder_text(self.orphan_pid)))
+                busy.pid      = self.orphan_pid
+                busy.orphan_f = True
+                raise busy
             #  THE HOLDER IS NAMED (B-15): the pid a person can look at.
             try:               pid = self.holder().get("pid")
             except Exception:  pid = None       # noqa: BLE001 -- a lock

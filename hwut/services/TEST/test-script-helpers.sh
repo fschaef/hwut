@@ -44,13 +44,6 @@ export PYTHONPATH="$ROOT"
 BIN="$ROOT/hwut/bin"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "the directory's scripts: helpers around each test run, all supervised;"
-        echo "CHOICES: around, play, caps, execute, misplaced;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/sub/TEST"

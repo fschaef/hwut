@@ -270,7 +270,10 @@ def _choice_of(parameters, caps, directory=None):
                                    stderr_ignored_f = bool(
                                        parameters.tolerance is not None
                                        and parameters.tolerance
-                                                     .stderr_ignored))
+                                                     .stderr_ignored),
+                                   exit_status    = 0 if parameters.exit
+                                                   is None
+                                                   else parameters.exit)
 
 
 def _compare_of(parameters, directory=None):

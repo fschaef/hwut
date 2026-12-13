@@ -10,8 +10,8 @@ Scheme test author here, with the same behaviour and the same printed words
 
     (hwut runner)                 hwut_runner.py           the front end of a
                                                            test application:
-                                                           --hwut-info, one
-                                                           choice, --interactive
+                                                           one choice,
+                                                           --interactive
     (hwut deterministic-random)   deterministic_random.py  a random stream that
                                                            is the same everywhere
     (hwut deterministic-timeline) deterministic_timeline.py races drawn as

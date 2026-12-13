@@ -52,14 +52,6 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 TELL="python3 -m hwut.services.lib.report.details"
 
-case "$1" in
-    --hwut-info)
-        echo "The report service face: one command packs one test whole.;"
-        echo "CHOICES: pack, raw, bare, flags, coverage, err, wish;"
-        echo "HAPPY: SUCCESS.*;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

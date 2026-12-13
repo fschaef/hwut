@@ -27,13 +27,6 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 VUT=$(cd "$HERE/../.." && pwd)
 
-case "$1" in
-    --hwut-info)
-        echo "'--help' of every face: one manual page shape, examples that run.;"
-        echo "CHOICES: examples, shape;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 

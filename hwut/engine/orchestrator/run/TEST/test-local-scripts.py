@@ -106,12 +106,6 @@ def case(entry, plan_f=False):
         shutil.rmtree(root)
 
 
-if "--hwut-info" in sys.argv:
-    print("'local' is a platform like every other: its entry's step "
-          "scripts;")
-    print("CHOICES: steps, failing, none, keys;")
-    sys.exit(0)
-
 choice = sys.argv[1]
 if choice == "steps":
     case(", ".join('%s = "echo %s >> steps.log"' % (step, step)

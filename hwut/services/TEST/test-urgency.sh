@@ -50,13 +50,6 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 BIN=$(cd "$HERE/../../bin" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 
-case "$1" in
-    --hwut-info)
-        echo "The urgency reaction: a face that cannot run says what this machine is.;"
-        echo "CHOICES: module-absent, no-python, too-old, crash, endings, early-term;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

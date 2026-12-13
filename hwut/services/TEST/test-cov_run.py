@@ -188,8 +188,6 @@ import json, os, sys
 # @hwut { title = "%s" %s }
 choice = [a for a in sys.argv[1:] if not a.startswith("--")]
 choice = choice[0] if choice else None
-if "--hwut-info" in sys.argv:
-    print("%s;")%s; sys.exit(0)
 def witness(lines):
     if "--witness" not in sys.argv: return
     os.makedirs(os.path.join("OUT", "COVERAGE"), exist_ok=True)
@@ -203,9 +201,7 @@ def script(title, choice_list, body, source):
     """RETURN: str, a fixture test application."""
     quoted = ", ".join('"%s"' % c for c in choice_list)
     stated = " choices = [%s]" % quoted if choice_list else ""
-    info   = '; print("CHOICES: %s;")' % ", ".join(choice_list) \
-             if choice_list else ""
-    return HEAD % (title, stated, title, info, source) + body
+    return HEAD % (title, stated, source) + body
 
 
 def fixture():
@@ -660,9 +656,7 @@ def test_unmeasurable():
                                       "[\"k\"] }\n")):
         path = os.path.join(test, name)
         with open(path, "w") as fh:
-            fh.write(body + 'case "$1" in --hwut-info) echo "CHOICES: '
-                     '%s;"; exit 0;; esac\necho %s\necho "<hwut-end>"\n'
-                     % (name[5], name[5]))
+            fh.write(body + 'echo %s\necho "<hwut-end>"\n' % name[5])
         os.chmod(path, 0o755)
         with open(os.path.join(test, "GOOD", "%s--%s.txt"
                                % (name, name[5])), "w") as fh:

@@ -49,7 +49,7 @@
  *              ONE step. 'overbooked == 0'.
  *
  * THE FRONT END is 'hwut::HwutRunner': the choice list below is the whole
- * command line, '--hwut-info' included. 'interactive = true': hwut starts the
+ * command line. 'interactive = true': hwut starts the
  * application ONCE and asks for the choices one after another.
  * _____________________________________________________________________________
  */

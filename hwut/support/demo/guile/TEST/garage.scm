@@ -39,7 +39,7 @@
 ;; race-atomic  the same, the gate checking and admitting in ONE step.
 ;;
 ;; THE FRONT END is '(hwut runner)': the choice map below is the whole
-;; command line, '--hwut-info' included; 'interactive = true' runs every
+;; command line; 'interactive = true' runs every
 ;; choice in one Guile process. '../../python/TEST/garage.py' says more.
 ;; _____________________________________________________________________________
 (load "support-path.scm")

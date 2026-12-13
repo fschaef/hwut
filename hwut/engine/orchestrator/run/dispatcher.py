@@ -43,7 +43,7 @@ from ...operations.result           import E_TestRunResult
 from ...bookkeeper.api   import Bookkeeper
 
 from ...bookkeeper.api import Store, DirectoryBusy, unstable_f
-from ....auxiliary.directory_mutex import holder_text
+from ....auxiliary.directory_mutex import busy_text
 from .                              import directory_script
 from ..scheduler.scheduler          import (CDoorDispatcher, CRecord,
                                             I_Dispatcher)
@@ -595,9 +595,7 @@ def held_lock(bookkeeper, directory):
     try:
         lock.__enter__()
     except DirectoryBusy as busy:
-        raise DirectoryBusy(
-            "the directory '%s' is held by a live process%s"
-            % (directory, holder_text(getattr(busy, "pid", None))))
+        raise DirectoryBusy(busy_text(directory, busy))
     return lock
 
 

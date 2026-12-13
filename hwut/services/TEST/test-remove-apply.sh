@@ -37,13 +37,6 @@ PROPOSE="python3 -m hwut.services.lib.remove.propose"
 APPLY="python3 -m hwut.services.lib.remove.apply"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.remove.propose and hwut.remove.apply: lost ground, forgotten;"
-        echo "CHOICES: propose, apply, veto, refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

@@ -134,10 +134,6 @@ image_asked() {         #  the image from outside, the host holding no hwut
 }
 
 case "$1" in
-    --hwut-info)
-        echo "Installing hwut: each form from nothing to a green demonstration;"
-        echo "CHOICES: wheel, pipx, deb-debian, deb-ubuntu, image;"
-        exit 0 ;;
     wheel)
         need python3
         WHEEL=$(wheel_built)

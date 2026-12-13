@@ -61,7 +61,7 @@
 %% in the drawn order.
 %%
 %% THE FRONT END is hwut's 'hwut_runner': the choice map below is the whole
-%% command line, '--hwut-info' included. The header says
+%% command line. The header says
 %% 'interactive = true': hwut starts the application ONCE and asks for the
 %% choices one after another in that one VM -- an accelerator only: a
 %% choice's output equals what it prints when run alone.

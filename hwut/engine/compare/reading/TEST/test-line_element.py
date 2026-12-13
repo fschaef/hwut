@@ -59,11 +59,6 @@ from hwut.engine.compare.reading.line_element import LineElementString, \
                                                   E_ToleranceId
 
 
-if "--hwut-info" in sys.argv:
-    print("Tolerance: LineElement-s;")
-    print("CHOICES: LineElementString, LineElementNumber, NumberBand, LineElementEquivalencePattern, LineElementAnalogy;")
-    sys.exit()
-
 choice = sys.argv[1]
 
 def compare(first, second):

@@ -12,6 +12,7 @@ device-unreachable             environment  no-device
 directory-gone                 roster       no-dir
 disk-short                     environment  no-disk
 display-target-unreachable     environment  no-display
+exit-status                    execution    exit-status
 interpreter-not-found          build        no-launch
 launch-failed                  build        no-launch
 misdep                         environment  no-dep

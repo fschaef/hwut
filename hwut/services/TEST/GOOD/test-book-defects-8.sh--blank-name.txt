@@ -1,0 +1,4 @@
+$ hwut.run --plain [exit 1]
+ERROR test-a b.sh: TYPE: test 'test-a b.sh' carries a blank; the faces read 'test choice' as two words -- choose a name without one
+SKIP  test-a  b.sh .......................................... spec [FAIL]
+<hwut-end>

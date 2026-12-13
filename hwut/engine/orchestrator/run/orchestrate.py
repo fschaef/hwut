@@ -35,7 +35,7 @@ from dataclasses import dataclass, replace
 from datetime    import datetime, timezone
 
 from ...bookkeeper.api       import Bookkeeper, DirectoryBusy
-from ....auxiliary.directory_mutex import holder_text
+from ....auxiliary.directory_mutex import busy_text
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
@@ -350,9 +350,7 @@ class CDirectoryWork:
             try:
                 lock.__enter__()
             except DirectoryBusy as busy:
-                raise DirectoryBusy(
-                    "the directory '%s' is held by a live process%s"
-                    % (path, holder_text(getattr(busy, "pid", None))))
+                raise DirectoryBusy(busy_text(path, busy))
             self.lock  = lock
             dispatcher = self.dispatcher_factory(
                              path, entry, bookkeeper=self.bookkeeper)

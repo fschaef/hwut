@@ -9,8 +9,8 @@ test author here, with the same behaviour and the same printed words -- as
 VHDL-2008 packages and protected types:
 
     hwut_runner.vhd            hwut_runner.py           the front end of a
-                                                        test: --hwut-info, one
-                                                        choice, --interactive
+                                                        test: one choice,
+                                                        --interactive
     deterministic_random.vhd   deterministic_random.py  a random stream that
                                                         is the same everywhere
     deterministic_timeline.vhd deterministic_timeline.py races drawn as strings

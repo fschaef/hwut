@@ -10,8 +10,8 @@ classes in namespace 'hwut', THIN FACES over the C modules in '../c', which
 do the work (C++ RATIONALE CPP-1):
 
     hwut_runner.hpp            hwut_runner.py           the front end of a
-                                                        test: --hwut-info, one
-                                                        choice, --interactive
+                                                        test: one choice,
+                                                        --interactive
     deterministic_random.hpp   deterministic_random.py  a random stream that
                                                         is the same everywhere
     deterministic_timeline.hpp deterministic_timeline.py races drawn as strings

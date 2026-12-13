@@ -36,12 +36,6 @@ from hwut.engine.compare.engine.line import Line
 from hwut.engine.compare.reading.pattern_finder import PatternFinder
 from hwut.engine.configuration.compare import Configuration
 
-if "--hwut-info" in sys.argv:
-    print("Edit Distance: Line list alignment;")
-    print("CHOICES: subject, nominal, special;")
-    sys.exit()
-
-
 def _make_string_again(x):
     return " ".join(_._string for _ in x)
 

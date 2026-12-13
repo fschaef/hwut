@@ -4,7 +4,6 @@
  * PURPOSE: FRONT END OF A HWUT TEST APPLICATION IN C -- the port of
  *          'python/hwut_runner.py': the same modes, the same words.
  *
- *     app --hwut-info      the info block; exit 0.
  *     app <choice>         one choice; test output on stdout and stderr,
  *                          '<hwut-end>' after it. '-' runs a choice-less test.
  *     app --interactive    choices started over stdin, output into two named
@@ -28,12 +27,13 @@
  *     }
  *
  * A choice-less test names its one function "-". After 'HwutRunner_init' and
- * before 'HwutRunner_run' a test may set 'happy' (NULL-terminated patterns),
- * 'same_f' and 'parallel_f' (interactive: choices run concurrently).
+ * before 'HwutRunner_run' a test may set 'parallel_f' (interactive: choices
+ * run concurrently). 'title', 'happy' and 'same_f' are kept and not read:
+ * the '@hwut' header speaks for the test (O-66).
  *
  * THE INTERACTIVE PROTOCOL is Python's, line for line:
- *     DOWN  run <choice> <sink-out> <sink-err> | info | quit | q | exit
- *     UP    done <choice> <status> | fail <choice> <reason> | info: <line> | bye
+ *     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
+ *     UP    done <choice> <status> | fail <choice> <reason> | bye
  * EVERY CHOICE RUNS IN A CHILD PROCESS of its own: a choice that calls
  * 'exit' or crashes ends that choice, not the session -- what Python gets by
  * catching SystemExit -- and no choice inherits another's state.

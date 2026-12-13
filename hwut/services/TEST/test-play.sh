@@ -59,13 +59,6 @@ export PATH="$ROOT/hwut/bin:$PATH"    # '#! /usr/bin/env hwut.pype'
 FACE="python3 -m hwut.services.lib.run.play"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The hwut.play face: run one test, show the reading;"
-        echo "CHOICES: reading, pyped, solo, stderr, build, silent, refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

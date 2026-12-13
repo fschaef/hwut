@@ -77,13 +77,6 @@ export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 RUN="hwut.run --jobs=1 --deterministic --no-colour --plain"
 
-case "$1" in
-    --hwut-info)
-        echo "Defects found by a reader: each one, on the road the reader took.;"
-        echo "CHOICES: frame-side, constraint-name, cov-eof, cov-outside, jobs-help, refused-remedy, help-outside, table-sep, test-directory, refused-band, affected, coverage-ground;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

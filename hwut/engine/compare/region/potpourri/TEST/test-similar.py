@@ -52,11 +52,6 @@ from hwut.engine.compare.contract.analogy_db import AnalogyDb                   
 
 from hwut.engine.compare.TEST.common import get_Potpourri, print_friends_pairing_max_result #noqa E402
 
-if "--hwut-info" in sys.argv:
-    print("FriendsPairingMax: Search anyway;")
-    print("CHOICES: basic, restricted_cmp;")
-    sys.exit()
-
 config = ConfigurationPatternFinder()
 config = replace(config, analogy_f=True)
 config = replace(config, numeric_tolerance_ratio=0.011)

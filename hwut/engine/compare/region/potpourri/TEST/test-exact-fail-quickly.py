@@ -34,11 +34,6 @@ from hwut.engine.compare.reading.pattern_finder import PatternFinder            
 from hwut.engine.compare.contract.analogy_db import AnalogyDb                  #noqa E402
 from hwut.engine.compare.TEST.common import get_Potpourri              #noqa E402
 
-if "--hwut-info" in sys.argv:
-    print("FriendsPairing: fail quickly;")
-    print("CHOICES: basic, analogy, wild, border;")
-    sys.exit()
-
 config = ConfigurationPatternFinder()
 config = replace(config, analogy_f=True)
 config = replace(config, numeric_tolerance_ratio=0.011)

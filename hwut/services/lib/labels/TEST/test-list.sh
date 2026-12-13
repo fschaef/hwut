@@ -31,13 +31,6 @@ ADD="python3 -m hwut.services.lib.labels.add"
 LIST="python3 -m hwut.services.lib.labels.list"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.labels.list: every label, with a count beside it.;"
-        echo "CHOICES: counts, empty, refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

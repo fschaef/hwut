@@ -67,6 +67,7 @@ runner.ConfigRunner
     interactive_f                  doc
     stderr_ignored_f               doc
     output                         doc
+    exit_status                    doc
     execute                        doc
 faults: 0
 <hwut-end>

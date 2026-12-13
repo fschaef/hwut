@@ -68,18 +68,14 @@ Four gates, in order. A file passes all four or it is no test application.
      closing NOTE is one line, the count and '**/TMP/wallflowers.txt'.
      'hwut.config.ignore --wishlist <list>' ignores one list's files,
      '--wallflowers' every list below the caller; an 'apps' entry makes
-     one a test. The INTERVIEW ('app --hwut-info') survives as the reader
-     'hwut.renovate' drives, not as a carrier.
+     one a test.
 
   4  IT HAS A TITLE -- or gets one. A specification lacking 'title' is NOT
      refused: the title stands in as '<source file> <title unspecified>',
-     which names the file and says what is owed. In the interview the title
-     is the first line ending in a semicolon; a file offering none never was
-     a test application.
+     which names the file and says what is owed.
 
 WHERE THE CHOICES COME FROM follows the carrier: a HEADER states
-'choices'; an 'apps' entry states 'choices'; the INTERVIEW's 'CHOICES:'
-line is read ONLY where the interview is the carrier. A header that names
+'choices'; an 'apps' entry states 'choices'. A header that names
 no choice describes one choice-less call -- adding a choice to a page that
 carries a header means adding it to the header.
 
@@ -241,13 +237,23 @@ cannot make.
                         verdict 'output-file-not-found', not a
                         silence.
 
+        exit        the exit status the test means (F-11, run O-68):
+                    absent, 0; a status 0..255 but 77 (the device's);
+                    or "any". Another status after '<hwut-end>' fails
+                    the case 'exit-status'.
+
+                        exit = 3
+
     TOLERANCE -- the T
         numeric     relative numeric tolerance, ratio in [0..1]
         eq-pattern  equivalence patterns; two elements matching one of
                     them are equivalent
         nothing     visible-nothing patterns; a matching element reads
                     as nothing
-        analogy     the marker pair:  analogy = ["((", "))"]
+        analogy     the marker pair:  analogy = ["((", "))"]. An '='
+                    after the opening marker makes EXACT TEXT,
+                    '((=01234))': compared character by character,
+                    nothing in it read as a number (compare C-27).
         constraints the constraint expressions:
                         constraints = ["x < y + 2",
                                        "abs(sin(z) - x) < epsilon"]
@@ -332,14 +338,14 @@ the choice's own value overwrites -- one level down and every level down:
     yields: caps { timeout_sec = 5    network = false }
 
 
-3  THE THREE CARRIERS
+3  THE TWO CARRIERS
 ______________________________________________________________________________
 
 A specification reaches the exploration component on one of TWO carriers.
-The interview below is no longer one of them (X-SILENT). It is DEPRECATED
-and stands beside 'hwut.renovate':
-'services/lib/renovate/deprecated_hwut_interview.py'. Exploration asks
-nothing unless an 'interviewer' is handed to 'explore'; no run hands one in.
+Nothing else is asked: hwut 1.0's '--hwut-info' is deprecated (X-SILENT,
+O-66); its reader stands beside 'hwut.renovate'
+('services/lib/renovate/deprecated_hwut_interview.py'), which no walk
+reaches.
 
     HEADER      the specification stands in the source file's own header,
                 inside a comment.
@@ -355,23 +361,6 @@ Nothing above the TEST directory is consulted. 'hwut.propagate global.conf'
 webs shared sections into the 'hwut.conf' files of a directory tree; it does
 not touch headers. A header is written by hand, always.
 
-    INTERVIEW   neither carrier speaks for the file, and the file
-                answers 'app --hwut-info'. Its answer is read as a
-                specification. Read: the title, 'CHOICES:', 'HAPPY:'
-                (-> eq-pattern), 'SAME;' (-> same), 'INTERACTIVE;'
-                (-> interactive).
-
-The interview is the MIGRATION path: an hwut 1.0 test application carries no
-'hwut' trigger, because it predates the trigger, and is named under no
-'apps' entry. It has always answered '--hwut-info', and that answer is a
-specification.
-
-Only what hwut 1.0 defines is read -- the title, 'CHOICES:' and 'HAPPY:' --
-and a line beyond that is passed over in silence. ONLY AN EXECUTABLE FILE IS
-ASKED, and its answer is memoised (section 0).
-
-Exploration therefore EXECUTES, but only here: a file carrying a header and
-a file named under 'apps' are never run in order to be read.
 
 4  THE HEADER
 ______________________________________________________________________________
@@ -720,7 +709,6 @@ choice's own word:
     app             the application's root, reaching every choice
     hwut.conf:<n>   'app_defaults', or the 'apps' entry carrying the
                     application; the line is the key's own
-    --hwut-info     the application said it through its info block
     default         the component that owns the parameter declared it
 
 '--no-default' drops every line that reads 'default'. What remains is what
@@ -910,10 +898,6 @@ Every element therefore has one shape.
 
 'CTestAppSet' holds these elements. It states what exists. It carries no
 selection and no order.
-
-Where a test application answers '--hwut-info', its reported choices are
-compared against the specification and the difference feeds error message
-hints. The protocol is not imposed; no answer is not a fault.
 
 
 11  SELECT -- CTestTaskList

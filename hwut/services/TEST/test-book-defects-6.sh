@@ -50,13 +50,6 @@ BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The author's run of 2026-11-04: '--dir' and a silent run's stdout;"
-        echo "CHOICES: dir-slash, dir-walked, silent-events;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

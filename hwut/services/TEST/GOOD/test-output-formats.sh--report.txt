@@ -5,6 +5,6 @@ $ hwut.report --plain [exit 1]
                   a//x.bin .............................................[OK]
          1 1    [FAIL]   x/TEST
 $ hwut.report.details test-w.sh a [exit 0]
-verdict:       OUT not equivalent to GOOD: data.csv, result.json, stdout, x.bin
+verdict:       OUT not equivalent to GOOD: data.csv
 differs:       'data.csv' (comparator: csv): the record of key '2' (line 2), column 1: 'c' where the GOOD has 'b'
 <hwut-end>

@@ -9,8 +9,8 @@ Prolog test author here (SWI-Prolog 9), with the same behaviour and the same
 printed words:
 
     hwut_runner.pro            hwut_runner.py           the front end of a test
-                                                        application: --hwut-info,
-                                                        one choice, --interactive
+                                                        application: one choice,
+                                                        --interactive
     deterministic_random.pro   deterministic_random.py  a random stream that is
                                                         the same everywhere
     deterministic_timeline.pro deterministic_timeline.py races drawn as strings

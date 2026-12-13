@@ -324,6 +324,10 @@ class Procsitter:
         # setsid'd, so its group id equals its pid).
         if os.name == "posix":
             _ACTIVE_GROUP_PIDS.add(process.pid)
+        #  NAMED IN THE DIRECTORY'S LOCK (B-15), where this process holds
+        #  one: an orphan of a killed run is known to the next one.
+        from ...auxiliary.directory_mutex import note_started
+        note_started(self.work_dir, process.pid)
 
         # Without a caller handler, stderr is CAPTURED (last 100 lines)
         # instead of blindly drained: a nonzero exit without its stderr

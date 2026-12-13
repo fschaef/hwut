@@ -138,12 +138,6 @@ UNKNOWN_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 10\n"
 NONE_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 1\n"
                   "        platform { local { timeout_sec = none } } } }\n}\n")
 
-if "--hwut-info" in sys.argv:
-    print("Caps per platform: 'caps { platform { <name> { ... } } }';")
-    print("CHOICES: root, header, other, nested, show, none, general, "
-          "unknown, renovate, elsewhere;")
-    sys.exit(0)
-
 CHOICE = sys.argv[1]
 ROOT = tree(CASE_DB[CHOICE],
             {"none": NONE_ROOT_CONF,

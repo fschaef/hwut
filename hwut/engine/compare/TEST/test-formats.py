@@ -133,9 +133,5 @@ CHOICE_DB = {"bank": bank, "json": json_choice, "csv": csv_choice,
              "program": program}
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "--hwut-info":
-        print("The bank of formats: an extra file compared as its format;")
-        print("CHOICES: %s;" % ", ".join(CHOICE_DB))
-        sys.exit(0)
     CHOICE_DB[sys.argv[1]]()
     print("<hwut-end>")

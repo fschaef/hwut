@@ -30,13 +30,6 @@ CREATE="python3 -m hwut.services.lib.labels.create"
 ADD="python3 -m hwut.services.lib.labels.add"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.labels.add: grow a STANDING label.;"
-        echo "CHOICES: grow, standard, doors;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

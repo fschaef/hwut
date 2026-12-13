@@ -164,6 +164,17 @@ class StageExecute(I_ExecuteProvider):
                           detail      = self.detail)
 
         missing_report = self._output_files(raw_db)
+        #  A '.txt' FILE IS TEXT, AND TEXT IS UTF-8 (ruled 2026-12-13, run
+        #  O-65): refused as stdout is -- never recorded, never compared.
+        txt_fault = txt_utf8_detail_of(raw_db)
+        if txt_fault is not None \
+           and record.containment in (E_Containment.OK_COMPLETED,
+                                      E_Containment.FAIL_COMPLETED):
+            self.detail = txt_fault
+            return Supply(product     = (raw_db, timing_db),
+                          report      = E_TestRunResult.NOT_UTF8,
+                          record_list = record_list,
+                          detail      = self.detail)
 
         report    = E_TestRunResult.OK
         if record.containment is E_Containment.FAIL_STALLED:
@@ -178,6 +189,17 @@ class StageExecute(I_ExecuteProvider):
             #  Containment speaks first: a contained run explains a
             #  missing file better than the file's absence does.
             report = missing_report
+        elif pype_owned_f or _terminated_f(stdout_text):
+            #  A STATUS THE TEST DOES NOT MEAN FAILS (F-11, ruled
+            #  2026-12-13): the stream is whole -- '<hwut-end>' said --
+            #  and may be right; a stream cut short says so first.
+            from ..configuration import exit_detail_of
+            exit_detail = exit_detail_of(
+                configuration.choice_db.get(self.choice_name),
+                record.exit_code)
+            if exit_detail is not None:
+                report, self.detail = E_TestRunResult.EXIT_STATUS, \
+                                      exit_detail
 
         return Supply(product     = (raw_db, timing_db),
                       report      = report,
@@ -241,6 +263,38 @@ class StageExecute(I_ExecuteProvider):
             #  missing is the file.
             self.detail = missing_detail_of(missing_list)
         return report
+
+
+def _terminated_f(text):
+    """RETURN: True, the stream 'text' ends in '<hwut-end>' -- its last
+    non-empty line; False, else."""
+    import io
+    from ..consume.terminal import ends_in_terminal
+    return ends_in_terminal(io.StringIO(text or ""))
+
+
+def txt_utf8_detail_of(raw_db):
+    """
+    RETURN: str, the first '.txt' file subject of 'raw_db' that is not
+                 UTF-8, named with its bytes -- "'log.txt' is not UTF-8
+                 -- 1 byte(s), first at line 2, column 3 (0xff); a '.txt'
+                 file is text; name it otherwise to compare its bytes"
+                 (run O-65); its text in 'raw_db' is marked ('((\xff))')
+                 to be shown, never recorded;
+            None, where every '.txt' file is UTF-8.
+    """
+    from .core import utf8_fault_of
+    for name in sorted(raw_db):
+        if name in (STDOUT, "stderr") or not text_name_f(name): continue
+        text = raw_db[name]
+        if not isinstance(text, str): continue
+        fault = utf8_fault_of(text)
+        if fault is None: continue
+        raw_db[name] = text.encode("utf-8", "surrogateescape") \
+                           .decode("utf-8", "hwut-mark")
+        return "'%s' is not UTF-8 -- %s; a '.txt' file is text; name it " \
+               "otherwise to compare its bytes" % (name, fault)
+    return None
 
 
 def missing_detail_of(missing_list):

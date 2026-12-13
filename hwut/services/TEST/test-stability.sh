@@ -51,13 +51,6 @@ export PYTHONPATH="$ROOT"
 FACE="python3 -m hwut.services.lib.run.stability"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "The hwut.run.stability face: what did not stay the same.;"
-        echo "CHOICES: steady, verdict, bytes, length, cadence, verbose, stain, refused;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

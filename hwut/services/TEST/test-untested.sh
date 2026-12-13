@@ -32,13 +32,6 @@ export PYTHONPATH="$ROOT"
 RUN="python3 -m hwut.services.run --jobs=1 --deterministic --no-colour --plain"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "A TEST directory without a test says why; RESULTS always stands;"
-        echo "CHOICES: conf-broken, conf-broken-empty, wallflowers, empty, apps-survive, mixed;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT"

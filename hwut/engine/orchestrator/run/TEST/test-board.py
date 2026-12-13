@@ -302,11 +302,6 @@ def test_ready():
             "emu", {"kind": "board", "check": check}).is_ready()))
 
 
-if "--hwut-info" in sys.argv:
-    print("A board: checked by its command, flashed by a deploy, one job;")
-    print("CHOICES: flash, absent, entry, one-job, tool, scripts, ready;")
-    sys.exit(0)
-
 {"flash":   test_flash,
  "absent":  test_absent,
  "entry":   test_entry,

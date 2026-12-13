@@ -5,7 +5,6 @@
 //          'python/hwut_runner.py', a thin face over '../c/hwut_runner.c':
 //          the same modes, the same words.
 //
-//     app --hwut-info      the info block; exit 0.
 //     app <choice>         one choice; test output on stdout and stderr,
 //                          '<hwut-end>' after it. '-' runs a choice-less test.
 //     app --interactive    choices started over stdin, output into two named
@@ -26,8 +25,8 @@
 //
 // A choice is any 'std::function<void()>' -- a function, a lambda with its
 // captures. A choice-less test names its one choice "-" (Python's 'None').
-// Before 'run' a test may set 'happy', 'same_f' and 'parallel_f'
-// (interactive: choices run concurrently).
+// Before 'run' a test may set 'parallel_f' (interactive: choices run
+// concurrently); 'title', 'happy' and 'same_f' are kept and not read (O-66).
 //
 // THE INTERACTIVE PROTOCOL is Python's, line for line (see the C header):
 // every choice runs in a child process of its own, so a choice that calls
@@ -56,7 +55,7 @@ public:
     HwutRunner(int argc, char** argv, std::string title, ChoiceList choice_list);
     int run();
 
-    std::vector<std::string> happy;          // the info block's 'HAPPY:' lines
+    std::vector<std::string> happy;          // kept, not read (O-66)
     bool                     same_f     = false;
     bool                     parallel_f = false;
 

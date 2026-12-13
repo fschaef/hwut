@@ -37,13 +37,6 @@ ROOT=$(cd "$HERE/../../../.." && pwd)   # above hwut/, so 'hwut.' imports
 RUN="python3 -m hwut.services.run"
 export PYTHONPATH="$ROOT"
 
-case "$1" in
-    --hwut-info)
-        echo "Every supervisor event reaches the HINTS by name;"
-        echo "CHOICES: caps, multi;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

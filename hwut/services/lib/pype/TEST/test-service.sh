@@ -36,14 +36,6 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 PYPE="python3 $HERE/../pype.py"
 
-case "$1" in
-    --hwut-info)
-        echo "The pype service called as a shell citizen -- its natural habitat.;"
-        echo "CHOICES: filter, exit_code, absent_script;"
-        echo "HAPPY: SUCCESS.*;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 

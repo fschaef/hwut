@@ -20,11 +20,6 @@ from hwut.engine.compare.region.potpourri.solver.csp_arc_consistency import ( #n
                                                                      solve_refined,
                                                                      pad_ids_to_bitmask)
 
-if "--hwut-info" in sys.argv:
-    print("Solver Refined: Traceable Backtracking Search;")
-    print("CHOICES: basic, pincer, chain, dead_end;")
-    sys.exit(0)
-
 def print_blocker_map(refined_blocker_db, refined_lanes):
     """Visualizes which pad sinks which future pads."""
     print("\nBLOCKER MAP (Constraints):")

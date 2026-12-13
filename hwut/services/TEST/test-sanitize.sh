@@ -73,13 +73,6 @@ COMMAND="python3 -m hwut.services.sanitize"
 SANITIZE="python3 -m hwut.services.lib.sanitize"
 unset NO_COLOR CI COLUMNS
 
-case "$1" in
-    --hwut-info)
-        echo "hwut.sanitize: propose, edit, apply -- what a tree accumulates;"
-        echo "CHOICES: propose, session, lock, nameless, out, orphans, unreachable, nominals, apply, target, refused, transient, command, veto, rejudge;"
-        exit 0 ;;
-esac
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"

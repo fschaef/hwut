@@ -8,7 +8,8 @@
 #                 "output-missing", "signal", "exclude-typo", "pype-door",
 #                 "ask-eof", "label-words", "orphan", "good-latin1",
 #                 "platform-caps", "cov-faces", "since-date", "busy-pid",
-#                 "living-chdir"]
+#                 "living-chdir", "blank-name", "control-shown",
+#                 "exit-status", "exact-text", "orphan-lock"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -69,6 +70,27 @@
 #                 the sinks are absolute, a blank escaped on the wire
 #                 (ruled 2026-12-13, run O-63). MEASURED before:
 #                 'no-session [FAIL]' for the choice after it.
+# blank-name      B-44 (ruled 2026-12-13): a test name with a blank is
+#                 refused where the directory is read. MEASURED before:
+#                 accepted, and 'hwut.play test-a b.sh' read 'b.sh' as
+#                 the choice.
+# control-shown   B-53 (ruled 2026-12-13): a control character is SHOWN
+#                 as '((\x1b))' by play, diff and details, never obeyed;
+#                 the GOOD keeps it. MEASURED before: the reader's title
+#                 set, the bell rung, the colours taken.
+# exit-status     F-11 (a) (ruled 2026-12-13): a status after
+#                 '<hwut-end>' the test does not mean fails 'exit-status';
+#                 'exit = 3', 'exit = "any"' say it is meant; 77 is the
+#                 device's. MEASURED before: '[OK]' for exit 1 and 3.
+# exact-text      B-14 (ruled 2026-12-08): '((=01234))' is compared
+#                 character by character on both sides; a bare number
+#                 still compares by value. MEASURED before: 'zip 01234'
+#                 equal to 'zip 1234'.
+# orphan-lock     B-15 (b) (ruled 2026-12-13): a run killed by SIGKILL
+#                 leaves its test running; the next run refuses, naming
+#                 the orphan's pid, and runs once it is gone -- nothing
+#                 killed by hwut. MEASURED before: the next run started
+#                 beside the orphan, both writing one directory.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -76,13 +98,6 @@ export PYTHONPATH="$ROOT"
 BIN="$ROOT/hwut/bin"
 export PATH="$BIN:$PATH"
 unset NO_COLOR CI COLUMNS
-
-case "$1" in
-    --hwut-info)
-        echo "The book writers' report of 2026-12-06/08: the small fixes;"
-        echo "CHOICES: accept-clean, accept-again, eq-pattern, output-missing, signal, exclude-typo, pype-door, ask-eof, label-words, orphan, good-latin1, platform-caps, cov-faces, since-date, busy-pid, living-chdir;"
-        exit 0 ;;
-esac
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
@@ -218,5 +233,65 @@ EOT
         "$BIN/hwut.play" --all test-live.py > /dev/null 2>&1
         "$BIN/hwut.accept" test-live.py > /dev/null 2>&1
         said hwut.run --plain --jobs=1 --deterministic | grep -E "^\\\$|END|RESULTS" ;;
+    blank-name)
+        printf '#! /bin/sh\n# @hwut { title = "b" }\necho b\necho "<hwut-end>"\n' \
+               > "test-a b.sh"
+        chmod +x "test-a b.sh"
+        said hwut.run --plain | grep -E "^\\\$|ERROR|SKIP" ;;
+    control-shown)
+        page test-c.sh 'title = "c"' '*) cat ctl.txt;;'
+        printf 'title\033]0;X\007 red \033[31mR\033[0m bell\a\ttab\n' > ctl.txt
+        said hwut.play test-c.sh --plain | grep -E "^\\\$| \| title"
+        "$BIN/hwut.accept" test-c.sh > /dev/null 2>&1
+        echo "--- the GOOD keeps the characters:"
+        cat -v GOOD/test-c.sh.txt
+        sed -i 's/R/G/' ctl.txt
+        "$BIN/hwut.run" --plain > /dev/null 2>&1
+        said hwut.diff test-c.sh --plain | grep -E "^\\\$|^[SN ] .*title|^[SN] "
+        said hwut.report.details test-c.sh | grep -E "^\\\$|^title" ;;
+    exit-status)
+        page test-e.sh 'title = "e" choices { a { } b { exit = 3 } c { exit = "any" } }' \
+             'a) echo a; echo "<hwut-end>"; exit $(cat code);;
+b) echo b; echo "<hwut-end>"; exit 3;;
+c) echo c; echo "<hwut-end>"; exit 5;;'
+        echo 0 > code
+        "$BIN/hwut.play" --all test-e.sh > /dev/null 2>&1
+        "$BIN/hwut.accept" test-e.sh > /dev/null 2>&1
+        echo 1 > code
+        said hwut.run --plain --jobs=1 --deterministic | grep -E "^\\\$|END|exit|RESULTS"
+        said hwut.play test-e.sh a --plain | grep -E "^\\\$|RECORDED"
+        page test-f.sh 'title = "f" exit = 77' '*) echo f;;'
+        said hwut.run --plain test-f.sh | grep -E "^\\\$|ERROR" ;;
+    exact-text)
+        page test-x.sh 'title = "x"' '*) cat data;;'
+        printf 'zip ((=01234)) id 100\n' > data
+        "$BIN/hwut.play" test-x.sh > /dev/null 2>&1
+        "$BIN/hwut.accept" test-x.sh > /dev/null 2>&1
+        for line in 'zip ((=01234)) id 1e2' 'zip ((=1234)) id 100' \
+                    'zip ((=01234 )) id 100'; do
+            printf '%s\n' "$line" > data
+            printf '%-24s ' "$line"
+            "$BIN/hwut.run" --plain 2>&1 | grep -E "^END" | shown
+        done ;;
+    orphan-lock)
+        page test-s.sh 'title = "s"' '*) sleep $(cat t); echo s;;'
+        echo 0 > t
+        "$BIN/hwut.play" test-s.sh > /dev/null 2>&1
+        "$BIN/hwut.accept" test-s.sh > /dev/null 2>&1
+        echo 30 > t
+        "$BIN/hwut.run" --plain > "$WORK/first.txt" 2>&1 &
+        first=$!
+        for i in $(seq 300); do [ -s TMP/lock/started.txt ] && break; sleep 0.1; done
+        holder=$(python3 -c "import json; print(json.load(open('TMP/lock/holder.json'))['pid'])")
+        orphan=$(awk '{print $1; exit}' TMP/lock/started.txt)
+        #  THE RUN DIES AS A SIGKILL KILLS IT: its test lives on.
+        kill -9 "$holder" "$first" 2> /dev/null
+        wait "$first" 2> /dev/null
+        while kill -0 "$holder" 2> /dev/null; do sleep 0.1; done
+        said hwut.run --plain | grep -E "^\\\$|DirectoryBusy"
+        kill "$orphan"
+        while kill -0 "$orphan" 2> /dev/null; do sleep 0.1; done
+        echo 0 > t
+        said hwut.run --plain | grep -E "^\\\$|DirectoryBusy|RESULTS" ;;
 esac
 echo "<hwut-end>"

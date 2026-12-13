@@ -44,7 +44,7 @@
 !              step. 'overbooked == 0'.
 !
 ! THE FRONT END is the port's HwutRunner: the choice list below is the whole
-! command line, '--hwut-info' included. 'interactive = true': hwut starts the
+! command line. 'interactive = true': hwut starts the
 ! application ONCE and asks for the choices one after another.
 !
 ! A GATE IS A TRIGGER: 'type, extends(Trigger) :: Gate' overrides 'fire'. What

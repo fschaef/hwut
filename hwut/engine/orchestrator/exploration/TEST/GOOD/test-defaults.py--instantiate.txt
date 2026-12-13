@@ -38,6 +38,7 @@ ConfigRunner:
     interactive_f                  False
     stderr_ignored_f               False
     output                         ('<stdout>',)
+    exit_status                    0
     execute                        None
 ConfigurationDiffDisplayParameters:
     search_budget                  20000

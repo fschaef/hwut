@@ -28,11 +28,6 @@ from   config import HwutRunner # noqa F401
 
 import hwut.engine.compare.core.edit_operations.string as     edit_distance_string
 
-if "--hwut-info" in sys.argv:
-    print("Strings;")
-    print("CHOICES: basic, long;")
-    sys.exit()
-
 def test(a, b):
     print("subject:  '%s'" % a)
     print("nominal: '%s'" % b)

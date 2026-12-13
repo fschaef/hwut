@@ -39,7 +39,6 @@ class HwutRunner:
     A test application constructs one HwutRunner with its choice map and
     calls '.run()'. The command line selects the mode:
 
-        app --hwut-info      print the info block; exit.
         app <choice>         normal mode: run one choice; test output on
                              the process's stdout and stderr. '-' runs
                              a choice-less application.
@@ -62,12 +61,13 @@ class HwutRunner:
         """RETURN: HwutRunner, ready for '.run()'.
 
         'argv'        command line of the test application ('sys.argv').
-        'title'       title line of the info block.
+        'title'       the application's title; not read by the runner --
+                      the '@hwut' header speaks for the test (O-66).
         'choice_map'  maps choice name -> test function. Key 'None' stands
                       for the single choice-less test; then it is the only
                       entry.
-        'happy'       pattern(s) for the info block's 'HAPPY:' lines.
-        'same_f'      True => info block carries 'SAME;'.
+        'happy'       accepted, not read: the header's 'happy' speaks (O-66).
+        'same_f'      accepted, not read (O-66).
         'parallel'    execution scheme of interactive mode:
                           None       -- sequential, in-process
                           "process"  -- one forked child per choice;
@@ -89,12 +89,6 @@ class HwutRunner:
         # NOTE: 'None' cannot be sorted against strings => safety separation
         self.sorted_choice_list = [None] if None in choice_map else sorted(choice_map)
 
-        self.__same_result_for_all_choices = same_f
-
-        if   type(happy) is str:        self.happy = [happy]
-        elif type(happy) is list:       self.happy = [ h if type(h) is str else h.pattern for h in happy ]
-        elif type(happy) is re.Pattern: self.happy = [happy.pattern]
-        else:                           self.happy = []
 
         # Interactive mode state (armed in MODE_interactive).
         self._control       = None                # UP channel (original stdout)
@@ -111,9 +105,7 @@ class HwutRunner:
         Dispatches on the first command line argument (see class docstring).
         """
         def identify_mode():
-            if self.choice in ("-h", "--hi", "--hwut-info", "--sos", "--wtf"):
-                return "--hwut-info"
-            elif self.choice == "--interactive":
+            if self.choice == "--interactive":
                 return "--interactive"
             elif self.choice is None:
                 return None
@@ -121,8 +113,6 @@ class HwutRunner:
                 return "--run"
 
         match identify_mode():
-            case "--hwut-info":
-                do = self.MODE_hwut_info
             case "--interactive":
                 do = self.MODE_interactive
             case None:
@@ -190,15 +180,6 @@ class HwutRunner:
         #  completeness; always, unconditional (4a).
         print("<hwut-end>")
 
-    def MODE_hwut_info(self):
-        """RETURN: never; exits with status 0.
-
-        Prints the info block: title, CHOICES, HAPPY patterns, SAME flag,
-        INTERACTIVE capability.
-        """
-        for line in self.__info_block_lines(): print(line)
-        sys.exit()
-
     def MODE_interactive(self):
         """RETURN: None; returns when the session ends ('quit' or EOF).
 
@@ -216,7 +197,6 @@ class HwutRunner:
 
         DOWN grammar (one command per line):
             run <choice> <sink-out> <sink-err>
-            info
             quit | q | exit
         '<choice>' is a choice name, a decimal index into the sorted choice
         list, or '-' for the choice-less test.
@@ -224,7 +204,6 @@ class HwutRunner:
         UP grammar (one message per line):
             done <choice> <status>      choice ran; sinks complete & closed
             fail <choice> <reason-...>  command not executed
-            info: <line>                reply lines to 'info'
             bye                         session end; all children reaped
         """
         sys.stdout.flush(); sys.stderr.flush()
@@ -257,10 +236,6 @@ class HwutRunner:
         match fields:
             case ["quit" | "q" | "exit"]:
                 return False
-            case ["info"]:
-                for info_line in self.__info_block_lines():
-                    self.__up(f"info: {info_line}")
-                self.__up("done - 0")
             case ["run", token, sink_out, sink_err]:
                 choice, found_f = self.__find_choice(token)
                 if not found_f:
@@ -407,19 +382,6 @@ class HwutRunner:
         """
         with self._control_lock:
             self._control.write(message + "\n")
-
-    def __info_block_lines(self) -> list[str]:
-        """RETURN: list of str, the lines of the info block.
-        """
-        result = [ self.title if self.title.endswith(";") else self.title + ";" ]
-        if None not in self.choice_map:
-            result.append("CHOICES: " + ", ".join(self.sorted_choice_list) + ";")
-        for happy_pattern in self.happy:
-            result.append("HAPPY: " + happy_pattern + ";")
-        if self.__same_result_for_all_choices:
-            result.append("SAME;")
-        result.append("INTERACTIVE;")
-        return result
 
     def __printable_choice_list(self) -> list[str]:
         """RETURN: list of str, the sorted choices; the 'None' choice as '-'.

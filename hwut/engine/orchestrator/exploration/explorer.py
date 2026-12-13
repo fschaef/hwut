@@ -188,16 +188,10 @@ def governed(result, above_tuple):
     return replace(result, conf_fault_tuple=tuple(above_tuple) + own_tuple)
 
 
-def explore(directory, interviewer=None, inherited=None):
+def explore(directory, inherited=None):
     """
     RETURN: ExplorationResult -- the CTestAppSet of 'directory' and the
             accumulated faults.
-
-    'interviewer' -- a callable '(directory, name) -> TestAppSpec | None'
-    asked for a candidate that neither carrier speaks for; None, the
-    default: nothing is asked and such a file is silent (X-SILENT). The
-    one interviewer there is, DEPRECATED, stands beside 'hwut.renovate':
-    'services/lib/renovate/deprecated_hwut_interview.py'.
 
     'inherited' is the DirectorySpec the CONFIGURATION TREE hands down
     (R-69): its inheritable fields govern where this directory states
@@ -264,13 +258,8 @@ def explore(directory, interviewer=None, inherited=None):
             #  silent files once at its end, so a test that stopped being
             #  seen does not vanish without a word.
             if name in conf_app_db:      continue
-            if interviewer is not None:
-                #  An interviewer handed in still asks; none is handed in
-                #  by any run (the deprecated one: 'services/lib/renovate').
-                spec = interviewer(directory, name)
-            if spec is None:
-                silent_list.append(name)
-                continue
+            silent_list.append(name)
+            continue
         app = _resolve(spec, directory_spec, directory)
         pair_fault_list = _execute_interactive_refused(app) \
                           + _constraint_module_refused(app, directory, spec,

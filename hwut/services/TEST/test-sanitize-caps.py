@@ -127,12 +127,6 @@ def caps_lines(root, path):
 
 SANITIZE = "hwut.services.lib.sanitize."
 
-if "--hwut-info" in sys.argv:
-    print("Caps for another platform: one line in the run, every file in "
-          "hwut.help, healed by hwut.sanitize.move_caps;")
-    print("CHOICES: grouped, help, propose, apply, several, refused;")
-    sys.exit(0)
-
 CHOICE = sys.argv[1]
 ROOT = tree()
 try:

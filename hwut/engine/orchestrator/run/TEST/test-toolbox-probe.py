@@ -140,11 +140,6 @@ def run(noshell_f):
         print("    %s's book: %s" % (where, book_db[where]))
 
 
-if "--hwut-info" in sys.argv:
-    print("A toolbox probes its tools in its image at launch;")
-    print("CHOICES: lacking, noshell;")
-    sys.exit(0)
-
 run(sys.argv[1] == "noshell")
 print("SUCCESS: a tool the image lacks is the platform's, never the test's.")
 print("<hwut-end>")
