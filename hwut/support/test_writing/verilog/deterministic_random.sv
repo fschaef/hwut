@@ -49,13 +49,21 @@ package deterministic_random;
         longint state;
 
         function new(longint seed = 'h42);
-            // RETURN: a stream standing at 'seed' (its lower 31 bits).
-            state = seed & 'h7FFFFFFF;
+            // RETURN: a stream standing at 'seed', in 1..2147483646;
+            //         another seed is fatal (B-17): 0 and 2^31-1 freeze the
+            //         stream, a larger one repeated another's.
+            if (seed < 1 || seed > 2147483646)
+                $fatal(1, "DeterministicStream: seed %0d outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's", seed);
+            state = seed;
         endfunction
 
         function longint next_int(longint v_min, longint v_max);
             // RETURN: an integer uniform in [v_min, v_max]; the state steps
             //         also where the range is one value (which is returned).
+            if (v_min > v_max)
+                $fatal(1, "next_int: v_min %0d > v_max %0d", v_min, v_max);
+            if (v_max - v_min >= 2147483646)
+                $fatal(1, "next_int: [%0d, %0d] holds more than 2147483646 values", v_min, v_max);
             state = (48271 * state) % 2147483647;
             if (v_min == v_max) return v_min;
             return v_min + (state % (v_max - v_min + 1));

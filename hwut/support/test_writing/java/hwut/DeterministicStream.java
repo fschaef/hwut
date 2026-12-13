@@ -26,8 +26,16 @@ public final class DeterministicStream {
     /** RETURN: DeterministicStream, seeded 0x42 (Python's default). */
     public DeterministicStream() { this(0x42); }
 
-    /** RETURN: DeterministicStream, seeded with 'seed' -- its low 31 bits. */
-    public DeterministicStream(long seed) { state = seed & 0x7FFFFFFFL; }
+    /** RETURN: DeterministicStream, seeded with 'seed', in 1..2147483646;
+     *          another seed throws IllegalArgumentException (B-17): 0 and
+     *          2^31-1 freeze the stream, a larger one repeated another's. */
+    public DeterministicStream(long seed) {
+        if (seed < 1 || seed > 2147483646L)
+            throw new IllegalArgumentException("DeterministicStream: seed "
+                + seed + " outside 1..2147483646 -- 0 and 2147483647 freeze "
+                + "the stream, a larger seed would repeat another's");
+        state = seed;
+    }
 
     /** RETURN: boolean, true with 'probabilityOfTrue', false else. THE FLOOR
      *          (TW-1): 'nextFloat' takes 1000001 values, so any 0 <
@@ -68,6 +76,12 @@ public final class DeterministicStream {
     /** RETURN: int, a random integer in [vMin, vMax]; 'vMin' where both are
      *          equal (the stream steps all the same). */
     public int nextInt(int vMin, int vMax) {
+        if (vMin > vMax)
+            throw new IllegalArgumentException("next_int: v_min " + vMin
+                + " > v_max " + vMax);
+        if ((long) vMax - (long) vMin >= 2147483646L)
+            throw new IllegalArgumentException("next_int: [" + vMin + ", "
+                + vMax + "] holds more than 2147483646 values");
         state = (48271L * state) % 2147483647L;
         if (vMin == vMax) return vMin;
         return (int) (vMin + Math.floorMod(state, (long) vMax - (long) vMin + 1L));

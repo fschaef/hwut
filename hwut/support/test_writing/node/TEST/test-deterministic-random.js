@@ -147,8 +147,8 @@ function runUnchosen() {
 }
 
 function runSeedSweep() {
-    banner('first next_int(0, 1000000) per seed 0..15');
-    for (let seed = 0; seed < 16; seed += 1) {
+    banner('first next_int(0, 1000000) per seed 1..16');
+    for (let seed = 1; seed <= 16; seed += 1) {
         const s = new DeterministicStream(seed);
         say(`seed=${String(seed).padStart(2)} -> ${s.next_int(0, 1000000)}`);
     }

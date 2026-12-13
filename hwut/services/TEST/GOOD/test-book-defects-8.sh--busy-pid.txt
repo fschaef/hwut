@@ -1,0 +1,2 @@
+$ hwut.run --plain [exit 0]
+<hwut-end>

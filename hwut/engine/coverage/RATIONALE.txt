@@ -2095,3 +2095,54 @@ COST      A machine without kcov answers every bash test 'not measurable:
           writes no branch for bash, and the Cobertura reader keeps none
           (D-43). Regression: 'readers/TEST/test-readers.py kcov',
           machine-independent; the run itself is measured, not paged.
+
+D-52  A CONFIGURATION THAT DOES NOT READ REFUSES THE COVERAGE RUN BEFORE
+      THE OUTPUT DIRECTORY IS TOUCHED                         (2026-12-11)
+PROBLEM   B-5 of the book writers' report (2026-12-06): a misspelt tool
+          in 'setup.conf' ('coverage = "coverge"') said ERROR with line
+          and column, and the run went on: every case 'no rec', the
+          output directory emptied at the start ('prepared'), the
+          database gone -- MEASURED (07afff0 + bundle 46): two test runs
+          to none, exit 1.
+DECISION  'hwut.cov.run' reads the root's configuration ('ascended_spec')
+          right after the tree's boundary, BEFORE 'prepared': a fault
+          there is said ('ERROR <file>:<line>:<column>: ...'), the run
+          REFUSED, exit 2, the output directory left as it stands.
+          Ruled with the order of the report's work, 2026-12-11 ("yes").
+          intend/51 R-3 (the database only added to) will remove the
+          loss for every other cause; the refusal stays right.
+          MEASURED: services test-cov_run.py 'config'.
+COST      None for a configuration that reads.
+
+D-53  A COMPILED TEST'S COUNTERS ARE THIS RUN'S: CLEARED BEFORE AND AFTER
+      IT; GCOV'S ANNOTATIONS MOVED UNDER 'OUT/COVERAGE'      (2026-12-12)
+PROBLEM   B-3 and F-1 of the book writers' report (2026-12-06): a binary
+          built with '--coverage' ADDS its counts to the '.gcda' that
+          stands, and hwut left them in the test directory. Every later
+          choice, and every later coverage run, carried the earlier
+          ones' lines: totals right, who-ran-what wrong for C, and so
+          'hwut.affected' for C sources. The '.gcda' and the '.gcov'
+          files stayed beside the author's sources as wallflowers.
+          MEASURED (b1a59b7 + bundle 48): choice 'two', run after 'one',
+          held 'one()'; a second run read as the first only because
+          both held everything.
+DECISION  The framework names what its tool leaves outside the artefact
+          directory: 'cleared(work_dir)', a no-op by default; gcov
+          removes every '.gcda' under the work directory. The coverage
+          step calls it in 'prepare' (before the run), when the run did
+          not testify, and after the harvest whatever its outcome. gcov's
+          second call still runs in the test directory -- gcov opens the
+          source by the compiler's name, relative to its own current
+          directory (measured, gcc 13: elsewhere, 'Cannot open source
+          file' and no count) -- and 'harvest' then moves into the
+          artefact directory every '.gcov' whose 'Data:' header names a
+          '.gcda' of this run; no other file is touched.
+          Ruled with the order of the report's work, 2026-12-11 ("yes",
+          B-3 with F-1). MEASURED: services test-cov_run.py 'gcov'.
+COST      A '.gcda' the author keeps in a test directory on purpose is
+          removed by a coverage run of it -- it would have been read as
+          the run's own. 'GCOV_PREFIX' (F-1's alternative) was not taken:
+          it prefixes the object's absolute path, so gcov must be told
+          the strip count and the object directory; removal needs
+          neither. The build products ('.gcno', the coverage target)
+          remain the author's.

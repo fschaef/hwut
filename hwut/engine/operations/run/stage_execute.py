@@ -90,10 +90,12 @@ class StageExecute(I_ExecuteProvider):
         try:
             if self.keep_timing:
                 stdout_text, delta_tuple = await read_all_timed(
-                    c.tail.reader, self.on_raw_line)
+                    c.tail.reader, self.on_raw_line,
+                    errors="surrogateescape")
                 timing_db[STDOUT] = delta_tuple
             else:
-                stdout_text = await read_all(c.tail.reader, self.on_raw_line)
+                stdout_text = await read_all(c.tail.reader, self.on_raw_line,
+                                             errors="surrogateescape")
             record = (await asyncio.gather(*c.task_tuple))[0]
         finally:
             error_link.close()                 # not an edge: ours to close
@@ -138,6 +140,26 @@ class StageExecute(I_ExecuteProvider):
             self.detail = last_line_of(stderr_text)
             return Supply(product     = None,
                           report      = E_TestRunResult.DEVICE_UNREACHABLE,
+                          record_list = record_list,
+                          detail      = self.detail)
+
+        #  STDOUT IS UTF-8 BY RULE (B-12, ruled 2026-12-08): a byte that
+        #  is not is never recorded, never compared -- the case fails,
+        #  the bytes named. Containment speaks first.
+        from .core import utf8_fault_of
+        utf8_fault = utf8_fault_of(stdout_text)
+        if utf8_fault is not None \
+           and record.containment in (E_Containment.OK_COMPLETED,
+                                      E_Containment.FAIL_COMPLETED):
+            self.detail = "stdout is not UTF-8 -- %s; print bytes as " \
+                          "hex, or write them to a file named in " \
+                          "'output'" % utf8_fault
+            #  THE PRODUCT CARRIES THE BYTES MARKED ('((\xff))'), to be
+            #  shown; a NOT_UTF8 report is never recorded or compared.
+            raw_db[STDOUT] = stdout_text.encode(
+                "utf-8", "surrogateescape").decode("utf-8", "hwut-mark")
+            return Supply(product     = (raw_db, timing_db),
+                          report      = E_TestRunResult.NOT_UTF8,
                           record_list = record_list,
                           detail      = self.detail)
 
@@ -211,11 +233,29 @@ class StageExecute(I_ExecuteProvider):
                 file subject is absent; None else. The single-run
                 road's door to 'read_declared_files'.
         """
-        return read_declared_files(self.configuration, self.choice_name,
-                                   raw_db)
+        missing_list = []
+        report = read_declared_files(self.configuration, self.choice_name,
+                                     raw_db, missing_list)
+        if missing_list:
+            #  THE FILE IS NAMED (B-35): the run completed; what is
+            #  missing is the file.
+            self.detail = missing_detail_of(missing_list)
+        return report
 
 
-def read_declared_files(configuration, choice_name, raw_db):
+def missing_detail_of(missing_list):
+    """
+    RETURN: str, the sentence naming the files of 'output' the run did
+            not write: "'missing.log', named in 'output', was not
+            written" (B-35).
+    """
+    names = ", ".join("'%s'" % name for name in missing_list)
+    return "%s, named in 'output', %s not written" \
+           % (names, "was" if len(missing_list) == 1 else "were")
+
+
+def read_declared_files(configuration, choice_name, raw_db,
+                        missing_list=None):
     """
     RETURN: E_TestRunResult.OUTPUT_FILE_NOT_FOUND where a DECLARED
             file subject is absent after the run; None where every
@@ -249,10 +289,10 @@ def read_declared_files(configuration, choice_name, raw_db):
         if name == STDOUT: continue
         path = directory / name
         try:
-            raw_db[name] = path.read_text(encoding="utf-8",
-                                          errors="replace")
+            raw_db[name] = file_subject_of(path.read_bytes(), name)
         except OSError:
             missing_f = True
+            if missing_list is not None: missing_list.append(name)
             continue
         try:
             path.unlink()
@@ -260,6 +300,57 @@ def read_declared_files(configuration, choice_name, raw_db):
             pass
     if missing_f: return E_TestRunResult.OUTPUT_FILE_NOT_FOUND
     return None
+
+
+def file_subject_of(data, name="x.txt"):
+    """
+    RETURN: str, the file subject 'data' named 'name' as hwut holds it
+            (run O-61, O-62):
+            a '.txt' file in UTF-8: text, its line ends as every text's
+            ('\r\n' and '\r' read '\n');
+            else, the BYTES -- each that is not UTF-8 as an escaped
+            surrogate, the line ends untouched -- so that storing it
+            writes the very bytes and comparing it compares them.
+    """
+    if not text_name_f(name):
+        return data.decode("utf-8", "surrogateescape")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("utf-8", "surrogateescape")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def text_name_f(name):
+    """
+    RETURN: True,  a file subject named 'name' is TEXT: its name ends in
+                   '.txt' (run O-62, ruled 2026-12-13);
+            False, it is BYTES, whatever they hold.
+    """
+    return name.lower().endswith(".txt")
+
+
+def bytes_subject_f(name, *text_list):
+    """
+    RETURN: True,  the subject 'name' is compared byte for byte, never
+                   with a tolerance: a file subject not named '.txt'
+                   (run O-62), or any whose text holds bytes that are not
+                   UTF-8 (run O-61);
+            False, else -- the streams, and a '.txt' file in UTF-8.
+    """
+    if name not in ("stdout", "stderr") and not text_name_f(name):
+        return True
+    return any(raw_f(text) for text in text_list)
+
+
+def raw_f(text):
+    """
+    RETURN: True,  'text' holds bytes that are not UTF-8 (escaped
+                   surrogates, 'file_subject_of'): it is compared byte
+                   for byte, never with a tolerance (run O-61).
+            False, else.
+    """
+    return any("\udc80" <= c <= "\udcff" for c in text)
 
 
 def _wanted_program(command):

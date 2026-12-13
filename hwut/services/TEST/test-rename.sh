@@ -38,7 +38,11 @@
 # across     a test carried into another directory: the entries
 #            re-key to the new path under the same boundary; the
 #            target register issues fresh ids, the source retires;
-#            'hwut.move' says the same in two words.
+#            'hwut.move' says the same in two words. A target that is
+#            no test directory ('-to ../x.sh') and a name starting with
+#            '.' are refused, nothing carried (B-13, exploration R-106;
+#            MEASURED before: the nominal and the book entry carried
+#            into the tree's root).
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -176,6 +180,14 @@ across)
         > out.txt 2> err.txt
     echo "STATUS: $?"
     grep -E "REFUSED" out.txt | sed 's/^/    /'
+    echo "--- no test directory, a hidden name: refused, nothing carried"
+    for to in ../x.sh .hidden.sh; do
+        ( cd tree/suite/TEST && $RENAME test-moved.sh -to $to --dont-ask ) \
+            > out.txt 2> err.txt
+        echo "STATUS: $?"
+        grep -E "REFUSED" out.txt | sed 's/^/    /'
+    done
+    ls tree/suite/GOOD tree/GOOD 2>&1 | sed 's/^/    /'
     ;;
 
 notes)

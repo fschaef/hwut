@@ -116,11 +116,18 @@ class E_TestRunResult(Enum):
 
     # THE SUBJECTS AND NOMINALS:
     OUTPUT_FILE_NOT_FOUND       = "output-file-not-found"
+    #  STDOUT IS UTF-8 BY RULE (B-12, ruled 2026-12-08 "also verbieten
+    #  und markieren"): a byte that is not UTF-8 is never recorded, never
+    #  compared; the case fails, the bytes named (run O-60).
+    NOT_UTF8                    = "not-utf8"
     NOMINAL_FILE_NOT_FOUND      = "nominal-file-not-found"
     TERMINATED_WITHOUT_END      = "terminated-without-hwut-end"
     #  THE NOMINAL is the incomplete record (R-70, o-8): it does not end
     #  in '<hwut-end>', so it cannot say what a complete stream is.
     NOMINAL_WITHOUT_END         = "nominal-without-hwut-end"
+    #  THE STDOUT NOMINAL IS NOT UTF-8 (B-20): stdout is UTF-8 by rule
+    #  (run O-60), so a GOOD of it that is not was written by hand.
+    NOMINAL_NOT_UTF8            = "nominal-not-utf8"
     UNEXPECTED_STDERR           = "unexpected-stderr"
     #  The REGION FRAMING of a compared text is broken -- an unknown
     #  handler, a bad parameter, a nested or unclosed region. The text

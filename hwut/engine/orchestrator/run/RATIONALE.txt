@@ -2165,3 +2165,143 @@ DECISION  (a) THE CASE STAYS REFUSED before the run (O-47), exit 2 -- a
 COST      THE GATE ASKS 'linux' TOO: a configuration pass with every
           platform specified ('hwut.plan' over the tree) beside the
           census, which still excludes it.
+
+O-59  A FAILING CHECK SKIPS ITS PLATFORM: NOT REFUSED, EXIT 4
+      (ruled 2026-12-11, TO-DEVELOPMENT-rulings-check-and-directories R-a)
+PROBLEM   A platform NOT AVAILABLE -- the kind's check or the entry's
+          'check' script failing: a board switched off, an engine
+          missing, an ssh host down -- refused the whole run, exit 2
+          (U-50, D-6; O-43's table). Setup, launch and loss already
+          skipped, exit 4. The author: "a board that is off or an engine
+          that is missing is the state of the machine, not a fault of the
+          author ... The rest of the tree still runs, and 4 says clearly
+          that the run is incomplete."
+DECISION  NOT AVAILABLE is the platform's, as setup and launch are: its
+          cases SKIPPED, not booked, one NOTE after RESULTS, exit 4.
+          Exit 2 stays the author's setup alone: a tool no platform
+          announces, a tool 'tools.rst' does not explain, an entry with a
+          missing or misspelt key, a 'probe:' line that does not parse.
+          Built in three places that refused before:
+            the decision ('bubble._decided') no longer asks for
+              reachability -- NOT_RUN 'reachable' is gone; the first
+              specified candidate is taken, its CHECK task decides;
+            '_provided' no longer checks before the run;
+            a remote host's part asks its check first ('_host_part')
+              and fails as a step, as its setup did.
+          THE GATE: 'check(P) -> start-tests' (ORDERING), 'check(P) ==>
+          setup(P)' (SUPPORTS). Every check still ends before any test
+          starts (U-50's order stands); a check that fails takes its own
+          platform alone. MEASURED on the way: with 'check ==>
+          start-tests' kept, one platform not available skipped every
+          case of the tree, 'local''s too.
+          'step_notify' takes a failed CHECK as it takes a SETUP or
+          LAUNCH: 'broken_db', the cases skipped, the NOTE.
+          MEASURED before (07afff0 + bundle 45): a board whose check
+          exits 1 -- 'REFUSED: PLATFORM missing: emu', exit 2, nothing
+          run. After: 'RESULTS: 1 ok, 0 fail, 1 skip', 'NOTE: platform
+          'emu' NOT AVAILABLE (check): ...; 1 case(s) skipped, not
+          booked', exit 4.
+          MEASURED: run test-board.py 'absent', test-bubble.py
+          'excluded', 'label', 'untouched', test-remote-host.py
+          'unavailable', test-ssh-host.py 'absent'; plan
+          test-run_plan.py 'steps'.
+COST      AMENDS O-43's table (NOT AVAILABLE: skipped, not refused) and
+          spec/50 section 4 (U-50, D-6). 'hwut.help''s PLATFORM part
+          still lists a platform not ready before a run: it says, it
+          refuses nothing.
+
+O-60  STDOUT IS UTF-8 BY RULE: A FOREIGN BYTE IS MARKED, NEVER RECORDED,
+      THE CASE FAILS                    (ruled 2026-12-08, built 2026-12-11)
+PROBLEM   B-12 of the book writers' report: stdout was decoded with
+          'errors="replace"', every byte that is not UTF-8 became U+FFFD,
+          and outputs differing only in such bytes were equal. MEASURED
+          (07afff0 + bundle 46): 'printf "a\377b"' RECORDED, the GOOD
+          holding U+FFFD.
+          The author (2026-12-08): "Bei der Ausgabe UTF-8 vorschreiben.
+          Falls im Subject verbotene Codes auftauchen, können sie
+          markiert werden." -- confirmed "also verbieten und markieren".
+DECISION  stdout is read with 'surrogateescape' on both roads (one
+          process per choice: 'read_all'; the living application: its
+          sink files): a byte that is not UTF-8 stays distinct. Where
+          one stands ('core.utf8_fault_of') and the run completed, the
+          report is 'not-utf8' (E_TestRunResult.NOT_UTF8): never
+          recorded, never compared, the case FAILS -- the detail
+          "stdout is not UTF-8 -- <n> byte(s), first at line <l>, column
+          <c> (0x<hex>); print bytes as hex, or write them to a file
+          named in 'output'". 'hwut.play' says that line as its NOT
+          RECORDED and shows every such byte marked '((\x<hex>))' (the
+          'hwut-mark' decoding), in the live pane and in the reading.
+          A real U+FFFD the program prints is UTF-8: recorded as ever.
+          Nothing lossy is stored; GOOD files stay UTF-8.
+          MEASURED: services test-not-utf8.py (play, run, fffd).
+NOT YET   The ruling's second half -- an extra file named in 'output' is
+          compared BYTE FOR BYTE against its GOOD (ruled 2026-12-08) --
+          is its own cut: it changes how an extra subject is stored and
+          compared. stderr keeps 'replace': it is no subject (E-5).
+          '(r)' PYTHONUTF8=1 for the test (the Windows consequence) is
+          not built: it waits on F-19 (TZ, LC_ALL), unruled.
+COST      A test that printed raw bytes and passed now fails, named: by
+          rule, as ruled.
+
+O-61  A FILE SUBJECT THAT IS NOT UTF-8 IS ITS BYTES: STORED AND COMPARED
+      BYTE FOR BYTE                     (ruled 2026-12-12, built 2026-12-12)
+PROBLEM   O-60's NOT YET: an extra file named in 'output' was read with
+          'errors="replace"'. MEASURED (b1a59b7 + bundle 49):
+          'a\377b\r\nc\000d' stored as 'a', U+FFFD, 'b\nc\000d' -- the
+          byte and the '\r' gone, and any byte that is not UTF-8 equal
+          to any other.
+          Fork 2026-12-12: (a) raw bytes everywhere, (b) exact comparison
+          of UTF-8 extra files only, (c) a hex-dump GOOD. Ruled "A".
+DECISION  'stage_execute.file_subject_of': a file subject is read as
+          bytes. UTF-8 reads as text, its line ends as every text's
+          ('\r\n', '\r' read '\n') -- as ever, and comparable with every
+          tolerance. Anything else is held as its bytes: each byte that
+          is not UTF-8 an escaped surrogate ('surrogateescape'), the line
+          ends untouched. The store writes and the GOOD reads with the
+          same handler ('stream_store', 'nominal.RecordNominal'), so the
+          OUT and the GOOD on disk are the very bytes the test wrote.
+          'consume.equivalence_check.equivalent': a file subject whose
+          output or GOOD holds such bytes ('stage_execute.raw_f') is
+          compared BYTE FOR BYTE -- no tolerance applies to what cannot
+          be read as text; where it differs, the detail names the first
+          differing byte ("'blob.bin' is not UTF-8, compared byte for
+          byte -- 8 byte(s) against 8, the first difference at byte 1
+          (0xfe where the GOOD has 0xff)"). 'hwut.accept' takes such a
+          candidate whole: it holds no region and no constraint.
+          'hwut.report.details' marks each foreign byte '((\xff))'
+          (O-60's marking) and says the first difference on a 'bytes:'
+          line. stdout stays as O-60 rules it: UTF-8 by rule.
+          MEASURED: services test-not-utf8.py 'file'.
+          O-60's "GOOD files stay UTF-8" holds for stdout alone now.
+COST      A plain mismatch says no reason on the run's page (a deviation
+          is quiet there, D-35): the byte sentence stands in the detail
+          and in 'hwut.report.details'. 'hwut.diff' and 'hwut.merge'
+          show and merge stdout alone, as for every file subject before:
+          a changed file subject is taken with 'hwut.accept --force'.
+          A file subject is read whole into memory to be compared.
+
+O-62  ONLY A '.txt' FILE SUBJECT IS TEXT; EVERY OTHER IS ITS BYTES
+                                        (ruled 2026-12-13, built 2026-12-13)
+PROBLEM   O-61 decided text or bytes by the CONTENT: a 'data.csv' in UTF-8
+          was text -- line ends read '\n', every tolerance applied -- and
+          turned into bytes the day it held one foreign byte. Whether a
+          file is compared with tolerances changed with what it held.
+DECISION  Ruled: "let only extension .txt be treated as text; anything
+          else as binary". The NAME decides ('stage_execute.text_name_f',
+          case ignored): a file subject named '*.txt' is read as O-61
+          reads text; any other is held as its bytes, whatever they
+          hold, and compared byte for byte ('bytes_subject_f'); accepted
+          whole; 'hwut.report.details' names the first differing byte.
+          The streams stay as they are (stdout UTF-8 by rule, O-60).
+          The detail no longer says "is not UTF-8" -- a UTF-8 CSV is
+          compared as bytes too: "'data.csv' compared byte for byte --
+          8 byte(s) against 7, the first difference at byte 5 (0x30
+          where the GOOD has 0x0d)".
+          MEASURED: services test-not-utf8.py 'file' -- 'data.csv' with
+          '1.00' against '1.0' fails, its '\r\n' kept.
+          OPEN: a '.txt' file that is not UTF-8 is held as bytes (O-61)
+          -- not refused as stdout is (O-60).
+COST      Who wants tolerances on a CSV, a log, a JSON names it '.txt' or
+          prints it to stdout. No standing page compared a non-'.txt'
+          file with a tolerance (measured: 'result.csv', 'stock.csv' in
+          the exploration and sanitize fixtures pass unchanged).

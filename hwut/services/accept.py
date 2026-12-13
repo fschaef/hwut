@@ -225,10 +225,14 @@ def subject_tuple_of(store, test, choice):
 
 def read_text(path):
     """
-    RETURN: str, the file's content; None where it cannot be read.
+    RETURN: str, the file's content -- a byte that is not UTF-8 as an
+                 escaped surrogate, a file subject's bytes as they came
+                 (run O-61);
+            None where it cannot be read.
     """
     try:
-        with open(path, encoding="utf-8", newline="") as file_handle:
+        with open(path, encoding="utf-8", errors="surrogateescape",
+                  newline="") as file_handle:
             return file_handle.read()
     except OSError:
         return None
@@ -1396,8 +1400,10 @@ def accept_one(directory, result, bookkeeper, case_sequence,
         return propose(store, case_sequence, directory, propose_n, write,
                        result, language_setup, put=put)
 
-    #  STDERR FIRST: where it spoke and nothing tolerates it, the
-    #  whole choice is refused before any pole is touched.
+    #  STDERR FIRST: where it spoke and nothing tolerates it, THAT
+    #  choice is refused before any of its poles is touched -- and only
+    #  that one: one local fault does not hold back the clean choices
+    #  beside it (B-10).
     def ignored_f_of(test, choice):
         """RETURN: bool, the test's own 'stderr_ignored' for the case."""
         app = result.app_set.app_db.get(test)
@@ -1418,7 +1424,10 @@ def accept_one(directory, result, bookkeeper, case_sequence,
         write("'%s', or -- where the" % STDERR_IGNORED_LINE)
         write("reporting is itself under test -- flush it to a FILE and")
         write("name that file in 'output'.")
-        return E_ExitCode.FAULT
+        spoke_set = set((test, choice) for test, choice, _ in refused_list)
+        case_sequence = [case for case in case_sequence
+                         if (case.source_file, case.choice)
+                            not in spoke_set]
 
     #  A STAINED CHOICE IS NEVER PROMOTED, and never silently: the
     #  refusal is spoken, by name, with the way out.
@@ -1437,7 +1446,7 @@ def accept_one(directory, result, bookkeeper, case_sequence,
     #  A REFUSAL IS A FAULT OF THE CALL (D-44): what was asked for was
     #  not done, and a script must see it in the exit status. A key the
     #  person declined at the prompt is no refusal -- that was an answer.
-    refused_f = bool(stained_list)
+    refused_f = bool(stained_list) or bool(refused_list)
 
     #  NO RECORDING, NOTHING TO BLESS (E-165): a case that 'hwut.play'
     #  or 'hwut.run' never recorded is refused by name, with the remedy.
@@ -1555,6 +1564,7 @@ def accept_one(directory, result, bookkeeper, case_sequence,
             refused_f = True
 
     blessed_list, merge_list, skipped_list = [], [], []
+    already_list = []
     undecided_list = []                 # first acceptances: the shape only
     for key in key_list:
         if id(key) in conflict_set:
@@ -1574,6 +1584,11 @@ def accept_one(directory, result, bookkeeper, case_sequence,
             refused_f = True
             continue
         verdict = "bless" if link is not None else classify(key, force_f)
+        if verdict == "merge" and same_bytes_f(key):
+            #  THE RECORDING ALREADY IS THE NOMINAL (B-11): nothing
+            #  changes, nothing is written, and that is no fault.
+            already_list.append(key)
+            continue
         if verdict == "merge":
             #  A nominal stands: this is a CHANGE, and a change is
             #  'hwut.merge's alone (E-167) -- named, left alone, and
@@ -1592,14 +1607,22 @@ def accept_one(directory, result, bookkeeper, case_sequence,
         #  it would say, were it the GOOD.
         from .lib.accept.constraint import own_finding_text_list
         from .lib.accept.constraint import region_fault_text
-        fault = region_fault_text(key_setup_of(key, config_db), text)
+        from ..engine.operations.run.stage_execute import bytes_subject_f
+        #  BYTES HOLD NO REGION AND NO CONSTRAINT: a file not named '.txt'
+        #  (run O-62), or bytes that are not UTF-8 (O-61), are compared
+        #  byte for byte and accepted whole.
+        bytes_f = bytes_subject_f(key.subject, text)
+        fault = None if bytes_f \
+                else region_fault_text(key_setup_of(key, config_db), text)
         if fault is not None:
             write("REFUSED region: '%s' -- the candidate's regions cannot "
                   "be read: %s" % (key.name, fault))
             skipped_list.append(key)
             refused_f = True
             continue
-        own_list = own_finding_text_list(key_setup_of(key, config_db), text)
+        own_list = [] if bytes_f \
+                   else own_finding_text_list(key_setup_of(key, config_db),
+                                              text)
         if own_list:
             write("REFUSED constraint: '%s' -- the candidate breaks its "
                   "constraints:" % key.name)
@@ -1637,7 +1660,7 @@ def accept_one(directory, result, bookkeeper, case_sequence,
     #  the screen that resolves a merge) reads the same record.
     outcome_tuple = outcome_tuple_of(directory, blessed_list, undecided_list,
                                      merge_list, uncommitted_list,
-                                     skipped_list, short_list)
+                                     skipped_list, short_list, already_list)
     if brief_list is not None:
         brief_list.extend(brief_row_of(outcome) for outcome in outcome_tuple)
     else:
@@ -1654,7 +1677,8 @@ class Outcome:
     """WHAT BECAME OF ONE KEY (E-105): plain fields, so a caller that is
     not a page can read what accept decided.
 
-    'kind' is one of 'blessed', 'undecided', 'saved-short' (the screen
+    'kind' is one of 'blessed', 'already' (the recording is the nominal,
+    B-11), 'undecided', 'saved-short' (the screen
     saved a GOOD the output still differs from), 'needs-merge',
     'cancelled', 'left-alone'; 'name' is the key as a page names it, 'label' the
     same with its directory where the selection spans more than one."""
@@ -1670,6 +1694,7 @@ _OUTCOME_DB = {
                                       "nothing is accepted yet"),
     "saved-short": ("saved [FAIL]  ", "GOOD is saved; OUT still differs "
                                       "from it"),
+    "already":     ("already GOOD  ", None),
     "needs-merge": ("merge required", "a nominal stands: this is a change, "
                                       "not a first blessing"),
     "cancelled":   ("cancelled     ", "left alone -- the screen was cancelled"),
@@ -1678,13 +1703,30 @@ _OUTCOME_DB = {
 }
 
 
+def same_bytes_f(key):
+    """
+    RETURN: True,  the candidate of 'key' holds the very bytes of the
+                   nominal that stands -- accepting it changes nothing
+                   (B-11);
+            False, else, or where either cannot be read.
+    """
+    try:
+        with open(key.candidate_path, "rb") as candidate, \
+             open(key.nominal_path, "rb") as nominal:
+            return candidate.read() == nominal.read()
+    except OSError:
+        return False
+
+
 def outcome_tuple_of(directory, blessed_list, undecided_list, merge_list,
-                     uncommitted_list, skipped_list, short_list=()):
+                     uncommitted_list, skipped_list, short_list=(),
+                     already_list=()):
     """RETURN: tuple[Outcome], one per key, in the order a page says
                them."""
     return tuple(
         Outcome(key.name, _brief_label(directory, key), kind)
         for kind, key_list in (("blessed", blessed_list),
+                               ("already", already_list),
                                ("undecided", undecided_list),
                                ("saved-short", short_list),
                                ("needs-merge", merge_list),
@@ -1696,21 +1738,22 @@ def outcome_tuple_of(directory, blessed_list, undecided_list, merge_list,
 def brief_row_of(outcome):
     """RETURN: (label, verdict, note), one row of the brief column."""
     _, note = _OUTCOME_DB[outcome.kind]
-    good_f  = outcome.kind in ("blessed", "undecided")
+    good_f  = outcome.kind in ("blessed", "already", "undecided")
     return (outcome.label, DONE_TEXT if good_f else ERROR_TEXT,
-            note if outcome.kind != "blessed" else None)
+            note if outcome.kind not in ("blessed", "already") else None)
 
 
 def report_written(outcome_tuple, key_n, write):
     """RETURN: None. The report block 'hwut.accept' has always written,
                made from the outcomes."""
     stood_n = sum(1 for o in outcome_tuple
-                  if o.kind in ("blessed", "undecided"))
+                  if o.kind in ("blessed", "already", "undecided"))
     write("")
     write("=" * 78)
     write("ACCEPTED  %d of %d" % (stood_n, key_n))
     write("-" * 78)
-    for kind in ("blessed", "undecided", "saved-short", "needs-merge",
+    for kind in ("blessed", "already", "undecided", "saved-short",
+                 "needs-merge",
                  "cancelled", "left-alone"):
         for outcome in outcome_tuple:
             if outcome.kind == kind:

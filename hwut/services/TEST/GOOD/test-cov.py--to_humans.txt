@@ -23,10 +23,10 @@ $ hwut.cov.conv.to_humans --from text --to text <dir>/r.cover.txt
     [13 line(s) written to stdout]
     [status 0]
 $ hwut.cov.conv.to_humans <dir>/x
-    FAULT: '<dir>/x' begins as neither spelling; say --from
+    FAULT: '<dir>/x' is no coverage record -- a record ends in '.cover' and begins in either spelling; '--from' names the spelling where it is one
     [status 1]
 $ hwut.cov.conv.to_humans <dir>/missing
-    FAULT: [Errno 2] No such file or directory: '<dir>/missing'
+    FAULT: '<dir>/missing' cannot be read -- No such file or directory
     [status 1]
   OK  : the binary form is a zlib stream
   OK  : binary -> text is byte-identical to the text that went in

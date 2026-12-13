@@ -136,12 +136,12 @@ runUnchosen = do
     putStrLn ("before reset: " ++ unwords before)
     putStrLn ("after  reset: " ++ unwords after)
 
--- | RETURN: IO (); the first nextInt per seed 0..15 printed.
+-- | RETURN: IO (); the first nextInt per seed 1..16 printed.
 runSeedSweep :: IO ()
 runSeedSweep = do
-    banner "first next_int(0, 1000000) per seed 0..15"
+    banner "first next_int(0, 1000000) per seed 1..16"
     mapM_ (\s -> printf "seed=%2d -> %d\n" s (evalState (nextInt 0 1000000) (deterministicStream s)))
-          [0 .. 15 :: Int]
+          [1 .. 16 :: Int]
 
 -- | RETURN: IO (); the mode the command line selects has run.
 main :: IO ()

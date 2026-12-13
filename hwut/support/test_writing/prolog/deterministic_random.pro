@@ -50,9 +50,15 @@
 %!  dr_stream_new(+Seed, -Stream) is det.
 %
 %   RETURN: Stream, 'stream(State)' at 'Seed' (0x42 where none is given),
-%           its state the seed's low 31 bits.
+%           an integer in 1..2147483646; another seed throws (B-17): 0 and
+%           2^31-1 freeze the stream, a larger one repeated another's.
 dr_stream_new(S) :- dr_stream_new(0x42, S).
-dr_stream_new(Seed, stream(State)) :- State is Seed /\ 0x7FFFFFFF.
+dr_stream_new(Seed, stream(Seed)) :-
+    (   integer(Seed), Seed >= 1, Seed =< 2147483646
+    ->  true
+    ;   format(atom(Text), "DeterministicStream: seed ~w outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's", [Seed]),
+        throw(error(domain_error(seed_1_2147483646, Seed), Text))
+    ).
 
 %!  dr_next_int(+Min, +Max, -Int)// is det.
 %
@@ -60,6 +66,14 @@ dr_stream_new(Seed, stream(State)) :- State is Seed /\ 0x7FFFFFFF.
 %           the next state; 'Min' itself where Min = Max (a state is drawn
 %           all the same).
 dr_next_int(Min, Max, V, stream(S0), stream(S)) :-
+    (   Min > Max
+    ->  format(atom(T1), "next_int: v_min ~w > v_max ~w", [Min, Max]),
+        throw(error(domain_error(range, Min-Max), T1))
+    ;   Max - Min + 1 > 2147483646
+    ->  format(atom(T2), "next_int: [~w, ~w] holds more than 2147483646 values", [Min, Max]),
+        throw(error(domain_error(range, Min-Max), T2))
+    ;   true
+    ),
     S is (48271 * S0) mod 2147483647,
     (   Min =:= Max -> V = Min
     ;   V is Min + S mod (Max - Min + 1)

@@ -1,7 +1,14 @@
 $ --exclude-local -p linux
-    REFUSED: PLATFORM missing: linux -- image 'hwut-dev' absent and recipe '<root>/Containerfile' not found
-         => --exclude-platform linux, or a label: 'hwut.help'
-    EXPLORED: nothing
+    toolbox  linux      UNPREPARED programs: iverilog, ghdl
+    on linux  both/TEST test-d.sh
+    on linux  linux/TEST test-b.sh
+    on linux  linux/inner/TEST test-c.sh
+    PLANNED: both/TEST, linux/TEST, linux/inner/TEST
+    EXPLORED TEST               0
+    EXPLORED none/TEST          0
+    EXPLORED linux/TEST         1
+    EXPLORED linux/inner/TEST   1
+    EXPLORED both/TEST          1
 $ --exclude-local -p linux
     toolbox  linux      UNPREPARED programs: iverilog, ghdl
     on linux  both/TEST test-d.sh

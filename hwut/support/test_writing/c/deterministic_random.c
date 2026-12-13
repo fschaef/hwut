@@ -4,6 +4,7 @@
  * PURPOSE: The deterministic random stream -- see 'deterministic_random.h'.
  * _____________________________________________________________________________
  */
+#include <stdio.h>
 #include "deterministic_random.h"
 
 #include <assert.h>
@@ -35,14 +36,34 @@ SelectionMarker_seen_f(const SelectionMarker* self, const void* candidate)
 
 void
 DeterministicStream_init(DeterministicStream* self, int64_t seed)
-/* RETURN: nothing; the stream stands at 'seed'.                            */
-{ self->state = seed & 0x7FFFFFFF; }
+/* RETURN: nothing; the stream stands at 'seed', in 1..2147483646. Another
+ *         seed is said on stderr and the program aborts (B-17): 0 and
+ *         2^31-1 freeze the stream, a larger one repeated another's.       */
+{
+    if( seed < 1 || seed > 2147483646 ) {
+        fprintf(stderr, "DeterministicStream: seed %lld outside 1..2147483646 "
+                "-- 0 and 2147483647 freeze the stream, a larger seed would "
+                "repeat another's\n", (long long)seed);
+        abort();
+    }
+    self->state = seed;
+}
 
 int64_t
 DeterministicStream_next_int(DeterministicStream* self, int64_t v_min, int64_t v_max)
 /* RETURN: an integer uniform in [v_min, v_max]; the state steps even where
  *         the range is one value.                                          */
 {
+    if( v_min > v_max ) {
+        fprintf(stderr, "next_int: v_min %lld > v_max %lld\n",
+                (long long)v_min, (long long)v_max);
+        abort();
+    }
+    if( v_max - v_min >= 2147483646 ) {
+        fprintf(stderr, "next_int: [%lld, %lld] holds more than 2147483646 "
+                "values\n", (long long)v_min, (long long)v_max);
+        abort();
+    }
     self->state = (48271 * self->state) % 2147483647;
     if( v_min == v_max ) return v_min;
     return v_min + (self->state % (v_max - v_min + 1));

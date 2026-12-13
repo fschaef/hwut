@@ -145,8 +145,8 @@ run_unchosen() ->
     io:format("before reset: ~ts~n", [lists:join(" ", Before)]),
     io:format("after  reset: ~ts~n", [lists:join(" ", After)]).
 
-%% RETURN: list; the first next_int per seed 0..15 is printed.
+%% RETURN: list; the first next_int per seed 1..16 is printed.
 run_seed_sweep() ->
-    banner("first next_int(0, 1000000) per seed 0..15"),
+    banner("first next_int(0, 1000000) per seed 1..16"),
     [io:format("seed=~2b -> ~b~n", [Seed, first(deterministic_random:next_int(0, 1000000, deterministic_random:new(Seed)))])
-     || Seed <- lists:seq(0, 15)].
+     || Seed <- lists:seq(1, 16)].

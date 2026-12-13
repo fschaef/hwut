@@ -32,8 +32,9 @@
 # flash    the board there: 'check' passes; d1's deploy flashes 'd1.img'
 #          over the tty, its test asks the board and finds the image;
 #          END [OK], exit 0.
-# absent   no tty: 'check' exits 1 -- NOT AVAILABLE, the run refused
-#          before it begins, exit 2; the command and its last line named.
+# absent   no tty: 'check' exits 1 -- NOT AVAILABLE, the board's case
+#          skipped, not booked, the NOTE naming the command and its last
+#          line, exit 4; the local case runs (ruled 2026-12-11, run O-59; refused, exit 2 before).
 # entry    a board without 'check': a fault at its entry, by its line;
 #          with d1/ requiring the board's tool, the run is refused 'no
 #          platform offers it' -- and the refusal names the entry's fault
@@ -79,8 +80,16 @@ def board():
     directory = tempfile.mkdtemp(prefix="hwut_board_emu_")
     process   = subprocess.Popen([sys.executable, EMULATOR, "serve",
                                   directory])
-    for _ in range(100):
-        if os.path.exists(os.path.join(directory, "tty")): break
+    #  WAIT AS LONG AS THE EMULATOR LIVES, up to 60 s: under a full meta
+    #  pass a 5 s bound ran out, the pty stood not yet, and the page died
+    #  before its first line (MEASURED 2026-12-12, bundle 48's gate:
+    #  'one-job ... stderr [FAIL]', steady 8 of 8 alone).
+    deadline = time.monotonic() + 60
+    while not os.path.exists(os.path.join(directory, "tty")):
+        if process.poll() is not None or time.monotonic() > deadline:
+            print("FAILURE: the board emulator gave no tty (exit %s)"
+                  % process.poll())
+            sys.exit(1)
         time.sleep(0.05)
     return directory, process
 

@@ -251,9 +251,22 @@ def main(argv=None, write=None, demand=None, write_error=None, ask=None):
     #  THE BOUNDARY BEFORE THE OUTPUT DIRECTORY: outside a tree the run
     #  is refused, and a refused run writes nothing (the book's D-21).
     try:
-        root_conf_directory(directory)
+        outermost = root_conf_directory(directory)
     except RootConfMissing as error:
         write("REFUSED: %s" % error)
+        return E_ExitCode.REFUSED
+    #  A CONFIGURATION THAT DOES NOT READ REFUSES THE RUN BEFORE THE
+    #  OUTPUT DIRECTORY IS TOUCHED (B-5, ruled 2026-12-11, coverage
+    #  D-52): MEASURED before (07afff0 + bundle 46), a misspelt tool in
+    #  'setup.conf' said ERROR, ran on, and emptied the database -- two
+    #  test runs to none.
+    from ....engine.orchestrator.plan.bubble import ascended_spec
+    _spec, root_fault_list = ascended_spec(outermost)
+    if root_fault_list:
+        for fault in root_fault_list:
+            write("ERROR %s" % fault)
+        write("REFUSED: the configuration does not read -- the output "
+              "directory is left as it stands; mend the line(s) above")
         return E_ExitCode.REFUSED
 
     tty_f = (not captured_f) and sys.stdout.isatty()

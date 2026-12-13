@@ -1,5 +1,5 @@
 # vut-register 5 generation:37 apps:3 marks:0=10,1=17,2=3
-test;choice;verdict;report;stain;test_id;choice_id;platform
+test;choice;verdict;report;stain;test_id;choice_id
 test-failure.py;brief;true;ok;;2;0
 ;explain;true;ok;;2;1
 ;total;true;ok;;2;2

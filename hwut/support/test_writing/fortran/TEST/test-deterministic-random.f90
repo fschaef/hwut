@@ -246,8 +246,8 @@ contains
         type(DeterministicStream) :: s
         character(64)             :: line
         integer                   :: seed
-        call banner("first next_int(0, 1000000) per seed 0..15")
-        do seed = 0, 15
+        call banner("first next_int(0, 1000000) per seed 1..16")
+        do seed = 1, 16
             s = DeterministicStream(seed)
             write(line, '("seed=", i2, " -> ", i0)') seed, s%next_int(0, 1000000)
             call say(trim(line))

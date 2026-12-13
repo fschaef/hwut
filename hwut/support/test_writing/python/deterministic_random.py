@@ -24,14 +24,35 @@ class SelectionMarker:
         self.chosen.clear()
 
 
+
+def _range_checked(v_min, v_max):
+    """RETURN: None, where [v_min, v_max] is a range the stream can draw
+    from: v_min <= v_max, at most 2147483646 values. Raises ValueError,
+    else (B-17): a reversed range drew from nowhere, a wider one was cut
+    by the modulo without a word."""
+    if v_min > v_max:
+        raise ValueError("next_int: v_min %r > v_max %r" % (v_min, v_max))
+    if v_max - v_min + 1 > 2147483646:
+        raise ValueError("next_int: [%r, %r] holds more than 2147483646 "
+                         "values" % (v_min, v_max))
+
 class DeterministicStream:
     """
     A platform-independent random number generator using a
     Linear Congruential Generator (LCG).
     """
     def __init__(self, seed: int = 0x42):
-        # Using parameters from glibc/POSIX
-        self.state = seed & 0x7FFFFFFF
+        """RETURN: DeterministicStream standing at 'seed' -- an int in
+        1..2147483646; anything else raises ValueError (B-17, ruled
+        2026-12-12 (a): 0 and 2^31-1 freeze MINSTD at 0, a larger seed
+        was cut to 31 bits and repeated another's stream)."""
+        if isinstance(seed, bool) or not isinstance(seed, int) \
+           or not 1 <= seed <= 2147483646:
+            raise ValueError("DeterministicStream: seed %r outside "
+                             "1..2147483646 -- 0 and 2147483647 freeze the "
+                             "stream, a larger seed would repeat another's"
+                             % (seed,))
+        self.state = seed
 
     def coin(self, probability_of_true) -> bool:
         """RETURN: bool, True with 'probability_of_true', if success;
@@ -41,7 +62,13 @@ class DeterministicStream:
         probability is resolved in steps of 1/1000001 -- any 0 <
         'probability_of_true' <= 1/1000001 comes out as exactly
         1/1000001.
+
+        Raises ValueError where 'probability_of_true' lies outside
+        [0, 1] (B-18): a probability of 2 is a slip, not a certainty.
         """
+        if not 0 <= probability_of_true <= 1:
+            raise ValueError("coin: probability %r outside [0, 1]"
+                             % (probability_of_true,))
         return bool(self.next_float() < probability_of_true)
 
     # @typechecked -- too costly
@@ -82,6 +109,7 @@ class DeterministicStream:
         # Park-Miller "Minimal Standard" (MINSTD) generator.
         # Uses Mersenne prime 2^31 - 1 to avoid low-bit correlations found in power-of-2 LCGs.
         # Multiplier 48271 is the modern standard (improved over original 16807).
+        _range_checked(v_min, v_max)
         self.state = (48271 * self.state) % 2147483647
         if v_min == v_max:
             return v_min
@@ -99,7 +127,14 @@ class DeterministicStream:
         'sqrt' are the platform's libm -- another platform or language
         may differ in the last bit (measured: node against Python, 6191
         of 100000 draws). A GOOD that prints a draw rounds it.
+
+        Raises ValueError where 'sigma' is negative or 'lower' > 'upper'
+        (B-18).
         """
+        if sigma < 0:
+            raise ValueError("gauss: sigma %r is negative" % (sigma,))
+        if lower > upper:
+            raise ValueError("gauss: lower %r > upper %r" % (lower, upper))
         u1 = self.next_float() + 1e-9 # Avoid log(0)
         u2 = self.next_float()
         z0 = math.sqrt(-2.0 * math.log(u1)) * math.cos(2.0 * math.pi * u2)
@@ -114,12 +149,22 @@ class DeterministicStream:
         return int(round(self.gauss(mu, sigma, float(lower), float(upper))))
 
     def choice(self, seq: list):
-        """Pick a random element from a list."""
+        """RETURN: object, a uniformly random element of 'seq'.
+
+        Raises ValueError where 'seq' is empty (B-18)."""
+        if len(seq) == 0:
+            raise ValueError("choice: the sequence is empty")
         return seq[self.next_int(0, len(seq) - 1)]
 
     def sample_indices(self, population_size: int, k: int) -> list[int]:
-        """Returns k unique indices from range(population_size)."""
-        assert population_size >= k
+        """RETURN: list of int, k unique indices from
+        range(population_size), in the order drawn.
+
+        Raises ValueError where 'k' lies outside 0..population_size
+        (B-18)."""
+        if not 0 <= k <= population_size:
+            raise ValueError("sample: %r of %r -- the count lies outside "
+                             "0..%r" % (k, population_size, population_size))
         indices = list(range(population_size))
         result = []
         for i in range(k):
@@ -131,7 +176,8 @@ class DeterministicStream:
 
     # @typechecked -- to costly
     def sample(self, population: list, n: int):
-        assert len(population) >= n
+        """RETURN: list, 'n' distinct elements of 'population', in the
+        order drawn. Raises ValueError as 'sample_indices' does."""
         return [
             population[i] for i in self.sample_indices(len(population), n)
         ]

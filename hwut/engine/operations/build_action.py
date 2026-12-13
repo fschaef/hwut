@@ -23,6 +23,8 @@ DESCRIPTION
        failed test (README 8).
 ______________________________________________________________________________
 """
+import os
+import re
 from   dataclasses import dataclass, field
 from   enum        import Enum
 from   pathlib     import Path
@@ -172,6 +174,53 @@ def account_targets(build_directory, target_list):
     return built, missing
 
 
+#  WHAT A FAILED BUILD SAID, KEPT AND NAMED (B-49, 2026-12-12, operations
+#  O-38): MEASURED before (b1a59b7 + bundle 48) gcc's "error: 'struct
+#  item' has no member named 'nod'" stood in no file of the tree; the run
+#  said 'no-build [FAIL]' alone, 'hwut.play' the first of nine stderr
+#  lines ('test-list.c: In function ...').
+BUILD_LOG = os.path.join("TMP", "build-%s.log")
+_ERROR_RE = re.compile(r"\b(error|fatal)\b", re.IGNORECASE)
+
+
+def _build_logged(configuration, build_configuration, record, said):
+    """
+    RETURN: str, 'TMP/build-<test>.log' relative to the test directory,
+            now holding the build's command, its end and what it said on
+            stderr (the last 100 lines).
+            None, where it could not be written.
+    """
+    relative = BUILD_LOG % os.path.basename(str(configuration.source_file))
+    try:
+        path = os.path.join(str(configuration.test_directory), relative)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("$ %s\n" % " ".join(make_argv(build_configuration)))
+            fh.write("# containment %s, exit %s\n"
+                     % (record.containment.name.lower().replace("_", "-"),
+                        record.exit_code))
+            fh.write(said if said.endswith("\n") or not said
+                     else said + "\n")
+    except OSError:
+        return None
+    return relative
+
+
+def _build_detail(said, log):
+    """
+    RETURN: str, the line a reader acts on -- the first line of the
+            build's stderr naming an 'error' (or 'fatal'), the last line
+            where none does -- and where the whole of it stands:
+            "<line> (TMP/build-<test>.log)".
+            None, where the build said nothing and no log stands.
+    """
+    line = next((l.strip() for l in said.splitlines()
+                 if _ERROR_RE.search(l)), None) or last_line_of(said)
+    if line is None and log is None: return None
+    if log is None: return line
+    return "%s (%s)" % (line, log) if line else "see %s" % log
+
+
 async def build(configuration, caps=None, stop_event=None, observer=None):
     """
     RETURN: BuildOutcome, what the build step produced -- its report, its
@@ -212,12 +261,12 @@ async def build(configuration, caps=None, stop_event=None, observer=None):
     built, missing = account_targets(directory,
                                      build_configuration.target_list)
     report  = classify(record, missing)
+    said    = getattr(record, "stderr_last_100_lines", "") or ""
+    log     = _build_logged(configuration, build_configuration, record, said)
     outcome = BuildOutcome(report              = report,
                            record              = record,
                            built_target_list   = tuple(built),
                            missing_target_list = tuple(missing),
-                           detail              = last_line_of(
-                               getattr(record, "stderr_last_100_lines",
-                                       "")))
+                           detail              = _build_detail(said, log))
     notify(observer, "built", report)
     return outcome

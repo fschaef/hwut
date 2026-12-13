@@ -6,7 +6,7 @@ SKIP  test-b.sh  x ........................................ failed [FAIL]
 HINTS
 BUILD -- build or launch error
     TEST
-        build[make  test-b.sh]   build failed
+        build[make  test-b.sh]   build failed  (<the build's line> (TMP/build-test-b.sh.log))
 ENVIRONMENT -- error around the test
     TEST
         deploy[test-b.sh]        supporter failed; not run  <- build[make test-b.sh]

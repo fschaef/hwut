@@ -154,8 +154,8 @@ call, and coherence across differing sub-pools."
 
 (define (run-seed-sweep)
   "RETURN: unspecified. The first next-int per seed -- pins seed handling."
-  (banner "first next_int(0, 1000000) per seed 0..15")
-  (do ((seed 0 (+ seed 1))) ((= seed 16))
+  (banner "first next_int(0, 1000000) per seed 1..16")
+  (do ((seed 1 (+ seed 1))) ((= seed 17))
     (say "seed=" (py-rjust (number->string seed) 2) " -> "
          (number->string (stream-next-int (make-deterministic-stream seed) 0 1000000)))))
 

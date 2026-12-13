@@ -34,11 +34,11 @@ available  'hwut.run --exclude-platform linux': linux/ and linux/inner/
            (platforms P-6, ruled 2026-12-01; MEASURED before: '[PLATFORM
            not available]' with its reason, '2 directories not run').
 reachable  'hwut.run --exclude-local -p linux', a 'podman' that answers
-           1 -- the image absent, no recipe: REFUSED before the run, the
-           platform missing named with its reason and the words that take
-           it out; no tree, nothing ran, no RESULTS (ruled 2026-11-26;
-           MEASURED before: a '[PLATFORM not reachable]' marker per
-           directory, '0 ok, 0 fail, 5 directories not run').
+           1 -- the image absent, no recipe: linux NOT AVAILABLE, its
+           three cases skipped, not booked, exit 4; the tree drawn (ruled
+           2026-12-11, run O-59; MEASURED before: REFUSED before the run,
+           exit 2, no RESULTS -- ruled 2026-11-26; earlier still a
+           '[PLATFORM not reachable]' marker per directory).
 toolbox    the same, a 'podman' that is this machine: '.' and none/
            outside the wish, silent (P-6); every directory of linux/ and
            both/ RUN HERE, their tools from the container (U-60; plan/50

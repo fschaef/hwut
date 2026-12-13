@@ -1,0 +1,7 @@
+$ hwut.rename test-e.sh -to test-f.sh [exit 2]
+NOTE  application 'test-e.sh' stands under the OLD name -- git mv test-e.sh test-f.sh (E-16)
+REFUSED: no answer -- the input ended; '--dont-ask' does it without asking. Nothing was renamed
+$ hwut.remove test-e.sh [exit 2]
+REFUSED: no answer -- the input ended; '--dont-ask' does it without asking. Nothing was removed
+test-e.sh.txt
+<hwut-end>

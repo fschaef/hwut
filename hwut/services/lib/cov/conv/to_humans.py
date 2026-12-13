@@ -122,20 +122,30 @@ def main(argv=None, write=None, write_bytes=None):
     try:
         with open(file_list[0], "rb") as handle: data = handle.read()
     except OSError as fault:
-        write("FAULT: %s" % fault)
+        #  SAID IN WORDS (B-9): the file and what is wrong with it.
+        write("FAULT: '%s' cannot be read -- %s"
+              % (file_list[0], fault.strerror or fault))
         return E_ExitCode.FAULT
+    guessed_f = source_form is None
     if source_form is None:
         source_form = form_of_bytes(data)
         if source_form is None:
-            write("FAULT: '%s' begins as neither spelling; say --from"
-                  % file_list[0])
+            write("FAULT: '%s' is no coverage record -- a record ends in "
+                  "'.cover' and begins in either spelling; '--from' names "
+                  "the spelling where it is one" % file_list[0])
             return E_ExitCode.FAULT
     if target_form is None:
         target_form = "text" if source_form == "binary" else "binary"
     try:
         write_bytes(convert(data, source_form, target_form))
     except RecordFault as fault:
-        write("FAULT: %s" % fault)
+        if guessed_f:
+            #  A FILE THAT IS NO RECORD AT ALL (B-9) is named as such,
+            #  not by the decoder's words.
+            write("FAULT: '%s' is no coverage record -- a record ends in "
+                  "'.cover' (%s)" % (file_list[0], fault))
+        else:
+            write("FAULT: %s" % fault)
         return E_ExitCode.FAULT
     return E_ExitCode.OK
 

@@ -2995,3 +2995,25 @@ COST      Five signatures renamed ('explore', 'explore_tree',
           'explore_tree_stream', 'text_of_directory',
           'relation_of_tree'); 'test-interview.py' and 'test-printer.py'
           hand the deprecated interview in themselves. No GOOD moved.
+
+R-106 A NAME THAT BECOMES PART OF A FILE NAME STAYS IN ITS DIRECTORY  (2026-12-11)
+PROBLEM   B-13 of the book writers' report: a choice name and an 'output'
+          name are joined into paths ('GOOD/<test>--<choice>.txt',
+          '<directory>/<name>' read after the run and REMOVED). MEASURED
+          (07afff0 + bundle 46): 'a/b' recorded into 'GOOD/test--a/',
+          'z/../../../escape' written beside the tree, the run finding
+          neither; 'output = ["../../outside.log"]' read a file two
+          levels above and removed it; 'choices = ["dup", "dup"]' merged
+          without a word; 'hwut.rename ... -to ../../x.sh' carried the
+          nominal, its OUT file and the book entry into the tree's root.
+DECISION  Refused where the header is read, by position: a choice or an
+          'output' name holding '/', '\' or NUL, or starting with '.'
+          ('_file_name_fault'); a choice standing twice. 'hwut.rename'
+          refuses a target that is no test directory (named 'TEST')
+          and a fresh name starting with '.' or holding NUL. Ruled with
+          the order of the report's work, 2026-12-11.
+          MEASURED: exploration test-validator.py 'file_names'; services
+          test-rename.sh 'across'.
+COST      An 'output' file in a subdirectory ('build/x.log') is refused
+          too: its GOOD name could not hold the '/'; the test copies it
+          up. No page of the tree named one.

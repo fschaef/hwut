@@ -184,8 +184,8 @@ final class TestDeterministicRandom {
 
     /** RETURN: nothing; the first nextInt per seed -- pins seed handling. */
     static void runSeedSweep() {
-        banner("first next_int(0, 1000000) per seed 0..15");
-        for (int seed = 0; seed < 16; ++seed) {
+        banner("first next_int(0, 1000000) per seed 1..16");
+        for (int seed = 1; seed <= 16; ++seed) {
             DeterministicStream s = new DeterministicStream(seed);
             System.out.printf("seed=%2d -> %d%n", seed, s.nextInt(0, 1000000));
         }

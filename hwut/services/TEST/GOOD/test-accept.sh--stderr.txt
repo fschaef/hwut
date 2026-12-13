@@ -8,6 +8,15 @@ STDOUT {
     'tolerance { stderr_ignored = true }', or -- where the
     reporting is itself under test -- flush it to a FILE and
     name that file in 'output'.
+    RECORDING: test-two.sh a .stdout -- by hwut.play, <when>
+    RECORDING: test-two.sh b .stdout -- by hwut.play, <when>
+    
+    ==============================================================================
+    ACCEPTED  2 of 2
+    ------------------------------------------------------------------------------
+        blessed        test-two.sh a .stdout
+        blessed        test-two.sh b .stdout
+    ==============================================================================
 }
 == --stderr-tol: the flag is gone ==
 STATUS: 2

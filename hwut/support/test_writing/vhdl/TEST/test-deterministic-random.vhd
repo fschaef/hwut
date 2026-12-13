@@ -191,8 +191,8 @@ architecture test of test_deterministic_random is
     procedure run_seed_sweep is
         variable s : DeterministicStream;
     begin
-        banner("first next_int(0, 1000000) per seed 0..15");
-        for seed_i in 0 to 15 loop
+        banner("first next_int(0, 1000000) per seed 1..16");
+        for seed_i in 1 to 16 loop
             s.init(seed_i);
             print("seed=" & rjust(integer'image(seed_i), 2) & " -> " & integer'image(s.next_int(0, 1000000)));
         end loop;

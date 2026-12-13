@@ -4,13 +4,11 @@ $ hwut.run --exclude-platform linux   [exit 0]
     NOTE  REGISTERED test-a.sh: a nominal stands and the register had no entry -- accepted outside the book (E-41)
     RESULTS: 3 ok, 0 fail
     below linux: 3 file(s) before, 3 after
-$ hwut.run (no -p)   [exit 2]
-    REFUSED: PLATFORM missing: linux -- image 'hwut-dev' absent and recipe '<root>/Containerfile' not found
-             => --exclude-platform linux, or a label: 'hwut.help'
+$ hwut.run (no -p)   [exit 4]
+    RESULTS: 3 ok, 0 fail, 2 skip
     below TEST, none, linux, both: 26 file(s) before, 26 after
-$ hwut.run --exclude-local -p linux   [exit 2]
-    REFUSED: PLATFORM missing: linux -- image 'hwut-dev' absent and recipe '<root>/Containerfile' not found
-             => --exclude-platform linux, or a label: 'hwut.help'
+$ hwut.run --exclude-local -p linux   [exit 4]
+    RESULTS: 0 ok, 0 fail, 3 skip
     below TEST, none, linux, both: 26 file(s) before, 26 after
 SUCCESS: a bubble not run leaves no trace.
 <hwut-end>

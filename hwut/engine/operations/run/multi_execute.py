@@ -103,7 +103,8 @@ from   pathlib import Path
 
 from   ..result                   import (E_TestRunResult,
                                           DEVICE_EXIT_CODE, last_line_of)
-from   .stage_execute             import read_declared_files
+from   .stage_execute             import (read_declared_files,
+                                          missing_detail_of)
 from   ...procsitter.api   import Procsitter, E_Containment
 from   .containment               import token_of, detail_of
 from   ...procsitter.api import Link, chain
@@ -380,8 +381,11 @@ class MultiExecute(I_MultiProvider):
         raw_db = {}
         for name, rel in ((STDOUT, out_rel), (STDERR, err_rel)):
             path = directory / rel
-            raw_db[name] = path.read_text(encoding="utf-8",
-                                          errors="replace")
+            #  STDOUT KEEPS EVERY BYTE THAT IS NOT UTF-8 DISTINCT (B-12):
+            #  the verdict 'not-utf8' is read from it.
+            raw_db[name] = path.read_text(
+                encoding="utf-8",
+                errors="surrogateescape" if name == STDOUT else "replace")
             path.unlink()
         return raw_db
 
@@ -475,8 +479,10 @@ class ChoiceExecute(I_ProxyProvider, I_ExecuteProvider):
                 #  end can never be the reading point here
                 #  (todo-1-judgement-timing). Read-and-remove PER
                 #  CHOICE: B never reads A's leftover.
+                missing_list = []
                 missing = read_declared_files(session.configuration,
-                                              self.choice_name, raw_db)
+                                              self.choice_name, raw_db,
+                                              missing_list)
                 if answer == DEVICE_EXIT_CODE:
                     #  THE DEVICE IS NOT REACHABLE (intend/26 o-49), as on
                     #  the plain road: a failure, the output not compared.
@@ -498,8 +504,21 @@ class ChoiceExecute(I_ProxyProvider, I_ExecuteProvider):
                 if report is E_TestRunResult.OK and missing is not None:
                     #  Containment speaks first: a contained run
                     #  explains a missing file better than the file's
-                    #  absence does.
+                    #  absence does. The file is named (B-35).
                     report = missing
+                    self.detail = missing_detail_of(missing_list)
+                #  STDOUT IS UTF-8 BY RULE (B-12), as on the plain road.
+                from .core import utf8_fault_of
+                utf8_fault = utf8_fault_of(raw_db.get(STDOUT) or "")
+                if utf8_fault is not None:
+                    raw_db[STDOUT] = raw_db[STDOUT].encode(
+                        "utf-8", "surrogateescape").decode("utf-8",
+                                                           "hwut-mark")
+                    if report is E_TestRunResult.OK:
+                        report = E_TestRunResult.NOT_UTF8
+                        self.detail = "stdout is not UTF-8 -- %s; print " \
+                                      "bytes as hex, or write them to a " \
+                                      "file named in 'output'" % utf8_fault
                 return Supply(product     = (raw_db, None),
                               report      = report,
                               record_list = record,

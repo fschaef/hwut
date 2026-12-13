@@ -132,15 +132,17 @@ class CoverageSetup:
     refusal:     str | None              = None
 
 
-def prepare(test_directory):
+def prepare(test_directory, reader=None):
     """
-    RETURN: None. Empties the artefact directory of 'test_directory':
-            what the tool leaves there is THIS run's and nobody's
-            inheritance (D-22).
+    RETURN: None. Empties the artefact directory of 'test_directory',
+            and lets 'reader' clear what its tool leaves elsewhere
+            (gcov's '.gcda'): what the tool leaves is THIS run's and
+            nobody's inheritance (D-22, D-53).
     """
     import shutil
     shutil.rmtree(artifact_directory_of(str(test_directory)),
                   ignore_errors=True)
+    if reader is not None: reader.cleared(str(test_directory))
 
 
 #  A run that ended with one of these did NOT testify (D-21). Every
@@ -191,20 +193,24 @@ async def harvest(setup, configuration, bookkeeper, test, choice, run_id,
     can attribute (D-18).
     """
     if setup.note is not None:                return setup.note
-    if not testified_f(report):               return E_CoverageResult.RUN_INCOMPLETE
+    if not testified_f(report):
+        setup.reader.cleared(str(configuration.test_directory))   # D-53
+        return E_CoverageResult.RUN_INCOMPLETE
 
     work_dir = str(configuration.test_directory)
-    argv     = setup.reader.report_argv(setup.config, work_dir)
-    if argv is not None:
-        #  THE APPLICATION'S CAPS (O-20): the harvest is the
-        #  application's, made once for every choice together.
-        record = await Procsitter(configuration.caps,
-                                  work_dir=work_dir).run(list(argv))
-        if record.containment not in (E_Containment.OK_COMPLETED,
-                                      E_Containment.FAIL_COMPLETED):
-            return E_CoverageResult.REPORT_FAILED
-
-    record = setup.reader.harvest(work_dir, work_dir, setup.config)
+    try:
+        argv = setup.reader.report_argv(setup.config, work_dir)
+        if argv is not None:
+            #  THE APPLICATION'S CAPS (O-20): the harvest is the
+            #  application's, made once for every choice together.
+            record = await Procsitter(configuration.caps,
+                                      work_dir=work_dir).run(list(argv))
+            if record.containment not in (E_Containment.OK_COMPLETED,
+                                          E_Containment.FAIL_COMPLETED):
+                return E_CoverageResult.REPORT_FAILED
+        record = setup.reader.harvest(work_dir, work_dir, setup.config)
+    finally:
+        setup.reader.cleared(work_dir)                    # D-53
     if record is None:
         return E_CoverageResult.NO_DATA_PROVIDED
 
@@ -231,7 +237,7 @@ async def measured(setup, configuration, store, choice, run_id):
     D-48). Nothing is booked. The caller holds the directory and lets no
     second run of it proceed meanwhile (D-22).
     """
-    prepare(configuration.test_directory)
+    prepare(configuration.test_directory, setup.reader)
     judged_tuple = _judged_subject_tuple(configuration, choice)
     provision, _ = subject_provision.provider_of(
                        configuration, store, choice, force_run=True,

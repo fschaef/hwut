@@ -33,7 +33,7 @@
 ! libm's): a last bit may differ between platforms.
 ! _____________________________________________________________________________
 module deterministic_random
-    use, intrinsic :: iso_fortran_env, only: int32, int64, real64
+    use, intrinsic :: iso_fortran_env, only: int32, int64, real64, error_unit
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_positive_inf, ieee_negative_inf, ieee_rint
     implicit none
     private
@@ -90,10 +90,19 @@ contains
 
     ! ------------------------------------------------------------- the stream
     function stream_new_64(seed) result(self)
-        ! RETURN: a DeterministicStream standing at 'seed' (its low 31 bits).
+        ! RETURN: a DeterministicStream standing at 'seed', in 1..2147483646;
+        !         another seed is said on stderr and the program stops (B-17):
+        !         0 and 2^31-1 freeze the stream, a larger one repeated
+        !         another's.
         integer(int64), intent(in) :: seed
         type(DeterministicStream)  :: self
-        self%state = iand(seed, int(z'7FFFFFFF', int64))
+        if( seed < 1_int64 .or. seed > 2147483646_int64 ) then
+            write(error_unit, '(a,i0,a)') 'DeterministicStream: seed ', seed, &
+                ' outside 1..2147483646 -- 0 and 2147483647 freeze the ' // &
+                'stream, a larger seed would repeat another''s'
+            error stop 2
+        end if
+        self%state = seed
     end function
 
     function stream_new_default(seed) result(self)
@@ -113,6 +122,16 @@ contains
         !         where the range is one value.
         class(DeterministicStream), intent(inout) :: self
         integer(int64), intent(in)                :: v_min, v_max
+        if( v_min > v_max ) then
+            write(error_unit, '(a,i0,a,i0)') 'next_int: v_min ', v_min, &
+                ' > v_max ', v_max
+            error stop 2
+        end if
+        if( v_max - v_min >= 2147483646_int64 ) then
+            write(error_unit, '(a,i0,a,i0,a)') 'next_int: [', v_min, ', ', &
+                v_max, '] holds more than 2147483646 values'
+            error stop 2
+        end if
         self%state = mod(48271_int64 * self%state, 2147483647_int64)
         if( v_min == v_max ) then
             value = v_min

@@ -12,6 +12,8 @@
 #         unmeasurable { }
 #         deviation    { }
 #         stage        { }
+#         config       { features = ["services.cov.run_output"] }
+#         gcov         { features = ["services.cov.gcov_per_run"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 #     interactive = true
@@ -48,7 +50,8 @@ PURPOSE: 'hwut.cov.run' END TO END -- the coverage run through the real
     run is deterministic on any machine: the chain is the unit, not a
     real coverage tool.
 
-CHOICES: run, real, door, trace, output, unmeasurable, deviation, stage;
+CHOICES: run, real, door, trace, output, unmeasurable, deviation, stage,
+         config, gcov;
 
 run     'hwut.cov.run' over the directory: one line per case says
         '[REC]' or why none stands; the one the register lacks is
@@ -90,6 +93,19 @@ stage   a stage before the run fails -- here the build of a compiled
         BUILD hint names the coverage target asked for and what make
         said (ruled 2026-11-26). MEASURED before: 'supporter failed;
         not run' and 'build failed', neither the target nor the why.
+config  a configuration that does not read -- the tool's name misspelt
+        in 'setup.conf' after a run: REFUSED, exit 2, the fault named
+        by line and column; the output directory left as it stands,
+        its test run kept (B-5, ruled 2026-12-11, coverage D-52).
+        MEASURED before (07afff0 + bundle 46): ERROR, the run went on,
+        'COVERAGE DATA: ... 0 test run(s)' -- the database emptied.
+gcov    gcc's own counters, through the face, over a two-choice C test:
+        each choice's record holds what its own run reached; a second
+        coverage run reads as the first; no '.gcda' and no '.gcov' is
+        left in the test directory (B-3 with F-1, ruled 2026-12-11,
+        coverage D-53). Needs gcc and gcov. MEASURED before (b1a59b7 +
+        bundle 48): 'two' held the lines of 'one()'; the '.gcda' and
+        the '.gcov' stayed beside the source.
 ______________________________________________________________________________
 """
 import io
@@ -608,6 +624,29 @@ def test_output():
                 "run, every covered range with who executed it.")
 
 
+def test_config():
+    """A configuration that does not read refuses before the output."""
+    root = fixture()
+    call("hwut.cov.run", ["-o", "<out>", "--silent"], root)
+    before, _ = show_output(root)
+    path = os.path.join(root, "HWUT_ROOT", "setup.conf")
+    text = open(path).read()
+    with open(path, "w") as fh:
+        fh.write(text.replace('coverage    = "witness"',
+                              'coverage    = "witnes"'))
+    status = call("hwut.cov.run", ["-o", "<out>", "--silent"], root)
+    after, output = show_output(root)
+    shutil.rmtree(root)
+    ok = check([
+        (status == 2, "REFUSED, exit 2"),
+        (after == before and output is not None
+         and len(output.run_db) == 1,
+         "the output directory left as it stands: its test run kept"),
+    ])
+    verdict(ok, "a configuration that does not read leaves the coverage "
+                "data alone.")
+
+
 def test_unmeasurable():
     """Not measurable is per case; the directory is measured (D-47)."""
     root = fixture()
@@ -727,6 +766,101 @@ def test_stage():
                 "build hint says what and why.")
 
 
+GCOV_APP = """\
+/* @hwut { build { framework = "make", target = "%.exe" }
+           choices = ["one", "two"] } */
+#include <stdio.h>
+#include <string.h>
+static void one(void) {
+    printf("one\\n");
+}
+static void two(void) {
+    printf("two\\n");
+}
+int main(int argc, char** argv) {
+    if (argc > 1 && strcmp(argv[1], "one") == 0) one();
+    else                                          two();
+    printf("<hwut-end>\\n");
+    return 0;
+}
+"""
+
+
+def test_gcov():
+    """gcc's own counters, run by the face over a two-choice C test."""
+    root = tempfile.mkdtemp(prefix="hwut_cov_gcov_")
+    tree_boundary(root, ROOT_CONF.replace(
+        "    }\n}\n",
+        "        c      { extensions  = [\".c\"]\n"
+        "                 coverage    = \"gcov\"\n"
+        "                 coverage_target = \"%.cov.exe\" }\n    }\n}\n"))
+    test = os.path.join(root, "suite", "TEST")
+    good = os.path.join(test, "GOOD")
+    os.makedirs(good)
+    for name, content in (
+        ("hwut.conf",  'hwut {\n    ignore = ["Makefile", "*.cov.exe", '
+                       '"*.gcno"]\n}\n'),
+        ("test-g.c",   GCOV_APP),
+        ("Makefile",   "test-g.exe: test-g.c\n\tcc -o $@ $<\n"
+                       "test-g.cov.exe: test-g.c\n"
+                       "\tcc --coverage -o $@ $<\n")):
+        with open(os.path.join(test, name), "w") as fh: fh.write(content)
+    keeper = Bookkeeper(test)
+    for choice in ("one", "two"):
+        with open(os.path.join(good, "test-g.c--%s.txt" % choice),
+                  "w") as fh:
+            fh.write("%s\n<hwut-end>\n" % choice)
+        keeper.note_accept("test-g.c", choice)
+
+    def covered():
+        """RETURN: dict, choice -> set of the lines of 'test-g.c' its
+        record holds as reached."""
+        output = Output(os.path.join(root, "out"))
+        result = {}
+        for choice in ("one", "two"):
+            found = output.of_run("suite/TEST", "test-g.c", choice) or ()
+            result[choice] = {line for source, reached, _ in found
+                                   if source.endswith("test-g.c")
+                                   for begin, end in reached
+                                   for line in range(begin, end)}
+            print("    %s: covered lines %s"
+                  % (choice, sorted(result[choice])))
+        return result
+
+    def left():
+        """RETURN: list of str, the counters and annotations standing in
+        the test directory -- none was built by the author."""
+        found = sorted(name for name in os.listdir(test)
+                       if name.endswith((".gcda", ".gcov")))
+        print("    left in the test directory: %s"
+              % (", ".join(found) or "nothing"))
+        return found
+
+    first_status = call("hwut.cov.run", ["--dont-ask", "-o", "<out>"],
+                        root, no_output_f=True)
+    first, first_left = covered(), left()
+    second_status = call("hwut.cov.run", ["--dont-ask", "-o", "<out>"],
+                         root, no_output_f=True)
+    second, second_left = covered(), left()
+    shutil.rmtree(root)
+
+    ok = check([
+        (first_status == 0 and second_status == 0,
+         "every case left a record, twice"),
+        (6 in first["one"] and 9 not in first["one"],
+         "choice 'one' holds the body of 'one()' and not of 'two()'"),
+        (9 in first["two"] and 6 not in first["two"],
+         "choice 'two', run after 'one', holds 'two()' and not 'one()'"),
+        (second == first,
+         "a second coverage run reads as the first: nothing carried over"),
+        (not first_left and not second_left,
+         "no counter and no annotation is left in the test directory"),
+    ])
+    verdict(ok, "each record of a compiled test holds what its own run "
+                "reached, and the test directory holds what the author "
+                "built.")
+
+
 if __name__ == "__main__":
     HwutRunner(
         argv       = sys.argv,
@@ -740,6 +874,8 @@ if __name__ == "__main__":
             "unmeasurable": test_unmeasurable,
             "deviation": test_deviation,
             "stage": test_stage,
+            "config": test_config,
+            "gcov": test_gcov,
         },
         happy      = "SUCCESS.*",
     ).run()

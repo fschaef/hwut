@@ -1,0 +1,6 @@
+$ hwut.run --plain [exit 1]
+START test-e.sh  x
+END   :          x ................................ GOOD not UTF-8 [FAIL]
+        test-e.sh  x   GOOD file is not UTF-8  (GOOD/test-e.sh--x.txt:1: not UTF-8 (byte 0xff at column 3))
+RESULTS: 1 ok, 1 fail, <t> [sec], <t> [sec] total
+<hwut-end>

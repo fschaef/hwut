@@ -57,8 +57,11 @@ printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "
        > HWUT_ROOT/setup.conf
 cd TEST
 printf 'hwut { ignore = ["mode", "flash.sh", "flashed.log", "Makefile", "app", "broken"] }\n' > hwut.conf
+#  A failed build's line is make's, and make's words differ between
+#  versions (O-30); that the line names its log is hwut's (O-38).
 shown() {
-    sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/ +\|\|[0-9]+$//"
+    sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/ +\|\|[0-9]+$//" |
+    sed -E "s/build failed  \(.* \((TMP\/build-[^)]*)\)\)$/build failed  (<the build's line> (\1))/"
 }
 
 #  THE FAKE FLASH: says what it was asked, ends as 'mode' says.

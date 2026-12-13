@@ -10,6 +10,7 @@
 #         seed_sweep { features = ["test_writing_support.python.random_stream_reproducible"] }
 #         select     { features = ["test_writing_support.python.random_sampling"] }
 #         unchosen   { features = ["test_writing_support.python.random_spread_selection"] }
+#         refused    { features = ["test_writing_support.python.random_stream_reproducible"] }
 #     }
 #     interactive = true
 # }
@@ -21,7 +22,8 @@ PURPOSE: Pin the DeterministicStream RNG and the SelectionMarker spread so any
          drift in the number stream -- the substrate the monkey fuzzer and every
          other reproducible walk stands on -- shows up as a binary diff.
 
-CHOICES: primitives, ranges, gauss, sample, select, unchosen, seed_sweep;
+CHOICES: primitives, ranges, gauss, sample, select, unchosen, seed_sweep,
+         refused;
 
 DESCRIPTION:
 
@@ -46,7 +48,19 @@ downstream walk.
                  differing sub-pools, because memory is keyed on candidate
                  identity (NOT container address). This is the property the
                  monkey fuzzer's per-ALT marker relies on.
-    seed_sweep   the first draw for a range of seeds -- pins seed handling.
+    seed_sweep   the first draw for the seeds 1..16 -- pins seed handling.
+    refused      what freezes or cuts the stream, refused with the range
+                 (B-17, ruled 2026-12-12 (a)): seed 0 and 2^31-1 (MINSTD
+                 stands at 0 for ever), 2^31-1+1 and 2^32 (cut to 31 bits,
+                 another seed's stream), -1, a reversed range, a range of
+                 more than 2^31-2 values. MEASURED before (07afff0 + bundle
+                 47): seed 0 drew 0 for ever, seeds 0, 2^32, 2^64 the same
+                 stream; next_int(5, 1) drew 4.
+                 Then the arguments out of their range (B-18): choice([]),
+                 sample beyond the population, coin outside [0, 1], a
+                 negative sigma, lower > upper. MEASURED before (b1a59b7 +
+                 bundle 50): an AssertionError without a word, sample(-1)
+                 gave [], coin(2) True, gauss(0, -1) drew.
 ______________________________________________________________________________
 """
 import sys
@@ -212,11 +226,45 @@ def run_unchosen():
 
 
 def run_seed_sweep():
-    """RETURN: None. First next_int per seed -- pins seed handling."""
-    banner("first next_int(0, 1000000) per seed 0..15")
-    for seed in range(16):
+    """RETURN: None. First next_int per seed 1..16 -- pins seed handling; 0 is refused (B-17)."""
+    banner("first next_int(0, 1000000) per seed 1..16")
+    for seed in range(1, 17):
         s = DeterministicStream(seed)
         print("seed=%2d -> %d" % (seed, s.next_int(0, 1000000)))
+
+
+def run_refused():
+    """RETURN: None. Each degenerate seed and range, refused."""
+    banner("seeds and ranges that freeze or cut the stream")
+    for seed in (0, 2147483647, 2147483648, 2 ** 32, -1, 1, 2147483646):
+        try:
+            DeterministicStream(seed)
+            print("seed %d: stands" % seed)
+        except ValueError as error:
+            print("seed %d: ValueError: %s" % (seed, error))
+    s = DeterministicStream(1)
+    for v_min, v_max in ((5, 1), (0, 2 ** 31), (0, 2147483645)):
+        try:
+            s.next_int(v_min, v_max)
+            print("next_int(%d, %d): draws" % (v_min, v_max))
+        except ValueError as error:
+            print("next_int(%d, %d): ValueError: %s" % (v_min, v_max, error))
+    #  ARGUMENTS OUT OF THEIR RANGE (B-18): refused by name, no draw
+    #  taken -- the stream of a valid call is unchanged.
+    banner("arguments out of their range")
+    for label, call in (("choice([])",        lambda: s.choice([])),
+                        ("sample([1, 2], 5)",  lambda: s.sample([1, 2], 5)),
+                        ("sample([1, 2], -1)", lambda: s.sample([1, 2], -1)),
+                        ("coin(2)",            lambda: s.coin(2)),
+                        ("coin(-1)",           lambda: s.coin(-1)),
+                        ("gauss(0, -1)",       lambda: s.gauss(0, -1)),
+                        ("gauss(0, 1, 5, -5)", lambda: s.gauss(0, 1, 5, -5)),
+                        ("coin(0.5)",          lambda: s.coin(0.5))):
+        try:
+            call()
+            print("%s: draws" % label)
+        except ValueError as error:
+            print("%s: ValueError: %s" % (label, error))
 
 
 HwutRunner(
@@ -230,5 +278,6 @@ HwutRunner(
         "select":     run_select,
         "unchosen":   run_unchosen,
         "seed_sweep": run_seed_sweep,
+        "refused":    run_refused,
     },
 ).run()

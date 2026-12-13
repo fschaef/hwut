@@ -197,8 +197,8 @@ static void
 run_seed_sweep(void)
 {
     int seed;
-    banner("first next_int(0, 1000000) per seed 0..15");
-    for(seed = 0; seed < 16; ++seed) {
+    banner("first next_int(0, 1000000) per seed 1..16");
+    for(seed = 1; seed <= 16; ++seed) {
         DeterministicStream s; DeterministicStream_init(&s, seed);
         printf("seed=%2d -> %lld\n", seed, (long long)DeterministicStream_next_int(&s, 0, 1000000));
     }

@@ -1,0 +1,48 @@
+==============================================================================
+support/test_writing -- RATIONALE
+==============================================================================
+The results of discussions about the test-writing support of every language;
+append-only.
+
+T-1   THE RANDOM STREAM REFUSES WHAT FREEZES OR CUTS IT       (2026-12-12)
+PROBLEM   B-17 of the book writers' report (2026-12-07): every port of
+          'DeterministicStream' (Park-Miller MINSTD, 'state = 48271 *
+          state mod (2^31 - 1)') took its state as 'seed & 0x7FFFFFFF'.
+          A state of 0 is MINSTD's fixed point: seed 0 -- the seed
+          people write first -- and 2^31-1 drew 'v_min' for ever, every
+          'choice' the first element, a GOOD that looked plausible. Seeds
+          that differ above 31 bits gave the same stream. 'next_int'
+          with v_min > v_max drew from nowhere ('next_int(5, 1)' -> 4);
+          a range of more than 2^31-2 values was cut by the modulo.
+          MEASURED (b1a59b7, Python): seed 0 -> [0, 0, 0, 0, 0]; seeds
+          2^32, 2^64, -1 the same; the sweep's GOOD pinned 'seed= 0 -> 0'.
+DECISION  Ruled 2026-12-12, (a): KEEP EVERY STREAM, REFUSE WHAT
+          DEGENERATES. In every port:
+            the seed       an integer in 1..2147483646; another refused:
+                           "DeterministicStream: seed <s> outside
+                           1..2147483646 -- 0 and 2147483647 freeze the
+                           stream, a larger seed would repeat another's"
+            next_int       v_min <= v_max ("next_int: v_min <a> > v_max
+                           <b>"), at most 2147483646 values ("next_int:
+                           [<a>, <b>] holds more than 2147483646 values")
+          Each port in its language's way: Python ValueError, node
+          RangeError, Java IllegalArgumentException, Go and Rust panic,
+          Perl die, Guile and Haskell error, Erlang erlang:error, Prolog
+          a domain_error, PowerShell throw, C (and C++ through it) and
+          Fortran a line on stderr and abort / 'error stop 2', bash a
+          line on stderr and 'exit 2', VHDL a failing assertion,
+          SystemVerilog $fatal. Every valid seed draws the stream it drew:
+          no GOOD resting on one moves.
+          The cross-language sweep draws seeds 1..16 (0..15 before); the
+          GOOD every language links to gains seed 16, loses seed 0.
+          MEASURED: python TEST test-deterministic-random.py 'refused',
+          'seed_sweep'; bash 'seed_sweep' (its link).
+GRAVEYARD (b) the report's own proposal -- mix the seed into a state that
+          cannot be zero, draw wide ranges in several steps: every stream
+          of every language changes, 129 GOOD files move; weighed and set
+          aside the same day.
+COST      The modulo's bias for wide ranges stays (at most 2147483646
+          values, the bias below one in 2^31 / width). The ports other
+          than Python and bash were not compiled on the measuring
+          machine (their toolchains absent there): their checks are read,
+          not run, until a machine with the toolchains runs their pages.

@@ -139,7 +139,11 @@ class Store:
         """
         path = self.candidate_path(test, choice, subject)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="") as fh:
+        #  A FILE SUBJECT'S BYTES ARE STORED AS THEY CAME (run O-61):
+        #  what is not UTF-8 travels as escaped surrogates and lands
+        #  as the very bytes.
+        with open(path, "w", encoding="utf-8", errors="surrogateescape",
+                  newline="") as fh:
             fh.write(text)
         #  THE FRESHNESS SIDECAR STAYS ON THE STORE'S GROUND, not
         #  beside the candidate: 'OUT/' carries the run's PRODUCT, and
@@ -174,7 +178,11 @@ class Store:
         if link is not None and not unlink_f:
             raise NominalLinked(link)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="") as fh:
+        #  A FILE SUBJECT'S BYTES ARE STORED AS THEY CAME (run O-61):
+        #  what is not UTF-8 travels as escaped surrogates and lands
+        #  as the very bytes.
+        with open(path, "w", encoding="utf-8", errors="surrogateescape",
+                  newline="") as fh:
             fh.write(text)
         if link is not None: link.unlink()
         return path
@@ -220,7 +228,11 @@ class Store:
         """
         path = self.raw_path(test, choice, subject)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="") as fh:
+        #  A FILE SUBJECT'S BYTES ARE STORED AS THEY CAME (run O-61):
+        #  what is not UTF-8 travels as escaped surrogates and lands
+        #  as the very bytes.
+        with open(path, "w", encoding="utf-8", errors="surrogateescape",
+                  newline="") as fh:
             fh.write(text)
         return path
 

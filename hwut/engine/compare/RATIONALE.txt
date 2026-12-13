@@ -910,3 +910,27 @@ CHECKED   services/TEST test-book-defects-7.sh maths-units, maths-refused
           (the tutorial's 'test-unit-functions.py' laws hold,
           'test-unit-angle.py''s is refused with the reason).
 
+
+C-26  A NUMBER BEGINS WHERE IT WOULD END: THE SAME BOUNDARY AT BOTH ENDS
+      (2026-12-11)
+PROBLEM   B-54 of the book writers' report: the end of a number is
+          guarded by '(?!\w|\.\w)' -- no word character, nor a dot and
+          one, may follow -- so '10.0' is no number inside '10.0.1.10';
+          the start was guarded by '(?<!\w)' alone, and a dot is no word
+          character, so a number began right after '10.0.'. MEASURED
+          (07afff0 + bundle 46): the reading 'ip 10.0.{1.10}', and under
+          the default tolerance 'ip 10.0.1.10' equalled 'ip 10.0.1.1'
+          ([OK]); 'ver v1.{10.2}' likewise.
+DECISION  The start takes the end's boundary: '(?<!\w)(?<!\w\.)' before
+          the sign. A dotted run -- '10.0.1.10', '1.10.2',
+          '192.168.1.10', '1.234.567' -- holds no number and is compared
+          as text; 'version 1.10', 'x .5', '1.5.' keep theirs. No rule
+          about dots is added (the dotted-group rule was struck
+          2026-12-08 20:18): the existing boundary is applied at the
+          start. Ruled with the order of the report's work, 2026-12-11.
+          MEASURED: reading test-pattern_finder.py 'dotted'; 'do',
+          'setup', 'tolerance_id' print the pattern and moved with it.
+COST      A GOOD holding such a dotted run reads it as text now: its text
+          is unchanged, only how it is compared. A writer who grouped
+          digits with dots ('1.234.567') and wanted a value compares
+          text.

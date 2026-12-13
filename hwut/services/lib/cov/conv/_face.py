@@ -48,6 +48,18 @@ def parse(name, usage, argv, write, option_db=None, flag_set=()):
                 write(usage)
                 return None
             target = argv[i + 1]; i += 2
+        elif word == "--cov-dir" or word.startswith("--cov-dir="):
+            #  THE READERS' WORD (B-8): '--cov-dir D' names the directory
+            #  the bare word names -- as 'hwut.affected' and
+            #  'hwut.report.details' take it.
+            if "=" in word:
+                directory_list.append(word.partition("=")[2]); i += 1
+            elif i + 1 >= len(argv):
+                write("REFUSED: '--cov-dir' takes one directory")
+                write(usage)
+                return None
+            else:
+                directory_list.append(argv[i + 1]); i += 2
         elif word in option_db:
             if i + 1 >= len(argv) or found[word] is not None:
                 write("REFUSED: '%s' takes one %s, once"

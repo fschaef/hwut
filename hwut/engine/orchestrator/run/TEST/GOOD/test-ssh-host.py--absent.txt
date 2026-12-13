@@ -1,6 +1,10 @@
 --- first run
-$ hwut.run -p local -p linux   [exit 2]
-    REFUSED: PLATFORM missing: linux -- host 'ci@unknown' does not answer on ssh with the key, or its host key is not known: Host key verification failed.
+$ hwut.run -p local -p linux   [exit 4]
+    DIR  a/TEST
+    START test-a.sh
+    END   test-a.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+    NOTE: platform 'linux' NOT AVAILABLE (check): host 'ci@unknown' does not answer on ssh with the key, or its host key is not known: Host key verification failed.; 1 application(s) not run, not booked; take it out: '--exclude-platform linux'.
     b's book here:  no row
     b's OUT here:   False
     b's OUT there:  False

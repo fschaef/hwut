@@ -179,3 +179,26 @@ COST      No shell: a deploy wanting a pipe states 'sh -c "..."'.
 GRAVEYARD The stage deploy inside each case's provision (o-40 as first
           read: "remembered as StageBuild is"; struck by o-47).
 
+
+O-38  A FAILED BUILD SAYS WHAT THE COMPILER SAID                  (2026-12-12)
+PROBLEM   B-49 of the book writers' report: a build that failed left the
+          compiler's message nowhere. MEASURED (b1a59b7 + bundle 48): a C
+          test, 'make', a typo ('b.nod'): the run said 'no-build [FAIL]'
+          and nothing else -- the build node passed no detail on, unlike
+          the deploy's; 'hwut.play' showed the first of six stderr lines
+          ('test-list.c: In function main:'); 'hwut.help' sent the reader
+          to run the build by hand. 'grep -r "has no member"' over the
+          tree: nothing.
+DECISION  The build keeps what it said: 'TMP/build-<test>.log' in the test
+          directory -- its command, its end (containment, exit) and the
+          last 100 lines of its stderr -- written on every build, the
+          last one standing. Its DETAIL is the line a reader acts on: the
+          first stderr line naming 'error' or 'fatal', the last line
+          where none does, with the log's name -- shown in the run's hint
+          (the build node now passes it on), by 'hwut.play' ('build
+          said: ...'), and 'hwut.help''s no-build paragraph names the
+          log. Ruled with the order of the report's work, 2026-12-11.
+          MEASURED: operations test-build-log.py (new): the run, play, help.
+COST      The log is in 'TMP/', which a TEST directory's '.gitignore'
+          already ignores. A build's stdout (make's echo) is not kept:
+          the procsitter keeps stderr, where compilers write.

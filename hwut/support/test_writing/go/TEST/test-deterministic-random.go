@@ -165,8 +165,8 @@ func runUnchosen() {
 }
 
 func runSeedSweep() {
-	banner("first next_int(0, 1000000) per seed 0..15")
-	for seed := 0; seed < 16; seed++ {
+	banner("first next_int(0, 1000000) per seed 1..16")
+	for seed := 1; seed <= 16; seed++ {
 		s := dr.New(int64(seed))
 		fmt.Printf("seed=%2d -> %d\n", seed, s.NextInt(0, 1000000))
 	}

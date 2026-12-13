@@ -1,12 +1,12 @@
 
 --- --since=2 ---
-REFUSED: '--since=2': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- or one of: today, yesterday, last-week, last-month, a weekday, a month
+REFUSED: '--since=2': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- a date, as in '2026-12-01', or one of: today, yesterday, last-week, last-month, a weekday, a month
 
 --- --since=xh ---
-REFUSED: '--since=xh': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- or one of: today, yesterday, last-week, last-month, a weekday, a month
+REFUSED: '--since=xh': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- a date, as in '2026-12-01', or one of: today, yesterday, last-week, last-month, a weekday, a month
 
 --- --since= ---
-REFUSED: '--since=': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- or one of: today, yesterday, last-week, last-month, a weekday, a month
+REFUSED: '--since=': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- a date, as in '2026-12-01', or one of: today, yesterday, last-week, last-month, a weekday, a month
 
 --- --since ---
 REFUSED: '--since' stands without a point; write '--since=2h' or '--since=yesterday'
@@ -18,10 +18,10 @@ REFUSED: '--until' stands without a point; write '--until=2h' or '--until=yester
 REFUSED: '--glob' stands without a target
 
 --- --since=-1h ---
-REFUSED: '--since=-1h': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- or one of: today, yesterday, last-week, last-month, a weekday, a month
+REFUSED: '--since=-1h': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- a date, as in '2026-12-01', or one of: today, yesterday, last-week, last-month, a weekday, a month
 
 --- --until=noon ---
-REFUSED: '--until=noon': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- or one of: today, yesterday, last-week, last-month, a weekday, a month
+REFUSED: '--until=noon': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- a date, as in '2026-12-01', or one of: today, yesterday, last-week, last-month, a weekday, a month
 
 --- --fail --pass ---
 REFUSED: '--fail' beside '--pass' can want nothing

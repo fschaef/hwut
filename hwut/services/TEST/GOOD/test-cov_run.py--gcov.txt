@@ -1,0 +1,51 @@
+$ hwut.cov.run --dont-ask -o <out>
+    | DIR  suite/TEST
+    | BUILD build[make test-g.c]                                                 ||1
+    | BUILT build[make test-g.c] ........................................ [REC]  ||1
+    | START test-g.c  one                                                        ||1
+    | END   :         one ......................................... [REC] [ ]    ||0
+    | START :         two                                                        ||1
+    | END   :         two ......................................... [REC] [ ]    ||0
+    | 
+    | ==============================================================================
+    | DIRECTORIES                                          2 rec, 0 no rec, <h:m:s>
+    | ------------------------------------------------------------------------------
+    |    suite/TEST . . . . . . . . . . . . . . . . . . . . . .  [COMPLETE]      2/2
+    | ==============================================================================
+    | 
+    | RESULTS: 2 rec, 0 no rec, <s> [sec], <s> [sec] total
+    | |                                    rec                                     |
+    | COVERAGE DATA: <root>/out -- 2 test run(s), 1 source file(s)
+    [status 0]
+    one: covered lines [5, 6, 7, 11, 12, 14, 15]
+    two: covered lines [8, 9, 10, 11, 12, 13, 14, 15]
+    left in the test directory: nothing
+$ hwut.cov.run --dont-ask -o <out>
+    | DIR  suite/TEST
+    | BUILD build[make test-g.c]                                                 ||1
+    | BUILT build[make test-g.c] ........................................ [REC]  ||1
+    | START test-g.c  one                                                        ||1
+    | END   :         one ......................................... [REC] [ ]    ||0
+    | START :         two                                                        ||1
+    | END   :         two ......................................... [REC] [ ]    ||0
+    | 
+    | ==============================================================================
+    | DIRECTORIES                                          2 rec, 0 no rec, <h:m:s>
+    | ------------------------------------------------------------------------------
+    |    suite/TEST . . . . . . . . . . . . . . . . . . . . . .  [COMPLETE]      2/2
+    | ==============================================================================
+    | 
+    | RESULTS: 2 rec, 0 no rec, <s> [sec], <s> [sec] total
+    | |                                    rec                                     |
+    | COVERAGE DATA: <root>/out -- 2 test run(s), 1 source file(s)
+    [status 0]
+    one: covered lines [5, 6, 7, 11, 12, 14, 15]
+    two: covered lines [8, 9, 10, 11, 12, 13, 14, 15]
+    left in the test directory: nothing
+  OK  : every case left a record, twice
+  OK  : choice 'one' holds the body of 'one()' and not of 'two()'
+  OK  : choice 'two', run after 'one', holds 'two()' and not 'one()'
+  OK  : a second coverage run reads as the first: nothing carried over
+  OK  : no counter and no annotation is left in the test directory
+SUCCESS: each record of a compiled test holds what its own run reached, and the test directory holds what the author built.
+<hwut-end>

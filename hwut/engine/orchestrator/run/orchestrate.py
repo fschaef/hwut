@@ -35,6 +35,7 @@ from dataclasses import dataclass, replace
 from datetime    import datetime, timezone
 
 from ...bookkeeper.api       import Bookkeeper, DirectoryBusy
+from ....auxiliary.directory_mutex import holder_text
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
@@ -246,10 +247,14 @@ class CDirectoryWork:
         #  in the count.
         for fault in entry.fault_tuple:
             emit("fault", directory=directory, text=str(fault))
-        unstood = unstood_tuple(
-                      os.path.normpath(os.path.join(self.root, directory)),
-                      entry.app_set, entry.fault_tuple,
-                      entry.conf_fault_tuple)
+        unstood, aside = selected_unstood(self.root, entry)
+        #  ANOTHER TEST'S ORPHAN IN A RUN THAT DID NOT SELECT IT (B-28):
+        #  said, not counted -- it fails where its test is selected.
+        for name, _verdict in aside:
+            emit("warning", text="NOTE  %s: %s in the book, no such %s "
+                 "-- not selected here; it fails where its test runs"
+                 % (directory, name,
+                    "choice" if " " in name else "test"))
         for report in entry.report_tuple:
             #  NOT EMPTY WHERE THE BOOK ANSWERS: a test or choice the book
             #  records and the tree no longer declares is a case of the
@@ -344,9 +349,10 @@ class CDirectoryWork:
             lock = self.bookkeeper.held()
             try:
                 lock.__enter__()
-            except DirectoryBusy:
+            except DirectoryBusy as busy:
                 raise DirectoryBusy(
-                    "the directory '%s' is held by a live process" % path)
+                    "the directory '%s' is held by a live process%s"
+                    % (path, holder_text(getattr(busy, "pid", None))))
             self.lock  = lock
             dispatcher = self.dispatcher_factory(
                              path, entry, bookkeeper=self.bookkeeper)
@@ -716,7 +722,10 @@ class CTreeScheduler:
                      text="the record of '%s' from host '%s' was not "
                           "booked: %s" % (message.get("test"), name, error))
 
-        #  ITS CHECK PASSED BEFORE THE RUN ('orchestrate').
+        #  ITS CHECK, FIRST (run O-59): not available, the part is the
+        #  platform's -- not run, not booked, the NOTE, exit 4.
+        result = await loop.run_in_executor(None, host.check)
+        if not result.good_f: return failed("check", result)
         result = await loop.run_in_executor(None, host.setup)
         if not result.good_f: return failed("setup", result)
         result = await loop.run_in_executor(None, host.launch, 1)
@@ -745,11 +754,7 @@ class CTreeScheduler:
                             + list(tree_plan.gone_tuple),
              task_n=sum(len(entry.plan)
                         + len(no_good_file_tuple(entry.refused_tuple))
-                        + len(unstood_tuple(
-                              os.path.normpath(os.path.join(tree_plan.root,
-                                                            entry.directory)),
-                              entry.app_set, entry.fault_tuple,
-                              entry.conf_fault_tuple))
+                        + len(selected_unstood(tree_plan.root, entry)[0])
                         for entry in tree_plan)
                     + len(tree_plan.gone_tuple))
         for fault in tree_plan.fault_tuple:
@@ -814,10 +819,11 @@ class CTreeScheduler:
             platform_db, lambda line: emit("warning", text=line))
 
         def step_notify(kind, node, state=None, cause=None, record=None):
-            """RETURN: None. A step that ended BAD: a SETUP or LAUNCH
-            leaves its platform's cases skipped, unbooked (ruled
-            2026-12-08 (a), like NOT FUNCTIONAL) -- said with their count
-            at the run's end; any other step (SHUTDOWN) said at once.
+            """RETURN: None. A step that ended BAD: a CHECK, SETUP or
+            LAUNCH leaves its platform's cases skipped, unbooked (ruled
+            2026-12-08 (a), like NOT FUNCTIONAL; CHECK ruled 2026-12-11,
+            run O-59) -- said with their count at the run's end; any
+            other step (SHUTDOWN) said at once.
             Each is the console's NOTE after RESULTS (spec/50 s.6)."""
             if kind != "ended" or state is not E_TaskState.ENDED_BAD:
                 return
@@ -825,7 +831,8 @@ class CTreeScheduler:
             remedy  = (record.detail if record else None) \
                       or "no reason given"
             log     = record.log if record else None
-            if node.kind in (E_TaskKind.SETUP, E_TaskKind.LAUNCH):
+            if node.kind in (E_TaskKind.CHECK, E_TaskKind.SETUP,
+                             E_TaskKind.LAUNCH):
                 broken_db.setdefault(node.platform,
                                      [remedy, 0, failure,
                                       node.kind.name.lower(), log])
@@ -1197,6 +1204,37 @@ def unstood_tuple(directory, app_set, fault_tuple, conf_fault_tuple=()):
         key=lambda pair: tuple(pair[0].partition(" ")[::2])))
 
 
+def selected_unstood(root, entry):
+    """
+    RETURN: (tuple, tuple), the directory's unstood cases ('unstood_tuple')
+            split in two -- [0] those of a test the run selected, every
+            broken header or configuration, or all where the run selected
+            every test the directory declares, or none: they fail,
+            counted; [1] the book's orphans of a test it did not select:
+            said as a NOTE, not counted (B-28).
+    """
+    unstood = unstood_tuple(os.path.normpath(os.path.join(root,
+                                                          entry.directory)),
+                            entry.app_set, entry.fault_tuple,
+                            entry.conf_fault_tuple)
+    declared = {app.source_file for app in entry.app_set} \
+               if entry.app_set is not None else set()
+    selected = {node.file for node in entry.plan
+                if getattr(node, "kind", None) is E_TaskKind.TEST}
+    selected |= {name.partition(" ")[0]
+                 for name, _ in entry.refused_tuple}
+    if not selected or declared <= selected:
+        return unstood, ()
+    #  ONLY THE BOOK'S ORPHANS are set aside: a header or a configuration
+    #  that does not read fails whatever the selection.
+    def aside_f(pair):
+        """RETURN: bool, 'pair' is an orphan of a test not selected."""
+        return pair[1] in ("test-vanished", "test-choice-vanished") \
+               and pair[0].partition(" ")[0] not in selected
+    return tuple(p for p in unstood if not aside_f(p)), \
+           tuple(p for p in unstood if aside_f(p))
+
+
 def _walked(root, wish):
     """
     RETURN: tuple, what the walk below 'root' decided for 'wish' --
@@ -1532,9 +1570,10 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     if configuration_list:
         raise PlatformRefused(("\n" + " " * 9).join(configuration_list))
     #  THE PLATFORMS THE RUN'S APPLICATIONS RUN ON (plan/50 PF-C, PF-3):
-    #  each other than 'local' CHECKED before the run begins -- one not
-    #  available stops the run (U-50, D-6); its setup, launch and
-    #  shutdown are tasks of the run plan ('run_plan.platform_step_of').
+    #  each checked by its CHECK task in the run -- one not available is
+    #  skipped, exit 4 (run O-59; it stopped the run before, U-50, D-6);
+    #  its setup, launch and shutdown are tasks of the run plan too
+    #  ('run_plan.platform_step_of').
     #  Each application of one lays its toolbox over its calls
     #  ('env_db').
     tree_plan, made_list = _provided(tree_plan, defined, outermost)
@@ -1557,16 +1596,12 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
         if mine_n:
             not_run_n += mine_n
             said_list.append(decision)
-    #  A REMOTE HOST IS CHECKED BEFORE THE RUN TOO (U-49, U-50, D-6): one
-    #  not available stops the run, as any platform.
-    host_part_list, missing_list = [], []
+    #  A REMOTE HOST IS CHECKED IN ITS PART (ruled 2026-12-11, run O-59):
+    #  one not available is skipped, the NOTE, exit 4 -- as any platform.
+    host_part_list = []
     for name, test_set in sorted(host_part_db.items()):
-        host    = platform_of(defined, name, outermost)
-        checked = host.check()
-        if not checked.good_f: missing_list.append((name, checked.remedy))
-        host_part_list.append((name, host, tuple(sorted(test_set))))
-    if missing_list:
-        raise PlatformMissing(missing_text(missing_list, []))
+        host_part_list.append((name, platform_of(defined, name, outermost),
+                               tuple(sorted(test_set))))
     return replace(tree_plan,
                    warning_tuple = tree_plan.warning_tuple + note_tuple,
                    not_run_tuple = tuple(said_list),
@@ -1629,29 +1664,24 @@ def _provided(tree_plan, defined, outermost):
     """
     RETURN: (CTreePlan, list of str), 'tree_plan' with its
             'platform_tuple' -- one Platform per platform a TEST node
-            runs on, in the order they are met, its CHECK passed,
-            UNPREPARED; 'local' only where its entry states a step
-            script (run O-57) -- and each entry's 'env_db' --
+            runs on, in the order they are met, UNPREPARED; 'local'
+            only where its entry states a step script (run O-57) -- and each entry's 'env_db' --
             source file -> what its platform lays over its calls --; and
             the lines the checks said (none, today).
 
-    Raises PlatformMissing where a platform's check fails: the run stops
-    before it begins (U-50, D-6).
+    A PLATFORM WHOSE CHECK FAILS IS NOT REFUSED HERE (ruled 2026-12-11,
+    run O-59; U-50, D-6 before): its CHECK task fails in the run, its
+    cases are skipped, unbooked, the NOTE, exit 4 -- the machine's state,
+    not the author's fault.
     """
-    platform_db, line_list, missing_list, detail_list = {}, [], [], []
+    platform_db, line_list = {}, []
     for entry in tree_plan:
         for node in entry.plan:
             name = getattr(node, "platform", None) or platforms.LOCAL
             if node.kind is not E_TaskKind.TEST or name in platform_db \
                or (name == platforms.LOCAL and not _local_scripted_f(defined)):
                 continue
-            platform = platform_of(defined, name, outermost)
-            checked  = platform.check()
-            platform_db[name] = platform
-            if not checked.good_f:
-                missing_list.append((name, checked.remedy))
-    if missing_list:
-        raise PlatformMissing(missing_text(missing_list, detail_list))
+            platform_db[name] = platform_of(defined, name, outermost)
     entry_list = []
     for entry in tree_plan:
         env_db = {node.file: platform_db[node.platform].env_overlay()

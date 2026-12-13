@@ -1,0 +1,5 @@
+$ run --plain   [exit 1]
+    END   test-u.sh ......................................... not-utf8 [FAIL]
+    RESULTS: 0 ok, 1 fail, <t>
+SUCCESS: stdout that is not UTF-8 is never recorded, and fails.
+<hwut-end>

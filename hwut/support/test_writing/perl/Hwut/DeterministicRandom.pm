@@ -66,13 +66,22 @@ sub new {
     # RETURN: Hwut::DeterministicStream, seeded with 'seed' (0x42 where none).
     my ($class, $seed) = @_;
     $seed //= 0x42;
-    return bless { state => $seed & 0x7FFFFFFF }, $class;
+    # A SEED IN 1..2147483646 (B-17): 0 and 2^31-1 freeze the stream, a
+    # larger one repeated another's.
+    die "DeterministicStream: seed $seed outside 1..2147483646 -- 0 and "
+      . "2147483647 freeze the stream, a larger seed would repeat "
+      . "another's\n"
+        unless $seed =~ /^\d+$/ && $seed >= 1 && $seed <= 2147483646;
+    return bless { state => $seed }, $class;
 }
 
 sub next_int {
     # RETURN: integer, uniform in [v_min, v_max]. The state steps even where
     #         the range is a single value.
     my ($self, $v_min, $v_max) = @_;
+    die "next_int: v_min $v_min > v_max $v_max\n" if $v_min > $v_max;
+    die "next_int: [$v_min, $v_max] holds more than 2147483646 values\n"
+        if $v_max - $v_min + 1 > 2147483646;
     $self->{state} = (48271 * $self->{state}) % $MODULUS;
     return $v_min if $v_min == $v_max;
     return $v_min + ($self->{state} % ($v_max - $v_min + 1));

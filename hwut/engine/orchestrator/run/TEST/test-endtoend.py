@@ -91,6 +91,7 @@ ______________________________________________________________________________
 """
 import asyncio
 import json
+import re
 import os
 import shutil
 import sys
@@ -247,11 +248,19 @@ def run(root, record=None):
 
 
 def show(event_list):
-    """RETURN: None. Every event as one sorted JSON line."""
+    """RETURN: None. Every event as one sorted JSON line -- a build's
+    'detail' with its line masked: the words are make's, which differ
+    between versions; that a detail names the log is hwut's (operations
+    O-38)."""
     for item in event_list:
-        if item is None: print("    None")
-        else:            print("    %s" % json.dumps(item,
-                                                     sort_keys=True))
+        if item is None:
+            print("    None")
+            continue
+        if "detail" in item and str(item["detail"]).endswith(".log)"):
+            item = dict(item, detail=re.sub(r"^.* \((TMP/[^)]*)\)$",
+                                            r"<the build's line> (\1)",
+                                            item["detail"]))
+        print("    %s" % json.dumps(item, sort_keys=True))
 
 
 def test_stream():

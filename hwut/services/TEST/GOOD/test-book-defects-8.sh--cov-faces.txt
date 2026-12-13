@@ -1,0 +1,9 @@
+$ hwut.cov.conv.to_json --cov-dir $WORK/nodir [exit 1]
+FAULT: '$WORK/nodir' is no directory
+$ hwut.cov.conv.to_json --cov-dir=$WORK/nodir [exit 1]
+FAULT: '$WORK/nodir' is no directory
+$ hwut.cov.conv.to_humans no-such.cover [exit 1]
+FAULT: 'no-such.cover' cannot be read -- No such file or directory
+$ hwut.cov.conv.to_humans calc.py [exit 1]
+FAULT: 'calc.py' is no coverage record -- a record ends in '.cover' (<the decoder's words>)
+<hwut-end>

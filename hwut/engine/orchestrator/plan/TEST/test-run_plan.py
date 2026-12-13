@@ -56,9 +56,11 @@ ranks    'big chunk first' over stated durations: the application
 steps    THE PLATFORMS' STEPS (spec/50 section 4; plan/50 PF-3, P-D9 ..
          P-D12): beta's applications on 'linux', the others on 'local'.
          check[linux], start-tests, setup[linux], launch[linux 1],
-         shutdown[linux 1] ranked FIRST (D-7); check ==> start-tests ==>
-         setup ==> launch ==> beta's tests (and shutdown); start-tests
-         ==> every other node; beta's tests -> shutdown. The flow at one
+         shutdown[linux 1] ranked FIRST (D-7); check -> start-tests,
+         check ==> setup ==> launch ==> beta's tests (and shutdown);
+         start-tests ==> every other node; beta's tests -> shutdown. A
+         check that fails takes its own platform alone (run O-59:
+         'check ==> start-tests ==> setup' before). The flow at one
          job: the check and the gate, the setup and launch at once,
          then the rest; shutdown after beta's last test. No platform
          other than 'local': no step at all.

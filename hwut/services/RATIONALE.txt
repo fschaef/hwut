@@ -9217,3 +9217,57 @@ TESTS     'services/TEST/test-urgency.sh early-term' (new); 'endings'
           unchanged.
 GRAVEYARD Making the page wait a fixed time before it signals: no time
           is long enough on a loaded machine.
+
+E-243  THE BOOK WRITERS' REPORT OF 2026-12-06/08: THE SMALL FIXES (2026-12-12)
+PROBLEM   Items of 'BUGS-AND-REQUESTS-coverage-2026-12-06' that stood on
+          b1a59b7 + bundle 50, measured one by one, each a refusal or a
+          word missing or wrong; none asks a design question.
+DECISION  One law each, the fix where the fault is:
+          B-10  'hwut.accept': stderr that spoke refuses ITS choice; the
+                clean ones beside it are blessed; exit 1 (one local fault
+                holds back no unrelated result).
+          B-11  a candidate holding the very bytes of its nominal is
+                'already GOOD', exit 0 -- nothing is written.
+          B-30  an 'eq_pattern' is compiled where the header is read
+                (compare's engine, 'regex'); one that does not compile
+                is a TYPE fault with its position.
+          B-35  a file of 'output' the run did not write is named, on
+                both roads ("'x.log', named in 'output', was not
+                written").
+          B-24  a call ended by a signal says it on its line ('exit -11
+                (killed by SIGSEGV)'), and 'hwut.play' says the cut was
+                the signal's.
+          B-22  an '--exclude-platform' no directory requires gets the
+                '-p' NOTE's sibling: nothing is taken out.
+          B-27  'hwut.pype' names a script that does not stand; its stdin
+                reads with universal line ends, as a file argument does.
+          B-25  'hwut.rename' and 'hwut.remove': the end of the input is
+                no answer -- refused, '--dont-ask' named, exit 2. A
+                piped 'y' still answers.
+          F-14  a lower-case operator is said to be read as a label;
+                "ASCII letters".
+          B-28  an orphan book row of a test the run did not select is a
+                NOTE, not a failure; where every declared test of the
+                directory is selected, it fails as before.
+          B-20  a stdout GOOD that is not UTF-8 is 'nominal-not-utf8
+                [FAIL]' ("GOOD not UTF-8"), the file, line, column and
+                byte in its HINT; the other cases run. stdout is UTF-8
+                by rule (run O-60), so no recording writes one.
+          B-41  a block or a list where a 'platform' entry takes one
+                value is said as such; 'caps' is pointed to run O-45.
+          B-8   the converters take '--cov-dir D' and '--cov-dir=D'.
+          B-9   'to_humans' names a file it cannot read, and a file that
+                is no coverage record.
+          F-13  a point ('--since', '--until') may be a date, 'YYYY-MM-DD',
+                its 00:00 UTC.
+          B-15  'DirectoryBusy' names the holder's pid. SIGTERM was
+                measured to end the tests within the launcher's forward
+                delay (E-242); the report's measurement came before it.
+          B-18  (support/test_writing python) 'choice([])', 'sample'
+                beyond its population, 'coin' outside [0, 1], a negative
+                sigma, lower > upper: ValueError naming the argument; no
+                draw is taken, so no stream moves.
+          MEASURED: services test-book-defects-8.sh, one choice each;
+          python test-deterministic-random.py 'refused'.
+COST      New words in pages that show these lines. The other ports of
+          'deterministic_random' keep their behaviour for B-18.

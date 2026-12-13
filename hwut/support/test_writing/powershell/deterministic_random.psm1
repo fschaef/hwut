@@ -46,14 +46,25 @@ class DeterministicStream {
     <# RETURN: DeterministicStream seeded with 0x42. #>
     DeterministicStream() { $this.state = 0x42 }
 
-    <# RETURN: DeterministicStream seeded with 'seed'; the state is 'seed -band 0x7FFFFFFF'. #>
-    DeterministicStream([long]$seed) { $this.state = $seed -band 0x7FFFFFFFL }
+    <# RETURN: DeterministicStream seeded with 'seed', in 1..2147483646;
+       another seed throws (B-17): 0 and 2^31-1 freeze the stream, a larger
+       one repeated another's. #>
+    DeterministicStream([long]$seed) {
+        if ($seed -lt 1 -or $seed -gt 2147483646) {
+            throw "DeterministicStream: seed $seed outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's"
+        }
+        $this.state = $seed
+    }
 
     <#
     RETURN: long, uniform in [v_min, v_max]. The state steps even where the
             range is a single value.
     #>
     [long] NextInt([long]$v_min, [long]$v_max) {
+        if ($v_min -gt $v_max) { throw "next_int: v_min $v_min > v_max $v_max" }
+        if ($v_max - $v_min -ge 2147483646) {
+            throw "next_int: [$v_min, $v_max] holds more than 2147483646 values"
+        }
         $this.state = (48271L * $this.state) % 2147483647L
         if ($v_min -eq $v_max) { return $v_min }
         return $v_min + ($this.state % ($v_max - $v_min + 1))

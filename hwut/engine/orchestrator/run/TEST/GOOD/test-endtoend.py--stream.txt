@@ -6,7 +6,7 @@
     {"directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "task": "test-m.sh", "task_kind": "TEST", "verdict": "misdep", "when": "T04"}
     {"directory": "suite/TEST", "format": 1, "good": true, "kind": "frame", "role": "on_entry", "when": "T05"}
     {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "build[make test-built.c]", "task_kind": "BUILD", "when": "T06"}
-    {"directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "report": "build-failed", "task": "build[make test-built.c]", "task_kind": "BUILD", "verdict": "build-failed", "when": "T07"}
+    {"detail": "<the build's line> (TMP/build-test-built.c.log)", "directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "report": "build-failed", "task": "build[make test-built.c]", "task_kind": "BUILD", "verdict": "build-failed", "when": "T07"}
     {"cause": "build[make test-built.c]", "directory": "suite/TEST", "format": 1, "good": false, "kind": "run-ended", "task": "test-built.c", "task_kind": "TEST", "verdict": "unsupported", "when": "T08"}
     {"directory": "suite/TEST", "format": 1, "kind": "run-begun", "task": "test-app.sh a", "task_kind": "TEST", "when": "T09"}
     {"directory": "suite/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "test-app.sh a", "task_kind": "TEST", "verdict": "ok", "when": "T10"}

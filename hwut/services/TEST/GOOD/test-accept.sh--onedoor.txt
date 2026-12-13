@@ -1,6 +1,5 @@
 --- off a terminal: the refusal, and the way out
 STATUS: 1
-        merge required test-ok.sh .stdout
         merge required test-two.sh a .stdout
         merge required test-two.sh b .stdout
     first blessing => hwut.merge; or '--force' to overwrite the pole.

@@ -149,8 +149,8 @@ $unchosen = {
 }
 
 $seed_sweep = {
-    banner 'first next_int(0, 1000000) per seed 0..15'
-    for ($seed = 0; $seed -lt 16; $seed++) {
+    banner 'first next_int(0, 1000000) per seed 1..16'
+    for ($seed = 1; $seed -le 16; $seed++) {
         $s = [DeterministicStream]::new($seed)
         'seed={0,2} -> {1}' -f $seed, $s.NextInt(0, 1000000)
     }

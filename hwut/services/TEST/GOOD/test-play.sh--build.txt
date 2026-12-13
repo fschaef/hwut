@@ -3,6 +3,7 @@ STDOUT {
     FAULT: the build failed (build-failed) -- missing: app
       build      containment fail-completed   exit 2   wall <t>s
                  stderr tail (2 line(s)) | first: 'error: no such header'
+      build said: error: no such header (TMP/build-test-built.sh.log)
     NOT RECORDED: the run did not complete, and a partial subject is never stored as if whole
 }
 <hwut-end>

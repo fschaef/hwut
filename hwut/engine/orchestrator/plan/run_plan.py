@@ -18,14 +18,18 @@ PURPOSE: THE RUN PLAN -- the ONE plan of a run (spec/49 section 3; U-46,
     5. THE PLATFORMS' STEPS (spec/50 section 4; plan/50 PF-3), for every
        platform other than 'local' a TEST node runs on:
 
-           check(P) ==> start-tests                     (one start-tests)
-           start-tests ==> setup(P) ==> launch(P 1)
+           check(P) -> start-tests                      (one start-tests)
+           check(P) ==> setup(P) ==> launch(P 1)
            launch(P 1) ==> every task bound to P        TEST on P, and
                                                         what supports it
            start-tests ==> every other task             (the FRAME too)
            every task bound to P -> shutdown(P 1)       ('==>' launch too)
 
-       ranked BEFORE every other node (D-7): a container's setup starts
+       Every check ends before a test starts; a check that fails takes
+       its own platform's steps and tests with it, nothing else (ruled
+       2026-12-11, run O-59: 'check ==> start-tests' before, and one
+       platform not available skipped every case of the tree).
+       Ranked BEFORE every other node (D-7): a container's setup starts
        at once and the local tests fill the rest. 'local' is a platform
        like every other (run O-57): its steps are planned where its entry
        states a script, a test naming no platform bound to it; with no
@@ -171,8 +175,8 @@ def platform_step_of(platform_name_tuple, node_list, link_list,
         shutdown = CTask.step(E_TaskKind.SHUTDOWN, name, 1)
         step_list += [check, setup, launch, shutdown]
         step_link_list += [
-            CPlanLink(E_LinkKind.SUPPORTS, check.key(), gate.key()),
-            CPlanLink(E_LinkKind.SUPPORTS, gate.key(), setup.key()),
+            CPlanLink(E_LinkKind.ORDERING, check.key(), gate.key()),
+            CPlanLink(E_LinkKind.SUPPORTS, check.key(), setup.key()),
             CPlanLink(E_LinkKind.SUPPORTS, setup.key(), launch.key()),
             CPlanLink(E_LinkKind.SUPPORTS, launch.key(), shutdown.key())]
         if name in teardown_set:

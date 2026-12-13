@@ -38,7 +38,8 @@
 #           no platform (P-4); its OUT stands THERE, not here; exit 0.
 # resend    two runs: the daemon sent in the first, not in the second --
 #           the host's copy answers the same sha256.
-# absent    the host key unknown: NOT AVAILABLE, refused, exit 2.
+# absent    the host key unknown: NOT AVAILABLE, the part skipped, not
+#           booked, the NOTE, exit 4; a runs (ruled 2026-12-11, run O-59; refused, exit 2 before).
 # nodaemon  'system = "windows-amd64"', the cache empty, no index: NOT
 #           PROVIDED, the remedy names 'hwut.daemon.build'; a runs; exit 4.
 # setup     the 'setup' script fails there: NOT PROVIDED, exit 4.

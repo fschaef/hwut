@@ -1,0 +1,6 @@
+$ hwut.pype nope.pype [exit 2]
+REFUSED: no script 'nope.pype' -- the file does not stand
+$ hwut.pype r.pype < in.txt
+'x'
+'y'
+<hwut-end>

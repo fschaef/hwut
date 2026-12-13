@@ -15,3 +15,5 @@ build/
 zz-trash.tgz
 **/hwut-wallflowers.txt
 **/benchmark.log
+# A platform's step log (U-77), written where a step fails: machine-local.
+TMP/platform-*.log

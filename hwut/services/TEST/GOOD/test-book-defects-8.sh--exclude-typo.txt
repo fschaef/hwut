@@ -1,0 +1,3 @@
+$ hwut.run --plain --exclude-platform nosuch [exit 1]
+NOTE  --exclude-platform nosuch: no directory below requires it -- nothing is taken out
+<hwut-end>

@@ -31,7 +31,10 @@
 // _____________________________________________________________________________
 package deterministicrandom
 
-import "math"
+import (
+	"fmt"
+	"math"
+)
 
 // SelectionMarker remembers which candidates were chosen at one selection
 // site; caller-owned, one per site.
@@ -67,9 +70,16 @@ type DeterministicStream struct {
 
 // New
 //
-// RETURN: *DeterministicStream, standing at 'seed' (its low 31 bits).
+// RETURN: *DeterministicStream, standing at 'seed', in 1..2147483646;
+// another seed panics (B-17): 0 and 2^31-1 freeze the stream, a larger
+// one repeated another's.
 func New(seed int64) *DeterministicStream {
-	return &DeterministicStream{State: seed & 0x7FFFFFFF}
+	if seed < 1 || seed > 2147483646 {
+		panic(fmt.Sprintf("DeterministicStream: seed %d outside "+
+			"1..2147483646 -- 0 and 2147483647 freeze the stream, a "+
+			"larger seed would repeat another's", seed))
+	}
+	return &DeterministicStream{State: seed}
 }
 
 // NextInt
@@ -77,6 +87,13 @@ func New(seed int64) *DeterministicStream {
 // RETURN: int, uniform in [vMin, vMax]; the state steps even where the range
 // is one value (then 'vMin' is returned).
 func (self *DeterministicStream) NextInt(vMin, vMax int) int {
+	if vMin > vMax {
+		panic(fmt.Sprintf("next_int: v_min %d > v_max %d", vMin, vMax))
+	}
+	if int64(vMax)-int64(vMin) >= 2147483646 {
+		panic(fmt.Sprintf("next_int: [%d, %d] holds more than 2147483646 "+
+			"values", vMin, vMax))
+	}
 	self.State = (48271 * self.State) % 2147483647
 	if vMin == vMax {
 		return vMin

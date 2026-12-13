@@ -85,6 +85,7 @@ DESCRIPTION
        passes is decided above.
 ______________________________________________________________________________
 """
+import codecs
 import re
 from   dataclasses import dataclass
 from   pathlib     import Path
@@ -228,30 +229,68 @@ def application_argv(configuration, choice_name):
     return argv
 
 
-async def read_all(reader, on_line=None):
+#  A BYTE THAT IS NOT UTF-8, SHOWN (B-12): '((\xff))' -- the analogy's
+#  brackets, the byte's value; never stored.
+def _marked(error):
+    """RETURN: (str, int), the bytes 'error' could not decode, each as
+    '((\\x<hex>))', and where decoding resumes."""
+    return ("".join("((\\x%02x))" % b
+                    for b in error.object[error.start:error.end]),
+            error.end)
+
+
+codecs.register_error("hwut-mark", _marked)
+
+
+def marked_line(raw):
+    """RETURN: str, the bytes 'raw' decoded as UTF-8, every byte that is
+    not UTF-8 shown as '((\\x<hex>))'."""
+    return raw.decode("utf-8", errors="hwut-mark")
+
+
+def utf8_fault_of(text):
+    """
+    RETURN: str, what is not UTF-8 in 'text' -- decoded with
+            'surrogateescape' -- "<n> byte(s), first at line <l>, column
+            <c> (0x<hex>)".
+            None, where every byte was UTF-8.
+    """
+    found = [(i, ch) for i, ch in enumerate(text)
+             if "\udc80" <= ch <= "\udcff"]
+    if not found: return None
+    at, ch = found[0]
+    line = text.count("\n", 0, at) + 1
+    column = at - (text.rfind("\n", 0, at) + 1) + 1
+    return "%i byte(s), first at line %i, column %i (0x%02x)" \
+           % (len(found), line, column, ord(ch) - 0xdc00)
+
+
+async def read_all(reader, on_line=None, errors="replace"):
     """RETURN: str, everything the reader yields, to EOF.
 
     'on_line' is a TAP (services E-83): where given, every RAW line is
     handed to it AS IT ARRIVES, decoded, newline kept -- the live pane
     of 'hwut.play'. Without it the reader is drained in blocks, as it
-    always was; the product is byte-identical either way.
+    always was; the product is byte-identical either way. 'errors' is
+    the decoding's: 'surrogateescape' for stdout keeps every byte that is
+    not UTF-8 distinct (B-12); the tap shows it marked.
     """
     if on_line is None:
         chunk_list = []
         while not reader.at_eof():
             data = await reader.read(4096)
             if data: chunk_list.append(data)
-        return b"".join(chunk_list).decode("utf-8", errors="replace")
+        return b"".join(chunk_list).decode("utf-8", errors=errors)
     line_list = []
     while not reader.at_eof():
         raw = await reader.readline()
         if not raw: break
         line_list.append(raw)
-        on_line(raw.decode("utf-8", errors="replace"))
-    return b"".join(line_list).decode("utf-8", errors="replace")
+        on_line(marked_line(raw))
+    return b"".join(line_list).decode("utf-8", errors=errors)
 
 
-async def read_all_timed(reader, on_line=None):
+async def read_all_timed(reader, on_line=None, errors="replace"):
     """
     RETURN: (str, tuple), everything the reader yields, and the DELTA
             time before each line, in seconds.
@@ -271,8 +310,8 @@ async def read_all_timed(reader, on_line=None):
         delta_list.append(round(now - mark, 6))
         mark = now
         line_list.append(raw)
-        if on_line is not None: on_line(raw.decode("utf-8", errors="replace"))
-    return (b"".join(line_list).decode("utf-8", errors="replace"),
+        if on_line is not None: on_line(marked_line(raw))
+    return (b"".join(line_list).decode("utf-8", errors=errors),
             tuple(delta_list))
 
 

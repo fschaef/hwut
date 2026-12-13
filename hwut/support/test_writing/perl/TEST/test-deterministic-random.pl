@@ -153,8 +153,8 @@ sub run_unchosen {
 }
 
 sub run_seed_sweep {
-    banner("first next_int(0, 1000000) per seed 0..15");
-    for my $seed (0 .. 15) {
+    banner("first next_int(0, 1000000) per seed 1..16");
+    for my $seed (1 .. 16) {
         my $s = Hwut::DeterministicStream->new($seed);
         printf "seed=%2d -> %d\n", $seed, $s->next_int(0, 1000000);
     }

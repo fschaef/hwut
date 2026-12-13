@@ -1,0 +1,4 @@
+$ hwut.play test-g.sh --plain [exit 1]
+  call[0]    containment fail-completed   exit -11 (killed by SIGSEGV)   wall <t>
+NOT RECORDED: cut short -- killed by SIGSEGV; a partial subject is never stored as if whole
+<hwut-end>

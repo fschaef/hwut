@@ -514,7 +514,8 @@ KEYS -- closed; an unknown key is refused
                        check = "jtagconfig", tools = ["quartus"] } ]
 
         check   the command says whether the board is there; NOT
-                AVAILABLE and the run refused, else
+                AVAILABLE: its cases skipped, not booked, the NOTE,
+                exit 4 (run O-59), else
         one job its flash (the application's 'deploy') and each test of
                 it hold the board's one job and one of 'local': nothing
                 else of that board runs between them

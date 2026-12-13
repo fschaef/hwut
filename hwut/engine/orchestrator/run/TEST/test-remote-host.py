@@ -39,7 +39,9 @@
 # silent      the daemon answers 'ready', then falls silent: after three
 #             heartbeats NOT FUNCTIONAL; NOTE, exit 4.
 # unavailable the image stands nowhere and no recipe: NOT AVAILABLE,
-#             the run refused before it begins, exit 2.
+#             the host's part skipped, not booked, the NOTE, exit 4; the
+#             local case runs (ruled 2026-12-11, run O-59; refused,
+#             exit 2 before).
 # probe       D-12, PF-6b: the host's tools are probed ON THE HOST, by its
 #             daemon. tools.rst 'probe: ghdl' -- found in the image: b
 #             runs. 'probe: ghdl hwut-ghdl-lib' -- the image lacks the

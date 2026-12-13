@@ -1,0 +1,23 @@
+
+--- seeds and ranges that freeze or cut the stream ---
+seed 0: ValueError: DeterministicStream: seed 0 outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's
+seed 2147483647: ValueError: DeterministicStream: seed 2147483647 outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's
+seed 2147483648: ValueError: DeterministicStream: seed 2147483648 outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's
+seed 4294967296: ValueError: DeterministicStream: seed 4294967296 outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's
+seed -1: ValueError: DeterministicStream: seed -1 outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's
+seed 1: stands
+seed 2147483646: stands
+next_int(5, 1): ValueError: next_int: v_min 5 > v_max 1
+next_int(0, 2147483648): ValueError: next_int: [0, 2147483648] holds more than 2147483646 values
+next_int(0, 2147483645): draws
+
+--- arguments out of their range ---
+choice([]): ValueError: choice: the sequence is empty
+sample([1, 2], 5): ValueError: sample: 5 of 2 -- the count lies outside 0..2
+sample([1, 2], -1): ValueError: sample: -1 of 2 -- the count lies outside 0..2
+coin(2): ValueError: coin: probability 2 outside [0, 1]
+coin(-1): ValueError: coin: probability -1 outside [0, 1]
+gauss(0, -1): ValueError: gauss: sigma -1 is negative
+gauss(0, 1, 5, -5): ValueError: gauss: lower 5 > upper -5
+coin(0.5): draws
+<hwut-end>

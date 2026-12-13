@@ -17,12 +17,14 @@ launch-failed                  build        no-launch
 misdep                         environment  no-dep
 no-good-file                   nominal      no GOOD file
 nominal-file-not-found         nominal      no GOOD file
+nominal-not-utf8               nominal      GOOD not UTF-8
 nominal-without-hwut-end       nominal      no <hwut-end> marker
 not-equivalent-diverged        deviation    -
 not-equivalent-grew            deviation    -
 not-equivalent-shrank          deviation    -
 not-equivalent-with-nominal    deviation    -
 not-in-book                    nominal      not in book
+not-utf8                       execution    not-utf8
 output-constraint              execution    constraint
 output-file-not-found          execution    no-output
 output-region-syntax-error     execution    region

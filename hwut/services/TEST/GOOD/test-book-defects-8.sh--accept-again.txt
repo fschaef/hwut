@@ -1,0 +1,4 @@
+$ hwut.accept test-s.sh a [exit 0]
+ACCEPTED  1 of 1
+    already GOOD   test-s.sh a .stdout
+<hwut-end>

@@ -297,6 +297,17 @@ class CCoverageFramework(ABC):
         """
         return
 
+    def cleared(self, work_dir):
+        """
+        RETURN: None. Removes what the tool left in 'work_dir' OUTSIDE
+                the artefact directory that a later run would read as
+                its own -- called before every run and after its
+                harvest (D-53). The default: nothing, the tool leaves
+                its state in the artefact directory, which 'prepare'
+                empties.
+        """
+        return
+
     def instrumented_f(self, target, work_dir):
         """
         RETURN: True,  the built target carries this tool's

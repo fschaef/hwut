@@ -80,6 +80,12 @@ def main(argv, write=print):
         return _units_listed(argv, write)
 
     if not any(os.path.isfile(arg) for arg in argv):
+        #  THE SCRIPT NAMED AND ABSENT IS SAID BY NAME (B-27), before the
+        #  usage: 'nope.pype' would else read as a misuse of the command.
+        word_list = [arg for arg in argv if not arg.startswith("-")]
+        if word_list:
+            print("REFUSED: no script '%s' -- the file does not stand"
+                  % word_list[-1], file=sys.stderr)
         print(USAGE, file=sys.stderr)
         return E_ExitCode.REFUSED
 

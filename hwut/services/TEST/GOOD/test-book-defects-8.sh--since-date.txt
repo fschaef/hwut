@@ -1,0 +1,7 @@
+$ hwut.report --plain --since=2026-12-01 [exit 0]
+        test-a.sh ......................................................[OK]
+$ hwut.report --plain --since=2999-01-01 [exit 3]
+EMPTY: the wish selects no case in '.'
+$ hwut.report --plain --since=2026-13-01 [exit 2]
+REFUSED: '--since=2026-13-01': a point is a span -- a number and one of 's', 'm', 'h', 'd', as in '2h' -- a date, as in '2026-12-01', or one of: today, yesterday, last-week, last-month, a weekday, a month
+<hwut-end>

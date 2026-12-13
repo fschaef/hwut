@@ -18,7 +18,7 @@ $ hwut.cov.run --glob test-k.c -o <out>
     | 
     | BUILD -- build or launch error
     |     suite/TEST
-    |         build[make  test-k.c]   build failed  (coverage target 'test-k.cov.exe': make: *** No rule to make target 'test-k.cov.exe'.  Stop.)
+    |         build[make  test-k.c]   build failed  (coverage target 'test-k.cov.exe': make: *** No rule to make target 'test-k.cov.exe'.  Stop. (TMP/build-test-k.c.log))
     | 
     | HINT: use 'hwut.help' for explanation of subtle issues.
     | ==============================================================================

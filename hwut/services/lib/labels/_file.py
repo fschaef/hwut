@@ -558,6 +558,6 @@ def _label_tuple(path, number, label_part):
                 % (path, number, word))
         if LABEL_NAME_REGEX.match(word) is None:
             raise LabelFileError(
-                "%s:%d: a label is letters, digits, '_', '-', '.' -- "
+                "%s:%d: a label is ASCII letters, digits, '_', '-', '.' -- "
                 "'%s' is not" % (path, number, word))
     return word_tuple

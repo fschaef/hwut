@@ -1,0 +1,3 @@
+$ hwut.play test-o.sh --plain [exit 0]
+NOT RECORDED: 'missing.log', named in 'output', was not written
+<hwut-end>

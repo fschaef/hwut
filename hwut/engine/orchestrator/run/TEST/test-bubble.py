@@ -88,8 +88,8 @@ header     THE PLATFORM OF A TEST APPLICATION (spec/50 section 3, D-4;
            alike.
 excluded   '--exclude-local -p linux', S = {linux}, a podman stand-in
            first on PATH answering 1 -- the image absent, no recipe:
-           REFUSED before the run, 'PLATFORM missing: linux', the reason
-           and '--exclude-platform linux'; nothing explored. A recipe
+           planned all the same, linux's CHECK decides in the run (run
+           O-59: REFUSED before, 'PLATFORM missing: linux'). A recipe
            standing: the CHECK passes, the plan stands; the SETUP is a
            task of the run (spec/50 section 4; plan/50 PF-3) -- 'hwut.run
            -p local -p linux': the image not made, linux's two cases
@@ -107,18 +107,20 @@ toolbox    the same, the stand-in answering 0 -- the image stands:
 label      S = {local, linux}, linux not reachable, a label asked: a
            directory of which the label selects no run does not need
            its platform. 'HWUT_ROOT/labels.txt' naming test-b.sh: '-l
-           on_linux' REFUSED; '-l "NOT on_linux"' REFUSED too -- of
-           linux/inner/TEST, no book and no labelled run, the runs are
-           not known, and a run without a label answers 'NOT'. Naming
-           test-c.sh as well: '-l "NOT on_linux"' planned without linux,
-           '-l on_linux' REFUSED. 'hwut.help': the PLATFORM part -- why,
+           on_linux' plans test-b.sh on linux; '-l "NOT on_linux"'
+           plans linux/inner's test-c.sh on it -- no book, no labelled
+           run, a run without a label answers 'NOT'. Naming test-c.sh as
+           well: '-l "NOT on_linux"' planned without linux. Nothing is
+           refused for linux not reachable: its CHECK decides in the run
+           (run O-59; REFUSED before). 'hwut.help': the PLATFORM part -- why,
            the two directories, '--exclude-platform', the anti-label's
            command (ruled 2026-11-27, platforms PL-3).
 untouched  'hwut.run' itself, each S: the stream's 'not-run' lines, the
            RESULTS, and every file below a bubble not run -- the same
            before and after: no book, no 'TMP/', no 'OUT/' (ruling 21).
-           No platform word, linux not reachable: REFUSED, and nothing
-           written anywhere.
+           No platform word, linux not reachable: linux's cases skipped,
+           exit 4, nothing written below any bubble (run O-59; REFUSED
+           before).
 
 stream     the toolbox, real: a 'podman' that is this machine -- 'run
            -d' starts nothing and is noted, 'exec -w <dir> <c> <prog>'

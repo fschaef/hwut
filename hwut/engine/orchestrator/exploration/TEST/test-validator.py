@@ -13,6 +13,7 @@
 #         root_only   { features = ["engine.orchestrator.exploration.root_only_parameters"] }
 #         types       { features = ["engine.orchestrator.exploration.value_shape_refused"] }
 #         vocabulary  { features = ["engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.title_stands_in"] }
+#         file_names  { features = ["engine.orchestrator.exploration.value_shape_refused"] }
 #     }
 #     interactive = true
 # }
@@ -24,7 +25,7 @@ PURPOSE: The validator -- the annotated tree becomes the plain tree, or a
          refusal by name with a position.
 
 CHOICES: header, list_form, choiceless, vocabulary, types, off,
-         root_only, conf, exclusivity;
+         root_only, conf, exclusivity, file_names;
 
 DESCRIPTION:
 
@@ -33,6 +34,15 @@ header      a full header: root defaults, per-choice parameters, every
             nothing else.
 
 list_form   'choices = [\"one\", \"two\"]' means the map with empty bodies.
+
+file_names  a name that becomes part of a file name: a choice holding '/'
+            or '\\', a choice starting with '.', a choice standing
+            twice, an 'output' name leaving the directory -- each
+            refused at its position; 'ok' and 'out.log' stand (B-13,
+            ruled 2026-12-11, R-106). MEASURED before (07afff0 + bundle
+            46): 'a/b' recorded into 'GOOD/test--a/', 'z/../../../x'
+            written beside the tree, 'output = ["../../x"]' read a file
+            two levels up and removed it; 'dup' twice merged silently.
 
 choiceless  no 'choices': the single entry 'None' -- absence is data.
 
@@ -273,6 +283,17 @@ def test_types():
            '}\n')
 
 
+def test_file_names():
+    """RETURN: None. Names that become part of a file name."""
+    header("names that leave the directory, each refused",
+           '@hwut {\n'
+           '    title   = "T"\n'
+           '    output  = [\"<stdout>\", \"out.log\", \"../../outside.log\"]\n'
+           '    choices = [\"ok\", \"a/b\", \"z/../../../escape\", '
+           '\"w\\\\x\", \".hidden\", \"dup\", \"dup\"]\n'
+           '}\n')
+
+
 def test_off():
     """RETURN: None. Absence takes the default; off is written, in any
     of its spellings."""
@@ -394,4 +415,5 @@ if __name__ == "__main__":
         "root_only":   test_root_only,
         "conf":        test_conf,
         "exclusivity": test_exclusivity,
+        "file_names":  test_file_names,
     }).run()

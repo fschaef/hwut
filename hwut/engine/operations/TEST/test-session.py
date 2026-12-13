@@ -43,6 +43,7 @@ ______________________________________________________________________________
 import asyncio
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -445,8 +446,10 @@ def test_busy_directory_is_refused():
         child.kill(); child.wait()
 
     print("INSPECT: a live process holds the directory")
+    #  THE HOLDER'S PID (services E-243, B-15) is the machine's: masked.
     print("         run_test -> %s"
-          % ("refused: " + refused.split("'")[-1].strip()
+          % ("refused: " + re.sub(r"pid \d+", "pid <n>",
+                                  refused.split("'")[-1].strip())
              if refused else "NOT REFUSED"))
     print("         the holder's lock survives: %s" % still_held)
     ok = _check([

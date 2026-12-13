@@ -383,7 +383,15 @@ def main(argv=None, write=None, read_line=None):
     if not yes_f:
         write("")
         write("This cannot be undone here. Proceed? [y/N] ")
-        answer = (read_line() or "").strip().lower()
+        said = read_line()
+        if not said:
+            #  NOBODY ANSWERED (B-25): the end of the input is no 'no'.
+            #  Refused, so that a script sees it, with the word that
+            #  does it without asking.
+            write("REFUSED: no answer -- the input ended; '--dont-ask' "
+                  "does it without asking. Nothing was removed")
+            return E_ExitCode.REFUSED
+        answer = said.strip().lower()
         if answer not in ("y", "yes"):
             write("NOTE: nothing was removed")
             return E_ExitCode.OK

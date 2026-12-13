@@ -114,9 +114,10 @@ For every platform P the run relies on:
     plus 'local' where any FRAME task stands (U-45). (U-50)
   - Law (x) of spec/49 is narrowed: SUPPORTS links leave platform
     steps across directories.
-  - A failed check: START TESTS fails, hence NOTHING runs; the run
-    stops before it begins, the one cause reported, configuration
-    error (U-50, U-51). Exit REFUSED (2) [D-6].
+  - A failed check: its platform's steps and tests are skipped, not
+    booked, the NOTE, exit 4; START TESTS waits for every check and
+    depends on none (ruled 2026-12-11, run O-59). [Before: START TESTS
+    failed, nothing ran, the run refused, exit 2 -- U-50, U-51, D-6.]
   - teardown(P) only where the entry says 'teardown = yes' (U-8);
     else no TEARDOWN task.
   - Ranks: platform steps rank before everything else [D-7], so a
@@ -156,7 +157,7 @@ ______________________________________________________________________________
   o-9 as proposed:
 
     stops at        name              default        --lenient=<stage>
-    check           NOT AVAILABLE     run refused    run refused
+    check           NOT AVAILABLE     skipped, 4     skipped, 4  (run O-59)
     setup           NOT PROVIDED      red            not executed: platform
     launch          NOT LAUNCHABLE    red            not executed: platform
     while active    NOT FUNCTIONAL    red            not executed: platform

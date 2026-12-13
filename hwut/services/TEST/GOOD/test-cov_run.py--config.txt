@@ -1,0 +1,48 @@
+$ hwut.cov.run -o <out> --silent
+    [status 1]
+    <out> { hwut-coverage.marker, hwut.no-entry-here.marker, suite/TEST/py.py.cover, test_run_group_id_db.csv, test_run_id_db.csv }
+      -- suite/TEST/py.py.cover
+      | ##VUT-COVERAGE 3
+      | ##source:   suite/TEST/py.py
+      | ##language: python
+      | ##tool:     witness
+      | ##format:   witness-json
+      | ##id-width: 2
+      | EX:1+8
+      | CV@00:1+3
+      -- test_run_group_id_db.csv
+      | # This file defines groups of test run ids: a group is a set of
+      | # test runs that executed some range of source together.
+      | # A group id and a test run id ('test_run_id_db.csv') never
+      | # overlap: an identifier stands in exactly one of the two files.
+      | test_run_group_id;test_run_ids
+      -- test_run_id_db.csv
+      | directory;test;choice;test_run_id
+      | suite/TEST;test-py.py;a;00
+$ hwut.cov.run -o <out> --silent
+    | ERROR HWUT_ROOT/setup.conf:3:9: VOCABULARY: coverage tool 'witnes' of language 'python' is unknown; tools hwut drives: 'coverage', 'gcov', 'kcov', 'witness'
+    | REFUSED: the configuration does not read -- the output directory is left as it stands; mend the line(s) above
+    [status 2]
+    <out> { hwut-coverage.marker, hwut.no-entry-here.marker, suite/TEST/py.py.cover, test_run_group_id_db.csv, test_run_id_db.csv }
+      -- suite/TEST/py.py.cover
+      | ##VUT-COVERAGE 3
+      | ##source:   suite/TEST/py.py
+      | ##language: python
+      | ##tool:     witness
+      | ##format:   witness-json
+      | ##id-width: 2
+      | EX:1+8
+      | CV@00:1+3
+      -- test_run_group_id_db.csv
+      | # This file defines groups of test run ids: a group is a set of
+      | # test runs that executed some range of source together.
+      | # A group id and a test run id ('test_run_id_db.csv') never
+      | # overlap: an identifier stands in exactly one of the two files.
+      | test_run_group_id;test_run_ids
+      -- test_run_id_db.csv
+      | directory;test;choice;test_run_id
+      | suite/TEST;test-py.py;a;00
+  OK  : REFUSED, exit 2
+  OK  : the output directory left as it stands: its test run kept
+SUCCESS: a configuration that does not read leaves the coverage data alone.
+<hwut-end>

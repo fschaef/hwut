@@ -24,7 +24,7 @@ from   dataclasses import dataclass, field
 from   typing      import Mapping, Optional
 
 from   ..result                 import E_TestRunResult, region_fault_of
-from   ...compare.api           import (Configuration, is_equivalent,
+from   ...compare.api           import (Configuration,
                                         RegionSyntaxError,
                                         feeder_ui as compare_feeder)
 from   ..interaction.port       import (NullDisplay, deliver,
@@ -32,6 +32,7 @@ from   ..interaction.port       import (NullDisplay, deliver,
 from   ..nominal                import NominalNotAvailable
 from   ..observer               import notify
 from   ..report                 import Comparison, TestResult
+from   .equivalence_check       import equivalent
 
 
 
@@ -118,9 +119,13 @@ class DifferenceDisplay:
 
         subject_reader = provided[name].open()
         try:
-            ok = bool(await is_equivalent(options,
-                                                       subject_reader,
-                                                       nominal_reader))
+            #  A FILE SUBJECT THAT IS NOT UTF-8 IS ITS BYTES (run O-61):
+            #  no line to align -- the first differing byte is said.
+            ok, said = await equivalent(options, name, subject_reader,
+                                        nominal_reader)
+            if said is not None:
+                if said: notify(self.observer, "diagnosis", name, said)
+                return ok, E_TestRunResult.OK
         except RegionSyntaxError as error:
             notify(self.observer, "diagnosis", name, str(error))
             return False, region_fault_of(error)

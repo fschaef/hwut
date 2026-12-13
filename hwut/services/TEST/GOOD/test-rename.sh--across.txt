@@ -28,4 +28,11 @@ THE FILE {
 --- a choice never crosses
 STATUS: 2
     REFUSED: a choice never crosses a directory -- 'other/TEST/x' carries a path
+--- no test directory, a hidden name: refused, nothing carried
+STATUS: 2
+    REFUSED: '..' is no test directory -- a test moves into a directory named 'TEST'
+STATUS: 2
+    REFUSED: '.hidden.sh' becomes part of a file name -- no NUL, and not '.' first (exploration R-106)
+    ls: cannot access 'tree/suite/GOOD': No such file or directory
+    ls: cannot access 'tree/GOOD': No such file or directory
 <hwut-end>

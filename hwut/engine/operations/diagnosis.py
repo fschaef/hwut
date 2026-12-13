@@ -84,16 +84,33 @@ def launch_detail_of(command):
             "interpreter for it")
 
 
+def signal_name_of(record):
+    """
+    RETURN: str, the signal that ended the call of 'record', 'SIGSEGV'
+                 (a negative exit status, B-24);
+            None, where the call ended by its own exit or not at all.
+    """
+    import signal
+    code = getattr(record, "exit_code", None)
+    if not isinstance(code, int) or code >= 0: return None
+    try:               return signal.Signals(-code).name
+    except ValueError: return "signal %i" % -code
+
+
 def explain_record(record, label="call"):
     """
     RETURN: list[str], one supervised call's attribution, rendered:
             containment, exit, durations, caps observed, and the stderr
             tail's first line -- the WHY that law (1) refuses to drop.
     """
-    line_list = ["%-10s containment %s   exit %s   wall %.3fs"
+    signal_name = signal_name_of(record)
+    line_list = ["%-10s containment %s   exit %s%s   wall %.3fs"
                  % (label,
                     record.containment.name.lower().replace("_", "-"),
-                    record.exit_code, record.wall_clock_sec)]
+                    record.exit_code,
+                    "" if signal_name is None
+                    else " (killed by %s)" % signal_name,
+                    record.wall_clock_sec)]
     if record.unenforced:
         line_list.append("           unenforced caps: %s"
                          % ", ".join(record.unenforced))

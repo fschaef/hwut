@@ -1,5 +1,5 @@
 # vut-register 5 generation:20 apps:1 marks:0=19
-test;choice;verdict;report;stain;test_id;choice_id;platform
+test;choice;verdict;report;stain;test_id;choice_id
 test-support.py;bash;false;not-equivalent-with-nominal;;0;0
 ;c;false;not-equivalent-with-nominal;;0;1
 ;cpp;false;not-equivalent-with-nominal;;0;2

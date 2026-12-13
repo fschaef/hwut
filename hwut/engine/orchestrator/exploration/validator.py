@@ -82,6 +82,36 @@ def _book_name_fault(name, what, file, position, fault_list):
     return True
 
 
+#  A NAME THAT BECOMES PART OF A FILE NAME (B-13, ruled 2026-12-11,
+#  exploration R-106): a choice ('GOOD/<test>--<choice>.txt'), an
+#  'output' file ('<test>--<choice>--<name>', read in the test directory
+#  and removed after the run). MEASURED before (07afff0 + bundle 46):
+#  'a/b' recorded into a directory 'GOOD/test--a/' the run never finds;
+#  'z/../../../escape' written beside the tree; 'output = ["../../x"]'
+#  read a file two levels up -- and removed it.
+FILE_NAME_FORBIDDEN = ("/", "\\", "\0")
+
+
+def _file_name_fault(name, what, file, position, fault_list):
+    """
+    RETURN: bool, True where 'name' may become part of a file name in the
+            test directory: no '/', '\\' or NUL, not starting with '.'.
+            False, else -- a fault is recorded, naming the character.
+    """
+    name = str(name)
+    found = next((mark for mark in FILE_NAME_FORBIDDEN if mark in name),
+                 None)
+    if found is None and not name.startswith("."): return True
+    fault_list.append(Fault(
+        E_FaultKind.TYPE, file, position,
+        "%s '%s' %s: it becomes part of a file name in the test "
+        "directory => no '/', '\\' or NUL, and not '.' first"
+        % (what, name.replace("\0", "\\0"),
+           "carries '%s'" % found.replace("\0", "NUL") if found
+           else "starts with '.'")))
+    return False
+
+
 def validate_header(hwut_node, file, origin=E_Origin.HEADER,
                     source_file=None):
     """
@@ -367,7 +397,14 @@ def _choices(entry, file, fault_list, choice_position_db=None):
                     "the list form of 'choices' carries names only"))
                 continue
             if not _book_name_fault(item.value, "choice", file,
-                                    item.position, fault_list):
+                                    item.position, fault_list) \
+               or not _file_name_fault(item.value, "choice", file,
+                                       item.position, fault_list):
+                continue
+            if item.value in result:
+                fault_list.append(Fault(
+                    E_FaultKind.TYPE, file, item.position,
+                    "choice '%s' stands twice" % item.value))
                 continue
             result[item.value] = TestParameters()
         return result
@@ -381,7 +418,9 @@ def _choices(entry, file, fault_list, choice_position_db=None):
                     "choice '%s' must carry an object" % choice.key))
                 continue
             if not _book_name_fault(choice.key, "choice", file,
-                                    choice.key_position, fault_list):
+                                    choice.key_position, fault_list) \
+               or not _file_name_fault(choice.key, "choice", file,
+                                       choice.key_position, fault_list):
                 continue
             parameters  = {}
             position_db = {}
@@ -548,6 +587,10 @@ def _output(entry, value, parameter_db, file, fault_list):
                 "an 'output' name does not start with '-': the key "
                 "'test--choice--name' must stay parseable"))
             return
+        if name != "<stdout>" \
+           and not _file_name_fault(name, "the 'output' name", file,
+                                    position, fault_list):
+            return
     if len(set(value)) != len(value):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, position,
@@ -699,6 +742,22 @@ def _unknown_key_text(key):
     return "unknown key '%s'" % key
 
 
+def _pattern_fault(pattern_list):
+    """
+    RETURN: (str, str), the first pattern of 'pattern_list' that does
+                        not compile, quoted, and the engine's reason;
+            None, where every one compiles.
+    """
+    import json
+    import regex
+    for pattern in pattern_list:
+        try:
+            regex.compile(pattern)
+        except regex.error as error:
+            return json.dumps(pattern), str(error)
+    return None
+
+
 TOLERANCE_KEYS = ("numeric_ratio, whitespace, regions, "
                   "eq_pattern, nothing, analogy, constraints, "
                   "constraint_module, comment, stderr_ignored")
@@ -761,7 +820,19 @@ def _tolerance(entry, file, fault_list):
             if value is not None: field_db[inner.key] = value
         elif inner.key in ("eq_pattern", "nothing"):
             value = _string_list(inner, file, fault_list)
-            if value is not None: field_db[inner.key] = value
+            if value is None: continue
+            #  A PATTERN THAT DOES NOT COMPILE IS REFUSED WHERE IT IS READ
+            #  (B-30), with compare's own engine: never a traceback in
+            #  'hwut.play', never 'compare [FAIL]' in the run.
+            bad = _pattern_fault(value) if inner.key == "eq_pattern" \
+                  else None
+            if bad is not None:
+                fault_list.append(Fault(
+                    E_FaultKind.TYPE, file, inner.node.position,
+                    "'eq_pattern' %s is no regular expression: %s"
+                    % bad))
+                continue
+            field_db[inner.key] = value
         elif inner.key == "constraint_module":
             #  ONE PYTHON FILE (ruled 2026-11-18), read from the test
             #  directory; whether it loads is asked where the directory
@@ -1256,9 +1327,17 @@ def _platform_entry(item, file, fault_list):
         if isinstance(inner.node, ScalarNode) and inner.node.value is not None:
             spec[inner.key] = inner.node.value
             continue
-        fault_list.append(Fault(
-            E_FaultKind.TYPE, file, inner.key_position,
-            "a 'platform' entry's key '%s' wants a value" % inner.key))
+        #  A BLOCK OR A LIST WHERE ONE VALUE STANDS (B-41): said as what
+        #  it is -- "wants a value" read as if none had been written.
+        if inner.key == "caps":
+            text = "'caps' is no key of a 'platform' entry: a platform's " \
+                   "caps stand where the test's do, 'caps { platform { " \
+                   "<name> { ... } } }' (run O-45)"
+        else:
+            text = "a 'platform' entry's key '%s' takes one value, a " \
+                   "string or a number -- not a block or a list" % inner.key
+        fault_list.append(Fault(E_FaultKind.TYPE, file, inner.key_position,
+                                text))
         ok_f = False
     name = spec.get("name")
     if not isinstance(name, str) or not name:

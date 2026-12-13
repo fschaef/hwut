@@ -41,11 +41,25 @@ class SelectionMarker {
 class DeterministicStream {
     /* RETURN: DeterministicStream, seeded with 'seed' (0x42 where none);
      *         the state is 'seed & 0x7FFFFFFF'. */
-    constructor(seed = 0x42) { this.state = Number(BigInt(seed) & 0x7FFFFFFFn); }
+    constructor(seed = 0x42) {
+        /* A SEED IN 1..2147483646 (B-17): 0 and 2^31-1 freeze the stream,
+         * a larger one repeated another's. */
+        if (!Number.isInteger(Number(seed)) || Number(seed) < 1
+            || Number(seed) > 2147483646)
+            throw new RangeError(`DeterministicStream: seed ${seed} outside `
+                + "1..2147483646 -- 0 and 2147483647 freeze the stream, a "
+                + "larger seed would repeat another's");
+        this.state = Number(seed);
+    }
 
     /* RETURN: integer, uniform in [v_min, v_max]. The state steps even where
      *         the range is a single value. */
     next_int(v_min, v_max) {
+        if (v_min > v_max)
+            throw new RangeError(`next_int: v_min ${v_min} > v_max ${v_max}`);
+        if (v_max - v_min + 1 > 2147483646)
+            throw new RangeError(`next_int: [${v_min}, ${v_max}] holds more `
+                + "than 2147483646 values");
         this.state = (48271 * this.state) % MODULUS;
         if (v_min === v_max) return v_min;
         return v_min + (this.state % (v_max - v_min + 1));

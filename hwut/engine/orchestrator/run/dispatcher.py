@@ -43,6 +43,7 @@ from ...operations.result           import E_TestRunResult
 from ...bookkeeper.api   import Bookkeeper
 
 from ...bookkeeper.api import Store, DirectoryBusy, unstable_f
+from ....auxiliary.directory_mutex import holder_text
 from .                              import directory_script
 from ..scheduler.scheduler          import (CDoorDispatcher, CRecord,
                                             I_Dispatcher)
@@ -389,6 +390,9 @@ class TestRunDispatcher(CDoorDispatcher):
         outcome = await build(configuration)
         if not outcome.succeeded:
             self.report_db[node.name()] = outcome.report.value
+            #  THE LINE A READER ACTS ON, and the log (B-49).
+            if outcome.detail:
+                self.detail_db[node.name()] = outcome.detail
         return outcome.succeeded
 
     async def run_deploy(self, node):
@@ -590,9 +594,10 @@ def held_lock(bookkeeper, directory):
     lock = bookkeeper.held()
     try:
         lock.__enter__()
-    except DirectoryBusy:
+    except DirectoryBusy as busy:
         raise DirectoryBusy(
-            "the directory '%s' is held by a live process" % directory)
+            "the directory '%s' is held by a live process%s"
+            % (directory, holder_text(getattr(busy, "pid", None))))
     return lock
 
 

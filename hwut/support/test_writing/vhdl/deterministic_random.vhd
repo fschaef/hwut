@@ -112,11 +112,17 @@ package body deterministic_random is
         variable state : integer := 16#42#;
 
         procedure init(seed : integer := 16#42#) is
-            -- RETURN: nothing; the stream stands at 'seed & 0x7FFFFFFF'.
+            -- RETURN: nothing; the stream stands at 'seed', in
+            --         1..2147483646; another seed is a failure (B-17): 0
+            --         and 2^31-1 freeze the stream, a negative one was cut
+            --         to 31 bits and repeated another's.
         begin
-            if seed < 0 then state := (seed + M) + 1;    -- the low 31 bits
-            else             state := seed;
-            end if;
+            assert seed >= 1 and seed <= 2147483646
+                report "DeterministicStream: seed " & integer'image(seed)
+                     & " outside 1..2147483646 -- 0 and 2147483647 freeze "
+                     & "the stream, a larger seed would repeat another's"
+                severity failure;
+            state := seed;
         end procedure;
 
         impure function next_int(v_min : integer; v_max : integer) return integer is
@@ -124,6 +130,15 @@ package body deterministic_random is
             --         even where the range is one value -- then 'v_min'.
             variable t : integer;
         begin
+            assert v_min <= v_max
+                report "next_int: v_min " & integer'image(v_min)
+                     & " > v_max " & integer'image(v_max)
+                severity failure;
+            assert real(v_max) - real(v_min) < 2147483646.0
+                report "next_int: [" & integer'image(v_min) & ", "
+                     & integer'image(v_max)
+                     & "] holds more than 2147483646 values"
+                severity failure;
             t := A * (state mod Q) - R * (state / Q);
             if t < 0 then t := t + M; end if;
             state := t;

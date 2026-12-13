@@ -1,0 +1,8 @@
+$ hwut.run --plain test-f.sh [exit 0]
+NOTE  .: test-n.sh m in the book, no such choice -- not selected here; it fails where its test runs
+RESULTS: 1 ok, 0 fail, 1 skip, <t> [sec], <t> [sec] total
+$ hwut.run --plain test-n.sh [exit 1]
+SKIP  test-n.sh  m ..................................... no-choice [FAIL]
+   x/TEST . . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
+RESULTS: 1 ok, 1 fail, 1 skip, <t> [sec], <t> [sec] total
+<hwut-end>

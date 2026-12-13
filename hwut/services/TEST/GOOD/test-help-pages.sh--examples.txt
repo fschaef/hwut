@@ -3,8 +3,7 @@
      exit 0
 -- hwut.accept
    $ hwut.accept test-parse.sh
-     exit 1
-     |     merge required test-parse.sh .stdout
+     exit 0
 -- hwut.accept.apply
    $ hwut.accept.propose -o changes.txt
      exit 3

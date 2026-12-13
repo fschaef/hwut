@@ -1,0 +1,8 @@
+$ play test-u.sh --plain   [exit 0]
+         1 | ok
+         2 | a�b
+         3 | <hwut-end>
+    RECORDED: test-u.sh.txt (digest: <d>)
+    OUT/: test-u.sh.txt
+SUCCESS: stdout that is not UTF-8 is never recorded, and fails.
+<hwut-end>

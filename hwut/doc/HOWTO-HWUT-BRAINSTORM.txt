@@ -953,3 +953,12 @@ dash, whose 'command -v' answers 127 for a missing name -- the engine's
 127 for an absent 'sh' too. Every tool read as present; the page stayed
 green on the very case it was written for. Ask the ambiguous part first
 ('sh -c "exit 0"'), then read the answer you need.
+
+A FIXTURE'S WAIT IS BOUNDED BY ITS PROCESS, NOT BY A GUESS (2026-12-12,
+bundle 48's gate). 'test-board.py' started its board emulator and waited
+at most 5 s (100 x 0.05) for the pty, then went on without it. Alone the
+page was steady 8 of 8; under a full meta pass the emulator took longer,
+the page died before its first line -- 'one-job ... stderr [FAIL]', OUT
+empty. Wait while the helper LIVES, with a generous bound (60 s), and
+say in the page's own words why it gave up. A wait that only covers the
+quiet machine is a flake you have scheduled.

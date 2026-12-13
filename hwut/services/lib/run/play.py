@@ -147,6 +147,37 @@ USAGE  = usage_of(PARSER, ARG_DB)
 BANNER_WIDTH = 62
 
 
+
+def _not_utf8_detail(provision):
+    """RETURN: str, the detail of a provision whose stdout was not UTF-8
+    (B-12); None for any other."""
+    from ....engine.operations.result import E_TestRunResult
+    provided = getattr(provision, "last_provided", None)
+    report   = getattr(getattr(provided, "provision", None), "report", None)
+    if report is not E_TestRunResult.NOT_UTF8: return None
+    return getattr(provided.provision, "detail", None) or "stdout is not UTF-8"
+
+def _killed_by(provision):
+    """RETURN: str, the signal that ended the application's call
+    ('SIGSEGV', B-24); None where none did."""
+    from ....engine.operations.diagnosis import signal_name_of
+    provided = getattr(provision, "last_provided", None)
+    for record in getattr(getattr(provided, "provision", None),
+                          "records", None) or ():
+        name = signal_name_of(record)
+        if name is not None: return name
+    return None
+
+def _missing_detail(provision):
+    """RETURN: str, the detail of a provision that missed a file named in
+    'output' (B-35); None for any other."""
+    from ....engine.operations.result import E_TestRunResult
+    provided = getattr(provision, "last_provided", None)
+    report   = getattr(getattr(provided, "provision", None), "report", None)
+    if report is not E_TestRunResult.OUTPUT_FILE_NOT_FOUND: return None
+    return getattr(provided.provision, "detail", None) \
+           or "a file named in 'output' was not written"
+
 def banner(name, color_f=False):
     """
     RETURN: str, the region's own line: '===== <name> =====...', padded
@@ -826,6 +857,9 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
                 from ....engine.operations.diagnosis import explain_record
                 for line in explain_record(outcome.record, label="build"):
                     write("  " + line)
+            #  THE LINE A READER ACTS ON, and where the rest stands (B-49).
+            if outcome.detail:
+                write("  build said: %s" % outcome.detail)
             write("NOT RECORDED: the run did not complete, and a partial "
                   "subject is never stored as if whole")
             return E_ExitCode.FAULT
@@ -886,6 +920,11 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
             write("RECORDED: %s (digest: %s)"
                   % (", ".join(path.name for path in path_list),
                      digest_tag(path_list)))
+        elif cut_short_f and _killed_by(provision) is not None:
+            #  A DEATH BY SIGNAL IS NAMED (B-24): the cut is the signal's.
+            write("NOT RECORDED: cut short -- killed by %s; a partial "
+                  "subject is never stored as if whole"
+                  % _killed_by(provision))
         elif cut_short_f:
             #  THE STREAM'S OWN TESTIMONY IS MISSING (ND6, R-70): the
             #  help promised it -- a stream cut short is shown, and NOT
@@ -893,6 +932,13 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
             write("NOT RECORDED: the stream did not end with "
                   "'<hwut-end>' -- empty, or cut short; a partial "
                   "subject is never stored as if whole")
+        elif _missing_detail(provision) is not None:
+            #  A FILE OF 'output' WAS NOT WRITTEN (B-35): named.
+            write("NOT RECORDED: %s" % _missing_detail(provision))
+        elif _not_utf8_detail(provision) is not None:
+            #  STDOUT IS UTF-8 BY RULE (B-12): the bytes named, never
+            #  stored.
+            write("NOT RECORDED: %s" % _not_utf8_detail(provision))
         else:
             write("NOT RECORDED: the run did not complete, and a partial "
                   "subject is never stored as if whole")

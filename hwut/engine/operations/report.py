@@ -80,6 +80,7 @@ _PRECEDENCE = (
     E_TestRunResult.PYPE_CONTAINED,
     E_TestRunResult.PYPE_FAILED,
     # -- the subjects and nominals
+    E_TestRunResult.NOT_UTF8,
     E_TestRunResult.OUTPUT_FILE_NOT_FOUND,
     E_TestRunResult.NOMINAL_FILE_NOT_FOUND,
     #  -- READABILITY precedes completeness: a text whose region
@@ -92,6 +93,7 @@ _PRECEDENCE = (
     # -- completeness precedes judgement: an incomplete stream must
     #    never masquerade as an ordinary mismatch (R-70) -- the
     #    nominal's first, since it is the pole the subject is held to
+    E_TestRunResult.NOMINAL_NOT_UTF8,
     E_TestRunResult.NOMINAL_WITHOUT_END,
     E_TestRunResult.TERMINATED_WITHOUT_END,
     #  -- stderr: a stream nobody blessed, and a decision nobody took

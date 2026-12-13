@@ -17,8 +17,8 @@
     rank 14  FRAME   delta/TEST: on_exit
 
 --- the links of the steps ---
-    check[linux] ==> start-tests
-    start-tests ==> setup[linux]
+    check[linux] -> start-tests
+    check[linux] ==> setup[linux]
     setup[linux] ==> launch[linux 1]
     launch[linux 1] ==> shutdown[linux 1]
     launch[linux 1] ==> beta/TEST: test-a.py
@@ -36,7 +36,7 @@
 
 --- the flow at one job ---
     check[linux]                         (of 1 admissible)
-    start-tests                          (of 1 admissible)
+    start-tests                          (of 2 admissible)
     setup[linux]                         (of 3 admissible)
     launch[linux 1]                      (of 3 admissible)
     alpha/TEST: on_entry                 (of 4 admissible)

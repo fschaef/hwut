@@ -100,6 +100,14 @@ def liveness_can_be_asked():
     return _process_start_time(os.getpid()) is not None
 
 
+def holder_text(pid):
+    """
+    RETURN: str, ', pid <n>' -- the holder of a busy directory named
+            (B-15); '' where it is not known.
+    """
+    return "" if not isinstance(pid, int) else ", pid %i" % pid
+
+
 class DirectoryBusy(RuntimeError):
     """Another LIVE process holds this directory. Raised rather than
     waited out: a caller that wants to queue can decide that for
@@ -312,8 +320,15 @@ class MkdirMutex:
         release in a 'finally' of its own.
         """
         if not self.acquire():
-            raise DirectoryBusy("test directory '%s' is held by a live "
-                                "process" % self.directory)
+            #  THE HOLDER IS NAMED (B-15): the pid a person can look at.
+            try:               pid = self.holder().get("pid")
+            except Exception:  pid = None       # noqa: BLE001 -- a lock
+                                                # file read mid-write
+            busy = DirectoryBusy("test directory '%s' is held by a live "
+                                 "process%s" % (self.directory,
+                                                holder_text(pid)))
+            busy.pid = pid
+            raise busy
         return self
 
     def __exit__(self, *_):

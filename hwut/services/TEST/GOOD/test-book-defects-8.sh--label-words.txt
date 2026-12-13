@@ -1,0 +1,7 @@
+$ hwut.run --plain -l not ok-1 [exit 2]
+REFUSED: '--label not ok-1' cannot be read -- 'ok-1' stands after a complete expression -- 'not' is read as a label: the operators are upper case, 'NOT', 'AND', 'OR'
+$ hwut.run --plain -l a and b [exit 2]
+REFUSED: '--label a and b' cannot be read -- 'and' stands after a complete expression -- 'and' is read as a label: the operators are upper case, 'NOT', 'AND', 'OR'
+$ hwut.labels.create ü --pass [exit 2]
+REFUSED: a label is ASCII letters, digits, '_', '-', '.' -- 'ü' is not
+<hwut-end>

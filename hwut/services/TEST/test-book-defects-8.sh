@@ -1,0 +1,196 @@
+#! /bin/bash
+# SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+#
+# @hwut {
+#     title    = "The book writers' report of 2026-12-06/08: the small fixes (B-8 to B-41, F-13, F-14)"
+#     features = ["services.book.defects_round_5"]
+#     choices  = ["accept-clean", "accept-again", "eq-pattern",
+#                 "output-missing", "signal", "exclude-typo", "pype-door",
+#                 "ask-eof", "label-words", "orphan", "good-latin1",
+#                 "platform-caps", "cov-faces", "since-date", "busy-pid"]
+# }
+#
+# ---------------------------------------------------------------------------
+#
+# The book writers' BUGS-AND-REQUESTS of 2026-12-06 (rounds 1 to 7),
+# measured on b1a59b7 + bundle 50, one choice per item fixed (services
+# RATIONALE E-243):
+#
+# accept-clean    B-10: 'hwut.accept <test>' blesses the clean choices and
+#                 refuses only the one whose stderr spoke, exit 1.
+#                 MEASURED before: REFUSED, nothing blessed.
+# accept-again    B-11: accepting a recording that already is the
+#                 nominal says 'already GOOD', exit 0. MEASURED before:
+#                 'merge required', exit 1.
+# eq-pattern      B-30: an 'eq_pattern' that is no regular expression is
+#                 refused where the header is read, with its position --
+#                 play and run alike. MEASURED before: a traceback in
+#                 'hwut.play --all'; the other choice never recorded.
+# output-missing  B-35: a file of 'output' the test did not write is
+#                 named. MEASURED before: "the run did not complete".
+# signal          B-24: a death by signal is named, in the call's line
+#                 and in NOT RECORDED. MEASURED before: 'exit -11' and
+#                 "empty, or cut short".
+# exclude-typo    B-22: '--exclude-platform <typo>' takes nothing out and
+#                 says so. MEASURED before: not a word.
+# pype-door       B-27: 'hwut.pype' names a script that does not stand;
+#                 stdin reads as a file argument does, '\r\n' a line end.
+#                 MEASURED before: the usage alone; 'x\r'.
+# ask-eof         B-25: 'hwut.rename' and 'hwut.remove' whose question
+#                 meets the end of the input refuse, naming
+#                 '--dont-ask', exit 2. MEASURED before: 'nothing was
+#                 renamed', exit 0.
+# label-words     F-14: a lower-case 'not' is said to be read as a label,
+#                 the operators named; a label is ASCII letters.
+# orphan          B-28: a run of one test says another test's orphan
+#                 book row as a NOTE and does not count it; the run of
+#                 its own test counts it. MEASURED before: '1 fail'.
+# good-latin1     B-20: a stdout GOOD that is not UTF-8 fails its case by
+#                 name -- file, line, column, byte -- and the others run.
+#                 MEASURED before (b1a59b7): a raw UnicodeDecodeError;
+#                 with bundle 50: '[FAIL]' without a word.
+# platform-caps   B-41: a block where a 'platform' entry wants one value
+#                 is said as such; 'caps' is pointed to its place.
+#                 MEASURED before: "key 'caps' wants a value".
+# cov-faces       B-8, B-9: the converters take '--cov-dir'; 'to_humans'
+#                 names a missing file and a file that is no record.
+#                 MEASURED before: "unknown option '--cov-dir'";
+#                 "[Errno 2] ..."; a zlib error.
+# since-date      F-13: '--since' takes a date, '2026-12-01'; a date that
+#                 is none is refused with the vocabulary.
+# busy-pid        B-15: a directory held by a live run names its pid.
+#                 MEASURED before: "held by a live process".
+#                 (SIGTERM ends the tests within the launcher's forward
+#                 delay -- measured on b1a59b7 + bundle 50, not B-15's.)
+# ---------------------------------------------------------------------------
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$HERE/../../.." && pwd)
+export PYTHONPATH="$ROOT"
+BIN="$ROOT/hwut/bin"
+export PATH="$BIN:$PATH"
+unset NO_COLOR CI COLUMNS
+
+case "$1" in
+    --hwut-info)
+        echo "The book writers' report of 2026-12-06/08: the small fixes;"
+        echo "CHOICES: accept-clean, accept-again, eq-pattern, output-missing, signal, exclude-typo, pype-door, ask-eof, label-words, orphan, good-latin1, platform-caps, cov-faces, since-date, busy-pid;"
+        exit 0 ;;
+esac
+
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$WORK/HWUT_ROOT" "$WORK/x/TEST"
+echo 'hwut { }' > "$WORK/HWUT_ROOT/setup.conf"
+cd "$WORK/x/TEST"
+shown() {
+    sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g;
+            s/ +\|\|[0-9]+$//; s/wall [0-9.]+s/wall <t>/;
+            s/(by hwut\.[a-z]+), [0-9-]+ [0-9:]+/\1, <t>/;
+            s/pid [0-9]+/pid <n>/; s/, [0-9:]+$/, <t>/;
+            s/record ends in '.cover' \(.*\)$/record ends in '.cover' (<the decoder's words>)/"
+    #  The decoder's words are zlib's, which differ between versions.
+}
+page() {                # <file> <header> <case body>
+    printf '#! /bin/sh\n# @hwut { %s }\ncase "$1" in\n%s\nesac\necho "<hwut-end>"\n' \
+           "$2" "$3" > "$1"
+    chmod +x "$1"
+}
+said() {                # <face> <args...>: its lines and its exit
+    "$BIN/$1" "${@:2}" > "$WORK/said.txt" 2>&1 < /dev/null
+    local status=$?
+    echo "\$ $* [exit $status]" | shown
+    shown < "$WORK/said.txt"
+}
+
+case "$1" in
+    accept-clean)
+        page test-s.sh 'title = "s" choices = ["a", "b"]' \
+             'a) echo a;; b) echo b; echo err >&2;;'
+        "$BIN/hwut.play" --all test-s.sh > /dev/null 2>&1
+        said hwut.accept test-s.sh | grep -E "^\\\$|REFUSED|^    (test|blessed)|ACCEPTED"
+        ls GOOD | grep -v book.csv ;;
+    accept-again)
+        page test-s.sh 'title = "s" choices = ["a"]' 'a) echo a;;'
+        "$BIN/hwut.play" --all test-s.sh > /dev/null 2>&1
+        "$BIN/hwut.accept" test-s.sh > /dev/null 2>&1
+        said hwut.accept test-s.sh a | grep -E "^\\\$|ACCEPTED|^    " ;;
+    eq-pattern)
+        page test-p.sh 'title = "p" choices { a { tolerance { eq_pattern = ["("] } } b { } }' \
+             'a) echo a;; b) echo b;;'
+        said hwut.play --all test-p.sh --plain | grep -E "^\\\$|FAULT|NOT PLAYED|Trace"
+        said hwut.run --plain | grep -E "^\\\$|ERROR" ;;
+    output-missing)
+        page test-o.sh 'title = "o" output = ["stdout", "missing.log"]' '*) echo o;;'
+        said hwut.play test-o.sh --plain | grep -E "^\\\$|RECORDED" ;;
+    signal)
+        page test-g.sh 'title = "g"' '*) echo before; kill -SEGV $$;;'
+        said hwut.play test-g.sh --plain | grep -E "^\\\$|call\[0\]|RECORDED" ;;
+    exclude-typo)
+        page test-a.sh 'title = "a"' '*) echo a;;'
+        said hwut.run --plain --exclude-platform nosuch | grep -E "^\\\$|NOTE" ;;
+    pype-door)
+        printf 'on: <else> => { print(repr(pype.line())) }\non: <eof> => ignore;\n' > r.pype
+        printf 'x\r\ny\n' > in.txt
+        "$BIN/hwut.pype" nope.pype < in.txt > "$WORK/said.txt" 2>&1
+        echo "\$ hwut.pype nope.pype [exit $?]"; head -1 "$WORK/said.txt"
+        echo "\$ hwut.pype r.pype < in.txt"
+        "$BIN/hwut.pype" r.pype < in.txt ;;
+    ask-eof)
+        page test-e.sh 'title = "e"' '*) echo e;;'
+        "$BIN/hwut.play" test-e.sh > /dev/null 2>&1
+        "$BIN/hwut.accept" test-e.sh > /dev/null 2>&1
+        said hwut.rename test-e.sh -to test-f.sh | grep -E "^\\\$|REFUSED|NOTE"
+        said hwut.remove test-e.sh | grep -E "^\\\$|REFUSED|NOTE"
+        ls GOOD | grep -v book.csv ;;
+    label-words)
+        page test-a.sh 'title = "a"' '*) echo a;;'
+        said hwut.run --plain -l "not ok-1" | grep -E "^\\\$|REFUSED"
+        said hwut.run --plain -l "a and b" | grep -E "^\\\$|REFUSED"
+        said hwut.labels.create "ü" --pass | grep -E "^\\\$|REFUSED" ;;
+    orphan)
+        page test-n.sh 'title = "n" choices = ["n", "m"]' 'n) echo n;; m) echo m;;'
+        page test-f.sh 'title = "f"' '*) echo f;;'
+        "$BIN/hwut.play" --all test-n.sh > /dev/null 2>&1
+        "$BIN/hwut.play" test-f.sh > /dev/null 2>&1
+        "$BIN/hwut.accept" > /dev/null 2>&1
+        "$BIN/hwut.run" --plain > /dev/null 2>&1
+        page test-n.sh 'title = "n" choices = ["n"]' 'n) echo n;; m) echo m;;'
+        said hwut.run --plain test-f.sh | grep -E "^\\\$|NOTE|FAIL\]|RESULTS"
+        said hwut.run --plain test-n.sh | grep -E "^\\\$|NOTE|FAIL\]|RESULTS" ;;
+    good-latin1)
+        page test-e.sh 'title = "e" choices = ["x", "y"]' 'x) echo abc;; y) echo y;;'
+        mkdir -p GOOD
+        printf 'ab\377\n<hwut-end>\n' > GOOD/test-e.sh--x.txt
+        printf 'y\n<hwut-end>\n'      > GOOD/test-e.sh--y.txt
+        said hwut.run --plain | grep -E "^\\\$|END|test-e.sh  x|RESULTS" ;;
+    platform-caps)
+        page test-a.sh 'title = "a"' '*) echo a;;'
+        for v in 'caps { cpu_sec = 100 }' 'caps = ["timeout_sec"]' 'image = ["x"]'; do
+            printf 'hwut {\n  platform = [ { name = "local" %s } ]\n}\n' "$v" \
+                   > "$WORK/HWUT_ROOT/setup.conf"
+            said hwut.run --plain | grep -E "^\\\$|ERROR"
+        done ;;
+    cov-faces)
+        printf 'x = 1\n' > calc.py
+        said hwut.cov.conv.to_json --cov-dir "$WORK/nodir"
+        said hwut.cov.conv.to_json --cov-dir="$WORK/nodir"
+        said hwut.cov.conv.to_humans no-such.cover
+        said hwut.cov.conv.to_humans calc.py ;;
+    since-date)
+        page test-a.sh 'title = "a"' '*) echo a;;'
+        "$BIN/hwut.play" test-a.sh > /dev/null 2>&1
+        "$BIN/hwut.accept" test-a.sh > /dev/null 2>&1
+        "$BIN/hwut.run" --plain > /dev/null 2>&1
+        said hwut.report --plain --since=2026-12-01 | grep -E "^\\\$|REFUSED|EMPTY|test-a"
+        said hwut.report --plain --since=2999-01-01 | grep -E "^\\\$|REFUSED|EMPTY|test-a"
+        said hwut.report --plain --since=2026-13-01 | grep -E "^\\\$|REFUSED" ;;
+    busy-pid)
+        page test-w.sh 'title = "w"' '*) sleep 5; echo w;;'
+        mkdir -p GOOD; printf 'w\n<hwut-end>\n' > GOOD/test-w.sh.txt
+        "$BIN/hwut.run" --plain > "$WORK/first.txt" 2>&1 &
+        first=$!
+        for i in $(seq 300); do grep -qs START "$WORK/first.txt" && break; sleep 0.1; done
+        said hwut.run --plain | grep -E "^\\\$|DirectoryBusy"
+        wait $first ;;
+esac
+echo "<hwut-end>"

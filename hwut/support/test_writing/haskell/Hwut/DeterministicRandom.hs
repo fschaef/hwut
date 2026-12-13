@@ -56,14 +56,25 @@ newtype DeterministicStream = DeterministicStream { streamState :: Int }
 -- | A draw: an action that takes numbers from the stream.
 type Draw = State DeterministicStream
 
--- | RETURN: DeterministicStream, the stream that begins at 'seed' (masked
---           to 31 bits, as Python's '& 0x7FFFFFFF').
+-- | RETURN: DeterministicStream, the stream that begins at 'seed', in
+--           1..2147483646; another seed is an error (B-17): 0 and 2^31-1
+--           freeze the stream, a larger one repeated another's.
 deterministicStream :: Int -> DeterministicStream
-deterministicStream seed = DeterministicStream (seed `mod` 0x80000000)
+deterministicStream seed
+    | seed >= 1 && seed <= 2147483646 = DeterministicStream seed
+    | otherwise = error ("DeterministicStream: seed " ++ show seed
+                         ++ " outside 1..2147483646 -- 0 and 2147483647 freeze"
+                         ++ " the stream, a larger seed would repeat another's")
 
 -- | RETURN: Draw Int, a number in [vMin, vMax]; the stream steps ONCE,
 --           also where vMin == vMax (then vMin is the number).
 nextInt :: Int -> Int -> Draw Int
+nextInt vMin vMax
+    | vMin > vMax = error ("next_int: v_min " ++ show vMin ++ " > v_max "
+                           ++ show vMax)
+    | toInteger vMax - toInteger vMin >= 2147483646
+        = error ("next_int: [" ++ show vMin ++ ", " ++ show vMax
+                 ++ "] holds more than 2147483646 values")
 nextInt vMin vMax = state $ \(DeterministicStream s) ->
     let s' = (48271 * s) `mod` 2147483647
     in  (if vMin == vMax then vMin else vMin + s' `mod` (vMax - vMin + 1), DeterministicStream s')

@@ -1,0 +1,10 @@
+$ run --plain   [exit 1]
+    END   build[make test-list.c] ........................... no-build [FAIL]
+    SKIP  test-list.c  add .................................... failed [FAIL]
+            build[make  test-list.c]   build failed  (test-list.c:4:<col>: error: <the compiler's words> (TMP/build-test-list.c.log))
+    RESULTS: 0 ok, 2 fail, <t>
+    log| $ make test-list.exe
+    log| # containment fail-completed, exit 2
+    log| test-list.c:4:<col>: error: <the compiler's words>
+SUCCESS: a failed build names the compiler's line and keeps the log.
+<hwut-end>

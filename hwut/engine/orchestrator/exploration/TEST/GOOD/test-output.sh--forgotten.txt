@@ -10,7 +10,7 @@ STATUS: 1
     ------------------------------------------------------------------------------
     EXECUTION -- application invocation error
         suite/TEST
-            test-file.sh   output file missing
+            test-file.sh   output file missing  ('result.csv', named in 'output', was not written)
     
     HINT: use 'hwut.help' for explanation of subtle issues.
     ==============================================================================

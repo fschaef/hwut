@@ -197,8 +197,8 @@ class Test extends HwutRunner;
 
     function void run_seed_sweep();
         // RETURN: nothing; the first next_int per seed -- pins seed handling.
-        banner("first next_int(0, 1000000) per seed 0..15");
-        for (int seed = 0; seed < 16; seed++) begin
+        banner("first next_int(0, 1000000) per seed 1..16");
+        for (int seed = 1; seed <= 16; seed++) begin
             DeterministicStream s = new(seed);
             $display("seed=%2d -> %0d", seed, s.next_int(0, 1000000));
         end

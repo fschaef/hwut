@@ -58,13 +58,26 @@ pub struct DeterministicStream {
 }
 
 impl DeterministicStream {
-    /// RETURN: DeterministicStream standing at 'seed' (masked to 31 bits);
-    ///         Python's default seed is 0x42.
-    pub fn new(seed: i64) -> DeterministicStream { DeterministicStream { state: seed & 0x7FFF_FFFF } }
+    /// RETURN: DeterministicStream standing at 'seed', in 1..2147483646;
+    ///         Python's default seed is 0x42. Another seed panics (B-17):
+    ///         0 and 2^31-1 freeze the stream, a larger one repeated
+    ///         another's.
+    pub fn new(seed: i64) -> DeterministicStream {
+        if !(1..=2147483646).contains(&seed) {
+            panic!("DeterministicStream: seed {} outside 1..2147483646 -- 0 and \
+                    2147483647 freeze the stream, a larger seed would repeat \
+                    another's", seed);
+        }
+        DeterministicStream { state: seed }
+    }
 
     /// RETURN: i64, an integer uniform in [v_min, v_max]; the state steps
     ///         even where the range is one value.
     pub fn next_int(&mut self, v_min: i64, v_max: i64) -> i64 {
+        if v_min > v_max { panic!("next_int: v_min {} > v_max {}", v_min, v_max); }
+        if (v_max as i128) - (v_min as i128) >= 2147483646 {
+            panic!("next_int: [{}, {}] holds more than 2147483646 values", v_min, v_max);
+        }
         self.state = (48271 * self.state) % 2147483647;
         if v_min == v_max { return v_min; }
         v_min + self.state.rem_euclid(v_max - v_min + 1)

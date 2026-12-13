@@ -18,6 +18,7 @@ usage: hwut.pype [--trace] SCRIPT < input
 EXIT:     2
 --- a name that is not a file
 STIMULUS: python3 -m hwut.services.pype no-such.pype
+REFUSED: no script 'no-such.pype' -- the file does not stand
 usage: hwut.pype [--trace] SCRIPT < input
        hwut.pype SYSTEM.pypes < input   (a system of scripts, wired)
        hwut.pype --draw [--svg] SYSTEM.pypes   (draw the system: ASCII; SVG)

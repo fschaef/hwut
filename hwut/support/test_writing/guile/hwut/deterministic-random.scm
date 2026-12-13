@@ -47,9 +47,13 @@
   (chosen marker-chosen))
 
 (define* (make-deterministic-stream #:optional (seed #x42))
-  "RETURN: deterministic-stream, its state 'seed' masked to 31 bits -- the
-stream Python's 'DeterministicStream(seed)' is."
-  (%make-deterministic-stream (logand seed #x7FFFFFFF)))
+  "RETURN: deterministic-stream, its state 'seed', an exact integer in
+1..2147483646 -- the stream Python's 'DeterministicStream(seed)' is. Another
+seed is an error (B-17): 0 and 2^31-1 freeze the stream, a larger one
+repeated another's."
+  (unless (and (exact-integer? seed) (<= 1 seed 2147483646))
+    (error (format #f "DeterministicStream: seed ~a outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's" seed)))
+  (%make-deterministic-stream seed))
 
 (define (make-selection-marker)
   "RETURN: selection-marker, with nothing chosen yet."
@@ -63,6 +67,11 @@ cycle restarts."
 (define (stream-next-int stream v-min v-max)
   "RETURN: exact integer in [v-min, v-max], the next draw of 'stream';
 'v-min' itself where 'v-min' = 'v-max' -- a draw is consumed either way."
+  (when (> v-min v-max)
+    (error (format #f "next_int: v_min ~a > v_max ~a" v-min v-max)))
+  (when (> (+ (- v-max v-min) 1) 2147483646)
+    (error (format #f "next_int: [~a, ~a] holds more than 2147483646 values"
+                   v-min v-max)))
   (let ((state (modulo (* 48271 (stream-state stream)) 2147483647)))
     (set-stream-state! stream state)
     (if (= v-min v-max)

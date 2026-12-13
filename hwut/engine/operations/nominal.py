@@ -102,7 +102,10 @@ class RecordNominal(Nominal):
         except LinkFault as fault:
             raise NominalNotAvailable(self.name, str(fault)) from None
         try:
-            return open(path, "r", encoding="utf-8", newline="")
+            #  A FILE SUBJECT'S GOOD IS ITS BYTES (run O-61): what is not
+            #  UTF-8 reads as escaped surrogates, never as an error.
+            return open(path, "r", encoding="utf-8", errors="surrogateescape",
+                        newline="")
         except OSError as error:
             raise NominalNotAvailable(self.name, error.strerror) from None
 
@@ -145,7 +148,8 @@ class BytesNominal(Nominal):
     """In memory. Re-openable, since the bytes are kept."""
 
     def __init__(self, data, name="<bytes>"):
-        self._text = data.decode("utf-8") if isinstance(data, bytes) else data
+        self._text = data.decode("utf-8", "surrogateescape") \
+                     if isinstance(data, bytes) else data
         self._name = name
 
     def open(self):

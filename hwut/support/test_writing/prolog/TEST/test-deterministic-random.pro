@@ -133,8 +133,8 @@ run_unchosen :-
     format("after  reset: ~w~n", [AT]).
 
 run_seed_sweep :-
-    banner("first next_int(0, 1000000) per seed 0..15"),
-    forall(between(0, 15, Seed),
+    banner("first next_int(0, 1000000) per seed 1..16"),
+    forall(between(1, 16, Seed),
            (   dr_stream_new(Seed, S), dr_next_int(0, 1000000, V, S, _),
                format("seed=~t~d~7| -> ~d~n", [Seed, V])
            )).

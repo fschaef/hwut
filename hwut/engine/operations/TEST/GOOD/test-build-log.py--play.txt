@@ -1,0 +1,5 @@
+$ play test-list.c add   [exit 1]
+    FAULT: the build failed (build-failed) -- missing: test-list.exe
+      build said: test-list.c:4:<col>: error: <the compiler's words> (TMP/build-test-list.c.log)
+SUCCESS: a failed build names the compiler's line and keeps the log.
+<hwut-end>

@@ -44,11 +44,13 @@ class E_Failure(Enum):
     NOT_IN_BOOK                 = "not-in-book"
     NOMINAL_FILE_NOT_FOUND      = "nominal-file-not-found"
     NOMINAL_WITHOUT_END         = "nominal-without-hwut-end"
+    NOMINAL_NOT_UTF8            = "nominal-not-utf8"
     NOT_EQUIVALENT_DIVERGED     = "not-equivalent-diverged"
     NOT_EQUIVALENT_GREW         = "not-equivalent-grew"
     NOT_EQUIVALENT_SHRANK       = "not-equivalent-shrank"
     NOT_EQUIVALENT_WITH_NOMINAL = "not-equivalent-with-nominal"
     OUTPUT_FILE_NOT_FOUND       = "output-file-not-found"
+    NOT_UTF8                    = "not-utf8"
     OUTPUT_REGION_SYNTAX_ERROR  = "output-region-syntax-error"
     COMPARE_ERROR               = "compare-error"
     PYPE_CONTAINED              = "pype-contained"
@@ -202,6 +204,7 @@ _F = E_Failure
 _brief_failure_db = {
     #  NOMINAL
     _F.NOMINAL_WITHOUT_END:         (_C.NOMINAL,    "no <hwut-end> marker"),
+    _F.NOMINAL_NOT_UTF8:            (_C.NOMINAL,    "GOOD not UTF-8"),
     _F.CONSTRAINT:                  (_C.NOMINAL,    "constraint"),
     _F.OUTPUT_CONSTRAINT:           (_C.EXECUTION,  "constraint"),
     _F.UNACCEPTED:                  (_C.NOMINAL,    "unaccepted"),
@@ -244,6 +247,7 @@ _brief_failure_db = {
     _F.TEST_APP_STALLED:            (_C.EXECUTION,  "no-output"),
     _F.RECORDING_MISSING:           (_C.EXECUTION,  "no-output"),
     _F.OUTPUT_FILE_NOT_FOUND:       (_C.EXECUTION,  "no-output"),
+    _F.NOT_UTF8:                    (_C.EXECUTION,  "not-utf8"),
     _F.TEST_APP_CONTAINED:          (_C.EXECUTION,  "killed"),
     _F.TEST_APP_WALL_CLOCK_EXCEEDED: (_C.EXECUTION,  "killed"),
     _F.TEST_APP_CPU_TIME_EXCEEDED:  (_C.EXECUTION,  "killed"),
@@ -320,6 +324,13 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "Let the test print '<hwut-end>' as its last line (HwutRunner "
              "does so itself; a pype script prints it from '<eof>'), run "
              "it, and accept the new output with 'hwut.accept'."),
+    _failure(_F.NOMINAL_NOT_UTF8, "GOOD file is not UTF-8",
+             "The stdout GOOD holds a byte that is not UTF-8: stdout is "
+             "UTF-8 by rule, so no recording wrote it -- an editor in "
+             "another encoding did. The HINTS line names the file, the "
+             "line, the column and the byte.",
+             "Save the file as UTF-8, or record it anew with 'hwut.play' "
+             "and accept it with 'hwut.accept --force'."),
     _failure(_F.UNACCEPTED, "GOOD file carries unaccepted lines",
              "GOOD holds a '##! unaccepted' region: an acceptance that was "
              "begun and not finished (an ASPIRANT, B-14).",
@@ -364,9 +375,11 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
 
     #  BUILD
     _failure(_F.BUILD_FAILED, "build failed",
-             "The test's build command failed.",
-             "Run the build by hand in the test directory and read the "
-             "compiler."),
+             "The test's build command failed. What it said on stderr "
+             "stands in 'TMP/build-<test>.log' in the test directory; the "
+             "run's hint names its first error line.",
+             "Read the log, mend the source or the build rule, and run "
+             "again."),
     _failure(_F.TARGET_NOT_BUILT, "target not built",
              "The build ran and the target it should make is not there.",
              "Compare the target name in the header's 'build { }' with "
@@ -511,6 +524,13 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
     _failure(_F.RECORDING_MISSING, "no recording to replay",
              "A replay was asked for and no recording stands.",
              "Run the case once with 'hwut.run' to record it."),
+    _failure(_F.NOT_UTF8, "stdout is not UTF-8",
+             "The application wrote bytes on stdout that are not UTF-8: "
+             "stdout is UTF-8 by rule, and such bytes are never recorded "
+             "or compared -- they would read alike where they differ. "
+             "'hwut.play' shows them marked, '((\\xff))'.",
+             "Print such bytes as hex, or write them to a file named in "
+             "'output' -- an extra file is compared byte for byte."),
     _failure(_F.OUTPUT_FILE_NOT_FOUND, "output file missing",
              "The header names an output file the run never wrote (R-71).",
              "Write it, or remove it from 'output = [...]'."),

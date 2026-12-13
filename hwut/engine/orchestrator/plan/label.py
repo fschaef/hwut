@@ -92,7 +92,7 @@ def reserved_reason(name):
         return "'%s' names a feature: 'f/' labels are the feature " \
                "relation's, live, never assigned" % name
     if LABEL_NAME_REGEX.match(name) is None:
-        return "a label is letters, digits, '_', '-', '.' -- '%s' " \
+        return "a label is ASCII letters, digits, '_', '-', '.' -- '%s' " \
                "is not" % name
     return None
 
@@ -372,8 +372,16 @@ def parse_logic(token_list, atom, or_word_tuple=("OR",), noun="a label"):
     grammar = (atom, tuple(or_word_tuple), noun)
     tree, index = _parse_or(token_list, 0, grammar)
     if index != len(token_list):
-        raise LabelExprError("'%s' stands after a complete expression"
-                             % token_list[index])
+        #  A LOWER-CASE OPERATOR IS READ AS A LABEL (F-14): said, with
+        #  the spelling the grammar knows.
+        lower = [t for t in token_list
+                 if t.upper() in KEYWORD_TUPLE and t not in KEYWORD_TUPLE]
+        raise LabelExprError("'%s' stands after a complete expression%s"
+                             % (token_list[index],
+                                "" if not lower else
+                                " -- '%s' is read as a label: the "
+                                "operators are upper case, 'NOT', 'AND', "
+                                "'OR'" % lower[0]))
     return tree
 
 
@@ -458,7 +466,7 @@ def _label_atom(token):
     if token == ",":
         raise LabelExprError("',' stands where a label must stand")
     if LABEL_NAME_REGEX.match(token) is None:
-        raise LabelExprError("a label is letters, digits, '_', '-', "
+        raise LabelExprError("a label is ASCII letters, digits, '_', '-', "
                              "'.' -- '%s' is not" % token)
     return ("label", token)
 

@@ -216,9 +216,10 @@ PLATFORM_HELP = """PLATFORM -- where the selected runs run
     EVERY PLATFORM DEFINED is specified: 'local', this machine, and each
     one 'HWUT_ROOT/setup.conf' names in 'platform = [...]'. A directory
     runs on the first defined platform, among those specified, that
-    announces every tool it requires. A platform a directory of the run
-    needs and that cannot be made ready stops the run BEFORE IT BEGINS:
-    'PLATFORM missing: <name>', with the reason -- nothing is run.
+    announces every tool it requires. A platform that cannot be had --
+    its check fails -- is the machine's state, not the author's fault:
+    its cases are SKIPPED, not booked, one NOTE after RESULTS names the
+    reason, exit 4; the rest of the tree runs (run O-59).
     -p <platform>       ONLY the platforms named are specified. May
                         stand several times; one no directory requires
                         is a NOTE
@@ -816,20 +817,29 @@ def unrequired_platform_note_tuple(wish, required_iterable):
     """
     RETURN: tuple of str, one NOTE per '-p' name that no bubble can use
             -- 'NOTE  -p lab-3: no bubble below requires it' (spec/42
-            section 2) -- in the order the names were typed; empty where
-            every one is a candidate of some bubble, or no '-p' stands.
+            section 2) -- in the order the names were typed, then one per
+            '--exclude-platform' name that takes nothing out (B-22);
+            empty where every one is a candidate of some bubble, or no
+            such word stands.
 
     'required_iterable' yields, per bubble, its candidates -- the names
     of the platforms announcing what it requires ('plan/bubble.py'
     'candidate_tuple'; ('local',) where it requires nothing).
     """
-    if not wish.platform_tuple: return ()
+    if not wish.platform_tuple and not wish.excluded_platform_tuple:
+        return ()
     required_set = set()
     for name_tuple in required_iterable:
         required_set.update(name_tuple or (LOCAL_PLATFORM,))
+    #  AN '--exclude-platform' THAT TAKES NOTHING OUT is said too (B-22):
+    #  a typo would else pass, and the platform meant runs on.
     return tuple("NOTE  -p %s: no directory below requires it" % name
                  for name in wish.platform_tuple
-                 if name not in required_set)
+                 if name not in required_set) \
+           + tuple("NOTE  --exclude-platform %s: no directory below "
+                   "requires it -- nothing is taken out" % name
+                   for name in wish.excluded_platform_tuple
+                   if name not in required_set)
 
 
 #  A WISHLIST LINE MAY END IN ONE '--digest=<tag>' (E-168).
@@ -1192,7 +1202,10 @@ def cutoff_instant(spec, now):
 
     day  = now.date()
     word = spec.lower()
-    if word == "today":
+    iso  = _iso_date_or_none(word)
+    if iso is not None:
+        anchor_day = iso
+    elif word == "today":
         anchor_day = day
     elif word == "yesterday":
         anchor_day = day - timedelta(days=1)
@@ -1224,12 +1237,27 @@ def _validated(text, argument):
     if _span_or_none(text) is not None: return text
     word = text.lower()
     if word in ("today", "yesterday", "last-week", "last-month") \
-       or word in WEEKDAY_INDEX or word in MONTH_INDEX:
+       or word in WEEKDAY_INDEX or word in MONTH_INDEX \
+       or _iso_date_or_none(word) is not None:
         return word
     raise WishError(
         "'%s': a point is a span -- a number and one of 's', 'm', "
-        "'h', 'd', as in '2h' -- or one of: today, yesterday, "
-        "last-week, last-month, a weekday, a month" % argument)
+        "'h', 'd', as in '2h' -- a date, as in '2026-12-01', or one "
+        "of: today, yesterday, last-week, last-month, a weekday, a "
+        "month" % argument)
+
+
+def _iso_date_or_none(text):
+    """
+    RETURN: date, the day 'text' names as 'YYYY-MM-DD' -- its 00:00 UTC
+            is the point (F-13);
+            None, where 'text' is no such date.
+    """
+    import re
+    from datetime import date
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text): return None
+    try:               return date.fromisoformat(text)
+    except ValueError: return None
 
 
 def _span_or_none(text):

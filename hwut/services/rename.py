@@ -622,6 +622,16 @@ def _read(argv: list[str], write: Callable[[str], None]):
         if not Path(target_dir).is_dir():
             write(f"REFUSED: the target directory '{target_dir}' does not exist")
             return None, yes_f
+        #  A TEST MOVES INTO A TEST DIRECTORY ONLY (B-13, ruled
+        #  2026-12-11, exploration R-106). MEASURED before (07afff0 +
+        #  bundle 46): '-to ../../x.sh' carried the nominal, its OUT
+        #  file and its book entry into the tree's root, the test file
+        #  left behind.
+        if not _same_place(source_dir, target_dir) \
+           and Path(target_dir).resolve().name != "TEST":
+            write(f"REFUSED: '{target_dir}' is no test directory -- a test "
+                  f"moves into a directory named 'TEST'")
+            return None, yes_f
     else:
         if '/' in fresh or '\\' in fresh:
             write(f"REFUSED: a choice never crosses a directory -- "
@@ -633,6 +643,11 @@ def _read(argv: list[str], write: Callable[[str], None]):
         if forbidden in (fresh_test if whole_test_f else fresh_choice):
             write(f"REFUSED: '{forbidden}' cannot stand in a name")
             return None, yes_f
+    fresh_name = fresh_test if whole_test_f else fresh_choice
+    if fresh_name.startswith(".") or "\0" in fresh_name:
+        write(f"REFUSED: '{fresh_name}' becomes part of a file name -- "
+              f"no NUL, and not '.' first (exploration R-106)")
+        return None, yes_f
 
     source = Store(Bookkeeper(source_dir))
     target = source if _same_place(source_dir, target_dir) \
@@ -724,7 +739,15 @@ def main(argv=None, write=None, read_line=None):
     if not yes_f:
         write("")
         write("Proceed? [y/N] ")
-        answer = (read_line() or "").strip().lower()
+        said = read_line()
+        if not said:
+            #  NOBODY ANSWERED (B-25): the end of the input is no 'no'.
+            #  Refused, so that a script sees it, with the word that
+            #  does it without asking.
+            write("REFUSED: no answer -- the input ended; '--dont-ask' "
+                  "does it without asking. Nothing was renamed")
+            return E_ExitCode.REFUSED
+        answer = said.strip().lower()
         if answer not in ("y", "yes"):
             write("NOTE: nothing was renamed")
             return E_ExitCode.OK

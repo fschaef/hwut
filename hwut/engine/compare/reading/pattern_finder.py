@@ -157,8 +157,16 @@ class PatternFinder:
         # (?!\w|\.\w)
         #          -- at back:  look ahead: no 'word character directly
         #             after', nor a dot and one ('1.x' stays text, as before)
+        # (?<!\w\.)
+        #          -- at front, THE SAME BOUNDARY AS AT THE BACK (B-54,
+        #             2026-12-11, compare C-26): no word character
+        #             and a dot directly before. MEASURED: in '10.0.1.10'
+        #             the reader took '1.10' after '10.0.' -- the end
+        #             refused '10.0' there, the start did not -- so
+        #             '10.0.1.10' equalled '10.0.1.1'. Now a dotted run
+        #             holds no number; 'version 1.10' still does.
         _register(E_ToleranceId.NUMERIC,
-                  r"(?>(?:(?<=\d)[-+]|(?<!\w)[-+]?)(?:\d+(?:\.(?:\d+|(?=[eE][-+]?\d)))?|\.\d+)(?:[eE][-+]?\d+)?)(?!\w|\.\w)")
+                  r"(?>(?:(?<=\d)[-+]|(?<!\w)(?<!\w\.)[-+]?)(?:\d+(?:\.(?:\d+|(?=[eE][-+]?\d)))?|\.\d+)(?:[eE][-+]?\d+)?)(?!\w|\.\w)")
 
         if config.whitespace_f:
             _register(E_ToleranceId.SEPERATOR, r"\s+")

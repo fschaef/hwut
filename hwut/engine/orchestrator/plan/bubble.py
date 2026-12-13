@@ -25,12 +25,13 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
 
     F(d) == {}                     NOT RUN, reason 'available'
     first of F(d) is local         run here
-    first of F(d) not reachable    NOT RUN, reason 'reachable' -- and
-                                   where a directory the wish wants is
-                                   so, the run is REFUSED before it
-                                   begins: PlatformMissing (ruled
-                                   2026-11-26)
-    first of F(d) reachable        run here, its applications' tools
+    first of F(d) otherwise        run here -- WHETHER IT CAN BE HAD is
+                                   its CHECK's, in the run (ruled
+                                   2026-12-11, run O-59; NOT RUN
+                                   'reachable' and the run refused
+                                   before): failing, its cases are
+                                   skipped, unbooked, exit 4 --
+                                   its applications' tools
                                    from that platform -- a container is a
                                    TOOLBOX (U-60; plan/50 PF-C): the
                                    applications run here, the tools they
@@ -508,11 +509,11 @@ def candidate_tuple(required, defined):
 def _decided(path, name, required, defined, specified, shown, outermost,
              absent=()):
     """
-    RETURN: CBubbleDecision of one directory: RUN where the platform taken
-            is 'local' or passes its check -- its 'spec' the entry the
-            platform object is made from; NOT_RUN 'available' where no
-            candidate is specified; NOT_RUN 'reachable' where the check
-            fails.
+    RETURN: CBubbleDecision of one directory: RUN where a candidate is
+            specified -- the first, its 'spec' the entry the platform
+            object is made from; NOT_RUN 'available' where none is.
+            Whether the platform can be had is not asked here: its
+            CHECK task says it in the run (run O-59).
     """
     candidates = candidate_tuple(required, defined)
     feasible   = tuple(c for c in candidates if c in specified)
@@ -541,14 +542,6 @@ def _decided(path, name, required, defined, specified, shown, outermost,
         return CBubbleDecision(state=RUN, platform=platform,
                                tool_tuple=tool_tuple, **common)
     spec = _resolved(dict(defined)[platform], outermost)
-    checked = platforms.of(platform, spec).check()
-    why     = checked.remedy
-    if not checked.good_f:
-        return CBubbleDecision(state=NOT_RUN, platform=platform, spec=spec,
-                               reason="reachable", why=why,
-                               text="%s/: platform '%s' not reachable: %s"
-                                    % (name, platform, why),
-                               tool_tuple=tool_tuple, **common)
     return CBubbleDecision(state=RUN, platform=platform, spec=spec,
                            tool_tuple=tool_tuple, **common)
 

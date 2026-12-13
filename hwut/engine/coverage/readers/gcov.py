@@ -38,9 +38,25 @@ DESCRIPTION
 
        WHERE THE '.gcov' FILES LAND. gcov writes them into the CURRENT
        DIRECTORY and offers no way to say otherwise ('-o' names the
-       OBJECT directory, not the output one). So this reader looks in
-       the artifact directory first and in the work directory second,
-       and says so rather than pretending the placement is controlled.
+       OBJECT directory, not the output one), and it must run in the
+       directory the build ran in: it opens the source by the name the
+       compiler was given, relative to its own current directory
+       (measured, gcc 13: run elsewhere, 'Cannot open source file' and
+       an annotation without a single count). So the second call runs
+       in the work directory, and 'harvest' then MOVES into the
+       artefact directory every '.gcov' whose 'Data:' header names a
+       '.gcda' of this run -- no other file is touched. The reader
+       still looks in the work directory second, for a '.gcov' left by
+       a hand-made call.
+
+       THE COUNTERS ARE ADDED TO, NOT REPLACED (D-53). A run of a
+       binary built with '--coverage' ADDS its counts to the '.gcda'
+       that stands; a '.gcda' left by an earlier run -- another
+       choice, an earlier coverage run, a test run of the coverage
+       target -- would be read as this run's. 'cleared' removes every
+       '.gcda' under the work directory before the run and after its
+       harvest: the record holds what this run reached, and the test
+       directory holds what the author built.
 
        NO HIT COUNTS BY DEFAULT. gcov reports them and this reader reads
        them, but a record carries them only where they were ASKED for
@@ -159,6 +175,25 @@ class GcovFramework(CCoverageFramework):
         return False
 
 
+    def cleared(self, work_dir):
+        """
+        RETURN: None. Removes every '.gcda' under 'work_dir': the
+                counters a run would otherwise add to (D-53).
+        """
+        for path in gcda_path_tuple(work_dir):
+            try:               os.remove(path)
+            except OSError:    pass
+
+    def harvest(self, work_dir, source_root, config=None):
+        """
+        RETURN: CoverageRecord, as the base's, read after the '.gcov'
+                files of THIS run are moved from 'work_dir' into the
+                artefact directory ('moved_gcov').
+                None, where no artefact stands.
+        """
+        moved_gcov(work_dir)
+        return super().harvest(work_dir, source_root, config)
+
     def report_argv(self, config, work_dir):
         """
         RETURN: list[str], 'gcov -b -c -p <every .gcda the run wrote>'.
@@ -176,15 +211,48 @@ class GcovFramework(CCoverageFramework):
 
 def gcda_path_tuple(work_dir):
     """
-    RETURN: tuple of str, every '.gcda' under the work directory, sorted
-            -- the counters this run wrote.
+    RETURN: tuple of str, every '.gcda' under the work directory, by
+            its absolute path, sorted -- the counters this run wrote.
     """
     result = []
     for base, dir_list, file_list in os.walk(work_dir):
         for name in file_list:
             if name.endswith(GCDA_SUFFIX):
-                result.append(os.path.join(base, name))
+                result.append(os.path.abspath(os.path.join(base, name)))
     return tuple(sorted(result))
+
+
+def moved_gcov(work_dir):
+    """
+    RETURN: None. Moves every '.gcov' standing in 'work_dir' whose
+            'Data:' header names a '.gcda' of this run into the
+            artefact directory; every other file stays where it is.
+    """
+    import shutil
+    data_set = set(gcda_path_tuple(work_dir))
+    if not data_set: return
+    directory = artifact_directory_of(work_dir)
+    for name in sorted(os.listdir(work_dir)):
+        if not name.endswith(GCOV_SUFFIX): continue
+        path = os.path.join(work_dir, name)
+        if _data_of(path) not in data_set: continue
+        os.makedirs(directory, exist_ok=True)
+        shutil.move(path, os.path.join(directory, name))
+
+
+def _data_of(path):
+    """
+    RETURN: str, the absolute path the '.gcov' file's 'Data:' header
+            names.
+            None, where it names none within its header.
+    """
+    with io.open(path, "r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            field = line.split(":", 2)
+            if len(field) < 3 or field[1].strip() != "0": return None
+            if field[2].startswith("Data:"):
+                return os.path.abspath(field[2][len("Data:"):].strip())
+    return None
 
 
 def gcov_path_tuple(work_dir):

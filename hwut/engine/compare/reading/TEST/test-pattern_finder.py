@@ -6,6 +6,7 @@
 #         aggressive   { features = ["engine.compare.reading.lexing", "engine.compare.reading.overlapping_patterns"] }
 #         do           { features = ["engine.compare.reading.lexing"] }
 #         dot          { features = ["engine.compare.reading.number_dot"] }
+#         dotted       { features = ["engine.compare.reading.number_dot"] }
 #         setup        { features = ["engine.compare.reading.tolerance_table", "engine.compare.reading.pattern_order", "engine.compare.reading.slash_is_pattern"] }
 #         tolerance_id { features = ["engine.compare.reading.tolerance_table"] }
 #     }
@@ -16,7 +17,7 @@ ____________________________________________________________________________
 
 PURPOSE:  PatternFinder -- identfiying tolerance pattern in text lines.
 
-CHOICES:  setup, tolerance_id, do;
+CHOICES:  setup, tolerance_id, do, aggressive, dot, dotted;
 
 The 'PatternFinder' searches patterns in a line of text and produces
 'LineElement'-s. Each line element corresponds to an identified pattern
@@ -51,7 +52,7 @@ from hwut.engine.compare.reading.line_element import E_ToleranceId
 
 if "--hwut-info" in sys.argv:
     print("Tolerance PatternFinder;")
-    print("CHOICES: setup, tolerance_id, do, aggressive, dot;")
+    print("CHOICES: setup, tolerance_id, do, aggressive, dot, dotted;")
     sys.exit()
 
 
@@ -184,6 +185,19 @@ if "dot" in sys.argv:
     config = replace(config, numeric_tolerance_ratio=0.02)
     pf = PatternFinder(config)
     for string in ("A=1.", "A=1.01.", "3. and 4.", "1.e5", "1.x", "12.5.", "-.5"):
+        print("string: '%s'" % string)
+        for element in pf.do(string):
+            print("   %s" % element)
+
+if "dotted" in sys.argv:
+    #  C-26 (B-54, 2026-12-11): a number does not begin right after a
+    #  word character and a dot -- the boundary the end already had.
+    #  MEASURED before (07afff0 + bundle 46): '10.0.1.10' read as text
+    #  '10.0.' and the number '1.10', so it equalled '10.0.1.1'.
+    pf = PatternFinder(empty_config())
+    for string in ("ip 10.0.1.10", "ver v1.10.2", "192.168.1.10",
+                   "1.234.567", "version 1.10", "a.5", "x .5", "1.5.",
+                   "-3.25e2"):
         print("string: '%s'" % string)
         for element in pf.do(string):
             print("   %s" % element)

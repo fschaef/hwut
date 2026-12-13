@@ -37,6 +37,85 @@ from   .terminal                import (ends_in_terminal,
 from   ..observer               import notify
 from   ..report                 import (Comparison, TestResult)
 
+
+async def equivalent(options, name, subject_reader, nominal_reader,
+                     finding_list=None):
+    """
+    RETURN: (True, None),  subject and nominal are equivalent;
+            (True, ""),    a file subject that is not UTF-8 equals its
+                           GOOD byte for byte;
+            (False, str),  a file subject that is not UTF-8 differs from
+                           its GOOD: the sentence naming the first byte
+                           that differs (run O-61);
+            (False, None), else.
+
+    A FILE SUBJECT -- every one but stdout -- not named '.txt' (run
+    O-62), or whose subject or GOOD holds bytes that are not UTF-8 (run
+    O-61), is compared BYTE FOR BYTE: no tolerance applies. Everything
+    else goes to compare's door as ever.
+    """
+    import io
+    from ..run.stage_execute import bytes_subject_f
+    if name not in (STDOUT_SUBJECT, "stderr"):
+        subject, nominal = subject_reader.read(), nominal_reader.read()
+        if bytes_subject_f(name, subject, nominal):
+            if subject == nominal: return True, ""
+            return False, byte_difference_of(name, subject, nominal)
+        subject_reader = io.StringIO(subject)
+        nominal_reader = io.StringIO(nominal)
+    ok = await is_equivalent(options, subject_reader, nominal_reader,
+                             finding_list)
+    return bool(ok), None
+
+
+def nominal_utf8_fault_of(nominal):
+    """
+    RETURN: str, where the GOOD of 'nominal' is not UTF-8 --
+            "GOOD/test-e.sh--x.txt:1: not UTF-8 (byte 0xff at column 3)"
+            (B-20);
+            None, where it is UTF-8, or not a file, or not readable.
+    """
+    path = getattr(nominal, "path", None)
+    if path is None: return None
+    try:
+        from ...bookkeeper.api import nominal_resolved
+        with open(nominal_resolved(path), "rb") as handle:
+            data = handle.read()
+    except Exception:                                 # noqa: BLE001
+        return None                 # absent or a broken link: said elsewhere
+    try:
+        data.decode("utf-8")
+        return None
+    except UnicodeDecodeError as error:
+        line_n = data.count(b"\n", 0, error.start) + 1
+        column = error.start - (data.rfind(b"\n", 0, error.start) + 1) + 1
+        import os
+        return "%s:%i: not UTF-8 (byte 0x%02x at column %i)" \
+               % (os.path.relpath(str(path)), line_n, data[error.start],
+                  column)
+
+
+def byte_difference_of(name, subject, nominal):
+    """
+    RETURN: str, where the bytes of 'subject' and 'nominal' (escaped
+            surrogates for bytes that are not UTF-8) first differ:
+            "'blob.bin' compared byte for byte -- 9 bytes against 9, the
+            first difference at byte 3 (0x62 where the GOOD has 0x63)".
+    """
+    s = subject.encode("utf-8", "surrogateescape")
+    n = nominal.encode("utf-8", "surrogateescape")
+    i = next((i for i, (a, b) in enumerate(zip(s, n)) if a != b),
+             min(len(s), len(n)))
+    if i < len(s) and i < len(n):
+        where = "(0x%02x where the GOOD has 0x%02x)" % (s[i], n[i])
+    elif i < len(n):
+        where = "(the output ends where the GOOD has 0x%02x)" % n[i]
+    else:
+        where = "(the GOOD ends where the output has 0x%02x)" % s[i]
+    return "'%s' compared byte for byte -- %i byte(s) " \
+           "against %i, the first difference at byte %i %s" \
+           % (name, len(s), len(n), i, where)
+
 #  THE STREAM SUBJECT (R-70): the one whose nominal must end in the
 #  token -- spelt as the session names it ('session.py': subjects).
 STDOUT_SUBJECT = "stdout"
@@ -144,7 +223,16 @@ class EquivalenceCheck:
             #  line differences ending in one missing line. Peeked on
             #  FRESH readers; the working pair stays untouched.
             missing = None
-            if name == STDOUT_SUBJECT and not ends_in_terminal(nominal.open()):
+            #  A STDOUT GOOD THAT IS NOT UTF-8 (B-20): stdout is UTF-8 by
+            #  rule (run O-60), so its GOOD cannot be; said with the file,
+            #  the line, the column and the byte -- the other cases run.
+            fault = nominal_utf8_fault_of(nominal) \
+                    if name == STDOUT_SUBJECT else None
+            if fault is not None:
+                missing = E_TestRunResult.NOMINAL_NOT_UTF8
+                detail_list.append(fault)
+            elif name == STDOUT_SUBJECT \
+                 and not ends_in_terminal(nominal.open()):
                 missing = E_TestRunResult.NOMINAL_WITHOUT_END
             elif ends_in_terminal(nominal.open()) \
                  and not ends_in_terminal(provided[name].open()):
@@ -181,8 +269,12 @@ class EquivalenceCheck:
             subject_reader = provided[name].open()
             finding_list   = []
             try:
-                ok = await is_equivalent(options, subject_reader,
-                                         nominal_reader, finding_list)
+                #  A FILE SUBJECT THAT IS NOT UTF-8 IS ITS BYTES (run
+                #  O-61): compared byte for byte, the first difference
+                #  said.
+                ok, said = await equivalent(options, name, subject_reader,
+                                            nominal_reader, finding_list)
+                if said: detail_list.append(said)
             except ConstraintSpecError as error:
                 #  A CONSTRAINT THAT DOES NOT COMPILE is this case's
                 #  verdict with its reason -- never the end of the

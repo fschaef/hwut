@@ -32,7 +32,9 @@
 #     merge      a standing nominal is DETECTED and left alone;
 #                '--force' overwrites it, said out loud
 #     stderr     STDERR IS NEVER SUBJECT TO TESTING: it is never
-#                promoted; where it SPOKE the accept is REFUSED until
+#                promoted; where it SPOKE the accept OF THAT CHOICE is
+#                REFUSED -- the clean ones beside it are blessed (B-10,
+#                services E-243) -- until
 #                the test's own block declares 'tolerance {
 #                stderr_ignored = true }' (E-110, E-136) -- no switch
 #                of this face tolerates it

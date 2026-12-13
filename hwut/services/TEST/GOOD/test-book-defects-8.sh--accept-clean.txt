@@ -1,0 +1,7 @@
+$ hwut.accept test-s.sh [exit 1]
+REFUSED: stderr SPOKE and nothing tolerates it --
+    test-s.sh b   (4 bytes)
+ACCEPTED  1 of 1
+    blessed        test-s.sh a .stdout
+test-s.sh--a.txt
+<hwut-end>

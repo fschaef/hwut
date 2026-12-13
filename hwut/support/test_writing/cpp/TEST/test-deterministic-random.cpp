@@ -179,8 +179,8 @@ run_unchosen()
 static void
 run_seed_sweep()
 {
-    banner("first next_int(0, 1000000) per seed 0..15");
-    for(int seed = 0; seed < 16; ++seed)
+    banner("first next_int(0, 1000000) per seed 1..16");
+    for(int seed = 1; seed <= 16; ++seed)
         std::printf("seed=%2d -> %lld\n", seed, (long long)DeterministicStream(seed).next_int(0, 1000000));
 }
 

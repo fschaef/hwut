@@ -145,8 +145,8 @@ fn run_unchosen() {
 }
 
 fn run_seed_sweep() {
-    banner("first next_int(0, 1000000) per seed 0..15");
-    for seed in 0..16 {
+    banner("first next_int(0, 1000000) per seed 1..16");
+    for seed in 1..17 {
         let mut s = DeterministicStream::new(seed);
         println!("seed={:2} -> {}", seed, s.next_int(0, 1000000));
     }

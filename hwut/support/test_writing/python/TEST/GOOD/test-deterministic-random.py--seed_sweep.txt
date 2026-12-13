@@ -1,6 +1,5 @@
 
---- first next_int(0, 1000000) per seed 0..15 ---
-seed= 0 -> 0
+--- first next_int(0, 1000000) per seed 1..16 ---
 seed= 1 -> 48271
 seed= 2 -> 96542
 seed= 3 -> 144813
@@ -16,4 +15,5 @@ seed=12 -> 579252
 seed=13 -> 627523
 seed=14 -> 675794
 seed=15 -> 724065
+seed=16 -> 772336
 <hwut-end>

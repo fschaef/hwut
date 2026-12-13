@@ -43,16 +43,32 @@ dr_marker_reset() {
 
 dr_stream_new() {
     #  RETURN: 0, the global associative array named '$1' is a
-    #             DeterministicStream seeded with '$2' (default 0x42).
+    #             DeterministicStream seeded with '$2' (default 0x42), in
+    #             1..2147483646; another seed is said on stderr and the
+    #             program exits 2 (B-17): 0 and 2^31-1 freeze the stream, a
+    #             larger one repeated another's.
+    local _drs_seed=$(( ${2:-0x42} ))
+    if (( _drs_seed < 1 || _drs_seed > 2147483646 )); then
+        echo "DeterministicStream: seed $_drs_seed outside 1..2147483646 --" \
+             "0 and 2147483647 freeze the stream, a larger seed would" \
+             "repeat another's" >&2
+        exit 2
+    fi
     declare -gA "$1"
     local -n _drs_self=$1
-    _drs_self=([state]=$(( ${2:-0x42} & 0x7FFFFFFF )))
+    _drs_self=([state]=$_drs_seed)
 }
 
 dr_stream_next_int() {
     #  RETURN: 0, REPLY = a random integer in ['$2', '$3']; the stream '$1'
     #             advanced by one step.
     local -n _drs_self=$1
+    if (( $2 > $3 )); then
+        echo "next_int: v_min $2 > v_max $3" >&2; exit 2
+    fi
+    if (( $3 - $2 >= 2147483646 )); then
+        echo "next_int: [$2, $3] holds more than 2147483646 values" >&2; exit 2
+    fi
     local state=$(( (48271 * _drs_self[state]) % 2147483647 ))
     _drs_self[state]=$state
     if (( $2 == $3 )); then REPLY=$2

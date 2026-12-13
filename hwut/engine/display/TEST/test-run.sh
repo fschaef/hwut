@@ -98,7 +98,9 @@ mask() {                # THE RAW PATH's deterministicalization: the
                         # about the subject. The DIGESTED path is
                         # masked by 'test-run.pype', which swallows
                         # these and the flow's own columns besides.
-    sed -E "s/[0-9]{2}:[0-9]{2}:[0-9]{2}/hh:mm:ss/g; s|$WORK|WORK|g"
+    sed -E "s/[0-9]{2}:[0-9]{2}:[0-9]{2}/hh:mm:ss/g; s|$WORK|WORK|g;
+            s/held by a live process, pid [0-9]+/held by a live process, pid <n>/"
+    #  The holder's pid (services E-243, B-15) is the machine's.
 }
 
 face() {                # <args...>  -- status, masked stdout, stderr

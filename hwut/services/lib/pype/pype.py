@@ -1816,6 +1816,13 @@ def main(argv=None, stream=None):
     Python block terminates immediately with exit status n.
     """
     argv      = argv if argv is not None else sys.argv
+    #  STDIN READS AS A FILE ARGUMENT READS (B-27): universal line ends,
+    #  so 'x\r\n' from Windows is the line 'x', as 'open()' gives it.
+    if stream is None and hasattr(sys.stdin, "buffer"):
+        import io
+        stream = io.TextIOWrapper(sys.stdin.buffer,
+                                  encoding=sys.stdin.encoding,
+                                  errors=sys.stdin.errors, newline=None)
     stream    = stream if stream is not None else sys.stdin
     flag_db   = {"--example": False, "--dry-run": False,
                  "--trace": False, "--trace-plain": False,

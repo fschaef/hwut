@@ -50,29 +50,29 @@ END   test-22.sh ....................................... no-output [FAIL]  ||0
 START test-23.sh                                                           ||1
 END   test-23.sh ....................................... no-output [FAIL]  ||0
 START test-24.sh                                                           ||1
-END   test-24.sh .................................... no GOOD file [FAIL]  ||0
+END   test-24.sh ........................................ not-utf8 [FAIL]  ||0
 START test-25.sh                                                           ||1
-END   test-25.sh ....................................... cut-short [FAIL]  ||0
+END   test-25.sh .................................... no GOOD file [FAIL]  ||0
 START test-26.sh                                                           ||1
-END   test-26.sh ............................ no <hwut-end> marker [FAIL]  ||0
+END   test-26.sh ....................................... cut-short [FAIL]  ||0
 START test-27.sh                                                           ||1
-END   test-27.sh .......................................... stderr [FAIL]  ||0
+END   test-27.sh ............................ no <hwut-end> marker [FAIL]  ||0
 START test-28.sh                                                           ||1
-END   test-28.sh .......................................... region [FAIL]  ||0
+END   test-28.sh .................................. GOOD not UTF-8 [FAIL]  ||0
 START test-29.sh                                                           ||1
-END   test-29.sh .......................................... region [FAIL]  ||0
+END   test-29.sh .......................................... stderr [FAIL]  ||0
 START test-30.sh                                                           ||1
-END   test-30.sh ......................................... compare [FAIL]  ||0
+END   test-30.sh .......................................... region [FAIL]  ||0
 START test-31.sh                                                           ||1
-END   test-31.sh ...................................... constraint [FAIL]  ||0
+END   test-31.sh .......................................... region [FAIL]  ||0
 START test-32.sh                                                           ||1
-END   test-32.sh ...................................... constraint [FAIL]  ||0
+END   test-32.sh ......................................... compare [FAIL]  ||0
 START test-33.sh                                                           ||1
-END   test-33.sh .......................................... stderr [FAIL]  ||0
+END   test-33.sh ...................................... constraint [FAIL]  ||0
 START test-34.sh                                                           ||1
-END   test-34.sh ............................................ pype [FAIL]  ||0
+END   test-34.sh ...................................... constraint [FAIL]  ||0
 START test-35.sh                                                           ||1
-END   test-35.sh ............................................ pype [FAIL]  ||0
+END   test-35.sh .......................................... stderr [FAIL]  ||0
 START test-36.sh                                                           ||1
 END   test-36.sh ............................................ pype [FAIL]  ||0
 START test-37.sh                                                           ||1
@@ -80,30 +80,34 @@ END   test-37.sh ............................................ pype [FAIL]  ||0
 START test-38.sh                                                           ||1
 END   test-38.sh ............................................ pype [FAIL]  ||0
 START test-39.sh                                                           ||1
-END   test-39.sh ........................................ no-build [FAIL]  ||0
+END   test-39.sh ............................................ pype [FAIL]  ||0
 START test-40.sh                                                           ||1
-END   test-40.sh ........................................ no-build [FAIL]  ||0
+END   test-40.sh ............................................ pype [FAIL]  ||0
 START test-41.sh                                                           ||1
 END   test-41.sh ........................................ no-build [FAIL]  ||0
 START test-42.sh                                                           ||1
 END   test-42.sh ........................................ no-build [FAIL]  ||0
 START test-43.sh                                                           ||1
-END   test-43.sh ....................................... no-deploy [FAIL]  ||0
+END   test-43.sh ........................................ no-build [FAIL]  ||0
 START test-44.sh                                                           ||1
-END   test-44.sh ....................................... no-deploy [FAIL]  ||0
+END   test-44.sh ........................................ no-build [FAIL]  ||0
 START test-45.sh                                                           ||1
 END   test-45.sh ....................................... no-deploy [FAIL]  ||0
 START test-46.sh                                                           ||1
-END   test-46.sh .......................................... no-dep [FAIL]  ||0
+END   test-46.sh ....................................... no-deploy [FAIL]  ||0
 START test-47.sh                                                           ||1
-END   test-47.sh ...................................... no-display [FAIL]  ||0
+END   test-47.sh ....................................... no-deploy [FAIL]  ||0
 START test-48.sh                                                           ||1
-END   test-48.sh .......................................... failed [FAIL]  ||0
+END   test-48.sh .......................................... no-dep [FAIL]  ||0
+START test-49.sh                                                           ||1
+END   test-49.sh ...................................... no-display [FAIL]  ||0
+START test-50.sh                                                           ||1
+END   test-50.sh .......................................... failed [FAIL]  ||0
 
 ==============================================================================
-DIRECTORIES                                            0 ok, 49 fail, 00:00:49
+DIRECTORIES                                            0 ok, 51 fail, 00:00:51
 ------------------------------------------------------------------------------
-   suite/TEST . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]     0/49
+   suite/TEST . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]     0/51
 
 ==============================================================================
 HINTS
@@ -111,23 +115,24 @@ HINTS
 NOMINAL -- error in GOOD file
     suite/TEST
         test-02.sh   GOOD file carries unaccepted lines
-        test-24.sh   GOOD missing
-        test-26.sh   GOOD file does not end in <hwut-end>
-        test-28.sh   broken region framing
-        test-31.sh   constraint violated
+        test-25.sh   GOOD missing
+        test-27.sh   GOOD file does not end in <hwut-end>
+        test-28.sh   GOOD file is not UTF-8
+        test-30.sh   broken region framing
+        test-33.sh   constraint violated
 
 BUILD -- build or launch error
     suite/TEST
         test-00.sh   source file missing
         test-01.sh   interpreter missing
         test-09.sh   application launch failed
-        test-39.sh   build tool missing
-        test-40.sh   build killed by supervisor
-        test-41.sh   build failed
-        test-42.sh   target not built
-        test-43.sh   deploy tool missing
-        test-44.sh   deploy killed by supervisor
-        test-45.sh   deploy failed
+        test-41.sh   build tool missing
+        test-42.sh   build killed by supervisor
+        test-43.sh   build failed
+        test-44.sh   target not built
+        test-45.sh   deploy tool missing
+        test-46.sh   deploy killed by supervisor
+        test-47.sh   deploy failed
 
 BOOK -- book and tree disagree
     suite/TEST
@@ -147,31 +152,32 @@ EXECUTION -- application invocation error
         test-21.sh   stalled; no output
         test-22.sh   no recording to replay
         test-23.sh   output file missing
-        test-25.sh   output cut short; no <hwut-end>
-        test-27.sh   unexpected stderr
-        test-29.sh   broken region framing in output
-        test-30.sh   the comparison failed
-        test-32.sh   constraint violated by the output
-        test-33.sh   stderr undecided
-        test-34.sh   pype interpreter missing
-        test-35.sh   pype script missing
-        test-36.sh   pype script syntax error
-        test-37.sh   pype killed by supervisor
-        test-38.sh   pype failed
+        test-24.sh   stdout is not UTF-8
+        test-26.sh   output cut short; no <hwut-end>
+        test-29.sh   unexpected stderr
+        test-31.sh   broken region framing in output
+        test-32.sh   the comparison failed
+        test-34.sh   constraint violated by the output
+        test-35.sh   stderr undecided
+        test-36.sh   pype interpreter missing
+        test-37.sh   pype script missing
+        test-38.sh   pype script syntax error
+        test-39.sh   pype killed by supervisor
+        test-40.sh   pype failed
 
 ENVIRONMENT -- error around the test
     suite/TEST
         test-08.sh   disk has no room; not run
         test-10.sh   device not reachable
         test-19.sh   disk below its floor
-        test-46.sh   dependency not acquired
-        test-47.sh   display target unreachable
-        test-48.sh   a token nobody taught
+        test-48.sh   dependency not acquired
+        test-49.sh   display target unreachable
+        test-50.sh   a token nobody taught
 
 HINT: use 'hwut.help' for explanation of subtle issues.
 ==============================================================================
 
-RESULTS: 0 ok, 49 fail, 49.00 [sec]
+RESULTS: 0 ok, 51 fail, 51.00 [sec]
 |                                    fail                                    |
-[fold: good_f=False fail_n=49 verdict_n=49 fault_n=0]
+[fold: good_f=False fail_n=51 verdict_n=51 fault_n=0]
 <hwut-end>

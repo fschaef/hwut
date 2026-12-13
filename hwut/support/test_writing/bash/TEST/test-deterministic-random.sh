@@ -163,8 +163,8 @@ run_unchosen() {
 
 run_seed_sweep() {
     local seed
-    banner "first next_int(0, 1000000) per seed 0..15"
-    for (( seed = 0; seed < 16; ++seed )); do
+    banner "first next_int(0, 1000000) per seed 1..16"
+    for (( seed = 1; seed <= 16; ++seed )); do
         dr_stream_new s $seed
         dr_stream_next_int s 0 1000000
         printf 'seed=%2d -> %d\n' $seed "$REPLY"

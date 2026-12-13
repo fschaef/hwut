@@ -1,5 +1,8 @@
-$ hwut.run --exclude-local -p linux   [exit 2]
-    REFUSED: PLATFORM missing: linux -- image 'hwut-dev' absent and recipe '<root>/Containerfile' not found
-             => --exclude-platform linux, or a label: 'hwut.help'
-    (no RESULTS)
+$ hwut.run --exclude-local -p linux   [exit 4]
+    DIRECTORIES  (counts: 0 ok, 0 fail)
+       +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
+       '---. linux
+           +--- TEST . . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
+           '--- inner/TEST . . . . . . . . . . . . . . . . . .       [OK]      0/0
+    RESULTS: 0 ok, 0 fail, 3 skip
 <hwut-end>

@@ -464,6 +464,30 @@ def refresh(directory, application, choice):
     return "; ".join(said) if said else None
 
 
+def _byte_line(directory, subject, good_path, out_path):
+    """
+    RETURN: str, where the bytes of a file subject that is not UTF-8
+                 first differ from its GOOD;
+            None, where both are UTF-8, or the bytes are equal, or a
+                 file cannot be read.
+    """
+    if subject == "stdout": return None
+    from ....engine.operations.run.stage_execute import bytes_subject_f
+    from ....engine.operations.consume.equivalence_check \
+         import byte_difference_of
+    text_list = []
+    for path in (out_path, good_path):
+        try:
+            with io.open(os.path.join(directory, path), "rb") as handle:
+                text_list.append(handle.read().decode("utf-8",
+                                                      "surrogateescape"))
+        except OSError:
+            return None
+    out, good = text_list
+    if not bytes_subject_f(subject, out, good) or out == good: return None
+    return byte_difference_of(subject, out, good)
+
+
 def build_pack(directory, application, choice, raw_f,
                coverage_f=True, provision_line=None, cov_dir=None):
     """
@@ -476,10 +500,12 @@ def build_pack(directory, application, choice, raw_f,
     source_path = os.path.join(directory, application)
 
     def read(relative_path):
-        """RETURN: str, the file's text, replacement-decoded."""
-        with io.open(os.path.join(directory, relative_path), "r",
-                     encoding="utf-8", errors="replace") as file_handle:
-            return file_handle.read()
+        """RETURN: str, the file's text, a byte that is not UTF-8
+        marked where it stands ('((\\xff))', run O-61)."""
+        from ....engine.operations.run.core import marked_line
+        with io.open(os.path.join(directory, relative_path), "rb") \
+             as file_handle:
+            return marked_line(file_handle.read())
 
     #  -- metadata ------------------------------------------------------
     #  THE HEAD NAMES THE PLACE, THE SUBJECT AND BOTH READINGS. A pack
@@ -519,12 +545,22 @@ def build_pack(directory, application, choice, raw_f,
     else:
         status = "nothing recorded -- neither OUT nor GOOD"
 
+    #  A FILE SUBJECT THAT IS NOT UTF-8 IS COMPARED BYTE FOR BYTE (run
+    #  O-61): where its bytes differ, the first difference is said.
+    byte_list = []
+    for subject in shared_tuple:
+        line = _byte_line(directory, subject, good_db[subject],
+                          out_db[subject])
+        if line is not None: byte_list.append(line)
+
     line_list = ["==[ HWUT TEST REPORT ]%s" % ("=" * 56),
                  "directory:     %s" % _place(directory),
                  "test:          %s" % application,
                  "choice:        %s"
                  % (choice if choice is not None else "<none>"),
-                 "verdict:       %s" % verdict,
+                 "verdict:       %s" % verdict] \
+              + ["bytes:         %s" % line for line in byte_list] \
+              + [
                  "status report: %s" % status]
     if provision_line is not None:
         line_list.append("provision:     %s" % provision_line)

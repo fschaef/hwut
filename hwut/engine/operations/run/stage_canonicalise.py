@@ -72,8 +72,9 @@ async def canonicalise(text, pype_argv, procsitter):
     UNCHANGED and says so -- it never silently returns half a stream,
     which would be compared and called a difference in the subject.
     """
+    #  A FILE SUBJECT'S BYTES REACH THE PYPE AS THEY CAME (run O-61).
     source = Link()
-    await source.feed(text.encode("utf-8"))
+    await source.feed(text.encode("utf-8", "surrogateescape"))
     source.close()
 
     c      = chain([(procsitter, pype_call(pype_argv))],

@@ -36,12 +36,26 @@
 %% RETURN: stream, seeded with Python's default 0x42.
 new() -> new(16#42).
 
-%% RETURN: stream, seeded with 'Seed' (its low 31 bits, as Python's).
-new(Seed) when is_integer(Seed) -> #deterministic_stream{state = Seed band 16#7FFFFFFF}.
+%% RETURN: stream, seeded with 'Seed', in 1..2147483646; another seed is an
+%%         error (B-17): 0 and 2^31-1 freeze the stream, a larger one
+%%         repeated another's.
+new(Seed) when is_integer(Seed), Seed >= 1, Seed =< 2147483646 ->
+    #deterministic_stream{state = Seed};
+new(Seed) ->
+    erlang:error(lists:flatten(io_lib:format(
+        "DeterministicStream: seed ~p outside 1..2147483646 -- 0 and "
+        "2147483647 freeze the stream, a larger seed would repeat "
+        "another's", [Seed]))).
 
 %% RETURN: {Int, Stream}, an integer in [Min, Max] and the stream after the
 %%         draw -- one step of the generator also where Min == Max (the
 %%         bound is returned, the step taken all the same).
+next_int(Min, Max, _) when Min > Max ->
+    erlang:error(lists:flatten(io_lib:format(
+        "next_int: v_min ~p > v_max ~p", [Min, Max])));
+next_int(Min, Max, _) when Max - Min + 1 > 2147483646 ->
+    erlang:error(lists:flatten(io_lib:format(
+        "next_int: [~p, ~p] holds more than 2147483646 values", [Min, Max])));
 next_int(Min, Max, #deterministic_stream{state = State}) ->
     Next = (48271 * State) rem 2147483647,
     S    = #deterministic_stream{state = Next},
