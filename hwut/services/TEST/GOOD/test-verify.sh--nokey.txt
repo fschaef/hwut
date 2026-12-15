@@ -14,7 +14,7 @@ STATUS: 0
     
     RESULTS: 2 ok, 0 fail, <s> [sec], <s> [sec] total
     |                                     ok                                     |
-    NOTE: verdicts for revision=r1
+    stderr: NOTE: verdicts for revision=r1
 STATUS: 1
     BOOK/r1.csv  unsigned
     RESULTS: 0 signed ok, 1 unsigned, 0 broken, 0 differs
@@ -34,7 +34,7 @@ STATUS: 0
     
     RESULTS: 2 ok, 0 fail, <s> [sec], <s> [sec] total
     |                                     ok                                     |
-    NOTE: verdicts for revision=r1
+    stderr: NOTE: verdicts for revision=r1
 STATUS: 0
     BOOK/r1.csv  signed ok
     RESULTS: 1 signed ok, 0 unsigned, 0 broken, 0 differs

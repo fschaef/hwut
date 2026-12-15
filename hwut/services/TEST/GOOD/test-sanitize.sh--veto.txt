@@ -25,6 +25,8 @@ STANDING {
 --- a line that spells no command refuses the file:
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: line 2: unknown command 'erase' -- 'erase tree/suite/TEST/OUT'
     REFUSED: line 3: 'book' takes <dir>/<test> [<choice>] -- 'book'
     REFUSED: 'broken.txt' -- nothing has been done
@@ -45,6 +47,8 @@ STANDING {
 --- nothing but comments:
 STATUS: 3
 STDOUT {
+}
+STDERR {
     NOTE: 'empty.txt' names no command -- every line is a comment or blank
 }
 <hwut-end>

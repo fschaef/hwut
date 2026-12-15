@@ -31,7 +31,7 @@ no 'python3' stands on PATH, 'services/_no_python.sh', which says so
                         hwut.diff     hwut.report.details
                         hwut.run.stability  hwut.report.list  hwut.report
                         hwut.features.report  hwut.features.rename
-                        hwut.verify
+                        hwut.verify   hwut.gate
                         hwut.help     hwut.about    hwut.affected
                         hwut.remove
                         hwut.rename   hwut.move

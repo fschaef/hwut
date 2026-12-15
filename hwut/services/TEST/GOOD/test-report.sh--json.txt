@@ -1,4 +1,4 @@
-STATUS: 1
+STATUS: 0
 STDOUT {
     {
       "directory_list": [
@@ -12,26 +12,34 @@ STDOUT {
               "name": "test-app.sh",
               "reason": null,
               "stained": false,
+              "text": null,
               "verdict": true,
-              "when": "<instant>"
+              "volatile": {
+                "when": "<instant>"
+              }
             },
             {
-              "category": "DEVIATION -- output differs from GOOD",
+              "category": "deviation",
               "choice": null,
               "file": "test-diff.sh",
               "message": "differs from GOOD",
               "name": "test-diff.sh",
               "reason": "not-equivalent-diverged",
               "stained": false,
+              "text": "DEVIATION -- output differs from GOOD",
               "verdict": false,
-              "when": "<instant>"
+              "volatile": {
+                "when": "<instant>"
+              }
             }
           ],
           "directory": "tree/suite/TEST",
           "title": ""
         }
       ],
+      "face": "hwut.report",
       "fail_n": 1,
+      "format": 1,
       "hwut": "<version>",
       "revision": "fixture",
       "test_n": 2,

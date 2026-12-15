@@ -105,8 +105,8 @@ case "$1" in
         ( cd c/TEST && "$BIN/hwut.play" test-a.sh x --plain > /dev/null 2>&1 )
         echo "== hwut.accept --force test-a.sh x (in c/TEST)"
         ( cd c/TEST && said hwut.accept --force test-a.sh x ) | grep -E "REFUSED|exit"
-        echo "== hwut.merge test-a.sh x (in c/TEST)"
-        ( cd c/TEST && said hwut.merge test-a.sh x < /dev/null ) | grep -E "refused|exit"
+        echo "== hwut.merge --force test-a.sh x (in c/TEST)"
+        ( cd c/TEST && said hwut.merge --force test-a.sh x < /dev/null ) | grep -E "refused|exit"
         echo "== hwut.accept --unlink test-a.sh x (in c/TEST)"
         ( cd c/TEST && said hwut.accept --unlink test-a.sh x ) | grep -E "blessed|exit"
         echo "== c/TEST/GOOD holds"; ls c/TEST/GOOD

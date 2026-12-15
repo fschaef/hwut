@@ -1,7 +1,6 @@
 == --quiet ==
 STATUS: 1
 STDOUT {
-    ERROR hwut.conf:1:7: DIRECTORY: 'dependency' names 'required.dat', which this directory does not offer
     
     ==============================================================================
     DIRECTORIES                                             0 ok, 1 fail, hh:mm:ss
@@ -11,7 +10,6 @@ STDOUT {
     ==============================================================================
     FAULTS
     ------------------------------------------------------------------------------
-    ERROR hwut.conf:1:7: DIRECTORY: 'dependency' names 'required.dat', which this directory does not offer
     
     ==============================================================================
     HINTS
@@ -20,11 +18,15 @@ STDOUT {
         suite/TEST
             test-ok.sh   missing dependency
     
-    HINT: use 'hwut.help' for explanation of subtle issues.
     ==============================================================================
     
-    RESULTS: 0 ok, 1 fail, 0.01 [sec], 0.03 [sec] total
+    RESULTS: 0 ok, 1 fail, 0.02 [sec], 0.03 [sec] total
     |                                    fail                                    |
+}
+STDERR {
+    ERROR hwut.conf:1:7: DIRECTORY: 'dependency' names 'required.dat', which this directory does not offer
+    ERROR hwut.conf:1:7: DIRECTORY: 'dependency' names 'required.dat', which this directory does not offer
+    HINT: use 'hwut.help' for explanation of subtle issues.
     NOTE: verdicts for revision=fixture
 }
 == --silent ==

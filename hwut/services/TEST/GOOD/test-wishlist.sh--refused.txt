@@ -1,5 +1,7 @@
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: the wishlist 'tree/nowhere.txt' cannot be read -- [Errno 2] No such file or directory: 'tree/nowhere.txt'
     usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
                             [--until=<point>] [--glob <target>]...
@@ -8,10 +10,12 @@ STDOUT {
                             [-l|--label <expr>] [--language=<name>]...
                             [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
                             [<file-glob> [choice-glob]...] [--revision=<R>]
-                            [--directory=<path>]
+                            [--directory=<path>] [--format=text|json]
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: '--wishlist' stands without a file
     usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
                             [--until=<point>] [--glob <target>]...
@@ -20,10 +24,12 @@ STDOUT {
                             [-l|--label <expr>] [--language=<name>]...
                             [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
                             [<file-glob> [choice-glob]...] [--revision=<R>]
-                            [--directory=<path>]
+                            [--directory=<path>] [--format=text|json]
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.report.list' does not take: --sideways
     usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
                             [--until=<point>] [--glob <target>]...
@@ -32,10 +38,12 @@ STDOUT {
                             [-l|--label <expr>] [--language=<name>]...
                             [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
                             [<file-glob> [choice-glob]...] [--revision=<R>]
-                            [--directory=<path>]
+                            [--directory=<path>] [--format=text|json]
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: the directory 'nowhere' does not exist
     usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
                             [--until=<point>] [--glob <target>]...
@@ -44,6 +52,6 @@ STDOUT {
                             [-l|--label <expr>] [--language=<name>]...
                             [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
                             [<file-glob> [choice-glob]...] [--revision=<R>]
-                            [--directory=<path>]
+                            [--directory=<path>] [--format=text|json]
 }
 <hwut-end>

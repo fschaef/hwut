@@ -63,11 +63,10 @@ DESCRIPTION
        display on STDOUT instead, where the rendering IS the product.
        Editing and accepting belong to 'hwut.merge'.
 
-       EXIT CODES (the diff convention):
-                    0 equivalent -- no differing pair (or: a reading
-                      was displayed; or: the store form found nothing
-                      differing, or showed only equivalent cases);
-                    1 at least one differing pair was shown;
+       EXIT CODES (intend/55 o-6 -- the face's own, not what it shows;
+                   POSIX 'diff' says 1 for 'differs', hwut does not):
+                    0 shown -- equivalent or differing alike;
+                    1 a case could not be read;
                     2 the request itself was unusable;
                     3 the store form selected no case.
 ______________________________________________________________________________
@@ -130,6 +129,55 @@ async def compare_view(subject_text, nominal_text, adapter,
     await deliver(marked(), adapter, subject_name)
     await _viewed(adapter, subject_name, subject_text, nominal_text)
     return adapter.bad_pair_n
+
+
+async def compare_structure(subject_text, nominal_text, name,
+                            compare_options=None):
+    """
+    RETURN: dict, one comparison as the structure of 'hwut.diff --format
+            json' (intend/55 o-2) -- what the text display shows: the
+            sections, and in each its line pairs -- the line numbers,
+            both lines as read, whether the pair stands, and the cells
+            that do not, each with its relation word.
+    """
+    from ....engine.compare.api import Configuration
+    if compare_options is None: compare_options = Configuration()
+    subject_text = without_violation_region(subject_text)
+    section_list, differing_n = [], 0
+    async for item in compare_feeder.feed(compare_options,
+                                          io.StringIO(subject_text),
+                                          io.StringIO(nominal_text), []):
+        kind = type(item).__name__
+        if kind == "SectionBeginInst":
+            section_list.append({"title": item.title, "pairs": []})
+        elif kind == "LinePairInst":
+            if not section_list:
+                section_list.append({"title": None, "pairs": []})
+            bad_list = []
+            for cell in item.cells_s or ():
+                if cell.relation_id.name.startswith("BAD"):
+                    bad_list.append({"side": "subject",
+                                     "text": cell.subject,
+                                     "relation": cell.relation_id.name
+                                                 .lower()})
+            for cell in item.cells_n or ():
+                if cell.relation_id.name.startswith("BAD"):
+                    bad_list.append({"side": "nominal",
+                                     "text": cell.nominal,
+                                     "relation": cell.relation_id.name
+                                                 .lower()})
+            if bad_list: differing_n += 1
+            section_list[-1]["pairs"].append({
+                "subject_line": item.line_n_s, "nominal_line": item.line_n_n,
+                "subject": None if item.cells_s is None
+                           else "".join(c.subject or ""
+                                        for c in item.cells_s),
+                "nominal": None if item.cells_n is None
+                           else "".join(c.nominal or ""
+                                        for c in item.cells_n),
+                "good": not bad_list, "differing": bad_list})
+    return {"name": name, "equivalent": differing_n == 0,
+            "differing_n": differing_n, "sections": section_list}
 
 
 def without_violation_region(text):
@@ -261,8 +309,9 @@ async def reading_view(text, adapter, subject_name="reading",
 
 def main(argv=None):
     """
-    RETURN: int, the exit code -- 0 equivalent or reading displayed;
-            1 differing; 141 the reader left early; 2 unusable request.
+    RETURN: int, the exit code -- 0 shown (equivalent or differing);
+            1 a case unread; 141 the reader left early; 2 unusable
+            request.
 
     THE PIPE IS THE DESIGN ('hwut.diff A B | head'), so a reader
     that leaves early is an ORDINARY ending, not a crash: the unix
@@ -300,7 +349,7 @@ def _main(argv):
         description="Display how two streams compare, how the store's "
                     "candidates compare to their nominals, or -- with "
                     "one file -- how compare READS a stream. Rendering "
-                    "on stdout; exit 0 equivalent, 1 differing.")
+                    "on stdout; exit 0 where shown, whatever differs.")
     parser.add_argument("word", nargs="*",
                         help="SUBJECT NOMINAL (two files, '-' for stdin "
                              "once); FILE (its reading); or a test, a "
@@ -324,6 +373,10 @@ def _main(argv):
     parser.add_argument("--all", action="store_true",
                         help="store form: every differing case, no "
                              "checklist")
+    parser.add_argument("--format", default="text",
+                        choices=("text", "json"),
+                        help="'json': every selected case as one "
+                             "structure, no checklist (intend/55 o-2)")
     parser.add_argument("--subject", default=None,
                         help="store form, a named case: this FILE ('-' "
                              "stdin) judged as the case's output, under "
@@ -356,14 +409,29 @@ def _main(argv):
         sys.stderr.write(USAGE + "\n")
         return E_ExitCode.REFUSED
 
-    adapter = display_for(arguments,
-                          lambda text: sys.stderr.write(text + "\n"))
+    json_f = arguments.format == "json"
+    #  THE STRUCTURE NEEDS NO DISPLAY, and says nothing about one.
+    adapter = None if json_f \
+              else display_for(arguments,
+                               lambda text: sys.stderr.write(text + "\n"))
 
     if arguments.subject is None \
        and _file_form_f(word_list, wish_said_f, arguments.directory):
         if word_list.count("-") > 1:
             parser.error("only one of SUBJECT and NOMINAL may be '-': "
                          "stdin is one stream, not two")
+        if json_f and len(word_list) == 1:
+            sys.stderr.write("REFUSED: '--format json' compares two "
+                             "streams, or the store's cases -- the "
+                             "reading of one file is a display\n")
+            return E_ExitCode.REFUSED
+        if json_f and len(word_list) == 2:
+            from ..machine import envelope, dumped
+            case = asyncio.run(compare_structure(
+                read_source(word_list[0]), read_source(word_list[1]),
+                "%s %s" % (word_list[0], word_list[1]), setup))
+            print(dumped(envelope("hwut.diff", {"case_list": [case]})))
+            return E_ExitCode.OK
         if len(word_list) == 1:
             adapter.reading_f = True
             shown_f = asyncio.run(
@@ -375,7 +443,7 @@ def _main(argv):
         from ....engine.compare.api import RegionSyntaxError
         from ..._cases import region_fault_line
         try:
-            bad_pair_n = asyncio.run(compare_view(
+            asyncio.run(compare_view(
                 read_source(word_list[0]), read_source(word_list[1]),
                 adapter, subject_name=word_list[0], compare_options=setup))
         except RegionSyntaxError as error:
@@ -385,7 +453,9 @@ def _main(argv):
                 "%s %s" % (word_list[0], word_list[1]), error,
                 word_list[0], word_list[1]) + "\n")
             return E_ExitCode.FAULT
-        return E_ExitCode.OK if bad_pair_n == 0 else E_ExitCode.FAULT
+        #  A QUERY'S EXIT IS ITS OWN (intend/55 o-6): shown is done,
+        #  whatever differs.
+        return E_ExitCode.OK
 
     #  THE STORE FORM. The selection is the same block every
     #  store-reading face runs ('services/_cases.py'); the verdict per
@@ -417,12 +487,25 @@ def _main(argv):
     from ..._accept_common import stain_line_list
     for label, stain, witness, shown in stained_list:
         for line in stain_line_list(label, stain, witness, shown): err(line)
+    if json_f:
+        #  EVERY SELECTED CASE, NO MENU (o-2, o-7): a machine asks for
+        #  all of them; what stood is said by "equivalent".
+        from ..machine import envelope, dumped
+        case_list = [asyncio.run(compare_structure(
+                         key.subject_text, key.nominal_text, key.label,
+                         key.setup if not _setup_said_f(arguments)
+                         else setup))
+                     for key in key_list]
+        print(dumped(envelope("hwut.diff", {
+            "case_list": case_list, "judged_n": judged_n,
+            "stained": [label for label, _, _, _ in stained_list]})))
+        return E_ExitCode.FAULT if unread_n else E_ExitCode.OK
     if not key_list and unread_n:
         return E_ExitCode.FAULT
     if not key_list and stained_list:
         err("no stdout differs: %d case(s) judged; %d stained"
             % (judged_n, len(stained_list)))
-        return E_ExitCode.FAULT
+        return E_ExitCode.OK                  # answered (o-6)
     if not key_list:
         err("nothing differs: %d case(s) judged, every candidate "
             "equivalent to its nominal" % judged_n)
@@ -430,6 +513,10 @@ def _main(argv):
     #  THE SAME MENU AND THE SAME LOOP as 'hwut.merge'
     #  (E-67). Here 'handled' means VIEWED: the face that shows a case
     #  has done with it what this face does.
+    from ..._streams import terminal_f, no_terminal_refusal
+    if len(key_list) > 1 and not arguments.all and not terminal_f():
+        err(no_terminal_refusal("hwut.diff"))     # the menu would ask
+        return E_ExitCode.REFUSED
     checklist = Checklist(key_list, err, sys.stdin.readline,
                           label_of=lambda key: key.label,
                           all_f=arguments.all)
@@ -466,7 +553,9 @@ def _main(argv):
     if not shown_n:
         err("NOTE: nothing shown")
         return E_ExitCode.FAULT if unread_n else E_ExitCode.OK
-    return E_ExitCode.FAULT if differing_n or unread_n else E_ExitCode.OK
+    #  WHAT DIFFERS IS THE ANSWER (o-6); a case that could not be read
+    #  is the face's own failure.
+    return E_ExitCode.FAULT if unread_n else E_ExitCode.OK
 
 
 def keys_of(selected, write, stained_list=None, named_f=False,
@@ -492,11 +581,11 @@ def keys_of(selected, write, stained_list=None, named_f=False,
 USAGE = ("usage: hwut.diff SUBJECT NOMINAL | FILE | [<wish>] "
          "[<test> [<choice>]] [--subject FILE] [--directory D] [--all] "
          "[--console] [-y] "
-         "[--width N] [--plain]")
+         "[--width N] [--plain] [--format=text|json]")
 
 
 #  What a value IS (E-81): True, a path follows; a tuple, the words.
-ARG_DB = {"--directory": True, "--subject": True}
+ARG_DB = {"--directory": True, "--subject": True, "--format": True}
 
 
 def display_for(arguments, err):

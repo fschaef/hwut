@@ -5,7 +5,7 @@ STIMULUS  stderr tolerated, stdout as accepted: hwut.diff
 STIMULUS  the tolerance withdrawn, stdout as accepted: hwut.run
           END   test-noisy.sh ....................................... stderr [FAIL]  ||0
 STIMULUS  hwut.diff
-          exit code : 1
+          exit code : 0
           STAIN: test-noisy.sh -- stdout equivalent; stderr SPOKE, untolerated: 'tree/suite/TEST/OUT/test-noisy.sh.err'
               | diagnostic 1
               | diagnostic 2
@@ -20,7 +20,7 @@ STIMULUS  hwut.merge --console --all
           nothing to accept: 1 case(s) judged; 1 stained -- an accept does not lift a stain
 
 STIMULUS  thirteen lines on stderr: hwut.diff
-          exit code : 1
+          exit code : 0
           STAIN: test-noisy.sh -- stdout equivalent; stderr SPOKE, untolerated: 'tree/suite/TEST/OUT/test-noisy.sh.err'
               | diagnostic 1
               | diagnostic 2

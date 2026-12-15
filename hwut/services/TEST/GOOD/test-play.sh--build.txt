@@ -1,5 +1,7 @@
 STATUS: 1
 STDOUT {
+}
+STDERR {
     FAULT: the build failed (build-failed) -- missing: app
       build      containment fail-completed   exit 2   wall <t>s
                  stderr tail (2 line(s)) | first: 'error: no such header'

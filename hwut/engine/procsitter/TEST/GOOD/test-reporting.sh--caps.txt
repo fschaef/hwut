@@ -8,7 +8,6 @@ HINTS {
      test-pids.sh killed; process cap exceeded
      test-wall.sh killed; wall-clock cap exceeded
     
-    HINT: use 'hwut.help' for explanation of subtle issues.
 }
   OK  : wall-clock: named
   OK  : cpu-time: named

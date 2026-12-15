@@ -11,7 +11,7 @@ REACTION  stdout {
               N         2 | value [3.141]
               ============================================================
           }
-          exit code : 1
+          exit code : 0
           stderr    : 0 bytes
 
 Exit 1 says 'they differ' the way diff says it, and the

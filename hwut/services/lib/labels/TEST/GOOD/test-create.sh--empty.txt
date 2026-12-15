@@ -1,6 +1,8 @@
 --- a glob that met nothing warns by name; no label is made
 STATUS: 3
 STDOUT {
+}
+STDERR {
     WARNING: the glob 'test-queue.sh' met nothing
     EMPTY: the wish selected nothing; no label is created -- an empty set is not a set anybody wanted
 }

@@ -1,6 +1,5 @@
 STATUS: 3
 STDOUT {
-    EMPTY: the choice produced no output to read
     
     EXPLAIN  test-mute.sh, choice None
       REQUEST    ['<work>/suite/TEST/test-mute.sh']
@@ -10,6 +9,9 @@ STDOUT {
       REPORT     ok
       stderr          0 bytes
       stdout          0 bytes
+}
+STDERR {
+    EMPTY: the choice produced no output to read
     NOT RECORDED: the stream did not end with '<hwut-end>' -- empty, or cut short; a partial subject is never stored as if whole
 }
 <hwut-end>

@@ -1,4 +1,4 @@
-STATUS: 1
+STATUS: 0
 STDOUT {
     ==============================================================================
     
@@ -28,6 +28,5 @@ STDOUT {
     
     RESULTS: 1 ok, 1 fail
     |                  ok                  |                fail                 |
-    NOTE: verdicts for revision=fixture
 }
 <hwut-end>

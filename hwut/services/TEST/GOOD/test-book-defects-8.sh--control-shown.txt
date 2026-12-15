@@ -3,7 +3,7 @@ $ hwut.play test-c.sh --plain [exit 0]
 --- the GOOD keeps the characters:
 title^[]0;X^G red ^[[31mR^[[0m bell^G	tab
 <hwut-end>
-$ hwut.diff test-c.sh --plain [exit 1]
+$ hwut.diff test-c.sh --plain [exit 0]
 S    1      | title((\x1b))]0;X((\x07)) red [((\x1b))[31mG((\x1b))[0m] bell((\x07))	tab
 N         1 | title((\x1b))]0;X((\x07)) red [((\x1b))[31mR((\x1b))[0m] bell((\x07))	tab
 $ hwut.report.details test-c.sh [exit 0]

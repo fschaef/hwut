@@ -132,7 +132,10 @@ PARSER.add_argument("--variant", default="", help=argparse.SUPPRESS)
 #  events, one line each ('engine/protocol/line.py'), not for a person.
 PARSER.add_argument("--events", default=None, metavar="file",
                     help=argparse.SUPPRESS)
-ARG_DB = {"--directory": True}
+#  '--format text|json' (intend/55 o-2): read before the parser, named
+#  in the usage.
+PARSER.add_argument("--format", default="text", metavar="text|json")
+ARG_DB = {"--directory": True, "--format": ("text", "json")}
 USAGE  = usage_of(PARSER, ARG_DB)
 
 HELP = """hwut.run -- the tree run, rendered live
@@ -156,6 +159,11 @@ EXECUTION
     --jobs=<n>          the host-global bound on work standing at
                         once, across every directory; the number of
                         CPUs where absent
+    --format json       the run silent, then ONE structure on stdout
+                        (intend/55 o-2): every case with its verdict,
+                        reason, category, files; faults, refusals, the
+                        counts and the exit -- 'hwut.about --format
+                        json' lists the words
     --events <file>     ALSO write the report stream to that file, one
                         line per event, '<t>:<kind>:<content>' (the
                         event line, engine/protocol/line.py) -- what a
@@ -549,6 +557,18 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
         write(man_page("hwut.run", HELP, usage=USAGE))
         return E_ExitCode.OK
 
+    #  '--format json' (intend/55 o-2): the run silent, its events folded
+    #  into one structure written at the end -- the answer on stdout.
+    from .lib.machine import format_word_of, RunCollector, dumped
+    format_word, argv = format_word_of(list(argv))
+    if format_word is None:
+        return _abort(write, "'--format' takes text or json")
+    collector = None
+    if format_word == "json":
+        argv = list(argv) + ["--silent"]
+        collector = RunCollector(event_sink)
+        event_sink = collector
+
     try:
         wish, rest_list = parse_wish(argv, platform_f=True)
     except WishError as error:
@@ -661,6 +681,13 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             for line in revision.note_line_list():
                 write(line)
 
+    if collector is not None:
+        revision_name = None
+        if not tally.empty_f and arguments.no_store is not True:
+            try:               revision_name = revision.read_name()
+            except Exception:  revision_name = None   # noqa: BLE001
+        write(dumped(collector.document(exit_code_of(tally),
+                                        revision_name, directory)))
     return exit_code_of(tally)
 
 
@@ -676,8 +703,8 @@ def _link_error_line_list(directory):
             the links (none is checked). Empty where every link names a
             feature, where no file of ids stands, and where anything at
             all goes wrong: a link never costs a run its result.
-    The exit status is not touched: only 'hwut.features.report' fails on
-    a link (spec/46 4.3, s-3 (a)).
+    The exit status is not touched: a link is talk (intend/55 o-1), and
+    no face fails on one (o-6).
     """
     from ..engine.orchestrator.exploration import feature_db
     try:

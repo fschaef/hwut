@@ -1,5 +1,5 @@
 --- traditional
-STATUS: 1
+STATUS: 0
 STDOUT {
     ======================================================================
     
@@ -30,36 +30,39 @@ STDOUT {
     
     ======================================================================
     
-    HINT: use 'hwut.help' for explanation of subtle issues.
     
     RESULTS: 0 ok, 1 fail
     |                                fail                                |
-    NOTE: verdicts for revision=fixture
 }
 --- json
-STATUS: 1
+STATUS: 0
 STDOUT {
     {
       "directory_list": [
         {
           "case_list": [
             {
-              "category": "NOMINAL -- error in GOOD file",
+              "category": "nominal",
               "choice": null,
               "file": "test-app.sh",
               "message": "no GOOD file; not accepted, not run",
               "name": "test-app.sh",
               "reason": "no GOOD file",
               "stained": false,
+              "text": "NOMINAL -- error in GOOD file",
               "verdict": false,
-              "when": null
+              "volatile": {
+                "when": null
+              }
             }
           ],
           "directory": "tree/suite/TEST",
           "title": ""
         }
       ],
+      "face": "hwut.report",
       "fail_n": 1,
+      "format": 1,
       "hwut": "<version>",
       "revision": "fixture",
       "test_n": 1,

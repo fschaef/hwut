@@ -1,21 +1,29 @@
 --- a keyword
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'AND' is the grammar's own word
 }
 --- the universe
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'all' is the universe of runs -- a keyword, never assigned
 }
 --- the standard label
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'meta' is the standard label; it always stands and 'hwut.labels.add' grows it
 }
 --- a wish that states nothing
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: the wish states nothing, and a wish stating nothing wants EVERYTHING; naming a set is the one act where everything must be asked for in words -- '--label all'
     usage: hwut.labels.create <label> [--fail] [--untested] [--pass]
                               [--since=<point>] [--until=<point>]
@@ -28,6 +36,8 @@ STDOUT {
 --- two labels
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.labels.create' takes ONE label, and 2 stand: one, two
     usage: hwut.labels.create <label> [--fail] [--untested] [--pass]
                               [--since=<point>] [--until=<point>]

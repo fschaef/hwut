@@ -11,9 +11,9 @@ its SHAPE -- which applications, which choices, what they are called --
 and asks each directory's book for the VERDICT ON THE REVISION: the
 revision of now ('get_data' in 'HWUT_ROOT/setup.conf'), or the one
 '--revision=<R>' names. A case the book knows and that revision holds no
-verdict for is '[UNTESTED]' -- not a failure, but the report then exits
-4 INCOMPLETE (V-16, V-18): 'hwut.report --revision=<R>' exits 0 only
-where every selected case was measured on R and stood. A case whose
+verdict for is '[UNTESTED]' -- not a failure (V-16). THE EXIT IS THE
+REPORT'S OWN (intend/55 o-6): 0 where it answered, whatever it reports;
+the release gate is 'hwut.gate'. A case whose
 GOOD file does not stand fails, 'no GOOD file' (display D-32), as it
 does in the run; a case with a GOOD file the book has never seen fails
 'not in book' (display D-37) -- a NOMINAL failure, healed by a run or by
@@ -66,15 +66,12 @@ exists to forbid (E-11). So a stain is emitted as a FAILURE whose
 message names it: CI goes red, which is true, and the message says why.
 
 EXIT STATUS (E-1, services/_exit.py):
-    0  the report was written; every case the wish selected stood
-    1  a case the wish selected did not stand
+    0  the report was written -- whatever it reports (intend/55 o-6)
+    1  it could not be written ('--out' a file that cannot be written)
     2  the command line cannot be read
     3  the command line reads, and selects nothing
-    4  a case the wish selected was not measured on the revision read
-       ('[UNTESTED]'); wins over 1 (intend/53 V-18)
 ______________________________________________________________________________
 """
-import json
 import os
 import itertools
 import shutil
@@ -107,9 +104,8 @@ from .lib.cmdline import (face_parser, usage_of,
                                         parse_or_refuse, did_you_mean)
 from .lib.face import Refused, Fault, FaceError
 from .lib.wallflowers import wallflowers_writer
-from ..engine.display.word import phrase, reason_word
-from ..engine.display.failure import (HELP_HINT_STR, CATEGORY_HEADING_DB,
-                                      category_of, failure_of)
+from ..engine.display.word import reason_word
+from ..engine.display.failure import (HELP_HINT_STR)
 from ..engine.display.console import console_width
 from ..engine.display.plain import (wallflower_note_list,
                                        results_line_list, hint_line_list)
@@ -118,7 +114,9 @@ from ..engine.display.word import CInk, colour_decision
 from ..engine.orchestrator.plan.wish import Wish
 from   dataclasses import dataclass, field
 
-FORMAT_TUPLE   = ("traditional", "junit", "tap", "json")
+#  'text' IS THE CONTRACT'S WORD for the page (intend/55 o-2): every face
+#  says '--format text|json'; 'traditional' stays its older spelling.
+FORMAT_TUPLE   = ("text", "traditional", "junit", "tap", "json")
 WIDTH_DEFAULT  = 80
 WIDTH_MINIMUM  = 40
 
@@ -898,23 +896,20 @@ def junit_line_tuple(entry_list):
 def said_of(row):
     """
     RETURN: tuple (str, str, str), what every format says of a failing
-            row, read from the ONE table ('display/failure.failure_db',
-            D-34): [0] the word -- the one before '[FAIL]' on the page,
-            the failure's own word where the page writes none (a plain
-            difference from GOOD); [1] the category, as HINTS heads it;
-            [2] the phrase HINTS gives (2026-10-19, "words must be the
-            same, use references to constant strings"). A plain
-            difference, which the page leaves wordless, gives its token
-            ('not-equivalent-diverged').
+            row: [0] the word, [1] the category's prose, [2] the phrase
+            -- the ONE table's, through 'lib/machine.failure_field_db'
+            (D-34; "words must be the same, use references to constant
+            strings").
     """
-    token   = hint_token_of(row) or row.report or "not-in-book"
-    failure = failure_of(token)
-    #  A PLAIN DIFFERENCE carries no word before '[FAIL]' on the page;
-    #  the machine formats need one, and take the token itself.
-    word    = reason_word(token) or (failure.comment_before_FAIL_str
-                                     if failure is not None else None) \
-              or token
-    return (word, CATEGORY_HEADING_DB[category_of(token)], phrase(token))
+    from .lib.machine import failure_field_db
+    field_db = failure_field_db(_token_of(row))
+    return (field_db["reason"], field_db["text"], field_db["message"])
+
+
+def _token_of(row):
+    """RETURN: str, the failure token of a failing 'row' -- its hint's,
+    its report's, or 'not-in-book'."""
+    return hint_token_of(row) or row.report or "not-in-book"
 
 
 def tap_line_tuple(entry_list):
@@ -948,6 +943,7 @@ def json_text_of(entry_list):
     'verdict' is 'true', 'false' or 'null'; NULL IS NEVER RUN, and
     never a stand-in for a failure.
     """
+    from .lib import machine
     document = {"directory_list": []}
     for directory, title, row_list in entry_list:
         document["directory_list"].append({
@@ -966,12 +962,18 @@ def json_text_of(entry_list):
                                       else _json_verdict(row.verdict),
                            "reason":  None if row.good_f
                                       else said_of(row)[0],
+                           #  THE CATEGORY IS A WORD (intend/55 o-3), its
+                           #  prose beside it.
                            "category": None if row.good_f
-                                       else said_of(row)[1],
+                                       else machine.category_word(
+                                                 _token_of(row)),
+                           "text":    None if row.good_f
+                                      else said_of(row)[1],
                            "message": None if row.good_f
                                       else said_of(row)[2],
                            "stained": row.stain is not None,
-                           "when":    row.when or None}
+                           #  A TIME IS VOLATILE (o-4).
+                           "volatile": {"when": row.when or None}}
                           for row in row_list]})
     #  WHICH REVISION, WHICH TOOL (intend/53 V-10): the record read, and
     #  the hwut that reads it.
@@ -984,7 +986,8 @@ def json_text_of(entry_list):
     document["fail_n"] = sum(1 for _, _, r in entry_list
                              for row in r if not row.good_f
                              and not _untested_f(row.verdict))
-    return json.dumps(document, indent=2, sort_keys=True)
+    document.update(machine.envelope("hwut.report", {}))
+    return machine.dumped(document)
 
 
 def line_tuple_of(entry_list, format_name, width, color_f=False):
@@ -1217,8 +1220,8 @@ def do(request, sink):
 
 def main(argv=None, write=None):
     """
-    RETURN: E_ExitCode, the exit status (E-1): OK where every selected
-            case stood, FAULT where one did not, REFUSED where the
+    RETURN: E_ExitCode, the exit status (E-1): OK where the report was
+            written, FAULT where '--out' could not be, REFUSED where the
             command line cannot be read, EMPTY where it selects
             nothing.
 
@@ -1247,6 +1250,7 @@ def main(argv=None, write=None):
         return E_ExitCode.REFUSED
     directory    = arguments.directory or "."
     format_name  = arguments.format
+    if format_name == "text": format_name = "traditional"
     out_name     = arguments.out
     plain_f      = arguments.plain
     color_said_f = arguments.color
@@ -1373,11 +1377,11 @@ def main(argv=None, write=None):
                   % (out_name, format_name, len(line_list)))
             warn()
             remind()
-    #  A SELECTED CASE NOT MEASURED ON THE REVISION: the result says less
-    #  than was asked -- INCOMPLETE, winning over FAULT as in the run
-    #  (intend/53 V-18; F-5).
-    if tally.untested_n: return E_ExitCode.INCOMPLETE
-    return E_ExitCode.FAULT if tally.fail_n else E_ExitCode.OK
+    #  A QUERY'S EXIT IS ITS OWN (intend/55 o-6, ruled 2026-12-15; it
+    #  supersedes intend/53 V-18 here): "the report succeeds as such, it
+    #  only reports about failures". [FAIL] and [UNTESTED] are what it
+    #  ANSWERS; the gate of a release is 'hwut.gate'.
+    return E_ExitCode.OK
 
 
 if __name__ == "__main__":

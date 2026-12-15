@@ -55,6 +55,8 @@ STDOUT {
 --- several, none named: refused, and they are listed
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'test-many.sh' has 2 choices: a, b -- name one, or '--all'
 }
 --- the selection is the WISH'S, so a glob works too

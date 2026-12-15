@@ -564,13 +564,24 @@ def _byte_line(directory, subject, good_path, out_path):
     return None if ok else said
 
 
+def _after(line_list, head):
+    """RETURN: str, what follows 'head' on the first line of 'line_list'
+    that starts with it."""
+    return next(line for line in line_list
+                if line.startswith(head))[len(head):]
+
+
 def build_pack(directory, application, choice, raw_f,
-               coverage_f=True, provision_line=None, cov_dir=None):
+               coverage_f=True, provision_line=None, cov_dir=None,
+               as_db_f=False):
     """
     RETURN: str, the whole pack: metadata first, then one delimited
             section per file -- source, GOOD, OUT (cadence-prefixed
             when a '.times' sidecar pairs with a stream and '-raw' was
             not asked), raw and timing sections verbatim under '-raw'.
+            dict, where 'as_db_f': the same pack as the structure of
+            '--format json' (intend/55 o-2) -- the same fields, the
+            same sections, nothing that the text does not carry.
     """
     record_db   = find_records(directory, application, choice)
     source_path = os.path.join(directory, application)
@@ -647,6 +658,13 @@ def build_pack(directory, application, choice, raw_f,
     if provision_line is not None:
         line_list.append("provision:     %s" % provision_line)
     line_list.append("files:")
+    file_list = []
+    if os.path.isfile(source_path):
+        file_list.append({"path": application, "role": "source",
+                          "bytes": os.path.getsize(source_path)})
+    else:
+        file_list.append({"path": application, "role": "source",
+                          "bytes": None})
     if os.path.isfile(source_path):
         line_list.append("  %-40s %6i bytes  (source)"
                          % (application,
@@ -655,6 +673,9 @@ def build_pack(directory, application, choice, raw_f,
         line_list.append("  %-40s MISSING       (source)" % application)
     for section in sorted(record_db):
         relative_path = record_db[section]
+        file_list.append({"path": relative_path, "role": section,
+                          "bytes": os.path.getsize(
+                              os.path.join(directory, relative_path))})
         line_list.append("  %-40s %6i bytes  (%s)"
                          % (relative_path,
                             os.path.getsize(os.path.join(directory,
@@ -675,8 +696,11 @@ def build_pack(directory, application, choice, raw_f,
                         "none recorded"))
 
     #  -- sections ------------------------------------------------------
+    section_list = []
+
     def section(title, text):
         """RETURN: None. Appends one delimited section."""
+        section_list.append({"title": title, "text": text.rstrip("\n")})
         line_list.append("")
         line_list.append("==[ %s ]%s" % (title,
                                          "=" * max(1, 74 - len(title))))
@@ -715,6 +739,14 @@ def build_pack(directory, application, choice, raw_f,
         section("ERR" if key == "err"
                 else "%s: %s" % (key.upper(), relative_path), text)
 
+    if as_db_f:
+        return {"directory": _place(directory), "test": application,
+                "choice": choice, "verdict": verdict,
+                "differs": byte_list, "status": status,
+                "provision": provision_line, "files": file_list,
+                "coverage": _after(line_list, "coverage: "),
+                "cadence":  _after(line_list, "cadence: "),
+                "sections": section_list}
     return "\n".join(line_list) + "\n"
 
 
@@ -778,11 +810,16 @@ def _main(argv):
                              "'hwut.cov.run' (default: the nearest "
                              "'hwut.coverage/' from the test directory "
                              "upward)")
+    parser.add_argument("--format", default="text", choices=("text", "json"),
+                        help="'json': the packs as one structure "
+                             "(intend/55 o-2)")
     if "--help" in argv or "-h" in argv:
         from ..._core import man_page
         print(man_page(parser.prog, parser.format_help(), usage=USAGE))
         return E_ExitCode.OK
     arguments = parser.parse_args(rest_list)
+    json_f = arguments.format == "json"
+    pack_list = []
 
     selected, code = select(wish, arguments.word,
                             arguments.directory or ".",
@@ -796,16 +833,22 @@ def _main(argv):
         for case in selected.case_db[where]:
             application = case.source_file
             provision_line = refresh(whole, application, case.choice)
-            sys.stdout.write(build_pack(whole, application, case.choice,
-                                        arguments.raw,
-                                        not arguments.no_coverage,
-                                        provision_line=provision_line,
-                                        cov_dir=arguments.cov_dir))
+            pack = build_pack(whole, application, case.choice,
+                              arguments.raw, not arguments.no_coverage,
+                              provision_line=provision_line,
+                              cov_dir=arguments.cov_dir, as_db_f=json_f)
+            if json_f: pack_list.append(pack)
+            else:      sys.stdout.write(pack)
+    if json_f:
+        from ..machine import envelope, dumped
+        sys.stdout.write(dumped(envelope("hwut.report.details",
+                                         {"pack_list": pack_list})) + "\n")
     return E_ExitCode.OK
 
 
 USAGE = ("usage: hwut.report.details [<wish>] [<test> [<choice>]] [--directory=<path>] "
-         "[-r|--raw] [--no-coverage] [--cov-dir <directory>]")
+         "[-r|--raw] [--no-coverage] [--cov-dir <directory>] "
+         "[--format=text|json]")
 
 
 if __name__ == "__main__":

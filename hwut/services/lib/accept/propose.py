@@ -142,6 +142,11 @@ difference. Ask the wish which FILES to look at; never what differs.
 OPTIONS
 -------------------------------------------------------------------
     -o <file>           REQUIRED. Where the proposal is written.
+    --format json       the proposal as one structure on stdout as well
+                        (intend/55 o-2): per case its wishlist line and
+                        its replacements, then what could not be
+                        proposed. The file is written as ever: it is
+                        the hand-over.
     <n>                 a bare number: the most replacements a case
                         may show and still be proposed. 4 by default.
     --directory=<path>  one directory; the whole tree otherwise.
@@ -183,6 +188,12 @@ def main(argv=None, write=None):
         write(man_page("hwut.accept.propose", __doc__.strip()))
         return E_ExitCode.OK
 
+    from ..machine import format_word_of
+    format_word, argv = format_word_of(list(argv))
+    if format_word is None:
+        write("REFUSED: '--format' takes text or json")
+        return E_ExitCode.REFUSED
+
     #  A BARE NUMBER IS THE LINE COUNT -- 'hwut.accept.propose -o p 8'.
     #  Anything else is the wish's, and is passed on as it stands.
     line_n, file_name, rest_list = "4", None, []
@@ -210,16 +221,76 @@ def main(argv=None, write=None):
         write("         what cannot be proposed is written to stdout.")
         return E_ExitCode.REFUSED
 
+    put_list, answer_list = [], []
+    face_write = write
+    if format_word == "json":
+        from ..._streams import talk_f
+
+        def face_write(line):
+            """RETURN: None. Talk said at once; the answer kept for the
+            structure."""
+            if talk_f(line): write(line)
+            else:            answer_list.append(line)
     try:
         with open(file_name, "w", encoding="utf-8") as handle:
             def put(text):
                 """RETURN: None. One line into the proposal file."""
                 handle.write(text + "\n")
-            return accept.main(rest_list, write=write, put=put,
+                put_list.append(text)
+            code = accept.main(rest_list, write=face_write, put=put,
                                propose_n=int(line_n))
     except OSError as error:
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
+    if format_word == "json":
+        from ..machine import envelope, dumped
+        write(dumped(envelope("hwut.accept.propose",
+                              {"file": file_name,
+                               "proposal_list": proposal_list_of(put_list),
+                               "unproposed": [line for line in answer_list
+                                              if line.strip()]})))
+    return code
+
+
+def proposal_list_of(line_list):
+    """
+    RETURN: list of dict, the proposal file's cases as structure -- per
+            case: "line", the wishlist line 'hwut.accept.apply' reads
+            back (R10); "replacements", [{"n", "out", "good"}] as the
+            comments show them.
+    """
+    import json
+    import re
+
+    def text_of(said):
+        """RETURN: str, the line as the comment quotes it, unquoted where
+        the quoting reads as a string; as it stands, else."""
+        said = said.strip()
+        try:
+            value = json.loads(said)
+            if isinstance(value, str): return value
+        except ValueError:
+            pass
+        return said
+
+    result, pending = [], {}
+    for line in line_list:
+        out_match  = re.match(r"#\s*--\s*\[(\d+)\]\s*OUT:\s?(.*)$", line)
+        good_match = re.match(r"#\s*=>\s*\[(\d+)\]\s*GOOD:\s?(.*)$", line)
+        if out_match:
+            pending.setdefault(int(out_match.group(1)),
+                               {"n": int(out_match.group(1))})["out"] \
+                = text_of(out_match.group(2))
+        elif good_match:
+            pending.setdefault(int(good_match.group(1)),
+                               {"n": int(good_match.group(1))})["good"] \
+                = text_of(good_match.group(2))
+        elif line and not line.startswith("#"):
+            result.append({"line": line,
+                           "replacements": [pending[n]
+                                            for n in sorted(pending)]})
+            pending = {}
+    return result
 
 
 if __name__ == "__main__":

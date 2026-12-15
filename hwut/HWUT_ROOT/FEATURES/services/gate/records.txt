@@ -1,0 +1,2 @@
+'hwut.gate' reads the records of the revision with 'hwut.verify''s own check: 'signature broken', 'context differs', 'no header' block the release, and 'unsigned' where the root states 'sign'.
+RATIONALE E-254.

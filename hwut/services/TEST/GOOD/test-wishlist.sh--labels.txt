@@ -34,11 +34,15 @@ STDOUT {
 --- a GLOB does not; wholly swallowed, it warns
 STATUS: 3
 STDOUT {
+}
+STDERR {
     WARNING: the glob 'test-a.s? one' met only runs the standard label silences -- a literal target reaches one, '--label meta' all of them
 }
 --- a label that does not stand, refused by name
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: no label 'cocnern' stands in 'HWUT_ROOT/labels.txt'
 }
 <hwut-end>

@@ -10,7 +10,7 @@ RUN PLAN: 5 task(s) in 1 directory; strategy big-chunk-first
     '--- test-e.sh  after test-b.sh
     test-c.sh -> test-a.sh  [CYCLE]
     test-a.sh -> test-c.sh  [CYCLE]
-STATUS: 1
+STATUS: 0
 == hwut.run
 ERROR hwut.conf:1:7: DIRECTORY: dependency cycle: test-a.sh -> test-c.sh -> test-a.sh
 SKIP  test-a.sh ........................................... no-dep [FAIL]  ||0

@@ -13,7 +13,7 @@ STATUS: 0
     
     RESULTS: 2 ok, 0 fail, <s> [sec], <s> [sec] total
     |                                     ok                                     |
-    NOTE: verdicts for revision=r1
+    stderr: NOTE: verdicts for revision=r1
 ## BOOK/book.csv
     | # vut-register 5 generation:3 apps:1 marks:0=2
     | test;choice;stain;test_id;choice_id

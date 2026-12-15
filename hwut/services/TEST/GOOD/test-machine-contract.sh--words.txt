@@ -1,0 +1,3 @@
+test-a.sh a: category=None text=None volatile=['when']
+test-a.sh b: category=deviation text=DEVIATION -- output differs from GOOD volatile=['when']
+<hwut-end>

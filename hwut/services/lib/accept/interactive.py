@@ -224,6 +224,12 @@ def main(argv=None):
         err("nothing to accept: %d case(s) judged, every candidate "
             "equivalent to its nominal" % judged_n)
         return E_ExitCode.OK
+    #  THE MERGE IS A PERSON'S (o-7): without a terminal only '--force'
+    #  merges, asking nothing.
+    from ..._streams import terminal_f, no_terminal_refusal
+    if not arguments.force and not terminal_f():
+        err(no_terminal_refusal("hwut.merge"))
+        return E_ExitCode.REFUSED
     editor_argv = None
     if arguments.editor is not None:
         import shlex

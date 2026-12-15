@@ -1,5 +1,7 @@
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: '--strategy=bogus': 'bogus' names no strategy -- one of 'linear', 'big-chunk-first' (short: 'b', 'l')
 }
 <hwut-end>

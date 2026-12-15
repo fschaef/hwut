@@ -424,7 +424,8 @@ def test_header():
             done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                    "--plain", "--jobs=1"] + word_list,
                                   cwd=root, env=environment,
-                                  capture_output=True, text=True)
+                                  stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True)
             print("$ hwut.run %s   [exit %i]"
                   % (" ".join(word_list), done.returncode))
             show_f = False
@@ -473,7 +474,8 @@ def test_excluded():
         done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                "--plain", "--jobs=1", "-p", "local", "-p",
                                "linux"], cwd=root, env=environment,
-                              capture_output=True, text=True)
+                              stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True)
         print("$ hwut.run -p local -p linux   [exit %i]" % done.returncode)
         for line in done.stdout.splitlines():
             if line.startswith(("BUILDING", "ERROR", "SKIP", "END",
@@ -527,7 +529,8 @@ def test_untouched():
             before = listing(root, below_tuple)
             done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                    "--plain", "--jobs=1"] + argv, cwd=root,
-                                  env=environment, capture_output=True,
+                                  env=environment, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT,
                                   text=True)
             print("$ hwut.run %s   [exit %i]"
                   % (" ".join(argv) or "(no -p)", done.returncode))
@@ -609,7 +612,8 @@ def test_gone():
                                "--plain", "--jobs=1", "--deterministic",
                                "-p", "linux", "--exclude-local"],
                               cwd=root, env=environment,
-                              capture_output=True, text=True)
+                              stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True)
         book_db = {}
         for where in ("both/TEST", "linux/TEST", "linux/inner/TEST"):
             path = os.path.join(root, where, "BOOK", "book.csv")
@@ -661,7 +665,8 @@ def run_with_events(where, argv, environment):
     done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                            "--plain", "--jobs=1", "--events", event_path]
                           + argv, cwd=where, env=environment,
-                          capture_output=True, text=True)
+                          stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True)
     with open(event_path) as fh:
         event_list = [event_of(line) for line in fh if line.strip()]
     shutil.rmtree(os.path.dirname(event_path))
@@ -781,7 +786,8 @@ def test_play():
             done = subprocess.run([sys.executable, "-m",
                                    "hwut.services.lib.run.play", "--plain"]
                                   + argv, cwd=os.path.join(root, where),
-                                  env=environment, capture_output=True,
+                                  env=environment, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT,
                                   text=True)
             print("$ (%s) hwut.play %s   [exit %i]"
                   % (where, " ".join(argv), done.returncode))
@@ -854,7 +860,8 @@ def test_label():
         environment = dict(os.environ, PATH=first_on_path(bin_dir),
                            PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
         done = subprocess.run([sys.executable, "-m", "hwut.services.help"],
-                              cwd=root, env=environment, capture_output=True,
+                              cwd=root, env=environment, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT,
                               text=True)
         print("$ hwut.help   [exit %i]" % done.returncode)
         shown_f = False

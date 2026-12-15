@@ -1,6 +1,5 @@
 STATUS: 1
 STDOUT {
-    ERROR DirectoryBusy: the directory '<work>/tree/beta/TEST' is held by a live process, pid <n>
     FLOW DIGEST (sorted; the launch order is no fact of the
                  subject, and is not recorded) {
         DIR   alpha/TEST
@@ -26,13 +25,15 @@ STDOUT {
     
     RESULTS: 4 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
+}
+STDERR {
+    ERROR DirectoryBusy: the directory 'WORK/tree/beta/TEST' is held by a live process, pid <n>
     NOTE: verdicts for revision=fixture
 }
 big-chunk-first: digest identical to linear: True
 == --quiet: the fault in the closing FAULTS block ==
 STATUS: 1
 STDOUT {
-    ERROR DirectoryBusy: the directory '<work>/tree/beta/TEST' is held by a live process, pid <n>
     FLOW DIGEST (sorted; the launch order is no fact of the
                  subject, and is not recorded) {
     }
@@ -47,11 +48,14 @@ STDOUT {
     ==============================================================================
     FAULTS
     ------------------------------------------------------------------------------
-    ERROR DirectoryBusy: the directory '<work>/tree/beta/TEST' is held by a live process, pid <n>
     ==============================================================================
     
     RESULTS: 4 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
+}
+STDERR {
+    ERROR DirectoryBusy: the directory 'WORK/tree/beta/TEST' is held by a live process, pid <n>
+    ERROR DirectoryBusy: the directory 'WORK/tree/beta/TEST' is held by a live process, pid <n>
     NOTE: verdicts for revision=fixture
 }
 big-chunk-first: digest identical to linear: True

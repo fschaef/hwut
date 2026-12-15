@@ -374,7 +374,7 @@ PYPE
         "$BIN/hwut.labels.add" slow --glob "test-l.sh y" > /dev/null
         sed -n '/^\[derived\]/,$p' ../HWUT_ROOT/labels.txt
         echo "== remove a derived label"
-        "$BIN/hwut.labels.remove" quick --glob "test-l.sh y"; echo "exit $?"
+        "$BIN/hwut.labels.remove" quick --glob "test-l.sh y" 2>&1; echo "exit $?"
         echo "== a circle"
         mkdir -p ../HWUT_ROOT
         echo "a = b" >> ../HWUT_ROOT/labels.txt; echo "b = a" >> ../HWUT_ROOT/labels.txt

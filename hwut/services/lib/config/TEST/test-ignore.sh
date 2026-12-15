@@ -166,7 +166,7 @@ reported)
     echo "--- none left"
     $REPORT > found.txt; echo "STATUS: $?"; sed 's/^/    /' < found.txt
     echo "--- a wish word is not its business"
-    $REPORT --fail; echo "STATUS: $?"
+    $REPORT --fail 2>&1; echo "STATUS: $?"
     ;;
 no_default)
     fixture

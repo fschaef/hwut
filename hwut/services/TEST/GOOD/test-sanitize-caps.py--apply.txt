@@ -25,11 +25,11 @@ $ propose --caps   [exit 3]
     
     # nothing to sanitize
     NOTE: b/TEST/hwut.conf: caps name 'board'; its tests run on 'far', 'local' -- write the blocks per platform yourself
-$ plan    [exit 3]
+$ plan    [exit 0]
     WISH: (all)
-    REFUSED: test-one.sh -- no nominal stands in GOOD/: not accepted, not run
-    REFUSED: test-two.sh -- no nominal stands in GOOD/: not accepted, not run
     RUN PLAN: 0 task(s) in 0 directories; strategy big-chunk-first
         (none)
+    REFUSED: test-one.sh -- no nominal stands in GOOD/: not accepted, not run
+    REFUSED: test-two.sh -- no nominal stands in GOOD/: not accepted, not run
 SUCCESS: caps for another platform are said once and healed.
 <hwut-end>

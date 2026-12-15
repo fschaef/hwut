@@ -63,15 +63,21 @@ STDERR {
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: a file name is required -- the commands to do
              (write one with 'hwut.sanitize.propose -o <file>')
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: [Errno 2] No such file or directory: 'no-such-file.txt'
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: one face per command => hwut.sanitize.remove x/OUT
 }
 <hwut-end>

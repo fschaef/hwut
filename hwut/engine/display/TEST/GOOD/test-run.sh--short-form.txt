@@ -19,7 +19,7 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      1/1
     ==============================================================================
     
-    RESULTS: 3 ok, 0 fail, 3 skip, 0.08 [sec], 0.09 [sec] total
+    RESULTS: 3 ok, 0 fail, 3 skip, 0.10 [sec], 0.12 [sec] total
     |                  ok                  |                skip                 |
 }
 --- a globbed app
@@ -49,18 +49,15 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      2/2
     ==============================================================================
     
-    RESULTS: 6 ok, 0 fail, 0.12 [sec], 0.13 [sec] total
+    RESULTS: 6 ok, 0 fail, 0.14 [sec], 0.16 [sec] total
     |                                     ok                                     |
 }
 --- a bare word that names nothing selects nothing
 STATUS: 3
 STDOUT {
     DIR  alpha/TEST                                                               
-    NOTE  the selection is empty: no test case answers the wish
     DIR  beta/TEST                                                                
-    NOTE  the selection is empty: no test case answers the wish
     DIR  gamma/TEST                                                               
-    NOTE  the selection is empty: no test case answers the wish
     
     ==============================================================================
     DIRECTORIES                                             0 ok, 0 fail, hh:mm:ss
@@ -70,19 +67,21 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
     ==============================================================================
     
-    RESULTS: 0 ok, 0 fail, 6 skip, 0.00 [sec], 0.02 [sec] total
+    RESULTS: 0 ok, 0 fail, 6 skip, 0.01 [sec], 0.02 [sec] total
     |                                    skip                                    |
+}
+STDERR {
+    NOTE  the selection is empty: no test case answers the wish
+    NOTE  the selection is empty: no test case answers the wish
+    NOTE  the selection is empty: no test case answers the wish
 }
 --- a bare word that names a standing LABEL: the run stays
 --- empty and the NOTE says how to ask for the label (E-112)
 STATUS: 3
 STDOUT {
     DIR  alpha/TEST                                                               
-    NOTE  the selection is empty: no test case answers the wish
     DIR  beta/TEST                                                                
-    NOTE  the selection is empty: no test case answers the wish
     DIR  gamma/TEST                                                               
-    NOTE  the selection is empty: no test case answers the wish
     
     ==============================================================================
     DIRECTORIES                                             0 ok, 0 fail, hh:mm:ss
@@ -92,13 +91,20 @@ STDOUT {
        '--- gamma/TEST . . . . . . . . . . . . . . . . . . . .       [OK]      0/0
     ==============================================================================
     
-    RESULTS: 0 ok, 0 fail, 6 skip, 0.00 [sec], 0.02 [sec] total
+    RESULTS: 0 ok, 0 fail, 6 skip, 0.01 [sec], 0.02 [sec] total
     |                                    skip                                    |
+}
+STDERR {
+    NOTE  the selection is empty: no test case answers the wish
+    NOTE  the selection is empty: no test case answers the wish
+    NOTE  the selection is empty: no test case answers the wish
     NOTE: no test application answers 'steady', but a LABEL of that name stands -- 'hwut.run -l steady'
 }
 --- an unknown OPTION is still refused by name
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.run' does not take: --sideways
     usage: hwut.run [--fail] [--untested] [--pass] [--since=<point>]
                     [--until=<point>] [--glob <target>]... [--exclude <target>]...
@@ -113,5 +119,6 @@ STDOUT {
                     [--no-failure-summary] [--brief] [--log <file>]
                     [-p <platform>]... [--exclude-platform <platform>]...
                     [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
+                    [--format=text|json]
 }
 <hwut-end>

@@ -24,6 +24,7 @@ hwut.affected -- a change goes in, the test runs that executed it come
 out: read from the output of 'hwut.cov.run'.
 
 usage: hwut.affected [--cov-dir DIR] [--diff FILE|-] [-p N] [-b|--bare]
+                     [--format=text|json]
 
     --cov-dir DIR     the output directory of 'hwut.cov.run'; unstated,
                       './hwut.coverage'. ('--records DIR': a directory of
@@ -35,6 +36,8 @@ usage: hwut.affected [--cov-dir DIR] [--diff FILE|-] [-p N] [-b|--bare]
     -b, --bare        the runs alone, as wishlist lines; the note goes to
                       stderr:  hwut.affected -b > w.txt
                                hwut.run --wishlist w.txt
+    --format json     the runs as one structure (intend/55 o-2): their
+                      wishlist lines; the note goes to stderr
 
 The runs named CERTAINLY executed the changed lines. A run absent may
 still be affected. Exit: 0 runs named; 3 none; 2 refused.
@@ -53,7 +56,23 @@ def main(argv=None):
         from ._core import man_page
         print(man_page("hwut.affected", HELP_STR))
         return 0
-    return affected_main(["hwut.affected"] + list(argv))
+    from .lib.machine import format_word_of, envelope, dumped
+    format_word, argv = format_word_of(list(argv))
+    if format_word is None:
+        sys.stderr.write("REFUSED: '--format' takes text or json\n")
+        return 2
+    if format_word == "text":
+        return affected_main(["hwut.affected"] + list(argv))
+    #  THE BARE ANSWER, AS STRUCTURE: the runs; the note on stderr.
+    piece_list = []
+    code = affected_main(["hwut.affected"] + list(argv) + ["--bare"],
+                         write=piece_list.append)
+    if code in (0, 3):
+        run_list = [line for line in "".join(piece_list).split("\n")
+                    if line]
+        sys.stdout.write(dumped(envelope("hwut.affected",
+                                         {"runs": run_list})) + "\n")
+    return code
 
 
 if __name__ == "__main__":

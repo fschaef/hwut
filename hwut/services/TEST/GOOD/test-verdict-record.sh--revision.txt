@@ -25,9 +25,9 @@ STATUS: 0
     
     RESULTS: 2 ok, 0 fail
     |                                     ok                                     |
-    NOTE: verdicts for revision=r1
+    stderr: NOTE: verdicts for revision=r1
 ## --revision=r0
-STATUS: 4
+STATUS: 0
     ==============================================================================
     
     TEST                                                         <date>
@@ -53,21 +53,22 @@ STATUS: 4
     
     RESULTS: 0 ok, 0 fail, 2 untested
     |                                  untested                                  |
-    NOTE: verdicts for revision=r0
+    stderr: NOTE: verdicts for revision=r0
 ## hwut.run --revision=r1
 STATUS: 2
-    REFUSED: '--revision' is for the faces that read verdicts: hwut.report, hwut.report.list, hwut.features.report -- this one measures or writes the revision of now (intend/53 V-5)
-    usage: hwut.run [--fail] [--untested] [--pass] [--since=<point>]
-                    [--until=<point>] [--glob <target>]... [--exclude <target>]...
-                    [--dir <glob>]... [--exclude-dir <glob>]...
-                    [--wishlist <file>]... [-l|--label <expr>]
-                    [--language=<name>]... [--requires=<tool>[,<tool>]]
-                    [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                    [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
-                    [--deterministic] [--lenient=<stage[,stage]>]
-                    [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
-                    [--show-timing] [--show-jobs] [--show-details]
-                    [--no-failure-summary] [--brief] [--log <file>]
-                    [-p <platform>]... [--exclude-platform <platform>]...
-                    [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
+    stderr: REFUSED: '--revision' is for the faces that read verdicts: hwut.report, hwut.report.list, hwut.features.report -- this one measures or writes the revision of now (intend/53 V-5)
+    stderr: usage: hwut.run [--fail] [--untested] [--pass] [--since=<point>]
+    stderr:                 [--until=<point>] [--glob <target>]... [--exclude <target>]...
+    stderr:                 [--dir <glob>]... [--exclude-dir <glob>]...
+    stderr:                 [--wishlist <file>]... [-l|--label <expr>]
+    stderr:                 [--language=<name>]... [--requires=<tool>[,<tool>]]
+    stderr:                 [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+    stderr:                 [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
+    stderr:                 [--deterministic] [--lenient=<stage[,stage]>]
+    stderr:                 [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
+    stderr:                 [--show-timing] [--show-jobs] [--show-details]
+    stderr:                 [--no-failure-summary] [--brief] [--log <file>]
+    stderr:                 [-p <platform>]... [--exclude-platform <platform>]...
+    stderr:                 [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
+    stderr:                 [--format=text|json]
 <hwut-end>

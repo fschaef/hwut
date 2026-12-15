@@ -103,9 +103,10 @@ def test_faces():
     print("a demonstration each: %s" % (set(db) <= demo_set))
     done = face("cobol", "x")
     print("hwut.support cobol <dir> -> exit %i" % done.returncode)
-    print("    %s" % done.stdout.splitlines()[0])
+    #  A REFUSAL IS TALK, ON STDERR (intend/55 o-1).
+    print("    %s" % done.stderr.splitlines()[0])
     print("    the list is the languages: %s"
-          % (done.stdout.split("the languages: ")[-1].strip()
+          % (done.stderr.split("the languages: ")[-1].strip()
              == ", ".join(db)))
 
 
@@ -118,13 +119,13 @@ def test_refused():
             done = face(*word_list)
             print("hwut.support %s -> exit %i"
                   % (shown(" ".join(word_list), root), done.returncode))
-            for line in done.stdout.splitlines()[:1]:
+            for line in done.stderr.splitlines()[:1]:   # talk (o-1)
                 print("    %s" % shown(line, root))
         done = subprocess.run([os.path.join(BIN, "hwut.demo.python"),
                                os.path.join(root, "d")],
                               capture_output=True, text=True)
         print("hwut.demo.python <dir> -> exit %i" % done.returncode)
-        for line in done.stdout.splitlines()[:1]:
+        for line in done.stderr.splitlines()[:1]:       # talk (o-1)
             print("    %s" % shown(line, root))
     finally:
         shutil.rmtree(root, ignore_errors=True)

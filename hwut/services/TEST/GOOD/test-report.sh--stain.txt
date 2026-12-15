@@ -1,5 +1,5 @@
 --- traditional
-STATUS: 1
+STATUS: 0
 STDOUT {
     ======================================================================
     
@@ -30,14 +30,12 @@ STDOUT {
     
     ======================================================================
     
-    HINT: use 'hwut.help' for explanation of subtle issues.
     
     RESULTS: 0 ok, 1 fail
     |                                fail                                |
-    NOTE: verdicts for revision=fixture
 }
 --- junit
-STATUS: 1
+STATUS: 0
 STDOUT {
     <?xml version="1.0" encoding="UTF-8"?>
     <testsuites tests="1" failures="1">
@@ -49,7 +47,7 @@ STDOUT {
     </testsuites>
 }
 --- tap
-STATUS: 1
+STATUS: 0
 STDOUT {
     TAP version 13
     1..1

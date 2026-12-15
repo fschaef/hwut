@@ -40,7 +40,7 @@ report    the page: per row (ReqIF id, feature id) state and verdict, its
           block OUTSIDE (a link to no id with the nearest ids, the new id
           of an old spelling, NONSENSE?), exit 1; ids and globs cut it,
           no OUTSIDE; an id or a glob that selects nothing refused;
-          '--test-to-feature', '--feature-to-test'; '--json' with
+          '--test-to-feature', '--feature-to-test'; '--format json' with
           "format"; the tree's options refused naming hwuf; no file of
           ids: one line, exit 0; a faulty file: refused.
 
@@ -208,8 +208,8 @@ def run_report():
     fx.call("hwut.features.report --feature-to-test 'play.ship.t*'",
             report, ["--feature-to-test", "play.ship.t*"], root)
     json_path = os.path.join(root, "f.json")
-    fx.call("hwut.features.report --json=f.json", report,
-            ["--json=f.json"], root)
+    fx.call("hwut.features.report --format json --out=f.json", report,
+            ["--format", "json", "--out=f.json"], root)
     with open(json_path, encoding="utf-8") as handle:
         text = handle.read()
     import re
@@ -230,7 +230,10 @@ def _run(root, directory):
     import subprocess
     done = subprocess.run(
         [sys.executable, "-m", "hwut.services.run", "--plain", "--jobs=1"],
-        cwd=os.path.join(root, directory), capture_output=True, text=True,
+        #  THE RUN'S TALK (LINK ERROR, NOTE) IS ON STDERR (intend/55 o-1):
+        #  merged, in the face's own order.
+        cwd=os.path.join(root, directory), stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True,
         env=dict(os.environ, PYTHONPATH=os.path.dirname(
             config.HWUT_DIRECTORY)))
     keep = False

@@ -96,7 +96,7 @@ test_tree() {           # a root, two test directories, one without tests
     done
     mkdir -p tree/no-tests-here
 }
-cface() { $FACE "$@"; echo "STATUS: $?"; }
+cface() { $FACE "$@" 2>&1; echo "STATUS: $?"; }
 
 # ---------------------------------------------------------------------------
 case "$1" in

@@ -1,0 +1,9 @@
+format 1 face hwut.about
+streams {'answer': 'stdout', 'talk': 'stderr'}
+exits 0=OK 1=FAULT 2=REFUSED 3=EMPTY 4=INCOMPLETE 141=SIGPIPE 130=SIGINT 143=SIGTERM
+talk REFUSED NOT RECORDED EMPTY: ERROR FAULT: LINK ERROR NOTE HINT WARNING usage:
+categories nominal build deviation book roster execution environment
+asks hwut.diff hwut.merge hwut.move hwut.play hwut.remove hwut.rename
+json hwut.about hwut.accept.propose hwut.affected hwut.diff hwut.features.report hwut.gate hwut.plan hwut.report hwut.report.details hwut.report.list hwut.run
+reasons True, faces True
+<hwut-end>

@@ -1,9 +1,9 @@
 $ hwut.run --exclude-platform linux --exclude-dir xyz --requires=iverilog   [exit 0]
-    NOTE  the selection is empty: no test case answers the wish
     DIRECTORIES                                             1 ok, 0 fail,
        +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
        '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
     RESULTS: 1 ok, 0 fail, 1 skip
+    NOTE  the selection is empty: no test case answers the wish
     NOTE: verdicts for revision=fixture
 $ hwut.run --exclude-platform linux --exclude-dir xyz --requires=ghdl   [exit 2]
     REFUSED: CONFIGURATION: '--requires=ghdl': no platform the run takes offers 'ghdl' => a platform announcing it, '-p <platform>'

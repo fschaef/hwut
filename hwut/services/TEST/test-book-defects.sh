@@ -97,6 +97,9 @@ said() { "$@" 2>&1; echo "exit $?"; }
 #  stdout and a note to stderr, the ORDER of the two in one pipe is the
 #  machine's (who flushes first), not the face's: a page that shows both
 #  through 'said' differs between machines.
+#  SINCE intend/55 o-1 talk goes to stderr, and the face's splitter
+#  flushes stdout before each talk line: '$RUN 2>&1' keeps the face's
+#  own order.
 said_out() { "$@" 2> /dev/null; echo "exit $?"; }
 
 case "$1" in
@@ -111,14 +114,14 @@ EOF
     cd a/TEST
     hwut.play --all test-t.py table --plain > /dev/null 2>&1; hwut.accept --force test-t.py table > /dev/null 2>&1
     echo "--- the OUTPUT opens '##! tabel'; GOOD is intact"
-    H=tabel $RUN | flow
+    H=tabel $RUN 2>&1 | flow
     echo "--- hwut.diff"
     H=tabel said hwut.diff test-t.py table < /dev/null
     echo "--- GOOD opens '##! tabel'; the output is intact"
     $RUN > /dev/null 2>&1
     chmod u+w GOOD/*.txt
     sed -i 's/##! table/##! tabel/' GOOD/test-t.py--table.txt
-    $RUN | flow
+    $RUN 2>&1 | flow
     echo "--- hwut.diff"
     said hwut.diff test-t.py table < /dev/null
     ;;
@@ -130,7 +133,7 @@ import sys
 print("v ((%s: 1))" % ("min" if sys.argv[1] == "fn" else "k"))
 EOF
     cd a/TEST
-    $RUN | flow
+    $RUN 2>&1 | flow
     ;;
 
 cov-eof)
@@ -184,12 +187,12 @@ EOF
     cd a/TEST
     hwut.play --all test-s.py run --plain > /dev/null 2>&1; hwut.accept --force test-s.py run > /dev/null 2>&1
     echo "--- the output opens '##! table', no 'sep'"
-    SEP= $RUN | grep -E '^(END|SKIP)'
+    SEP= $RUN 2>&1 | grep -E '^(END|SKIP)'
     echo "--- the output opens '##! table sep={,}'"
-    SEP=" sep={,}" $RUN | grep -E '^(END|SKIP)'
+    SEP=" sep={,}" $RUN 2>&1 | grep -E '^(END|SKIP)'
     echo "--- a row differs: still a failure"
     sed -i 's/b;2/b;3/' test-s.py
-    SEP= $RUN | grep -E '^(END|SKIP)'
+    SEP= $RUN 2>&1 | grep -E '^(END|SKIP)'
     ;;
 
 test-directory)
@@ -201,9 +204,9 @@ EOF
     echo "--- standing in 'lib/alpha/checks'"
     ( cd lib/alpha/checks
       hwut.play --all test-x.py one --plain > /dev/null 2>&1; hwut.accept --force test-x.py one 2>&1 | grep -E 'ACCEPTED|blessed|NOTE'
-      $RUN | grep -E '^(DIR |END|SKIP|NOTE)|no directory' )
+      $RUN 2>&1 | grep -E '^(DIR |END|SKIP|NOTE)|no directory' )
     echo "--- standing at the root"
-    $RUN | grep -E '^(DIR |END|SKIP|NOTE)|no directory'
+    $RUN 2>&1 | grep -E '^(DIR |END|SKIP|NOTE)|no directory'
     ;;
 
 coverage-ground)
@@ -218,11 +221,11 @@ EOF
     echo "--- the outputs mirror the tree"
     find hwut.coverage measured -type d -name TEST | sort
     echo "--- hwut.run at the root"
-    $RUN | grep -E '^(DIR |END|SKIP|NOTE)|no directory|TEST \\.'
+    $RUN 2>&1 | grep -E '^(DIR |END|SKIP|NOTE)|no directory|TEST \\.'
     echo "--- hwut.report.list at the root"
     hwut.report.list
     echo "--- hwut.run inside the mirror"
-    ( cd hwut.coverage/a/TEST; $RUN | grep -E '^(DIR |END|SKIP|NOTE)|no directory' )
+    ( cd hwut.coverage/a/TEST; $RUN 2>&1 | grep -E '^(DIR |END|SKIP|NOTE)|no directory' )
     echo "--- nothing was made there"
     find hwut.coverage measured -name TMP -o -name OUT -o -name GOOD | sort
     echo "--- the marker that keeps a walk out: empty"
@@ -257,7 +260,7 @@ EOF
         ( cd $d/TEST; hwut.play --all test-r.py one --plain > /dev/null 2>&1; hwut.accept --force test-r.py one > /dev/null 2>&1 )
     done
     cp router/TEST/test-r.py router/TEST/test-r.py.orig
-    $RUN | grep -E '^(DIR |START|END|DONE)'
+    $RUN 2>&1 | grep -E '^(DIR |START|END|DONE)'
     ;;
 
 affected)
@@ -295,7 +298,7 @@ EOF
     change 2 | said_out hwut.affected --bare
     echo "--- the answer is a wishlist"
     change "$(line_of two)" | hwut.affected --bare > w.txt 2> /dev/null
-    $RUN --wishlist w.txt | grep -E '^(START|END|      :)'
+    $RUN --wishlist w.txt 2>&1 | grep -E '^(START|END|      :)'
     rm w.txt
     echo "--- a directory that holds no coverage: refused by name"
     mkdir empty

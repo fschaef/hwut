@@ -1,0 +1,8 @@
+## no 'sign' in the root
+STATUS: 0
+    GO: revision=r1 -- cases: 2, failed: 0, untested: 0, records not genuine: 0
+## 'sign' stated, the record went unsigned
+STATUS: 1
+    record    BOOK/r1.csv  unsigned
+    NO-GO: revision=r1 -- cases: 2, failed: 0, untested: 0, records not genuine: 1
+<hwut-end>

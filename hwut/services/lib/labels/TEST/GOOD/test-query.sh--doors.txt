@@ -1,11 +1,15 @@
 --- a label that does not stand
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: no label 'concren' stands in 'HWUT_ROOT/labels.txt'
 }
 --- an expression that cannot be read
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: '--label concern AND' cannot be read -- the expression ends where a label must stand
     usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
                             [--until=<point>] [--glob <target>]...
@@ -14,6 +18,6 @@ STDOUT {
                             [-l|--label <expr>] [--language=<name>]...
                             [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
                             [<file-glob> [choice-glob]...] [--revision=<R>]
-                            [--directory=<path>]
+                            [--directory=<path>] [--format=text|json]
 }
 <hwut-end>

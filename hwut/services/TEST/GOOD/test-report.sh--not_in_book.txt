@@ -1,5 +1,5 @@
 --- before any run
-STATUS: 1
+STATUS: 0
 STDOUT {
     ======================================================================
     
@@ -30,11 +30,9 @@ STDOUT {
     
     ======================================================================
     
-    HINT: use 'hwut.help' for explanation of subtle issues.
     
     RESULTS: 0 ok, 1 fail
     |                                fail                                |
-    NOTE: verdicts for revision=fixture
 }
 --- after a run
 STATUS: 0
@@ -63,6 +61,5 @@ STDOUT {
     
     RESULTS: 1 ok, 0 fail
     |                                 ok                                 |
-    NOTE: verdicts for revision=fixture
 }
 <hwut-end>

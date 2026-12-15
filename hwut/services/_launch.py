@@ -176,6 +176,10 @@ def run_face(module, face):
             status 1; any other exception goes through untouched.
     """
     import runpy
+    #  ANSWERS ON STDOUT, TALK ON STDERR (intend/55 o-1): put in front
+    #  of stdout before the face is imported, so every write passes it.
+    from ._streams import split_installed
+    split_installed()
     try:
         runpy.run_module(module, run_name="__main__", alter_sys=True)
     except ModuleNotFoundError as error:

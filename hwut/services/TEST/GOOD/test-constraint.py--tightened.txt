@@ -1,7 +1,7 @@
 -- accepted under 'load <= 200'
    RECORDING: t.py b .stdout -- by hwut.play, <when>
-   REFUSED constraint: 't.py c .stdout' -- the candidate breaks its constraints:
        blessed        t.py b .stdout
+   REFUSED constraint: 't.py c .stdout' -- the candidate breaks its constraints:
 -- the constraint tightened to 'load <= 100'; OUTPUT unchanged
 -- first run
        t.py  b   constraint violated  (GOOD: constraint "load <= 100": broken by ((load: 150)), line 1)

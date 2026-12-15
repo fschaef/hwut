@@ -146,7 +146,7 @@ directories)
     echo "--- forget"
     "$BIN/hwut.sanitize.forget" gfx/TEST; roster
     echo "--- forget a directory that stands: refused"
-    "$BIN/hwut.sanitize.forget" input/TEST; echo "STATUS: $?"
+    "$BIN/hwut.sanitize.forget" input/TEST 2>&1; echo "STATUS: $?"
     ;;
 empty-dir)
     tree; mkdir -p world/TEST

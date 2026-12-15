@@ -12,10 +12,8 @@ STATUS: 1
         suite/TEST
             test-file.sh   output file missing  ('result.csv', named in 'output', was not written)
     
-    HINT: use 'hwut.help' for explanation of subtle issues.
     ==============================================================================
     
     RESULTS: 0 ok, 1 fail, s.ss [sec], s.ss [sec] total
     |                                    fail                                    |
-    NOTE: verdicts for revision=fixture
 <hwut-end>

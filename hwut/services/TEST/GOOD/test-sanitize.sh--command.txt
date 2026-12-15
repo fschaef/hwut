@@ -12,6 +12,8 @@ STDOUT {
 --- the path is none that 'remove' takes:
 STATUS: 1
 STDOUT {
+}
+STDERR {
     REFUSED: remove tree/suite/TEST/GOOD -- 'remove' takes <dir>/TMP/session | <dir>/TMP/lock | <dir>/OUT | <dir>/TMP -- nothing else
 }
 --- the book, from '--directory':
@@ -27,16 +29,22 @@ STDOUT {
 --- no nominal, nothing to book:
 STATUS: 1
 STDOUT {
+}
+STDERR {
     REFUSED: book tree/suite/TEST/test-none.sh -- no nominal stands: nothing to book ('hwut.accept' makes one)
 }
 --- an offered case is no orphan:
 STATUS: 1
 STDOUT {
+}
+STDERR {
     REFUSED: forget tree/suite/TEST/test-app.sh -- the case is offered: not an orphan
 }
 --- words that spell no command:
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.sanitize' does nothing alone -- 'frget' is no command -- did you mean 'forget'? => one of hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.move_caps, hwut.sanitize.unlink_good, hwut.sanitize.rename, hwut.sanitize.unlink_feature, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root
     usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
            faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget,
@@ -48,11 +56,15 @@ STDOUT {
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'run' takes <dir> <target>
     usage: hwut.sanitize.run <dir> <target> [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.sanitize' does nothing alone => one of hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget, hwut.sanitize.book, hwut.sanitize.remark, hwut.sanitize.move_caps, hwut.sanitize.unlink_good, hwut.sanitize.rename, hwut.sanitize.unlink_feature, hwut.sanitize.ignore, hwut.sanitize.run, hwut.sanitize.root
     usage: hwut.sanitize.<command> <concerned entity> [--directory=<path>]
            faces: hwut.sanitize.remove, hwut.sanitize.move, hwut.sanitize.forget,
@@ -65,10 +77,14 @@ STDOUT {
 --- the space form names the face; 'unlink' names both:
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: one face per command => hwut.sanitize.forget tree/suite/TEST/test-app.sh
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'unlink' is two commands now => 'unlink_good <dir>/GOOD/<case>.link' (a GOOD file changes), 'unlink_feature <dir>/<test> [<choice>] <feature link>' (a test header loses one link)
 }
 <hwut-end>

@@ -13,8 +13,8 @@ STATUS: 0
     
     RESULTS: 2 ok, 0 fail, <s> [sec], <s> [sec] total
     |                                     ok                                     |
-    NOTE: verdicts for revision=r1+changes
-          for clean revision: commit it
+    stderr: NOTE: verdicts for revision=r1+changes
+    stderr:       for clean revision: commit it
 ## BOOK/r1.csv
     (none)
 ## TMP/BOOK/r1+changes.csv

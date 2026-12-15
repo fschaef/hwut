@@ -11,8 +11,11 @@ process. Every face answers '--help' with its full documentation and takes
 EXIT STATUS, common to every face -- ONE enum, 'E_ExitCode'
 ('_exit.py'); every face returns its members and nothing else:
 
-    0  OK       nothing refused, nothing failed
-    1  FAULT    a fault was met, or a test failed; the face still
+    0  OK       nothing refused, nothing failed -- for a QUERY (report,
+                report.*, diff, plan, features.report, about): it
+                answered, whatever it reports (intend/55 o-6)
+    1  FAULT    a test failed (run, accept), 'hwut.gate' says no-go, or
+                a face could not do its own work; the face still
                 printed what stands
     2  REFUSED  the command line cannot be READ: an unknown option, a
                 malformed wish, a directory that does not exist --
@@ -20,12 +23,31 @@ EXIT STATUS, common to every face -- ONE enum, 'E_ExitCode'
     3  EMPTY    the command line reads, and asks for NOTHING: a wish
                 that selects no test, a tree holding no test directory
     4  INCOMPLETE  a platform failed (setup, launch, or while active)
-                and its cases were skipped, unbooked -- 'hwut.run'; or
-                a case 'hwut.report' selects was not measured on the
-                revision read, '[UNTESTED]' (E-246); wins over FAULT
-                (spec/50 D-9, F-5)
+                and its cases were skipped, unbooked -- 'hwut.run';
+                wins over FAULT (spec/50 D-9, F-5). '[UNTESTED]' in a
+                report is its answer, not its exit (intend/55 o-6);
+                'hwut.gate' exits 4 where a case untested on the
+                revision is all that blocks it (o-8)
   141  SIGPIPE  the unix convention 128+13: the reader hung up; the
                 face went quiet instead of crashing
+
+THE MACHINE CONTRACT (intend/55), kept by every face:
+
+    stdout      the ANSWER alone; refusals, NOTE, HINT, ERROR, usage on
+                STDERR -- the first word decides ('_streams.py'), so a
+                pipe holds only what was asked for (o-1)
+    --format json
+                the answer as ONE structure on the faces that answer a
+                question (o-2): "format": 1, "face", "hwut"; "reason"
+                and "category" words of closed lists, the prose in
+                "text" (o-3); every time under "volatile" (o-4)
+    no key      a face that would ask, with no terminal, refuses at once
+                and names its way without asking (o-7)
+    hwut.about --format json
+                the contract itself, read from the tables the faces use:
+                the faces, the exits, the words, the streams (o-5)
+    hwut.gate   THE ONE FACE WHOSE ANSWER IS ITS EXIT: may the revision
+                be released? (o-8) -- see 'gate.py'
 
 The faces:
 

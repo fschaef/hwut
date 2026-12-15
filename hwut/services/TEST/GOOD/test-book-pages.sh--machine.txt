@@ -11,37 +11,48 @@
           "name": "test-a.sh x",
           "reason": null,
           "stained": false,
+          "text": null,
           "verdict": true,
-          "when": "<date>"
+          "volatile": {
+            "when": "<date>"
+          }
         },
         {
-          "category": "BOOK -- book and tree disagree",
+          "category": "book",
           "choice": "y",
           "file": "test-a.sh",
           "message": "in book, no such choice",
           "name": "test-a.sh y",
           "reason": "no-choice",
           "stained": false,
+          "text": "BOOK -- book and tree disagree",
           "verdict": false,
-          "when": null
+          "volatile": {
+            "when": null
+          }
         },
         {
-          "category": "BOOK -- book and tree disagree",
+          "category": "book",
           "choice": null,
           "file": "test-b.sh",
           "message": "in book, no such test",
           "name": "test-b.sh",
           "reason": "no-app",
           "stained": false,
+          "text": "BOOK -- book and tree disagree",
           "verdict": false,
-          "when": null
+          "volatile": {
+            "when": null
+          }
         }
       ],
       "directory": "TEST",
       "title": ""
     }
   ],
+  "face": "hwut.report",
   "fail_n": 2,
+  "format": 1,
   "hwut": "<version>",
   "revision": "fixture",
   "test_n": 3,

@@ -669,6 +669,7 @@ def main(argv=None, write=None, read_line=None):
             name collides, EMPTY where it names nothing.
     """
     if write is None:     write     = print
+    asking_f = read_line is None    # a person at stdin, not a suite
     if read_line is None: read_line = sys.stdin.readline
     if argv is None:      argv      = sys.argv[1:]
     if "--help" in argv:
@@ -736,6 +737,14 @@ def main(argv=None, write=None, read_line=None):
     if warning_f:
         for note in note_list: write(note)
 
+    if not yes_f and asking_f:
+        from ._streams import terminal_f, no_terminal_refusal
+        if not terminal_f():
+            #  'hwut.move' asks through this face: the face called is named.
+            face = os.path.basename(sys.argv[0] or "")
+            if face not in ("hwut.move", "hwut.rename"): face = "hwut.rename"
+            write(no_terminal_refusal(face) + ". Nothing was renamed")
+            return E_ExitCode.REFUSED
     if not yes_f:
         write("")
         write("Proceed? [y/N] ")

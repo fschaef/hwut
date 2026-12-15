@@ -6,8 +6,8 @@ PURPOSE: THE 'hwut.features.report' COMMAND LINE -- per feature id, its
          links that name no feature (spec/47 2.3).
 
     hwut.features.report [<id> | <glob>]... [--test-to-feature]
-                         [--feature-to-test] [--json=<file>]
-                         [--directory=<path>]
+                         [--feature-to-test] [--format=text|json]
+                         [--out=<file>] [--directory=<path>]
 
 WHAT IS READ, at the root that bounds the tree ('HWUT_ROOT/setup.conf'):
 
@@ -61,9 +61,11 @@ under an open one.
 the revision of now (intend/53 V-11). A run without a row there is
 'untested', and so is a feature it alone would prove (N-6).
 
---json=<file>: ONE OBJECT for scripts and CI, and for hwuf:
+--format json: ONE OBJECT for scripts and CI, and for hwuf, on stdout --
+or into '--out=<file>' (intend/55 o-2; '--json=<file>' is gone):
 
     "format"    1 -- raised on every change a reader must know of
+    "face"      "hwut.features.report"
     "hwut"      hwut's version
     "root"      the root, from the directory asked
     "features"  every row in the file's order: "reqif_id", "feature"
@@ -88,10 +90,9 @@ OUTSIDE, named below the ids:
 
 The verdicts are those of the revision read: nothing is run.
 
-EXIT STATUS
-    0    the page was printed, every link names a feature; or no file of
-         feature ids stands
-    1    the page was printed, and links name no feature
+EXIT STATUS (the face's own, intend/55 o-6)
+    0    the page was printed -- links that name no feature are in it,
+         under OUTSIDE; or no file of feature ids stands
     2    the command line cannot be read, no root bounds the tree, the
          file of ids is faulty, or an id or a glob selects no row
     3    no TEST directory stands below the root
@@ -117,7 +118,8 @@ from   hwut.engine.orchestrator.exploration.feature_link \
 
 FACE  = "hwut.features.report"
 USAGE = ("usage: hwut.features.report [<id> | <glob>]... "
-         "[--test-to-feature] [--feature-to-test] [--json=<file>] "
+         "[--test-to-feature] [--feature-to-test] [--format=text|json] "
+         "[--out=<file>] "
          "[--revision=<R>] [--directory=<path>] [--help]")
 
 #  THE FORMAT OF THE JSON (spec/47 2.3): raised on every change a reader
@@ -134,12 +136,14 @@ class Request:
     is read from; 'id_tuple' the ids and globs that cut the page, empty:
     every id; 'test_to_feature_f' the links as tables per TEST directory,
     'feature_to_test_f' the runs per id, either in place of the ids;
-    'json_path' the file the JSON is written to."""
+    'json_f' the JSON in place of the page; 'json_path' the file it is
+    written to, None: stdout."""
     directory:         str        = "."
     id_tuple:          tuple      = ()
     test_to_feature_f: bool       = False
     feature_to_test_f: bool       = False
     json_path:         str | None = None
+    json_f:            bool       = False
 
 
 @dataclass(frozen=True)
@@ -308,6 +312,7 @@ def json_text(view, directory):
     from ..system_report import version_text
     document = {
         "format":   JSON_FORMAT,
+        "face":     FACE,
         "hwut":     version_text(),
         "root":     os.path.relpath(view.top, directory).replace(os.sep,
                                                                  "/"),
@@ -376,8 +381,16 @@ def do(request):
         revision.obtain(root_conf_directory(root))
         db = feature_db_of(root)
         if db is None:
-            return Result(("no feature source: '%s' does not stand -- no "
-                           "link is checked" % shown_of(source_of(root)),))
+            said = ("no feature source: '%s' does not stand -- no "
+                    "link is checked" % shown_of(source_of(root)))
+            if request.json_f and not request.json_path:
+                #  THE STRUCTURE STILL ANSWERS (intend/55 o-2): no ids;
+                #  the NOTE is talk.
+                from ..machine import envelope, dumped
+                return Result(("NOTE: " + said,) + tuple(dumped(envelope(
+                    FACE, {"format": JSON_FORMAT, "features": [],
+                           "outside": [], "source": None})).split("\n")))
+            return Result((said,))
         view = link_view_of(root, os.getcwd())
     except (RootConfMissing, FeatureDbFault, LinkRefused,
             revision.RevisionRefused) as error:
@@ -397,6 +410,11 @@ def do(request):
                                       UNTESTED))
     cut_f     = bool(request.id_tuple)
     outside_n = 0 if cut_f else len(view.outside_tuple)
+    if request.json_f and not request.json_path:
+        #  ON STDOUT, THE ANSWER ALONE (intend/55 o-1, o-2).
+        return Result(tuple(json_text(view, root).rstrip("\n")
+                            .split("\n")),
+                      count_tuple, len(view.outside_tuple))
     if request.json_path:
         text = json_text(view, root)
         try:
@@ -430,10 +448,12 @@ def do(request):
 
 
 def printed(result, write):
-    """RETURN: E_ExitCode, OK; FAULT where links name no feature (spec/46
-    4.3, s-3 (a)). The page's lines, as 'do' answered them."""
+    """RETURN: E_ExitCode, OK: the page answered. Links that name no
+    feature are in the answer, not in the exit (intend/55 o-6, which
+    supersedes spec/46 4.3 s-3 (a)). The page's lines, as 'do' answered
+    them."""
     for line in result.line_tuple: write(line)
-    return E_ExitCode.FAULT if result.outside_n else E_ExitCode.OK
+    return E_ExitCode.OK
 
 
 #  WHAT THE TREE REPORT TOOK, gone with the tree to hwuf (spec/47 3.2).
@@ -443,9 +463,9 @@ _HWUF_OPTION_TUPLE = ("--strict", "--count", "--columns", "--code",
 
 def main(argv=None, write=None):
     """
-    RETURN: E_ExitCode -- OK where the page was printed and every link
-            names a feature (or no file of ids stands), FAULT where links
-            name no feature, EMPTY where no TEST directory stands,
+    RETURN: E_ExitCode -- OK where the page was printed, links that name
+            no feature in it (intend/55 o-6), EMPTY where no TEST
+            directory stands,
             REFUSED where the command line cannot be read, no root bounds
             the tree, the file of ids is faulty or an id selects nothing.
     """
@@ -456,7 +476,14 @@ def main(argv=None, write=None):
     if argv  is None: argv  = sys.argv[1:]
     directory = "."
     test_to_feature_f, feature_to_test_f = False, False
-    id_list, json_path = [], None
+    id_list, json_path, json_f = [], None, False
+    from ..machine import format_word_of
+    format_word, argv = format_word_of(list(argv))
+    if format_word is None:
+        write_refusal(write, "REFUSED: '--format' takes text or json",
+                      USAGE)
+        return E_ExitCode.REFUSED
+    json_f = format_word == "json"
     for word in argv:
         if word == "--help":
             from ..._core import man_page
@@ -471,8 +498,12 @@ def main(argv=None, write=None):
             test_to_feature_f = True
         elif word == "--feature-to-test":
             feature_to_test_f = True
-        elif word.startswith("--json=") and word[len("--json="):]:
-            json_path = word[len("--json="):]
+        elif word.startswith("--out=") and word[len("--out="):]:
+            json_path = word[len("--out="):]
+        elif word.startswith("--json"):
+            write_refusal(write, "REFUSED: '--json' is gone (intend/55 "
+                          "o-2) => --format json [--out=<file>]", USAGE)
+            return E_ExitCode.REFUSED
         elif word.startswith("--revision=") and word[len("--revision="):]:
             #  WHERE THE VERDICTS ARE READ (intend/53 V-11): a run without
             #  a row on R is 'untested' (N-6).
@@ -493,6 +524,10 @@ def main(argv=None, write=None):
             write("REFUSED: '%s' does not take '%s'" % (FACE, word))
             write(USAGE)
             return E_ExitCode.REFUSED
+    if json_path is not None and not json_f:
+        write_refusal(write, "REFUSED: '--out' writes the JSON => "
+                      "--format json --out=<file>", USAGE)
+        return E_ExitCode.REFUSED
     if test_to_feature_f and (feature_to_test_f or id_list):
         write("REFUSED: one view at a time -- ids, '--test-to-feature' or "
               "'--feature-to-test' (which ids may cut)")
@@ -500,7 +535,7 @@ def main(argv=None, write=None):
         return E_ExitCode.REFUSED
     return answered(do, Request(directory, tuple(id_list),
                                 test_to_feature_f, feature_to_test_f,
-                                json_path),
+                                json_path if json_f else None, json_f),
                     write, printed, USAGE)
 
 

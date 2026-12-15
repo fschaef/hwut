@@ -4,7 +4,7 @@ REFUSED: test-net.sh a -- cap 'network' not enforceable on '<platform>'
 STATUS: 2
 == hwut.accept test-net.sh a: it runs nothing, no cap concerns it
 REFUSED lines: 0
-== hwut.merge test-net.sh a --console --all: the same
+== hwut.merge test-net.sh a --force: the same
 REFUSED lines: 0
 == hwut.report.details test-net.sh a
 provision:     not run -- cap 'network' not enforceable on '<platform>'

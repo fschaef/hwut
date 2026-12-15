@@ -294,6 +294,7 @@ def main(argv=None, write=None, read_line=None):
     and 'hwut.remove.apply'.
     """
     if write is None:     write     = print
+    asking_f = read_line is None    # a person at stdin, not a suite
     if read_line is None: read_line = sys.stdin.readline
     if argv is None:      argv      = sys.argv[1:]
     if "--help" in argv:
@@ -380,6 +381,11 @@ def main(argv=None, write=None, read_line=None):
         write("NOTE: nothing was removed")
         return E_ExitCode.REFUSED
 
+    if not yes_f and asking_f:
+        from ._streams import terminal_f, no_terminal_refusal
+        if not terminal_f():
+            write(no_terminal_refusal("hwut.remove") + ". Nothing was removed")
+            return E_ExitCode.REFUSED
     if not yes_f:
         write("")
         write("This cannot be undone here. Proceed? [y/N] ")

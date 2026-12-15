@@ -5,7 +5,7 @@ test-app.sh;;3 repeat;0
 run;verdict;report
 0;true;ok
 --- traditional
-STATUS: 1
+STATUS: 0
 STDOUT {
     ======================================================================
     
@@ -36,14 +36,12 @@ STDOUT {
     
     ======================================================================
     
-    HINT: use 'hwut.help' for explanation of subtle issues.
     
     RESULTS: 0 ok, 1 fail
     |                                fail                                |
-    NOTE: verdicts for revision=fixture
 }
 --- junit
-STATUS: 1
+STATUS: 0
 STDOUT {
     <?xml version="1.0" encoding="UTF-8"?>
     <testsuites tests="1" failures="1">
@@ -55,7 +53,7 @@ STDOUT {
     </testsuites>
 }
 --- tap
-STATUS: 1
+STATUS: 0
 STDOUT {
     TAP version 13
     1..1
@@ -67,29 +65,34 @@ STDOUT {
       ...
 }
 --- json
-STATUS: 1
+STATUS: 0
 STDOUT {
     {
       "directory_list": [
         {
           "case_list": [
             {
-              "category": "BOOK -- book and tree disagree",
+              "category": "book",
               "choice": null,
               "file": "test-app.sh",
               "message": "UNSTABLE -- not run",
               "name": "test-app.sh",
               "reason": "unstable",
               "stained": true,
+              "text": "BOOK -- book and tree disagree",
               "verdict": false,
-              "when": "<instant>"
+              "volatile": {
+                "when": "<instant>"
+              }
             }
           ],
           "directory": "tree/suite/TEST",
           "title": ""
         }
       ],
+      "face": "hwut.report",
       "fail_n": 1,
+      "format": 1,
       "hwut": "<version>",
       "revision": "fixture",
       "test_n": 1,

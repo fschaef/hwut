@@ -1,0 +1,14 @@
+hwut.run               format=1 face=hwut.run
+hwut.report            format=1 face=hwut.report
+hwut.report.list       format=1 face=hwut.report.list
+hwut.plan              format=1 face=hwut.plan
+hwut.diff              format=1 face=hwut.diff
+hwut.report.details    format=1 face=hwut.report.details
+hwut.features.report   format=1 face=hwut.features.report
+hwut.about             format=1 face=hwut.about
+hwut.accept.propose    format=1 face=hwut.accept.propose
+test-a.sh a pass None None
+test-a.sh b fail not-equivalent-diverged deviation
+$ hwut.features.report --json=x.json [exit 2]
+  err| REFUSED: '--json' is gone (intend/55 o-2) => --format json [--out=<file>]
+<hwut-end>

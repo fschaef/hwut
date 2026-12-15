@@ -9392,3 +9392,86 @@ DECISION  Ruled 2026-12-15 (intend/54 P-6): '--revision=<R>' selects the
           release's commit.
           MEASURED: services/TEST/test-verify.sh 'revision'.
 COST      None beyond the word.
+
+E-250  ANSWERS ON STDOUT, TALK ON STDERR                           (2026-12-15)
+PROBLEM   A machine reading a face's stdout read refusals, NOTEs and
+          HINTs mixed into the answer; a page capturing stdout recorded
+          hwut's own talk beside the test application's output.
+DECISION  Ruled 2026-12-15 (intend/55 o-1 (a)): every face writes its
+          answer on stdout and its talk on stderr. Talk is a line opening
+          with REFUSED, NOT RECORDED, EMPTY:, ERROR, FAULT:, LINK ERROR,
+          NOTE, HINT, WARNING or 'usage:', and the indented lines that
+          follow it. One splitter (services/_streams.py) is installed by
+          the launcher and by 'guarded()': no face decides it alone.
+          A reader of stderr that hung up ends the talk, not the face:
+          'sys.stderr' becomes a TalkStream that swallows the broken pipe
+          and points the descriptor at /dev/null, so the face's own exit
+          stands. MEASURED: test-deploy.sh 'lenient' ('2>&1 | head -1')
+          read exit 120 once in a meta pass; a reader gone between two
+          stderr writes read 1 before, 2 after.
+COST      Pages capturing one stream moved; 'sort'/'grep' over a face's
+          stdout no longer see its NOTEs.
+
+E-251  '--format json': ONE CONTRACT FOR EVERY QUESTION             (2026-12-15)
+PROBLEM   Only the report and features.report had JSON, each its own
+          shape, with prose categories and seconds mixed into the facts.
+DECISION  Ruled 2026-12-15 (intend/55 o-2..o-5 (a)): run, diff, report,
+          report.details, report.list, affected, plan, accept.propose,
+          features.report and about answer '--format json'. Every
+          document carries "format": 1, "face", "hwut"; reasons and
+          categories are words of closed lists, prose stands in "text";
+          times and durations stand under "volatile". 'hwut.about
+          --format json' describes faces, exits, words and streams from
+          the faces' own tables (services/lib/machine.py).
+          'features.report --json' is refused, naming '--format json
+          [--out=<file>]'.
+          MEASURED: services/TEST/test-machine-contract.sh.
+COST      features.report's old spelling breaks its callers (hwuf).
+
+E-252  A QUERY'S EXIT IS ITS OWN OPERATION                         (2026-12-15)
+PROBLEM   The report exited 1 or 4 by what it reported: a script could
+          not tell 'the report failed' from 'the report says fail'.
+DECISION  Ruled 2026-12-15 (intend/55 o-6 (b), o-6' (a)): report, diff,
+          plan and features.report exit 0 where they answered, whatever
+          the answer holds; 1 only where they could not (an unreadable
+          case, an unwritable --out). Supersedes intend/53 V-18 for the
+          report and spec/46 s-3 (a) for features.report. 'hwut.run' and
+          'hwut.accept' keep the verdict of what they did.
+COST      The release gate on verdicts must move to 'hwut.verify
+          --revision' (intend/55 o-8, open).
+
+E-253  NO TERMINAL, NO QUESTION                                    (2026-12-15)
+PROBLEM   remove, rename/move, merge, diff's checklist and play asked on
+          stdin; without a terminal they read EOF or a piped word as an
+          answer.
+DECISION  Ruled 2026-12-15 (intend/55 o-7 (a)): a face that would ask,
+          with no terminal on stdin, refuses at once, exit 2:
+              REFUSED: '<face>' would ask, and no terminal is here to
+              answer -- <its non-interactive way>
+          Pages that answer a question type it into a pty:
+          'python3 -m hwut.support.test_writing.python.terminal_stdin
+          <answers> <command>...'.
+COST      Piped answers ('echo y | hwut.remove ...') no longer work.
+
+E-254  THE GATE: A FACE WHOSE ANSWER IS ITS EXIT                   (2026-12-15)
+PROBLEM   E-252 took the verdicts out of the report's exit; 'hwut.verify
+          --revision' judges signature and context only (E-249). No face
+          said "R may be released" by its exit.
+DECISION  Ruled 2026-12-15 (intend/55 o-8): 'hwut.gate [<directory>]
+          [--revision=<R>] [--format=text|json]'. It reads what the
+          report reads and checks what verify checks -- their own
+          functions, called -- and exits:
+              0  go       every record genuine, every case passed on R
+              1  no-go    a record not genuine (a broken signature
+                          included: no-go, not refused), the files not
+                          R ('<R>+changes'), or a case failed
+              4  no-go    only cases untested on R block it
+          'unsigned' blocks where the root states 'sign'. On stdout: one
+          line per blocking item, then 'GO: ...' or 'NO-GO: ...'.
+          'hwut.verify' keeps its one question.
+          MEASURED: services/TEST/test-gate.sh.
+COST      One face more. The release scripts call it themselves
+          ('publish.yml', 'release-verify.sh': the functional-safety
+          session's).
+GRAVEYARD The verdict check inside 'hwut.verify --revision' (o-8 (a)):
+          two questions in one exit.

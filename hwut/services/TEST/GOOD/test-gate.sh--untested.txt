@@ -1,0 +1,5 @@
+STATUS: 4
+    untested  TEST/test-a.sh x
+    untested  TEST/test-a.sh y
+    NO-GO: revision=r2 -- cases: 2, failed: 0, untested: 2, records not genuine: 0
+<hwut-end>

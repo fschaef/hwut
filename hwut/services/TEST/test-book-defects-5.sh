@@ -227,7 +227,7 @@ EOF
         printf '20 degC\n5 delta_degC\n' | "$BIN/hwut.pype" d.pype 2>&1
         echo "exit ${PIPESTATUS[1]}"
         echo "== --units M"
-        "$BIN/hwut.pype" --units M; echo "exit $?" ;;
+        "$BIN/hwut.pype" --units M 2>&1; echo "exit $?" ;;
     exponent-law)
         law "x <= 1e-9" "2e-16"
         law "x <= 1e-9" "2e-6"
@@ -610,12 +610,12 @@ PY
         ids() { sed -E 's/[A-Za-z0-9_-]{8}:same_seed/<id>:same_seed/g'; }
         if [ "$1" = move-one-base ]; then
             echo "== hwut.move world/TEST/test-a.sh formation/TEST/  (answered 'n')"
-            echo n | "$BIN/hwut.move" world/TEST/test-a.sh formation/TEST/ 2>&1 | shown
+            python3 -m hwut.support.test_writing.python.terminal_stdin 'n\n' "$BIN/hwut.move" world/TEST/test-a.sh formation/TEST/ 2>&1 | shown
             #  The block of what was done, in the preview's one base (D-75,
             #  rest). MEASURED before: 'GOOD/test-a.sh--x.txt ->
             #  formation/TEST/GOOD/test-a.sh--x.txt'.
             echo "== the same, answered 'y': what was done"
-            echo y | "$BIN/hwut.move" world/TEST/test-a.sh formation/TEST/ 2>&1 \
+            python3 -m hwut.support.test_writing.python.terminal_stdin 'y\n' "$BIN/hwut.move" world/TEST/test-a.sh formation/TEST/ 2>&1 \
                 | sed -n '/^Proceed/,$p' | sed 1d | ids | shown
         else
             mv world/TEST/test-a.sh formation/TEST/

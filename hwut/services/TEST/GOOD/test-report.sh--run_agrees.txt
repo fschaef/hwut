@@ -1,5 +1,5 @@
 RUN STATUS: 1
-REPORT STATUS: 1
+REPORT STATUS: 0
 RUN FAILS {
     test-broken.sh
     test-ch.sh two

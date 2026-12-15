@@ -274,7 +274,8 @@ def test_look_hints():
         (bool(hint_of(equal_list)) and
          any("nothing differs" in l for l in equal_list),
          "HINT beside 'nothing differs'"),
-        (bool(hint_of(differ_list)) and status == 1,
+        #  A QUERY'S EXIT IS ITS OWN (intend/55 o-6): 0 where shown.
+        (bool(hint_of(differ_list)) and status == 0,
          "HINT beside a difference"),
         ("[changed]" in text and "bonjour" not in text,
          "diff showed the RECORDING, ran nothing"),

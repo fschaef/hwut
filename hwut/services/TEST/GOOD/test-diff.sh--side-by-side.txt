@@ -15,7 +15,7 @@ REACTION  stdout {
                    tinuation rows show                       tinuation rows show
               ============================================================
           }
-          exit code : 1
+          exit code : 0
 
 STIMULUS  the same, --numeric 0.01: the pair is tolerated, gutter '~'
               --[ LINE_SEQUENCE/LINE_SEQUENCE ]--

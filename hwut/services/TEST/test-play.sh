@@ -79,7 +79,9 @@ face() {                # <args...> -- status, stdout, stderr
                                /^ +-> /d' \
                      | sed 's/^/    /'; echo "}"
     if [ -s err.txt ]; then
+        #  THE SAME MASKS: a FAULT's process lines are talk (intend/55).
         echo "STDERR {"; sed "s|$WORK|<work>|g" < err.txt \
+                         | sed -E 's/wall [0-9.]+s/wall <t>s/' \
                          | sed 's/^/    /'; echo "}"
     fi
 }

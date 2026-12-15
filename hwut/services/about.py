@@ -11,6 +11,13 @@ PURPOSE: 'hwut.about' -- what this is, which version, and where it
                             source files, as a reference
     hwut.about --version    the version alone, one bare line, for a
                             script to read
+    hwut.about --format json
+                            THE MACHINE CONTRACT (intend/55 o-5): the
+                            faces -- which answer as structure, which
+                            would ask and their way without -- the exit
+                            table, the reason, category and talk words,
+                            the streams; read from the tables the faces
+                            use, so it cannot go stale
     hwut.about --help       this text
 
 IT NEEDS NO TREE: it is asked before a tree exists, and in a bug report
@@ -28,7 +35,7 @@ import hwut.adm.version         as     version
 from ._exit import E_ExitCode
 
 NAME    = "hwut.about"
-USAGE   = "usage: %s [--version] | --help" % NAME
+USAGE   = "usage: %s [--version] [--format=text|json] | --help" % NAME
 HELP    = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip() \
           + "\n\n" + USAGE
 TITLE   = "tolerant golden-master testing"
@@ -129,10 +136,19 @@ def main(argv=None, write=None):
     if argv == ["--version"]:
         write(version.string)
         return E_ExitCode.OK
+    from .lib.machine import format_word_of, self_description, dumped
+    format_word, argv = format_word_of(list(argv), write)
+    if format_word is None:
+        write(USAGE)
+        return E_ExitCode.REFUSED
     if argv:
         write("REFUSED: '%s' does not take: %s" % (NAME, " ".join(argv)))
         write(USAGE)
         return E_ExitCode.REFUSED
+    if format_word == "json":
+        #  THE CONTRACT, AS STRUCTURE (intend/55 o-5).
+        write(dumped(self_description()))
+        return E_ExitCode.OK
     for line in about_line_list(): write(line)
     return E_ExitCode.OK
 

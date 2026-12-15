@@ -9,6 +9,8 @@ COMMANDS {
 }
 STATUS: 1
 STDOUT {
+}
+STDERR {
     REFUSED: remove tree/suite/TEST/TMP/lock -- the holder (pid <n>) lives, or cannot be told
 }
 the lock still stands: yes

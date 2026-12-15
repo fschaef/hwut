@@ -1,16 +1,22 @@
 --- no such application
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: nothing here answers 'test-nowhere.sh'; this directory offers: test-here.sh
 }
 --- no such choice
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: choice 'nochoice' not supported; 'test-here.sh' reports 0 choice(s): none
 }
 --- an option the face does not take
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.play' does not take: --sideways
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...
@@ -19,6 +25,8 @@ STDOUT {
 --- two words too many
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.play' plays ONE test, and one choice of it: <test-app> [<choice>]
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...
@@ -27,6 +35,8 @@ STDOUT {
 --- no application named at all
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.play' plays ONE test, and one choice of it: <test-app> [<choice>]
     usage: hwut.play <test-app> [<choice>] [--raw] [--pyped] [--stderr] [--plain]
                      [--all] [-p <platform>]... [--exclude-platform <platform>]...

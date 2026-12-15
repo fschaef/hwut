@@ -75,7 +75,10 @@ PARSER.add_argument("--directory", default=None,
                     help="the directory to read; the current one else")
 PARSER.add_argument("--deterministic", action="store_true",
                     help="the order of '--strategy=linear'")
-ARG_DB = {"--directory": True, "--deterministic": False}
+#  '--format text|json' (intend/55 o-2): read before the parser, named
+#  in the usage.
+PARSER.add_argument("--format", default="text", metavar="text|json")
+ARG_DB = {"--directory": True, "--deterministic": False, "--format": ("text", "json")}
 USAGE  = usage_of(PARSER, ARG_DB)
 
 HELP = """hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
@@ -119,9 +122,8 @@ On a terminal both tags stand on the failure's red.
 
 The configuration the framework READ is the service 'hwut.config.show'.
 
-EXIT STATUS
-    0    nothing refused, no fault met
-    1    a fault was met
+EXIT STATUS (the face's own, intend/55 o-6)
+    0    the plan was drawn -- whatever faults and refusals it shows
     2    the command line cannot be read, or the wish names what the
          directory does not offer
     3    the command line reads, and asks for nothing: the wish
@@ -430,15 +432,37 @@ def printed(result, write, ink=None):
     for directory, member_tuple in result.exclusion_tuple:
         write("    %s" % _where(directory, "exclusive { %s }"
                                            % ", ".join(member_tuple)))
-    if result.fault_f:   return E_ExitCode.FAULT
-    if not result.test_n: return E_ExitCode.EMPTY
+    return _exit_of(result)
+
+
+def _exit_of(result):
+    """RETURN: E_ExitCode, the plan's own (intend/55 o-6): EMPTY where
+    the wish selects no case, OK where it answered -- a fault or a
+    refusal it found is in its answer, not in its exit."""
+    if not result.test_n and not result.fault_f \
+       and not result.refused_tuple:
+        return E_ExitCode.EMPTY
     return E_ExitCode.OK
+
+
+def printed_json(result, write):
+    """RETURN: E_ExitCode, as 'printed'. The plan as one structure
+    (intend/55 o-2): the record 'printed' draws from, field for field."""
+    from dataclasses import asdict
+    from .lib.machine import envelope, dumped
+    from ..engine.orchestrator.plan.confinement import uncapped_refusal_f
+    body = asdict(result)
+    body["refused_tuple"] = [{"name": name, "reason": reason,
+                              "uncapped": uncapped_refusal_f(reason)}
+                             for name, reason in result.refused_tuple]
+    write(dumped(envelope("hwut.plan", body)))
+    return _exit_of(result)
 
 
 def main(argv=None, write=None):
     """
-    RETURN: E_ExitCode, the exit status (E-1): OK where nothing was
-            refused and no fault was met, FAULT where one was met,
+    RETURN: E_ExitCode, the exit status (E-1): OK where the plan was
+            drawn, its faults and refusals in it (intend/55 o-6),
             REFUSED where the command line cannot be read or the wish
             is refused, EMPTY where the wish selects no test case.
 
@@ -452,6 +476,13 @@ def main(argv=None, write=None):
         from ._core import man_page
         write(man_page("hwut.plan", HELP, usage=USAGE))
         return E_ExitCode.OK
+
+    from .lib.machine import format_word_of
+    format_word, argv = format_word_of(list(argv))
+    if format_word is None:
+        write_refusal(write, "REFUSED: '--format' takes text or json",
+                      USAGE)
+        return E_ExitCode.REFUSED
 
     try:
         wish, rest_list = parse_wish(argv)
@@ -480,7 +511,9 @@ def main(argv=None, write=None):
                                            and sys.stdout.isatty()))
     return answered(do, request_of(with_targets(wish, word_list), directory,
                                    bool(arguments.deterministic)),
-                    write, lambda result, out: printed(result, out, ink))
+                    write, printed_json if format_word == "json"
+                           else lambda result, out: printed(result, out,
+                                                            ink))
 
 
 if __name__ == "__main__":

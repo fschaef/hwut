@@ -12,7 +12,7 @@ $ hwut.plan --help
                   [-l|--label <expr>] [--language=<name>]...
                   [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
                   [<file-glob> [choice-glob]...] [--directory=<path>]
-                  [--deterministic]
+                  [--deterministic] [--format=text|json]
 
     DESCRIPTION
         hwut.plan           the plan of everything the tree below the
@@ -132,9 +132,8 @@ $ hwut.plan --help
 
     The configuration the framework READ is the service 'hwut.config.show'.
 
-    EXIT STATUS
-        0    nothing refused, no fault met
-        1    a fault was met
+    EXIT STATUS (the face's own, intend/55 o-6)
+        0    the plan was drawn -- whatever faults and refusals it shows
         2    the command line cannot be read, or the wish names what the
              directory does not offer
         3    the command line reads, and asks for nothing: the wish

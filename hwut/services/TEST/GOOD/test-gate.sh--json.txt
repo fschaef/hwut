@@ -1,0 +1,25 @@
+STATUS: 1
+    {
+      "blocking": [
+        {
+          "category": "deviation",
+          "choice": "y",
+          "directory": "TEST",
+          "file": "test-a.sh",
+          "kind": "fail",
+          "reason": "not-equivalent-diverged",
+          "text": "DEVIATION -- output differs from GOOD"
+        }
+      ],
+      "case_n": 2,
+      "exit": 1,
+      "face": "hwut.gate",
+      "fail_n": 1,
+      "format": 1,
+      "go": false,
+      "hwut": "<version>",
+      "record_n": 0,
+      "revision": "r1",
+      "untested_n": 0
+    }
+<hwut-end>

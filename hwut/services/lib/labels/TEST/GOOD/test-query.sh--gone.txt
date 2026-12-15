@@ -1,10 +1,14 @@
 --- 'hwut.labels.query' names the one way
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.labels.query' is gone => hwut.report.list -l 'concern'
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.labels.query' is gone => hwut.report.list -l <expr>
 }
 <hwut-end>

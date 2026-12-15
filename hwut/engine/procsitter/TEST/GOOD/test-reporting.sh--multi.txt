@@ -6,7 +6,6 @@ HINTS {
      : c_after not run; process already dead
      : d_last :
     
-    HINT: use 'hwut.help' for explanation of subtle issues.
 }
   OK  : the choice before the offence passed
   OK  : the offending choice is named with its cap

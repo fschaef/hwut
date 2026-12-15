@@ -1,11 +1,15 @@
 --- a path that stands nowhere
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'a/TEST/nothing.py' is no file that stands
 }
 --- an unknown option
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: '--from' is no option of 'hwut.config.ignore'
     usage: hwut.config.ignore [<path>...] [--wishlist <file>]...
                               [--wallflowers] [--dont-ask] [--help]
@@ -13,6 +17,8 @@ STDOUT {
 --- '--wishlist' without a file
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: '--wishlist' stands without a file
     usage: hwut.config.ignore [<path>...] [--wishlist <file>]...
                               [--wallflowers] [--dont-ask] [--help]
@@ -20,6 +26,8 @@ STDOUT {
 --- a list that is not there
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: the wishlist 'gone.txt' cannot be read -- [Errno 2] No such file or directory: 'gone.txt'
 }
 a/TEST/hwut.conf {

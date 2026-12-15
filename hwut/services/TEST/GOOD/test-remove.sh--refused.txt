@@ -1,19 +1,27 @@
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.remove' does not take: --sideways
     usage: hwut.remove <test> [<choice>] [--dont-ask] [--directory=<path>]
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: the directory 'nowhere' does not exist
     usage: hwut.remove <test> [<choice>] [--dont-ask] [--directory=<path>]
 }
 STATUS: 3
 STDOUT {
+}
+STDERR {
     EMPTY: 'hwut.remove' names nothing to remove
 }
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.remove' takes '<test>' or '<test> <choice>' -- 3 words stand. For several tests: 'hwut.remove.propose', then 'hwut.remove.apply'
     usage: hwut.remove <test> [<choice>] [--dont-ask] [--directory=<path>]
 }

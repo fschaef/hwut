@@ -3,6 +3,8 @@ COMMANDS {
 }
 STATUS: 1
 STDOUT {
+}
+STDERR {
     REFUSED: forget tree/suite/TEST/test-hidden.sh -- the application stands and exploration cannot see it: unreachable, not orphaned
 }
 the nominal still stands: yes

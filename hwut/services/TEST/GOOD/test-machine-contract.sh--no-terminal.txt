@@ -1,0 +1,10 @@
+$ hwut.diff --plain [exit 2]
+  err| NOTE: no terminal -- the text display is used ('--console' asks for it outright)
+  err| REFUSED: 'hwut.diff' would ask, and no terminal is here to answer -- --all
+$ hwut.merge test-a.sh b [exit 2]
+  err| REFUSED: 'hwut.merge' would ask, and no terminal is here to answer -- --force, or hwut.accept.propose and hwut.accept.apply
+$ hwut.remove test-a.sh b [exit 2]
+  err| REFUSED: 'hwut.remove' would ask, and no terminal is here to answer -- --dont-ask. Nothing was removed
+$ hwut.rename test-a.sh -to test-z.sh [exit 2]
+  err| REFUSED: 'hwut.rename' would ask, and no terminal is here to answer -- --dont-ask. Nothing was renamed
+<hwut-end>

@@ -11,5 +11,5 @@ $ hwut.plan
         +--- test-b.py  after test-a.py one
         '--- test-net.py
         exclusive { test-net.py, test-a.py two }
-    [status 1]
+    [status 0]
 <hwut-end>

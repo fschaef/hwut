@@ -1,6 +1,5 @@
 STATUS: 3
 STDOUT {
-    EMPTY: the choice produced no output to read
     
     EXPLAIN  test-wrong.sh, choice None
       REQUEST    ['<work>/suite/TEST/test-wrong.sh']
@@ -11,11 +10,13 @@ STDOUT {
       stderr         20 bytes   first: 'all of it on stderr'
       stdout          0 bytes
       HINT: stdout is EMPTY while stderr is not -- output on the wrong channel? (a runner may route print() to stderr; compare reads stdout)
+}
+STDERR {
+    EMPTY: the choice produced no output to read
     NOT RECORDED: the stream did not end with '<hwut-end>' -- empty, or cut short; a partial subject is never stored as if whole
 }
 STATUS: 1
 STDOUT {
-    FAULT: the application would not launch
     
     EXPLAIN  test-gone.sh, choice None
       REQUEST    ['no-such-tool-xyz', 'test-gone.sh']
@@ -25,6 +26,9 @@ STDOUT {
       REPORT     interpreter-not-found
       stderr          0 bytes
       stdout          0 bytes
+}
+STDERR {
+    FAULT: the application would not launch
     NOT RECORDED: the run did not complete, and a partial subject is never stored as if whole
 }
 <hwut-end>

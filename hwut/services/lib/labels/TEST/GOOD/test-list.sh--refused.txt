@@ -1,5 +1,7 @@
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: 'hwut.labels.list' does not take: --sideways
     usage: hwut.labels.list [--directory=<path>]
 }

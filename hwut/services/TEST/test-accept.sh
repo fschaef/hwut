@@ -246,7 +246,7 @@ interactive)
     $ACCEPT --directory=tree/suite/TEST --force > out.txt 2>&1; echo "STATUS: $?"
     grep -E 'merge required|first blessing' out.txt | sed 's/^/    /'
     echo "--- interactive: the checklist (both marked), 't' takes 'a', 'q' leaves 'b'"
-    printf '\nt\nq\n' | $INTERACTIVE --directory=tree/suite/TEST --plain \
+    python3 -m hwut.support.test_writing.python.terminal_stdin '\nt\nq\n' $INTERACTIVE --directory=tree/suite/TEST --plain \
         > out.txt 2> ui.txt; echo "STATUS: $?"
     grep -E '^\s+\[|^=\[|accepted|blessed|left alone|ACCEPTED' ui.txt | sed 's/^/    /'
     echo "--- the nominal of 'a' is what the run printed; 'b' stands"
@@ -268,7 +268,7 @@ refresh)
     INTERACTIVE="python3 -m hwut.services.lib.accept.interactive"
     echo "--- the source edited, NO play: the merge reads the recording"
     sed -i 's/echo "choice \$1"/echo "edited choice $1"/' tree/suite/TEST/test-two.sh
-    printf 'q\n' | $INTERACTIVE --directory=tree/suite/TEST --console test-two.sh a \
+    python3 -m hwut.support.test_writing.python.terminal_stdin 'q\n' $INTERACTIVE --directory=tree/suite/TEST --console test-two.sh a \
         > out.txt 2> ui.txt; echo "STATUS: $?"
     grep -cE '^RUN:' ui.txt | sed 's/^/    RUN lines: /'
     grep -E '^[SN] |^NOTE' ui.txt | sed 's/^/    /'
@@ -276,7 +276,7 @@ refresh)
     sed 's/^/    /' tree/suite/TEST/OUT/test-two.sh--a.txt
     echo "--- 'hwut.play' records the edit; the merge now shows it"
     $PLAY test-two.sh a --plain --directory=tree/suite/TEST > /dev/null 2>&1
-    printf 'q\n' | $INTERACTIVE --directory=tree/suite/TEST --console test-two.sh a \
+    python3 -m hwut.support.test_writing.python.terminal_stdin 'q\n' $INTERACTIVE --directory=tree/suite/TEST --console test-two.sh a \
         > out.txt 2> ui.txt; echo "STATUS: $?"
     grep -cE '^RUN:' ui.txt | sed 's/^/    RUN lines: /'
     grep -E '^[SN] ' ui.txt | sed 's/^/    /'
@@ -342,7 +342,7 @@ opening)
     $RUN --directory=tree --silent 2> /dev/null
     INTERACTIVE="python3 -m hwut.services.lib.accept.interactive"
     echo "--- the checklist offers every case, nominal or not"
-    printf '\nt\n2\nq\nq\n' | $INTERACTIVE --directory=tree/suite/TEST --plain \
+    python3 -m hwut.support.test_writing.python.terminal_stdin '\nt\n2\nq\nq\n' $INTERACTIVE --directory=tree/suite/TEST --plain \
         > out.txt 2> ui.txt; echo "STATUS: $?"
     grep -E '^\s+\[|^=\[|accepted|blessed|left alone|ACCEPTED' ui.txt | sed 's/^/    /'
     echo "--- 't' on test-ok.sh: the nominal is the candidate whole"

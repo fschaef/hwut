@@ -36,6 +36,8 @@ THE FILE {
 --- the same label again, refused, 'add' named
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: the label 'concern' already stands -- 'hwut.labels.add' grows a standing set; this face only creates, so a typo cannot silently grow the wrong one
 }
 <hwut-end>

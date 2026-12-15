@@ -181,7 +181,7 @@ store)
     echo "          exit code : $code"
     echo
     echo "STIMULUS  the checklist: 'printf 2\\n' picks case 2 and goes"
-    printf '2\n' | $DIFF --directory=tree/suite/TEST --plain > out.txt 2> err.txt
+    python3 -m hwut.support.test_writing.python.terminal_stdin '2\n' $DIFF --directory=tree/suite/TEST --plain > out.txt 2> err.txt
     echo "          exit code : $?"
     echo "          stderr (the checklist) {"; sed 's/^/              /' err.txt; echo "          }"
     grep -E '^=\[' out.txt | sed 's/^/          shown: /'
@@ -311,9 +311,9 @@ stderr-alone)
     said
     echo
     noisy "" 2
-    python3 -m hwut.services.run --directory=tree --silent
+    python3 -m hwut.services.run --directory=tree --silent 2>&1
     echo "STIMULUS  the tolerance withdrawn, stdout as accepted: hwut.run"
-    python3 -m hwut.services.run --directory=tree --plain --no-colour --jobs=1 --deterministic \
+    python3 -m hwut.services.run --directory=tree --plain --no-colour --jobs=1 --deterministic 2>&1 \
         | grep -E '^(END|      :)' | sed 's/^/          /'
     echo "STIMULUS  hwut.diff"
     $DIFF tree/suite/TEST/test-noisy.sh --plain > out.txt 2> err.txt
@@ -326,7 +326,7 @@ stderr-alone)
     said
     echo
     noisy "" 13
-    python3 -m hwut.services.run --directory=tree --silent
+    python3 -m hwut.services.run --directory=tree --silent 2>&1
     echo "STIMULUS  thirteen lines on stderr: hwut.diff"
     $DIFF tree/suite/TEST/test-noisy.sh --plain > out.txt 2> err.txt
     echo "          exit code : $?"

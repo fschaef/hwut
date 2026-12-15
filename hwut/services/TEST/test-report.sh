@@ -247,19 +247,19 @@ color)
     #  longer read, and the fixture states it where the page looks.
     printf 'hwut {\n    title = "A fixture title"\n}\n' \
         > tree/suite/TEST/hwut.conf
-    $FACE --directory=tree --width=70 --color \
+    $FACE --directory=tree --width=70 --color 2>&1 \
         | sed -e 's/\x1b/ESC/g' | mask | sed 's/^/    /'
     echo "--- and the same page, piped, is plain"
-    $FACE --directory=tree --width=70 | grep -c ESC | sed 's/^/    ESC count: /'
+    $FACE --directory=tree --width=70 2>&1 | grep -c ESC | sed 's/^/    ESC count: /'
     ;;
 
 run_width)
     mixed
     widest() { awk '{ n = length($0); if (n > m) m = n } END { print m }'; }
-    echo "piped:              run $($RUN --directory=tree --plain | widest)" \
-         " report $($FACE --directory=tree --plain | widest)"
-    echo "piped, COLUMNS=100: run $(COLUMNS=100 $RUN --directory=tree --plain | widest)" \
-         " report $(COLUMNS=100 $FACE --directory=tree --plain | widest)"
+    echo "piped:              run $($RUN --directory=tree --plain 2>&1 | widest)" \
+         " report $($FACE --directory=tree --plain 2>&1 | widest)"
+    echo "piped, COLUMNS=100: run $(COLUMNS=100 $RUN --directory=tree --plain 2>&1 | widest)" \
+         " report $(COLUMNS=100 $FACE --directory=tree --plain 2>&1 | widest)"
     for cols in 60 100 200; do
         printf 'terminal of %3d:   ' $cols
         for face in run report; do
@@ -330,7 +330,7 @@ run_agrees)
     #  THE REASON WORD BEFORE '[FAIL]' (display D-31): each kind but
     #  the plain difference carries its word.
     echo "PAGE {"
-    $FACE --directory=tree --width=70 | grep '\[FAIL\]$' | grep -v '^ *[0-9]' \
+    $FACE --directory=tree --width=70 2>&1 | grep '\[FAIL\]$' | grep -v '^ *[0-9]' \
         | sed 's/^/    /'
     echo "}"
     ;;

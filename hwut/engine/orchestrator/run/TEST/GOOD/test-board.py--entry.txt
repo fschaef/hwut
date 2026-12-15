@@ -1,6 +1,6 @@
 $ hwut.run --jobs=1   [exit 1]
-    ERROR HWUT_ROOT/setup.conf:2:54: VOCABULARY: platform 'emu': key 'check' missing -- a 'board' says by a command whether it is there (e.g. 'jtagconfig')
     SKIP  test-a.sh ............................................. spec [FAIL]
+    ERROR HWUT_ROOT/setup.conf:2:54: VOCABULARY: platform 'emu': key 'check' missing -- a 'board' says by a command whether it is there (e.g. 'jtagconfig')
     NOTE: verdicts for revision=fixture
     RESULTS: 0 ok, 1 fail, <t>
 $ hwut.run --jobs=1   [exit 2]

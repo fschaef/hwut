@@ -29,6 +29,8 @@ STDOUT {
     
     RESULTS: 6 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
+}
+STDERR {
     NOTE: verdicts for revision=fixture
 }
 big-chunk-first: digest identical to linear: True

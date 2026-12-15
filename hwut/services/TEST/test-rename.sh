@@ -115,30 +115,30 @@ labels)
     the_file
     echo "--- the whole test renamed: every entry follows"
     ( cd tree/suite/TEST \
-      && printf 'y\n' | $RENAME test-app.sh -to test-fresh.sh ) \
+      && python3 -m hwut.support.test_writing.python.terminal_stdin 'y\n' $RENAME test-app.sh -to test-fresh.sh ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"
     grep -E "labels|book entry" out.txt | sed 's/^/    /'
     the_file
     echo "--- one choice renamed: its one entry follows"
     ( cd tree/suite/TEST \
-      && printf 'y\n' | $RENAME test-fresh.sh one -to first ) \
+      && python3 -m hwut.support.test_writing.python.terminal_stdin 'y\n' $RENAME test-fresh.sh one -to first ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"
     grep -E "labels" out.txt | sed 's/^/    /'
     the_file
     echo "--- a fresh name that stands in the STORE: the face's own door"
     ( cd tree/suite/TEST \
-      && printf 'y\n' | $RENAME test-fresh.sh first -to two ) \
+      && python3 -m hwut.support.test_writing.python.terminal_stdin 'y\n' $RENAME test-fresh.sh first -to two ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"
-    grep -E "labels|REFUSED" out.txt | sed 's/^/    /'
+    grep -hE "labels|REFUSED" out.txt err.txt | sed 's/^/    /'
     echo "--- a fresh name that stands only in the FILE: a fault, not a merge"
     mkdir -p HWUT_ROOT
     echo "./tree/suite/TEST/test-fresh.sh stale : concern" \
         >> HWUT_ROOT/labels.txt
     ( cd tree/suite/TEST \
-      && printf 'y\n' | $RENAME test-fresh.sh first -to stale ) \
+      && python3 -m hwut.support.test_writing.python.terminal_stdin 'y\n' $RENAME test-fresh.sh first -to stale ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"
     grep -E "labels" out.txt | sed 's/^/    /'
@@ -153,8 +153,8 @@ across)
         --glob "test-app.sh" --directory=tree > /dev/null
     the_file
     echo "--- carried into another directory: the entries follow the path"
-    ( cd tree && printf 'y\n' \
-      | $RENAME suite/TEST/test-app.sh -to other/TEST/test-moved.sh ) \
+    ( cd tree && python3 -m hwut.support.test_writing.python.terminal_stdin \
+          'y\n' $RENAME suite/TEST/test-app.sh -to other/TEST/test-moved.sh ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"
     grep -E "labels|book entry|register|coverage" out.txt | sed 's/^/    /'
@@ -163,7 +163,7 @@ across)
     register_of tree/suite/TEST | sed -n '/^A:/p;/^C:/p' | sed 's/^/    suite: /'
     register_of tree/other/TEST | sed -n '/^A:/p;/^C:/p' | sed 's/^/    other: /'
     echo "--- 'hwut.move' INTO a directory, two words"
-    ( cd tree && printf 'y\n' | $MOVE other/TEST/test-moved.sh suite/TEST/ ) \
+    ( cd tree && python3 -m hwut.support.test_writing.python.terminal_stdin 'y\n' $MOVE other/TEST/test-moved.sh suite/TEST/ ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"
     grep -E "labels|register" out.txt | sed 's/^/    /'
@@ -172,13 +172,13 @@ across)
     ( cd tree && $RENAME suite/TEST/test-moved.sh one -to other/TEST/x ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"
-    grep -E "REFUSED" out.txt | sed 's/^/    /'
+    grep -hE "REFUSED" out.txt err.txt | sed 's/^/    /'
     echo "--- no test directory, a hidden name: refused, nothing carried"
     for to in ../x.sh .hidden.sh; do
         ( cd tree/suite/TEST && $RENAME test-moved.sh -to $to --dont-ask ) \
             > out.txt 2> err.txt
         echo "STATUS: $?"
-        grep -E "REFUSED" out.txt | sed 's/^/    /'
+        grep -hE "REFUSED" out.txt err.txt | sed 's/^/    /'
     done
     ls tree/suite/GOOD tree/GOOD 2>&1 | sed 's/^/    /'
     ;;
@@ -191,16 +191,16 @@ notes)
     ( cd tree/suite/TEST && $RENAME test-app.sh -to test-fresh.sh --dont-ask ) \
         > out.txt 2> err.txt
     echo "STATUS: $?"
-    grep -E "^NOTE" out.txt | sed 's/^/    /'
+    grep -hE "^NOTE" out.txt err.txt | sed 's/^/    /'
     echo "--- the author moved the file; a choice renamed: the block still declares 'one'"
     ( cd tree/suite/TEST && mv test-app.sh test-fresh.sh \
       && $RENAME test-fresh.sh one -to first --dont-ask ) > out.txt 2> err.txt
     echo "STATUS: $?"
-    grep -E "^NOTE" out.txt | sed 's/^/    /'
+    grep -hE "^NOTE" out.txt err.txt | sed 's/^/    /'
     echo "--- --no-warning: the same disagreement, unsaid"
     ( cd tree/suite/TEST && $RENAME test-fresh.sh -to test-final.sh --dont-ask --no-warning ) \
         > out.txt 2> err.txt
-    echo "STATUS: $?  NOTE lines: $(grep -c '^NOTE' out.txt)"
+    echo "STATUS: $?  NOTE lines: $(cat out.txt err.txt | grep -c '^NOTE')"
     echo "--- --silent: nothing but a refusal"
     ( cd tree/suite/TEST && $RENAME test-final.sh -to test-quiet.sh --dont-ask --silent ) \
         > out.txt 2> err.txt
@@ -209,7 +209,7 @@ notes)
     ( cd tree/suite/TEST && cp test-fresh.sh test-quiet.sh \
       && $RENAME test-fresh.sh -to test-quiet.sh --dont-ask ) > out.txt 2> err.txt
     echo "STATUS: $?"
-    grep -E "REFUSED" out.txt | sed 's/^/    /'
+    grep -hE "REFUSED" out.txt err.txt | sed 's/^/    /'
     ;;
 
 *)

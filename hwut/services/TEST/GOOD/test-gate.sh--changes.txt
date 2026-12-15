@@ -1,0 +1,4 @@
+STATUS: 1
+    files     the files differ from r1: the verdicts are not of a revision
+    NO-GO: revision=r1+changes -- cases: 2, failed: 0, untested: 0, records not genuine: 0, files not the revision
+<hwut-end>

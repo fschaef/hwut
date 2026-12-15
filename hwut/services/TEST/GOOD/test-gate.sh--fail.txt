@@ -1,0 +1,4 @@
+STATUS: 1
+    fail      TEST/test-a.sh y  not-equivalent-diverged
+    NO-GO: revision=r1 -- cases: 2, failed: 1, untested: 0, records not genuine: 0
+<hwut-end>

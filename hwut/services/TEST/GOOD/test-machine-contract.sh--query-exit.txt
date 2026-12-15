@@ -1,0 +1,4 @@
+$ hwut.report [exit 0]
+$ hwut.diff --all --plain [exit 0]
+$ hwut.run --plain [exit 1]
+<hwut-end>

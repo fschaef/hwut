@@ -1,0 +1,12 @@
+STATUS: 2
+    stderr: REFUSED: 'hwut.gate' does not take: --bogus
+    stderr: usage: hwut.gate [<directory>] [--revision=<R>] [--format=text|json] | --help
+STATUS: 2
+    stderr: REFUSED: 'hwut.gate' does not take: ..
+    stderr: usage: hwut.gate [<directory>] [--revision=<R>] [--format=text|json] | --help
+STATUS: 2
+    stderr: REFUSED: '--revision=' names no revision
+    stderr: usage: hwut.gate [<directory>] [--revision=<R>] [--format=text|json] | --help
+STATUS: 3
+    stderr: EMPTY: no case below 'void'
+<hwut-end>

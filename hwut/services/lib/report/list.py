@@ -84,7 +84,10 @@ PARSER = face_parser("hwut.report.list",
 PARSER.add_argument("--directory", default=None,
                     help="ONE test directory (default: the tree below "
                          "the cwd)")
-ARG_DB = {"--directory": True}
+#  '--format text|json' (intend/55 o-2): read before the parser, named
+#  in the usage.
+PARSER.add_argument("--format", default="text", metavar="text|json")
+ARG_DB = {"--directory": True, "--format": ("text", "json")}
 USAGE  = usage_of(PARSER, ARG_DB)
 
 #  The licence line and the rule are the FILE'S, not the face's.
@@ -246,6 +249,22 @@ def printed(result, write):
     return E_ExitCode.OK if result.line_tuple else E_ExitCode.EMPTY
 
 
+def printed_json(result, write):
+    """RETURN: E_ExitCode, as 'printed'. The same answer as one structure
+    (intend/55 o-2): each wishlist line -- the name '--wishlist' reads
+    back (R10) -- with its test path and choice; the warnings."""
+    from ..machine import envelope, dumped
+    case_list = []
+    for line in result.line_tuple:
+        path, _, choice = line.partition(" ")
+        case_list.append({"line": line, "test": path,
+                          "choice": choice or None})
+    write(dumped(envelope("hwut.report.list",
+                          {"case_list": case_list,
+                           "warnings": list(result.warning_tuple)})))
+    return E_ExitCode.OK if result.line_tuple else E_ExitCode.EMPTY
+
+
 def main(argv=None, write=None):
     """
     RETURN: E_ExitCode, the exit status (E-1): OK where at least one
@@ -263,6 +282,12 @@ def main(argv=None, write=None):
         from ..._core import man_page
         write(man_page("hwut.report.list", HELP))
         return E_ExitCode.OK
+    from ..machine import format_word_of
+    format_word, argv = format_word_of(list(argv))
+    if format_word is None:
+        write_refusal(write, "REFUSED: '--format' takes text or json",
+                      USAGE)
+        return E_ExitCode.REFUSED
 
     try:
         wish, rest_list = parse_wish(argv, revision_f=True)
@@ -290,7 +315,8 @@ def main(argv=None, write=None):
     #  THE FACE WRITES FROM ITS CALLER'S DIRECTORY; a library call keeps
     #  the directory asked, so no caller's place enters its lines.
     return answered(do, request_of(wish, directory, word_list, os.getcwd()),
-                    write, printed)
+                    write, printed_json if format_word == "json"
+                           else printed)
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ REACTION  stdout {
                    5    4 | ####
               ============================================================
           }
-          exit code : 1
+          exit code : 0
           stderr    : 0 bytes
 
 STIMULUS  hwut.diff --console s2.txt n2.txt --plain
@@ -31,7 +31,7 @@ REACTION  stdout {
                    5    5 | ####
               ============================================================
           }
-          exit code : 1
+          exit code : 0
           stderr    : 0 bytes
 
 STIMULUS  hwut.diff --console s3.txt n3.txt --plain
@@ -48,7 +48,7 @@ REACTION  stdout {
                    5    5 | ####
               ============================================================
           }
-          exit code : 1
+          exit code : 0
           stderr    : 0 bytes
 
 The surplus line stands alone, its neighbours keep their

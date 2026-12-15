@@ -17,10 +17,10 @@ REACTION  stdout {
                  2 <hwut-end>                         2 <hwut-end>
               ============================================================
           }
-          exit code : 1
+          exit code : 0
 
 STIMULUS  the checklist: 'printf 2\n' picks case 2 and goes
-          exit code : 1
+          exit code : 0
           stderr (the checklist) {
               differing cases -- a number to work it, <enter> for the marked one, q to quit
                 [ ]  1 <enter> test-app.sh one
@@ -34,7 +34,7 @@ STIMULUS  the checklist: 'printf 2\n' picks case 2 and goes
           shown: =[ test-app.sh two ]================================ round 1
 
 STIMULUS  a path word enters the directory: hwut.diff tree/suite/TEST/test-app.sh one
-          exit code : 1
+          exit code : 0
               =[ test-app.sh one ]================================ round 1
               S    1      | [changed ]line for one
               N         1 | line for one

@@ -186,7 +186,7 @@ unknown)
 asking)
     #  Without '--dont-ask' it asks, and 'n' removes nothing.
     plain_app
-    echo "n" | $REMOVE --directory=tree/suite/TEST test-app.sh > out.txt 2>&1
+    python3 -m hwut.support.test_writing.python.terminal_stdin 'n\n' $REMOVE --directory=tree/suite/TEST test-app.sh > out.txt 2>&1
     echo "STATUS: $?"
     echo "STDOUT {"; sed 's/^/    /' < out.txt; echo "}"
     standing "AFTER a refusal"
@@ -253,7 +253,7 @@ words)
     $REMOVE --directory=tree/suite/TEST test-app.sh two extra --dont-ask \
         > out.txt 2> err.txt
     echo "STATUS: $?"
-    grep -E "REFUSED|usage:" out.txt | sed 's/^/    /'
+    grep -hE "REFUSED|usage:" out.txt err.txt | sed 's/^/    /'
     echo "--- the nominals that stand"
     ls tree/suite/TEST/GOOD | grep -v -e book.csv \
         | sed 's/^/    /'

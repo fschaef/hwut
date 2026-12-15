@@ -13,9 +13,9 @@ STATUS: 0
     
     RESULTS: 2 ok, 0 fail, <s> [sec], <s> [sec] total
     |                                     ok                                     |
-    NOTE: verdicts for revision=r1
-    NOTE: record unsigned: 'sign.record' exited 3 -- no key here
-          => HWUT_ROOT/setup.conf, then 'hwut.verify'
+    stderr: NOTE: verdicts for revision=r1
+    stderr: NOTE: record unsigned: 'sign.record' exited 3 -- no key here
+    stderr:       => HWUT_ROOT/setup.conf, then 'hwut.verify'
 ## BOOK/r1.csv
     | # hwut=<version> sources=<digest> revision=r1 dir=TEST
     | run;verdict;report;time

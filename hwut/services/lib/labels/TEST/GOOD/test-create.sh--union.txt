@@ -15,6 +15,8 @@ STDOUT {
 --- '--label' beside a glob: refused
 STATUS: 2
 STDOUT {
+}
+STDERR {
     REFUSED: '--label east,west' beside '--glob': a label expression or wishlist arguments, never both -- sets are combined in labels => 'hwut.labels.create <name> --glob ...', then '--label "east,west AND <name>"'
     usage: hwut.labels.create <label> [--fail] [--untested] [--pass]
                               [--since=<point>] [--until=<point>]

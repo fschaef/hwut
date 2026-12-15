@@ -32,6 +32,8 @@ GOOD holds:
 == a GLOB wholly swallowed warns instead ==
 STATUS: 3
 STDOUT {
+}
+STDERR {
     WARNING: the glob 'test-two.s? a' met only runs the standard label silences -- a literal target reaches one, '--label meta' all of them
     NOTE: nothing to accept -- the selection holds no recorded candidate
 }

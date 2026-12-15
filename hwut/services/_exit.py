@@ -170,6 +170,11 @@ def guarded(name, main_f, *argument_tuple, **argument_db):
     #  is swallowed here, so 'PYTHONFAULTHANDLER' never fires and a hang
     #  cannot be inspected at all. With this said, the signal and its
     #  traceback go through untouched.
+    #  ANSWERS ON STDOUT, TALK ON STDERR (intend/55 o-1) for a face run
+    #  as 'python3 -m <module>' too, where the launcher stood nowhere.
+    from ._streams import split_installed
+    split_installed()
+
     debug_f = _debug_wanted_f(argument_tuple)
     if debug_f:
         #  ARMED FOR A FATAL SIGNAL TOO, so that a face wedged in C code

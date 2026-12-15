@@ -129,9 +129,9 @@ case "$1" in
         echo "== hwut.accept test-net.sh a: it runs nothing, no cap concerns it"
         python3 -m hwut.services.accept test-net.sh a 2>&1 \
             | grep -c "^REFUSED" | sed 's/^/REFUSED lines: /'
-        echo "== hwut.merge test-net.sh a --console --all: the same"
+        echo "== hwut.merge test-net.sh a --force: the same"
         python3 -m hwut.services.lib.accept.interactive test-net.sh a \
-                --console --all --plain < /dev/null 2>&1 \
+                --force --plain < /dev/null 2>&1 \
             | grep -c "^REFUSED" | sed 's/^/REFUSED lines: /'
         echo "== hwut.report.details test-net.sh a"
         python3 -m hwut.services.lib.report.details test-net.sh a 2>&1 \

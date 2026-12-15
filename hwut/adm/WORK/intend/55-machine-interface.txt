@@ -1,0 +1,156 @@
+==============================================================================
+intend/55-machine-interface -- ONE INTERFACE, READ BY A PERSON OR A MACHINE
+==============================================================================
+Born 2026-12-15, a side quest. Takes up 'DESIGN-machine-interface-
+2026-12-14' (rules R1..R17: an AI driving hwut through a shell, or managing
+agents that do). R16 and R17 (rights, records anyone can verify) are
+intend/53's and stay there. Measured on f21dbd6 (branch
+26y12m13d-functional-safety), on a probe tree: one test, two choices, one
+failing; every face called with a bad option, and with no argument on an
+open stdin pipe.
+
+Nothing in OPEN is presupposed. (r) marks a reading, not a ruling.
+
+COMPONENTS CONCERNED:
+  services            every face: its streams, its '--format', its exit
+  services/_exit.py   the exit table E-1 (exists)
+  engine/display      where a face's talk is printed
+  services/report.py  the one '--format' there is today
+  doc                 hwut.help, the book writers' note
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+A machine reader pays for every byte, cannot ask back, starts cold, and
+acts on what it reads: a wrong reading is a wrong action. It needs a
+verdict it cannot misread, a reason it can act on, silence about the rest,
+and no question it cannot answer. hwut already has most of it (one set of
+commands, E-1, remedies '=> hwut.play', propose/apply, '--digest'). What is
+missing is that the rules are not stated as a contract, and are kept by
+most faces, not all.
+
+------------------------------------------------------------------------------
+MEASURED (f21dbd6)
+------------------------------------------------------------------------------
+  M-1  EXIT (R2). One table, services/_exit.py (E-1): 0 OK, 1 FAULT,
+       2 REFUSED, 3 EMPTY, 4 INCOMPLETE. 63 of 63 faces probed exit 2 on an
+       unknown option. 'engine/coverage/affected.py' keeps a local copy of
+       three of them. 'hwut.report' exits 1 where the report holds a
+       failure (the design note read 0 on an older tree).
+  M-2  STREAMS (R7). A refusal at the door is printed on STDOUT by 57
+       faces, on STDERR by 6 ('hwut.affected', '.diff', '.merge', '.pype',
+       '.report.details', '.sanitize.propose'). 'hwut.run' prints its NOTE
+       lines ('wallflower', 'verdicts for revision=') on stdout among the
+       results. Colour: only on a terminal, NO_COLOR honoured.
+  M-3  STRUCTURE (R5, R6). One face answers as structure on request:
+       'hwut.report --format json|junit|tap'; 'hwut.features.report' says
+       '--json'. 'hwut.run', '.diff', '.report.details', '.accept',
+       '.affected', '.plan' answer in text only. The JSON carries 'hwut'
+       (the version) and no format version; 'category' is prose
+       ("DEVIATION -- output differs from GOOD"), 'reason' a word
+       ('not-equivalent-diverged'); 'when' is a time stamp, unmarked.
+  M-4  WAITING (R8). No face waited on an open, silent stdin when called
+       with no argument. Faces that ask with arguments ('hwut.merge',
+       interactive accept) not probed here; B-25 ('hwut.rename' took an
+       EOF for an answer) is fixed.
+  M-5  SELF-DESCRIPTION (R15). 'hwut.about' and 'hwut.help' print text;
+       nothing prints the faces, their exits and the reason words as
+       structure.
+  M-6  FIRST WORDS (R3). REFUSED:, ERROR, NOT RECORDED:, HINT, NOTE:,
+       FAULT: are used; the set is not stated in one place.
+
+------------------------------------------------------------------------------
+INTENT
+------------------------------------------------------------------------------
+  I-1  The rules R1..R15 stated once, as hwut's machine contract, in the
+       services README and in 'hwut.help machine' (r).
+  I-2  Each measured gap closed, or ruled to stay, by name.
+  I-3  A page per rule that keeps it: a face that breaks a rule fails the
+       census, not the reader.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+  o-1  WHERE TALK GOES (R7, M-2). RULED 2026-12-15: (a), the standard
+       (POSIX stderr "for diagnostic output"; argparse, git, gh, kubectl).
+       Read out (r): every face; the usage line of a refusal goes with it
+       to stderr; a face whose whole answer is a refusal prints nothing
+       on stdout; '--help' is an answer (stdout); hwut's own pages that
+       capture one stream are re-recorded, the GOOD of a user's test is
+       untouched (it holds only what the test application prints).
+       (a) results on stdout; everything else -- refusals, NOTE, HINT,
+           ERROR -- on stderr, every face. A pipe holds only the answer.
+           Cost: every GOOD page that captures one stream moves; count
+           to be measured before building.
+       (b) as (a), but a refusal stays on stdout where the face answers
+           nothing else (the refusal IS the answer). Fewer moves; two
+           rules where one was asked.
+       (c) leave the streams; '--format json' puts all talk into the
+           structure ('notes': [...]). Text stays as it is; the machine
+           reads only the structure.
+  o-2  WHICH FACES ANSWER AS STRUCTURE (R5). RULED 2026-12-15: (a). Read
+       out (r): one switch '--format json' on the nine; 'hwut.features.
+       report --json' becomes '--format json' (old spelling refused,
+       naming the new); the structure carries what the text carries,
+       no more.
+       (a) every face that answers a question: run, diff, report,
+           report.details, report.list, affected, plan, accept(.propose),
+           features.report -- one switch '--format json'.
+       (b) only run, report, report.details: the three an agent needs to
+           know red from green and why.
+  o-3  THE FORMAT CONTRACT (R6). RULED 2026-12-15: (a) -- 'format': 1,
+       'reason' and 'category' words from closed lists, the prose in
+       'text'. 'format': 1 in every structure; 'reason'
+       and 'category' closed sets, listed by the self-description;
+       'category' a word ('deviation'), its prose a separate 'text'.
+       Changes the JSON of 'hwut.report' (a field renamed: version 1 is
+       the first stated one, so nothing to keep) (r).
+  o-4  VOLATILE FIELDS (R13). RULED 2026-12-15: (a) -- one 'volatile'
+       key per object holds its times and durations. (a) times under one key 'volatile': {...};
+       (b) times left out of the structure, asked for with '--times'.
+  o-5  SELF-DESCRIPTION (R15). RULED 2026-12-15: (a) -- 'hwut.about
+       --format json', read from the tables the faces use. (a) 'hwut.about --format json': version,
+       format version, faces, the exit table, the reason and category
+       sets, the first words; (b) a file shipped beside the code.
+  o-6  THE EXIT OF A QUERY (M-1). RULED 2026-12-15: (b) -- "the report
+       succeeds as such, it only reports about failures"; its exit says
+       only whether its own operation was accomplished. Read out (r):
+       every query face (report, report.list, report.details,
+       report.timings, report.wallflowers, features.report, diff,
+       affected, plan, labels.list/query, config.show, about); 'hwut.run'
+       and 'hwut.accept' keep the verdict of what they DID. Gates that
+       read the report's exit are measured and named before building.
+       MEASURED: no page or script of the tree gates on it.
+       o-6' RULED 2026-12-15 (a): it supersedes intend/53 V-18 for the
+       report: the report exits 0 where it answered, [UNTESTED] and
+       [FAIL] are in its answer; V-18's gate moves to 'hwut.verify
+       --revision=<R>' (exit 0 only where every record is signed ok AND
+       every selected case stood on R). 'hwut.diff' follows the same
+       principle: its exit says whether it could show, not what differs
+       (POSIX 'diff' differs; the principle was ruled).
+       The verify half was to land with the functional-safety session's
+       '--revision'. MEASURED at 5358566 ('release evidence'):
+       'hwut.verify --revision=<R>' judges signature and context only
+       (E-249); no verdict, no [UNTESTED]. Until it does, NO face gates
+       a release on its verdicts -- see o-8: 'hwut.gate'.
+  o-7  FACES NEEDING A TERMINAL (R8). RULED 2026-12-15: (a). MEASURED:
+       remove, rename, diff/merge checklist, accept, play ask on stdin;
+       cov.run only on a terminal. Measure which ask; each one without a
+       terminal refuses (exit 2), naming its non-interactive twin; the
+       list printed by the self-description.
+  o-8  THE VERDICT GATE. RULED 2026-12-15: a face of its own,
+       'hwut.gate' -- neither (a) 'hwut.verify --revision' nor (b) the
+       other session. 'hwut.verify' keeps one question (are the records
+       genuine?); the gate asks "may R be released?", and THAT ANSWER IS
+       ITS EXIT -- o-6 holds: the gate's own work is the judgement.
+       A broken signature: (a) exit 1, no-go, the record named on
+       stdout, as any other no-go (not 2, refused).
+       CONSEQUENCES READ OUT OF IT (strike any):
+         - 'unsigned' blocks only where the root states 'sign';
+         - a record of '<R>+changes' is no-go: the files are not R;
+         - failed AND untested: 1; untested alone: 4.
+       'publish.yml' reads 'hwut.report --format=json ... 2>&1': talk
+       now goes to stderr, so the '2>&1' mixes a NOTE line into the JSON
+       file; it wants '2>' a file of its own, and its gate is
+       'hwut.gate --revision=<commit>' (the functional-safety session's
+       files: reported, not changed).
