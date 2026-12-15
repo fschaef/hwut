@@ -4,6 +4,8 @@ $ hwut.run -p local -p linux   [exit 4]
     END   test-a.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, <t>
     NOTE: platform 'linux' NOT FUNCTIONAL (active): host 'linux' fell silent: no heartbeat for 3 s, or the wire closed; 1 application(s) not run, not booked; take it out: '--exclude-platform linux'.
+    NOTE: verdicts for revision=fixture
     b's book: no row
+    b's record: no row
 SUCCESS: a remote host's part is run by its daemon and booked here.
 <hwut-end>

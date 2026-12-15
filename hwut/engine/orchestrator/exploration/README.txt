@@ -620,6 +620,18 @@ fall below it with room for twice the case's 'disk_mb'; a case waits
 while another on that disk may make room, and is 'disk-short' where none
 can (R-99, scheduler S-5). A property of the disk: the root's alone.
 
+'get_data { revision: ... local_changes_detect: ... local_changes_hint:
+... }' says how the project's configuration management is asked (R-108):
+each value fixed or '$( <command line> )', run by 'bash -c' beside
+'HWUT_ROOT/'; the hint is prose. The root's alone, and REQUIRED:
+'hwut.run', 'hwut.report' and 'hwut.features.report' refuse a root
+without it, a command exiting non-zero, and a revision that is not one
+line of [A-Za-z0-9._+-] (exit 2). Output of 'local_changes_detect' other
+than lines naming hwut's own records (BOOK/, BOOK/book.csv, the roster)
+makes the revision '<revision>+changes'. The values are asked by the
+service 'auxiliary/revision.py' (R-109), once per root and process; this
+validator says what the keys mean and refuses a fault at its position.
+
 The root of 'hwut.conf' carries directory keys only. It carries no test
 parameters for the directory at large.
 

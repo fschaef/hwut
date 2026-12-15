@@ -25,7 +25,9 @@
 #     s06-orphan-test     records of an application gone       forget
 #     s07-orphan-choice   records of a choice not offered      forget
 #     s08-book-behind     a nominal, and no book row           book
-#     s09-book-stale      the book says aspirant, a nominal    book
+#     s09-book-stale      registered, a nominal placed later:  -
+#                         no disagreement since intend/53 V-14
+#                         (the book says no aspirant); was 'book'
 #     s10-constraint      a nominal breaks its constraint,     remark
 #                         and one never binds a variable
 #     s12-target          '--target clean', bound here         run
@@ -71,10 +73,10 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 mkdir tree
 mkdir -p tree/HWUT_ROOT
-printf 'hwut {\n}\n' > tree/HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root tree/HWUT_ROOT/setup.conf
 
 propose() {               #  <argument>...: status and both streams
     echo "\$ hwut.sanitize.propose $*"
@@ -203,7 +205,7 @@ Bookkeeper('tree/s09-book-stale/TEST').run_id_of('test-app.sh', allocate_f=True)
     app n03-fault '    ignore = [\n'
 
     #  IDS STAND IN THE ROWS, AND NO '# vut-register' BLOCK BOUNDS THEM.
-    sed -i '/^# vut-register/d' tree/n05-register/TEST/GOOD/book.csv
+    sed -i '/^# vut-register/d' tree/n05-register/TEST/BOOK/book.csv
 
     printf '#! /bin/bash\n# @hwut { title = "N" }\necho "n"\necho "<hwut-end>"\n' \
         > tree/c01-aspirant/TEST/test-new.sh

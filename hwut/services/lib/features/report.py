@@ -21,8 +21,8 @@ WHAT IS READ, at the root that bounds the tree ('HWUT_ROOT/setup.conf'):
 
 THE PAGE: one line per row, in the file's order -- its ReqIF id, its
 feature id in brackets where it has one -- its state and verdict; under
-it the runs that link it by either id, each with what 'GOOD/book.csv'
-says:
+it the runs that link it by either id, each with what the record of
+the revision read says ('BOOK/<revision>.csv', intend/53):
 
     HWUT-0001 (play.ship.coast)   implemented ok
         [PASS] <path>/TEST/<test> [<choice>]
@@ -57,6 +57,10 @@ per feature linked there, the run's verdict where it links:
 --feature-to-test: PER ID WITH A RUN, THE RUNS THAT LINK IT; '(no run)'
 under an open one.
 
+--revision=<R>: THE VERDICTS OF REVISION R ('BOOK/<R>.csv'), in place of
+the revision of now (intend/53 V-11). A run without a row there is
+'untested', and so is a feature it alone would prove (N-6).
+
 --json=<file>: ONE OBJECT for scripts and CI, and for hwuf:
 
     "format"    1 -- raised on every change a reader must know of
@@ -82,7 +86,7 @@ OUTSIDE, named below the ids:
 
     The test runs never depend on their links; this face does.
 
-The verdicts are those of 'GOOD/book.csv': nothing is run.
+The verdicts are those of the revision read: nothing is run.
 
 EXIT STATUS
     0    the page was printed, every link names a feature; or no file of
@@ -100,7 +104,8 @@ from   dataclasses import dataclass
 from ..._exit import E_ExitCode
 from ..face   import Refused, Empty, answered, write_refusal
 from   hwut.engine.orchestrator.exploration.tree_explorer \
-                                 import RootConfMissing
+                                 import RootConfMissing, root_conf_directory
+from   hwut.auxiliary import revision
 from   hwut.engine.orchestrator.exploration.feature_db \
                                  import (feature_db_of, FeatureDbFault,
                                          source_of, shown_of, nearest_text,
@@ -113,7 +118,7 @@ from   hwut.engine.orchestrator.exploration.feature_link \
 FACE  = "hwut.features.report"
 USAGE = ("usage: hwut.features.report [<id> | <glob>]... "
          "[--test-to-feature] [--feature-to-test] [--json=<file>] "
-         "[--directory=<path>] [--help]")
+         "[--revision=<R>] [--directory=<path>] [--help]")
 
 #  THE FORMAT OF THE JSON (spec/47 2.3): raised on every change a reader
 #  -- hwuf above all -- must know of.
@@ -366,12 +371,16 @@ def do(request):
                       % directory)
     root = os.path.abspath(directory)
     try:
+        #  THE REVISION, ONCE (intend/53 V-4, V-19): a root that cannot
+        #  say it is refused.
+        revision.obtain(root_conf_directory(root))
         db = feature_db_of(root)
         if db is None:
             return Result(("no feature source: '%s' does not stand -- no "
                            "link is checked" % shown_of(source_of(root)),))
         view = link_view_of(root, os.getcwd())
-    except (RootConfMissing, FeatureDbFault, LinkRefused) as error:
+    except (RootConfMissing, FeatureDbFault, LinkRefused,
+            revision.RevisionRefused) as error:
         text = str(error)
         raise Refused(text if text.startswith(("REFUSED", "FAULT"))
                       else "REFUSED: %s" % text) from error
@@ -440,6 +449,9 @@ def main(argv=None, write=None):
             REFUSED where the command line cannot be read, no root bounds
             the tree, the file of ids is faulty or an id selects nothing.
     """
+    #  THE RECORD READ: the revision of now, unless '--revision' says
+    #  otherwise below -- no earlier face's word lingers (intend/53 V-11).
+    revision.ask(None)
     if write is None: write = print
     if argv  is None: argv  = sys.argv[1:]
     directory = "."
@@ -461,6 +473,14 @@ def main(argv=None, write=None):
             feature_to_test_f = True
         elif word.startswith("--json=") and word[len("--json="):]:
             json_path = word[len("--json="):]
+        elif word.startswith("--revision=") and word[len("--revision="):]:
+            #  WHERE THE VERDICTS ARE READ (intend/53 V-11): a run without
+            #  a row on R is 'untested' (N-6).
+            try:
+                revision.ask(word[len("--revision="):])
+            except revision.RevisionRefused as error:
+                write_refusal(write, str(error), USAGE)
+                return E_ExitCode.REFUSED
         elif word.split("=", 1)[0] in _HWUF_OPTION_TUPLE \
              or word.startswith("+"):
             write_refusal(write, "REFUSED: '%s' asks the feature tree: "

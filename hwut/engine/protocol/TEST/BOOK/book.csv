@@ -1,0 +1,5 @@
+# vut-register 5 generation:4 apps:1 marks:0=3
+test;choice;stain;test_id;choice_id
+test-line.py;quoting;;0;0
+;refused;;0;1
+;roundtrip;;0;2

@@ -84,13 +84,13 @@ no_record_db = {
         "let the build rules instrument that target."),
     "not-registered": NoRecord(
         "not in book",
-        "no run id in GOOD/book.csv; accept first",
+        "no run id in BOOK/book.csv; accept first",
         E_NoRecordCategory.SETUP,
-        "'GOOD/book.csv' holds no run id for the case. A coverage "
+        "'BOOK/book.csv' holds no run id for the case. A coverage "
         "record is attributed by that id, and a coverage run reads "
         "the book without writing it, so the case was not run.",
         "Run the case once with 'hwut.run', which enters it into "
-        "'GOOD/book.csv', or record it with 'hwut.play' and accept it "
+        "'BOOK/book.csv', or record it with 'hwut.play' and accept it "
         "with 'hwut.accept'."),
     "not-measurable": NoRecord(
         "not measurable",

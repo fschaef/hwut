@@ -67,6 +67,13 @@ STORE_DIRECTORY_NAME = TRANSIENT_DIRECTORY_NAME + "/store"
 #  THE BOOK IS A TABLE (B-6): one row per (test, choice, operation), and
 #  one row per choice with 'operation' empty for the choice's own facts.
 BOOK_FILE_NAME             = "book.csv"
+#  THE BOOK'S OWN DIRECTORY (intend/53 V-15): the record of a TEST
+#  directory -- the register, and the verdicts by revision -- beside
+#  'GOOD/', which holds testimony (the nominals) alone.
+BOOK_DIRECTORY_NAME        = "BOOK"
+#  WHERE THE BOOK STOOD BEFORE V-15: read where 'BOOK/book.csv' does not
+#  stand, and removed at the first write (B-10's rule).
+LEGACY_GOOD_BOOK_NAME      = "book.csv"
 #  Read once, then replaced: a book written before B-6.
 #  THE NAMES THE BOOK HAS WORN, newest first: read where the current
 #  one does not stand, and gone at the first write (B-10).
@@ -110,8 +117,13 @@ GOOD_OWNED_FILE_TUPLE = (BOOK_FILE_NAME,) + LEGACY_BOOK_FILE_TUPLE \
 #  NO PLATFORM COLUMN (ruled 2026-12-10, plan/50 P-4: "platforms do not
 #  enter book.csv"): an older book's 'platform' column is ignored like any
 #  unknown one, and gone at its next write.
-_COLUMN_TUPLE  = ("test", "choice", "verdict", "report", "stain",
-                  "test_id", "choice_id")
+#  NO VERDICT, NO REPORT (intend/53 V-12, ruled 2026-12-13): a verdict
+#  is a measurement OF A REVISION and stands in that revision's record,
+#  'BOOK/<revision>.csv' ('revision_record.py', B-35). An older book's
+#  'verdict' and 'report' columns are ignored -- they name no revision --
+#  and gone at its next write. The STAIN stays: it is a decision about
+#  the test ("not run again until proven steady"), not a measurement.
+_COLUMN_TUPLE  = ("test", "choice", "stain", "test_id", "choice_id")
 
 NO_CHOICE_KEY       = "<none>"
 
@@ -209,8 +221,6 @@ def _rows_of_model(content):
             book  = choice_db[key]
             yield {"test":   "" if test == last_test else test,
                    "choice": "" if key == NO_CHOICE_KEY else key,
-                   "verdict":        _verdict_text(book.get("verdict")),
-                   "report":         book.get("report") or "",
                    "stain":          stain_text(book.get("stain")),
                    #  THE REGISTER'S COLUMNS (B-13): the id of the
                    #  application and the id of the choice. The MARKS
@@ -246,9 +256,8 @@ def _model_of_rows(row_iterable):
             continue
         if operation is not None and operation not in ("", "Run"):
             continue                       # B-6's Display rows
-        if row.get("verdict"):
-            book["verdict"] = E_TestVerdict.of_text(row["verdict"])
-            book["report"]  = row.get("report") or ""
+        #  A 'verdict' COLUMN IS READ NO MORE (intend/53 V-12): it names
+        #  no revision; the record of the revision overlays the model.
         for name in ("test_id", "choice_id"):
             if row.get(name): book[name] = row[name]
         stain = stain_of_text(row.get("stain") or "")
@@ -532,6 +541,26 @@ def _subsequence_f(small, large):
     return all(line in it for line in small)
 
 
+def book_path_of(directory):
+    """
+    RETURN: Path, 'BOOK/book.csv' of the TEST directory 'directory' -- the
+            ONE place of its book (intend/53 V-15), standing or not.
+    """
+    return Path(directory) / BOOK_DIRECTORY_NAME / BOOK_FILE_NAME
+
+
+def standing_book_path(directory):
+    """
+    RETURN: Path, the book of 'directory' a READER opens: 'BOOK/book.csv'
+                 where it stands, else one before V-15 ('GOOD/book.csv');
+            None, where neither stands.
+    """
+    for path in (book_path_of(directory),
+                 Path(directory) / "GOOD" / LEGACY_GOOD_BOOK_NAME):
+        if path.exists(): return path
+    return None
+
+
 def nominal_stands_f(directory, test, choice=None):
     """
     RETURN: True,  an ACCEPTED record of that (test, choice) stands in
@@ -625,6 +654,75 @@ def _file_rows_booked(choice_db, choice_name, result):
         choice_db[file_row_key(choice_name, file)] = {
             "verdict": E_TestVerdict.of_bool(good_f),
             "report":  "ok" if good_f else "not-equivalent-with-nominal"}
+
+def revision_record_now():
+    """RETURN: str, this instant as a record's 'time' (UTC)."""
+    from .revision_record import now_text
+    return now_text()
+
+
+def _measured_now(book):
+    """RETURN: None. 'book' -- a choice's model -- marked as measured in
+    this process, at this instant (its record row's 'time')."""
+    book["time"]   = revision_record_now()
+    book["_fresh"] = True
+
+
+def _run_key_of(choice_db, key):
+    """
+    RETURN: str, the record's key of the choice 'key' of a test whose
+                choices are 'choice_db': its run id ('47', '47.66'), and
+                for an extra file of run O-64 ('a//r.json') the run id of
+                its choice, '//', the file;
+            None, where the register gave no id.
+    """
+    split = file_row_split(key) if "//" in key else None
+    if split is not None:
+        owner, file_name = split
+        base = _run_key_of(choice_db, NO_CHOICE_KEY if owner is None
+                                      else owner)
+        return None if base is None else "%s//%s" % (base, file_name)
+    book = choice_db.get(key, {})
+    test_id = book.get("test_id")
+    if not test_id:
+        #  a choice-less test's id stands on its one row; a file row's
+        #  owner may be the row of another choice of the same test
+        test_id = next((b.get("test_id") for b in choice_db.values()
+                        if b.get("test_id")), None)
+    if not test_id: return None
+    if key == NO_CHOICE_KEY: return str(test_id)
+    choice_id = book.get("choice_id")
+    if not choice_id: return None
+    return "%s.%s" % (test_id, choice_id)
+
+
+def _aspirant_on_disk_f(directory, test, choice):
+    """RETURN: bool, True where no nominal stands for the case, or one
+    carries an '##! unaccepted' region (B-14, B-16)."""
+    from .test_run_info.of_disk import carries_unaccepted_f, _followed
+    path_list = nominal_path_list(directory, test, choice)
+    if not path_list: return True
+    return any(carries_unaccepted_f(_followed(path)) for path in path_list)
+
+
+def _root_below_ground(directory):
+    """
+    RETURN: str, the directory holding the nearest 'HWUT_ROOT/setup.conf'
+                 at or above 'directory', the climb ending at a test
+                 directory's transient ground 'TMP/' (exploration R-76);
+            None, where none stands below it.
+    """
+    from ...auxiliary.no_entry import ROOT_CONF_NAME as _ROOT_CONF_NAME
+    here = os.path.abspath(directory)
+    while True:
+        if os.path.isfile(os.path.join(here, _ROOT_CONF_NAME)): return here
+        parent = os.path.dirname(here)
+        if parent == here: return None
+        if os.path.basename(here) == TRANSIENT_DIRECTORY_NAME \
+           and os.path.isdir(os.path.join(parent, "GOOD")):
+            return None
+        here = parent
+
 
 class Bookkeeper:
     """ONE test directory's book: the naming, the entries, the
@@ -747,8 +845,10 @@ class Bookkeeper:
                 An empty list, where it carries none -- a book from
                 before B-13, which grows one at its first register write.
         """
+        path = self._readable_book_path()
+        if path is None or path.suffix != ".csv": return []
         try:
-            with open(self.book_path, "r", encoding="utf-8") as fh:
+            with open(path, "r", encoding="utf-8") as fh:
                 return [each.rstrip("\n") for each in fh
                         if each.startswith("#")]
         except Exception:                                      # noqa: BLE001
@@ -1089,19 +1189,27 @@ class Bookkeeper:
     # -- the base -----------------------------------------------------
     @property
     def book_path(self):
-        """RETURN: Path, the ONE book of this directory."""
-        return self.directory / "GOOD" / BOOK_FILE_NAME
+        """RETURN: Path, the ONE book of this directory: 'BOOK/book.csv'
+        (intend/53 V-15)."""
+        return book_path_of(self.directory)
 
     def legacy_book_path(self):
-        """RETURN: Path, a book under a name the tree has retired, the
-                newest such name first; None where none stands.
+        """RETURN: Path, a book under a place or name the tree has
+                retired -- 'GOOD/book.csv' (before V-15) first, then the
+                names before B-6; None where none stands.
 
-        The book is read from it once and written to 'book.csv'; the
-        old file is removed on that write (B-10)."""
-        for name in LEGACY_BOOK_FILE_TUPLE:
+        The book is read from it once and written to 'BOOK/book.csv';
+        the old file is removed on that write (B-10)."""
+        for name in (LEGACY_GOOD_BOOK_NAME,) + LEGACY_BOOK_FILE_TUPLE:
             path = self.directory / "GOOD" / name
             if path.exists(): return path
         return None
+
+    def _readable_book_path(self):
+        """RETURN: Path, the book to read: 'BOOK/book.csv' where it stands,
+                else the newest retired one; None where none stands."""
+        path = self.book_path
+        return path if path.exists() else self.legacy_book_path()
 
     def book(self):
         """
@@ -1121,10 +1229,8 @@ class Bookkeeper:
         before B-6 ('result_db.json') is read where no '.csv' stands,
         its configuration dropped on the way in.
         """
-        path = self.book_path
-        if not path.exists():
-            path = self.legacy_book_path()
-            if path is None: return {}
+        path = self._readable_book_path()
+        if path is None: return {}
         if path.suffix == ".json":
             try:
                 with open(path, "r", encoding="utf-8") as fh:
@@ -1153,9 +1259,103 @@ class Bookkeeper:
             #  read once, rewritten as B-7 on the next write.
             delimiter = BOOK_SEPARATOR if BOOK_SEPARATOR in body[0] \
                         else ","
-            return _model_of_rows(csv.DictReader(body, delimiter=delimiter))
+            content = _model_of_rows(csv.DictReader(body, delimiter=delimiter))
         except Exception:
             return {}
+        self._overlay_record(content)
+        return content
+
+    # -- THE RECORD OF THE REVISION (intend/53, B-35) --------------------
+    def record_place(self):
+        """
+        RETURN: revision_record.CRecordPlace, where this directory's
+                verdicts stand: the revision a face ASKED ('--revision',
+                auxiliary/revision.asked_name), else the revision the
+                tree is on (auxiliary/revision.obtain), else -- under no
+                root, or a root that cannot say one -- 'unrevised'.
+        """
+        from ...auxiliary import revision as service
+        from .               import revision_record
+        directory = str(self.directory)
+        asked = service.asked_name()
+        if asked is not None:
+            return revision_record.place_named(directory, asked)
+        root = _root_below_ground(directory)
+        if root is None:
+            return revision_record.place_of(directory, None)
+        try:
+            answer = service.obtain(root)
+        except service.RevisionRefused:
+            return revision_record.place_of(directory, None)
+        return revision_record.place_of(directory, answer)
+
+    def _overlay_record(self, content):
+        """
+        RETURN: None. Every choice of 'content' that its revision's record
+                holds a row for gains 'verdict', 'report' and 'time' from
+                it -- the extra file rows of run O-64 too, by their key
+                '<run id>//<file>'. A record of ANOTHER hwut is read all
+                the same and marked ('_foreign_tool_f'): the next write
+                starts it afresh (V-9, one file, one tool).
+        """
+        from . import revision_record
+        place = self.record_place()
+        version, row_db = revision_record.read(place.path)
+        self._record_foreign_f = version is not None \
+                                 and version != revision_record.hwut_version()
+        if not row_db: return
+        for test_book in content.values():
+            choice_db = test_book.get("choices", {})
+            for key, book in choice_db.items():
+                run_key = _run_key_of(choice_db, key)
+                if run_key is None or run_key not in row_db: continue
+                row = row_db[run_key]
+                verdict = E_TestVerdict.of_text(row["verdict"])
+                if verdict is None: continue
+                book["verdict"] = verdict
+                book["report"]  = row["report"]
+                book["time"]    = row["time"]
+
+    def _record_rows(self, content):
+        """
+        RETURN: dict, run key -> {'verdict', 'report', 'time'}, what the
+                revision's record must hold for 'content': every choice
+                with a PASS or FAIL verdict and an id. A record of another
+                hwut keeps only what was measured in this process.
+        """
+        foreign_f = getattr(self, "_record_foreign_f", False)
+        row_db = {}
+        for test_book in content.values():
+            choice_db = test_book.get("choices", {})
+            for key, book in choice_db.items():
+                verdict = book.get("verdict")
+                if verdict not in (E_TestVerdict.PASS, E_TestVerdict.FAIL):
+                    continue
+                if foreign_f and not book.get("_fresh"): continue
+                run_key = _run_key_of(choice_db, key)
+                if run_key is None: continue
+                row_db[run_key] = {"verdict": _verdict_text(verdict),
+                                   "report":  book.get("report") or "",
+                                   "time":    book.get("time")
+                                              or revision_record_now()}
+        return row_db
+
+    def _write_record(self, content):
+        """
+        RETURN: None. The revision's record rewritten from 'content' where
+                it would hold anything other than what stands.
+        """
+        from . import revision_record
+        place   = self.record_place()
+        context = revision_record.context_of(
+                      str(self.directory),
+                      _root_below_ground(str(self.directory)), place)
+        version, standing = revision_record.read(place.path)
+        wanted = self._record_rows(content)
+        if wanted == standing \
+           and (not wanted or revision_record.current_f(place.path, context)):
+            return
+        revision_record.write(place.path, wanted, context)
 
     def _write_book(self, content, header_line_list=None):
         """
@@ -1196,15 +1396,17 @@ class Bookkeeper:
                 fh.write(BOOK_SEPARATOR.join(cells) + "\n")
         os.replace(temporary, path)
         os.chmod(path, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+        #  THE VERDICTS GO TO THE REVISION'S RECORD (intend/53 V-12).
+        self._write_record(content)
         #  THE ROSTER FOLLOWS THE BOOK (CR-2): the tree's one record above
         #  the directories learns of a directory's first record and of its
         #  last one gone -- and only then is it written.
         from .roster import registered
         registered(str(self.directory),
                    any(test_book.get("choices") for test_book in content.values()))
-        #  ONE BOOK, NEVER TWO (B-6, B-10): a book under a retired name
-        #  ('result_db.csv', 'result_db.json'), once read and written
-        #  here, is removed.
+        #  ONE BOOK, NEVER TWO (B-6, B-10): a book under a retired place
+        #  or name ('GOOD/book.csv', 'result_db.csv', 'result_db.json'),
+        #  once read and written here, is removed.
         while True:
             legacy = self.legacy_book_path()
             if legacy is None: break
@@ -1293,6 +1495,7 @@ class Bookkeeper:
         #  of a decision.
         choice_book["verdict"] = entry["verdict"]
         choice_book["report"]  = entry["report"]
+        _measured_now(choice_book)
         choice_book.pop("platform", None)          # P-4: never booked
         _file_rows_booked(choice_db, choice_name, result)
         self._write_book(content)
@@ -1314,6 +1517,7 @@ class Bookkeeper:
                               NO_CHOICE_KEY if choice is None else choice, {})
             choice_book["verdict"] = E_TestVerdict.of_bool(False)
             choice_book["report"]  = report
+            _measured_now(choice_book)
             choice_book.pop("platform", None)      # P-4: never booked
             self._write_book(content)
 
@@ -1378,15 +1582,15 @@ class Bookkeeper:
         what ran: the row says FAIL, as the next run would (r-11c).
         """
         with self._act():
-            result = self._note_accept_unlocked(
-                         test=test, choice=choice, aspirant_f=aspirant_f,
-                         equivalent_f=equivalent_f)
             #  AN ID IS BORN AT THE FIRST ACCEPT (README 4): issued
-            #  here, in the acceptance's own act (E-41).
+            #  here, in the acceptance's own act (E-41) -- FIRST, since
+            #  the verdict's record row is keyed by it (intend/53 V-8).
             register = self._register()
             register.run_id_of(test, choice, allocate_f=True)
             self._register_write(register)
-            return result
+            return self._note_accept_unlocked(
+                       test=test, choice=choice, aspirant_f=aspirant_f,
+                       equivalent_f=equivalent_f)
 
     def _note_accept_unlocked(self, test, choice, aspirant_f=False,
                               equivalent_f=True):
@@ -1420,8 +1624,15 @@ class Bookkeeper:
         else:                  verdict, report = E_TestVerdict.PASS, "ok"
         row["verdict"] = verdict
         row["report"]  = report
+        #  AN ASPIRANT IS NO VERDICT (intend/53 V-14): it is read from the
+        #  GOOD file ('result'); the record of the revision holds none.
+        if verdict is E_TestVerdict.ASPIRANT:
+            row.pop("verdict", None)
+            row.pop("report",  None)
+        else:
+            _measured_now(row)
         self._write_book(content)
-        return row
+        return {"verdict": verdict, "report": report}
 
     # -- THE STAIN: a test that switched results is disqualified ------
     def stain(self, test, choice):
@@ -1715,9 +1926,28 @@ class Bookkeeper:
         """
         key   = NO_CHOICE_KEY if choice is None else choice
         book  = self.book().get(test, {}).get("choices", {}).get(key)
-        if book is None or "verdict" not in book: return None
-        return {name: book[name] for name in ("verdict", "report")
-                if name in book}
+        if book is None: return None
+        #  A MEASUREMENT ON THE REVISION ANSWERS FIRST: an accept that
+        #  leaves the case unaccepted takes its row away
+        #  ('_note_accept_unlocked'), so a row means it was measured.
+        if "verdict" in book:
+            return {name: book[name] for name in ("verdict", "report", "time")
+                    if name in book}
+        #  ELSE THE ASPIRANT IS READ FROM THE GOOD FILE (intend/53 V-14;
+        #  B-14, B-16): in the book with no nominal, or one carrying
+        #  '##! unaccepted'. Never stored.
+        if _aspirant_on_disk_f(self.directory, test, choice):
+            return {"verdict": E_TestVerdict.ASPIRANT, "report": "unaccepted"}
+        return None
+
+    def registered_f(self, test, choice):
+        """
+        RETURN: bool, True where the book knows the case 'test'/'choice'
+                -- on a revision without a row for it, it is UNTESTED,
+                not unknown (intend/53 V-16).
+        """
+        key = NO_CHOICE_KEY if choice is None else choice
+        return key in self.book().get(test, {}).get("choices", {})
 
     def file_result_tuple(self, test, choice):
         """

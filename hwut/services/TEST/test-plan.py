@@ -62,6 +62,7 @@ from config import HwutRunner                                # noqa: F401
 
 from hwut.services.plan import main
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 
 FILE_DB = {
@@ -227,7 +228,7 @@ def test_tree():
             fh.write(PODMAN % sys.executable)
         os.chmod(os.path.join(bin_dir, "podman"), 0o755)
         os.makedirs(os.path.join(root, "HWUT_ROOT"))
-        with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+        with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
             fh.write('hwut {\n    platform = [ { name = "local" }, { name '
                      '= "linux", kind = "container", image = "hwut-dev", '
                      'tools = ["ghdl"] } ]\n}\n')

@@ -34,6 +34,7 @@ STDOUT {
     
     RESULTS: 0 ok, 1 fail
     |                                fail                                |
+    NOTE: verdicts for revision=fixture
 }
 --- json
 STATUS: 1
@@ -59,7 +60,10 @@ STDOUT {
         }
       ],
       "fail_n": 1,
-      "test_n": 1
+      "hwut": "<version>",
+      "revision": "fixture",
+      "test_n": 1,
+      "untested_n": 0
     }
 }
 <hwut-end>

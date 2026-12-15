@@ -30,8 +30,9 @@ STDOUT {
                   on_entry  exited 1  $ false
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.09 [sec], 0.11 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.10 [sec], 0.12 [sec] total
     |                              ok                               |    fail    |
+    NOTE: verdicts for revision=fixture
 }
 == --dbd, gone ==
 STATUS: 2

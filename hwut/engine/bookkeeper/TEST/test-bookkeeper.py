@@ -102,10 +102,23 @@ def _place(content):
     return directory
 
 
+def _born(directory, choice_db=None):
+    """
+    RETURN: None. Every choice of 'demo' holds its register id -- as the
+            first accept issues it (README 4): a verdict's row in the
+            revision's record is keyed by it (intend/53 V-8, B-35).
+    """
+    bookkeeper = Bookkeeper(directory)
+    for choice in (choice_db or {None: None}):
+        bookkeeper.run_id_of("demo", choice, allocate_f=True)
+
+
 def _configured(directory, choice_db=None):
     """
-    RETURN: TestConfiguration, INTERPRETED 'demo.py' in 'directory'.
+    RETURN: TestConfiguration, INTERPRETED 'demo.py' in 'directory', each
+            choice holding its id ('_born').
     """
+    _born(directory, choice_db)
     return TestConfiguration(
         source_file    = "demo.py",
         source_kind    = E_SourceKind.INTERPRETED,
@@ -227,7 +240,9 @@ def test_overwrite():
     second = book.result("demo", None)
 
     with open(book.book_path, encoding="utf-8") as fh:
-        row_n = len(fh.read().splitlines()) - 1
+        book_text = fh.read()
+        row_n = len([line for line in book_text.splitlines()
+                     if not line.startswith("#")]) - 1
     print("INSPECT: report was '%s', now '%s'" % (first, second["report"]))
     print("         rows for the choice = %d" % row_n)
     ok = _check([
@@ -235,9 +250,11 @@ def test_overwrite():
          "the second write REPLACED the first"),
         (row_n == 1,
          "ONE ROW PER CHOICE (B-7): an operation is not a dimension"),
-        (accepted == ["report", "verdict"],
-         "an acceptance writes no instant: git dates it, with the book "
-         "versioned beside the nominal (B-25)"),
+        (accepted == ["report", "time", "verdict"]
+         and "T" not in book_text.split("\n", 1)[1],
+         "an acceptance writes no instant into the book: git dates it, "
+         "with the book versioned beside the nominal (B-25); the "
+         "revision's record dates the MEASUREMENT (intend/53 V-8)"),
     ])
     shutil.rmtree(directory, ignore_errors=True)
     _verdict(ok, "state now, never a log -- and no entry disturbs "
@@ -290,6 +307,9 @@ def test_damage():
     with open(book.book_path, "w") as fh:
         fh.write("{ this is not json")
     damaged = book.book()
+    #  THE REGISTER WENT WITH THE BASE: its ids are issued again, as
+    #  'hwut.sanitize' would (E-41) -- a row is keyed by one (B-35).
+    _born(directory)
     book.record(result, configuration, E_Goal.VERDICT)
     after   = book.result("demo", None)
 
@@ -328,22 +348,24 @@ def test_reproduce():
     fresh = Bookkeeper(directory)
     read  = fresh.result("demo", "basic")
     with open(fresh.book_path, encoding="utf-8") as fh:
-        table = fh.read()
+        #  THE REGISTER'S OWN LINE ('# vut-register ...') is no row.
+        table = "\n".join(line for line in fh.read().splitlines()
+                          if not line.startswith("#"))
 
-    print("INSPECT: entry           = %s" % read)
+    print("INSPECT: entry           = %s" % sorted(read))
     print("         table header    = %s" % table.splitlines()[0])
     print("         rows            = %d" % (len(table.splitlines()) - 1))
     print("         any 'caps' word = %s" % ("caps" in table))
     ok = _check([
-        (sorted(read) == ["report", "verdict"],
-         "the entry is the decision and nothing else"),
+        (sorted(read) == ["report", "time", "verdict"],
+         "the entry is the decision and the instant it was measured "
+         "(intend/53 V-8), nothing else"),
         (table.splitlines()[0]
-         == "test;choice;verdict;report;"
-            "stain;test_id;choice_id",
+         == "test;choice;stain;test_id;choice_id",
          "THE BOOK IS A TABLE (B-7): one row per choice, ';' between, "
          "every column a decision -- and since B-13 the REGISTER'S two "
-         "id columns, last so that every older column keeps its place; "
-         "no platform (P-4). "
+         "id columns, last; no platform (P-4); the verdict and report "
+         "stand in the revision's record (B-35). "
          "The MARKS are not columns: a row can be removed, and a mark "
          "that went with it would let the scope reissue an id (B-2)"),
         ("caps" not in table and "canonicaliser" not in table
@@ -646,7 +668,10 @@ def test_platform():
     for title, line in (("recorded", here), ("an older book", older),
                         ("rewritten", rewritten)):
         print("%-26s %s" % (title, line))
-    print("result of the older book   %s" % sorted(older_result.items()))
+    #  THE MEASURED INSTANT IS THE MACHINE'S: named, never printed.
+    print("result of the older book   %s"
+          % sorted((key, "<time>" if key == "time" else value)
+                   for key, value in older_result.items()))
     ok = _check([
         ("platform" not in here,
          "a record writes no platform"),

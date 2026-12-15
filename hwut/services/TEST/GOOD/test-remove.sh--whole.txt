@@ -1,5 +1,6 @@
 BEFORE {
-    GOOD/book.csv
+    BOOK/book.csv
+    BOOK/fixture.csv
     GOOD/test-app.sh.txt
     TMP/store/observations.bin
     TMP/store/test-app.sh.stdout.times
@@ -23,7 +24,7 @@ STDOUT {
         register: id retired
 }
 AFTER {
-    GOOD/book.csv
+    BOOK/book.csv
     TMP/store/observations.bin
     book: []
 }

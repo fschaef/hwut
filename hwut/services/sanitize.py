@@ -101,9 +101,8 @@ from   dataclasses import dataclass, field
 from .lib.face import write_refusal
 from ..auxiliary.directory_mutex import (MkdirMutex,
                                                              LOCK_DIRECTORY_NAME)
-from ..engine.bookkeeper.api import (Bookkeeper, STORE_DIRECTORY_NAME,
+from ..engine.bookkeeper.api import (Bookkeeper, STORE_DIRECTORY_NAME, standing_book_path,
                                                              GOOD_OWNED_FILE_TUPLE,
-                                                             E_TestVerdict,
                                                              TestIdFault,
                                                              key_parts_of,
                                                              nominal_stands_f)
@@ -128,7 +127,7 @@ TRANSIENT_ROOT_TUPLE   = OWN_GROUND_NAME_TUPLE    # services E-24
 #  What a bare proposal asks about. Not the targets: running somebody's
 #  script is never implied.
 ASPECT_TUPLE = ("session", "lock", "out", "directories", "orphans", "books",
-                "constraints", "links", "relations", "caps")
+                "constraints", "links", "relations", "caps", "get_data")
 #  Asked for by name only; a bare proposal never takes the candidates.
 EXPLICIT_ASPECT_TUPLE = ("transient", "wallflowers")
 
@@ -185,11 +184,6 @@ ISSUE_KIND_TUPLE = (
     CIssueKind("book-lacks", "book", (
         "BOOK BEHIND: a nominal stands in GOOD/, and the book has no entry",
         "for the case (E-41).",
-        "'book' enters the standing nominal as accepted; nothing runs,",
-        "nothing in GOOD/ moves.")),
-    CIssueKind("book-aspirant", "book", (
-        "BOOK STALE: the book says aspirant, and a nominal stands -- it was",
-        "accepted outside the book (B-14).",
         "'book' enters the standing nominal as accepted; nothing runs,",
         "nothing in GOOD/ moves.")),
     CIssueKind("constraint", "remark", (
@@ -255,6 +249,12 @@ ISSUE_KIND_TUPLE = (
         "TARGET: the project's own verb, asked for by '--target' (E-7).",
         "'run' calls it through 'hwut.execute' in the directory and every",
         "directory below that binds it.")),
+    CIssueKind("get-data", "root", (
+        "NO 'get_data': the root's 'HWUT_ROOT/setup.conf' does not say how",
+        "the configuration management is asked, and 'hwut.run' refuses",
+        "(intend/53 V-19). 'root' enters the block of the repository found",
+        "at or above the root -- a revision named by hand, 'LUCA', where none",
+        "hwut can ask stands.")),
     CIssueKind("root", "root", (
         "NO BOUNDARY: no 'HWUT_ROOT/setup.conf' stands in or above this directory.",
         "A tree needs one: it is the root every path is relative to, and",
@@ -757,8 +757,8 @@ def directory_issue_tuple(start, exploration, wish=None):
     if not gone_list: return [], []
     booked_list = [os.path.normpath(os.path.join(start, where))
                    for where, _ in exploration
-                   if os.path.isfile(os.path.join(start, where, "GOOD",
-                                                  "book.csv"))]
+                   if standing_book_path(os.path.join(start, where))
+                      is not None]
     fresh_list = [d for d in booked_list
                   if roster.entry_of(tree_root, d) not in entry_set]
     if len(gone_list) == 1 and len(fresh_list) == 1:
@@ -804,7 +804,7 @@ def recorded_f(directory, test):
     """
     RETURN: bool, whether anything is recorded of 'test' in that test
             directory -- a nominal of any choice in GOOD/, or a row in
-            'GOOD/book.csv'.
+            'BOOK/book.csv'.
     """
     good = os.path.join(directory, "GOOD")
     if os.path.isdir(good) and any(
@@ -928,15 +928,16 @@ def books_issue_list(directory, app_set):
                 'book':
                     'book-lacks'     a nominal stands; the book has no
                                      entry for the case
-                    'book-aspirant'  the book says ASPIRANT; a nominal
-                                     stands
             [1] list[str], what could not be judged: a register that
                 cannot be read.
 
     THE TWO MUST AGREE (E-41). A nominal in GOOD/ is THE evidence of
     acceptance; the book's row is written at accept. A case in
     the book with NO nominal is not a disagreement: it is an ASPIRANT
-    (B-14), known and not yet accepted, and it says so in its verdict.
+    (B-14), known and not yet accepted. THE BOOK NO LONGER SAYS ASPIRANT
+    (intend/53 V-14, bookkeeper B-35): the GOOD file says it, so a book
+    that "says aspirant beside a nominal" cannot be -- a registered case
+    with a nominal is accepted, its verdict the revision's to measure.
 
     ONLY WHAT THE CONFIGURATION OFFERS IS JUDGED. The nominal of a case
     no longer offered is an orphan's ('forget'), and booking it would
@@ -955,10 +956,8 @@ def books_issue_list(directory, app_set):
         if not nominal_stands_f(directory, test, choice): continue
         words = (test,) if choice is None else (test, choice)
         entry = bookkeeper.result(test, choice)
-        if entry is None:
+        if entry is None and not bookkeeper.registered_f(test, choice):
             result.append(CIssue("book-lacks", directory, words))
-        elif entry.get("verdict") is E_TestVerdict.ASPIRANT:
-            result.append(CIssue("book-aspirant", directory, words))
     return result, []
 
 

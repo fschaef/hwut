@@ -1,0 +1,161 @@
+==============================================================================
+spec/53-verdict-provenance -- WHAT IS BUILT FOR intend/53
+==============================================================================
+Derived 2026-12-14 from intend/53 (V-1 .. V-20). Base: the merge of
+26y12m06d-platform-and-scheduler (2388850, O-64 file rows) into
+26y12m13d-functional-safety. Lines marked (r) are read out of a ruling:
+they are built as written unless one contradicts a line without (r), the
+code, or cannot be built -- then the line, the contradiction and a
+proposal are brought back.
+
+------------------------------------------------------------------------------
+1  FILES OF A TEST DIRECTORY
+------------------------------------------------------------------------------
+    TEST/GOOD/<case>.txt               nominals only                  (V-15)
+    TEST/BOOK/book.csv                 the register                   (V-15)
+    TEST/BOOK/<R>.csv                  the record of revision R       (V-2)
+    TEST/TMP/BOOK/<R>+changes.csv      local changes, not tracked     (V-5, V-13)
+
+1.1 BOOK/book.csv: the '# vut-register' block as today, then
+        test;choice;test_id;choice_id
+    No verdict, report, stain (V-12). No ASPIRANT (V-14): E_TestVerdict
+    loses the member; the aspirant state is read from the GOOD file only.
+    O-64's file rows ('<choice>//<file>') stay register rows.
+1.2 BOOK/<R>.csv:
+        # hwut=<hwut.about --version>
+        run;verdict;report;stain;time
+        0.1;true;;;2026-12-13T16:07:12Z
+        0.1//result.json;true;;;2026-12-13T16:07:12Z
+    run   = the register's run id ('47', '47.66'), '//<file>' for O-64's
+            file rows (V-8); full ids, no abbreviation (o-23)
+    verdict, report, stain = today's book cells, same spellings (r)
+    time  = UTC, seconds, 'Z' (r)
+    sorted by run id, then file; written under the directory's lock (r)
+    The writer's comment names the reason of the header line: functional
+    safety (ISO 26262-8, DO-330) -- a verdict names the tool version that
+    measured it (V-9).
+1.3 A rerun on R replaces its rows; partial runs on R add up. A run whose
+    hwut differs from the file's header writes the file afresh (r).
+1.4 A case not run (skipped, O-40/O-43; not selected) writes no row.
+1.5 R must be one line of [A-Za-z0-9._+-]; else refused (2.3).
+1.6 LEGACY: a GOOD/book.csv is read once; its register columns go to
+    BOOK/book.csv; its verdict columns are dropped -- they name no
+    revision; GOOD/book.csv is removed at that first write (the
+    'test_ids.dat' precedent). Every case is then [UNTESTED] until a run.
+
+------------------------------------------------------------------------------
+2  HWUT_ROOT/setup.conf: get_data
+------------------------------------------------------------------------------
+2.1     get_data {
+            revision:             "<command line>"
+            local_changes_detect: "<command line>"
+            local_changes_hint:   "<prose>"
+        }
+    revision and local_changes_detect: a string; '$( ... )' is executed,
+    anything else is the value as written (V-4). local_changes_hint:
+    prose, never executed.
+2.2 Execution: 'bash -c', as the directory handlers (E-204), cwd = the
+    directory holding HWUT_ROOT; once per face call, before any test (r).
+2.3 Refusals (exit 2 REFUSED), each naming the key, the command, what it
+    printed and the remedy (r):
+        no get_data section / a key missing   => hwut.sanitize.propose (V-19)
+        a command exits non-zero              (r-5)
+        revision not one line of [A-Za-z0-9._+-]
+2.4 local_changes_detect: non-empty output, after dropping lines naming
+    hwut's own records (a path through 'BOOK/'), means changes; then
+    R' = R + '+changes' (V-5). Untracked files count (r-4).
+2.5 Validator: engine/configuration gets the section's module (one file
+    per module, its keys, defaults, explanations -- 2026-11-30 rule).
+
+------------------------------------------------------------------------------
+3  THE BOOKKEEPER'S DOORS
+------------------------------------------------------------------------------
+3.1 One module owns the record files (engine/bookkeeper): path of R, read,
+    write, replace rows, header. Every reader of a verdict goes through
+    it (r-10; 16 files read verdicts today).
+3.2 A verdict query is (directory, run id, R) -> OK | FAIL | UNTESTED,
+    with report, stain, time, hwut where a row stands.
+3.3 orchestrate.py:1336's own spelling of 'GOOD/book.csv' goes; the path
+    is the Bookkeeper's (one law, one place).
+
+------------------------------------------------------------------------------
+4  THE FACES
+------------------------------------------------------------------------------
+4.1 R by default = get_data now ('+changes' where detected); '--revision
+    R' names another (V-11, V-16). '--revision' is a SOURCE word, not a
+    filter (r-8).
+4.2 '--untested' (V-17): cases without a row on R. '--fail' = FAIL on R
+    only; '--fail --untested' = the union (r-12). Both in the wish
+    module's token table; usage lines derived (2026-11-15 rule).
+4.3 hwut.run: obtains R (2.2); writes rows to BOOK/<R>.csv, or to
+    TMP/BOOK/<R>+changes.csv; selects by R's records; never writes the
+    register's verdict (there is none).
+4.4 hwut.report: verdicts of R; '[UNTESTED]' badge; RESULTS counts
+    'untested'; exit 4 INCOMPLETE where a selected case is UNTESTED,
+    winning over 1 (V-18, F-5); '--format json' per case: run id,
+    verdict, report, stain, time, hwut, revision (V-10).
+4.5 hwut.features.report: verdicts of R; a run without a row on R is
+    'untested', said on its line ('not measured on <R>'); folding as
+    ruled (o-24). '--revision' taken.
+4.6 NOTE lines (V-6), one per face call, after RESULTS:
+        NOTE: verdicts for revision=2406afd
+        NOTE: verdicts for revision=2406afd+changes
+              for clean revision: <local_changes_hint>
+4.7 hwut.sanitize.root writes get_data: the CM found (.git, .svn, .hg,
+    P4CONFIG) active, the others commented (V-7); hwut.sanitize.propose
+    has an aspect 'get_data' proposing the section where it is missing.
+4.8 Every reader of badges learns '[UNTESTED]' (bin 5b): grep before the
+    cut, list in the report.
+
+------------------------------------------------------------------------------
+6  SIGNED RECORDS (V-23 .. V-26)
+------------------------------------------------------------------------------
+6.1 'HWUT_ROOT/setup.conf', 'hwut { sign { record: "$(...)" verify:
+    "$(...)" } }': optional; where it stands both keys, each a '$( )'
+    string. Validator: VOCABULARY for an unknown or missing key, TYPE for
+    a value that is no '$( )' string; root conf only (R-108).
+    'auxiliary/signature.py' reads it (one reader of the 'hwut { }' block
+    shared with 'auxiliary/revision.py').
+6.2 THE HEADER of every record, evidence or not:
+        # hwut=<version> sources=<16 hex> revision=<R> dir=<dir> [sig=<b64>]
+    'dir' is the TEST directory relative to the root, '/'-separated, '.'
+    for the root itself. Older headers ('# hwut=<version>' alone) read.
+6.3 THE SIGNED BYTES: line 1 without ' sig=...', a newline, then every
+    following line of the file as written, each ending in '\n'. UTF-8.
+6.4 SIGNING: at every write of 'BOOK/<R>.csv' (evidence) where the root
+    states 'sign': 'bash -c <record command>' in the root, stdin = the
+    signed bytes, 120 [sec]; its stdout base64-encoded (no newline) is
+    'sig='. A failure (exit non-zero, timeout, no output) writes the
+    record without 'sig=' and keeps the first failure of the process for
+    the NOTE (V-25), printed after RESULTS by run and report.
+6.5 VERIFYING: 'bash -c <verify command>' in the root, stdin = the signed
+    bytes, environment HWUT_SIGNATURE = a temporary file holding the
+    decoded signature; exit 0 = good.
+6.6 hwut.verify: directories (default '.') and wishlist files (the
+    directories of their paths) select TEST directories; every
+    'BOOK/*.csv' but 'book.csv' below them is checked, in path order:
+        <path>  signed ok
+        <path>  signed ok -- hand-named revision: a name, not a state
+        <path>  unsigned
+        <path>  unsigned -- no 'sign' in HWUT_ROOT/setup.conf
+        <path>  signature broken -- <first line the command said>
+        <path>  context differs: revision=<X>, the file names <Y>
+        <path>  context differs: dir=<X>, the record stands in <Y>
+        <path>  no header: not a record of hwut 2
+    then 'RESULTS: <n> signed ok, <n> unsigned, <n> broken, <n> differs'.
+    Exit 0 every record signed ok; 1 any other; 2 refused (no root,
+    'sign' malformed); 3 no record selected.
+6.7 sanitize.root's template carries a commented 'sign' block (ssh-keygen).
+
+------------------------------------------------------------------------------
+5  HWUT'S OWN TREE
+------------------------------------------------------------------------------
+5.1 HWUT_ROOT/setup.conf gets get_data (git).
+5.2 One fixture-root helper (V-20) beside support/test_writing/python:
+    writes HWUT_ROOT/setup.conf with
+        get_data { revision: "fixture", local_changes_detect: "",
+                   local_changes_hint: "commit" }
+    and whatever else a page passes; the 88 pages that write setup.conf by
+    hand call it.
+5.3 72 books migrate by 1.6 in the cut that moves them; the migrated
+    BOOK/book.csv files travel in that bundle.

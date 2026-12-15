@@ -1,0 +1,2 @@
+A signing that fails leaves the record unsigned and says so after RESULTS: 'NOTE: record unsigned: 'sign.record' <why>'.
+RATIONALE B-36.

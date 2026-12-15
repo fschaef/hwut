@@ -1,0 +1,15 @@
+# vut-register 5 generation:16 apps:3 marks:0=3,1=5,2=5
+test;choice;stain;test_id;choice_id
+test-chunk_pipe.py;comment;;0;0
+;normal;;0;1
+;special;;0;2
+test-line_element.py;LineElementAnalogy;;1;0
+;LineElementEquivalencePattern;;1;1
+;LineElementNumber;;1;2
+;LineElementString;;1;3
+;NumberBand;;1;4
+test-pattern_finder.py;aggressive;;2;0
+;do;;2;1
+;dot;;2;4
+;setup;;2;2
+;tolerance_id;;2;3

@@ -15,8 +15,10 @@ DIRECTORIES                                             3 ok, 0 fail, <t>
 
 RESULTS: 3 ok, 0 fail, <t> [sec], <t> [sec] total
 |                                     ok                                     |
+NOTE: verdicts for revision=fixture
 STATUS: 0
 --- --ignore=memory_mb, enforced here
 NOTE: '--ignore=network': 'network' is NOT enforced on '<platform>'; the cases stating it run without it
 NOTE: '--ignore=memory_mb': 'memory_mb' is enforced on '<platform>'; nothing is ignored
+NOTE: verdicts for revision=fixture
 <hwut-end>

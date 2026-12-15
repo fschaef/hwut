@@ -11,7 +11,6 @@ STDOUT {
     Forgotten 3/3
 }
 GOOD {
-    book.csv
     test-two.sh--one.txt
     test-two.sh.txt
 }

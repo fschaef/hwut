@@ -82,7 +82,7 @@ mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
 printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-       > HWUT_ROOT/setup.conf
+       | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
     sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/, [0-9:]+$/, <t>/;
@@ -157,7 +157,7 @@ case "$1" in
         mkdir -p "$W/TEST"
         mkdir -p "$W/HWUT_ROOT"
         sed 's/^hwut {/hwut {\n    app_defaults { caps { timeout_sec = 1 } }/' \
-            "$WORK/HWUT_ROOT/setup.conf" > "$W/HWUT_ROOT/setup.conf"
+            "$WORK/HWUT_ROOT/setup.conf" | python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf"
         page "$W/TEST/test-slow.sh" 'title = "slow"' \
              '[ -f "$(dirname "$0")/slow" ] && sleep 2' 'echo "done"'
         page test-top.sh 'title = "top"' 'echo "top"'
@@ -283,7 +283,7 @@ PYEOF2
         W="$WORK/world"
         mkdir -p "$W/TEST"
         mkdir -p "$W/HWUT_ROOT"
-        cp "$WORK/HWUT_ROOT/setup.conf" "$W/HWUT_ROOT/setup.conf"
+        python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf" < "$WORK/HWUT_ROOT/setup.conf"
         page "$W/TEST/test-w.sh" 'choices = ["x", "y"]' 'echo "world $1"'
         page test-top.sh 'choices = ["x", "y"]' 'echo "top $1"'
         record; "$BIN/hwut.accept" --whole > /dev/null 2>&1
@@ -319,10 +319,10 @@ PYEOF2
             ran above  --label f/flows.flow ;;
         bubble-fault)
             mkdir -p "$W/HWUT_ROOT"
-            printf 'hwut {\n    no_such_key = 1\n}\n' > "$W/HWUT_ROOT/setup.conf"
+            printf 'hwut {\n    no_such_key = 1\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf"
             ran above
             mkdir -p "$W/HWUT_ROOT"
-            cp HWUT_ROOT/setup.conf "$W/HWUT_ROOT/setup.conf"
+            python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf" < HWUT_ROOT/setup.conf
             sed -i 's/^hwut {/hwut {\n    no_such_key = 1/' HWUT_ROOT/setup.conf
             ran inside
             ran above ;;
@@ -339,7 +339,7 @@ PYEOF2
             page "$WORK/$d/test-t.sh" 'choices = ["x", "y"]' 'echo "$1"'
         done
         mkdir -p "$WORK/world/HWUT_ROOT"
-        cp "$WORK/HWUT_ROOT/setup.conf" "$WORK/world/HWUT_ROOT/setup.conf"
+        python3 -m hwut.support.test_writing.python.fixture_root "$WORK/world/HWUT_ROOT/setup.conf" < "$WORK/HWUT_ROOT/setup.conf"
         cd "$WORK"
         listed() {      # <file>: what 'hwut.report.list' selects by it
             echo "== $1"; sed 's/^/   | /' "$1"

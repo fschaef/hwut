@@ -1,0 +1,21 @@
+# vut-register 5 generation:20 apps:1 marks:0=19
+test;choice;stain;test_id;choice_id
+test-support.py;bash;;0;0
+;c;;0;1
+;cpp;;0;2
+;erlang;;0;3
+;faces;;0;4
+;fortran;;0;5
+;go;;0;6
+;guile;;0;7
+;haskell;;0;8
+;java;;0;9
+;node;;0;10
+;perl;;0;11
+;powershell;;0;12
+;prolog;;0;13
+;python;;0;14
+;refused;;0;15
+;rust;;0;16
+;verilog;;0;17
+;vhdl;;0;18

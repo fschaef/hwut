@@ -42,6 +42,7 @@ sys.path.insert(0, os.path.dirname(VUT))
 
 from hwut.support.test_writing.python.hwut_vterm import (Terminal,   # noqa: E402
                                                         LibraryMissing)
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 ROW_N, COLUMN_N = 12, 100
 
@@ -54,7 +55,7 @@ def tree():
     directory = os.path.join(root, "TEST")
     os.mkdir(directory)
     os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
-    with open(os.path.join(root, "HWUT_ROOT/setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as fh:
         fh.write('hwut {\n    language-setup { bash { extensions = [".sh"] '
                  'interpreter = "bash" } }\n}\n')
     def page(body):

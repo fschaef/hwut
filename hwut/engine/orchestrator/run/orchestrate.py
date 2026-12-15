@@ -34,7 +34,7 @@ import re
 from dataclasses import dataclass, replace
 from datetime    import datetime, timezone
 
-from ...bookkeeper.api       import Bookkeeper, DirectoryBusy
+from ...bookkeeper.api       import Bookkeeper, DirectoryBusy, standing_book_path
 from ....auxiliary.directory_mutex import busy_text
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
@@ -1353,7 +1353,8 @@ def _recorded_run_tuple(directory):
             runs known to stand there without asking an application.
             None, where no book stands: the runs are not known.
     """
-    path = os.path.join(directory, "GOOD", "book.csv")
+    path = standing_book_path(directory)
+    if path is None: return None
     try:
         with open(path, encoding="utf-8") as fh:
             row_list = [line.rstrip("\n").split(";") for line in fh

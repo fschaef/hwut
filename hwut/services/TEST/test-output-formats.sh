@@ -32,7 +32,7 @@ unset NO_COLOR CI COLUMNS
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT" "$WORK/x/TEST"
-echo 'hwut { }' > "$WORK/HWUT_ROOT/setup.conf"
+echo 'hwut { }' | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
 cd "$WORK/x/TEST"
 shown() {
     sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g;
@@ -67,10 +67,12 @@ case "$1" in
         recorded
         page '{"b": [1, 2], "a": 1}' '2,b\n1,a\n' 'z'
         said hwut.run --plain | grep -E "^\\\$|END|^ +:|RESULTS"
-        grep -v "^#" GOOD/book.csv
+        grep -v "^#" BOOK/book.csv
+        cut -d';' -f1-3 BOOK/fixture.csv | tail -n +2  # the verdicts (B-35)
         page '{"b": [1, 2], "a": 1}' '2,c\n1,a\n' 'z'
         said hwut.run --plain | grep -E "^\\\$|END|^ +:|RESULTS"
-        grep -v "^#" GOOD/book.csv ;;
+        grep -v "^#" BOOK/book.csv
+        cut -d';' -f1-3 BOOK/fixture.csv | tail -n +2 ;;
     report)
         recorded
         page '{"b": [1, 2], "a": 1}' '2,c\n1,a\n' 'z'

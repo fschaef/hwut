@@ -47,6 +47,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 SYSTEM = platform.system().lower()
 
@@ -56,7 +57,7 @@ def tree(probe):
     whose 'probe:' line is 'probe'; t/TEST requires 'pwsh'."""
     root = tempfile.mkdtemp(prefix="hwut_probe_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write('hwut {\n    platform = [ { name = "local", tools = '
                  '["pwsh"] } ]\n}\n')
     with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:

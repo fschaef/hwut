@@ -35,7 +35,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    app_defaults {\n        tolerance { numeric_ratio = 0.2 }\n    }\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n    app_defaults {\n        tolerance { numeric_ratio = 0.2 }\n    }\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 for where in a b; do
     mkdir -p "$where/TEST"
     printf '#!/bin/bash\n# @hwut { title = "T" }\necho x\necho "<hwut-end>"\n' \
@@ -66,7 +66,7 @@ stray)
     $SHOW a/TEST/test-x.sh > out.txt 2>&1; echo "STATUS: $?"
     grep -vE "^ " out.txt | sed "s|$WORK|\$WORK|g"
     mkdir -p HWUT_ROOT
-    printf 'hwut {\n    tolerance { whitespace = false }\n}\n' > HWUT_ROOT/setup.conf
+    printf 'hwut {\n    tolerance { whitespace = false }\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
     rm a/TEST/hwut.conf
     echo "--- the same in the root conf"
     $SHOW a/TEST/test-x.sh > out.txt 2>&1; echo "STATUS: $?"

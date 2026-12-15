@@ -1,0 +1,7 @@
+# vut-register 5 generation:6 apps:3 marks:0=0,1=3,2=0
+test;choice;stain;test_id;choice_id
+test-html_feeder.py;;;0
+test-ui.py;potpourri;;1;0
+;structure;;1;1
+;types;;1;2
+verify_signature.sh;;;2

@@ -57,7 +57,7 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 register_of() {         # <TEST dir> -- the register, through the
                         # bookkeeper's door: the book IS the register

@@ -26,7 +26,7 @@ STDOUT {
     ----------------------------------------------------------------------
     NOMINAL -- error in GOOD file
         tree/suite/TEST
-            test-app.sh   GOOD file stands; case not in GOOD/book.csv
+            test-app.sh   GOOD file stands; case not in BOOK/book.csv
     
     ======================================================================
     
@@ -34,6 +34,7 @@ STDOUT {
     
     RESULTS: 0 ok, 1 fail
     |                                fail                                |
+    NOTE: verdicts for revision=fixture
 }
 --- after a run
 STATUS: 0
@@ -62,5 +63,6 @@ STDOUT {
     
     RESULTS: 1 ok, 0 fail
     |                                 ok                                 |
+    NOTE: verdicts for revision=fixture
 }
 <hwut-end>

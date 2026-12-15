@@ -74,7 +74,7 @@ app() {                   #  <path> <choice>...: a test printing its choice
 tree() {                  #  a fresh, accepted tree of three directories
     rm -rf "$WORK/t"; mkdir -p "$WORK/t"; cd "$WORK/t"
     mkdir -p HWUT_ROOT
-    printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+    printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
     app game/TEST/test-loop.sh   step
     app input/TEST/test-keys.sh  left right
     app render/TEST/test-screen.sh start win

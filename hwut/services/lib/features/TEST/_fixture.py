@@ -9,6 +9,7 @@ ______________________________________________________________________________
 import os
 import shutil
 import tempfile
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 _ROOT_LIST = []
 
@@ -39,7 +40,7 @@ def tree(file_db=None):
     the files of 'file_db' (path below the root -> text)."""
     root = tempfile.mkdtemp(prefix="hwut-features-", dir="/tmp")
     _ROOT_LIST.append(root)
-    write(root, "HWUT_ROOT/setup.conf", "hwut {\n}\n")
+    write(root, "HWUT_ROOT/setup.conf", fixture_root.text_of("hwut {\n}\n"))
     for path, text in (file_db or {}).items():
         write(root, path, text)
     return root

@@ -1,0 +1,46 @@
+==============================================================================
+plan/53-verdict-provenance -- THE CUTS FOR spec/53
+==============================================================================
+Each cut: built on the author's current commit, census (normal and the
+'test-*' meta pass) green on a CLEAN EXTRACTION'S FIRST PASS, bundle by
+adm/bundle.sh --self, RATIONALE entries in the cut. Behaviour before
+formatting (bin section 4). No cut before the base holds 2388850.
+
+CUT 1  get_data AND THE FIXTURE HELPER               spec 2, 4.7, 5.1, 5.2
+       config section + validator; execution and refusals; sanitize.root
+       and the 'get_data' aspect of sanitize.propose; the helper; the 88
+       pages move to it; hwut's own setup.conf. Nothing reads R yet, so
+       no verdict moves. Expected GOOD moves: pages that print setup.conf
+       or sanitize's proposal list -- each named.
+
+CUT 1  DONE 2026-12-14: bundle-fs1-get-data.sh.
+
+CUT 2  THE BOOK DIRECTORY                            spec 3.3, 5.3
+       GOOD/book.csv -> BOOK/book.csv with its verdict columns still in
+       place (behaviour-neutral move); legacy read; the nominals that
+       print or list the book. DONE 2026-12-14: bundle-fs2-book-directory.sh.
+       ASPIRANT out of the stored value moved to CUT 3, where the verdict
+       column leaves the register with it.
+
+CUT 3  VERDICTS BY REVISION                spec 1.1, 1.2-1.6, 3, 4.1-4.5
+       the record writer and the door; verdict columns leave book.csv;
+       --revision, --untested; [UNTESTED]; exit 4; json; features.report.
+       Behaviour: under the old formatting -- no NOTE line yet.
+       DONE 2026-12-14 with cut 4 in one bundle (asked):
+       bundle-fs4-verdicts-by-revision.sh. RATIONALE B-35, E-246.
+
+CUT 4  FORMATTING                                     spec 4.6, 4.8
+       the NOTE lines and the RESULTS count; 172 nominals show RESULTS:
+       every differing line classified against the rule before blessing.
+       DONE 2026-12-14, with cut 3.
+
+AFTER  the note to the book writers (new directory BOOK/, the record
+       files, get_data, [UNTESTED], --untested, --revision, exit 4), with
+       measured excerpts; README/INTERNALS of bookkeeper, run, report,
+       features, sanitize; intend/spec/plan 53 deleted, residue to the bins.
+
+CUT 5 -- SIGNED RECORDS (V-23 .. V-26, spec 6)               DONE 2026-12-14
+       auxiliary/installation.py (the digest), auxiliary/signature.py
+       (the root's 'sign'), the header's context, the validator's 'sign',
+       hwut.verify, the template's commented block; RATIONALE B-36, E-247;
+       services/TEST/test-verify.sh. Bundle: bundle-fs6-signed-records.sh.

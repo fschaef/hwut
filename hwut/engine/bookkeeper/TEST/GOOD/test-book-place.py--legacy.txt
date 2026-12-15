@@ -1,0 +1,12 @@
+## a book in GOOD/
+    GOOD/book.csv  stands
+    BOOK/book.csv  -
+## read: test-a.sh [x], test-a.sh [y]
+## after the first write
+    GOOD/book.csv  -
+    BOOK/book.csv  stands
+        | # vut-register 5 generation:2 apps:1 marks:0=2
+        | test;choice;stain;test_id;choice_id
+        | test-a.sh;x;;0;0
+        | ;y;;0;1
+<hwut-end>

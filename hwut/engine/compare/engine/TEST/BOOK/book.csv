@@ -1,0 +1,17 @@
+# vut-register 5 generation:24 apps:5 marks:0=2,1=2,2=2,3=5,4=6
+test;choice;stain;test_id;choice_id
+test-compare_line_sequence.py;info;;0;0
+;judge;;0;1
+test-compare_lines.py;info;;1;0
+;judge;;1;1
+test-compare_potpourris.py;info;;2;0
+;judge;;2;1
+test-frozen_analogy_db.py;consistency;;3;0
+;flyweight;;3;1
+;hybrid_masks;;3;2
+;immutability;;3;3
+;member_functions;;3;4
+test-line-pair-report.py;accordion;;4;0
+;exhaustion;;4;2
+;monkey;;4;3
+;visible-nothing;;4;5

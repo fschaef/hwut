@@ -1,0 +1,18 @@
+# vut-register 5 generation:21 apps:5 marks:0=2,1=5,2=4,3=3,4=2
+test;choice;stain;test_id;choice_id
+test-line-2.py;transpose;;0;0
+;visible-nothing;;0;1
+test-line-permutation.py;different;;1;0
+;different-2;;1;1
+;different-good-2;;1;2
+;different-void-2;;1;3
+;same;;1;4
+test-line.py;analogies;;2;0
+;basic;;2;1
+;special;;2;2
+;visible-nothing;;2;3
+test-line_sequence.py;nominal;;3;0
+;special;;3;1
+;subject;;3;2
+test-string.py;basic;;4;0
+;long;;4;1

@@ -47,7 +47,7 @@ mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
 printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-       > HWUT_ROOT/setup.conf
+       | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 printf 'hwut { ignore = ["mode", "flash.sh", "flashed.log", "Makefile", "app", "broken"] }\n' > hwut.conf
 #  A failed build's line is make's, and make's words differ between
@@ -82,8 +82,17 @@ cat > test-b.sh <<'EOF'
 #         choices = ["x", "y"] }
 EOF
 
-book() {         # the book's rows of test-b.sh: choice, verdict, report
-    sed -n 's/^\(test-b.sh\)\{0,1\};\([xy]\);\([a-z]*\);\([a-z-]*\);.*/    \2 \3 \4/p' GOOD/book.csv
+book() {         # test-b.sh's verdicts: choice, verdict, report -- as the
+                 # bookkeeper answers them (the revision's record, B-35)
+    python3 - <<'PY'
+from hwut.engine.bookkeeper.api import Bookkeeper
+bookkeeper = Bookkeeper(".")
+for choice in ("x", "y"):
+    entry = bookkeeper.result("test-b.sh", choice)
+    if entry is not None and entry.get("verdict") is not None:
+        print("    %s %s %s" % (choice, entry["verdict"].value,
+                                entry.get("report")))
+PY
 }
 
 run() {

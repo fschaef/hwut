@@ -7,7 +7,6 @@ NOTE: nothing was removed
     forgotten: GOOD/test-a.sh--x.link
    exit 0
 == a/TEST/GOOD holds
-book.csv
 test-a.sh--x.txt
 test-a.sh--y.txt
 <hwut-end>

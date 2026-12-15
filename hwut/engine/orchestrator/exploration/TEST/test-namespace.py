@@ -41,6 +41,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(HERE, *[".."] * 5)))
 
 from hwut.engine.orchestrator.exploration.tree_explorer import explore_tree_stream
 from hwut.engine.orchestrator.exploration.configuration_tree import KEY_TO_FIELD
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 #  EVERY KEY THE FRAMEWORK KNOWS, with a minimal well-formed value.
 VALUE_DB = {
@@ -116,7 +117,7 @@ def _verdict_in(work, place, key):
     root, directory, header = tree_of(place, VALUE_DB[key])
     if place == "header" and key == "title": header = '@hwut {\n    title = "T"\n}'
     os.makedirs(os.path.join(work, "HWUT_ROOT"), exist_ok=True)
-    open(os.path.join(work, "HWUT_ROOT/setup.conf"), "w").write(root)
+    fixture_root.write(os.path.join(work, "HWUT_ROOT/setup.conf"), root)
     if directory is not None:
         open(os.path.join(work, "t", "TEST", "hwut.conf"), "w").write(directory)
     for name in ("test-x.sh", "test-y.sh"):

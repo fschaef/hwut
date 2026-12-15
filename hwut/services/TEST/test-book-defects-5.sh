@@ -147,7 +147,7 @@ mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
 printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-       > HWUT_ROOT/setup.conf
+       | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
     sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/, [0-9:]+$/, <t>/;
@@ -552,11 +552,11 @@ PY
         mkdir -p "$WORK/HWUT_ROOT"
         printf '#! /usr/bin/env python3\n# @hwut { choices = ["x"] }\nprint("hi")\nprint("<hwut-end>")\n' > test-a.py
         chmod +x test-a.py
-        printf 'hwut {\n}\n' > "$WORK/HWUT_ROOT/setup.conf"
+        printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
         "$BIN/hwut.play" test-a.py x --plain > /dev/null 2>&1   # a nominal:
         "$BIN/hwut.accept" test-a.py x > /dev/null 2>&1        # the case runs
         for tool in '"coverage"' '["coverage", "slipcover"]' '"gcovr"' '"nosuch"'; do
-            printf 'hwut {\n    language-setup { python { extensions = [".py"] interpreter = "python3"\n        coverage = %s } }\n}\n' "$tool" > "$WORK/HWUT_ROOT/setup.conf"
+            printf 'hwut {\n    language-setup { python { extensions = [".py"] interpreter = "python3"\n        coverage = %s } }\n}\n' "$tool" | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
             echo "== coverage = $tool, no tool on PATH"
             PATH="$WORK/nocov" "$BIN/hwut.cov.run" --plain --dont-ask 2>&1 \
                 | grep -E "^ERROR|NOT MEASURABLE|not measurable \[" \
@@ -580,7 +580,7 @@ PY
         #  judges its links, no NOTE; the other faces still name it.
         mkdir -p "$WORK/editor/TEST"
         mkdir -p "$WORK/editor/HWUT_ROOT"
-        cp "$WORK/HWUT_ROOT/setup.conf" "$WORK/editor/HWUT_ROOT/setup.conf"
+        python3 -m hwut.support.test_writing.python.fixture_root "$WORK/editor/HWUT_ROOT/setup.conf" < "$WORK/HWUT_ROOT/setup.conf"
         page "$WORK/editor/TEST/test-e.sh" 'features = ["empty"] choices = ["x"]' 'echo "$1"'
         page test-t.sh 'choices = ["x"]' 'echo "$1"'
         cd "$WORK"

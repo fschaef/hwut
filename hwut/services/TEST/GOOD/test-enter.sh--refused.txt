@@ -2,38 +2,40 @@
 STATUS: 2
 STDOUT {
     REFUSED: the words name two directories: 'tree/storage/TEST' and 'tree/messaging/net/TEST'
-    usage: hwut.report.list [--fail] [--pass] [--since=<point>] [--until=<point>]
-                            [--glob <target>]... [--exclude <target>]...
-                            [--dir <glob>]... [--exclude-dir <glob>]...
-                            [--wishlist <file>]... [-l|--label <expr>]
-                            [--language=<name>]... [--requires=<tool>[,<tool>]]
-                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+    usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
+                            [--until=<point>] [--glob <target>]...
+                            [--exclude <target>]... [--dir <glob>]...
+                            [--exclude-dir <glob>]... [--wishlist <file>]...
+                            [-l|--label <expr>] [--language=<name>]...
+                            [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                            [<file-glob> [choice-glob]...] [--revision=<R>]
                             [--directory=<path>]
 }
 --- an absolute path outside '--directory'
 STATUS: 2
 STDOUT {
     REFUSED: the path '$WORK/tree/messaging/net/TEST' lies outside '--directory=tree/storage'
-    usage: hwut.report.list [--fail] [--pass] [--since=<point>] [--until=<point>]
-                            [--glob <target>]... [--exclude <target>]...
-                            [--dir <glob>]... [--exclude-dir <glob>]...
-                            [--wishlist <file>]... [-l|--label <expr>]
-                            [--language=<name>]... [--requires=<tool>[,<tool>]]
-                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+    usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
+                            [--until=<point>] [--glob <target>]...
+                            [--exclude <target>]... [--dir <glob>]...
+                            [--exclude-dir <glob>]... [--wishlist <file>]...
+                            [-l|--label <expr>] [--language=<name>]...
+                            [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                            [<file-glob> [choice-glob]...] [--revision=<R>]
                             [--directory=<path>]
 }
 --- the same, on 'hwut.run'
 STATUS: 2
 STDOUT {
     REFUSED: the path '$WORK/tree/messaging/net/TEST' lies outside '--directory=tree/storage'
-    usage: hwut.run [--fail] [--pass] [--since=<point>] [--until=<point>]
-                    [--glob <target>]... [--exclude <target>]... [--dir <glob>]...
-                    [--exclude-dir <glob>]... [--wishlist <file>]...
-                    [-l|--label <expr>] [--language=<name>]...
-                    [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
-                    [<file-glob> [choice-glob]...] [--no-store] [--timing]
-                    [--jobs=<n>] [--strategy=<name>] [--deterministic]
-                    [--lenient=<stage[,stage]>]
+    usage: hwut.run [--fail] [--untested] [--pass] [--since=<point>]
+                    [--until=<point>] [--glob <target>]... [--exclude <target>]...
+                    [--dir <glob>]... [--exclude-dir <glob>]...
+                    [--wishlist <file>]... [-l|--label <expr>]
+                    [--language=<name>]... [--requires=<tool>[,<tool>]]
+                    [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                    [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
+                    [--deterministic] [--lenient=<stage[,stage]>]
                     [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
                     [--show-timing] [--show-jobs] [--show-details]
                     [--no-failure-summary] [--brief] [--log <file>]

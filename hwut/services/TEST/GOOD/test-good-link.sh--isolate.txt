@@ -13,5 +13,7 @@ c/TEST/GOOD/test-a.sh--x.link -> b/TEST/GOOD/test-a.sh--x.txt
    exit 0
 == b and c pass
 RESULTS: 2 ok, 0 fail, <t> [sec], <t> [sec] total
+NOTE: verdicts for revision=fixture
 RESULTS: 2 ok, 0 fail, <t> [sec], <t> [sec] total
+NOTE: verdicts for revision=fixture
 <hwut-end>

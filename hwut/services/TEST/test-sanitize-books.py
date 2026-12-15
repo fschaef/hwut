@@ -19,17 +19,20 @@ ASPIRANT with no nominal is not a disagreement (B-14); nor is a nominal
 the book knows by a run's verdict, since the book dates no acceptance
 (B-25).
 
-    disagree     one fixture holds both disagreements:
-                   test-reg.py     the book says aspirant, a nominal
-                                   stands
+    disagree     one fixture holds the disagreement
                    test-nom.py     a nominal, and no entry in the book
-                 and each is proposed once, under its kind; beside them
+                 proposed once, under its kind; beside it
+                   test-reg.py     registered, a nominal placed later:
+                                   accepted, its verdict the revision's
+                                   to measure -- since intend/53 V-14 the
+                                   book says no aspirant (MEASURED before,
+                                   2388850: 'BOOK STALE', the kind retired)
                    test-book.py    a nominal, booked by a run
                    test-asp.py     an aspirant, no nominal
                  are agreement, and not proposed.
     agree        the same directory after 'hwut.accept': nothing
                  proposed.
-    apply_books  the proposal applied: each disagreement booked, nothing
+    apply_books  the proposal applied: the disagreement booked, nothing
                  in GOOD/ moved, the aspirant still an aspirant; proposed
                  again, nothing.
 ______________________________________________________________________________
@@ -157,9 +160,10 @@ def test_disagree():
                and all(text.startswith("#") or text.startswith("book ")
                        for text in line_list[head:line_list.index(command)])
     ok = _check([
-        (len(finding_list) == 2, "two commands"),
-        (under("BOOK STALE", "book test-reg.py"),
-         "the book stale: it says aspirant, and a nominal stands"),
+        (len(finding_list) == 1, "one command"),
+        (not any("test-reg.py" in text for text in finding_list),
+         "registered with a nominal is no disagreement: the book says no "
+         "aspirant (intend/53 V-14)"),
         (under("BOOK BEHIND", "book test-nom.py"),
          "the book behind: a nominal, and no entry"),
         (not any("test-asp.py" in text for text in finding_list),
@@ -224,11 +228,11 @@ def test_apply_books():
     book = Bookkeeper(test)
     ok = _check([
         (sum(1 for text in said if text.startswith(" book ")
-             and text.endswith("[DONE]")) == 2, "two booked"),
+             and text.endswith("[DONE]")) == 1, "one booked"),
         (good_db() == before, "nothing in GOOD/ moved"),
         (all((book.result(t, None) or {}).get("verdict")
              is E_TestVerdict.PASS
-             for t in ("test-reg.py", "test-nom.py")),
+             for t in ("test-nom.py",)),
          "each is booked as accepted"),
         ((book.result("test-asp.py", None) or {}).get("verdict")
          is E_TestVerdict.ASPIRANT, "the aspirant is still an aspirant"),

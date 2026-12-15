@@ -119,6 +119,10 @@ ROOT_CONF_ONLY_REASON_DB = {
                       " (intend/26 o-53)",
     "feature_source": "a project's feature ids stand in ONE file, named "
                       "by its root (spec/47 1.1)",
+    "get_data":       "a run names ONE revision, the root's: every "
+                      "record of the run carries it (intend/53 V-4)",
+    "sign":           "a record of verdicts is signed by the root's "
+                      "command, one for the tree (intend/53 V-23)",
 }
 
 
@@ -139,7 +143,9 @@ KEY_OF_FIELD = {"variant_db":     "variant_group",
                 "language_setup": "language-setup",
                 "platform_tuple": "platform",
                 "requires_tuple": "requires",
-                "feature_source": "features.source"}
+                "feature_source": "features.source",
+                "get_data":       "get_data",
+                "sign":           "sign"}
 
 #  THE BOUNDARY OF THE ASCENT, and the most dominant configuration
 #  there is. It plays BOTH ROLES: it is READ like any other conf --

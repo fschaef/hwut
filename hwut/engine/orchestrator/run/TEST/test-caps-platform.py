@@ -66,6 +66,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 1\n"
              "        platform { local { timeout_sec = 10 } } } }\n}\n")
@@ -77,7 +78,7 @@ def tree(header_caps, root_conf=ROOT_CONF):
     states 'header_caps' (nothing where empty)."""
     root = tempfile.mkdtemp(prefix="hwut_caps_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write(root_conf)
     os.makedirs(os.path.join(root, "TEST", "GOOD"))
     with open(os.path.join(root, "TEST", "test-slow.sh"), "w") as fh:

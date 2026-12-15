@@ -224,6 +224,10 @@ class CContext:
             where = os.path.join(sanitize.shown(self.base, standing),
                                  _boundary.ROOT_CONF_NAME)
             if os.path.normpath(standing) == directory:
+                #  A ROOT WITHOUT 'get_data' IS COMPLETED (intend/53 V-19):
+                #  the block of the repository found, nothing else moved.
+                if _boundary.get_data_lacking_f(directory):
+                    return self._get_data_written(directory)
                 return CDone(E_Done.NOTHING, "a root stands: '%s'" % where)
             #  BELOW A ROOT (RQ-1; intend/45 R-3; D-89, 2026-11-22): an
             #  inner root cuts a project out of the tree -- never written.
@@ -232,6 +236,20 @@ class CContext:
                          "root below a root is a project of its own, never "
                          "run from above" % where)
         return self._root_written(directory)
+
+    def _get_data_written(self, directory):
+        """RETURN: CDone, DONE where the 'get_data' block of the repository
+                   found was entered into the standing root conf of
+                   'directory'; REFUSED where it cannot be written, FAULT
+                   where writing failed."""
+        from ... import _boundary
+        if not _boundary.writeable_f(os.path.join(directory, "HWUT_ROOT")):
+            return CDone(E_Done.REFUSED, "no write access")
+        try:
+            _boundary.get_data_entered(directory)
+        except (OSError, ValueError) as error:
+            return CDone(E_Done.FAULT, str(error))
+        return CDone(E_Done.DONE)
 
     def _root_written(self, directory):
         """RETURN: CDone, DONE where the template 'HWUT_ROOT/setup.conf' was
@@ -339,7 +357,8 @@ class CContext:
         target    = self.path_of(word)
         if os.path.isdir(directory):
             return CDone(E_Done.REFUSED, "the directory stands: nothing moved")
-        if not os.path.isfile(os.path.join(target, "GOOD", "book.csv")):
+        from ....engine.bookkeeper.api import standing_book_path
+        if standing_book_path(target) is None:
             return CDone(E_Done.REFUSED,
                          "no book stands in the directory named")
         if roster.root_of(target) != tree_root:

@@ -88,12 +88,22 @@ DOOR engine/bookkeeper/api
 #  'home = "hwut"' in 'support/test_writing/LANGUAGES.conf', and that
 #  nothing of hwut names another port is 'adm/support_layout.py' (E-216).
 SEALED auxiliary
-SEALED support/test_writing
+
+#  THE TEST-WRITING SUPPORT RESTS ON 'auxiliary' FOR ONE MODULE (ruled
+#  2026-12-14): the HOCON parser hwut reads its own conf with stands in
+#  'auxiliary/hwut_hocon.py', and the Python port offers it to test
+#  authors by its PACKAGE NAME ('python/hwut_hocon.py' binds the one
+#  module object) -- never a path a moved directory could mislead. No
+#  cycle: 'auxiliary' is sealed and reaches nothing. Stated at both
+#  depths the check is read with: at depth 1 'support' is one component.
+support              -> auxiliary
+support/test_writing -> auxiliary
 
 #  THE ADMINISTRATION reads with the foundation: 'adm/support_layout.py'
-#  parses 'LANGUAGES.conf' with the Python port's HOCON parser, and the
+#  parses 'LANGUAGES.conf' with the HOCON parser of 'auxiliary', and the
 #  package is built from what it says (E-216).
 adm*                -> support/test_writing
+adm*                -> auxiliary
 adm/packaging       -> adm
 
 #  THE ENGINE rests on the foundation, and its parts rest on one

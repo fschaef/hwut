@@ -7,5 +7,6 @@ $ hwut.run --exclude-platform linux --exclude-dir xyz --exclude test-h.sh --excl
        +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
        '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
     RESULTS: 2 ok, 0 fail, 3 skip
+    NOTE: verdicts for revision=fixture
 SUCCESS: refused before the run, named; outside the wish silent.
 <hwut-end>

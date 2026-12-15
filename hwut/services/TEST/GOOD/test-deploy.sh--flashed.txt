@@ -7,6 +7,7 @@ START test-b.sh  x
 END   :          x ................................................. [OK]
       :          y ................................................. [OK]
 RESULTS: 2 ok, 0 fail, <t> [sec], <t> [sec] total
+NOTE: verdicts for revision=fixture
 exit: 0
 flash calls: 1
 <hwut-end>

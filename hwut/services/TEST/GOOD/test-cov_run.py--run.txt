@@ -19,7 +19,7 @@ $ hwut.cov.run -o <out>
     | ------------------------------------------------------------------------------
     | SETUP -- no coverage run possible
     |     suite/TEST
-    |         test-new.py       no run id in GOOD/book.csv; accept first
+    |         test-new.py       no run id in BOOK/book.csv; accept first
     | 
     | RUN -- application did not testify
     |     suite/TEST
@@ -64,7 +64,7 @@ $ hwut.cov.run -o <out>
   OK  : a registered choice that left an artefact is the ONE test run of the output
   OK  : and the source it reached has its coverage file, under its path from the root
   OK  : no per-case record is left in 'TMP/store'
-  OK  : 'GOOD/book.csv' did not move by a byte
+  OK  : 'BOOK/book.csv' did not move by a byte
   OK  : and holds no coverage token
   OK  : the exit status says a case is without a record
 SUCCESS: the tool runs the application; the output directory is the whole product.

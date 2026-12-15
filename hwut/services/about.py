@@ -74,29 +74,14 @@ def about_line_list():
 
 def source_checksum():
     """RETURN: str, '<n> files, sha256 <16 hex digits>' -- the reference
-               of THIS installation's source: every '*.py' of the
-               package and every launcher in 'bin/', test directories
-               left out, each by its path from the package and its
-               bytes, in sorted order. Two installations that print the
-               same line run the same source.
+               of THIS installation's source (auxiliary/installation.py):
+               every '*.py' of the package and every launcher in 'bin/',
+               test directories left out. Two installations that print
+               the same line run the same source; every record of a
+               verdict names it ('sources=', intend/53 V-24).
     """
-    import hashlib
-    root      = package_directory()
-    path_list = []
-    for directory, name_list, file_list in os.walk(root):
-        name_list[:] = sorted(n for n in name_list
-                              if n not in ("TEST", "__pycache__")
-                              and not n.startswith("."))
-        launcher_f = os.path.basename(directory) == "bin"
-        path_list.extend(os.path.join(directory, f) for f in sorted(file_list)
-                         if f.endswith(".py")
-                         or (launcher_f and f.startswith("hwut")))
-    digest = hashlib.sha256()
-    for path in path_list:
-        digest.update(os.path.relpath(path, root).encode("utf-8") + b"\0")
-        with open(path, "rb") as fh: digest.update(fh.read())
-        digest.update(b"\0")
-    return "%d files, sha256 %s" % (len(path_list), digest.hexdigest()[:16])
+    from ..auxiliary.installation import source_digest
+    return "%d files, sha256 %s" % source_digest()
 
 
 def main(argv=None, write=None):

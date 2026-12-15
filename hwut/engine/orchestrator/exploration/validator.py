@@ -21,13 +21,14 @@ import os
 import re
 
 from .fault         import Fault, E_FaultKind
-from ....support.test_writing.python.hwut_hocon import (ScalarNode,
+from ....auxiliary.hwut_hocon import (ScalarNode,
                                                       ListNode,
                                                       ObjectNode)
 from ...bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
 from ...compare.api import constraint_fault_of
 from ...              import platforms
 from .configuration_tree import (NO_LIMIT, TestParameters, TestAppSpec, DirectorySpec,
+                                 CGetData,
                             LanguageSetup, Build, Deploy, Caps, Tolerance, DiffDisplayParameters, Target, E_Origin,
                             KEY_TO_FIELD, ROOT_ONLY_KEY_SET, Variant,
                             BUILD_FRAMEWORK_TUPLE)
@@ -54,7 +55,8 @@ _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "ignore", "admit", "collision",
                        "dependency", "app_defaults", "language-setup",
                        "apps", "procsitter", "free_disk_min_mb",
-                       "platform", "requires", "features")
+                       "platform", "requires", "features", "get_data",
+                       "sign")
 
 
 #  THE BOOK'S NAME LAW (bookkeeper B-7, B-8), ASKED FOR AND NOT COPIED.
@@ -277,6 +279,16 @@ def validate_conf(hwut_node, file):
             value, source = _feature_names(entry, file, fault_list)
             if value is not None:  field_db["feature_name_db"] = value
             if source is not None: field_db["feature_source"]  = source
+        elif entry.key == "get_data":
+            #  HOW THE PROJECT'S CONFIGURATION MANAGEMENT IS ASKED (intend/53
+            #  V-4): the root's alone.
+            value = _get_data(entry, file, fault_list)
+            if value is not None: field_db["get_data"] = value
+        elif entry.key == "sign":
+            #  WHO SIGNS A RECORD OF VERDICTS (intend/53 V-23): the root's
+            #  commands, never a key hwut holds.
+            value = _sign(entry, file, fault_list)
+            if value is not None: field_db["sign"] = value
         elif entry.key == "variant_group":
             value = _variant_group(entry, file, fault_list)
             if value is not None: field_db["variant_db"] = value
@@ -303,6 +315,109 @@ def validate_conf(hwut_node, file):
 
 _FEATURE_NAME_RE  = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 _FEATURE_VALUE_RE = re.compile(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*\Z")
+
+
+#  THE KEYS OF 'get_data { }' (intend/53 V-4) are the revision service's
+#  ('auxiliary/revision.py'), asked, not copied.
+from ....auxiliary.revision import GET_DATA_KEY_TUPLE          # noqa: E402
+
+
+def _get_data(entry, file, fault_list):
+    """
+    RETURN: CGetData, what 'get_data { revision: ... local_changes_detect:
+                ... local_changes_hint: ... }' states, if success;
+            None, else -- a fault recorded: not a block, an unknown key, a
+                value that is not a string, a key missing.
+    """
+    usage = ("'get_data { revision: \"$(git rev-parse HEAD)\"  "
+             "local_changes_detect: \"$(git status --porcelain)\"  "
+             "local_changes_hint: \"...\" }' => hwut.sanitize.propose")
+    if not isinstance(entry.node, ObjectNode):
+        fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                _position_of(entry.node, entry), usage))
+        return None
+    value_db, faulty_f = {}, False
+    for item in entry.node.entry_list:
+        if item.key not in GET_DATA_KEY_TUPLE:
+            fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
+                                    item.key_position,
+                                    "'get_data.%s': %s" % (item.key, usage)))
+            faulty_f = True
+            continue
+        value = item.node.value if isinstance(item.node, ScalarNode) \
+                else None
+        if not isinstance(value, str):
+            fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                    item.key_position,
+                                    "'get_data.%s' is a string: %s"
+                                    % (item.key, usage)))
+            faulty_f = True
+            continue
+        value_db[item.key] = value
+    missing_list = [key for key in GET_DATA_KEY_TUPLE if key not in value_db]
+    if missing_list:
+        fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
+                                _position_of(entry.node, entry),
+                                "'get_data' lacks %s: %s"
+                                % (", ".join("'%s'" % key
+                                             for key in missing_list),
+                                   usage)))
+        return None
+    if faulty_f: return None
+    return CGetData(**value_db)
+
+
+#  THE KEYS OF 'sign { }' (intend/53 V-23) are the signature service's.
+from ....auxiliary.signature import SIGN_KEY_TUPLE              # noqa: E402
+from ....auxiliary.revision  import command_of                  # noqa: E402
+
+
+def _sign(entry, file, fault_list):
+    """
+    RETURN: dict, 'record' and 'verify' -> the command line each
+                '$( ... )' of 'sign { }' states, if success;
+            None, else -- a fault recorded: not a block, an unknown key, a
+                value that is no '$( ... )' string, a key missing.
+    """
+    usage = ("'sign { record: \"$(ssh-keygen -Y sign -q -f <key> -n "
+             "hwut-record)\"  verify: \"$(ssh-keygen -Y verify -f "
+             "<signers> -I <identity> -n hwut-record -s "
+             "\\\"$HWUT_SIGNATURE\\\")\" }'")
+    if not isinstance(entry.node, ObjectNode):
+        fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                _position_of(entry.node, entry), usage))
+        return None
+    command_db, faulty_f = {}, False
+    for item in entry.node.entry_list:
+        if item.key not in SIGN_KEY_TUPLE:
+            fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
+                                    item.key_position,
+                                    "'sign.%s': %s" % (item.key, usage)))
+            faulty_f = True
+            continue
+        value   = item.node.value if isinstance(item.node, ScalarNode) \
+                  else None
+        command = command_of(value) if isinstance(value, str) else None
+        if not command:
+            fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                    item.key_position,
+                                    "'sign.%s' is a '$( ... )' string -- a "
+                                    "fixed value signs nothing: %s"
+                                    % (item.key, usage)))
+            faulty_f = True
+            continue
+        command_db[item.key] = command
+    missing_list = [key for key in SIGN_KEY_TUPLE if key not in command_db]
+    if missing_list:
+        fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
+                                _position_of(entry.node, entry),
+                                "'sign' lacks %s: %s"
+                                % (", ".join("'%s'" % key
+                                             for key in missing_list),
+                                   usage)))
+        return None
+    if faulty_f: return None
+    return command_db
 
 
 def _feature_names(entry, file, fault_list):

@@ -1,0 +1,4 @@
+STATUS: 1
+    TEST/BOOK/r1.csv  signature broken -- exited 1
+    RESULTS: 0 signed ok, 0 unsigned, 1 broken, 0 differs
+<hwut-end>

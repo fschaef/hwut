@@ -5,13 +5,19 @@ PURPOSE: THE 'hwut.report' COMMAND LINE -- what the RESULT DATABASES
          hold, rendered for somebody else.
 
 IT READS THE BOOKS, NOT A RUN. A report may be asked of a run that
-happened yesterday, and only 'GOOD/book.csv' remembers it. So
-this face explores the tree for its SHAPE -- which applications, which
-choices, what they are called -- and asks each directory's book for the
-VERDICT. A case whose GOOD file does not stand fails, 'no GOOD file'
-(display D-32), as it does in the run; a case with a GOOD file the book
-has never seen fails 'not in book' (display D-37) -- a NOMINAL failure,
-healed by a run or by 'hwut.sanitize'.
+happened yesterday, and only the record of its revision remembers it
+('BOOK/<revision>.csv', intend/53). So this face explores the tree for
+its SHAPE -- which applications, which choices, what they are called --
+and asks each directory's book for the VERDICT ON THE REVISION: the
+revision of now ('get_data' in 'HWUT_ROOT/setup.conf'), or the one
+'--revision=<R>' names. A case the book knows and that revision holds no
+verdict for is '[UNTESTED]' -- not a failure, but the report then exits
+4 INCOMPLETE (V-16, V-18): 'hwut.report --revision=<R>' exits 0 only
+where every selected case was measured on R and stood. A case whose
+GOOD file does not stand fails, 'no GOOD file' (display D-32), as it
+does in the run; a case with a GOOD file the book has never seen fails
+'not in book' (display D-37) -- a NOMINAL failure, healed by a run or by
+'hwut.sanitize'.
 
 WHAT THE RUN FAILS WITHOUT BOOKING IT IS ASKED OF THE TREE (E-128):
 every failure 'hwut.run' counts appears here too. A header that does
@@ -64,6 +70,8 @@ EXIT STATUS (E-1, services/_exit.py):
     1  a case the wish selected did not stand
     2  the command line cannot be read
     3  the command line reads, and selects nothing
+    4  a case the wish selected was not measured on the revision read
+       ('[UNTESTED]'); wins over 1 (intend/53 V-18)
 ______________________________________________________________________________
 """
 import json
@@ -83,12 +91,13 @@ from ..engine.orchestrator.run.orchestrate import (unstood_tuple,
                                                     roster_gone_tuple,
                                                     GONE_NODE_NAME)
 from ..engine.orchestrator.plan.confinement import uncapped_of
+from   hwut.auxiliary import revision
 from .lib.labels import view_at
 from .lib.labels._file import LabelFileError
 from   hwut.engine.orchestrator.exploration.tree_explorer \
                                                      import (RootConfMissing,
                                                              root_conf_directory)
-from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP,
+from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP, REVISION_USAGE_TOKEN,
                                                              WishError,
                                                              parse_wish,
                                                              with_targets)
@@ -118,7 +127,8 @@ WIDTH_MINIMUM  = 40
 PARSER = face_parser("hwut.report", "Print the page of the last results.",
                      word_help="a test, a test and a choice, a file glob "
                                "and a choice glob",
-                     word_metavar="[<file-glob> [choice-glob]...]")
+                     word_metavar="[<file-glob> [choice-glob]...]",
+                     shared_token_tuple=(REVISION_USAGE_TOKEN,))
 PARSER.add_argument("--format", default="traditional", metavar="name")
 PARSER.add_argument("--out", default=None)
 PARSER.add_argument("--width", default=None, metavar="n")
@@ -210,8 +220,15 @@ class CRow:
         then the recorded report, then the plain absence."""
         if self.stain_repeat_n is not None: return "unstable"
         if self.verdict is None:     return "not in book"
+        if _untested_f(self.verdict): return "untested"
         if self.verdict is E_TestVerdict.ASPIRANT: return "aspirant"
         return self.report or "failed"
+
+
+def _untested_f(verdict):
+    """RETURN: bool, True where 'verdict' -- the enum, or its plain
+    stand-in rebuilt from a Row -- is UNTESTED (intend/53 V-16)."""
+    return verdict is not None and str(verdict) == E_TestVerdict.UNTESTED.value
 
 
 def _json_verdict(verdict):
@@ -223,7 +240,8 @@ def _json_verdict(verdict):
             None, where the book never saw the case.
     """
     if verdict is None:                     return None
-    if verdict is E_TestVerdict.ASPIRANT:   return str(verdict)
+    if verdict in (E_TestVerdict.ASPIRANT,
+                   E_TestVerdict.UNTESTED): return str(verdict)
     return verdict.passed_f
 
 
@@ -491,6 +509,12 @@ def entry_stream_of(root, wish, silent_db=None, reach=None):
             #  A GOOD FILE STANDS AND THE BOOK NEVER SAW THE CASE: a
             #  NOMINAL failure by its name, 'not in book' (D-37) -- not
             #  a wordless '[FAIL]'.
+            #  KNOWN, AND NOT MEASURED ON THE REVISION ASKED (intend/53
+            #  V-16): '[UNTESTED]' -- never a failure.
+            elif verdict is None \
+                 and bookkeeper.registered_f(test, case.choice):
+                verdict, report = E_TestVerdict.UNTESTED, \
+                    "not measured on %s" % bookkeeper.record_place().name
             elif verdict is None \
                  and bookkeeper.stain(test, case.choice) is None:
                 verdict, report = E_TestVerdict.FAIL, "not-in-book"
@@ -609,6 +633,7 @@ def hint_token_of(row):
     """
     if row.stain_repeat_n is not None:        return "unstable"
     if row.verdict is E_TestVerdict.ASPIRANT: return "unaccepted"
+    if _untested_f(row.verdict): return None
     if row.verdict is None:                   return None
     return row.report
 
@@ -689,14 +714,16 @@ def traditional_line_tuple(entry_list, width, color_f=False):
     to the full width first, or the background would stop where the
     text does and the block would read as a ragged stripe.
     """
-    def verdict_of(good_f, word=None):
+    def verdict_of(good_f, word=None, untested_f=False):
         """RETURN: (str, str), the verdict's PLAIN text (what the
                    layout measures) and what is printed for it -- with
                    'word', the reason before '[FAIL]' (display D-31),
                    set off from the dots by a blank, plain, the badge
-                   alone painted.
+                   alone painted. '[UNTESTED]' where 'untested_f'
+                   (intend/53 V-16).
         """
-        text  = "[OK]" if good_f else "[FAIL]"
+        text  = "[OK]" if good_f else "[UNTESTED]" if untested_f \
+                else "[FAIL]"
         badge = painted(text, ANSI_OK if good_f else ANSI_FAIL, color_f)
         if word is None: return text, badge
         return " %s %s" % (word, text), " %s %s" % (word, badge)
@@ -738,7 +765,8 @@ def traditional_line_tuple(entry_list, width, color_f=False):
                     else "%s %s" % (shown, row.choice)) + " "
             text, shown = verdict_of(row.good_f,
                                      None if row.good_f
-                                     else reason_word_of(row))
+                                     else reason_word_of(row),
+                                     _untested_f(row.verdict))
             yield leader_line(left, text, width, 8, shown=shown)
         if not row_list:
             yield "    (no case selected here)"
@@ -755,8 +783,11 @@ def traditional_line_tuple(entry_list, width, color_f=False):
         #  CASES ARE COUNTED (run O-64): an extra file's row is its
         #  case's, whose verdict is the AND.
         case_list = [row for row in row_list if not row.file_row_f]
-        fail_n = sum(1 for row in case_list if not row.good_f)
-        text, shown = verdict_of(not fail_n)
+        untested_n = sum(1 for row in case_list if _untested_f(row.verdict))
+        fail_n = sum(1 for row in case_list if not row.good_f
+                     and not _untested_f(row.verdict))
+        text, shown = verdict_of(not fail_n and not untested_n, None,
+                                 not fail_n and untested_n)
         #  PADDED BY HAND, not by '%-8s': the width belongs to the
         #  plain text, and 'shown' may carry escapes that '%-8s' would
         #  count as columns.
@@ -940,9 +971,17 @@ def json_text_of(entry_list):
                            "stained": row.stain is not None,
                            "when":    row.when or None}
                           for row in row_list]})
+    #  WHICH REVISION, WHICH TOOL (intend/53 V-10): the record read, and
+    #  the hwut that reads it.
+    from hwut.adm import version as _version
+    document["revision"] = revision.read_name()
+    document["hwut"]     = _version.string
+    document["untested_n"] = sum(1 for _, _, r in entry_list
+                                 for row in r if _untested_f(row.verdict))
     document["test_n"] = sum(len(r) for _, _, r in entry_list)
     document["fail_n"] = sum(1 for _, _, r in entry_list
-                             for row in r if not row.good_f)
+                             for row in r if not row.good_f
+                             and not _untested_f(row.verdict))
     return json.dumps(document, indent=2, sort_keys=True)
 
 
@@ -1008,6 +1047,7 @@ class Tally:
     block_n:  int = 0
     row_n:    int = 0
     fail_n:   int = 0
+    untested_n: int = 0          # intend/53 V-16: not measured on the revision
     subtle_n: int = 0            # D-34: failing rows 'hwut.help' explains
     empty_f:  bool = False
     silent_db:    dict  = None   # X-SILENT: explored directory, as seen
@@ -1124,6 +1164,9 @@ def do(request, sink):
     if not os.path.isdir(directory):
         raise Refused("REFUSED: the directory '%s' does not exist" % directory)
     try:
+        #  THE REVISION, ONCE (intend/53 V-4, V-19): a root that cannot
+        #  say it is refused.
+        revision.obtain(root_conf_directory(os.path.abspath(directory)))
         silent_db = {}
         #  A GLOB THE SILENCE SWALLOWED WHOLE IS SAID (E-21): the reach
         #  is complete when the stream is exhausted, and read then.
@@ -1141,23 +1184,29 @@ def do(request, sink):
             return Tally(empty_f=True,
                          silent_db=silent_db,
                          warning_tuple=reach.warning_tuple())
-        block_n = row_n = fail_n = subtle_n = 0
+        block_n = row_n = fail_n = subtle_n = untested_n = 0
         for where, title, row_list in itertools.chain(held_list, stream):
             block = Block(where, title,
                           tuple(_row_of(row) for row in row_list),
                           tuple(getattr(row_list, "when_tuple", ())))
             block_n += 1
             row_n   += len(block.row_tuple)
-            fail_n  += sum(1 for row in row_list if not row.good_f)
+            untested_n += sum(1 for row in row_list
+                              if _untested_f(row.verdict))
+            fail_n  += sum(1 for row in row_list if not row.good_f
+                           and not _untested_f(row.verdict))
             subtle_n += sum(1 for row in row_list
                             if not row.good_f
                             and reason_word_of(row) is not None)
             sink(block)
         return Tally(block_n=block_n, row_n=row_n, fail_n=fail_n,
+                     untested_n=untested_n,
                      subtle_n=subtle_n, silent_db=silent_db,
                      warning_tuple=reach.warning_tuple())
     except RootConfMissing as error:
         raise Refused("REFUSED: %s" % error) from error
+    except revision.RevisionRefused as error:
+        raise Refused(str(error)) from error
     except SelectionError as error:
         raise Refused("REFUSED: %s" % error) from error
     except LabelFileError as error:
@@ -1183,7 +1232,7 @@ def main(argv=None, write=None):
         return E_ExitCode.OK
 
     try:
-        wish, rest_list = parse_wish(argv)
+        wish, rest_list = parse_wish(argv, revision_f=True)
     except WishError as error:
         write_refusal(write, "REFUSED: %s" % error, USAGE)
         return E_ExitCode.REFUSED
@@ -1280,12 +1329,16 @@ def main(argv=None, write=None):
         if tally.subtle_n:
             write("")
             write(HELP_HINT_STR)
-        line_list = results_line_list(tally.row_n - tally.fail_n,
+        line_list = results_line_list(tally.row_n - tally.fail_n
+                                      - tally.untested_n,
                                       tally.fail_n, width_of(width, tty_f),
-                                      CInk(color_f))
+                                      CInk(color_f),
+                                      untested_n=tally.untested_n)
         if not line_list: return
         write("")
         for line in line_list: write(line)
+        #  WHICH REVISION'S VERDICTS WERE READ (intend/53 V-6).
+        for line in revision.note_line_list(): write(line)
     def warn():
         """RETURN: None. THE SWALLOWED GLOB (E-21), under the
         wallflowers' own rule: never inside a machine format on stdout."""
@@ -1318,6 +1371,10 @@ def main(argv=None, write=None):
                   % (out_name, format_name, len(line_list)))
             warn()
             remind()
+    #  A SELECTED CASE NOT MEASURED ON THE REVISION: the result says less
+    #  than was asked -- INCOMPLETE, winning over FAULT as in the run
+    #  (intend/53 V-18; F-5).
+    if tally.untested_n: return E_ExitCode.INCOMPLETE
     return E_ExitCode.FAULT if tally.fail_n else E_ExitCode.OK
 
 

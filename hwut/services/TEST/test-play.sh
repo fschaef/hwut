@@ -64,7 +64,7 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 face() {                # <args...> -- status, stdout, stderr
     $FACE "$@" --plain > out.txt 2> err.txt

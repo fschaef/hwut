@@ -29,6 +29,7 @@ STDOUT {
     
     RESULTS: 1 ok, 1 fail
     |             ok              |            fail            |
+    NOTE: verdicts for revision=fixture
 }
 --- 100 columns
 STATUS: 1
@@ -61,5 +62,6 @@ STDOUT {
     
     RESULTS: 1 ok, 1 fail
     |                       ok                        |                      fail                      |
+    NOTE: verdicts for revision=fixture
 }
 <hwut-end>

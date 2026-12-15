@@ -4,20 +4,30 @@ END   :          a ................................................. [OK]
       :          a//result.json (comparator: json) ................. [OK]
       :          a//x.bin (comparator: bytes) ...................... [OK]
 RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
-test;choice;verdict;report;stain;test_id;choice_id
-test-w.sh;a;true;ok;;0;0
-;a//data.csv;true;ok
-;a//result.json;true;ok
-;a//x.bin;true;ok
+test;choice;stain;test_id;choice_id
+test-w.sh;a;;0;0
+;a//data.csv
+;a//result.json
+;a//x.bin
+run;verdict;report
+0.0;true;ok
+0.0//data.csv;true;ok
+0.0//result.json;true;ok
+0.0//x.bin;true;ok
 $ hwut.run --plain [exit 1]
 END   :          a ............................................... [FAIL]
       :          a//data.csv (comparator: csv) ................... [FAIL]
       :          a//result.json (comparator: json) ................. [OK]
       :          a//x.bin (comparator: bytes) ...................... [OK]
 RESULTS: 0 ok, 1 fail, <t> [sec], <t> [sec] total
-test;choice;verdict;report;stain;test_id;choice_id
-test-w.sh;a;false;not-equivalent-with-nominal;;0;0
-;a//data.csv;false;not-equivalent-with-nominal
-;a//result.json;true;ok
-;a//x.bin;true;ok
+test;choice;stain;test_id;choice_id
+test-w.sh;a;;0;0
+;a//data.csv
+;a//result.json
+;a//x.bin
+run;verdict;report
+0.0;false;not-equivalent-with-nominal
+0.0//data.csv;false;not-equivalent-with-nominal
+0.0//result.json;true;ok
+0.0//x.bin;true;ok
 <hwut-end>

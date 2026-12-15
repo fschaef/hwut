@@ -23,7 +23,7 @@ $ hwut.cov.run -o <out>
     | ------------------------------------------------------------------------------
     | SETUP -- no coverage run possible
     |     suite/TEST
-    |         test-new.py          no run id in GOOD/book.csv; accept first
+    |         test-new.py          no run id in BOOK/book.csv; accept first
     | 
     | RUN -- application did not testify
     |     suite/TEST
@@ -49,7 +49,7 @@ $ hwut.cov.run -o <out>
       test-new.py    report -                        coverage <no entry>
     }
   OK  : the book calls 'test-healed.py c' failed
-  OK  : 'GOOD/book.csv' did not move by a byte: the label is never booked
+  OK  : 'BOOK/book.csv' did not move by a byte: the label is never booked
   OK  : the exit status is the record's word, not the label's
 SUCCESS: the coverage run says where it deviates from the test run, and nothing else.
 <hwut-end>

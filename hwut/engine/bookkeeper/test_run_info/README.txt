@@ -3,7 +3,7 @@ SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 TEST RUN INFO -- A BOOK ENTRY, ALIVE
 ==============================================================================
 
-A row of 'GOOD/book.csv' is a RECORD. This component is the thing that
+A row of 'BOOK/book.csv' is a RECORD. This component is the thing that
 record is of, held for as long as a session needs it: what the register
 issued, what the last run found, and which MEMBER STATE the case stands
 in.

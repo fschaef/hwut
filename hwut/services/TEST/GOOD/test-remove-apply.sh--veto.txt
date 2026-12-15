@@ -10,7 +10,6 @@ STDOUT {
     Forgotten 2/2
 }
 GOOD {
-    book.csv
     test-moved.sh.txt
     test-two.sh--one.txt
     test-two.sh.txt

@@ -82,7 +82,7 @@ cd "$WORK"
 #  until it meets this file; a tree without one is refused, so a
 #  fixture states its own. Empty says only 'the tree ends here'.
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 face() {
     $FACE "$@" > out.txt 2> err.txt
@@ -95,7 +95,8 @@ face() {
 
 mask() {    # the recorded instant is the machine's
     sed -E 's/[0-9]{4}y[0-9]{2}m[0-9]{2}d [0-9]{2}h[0-9]{2}/YYYYyMMmDDd hhhmm/g
-            s/"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z"/"<instant>"/g'
+            s/"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]+Z"/"<instant>"/g
+            s/"hwut": "[^"]*"/"hwut": "<version>"/'
 }
 
 masked() {
@@ -193,7 +194,9 @@ stain_last_ok)
     flipping
     $STABILITY --directory=tree --repeat=3 > /dev/null 2>&1
     echo "--- the book"
-    cut -d';' -f1-5 tree/suite/TEST/GOOD/book.csv | tail -n +2
+    cut -d';' -f1-5 tree/suite/TEST/BOOK/book.csv | tail -n +2
+    echo "--- the revision's record"
+    cut -d';' -f1-3 tree/suite/TEST/BOOK/fixture.csv | tail -n +2
     echo "--- traditional"
     masked --directory=tree --width=70
     echo "--- junit"

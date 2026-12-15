@@ -12,7 +12,8 @@ STDOUT {
        suite/TEST . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      1/2
     ==============================================================================
     
-    RESULTS: 1 ok, 1 fail, 0.05 [sec], 0.05 [sec] total
+    RESULTS: 1 ok, 1 fail, 0.05 [sec], 0.06 [sec] total
     |                  ok                  |                fail                 |
+    NOTE: verdicts for revision=fixture
 }
 <hwut-end>

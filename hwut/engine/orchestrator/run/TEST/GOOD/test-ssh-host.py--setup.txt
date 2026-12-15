@@ -5,7 +5,9 @@ $ hwut.run -p local -p linux   [exit 4]
     END   test-a.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, <t>
     NOTE: platform 'linux' NOT PROVIDED (setup): 'echo no revision v9 >&2; exit 3' exited 3 on host 'ci@linux': no revision v9; 1 application(s) not run, not booked; take it out: '--exclude-platform linux'.
+    NOTE: verdicts for revision=fixture
     b's book here:  no row
+    b's record here: no row
     b's OUT here:   False
     b's OUT there:  False
     daemon sent:    sent .hwut/daemon/<v>/hwut-daemon

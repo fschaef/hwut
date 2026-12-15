@@ -1,7 +1,7 @@
-recorded                   test;choice;verdict;report;stain;test_id;choice_id | demo;basic;true;ok
-an older book              test;choice;verdict;report;stain;test_id;choice_id;platform | demo;basic;true;ok;;;;linux
-rewritten                  test;choice;verdict;report;stain;test_id;choice_id | demo;basic;true;ok;;0;0
-result of the older book   [('report', 'ok'), ('verdict', <E_TestVerdict.PASS: 'true'>)]
+recorded                   test;choice;stain;test_id;choice_id | demo;basic;;0;0
+an older book              test;choice;stain;test_id;choice_id;platform | demo;basic;;0;0;;;linux
+rewritten                  test;choice;stain;test_id;choice_id | demo;basic;;0;0
+result of the older book   [('report', 'ok'), ('time', '<time>'), ('verdict', <E_TestVerdict.PASS: 'true'>)]
   OK  : a record writes no platform
   OK  : an older book's platform is read as an unknown column
   OK  : its next write drops the column

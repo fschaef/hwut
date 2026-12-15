@@ -40,7 +40,7 @@ mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
 printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-       > HWUT_ROOT/setup.conf
+       | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 for t in a b; do
     printf '#! /bin/bash\n# @hwut { title = "%s" choices = ["x", "y"] }\necho "$1"; echo "<hwut-end>"\n' \
            $t > TEST/test-$t.sh
@@ -55,7 +55,8 @@ sed -i 's/"x", "y"/"x"/' test-a.sh
 shown() {
     sed -E "s/[0-9]{4}y[0-9]{2}m[0-9]{2}d [0-9]{2}h[0-9]{2}/<date>/; \
             s/\"when\": \"[^\"]*\"/\"when\": \"<date>\"/; \
-            s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/, [0-9:]+$/, <t>/"
+            s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/, [0-9:]+$/, <t>/; \
+            s/\"hwut\": \"[^\"]*\"/\"hwut\": \"<version>\"/"
 }
 case "$1" in
     run)         "$BIN/hwut.run" --no-colour 2>&1 | shown ;;

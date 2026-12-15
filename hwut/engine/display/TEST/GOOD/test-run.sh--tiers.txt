@@ -23,8 +23,9 @@ STDOUT {
     HINT: use 'hwut.help' for explanation of subtle issues.
     ==============================================================================
     
-    RESULTS: 0 ok, 1 fail, 0.15 [sec], 0.17 [sec] total
+    RESULTS: 0 ok, 1 fail, 0.01 [sec], 0.03 [sec] total
     |                                    fail                                    |
+    NOTE: verdicts for revision=fixture
 }
 == --silent ==
 STATUS: 1

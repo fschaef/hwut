@@ -1,0 +1,4 @@
+    no book                  None
+    GOOD/book.csv            GOOD/book.csv
+    both                     BOOK/book.csv
+<hwut-end>

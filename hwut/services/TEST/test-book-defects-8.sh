@@ -102,7 +102,7 @@ unset NO_COLOR CI COLUMNS
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT" "$WORK/x/TEST"
-echo 'hwut { }' > "$WORK/HWUT_ROOT/setup.conf"
+echo 'hwut { }' | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
 cd "$WORK/x/TEST"
 shown() {
     sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g;
@@ -189,7 +189,7 @@ case "$1" in
         page test-a.sh 'title = "a"' '*) echo a;;'
         for v in 'caps { cpu_sec = 100 }' 'caps = ["timeout_sec"]' 'image = ["x"]'; do
             printf 'hwut {\n  platform = [ { name = "local" %s } ]\n}\n' "$v" \
-                   > "$WORK/HWUT_ROOT/setup.conf"
+                   | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
             said hwut.run --plain | grep -E "^\\\$|ERROR"
         done ;;
     cov-faces)

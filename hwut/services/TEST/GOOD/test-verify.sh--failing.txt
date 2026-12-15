@@ -1,0 +1,27 @@
+STATUS: 0
+    DIR  TEST                                                                     
+    START test-a.sh  x                                                         
+    END   :          x ................................................. [OK]  
+    START :          y                                                         
+    END   :          y ................................................. [OK]  
+    
+    ==============================================================================
+    DIRECTORIES                                             2 ok, 0 fail, hh:mm:ss
+    ------------------------------------------------------------------------------
+       TEST . . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
+    ==============================================================================
+    
+    RESULTS: 2 ok, 0 fail, <s> [sec], <s> [sec] total
+    |                                     ok                                     |
+    NOTE: verdicts for revision=r1
+    NOTE: record unsigned: 'sign.record' exited 3 -- no key here
+          => HWUT_ROOT/setup.conf, then 'hwut.verify'
+## BOOK/r1.csv
+    | # hwut=<version> sources=<digest> revision=r1 dir=TEST
+    | run;verdict;report;time
+    | 0.0;true;ok;<time>
+    | 0.1;true;ok;<time>
+STATUS: 1
+    BOOK/r1.csv  unsigned
+    RESULTS: 0 signed ok, 1 unsigned, 0 broken, 0 differs
+<hwut-end>

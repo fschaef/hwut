@@ -49,7 +49,7 @@ cd "$WORK/TEST"
 conf() {                # <line of the root conf's own>
     mkdir -p ../HWUT_ROOT
     printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n%s}\n' \
-           "$1" > ../HWUT_ROOT/setup.conf
+           "$1" | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 }
 shown() {               # stdin -> stdout: no machine-chosen word
     sed "s|$WORK|\$WORK|g; s/free [0-9]* MB/free <n> MB/g; \

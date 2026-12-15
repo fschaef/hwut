@@ -1,0 +1,22 @@
+# vut-register 5 generation:22 apps:2 marks:0=17,1=3
+test;choice;stain;test_id;choice_id
+test-pype.py;anchors_repeat;;0;0
+;boundaries_stack;;0;1
+;compat;;0;2
+;default_mode;;0;3
+;else_flush;;0;4
+;errors;;0;5
+;examples;;0;6
+;generate;;0;7
+;if_cause;;0;8
+;imports;;0;9
+;inheritance;;0;10
+;modes;;0;11
+;multi_inheritance;;0;12
+;namespace;;0;13
+;patterns;;0;14
+;pipe;;0;15
+;terminal;;0;16
+test-service.sh;absent_script;;1;0
+;exit_code;;1;1
+;filter;;1;2

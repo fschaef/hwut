@@ -25,7 +25,7 @@ block   'features' in a test's block: at the root, in a choice (which
 tree    the relation over a tree: per TEST directory every link, (test,
         choice, id), whatever id it names; the runs linking nothing; whether
         the directory takes part ('linking_f'); the runs of each id over
-        the tree with the verdict of 'GOOD/book.csv' -- one id linked from
+        the tree with the verdict of 'BOOK/book.csv' -- one id linked from
         two directories; a file of the past is read by nothing.
 
 names   '$<name>' (spec/46 4.2): 'features { names = { ... } }' in a

@@ -36,4 +36,5 @@ HINT: use 'hwut.help' for explanation of subtle issues.
 
 RESULTS: 0 ok, 2 fail
 |                                    fail                                    |
+NOTE: verdicts for revision=fixture
 <hwut-end>

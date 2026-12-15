@@ -120,7 +120,7 @@ def language_db(root):
             writes, or list[str], its lines), 'note' (str or None) and 'requires' (list[str], the
             ports it stands on); {} where the file is absent.
     """
-    from ....support.test_writing.python import hwut_hocon
+    from ....auxiliary import hwut_hocon
     path = os.path.join(root, LANGUAGE_FILE)
     if not os.path.isfile(path): return {}
     with open(path, encoding="utf-8") as fh:

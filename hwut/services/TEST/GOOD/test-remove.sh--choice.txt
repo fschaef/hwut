@@ -1,5 +1,6 @@
 BEFORE {
-    GOOD/book.csv
+    BOOK/book.csv
+    BOOK/fixture.csv
     GOOD/test-app.sh--one.txt
     GOOD/test-app.sh--two.txt
     TMP/store/observations.bin
@@ -26,7 +27,8 @@ STDOUT {
         register: choice id retired
 }
 AFTER {
-    GOOD/book.csv
+    BOOK/book.csv
+    BOOK/fixture.csv
     GOOD/test-app.sh--two.txt
     TMP/store/observations.bin
     TMP/store/test-app.sh--two.stdout.times

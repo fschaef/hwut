@@ -32,7 +32,7 @@ WHAT IS FORGOTTEN, in this order, each step announced:
     CANDIDATES   'TMP/store/<key>' and every sidecar beside it: the
                  freshness stamp, the raw stream, the cadence, the
                  coverage record.
-    THE BOOK     'GOOD/book.csv': the recorded runs, the stderr
+    THE BOOK     'BOOK/book.csv': the recorded runs, the stderr
                  note, and THE STAIN with them.
     THE REGISTER the id, retired -- never reissued, so no later test
                  inherits an old test's coverage history.

@@ -3,7 +3,10 @@ $ hwut.run -p linux --exclude-local   [exit 4]
     END   test-i.sh .......................................... no-tool [SKIP]
     RESULTS: 1 ok, 0 fail, 1 skip, <t>
     NOTE: platform 'linux' NOT PROVIDED (provide): a declared tool its probe finds missing (platform 'linux' lacks tool iverilog (vvp) in its image); 1 case(s) skipped, not booked; take it out: '--exclude-platform linux'.
-    g's book: ['test-g.sh;;true;ok;;0']
+    NOTE: verdicts for revision=fixture
+    g's book: ['test-g.sh;;;0']
+    g's record: ['0;true;ok']
     i's book: no row
+    i's record: no row
 SUCCESS: a tool the image lacks is the platform's, never the test's.
 <hwut-end>

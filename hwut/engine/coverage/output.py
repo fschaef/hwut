@@ -10,7 +10,7 @@ PURPOSE: THE OUTPUT DIRECTORY OF A COVERAGE RUN (coverage D-42) -- the
                                          root the run walked
     <output>/test_run_id_db.csv          directory;test;choice;
                                          test_run_id -- one row per
-                                         test run, as 'GOOD/book.csv'
+                                         test run, as 'BOOK/book.csv'
                                          is written: a directory or a
                                          test equal to the row above is
                                          left empty

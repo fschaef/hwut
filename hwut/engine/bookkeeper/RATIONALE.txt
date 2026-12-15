@@ -914,3 +914,94 @@ COST      One more file under version control. The roster cannot pair a
           directory that moved and RAN since with the one that went: it
           stores no names (services E-234, CR-3). Regression:
           'services/TEST/test-roster.sh' ('roster', 'gone', 'scope').
+
+
+B-34  THE BOOK HAS A DIRECTORY OF ITS OWN: 'BOOK/'               (2026-12-14)
+PROBLEM   The book stood in 'GOOD/book.csv', among the nominals: testimony
+          and the record of it in one directory ('test_run_info' already
+          told them apart). The verdicts by revision (intend/53 V-2, V-12)
+          need a place of their own beside the register.
+DECISION  Ruled 2026-12-13 (intend/53 V-15, fork 9 (b)): 'TEST/BOOK/' --
+          'BOOK/book.csv' the register (and, until intend/53 cut 3, the
+          verdicts), 'BOOK/<revision>.csv' the records to come. 'GOOD/'
+          holds nominals alone. ONE PATH, the bookkeeper's: 'book_path_of',
+          and for a reader outside it 'standing_book_path' -- the new
+          place, else the old; the orchestrator's own spelling of the
+          path (orchestrate.py '_recorded_run_tuple'), the roster's, and
+          sanitize's go through it. A 'GOOD/book.csv' is read as it is
+          and moved at the first write, the old file removed -- B-10's
+          rule, applied to a place. hwut's own 72 books are moved in the
+          bundle (the P-4 platform column dropped on the way, as any
+          write drops it).
+          MEASURED: test-book-place.py 'fresh', 'legacy', 'readers'.
+COST      Every page that read 'GOOD/book.csv' after a run reads
+          'BOOK/book.csv'; every wording names the new place (12 nominals,
+          the READMEs). 'adm/book_stain.py', a converter of books before
+          B-6, keeps its 'GOOD/'.
+
+B-35  A VERDICT SPEAKS OF A REVISION: 'BOOK/<revision>.csv'         (2026-12-14)
+PROBLEM   The register held the last verdict of each case, of no revision
+          and no tool: a report could not say against which state of the
+          sources a case stood, nor with which hwut (intend/53 N-1). An
+          ASPIRANT was stored as a verdict, though it is only a book entry
+          without a nominal.
+DECISION  Ruled 2026-12-13 (intend/53 V-2, V-5, V-8, V-9, V-12, V-14):
+          the verdict leaves 'BOOK/book.csv', which keeps 'test;choice;
+          stain;test_id;choice_id' (the STAIN stays: a decision, not a
+          measurement -- part of r-10 struck). The verdicts stand per
+          revision in 'BOOK/<revision>.csv' ('revision_record.py'):
+          '# hwut=<version>' -- the code says why: functional safety
+          (ISO 26262-8, DO-330) asks which tool produced the evidence --
+          then 'run;verdict;report;time', one row per register run id
+          ('47.66'; '<run>//<file>' for the extra files of O-64), UTC.
+          With local changes ('get_data.local_changes_detect' names a
+          file) the record goes to 'TMP/BOOK/<revision>+changes.csv',
+          untracked; no root that says a revision: 'TMP/BOOK/unrevised.csv'.
+          The revision is the root's, asked once per process
+          (auxiliary/revision.obtain); a reading face may name another
+          ('--revision', 'asked_name'). A record of another hwut is read,
+          and at the next write keeps only what this one measured.
+          ASPIRANT is derived from the GOOD file ('result'), never stored;
+          'registered_f' tells a known case from an unknown one, so a
+          report can say UNTESTED. 'accept' issues the register id before
+          the verdict is noted -- MEASURED before: the first accept's
+          verdict was lost for want of an id.
+          MEASURED: services/TEST/test-verdict-record.sh 'record',
+          'changes'.
+COST      Every book of the tree is rewritten (the verdict and report
+          columns dropped); the evidence of a revision is one more file
+          per directory to commit. The register's header keeps
+          'vut-register 5': a book of the old columns is read, its
+          verdicts ignored -- they spoke of no revision.
+GRAVEYARD 'accept.csv' with a history (V-1: the CM dates acceptances, B-25);
+          verdicts in 'GOOD/' (testimony and record apart, B-34); one
+          'verdict.csv' with a revision column (grows without bound).
+
+B-36  A RECORD NAMES ITS CONTEXT AND IS SIGNED BY THE ROOT    (2026-12-14)
+PROBLEM   A record named the tool's version alone: a row edited by hand,
+          a record copied under another revision's name or moved to
+          another directory read like any other; a modified tree that
+          still said '2.0.0a2' was not told apart.
+DECISION  Ruled 2026-12-14 (intend/53 V-23 .. V-25): the first line binds
+              # hwut=<version> sources=<16 hex> revision=<R> dir=<dir> sig=<b64>
+          'sources' the installation's digest ('auxiliary/installation.py',
+          what 'hwut.about' prints), 'dir' the TEST directory relative to
+          the root. Where the root states 'sign { record verify }', every
+          write of EVIDENCE ('BOOK/<R>.csv') runs 'sign.record' on line 1
+          (without 'sig=') and every following line, stdin, and keeps its
+          output base64 as the last word. The signature binds the CONTEXT,
+          not file contents: the revision pins the GOOD files. A signing
+          that fails writes the record unsigned and is said after RESULTS.
+          A record whose header is no longer what this hwut would write
+          (version, sources, revision, dir, signed or not) is rewritten at
+          the next write, even with the same rows.
+          MEASURED: services/TEST/test-verify.sh, test-verdict-record.sh;
+          by hand, 'ssh-keygen -Y sign' / '-Y verify' (OpenSSH 9.6): good
+          signature accepted, one changed byte refused.
+COST      The digest is computed once per process (477 files). Every
+          clean write with 'sign' runs the root's command: its cost is the
+          signer's.
+GRAVEYARD A key held by hwut (every machine would hold it; an HMAC lets
+          every verifier forge); hashes of GOOD, application and conf per
+          row (the revision pins them; in a later tree every old record
+          would read stale -- checking would mean a checkout per revision).

@@ -7,12 +7,13 @@ STDOUT {
 STATUS: 2
 STDOUT {
     REFUSED: '--label concern AND' cannot be read -- the expression ends where a label must stand
-    usage: hwut.report.list [--fail] [--pass] [--since=<point>] [--until=<point>]
-                            [--glob <target>]... [--exclude <target>]...
-                            [--dir <glob>]... [--exclude-dir <glob>]...
-                            [--wishlist <file>]... [-l|--label <expr>]
-                            [--language=<name>]... [--requires=<tool>[,<tool>]]
-                            [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+    usage: hwut.report.list [--fail] [--untested] [--pass] [--since=<point>]
+                            [--until=<point>] [--glob <target>]...
+                            [--exclude <target>]... [--dir <glob>]...
+                            [--exclude-dir <glob>]... [--wishlist <file>]...
+                            [-l|--label <expr>] [--language=<name>]...
+                            [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                            [<file-glob> [choice-glob]...] [--revision=<R>]
                             [--directory=<path>]
 }
 <hwut-end>

@@ -57,6 +57,7 @@ import tempfile
 from   config import HwutRunner                                  # noqa F401,E402
 from hwut.services import _complete                              # noqa: E402
 from hwut.services._complete_setup import text_of                # noqa: E402
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 HWUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
                         __file__)), "..", ".."))
@@ -124,7 +125,7 @@ def fixture_tree():
     open(os.path.join(test, "hwut.coverage",
                       "hwut.no-entry-here.marker"), "w").close()
     files = {
-        "HWUT_ROOT/setup.conf":   "hwut { }\n",
+        "HWUT_ROOT/setup.conf":   fixture_root.text_of("hwut { }\n"),
         "HWUT_ROOT/labels.txt": "#  HWUT_ROOT/labels.txt\n#___\n"
                             "./TEST/test-a.sh : smoke nightly\n"
                             ":/test-b.py      : nightly\n",

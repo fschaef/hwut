@@ -55,7 +55,7 @@ CHOICES: run, real, door, trace, output, unmeasurable, deviation, stage,
 
 run     'hwut.cov.run' over the directory: one line per case says
         '[REC]' or why none stands; the one the register lacks is
-        NOT MEASURED; 'GOOD/book.csv' does not move by a byte; the
+        NOT MEASURED; 'BOOK/book.csv' does not move by a byte; the
         output names the test run that left a record.
 real    THE REAL TOOL, coverage.py, through the face: no stand-in. The
         tool runs the script itself (D-39); each choice's record holds
@@ -292,9 +292,9 @@ def call(face, argument_list, root, no_output_f=False):
 
 
 def book_bytes(root):
-    """RETURN: bytes, 'GOOD/book.csv' of the fixture's directory as it
+    """RETURN: bytes, 'BOOK/book.csv' of the fixture's directory as it
     stands."""
-    with open(os.path.join(root, "suite", "TEST", "GOOD", "book.csv"),
+    with open(os.path.join(root, "suite", "TEST", "BOOK", "book.csv"),
               "rb") as fh:
         return fh.read()
 
@@ -392,7 +392,7 @@ def test_run():
         (per_case_list(root) == [],
          "no per-case record is left in 'TMP/store'"),
         (before == after,
-         "'GOOD/book.csv' did not move by a byte"),
+         "'BOOK/book.csv' did not move by a byte"),
         (set(token_db.values()) <= {"<absent>", "<no entry>"},
          "and holds no coverage token"),
         (status == 1,
@@ -551,7 +551,7 @@ def test_trace():
         (";b;ok" in second and "test-hang.py;x;run-incomplete" in second,
          "a later run replaces the rows it selects and keeps the rest"),
         (before == after,
-         "'GOOD/book.csv' did not move by a byte"),
+         "'BOOK/book.csv' did not move by a byte"),
     ])
     verdict(ok, "the trace says what the last coverage run came to; "
                 "the record stays the product.")
@@ -715,7 +715,7 @@ def test_deviation():
         (str(keeper.result("test-healed.py", "c")["verdict"]) == "false",
          "the book calls 'test-healed.py c' failed"),
         (before == after,
-         "'GOOD/book.csv' did not move by a byte: the label is never "
+         "'BOOK/book.csv' did not move by a byte: the label is never "
          "booked"),
         (status == 1,
          "the exit status is the record's word, not the label's"),

@@ -42,7 +42,7 @@
 #                   file, a face runs, and a second 'root' finds
 #                   nothing to do. MEASURED BEFORE (G-12): one line, no
 #                   way out named, and an offer no face called.
-# book              'GOOD/book.csv' as a person finds it (bookkeeper):
+# book              'BOOK/book.csv' as a person finds it (bookkeeper):
 #                   an empty 'test' cell is the row above's and ':' is
 #                   an ordinary character in a name (B-8); a book under
 #                   an old name is read and, at the first write, IS
@@ -148,7 +148,7 @@ mkdir "$WORK/TEST"
 cd "$WORK/TEST"
 mkdir -p ../HWUT_ROOT
 printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-       > ../HWUT_ROOT/setup.conf
+       | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 
 page() {                # <file> <header lines> <body line>
     printf '#! /bin/bash\n# @hwut {\n%b# }\n%s\necho "<hwut-end>"\n' "$2" "$3" > "$1"
@@ -183,21 +183,24 @@ case "$1" in
         page t.sh '#     title = "t"\n' 'echo "t"'
         face hwut.play --all < /dev/null --plain > /dev/null 2>&1; face hwut.accept --whole < /dev/null > /dev/null 2>&1
         echo "== the book"
-        cat GOOD/book.csv
+        cat BOOK/book.csv
         echo "== under an old name, as that time wrote it: no ids, a 'coverage' column"
-        grep -v "^#" GOOD/book.csv | cut -d';' -f1-4 \
-            | sed '1s/$/;coverage/; 2,$s/$/;tok/' > GOOD/result_db.csv
-        rm GOOD/book.csv
+        #  THAT TIME KEPT ITS VERDICTS IN THE BOOK, and no record of a
+        #  revision stood beside it (intend/53): its verdicts are read as
+        #  of no revision -- the report says UNTESTED (V-12, V-16).
+        printf 'test;choice;verdict;report;coverage\na:b.sh;one;true;ok;tok\n;two;true;ok;tok\nt.sh;;true;ok;tok\n' \
+            > GOOD/result_db.csv
+        rm BOOK/book.csv BOOK/fixture.csv
         cat GOOD/result_db.csv
         echo "== hwut.report reads it"
-        face hwut.report --plain --width=60 2>&1 | grep "\[OK\]\|\[FAIL\]" | grep -v "^  *[0-9]"
+        face hwut.report --plain --width=60 2>&1 | grep "\[OK\]\|\[FAIL\]\|\[UNTESTED\]" | grep -v "^  *[0-9]"
         echo "== hwut.run writes: the name and the column"
         #  ONE JOB, THE TREE'S ORDER: the run REGISTERS what the old book
         #  never numbered, in the order the cases end -- two at a time,
         #  'two' may end first and take id 0.
         face hwut.run --silent --jobs=1 --deterministic < /dev/null > /dev/null 2>&1
         ls GOOD | grep "csv"
-        sed -n '/^test;/,$p' GOOD/book.csv
+        sed -n '/^test;/,$p' BOOK/book.csv
         echo "== an acceptance refused takes no id"
         printf '#! /bin/bash\n# @hwut {\n#     title = "no token"\n# }\necho x\n' > u.sh
         chmod +x u.sh
@@ -205,7 +208,7 @@ case "$1" in
             | sed 's/^/    refused: /'
         page v.sh '#     title = "v"\n' 'echo "v"'
         face hwut.play --all v.sh < /dev/null --plain > /dev/null 2>&1; face hwut.accept v.sh --whole < /dev/null > /dev/null 2>&1
-        grep "^[tuv]\.sh" GOOD/book.csv ;;
+        grep "^[tuv]\.sh" BOOK/book.csv ;;
     tiers)
         page test-a.sh '#     title   = "a"\n#     choices = ["one", "two"]\n' 'echo "a $1"'
         page test-b.sh '#     title = "b"\n' 'echo "b"'
@@ -262,7 +265,7 @@ case "$1" in
     coverage_serial)
         mkdir -p ../HWUT_ROOT
         printf 'hwut {\n    language-setup { python { extensions = [".py"] interpreter = "python3" coverage = "coverage" } }\n}\n' \
-               > ../HWUT_ROOT/setup.conf
+               | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
         printf 'def f(x):\n    if x > 0:\n        return "pos"\n    return "neg"\n' > unit.py
         cat > test-a.py <<'PAGE'
 # @hwut {
@@ -413,9 +416,11 @@ PYTHON
         for choice in diverged grew same shrank; do
             printf 'a\nb\n<hwut-end>\n' > GOOD/test-g.sh--$choice.txt
         done
-        face hwut.run --silent < /dev/null > /dev/null 2>&1
-        echo "== the book: the run says 'differs', and no more"
-        cut -d';' -f1-4 GOOD/book.csv | tail -n +2
+        #  ONE JOB, THE TREE'S ORDER: the run registers the choices in the
+        #  order they end, and the record's rows go by those ids.
+        face hwut.run --silent --jobs=1 --deterministic < /dev/null > /dev/null 2>&1
+        echo "== the revision's record: the run says 'differs', and no more"
+        cut -d';' -f1-3 BOOK/fixture.csv | tail -n +2
         echo "== hwut.report --format=tap: the shape is the reason"
         face hwut.report --format=tap 2>&1 | grep "^not ok\|^ok\|reason:"
         echo "== hwut.report: no word beside a plain difference (display D-31)"

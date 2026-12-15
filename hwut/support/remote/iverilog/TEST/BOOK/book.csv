@@ -1,0 +1,12 @@
+# vut-register 5 generation:11 apps:1 marks:0=10
+test;choice;stain;test_id;choice_id
+test-agent.py;duplicate;stderr-untolerated;0;6
+;kill;stderr-untolerated;0;4
+;noise;stderr-untolerated;0;0
+;oracle;stderr-untolerated;0;2
+;outcome02;stderr-untolerated;0;1
+;refusals;stderr-untolerated;0;3
+;session;stderr-untolerated;0;8
+;timeout;stderr-untolerated;0;5
+;uart;stderr-untolerated;0;7
+;wait;stderr-untolerated;0;9

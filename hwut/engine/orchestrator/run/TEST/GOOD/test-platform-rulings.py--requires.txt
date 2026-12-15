@@ -4,6 +4,7 @@ $ hwut.run --exclude-platform linux --exclude-dir xyz --requires=iverilog   [exi
        +--- both/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      1/1
        '--- none/TEST . . . . . . . . . . . . . . . . . . . . .      [OK]      0/0
     RESULTS: 1 ok, 0 fail, 1 skip
+    NOTE: verdicts for revision=fixture
 $ hwut.run --exclude-platform linux --exclude-dir xyz --requires=ghdl   [exit 2]
     REFUSED: CONFIGURATION: '--requires=ghdl': no platform the run takes offers 'ghdl' => a platform announcing it, '-p <platform>'
 $ hwut.run --exclude-platform linux --requires   [exit 2]

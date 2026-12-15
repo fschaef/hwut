@@ -279,6 +279,19 @@ class CTestTaskListQuery(CTestTaskList):
                 return True
         entry = self.bookkeeper.result(case.source_file, case.choice)
         observed = self._observation(case)
+        #  '--untested' (intend/53 V-17): KNOWN, and the revision read
+        #  holds no verdict for it. Beside '--fail' the two are OR'ed --
+        #  what is not proven on the revision.
+        if self.wish.untested_f:
+            untested_f = entry is None and \
+                         self.bookkeeper.registered_f(case.source_file,
+                                                      case.choice)
+            failed_f   = entry is not None \
+                         and entry.get("verdict") is not None \
+                         and entry["verdict"].failed_f
+            if not (untested_f or (self.wish.fail_f and failed_f)):
+                return False
+            if untested_f: return True
         if entry is None:
             #  NEVER RUN. It has no last verdict and lies since no
             #  point -- but it is older than every point: '--until='

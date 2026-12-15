@@ -81,7 +81,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 page() {            # <path> <choices block> ; body on stdin
     mkdir -p "$(dirname "$1")"
@@ -208,7 +208,7 @@ EOF
 
 coverage-ground)
     mkdir -p HWUT_ROOT
-    cp "$BIN/../HWUT_ROOT/setup.conf" HWUT_ROOT/setup.conf
+    python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf < "$BIN/../HWUT_ROOT/setup.conf"
     page a/TEST/test-m.py 'one { }' <<'EOF'
 print("hello")
 EOF
@@ -275,7 +275,7 @@ else:                      two()
 EOF
     #  THE TREE'S OWN ROOT CONF: it names the coverage tool of python.
     mkdir -p HWUT_ROOT
-    cp "$BIN/../HWUT_ROOT/setup.conf" HWUT_ROOT/setup.conf
+    python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf < "$BIN/../HWUT_ROOT/setup.conf"
     page a/TEST/test-m.py 'first { }  second { }' < a_TEST_body
     rm a_TEST_body
     cd a/TEST

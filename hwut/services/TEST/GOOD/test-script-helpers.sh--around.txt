@@ -23,6 +23,7 @@ NOTE: 2 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
 
 RESULTS: 2 ok, 0 fail, <t> [sec], <t> [sec] total
 |                                     ok                                     |
+NOTE: verdicts for revision=fixture
 == log.txt
 entry
 before test-a.sh x

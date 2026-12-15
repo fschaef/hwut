@@ -20,8 +20,10 @@ EXIT STATUS, common to every face -- ONE enum, 'E_ExitCode'
     3  EMPTY    the command line reads, and asks for NOTHING: a wish
                 that selects no test, a tree holding no test directory
     4  INCOMPLETE  a platform failed (setup, launch, or while active)
-                and its cases were skipped, unbooked -- 'hwut.run'
-                alone; wins over FAULT (spec/50 D-9, F-5)
+                and its cases were skipped, unbooked -- 'hwut.run'; or
+                a case 'hwut.report' selects was not measured on the
+                revision read, '[UNTESTED]' (E-246); wins over FAULT
+                (spec/50 D-9, F-5)
   141  SIGPIPE  the unix convention 128+13: the reader hung up; the
                 face went quiet instead of crashing
 

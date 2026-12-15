@@ -152,9 +152,9 @@ def test_allocation():
         (db.run_id_of("test-parse.py", "basic", allocate_f=True)
          == TestRunId(0, 0),
          "allocating a standing run returns the standing id"),
-        (os.path.isfile(os.path.join(directory, "GOOD", BOOK_FILE_NAME))
+        (os.path.isfile(os.path.join(directory, "BOOK", BOOK_FILE_NAME))
          and any(l.startswith("# vut-register") for l in
-                 open(os.path.join(directory, "GOOD", BOOK_FILE_NAME))),
+                 open(os.path.join(directory, "BOOK", BOOK_FILE_NAME))),
          "the register is in the book the moment the first id is born"),
     ])
     shutil.rmtree(directory)

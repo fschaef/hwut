@@ -238,8 +238,9 @@ def main(argv=None, write=None):
         write(man_page("hwut.config.show", HELP, usage=USAGE))
         return E_ExitCode.OK
     if "--root-conf-template" in argv:
-        from ..._boundary import ROOT_CONF_TEXT
-        for line in ROOT_CONF_TEXT.rstrip("\n").split("\n"): write(line)
+        from ..._boundary import root_conf_text, repository_above
+        text = root_conf_text(repository_above(os.getcwd()))
+        for line in text.rstrip("\n").split("\n"): write(line)
         return E_ExitCode.OK
 
     if "--get" in argv:

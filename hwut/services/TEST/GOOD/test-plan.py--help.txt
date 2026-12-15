@@ -5,13 +5,14 @@ $ hwut.plan --help
         hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
 
     USAGE
-        hwut.plan [--fail] [--pass] [--since=<point>] [--until=<point>]
-                  [--glob <target>]... [--exclude <target>]...
-                  [--dir <glob>]... [--exclude-dir <glob>]...
-                  [--wishlist <file>]... [-l|--label <expr>]
-                  [--language=<name>]... [--requires=<tool>[,<tool>]]
-                  [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-                  [--directory=<path>] [--deterministic]
+        hwut.plan [--fail] [--untested] [--pass] [--since=<point>]
+                  [--until=<point>] [--glob <target>]...
+                  [--exclude <target>]... [--dir <glob>]...
+                  [--exclude-dir <glob>]... [--wishlist <file>]...
+                  [-l|--label <expr>] [--language=<name>]...
+                  [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+                  [<file-glob> [choice-glob]...] [--directory=<path>]
+                  [--deterministic]
 
     DESCRIPTION
         hwut.plan           the plan of everything the tree below the
@@ -25,6 +26,18 @@ $ hwut.plan --help
 
     SELECTION -- the wish; an absent keyword asks nothing
         --fail              the last recorded run's verdict was negative
+        --untested          the case is known and the revision read holds no
+                            verdict for it -- not measured there (intend/53
+                            V-17); beside '--fail' the two are OR'ed: what
+                            is not proven on the revision
+        --revision=<R>      WHERE THE VERDICTS ARE READ: the record of
+                            revision 'R' ('BOOK/<R>.csv'), in place of the
+                            revision of now (V-11). It selects nothing by
+                            itself; a case without a row there is UNTESTED.
+                            Only for the faces that read verdicts and write
+                            none (hwut.report, hwut.report.list,
+                            hwut.features.report): a run measures the
+                            revision of now, an accept writes it
         --pass              the last recorded run's verdict was positive
         --since=<point>     the last recorded run lies AT or AFTER the
                             point; a case never run is not wanted

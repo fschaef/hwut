@@ -419,7 +419,7 @@ ONE of the tables; a reader of the output asserts it.
 
 ';' separated, a header line, rows sorted. In 'test_run_id_db.csv' a
 'directory' or 'test' cell equal to the one above is left EMPTY, as in
-'GOOD/book.csv'; 'choice' is empty for a test without choices.
+'BOOK/book.csv'; 'choice' is empty for a test without choices.
 'test_run_ids' lists the members ',' separated, ascending. Lines
 beginning '#' are comment.
 

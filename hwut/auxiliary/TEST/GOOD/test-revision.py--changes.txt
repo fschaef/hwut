@@ -1,0 +1,9 @@
+## a modified file and an untracked one
+    revision   x+changes
+    changed     M src/a.c
+    changed    ?? new.c
+    hint       commit
+## only hwut's own records
+    revision   x
+    hint       commit
+<hwut-end>

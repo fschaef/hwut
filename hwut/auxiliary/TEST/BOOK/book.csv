@@ -1,0 +1,14 @@
+# vut-register 5 generation:14 apps:2 marks:0=8,1=4
+test;choice;stain;test_id;choice_id
+test-directory-mutex.py;age;;0;0
+;dead;;0;1
+;foreign;;0;2
+;ground;;0;7
+;hold_timeout;;0;3
+;reentry;;0;4
+;taken;;0;5
+;waiting;;0;6
+test-revision.py;changes;;1;0
+;fixture;;1;1
+;read;;1;2
+;refused;;1;3

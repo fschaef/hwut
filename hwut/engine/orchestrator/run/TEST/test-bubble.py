@@ -182,6 +182,7 @@ from hwut.engine.orchestrator.plan.wish import parse_wish        # noqa E402
 from hwut.engine.orchestrator.run.orchestrate import orchestrate  # noqa E402
 from hwut.engine.orchestrator.exploration.task_list import \
                                               SelectionError      # noqa E402
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 LINUX = ('{ name = "linux", kind = "container", image = "hwut-dev", '
          'recipe = "Containerfile", tools = ["iverilog", "ghdl"] }')
@@ -216,8 +217,9 @@ def tree(definitions=None, none_text=""):
         os.makedirs(os.path.join(root, where), exist_ok=True)
         name = "HWUT_ROOT/setup.conf" if where == "" else "hwut.conf"
         os.makedirs(os.path.dirname(os.path.join(root, where, name)), exist_ok=True)
+        body = "hwut {\n    %s\n}\n" % text
         with open(os.path.join(root, where, name), "w") as fh:
-            fh.write("hwut {\n    %s\n}\n" % text)
+            fh.write(fixture_root.text_of(body) if where == "" else body)
     for where, name in test_db.items():
         os.makedirs(os.path.join(root, where, "GOOD"))
         path = os.path.join(root, where, name)
@@ -610,7 +612,7 @@ def test_gone():
                               capture_output=True, text=True)
         book_db = {}
         for where in ("both/TEST", "linux/TEST", "linux/inner/TEST"):
-            path = os.path.join(root, where, "GOOD", "book.csv")
+            path = os.path.join(root, where, "BOOK", "book.csv")
             book_db[where] = sorted(
                 line.split(";")[0] for line in
                 (open(path).read().splitlines()[1:]

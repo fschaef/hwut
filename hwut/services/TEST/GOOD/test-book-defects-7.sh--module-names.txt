@@ -23,4 +23,5 @@ ACCEPTED  1 of 1
 -- the run, its wallflowers
 END   test-law.sh .................................................. [OK]
 RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
+NOTE: verdicts for revision=fixture
 <hwut-end>

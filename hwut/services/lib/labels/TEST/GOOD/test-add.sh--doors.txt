@@ -12,12 +12,12 @@ STDOUT {
 STATUS: 2
 STDOUT {
     REFUSED: the wish states nothing, and a wish stating nothing wants EVERYTHING; growing a set by everything must be asked for in words -- '--label all'
-    usage: hwut.labels.add <label> [--fail] [--pass] [--since=<point>]
-                           [--until=<point>] [--glob <target>]...
-                           [--exclude <target>]... [--dir <glob>]...
-                           [--exclude-dir <glob>]... [--wishlist <file>]...
-                           [-l|--label <expr>] [--language=<name>]...
-                           [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
-                           [--directory=<path>]
+    usage: hwut.labels.add <label> [--fail] [--untested] [--pass]
+                           [--since=<point>] [--until=<point>]
+                           [--glob <target>]... [--exclude <target>]...
+                           [--dir <glob>]... [--exclude-dir <glob>]...
+                           [--wishlist <file>]... [-l|--label <expr>]
+                           [--language=<name>]... [--requires=<tool>[,<tool>]]
+                           [--faster-than=<sec>] [--directory=<path>]
 }
 <hwut-end>

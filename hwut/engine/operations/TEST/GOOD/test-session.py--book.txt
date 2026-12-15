@@ -1,6 +1,6 @@
-INSPECT: operations booked = {'demo.py': {'<none>': ['report', 'verdict']}}
+INSPECT: operations booked = {'demo.py': {'<none>': ['report', 'test_id', 'time', 'verdict']}}
          Run entry  = {'verdict': <E_TestVerdict.PASS: 'true'>, 'report': 'ok'}
-  OK  : one row per choice (B-7): the run's verdict and report on it, and no instant of acceptance (B-25)
+  OK  : one row per choice (B-7): the run's verdict, report and the instant it was MEASURED, from the revision's record (intend/53 V-8) -- and no instant of acceptance (B-25)
   OK  : the canonicaliser is NOT recorded (B-6): what a choice was configured to do is the header's, versioned beside the book
   OK  : the instant, the host and the attribution are NOT in the book: a run makes them again, so they are observations, and stand in the local database (E-20, E-22)
 SUCCESS: what happened is booked, and never appended to.

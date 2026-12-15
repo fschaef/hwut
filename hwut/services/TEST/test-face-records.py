@@ -49,6 +49,7 @@ from hwut.services.lib.face import (record_check, Refused, Fault,  # noqa: E402
                                      Empty, answered)
 from hwut.services._exit import E_ExitCode                      # noqa: E402
 from hwut.engine.orchestrator.plan.wish import Wish              # noqa: E402
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 ROOT = tempfile.mkdtemp(prefix="hwut-face-")
 TEST = os.path.join(ROOT, "suite", "TEST")
@@ -58,7 +59,7 @@ def fixture():
     """RETURN: None. A tree of two applications, one with two choices."""
     os.makedirs(TEST, exist_ok=True)
     os.makedirs(os.path.join(ROOT, "HWUT_ROOT"), exist_ok=True)
-    with open(os.path.join(ROOT, "HWUT_ROOT/setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(ROOT, "HWUT_ROOT/setup.conf")) as fh:
         fh.write("hwut {\n}\n")
     for name, extra in (("test-a.sh", ' choices = ["one", "two"]'),
                         ("test-b.sh", "")):

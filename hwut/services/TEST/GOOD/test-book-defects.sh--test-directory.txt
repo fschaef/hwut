@@ -3,7 +3,9 @@ ACCEPTED  1 of 1
     blessed        test-x.py one .stdout
 DIR  lib/alpha/checks                                                         
 END   :          one ............................................... [OK]  ||0
+NOTE: verdicts for revision=fixture
 --- standing at the root
 DIR  lib/alpha/checks                                                         
 END   :          one ............................................... [OK]  ||0
+NOTE: verdicts for revision=fixture
 <hwut-end>

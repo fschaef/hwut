@@ -1,0 +1,10 @@
+## fixed
+    revision   r17
+    hint       commit
+## command
+    revision   4711
+    hint       submit
+## command runs beside HWUT_ROOT/
+    revision   HWUT_ROOT
+    hint       commit
+<hwut-end>

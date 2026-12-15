@@ -44,12 +44,6 @@ STDOUT {
     # nothing in GOOD/ moves.
     book tree/s08-book-behind/TEST/test-app.sh
     
-    # BOOK STALE: the book says aspirant, and a nominal stands -- it was
-    # accepted outside the book (B-14).
-    # 'book' enters the standing nominal as accepted; nothing runs,
-    # nothing in GOOD/ moves.
-    book tree/s09-book-stale/TEST/test-app.sh
-    
     # CONSTRAINT BROKEN: a nominal held against itself breaks its
     # constraints, or never binds a variable they name (E-123).
     # 'remark' writes each finding into the nominal after the line that

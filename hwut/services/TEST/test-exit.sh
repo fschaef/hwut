@@ -41,7 +41,7 @@ law)
 #  until it meets this file; a tree without one is refused, so a
 #  fixture states its own. Empty says only 'the tree ends here'.
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 echo "THE ENUM (services/_exit.py):"
 python3 - <<'PYEOF'
@@ -130,7 +130,7 @@ signal)
     #  asked it to stop, not to read them.
     mkdir -p tree/suite/TEST/GOOD
     mkdir -p tree/HWUT_ROOT
-    printf 'hwut {\n}\n' > tree/HWUT_ROOT/setup.conf
+    printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root tree/HWUT_ROOT/setup.conf
     printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
         > tree/suite/TEST/hwut.conf
     printf '#!/bin/bash\n# @hwut { title = "Slow" }\nsleep 30\necho "<hwut-end>"\n' \

@@ -62,6 +62,7 @@ from hwut.services.lib.accept import engine                     # noqa: E402
 from hwut.services.lib.accept import interactive                # noqa: E402
 from hwut.services.lib.viewers.keyed.driver import KeyedDisplay  # noqa: E402
 from hwut.services.lib.viewers.keyed.act import E_Act           # noqa: E402
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 os.environ["HOME"] = tempfile.mkdtemp(prefix="hwut-home-")
 
@@ -73,7 +74,7 @@ def tree():
     directory = os.path.join(root, "suite", "TEST")
     os.makedirs(directory)
     os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
-    with open(os.path.join(root, "HWUT_ROOT/setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as fh:
         fh.write("hwut {\n}\n")
     app = os.path.join(directory, "test-v.sh")
     def write_app(word):
@@ -133,10 +134,14 @@ def door(act_list):
         sys.stdin, sys.stderr = real_stdin, real_stderr
     print("  exit        : %s" % code.name)
     print("  GOOD after  : %s" % open(good).read().splitlines()[0])
-    with open(os.path.join(os.path.dirname(good), "book.csv")) as fh:
-        for row in fh:
-            if row.startswith("test-v.sh;"):
-                print("  book        : %s" % " / ".join(row.split(";")[2:4]))
+    #  THE VERDICT, as the bookkeeper answers it -- from the revision's
+    #  record since intend/53 (B-35), never by a column's position.
+    from hwut.engine.bookkeeper.api import Bookkeeper
+    entry = Bookkeeper(os.path.dirname(os.path.dirname(good))) \
+            .result("test-v.sh", None)
+    if entry is not None and entry.get("verdict") is not None:
+        print("  book        : %s / %s" % (entry["verdict"].value,
+                                         entry.get("report")))
     for line in line_list:
         if line.startswith(("    ", "The screen", "'<enter>'", "A nominal",
                             "ACCEPTED", "first blessing", "NOTE")):

@@ -33,6 +33,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 SOURCE = ('/* @hwut { title = "t" choices = [ "add" ] build { framework = '
           '"make" target = "test-list.exe" } } */\n#include <stdio.h>\n'
@@ -46,7 +47,7 @@ def tree(member):
     its Makefile, its GOOD."""
     root = tempfile.mkdtemp(prefix="hwut_build_log_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write("hwut { }\n")
     test_dir = os.path.join(root, "x", "TEST")
     os.makedirs(os.path.join(test_dir, "GOOD"))

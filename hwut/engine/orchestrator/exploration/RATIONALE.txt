@@ -3028,3 +3028,62 @@ DECISION  RULED 2026-12-13 ("no space in test names, please"): a test
           is read, a TYPE fault naming it.
           MEASURED: services test-book-defects-8.sh 'blank-name'.
 COST      Such a file is renamed.
+
+
+R-108 THE ROOT SAYS HOW ITS REVISION IS ASKED: 'get_data'        (2026-12-14)
+PROBLEM   The review of a safety test lead (hwut_book notes/review-safety-
+          test-lead-2026-12-12.md, point 1): a verdict says nothing of the
+          code it was measured on. hwut knows no configuration management
+          system, and a project may use several.
+          MEASURED (2388850): 'get_data' was an unknown key; no face could
+          name a revision.
+DECISION  Ruled 2026-12-13/14 (intend/53 V-4, V-5, V-19):
+            hwut {
+                get_data { revision:             "$(git rev-parse HEAD)"
+                           local_changes_detect: "$(git status --porcelain)"
+                           local_changes_hint:   "avoid untracked files ..." }
+            }
+          in the root's 'HWUT_ROOT/setup.conf' alone (root-only, the
+          reason said where it stands elsewhere). Each value is FIXED or
+          '$( <command line> )', run by 'bash -c' beside 'HWUT_ROOT/'
+          (E-204's convention); the hint is prose. 'revision.obtain' asks
+          once per face call. A non-empty detection, after the lines
+          naming hwut's own records (BOOK/, a legacy GOOD/book.csv, the
+          roster) are dropped, makes the revision '<revision>+changes'.
+          IT FAILS CLOSED: no 'get_data', a key missing or unknown, a
+          command exiting non-zero or outlasting 120 s, a revision that is
+          not one line of [A-Za-z0-9._+-] -- each a refusal naming it and
+          the remedy; 'hwut.run', 'hwut.report', 'hwut.features.report'
+          exit 2 REFUSED before any test.
+          MEASURED: test-revision.py 'read', 'refused', 'changes'.
+COST      Every root needs the block (sanitize writes it, E-245); every
+          fixture root too (support T-2). A combination of values inside
+          one string ('a-$(x)') is not offered: a script combines.
+GRAVEYARD 'accept.csv' with author and date per acceptance (proposed
+          2026-12-13): B-25 stands -- the CM dates every acceptance.
+          A revision per book row: every run on a new commit would
+          rewrite every row, and two branches conflict in every book.
+
+
+R-109 THE REVISION IS A SERVICE BELOW EVERY LAYER; SO IS THE PARSER
+                                                                 (2026-12-14)
+PROBLEM   R-108 put 'revision.obtain' in the exploration. The bookkeeper,
+          which writes the verdict records under the revision (intend/53
+          cut 3), may not import the exploration (adm/LAYERING.txt): it
+          would have needed the revision handed in, or a registration.
+DECISION  Ruled 2026-12-14 (by voice): "not as a service for the user,
+          but as an internal service" -- 'auxiliary/revision.py', which
+          the faces and the bookkeeper both ask; neither reaches the
+          other. It reads 'get_data' with the HOCON parser, which moves
+          to 'auxiliary/hwut_hocon.py' for the same reason (support T-3).
+          The SEPARATION: reading the dialect -- text in, tree of keys
+          and values out -- is 'auxiliary''s; what the keys MEAN to a tree
+          (the validator, 'configuration_tree', the inheritance through
+          directories) stays the exploration's, its task. The validator
+          asks 'GET_DATA_KEY_TUPLE' of the service. 'obtain(root)' takes
+          the root's directory; the faces find it with
+          'root_conf_directory', and the answer is held per root and
+          process -- the revision a run's records name does not move
+          under hwut's own writes.
+          MEASURED: auxiliary test-revision.py (moved there by 'hwut.move').
+COST      One layering line: 'support/test_writing -> auxiliary'.

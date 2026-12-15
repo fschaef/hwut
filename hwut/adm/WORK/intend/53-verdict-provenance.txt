@@ -1,0 +1,237 @@
+==============================================================================
+intend/53-verdict-provenance -- A VERDICT SAYS ON WHAT REVISION, WITH WHAT
+                                HWUT, WHEN; A FEATURE IS PROVEN ONLY BY THAT
+==============================================================================
+Born 2026-12-13, in conversation. Takes up the review of the hwut book by a
+test lead in a regulated domain (hwut_book notes/review-safety-test-lead-
+2026-12-12.md, points 1 and 6) and Frank-René's proposal of the same day
+(book.csv / verdict.csv / accept.csv, 'get_data' in HWUT_ROOT/setup.conf).
+Measured on 2406afd (branch 26y12m13d-functional-safety). Extra-file rows
+are those of run O-64 (branch 26y12m06d-platform-and-scheduler, 2388850).
+
+Everything cited as V-n is Frank-René's. Everything marked (r) is read out
+of a ruling and not confirmed: STRIKE WHAT IS OVER-READ. Nothing in OPEN is
+presupposed.
+
+COMPONENTS CONCERNED:
+  engine/bookkeeper            the writer of TEST/VERDICTS/<R>.csv beside
+                               GOOD/book.csv, under the directory's lock
+  engine/configuration         the 'get_data' section of HWUT_ROOT/setup.conf
+                               and its validator
+  engine/orchestrator/run      get_data read once per run; the NOTE lines
+  services                     hwut.run (NOTE), hwut.report ('--revision'),
+                               hwut.sanitize.root / .propose (get_data)
+  hwuf / hwut.features.report  N-6: a feature's proof on a revision
+  doc                          the book writers' note; N-3's document
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+An assessor (ISO 26262, IEC 62304, DO-178C) is handed evidence: which
+requirement was verified by which test run, on which revision, with which
+tool. Today GOOD/book.csv keeps the LAST verdict of a case and nothing of
+the code it was measured on (B-6 graveyard, B-24, B-25); the report says
+'<no date>' where no observation of this machine stands. The question
+"were all of these verdicts measured on the revision you ship, with which
+hwut?" has no answer in the tree.
+
+    developer loop      R + local changes -> run, red, edit, green, accept
+    commit              R'  (code + GOOD + book.csv)
+    clean run on R'     evidence for R'           <- only here (V-5)
+    release R'          hwut.report --revision R' answers the assessor
+
+A COMMIT CANNOT HOLD ITS OWN PROOF: a run before the commit measured R'
+but can only name R; R' is named after it exists. Evidence for R' therefore
+comes from a run on a clean checkout of R', committed later (or archived).
+
+------------------------------------------------------------------------------
+RULED
+------------------------------------------------------------------------------
+V-1  The last acceptance stays in GOOD/book.csv; no 'accept.csv'. B-25
+     stands: the configuration management system dates every acceptance.
+V-2  A separate record maps revision -> verdict: one file per TEST
+     directory per revision, TEST/VERDICTS/<revision>.csv (fork 2 (c)).
+     Two branches never touch one file. No face cleans it: deleting old
+     files is the user's (rm, the CM system).
+V-3  hwut.report takes '--revision <R>' (reads TEST/VERDICTS/<R>.csv).
+V-4  The revision is the ROOT's only, one per run, obtained by commands
+     the project configures -- not necessarily git:
+         HWUT_ROOT/setup.conf
+         get_data {
+             revision:             "$( ... )"
+             local_changes_detect: "$( ... )"   # non-empty = changes
+             local_changes_hint:   "..."        # prose, the CM's own terms
+         }
+     A value may combine several CM systems (a project's script).
+V-5  'dirty' is spelt '+changes'. A run with local changes writes no
+     evidence; its rows go to TEST/TMP/VERDICTS/<R>+changes.csv (fork 3
+     (b), with the TMP location).
+V-6  The NOTE, no path:
+         NOTE: verdicts for revision=2406afd
+         NOTE: verdicts for revision=2406afd+changes
+               for clean revision: avoid untracked files and commit modifications
+     The second line is 'local_changes_hint', aligned under 'verdicts for'.
+V-7  hwut.sanitize.root writes 'get_data' (the CM it finds active, the
+     others commented, as in the proposal).
+V-8  A row is keyed by the RUN ID (register's spelling '47', '47.66'), not
+     by names; an extra file of run O-64 is '<run id>//<file>'. Each row
+     carries the time of its measurement.
+V-9  hwut's version is a '#' header line of the file, '# hwut=2.0.0a2';
+     the code that writes it names the functional-safety constraint as its
+     reason (ISO 26262-8, DO-330: a verdict names the tool version that
+     measured it).
+
+V-10 THE RELEASE PROOF is 'hwut.report --revision R' (fork 6 (a)); no face
+     of its own. A selected case without a row on R fails 'not measured on
+     revision R'; exit 0 = every selected case 'true' on R, 1 = else
+     (services/_exit.py, E-1); '--format json' carries per case run id,
+     verdict, time, hwut, revision.
+V-11 '--revision=<R>' is a WISH WORD of the general module
+     (engine/orchestrator/plan/wish.py), taken by every face whose
+     'take_tuple' names it.
+
+V-12 VERDICTS LEAVE THE BOOK. The register holds no verdict; every face
+     reads verdicts from the revision records, R = get_data.revision of
+     now ('+changes' where local_changes_detect says so), or the R named
+     by '--revision' (V-11). Supersedes B-6/B-7's 'verdict;report;stain'
+     columns and the wording of O-40/O-43 ("not booked, its row stays"):
+     a skipped case has no row on R.
+V-13 Records of local changes stay out of what is committed: TMP is the
+     place (2026-12-13, "you are right about change in TMP").
+V-14 ASPIRANT is no stored value: "a book entry without verdict". The
+     state is read from the GOOD file (none, or '##! unaccepted'); B-14
+     and D-36 (play takes it, run refuses it) stand.
+V-15 THE BOOK IS A DIRECTORY of its own, out of GOOD (fork 9 (b)):
+         TEST/BOOK/book.csv           the register (test;choice;ids)
+         TEST/BOOK/<R>.csv            the evidence of revision R
+         TEST/TMP/BOOK/<R>+changes.csv   local changes, not tracked
+     GOOD holds nominals only ("testimony", test_run_info). Every
+     'VERDICTS/' above reads 'BOOK/'. Measured cost: one constant
+     (bookkeeper.py BOOK_FILE_NAME) and one stray second spelling
+     (orchestrate.py:1336); 12 nominals print 'GOOD/book.csv'; 47 tree
+     documents; 8 files of the hwut book; 72 books read once from the
+     legacy place, written to the new.
+
+V-16 STRICT BY DEFAULT (fork 8 (a), 2026-12-14): hwut.report and hwut.run
+     operate on the latest revision (get_data.revision now); a case with
+     no row on R is reported '[UNTESTED]', never '[FAIL]'.
+V-17 '--untested' is a wish word of the general module: the cases
+     [UNTESTED] on R. (N-6, fork 7 (a): hwut.features.report's existing
+     'untested' is the same word; a feature folds to it.)
+V-18 Any selected [UNTESTED] case: exit 4 INCOMPLETE, winning over 1 FAULT
+     as in the run (F-5) (fork 10 (a)).
+
+V-19 HWUT_ROOT is necessary; hwut.sanitize writes it, with 'get_data' by
+     default. A root without 'get_data' is a user error: the faces refuse
+     and propose hwut.sanitize (fork 11 (a)).
+V-20 hwut's own fixture roots (88 test applications write setup.conf by
+     hand, 4 through sanitize.root) are written by ONE helper with a
+     constant get_data (revision "fixture"): one place, and no machine
+     fact in a GOOD (fork 12 (b)).
+
+V-21 THE REVISION IS AN INTERNAL SERVICE (2026-12-14, by voice; fork 13
+     withdrawn): 'auxiliary/revision.py', asked by the faces and by the
+     bookkeeper alike; the HOCON parser moves to 'auxiliary/hwut_hocon.py'
+     -- still offered to test authors, the Python port reaching it by
+     package name. Reading the dialect is 'auxiliary''s; what the keys
+     mean stays the exploration's (R-109, T-3).
+V-22 Where no repository hwut can ask stands, 'sanitize.root' writes a
+     revision NAMED BY HAND, "LUCA" (2026-12-14): a revision is a name,
+     by practice a version (E-245).
+V-23 A RECORD IS SIGNED BY THE ROOT'S COMMAND, never by a key hwut holds
+     (2026-12-14, fork (b)). A key hwut held would sit on every machine
+     that runs it: a forger would have it, and a shared secret lets
+     every verifier forge. So the root states two commands, like
+     'get_data' (V-4):
+         hwut {
+             sign {
+                 record: "$(ssh-keygen -Y sign -q -f <key> -n hwut-record)"
+                 verify: "$(ssh-keygen -Y verify -f HWUT_ROOT/allowed_signers
+                            -I <identity> -n hwut-record -s \"$HWUT_SIGNATURE\")"
+             }
+         }
+     The key lives where the user puts it -- CI alone, an HSM, gpg --
+     and hwut gains no dependency: OpenSSH is on every machine.
+V-24 THE SIGNATURE BINDS THE CONTEXT, NOT FILE CONTENTS (2026-12-14). The
+     first line of 'BOOK/<R>.csv' names the tool, the installation, the
+     revision and the directory; the signature covers that line and
+     every row:
+         # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sig=<base64>
+     NO HASH OF GOOD, APPLICATION OR CONF: the revision pins them -- in
+     R they are versioned. Hashing them again adds nothing while the
+     revision's name is true, and in a later tree every old record
+     would read stale; checking would mean checking each revision out.
+     Caught: a row edited by hand; a record copied under another
+     revision's name ('revision='); moved to another directory ('dir=');
+     written by another installation ('sources=', shown, not judged --
+     an old revision's evidence was measured by an old hwut).
+     Not caught: a clean record whose revision lies -- its defence is
+     'local_changes_detect' (V-5).
+V-25 ONLY EVIDENCE IS SIGNED: 'BOOK/<R>.csv'. '+changes' and 'unrevised'
+     records are never versioned, never evidence. A root stating no
+     'sign' writes unsigned records -- 'sign' is optional, 'get_data'
+     is not. A signing that fails leaves the record unsigned and says so
+     after RESULTS:
+         NOTE: record unsigned: 'sign.record' exited 1 -- <what it said>
+V-26 'hwut.verify [<directory>...] [--wishlist=<file>]' checks every
+     record below, old revisions included, WITHOUT CHECKOUT: one line per
+     record -- 'signed ok', 'signature broken', 'unsigned', 'context
+     differs: ...' -- and exits 0 only where every record is 'signed
+     ok'. A revision named by hand (V-22) binds a name, not a state: its
+     line says so.
+
+(r) read out of the rulings -- strike what is over-read:
+  r-12 After a commit, 'hwut.run --untested' fills R; '--fail' is red on R
+       only; '--fail --untested' is their union. RESULTS counts
+       'untested'. Under 'R+changes', cases not rerun since the edit are
+       [UNTESTED]. Every reader of badges learns '[UNTESTED]' (bin 5b).
+  r-10 A record row carries all a run measures: run;verdict;report;stain;
+       time. Readers of the verdict (16 files measured) read through the
+       Bookkeeper's door.
+  r-8  '--revision R' is a SOURCE word, not a filter: it says where the
+       verdicts come from (TEST/VERDICTS/<R>.csv instead of GOOD/book.csv);
+       which cases are wanted comes from the other words, all by default.
+       So a case missing on R stays selected and fails -- the proof fails
+       closed. With history words it re-sources them: '--revision R
+       --fail' = the cases not 'true' on R, missing ones included.
+  r-9  Faces taking it: hwut.report, hwut.features.report (o-2), hwut.run
+       (to select by R's verdicts, e.g. '--revision R --fail'; the run
+       still writes evidence only for the tree's own revision, V-5).
+  r-1  A file:   '# hwut=<version>' / 'run;verdict;time' / rows sorted by
+                 run id; time in UTC ('2026-12-13T16:07:12Z').
+  r-2  A rerun on R replaces its rows; partial runs on R add up. A run with
+       another hwut than the file's header starts the file afresh (one
+       file, one tool).
+  r-3  A skipped case (O-40, O-43) writes no row: 'not measured on R'.
+  r-4  'local_changes_detect' ignores hwut's own records (GOOD/book.csv,
+       VERDICTS/); untracked files count (the hint says 'avoid untracked
+       files'); ignored files (OUT/, TMP/) do not.
+  r-5  A 'revision' that is not one line of [A-Za-z0-9._+-], or a command
+       exiting non-zero, is refused by name with its remedy: hwut never
+       claims a revision it could not read. The call convention is that of
+       the directory handlers (E-204: bash -c <command>).
+  r-6  No 'get_data' in setup.conf: no VERDICTS, one NOTE pointing to
+       hwut.sanitize.propose, which proposes the section for an existing
+       root (sanitize.root writes only where no root stands -- measured,
+       services/lib/sanitize/command.py '_do_root').
+  r-7  One committer of evidence per revision (CI or the developer): the
+       times make two machines' files for one R differ.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+(r) read out of V-23 .. V-26 -- strike what is over-read:
+  r-13 'sign.record' gets the signed bytes on stdin and prints the
+       signature; hwut stores its output base64-encoded as 'sig=', the
+       last word of line 1. 'sign.verify' gets the same bytes on stdin
+       and the signature in the file '$HWUT_SIGNATURE'; exit 0 is a good
+       signature.
+  r-14 Both keys are required where 'sign' stands, each a '$( ... )':
+       a fixed value signs nothing. Faults at their positions, as
+       'get_data''s.
+  r-15 'sources=' is the installation digest 'hwut.about' prints, moved
+       to 'auxiliary/installation.py' so the bookkeeper may ask it.
+
+o-3  THE CHANGED REFINEMENT (book's warning, 2026-11-07): source digests
+     letting a verdict on R count for a later R' -- deferred; nothing
+     above presupposes it.

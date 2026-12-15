@@ -148,10 +148,13 @@ def _member_f(root, directory):
 
 
 def _book_holds_f(directory):
-    """RETURN: bool, True where 'directory/GOOD/book.csv' holds a row."""
+    """RETURN: bool, True where the book of 'directory' ('BOOK/book.csv',
+    or one before intend/53 V-15) holds a row."""
+    from .bookkeeper import standing_book_path
+    path = standing_book_path(directory)
+    if path is None: return False
     try:
-        with open(os.path.join(directory, "GOOD", "book.csv"),
-                  encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             return any(line.strip() and not line.startswith("#")
                        and not line.startswith("test;") for line in fh)
     except OSError:

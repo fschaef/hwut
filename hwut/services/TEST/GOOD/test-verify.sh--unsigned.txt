@@ -1,0 +1,9 @@
+## TEST/BOOK/r1.csv
+    | # hwut=<version> sources=<digest> revision=r1 dir=TEST
+    | run;verdict;report;time
+    | 0.0;true;ok;<time>
+    | 0.1;true;ok;<time>
+STATUS: 1
+    TEST/BOOK/r1.csv  unsigned -- no 'sign' in HWUT_ROOT/setup.conf
+    RESULTS: 0 signed ok, 1 unsigned, 0 broken, 0 differs
+<hwut-end>

@@ -20,7 +20,7 @@ THE RELATION
     RELATIVE to the root asked -- composed at the moment of asking, and
     stored nowhere. A link names a feature id, wherever the feature is
     documented and whichever directory the test stands in. The verdict of
-    a run is what 'GOOD/book.csv' says: PASS, FAIL, the verdict's own
+    a run is what the record of the revision says: PASS, FAIL, the verdict's own
     name, NO VERDICT.
 ______________________________________________________________________________
 """
@@ -44,7 +44,7 @@ TEST_NAME = "TEST"
 @dataclass(frozen=True)
 class CRun:
     """One linked test run, its TEST directory 'path' (as the relation
-    addresses it), and what 'GOOD/book.csv' says of it: 'PASS', 'FAIL',
+    addresses it), and what the record of the revision says of it: 'PASS', 'FAIL',
     'ASPIRANT' or 'NO VERDICT'."""
     test:    str
     choice:  str | None
@@ -96,7 +96,7 @@ class CRelation:
         return {key: tuple(value) for key, value in result.items()}
 
 def _verdict_text(bookkeeper, test, choice):
-    """RETURN: str, what 'GOOD/book.csv' says of that run: 'PASS',
+    """RETURN: str, what the record of the revision says of that run: 'PASS',
     'FAIL', the verdict's own name else ('ASPIRANT'), 'NO VERDICT'
     where the book holds none."""
     entry   = bookkeeper.result(test, choice)

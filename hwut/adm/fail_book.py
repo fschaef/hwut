@@ -89,7 +89,10 @@ def main(argv):
     print("cases that came out [OK] under --fail: %d" % len(cases))
     for directory, test, choice in cases:
         good = os.path.join(base, directory, "GOOD")
-        csv_path  = os.path.join(good, "book.csv")
+        #  THE BOOK'S OWN DIRECTORY since intend/53 V-15; 'GOOD/' before.
+        csv_path  = os.path.join(base, directory, "BOOK", "book.csv")
+        if not os.path.exists(csv_path):
+            csv_path = os.path.join(good, "book.csv")
         if not os.path.exists(csv_path):
             csv_path = os.path.join(good, "result_db.csv")
         json_path = os.path.join(good, "result_db.json")

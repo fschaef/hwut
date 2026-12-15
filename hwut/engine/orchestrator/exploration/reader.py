@@ -15,7 +15,7 @@ keys that were good and a fault for the one that was not. Whether such a
 record is usable is the explorer's call, not this reader's.
 ______________________________________________________________________________
 """
-from ....support.test_writing.python import hwut_hocon
+from ....auxiliary import hwut_hocon
 
 from .      import source_file_detector
 from .      import unwrapper

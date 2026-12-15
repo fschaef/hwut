@@ -36,7 +36,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT"
 printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-       > "$WORK/HWUT_ROOT/setup.conf"
+       | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
 
 shown() {               # stdin -> stdout: no machine-chosen word
     sed "s|$WORK|\$WORK|g; s/[0-9]*\.[0-9]* \[sec\]/<t> [sec]/g; \

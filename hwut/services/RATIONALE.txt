@@ -9286,3 +9286,86 @@ DECISION  Where the case failed, the verdict names the subjects that
           MEASURED: test-output-formats.sh 'report', test-not-utf8.py
           'file'.
 COST      stdout is compared once more when the details are asked.
+
+
+E-245  A ROOT IS WRITTEN WITH ITS 'get_data'                      (2026-12-14)
+PROBLEM   A root without 'get_data' is refused (exploration R-108, intend/53
+          V-19); the template 'hwut.sanitize.root' wrote had none, and no
+          standing root has one.
+DECISION  Ruled 2026-12-13 (V-7): the template carries the block of the
+          repository found at or above the directory ('_boundary.
+          repository_above', the markers of E-25) ACTIVE, the others --
+          git, mercurial, svn, perforce -- commented, each with the hint in
+          its own terms. A root standing without the block is completed by
+          the command 'root' (the block entered as the first entry of its
+          'hwut {', nothing else moved), proposed by the new aspect
+          '--get_data' of 'hwut.sanitize.propose'. 'hwut.config.show
+          --root-conf-template' prints what 'root' would write here.
+          MEASURED: test-sanitize.sh 'propose', 'refused' (the aspect in
+          the list and the usage).
+          WHERE NO REPOSITORY HWUT CAN ASK STANDS (ruled 2026-12-14, "Call
+          it LUCA"): a revision NAMED BY HAND stands active -- 'revision:
+          "LUCA"', nothing detected, the hint 'name a new revision in
+          HWUT_ROOT/setup.conf'. A revision is a name, by practice a
+          version. 'hwut.support''s demonstration, written where no
+          repository stands, runs green.
+          MEASURED: lib/support test-support.py; test-book-defects-5.sh
+          'demo-documents'.
+COST      Under a hand-named revision nothing can tell local changes: a
+          record rests on the user renaming the revision for every
+          release. A rejected name: 'unversioned' -- a revision is not
+          by nature a version.
+
+E-246  [UNTESTED], '--untested', '--revision', THE REVISION NOTE    (2026-12-14)
+PROBLEM   A report answered from the last verdict, whenever it was
+          measured: a tree never run on the revision of now read '[OK]'.
+          A release proof needs 'every case stood ON THIS REVISION'
+          (intend/53 N-1, N-6).
+DECISION  Ruled 2026-12-13 (intend/53 V-6, V-10, V-11, V-16 .. V-18):
+          strict by default, on the revision of now. A case the book
+          knows and the revision read holds no row for is '[UNTESTED]' --
+          never '[FAIL]' --, counted apart ('RESULTS: 0 ok, 0 fail, 2
+          untested'), and the report exits 4 INCOMPLETE, over 1. The JSON
+          says 'untested', and carries 'revision', 'hwut', 'untested_n'.
+          '--untested' (wish) selects those cases; beside '--fail' OR'ed
+          (r-12), beside '--pass' refused. '--revision=<R>' is a SOURCE
+          word: the reading faces (report, report.list, features.report)
+          read R's record; it selects nothing; 'hwut.run' refuses it -- a
+          run measures the revision of now. The release proof is
+          'hwut.report --revision=<R>', exit 0. After RESULTS, run and
+          report write
+              NOTE: verdicts for revision=<R>[+changes]
+                    for clean revision: <local_changes_hint>
+          the second line only with local changes; not under '--silent',
+          not for '--no-store', not on an empty selection.
+          MEASURED: services/TEST/test-verdict-record.sh 'untested',
+          'revision', 'select'.
+COST      Every page that shows a run's or a report's RESULTS gains the
+          NOTE line. The bar draws UNTESTED in the yellow 'skip' region:
+          neither ok nor fail.
+
+E-247  'hwut.verify': SIGNATURE AND CONTEXT, NO CHECKOUT            (2026-12-14)
+PROBLEM   A signed record is worth what its check is worth; and a check
+          that needs each revision checked out is not done.
+DECISION  Ruled 2026-12-14 (intend/53 V-26): 'hwut.verify [<directory>...]
+          [--wishlist <file>]' finds every 'BOOK/<revision>.csv' below
+          (TMP, OUT, GOOD not entered; the register 'book.csv' is no
+          record) and says, one line each, in path order:
+              signed ok | unsigned | signature broken | context differs:
+              revision=<X>, the file names <Y> | context differs: dir=<X>,
+              the record stands in <Y> | no header
+          then 'RESULTS: n signed ok, n unsigned, n broken, n differs'.
+          The context is judged before the signature: a copy reads
+          'context differs' whatever its signature. A revision NAMED BY
+          HAND ('get_data.revision' fixed) adds '-- hand-named revision: a
+          name, not a state'. 'sources=' is shown by the record, not
+          judged: an old revision was measured by an old hwut. Exit 0 only
+          where every record is 'signed ok'; 1 else; 2 no root or 'sign'
+          unreadable; 3 no record. A wishlist's targets name directories:
+          './' lines from the list's own directory.
+          'sign' is checked at every face's door with 'get_data'
+          (SignRefused is a RevisionRefused): a fixed value, an unknown
+          or a missing key refuse with exit 2, at its position.
+          MEASURED: services/TEST/test-verify.sh, eight choices.
+COST      One more face. The root's template offers 'sign' commented
+          (ssh-keygen): every page that prints the template moved.

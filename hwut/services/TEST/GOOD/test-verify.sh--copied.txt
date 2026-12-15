@@ -1,0 +1,5 @@
+STATUS: 1
+    TEST/BOOK/r0.csv  context differs: revision=r1, the file names r0
+    TEST/BOOK/r1.csv  signed ok
+    RESULTS: 1 signed ok, 0 unsigned, 0 broken, 1 differs
+<hwut-end>

@@ -69,6 +69,7 @@ import sys
 import tempfile
 import time
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 HERE     = os.path.dirname(os.path.abspath(__file__))
 EMULATOR = os.path.join(HERE, "board_emulator.py")
@@ -115,7 +116,7 @@ def tree(emulator_dir, board_entry=None, directory_tuple=("d1",)):
     os.chmod(os.path.join(bin_dir, "hwut-emuflash"), 0o755)
     entry = board_entry or 'check = "test -e %s"' % tty_path
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
                  '"emu", kind = "board", %s, tools = ["emuflash"] } ]\n}\n'
                  % entry)

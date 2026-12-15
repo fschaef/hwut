@@ -60,7 +60,7 @@ from ..labels import view_at
 from ..labels._file import LabelFileError
 from   hwut.engine.orchestrator.exploration.tree_explorer \
                                                      import RootConfMissing
-from ....engine.orchestrator.plan.wish import (HELP as WISH_HELP,
+from ....engine.orchestrator.plan.wish import (HELP as WISH_HELP, REVISION_USAGE_TOKEN,
                                                              WishError,
                                                              parse_wish,
                                                              with_targets,
@@ -79,7 +79,8 @@ PARSER = face_parser("hwut.report.list",
                      "line, fit to redirect into a file.",
                      word_help="a test, a test and a choice, a file glob "
                                "and a choice glob",
-                     word_metavar="[<file-glob> [choice-glob]...]")
+                     word_metavar="[<file-glob> [choice-glob]...]",
+                     shared_token_tuple=(REVISION_USAGE_TOKEN,))
 PARSER.add_argument("--directory", default=None,
                     help="ONE test directory (default: the tree below "
                          "the cwd)")
@@ -264,7 +265,7 @@ def main(argv=None, write=None):
         return E_ExitCode.OK
 
     try:
-        wish, rest_list = parse_wish(argv)
+        wish, rest_list = parse_wish(argv, revision_f=True)
     except WishError as error:
         write_refusal(write, "REFUSED: %s" % error, USAGE)
         return E_ExitCode.REFUSED

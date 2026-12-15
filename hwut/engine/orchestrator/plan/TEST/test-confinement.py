@@ -54,6 +54,7 @@ from hwut.engine.orchestrator.plan.confinement import (admit_of, reason_of,
                                                       required_tuple,
                                                       uncapped_tuple)
 from hwut.engine.procsitter.api import capability_db
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 FULL_BOARD = capability_db(True, True)      # all but the three unfielded
 BARE_BOARD = capability_db(False, False)
@@ -125,7 +126,7 @@ def test_gate():
             ("the root's 'procsitter { }': struck",
              "    procsitter { linux { network = false } }\n", ())):
             os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
-            with open(os.path.join(root, "HWUT_ROOT/setup.conf"), "w") as handle:
+            with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as handle:
                 handle.write("hwut {\n%s}\n" % conf)
             inherited, fault_list = ascended_spec(directory)
             result = explore(directory, inherited=inherited)

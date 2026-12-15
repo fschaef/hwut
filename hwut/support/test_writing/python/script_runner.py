@@ -97,12 +97,12 @@ def tree_boundary(directory, content="hwut {\n}\n"):
 
     'content' takes global parameters where a fixture wants them; they
     apply to every test of that tree unless a nearer conf or a source
-    header says otherwise.
+    header says otherwise. Written through 'fixture_root' (intend/53
+    V-20): the fixture's constant 'get_data' is entered.
     """
-    target = Path(directory) / "HWUT_ROOT" / "setup.conf"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(content, encoding="utf-8")
-    return str(target)
+    from . import fixture_root
+    return fixture_root.write(str(Path(directory) / "HWUT_ROOT" / "setup.conf"),
+                              content)
 
 
 class CRunScript(ContextManager[str]):

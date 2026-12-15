@@ -23,5 +23,6 @@ HINT: use 'hwut.help' for explanation of subtle issues.
 
 RESULTS: 0 ok, 3 fail, <t> [sec], <t> [sec] total
 |                                    fail                                    |
+NOTE: verdicts for revision=fixture
 STATUS: 1
 <hwut-end>

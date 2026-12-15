@@ -5,6 +5,18 @@ PURPOSE: THE WISH -- what the command line states about which tests are
          wanted. Fixed keywords, no expression grammar (P-8, P-15).
 
     --fail              the last recorded run's verdict was negative
+    --untested          the case is known and the revision read holds no
+                        verdict for it -- not measured there (intend/53
+                        V-17); beside '--fail' the two are OR'ed: what
+                        is not proven on the revision
+    --revision=<R>      WHERE THE VERDICTS ARE READ: the record of
+                        revision 'R' ('BOOK/<R>.csv'), in place of the
+                        revision of now (V-11). It selects nothing by
+                        itself; a case without a row there is UNTESTED.
+                        Only for the faces that read verdicts and write
+                        none (hwut.report, hwut.report.list,
+                        hwut.features.report): a run measures the
+                        revision of now, an accept writes it
     --pass              the last recorded run's verdict was positive
     --since=<point>     the last recorded run lies AT or AFTER the
                         point; a case never run is NOT wanted
@@ -169,7 +181,8 @@ MONTH_INDEX   = {name.lower(): index for index, name
 #  HOW a usage line is laid out is NOT this module's business (D-8):
 #  the wrapping lives with the faces, in 'services/_core.py'.
 #  ---------------------------------------------------------------------
-USAGE_TOKEN_TUPLE = ("[--fail]", "[--pass]", "[--since=<point>]",
+USAGE_TOKEN_TUPLE = ("[--fail]", "[--untested]",
+                     "[--pass]", "[--since=<point>]",
                      "[--until=<point>]", "[--glob <target>]...",
                      "[--exclude <target>]...",
                      "[--dir <glob>]...",
@@ -177,6 +190,11 @@ USAGE_TOKEN_TUPLE = ("[--fail]", "[--pass]", "[--since=<point>]",
                      "[--wishlist <file>]...", "[-l|--label <expr>]",
                      "[--language=<name>]...", "[--requires=<tool>[,<tool>]]",
                      "[--faster-than=<sec>]")
+
+#  WHERE THE VERDICTS ARE READ (intend/53 V-11): a word of the faces that
+#  READ verdicts and write none -- 'parse_wish(..., revision_f=True)' --,
+#  shown in their usage beside their own words.
+REVISION_USAGE_TOKEN = "[--revision=<R>]"
 
 _USAGE_WORD_RE = re.compile(r"-{1,2}[A-Za-z][\w-]*")
 
@@ -237,6 +255,18 @@ PLATFORM_HELP = """PLATFORM -- where the selected runs run
 
 HELP = """SELECTION -- the wish; an absent keyword asks nothing
     --fail              the last recorded run's verdict was negative
+    --untested          the case is known and the revision read holds no
+                        verdict for it -- not measured there (intend/53
+                        V-17); beside '--fail' the two are OR'ed: what
+                        is not proven on the revision
+    --revision=<R>      WHERE THE VERDICTS ARE READ: the record of
+                        revision 'R' ('BOOK/<R>.csv'), in place of the
+                        revision of now (V-11). It selects nothing by
+                        itself; a case without a row there is UNTESTED.
+                        Only for the faces that read verdicts and write
+                        none (hwut.report, hwut.report.list,
+                        hwut.features.report): a run measures the
+                        revision of now, an accept writes it
     --pass              the last recorded run's verdict was positive
     --since=<point>     the last recorded run lies AT or AFTER the
                         point; a case never run is not wanted
@@ -367,6 +397,11 @@ class Wish:
     #  'requires' (inherited), its header's, its choice's -- holds one of
     #  them. A UNION, like '--language'.
     required_tool_tuple: tuple = ()
+    #  NOT MEASURED ON THE REVISION READ (intend/53 V-17): '--untested'.
+    untested_f:        bool  = False
+    #  WHERE THE VERDICTS ARE READ (intend/53 V-11): '--revision=<R>' --
+    #  a SOURCE word: it says which record answers, and wants nothing.
+    revision_spec:     str | None = None
 
     def specified_platform_set(self, defined_name_tuple=()):
         """
@@ -406,6 +441,7 @@ class Wish:
         the opposite of what the file says.
         """
         return not (self.fail_f or self.pass_f or self.unaccepted_f
+                    or self.untested_f
                     or self.glob_tuple
                     or self.wishlist_f or self.exclude_tuple
                     or self.exclude_dir_tuple or self.dir_tuple) \
@@ -425,6 +461,7 @@ class Wish:
         asked of, so a wish asking one cannot say whether it wanted it.
         """
         return not (self.fail_f or self.pass_f or self.unaccepted_f
+                    or self.untested_f
                     or self.glob_tuple or self.wishlist_f
                     or self.exclude_tuple) \
                and self.since_spec is None and self.until_spec is None \
@@ -455,6 +492,7 @@ class Wish:
                 --faster-than.
         """
         return self.fail_f or self.pass_f or self.unaccepted_f \
+               or self.untested_f \
                or self.since_spec is not None \
                or self.until_spec is not None \
                or self.faster_than_ms is not None
@@ -471,6 +509,9 @@ class Wish:
         part_list = []
         if self.fail_f:                 part_list.append("--fail")
         if self.unaccepted_f:           part_list.append("--unaccepted")
+        if self.untested_f:             part_list.append("--untested")
+        if self.revision_spec is not None:
+            part_list.append("--revision=%s" % self.revision_spec)
         if self.no_bubbles_f:           part_list.append("--no-bubbles")
         if self.pass_f:                 part_list.append("--pass")
         if self.since_spec is not None:
@@ -504,7 +545,7 @@ class Wish:
 
 
 def parse_wish(argv, digest_f=False, take_tuple=None,
-               operand_ends_f=False, platform_f=False):
+               operand_ends_f=False, platform_f=False, revision_f=False):
     """
     RETURN: [0] Wish, what the selection keywords of 'argv' state.
             [1] list[str], the arguments that are none of them, in
@@ -514,6 +555,11 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
     '-p <platform>' and '--exclude-local'; any other face that reads the
     whole wish is refused them by name. '--exclude-local' with no '-p'
     is refused: it leaves no platform.
+
+    'revision_f' is a face that READS verdicts and writes none (intend/53
+    V-11): it alone takes '--revision=<R>', and its parse states the
+    record read for the process ('auxiliary/revision.ask'), R or the
+    revision of now. Every other face is refused the word by name.
 
     THE ONE READER OF EVERY FACE THAT SELECTS. 'take_tuple' names the
     wish words the face takes, by their long spelling ('--dir',
@@ -540,6 +586,8 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
     """
     fail_f     = False
     unaccepted_f = False
+    untested_f   = False
+    revision_spec = None
     no_bubbles_f = False
     pass_f     = False
     since_spec = None
@@ -578,6 +626,17 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
             family_word = argument
         if   argument == "--fail":  fail_f = True
         elif argument == "--unaccepted": unaccepted_f = True
+        elif argument == "--untested":   untested_f = True
+        elif argument.startswith("--revision="):
+            if not revision_f:
+                raise WishError("'--revision' is for the faces that read "
+                                "verdicts: hwut.report, hwut.report.list, "
+                                "hwut.features.report -- this one measures "
+                                "or writes the revision of now (intend/53 "
+                                "V-5)")
+            revision_spec = argument[len("--revision="):]
+            if not revision_spec:
+                raise WishError("'--revision=' names no revision")
         elif argument == "--no-bubbles":
             #  RETIRED (intend/45 o-4, E-230): no walk enters an inner root.
             raise WishError(NO_BUBBLES_RETIRED_TEXT)
@@ -789,6 +848,16 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
         raise WishError(label_mix_text(label_spec, family_word))
     if fail_f and pass_f:
         raise WishError("'--fail' beside '--pass' can want nothing")
+    if untested_f and pass_f:
+        raise WishError("'--untested' beside '--pass' can want nothing")
+    if revision_f:
+        #  THE RECORD READ, for this process: R, or the revision of now --
+        #  stated on EVERY parse, so no earlier face's word lingers.
+        from ....auxiliary import revision as _revision
+        try:
+            _revision.ask(revision_spec)
+        except _revision.RevisionRefused as error:
+            raise WishError(str(error).replace("REFUSED: ", "", 1))
     if since_spec is not None and until_spec is not None \
        and _span_or_none(since_spec) is not None \
        and _span_or_none(until_spec) is not None \
@@ -809,7 +878,9 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
                  exclude_local_f=exclude_local_f,
                  excluded_platform_tuple=tuple(excluded_list),
                  ignored_cap_tuple=tuple(ignored_cap_list),
-                 required_tool_tuple=tuple(required_tool_list)),
+                 required_tool_tuple=tuple(required_tool_list),
+                 untested_f=untested_f,
+                 revision_spec=revision_spec),
             rest_list)
 
 
@@ -854,7 +925,8 @@ BUBBLE_WORD = "<hwut-root>"
 #  THE WISHLIST FAMILY (intend/three-worlds): every word of the wish that
 #  states WHICH runs by an attribute -- place, history, language. '-l'
 #  is refused beside each. '--no-bubbles' speaks of the walk alone.
-_FAMILY_WORD_TUPLE  = ("--fail", "--pass", "--unaccepted", "--glob",
+_FAMILY_WORD_TUPLE  = ("--fail", "--untested", "--pass", "--unaccepted",
+                       "--glob",
                        "--exclude", "--exclude-dir", "--dir", "--wishlist",
                        "--since", "--until", "--language", "--faster-than")
 FEATURE_WORD_TUPLE  = ("--feature", "-F", "--feature-ext", "-e",

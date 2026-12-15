@@ -2,6 +2,7 @@ $ hwut.run --jobs=1 --deterministic   [exit 0]
     END   test-a.sh .................................................... [OK]
     END   deploy[test-d1.sh] ........................................... [OK]
     END   test-d1.sh ................................................... [OK]
+    NOTE: verdicts for revision=fixture
     RESULTS: 2 ok, 0 fail, <t>
     board sessions: 2, overlapping: 0
 SUCCESS: a board runs its tests here, one at a time.

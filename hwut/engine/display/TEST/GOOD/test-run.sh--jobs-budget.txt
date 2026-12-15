@@ -31,6 +31,7 @@ STDOUT {
     
     RESULTS: 6 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
+    NOTE: verdicts for revision=fixture
 }
 big-chunk-first: peak standing at once: 2
 linear:          peak standing at once: 1
@@ -68,6 +69,7 @@ STDOUT {
     
     RESULTS: 6 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
+    NOTE: verdicts for revision=fixture
 }
 linear: lines differing from big-chunk-first: 0
 <hwut-end>

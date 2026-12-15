@@ -1,6 +1,9 @@
 --- the book
-test;choice;verdict;report;stain
-test-app.sh;;true;ok;3 repeat
+test;choice;stain;test_id;choice_id
+test-app.sh;;3 repeat;0
+--- the revision's record
+run;verdict;report
+0;true;ok
 --- traditional
 STATUS: 1
 STDOUT {
@@ -37,6 +40,7 @@ STDOUT {
     
     RESULTS: 0 ok, 1 fail
     |                                fail                                |
+    NOTE: verdicts for revision=fixture
 }
 --- junit
 STATUS: 1
@@ -86,7 +90,10 @@ STDOUT {
         }
       ],
       "fail_n": 1,
-      "test_n": 1
+      "hwut": "<version>",
+      "revision": "fixture",
+      "test_n": 1,
+      "untested_n": 0
     }
 }
 <hwut-end>

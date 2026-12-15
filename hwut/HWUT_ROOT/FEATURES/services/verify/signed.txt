@@ -1,0 +1,2 @@
+'hwut.verify' checks every record 'BOOK/<revision>.csv' below the directories or a wishlist's targets with the root's 'sign.verify': 'signed ok' for each, exit 0; a record whose row or first line was changed reads 'signature broken', exit 1.
+RATIONALE E-247.

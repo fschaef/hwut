@@ -26,6 +26,7 @@ STDOUT {
     
     RESULTS: 4 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
+    NOTE: verdicts for revision=fixture
 }
 big-chunk-first: digest identical to linear: True
 == --quiet: the fault in the closing FAULTS block ==
@@ -51,6 +52,7 @@ STDOUT {
     
     RESULTS: 4 ok, 0 fail, s.ss [sec], s.ss [sec] total
     |                                     ok                                     |
+    NOTE: verdicts for revision=fixture
 }
 big-chunk-first: digest identical to linear: True
 <hwut-end>

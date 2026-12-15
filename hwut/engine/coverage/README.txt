@@ -296,7 +296,7 @@ place that changes.
 
 THE DEMAND SHAPES THE RUN (RATIONALE D-19). 'hwut.cov.run <wishlist>'
 generates the chain; nothing is discovered. IT IS NOT A TEST RUN
-(D-38): 'GOOD/book.csv' is not written, and the exit status is the
+(D-38): 'BOOK/book.csv' is not written, and the exit status is the
 records' word. Its output IS compared with 'GOOD/' for one purpose
 only: each case's LABEL says whether the run under the tool deviates
 from the book's last verdict (D-48) -- '[ ]' it does not, or the book
@@ -325,7 +325,7 @@ data is kept:
 
     test_run_id_db.csv         directory;test;choice;test_run_id --
                                a cell equal to the one above is empty,
-                               as in 'GOOD/book.csv'
+                               as in 'BOOK/book.csv'
     test_run_group_id_db.csv   test_run_group_id;test_run_ids
     <source path>.cover        one file per source file, record
                                version 3 ('database/FORMAT.txt' 9),
@@ -358,7 +358,7 @@ reason and '[NO REC]', and the reason in full under HINTS:
                                         testify; nothing read
     report failed   report-failed       the tool's second call did not
                                         end well
-    not in book     not-registered      'GOOD/book.csv' names no such
+    not in book     not-registered      'BOOK/book.csv' names no such
                                         run
 
 A DIRECTORY reads '[COMPLETE]', '[PARTIAL]' or '[OMITTED]' in the

@@ -1,8 +1,0 @@
-# vut-register 5 generation:68 apps:8 marks:6=15
-test;choice;verdict;report;stain;test_id;choice_id;platform
-test-faces.py;db;true;ok;;6;9
-;label;true;ok;;6;12
-;links;true;ok;;6;11
-;rename;true;ok;;6;13
-;report;true;ok;;6;10
-;sanitize;true;ok;;6;14

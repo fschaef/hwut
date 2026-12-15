@@ -55,7 +55,7 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT
 printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-       > HWUT_ROOT/setup.conf
+       | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 shown() {
     sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g;
             s/, [0-9:]+$/, <t>/; s/ +\|\|[0-9]+$//"

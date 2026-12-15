@@ -1,0 +1,313 @@
+"""SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+______________________________________________________________________________
+
+PURPOSE: THE REVISION A FACE WORKS ON (intend/53 V-4, V-5, V-19) -- asked
+         of the project's configuration management through the root's
+         'get_data { }', once per root and process.
+
+    hwut {
+        get_data {
+            revision:             "$(git rev-parse HEAD)"
+            local_changes_detect: "$(git status --porcelain)"
+            local_changes_hint:   "avoid untracked files and commit modifications"
+        }
+    }
+
+A SERVICE BELOW EVERY LAYER (ruled 2026-12-14): the faces ask it, and the
+bookkeeper asks it where it writes a verdict -- neither through the
+other. It reads 'get_data' with the HOCON parser beside it; what the
+keys MEAN to a tree, their faults at their positions, stays the
+exploration's validator's (R-108).
+
+hwut knows no CM system: a value is either FIXED, as written, or a
+'$( <command line> )' that 'bash -c' runs in the directory holding
+'HWUT_ROOT/' (the directory handlers' convention, E-204). Several CM
+systems are combined by a script of the project's own.
+
+IT FAILS CLOSED: a root without 'get_data', a key missing, unknown or no
+string, a command exiting non-zero, a revision that is not ONE line of
+[A-Za-z0-9._+-] -- each is a refusal naming the key, the command, what
+it said, and the remedy. hwut never claims a revision it could not read.
+
+LOCAL CHANGES: 'local_changes_detect' printing anything, after the lines
+naming hwut's OWN records are dropped, means the files are not the
+revision: the run's revision is then '<revision>+changes' (V-5). hwut's
+own writes must not make the tree look changed, or the second clean run
+on a revision would not count.
+______________________________________________________________________________
+"""
+import os
+import re
+import subprocess
+from dataclasses import dataclass
+
+from .         import hwut_hocon
+from .no_entry import ROOT_CONF_NAME
+
+#  'revision' becomes a file name (BOOK/<R>.csv): one line of these.
+REVISION_RE      = re.compile(r"^[A-Za-z0-9._+-]+$")
+#  '$( <command line> )', the whole value; anything else is FIXED.
+_COMMAND_RE      = re.compile(r"^\s*\$\((.*)\)\s*$", re.DOTALL)
+#  THE MARK OF A REVISION WITH LOCAL CHANGES (V-5).
+CHANGES_SUFFIX   = "+changes"
+#  WHAT HWUT ITSELF WRITES and therefore drops from the change list: the
+#  book (legacy and new place) and the roster.
+_OWN_RECORD_RE   = re.compile(r"(^|/)(BOOK/|GOOD/book\.csv$|"
+                              r"HWUT_ROOT/directories\.txt$)")
+#  A CM command is a query; one that takes longer is broken.
+COMMAND_TIMEOUT_SEC = 120
+#  THE KEYS OF 'get_data { }', in the order a refusal names them. Every
+#  one is required: a root that cannot say its revision makes no evidence.
+GET_DATA_KEY_TUPLE = ("revision", "local_changes_detect", "local_changes_hint")
+#  ONCE PER ROOT AND PROCESS: a run's records all name one revision, and
+#  hwut's own writes during the run must not change it.
+_OBTAINED_DB = {}
+_LAST        = [None]
+
+_USAGE = ("'get_data { revision: \"$(git rev-parse HEAD)\"  "
+          "local_changes_detect: \"$(git status --porcelain)\"  "
+          "local_changes_hint: \"...\" }' => hwut.sanitize.propose")
+
+
+@dataclass(frozen=True, slots=True)
+class CRevision:
+    """What 'get_data' answered, once per root and process. 'revision' is
+    the CM's word; 'changed_tuple' the lines of 'local_changes_detect'
+    that are not hwut's own records -- empty where the files are the
+    revision."""
+    revision:      str
+    changed_tuple: tuple
+    hint:          str
+
+    def changes_f(self):
+        """RETURN: bool, True where the files differ from 'revision'."""
+        return bool(self.changed_tuple)
+
+    def name(self):
+        """RETURN: str, the revision a record names: 'revision', or
+        'revision+changes' where the files differ from it (V-5)."""
+        return self.revision + (CHANGES_SUFFIX if self.changes_f() else "")
+
+
+class RevisionRefused(Exception):
+    """The revision cannot be read: its text is the refusal's line and the
+    remedy, ready to print."""
+
+
+def own_record_f(line):
+    """RETURN: bool, True where a line of 'local_changes_detect' names a
+    record hwut writes itself (a path through 'BOOK/', a legacy
+    'GOOD/book.csv', the roster)."""
+    return any(_OWN_RECORD_RE.search(word.strip('"'))
+               for word in line.split())
+
+
+def _value(key, value, root):
+    """
+    RETURN: str, what 'value' of 'get_data.<key>' stands for -- the value
+                 itself where it is fixed, the standard output of its
+                 command where it is '$( ... )'
+            raises RevisionRefused, where the command cannot run, exits
+                 non-zero or outlasts COMMAND_TIMEOUT_SEC.
+    """
+    match = _COMMAND_RE.match(value)
+    if match is None: return value
+    command = match.group(1).strip()
+    try:
+        result = subprocess.run(["bash", "-c", command], cwd=root,
+                                capture_output=True, text=True,
+                                timeout=COMMAND_TIMEOUT_SEC)
+    except subprocess.TimeoutExpired:
+        raise RevisionRefused(
+            "REFUSED: 'get_data.%s' ran past %i [sec]: $ %s\n"
+            "         => HWUT_ROOT/setup.conf"
+            % (key, COMMAND_TIMEOUT_SEC, command))
+    except OSError as error:
+        raise RevisionRefused(
+            "REFUSED: 'get_data.%s' cannot run: $ %s -- %s\n"
+            "         => HWUT_ROOT/setup.conf" % (key, command, error))
+    if result.returncode != 0:
+        said = (result.stderr or result.stdout).strip().splitlines()
+        raise RevisionRefused(
+            "REFUSED: 'get_data.%s' exited %i: $ %s%s\n"
+            "         no revision is claimed that cannot be read "
+            "=> HWUT_ROOT/setup.conf"
+            % (key, result.returncode, command,
+               ("\n         -- %s" % said[0]) if said else ""))
+    return result.stdout
+
+
+def root_block_entry(root, name, refusal):
+    """
+    RETURN: hwut_hocon entry, the block 'name' in the 'hwut { }' block of
+                 '<root>/HWUT_ROOT/setup.conf' -- its '.node', its
+                 '.key_position'; None, where the file states none
+            raises 'refusal' (an Exception class), where the file cannot
+                 be read.
+    THE ONE READER of the root's own blocks below every layer: 'get_data'
+    here, 'sign' in 'signature.py'.
+    """
+    try:
+        with open(os.path.join(root, ROOT_CONF_NAME), encoding="utf-8") \
+             as handle:
+            text = handle.read()
+    except OSError as error:
+        raise refusal("REFUSED: %s cannot be read -- %s"
+                      % (ROOT_CONF_NAME, error))
+    line_list = [hwut_hocon.SourceLine(line, i + 1, 0)
+                 for i, line in enumerate(text.split("\n"))]
+    document, _fault_list = hwut_hocon.parse(line_list, ROOT_CONF_NAME)
+    hwut_entry = document.get("hwut") if document is not None else None
+    hwut_node  = hwut_entry.node if hwut_entry is not None else None
+    if not isinstance(hwut_node, hwut_hocon.ObjectNode): return None
+    return hwut_node.get(name)
+
+
+def command_of(value):
+    """RETURN: str, the command line of a '$( <command line> )' value;
+    None, where 'value' is FIXED."""
+    match = _COMMAND_RE.match(value)
+    return match.group(1).strip() if match is not None else None
+
+
+def hand_named_f(root):
+    """RETURN: bool, True where the root's 'get_data.revision' is FIXED --
+    a revision NAMED BY HAND (V-22): it binds a name, not a state; False
+    where a command answers it, or it cannot be read."""
+    try:
+        return command_of(_get_data_db(root)["revision"]) is None
+    except RevisionRefused:
+        return False
+
+
+def _get_data_db(root):
+    """
+    RETURN: dict, key -> str, what 'get_data { }' in the 'hwut { }' block
+                 of '<root>/HWUT_ROOT/setup.conf' states, its three keys
+                 all strings
+            raises RevisionRefused, where the file cannot be read, states
+                 no 'get_data', or a key is missing, unknown or no string.
+    """
+    entry = root_block_entry(root, "get_data", RevisionRefused)
+    node  = entry.node if entry is not None else None
+    if node is None:
+        raise RevisionRefused(
+            "REFUSED: %s states no 'get_data { }': no revision, no record "
+            "of a verdict\n"
+            "         => hwut.sanitize.propose" % ROOT_CONF_NAME)
+    if not isinstance(node, hwut_hocon.ObjectNode):
+        raise RevisionRefused("REFUSED: %s:%s: TYPE: 'get_data' is no "
+                              "block: %s" % (ROOT_CONF_NAME,
+                                             entry.key_position, _USAGE))
+    value_db = {}
+    for entry in node.entry_list:
+        where = "%s:%s" % (ROOT_CONF_NAME, entry.key_position)
+        if entry.key not in GET_DATA_KEY_TUPLE:
+            raise RevisionRefused("REFUSED: %s: VOCABULARY: 'get_data.%s': %s"
+                                  % (where, entry.key, _USAGE))
+        if not isinstance(entry.node, hwut_hocon.ScalarNode) \
+           or not isinstance(entry.node.value, str):
+            raise RevisionRefused("REFUSED: %s: TYPE: 'get_data.%s' is a "
+                                  "string: %s" % (where, entry.key, _USAGE))
+        value_db[entry.key] = entry.node.value
+    missing_list = [key for key in GET_DATA_KEY_TUPLE if key not in value_db]
+    if missing_list:
+        raise RevisionRefused("REFUSED: %s:%s: VOCABULARY: 'get_data' lacks "
+                              "%s: %s"
+                              % (ROOT_CONF_NAME, node.position,
+                                 ", ".join("'%s'" % key
+                                           for key in missing_list),
+                                 _USAGE))
+    return value_db
+
+
+def obtain(root):
+    """
+    RETURN: CRevision, the revision the tree bounded by 'root' (the
+                 directory holding 'HWUT_ROOT/') is on, and whether its
+                 files differ from it -- asked ONCE per root and process
+            raises RevisionRefused, where no 'get_data' stands in
+                 '<root>/HWUT_ROOT/setup.conf' or it cannot be read (V-19:
+                 a user error, not a default).
+    """
+    root = os.path.realpath(root)
+    if root in _OBTAINED_DB:
+        _LAST[0] = _OBTAINED_DB[root]
+        return _LAST[0]
+    value_db = _get_data_db(root)
+    #  'sign' FAILS CLOSED AT THE DOOR, as 'get_data' (V-23): a face
+    #  refuses before it writes a record it could not sign as stated.
+    from . import signature
+    signature.stated(root)
+    revision = _value("revision", value_db["revision"], root).strip()
+    if not REVISION_RE.match(revision):
+        raise RevisionRefused(
+            "REFUSED: 'get_data.revision' gave %r: not one line of "
+            "[A-Za-z0-9._+-] -- it names a file 'BOOK/<revision>.csv'\n"
+            "         => HWUT_ROOT/setup.conf" % revision)
+    detected = _value("local_changes_detect",
+                      value_db["local_changes_detect"], root)
+    changed_tuple = tuple(line for line in detected.splitlines()
+                          if line.strip() and not own_record_f(line))
+    answer = CRevision(revision      = revision,
+                       changed_tuple = changed_tuple,
+                       hint          = value_db["local_changes_hint"].strip())
+    _OBTAINED_DB[root] = answer
+    _LAST[0] = answer
+    return answer
+
+
+#  THE REVISION A FACE ASKS ABOUT ('--revision R', intend/53 V-11): read
+#  in place of the revision of now, for the rest of the process. Never
+#  set by a face that writes verdicts.
+_ASKED = [None]
+_ASKED_RE = re.compile(r"^[A-Za-z0-9._-]+(\+changes)?$")
+
+
+def ask(name):
+    """
+    RETURN: None. 'name' -- a revision, '<revision>+changes', or None for
+            the revision of now -- is what every record is read from
+            from here on, in this process
+            raises RevisionRefused, where 'name' cannot name a record.
+    """
+    if name is not None and not _ASKED_RE.match(name):
+        raise RevisionRefused(
+            "REFUSED: '--revision=%s': not a revision name -- one line of "
+            "[A-Za-z0-9._-], '+changes' at most at its end" % name)
+    _ASKED[0] = name
+
+
+def asked_name():
+    """RETURN: str, the revision '--revision' named in this process;
+    None, where none was named -- the revision of now is read."""
+    return _ASKED[0]
+
+
+def read_name():
+    """RETURN: str, the revision whose record a face reads: the one
+    '--revision' asked, else the one last obtained in this process
+    ('<revision>+changes' where the files differ); None, where neither."""
+    if _ASKED[0] is not None: return _ASKED[0]
+    return _LAST[0].name() if _LAST[0] is not None else None
+
+
+def note_line_list():
+    """RETURN: list of str, the NOTE that closes a run or a report (intend/53
+    V-6) -- which revision's verdicts were written or read:
+
+            NOTE: verdicts for revision=2406afd
+            NOTE: verdicts for revision=2406afd+changes
+                  for clean revision: <local_changes_hint>
+
+    the second line only where the files differ from the revision and the
+    root states a hint; empty, where no revision was obtained or asked."""
+    from . import signature
+    name = read_name()
+    if name is None: return signature.note_line_list()
+    line_list = ["NOTE: verdicts for revision=%s" % name]
+    last = _LAST[0]
+    if _ASKED[0] is None and last is not None and last.changes_f() \
+       and last.hint:
+        line_list.append("      for clean revision: %s" % last.hint)
+    return line_list + signature.note_line_list()

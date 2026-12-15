@@ -6,6 +6,6 @@ REFUSED: 'f/shot' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.c
 exit 2
 --- a misspelt option: the usage names the spelling
 REFUSED: 'hwut.features.report' does not take '--test-to-featre'
-usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--json=<file>] [--directory=<path>] [--help]
+usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--json=<file>] [--revision=<R>] [--directory=<path>] [--help]
 exit 2
 <hwut-end>

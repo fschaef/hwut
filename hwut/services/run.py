@@ -83,7 +83,9 @@ from ..engine.display.plain import E_Tier
 from ..engine.orchestrator.exploration.task_list import SelectionError
 from   hwut.engine.orchestrator.exploration.tree_explorer \
                                                     import (RootConfMissing,
-                                                            path_from_root_conf)
+                                                            path_from_root_conf,
+                                                            root_conf_directory)
+from   hwut.auxiliary import revision
 from .lib.labels import view_at
 from .lib.labels._file import LabelFileError
 from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP,
@@ -147,7 +149,7 @@ EXECUTION
     --directory=<path>  the root to run below; the current one else
     --no-store          the store knob: no subject is recorded under
                         'TMP/store/'. The verdict still enters THE
-                        BOOK ('GOOD/book.csv'): what the
+                        BOOK ('BOOK/book.csv'): what the
                         software IS is recorded whether or not what
                         it printed is kept
     --timing            keep the run's cadence beside each candidate
@@ -441,8 +443,13 @@ def do(request: Request, sink=None, flow=None, write=None):
 
     try:
         label_view = view_at(directory)
+        #  THE REVISION, ONCE, BEFORE ANY TEST (intend/53 V-4, V-19): a
+        #  root that cannot say it is refused, not run.
+        revision.obtain(root_conf_directory(directory))
     except RootConfMissing as error:
         raise Refused("REFUSED: %s" % error) from error
+    except revision.RevisionRefused as error:
+        raise Refused(str(error)) from error
     except LabelFileError as error:
         raise Fault("FAULT: %s" % error) from error
     try:
@@ -649,6 +656,10 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             if hint is not None: write(hint)
         for line in _link_error_line_list(directory):
             write(line)
+        #  WHERE THE VERDICTS WENT (intend/53 V-6): after the RESULTS.
+        if not tally.empty_f and arguments.no_store is not True:
+            for line in revision.note_line_list():
+                write(line)
 
     return exit_code_of(tally)
 

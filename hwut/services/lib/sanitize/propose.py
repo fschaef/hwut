@@ -109,6 +109,11 @@ candidates.
                 'hwut.conf' whose tests run on several platforms is said
                 on stderr, left to the author. 'script_caps' is never
                 moved: a directory's scripts run on 'local'.
+    --get_data  A ROOT THAT CANNOT SAY ITS REVISION (intend/53 V-19): its
+                'HWUT_ROOT/setup.conf' has no 'get_data { }', so 'hwut.run'
+                refuses. Healed by 'root <dir>': the block of the
+                repository found at or above the root entered; where
+                none hwut can ask stands, a revision named by hand, 'LUCA'.
     (no option) A TREE WITHOUT A BOUNDARY (E-25): where no
                 'HWUT_ROOT/setup.conf' stands in or above the directory, the
                 proposal is 'root <dir>' and nothing else -- nothing
@@ -325,6 +330,15 @@ def main(argv=None, write=None, err=None):
                                                       wish)
         issue_list.extend(found)
         note_list.extend(noted)
+
+    if "get_data" in aspect_set:
+        #  A ROOT THAT CANNOT SAY ITS REVISION (intend/53 V-19).
+        from ... import _boundary
+        if _boundary.get_data_lacking_f(root):
+            issue_list.append(sanitize.CIssue(
+                "get-data", root, (),
+                note=_boundary.repository_above(root)
+                     or "no repository found"))
 
     if "relations" in aspect_set:
         #  THE CENTRAL FILE IS JUDGED BY THE ONE DETECTOR (R-96).

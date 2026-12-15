@@ -3,6 +3,7 @@ $ probe: hwut-a1, hwut-a2  hwut-b
   on PATH: hwut-a2, hwut-b   [exit 0]
     END   test-t.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, <t>
+    NOTE: verdicts for revision=fixture
 --- no alternative on PATH
 $ probe: hwut-a1, hwut-a2  hwut-b
   on PATH: hwut-b   [exit 4]

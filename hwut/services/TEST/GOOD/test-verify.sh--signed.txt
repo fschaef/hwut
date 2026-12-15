@@ -1,0 +1,9 @@
+## TEST/BOOK/r1.csv
+    | # hwut=<version> sources=<digest> revision=r1 dir=TEST sig=<signature>
+    | run;verdict;report;time
+    | 0.0;true;ok;<time>
+    | 0.1;true;ok;<time>
+STATUS: 0
+    TEST/BOOK/r1.csv  signed ok
+    RESULTS: 1 signed ok, 0 unsigned, 0 broken, 0 differs
+<hwut-end>

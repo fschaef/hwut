@@ -32,7 +32,10 @@ STDOUT {
         }
       ],
       "fail_n": 1,
-      "test_n": 2
+      "hwut": "<version>",
+      "revision": "fixture",
+      "test_n": 2,
+      "untested_n": 0
     }
 }
 <hwut-end>

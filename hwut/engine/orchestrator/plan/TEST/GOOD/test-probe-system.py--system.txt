@@ -3,6 +3,7 @@ $ probe: hwut-p-general | <system>: hwut-p-mine | elsewhere: hwut-p-other
   on PATH: hwut-p-mine   [exit 0]
     END   test-t.sh .................................................... [OK]
     RESULTS: 1 ok, 0 fail, <t>
+    NOTE: verdicts for revision=fixture
 --- the general and another system's on PATH, not this system's
 $ probe: hwut-p-general | <system>: hwut-p-mine | elsewhere: hwut-p-other
   on PATH: hwut-p-general, hwut-p-other   [exit 4]

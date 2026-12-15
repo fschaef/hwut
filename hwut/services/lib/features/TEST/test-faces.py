@@ -82,6 +82,7 @@ import _fixture as fx                                            # noqa E402
 from hwut.services.lib.features import report, rename           # noqa E402
 from hwut.engine.orchestrator.exploration import feature_db      # noqa E402
 from hwut.engine.orchestrator.exploration import feature_link    # noqa E402
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 DB_HEAD = "reqif_id ; (feature)\n"
 
@@ -168,7 +169,8 @@ def run_db():
 
     fx.banner("'features { source }' names another file")
     root = project(None, extra_db={
-        "HWUT_ROOT/setup.conf": 'hwut {\n    features { source = "ids/req.csv" }\n}\n',
+        "HWUT_ROOT/setup.conf": fixture_root.text_of(
+            'hwut {\n    features { source = "ids/req.csv" }\n}\n'),
         "HWUT_ROOT/ids/req.csv": db_text([("DOORS.1", ""), ("DOORS.2", "")])})
     db = feature_db.feature_db_of(root)
     print("    %s: %s" % (fx.masked(db.path), ", ".join(db.id_tuple)))

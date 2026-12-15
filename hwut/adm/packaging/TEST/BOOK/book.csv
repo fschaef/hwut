@@ -1,0 +1,8 @@
+# vut-register 5 generation:7 apps:1 marks:0=6
+test;choice;stain;test_id;choice_id
+test-one-list.py;deb;;0;0
+;faces;;0;1
+;help-missing;;0;2
+;notice-width;;0;5
+;requirements;;0;3
+;version;;0;4

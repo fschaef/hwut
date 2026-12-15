@@ -10,6 +10,7 @@ BUILD -- build or launch error
 HINT: use 'hwut.help' for explanation of subtle issues.
 RESULTS: 0 ok, 1 fail, 2 skip, <t> [sec], <t> [sec] total
 NOTE: 2 case(s) not executed, not booked: their build or deploy failed ('--lenient').
+NOTE: verdicts for revision=fixture
 exit: 4
 flash calls: 1
    the book
@@ -25,6 +26,7 @@ BUILD -- build or launch error
 HINT: use 'hwut.help' for explanation of subtle issues.
 RESULTS: 0 ok, 1 fail, 2 skip, <t> [sec], <t> [sec] total
 NOTE: 2 case(s) not executed, not booked: their build or deploy failed ('--lenient').
+NOTE: verdicts for revision=fixture
 exit: 4
 flash calls: 0
    the book

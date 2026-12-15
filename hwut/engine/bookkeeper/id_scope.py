@@ -11,8 +11,8 @@ DESCRIPTION
 
            scope                 one per             first  kept in
            --------------------------------------------------------------
-           test applications     TEST directory      0      GOOD/book.csv
-           choices               test application    0      GOOD/book.csv
+           test applications     TEST directory      0      BOOK/book.csv
+           choices               test application    0      BOOK/book.csv
            test run groups       TEST directory      0      GOOD/group_ids.dat
            features              TEST directory      1      hwut-features.conf
 

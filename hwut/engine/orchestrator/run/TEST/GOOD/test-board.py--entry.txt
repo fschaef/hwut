@@ -1,6 +1,7 @@
 $ hwut.run --jobs=1   [exit 1]
     ERROR HWUT_ROOT/setup.conf:2:54: VOCABULARY: platform 'emu': key 'check' missing -- a 'board' says by a command whether it is there (e.g. 'jtagconfig')
     SKIP  test-a.sh ............................................. spec [FAIL]
+    NOTE: verdicts for revision=fixture
     RESULTS: 0 ok, 1 fail, <t>
 $ hwut.run --jobs=1   [exit 2]
     REFUSED: CONFIGURATION: d1/hwut.conf requires 'emuflash'; no platform of HWUT_ROOT/setup.conf offers it => a platform announcing it, or leave it out of the wish ('--exclude-dir d1', a label); an entry with a fault is not defined -- HWUT_ROOT/setup.conf:2:54: VOCABULARY: platform 'emu': key 'check' missing -- a 'board' says by a command whether it is there (e.g. 'jtagconfig')

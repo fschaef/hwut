@@ -40,7 +40,7 @@ tree() {    #  a fresh tree, run and accepted; the shell stands in its TEST
     rm -rf "$WORK/tree"; mkdir -p "$WORK/tree/TEST"; cd "$WORK/tree/TEST"
     mkdir -p ../HWUT_ROOT
     printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-        > ../HWUT_ROOT/setup.conf
+        | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
     app test-parse.sh 'title = "parse"' 'echo parsed'
     app test-old.sh   'title = "old"'   'echo old'
     app test-gone.sh  'title = "gone"'  'echo gone'

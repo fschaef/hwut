@@ -1,0 +1,26 @@
+# vut-register 5 generation:27 apps:3 marks:0=7,1=7,2=10
+test;choice;stain;test_id;choice_id
+test-accept.py;all_or_nothing;;0;0
+;initiate;;0;1
+;ledger;;0;2
+;pulls_run;;0;3
+;stderr;;0;4
+;take_dump;;0;5
+;the_loop;;0;6
+test-difference-display.py;down_stream;;1;0
+;every_subject;;1;1
+;no_provision;;1;2
+;only_differing;;1;3
+;sequence;;1;4
+;signature;;1;5
+;verdict_safe;;1;6
+test-equivalence-check.py;blind;;2;0
+;fast_fail;;2;1
+;named_absent;;2;2
+;nominal_missing;;2;3
+;observer;;2;4
+;provision_failed;;2;5
+;terminated;;2;6
+;unexpected_stderr;;2;7
+;unjudged;;2;8
+;verdict;;2;9

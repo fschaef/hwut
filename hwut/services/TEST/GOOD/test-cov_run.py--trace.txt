@@ -15,9 +15,9 @@ $ hwut.help
     | 
     | NOMINAL -- error in GOOD file
     | 
-    |     not in book -- GOOD file stands; case not in GOOD/book.csv  [1 case(s)]
+    |     not in book -- GOOD file stands; case not in BOOK/book.csv  [1 case(s)]
     | 
-    |         A GOOD file stands for this case, and 'GOOD/book.csv' has no row for
+    |         A GOOD file stands for this case, and 'BOOK/book.csv' has no row for
     |         it: it was accepted outside the book -- by a commit, a copy, another
     |         machine -- and has not been run here since (E-41).
     | 
@@ -38,14 +38,14 @@ $ hwut.help
     | 
     | SETUP -- no coverage run possible
     | 
-    |     not in book -- no run id in GOOD/book.csv; accept first  [1 case(s)]
+    |     not in book -- no run id in BOOK/book.csv; accept first  [1 case(s)]
     | 
-    |         'GOOD/book.csv' holds no run id for the case. A coverage record is
+    |         'BOOK/book.csv' holds no run id for the case. A coverage record is
     |         attributed by that id, and a coverage run reads the book without
     |         writing it, so the case was not run.
     | 
     |         In order to heal, run the case once with 'hwut.run', which enters it
-    |         into 'GOOD/book.csv', or record it with 'hwut.play' and accept it
+    |         into 'BOOK/book.csv', or record it with 'hwut.play' and accept it
     |         with 'hwut.accept'.
     | 
     |         CONCERNED:
@@ -98,6 +98,6 @@ $ hwut.cov.run test-py.py b --silent -o <out>
   OK  : one row per case the run was asked for: 'ok', or the token
   OK  : 'hwut.help' explains the cases without a record, from the trace
   OK  : a later run replaces the rows it selects and keeps the rest
-  OK  : 'GOOD/book.csv' did not move by a byte
+  OK  : 'BOOK/book.csv' did not move by a byte
 SUCCESS: the trace says what the last coverage run came to; the record stays the product.
 <hwut-end>

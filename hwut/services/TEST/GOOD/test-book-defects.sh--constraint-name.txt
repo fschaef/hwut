@@ -18,4 +18,5 @@ HINT: use 'hwut.help' for explanation of subtle issues.
 ==============================================================================
 
 |                                    fail                                    |
+NOTE: verdicts for revision=fixture
 <hwut-end>

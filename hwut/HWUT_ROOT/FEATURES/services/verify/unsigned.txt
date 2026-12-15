@@ -1,0 +1,2 @@
+A record without a signature reads 'unsigned', and why: no 'sign' in the root, or a signing that failed.
+RATIONALE E-247.

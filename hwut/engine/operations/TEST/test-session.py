@@ -201,6 +201,9 @@ def test_entry_is_booked():
                              canonicalisers={"stdout": ["cat"]})})
 
     asyncio.run(run_test(configuration, Request(goal=E_Goal.NOMINAL)))
+    #  THE ID IS BORN AT ACCEPT (bookkeeper README 4), and the verdict's
+    #  row is keyed by it (intend/53 V-8): the acceptance's id is issued.
+    store.bookkeeper.run_id_of("demo.py", None, allocate_f=True)
     outcome = asyncio.run(run_test(configuration))
     book    = store.bookkeeper.book()
 
@@ -213,9 +216,10 @@ def test_entry_is_booked():
              if k not in ("when", "host", "records")})
     ok = _check([
         (sorted(book["demo.py"]["choices"]["<none>"])
-         == ["report", "verdict"],
-         "one row per choice (B-7): the run's verdict and report on "
-         "it, and no instant of acceptance (B-25)"),
+         == ["report", "test_id", "time", "verdict"],
+         "one row per choice (B-7): the run's verdict, report and the "
+         "instant it was MEASURED, from the revision's record (intend/53 "
+         "V-8) -- and no instant of acceptance (B-25)"),
         ("canonicaliser" not in outcome.entry,
          "the canonicaliser is NOT recorded (B-6): what a choice was "
          "configured to do is the header's, versioned beside the book"),
@@ -298,6 +302,7 @@ def test_goal_selects():
     asks for what it wants, not for a class."""
     configuration, store, directory = _place("print('x')\n")
     asyncio.run(run_test(configuration, Request(goal=E_Goal.NOMINAL)))
+    store.bookkeeper.run_id_of("demo.py", None, allocate_f=True)  # V-8
 
     collected = []
 
@@ -321,7 +326,7 @@ def test_goal_selects():
          "both goals read the same test and agree"),
         (collected == [],
          "a MATCHING subject is not carried out to the display"),
-        (sorted(row) == ["report", "verdict"]
+        (sorted(row) == ["report", "time", "verdict"]
          and display.entry is None,
          "VERDICT and NOMINAL enter the one row; a DISPLAY does not "
          "record (B-7) -- a viewing is not a run of record"),

@@ -6,6 +6,8 @@ $ hwut.run -p local -p linux   [exit 0]
     START test-b.sh
     END   test-b.sh .................................................... [OK]
     RESULTS: 2 ok, 0 fail, <t>
-    b's book: ['test-b.sh;;true;ok;;0']
+    NOTE: verdicts for revision=fixture
+    b's book: ['test-b.sh;;;0']
+    b's record: ['0;true;ok']
 SUCCESS: a remote host's part is run by its daemon and booked here.
 <hwut-end>

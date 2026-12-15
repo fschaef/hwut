@@ -46,3 +46,50 @@ COST      The modulo's bias for wide ranges stays (at most 2147483646
           than Python and bash were not compiled on the measuring
           machine (their toolchains absent there): their checks are read,
           not run, until a machine with the toolchains runs their pages.
+
+
+T-2   A FIXTURE'S ROOT CONF IS WRITTEN IN ONE PLACE             (2026-12-14)
+PROBLEM   A root without 'get_data' is refused (exploration R-108). 89
+          pages wrote their fixtures' 'HWUT_ROOT/setup.conf' by hand (53
+          bash, 36 Python), 4 through 'hwut.sanitize.root'; most in
+          temporary directories without a repository, where a CM command
+          fails -- and a real revision in a GOOD would be a machine fact
+          (O-30).
+DECISION  Ruled 2026-12-14 (intend/53 V-20, (b)): 'python/fixture_root.py'
+          writes a fixture's root conf -- the page's text, every word,
+          with a CONSTANT 'get_data' (revision "fixture", nothing
+          detected) entered as the LAST entry of its first 'hwut {' block,
+          so every line the page wrote keeps its number; a 'get_data' the
+          text carries (a copy of a real root) is replaced; a text
+          without 'hwut {' is written as it stands. Python: 'write(path,
+          text)', 'text_of(text)', 'opened(path)'; bash: 'printf ... |
+          python3 -m hwut.support.test_writing.python.fixture_root
+          <path>'. 'script_runner.tree_boundary' writes through it.
+          MEASURED: exploration test-revision.py 'fixture'.
+COST      Pages that print a position after the block moved by its lines
+          (services test-book-defects-5.sh 'conf-unread', re-recorded).
+
+
+T-3   THE PYTHON PORT'S HOCON PARSER IS HWUT'S OWN, BY PACKAGE NAME
+                                                                 (2026-12-14)
+PROBLEM   'python/hwut_hocon.py' was two things: hwut's reader of its own
+          configuration (the exploration, preferences, the support
+          layout) and one of seventeen parsers offered to test authors.
+          hwut prescribes no configuration format to a test author; the
+          bookkeeper needs the reader below the exploration (exploration
+          R-109).
+DECISION  Ruled 2026-12-14 (by voice): the parser moves to
+          'auxiliary/hwut_hocon.py' and stays OFFERED -- a language where
+          writing one is hard gains by it. 'python/hwut_hocon.py' is a
+          thin module that imports it by its PACKAGE NAME and stands for
+          it ('sys.modules'), one module object under both names, so a
+          'ScalarNode' of one is one of the other. Not a link by path
+          (asked 2026-12-14: "if someone moves the test support, how sure
+          is it we link the right parser?"): a moved directory cannot
+          bind another copy; a wrong installation fails at the import.
+          The sixteen other ports keep their own parsers, held by the
+          same GOOD files through links.
+COST      The Python port, written out by 'hwut.support', needs hwut
+          installed for 'hwut_hocon' (its other modules use the standard
+          library alone). adm/LAYERING.txt: 'support/test_writing ->
+          auxiliary'.

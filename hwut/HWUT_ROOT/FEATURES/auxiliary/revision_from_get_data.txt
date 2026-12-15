@@ -1,0 +1,2 @@
+'get_data { revision  local_changes_detect  local_changes_hint }' in the root's 'HWUT_ROOT/setup.conf' is read: each value fixed or a '$( ... )' run by 'bash -c' beside 'HWUT_ROOT/'; the root's alone.
+intend/53 V-4; exploration RATIONALE R-108, R-109.

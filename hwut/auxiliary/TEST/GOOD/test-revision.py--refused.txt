@@ -1,0 +1,21 @@
+## no get_data
+    REFUSED: HWUT_ROOT/setup.conf states no 'get_data { }': no revision, no record of a verdict
+             => hwut.sanitize.propose
+## a key missing
+    REFUSED: HWUT_ROOT/setup.conf:2:15: VOCABULARY: 'get_data' lacks 'local_changes_detect', 'local_changes_hint': 'get_data { revision: "$(git rev-parse HEAD)"  local_changes_detect: "$(git status --porcelain)"  local_changes_hint: "..." }' => hwut.sanitize.propose
+## an unknown key
+    REFUSED: HWUT_ROOT/setup.conf:5:16: VOCABULARY: 'get_data.author': 'get_data { revision: "$(git rev-parse HEAD)"  local_changes_detect: "$(git status --porcelain)"  local_changes_hint: "..." }' => hwut.sanitize.propose
+## exit non-zero
+    REFUSED: 'get_data.revision' exited 3: $ echo broken >&2; exit 3
+             -- broken
+             no revision is claimed that cannot be read => HWUT_ROOT/setup.conf
+## two lines
+    REFUSED: 'get_data.revision' gave 'a\nb': not one line of [A-Za-z0-9._+-] -- it names a file 'BOOK/<revision>.csv'
+             => HWUT_ROOT/setup.conf
+## a slash
+    REFUSED: 'get_data.revision' gave 'feature/x': not one line of [A-Za-z0-9._+-] -- it names a file 'BOOK/<revision>.csv'
+             => HWUT_ROOT/setup.conf
+## detect fails
+    REFUSED: 'get_data.local_changes_detect' exited 1: $ exit 1
+             no revision is claimed that cannot be read => HWUT_ROOT/setup.conf
+<hwut-end>

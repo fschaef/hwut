@@ -1,0 +1,2 @@
+A record whose first line names another revision than its file, or another directory than where it stands, reads 'context differs' -- copied or moved -- whatever its signature.
+RATIONALE E-247.

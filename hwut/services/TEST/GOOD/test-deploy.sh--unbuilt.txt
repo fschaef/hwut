@@ -14,6 +14,7 @@ ENVIRONMENT -- error around the test
         :          y             :  <- build[make test-b.sh]
 HINT: use 'hwut.help' for explanation of subtle issues.
 RESULTS: 0 ok, 4 fail, <t> [sec], <t> [sec] total
+NOTE: verdicts for revision=fixture
 exit: 1
 flash calls: 0
 <hwut-end>

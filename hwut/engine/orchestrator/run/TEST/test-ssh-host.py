@@ -53,6 +53,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 PARENT = os.path.dirname(config.HWUT_DIRECTORY)
 
@@ -116,6 +117,16 @@ for line in sys.stdin:
 """
 
 
+def _record_row_list(directory):
+    """RETURN: list of str, the rows 'run;verdict;report' of the fixture
+    revision's record in 'directory' (intend/53, B-35) -- the time cut,
+    a machine fact; empty, where none stands."""
+    path = os.path.join(directory, "BOOK", "fixture.csv")
+    if not os.path.exists(path): return []
+    return [";".join(line.split(";")[:3])
+            for line in open(path).read().splitlines()[2:]]
+
+
 def stand_in(cache, hostile_mark=None):
     """RETURN: str, a bin directory with the stand-in 'ssh' and 'scp', the
     host's tool 'ghdl'; the cache 'cache' holding this system's daemon --
@@ -147,7 +158,7 @@ def tree(entry):
     'linux' (its keys 'entry'); a/ runs anywhere, b/ requires 'ghdl'."""
     root = tempfile.mkdtemp(prefix="hwut_ssh_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
                  '"linux", kind = "ssh", %s, tools = ["ghdl"] } ]\n}\n'
                  % entry)
@@ -205,11 +216,13 @@ def run(root, bin_dir, cache, title, more_env=None):
         if re.match(r"(DIR |START|END |SKIP |RESULTS:|NOTE: |REFUSED|"
                     r"ERROR|FAULT| {6}\S)", line):
             print("    %s" % line)
-    book = os.path.join(root, "b", "TEST", "GOOD", "book.csv")
+    book = os.path.join(root, "b", "TEST", "BOOK", "book.csv")
     row_list = [line for line in (open(book).read().splitlines()
                                   if os.path.exists(book) else ())
                 if line.startswith("test-b.sh")]
     print("    b's book here:  %s" % (row_list or "no row"))
+    print("    b's record here: %s"
+          % (_record_row_list(os.path.join(root, "b", "TEST")) or "no row"))
     far = os.path.join(bin_dir, "home", "work", "b", "TEST", "OUT")
     print("    b's OUT here:   %s" % os.path.isdir(
               os.path.join(root, "b", "TEST", "OUT")))
@@ -229,7 +242,7 @@ def case(entry_f=None, hostile=False, more_env=None, twice=False, title=""):
     bin_dir = stand_in(cache, mark)
     root    = tree("")
     try:
-        with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+        with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
             fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
                      '"linux", kind = "ssh", %s, tools = ["ghdl"] } ]\n}\n'
                      % (entry_f or entry_of)(root))

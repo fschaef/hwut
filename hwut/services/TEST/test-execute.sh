@@ -87,7 +87,7 @@ target_tree() {         # tree/alpha and tree/beta/TEST, both binding 'clean'
 }
 test_tree() {           # a root, two test directories, one without tests
     mkdir -p HWUT_ROOT
-    printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+    printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
     for where in a b/c; do
         mkdir -p "tree/$where/TEST"
         printf '#!/bin/bash\n# @hwut { title = "T" }\necho x\necho "<hwut-end>"\n' \

@@ -37,6 +37,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 PODMAN = """#! %s
 import os, sys
@@ -62,6 +63,16 @@ sys.exit(9)
 """
 
 
+def _record_row_list(directory):
+    """RETURN: list of str, the rows 'run;verdict;report' of the fixture
+    revision's record in 'directory' (intend/53, B-35) -- the time cut,
+    a machine fact; empty, where none stands."""
+    path = os.path.join(directory, "BOOK", "fixture.csv")
+    if not os.path.exists(path): return []
+    return [";".join(line.split(";")[:3])
+            for line in open(path).read().splitlines()[2:]]
+
+
 def engine(noshell_f):
     """RETURN: str, a bin directory: the stand-in 'podman', its image
     holding 'ghdl' and 'iverilog' (no 'vvp'); no shell where
@@ -85,7 +96,7 @@ def tree():
     ghdl and iverilog; g/ requires ghdl, i/ iverilog."""
     root = tempfile.mkdtemp(prefix="hwut_probe_tree_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
                  '"linux", kind = "container", image = "hwut-dev", tools = '
                  '["ghdl", "iverilog"] } ]\n}\n')
@@ -122,11 +133,13 @@ def run(noshell_f):
                               capture_output=True, text=True, timeout=120)
         book_db = {}
         for where in ("g", "i"):
-            book = os.path.join(root, where, "TEST", "GOOD", "book.csv")
+            book = os.path.join(root, where, "TEST", "BOOK", "book.csv")
             book_db[where] = [line for line in (
                                   open(book).read().splitlines()
                                   if os.path.exists(book) else ())
                               if line.startswith("test-")] or "no row"
+            book_db[where + " record"] = _record_row_list(
+                os.path.join(root, where, "TEST")) or "no row"
     finally:
         shutil.rmtree(root, ignore_errors=True)
         shutil.rmtree(bin_dir, ignore_errors=True)
@@ -138,6 +151,7 @@ def run(noshell_f):
             print("    %s" % line)
     for where in ("g", "i"):
         print("    %s's book: %s" % (where, book_db[where]))
+        print("    %s's record: %s" % (where, book_db[where + " record"]))
 
 
 run(sys.argv[1] == "noshell")

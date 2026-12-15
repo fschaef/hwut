@@ -3,13 +3,8 @@
   # 'book' enters the standing nominal as accepted; nothing runs,
   # nothing in GOOD/ moves.
   book test-nom.py
-  # BOOK STALE: the book says aspirant, and a nominal stands -- it was
-  # accepted outside the book (B-14).
-  # 'book' enters the standing nominal as accepted; nothing runs,
-  # nothing in GOOD/ moves.
-  book test-reg.py
-  OK  : two commands
-  OK  : the book stale: it says aspirant, and a nominal stands
+  OK  : one command
+  OK  : registered with a nominal is no disagreement: the book says no aspirant (intend/53 V-14)
   OK  : the book behind: a nominal, and no entry
   OK  : an aspirant is no disagreement (B-14)
   OK  : a nominal booked by a run is no disagreement: the book dates no acceptance (B-25)

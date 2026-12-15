@@ -44,6 +44,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 
 def tree(setup="hwut {\n}\n"):
@@ -51,7 +52,7 @@ def tree(setup="hwut {\n}\n"):
     TEST directory holding test-ok.sh, green and recorded."""
     root = tempfile.mkdtemp(prefix="hwut_provision_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write(setup)
     os.makedirs(os.path.join(root, "TEST", "GOOD"))
     test(root, "test-ok.sh", "#! /bin/sh\n", 'echo x\necho "<hwut-end>"\n')
@@ -88,17 +89,20 @@ def run(root):
 
 
 def book(root):
-    """RETURN: None. The book's rows: test, verdict, report."""
-    path = os.path.join(root, "TEST", "GOOD", "book.csv")
-    if not os.path.isfile(path):
+    """RETURN: None. The booked verdicts: test, verdict, report -- as the
+    bookkeeper answers them, from the revision's record (B-35)."""
+    from hwut.engine.bookkeeper.api import Bookkeeper
+    directory = os.path.join(root, "TEST")
+    if not os.path.isfile(os.path.join(directory, "BOOK", "book.csv")):
         print("    book: none written")
         return
-    with open(path) as fh:
-        for line in fh:
-            cell_list = line.strip().split(";")
-            if len(cell_list) > 3 and cell_list[0].startswith("test-"):
-                print("    book: %s %s %s" % tuple(cell_list[0:1]
-                                                    + cell_list[2:4]))
+    bookkeeper = Bookkeeper(directory)
+    for test in sorted(bookkeeper.book()):
+        if not test.startswith("test-"): continue
+        entry = bookkeeper.result(test, None)
+        if entry is None or entry.get("verdict") is None: continue
+        print("    book: %s %s %s" % (test, entry["verdict"].value,
+                                      entry.get("report")))
 
 
 def test_device(root):

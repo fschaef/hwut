@@ -8,7 +8,6 @@ REFUSED link: 'test-a.sh x .stdout' -- its GOOD is 'GOOD/test-a.sh--x.link' -> '
     blessed        test-a.sh x .stdout
    exit 0
 == c/TEST/GOOD holds
-book.csv
 test-a.sh--x.txt
 test-a.sh--y.link
 == its own text

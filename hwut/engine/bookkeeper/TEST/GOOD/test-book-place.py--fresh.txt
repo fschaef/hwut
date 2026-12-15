@@ -1,0 +1,8 @@
+## before
+    GOOD/book.csv  -
+    BOOK/book.csv  -
+## after the first write
+    GOOD/book.csv  -
+    BOOK/book.csv  stands
+        | test;choice;stain;test_id;choice_id
+<hwut-end>

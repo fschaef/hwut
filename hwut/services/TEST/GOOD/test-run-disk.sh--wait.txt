@@ -12,5 +12,6 @@ DIRECTORIES                                             2 ok, 0 fail, <t>
 
 RESULTS: 2 ok, 0 fail, <t> [sec], <t> [sec] total
 |                                     ok                                     |
+NOTE: verdicts for revision=fixture
 STATUS: 0
 <hwut-end>

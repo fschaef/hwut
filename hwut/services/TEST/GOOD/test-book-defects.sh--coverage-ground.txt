@@ -4,6 +4,7 @@ measured/a/TEST
 --- hwut.run at the root
 DIR  a/TEST                                                                   
 END   :          one ............................................... [OK]  ||0
+NOTE: verdicts for revision=fixture
 --- hwut.report.list at the root
 ./a/TEST/test-m.py one
 --- hwut.run inside the mirror

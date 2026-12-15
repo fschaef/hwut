@@ -34,6 +34,7 @@ STDOUT {
     
     RESULTS: 5 ok, 1 fail, s.ss [sec], s.ss [sec] total
     |                              ok                               |    fail    |
+    NOTE: verdicts for revision=fixture
 }
 big-chunk-first: digest identical to linear: True
 <hwut-end>

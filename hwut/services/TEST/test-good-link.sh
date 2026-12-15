@@ -64,7 +64,7 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 CONF='hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n'
 mkdir -p HWUT_ROOT
-printf "$CONF" > HWUT_ROOT/setup.conf
+printf "$CONF" | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 shown() {
     sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g;
             s/ +\|\|[0-9]+$//"
@@ -128,7 +128,7 @@ case "$1" in
         said hwut.good.link a/TEST/GOOD/test-a.sh--x.txt d/TEST
         echo "== out of a bubble"
         mkdir -p e/HWUT_ROOT
-        app e; printf "$CONF" > e/HWUT_ROOT/setup.conf
+        app e; printf "$CONF" | python3 -m hwut.support.test_writing.python.fixture_root e/HWUT_ROOT/setup.conf
         said hwut.good.link a/TEST/GOOD/test-a.sh--x.txt e/TEST
         echo "== hwut.good.link.show a/TEST/GOOD/test-a.sh--x.txt"
         said hwut.good.link.show a/TEST/GOOD/test-a.sh--x.txt
@@ -169,11 +169,11 @@ case "$1" in
         echo "== hwut.run in d/TEST (y has no GOOD)"; run_of d
         echo "== into a bubble: the link follows inward"
         mkdir -p e/HWUT_ROOT
-        mkdir -p e/TEST; printf "$CONF" > e/HWUT_ROOT/setup.conf
+        mkdir -p e/TEST; printf "$CONF" | python3 -m hwut.support.test_writing.python.fixture_root e/HWUT_ROOT/setup.conf
         said hwut.move b2/TEST/test-a.sh e/TEST/ --dont-ask | grep -E "REFUSED|NOTE|link|exit" ;;
     inward)
         mkdir -p e/HWUT_ROOT
-        app e; printf "$CONF" > e/HWUT_ROOT/setup.conf; accepted e
+        app e; printf "$CONF" | python3 -m hwut.support.test_writing.python.fixture_root e/HWUT_ROOT/setup.conf; accepted e
         echo "== hwut.good.link e/TEST/GOOD/test-a.sh--x.txt c/TEST"
         said hwut.good.link e/TEST/GOOD/test-a.sh--x.txt c/TEST
         echo "== the link reads"; cat c/TEST/GOOD/test-a.sh--x.link

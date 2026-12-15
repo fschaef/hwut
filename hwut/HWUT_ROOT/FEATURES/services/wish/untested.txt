@@ -1,0 +1,2 @@
+'--untested' selects the known cases without a verdict on the revision read; beside '--fail' the two are OR'ed, beside '--pass' refused.
+RATIONALE E-246.

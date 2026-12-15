@@ -17,4 +17,5 @@ STATUS: 1
     
     RESULTS: 0 ok, 1 fail, s.ss [sec], s.ss [sec] total
     |                                    fail                                    |
+    NOTE: verdicts for revision=fixture
 <hwut-end>

@@ -1,0 +1,73 @@
+## --revision=r1
+STATUS: 0
+    ==============================================================================
+    
+    TEST                                                         <date>
+    ------------------------------------------------------------------------------
+    
+     * a:
+    
+            test-a.sh x ....................................................[OK]
+                      y ....................................................[OK]
+    
+    ==============================================================================
+    
+    SUMMARY:
+    
+        Fails: N: Verdict:          Directory:
+    
+               2    [OK]     TEST
+    
+    ------------------------------------------------------------------------------
+                                                                         (2 tests)
+    
+    ==============================================================================
+    
+    RESULTS: 2 ok, 0 fail
+    |                                     ok                                     |
+    NOTE: verdicts for revision=r1
+## --revision=r0
+STATUS: 4
+    ==============================================================================
+    
+    TEST                                                         <date>
+    ------------------------------------------------------------------------------
+    
+     * a:
+    
+            test-a.sh x ..............................................[UNTESTED]
+                      y ..............................................[UNTESTED]
+    
+    ==============================================================================
+    
+    SUMMARY:
+    
+        Fails: N: Verdict:          Directory:
+    
+               2    [UNTESTED] TEST
+    
+    ------------------------------------------------------------------------------
+                                                                         (2 tests)
+    
+    ==============================================================================
+    
+    RESULTS: 0 ok, 0 fail, 2 untested
+    |                                    skip                                    |
+    NOTE: verdicts for revision=r0
+## hwut.run --revision=r1
+STATUS: 2
+    REFUSED: '--revision' is for the faces that read verdicts: hwut.report, hwut.report.list, hwut.features.report -- this one measures or writes the revision of now (intend/53 V-5)
+    usage: hwut.run [--fail] [--untested] [--pass] [--since=<point>]
+                    [--until=<point>] [--glob <target>]... [--exclude <target>]...
+                    [--dir <glob>]... [--exclude-dir <glob>]...
+                    [--wishlist <file>]... [-l|--label <expr>]
+                    [--language=<name>]... [--requires=<tool>[,<tool>]]
+                    [--faster-than=<sec>] [<file-glob> [choice-glob]...]
+                    [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
+                    [--deterministic] [--lenient=<stage[,stage]>]
+                    [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
+                    [--show-timing] [--show-jobs] [--show-details]
+                    [--no-failure-summary] [--brief] [--log <file>]
+                    [-p <platform>]... [--exclude-platform <platform>]...
+                    [--exclude-local] [--ignore=<cap>]... [--directory=<path>]
+<hwut-end>

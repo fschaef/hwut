@@ -7,7 +7,9 @@ $ hwut.run -p local -p linux   [exit 0]
     START test-b.sh
     END   test-b.sh .................................................... [OK]
     RESULTS: 2 ok, 0 fail, <t>
-    b's book here:  ['test-b.sh;;true;ok;;0']
+    NOTE: verdicts for revision=fixture
+    b's book here:  ['test-b.sh;;;0']
+    b's record here: ['0;true;ok']
     b's OUT here:   False
     b's OUT there:  True
     daemon sent:    sent .hwut/daemon/<v>/hwut-daemon
@@ -20,7 +22,9 @@ $ hwut.run -p local -p linux   [exit 0]
     START test-b.sh
     END   test-b.sh .................................................... [OK]
     RESULTS: 2 ok, 0 fail, <t>
-    b's book here:  ['test-b.sh;;true;ok;;0']
+    NOTE: verdicts for revision=fixture
+    b's book here:  ['test-b.sh;;;0']
+    b's record here: ['0;true;ok']
     b's OUT here:   False
     b's OUT there:  True
     daemon sent:    no

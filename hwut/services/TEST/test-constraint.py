@@ -67,6 +67,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -98,7 +99,7 @@ def tree_of(load, said=None):
     test = os.path.join(root, "TEST")
     os.makedirs(test)
     os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
-    with open(os.path.join(root, "HWUT_ROOT/setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as fh:
         fh.write("hwut {\n}\n")
     path = os.path.join(test, "t.py")
     with open(path, "w") as fh: fh.write(APP)
@@ -115,7 +116,7 @@ def test_tightened():
         test = os.path.join(root, "TEST")
         os.makedirs(test)
         os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
-        with open(os.path.join(root, "HWUT_ROOT/setup.conf"), "w") as fh:
+        with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as fh:
             fh.write("hwut {\n}\n")
         path = os.path.join(test, "t.py")
         with open(path, "w") as fh:

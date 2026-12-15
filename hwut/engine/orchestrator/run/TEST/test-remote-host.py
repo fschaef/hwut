@@ -55,6 +55,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 PODMAN = """#! %s
 import os, sys
@@ -100,6 +101,16 @@ for line in sys.stdin:
 """
 
 
+def _record_row_list(directory):
+    """RETURN: list of str, the rows 'run;verdict;report' of the fixture
+    revision's record in 'directory' (intend/53, B-35) -- the time cut,
+    a machine fact; empty, where none stands."""
+    path = os.path.join(directory, "BOOK", "fixture.csv")
+    if not os.path.exists(path): return []
+    return [";".join(line.split(";")[:3])
+            for line in open(path).read().splitlines()[2:]]
+
+
 def engine(mode=None):
     """RETURN: str, a directory holding the stand-in 'podman', the tool
     'ghdl' its image holds, and the mode's marker and daemon."""
@@ -129,7 +140,7 @@ def tree(probe=None):
     if probe is not None:
         with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
             fh.write("[[ghdl]]\n    GHDL.\n    probe: %s\n" % probe)
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
                  '"linux", kind = "container", image = "hwut-dev", role = '
                  '"host", tools = ["ghdl"] } ]\n}\n')
@@ -167,10 +178,11 @@ def run(mode=None, probe=None):
                                "-p", "local", "-p", "linux"],
                               cwd=root, env=environment,
                               capture_output=True, text=True, timeout=120)
-        book = os.path.join(root, "b", "TEST", "GOOD", "book.csv")
+        book = os.path.join(root, "b", "TEST", "BOOK", "book.csv")
         row_list = [line for line in (open(book).read().splitlines()
                                       if os.path.exists(book) else ())
                     if line.startswith("test-b.sh")]
+        record_list = _record_row_list(os.path.join(root, "b", "TEST"))
     finally:
         shutil.rmtree(root, ignore_errors=True)
         shutil.rmtree(bin_dir, ignore_errors=True)
@@ -186,6 +198,7 @@ def run(mode=None, probe=None):
                     r"PLATFORM|ERROR| {6}\S|\s+\S.*does not provide)", line):
             print("    %s" % line)
     print("    b's book: %s" % (row_list or "no row"))
+    print("    b's record: %s" % (record_list or "no row"))
 
 
 if sys.argv[1] == "probe":

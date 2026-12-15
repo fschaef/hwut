@@ -52,7 +52,7 @@ cd "$WORK"
 #  until it meets this file; a tree without one is refused, so a
 #  fixture states its own. Empty says only 'the tree ends here'.
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 printf 'alpha\nvalue 3.140\n' > subject.txt
 printf 'alpha\nvalue 3.141\n' > nominal.txt
@@ -263,7 +263,7 @@ stderr)
     ( cd tree/suite/TEST && python3 -m hwut.services.lib.run.play --all --plain > /dev/null 2>&1; python3 -m hwut.services.accept --force > /dev/null 2>&1 )
     noisy "changed line" "$DECLARED"
     python3 -m hwut.services.run --directory=tree --silent
-    stain() { echo "          the book's stain: '$(grep '^test-noisy.sh' tree/suite/TEST/GOOD/book.csv | cut -d';' -f5)'"; }
+    stain() { echo "          the book's stain: '$(awk -F';' '$1=="test"{for(i=1;i<=NF;i++) if($i=="stain") c=i} /^test-noisy.sh/{print $c}' tree/suite/TEST/BOOK/book.csv)'"; }
     echo "STIMULUS  stderr tolerated, stdout changed: hwut.diff"
     $DIFF tree/suite/TEST/test-noisy.sh --plain > out.txt 2> err.txt
     echo "          exit code : $?"
@@ -350,7 +350,7 @@ Bookkeeper('tree/suite/TEST').note_stain(sys.argv[1], sys.argv[2] or None, 4, [T
     said() { grep -E '^(STAIN|NOTE: test|no stdout|nothing)' err.txt | sed 's/^/          /'; }
     stained test-b.sh ""
     stained test-app.sh one
-    echo "          the book: $(grep -c ';4 repeat;' tree/suite/TEST/GOOD/book.csv) row(s) hold '4 repeat'"
+    echo "          the book: $(grep -c ';4 repeat;' tree/suite/TEST/BOOK/book.csv) row(s) hold '4 repeat'"
     echo "STIMULUS  an equivalent case, stained: hwut.diff"
     ( cd tree/suite/TEST && $DIFF test-b.sh --plain > ../../../out.txt 2> ../../../err.txt
       echo "          exit code : $?" )

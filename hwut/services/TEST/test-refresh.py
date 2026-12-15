@@ -44,6 +44,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -95,7 +96,8 @@ def tree_of(built_f):
     """
     root = tempfile.mkdtemp(prefix="hwut_refresh_")
     test = os.path.join(root, "suite", "TEST")
-    put(os.path.join(root, "HWUT_ROOT/setup.conf"), "hwut {\n}\n")
+    put(os.path.join(root, "HWUT_ROOT/setup.conf"),
+        fixture_root.text_of("hwut {\n}\n"))
     put(os.path.join(test, "hwut.conf"),
         'hwut {\n    ignore = ["run.log", "compile.log"]\n}\n')
     if built_f:

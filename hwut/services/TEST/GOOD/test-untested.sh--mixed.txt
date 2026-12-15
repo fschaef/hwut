@@ -13,5 +13,6 @@ NOTE: 1 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
 ==============================================================================
 RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
 |                                     ok                                     |
+NOTE: verdicts for revision=fixture
 STATUS: 1
 <hwut-end>

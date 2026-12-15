@@ -1,4 +1,5 @@
 BEFORE {
+    BOOK/fixture.csv
     GOOD/test-app.sh--one.txt
     GOOD/test-app.sh--two.txt
     TMP/store/observations.bin
@@ -33,7 +34,7 @@ STDOUT {
         register: not registered
 }
 AFTER {
-    GOOD/book.csv
+    BOOK/book.csv
     TMP/store/observations.bin
     book: []
 }

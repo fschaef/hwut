@@ -36,7 +36,7 @@ THE PER-CASE RECORDS ('TMP/store/<test>--<choice>.cover') are what a
 single run leaves; they are gathered when the last directory is done
 and then removed.
 
-IT IS NOT A TEST RUN. 'GOOD/book.csv' is not written, and the exit
+IT IS NOT A TEST RUN. 'BOOK/book.csv' is not written, and the exit
 status is the records' word. Each case carries ONE LABEL against the
 book (coverage D-48): '[ ]' the run under the tool came out as the
 book's last verdict, or the book has no word; '[DEV]' it contradicts

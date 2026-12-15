@@ -61,7 +61,7 @@ cd "$WORK"
 #  until it meets this file; a tree without one is refused, so a
 #  fixture states its own. Empty says only 'the tree ends here'.
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 mask() {                # THE ELAPSED STAMP IS THE MACHINE'S. A run
                         # line carries 'hh:mm:ss' and a run that
@@ -85,7 +85,7 @@ face() {                # <command> <args...> -- status and stdout
 standing() {            # <label> -- what the framework holds, sorted
     echo "$1 {"
     ( cd tree/suite/TEST \
-      && find GOOD TMP/store -type f 2>/dev/null | sort \
+      && find BOOK GOOD TMP/store -type f 2>/dev/null | sort \
          | sed 's/^/    /' )
     echo "    book: $(python3 -c "
 from hwut.engine.bookkeeper.api import Bookkeeper
@@ -151,7 +151,7 @@ whole)
 unbooked)
     #  THE BOOK DOES NOT NAME THE CHOICES; the records lying there do.
     choice_app
-    rm -f tree/suite/TEST/GOOD/book.csv tree/suite/TEST/test-app.sh
+    rm -f tree/suite/TEST/BOOK/book.csv tree/suite/TEST/test-app.sh
     standing "BEFORE"
     face $REMOVE --directory=tree/suite/TEST test-app.sh --dont-ask
     standing "AFTER"

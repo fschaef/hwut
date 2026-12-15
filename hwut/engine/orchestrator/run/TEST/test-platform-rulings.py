@@ -55,6 +55,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 LOCAL = '{ name = "local", tools = ["iverilog"] }'
 LINUX = ('{ name = "linux", kind = "container", image = "hwut-dev", '
@@ -75,8 +76,9 @@ def tree():
         name = "HWUT_ROOT/setup.conf" if where == "" else "hwut.conf"
         path = os.path.join(root, where, name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        body = "hwut {\n    %s\n}\n" % text
         with open(path, "w") as fh:
-            fh.write("hwut {\n    %s\n}\n" % text)
+            fh.write(fixture_root.text_of(body) if where == "" else body)
     for where, name in test_db.items():
         test(root, where, name, 'title = "%s"' % name)
     return root

@@ -19,8 +19,9 @@ STANDING {
     HWUT_ROOT/setup.conf
     suite
     suite/TEST
+    suite/TEST/BOOK
+    suite/TEST/BOOK/book.csv
     suite/TEST/GOOD
-    suite/TEST/GOOD/book.csv
     suite/TEST/GOOD/notes.md
     suite/TEST/GOOD/test-app.sh.txt
     suite/TEST/hwut.conf

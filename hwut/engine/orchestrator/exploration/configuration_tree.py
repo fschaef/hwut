@@ -449,7 +449,22 @@ class DirectorySpec:
     requires_tuple:  tuple      = None   # tool names: intend/26 o-57
     feature_name_db: dict       = None   # '$<name>' -> id: spec/46 4.2
     feature_source:  str | None = None   # 'features.source': spec/47 1.1
+    get_data:        object     = None   # CGetData: intend/53 V-4, V-19
+    sign:            dict       = None   # 'record', 'verify': intend/53 V-23
     position:        Position   = None
+
+
+@dataclass(frozen=True, slots=True)
+class CGetData:
+    """'get_data { }' of the root's 'HWUT_ROOT/setup.conf' (intend/53 V-4):
+    how the project's configuration management is ASKED -- hwut knows no
+    CM system. 'revision' and 'local_changes_detect' are each either a
+    fixed value or '$( <command line> )', run by 'bash -c' where the
+    'HWUT_ROOT/' directory stands; 'local_changes_hint' is prose, the CM's
+    own words, never run."""
+    revision:             str
+    local_changes_detect: str
+    local_changes_hint:   str
 
 
 @dataclass(frozen=True, slots=True)

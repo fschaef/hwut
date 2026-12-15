@@ -60,7 +60,7 @@ names, it does not touch them.
 
 2.2  THE BASE, THE RECORDING, THE QUERIES -- THE BOOKKEEPER'S
 
-What a test directory has decided stands in ONE file, 'GOOD/book.csv',
+What a test directory has decided stands in ONE file, 'BOOK/book.csv',
 one row per (test, choice); its shape, its writing and its reading are
 the bookkeeper's and are described once, in 'engine/bookkeeper/
 README.txt' (B-7, B-10). The JSON base 'GOOD/result_db.json' with

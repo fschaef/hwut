@@ -36,6 +36,7 @@ from hwut.engine.bookkeeper.api import (Bookkeeper, E_TestVerdict,  # noqa: E402
                                        carries_unaccepted_text_f)
 from hwut.services.accept import main as accept_main   # noqa: E402
 from hwut.services.lib.run.play import main as play_main  # noqa: E402
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 ROOT_CONF = "hwut {\n}\n"
 SCRIPT = ('#! /usr/bin/env python3\n'
@@ -95,7 +96,7 @@ def test_lines():
 def test_booked():
     root = tempfile.mkdtemp(prefix="hwut_unacc_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
-    with open(os.path.join(root, "HWUT_ROOT/setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as fh:
         fh.write(ROOT_CONF)
     test = os.path.join(root, "TEST")
     os.makedirs(test)

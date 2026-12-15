@@ -1,6 +1,6 @@
 STATUS: 0
 STDOUT {
-    # hwut.sanitize.propose -- in 'tree': session, lock, out, directories, orphans, books, constraints, links, relations, caps
+    # hwut.sanitize.propose -- in 'tree': session, lock, out, directories, orphans, books, constraints, links, relations, caps, get_data
     #
     # One command per line, '<command> <concerned entity>', the entity
     # relative to the directory this was written in. Put '#' before a

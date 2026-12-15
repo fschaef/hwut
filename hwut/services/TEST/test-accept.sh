@@ -67,7 +67,7 @@ cd "$WORK"
 #  until it meets this file; a tree without one is refused, so a
 #  fixture states its own. Empty says only 'the tree ends here'.
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 mask() { sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}/<when>/g; s/[0-9]{2}:[0-9]{2}:[0-9]{2}/hh:mm:ss/g'; }
 record() {              # every case here gets its recording (E-165)
@@ -151,7 +151,7 @@ stderr)
     echo "== the declaration governs: the suite re-runs green =="
     $RUN --directory=tree --silent 2> /dev/null
     echo "run status: $?"
-    echo "the book's stain cell: '$(grep "^test-ok.sh" tree/suite/TEST/GOOD/book.csv | cut -d';' -f5)'"
+    echo "the book's stain cell: '$(grep "^test-ok.sh" tree/suite/TEST/BOOK/book.csv | cut -d';' -f5)'"
     ;;
 
 labels)
@@ -256,7 +256,7 @@ interactive)
     $RUN --directory=tree/suite/TEST --deterministic --jobs=1 2>&1 \
         | grep -E '\[OK\]|\[FAIL\]' | sed 's/ \.\+/ /; s/^/    /'
     echo "--- the book notes the acceptance of 'a' only"
-    grep -c 'test-two.sh;a;' tree/suite/TEST/GOOD/book.csv | sed 's/^/    a: /'
+    grep -c 'test-two.sh;a;' tree/suite/TEST/BOOK/book.csv | sed 's/^/    a: /'
     ;;
 
 refresh)

@@ -22,7 +22,7 @@ STDOUT {
 STATUS: 2
 STDOUT {
     REFUSED: 'hwut.accept' does not take: --stderr-tol
-    usage: hwut.accept [--fail] [--pass] [--since=<point>] [--until=<point>]
+    usage: hwut.accept [--fail] [--untested] [--pass] [--since=<point>]
 == the test declares it ==
 STATUS: 0
 STDOUT {

@@ -125,7 +125,7 @@ mkdir "$WORK/TEST"
 cd "$WORK/TEST"
 mkdir -p ../HWUT_ROOT
 printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
-       > ../HWUT_ROOT/setup.conf
+       | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 
 page() {                # <file> <header lines> <body line>
     printf '#! /bin/bash\n# @hwut {\n%b# }\n%s\necho "<hwut-end>"\n' "$2" "$3" > "$1"
@@ -245,7 +245,7 @@ case "$1" in
     region)
         mkdir -p ../HWUT_ROOT
         printf 'hwut {\n    language-setup { bash { extensions = [".sh", ".sql", ".c", ".txt"] interpreter = "bash" } }\n}\n' \
-               > ../HWUT_ROOT/setup.conf
+               | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
         printf -- '-- @hwut {\n--     title = "two dashes"\n-- }\n'       > a.sql
         printf '// @hwut {\n//     title = "two slashes"\n// }\n'         > b.c
         printf '/* @hwut {\n *     title = "a star block"\n * } */\n'     > c.c
@@ -361,7 +361,7 @@ case "$1" in
     budget_spent)
         mkdir -p ../HWUT_ROOT
         printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n    app_defaults { diff_display_parameters { search_budget = 3 } }\n}\n' \
-               > ../HWUT_ROOT/setup.conf
+               | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
         page test-d.sh '#     title = "d"\n' \
              'for i in 1 2 3; do echo "line $i of the new text"; done'
         mkdir GOOD

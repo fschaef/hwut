@@ -1,12 +1,13 @@
 == hwut.move --dont-ask
 == formation/TEST holds
+BOOK
 test-a.sh
 == the moved test links
 # @hwut { features = ["same_seed"] choices = ["x"] }
 == hwut.features.report
-same_seed   implemented ok
-    [PASS] formation/TEST/test-a.sh [x]
+same_seed   implemented untested
+    [NO VERDICT] formation/TEST/test-a.sh [x]
     [PASS] world/TEST/test-b.sh [x]
 
-COUNT  1 implemented, 0 open; 1 ok, 0 fail, 0 untested
+COUNT  1 implemented, 0 open; 0 ok, 0 fail, 1 untested
 <hwut-end>

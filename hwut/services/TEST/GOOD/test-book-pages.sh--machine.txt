@@ -42,7 +42,10 @@
     }
   ],
   "fail_n": 2,
-  "test_n": 3
+  "hwut": "<version>",
+  "revision": "fixture",
+  "test_n": 3,
+  "untested_n": 0
 }
 == --format=junit
 <?xml version="1.0" encoding="UTF-8"?>

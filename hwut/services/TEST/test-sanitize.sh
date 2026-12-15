@@ -78,7 +78,7 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 
 face() {                  #  <face> <argument>...: status and both streams
     $1 "${@:2}" > out.txt 2> err.txt
@@ -115,7 +115,7 @@ tree() {                  #  one directory, one application, one choice
     chmod +x tree/suite/TEST/test-app.sh
     printf 'line\n<hwut-end>\n' > tree/suite/TEST/GOOD/test-app.sh.txt
     mkdir -p tree/HWUT_ROOT
-    printf 'hwut {\n}\n' > tree/HWUT_ROOT/setup.conf
+    printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root tree/HWUT_ROOT/setup.conf
 }
 
 listing() {               #  what still stands, so 'report' can be proved

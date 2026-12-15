@@ -302,8 +302,8 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "a verdict needs a nominal to compare against (E-41).",
              "Look at its output with 'hwut.play <test> [<choice>]', "
              "then accept it: 'hwut.accept <test> [<choice>]'."),
-    _failure(_F.NOT_IN_BOOK, "GOOD file stands; case not in GOOD/book.csv",
-             "A GOOD file stands for this case, and 'GOOD/book.csv' has no "
+    _failure(_F.NOT_IN_BOOK, "GOOD file stands; case not in BOOK/book.csv",
+             "A GOOD file stands for this case, and 'BOOK/book.csv' has no "
              "row for it: it was accepted outside the book -- by a commit, "
              "a copy, another machine -- and has not been run here since "
              "(E-41).",
@@ -373,7 +373,7 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "'hwut.sanitize.propose --constraints' proposes "
              "'remark <test> [<choice>]' for every GOOD that breaks its "
              "own constraints: the finding is written into the GOOD and "
-             "'GOOD/book.csv' is stained 'constraint'; nothing is removed."),
+             "'BOOK/book.csv' is stained 'constraint'; nothing is removed."),
 
     #  BUILD
     _failure(_F.BUILD_FAILED, "build failed",
@@ -456,7 +456,7 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
 
     #  BOOK
     _failure(_F.TEST_VANISHED, "in book, no such test",
-             "'GOOD/book.csv' records a test that no longer stands in its "
+             "'BOOK/book.csv' records a test that no longer stands in its "
              "directory; the file and the tree disagree, and only a "
              "person can say which is wrong.",
              "If it moved: 'hwut.rename <old> <new>' or 'hwut.move' "
@@ -467,7 +467,7 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "directory with nothing recorded of it there -- its records "
              "are carried after it -- and 'forget <test>' else, which "
              "drops every record of it: nominals, candidates, its row in "
-             "'GOOD/book.csv', register id."),
+             "'BOOK/book.csv', register id."),
     _failure(_F.DIRECTORY_GONE, "in roster, no such directory",
              "'HWUT_ROOT/directories.txt' records a TEST directory that holds "
              "records, and it does not stand: deleted, moved, or lost in a "
@@ -481,7 +481,7 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "roster entry and the labels' targets below it."),
     _failure(_F.TEST_CHOICE_VANISHED,
              "in book, no such choice",
-             "'GOOD/book.csv' records a choice the test no longer offers.",
+             "'BOOK/book.csv' records a choice the test no longer offers.",
              "If it was renamed: 'hwut.rename'. If it is gone on purpose: "
              "'hwut.remove <test> <choice>'.",
              "'hwut.sanitize.propose --orphans' proposes "

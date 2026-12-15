@@ -16,13 +16,13 @@ STDOUT {
 STATUS: 2
 STDOUT {
     REFUSED: '--label east,west' beside '--glob': a label expression or wishlist arguments, never both -- sets are combined in labels => 'hwut.labels.create <name> --glob ...', then '--label "east,west AND <name>"'
-    usage: hwut.labels.create <label> [--fail] [--pass] [--since=<point>]
-                              [--until=<point>] [--glob <target>]...
-                              [--exclude <target>]... [--dir <glob>]...
-                              [--exclude-dir <glob>]... [--wishlist <file>]...
-                              [-l|--label <expr>] [--language=<name>]...
-                              [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
-                              [--directory=<path>]
+    usage: hwut.labels.create <label> [--fail] [--untested] [--pass]
+                              [--since=<point>] [--until=<point>]
+                              [--glob <target>]... [--exclude <target>]...
+                              [--dir <glob>]... [--exclude-dir <glob>]...
+                              [--wishlist <file>]... [-l|--label <expr>]
+                              [--language=<name>]... [--requires=<tool>[,<tool>]]
+                              [--faster-than=<sec>] [--directory=<path>]
 }
 THE FILE {
     # TEST RUN LABEL DEFINITIONS:

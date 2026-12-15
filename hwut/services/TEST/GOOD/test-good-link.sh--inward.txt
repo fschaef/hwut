@@ -5,6 +5,7 @@ LINKED  c/TEST/GOOD/test-a.sh--x.link -> e/TEST/GOOD/test-a.sh--x.txt
 ../../../e/TEST/GOOD/test-a.sh--x.txt
 == hwut.run in c/TEST (y has no GOOD)
 RESULTS: 1 ok, 1 fail, <t> [sec], <t> [sec] total
+NOTE: verdicts for revision=fixture
 == hwut.good.link.show e/TEST/GOOD/test-a.sh--x.txt
 c/TEST/GOOD/test-a.sh--x.link -> e/TEST/GOOD/test-a.sh--x.txt
    exit 0

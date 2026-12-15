@@ -1958,7 +1958,7 @@ def hint_line_list(item_list, vocabulary, fail_ink=str, directory_ink=str):
 def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
                       refused_n=0, meta_n=0, seconds=None, total=None,
                       vocabulary=RUN_VOCABULARY, not_run_n=0,
-                      always_f=False):
+                      always_f=False, untested_n=0):
     """
     RETURN: list[str], THE CLOSING TWO LINES: one line of numbers under
             the prefix 'RESULTS:', then one bordered bar of width 'w'
@@ -2000,13 +2000,16 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     """
     run_n = ok_n + fail_n
     if run_n == 0 and skip_n == 0 and refused_n == 0 and not not_run_n \
-       and not always_f:
+       and not untested_n and not always_f:
         return []
 
     #  THE COUNTING WORDS ARE THE FLOW'S (D-40): 'ok' and 'fail' for a
     #  test run, what the vocabulary handed in says for another.
     good_word, bad_word = vocabulary.count_good, vocabulary.count_bad
     part_list = ["%d %s" % (ok_n, good_word), "%d %s" % (fail_n, bad_word)]
+    #  NOT MEASURED ON THE REVISION ASKED (intend/53 V-16): neither ok
+    #  nor fail, drawn with the skipped.
+    if untested_n:  part_list.append("%d untested" % untested_n)
     if skip_n:      part_list.append("%d skip" % skip_n)
     if refused_n:   part_list.append("%d refused" % refused_n)
     if meta_n:      part_list.append("%d meta" % meta_n)
@@ -2023,6 +2026,7 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     if total is not None:   part_list.append("%s [sec] total" % total)
     line_list = ["RESULTS: %s" % ", ".join(part_list)]
 
+    skip_n = skip_n + untested_n
     total = run_n + skip_n
     if total == 0: return line_list
     span_db  = {"ok": ok_n, "skip": skip_n, "fail": fail_n}

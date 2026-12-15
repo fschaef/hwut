@@ -45,7 +45,7 @@ cd "$WORK"
 
 #  A TREE WHOSE BUBBLE REQUIRES NO PLATFORM: 'local' alone (ruling 10).
 mkdir -p HWUT_ROOT
-printf 'hwut {\n}\n' > HWUT_ROOT/setup.conf
+printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 mkdir -p TEST/GOOD
 printf '#! /bin/sh\n# @hwut { title = "A" }\necho hello\necho "<hwut-end>"\n' \
        > TEST/test-a.sh

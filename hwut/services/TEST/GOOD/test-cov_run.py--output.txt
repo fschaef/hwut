@@ -47,28 +47,30 @@ $ hwut.cov.run test-py.py a -o <out> --silent
       | suite/TEST;test-py.py;a;00
 $ hwut.cov.run -o <root>/mine --silent
     | REFUSED: '<root>/mine' holds files and no 'hwut-coverage.marker': not emptied. Name an empty directory, or one a coverage run made
-    | usage: hwut.cov.run [--fail] [--pass] [--since=<point>] [--until=<point>]
-    |                     [--glob <target>]... [--exclude <target>]...
-    |                     [--dir <glob>]... [--exclude-dir <glob>]...
-    |                     [--wishlist <file>]... [-l|--label <expr>]
-    |                     [--language=<name>]... [--requires=<tool>[,<tool>]]
-    |                     [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-    |                     [--cov-dir=<path>] [--dont-ask] [--jobs=<n>]
-    |                     [--variant=<a,b>] [-v|--verbose|--plain|--quiet|--silent]
+    | usage: hwut.cov.run [--fail] [--untested] [--pass] [--since=<point>]
+    |                     [--until=<point>] [--glob <target>]...
+    |                     [--exclude <target>]... [--dir <glob>]...
+    |                     [--exclude-dir <glob>]... [--wishlist <file>]...
+    |                     [-l|--label <expr>] [--language=<name>]...
+    |                     [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+    |                     [<file-glob> [choice-glob]...] [--cov-dir=<path>]
+    |                     [--dont-ask] [--jobs=<n>] [--variant=<a,b>]
+    |                     [-v|--verbose|--plain|--quiet|--silent]
     |                     [--colour|--no-colour] [--show-timing] [--show-jobs]
     |                     [--show-details] [--no-failure-summary] [--brief]
     |                     [--log <file>] [--directory=<path>]
     [status 2]
 $ hwut.cov.run --silent
     | REFUSED: no output directory: state '-o <directory>', or '--dont-ask' for './hwut.coverage/'
-    | usage: hwut.cov.run [--fail] [--pass] [--since=<point>] [--until=<point>]
-    |                     [--glob <target>]... [--exclude <target>]...
-    |                     [--dir <glob>]... [--exclude-dir <glob>]...
-    |                     [--wishlist <file>]... [-l|--label <expr>]
-    |                     [--language=<name>]... [--requires=<tool>[,<tool>]]
-    |                     [--faster-than=<sec>] [<file-glob> [choice-glob]...]
-    |                     [--cov-dir=<path>] [--dont-ask] [--jobs=<n>]
-    |                     [--variant=<a,b>] [-v|--verbose|--plain|--quiet|--silent]
+    | usage: hwut.cov.run [--fail] [--untested] [--pass] [--since=<point>]
+    |                     [--until=<point>] [--glob <target>]...
+    |                     [--exclude <target>]... [--dir <glob>]...
+    |                     [--exclude-dir <glob>]... [--wishlist <file>]...
+    |                     [-l|--label <expr>] [--language=<name>]...
+    |                     [--requires=<tool>[,<tool>]] [--faster-than=<sec>]
+    |                     [<file-glob> [choice-glob]...] [--cov-dir=<path>]
+    |                     [--dont-ask] [--jobs=<n>] [--variant=<a,b>]
+    |                     [-v|--verbose|--plain|--quiet|--silent]
     |                     [--colour|--no-colour] [--show-timing] [--show-jobs]
     |                     [--show-details] [--no-failure-summary] [--brief]
     |                     [--log <file>] [--directory=<path>]

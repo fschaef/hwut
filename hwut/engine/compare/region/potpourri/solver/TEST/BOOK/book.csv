@@ -1,0 +1,9 @@
+# vut-register 5 generation:9 apps:2 marks:0=4,1=3
+test;choice;stain;test_id;choice_id
+test-csp_backtracking_mrv.py;backtracking;;0;0
+;lane-trap;;0;1
+;massive-pipe;;0;2
+;soduko;;0;3
+test-maximum_bipartite_matching.py;basic;;1;0
+;chain;;1;1
+;stress;;1;2

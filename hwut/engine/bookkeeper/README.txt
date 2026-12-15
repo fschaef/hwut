@@ -38,8 +38,18 @@ Status:  A COMPONENT of its own since 2026-08-25 (RATIONALE B-1). It
 TWO DATABASES under one directory, sorted by ONE question -- does the
 thing depend on WHEN and WHERE it was made? (E-36, in services/RATIONALE)
 
-    GOOD/book.csv               THE BOOK. What was DECIDED about the
-                                software. Versioned with the tests.
+    BOOK/book.csv               THE BOOK. What was DECIDED about the
+                                software. Versioned with the tests. Its
+                                own directory, beside GOOD/ (B-34); a
+                                'GOOD/book.csv' of before is read once
+                                and moved at the first write.
+    BOOK/<revision>.csv         THE VERDICTS OF A REVISION (B-35): one
+                                row per run id -- verdict, report, UTC
+                                time -- under '# hwut=<version>'.
+                                Versioned: the evidence of a release.
+    TMP/BOOK/<revision>+changes.csv
+                                the same, measured on files that differ
+                                from the revision; never versioned.
     TMP/store/observations.bin  THE LOCAL DATABASE. What THIS machine
                                 SAW: when, where, how long, host, pids.
                                 Transient.
@@ -58,19 +68,18 @@ Above every directory, one file of the tree:
                                 directories holding records, sorted;
                                 versioned with the tests
 
-THE BOOK IS A TABLE (B-7): 'GOOD/book.csv', ONE ROW PER (TEST,
+THE BOOK IS A TABLE (B-7): 'BOOK/book.csv', ONE ROW PER (TEST,
 CHOICE), separator ';', no quoting -- a name containing ';' is
 refused at the specification's door.
 
-    test;choice;verdict;report;stain
+    test;choice;stain;test_id;choice_id
 
     test            the application's file name; EMPTY means "the
                     same as the row above" -- an empty name means
                     nothing else, so it needs no mark (B-8)
     choice          the choice; empty where the test has none
-    verdict         true / false -- of the last run
-    report          the run's report token (word.py phrases it)
-    coverage        the coverage step's token; empty where not asked
+    test_id         the register's id of the test, choice_id of the
+    choice_id       choice (B-13): the key of the verdict's row
     stain           the bad marks, '|'-separated (B-18): 'N repeat'
                     -- unstable over N repeats, the count a proof must
                     repeat to clear it, and the one that disqualifies;
@@ -84,8 +93,23 @@ instant of acceptance, an operation name, a host, a duration or an
 attribution: the first two are git's (B-6, B-25), the last three the
 local database's, and an operation is not a dimension of a decision.
 
+THE VERDICT IS NOT A COLUMN (B-35): 'result()' answers it from the
+record of the revision read -- the root's 'get_data' revision, or the
+one '--revision' names -- and says ASPIRANT, from the GOOD file, where
+that record holds no row and no nominal stands. A case the book knows
+and the record does not is UNTESTED ('registered_f()').
+
+    # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sig=...
+    run;verdict;report;time
+    0.0;true;ok;2026-12-14T13:00:57Z
+
+THE FIRST LINE BINDS THE CONTEXT (B-36): the tool, the installation's
+digest, the revision, the directory -- and, where the root states
+'sign { }', the signature over that line and every row, by the root's
+own command. 'hwut.verify' checks it.
+
 READ THROUGH THE DOOR: 'tests()', 'choices()', 'result()', 'stain()',
-'divergence()'. The model these answer from is
+'divergence()', 'registered_f()'. The model these answer from is
 private; the file's shape may change under a face without it
 noticing (E-37).
 
@@ -109,7 +133,7 @@ mutex, meets 'DirectoryDeadlock' -- which says 'this process already
 holds it' -- and runs inside that holding. A lock held by ANOTHER live
 process is 'DirectoryBusy' and refuses.
 
-THE BOOK IS 'GOOD/book.csv' (B-10). A book under a name the tree has
+THE BOOK IS 'BOOK/book.csv' (B-10). A book under a name the tree has
 retired -- 'result_db.csv', 'result_db.json' -- is read where it does
 not stand, and the first write lays down 'book.csv' and removes the
 old file. One book, never two.

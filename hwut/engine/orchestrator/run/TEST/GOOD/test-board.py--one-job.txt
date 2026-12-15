@@ -7,6 +7,7 @@ $ hwut.run --jobs=4   [exit 0]
     END   test-d1.sh ................................................... [OK]
     END   test-d2.sh ................................................... [OK]
     END   test-d3.sh ................................................... [OK]
+    NOTE: verdicts for revision=fixture
     RESULTS: 4 ok, 0 fail, <t>
     board sessions: 6, overlapping: 0
 SUCCESS: a board runs its tests here, one at a time.

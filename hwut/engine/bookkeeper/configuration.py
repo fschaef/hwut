@@ -42,6 +42,11 @@ class E_TestVerdict(Enum):
     PASS     = "true"
     FAIL     = "false"
     ASPIRANT = "aspirant"
+    #  NEVER WRITTEN (intend/53 V-16): the book knows the case and the
+    #  record of the revision asked holds no row for it -- not measured
+    #  on that revision, skipped, or never run there. A face says it
+    #  '[UNTESTED]', never '[FAIL]'.
+    UNTESTED = "untested"
 
     def __str__(self):
         """RETURN: str, the verdict's token, as the book holds it."""

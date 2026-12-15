@@ -53,6 +53,7 @@ import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.support.test_writing.python import fixture_root   # noqa: E402
 sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
 
 ROOT_CONF = ('hwut {\n    platform = [ { name = "local" }\n'
@@ -80,7 +81,7 @@ def tree():
     """RETURN: str, the root of the tree the PURPOSE draws."""
     root = tempfile.mkdtemp(prefix="hwut_sanitize_caps_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
-    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+    with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
         fh.write(ROOT_CONF)
     with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
         fh.write("[[farcc]]\n    The far cross compiler.\n")

@@ -26,7 +26,7 @@ $ hwut.cov.run -o <out>
     | SETUP -- no coverage run possible
     |     suite/TEST
     |         test-k.ksh  k     no coverage tool serves the test
-    |         test-new.py       no run id in GOOD/book.csv; accept first
+    |         test-new.py       no run id in BOOK/book.csv; accept first
     |         test-sh.sh  s     no coverage tool serves the test
     | 
     | RUN -- application did not testify

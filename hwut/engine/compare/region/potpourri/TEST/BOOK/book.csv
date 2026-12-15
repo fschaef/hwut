@@ -1,0 +1,17 @@
+# vut-register 5 generation:19 apps:4 marks:0=4,1=6,2=3,3=2
+test;choice;stain;test_id;choice_id
+test-exact-fail-quickly.py;analogy;;0;0
+;basic;;0;1
+;border;;0;2
+;wild;;0;3
+test-exact.py;analogy;;1;0
+;basic;;1;1
+;border;;1;2
+;special;;1;3
+;wild;;1;4
+;wild-2;;1;5
+test-match_db.py;analogy_interferences;;2;0
+;extract_ultimates;;2;1
+;pairing;;2;2
+test-similar.py;basic;;3;0
+;restricted_cmp;;3;1

@@ -247,6 +247,151 @@ hwut {
 """
 
 
+#  HOW EACH CONFIGURATION MANAGEMENT SYSTEM IS ASKED (intend/53 V-4,
+#  V-7): its revision, its local changes, and the hint in its own words.
+#  'hwut.sanitize.root' writes the one whose repository it finds ACTIVE
+#  and the others commented; where it finds none it can ask, a revision
+#  named by hand stands active (HAND_NAMED_REVISION).
+GET_DATA_DB = {
+    "git":       ("$(git rev-parse HEAD)",
+                  "$(git status --porcelain)",
+                  "avoid untracked files and commit modifications"),
+    "mercurial": ("$(hg log -r . -T '{node}')",
+                  "$(hg status)",
+                  "commit modifications, add or forget unknown files"),
+    "svn":       ("$(svn info --show-item revision)",
+                  "$(svn status)",
+                  "commit modifications, add or delete unversioned items"),
+    "perforce":  ("$(p4 changes -m1 ...#have | cut -d' ' -f2)",
+                  "$(p4 opened 2>/dev/null)",
+                  "submit open changelists, reconcile offline edits"),
+}
+GET_DATA_ORDER_TUPLE = ("git", "mercurial", "svn", "perforce")
+
+
+#  A REVISION NAMED BY HAND (ruled 2026-12-14): where no repository hwut
+#  can ask stands, the revision is a name the user gives -- in practice a
+#  version, by nature a name -- and its first one is LUCA.
+HAND_NAMED_REVISION = "LUCA"
+
+
+def get_data_text(system):
+    """
+    RETURN: str, the 'get_data { }' block of a root conf, four spaces in:
+                 'system''s commands active and the other systems'
+                 commented, if 'system' is one of GET_DATA_DB;
+            str, a revision NAMED BY HAND active -- HAND_NAMED_REVISION,
+                 nothing detected -- and every system commented, else.
+    """
+    line_list = [
+        "    #  HOW THE CONFIGURATION MANAGEMENT IS ASKED (intend/53): the",
+        "    #  revision every verdict record of a run names; whether the",
+        "    #  files differ from it ('<revision>+changes', no evidence);",
+        "    #  the hint for a clean revision. A value is fixed, or a",
+        "    #  '$( ... )' run by 'bash -c' beside 'HWUT_ROOT/'. Combine",
+        "    #  several systems in a script of the project's own.",
+    ]
+    if system not in GET_DATA_DB:
+        line_list += [
+            "    #  NO REPOSITORY HWUT CAN ASK: the revision is NAMED BY HAND.",
+            "    #  Rename it for every release; nothing can tell local",
+            "    #  changes, so a record under it rests on that discipline.",
+            "    get_data { revision:             \"%s\"" % HAND_NAMED_REVISION,
+            "               local_changes_detect: \"\"",
+            "               local_changes_hint:   \"name a new revision in "
+            "HWUT_ROOT/setup.conf\" }"]
+    for name in GET_DATA_ORDER_TUPLE:
+        revision, detect, hint = GET_DATA_DB[name]
+        mark = "" if name == system else "# "
+        line_list += ["    #  %s" % name,
+                      "    %sget_data { revision:             \"%s\"" % (mark, revision),
+                      "    %s           local_changes_detect: \"%s\"" % (mark, detect),
+                      "    %s           local_changes_hint:   \"%s\" }" % (mark, hint)]
+    return "\n".join(line_list) + "\n"
+
+
+#  WHO SIGNS A RECORD OF VERDICTS (intend/53 V-23): offered commented --
+#  a key is the user's to place, never hwut's to invent.
+SIGN_TEXT = "\n".join([
+    "    #  SIGNED RECORDS (intend/53 V-23): the root's commands sign every",
+    "    #  'BOOK/<revision>.csv' and 'hwut.verify' checks it. 'record' gets",
+    "    #  the bytes on stdin and prints the signature; 'verify' gets them",
+    "    #  on stdin, the signature in '$HWUT_SIGNATURE', exit 0 = good. Keep",
+    "    #  the key where forgers are not: CI alone, an HSM.",
+    "    # sign {",
+    "    #     record: \"$(ssh-keygen -Y sign -q -f <key> -n hwut-record)\"",
+    "    #     verify: \"$(ssh-keygen -Y verify -f HWUT_ROOT/allowed_signers"
+    " -I <identity> -n hwut-record -s \\\"$HWUT_SIGNATURE\\\")\"",
+    "    # }"])
+
+
+def root_conf_text(system):
+    """
+    RETURN: str, the root conf template, ROOT_CONF_TEXT, with the
+                 'get_data' block of 'system' (get_data_text) and the
+                 commented 'sign' block (SIGN_TEXT) as the first entries
+                 of its 'hwut {' block.
+    """
+    head, sep, tail = ROOT_CONF_TEXT.partition("\nhwut {\n")
+    return head + sep + get_data_text(system) + "\n" + SIGN_TEXT + "\n" \
+           + tail
+
+
+def get_data_lacking_f(directory):
+    """
+    RETURN: bool, True where the 'HWUT_ROOT/setup.conf' in 'directory' is
+                  read without a 'get_data' of its own -- the faces refuse
+                  such a root (intend/53 V-19).
+    """
+    from hwut.engine.orchestrator.exploration import reader
+    try:
+        with open(os.path.join(directory, ROOT_CONF_NAME),
+                  encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError:
+        return False
+    spec, _app_db, _fault_list = reader.read_conf(text, ROOT_CONF_NAME)
+    return spec is not None and getattr(spec, "get_data", None) is None \
+           and "get_data" not in text
+
+
+def get_data_entered(directory):
+    """
+    RETURN: str, the path of the 'HWUT_ROOT/setup.conf' in 'directory', its
+                 'get_data' block entered as the first entry of its 'hwut {'
+                 block -- the repository's found at or above it
+            raises ValueError, where the file holds no 'hwut {' block
+            raises OSError, where it cannot be read or written.
+    """
+    path = os.path.join(directory, ROOT_CONF_NAME)
+    with open(path, encoding="utf-8") as handle:
+        text = handle.read()
+    head, sep, tail = text.partition("hwut {\n")
+    if not sep:
+        raise ValueError("'%s' holds no 'hwut {' block" % ROOT_CONF_NAME)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(head + sep + get_data_text(repository_above(directory))
+                     + "\n" + tail)
+    return path
+
+
+def repository_above(directory):
+    """
+    RETURN: str, the version control system of the nearest repository
+                 root at or above 'directory' ('git', 'mercurial', ...);
+            None, where none stands below the transient ground.
+    """
+    from hwut.engine.orchestrator.exploration.tree_explorer \
+                                               import transient_ground_f
+    here = os.path.abspath(directory)
+    while True:
+        name = _repository_of(here)
+        if name is not None: return name
+        parent = os.path.dirname(here)
+        if parent == here or transient_ground_f(parent): return None
+        here = parent
+
+
 def _repository_of(path):
     """
     RETURN: str, the version control system whose repository ROOT 'path'
@@ -311,11 +456,12 @@ def writeable_f(path):
 def written(directory):
     """
     RETURN: str, the path of the 'HWUT_ROOT/setup.conf' written into
-                 'directory' -- the template, whole, 'HWUT_ROOT/' made
+                 'directory' -- the template, whole, 'HWUT_ROOT/' made,
+                 its 'get_data' the repository's found at or above it
             raises OSError, where the file cannot be written
     """
     path = os.path.join(directory, ROOT_CONF_NAME)
     os.makedirs(os.path.dirname(path), exist_ok=True)               # E-235
     with open(path, "w", encoding="utf-8") as file_handle:
-        file_handle.write(ROOT_CONF_TEXT)
+        file_handle.write(root_conf_text(repository_above(directory)))
     return path

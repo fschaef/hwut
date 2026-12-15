@@ -1,0 +1,29 @@
+## empty block
+    hwut {
+        get_data { revision:             "fixture"
+                   local_changes_detect: ""
+                   local_changes_hint:   "commit" }
+    }
+## one line
+    hwut {
+        get_data { revision:             "fixture"
+                   local_changes_detect: ""
+                   local_changes_hint:   "commit" }
+    }
+## a key standing
+    #  c
+    hwut {
+        title = "t"
+        get_data { revision:             "fixture"
+                   local_changes_detect: ""
+                   local_changes_hint:   "commit" }
+    }
+## a copied get_data
+    hwut {
+        get_data { revision:             "fixture"
+                   local_changes_detect: ""
+                   local_changes_hint:   "commit" }
+    }
+## no hwut block
+    nothing = 1
+<hwut-end>

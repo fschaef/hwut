@@ -37,7 +37,7 @@ import sys
 HWUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
            __file__)), ".."))
 sys.path.insert(0, os.path.dirname(HWUT))
-from hwut.support.test_writing.python import hwut_hocon      # noqa: E402
+from hwut.auxiliary import hwut_hocon      # noqa: E402
 
 SUPPORT       = os.path.join("support", "test_writing")
 LANGUAGE_FILE = os.path.join(SUPPORT, "LANGUAGES.conf")

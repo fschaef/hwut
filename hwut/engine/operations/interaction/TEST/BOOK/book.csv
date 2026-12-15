@@ -1,0 +1,22 @@
+# vut-register 5 generation:23 apps:2 marks:0=12,1=8
+test;choice;stain;test_id;choice_id
+test-merge.py;cancel;;0;0
+;commit;;0;1
+;display_only;;0;2
+;empty_commit;;0;3
+;envelope;;0;4
+;loop;;0;5
+;loop_pipe;;0;6
+;loop_realigns;;0;7
+;rich_client;;0;8
+;sequence;;0;9
+;unknown;;0;10
+;widened_down;;0;11
+test-tui.py;display_only;;1;0
+;editor_loop;;1;1
+;elements;;1;2
+;reading;;1;3
+;regions;;1;4
+;rendering;;1;5
+;target_wiring;;1;6
+;undecided_author;;1;7
