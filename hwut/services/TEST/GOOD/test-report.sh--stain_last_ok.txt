@@ -20,9 +20,9 @@ STDOUT {
     
     SUMMARY:
     
-        Fails: N: Verdict:          Directory:
+        Fails: Untested: N: Verdict:          Directory:
     
-             1 1    [FAIL]   tree/suite/TEST
+             1           1    [FAIL]   tree/suite/TEST
     
     ----------------------------------------------------------------------
                                                                   (1 test)

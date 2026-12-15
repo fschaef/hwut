@@ -6,6 +6,7 @@
 #     choices {
 #         self    { features = ["adm.bundle_self_applying", "adm.bundle_classifies"] }
 #         refused { features = ["adm.bundle_manifest_proved", "adm.bundle_wrong_root_refused", "adm.bundle_self_limits"] }
+#         base    { features = ["adm.bundle_names_its_cut"] }
 #     }
 # }
 #
@@ -29,6 +30,13 @@
 #             is -- refused with or without '--force', taken with
 #             '--here'; a bundle whose content was tampered with after
 #             signing; '--self' beside '--binary' and '--max-bytes'.
+# base        THE CUT (2026-12-15): a bundle cut in a git tree records
+#             '# base <commit>' -- HEAD, or '--base REF'. The applier
+#             names it first, beside the receiving tree's commit: on it,
+#             descending from it, not descending, unknown there, no git.
+#             MEASURED before: a bundle said nothing of its base, and
+#             '--check' compared files only. It checks out nothing and
+#             refuses nothing on the base: '--force' applies as ever.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
@@ -38,6 +46,9 @@ unset NO_COLOR CI COLUMNS
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
+#  THE SCRATCH MAY STAND INSIDE A REPOSITORY (TMPDIR in the tree): git
+#  does not look above it, or every bundle would record that one's HEAD.
+export GIT_CEILING_DIRECTORIES="$WORK"
 
 apply() {               # <bundle> [args...] -- status and stdout
     local b="$1"; shift
@@ -114,6 +125,52 @@ refused)
     echo "--- --self beside --binary, --max-bytes"
     ( cd send && bash "$TOOL" --self --use-find -d a --binary -o x.sh 2>&1 | sed 's/^/    /' )
     ( cd send && bash "$TOOL" --self --use-find -d a --max-bytes 100 -o x.sh 2>&1 | sed 's/^/    /' )
+    ;;
+
+base)
+    #  FIXED IDENTITY AND DATES: the commits' hashes depend on the tree
+    #  alone; shown as names, '<cut>' and '<later>', never as digits.
+    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t \
+           GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' \
+           GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'
+    gitq() { git -c init.defaultBranch=main "$@" > /dev/null 2>&1; }
+    mkdir -p send/HWUT_ROOT send/a && touch send/HWUT_ROOT/setup.conf
+    printf 'one\n' > send/a/x.txt
+    ( cd send && gitq init && gitq add -A && gitq commit -m cut )
+    CUT=$(cd send && git rev-parse HEAD)
+    printf 'two\n' > send/a/x.txt
+    echo a/x.txt > "$WORK/list.txt"
+    ( cd send && bash "$TOOL" --self --from-list "$WORK/list.txt" -o "$WORK/b.sh" 2>&1 \
+                 | grep '^Cut on' | sed "s/$CUT/<cut>/" )
+    names() { sed "s/$CUT/<cut>/g; s/${LATER:-^$}/<later>/g"; }
+    echo "--- the header"
+    grep '^# base' b.sh | names | sed 's/^/    /'
+    echo "--- a receiver on the cut"
+    git clone -q send on 2> /dev/null
+    ( cd on && apply ../b.sh --check ) | names
+    echo "--- a receiver one commit later"
+    git clone -q send later 2> /dev/null
+    ( cd later && printf 'late\n' > a/late.txt && gitq add -A && gitq commit -m later )
+    LATER=$(cd later && git rev-parse HEAD)
+    ( cd later && apply ../b.sh --force ) | names
+    echo "--- a receiver that knows the cut and stands beside it"
+    git clone -q send beside 2> /dev/null
+    ( cd beside && gitq checkout --orphan aside && gitq commit -m aside )
+    ASIDE=$(cd beside && git rev-parse HEAD)
+    ( cd beside && apply ../b.sh --check ) | names | sed "s/$ASIDE/<aside>/g"
+    echo "--- a receiver that does not know the cut"
+    mkdir -p other/HWUT_ROOT other/a && touch other/HWUT_ROOT/setup.conf
+    ( cd other && gitq init && printf 'x\n' > a/y.txt && gitq add -A && gitq commit -m other )
+    OTHER=$(cd other && git rev-parse HEAD)
+    ( cd other && apply ../b.sh --check ) | names | sed "s/$OTHER/<other>/g"
+    echo "--- a receiver that is no git working tree: nothing refused"
+    mkdir -p plain/HWUT_ROOT plain/a && touch plain/HWUT_ROOT/setup.conf
+    ( cd plain && apply ../b.sh --force ) | names
+    echo "--- '--base' names another commit; one it does not know is refused"
+    ( cd send && bash "$TOOL" --self --from-list "$WORK/list.txt" --base HEAD -o "$WORK/c.sh" 2>&1 \
+                 | grep '^Cut on' | sed "s/$CUT/<cut>/" )
+    ( cd send && bash "$TOOL" --self --from-list "$WORK/list.txt" --base nowhere -o "$WORK/d.sh" 2>&1 \
+                 | grep -i 'error\|names no' | sed 's/^/    /' )
     ;;
 
 *)

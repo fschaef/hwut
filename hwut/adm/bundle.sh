@@ -31,6 +31,8 @@ COMPLETE=0
 CHMOD_SCRIPT=0
 SELF=0                        # --self: a self-extracting shell script
 DELETE_PATHS=()               # --delete: paths the receiver removes
+BASE_REF=""                   # --base: the commit the bundle is cut on
+BASE_HASH=""                  #   ... resolved; empty: none recorded
 # Pruned even under --complete: a bundled .git would be enormous and could not
 # be re-applied into a repository anyway. Name it in an explicit -x to include.
 HARD_PRUNE=(.git)
@@ -114,6 +116,14 @@ Modes:
                        header lines are honoured; a directory a deletion empties goes with
                        it. Text members only; one part. (Default output:
                        dump-<first-dir-name>.sh)
+      --base REF       Record the commit the bundle is CUT ON ('# base' header
+                       line, the full hash). Default: 'HEAD', where the
+                       sender stands in a git working tree; none outside.
+                       The '--self' applier names it first, beside the
+                       commit the receiving tree stands on, and says
+                       whether that tree descends from it. It CHECKS OUT
+                       NOTHING and refuses nothing on it: the members are
+                       classified as ever (NEW, IDENTICAL, CHANGED).
       --delete PATH1 [PATH2 ...]
                        Record paths the RECEIVER is to remove ('# delete'
                        header lines); a plain 'git apply' ignores them, a
@@ -203,6 +213,7 @@ command_line_parse() {
             --binary) BINARY_MODE="git"; shift ;;
             --chmod-script) CHMOD_SCRIPT=1; shift ;;
             --self) SELF=1; shift ;;
+            --base) command_line_get_follower BASE_REF "$@"; shift "$SHIFT_COUNT" ;;
             --delete) command_line_get_nominus_followers DELETE_PATHS "$@"; shift "$SHIFT_COUNT" ;;
             -a|--complete) COMPLETE=1; BINARY_MODE="git"; MAX_FILE_BYTES=0
                            EXCLUDE_PATTERNS=(); EXCLUDE_GIVEN=1
@@ -744,6 +755,8 @@ header_write() {
             done
         fi
         [[ -n "$anchor_found" ]] && printf '# anchor  %s\n' "$anchor_found"
+        #  THE CUT: the commit the members were taken against.
+        if [[ -n "$BASE_HASH" ]]; then printf '# base  %s\n' "$BASE_HASH"; fi
     } >> "$target"
 }
 
@@ -795,6 +808,25 @@ fi
 if [ -n "$ANCHOR" ] && [ ! -f "$ANCHOR" ] && [ $HERE = 0 ]; then
     echo "!! '$ANCHOR' stands at the sender's root and not here: this is not the"
     echo "   receiving root. REFUSED, '--force' or not; 'sh $SELF --here' applies anyway."; exit 2
+fi
+#  THE CUT, NAMED FIRST: the commit the bundle was taken against, and the
+#  one this tree stands on. Information only: nothing is checked out,
+#  nothing refused on it -- the members below say what meets what.
+BASE=$(sed -n '/^# base  /p' "$S/bundle" | sed 's/^# base  //' | head -1)
+if [ -n "$BASE" ]; then
+    echo "== cut on $BASE"
+    HEAD_HERE=$(git rev-parse --verify -q HEAD 2>/dev/null || true)
+    if [ -z "$HEAD_HERE" ]; then
+        echo "   this tree: no git here -- its commit cannot be named"
+    elif [ "$HEAD_HERE" = "$BASE" ]; then
+        echo "   this tree: on it"
+    elif git merge-base --is-ancestor "$BASE" "$HEAD_HERE" 2>/dev/null; then
+        echo "   this tree: $HEAD_HERE, descends from it"
+    elif git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+        echo "   this tree: $HEAD_HERE, NOT descending from it"
+    else
+        echo "   this tree: $HEAD_HERE; the cut is unknown here -- fetch it to compare"
+    fi
 fi
 
 #  REBUILD every member from its '+' lines, then prove it against the
@@ -1234,6 +1266,13 @@ main() {
     if [[ $DRY_RUN -eq 1 ]]; then dry_run_report; return 0; fi
     [[ ${#ACCEPTED[@]} -gt 0 || ${#DELETE_PATHS[@]} -gt 0 ]] \
         || die "no files selected; try -n to see why"
+    #  THE CUT (--base): named, or 'HEAD' of the sender's working tree.
+    if [[ -n "$BASE_REF" ]]; then
+        BASE_HASH=$(git rev-parse --verify -q "$BASE_REF^{commit}" 2>/dev/null) \
+            || die "--base '$BASE_REF' names no commit here"
+    else
+        BASE_HASH=$(git rev-parse --verify -q HEAD 2>/dev/null || true)
+    fi
     if [[ $SELF -eq 1 ]]; then
         [[ "$BINARY_MODE" == "skip" ]] || die "--self carries text members only; drop --binary/--complete"
         [[ "$MAX_PART_BYTES" -eq 0 ]] || die "--self writes one part; drop --max-bytes"
@@ -1255,6 +1294,7 @@ main() {
     fi
     if [[ $SELF -eq 1 ]]; then
         chmod a+x "${WRITTEN_PARTS[0]}"
+        if [[ -n "$BASE_HASH" ]]; then echo "Cut on:    ${BASE_HASH}"; fi
         echo "To apply:  sh ${WRITTEN_PARTS[0]} --check   then   sh ${WRITTEN_PARTS[0]} [--force]"
     else
         echo "To undump: git apply ${WRITTEN_PARTS[0]}   (or: patch -p1 < ${WRITTEN_PARTS[0]})"

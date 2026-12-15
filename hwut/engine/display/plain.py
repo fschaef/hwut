@@ -1971,7 +1971,7 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
             RESULTS: <ok> ok, <fail> fail,
                      [<skip> skip,] [<refused> refused,] [<meta> meta,]
                      [<s.ss> [sec]]
-            |    ok    |skip|   fail   |
+            |    ok    |skip|untested|   fail   |
 
     Spoken alike by every face that closes on counts: 'hwut.run' from
     its flow, 'hwut.report' from its rows -- which ran no run and so
@@ -1996,7 +1996,8 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     SKIPPED is what the wish did not want. REFUSED is what could not run
     for want of a nominal. META is what the standard label hid. Neither
     refused nor meta is drawn: neither was ever selected. UNACCEPTED is
-    drawn with the failures.
+    drawn with the failures. UNTESTED (intend/53 V-16) is a region of its
+    own, between skip and fail: selected, not measured on the revision.
     """
     run_n = ok_n + fail_n
     if run_n == 0 and skip_n == 0 and refused_n == 0 and not not_run_n \
@@ -2008,7 +2009,7 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     good_word, bad_word = vocabulary.count_good, vocabulary.count_bad
     part_list = ["%d %s" % (ok_n, good_word), "%d %s" % (fail_n, bad_word)]
     #  NOT MEASURED ON THE REVISION ASKED (intend/53 V-16): neither ok
-    #  nor fail, drawn with the skipped.
+    #  nor fail -- a region of its own.
     if untested_n:  part_list.append("%d untested" % untested_n)
     if skip_n:      part_list.append("%d skip" % skip_n)
     if refused_n:   part_list.append("%d refused" % refused_n)
@@ -2026,10 +2027,10 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
     if total is not None:   part_list.append("%s [sec] total" % total)
     line_list = ["RESULTS: %s" % ", ".join(part_list)]
 
-    skip_n = skip_n + untested_n
-    total = run_n + skip_n
+    total = run_n + skip_n + untested_n
     if total == 0: return line_list
-    span_db  = {"ok": ok_n, "skip": skip_n, "fail": fail_n}
+    span_db  = {"ok": ok_n, "skip": skip_n, "untested": untested_n,
+                "fail": fail_n}
     #  A NON-EMPTY REGION IS AT LEAST ITS BORDER. Reserve one column
     #  each, share the rest by proportion, and give the remainder to the
     #  largest. ONE COLUMN IS HELD BACK for the CLOSING MARKER: the bar
@@ -2055,11 +2056,14 @@ def results_line_list(ok_n, fail_n, w, ink, skip_n=0,
 
     #  THE CLOSING MARKER wears the ground of the LAST non-empty region,
     #  so the bar's colour runs to its own edge.
-    last = "fail" if fail_n else "skip" if skip_n else "ok"
+    last = "fail" if fail_n else "untested" if untested_n \
+           else "skip" if skip_n else "ok"
     paint_db = {"ok": ink.ground_ok, "skip": ink.ground_skip,
-                "fail": ink.ground_fail}
+                "untested": ink.ground_untested, "fail": ink.ground_fail}
     line_list.append(ink.ground_ok  (region(good_word, width_db["ok"]))
                      + ink.ground_skip(region("skip", width_db["skip"]))
+                     + ink.ground_untested(region("untested",
+                                                  width_db["untested"]))
                      + ink.ground_fail(region(bad_word, width_db["fail"]))
                      + paint_db[last]("|"))
     return line_list

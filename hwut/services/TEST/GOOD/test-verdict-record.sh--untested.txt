@@ -13,9 +13,9 @@ STATUS: 4
     
     SUMMARY:
     
-        Fails: N: Verdict:          Directory:
+        Fails: Untested: N: Verdict:          Directory:
     
-               2    [UNTESTED] TEST
+                       2 2    [UNTESTED] TEST
     
     ------------------------------------------------------------------------------
                                                                          (2 tests)
@@ -23,6 +23,6 @@ STATUS: 4
     ==============================================================================
     
     RESULTS: 0 ok, 0 fail, 2 untested
-    |                                    skip                                    |
+    |                                  untested                                  |
     NOTE: verdicts for revision=r1
 <hwut-end>

@@ -1166,3 +1166,13 @@ DECISION  RULED (Frank-Rene, 2026-10-11): the directory is printed
 COST      Only '.' is renamed: a run asked in 'router/' still names
           'TEST', not 'router/TEST'.
 PINNED    the pages that run inside a TEST directory.
+
+D-48  UNTESTED HAS A REGION OF ITS OWN                           (2026-12-15)
+PROBLEM   The RESULTS bar drew the untested (intend/53 V-16) inside the
+          yellow 'skip' region: a case selected and not measured on the
+          revision read looked like a case the wish did not want.
+DECISION  Ruled 2026-12-15 (intend/53 V-28): a fourth region, 'untested',
+          between skip and fail, ground 'run.ground-untested' (bright-white
+          on magenta; '.hwut.conf' colours 'ground-untested'). The closing
+          marker wears it where it is the last region.
+COST      Every page drawing a bar with untested cases moved.

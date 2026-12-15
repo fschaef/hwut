@@ -1,0 +1,58 @@
+Cut on:    <cut>
+--- the header
+    # base  <cut>
+--- a receiver on the cut
+STATUS: 2
+STDOUT {
+    == cut on <cut>
+       this tree: on it
+      CHANGED    +1     -1     a/x.txt
+    == 0 new, 0 identical, 1 changed, 0 to delete
+    !! 1 file(s) stand here with OTHER content -- would be REFUSED.
+       Read the CHANGED lines; 'sh ../b.sh --force' overwrites them with the bundle's.
+}
+--- a receiver one commit later
+STATUS: 0
+STDOUT {
+    == cut on <cut>
+       this tree: <later>, descends from it
+      CHANGED    +1     -1     a/x.txt
+    == 0 new, 0 identical, 1 changed, 0 to delete
+    == applying
+    == verifying
+      every member verified: 0 created, 1 overwritten, 0 deleted
+}
+--- a receiver that knows the cut and stands beside it
+STATUS: 2
+STDOUT {
+    == cut on <cut>
+       this tree: <aside>, NOT descending from it
+      CHANGED    +1     -1     a/x.txt
+    == 0 new, 0 identical, 1 changed, 0 to delete
+    !! 1 file(s) stand here with OTHER content -- would be REFUSED.
+       Read the CHANGED lines; 'sh ../b.sh --force' overwrites them with the bundle's.
+}
+--- a receiver that does not know the cut
+STATUS: 0
+STDOUT {
+    == cut on <cut>
+       this tree: <other>; the cut is unknown here -- fetch it to compare
+      NEW        +1          a/x.txt
+    == 1 new, 0 identical, 0 changed, 0 to delete
+    == --check: nothing applied
+}
+--- a receiver that is no git working tree: nothing refused
+STATUS: 0
+STDOUT {
+    == cut on <cut>
+       this tree: no git here -- its commit cannot be named
+      NEW        +1          a/x.txt
+    == 1 new, 0 identical, 0 changed, 0 to delete
+    == applying
+    == verifying
+      every member verified: 1 created, 0 overwritten, 0 deleted
+}
+--- '--base' names another commit; one it does not know is refused
+Cut on:    <cut>
+    Error: --base 'nowhere' names no commit here
+<hwut-end>

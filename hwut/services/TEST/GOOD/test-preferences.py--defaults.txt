@@ -46,6 +46,7 @@
     run.ground-ok            'bright-white bg-green'      sgr '97;42'                pt 'ansiwhite bg:ansigreen'
     run.ground-open          'bright-white bg-blue'       sgr '97;44'                pt 'ansiwhite bg:ansiblue'
     run.ground-skip          'black bg-yellow'            sgr '30;43'                pt 'ansiblack bg:ansiyellow'
+    run.ground-untested      'bright-white bg-magenta'    sgr '97;45'                pt 'ansiwhite bg:ansimagenta'
     run.ok                   'green'                      sgr '32'                   pt 'ansigreen'
     run.progress             'bright-white bg-blue'       sgr '97;44'                pt 'ansiwhite bg:ansiblue'
     run.start                'blue'                       sgr '34'                   pt 'ansiblue'

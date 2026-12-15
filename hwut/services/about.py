@@ -69,7 +69,35 @@ def about_line_list():
             "    python     %s" % platform.python_version(),
             "    run by     %s" % sys.executable,
             "    platform   %s" % sys.platform,
-            "    sources    %s" % source_checksum()]
+            "    sources    %s" % source_checksum()] \
+           + dependency_line_list()
+
+
+def dependency_line_list():
+    """
+    RETURN: list[str], the block 'DEPENDENCIES': each Python package the
+            lock pins (intend/54 P-2) with the version THIS interpreter
+            loads -- 'absent' where none -- then one line 'lock', 'equal'
+            or each difference to 'adm/requirements.lock'. Two
+            installations whose 'sources' and dependencies agree compare
+            with the same code.
+    """
+    from .lib import requirements
+    line_list = ["", "DEPENDENCIES", ""]
+    for name in requirements.locked_names():
+        line_list.append("    %-14s %s"
+                         % (name, requirements.installed_version(name)
+                            or "absent"))
+    difference_list = requirements.lock_difference_list()
+    if difference_list is None:
+        line_list.append("    lock           none: '%s' cannot be read"
+                         % "adm/requirements.lock")
+    elif not difference_list:
+        line_list.append("    lock           equal")
+    else:
+        line_list.append("    lock           %i differ: %s"
+                         % (len(difference_list), "; ".join(difference_list)))
+    return line_list
 
 
 def source_checksum():

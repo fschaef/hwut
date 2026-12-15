@@ -136,6 +136,7 @@ ROLE_DEFAULT_DB = {
     "run.block-error":   "bold bright-white bg256:196",
     "run.ground-ok":     "bright-white bg-green",
     "run.ground-skip":   "black bg-yellow",
+    "run.ground-untested": "bright-white bg-magenta",
     "run.ground-fail":   "bright-white bg256:196",
     "run.ground-open":   "bright-white bg-blue",
     "run.build":         "green",
@@ -238,6 +239,8 @@ class CInk:
 
     def ground_ok(self, text):    return self.role(text, "run.ground-ok")
     def ground_skip(self, text):  return self.role(text, "run.ground-skip")
+    def ground_untested(self, text):
+        return self.role(text, "run.ground-untested")
     def ground_fail(self, text):  return self.role(text, "run.ground-fail")
     def ground_open(self, text):  return self.role(text, "run.ground-open")
     def build(self, text):        return self.role(text, "run.build")

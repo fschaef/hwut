@@ -1,7 +1,8 @@
-# vut-register 5 generation:22 apps:6 marks:0=2,1=7,2=0,3=1,4=3,5=2
+# vut-register 5 generation:25 apps:7 marks:0=3,1=7,2=0,3=1,4=3,5=2,6=1
 test;choice;stain;test_id;choice_id
 test-book_stain.py;convert;;3;0
-test-bundle.sh;refused;;0;0
+test-bundle.sh;base;;0;2
+;refused;;0;0
 ;self;;0;1
 test-import_graph.sh;depth;;1;0
 ;formats;;1;1
@@ -10,6 +11,7 @@ test-import_graph.sh;depth;;1;0
 ;refused;;1;3
 ;shared;;1;4
 ;unreadable;;1;5
+test-lock.sh;agree;;6;0
 test-requirement-check.sh;census;;4;0
 ;road;;4;1
 ;support;;4;2

@@ -44,3 +44,7 @@ CUT 5 -- SIGNED RECORDS (V-23 .. V-26, spec 6)               DONE 2026-12-14
        (the root's 'sign'), the header's context, the validator's 'sign',
        hwut.verify, the template's commented block; RATIONALE B-36, E-247;
        services/TEST/test-verify.sh. Bundle: bundle-fs6-signed-records.sh.
+
+CUT 6 -- NOT SIGNING HERE, THE KEY IN CI, UNTESTED DRAWN    DONE 2026-12-15
+       V-27, V-28; RATIONALE B-37, D-48, E-248; services/TEST/test-verify.sh
+       'nokey', test-verify-ssh.sh; intend/54 (release evidence) beside it.

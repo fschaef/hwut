@@ -37,6 +37,13 @@ host; a toolbox's stand-ins take the ``linux`` names.
     (support/remote/iverilog).
     probe: iverilog vvp
 
+[[ssh-keygen]]
+    OpenSSH's ``ssh-keygen``: signs and verifies a record of verdicts with
+    a public key (``-Y sign``, ``-Y verify``) -- hwut's own root signs its
+    release evidence so (intend/53 V-27), and services/TEST/test-verify.sh
+    'ssh' proves the road.
+    probe: ssh-keygen
+
 [[verilator]]
     Verilator, the SystemVerilog simulator and its coverage
     (the Verilog port).

@@ -9369,3 +9369,26 @@ DECISION  Ruled 2026-12-14 (intend/53 V-26): 'hwut.verify [<directory>...]
           MEASURED: services/TEST/test-verify.sh, eight choices.
 COST      One more face. The root's template offers 'sign' commented
           (ssh-keygen): every page that prints the template moved.
+
+E-248  THE SUMMARY COUNTS UNTESTED; hwut.about NAMES ITS LIBRARIES (2026-12-15)
+PROBLEM   The report's summary had one count column, 'Fails:'; an untested
+          directory showed an empty count beside '[UNTESTED]'. And two
+          installations of one version could compare with different
+          libraries, unseen.
+DECISION  Ruled 2026-12-15 (intend/53 V-28, intend/54 P-2): the summary
+          reads 'Fails: Untested: N: Verdict: Directory:'. 'hwut.about'
+          closes on 'DEPENDENCIES': each locked package with the version
+          this interpreter loads, then 'lock  equal' or each difference to
+          'adm/requirements.lock'.
+COST      Every report page with a summary moved one column.
+
+E-249  'hwut.verify --revision=<R>': A RELEASE'S RECORDS ALONE       (2026-12-15)
+PROBLEM   A tree holds the records of many revisions: a desk's, unsigned by
+          intent (intend/53 V-27), beside a release's. Judging all of them,
+          the release check exited 1 on records that were never evidence.
+DECISION  Ruled 2026-12-15 (intend/54 P-6): '--revision=<R>' selects the
+          records 'BOOK/<R>.csv' alone; none there is EMPTY, exit 3.
+          publish.yml and adm/packaging/release-verify.sh ask for the
+          release's commit.
+          MEASURED: services/TEST/test-verify.sh 'revision'.
+COST      None beyond the word.

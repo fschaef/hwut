@@ -10,6 +10,8 @@
 #         moved     { features = ["services.verify.context"] }
 #         unsigned  { features = ["services.verify.unsigned"] }
 #         failing   { features = ["auxiliary.signature_failure_noted"] }
+#         nokey     { features = ["auxiliary.signature_not_here"] }
+#         revision  { features = ["services.verify.revision"] }
 #         refused   { features = ["auxiliary.signature_root_command"] }
 #         wishlist  { features = ["services.verify.signed"] }
 #     }
@@ -37,6 +39,17 @@
 # refused   'sign' with a fixed value, and one key missing: every face
 #           refuses at the door, exit 2
 # wishlist  the directories of a wishlist's targets are verified
+# revision  ONE REVISION'S RECORDS (2026-12-15): beside an unsigned record of
+#           another revision, '--revision=r1' judges r1's alone: exit 0 --
+#           a release's evidence among a desk's records. MEASURED before:
+#           the release check judged every record of the tree and exited 1
+#           on a desk's unsigned ones.
+# nokey     NOT SIGNING HERE, BY INTENT (V-27, 2026-12-15): 'sign.record'
+#           exits 0 and prints nothing where no key is given -- the record
+#           is unsigned and no NOTE says otherwise; given the key, the
+#           same root signs. MEASURED before: every run on a machine
+#           without the key closed on 'NOTE: record unsigned'.
+# ssh         the real road, ssh-keygen: test-verify-ssh.sh
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -112,7 +125,7 @@ show() {                # <file>
 case "$1" in
 --hwut-info)
     echo "Signed records;"
-    echo "CHOICES: signed, tampered, copied, moved, unsigned, failing, refused, wishlist;"
+    echo "CHOICES: signed, tampered, copied, moved, unsigned, failing, refused, wishlist, nokey, revision;"
     ;;
 signed)
     conf "$SIGN_BLOCK"; tree TEST
@@ -175,6 +188,33 @@ wishlist)
     face $VERIFY --wishlist release.txt
     echo "## a/ b/"
     face $VERIFY a b
+    ;;
+nokey)
+    printf 'stand-in key\n' > "$WORK/key"
+    conf '    sign {
+        record: "$(test -n \"$KEY\" || exit 0; sha256sum | cut -c1-64)"
+        verify: "$(test $(sha256sum | cut -c1-64) = $(cat $HWUT_SIGNATURE))"
+    }'
+    tree TEST
+    cd TEST
+    echo "## no key on this machine"
+    face $RUN
+    face $VERIFY
+    echo "## the key given"
+    KEY="$WORK/key" face $RUN
+    face $VERIFY
+    ;;
+revision)
+    conf "$SIGN_BLOCK"; tree TEST
+    (cd TEST && $RUN > /dev/null 2>&1)
+    printf '# hwut=2.0.0a1 sources=0000000000000000 revision=r0 dir=TEST\nrun;verdict;report;time\n' \
+           > TEST/BOOK/r0.csv
+    echo "## every record"
+    face $VERIFY
+    echo "## --revision=r1"
+    face $VERIFY --revision=r1
+    echo "## --revision=r9"
+    face $VERIFY --revision=r9
     ;;
 esac
 echo "<hwut-end>"

@@ -1,0 +1,13 @@
+## every record
+STATUS: 1
+    TEST/BOOK/r0.csv  unsigned
+    TEST/BOOK/r1.csv  signed ok
+    RESULTS: 1 signed ok, 1 unsigned, 0 broken, 0 differs
+## --revision=r1
+STATUS: 0
+    TEST/BOOK/r1.csv  signed ok
+    RESULTS: 1 signed ok, 0 unsigned, 0 broken, 0 differs
+## --revision=r9
+STATUS: 3
+    EMPTY: no record 'BOOK/r9.csv' below '.'
+<hwut-end>

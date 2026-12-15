@@ -776,7 +776,7 @@ def traditional_line_tuple(entry_list, width, color_f=False):
     yield ""
     yield "SUMMARY:"
     yield ""
-    yield "    Fails: N: Verdict:          Directory:"
+    yield "    Fails: Untested: N: Verdict:          Directory:"
     yield ""
     previous = ""
     for directory, _, row_list in seen_list:
@@ -791,8 +791,10 @@ def traditional_line_tuple(entry_list, width, color_f=False):
         #  PADDED BY HAND, not by '%-8s': the width belongs to the
         #  plain text, and 'shown' may carry escapes that '%-8s' would
         #  count as columns.
-        yield "    %6s %-4d %s%s %s" \
-              % (fail_n if fail_n else "", len(case_list),
+        #  UNTESTED, COUNTED APART (intend/53 V-16): neither ok nor fail.
+        yield "    %6s %9s %-4d %s%s %s" \
+              % (fail_n if fail_n else "", untested_n if untested_n else "",
+                 len(case_list),
                  shown, " " * (8 - len(text)),
                  elided(previous, directory))
         previous = directory

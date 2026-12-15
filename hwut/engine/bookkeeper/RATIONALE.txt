@@ -1005,3 +1005,24 @@ GRAVEYARD A key held by hwut (every machine would hold it; an HMAC lets
           every verifier forge); hashes of GOOD, application and conf per
           row (the revision pins them; in a later tree every old record
           would read stale -- checking would mean a checkout per revision).
+
+B-37  NOT SIGNING HERE, BY INTENT; hwut'S OWN KEY IN CI      (2026-12-15)
+PROBLEM   One root conf serves CI, which holds the key, and every desk,
+          which does not: on a desk every run closed on 'NOTE: record
+          unsigned', a warning that warns of nothing.
+DECISION  Ruled 2026-12-15 (intend/53 V-27): 'sign.record' exiting 0 with
+          no output is 'not signing here' -- the record is written
+          unsigned, no NOTE; a non-zero exit, or output of blanks alone, is
+          still a failure, said. hwut's root:
+              record: "$(test -n \"$HWUT_SIGN_KEY\" || exit 0; ssh-keygen
+                         -Y sign -q -f \"$HWUT_SIGN_KEY\" -n hwut-record)"
+          The private key is the CI secret 'HWUT_SIGN_KEY'; the public half
+          'HWUT_ROOT/allowed_signers' is in the repository, its fingerprint
+          published apart from it. Nothing reaches the network.
+          MEASURED: services/TEST/test-verify.sh 'nokey', test-verify-ssh.sh
+          'ssh' (OpenSSH 9.6: signed ok, one row changed: broken, the public
+          half alone cannot sign: exit 255).
+COST      A desk's records say 'unsigned' to 'hwut.verify', by design: only
+          the release's records are evidence.
+GRAVEYARD A second root conf for CI (two roots to keep in step); a NOTE
+          suppressed by an environment variable (a switch to forget).

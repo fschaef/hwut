@@ -1,9 +1,66 @@
 name: publish
+#  A RELEASE IS PUBLISHED ONLY OVER A GREEN CENSUS (intend/54 P-1, P-3):
+#  the census runs on the reference environment -- this runner, Python and
+#  its packages from 'hwut/adm/requirements.lock', the directories of the
+#  'linux' platform in the image 'hwut/adm/container/Containerfile' builds
+#  -- signs its records with the secret HWUT_SIGN_KEY, and attaches the
+#  evidence to the release. Any red case, any platform not reached (exit
+#  4), any record not 'signed ok': no upload to PyPI.
 on:
   release:
     types: [published]
 jobs:
+  census:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write          # the evidence goes onto the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: the reference environment
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+               libvterm0 zsh iverilog openssh-client
+          python3 -m pip install -r hwut/adm/requirements.lock
+          python3 hwut/adm/lock.py --check
+      - name: the census, signed
+        env:
+          SIGN_KEY_TEXT: ${{ secrets.HWUT_SIGN_KEY }}
+        run: |
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          #  THE PRIVATE KEY lives in the secret alone; on the runner only
+          #  for this step, outside the tree.
+          if [ -n "$SIGN_KEY_TEXT" ]; then
+              export HWUT_SIGN_KEY="$RUNNER_TEMP/hwut-sign-key"
+              printf '%s\n' "$SIGN_KEY_TEXT" > "$HWUT_SIGN_KEY"
+              chmod 600 "$HWUT_SIGN_KEY"
+          fi
+          out="$RUNNER_TEMP/evidence"; mkdir -p "$out"
+          version=$(python3 -c 'from hwut.adm import version; print(version.string)')
+          cd hwut
+          normal=0; meta=0; verify=0
+          bin/hwut.run --plain > "$out/census-normal.txt" 2>&1 || normal=$?
+          bin/hwut.run --plain --glob 'test-*' > "$out/census-meta.txt" 2>&1 || meta=$?
+          bin/hwut.report --format=json > "$out/census-normal.json" 2>&1 || true
+          bin/hwut.report --format=json --glob 'test-*' > "$out/census-meta.json" 2>&1 || true
+          bin/hwut.about > "$out/about.txt" 2>&1
+          #  THIS RELEASE'S RECORDS alone: a desk's, of other commits, are
+          #  unsigned by intent (intend/53 V-27).
+          bin/hwut.verify --revision="$GITHUB_SHA" > "$out/verify.txt" 2>&1 || verify=$?
+          find . -path '*/TMP' -prune -o -path "*/BOOK/$GITHUB_SHA.csv" -print \
+               | tar -cf "$out/records.tar" -T -
+          tar -cf "$RUNNER_TEMP/evidence-$version.tar" -C "$out" .
+          GH_TOKEN="${{ github.token }}" gh release upload "$GITHUB_REF_NAME" \
+               "$RUNNER_TEMP/evidence-$version.tar" --clobber
+          rm -f "$RUNNER_TEMP/hwut-sign-key"
+          echo "census normal: exit $normal; meta: exit $meta; verify: exit $verify"
+          [ $normal = 0 ] && [ $meta = 0 ] || exit 1
+          #  UNSIGNED ONLY WHERE NO KEY WAS GIVEN (a fork): said, not hidden.
+          if [ -n "$SIGN_KEY_TEXT" ] && [ $verify != 0 ]; then exit 1; fi
   pypi:
+    needs: census
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

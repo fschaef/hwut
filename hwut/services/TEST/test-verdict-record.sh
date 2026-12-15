@@ -10,6 +10,7 @@
 #         untested  { features = ["services.report.untested"] }
 #         revision  { features = ["services.wish.revision"] }
 #         select    { features = ["services.wish.untested"] }
+#         tool      { features = ["engine.bookkeeper.verdicts_by_revision"] }
 #     }
 # }
 #
@@ -31,6 +32,10 @@
 #           all UNTESTED; a run refuses the word.
 # select    '--untested' selects what has no row; beside '--fail' the two
 #           are OR'ed; beside '--pass' refused.
+# tool      THE RECORD NAMES THE TOOL THAT WROTE IT (2026-12-15, TRUST.md
+#           section 5): its 'hwut=' equals 'adm/version.py', its 'sources='
+#           the installation's digest ('hwut.about'). Said 'equal' or
+#           'differs', never the values -- a value is the installation's.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -94,7 +99,7 @@ show() {                # <file>
 case "$1" in
 --hwut-info)
     echo "Verdicts by revision;"
-    echo "CHOICES: record, changes, untested, revision, select;"
+    echo "CHOICES: record, changes, untested, revision, select, tool;"
     ;;
 record)
     conf ""; tree; cd TEST
@@ -146,6 +151,22 @@ EOF
     face $LIST --fail --untested
     echo "## --pass --untested"
     face $LIST --pass --untested
+    ;;
+tool)
+    conf ""; tree; cd TEST
+    $RUN > /dev/null 2>&1
+    python3 - <<'EOF'
+from hwut.adm import version
+from hwut.auxiliary.installation import source_digest
+from hwut.engine.bookkeeper.api import record_header_db_of
+with open("BOOK/r1.csv") as handle:
+    header_db = record_header_db_of(handle.readline())
+for word, installed in (("hwut", version.string),
+                        ("sources", source_digest()[1])):
+    print("%-8s %s" % (word + "=", "equal to the installed"
+                       if header_db.get(word) == installed
+                       else "DIFFERS from the installed"))
+EOF
     ;;
 esac
 echo "<hwut-end>"

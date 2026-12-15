@@ -1,0 +1,6 @@
+named by the list:     10
+pinned by the lock:    10
+named, not pinned:     none
+Containerfile marks:   stand
+Containerfile pins:    the lock's
+<hwut-end>

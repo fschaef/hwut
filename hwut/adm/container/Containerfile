@@ -106,7 +106,7 @@ RUN apt-get update \
         zlib1g-dev libssl-dev libiberty-dev \
         verilator ghdl iverilog \
         lua5.4 luarocks \
-        git mercurial subversion brz fossil zsh \
+        git mercurial subversion brz fossil zsh openssh-client \
         curl ca-certificates xz-utils \
         libvterm0 libvterm-dev \
         texlive-latex-base texlive-latex-recommended latexmk \
@@ -150,10 +150,16 @@ RUN mkdir -p /opt/pwsh \
     | tar -xz -C /opt/pwsh \
  && chmod +x /opt/pwsh/pwsh && ln -s /opt/pwsh/pwsh /usr/local/bin/pwsh
 
+#  THE REFERENCE ENVIRONMENT (intend/54 P-2): the pins of
+#  'adm/requirements.lock', written here by 'python3 adm/lock.py' between
+#  the two marks -- never by hand; 'adm/lock.py --check' compares them.
+# BEGIN requirements.lock
 RUN python3.13 -m venv /opt/hwut-venv \
  && /opt/hwut-venv/bin/pip install --no-cache-dir \
-        bidict rapidfuzz regex typeguard pyrsistent prompt_toolkit psutil pint \
-        coverage ruff==0.16.8
+        ruff==0.16.8 coverage==7.18.0 bidict==0.24.1 rapidfuzz==3.14.7 \
+        regex==2026.12.10 typeguard==4.7.0 pyrsistent==0.20.0 prompt_toolkit==3.0.53 \
+        psutil==7.2.2 pint==0.26.2
+# END requirements.lock
 
 ENV PATH=/opt/hwut-venv/bin:$PATH \
     COLUMNS=300 \

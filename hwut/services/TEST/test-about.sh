@@ -41,7 +41,9 @@ masked() {
         -e "s|^\(    run by     \).*|\1<interpreter>|" \
         -e "s|^\(    platform   \).*|\1<platform>|" \
         -e "s|^\(    sources    \).*|\1<files and checksum>|" \
-        -e "s|$STATED|<version>|g"
+        -e "s|$STATED|<version>|g" \
+        -e 's/^\(    lock           \).*/\1<equal, or each difference>/' \
+        -e '/^DEPENDENCIES$/,$ s/^\(    [a-z_]* *\) [0-9a].*/\1 <the version loaded>/'
 }
 
 case "$1" in

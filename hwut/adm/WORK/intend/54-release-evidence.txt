@@ -1,0 +1,73 @@
+==============================================================================
+intend/54-release-evidence -- A RELEASE CARRIES ITS OWN CENSUS: A REFERENCE
+                              ENVIRONMENT, PINNED, SIGNED, ARCHIVED
+==============================================================================
+Born 2026-12-15, in conversation. Takes up the proposals TRUST.md made on
+2026-12-14 (sections 1 and 5): no reference machine, no archived census, the
+dependencies bounded from below only, no page asserting that a record names
+the installed hwut. Measured on f21dbd6 (branch 26y12m13d-functional-safety).
+
+Everything cited as P-n is Frank-René's ("all good", 2026-12-15).
+
+COMPONENTS CONCERNED:
+  adm                 requirements.lock, lock.py, container/Containerfile,
+                      TEST/test-lock.sh
+  .github/workflows   publish.yml: the census job before the PyPI upload
+  services            hwut.about (DEPENDENCIES); test-verdict-record.sh 'tool'
+  HWUT_ROOT           setup.conf 'sign' (intend/53 V-27), tools.rst
+                      'ssh-keygen', allowed_signers (made by the author)
+
+RULINGS
+
+P-1 THE REFERENCE ENVIRONMENT is the release runner (ubuntu-24.04, Python
+    3.13) with the packages of the lock, and -- for the directories of the
+    'linux' platform -- the image 'adm/container/Containerfile' builds:
+    what the author's own machine is, made reproducible. It already holds
+    libvterm, the cause of 30 of the 53 failures measured on 2026-12-14
+    in a sandbox without it.
+P-2 THE LOCK: 'adm/requirements.lock', '<name>==<version>' per Python
+    package of 'adm/requirement-list.txt' (python rows, and programs pip
+    brings). 'python3 adm/lock.py' writes it from the environment it runs
+    in, and its pins into the Containerfile between '# BEGIN/END
+    requirements.lock' -- the image's two builds use different build
+    contexts, so the pins are written in, not copied. '--check' compares.
+    The wheel keeps '>=': a user's environment is his. 'hwut.about' prints
+    the versions loaded and 'lock  equal' or each difference.
+    First values: this sandbox, on which the census was measured (ruff held
+    at the image's 0.16.8).
+P-3 A RELEASE IS PUBLISHED ONLY OVER A GREEN CENSUS: publish.yml's job
+    'census' runs the normal and the meta pass on P-1, signs the records
+    (intend/53 V-27), and attaches 'evidence-<version>.tar' to the release
+    -- both passes' output and JSON, 'hwut.about', 'hwut.verify', every
+    'BOOK/<commit>.csv' -- whatever the outcome. 'pypi' needs it: a red
+    case, an unreached platform (exit 4) or a record not 'signed ok' where
+    a key was given stops the upload.
+P-4 THE RECORD NAMES THE INSTALLED TOOL: services/TEST/test-verdict-
+    record.sh 'tool' asserts that 'hwut=' and 'sources=' equal
+    'adm/version.py' and the installation's digest, said 'equal', never
+    the values.
+
+P-5 THE KEY BY SCRIPT (2026-12-15): 'adm/packaging/release-key.sh' makes
+    it -- the public half into 'HWUT_ROOT/allowed_signers', the private
+    half to the secret HWUT_SIGN_KEY by 'gh' and nowhere else, the
+    fingerprint into README.md; '--rotate' adds a key beside the old,
+    whose line stays UNBOUNDED: an expiry in the past makes ssh-keygen
+    refuse every old signature today (measured, OpenSSH 9.6). A leaked
+    key's line is deleted by hand. 'adm/packaging/release-verify.sh <tag>'
+    checks a release offline: the evidence over a worktree of the tag,
+    THIS checkout's 'hwut.verify --revision=<commit>', the census lines,
+    the fingerprint. Described in 'adm/packaging/README.txt'.
+P-6 A RELEASE IS JUDGED BY ITS OWN RECORDS: 'hwut.verify --revision=<R>'
+    checks 'BOOK/<R>.csv' alone -- a desk's records of other commits are
+    unsigned by intent and not the release's. publish.yml and
+    release-verify.sh ask so. MEASURED before: the check judged every
+    record of the tree and exited 1 on a desk's.
+
+OPEN
+
+o-1  The 21 failures of 2026-12-14 not explained by the sandbox
+     (services/lib/support/TEST/test-support.py x17, test-launchers.sh
+     answer, test-help-pages.sh shape, test-help.sh explain,
+     test-book-defects-8.sh busy-pid): until read, P-3 stops every release.
+o-2  The workflow is untried: GitHub alone runs it. The first release (or
+     a 'workflow_dispatch' added for a dry run) measures it.

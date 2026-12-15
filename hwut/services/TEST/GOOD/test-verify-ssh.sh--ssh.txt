@@ -1,0 +1,16 @@
+## TEST/BOOK/r1.csv
+    | # hwut=<version> sources=<digest> revision=r1 dir=TEST sig=<signature>
+    | run;verdict;report;time
+    | 0.0;true;ok;<time>
+    | 0.1;true;ok;<time>
+## signed by the private key, verified by the public one
+STATUS: 0
+    TEST/BOOK/r1.csv  signed ok
+    RESULTS: 1 signed ok, 0 unsigned, 0 broken, 0 differs
+## one row changed
+STATUS: 1
+    TEST/BOOK/r1.csv  signature broken -- Signature verification failed: incorrect signature
+    RESULTS: 0 signed ok, 0 unsigned, 1 broken, 0 differs
+## the public half alone cannot sign (no agent, no private key beside it)
+    exit 255
+<hwut-end>

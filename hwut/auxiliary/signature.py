@@ -15,7 +15,12 @@ A key hwut held would sit on every machine that runs it: a forger would
 have it. The key lives where the user puts it -- CI alone, an HSM, gpg.
 
 'record' gets the signed bytes on stdin and prints the signature; hwut
-keeps it base64-encoded, one word. 'verify' gets the same bytes on stdin
+keeps it base64-encoded, one word. EXIT 0 AND NO OUTPUT is 'not signing
+here', by intent (V-27): the record is written unsigned, without a NOTE
+-- a machine that holds no key, while CI does:
+
+    record: "$(test -n \"$HWUT_SIGN_KEY\" || exit 0; ssh-keygen -Y sign -q -f \"$HWUT_SIGN_KEY\" -n hwut-record)"
+ 'verify' gets the same bytes on stdin
 and the decoded signature in the file '$HWUT_SIGNATURE'; exit 0 is a
 good signature. Both run by 'bash -c' in the directory holding
 'HWUT_ROOT/', as 'get_data''s commands (E-204).
@@ -128,11 +133,16 @@ def sign(root, sign_spec, content):
     """
     RETURN: str, the signature of 'content' (bytes) by 'sign_spec.record',
                  base64-encoded, one word
-            None, where the command could not run, exited non-zero or
-                 printed nothing -- the first such failure of the process
-                 is kept for 'note_line_list' (V-25).
+            None, where the command exited 0 and printed nothing: NOT
+                 SIGNING HERE, by intent (V-27) -- a machine without the
+                 key; no NOTE
+            None, where the command could not run, exited non-zero, or
+                 printed only blanks -- the first such failure of the
+                 process is kept for 'note_line_list' (V-25).
     """
     result, why = _run(sign_spec.record, root, content)
+    if why is None and result.returncode == 0 and not result.stdout:
+        return None                     # not signing here, by intent
     if why is None and result.returncode != 0:
         why = "exited %i" % result.returncode
         said = _said(result)

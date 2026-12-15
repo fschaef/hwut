@@ -220,6 +220,17 @@ V-26 'hwut.verify [<directory>...] [--wishlist=<file>]' checks every
 ------------------------------------------------------------------------------
 OPEN
 ------------------------------------------------------------------------------
+V-27 NOT SIGNING HERE, BY INTENT (2026-12-15, fork (a)): 'sign.record'
+     exiting 0 with no output writes the record unsigned, without a NOTE
+     -- one root conf for CI, which holds the key, and every desk, which
+     does not. hwut's own root signs so: the private key is the CI secret
+     'HWUT_SIGN_KEY', the public half 'HWUT_ROOT/allowed_signers', its
+     fingerprint published apart from the repository (README, the book).
+     No network: ssh-keygen signs and verifies with local files only.
+V-28 UNTESTED IS DRAWN AS ITSELF (2026-12-15): a fourth region of the
+     RESULTS bar, 'untested', between skip and fail; the report summary's
+     columns 'Fails: Untested: N: Verdict: Directory:'.
+
 (r) read out of V-23 .. V-26 -- strike what is over-read:
   r-13 'sign.record' gets the signed bytes on stdin and prints the
        signature; hwut stores its output base64-encoded as 'sig=', the

@@ -59,7 +59,7 @@ from hwut.adm.support_layout     import shipped_tuple, SUPPORT, \
 
 TOP_TUPLE  = ("engine", "services", "auxiliary")
 FILE_TUPLE = ("adm/version.py", "adm/requirement-list.txt",
-              "bin/.hwut.conf")
+              "adm/requirements.lock", "bin/.hwut.conf")
 DOC_GLOB_RE = re.compile(r"^HOWTO-.*\.txt$")
 #  THE ARCHIVE: every file of 'support/'. (The showcase, once left out
 #  here, is a repository of its own, hwut_showcase, since c3175578.)

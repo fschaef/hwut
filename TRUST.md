@@ -40,11 +40,22 @@ red on pristine `2388850` in the same sandbox:
   Until each of these is read on the reference machine, treat it as an open
   defect of the tree.
 
-**Not yet in place (proposed):**
+**The release census** (`.github/workflows/publish.yml`, intend/54):
 
-- a reference machine;
-- a census of each release on it, archived with the release;
-- the rule that a release with a red case is not a release.
+- **The reference environment:** the release runner (ubuntu-24.04,
+  Python 3.13), the packages pinned in `hwut/adm/requirements.lock`, and,
+  for the directories of the `linux` platform, the image that
+  `hwut/adm/container/Containerfile` builds. That image holds libvterm.
+- **Every release** runs the normal and the meta pass there, signs the
+  records, and attaches `evidence-<version>.tar` to the release: both
+  passes' output and JSON, `hwut.about`, `hwut.verify`, and every
+  `BOOK/<commit>.csv`.
+- **A red case is no release.** The upload to PyPI needs the census job.
+  A failed case, an unreached platform (exit 4), or a record that is not
+  `signed ok` stops it.
+
+The workflow has not yet run: GitHub alone runs it. Until the 21
+unexplained failures above are read, it stops every release.
 
 ## 2. A verdict is deterministic
 
@@ -143,6 +154,15 @@ the census above.
   sources    476 files, sha256 318015fddc570dc7
   ```
 
+- **hwut's own release records are signed by CI.** The private key is the
+  repository's secret `HWUT_SIGN_KEY`; the public half is
+  `hwut/HWUT_ROOT/allowed_signers`. Compare its fingerprint
+  (`ssh-keygen -lf hwut/HWUT_ROOT/allowed_signers`) with the one published
+  in `README.md`. Signing and verifying use local files only; hwut never
+  reaches the network. `hwut/adm/packaging/release-key.sh` makes and rotates
+  the key; `hwut/adm/packaging/release-verify.sh <tag>` checks a release's
+  evidence offline. On a desk without the key, records are unsigned by
+  intent, without a NOTE.
 - **The record binds its context and can be signed.** Its first line names
   the version, the installation's digest, the revision and the directory:
 
@@ -166,10 +186,13 @@ the census above.
 - A clean record whose revision name lies is not caught. The defence is
   `local_changes_detect`, which sends a run on changed files to
   `TMP/BOOK/<revision>+changes.csv`, never evidence.
-- Dependencies are bounded from below only, for example `rapidfuzz>=3.6.2` and
-  `regex>=2022.10.31`. Two installations of `2.0.0a2` may compare with different
-  library versions. **Proposed:** a pinned lock file per release for qualified
-  use, and `hwut.about` listing the versions in use.
+- The wheel bounds dependencies from below only (`>=`): a user's
+  environment is his. The reference environment is pinned in
+  `hwut/adm/requirements.lock`, and `hwut.about` lists the version of each
+  package it loaded, ending in `lock  equal` or each difference. For
+  qualified use, install from the lock (`pip install -r
+  hwut/adm/requirements.lock`) and keep the `hwut.about` page with the
+  evidence.
 
 ## 6. What HWUT does not detect
 
@@ -193,6 +216,7 @@ the census above.
   revision (`"LUCA"`), local changes cannot be detected.
 - **Coverage is not a verdict.** The coverage faces (`hwut.cov.*`) report what ran, not that it ran
   correctly.
-- **The suite's own blind spots.** No page asserts that a full census is
-  green, nor that a record's `hwut=` and `sources=` equal the installed ones
-  (the pages mask both). Proposed in sections 1 and 5.
+- **The suite's own blind spots.** That a full census is green is asserted
+  by the release workflow, not by a page. That a record's `hwut=` and
+  `sources=` equal the installed ones is asserted by
+  `services/TEST/test-verdict-record.sh` (tool).

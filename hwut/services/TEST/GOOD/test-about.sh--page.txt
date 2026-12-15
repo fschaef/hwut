@@ -12,5 +12,19 @@ THIS INSTALLATION
     run by     <interpreter>
     platform   <platform>
     sources    <files and checksum>
+
+DEPENDENCIES
+
+    ruff           <the version loaded>
+    coverage       <the version loaded>
+    bidict         <the version loaded>
+    rapidfuzz      <the version loaded>
+    regex          <the version loaded>
+    typeguard      <the version loaded>
+    pyrsistent     <the version loaded>
+    prompt_toolkit <the version loaded>
+    psutil         <the version loaded>
+    pint           <the version loaded>
+    lock           <equal, or each difference>
 STATUS: 0
 <hwut-end>

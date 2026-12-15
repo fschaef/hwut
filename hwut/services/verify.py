@@ -8,6 +8,9 @@ PURPOSE: 'hwut.verify' -- are the records of verdicts what hwut wrote, in
     hwut.verify <directory>...          every record below each
     hwut.verify --wishlist <file>       every record of the directories
                                         the list's targets stand in
+    hwut.verify ... --revision=<R>      the records of revision R alone,
+                                        'BOOK/<R>.csv': a release's
+                                        evidence, beside a desk's records
 
 A RECORD is 'TEST/BOOK/<revision>.csv': the verdicts of one revision,
 under a first line that names the tool, the installation, the revision
@@ -61,8 +64,8 @@ from hwut.engine.orchestrator.exploration.tree_explorer \
      import RootConfMissing, root_conf_directory
 
 NAME  = "hwut.verify"
-USAGE = ("usage: %s [<directory>...] [--wishlist <file>]... | --help"
-         % NAME)
+USAGE = ("usage: %s [<directory>...] [--wishlist <file>]... "
+         "[--revision=<R>] | --help" % NAME)
 HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip() \
         + "\n\n" + USAGE
 
@@ -81,9 +84,11 @@ NO_HEADER  = "no header"
 
 @dataclass(frozen=True, slots=True)
 class Request:
-    """What was asked: the directories, and the wishlists' files."""
+    """What was asked: the directories, the wishlists' files, and the
+    revision whose records alone are checked (None: every record)."""
     directory_tuple: tuple
     wishlist_tuple:  tuple
+    revision:        str = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,10 +128,11 @@ def _wishlist_directory_list(file_name):
     return result
 
 
-def _record_path_list(directory):
+def _record_path_list(directory, revision=None):
     """
     RETURN: list of str, every record 'BOOK/<revision>.csv' at or below
-            'directory', the register left out, sorted.
+            'directory' -- of 'revision' alone, where it is not None --,
+            the register left out, sorted.
     """
     result = []
     for here, name_list, file_list in os.walk(directory):
@@ -136,7 +142,8 @@ def _record_path_list(directory):
         if os.path.basename(here) != BOOK_DIRECTORY_NAME:
             continue
         result.extend(os.path.join(here, name) for name in sorted(file_list)
-                      if name.endswith(".csv") and name != _REGISTER_NAME)
+                      if name.endswith(".csv") and name != _REGISTER_NAME
+                      and (revision is None or name == revision + ".csv"))
     return result
 
 
@@ -196,11 +203,12 @@ def do(request):
     for directory in directory_list:
         if not os.path.isdir(directory):
             raise Refused("REFUSED: no such directory '%s'" % directory)
-        path_list.extend(_record_path_list(directory))
+        path_list.extend(_record_path_list(directory, request.revision))
     path_list = sorted(set(os.path.realpath(p) for p in path_list))
     if not path_list:
-        raise Empty("EMPTY: no record 'BOOK/<revision>.csv' below %s"
-                    % ", ".join("'%s'" % d for d in directory_list))
+        raise Empty("EMPTY: no record 'BOOK/%s.csv' below %s"
+                    % (request.revision or "<revision>",
+                       ", ".join("'%s'" % d for d in directory_list)))
     result, root_db = [], {}
     for path in path_list:
         try:
@@ -250,7 +258,7 @@ def main(argv=None, write=None):
         from ._core import man_page
         write(man_page(NAME, HELP))
         return E_ExitCode.OK
-    directory_list, wishlist_list = [], []
+    directory_list, wishlist_list, revision = [], [], None
     argument_list = list(argv)
     while argument_list:
         word = argument_list.pop(0)
@@ -262,13 +270,16 @@ def main(argv=None, write=None):
             wishlist_list.append(argument_list.pop(0))
         elif word.startswith("--wishlist="):
             wishlist_list.append(word[len("--wishlist="):])
+        elif word.startswith("--revision=") and word[len("--revision="):]:
+            revision = word[len("--revision="):]
         elif word.startswith("-"):
             write_refusal(write, "REFUSED: '%s' does not take: %s"
                           % (NAME, word), USAGE)
             return E_ExitCode.REFUSED
         else:
             directory_list.append(word)
-    return answered(do, Request(tuple(directory_list), tuple(wishlist_list)),
+    return answered(do, Request(tuple(directory_list), tuple(wishlist_list),
+                                revision),
                     write, _printed, USAGE)
 
 

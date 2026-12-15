@@ -16,9 +16,9 @@ TEST                                                         <date>
 
 SUMMARY:
 
-    Fails: N: Verdict:          Directory:
+    Fails: Untested: N: Verdict:          Directory:
 
-         2 3    [FAIL]   TEST
+         2           3    [FAIL]   TEST
 
 ------------------------------------------------------------------------------
                                                                      (3 tests)
