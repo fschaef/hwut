@@ -95,10 +95,6 @@ show() {                # <file>
 }
 
 case "$1" in
---hwut-info)
-    echo "Signed records, ssh-keygen;"
-    echo "CHOICES: ssh;"
-    ;;
 ssh)
     mkdir -p HWUT_ROOT
     ssh-keygen -q -t ed25519 -N "" -C hwut-test -f "$WORK/key"

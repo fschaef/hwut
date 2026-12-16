@@ -24,10 +24,6 @@ ROOT=$(cd "$HERE/../../.." && pwd)
 export PYTHONPATH="$ROOT"
 
 case "$1" in
---hwut-info)
-    echo "The lock;"
-    echo "CHOICES: agree;"
-    ;;
 agree)
     python3 - "$HERE/.." <<'EOF'
 import sys

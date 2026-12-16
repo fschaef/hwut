@@ -87,10 +87,15 @@ def results(test_dir, prologue=""):
     return "NO RESULTS -- %s" % (done.stdout + done.stderr).strip()[-400:]
 
 
-def face(*word_list):
-    """RETURN: CompletedProcess, 'hwut.support' run with 'word_list'."""
+def face(*word_list, merged_f=False):
+    """RETURN: CompletedProcess, 'hwut.support' run with 'word_list'.
+    'merged_f': its talk -- the NOTE under MAKE IT IMPORTABLE -- stands in
+    'stdout' where the face said it (intend/55 o-1: the splitter flushes
+    stdout before every line of talk)."""
     return subprocess.run([os.path.join(BIN, "hwut.support")] + list(word_list),
-                          capture_output=True, text=True)
+                          stdout=subprocess.PIPE, text=True,
+                          stderr=subprocess.STDOUT if merged_f
+                                 else subprocess.PIPE)
 
 
 def test_faces():
@@ -135,7 +140,7 @@ def test_language(language):
     root = tempfile.mkdtemp(prefix="hwut_support_%s_" % language)
     try:
         place = os.path.join(root, "as-written")
-        done  = face(language, place)
+        done  = face(language, place, merged_f=True)
         print("-- hwut.support %s <dir>   (exit %i)" % (language,
                                                        done.returncode))
         for line in done.stdout.splitlines():
@@ -160,12 +165,20 @@ def test_language(language):
               "MAKE IT IMPORTABLE lines" % (" ".join(name_set) or "nothing"))
         print("   %s" % results(test, prologue))
         if language == "python":
+            #  THE PACKAGE 'hwut' stays reachable, BEHIND the copy -- as it
+            #  is where hwut is installed: the copy's 'hwut_hocon' IS
+            #  hwut's own, by the package name (ruled 2026-12-14). The
+            #  source tree's 'support/' is on no path. MEASURED 2026-12-15:
+            #  with PYTHONPATH unset alone, the check failed wherever hwut
+            #  is reached by PYTHONPATH and not installed (the CI runner).
             check = subprocess.run(
-                ["bash", "-c", "%s\ncd / && python3 -c 'from hwut_runner "
+                ["bash", "-c", "%s\nexport PYTHONPATH=\"$PYTHONPATH:%s\"\n"
+                 "cd / && python3 -c 'from hwut_runner "
                  "import HwutRunner; import hwut_hocon, hwut_fsm, "
                  "space_iterator, deterministic_random, "
                  "deterministic_timeline; print(\"the copy imports\")'"
-                 % prologue], capture_output=True, text=True,
+                 % (prologue, os.path.dirname(HWUT))],
+                capture_output=True, text=True,
                 env={k: v for k, v in os.environ.items()
                      if k != "PYTHONPATH"})
             print("   %s" % (check.stdout.strip() or check.stderr.strip()[-300:]))

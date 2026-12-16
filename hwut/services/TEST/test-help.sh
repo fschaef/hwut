@@ -77,9 +77,9 @@ explain)
     done
     name=test-err.sh; app "Err" 'echo "line"' 'echo "noise" >&2' 'echo "<hwut-end>"'
     printf 'line\n<hwut-end>\n' > tree/TEST/GOOD/test-err.sh.txt
-    ( cd tree/TEST && $RUN --jobs=1 > run.txt 2>&1 )
+    ( cd tree/TEST && $RUN --jobs=1 > ../run.txt 2>&1 )
     echo "--- the run's HINTS end with the pointer:"
-    sed -n '/^HINTS/,/^REFUSED\|^=\{20,\}$/p' tree/TEST/run.txt \
+    sed -n '/^HINTS/,/^REFUSED\|^=\{20,\}$/p' tree/run.txt \
         | grep -v '^[=-]*$' | sed 's/^/    /'
     echo "--- hwut.help:"
     face "$HELP" --directory=tree
@@ -87,8 +87,8 @@ explain)
 
 empty)
     tree
-    ( cd tree/TEST && $RUN --jobs=1 > run.txt 2>&1 )
-    echo "--- the run names no pointer: $(grep -c "hwut.help" tree/TEST/run.txt)"
+    ( cd tree/TEST && $RUN --jobs=1 > ../run.txt 2>&1 )
+    echo "--- the run names no pointer: $(grep -c "hwut.help" tree/run.txt)"
     echo "--- hwut.help:"
     face "$HELP" --directory=tree
     ;;
@@ -101,8 +101,8 @@ nonsense)
     sed -i 's|title = "Proof"|title = "Proof" features = ["says"]|' \
         tree/TEST/test-proof.sh
     printf 'proven\n<hwut-end>\n' > tree/TEST/GOOD/test-proof.sh.txt
-    ( cd tree/TEST && $RUN --jobs=1 > run.txt 2>&1 )
-    echo "--- the run: $(grep '^RESULTS' tree/TEST/run.txt | cut -d, -f1-2)"
+    ( cd tree/TEST && $RUN --jobs=1 > ../run.txt 2>&1 )
+    echo "--- the run: $(grep '^RESULTS' tree/run.txt | cut -d, -f1-2)"
     echo "--- hwut.help:"
     face "$HELP" --directory=tree
     echo "--- the test links to the feature:"

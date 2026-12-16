@@ -74,7 +74,8 @@ ______________________________________________________________________________
     hwut.features.report 'gateway.*'        the ids a glob selects
     hwut.features.report --test-to-feature  per TEST directory, a table
     hwut.features.report --feature-to-test  per id, its runs
-    hwut.features.report --json=f.json      for scripts, CI and hwuf
+    hwut.features.report --format json      for scripts, CI and hwuf
+                         [--out=f.json]
 
 A row is IMPLEMENTED where a run links it by either id, else OPEN; its
 verdict is the worst of its runs' -- fail, untested (no verdict), ok. The page ends with
@@ -109,6 +110,6 @@ ______________________________________________________________________________
 What a feature promises, how the ids are structured, generic features,
 attributes, queries over the tree and the feature document are hwuf's --
 "HWUF -- feature management side-kick", its chapter in the book. hwuf
-calls hwut only by its faces: 'hwut.features.report --json',
+calls hwut only by its faces: 'hwut.features.report --format json',
 'hwut.report --format=json', 'hwut.features.rename --list', 'hwut.run
 --wishlist'.

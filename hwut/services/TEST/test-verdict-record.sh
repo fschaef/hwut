@@ -97,10 +97,6 @@ show() {                # <file>
 }
 
 case "$1" in
---hwut-info)
-    echo "Verdicts by revision;"
-    echo "CHOICES: record, changes, untested, revision, select, tool;"
-    ;;
 record)
     conf ""; tree; cd TEST
     face $RUN

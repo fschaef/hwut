@@ -1,7 +1,7 @@
 --- the run: RESULTS: 2 ok, 0 fail
 --- hwut.help:
 STATUS: 0
-    FEATURES -- test run without a feature
+    LINKS -- test run without a feature
     
         NONSENSE? -- links to no feature  [1 case(s)]
         
@@ -11,10 +11,9 @@ STATUS: 0
             question is what it is for -- a test run that proves nothing anybody
             claimed is either a claim nobody wrote down, or a test nobody needs.
         
-            In order to heal, write the feature the test run proves into
-            'hwut-feature-doc.dat' and the forest, and name it under 'features'
-            in the test's '@hwut { }' block; or link the test run to a feature
-            that stands already; or remove the test ('hwut.remove').
+            In order to heal, name the feature the test run proves under
+            'features' in the test's '@hwut { }' block -- an id of
+            'HWUT_ROOT/feature_db.csv'; or remove the test ('hwut.remove').
         
             CONCERNED:
                 TEST

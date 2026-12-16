@@ -1,0 +1,10 @@
+--- a change in 'one'
+exit 0; stderr 5 line(s), NOTE on stdout 0
+format=1 face=hwut.affected runs=['./test-m.py first']
+--- a change in a line nobody executes
+exit 3; stderr 5 line(s), NOTE on stdout 0
+format=1 face=hwut.affected runs=[]
+--- a directory that holds no coverage
+exit 2; stdout 0 line(s)
+  err| REFUSED: 'empty' holds no coverage -- neither the output of 'hwut.cov.run' ('test_run_id_db.csv') nor a per-case record
+<hwut-end>

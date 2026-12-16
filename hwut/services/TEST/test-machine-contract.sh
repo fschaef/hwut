@@ -5,7 +5,7 @@
 #     title    = "The machine contract (intend/55): streams, structure, exits, no key"
 #     features = ["services.machine.contract"]
 #     choices  = ["streams", "structure", "words", "query-exit",
-#                 "no-terminal", "about"]
+#                 "no-terminal", "about", "affected"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -23,8 +23,7 @@
 #              answer alone (o-1)
 # structure    every face of the contract answers '--format json' with
 #              "format": 1, "face", "hwut"; the run's cases (o-2).
-#              'hwut.affected' reads a coverage tree this fixture does
-#              not build: its JSON is not shown here.
+#              'hwut.affected' reads a coverage tree: see 'affected'.
 # words        "category" a word, its prose in "text"; the report's time
 #              under "volatile" (o-3, o-4)
 # query-exit   report and diff exit 0 over a failure; the run exits 1
@@ -33,6 +32,11 @@
 #              terminal, naming the way that does not ask (o-7)
 # about        'hwut.about --format json': the faces, the exits, the
 #              words, the streams (o-5)
+# affected     'hwut.affected --format json' after a real 'hwut.cov.run':
+#              the runs as one document, the note on stderr; a change
+#              nobody executed answers "runs": [] and exits 3; a refusal
+#              leaves stdout empty (o-1, o-2). Added 2026-12-15: the face
+#              answered as structure and no page showed it.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -119,5 +123,30 @@ case "$1" in
                              'asks ' + ' '.join(sorted(f['name'] for f in d['faces'] if f['asks'])),
                              'json ' + ' '.join(sorted(f['name'] for f in d['faces'] if f['format_json'])),
                              'reasons %s, faces %s' % ('exit-status' in d['reasons'], 'hwut.run' in [f['name'] for f in d['faces']])])" ;;
+    affected)
+        python3 -m hwut.support.test_writing.python.fixture_root \
+                "$WORK/HWUT_ROOT/setup.conf" < "$BIN/../HWUT_ROOT/setup.conf"
+        printf '%s\n' '#! /usr/bin/env python3' '# @hwut { title = "m" choices { first { }  second { } } }' \
+               'import sys' 'def one():' '    print("one")' 'def two():' '    print("two")' \
+               'one() if sys.argv[1] == "first" else two()' 'print("<hwut-end>")' > test-m.py
+        chmod +x test-m.py
+        "$BIN/hwut.play" --all test-m.py --plain > /dev/null 2>&1
+        "$BIN/hwut.accept" --force test-m.py > /dev/null 2>&1
+        "$BIN/hwut.cov.run" --dont-ask --plain --jobs=1 > /dev/null 2>&1
+        change() { printf -- '--- a/test-m.py\n+++ b/test-m.py\n@@ -%s,1 +%s,1 @@\n-x\n+y\n' "$1" "$1"; }
+        asked() {       # <line>: the document's fields, the exit, the talk
+            change "$1" | "$BIN/hwut.affected" --format json > "$WORK/out.txt" 2> "$WORK/err.txt"
+            echo "exit $?; stderr $(grep -c '' "$WORK/err.txt") line(s), NOTE on stdout $(grep -c 'NOTE' "$WORK/out.txt")"
+            fields "'format=%s face=%s runs=%s' % (d['format'], d['face'], d['runs'])" < "$WORK/out.txt"
+        }
+        echo "--- a change in 'one'"
+        asked "$(grep -n 'print("one")' test-m.py | cut -d: -f1)"
+        echo "--- a change in a line nobody executes"
+        asked 2
+        echo "--- a directory that holds no coverage"
+        mkdir empty
+        change 2 | "$BIN/hwut.affected" --format json --cov-dir empty > "$WORK/out.txt" 2> "$WORK/err.txt"
+        echo "exit $?; stdout $(grep -c '' "$WORK/out.txt") line(s)"
+        sed 's/^/  err| /' "$WORK/err.txt" ;;
 esac
 echo "<hwut-end>"

@@ -1,2 +1,3 @@
-$ hwut.run --plain [exit 0]
+$ hwut.run --plain [exit 1]
+ERROR DirectoryBusy: the directory '$WORK/x/TEST' is held by a live process, pid <n>
 <hwut-end>

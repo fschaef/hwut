@@ -121,9 +121,6 @@ def fixture():
 
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("CHOICES: read, refused, changes, fixture;")
-        sys.exit(0)
     {"read":    read,
      "refused": refused,
      "changes": changes,

@@ -116,8 +116,5 @@ def readers():
 
 
 if __name__ == "__main__":
-    if "--hwut-info" in sys.argv:
-        print("CHOICES: fresh, legacy, readers;")
-        sys.exit(0)
     {"fresh": fresh, "legacy": legacy, "readers": readers}[sys.argv[1]]()
     print("<hwut-end>")

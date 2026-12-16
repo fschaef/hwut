@@ -62,10 +62,6 @@ state() {
 }
 
 case "$1" in
---hwut-info)
-    echo "The release key;"
-    echo "CHOICES: first, rotate, refused;"
-    ;;
 first)
     repo; key; state
     ;;

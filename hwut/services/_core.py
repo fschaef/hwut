@@ -179,7 +179,12 @@ def man_page(name, text, usage=None, example=None):
             stands). Where no
             usage is stated, the synopsis lines the face wrote below its
             first paragraph are it; where there are none, its bare name.
+
+    The page is the face's ANSWER, every line of it: from here stdout
+    takes no line for talk ('_streams.answer_only').
     """
+    from ._streams import answer_only
+    answer_only()
     def usage_split(line_list):
         """RETURN: (usage lines without 'usage: ', the remaining lines)."""
         found, rest, i = [], [], 0

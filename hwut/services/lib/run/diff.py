@@ -411,12 +411,19 @@ def _main(argv):
 
     json_f = arguments.format == "json"
     #  THE STRUCTURE NEEDS NO DISPLAY, and says nothing about one.
-    adapter = None if json_f \
-              else display_for(arguments,
-                               lambda text: sys.stderr.write(text + "\n"))
+    #  THE DISPLAY'S NOTE WAITS for the first line the face says: where
+    #  the face refuses to ask (o-7) nothing is displayed, and a note
+    #  about a display would contradict the refusal.
+    note_list = []
+    adapter = None if json_f else display_for(arguments, note_list.append)
+
+    def note_said():
+        """RETURN: None. The display's note, once, before what follows."""
+        while note_list: sys.stderr.write(note_list.pop(0) + "\n")
 
     if arguments.subject is None \
        and _file_form_f(word_list, wish_said_f, arguments.directory):
+        note_said()
         if word_list.count("-") > 1:
             parser.error("only one of SUBJECT and NOMINAL may be '-': "
                          "stdin is one stream, not two")
@@ -460,7 +467,9 @@ def _main(argv):
     #  THE STORE FORM. The selection is the same block every
     #  store-reading face runs ('services/_cases.py'); the verdict per
     #  case is compare's, measured now.
-    err = lambda text: sys.stderr.write(text + "\n")
+    def err(text):
+        note_said()
+        sys.stderr.write(text + "\n")
     selected, code = select(wish, word_list,
                             arguments.directory or ".",
                             arguments.directory is not None, err, USAGE)
@@ -515,8 +524,10 @@ def _main(argv):
     #  has done with it what this face does.
     from ..._streams import terminal_f, no_terminal_refusal
     if len(key_list) > 1 and not arguments.all and not terminal_f():
+        del note_list[:]                          # nothing is displayed
         err(no_terminal_refusal("hwut.diff"))     # the menu would ask
         return E_ExitCode.REFUSED
+    note_said()
     checklist = Checklist(key_list, err, sys.stdin.readline,
                           label_of=lambda key: key.label,
                           all_f=arguments.all)

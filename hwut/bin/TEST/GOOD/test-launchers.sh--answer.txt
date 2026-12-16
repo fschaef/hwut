@@ -1,5 +1,5 @@
 hwut.config.show   exit 0: hwut.config.show -- the configuration the framework READ
-hwut.plan          exit 0: hwut.plan -- the TEST PLAN the framework intends
+hwut.plan          exit 0: hwut.plan -- the RUN PLAN 'hwut.run' would run, drawn as a tree
 hwut.run           exit 0: hwut.run -- the tree run, rendered live
 hwut.play          exit 0: hwut.play -- run one test, show the READING of what it produced, under the
 hwut.accept        exit 0: hwut.accept -- PROMOTION: a candidate becomes the nominal
@@ -31,7 +31,7 @@ hwut.remove.propose exit 0: hwut.remove.propose -- the test runs that have lost 
 hwut.remove.apply  exit 0: hwut.remove.apply -- forget what a file names, and nothing else.
 hwut.rename        exit 0: hwut.rename -- a test, or one choice of it, RENAMED, and a test CARRIED
 hwut.move          exit 0: hwut.move -- the shorthand of 'hwut.rename' for the uninitiated (E-46).
-hwut.sanitize      exit 0: hwut.sanitize -- one sanitize command, done.
+hwut.sanitize      exit 0: hwut.sanitize -- THE SANITIZE COMMANDS AS FACES -- one face per command,
 hwut.sanitize.propose exit 0: hwut.sanitize.propose -- what a tree accumulates, as commands to read,
 hwut.sanitize.apply exit 0: hwut.sanitize.apply -- do the commands a file holds, and nothing else.
 hwut.pype          exit 0: hwut.pype -- run a pype SCRIPT over its input
@@ -39,7 +39,7 @@ hwut.labels.create exit 0: hwut.labels.create -- a NEW label, from a wish (disc-
 hwut.labels.add    exit 0: hwut.labels.add -- grow a STANDING label by what a wish selects (disc-8).
 hwut.labels.remove exit 0: hwut.labels.remove -- take a label off what a wish selects (disc-8).
 hwut.labels.list   exit 0: hwut.labels.list -- every label that stands, with the number of its
-hwut.labels.query  exit 0: hwut.labels.query -- the runs a label expression names (disc-8).
+hwut.labels.query  exit 0: hwut.labels.query IS GONE (intend/46 S-ar, ruled 2026-11-28): it printed
 hwut.about         exit 0: hwut.about -- what this is, which version, and where it stands on this
 hwut.affected      exit 0: hwut.affected -- a change goes in, the test runs that executed it come
 hwut.good.link     exit 0: hwut.good.link -- a case held against ANOTHER case's GOOD (bookkeeper

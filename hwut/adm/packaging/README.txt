@@ -37,15 +37,23 @@ green:
                   which lives on the runner for this step alone;
                3. 'hwut.verify --revision=<commit>';
                4. 'evidence-<version>.tar' attached to the release,
-                  whatever the outcome: both passes' output and JSON,
-                  'hwut.about', 'hwut.verify', and 'records.tar' with
-                  every record of the commit.
+                  whatever the outcome: both passes' output and JSON
+                  ('census-*.json' the structure alone, its talk in
+                  'census-*.talk.txt'), 'hwut.about', 'hwut.verify',
+                  'hwut.gate' ('gate.txt': go or no-go as the gate
+                  reads it -- evidence, it does not stop the job), and
+                  'records.tar' with every record of the commit.
              A failed case, a platform not reached (exit 4), or -- where
              the secret is given -- a record not 'signed ok' fails the job.
 
     pypi     builds the wheel ('build.py wheel') and uploads it.
 
 So a red census is no release, and every release carries its own proof.
+
+A TRIAL (intend/54 o-2): 'Run workflow' on the Actions page
+('workflow_dispatch') runs the census job alone on the branch chosen.
+Nothing goes onto a release and nothing to PyPI; the evidence is the
+run's artifact 'evidence'.
 
 
 THE KEY: ONCE, BY 'release-key.sh'

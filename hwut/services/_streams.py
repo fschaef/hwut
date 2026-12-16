@@ -17,6 +17,9 @@ face's module is imported, so every 'print' and every 'write' of every
 face passes it -- the 270 sites that say REFUSED: need no edit, and a
 new one cannot forget the rule.
 
+A MANUAL PAGE IS ANSWER, every line of it: '_core.man_page' says so
+('answer_only') -- a page describes refusals, it is none.
+
 THE ORDER IS KEPT where both streams reach one reader ('2>&1'): stdout
 is flushed before a line of talk goes out, and stderr after it.
 ______________________________________________________________________________
@@ -56,12 +59,14 @@ class TalkSplitter:
         self._pending = ""          # a line not yet ended
         self._talk_f  = False       # the last line ended was talk
         self._talk_gone_f = False   # stderr's reader hung up
+        self._answer_only_f = False # a manual page is being written
 
     def __getattr__(self, name):
         return getattr(self._answer, name)
 
     def _stream_of(self, line):
         """RETURN: the stream 'line' belongs to; the state follows it."""
+        if self._answer_only_f: return self._answer
         if talk_f(line):
             self._talk_f = True
         elif not (self._talk_f and line[:1] in (" ", "\t")):
@@ -110,6 +115,17 @@ class TalkSplitter:
             self._emit(line)
         self._answer.flush()
         self._talk_written()
+
+
+def answer_only():
+    """RETURN: None. From here on every line on stdout is ANSWER, whatever
+    its first word: a manual page was asked for, and all of it is what
+    was asked for. MEASURED 2026-12-15: the '--help' of four faces
+    ('hwut.accept.apply', 'hwut.config.ignore', 'hwut.sanitize.propose',
+    'hwut.support') lost a paragraph opening 'REFUSED where ...' to
+    stderr."""
+    if isinstance(sys.stdout, TalkSplitter):
+        sys.stdout._answer_only_f = True
 
 
 class TalkStream:

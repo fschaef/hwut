@@ -97,6 +97,44 @@ def unraisable_file_name():
     return os.path.join(tempfile.gettempdir(), "hwut-unraisable-%s.txt" % user)
 
 
+#  THE SIGNAL THAT ASKED THE FACE TO END, while its KeyboardInterrupt is
+#  on the way to 'guarded' (None: none is).
+_ENDING = {"signal": None}
+RESTRIKE_SEC = 0.05
+
+
+def _ending_struck_again(unraisable):
+    """
+    RETURN: True,  'unraisable' is the ending's own KeyboardInterrupt,
+                   IGNORED by Python where it was raised -- and the signal
+                   is sent to this process again, RESTRIKE_SEC later, from
+                   a thread: by then the main thread has left the place
+                   that ignores.
+            False, else.
+
+    THE ENDING MUST BE HEARD (MEASURED 2026-12-15, 'test-bubble.py
+    sigterm', unstable 1 of 10 to 1 of 80): 'guarded' turns SIGTERM into a
+    KeyboardInterrupt raised by the handler, wherever the main thread is.
+    Inside a weakref callback or a '__del__' Python does not propagate an
+    exception; it hands it to 'sys.unraisablehook' and goes on. The run
+    was seen with the handler's frame in '_weakrefset._remove', called
+    from asyncio's loop: the signal was spent, 'hwut.run' ran on, its
+    tests and its container with it.
+    """
+    import os
+    import threading
+    signal_n = _ENDING["signal"]
+    if signal_n is None or unraisable.exc_type is None \
+       or not issubclass(unraisable.exc_type, KeyboardInterrupt):
+        return False
+    timer = threading.Timer(RESTRIKE_SEC,
+                            lambda: _ENDING["signal"] is not None
+                                    and os.kill(os.getpid(), signal_n))
+    timer.daemon = True
+    timer.start()
+    return True
+
+
 def unraisable_to_file(name):
     """
     RETURN: None. 'sys.unraisablehook' set so that what Python cannot
@@ -118,8 +156,10 @@ def unraisable_to_file(name):
     said = {"f": False}
 
     def hook(unraisable):
-        """RETURN: None. One unraisable recorded; the NOTE said once."""
+        """RETURN: None. One unraisable recorded; the NOTE said once. An
+        ending Python ignored is no failing object: it strikes again."""
         try:
+            if _ending_struck_again(unraisable): return
             file_name = unraisable_file_name()
             message   = unraisable.err_msg or "Exception ignored in"
             text_list = ["=== %s (pid %d): %s: %r\n"
@@ -200,7 +240,17 @@ def guarded(name, main_f, *argument_tuple, **argument_db):
         """RETURN: never. The signal becomes the ending Ctrl-C is, and
         names itself: the shell reads 128 + the signal's own number."""
         ending["code"] = 128 + signal_n
-        raise KeyboardInterrupt
+        _ENDING["signal"] = signal_n     # '_ending_struck_again'
+        #  AS Ctrl-C IS ANSWERED, by whoever answers it now. Where an
+        #  event loop runs, that is asyncio's own handler: it CANCELS the
+        #  main task and raises nothing here -- a KeyboardInterrupt
+        #  raised into the loop's own code at any line left it waiting
+        #  for tasks that could not end (MEASURED 2026-12-15: 'hwut.run'
+        #  idle in '_cancel_all_tasks', 1 run of 300). Elsewhere it is
+        #  Python's, which raises it.
+        as_ctrl_c = signal.getsignal(signal.SIGINT)
+        if callable(as_ctrl_c): as_ctrl_c(signal.SIGINT, frame)
+        else:                   raise KeyboardInterrupt
 
     previous = None
     try:
@@ -210,6 +260,7 @@ def guarded(name, main_f, *argument_tuple, **argument_db):
     try:
         return main_f(*argument_tuple, **argument_db)
     except KeyboardInterrupt:
+        _ENDING["signal"] = None         # heard
         sys.stderr.write("%s ended forcefully.\n" % name)
         #  AND NOTHING AFTER IT EITHER: a loop torn down mid-flight
         #  leaves objects whose '__del__' raises while the interpreter
@@ -229,6 +280,7 @@ def guarded(name, main_f, *argument_tuple, **argument_db):
             pass
         return E_ExitCode.SIGPIPE
     finally:
+        _ENDING["signal"] = None
         if previous is not None:
             #  A 'finally' must not raise over what it closes: restoring
             #  can fail only as 'signal.signal' fails -- ValueError, off

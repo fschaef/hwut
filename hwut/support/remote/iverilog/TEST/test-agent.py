@@ -64,12 +64,15 @@ def note(text):
 def build(name, *define, top="top_agent.v", phy="phy_stdio.v"):
     """
     RETURN: str, the command that runs the top compiled with 'define's
-            into TMP/<name>.vvp; RuntimeError where iverilog is missing.
+            into TMP/<choice>--<name>.vvp; RuntimeError where iverilog is missing.
     """
     if shutil.which("iverilog") is None or shutil.which("vvp") is None:
         raise RuntimeError("iverilog: not installed (the 'iverilog' package)")
     os.makedirs(os.path.join(HERE, "TMP"), exist_ok=True)
-    target = os.path.join(HERE, "TMP", "%s.vvp" % name)
+    #  PER CHOICE: six choices compile 'adder', and choices run side by
+    #  side -- one read the file while another wrote it (MEASURED
+    #  2026-12-15 on aef56cc: 'the process ended', 1 pass of 20).
+    target = os.path.join(HERE, "TMP", "%s--%s.vvp" % (sys.argv[1], name))
     flag   = ["-D%s" % d for d in define]
     if not any(d.startswith("TIMEOUT=") for d in define):
         flag.append("-DTIMEOUT=10000000")

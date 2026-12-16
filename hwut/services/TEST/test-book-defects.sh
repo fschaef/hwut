@@ -160,7 +160,7 @@ jobs-help)
 help-outside)
     OUTSIDE=$(mktemp -d)
     ( cd "$OUTSIDE" && said hwut.help ) \
-        | sed "s|$OUTSIDE|<outside>|; s/hwut [0-9][0-9.]* --/hwut <version> --/"
+        | sed "s|$OUTSIDE|<outside>|; s/hwut [0-9][0-9a-z.]* --/hwut <version> --/"
     rm -rf "$OUTSIDE"
     ;;
 

@@ -123,10 +123,6 @@ show() {                # <file>
 }
 
 case "$1" in
---hwut-info)
-    echo "Signed records;"
-    echo "CHOICES: signed, tampered, copied, moved, unsigned, failing, refused, wishlist, nokey, revision;"
-    ;;
 signed)
     conf "$SIGN_BLOCK"; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)

@@ -1,1 +1,1 @@
-'hwut.features.report --json=<file>' writes one object -- the version, the root, the axes, every feature sorted by id with state, verdict, attributes and runs, the links outside -- the same bytes for the same tree.
+'hwut.features.report --format json [--out=<file>]' writes one object -- the version, the root, the axes, every feature sorted by id with state, verdict, attributes and runs, the links outside -- the same bytes for the same tree.
