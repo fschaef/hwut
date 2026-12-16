@@ -25,15 +25,17 @@ ONE BOARD, ONE JOB ('job_n'): while it is flashed or a test talks to it,
 nothing else of that board runs. A test of the board holds the board's
 job AND one job of 'local' -- the communication (U-57).
 
-NOT FUNCTIONAL cannot be seen: hwut has no wire to the board; a test that
-no longer reaches it fails by itself (exit 77, EXECUTION FAILED).
+NOT FUNCTIONAL is seen by the board's own 'check', asked again where a
+case of the board ends red ('functional'; intend/56 o-1, ruled 2026-12-16
+(b2)): hwut has no wire to the board, and a test application does not
+judge the platform -- no exit status of it says "the board is gone".
 
 A command runs through this machine's shell, in the project's root; its
 output goes to 'TMP/platform-<name>.log' where it fails, its last line
 the remedy.
 ______________________________________________________________________________
 """
-from .platform import Platform, STEP_KEY_TUPLE
+from .platform import Platform, STEP_KEY_TUPLE, E_PlatformFailure
 
 KEY_TUPLE = STEP_KEY_TUPLE
 
@@ -67,3 +69,16 @@ class Board(Platform):
     def job_n(self):
         """RETURN: int, 1 -- one board, one job."""
         return 1
+
+    def functional(self, instance=1):
+        """
+        RETURN: CStepResult, passed where the entry's 'check' command
+                exits 0 now -- the board is still there;
+                failed NOT_FUNCTIONAL, else -- 'remedy' "'<command>'
+                exited <n>: <last line>".
+
+        Asked where a case of the board ended red, BEFORE that case is
+        booked: a board gone leaves the case and the rest of its cases
+        skipped, unbooked (run O-43, O-69).
+        """
+        return self._scripted("check", E_PlatformFailure.NOT_FUNCTIONAL)

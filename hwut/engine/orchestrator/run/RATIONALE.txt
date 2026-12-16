@@ -2451,3 +2451,56 @@ DECISION  RULED 2026-12-13, (a): where the stream is whole ('<hwut-end>'
           MEASURED: services test-book-defects-8.sh 'exit-status'.
 COST      A living application's process end belongs to no choice and
           is not judged. A test meaning its status states it.
+
+
+O-69  NO EXIT STATUS IS THE PLATFORM'S WORD; THE PLATFORM IS ASKED BEFORE
+      A RED CASE IS BOOKED
+      (2026-12-16; intend/56. Ruled 2026-12-16: "77 is a special protocol
+       for specific tests. We do not want that. A test app may return any
+       other code." -- "A test app should not judge the platform."; o-1
+       (b2): "wir machen das doch schon durch die platform"; o-2 (a).
+       Amends O-43, O-44, O-49, O-68; leans on O-59)
+----------------------------------------------------------------------------
+PROBLEM   One exit status of a test application, or of its deploy, was
+          not behaviour: 77 said "the device is not reachable", and hwut
+          believed it -- skipped, not booked, exit 4 (O-43, O-44). The
+          subject under test could clear itself: a test exiting 77 by
+          mistake was never red and never booked. And a platform that IS
+          asked where a case fails (spec/50 section 6; 'functional') was
+          asked AFTER the case was said and booked, and a board could not
+          answer at all (O-49: "NOT FUNCTIONAL cannot be seen").
+DECISION  (1) No exit status is reserved. 77 from a test application is
+          behaviour ('exit-status', or 'stderr' where it wrote there),
+          green where 'exit = 77' states it (O-68 loses "but 77"); from a
+          deploy it is 'deploy-failed', booked as BUILD (O-42). The
+          report 'device-unreachable', its word 'no-device' and the NOTE
+          reason "a device not reachable" are gone; O-43's NEVER BOOKED
+          column keeps the interpreter not to be called and the disk
+          without room (O-44), their 'END ... [SKIP]' as before.
+          (2) Where a case of a platform ends red, the platform is asked
+          BEFORE the case is said or booked ('probed' ahead of the
+          unit's 'notify'). Gone: that case's START is closed
+          'END ... [SKIP]', it and the rest of the platform's cases are
+          skipped, unbooked, one NOTE 'NOT FUNCTIONAL (active)', exit 4.
+          Still there: red, booked.
+          (3) A board answers by its 'check' command, run again
+          ('Board.functional'); a container as before, by 'inspect'. A
+          kind without an answer ('local', a host) is never the reason.
+          MEASURED before (5f28917), run test-board.py 'lost' on a
+          throwaway copy: d2 'exit-status [FAIL]', booked false; d3's
+          deploy 'no-device [SKIP]' by the emulator's exit 77; exit 4.
+          MEASURED: run test-board.py 'lost', 'red';
+          test-provision-unbooked.py 'device', 'meant'; services
+          test-device.sh 'unreachable', 'meant-77'; test-deploy.sh
+          'absent'; test-book-defects-8.sh 'exit-status'.
+COST      A device used on 'local', no platform declared, has nobody to
+          ask: its absence is red, booked, exit 1 -- the remedy is a
+          platform of kind 'board' with a 'check'. One 'check' per red
+          case of a board. A board back by the time it is asked is
+          booked red. A container's case that shows the loss is no
+          longer booked (it was).
+GRAVEYARD 77 as the platform's word (intend/26 o-36, o-49; operations
+          O-36). A status of its own for "no device" in hwut_remote
+          (o-2 (b): a protocol by another number). Asking after the
+          booking (b1): the case that shows the loss stays booked
+          against the software. A check after every case (c).

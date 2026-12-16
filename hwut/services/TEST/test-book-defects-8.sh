@@ -80,8 +80,9 @@
 #                 set, the bell rung, the colours taken.
 # exit-status     F-11 (a) (ruled 2026-12-13): a status after
 #                 '<hwut-end>' the test does not mean fails 'exit-status';
-#                 'exit = 3', 'exit = "any"' say it is meant; 77 is the
-#                 device's. MEASURED before: '[OK]' for exit 1 and 3.
+#                 'exit = 3', 'exit = "any"' say it is meant; a number
+#                 outside 0..255 is refused (none inside is reserved,
+#                 intend/56). MEASURED before: '[OK]' for exit 1 and 3.
 # exact-text      B-14 (ruled 2026-12-08): '((=01234))' is compared
 #                 character by character on both sides; a bare number
 #                 still compares by value. MEASURED before: 'zip 01234'
@@ -260,7 +261,7 @@ c) echo c; echo "<hwut-end>"; exit 5;;'
         echo 1 > code
         said hwut.run --plain --jobs=1 --deterministic | grep -E "^\\\$|END|exit|RESULTS"
         said hwut.play test-e.sh a --plain | grep -E "^\\\$|RECORDED"
-        page test-f.sh 'title = "f" exit = 77' '*) echo f;;'
+        page test-f.sh 'title = "f" exit = 256' '*) echo f;;'
         said hwut.run --plain test-f.sh | grep -E "^\\\$|ERROR" ;;
     exact-text)
         page test-x.sh 'title = "x"' '*) cat data;;'

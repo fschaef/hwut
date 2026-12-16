@@ -1,0 +1,15 @@
+$ hwut.run --jobs=1 --deterministic   [exit 1]
+    END   test-a.sh .................................................... [OK]
+    END   deploy[test-d1.sh] ........................................... [OK]
+    END   test-d1.sh ................................................... [OK]
+    END   deploy[test-d2.sh] ........................................... [OK]
+    END   test-d2.sh ..................................... exit-status [FAIL]
+    END   deploy[test-d3.sh] ........................................... [OK]
+    END   test-d3.sh ................................................... [OK]
+    NOTE: verdicts for revision=fixture
+    RESULTS: 3 ok, 1 fail, <t>
+    book: test-d1.sh true ok
+    book: test-d2.sh false exit-status
+    book: test-d3.sh true ok
+SUCCESS: a board runs its tests here, one at a time.
+<hwut-end>

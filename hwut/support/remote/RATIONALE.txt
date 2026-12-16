@@ -161,3 +161,15 @@ DECISION  iverilog/hwut-root.conf says 'requires = [ "iverilog" ]': it
           replaces what support/ requires; the top root's 'local'
           announces iverilog, so it runs here; model/ requires nothing.
 AMENDS    RX-12 ("not built").
+
+------------------------------------------------------------------------------
+RX-14 'NO DEVICE' EXITS 1, AS EVERY FAILURE OF THE LINK       (2026-12-16)
+DECISION  RULED 2026-12-16 (intend/56 o-2 (a); run O-69): hwut_remote
+          writes "<transport>: no device <path>" as the last line of
+          stderr and exits 1 -- no status of its own. hwut reads no exit
+          status as a word about the device; whether a board is there is
+          said by the board platform's 'check', asked again where a case
+          of it ends red.
+GRAVEYARD A status of its own, not 77: a protocol by another number.
+RETIRES   RX-5; RX-12's "its 77 fails the deploy" (it fails it as any
+          exit but 0 does).

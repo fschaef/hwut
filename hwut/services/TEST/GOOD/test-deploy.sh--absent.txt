@@ -1,10 +1,20 @@
 BUILD build[make test-b.sh]
 BUILT build[make test-b.sh] ........................................ [OK]
 START deploy[test-b.sh]
-END   deploy[test-b.sh] ................................ no-device [SKIP]
-RESULTS: 0 ok, 0 fail, 2 skip, <t> [sec], <t> [sec] total
-NOTE: platform 'local' NOT FUNCTIONAL (provide): a device not reachable (serial: no device /dev/serial/by-id/usb-Altera_USB-Blaster); 2 case(s) skipped, not booked; take it out: '--exclude-local'.
+END   deploy[test-b.sh] ................................ no-deploy [FAIL]
+SKIP  test-b.sh  x ........................................ failed [FAIL]
+      :          y ........................................ failed [FAIL]
+HINTS
+BUILD -- build or launch error
+    TEST
+        deploy[test-b.sh]   deploy failed  (serial: no device /dev/serial/by-id/usb-Altera_USB-Blaster)
+ENVIRONMENT -- error around the test
+    TEST
+        test-b.sh  x        supporter failed; not run  <- deploy[test-b.sh]
+        :          y        :  <- deploy[test-b.sh]
+HINT: use 'hwut.help' for explanation of subtle issues.
+RESULTS: 0 ok, 3 fail, <t> [sec], <t> [sec] total
 NOTE: verdicts for revision=fixture
-exit: 4
+exit: 1
 flash calls: 1
 <hwut-end>

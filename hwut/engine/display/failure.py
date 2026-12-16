@@ -75,7 +75,6 @@ class E_Failure(Enum):
     TEST_APP_DISK_LOW           = "test-app-disk-low"
     TEST_APP_FILE_SIZE_EXCEEDED = "test-app-file-size-exceeded"
     TEST_APP_LAUNCH_FAILED      = "test-app-launch-failed"
-    DEVICE_UNREACHABLE          = "device-unreachable"
     TEST_APP_MEMORY_EXCEEDED    = "test-app-memory-exceeded"
     TEST_APP_NO_OUTPUT          = "test-app-no-output"
     TEST_APP_PIDS_EXCEEDED      = "test-app-pids-exceeded"
@@ -258,7 +257,6 @@ _brief_failure_db = {
     _F.TEST_APP_PIDS_EXCEEDED:      (_C.EXECUTION,  "killed"),
     _F.TEST_APP_DISK_EXCEEDED:      (_C.EXECUTION,  "killed"),
     _F.TEST_APP_DISK_LOW:           (_C.ENVIRONMENT, "no-disk"),
-    _F.DEVICE_UNREACHABLE:          (_C.ENVIRONMENT, "no-device"),
     _F.TEST_APP_SESSION_GONE:       (_C.EXECUTION,  "no-session"),
     _F.PYPE_INTERPRETER_NOT_FOUND:  (_C.EXECUTION,  "pype"),
     _F.PYPE_FILE_NOT_FOUND:         (_C.EXECUTION,  "pype"),
@@ -424,13 +422,6 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "The application process could not be started.",
              "Check that the file is executable and its first line names "
              "an interpreter that exists."),
-    _failure(_F.DEVICE_UNREACHABLE, "device not reachable",
-             "The test application exited 77: the device it talks to -- a "
-             "board, a simulator -- is missing or did not come up. Its "
-             "output was not compared. The NOTE is the last line of its "
-             "stderr.",
-             "Connect, power or start the device the NOTE names; a test "
-             "that needs no device never exits 77."),
     _failure(_F.CONF_BROKEN, "its configuration does not read",
              "A 'HWUT_ROOT/setup.conf' or 'hwut.conf' at or above the test's "
              "directory does not read, so no case it governs runs as "

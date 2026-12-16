@@ -202,3 +202,15 @@ DECISION  The build keeps what it said: 'TMP/build-<test>.log' in the test
 COST      The log is in 'TMP/', which a TEST directory's '.gitignore'
           already ignores. A build's stdout (make's echo) is not kept:
           the procsitter keeps stderr, where compilers write.
+
+
+O-39  NO EXIT STATUS IS RESERVED                                 (2026-12-16)
+PROBLEM   O-36 made 77 the one status that is not behaviour, and O-37
+          read it from the deploy: the test application judged its
+          platform.
+DECISION  RULED 2026-12-16 (intend/56; run O-69): every exit status of a
+          test application is behaviour, its output compared;
+          'device-unreachable' and DEVICE_EXIT_CODE are gone. A deploy:
+          0 is OK, any other exit 'deploy-failed'.
+COST      Run O-69's: a device on 'local' that is missing is red.
+RETIRES   O-36; O-37's "Exit 77: 'device-unreachable'".

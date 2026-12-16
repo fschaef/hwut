@@ -190,8 +190,8 @@ class Deploy(_Scope):
     the scope form states the rest. The vocabulary is closed and grows:
     'flash' is its first key.
 
-    'flash' is a COMMAND, run directly (never through make, which turns
-    77 into 2) where the build ran. 'caps' caps the deploy process."""
+    'flash' is a COMMAND, run directly (never through make) where the
+    build ran. 'caps' caps the deploy process."""
     flash:      str  | None = None
     caps:       Caps | None = None
 

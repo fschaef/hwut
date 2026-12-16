@@ -5,15 +5,14 @@ $ hwut.run   [exit 0]
     END   test-ok.sh ................................................... [OK]
     RESULTS: 2 ok, 0 fail
     NOTE: verdicts for revision=fixture
-$ hwut.run   [exit 4]
+$ hwut.run   [exit 1]
     START test-dev.sh
-    END   test-dev.sh ...................................... no-device [SKIP]
+    END   test-dev.sh ......................................... stderr [FAIL]
     START test-ok.sh
     END   test-ok.sh ................................................... [OK]
-    RESULTS: 1 ok, 0 fail, 1 skip
-    NOTE: platform 'local' NOT FUNCTIONAL (provide): a device not reachable (serial: no board on /dev/ttyUSB0); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+    RESULTS: 1 ok, 1 fail
     NOTE: verdicts for revision=fixture
-    book: test-dev.sh true ok
+    book: test-dev.sh false unexpected-stderr
     book: test-ok.sh true ok
 SUCCESS: the platform's failures leave the book alone; the test's are booked.
 <hwut-end>

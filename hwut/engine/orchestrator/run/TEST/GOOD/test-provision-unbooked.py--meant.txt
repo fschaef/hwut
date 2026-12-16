@@ -1,0 +1,11 @@
+$ hwut.run   [exit 0]
+    START test-m77.sh
+    END   test-m77.sh .................................................. [OK]
+    START test-ok.sh
+    END   test-ok.sh ................................................... [OK]
+    RESULTS: 2 ok, 0 fail
+    NOTE: verdicts for revision=fixture
+    book: test-m77.sh true ok
+    book: test-ok.sh true ok
+SUCCESS: the platform's failures leave the book alone; the test's are booked.
+<hwut-end>

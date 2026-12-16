@@ -30,10 +30,11 @@ def region_fault_of(error):
     return E_TestRunResult.REGION_SYNTAX_ERROR
 
 
-#  THE ONE EXIT STATUS THAT IS NOT BEHAVIOUR (intend/26 o-36, o-49;
-#  measured free 2026-11-05): 77 says "the device this test talks to is not
-#  reachable". Every other status is behaviour, compared like any output.
-DEVICE_EXIT_CODE = 77
+#  NO EXIT STATUS IS RESERVED (intend/56, ruled 2026-12-16: "A test app
+#  should not judge the platform"): every status of a test application
+#  is behaviour, compared like any output. Whether the platform is there
+#  is said by the platform ('Platform.functional', asked where a case of
+#  it ends red).
 
 
 def last_line_of(text):
@@ -86,13 +87,6 @@ class E_TestRunResult(Enum):
 
     # THE TEST APPLICATION:
     TEST_APP_LAUNCH_FAILED      = "test-app-launch-failed"
-    #  THE DEVICE A TEST TALKS TO IS NOT REACHABLE (support/remote
-    #  RATIONALE; intend/26 o-49): the application exited 77 -- the board,
-    #  the simulator it drives is missing or did not come up. A failure of
-    #  the test, like a build that fails; its output is NOT compared, half
-    #  a picture would only read as a difference. The last line of its
-    #  stderr is the detail.
-    DEVICE_UNREACHABLE          = "device-unreachable"
     TEST_APP_CONTAINED          = "test-app-contained"
     #  THE MULTI ROAD (O-21): the one process serving every choice
     #  died -- of a cap, named on the choice that was running -- and
@@ -176,7 +170,7 @@ class E_TestRunResult(Enum):
     TARGET_NOT_BUILT            = "target-not-built"
 
     # THE DEPLOY (deploy_action.py; intend/26 o-40, o-47): the image put
-    # where the test reaches it. Exit 77 there is DEVICE_UNREACHABLE.
+    # where the test reaches it. Any exit but 0 is DEPLOY_FAILED.
     DEPLOY_TOOL_NOT_FOUND       = "deploy-tool-not-found"
     DEPLOY_CONTAINED            = "deploy-contained"
     DEPLOY_FAILED               = "deploy-failed"

@@ -1703,8 +1703,9 @@ def _number(entry, file, fault_list):
 
 
 def _exit(entry, file, fault_list):
-    """RETURN: int | str | None, the exit status a test means: 0..255
-    but 77, or 'any'; None and a fault where it is neither (F-11)."""
+    """RETURN: int | str | None, the exit status a test means: 0..255,
+    or 'any'; None and a fault where it is neither (F-11). No status is
+    reserved (intend/56)."""
     node = entry.node
     if _null_f(node):
         _nothing_stated(entry, file, fault_list)
@@ -1712,13 +1713,11 @@ def _exit(entry, file, fault_list):
     value = node.value if isinstance(node, ScalarNode) else None
     if value == "any": return "any"
     if isinstance(value, int) and not isinstance(value, bool) \
-       and 0 <= value <= 255 and value != 77:
+       and 0 <= value <= 255:
         return value
     fault_list.append(Fault(
         E_FaultKind.TYPE, file, _position_of(node, entry),
-        "'exit' is a status 0..255, or \"any\"%s"
-        % (" -- 77 is reserved: the device is not reachable"
-           if value == 77 else "")))
+        "'exit' is a status 0..255, or \"any\""))
     return None
 
 

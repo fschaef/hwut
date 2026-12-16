@@ -131,9 +131,9 @@ _FIELD_TEXT_DB = {
     "book":           "coverage run: the book's last verdict of the "
                       "case, 'true', 'false', '' where it has none",
     "skipped":        "a case begun, then left by its platform -- a "
-                      "device not reachable, a program not to be "
-                      "called, no room on the disk (run O-43): its START "
-                      "closed, no verdict, no booking",
+                      "program not to be called, no room on the disk, "
+                      "the platform gone when asked (run O-43, O-69): "
+                      "its START closed, no verdict, no booking",
     "deviates":       "coverage run: its verdict contradicts the book "
                       "(coverage D-48); never booked",
     "report":         "the operation's own word for WHY (open list, "

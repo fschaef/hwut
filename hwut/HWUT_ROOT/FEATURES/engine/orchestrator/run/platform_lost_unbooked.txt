@@ -1,0 +1,2 @@
+Where a case of a platform ends red, the platform is asked before the case is booked: gone (a board's 'check' failing now), that case and the rest of its cases are skipped, unbooked, one NOTE 'NOT FUNCTIONAL', exit 4; still there, the case is red and booked.
+intend/56 o-1 (b2); run RATIONALE O-69.

@@ -114,23 +114,17 @@ hwut_runner protocol; sinks are the transport, RELATIVE, under
       |     of it. The sinks outlive the quit and leave with the   |
       |     visit ('discard()').                                   |
 
-Status: 0 and positive DELIVER, report OK (an exit is behavior) --
-except 77, 'device-unreachable', which delivers nothing (below);
+Status: 0 and positive DELIVER, report OK (an exit is behavior; no
+status is reserved, intend/56);
 negative delivers with 'test-app-contained'; 'fail' delivers nothing,
 'test-app-launch-failed'; a session ending first answers
 'test-app-contained' with the session record beside it. A session
 serves CHANNEL subjects only ('OUT/' is shared across its choices).
 
-EXIT 77: THE DEVICE IS NOT REACHABLE (intend/26 o-49). On both roads, the
-plain call and the session, an application that exits 77 says the device it
-talks to -- a board, a simulator -- is missing or did not come up. Nothing
-is delivered: the output is NOT compared (half a picture would only read as
-a difference). The report is 'device-unreachable', a failure like a build
-that fails; the last line of the application's stderr is the detail, shown
-beside it. Every other status stays behaviour.
+EVERY EXIT STATUS IS BEHAVIOUR (intend/56, ruled 2026-12-16; it retires
+intend/26 o-49's exit 77). On both roads, the plain call and the session:
 
-        exit 0, 1, 2, 3, ...   behaviour: the output compared
-        exit 77                device-unreachable: not compared, FAIL
+        exit 0, 1, 2, 77, ...  behaviour: the output compared
         a signal               test-app-contained (the cap's token)
 
 

@@ -399,9 +399,9 @@ class TestRunDispatcher(CDoorDispatcher):
         """
         RETURN: bool, the application's deploy command ended 0 (intend/26
                 o-47); the finer word kept for the wire: 'deploy-failed',
-                'deploy-tool-not-found', 'deploy-contained', or
-                'device-unreachable' where it exited 77. The last line of
-                its stderr is the detail.
+                'deploy-tool-not-found' or 'deploy-contained'. No exit
+                status is reserved (intend/56). The last line of its
+                stderr is the detail.
         """
         configuration = self.config_db.get(node.file)
         if configuration is None or not configuration.deploy:

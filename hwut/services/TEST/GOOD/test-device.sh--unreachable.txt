@@ -2,8 +2,7 @@
 END   :          x ................................................. [OK]
 RESULTS: 1 ok, 0 fail, <t> [sec], <t> [sec] total
 == the device gone
-END   :          x ..................................... no-device [SKIP]
-RESULTS: 0 ok, 0 fail, 1 skip, <t> [sec], <t> [sec] total
-NOTE: platform 'local' NOT FUNCTIONAL (provide): a device not reachable (serial: no device /dev/serial/by-id/usb-Altera_USB-Blaster); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
-exit: 4
+END   :          x ........................................ stderr [FAIL]
+RESULTS: 0 ok, 1 fail, <t> [sec], <t> [sec] total
+exit: 1
 <hwut-end>

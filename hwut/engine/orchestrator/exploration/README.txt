@@ -188,17 +188,15 @@ cannot make.
                         }
 
                     'flash'      the command, split as a shell would and
-                                 run DIRECTLY (never through make, which
-                                 turns 77 into 2), once per run, where
-                                 the build ran
+                                 run DIRECTLY (never through make),
+                                 once per run, where the build ran
                     'caps'       the caps of the DEPLOY process
 
                     The vocabulary is closed and grows; another key is
                     refused by name. The deploy is a plan node between
-                    the build and the tests (plan P-20): exit 77 says
-                    the device is not reachable, any other failure is
-                    'deploy-failed'; either way the application's tests
-                    fail, not run.
+                    the build and the tests (plan P-20): any exit but 0
+                    is 'deploy-failed'; the application's tests fail,
+                    not run.
 
     CANONICALISATION -- the D of Equivalence(D(b_pole), D(b), T)
         pype        pype script that rewrites a stream into canonical
@@ -238,8 +236,8 @@ cannot make.
                         silence.
 
         exit        the exit status the test means (F-11, run O-68):
-                    absent, 0; a status 0..255 but 77 (the device's);
-                    or "any". Another status after '<hwut-end>' fails
+                    absent, 0; a status 0..255 (none is reserved); or
+                    "any". Another status after '<hwut-end>' fails
                     the case 'exit-status'.
 
                         exit = 3

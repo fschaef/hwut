@@ -93,13 +93,16 @@ def _raise_aborted(signum, _frame):
 
 def absent(text):
     """
-    RETURN: never. 'text' to stderr as the last line, then exit status 77:
-            the infrastructure this case needs is absent (README 16).
+    RETURN: never. 'text' to stderr as the last line, then exit status 1
+            -- as every failure of the link: no status of its own
+            (intend/56 o-2, ruled 2026-12-16 (a)). The infrastructure
+            this case needs is absent; that the PLATFORM is gone is said
+            by the platform's 'check', never by this status.
     """
     sys.stdout.flush()
     sys.stderr.write("%s\n" % text)
     sys.stderr.flush()
-    raise SystemExit(77)
+    raise SystemExit(1)
 
 
 class Hub:
@@ -126,7 +129,7 @@ class Hub:
         return self
 
     def __enter__(self):
-        """RETURN: Hub, self, opened; exit 77 where the device is absent.
+        """RETURN: Hub, self, opened; exit 1 where the device is absent.
         SIGTERM and SIGINT -- hwut's watchdog -- are caught for the
         session: the hub ends the remote side first (README 9)."""
         self._saved = {}
@@ -191,7 +194,7 @@ class Hub:
         """
         RETURN: str, what happened, if 'image' runs on the target
                 afterwards ('already on the board', 'nothing to flash');
-                HubError, else; exit 77 where the device is absent.
+                HubError, else; exit 1 where the device is absent.
         """
         from . import loader
         return loader.flash(self, image, image_id)

@@ -23,7 +23,7 @@ CHOICES: used, taken, keys, file, refused, absent;
     refused  what the factory refuses, by name: an unknown transport, a
              missing 'boot', a second transport key, an unknown key, a
              placeholder, a loader key of another loader
-    absent   a serial device that is not there: the stderr line and exit 77
+    absent   a serial device that is not there: the stderr line and exit 1
              (a child process, so the exit is seen)
 ______________________________________________________________________________
 """

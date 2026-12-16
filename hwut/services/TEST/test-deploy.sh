@@ -16,11 +16,12 @@
 #          pass.
 # failed   exit 1: 'deploy[test-b.sh]' fails, 'deploy failed' with its last
 #          stderr line; both choices are 'unsupported', never run.
-# absent   exit 77: the device the image goes to is not reachable -- the
-#          PLATFORM's failure (ruled 2026-12-08; run O-43): the deploy and
-#          the choices leave no line and no book row, '2 skip', one NOTE,
-#          exit 4. MEASURED before (bundle 27): 'no-device' on the deploy,
-#          the choices red, exit 1.
+# absent   exit 77: a failed deploy like any other (intend/56 C-2, ruled
+#          2026-12-16; run O-69) -- 'deploy failed' with its last stderr
+#          line, the choices unsupported, exit 1. MEASURED before
+#          (5f28917): 'no-device [SKIP]' on the deploy, '2 skip', NOTE
+#          "platform 'local' NOT FUNCTIONAL (provide): a device not
+#          reachable", exit 4.
 # unbuilt  the build fails: the deploy and the choices are unsupported; the
 #          deploy command never runs.
 # booked   (plan/50 PF-4d; ruled 2026-12-08 (a); run O-42) the deploy

@@ -10,6 +10,8 @@
 #         tool    { features = ["engine.orchestrator.run.board", "engine.orchestrator.plan.probe_per_system"] }
 #         scripts { features = ["engine.orchestrator.run.board", "engine.platforms.step_scripts"] }
 #         ready   { features = ["engine.orchestrator.run.board"] }
+#         lost    { features = ["engine.orchestrator.run.platform_lost_unbooked"] }
+#         red     { features = ["engine.orchestrator.run.platform_lost_unbooked"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }
@@ -60,6 +62,18 @@
 #          check fails -- (False, the remedy). MEASURED before (07afff0
 #          + bundle 44): AttributeError, 'Board' had no 'is_ready';
 #          'hwut.help' crashed on a tree with a board (run O-58).
+# lost     the board drops out DURING the run (intend/56 o-1, ruled
+#          2026-12-16 (b2); run O-69): d1 green; d2's test takes the tty
+#          away and ends red -- the board's 'check' is asked BEFORE the
+#          case is booked and fails: d2 closed 'END ... [SKIP]', d3 never
+#          run, neither in the book, NOTE 'NOT FUNCTIONAL (active)',
+#          exit 4. The test application said nothing about the board:
+#          it exited 1. MEASURED before (5f28917): 'Board' had no
+#          'functional'; d2 'exit-status [FAIL]', BOOKED false; d3's
+#          deploy 'no-device [SKIP]' by the emulator's exit 77, two
+#          NOTEs "a device not reachable", exit 4.
+# red      the same d2 ends red with the board STILL THERE: the check
+#          passes -- red, booked false, d3 runs, exit 1.
 import os
 import re
 import shutil
@@ -294,6 +308,58 @@ def test_scripts():
     stopped(emulator_dir, process)
 
 
+def _red_d2(root, command):
+    """RETURN: None. d2's test in 'root' rewritten: it runs 'command',
+    then ends red -- exit 1, nothing on stderr."""
+    path = os.path.join(root, "d2", "TEST", "test-d2.sh")
+    with open(path, "w") as fh:
+        fh.write('#! /bin/sh\n# @hwut { title = "d2"  '
+                 'deploy = "hwut-emuflash d2.img" }\n%s\n'
+                 'echo "<hwut-end>"\nexit 1\n' % command)
+
+
+def _booked(root):
+    """RETURN: None. Per directory of the board: its booked verdict, as
+    the bookkeeper answers it."""
+    sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
+    from hwut.engine.bookkeeper.api import Bookkeeper
+    for name in ("d1", "d2", "d3"):
+        directory = os.path.join(root, name, "TEST")
+        entry = Bookkeeper(directory).result("test-%s.sh" % name, None) \
+                if os.path.isfile(os.path.join(directory, "BOOK",
+                                               "book.csv")) else None
+        if entry is None or entry.get("verdict") is None:
+            print("    book: test-%s.sh -- no verdict" % name)
+        else:
+            print("    book: test-%s.sh %s %s"
+                  % (name, entry["verdict"].value, entry.get("report")))
+
+
+def _three(command_of):
+    """RETURN: None. d1, d2, d3 on the board, d2 ending red after
+    'command_of(<tty path>)'; the run and the book shown."""
+    emulator_dir, process = board()
+    root, bin_dir = tree(emulator_dir, directory_tuple=("d1", "d2", "d3"))
+    _red_d2(root, command_of(os.path.join(emulator_dir, "tty")))
+    try:
+        run(root, bin_dir, ["--jobs=1", "--deterministic"])
+        _booked(root)
+    finally:
+        stopped(emulator_dir, process)
+        shutil.rmtree(root); shutil.rmtree(bin_dir)
+
+
+def test_lost():
+    """RETURN: None. The board gone during the run: asked before the red
+    case is booked; that case and the rest skipped, unbooked."""
+    _three(lambda tty_path: "rm -f %s" % tty_path)
+
+
+def test_red():
+    """RETURN: None. A red case, the board still there: red, booked."""
+    _three(lambda tty_path: "true")
+
+
 def test_ready():
     """RETURN: None. A board's readiness, as 'hwut.help' asks it."""
     sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
@@ -309,6 +375,8 @@ def test_ready():
  "one-job": test_one_job,
  "tool":    test_tool,
  "scripts": test_scripts,
- "ready":   test_ready}[sys.argv[1]]()
+ "ready":   test_ready,
+ "lost":    test_lost,
+ "red":     test_red}[sys.argv[1]]()
 print("SUCCESS: a board runs its tests here, one at a time.")
 print("<hwut-end>")

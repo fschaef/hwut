@@ -1,26 +1,32 @@
 #! /bin/bash
 #
 # @hwut {
-#     title   = "Exit 77: the device a test talks to is not reachable"
-#     choices = ["unreachable", "other-status"]
+#     title   = "No exit status is reserved: 77 is behaviour"
+#     choices = ["unreachable", "other-status", "meant-77"]
 # }
 #
 # ---------------------------------------------------------------------------
-# intend/26 o-49 (ruled 2026-11-07): a test whose device -- a board, a
-# simulator -- is missing or does not come up FAILS, like a test that cannot
-# be built; exit status 77 is its reason, the output is NOT compared, the
-# last stderr line is the NOTE. Every other status is the test's to state ('exit', run O-68).
+# intend/56 (ruled 2026-12-16: "77 is a special protocol for specific
+# tests. We do not want that. A test app may return any other code." --
+# "A test app should not judge the platform."; run O-69). Every status
+# is the test's to state ('exit', run O-68); whether a platform is there
+# is said by the platform's 'check'.
 #
 # unreachable   a test recorded with its device present, then run with the
-#               device gone: it exits 77 -- the PLATFORM's failure (ruled
-#               2026-12-08; run O-43): no line, no book row, '1 skip', the
-#               NOTE naming the stderr line, the run's exit 4.
-#               MEASURED 2026-11-07 before: 'stderr [FAIL]' -- the half
-#               picture compared, the device named nowhere; (bundle 27):
-#               '[FAIL]', 'no-device', booked, exit 1.
+#               device gone, on 'local', no platform declared: it writes
+#               to stderr and exits 77 -- BEHAVIOUR: red ('stderr'),
+#               booked, the run's exit 1 (intend/56 K-2; the remedy is a
+#               platform with a 'check').
+#               MEASURED before (5f28917): 'no-device [SKIP]', '1 skip',
+#               NOTE "platform 'local' NOT FUNCTIONAL (provide): a device
+#               not reachable (...)", exit 4.
 # other-status  a test that exits 3 with its rows and states 'exit = 3':
 #               compared as ever -- it passes. A status it does not state
 #               fails 'exit-status' (F-11, run O-68).
+# meant-77      the same with 77: 'exit = 77' is a status like any other.
+#               MEASURED before (5f28917): refused, "'exit' is a status
+#               0..255, or "any" -- 77 is reserved: the device is not
+#               reachable".
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -64,7 +70,7 @@ EOF
         rm board
         echo "== the device gone"
         "$BIN/hwut.run" --plain > out.txt 2>&1; status=$?
-        grep -E "^END|RESULTS|no device|no-device|not reachable" out.txt | shown
+        grep -E "^END|RESULTS|NOTE: platform|no-device|not reachable" out.txt | shown
         echo "exit: $status" ;;
     other-status)
         printf '#! /bin/bash\n# @hwut { choices { x { exit = 3 } } }\necho "rows"\necho "<hwut-end>"\nexit 3\n' > test-s.sh
@@ -73,6 +79,14 @@ EOF
         "$BIN/hwut.accept" test-s.sh x > /dev/null 2>&1
         "$BIN/hwut.run" --plain > out.txt 2>&1; status=$?
         grep -E "^END|RESULTS" out.txt | shown
+        echo "exit: $status" ;;
+    meant-77)
+        printf '#! /bin/bash\n# @hwut { choices { x { exit = 77 } } }\necho "rows"\necho "<hwut-end>"\nexit 77\n' > test-s.sh
+        chmod +x test-s.sh
+        "$BIN/hwut.play" test-s.sh x --plain > /dev/null 2>&1
+        "$BIN/hwut.accept" test-s.sh x > /dev/null 2>&1
+        "$BIN/hwut.run" --plain > out.txt 2>&1; status=$?
+        grep -E "^END|RESULTS|ERROR|reserved" out.txt | shown
         echo "exit: $status" ;;
     *)
         echo "unknown choice '$1'"; exit 1 ;;

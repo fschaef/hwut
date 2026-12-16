@@ -31,7 +31,7 @@ import time
 
 class DeviceAbsent(Exception):
     """The device the configuration names is not attached: the case's
-    infrastructure is absent (exit 77, README 16)."""
+    infrastructure is absent (exit 1, its text on stderr)."""
 
 
 class LinkError(Exception):

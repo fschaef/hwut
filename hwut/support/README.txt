@@ -21,10 +21,10 @@ support -- WHAT HELPS A USER, BESIDE WHAT HWUT IS
 '<dir>/TEST' (the demonstration) and '<dir>/HWUT_ROOT/setup.conf', and says how
 to make the support importable for a test of your own (services E-217).
 
-EXIT 77, in every language: a test application exits 77 where the device
-it talks to -- a board, a simulator -- is not reachable; hwut fails the case
-without comparing its output, the last line of stderr beside it (engine/
-operations RATIONALE O-36). Every other exit status is behaviour.
+NO EXIT STATUS IS RESERVED, in any language (intend/56; run RATIONALE
+O-69): every status of a test application is behaviour. A test
+application does not judge its platform; a device that may be missing is
+declared as a platform with a 'check'.
 
 Nothing of hwut stands on a 'home = "support"' port; hwut's engine and
 faces import the Python port alone (services RATIONALE E-216).

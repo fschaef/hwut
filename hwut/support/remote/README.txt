@@ -30,9 +30,9 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
     openocd, esptool, copy 5; openfpgaloader 8), the C and Python agents
     (5), 'can' (9), capture.py (7), 'visa' and VisaHub (12); the other
     prototypes. The bus (map 100 and above) is not built in the Verilog
-    agent. hwut's side -- exit 77 as 'device not reachable', 'deploy',
-    'target', 'tools' and 'requires', HWUT_ROOT/tools.rst -- is built (the
-    book's D-87).
+    agent. hwut's side -- 'deploy', 'target', 'tools' and 'requires',
+    HWUT_ROOT/tools.rst, a board's 'check' asked again where a case ends
+    red -- is built (the book's D-87; intend/56).
 
 
 ==============================================================================
@@ -129,9 +129,10 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
 
     The host reads and writes bytes of a map; one verb, 'x', applies a
     stimulus and returns the outcome and the report. Every reply is the
-    content of a read. hwut learns two things: which platform holds the
-    tools a subtree requires, and one exit status, 77 -- the device is not
-    reachable.
+    content of a read. hwut learns one thing: which platform holds the
+    tools a subtree requires. No exit status tells it anything about the
+    device (intend/56): whether a board is there is said by the board's
+    'check' (section 7).
     It holds no bench, looks for no device and never talks to a board.
 
     Running example: an 8-bit registered adder on a MAX 10 at 50 MHz,
@@ -420,20 +421,19 @@ KEYS -- closed; an unknown key is refused
     'deploy' mirrors 'build': the short form is the scope with its one
     principal key, deploy { flash = "<command>" }; the scope also takes
     'caps'. Its vocabulary is closed and grows (copy over ssh, an install
-    to come). The command runs directly, never through make: make would
-    turn 77 into 2.
+    to come). The command runs directly, never through make.
 
         provision:  build ----------> deploy -----------> execute
-                    BUILD_FAILED      77: no-device        77: no-device
-                    (the code)        else DEPLOY_FAILED   else behaviour
+                    BUILD_FAILED      DEPLOY_FAILED        behaviour
+                    (the code)        (any exit but 0)     (every status)
                     every one of them a failure of the test (o-49)
 
     The deploy is a NODE of the plan (o-47; plan P-20), 'deploy[<file>]':
     supported by the application's build, supporting its tests, run once
-    per run in the build's directory. Exit 0 stands; 77 is "device not
-    reachable"; any other failure is DEPLOY_FAILED ('deploy-failed',
-    'no-deploy [FAIL]'), its last stderr line the NOTE. Either way the
-    tests are unsupported: they FAIL, not run. A collision group naming
+    per run in the build's directory. Exit 0 stands; any other exit is
+    DEPLOY_FAILED ('deploy-failed', 'no-deploy [FAIL]'), its last stderr
+    line the NOTE -- no status is reserved. The tests are unsupported:
+    they FAIL, not run. A collision group naming
     the application covers its deploy. Measured:
     services/TEST/test-deploy.sh (flashed, failed, absent, unbuilt).
 
@@ -443,7 +443,7 @@ KEYS -- closed; an unknown key is refused
                 flash <image> (<image-id> | --image-id-file F)
           open (section 3) --> port held by another process: "bench
                                 busy", exit 1; device absent: "no
-                                device", exit 77; nothing flashed
+                                device", exit 1; nothing flashed
           hello: image = <image-id> --> "already on the board", exit 0
           else: close; flash; reopen; hello within 'boot';
                 exit 0 only if the image is now running
@@ -465,7 +465,7 @@ KEYS -- closed; an unknown key is refused
     nothing changed      no flash
     someone reflashed    flash; confirm
     port busy            DEPLOY_FAILED "bench busy"
-    device absent        no-device [FAIL] "no device" (exit 77)
+    device absent        DEPLOY_FAILED "no device"
     board unpowered      DEPLOY_FAILED (no agent; the loader fails)
     flash did not take   DEPLOY_FAILED
     the code does not    BUILD_FAILED
@@ -520,27 +520,35 @@ KEYS -- closed; an unknown key is refused
                 it hold the board's one job and one of 'local': nothing
                 else of that board runs between them
 
-    THE DEVICE NOT REACHABLE -- exit status 77 (o-49; run O-43, ruled
-    2026-12-08: the platform's failure). Only the test knows what it talks
-    to; it says so:
+    THE DEVICE NOT REACHABLE -- said by the PLATFORM, never by the test
+    (intend/56, ruled 2026-12-16: "A test app should not judge the
+    platform"; run O-69). No exit status is reserved:
 
         create_hub(...)  device absent --> stderr "serial: no device
                                            /dev/serial/by-id/usb-Altera_..."
-                                       --> exit 77
+                                       --> exit 1, as every failure of
+                                           the link
 
-        END   test-b.sh .......................... no-device [SKIP]
-        RESULTS: 0 ok, 0 fail, 1 skip
-        NOTE: platform 'local' NOT FUNCTIONAL (provide): a device not
-              reachable (serial: no device ...); 1 case(s) skipped, not
-              booked; take it out: '--exclude-local'.
+    Inside a test that is behaviour: the case ends red. BEFORE it is
+    booked hwut asks the case's platform; a board answers by its 'check'
+    command:
 
-    hwut_remote does both where it cannot open the link for want of the
-    device; the writer writes nothing. hwut does not compare the output;
-    the case is SKIPPED -- not judged, not booked --, the last stderr line
-    its NOTE, the run's exit 4 (incomplete). The same 77 from a deploy is
-    the platform's failure too: its tests skipped, unbooked. Every other
-    exit status stays behaviour. Measured: services/TEST/test-device.sh,
-    test-deploy.sh; run test-provision-unbooked.py.
+        check passes   the board is there: red, booked -- the test's
+        check fails    the board is gone: this case and the rest of the
+                       board's cases skipped, not booked, exit 4
+
+        END   test-d2.sh ................................... [SKIP]
+        RESULTS: 2 ok, 0 fail, 2 skip
+        NOTE: platform 'emu' NOT FUNCTIONAL (active): 'test -e .../tty'
+              exited 1: no output; 2 case(s) skipped, not booked; take it
+              out: '--exclude-platform emu'.
+
+    A device used on 'local' with no platform declared has nobody to
+    ask: its absence is red and booked. Declare it as a platform of kind
+    'board' with a 'check'. The same from a deploy is DEPLOY_FAILED.
+    Measured: run test-board.py 'lost', 'red'; services/TEST/
+    test-device.sh, test-deploy.sh 'absent'; run
+    test-provision-unbooked.py 'device', 'meant'.
 
     CONDITION ON HWUT: no other build or deploy of the group runs between
     the deploy and the run of one application. Delivery step 4 verifies it.
@@ -638,7 +646,7 @@ KEYS -- closed; an unknown key is refused
     no board.
     The directory's hwut.conf says requires = [ "quartus" ]; the
     test names its configuration file, never the platform. The hub finds
-    the bench reset by 'loader'. The board absent: exit 77 (section 7).
+    the bench reset by 'loader'. The board absent: exit 1 (section 7).
     The writer never sees a token, a CRC, a byte order or a recovery.
 
 

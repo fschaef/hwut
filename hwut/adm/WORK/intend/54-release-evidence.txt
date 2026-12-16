@@ -62,12 +62,27 @@ P-6 A RELEASE IS JUDGED BY ITS OWN RECORDS: 'hwut.verify --revision=<R>'
     unsigned by intent and not the release's. publish.yml and
     release-verify.sh ask so. MEASURED before: the check judged every
     record of the tree and exited 1 on a desk's.
+P-7 A NO-GO OF THE GATE STOPS THE RELEASE, in addition to the passes' own
+    exits (ruled 2026-12-16, option b): publish.yml runs 'hwut.gate
+    --revision=<commit>' after both passes and keeps 'gate.txt' in the
+    evidence. NOT the gate alone: the meta pass writes the rows of the
+    normal pass again (same run ids; measured 2026-12-15, 1594 rows), so
+    the record -- and the gate -- hold the LAST pass's verdict; a case red
+    in the first pass and green in the second is seen by the pass's exit
+    only. CONSEQUENCE: hwut's root states 'sign', so without the secret
+    HWUT_SIGN_KEY every record is 'unsigned' and the gate says no-go: a
+    fork without the key publishes nothing.
+
 
 OPEN
 
-o-1  The 21 failures of 2026-12-14 not explained by the sandbox
-     (services/lib/support/TEST/test-support.py x17, test-launchers.sh
-     answer, test-help-pages.sh shape, test-help.sh explain,
-     test-book-defects-8.sh busy-pid): until read, P-3 stops every release.
-o-2  The workflow is untried: GitHub alone runs it. The first release (or
-     a 'workflow_dispatch' added for a dry run) measures it.
+o-1  READ 2026-12-15 (bundle 58): 'test-support.py' x17 was a defect of
+     'hwut.support' (the written demonstration named platform 'linux')
+     plus two sandbox facts; the other four were stale nominals. STILL
+     OPEN: the nominals of ten languages of 'test-support.py' (erlang,
+     fortran, guile, haskell, java, perl, powershell, prolog, verilog,
+     vhdl) are recorded where their tools stand; until then P-3 stops
+     every release.
+o-2  The workflow is untried: GitHub alone runs it. 'workflow_dispatch'
+     (bundle 58) runs the census job alone and uploads nothing to a
+     release; run it once before the first release.

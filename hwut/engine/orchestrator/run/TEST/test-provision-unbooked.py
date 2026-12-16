@@ -3,7 +3,8 @@
 # @hwut {
 #     title      = "What the platform cannot provide: skipped, never booked"
 #     choices {
-#         device      { features = ["engine.orchestrator.run.provision_unbooked"] }
+#         device      { features = ["engine.orchestrator.run.no_exit_status_reserved"] }
+#         meant       { features = ["engine.orchestrator.run.no_exit_status_reserved"] }
 #         interpreter { features = ["engine.orchestrator.run.provision_unbooked"] }
 #         noxbit      { features = ["engine.orchestrator.run.failures_as_verdicts"] }
 #         disk        { features = ["engine.orchestrator.run.provision_unbooked"] }
@@ -11,24 +12,31 @@
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }
 #
-# PURPOSE: ruled 2026-12-08 (run RATIONALE O-43): a device not reachable
-# (the application exits 77) and an interpreter or program the platform
-# does not hold are the PLATFORM's failures -- the case is skipped (its
-# START closed by 'END ... no-device [SKIP]', ruled 2026-12-09), it
-# leaves NO row in 'book.csv' (a row standing from before stays as it
-# was), it is counted 'skip', one NOTE per platform and cause after
-# RESULTS, exit 4 (INCOMPLETE). A file without its x bit is the TEST's:
-# red and booked 'test-app-launch-failed'.
+# PURPOSE: ruled 2026-12-08 (run RATIONALE O-43): an interpreter or
+# program the platform does not hold and a disk without room are the
+# PLATFORM's failures -- the case is skipped (its START closed by
+# 'END ... [SKIP]', ruled 2026-12-09), it leaves NO row in 'book.csv' (a
+# row standing from before stays as it was), it is counted 'skip', one
+# NOTE per platform and cause after RESULTS, exit 4 (INCOMPLETE). A file
+# without its x bit is the TEST's: red and booked
+# 'test-app-launch-failed'.
 #
-# MEASURED BEFORE (bundle 27): 77 was 'device-unreachable', red, booked
-# false; a '#!' naming an absent interpreter was 'test-app-launch-failed',
-# red, booked false; both exit 1.
+# NO EXIT STATUS SAYS "THE PLATFORM FAILED" (intend/56, ruled 2026-12-16:
+# "A test app should not judge the platform"; run O-69).
 #
-# CHOICES: device, interpreter, noxbit, disk;
+# MEASURED BEFORE (bundle 27): a '#!' naming an absent interpreter was
+# 'test-app-launch-failed', red, booked false, exit 1.
+# MEASURED BEFORE (5f28917): exit 77 was 'no-device [SKIP]', the row left
+# 'true ok', NOTE "platform 'local' NOT FUNCTIONAL (provide): a device
+# not reachable", exit 4; 'exit = 77' in a choice was refused "77 is
+# reserved".
 #
-# device       test-dev.sh, green and booked; then it exits 77: no line,
-#              its row still 'true ok', '1 ok, 0 fail, 1 skip', the NOTE
-#              names the device's stderr, exit 4.
+# CHOICES: device, meant, interpreter, noxbit, disk;
+#
+# device       test-dev.sh, green and booked; then it writes to stderr
+#              and exits 77 on 'local': behaviour -- red, booked false,
+#              exit 1 (intend/56 K-2).
+# meant        test-m77.sh states 'exit = 77' and exits 77: green, booked.
 # interpreter  test-shb.sh's '#!' names '/no/such/interpreter': the same,
 #              the NOTE names the interpreter; no row is written.
 # noxbit       test-nox.sh has no x bit and no language calls it: red,
@@ -106,11 +114,26 @@ def book(root):
 
 
 def test_device(root):
-    """RETURN: bool. A device not reachable: skipped, the row stays."""
+    """RETURN: bool. Exit 77 is behaviour: red, booked."""
     test(root, "test-dev.sh", "#! /bin/sh\n", 'echo x\necho "<hwut-end>"\n')
     run(root)
     test(root, "test-dev.sh", "#! /bin/sh\n",
          'echo "serial: no board on /dev/ttyUSB0" >&2\nexit 77\n')
+    run(root)
+    book(root)
+    return True
+
+
+def test_meant(root):
+    """RETURN: bool. 'exit = 77' stated and met: green, booked."""
+    path = os.path.join(root, "TEST", "test-m77.sh")
+    with open(path, "w") as fh:
+        fh.write('#! /bin/sh\n# @hwut { title = "m77"  exit = 77 }\n'
+                 'echo x\necho "<hwut-end>"\nexit 77\n')
+    os.chmod(path, 0o755)
+    with open(os.path.join(root, "TEST", "GOOD", "test-m77.sh.txt"),
+              "w") as fh:
+        fh.write("x\n<hwut-end>\n")
     run(root)
     book(root)
     return True
@@ -142,7 +165,8 @@ def test_disk(root):
 ROOT = tree() if sys.argv[1] != "disk" \
        else tree("hwut {\n    free_disk_min_mb = 999999999\n}\n")
 try:
-    ok_f = {"device": test_device, "interpreter": test_interpreter,
+    ok_f = {"device": test_device, "meant": test_meant,
+            "interpreter": test_interpreter,
             "noxbit": test_noxbit, "disk": test_disk}[sys.argv[1]](ROOT)
 finally:
     shutil.rmtree(ROOT, ignore_errors=True)

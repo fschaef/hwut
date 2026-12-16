@@ -1,0 +1,14 @@
+$ hwut.run --jobs=1 --deterministic   [exit 4]
+    END   test-a.sh .................................................... [OK]
+    END   deploy[test-d1.sh] ........................................... [OK]
+    END   test-d1.sh ................................................... [OK]
+    END   deploy[test-d2.sh] ........................................... [OK]
+    END   test-d2.sh ................................................. [SKIP]
+    NOTE: platform 'emu' NOT FUNCTIONAL (active): 'test -e <tmp>/<emu>/tty' exited 1: no output; 2 case(s) skipped, not booked; take it out: '--exclude-platform emu'.
+    NOTE: verdicts for revision=fixture
+    RESULTS: 2 ok, 0 fail, 2 skip, <t>
+    book: test-d1.sh true ok
+    book: test-d2.sh -- no verdict
+    book: test-d3.sh -- no verdict
+SUCCESS: a board runs its tests here, one at a time.
+<hwut-end>

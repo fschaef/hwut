@@ -1023,8 +1023,8 @@ class CPlainFlow(CRunReportReceiver):
     def _skipped_line(self, when, directory, node, report, key):
         """
         RETURN: None. The START of a case its platform left (run O-43)
-                closed: 'END' with the reason word and '[SKIP]' --
-                'no-device [SKIP]' -- no verdict, no count of ok or fail;
+                closed: 'END' with the reason word, where one is
+                given, and '[SKIP]' -- no verdict, no count of ok or fail;
                 the platform's NOTE after RESULTS counts it.
         """
         began_f = key in self.began_set

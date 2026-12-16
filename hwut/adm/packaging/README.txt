@@ -41,7 +41,8 @@ green:
                   ('census-*.json' the structure alone, its talk in
                   'census-*.talk.txt'), 'hwut.about', 'hwut.verify',
                   'hwut.gate' ('gate.txt': go or no-go as the gate
-                  reads it -- evidence, it does not stop the job), and
+                  reads it; a no-go stops the job, as a failing pass
+                  does), and
                   'records.tar' with every record of the commit.
              A failed case, a platform not reached (exit 4), or -- where
              the secret is given -- a record not 'signed ok' fails the job.

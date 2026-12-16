@@ -47,7 +47,7 @@ run-ended
     detail           str    (optional) the report's numbers, where it has them: which cap, the cap, the peak (O-19); absent else
     book             str    (optional) coverage run: the book's last verdict of the case, 'true', 'false', '' where it has none
     deviates         bool   (optional) coverage run: its verdict contradicts the book (coverage D-48); never booked
-    skipped          bool   (optional) a case begun, then left by its platform -- a device not reachable, a program not to be called, no room on the disk (run O-43): its START closed, no verdict, no booking
+    skipped          bool   (optional) a case begun, then left by its platform -- a program not to be called, no room on the disk, the platform gone when asked (run O-43, O-69): its START closed, no verdict, no booking
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 file-ended

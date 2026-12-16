@@ -35,7 +35,7 @@ def flash(hub, image, image_id):
     """
     RETURN: str, what happened, if the image with 'image_id' runs on the
             target afterwards;
-            HubError, else; exit 77 where the device is absent.
+            HubError, else; exit 1 where the device is absent.
     """
     module = _strategy(hub)
     expected, hub.image_id = hub.image_id, None     # the hello must not

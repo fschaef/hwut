@@ -11,14 +11,13 @@ DESCRIPTION
 
            deploy = "<command>"   =   deploy { flash = "<command>" }
 
-       run DIRECTLY -- never through make, which turns 77 into 2 -- in the
+       run DIRECTLY -- never through make -- in the
        directory where the build ran (its image stands there), in the test
        directory where nothing is built.
 
-       IT JUDGES NOTHING. Exit 0 is OK; exit 77 is DEVICE_UNREACHABLE, the
-       device the image goes to is absent (the last stderr line is the
-       detail); a command not found is DEPLOY_TOOL_NOT_FOUND; a cap
-       contains it as DEPLOY_CONTAINED; any other exit is DEPLOY_FAILED.
+       IT JUDGES NOTHING. Exit 0 is OK; a command not found is
+       DEPLOY_TOOL_NOT_FOUND; a cap contains it as DEPLOY_CONTAINED; any
+       other exit is DEPLOY_FAILED -- no status is reserved (intend/56).
        That each of these FAILS the application's tests is the plan's
        word: the deploy is a node supporting them (o-47).
 ______________________________________________________________________________
@@ -27,7 +26,7 @@ from dataclasses import dataclass
 from pathlib     import Path
 from typing      import Optional
 
-from .result          import E_TestRunResult, DEVICE_EXIT_CODE, last_line_of
+from .result          import E_TestRunResult, last_line_of
 from ..procsitter.api import Procsitter, E_Containment
 
 
@@ -69,8 +68,6 @@ def classify(record):
         case E_Containment.FAIL_LAUNCH:
             return E_TestRunResult.DEPLOY_TOOL_NOT_FOUND
         case E_Containment.FAIL_COMPLETED:
-            if record.exit_code == DEVICE_EXIT_CODE:
-                return E_TestRunResult.DEVICE_UNREACHABLE
             return E_TestRunResult.DEPLOY_FAILED
         case _:
             return E_TestRunResult.DEPLOY_CONTAINED   # a resource cap

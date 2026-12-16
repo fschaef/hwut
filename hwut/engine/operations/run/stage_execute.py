@@ -15,8 +15,7 @@ import asyncio
 from pathlib import Path
 from   dataclasses import replace
 
-from   ..result                   import (E_TestRunResult,
-                                          DEVICE_EXIT_CODE, last_line_of)
+from   ..result                   import E_TestRunResult
 from   ...procsitter.api   import Procsitter, E_Containment
 from   ...procsitter.api import Link, chain
 from   .core                      import (Supply, scratch_dir_of,
@@ -132,16 +131,6 @@ class StageExecute(I_ExecuteProvider):
 
         raw_db = {STDOUT: stdout_text, STDERR: stderr_text}
         self._witness_error(stderr_text)
-
-        if record.containment is E_Containment.FAIL_COMPLETED \
-           and record.exit_code == DEVICE_EXIT_CODE:
-            #  THE DEVICE IS NOT REACHABLE (intend/26 o-49): a failure, its
-            #  output NOT compared; the reason is the last stderr line.
-            self.detail = last_line_of(stderr_text)
-            return Supply(product     = None,
-                          report      = E_TestRunResult.DEVICE_UNREACHABLE,
-                          record_list = record_list,
-                          detail      = self.detail)
 
         #  STDOUT IS UTF-8 BY RULE (B-12, ruled 2026-12-08): a byte that
         #  is not is never recorded, never compared -- the case fails,

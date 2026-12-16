@@ -66,8 +66,6 @@ PROTOCOL.txt -- THE LINE, THE VERBS, RECEPTION AND RECOVERY
                      says nothing of B providing A
       provision      one name of a definition's 'provides': informal
                      functionality the platform claims to hold (README)
-      exit 77        a test application's statement: the infrastructure
-                     this case needs is absent (README)
       collision group
                      hwut's: the tests that share one owner (R-32)
       caps           hwut's bounds on a choice
@@ -165,8 +163,10 @@ PROTOCOL.txt -- THE LINE, THE VERBS, RECEPTION AND RECOVERY
        depend on, the test prints in its own words.
     Q  One owner per board; within a collision group the deploy and the
        run of one application are adjacent -- a board platform's one job
-       holds them so; a case whose board is absent exits 77, is the
-       platform's failure, not judged, not booked (run O-43).
+       holds them so; whether the board is there is said by its
+       'check', asked again where a case of it ends red: gone, the
+       case is not judged, not booked (run O-69). No exit status says
+       it.
 
     THE COUPLINGS -- every place where two axes depend on each other; all
     are necessary.

@@ -1,0 +1,130 @@
+==============================================================================
+intend/56-no-exit-77 -- A TEST APPLICATION DOES NOT JUDGE THE PLATFORM
+==============================================================================
+Born 2026-12-16, in the figure review of the book (branch
+26y12m15d-figures, fig-ways-to-end). Ruled by Frank-Rene, before this file:
+
+  "77 is a special protocol for specific tests. We do not want that. A
+   test app may return any other code."
+  "A test app should not judge the platform."
+
+Read against aef56cc (branch 26y12m13d-functional-safety). Amends run O-43
+and O-44, remote o-49; leaves O-59 standing and leans on it.
+Nothing in OPEN is presupposed. (r) marks a reading, not a ruling.
+
+RULED 2026-12-16: o-1 (b2), o-2 (a). BUILT on 5f28917 (branch
+26y12m15d-remaining-todos): C-1 .. C-5, o-1, o-2. The results stand in run
+RATIONALE O-69, operations O-39, platforms PL-10, support/remote RX-14.
+OPEN: o-3.
+
+COMPONENTS CONCERNED:
+  engine/orchestrator/run      O-43 law, orchestrate.py, dispatcher.py,
+                               adapter.py; test-provision-unbooked.py,
+                               board_emulator.py
+  engine/orchestrator/exploration  validator.py (~1720: 77 reserved),
+                               configuration_tree.py (~194)
+  engine/operations            deploy_action.py, result.py, README,
+                               RATIONALE
+  engine/protocol              vocabulary.py ('device-unreachable')
+  engine/display               failure.py, plain.py
+  engine/configuration         runner.py
+  support/remote               hwut_remote exits 77 by itself; README
+                               sections 3 and 8, MAP, model tests
+  services/TEST                test-device.sh, test-deploy.sh,
+                               test-config-show.py, test-book-defects-8.sh
+  also touched (found 2026-12-16)
+                               engine/operations/run (stage_execute.py,
+                               multi_execute.py, README-provider),
+                               coverage_action.py, report.py;
+                               engine/platforms/board.py ('functional');
+                               support/README, support/remote/PROTOCOL,
+                               support/test_writing/python/README-
+                               hwut_runner; three FEATURES texts
+  book                         Basic Concepts, Execution, Platforms,
+                               Strategies; fig-whose-fault
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+Today one exit status of a test application, or of its deploy, is not
+behaviour: 77 says "the device is not reachable", and hwut believes it --
+the case is skipped, not booked, the run exits 4 (O-43, O-44). So the test
+application decides that the platform failed. That is a protocol only some
+tests speak, the automake/ctest SKIP convention brought in by a side door,
+and it lets the subject under test clear itself: a test that exits 77 by
+mistake, or a defect that makes it do so, is never red and never booked.
+
+The ruling puts the judgement back where it belongs. The test application
+shows behaviour, with any exit status it means. Whether the platform is
+there is said by the platform: its 'check' (O-49, O-59), its setup,
+launch, loss.
+
+------------------------------------------------------------------------------
+WHAT CHANGES (r)
+------------------------------------------------------------------------------
+  C-1  No exit status is reserved. 77 from a test application is
+       behaviour: 'exit-status [FAIL]' unless the choice means it.
+       'exit = 77' in a choice is no longer refused.
+  C-2  77 from a deploy is a failed deploy: 'deploy-failed', booked as
+       BUILD (O-42; not booked under '--lenient=deploy').
+  C-3  'device-unreachable' leaves the vocabulary, the NOT FUNCTIONAL
+       reason "a device not reachable" leaves the NOTE. O-44's closing
+       'END ... [SKIP]' stays for what remains in the column, each with
+       its own word: an interpreter not to be called ('no-launch'), no
+       room on the disk ('no-disk'). The word 'no-device' is gone.
+  C-4  hwut_remote no longer exits 77. Device absent: it says so on
+       stderr and exits 1 (o-2 below). Inside a test this is
+       'stderr [FAIL]' or 'exit-status [FAIL]', booked.
+  C-5  O-43's NEVER BOOKED column loses "a DEVICE NOT REACHABLE (exit
+       77 ...)". GRAVEYARD: 77 as the platform's word.
+
+------------------------------------------------------------------------------
+CONSEQUENCES -- what the ruling costs, on the bench of the book
+------------------------------------------------------------------------------
+  K-1  THE BOARD UNPLUGGED BEFORE THE RUN. With the board declared as a
+       platform (kind 'board', its 'check' a command, O-49) nothing is
+       lost: the check fails, the cases are skipped, not booked, exit 4
+       (O-59). This is now the ONE way to say "the device is missing".
+  K-2  THE DEVICE ON 'local', NO PLATFORM DECLARED (a serial adapter on
+       the developer's machine). Before: 77, skipped. After: red, booked,
+       exit 1. The remedy is K-1: declare the device as a platform with a
+       check. The NOTE/HINT should say so (o-3).
+  K-3  THE BOARD DROPS OUT DURING THE RUN. hwut has no wire to the board
+       (O-49: "NOT FUNCTIONAL cannot be seen"); only the test sees it.
+       Before: 77, skipped. After: red and BOOKED against the software --
+       which contradicts O-43's own ruling (2026-12-08): "wenn ein Geraet
+       nicht erreichbar ist, ist das ein Scheitern der Plattform ...
+       einen Eintrag in book.csv darf es dann nicht geben". The two
+       rulings meet here; o-1 resolves it.
+  K-4  A DEFECT THAT EXITS 77 is now red. Before, it hid as a skip. This
+       is the gain.
+  K-5  USERS' TESTS. Tests written to the automake convention (77 =
+       skip) turn red. hwut 2.0 is a pre-release on PyPI; a HINT on a
+       red 77 ("77 is behaviour in hwut; a missing device is the
+       platform's check") costs one line (o-3).
+  K-6  THE BOOK. Five chapters and fig-whose-fault describe 77 as
+       measured behaviour. They change after hwut does, from new
+       measurements. fig-ways-to-end already omits it.
+
+------------------------------------------------------------------------------
+RULED
+------------------------------------------------------------------------------
+  o-1  WHO NOTICES A PLATFORM LOST DURING THE RUN (K-3): (b2), 2026-12-16
+       -- "ja, wir machen das doch schon durch die platform". The platform
+       is asked where a case of it ends red, BEFORE that case is said or
+       booked; gone, the case and the rest of its cases are skipped, not
+       booked, NOTE 'NOT FUNCTIONAL', exit 4. The question existed
+       ('Platform.functional', spec/50 section 6) and was asked after the
+       booking; a board had no answer -- it now runs its 'check' again.
+       Struck: (a) nothing more; (b1) asking after the booking; (c) a
+       check after every case.
+  o-2  HWUT_REMOTE'S STATUS FOR "NO DEVICE": (a), 2026-12-16 -- exit 1,
+       the reason on stderr. Struck: (b) a status of its own.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+  o-3  A RED 77 GETS A HINT?
+        (a) yes, once per run: "exit 77 is behaviour in hwut; a missing
+            device is its platform's 'check' (Platforms)"
+        (b) no: 77 is a status like any other

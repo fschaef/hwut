@@ -100,7 +100,6 @@ def _verdict(state, task_kind):
 #  WHAT THE PLATFORM COULD NOT PROVIDE (ruled 2026-12-08; run O-43): the
 #  report -> the platform failure's name and what it says. Never booked.
 PROVISION_SET = {
-    "device-unreachable":    ("NOT FUNCTIONAL", "a device not reachable"),
     "interpreter-not-found": ("NOT PROVIDED",
                               "an interpreter or program not to be called"),
     #  ruled 2026-12-09: "disk-short, c'est clairement une erreur de
@@ -194,15 +193,16 @@ class CDirectoryWork:
         self.lenient_set   = frozenset()
         self.unrun_n       = 0
         #  WHAT THE PLATFORM COULD NOT PROVIDE (ruled 2026-12-08; run
-        #  O-43): a device not reachable (exit 77), an interpreter or
-        #  program not to be called. The case is skipped, unbooked;
-        #  'provision_note(node, report, detail)' -- set by the tree
-        #  scheduler -- counts it for the platform's NOTE. A deploy that
-        #  met no device leaves its cases so too ('unreached_set').
+        #  O-43; no exit status says it, intend/56): an interpreter or
+        #  program not to be called, no room on the disk. The case is
+        #  skipped, unbooked; 'provision_note(node, report, detail)' --
+        #  set by the tree scheduler -- counts it for the platform's NOTE.
+        #  A deploy the platform could not provide for leaves its cases
+        #  so too ('unreached_db': its name -> its report).
         self.provision_note = lambda node, report, detail, platform=None: \
                               None
         self.node_of        = lambda cause: None
-        self.unreached_set  = set()
+        self.unreached_db   = {}
         self.state_db = {node.name(): E_TaskState.MISDEP
                          for node in node_tuple if node.misdep_f}
         self.before_tuple = ()
@@ -400,6 +400,14 @@ class CDirectoryWork:
         #  ruled 2026-12-08: "skipped, no entry in the book"): no
         #  verdict, no booking, no line -- the platform's NOTE counts it.
         if node.kind is not E_TaskKind.FRAME and self.skip_f(node, cause):
+            #  A CASE THAT RAN, its platform gone since: its START is
+            #  closed 'END ... [SKIP]' (O-44).
+            if node.kind is E_TaskKind.TEST \
+               and state in (E_TaskState.ENDED_BAD, E_TaskState.ENDED_GOOD):
+                self.emit("run-ended", directory=self.entry.directory,
+                          task=node.name(), task_kind=node.kind.name,
+                          good=False, verdict="skipped", report=None,
+                          skipped=True)
             return
         #  A PROVISION ERROR IS THE PLATFORM'S (O-43): no verdict, no
         #  booking, no line.
@@ -407,9 +415,9 @@ class CDirectoryWork:
         if state is E_TaskState.ENDED_BAD and report_said in PROVISION_SET \
            and node.kind in (E_TaskKind.TEST, E_TaskKind.DEPLOY):
             if node.kind is E_TaskKind.DEPLOY:
-                self.unreached_set.add(node.name())
+                self.unreached_db[node.name()] = report_said
             self.provision_note(node, report_said, record.detail)
-            #  ITS START IS CLOSED: 'END ... no-device [SKIP]'.
+            #  ITS START IS CLOSED: 'END ... <its word> [SKIP]' (O-44).
             self.emit("run-ended", directory=self.entry.directory,
                       task=node.name(), task_kind=node.kind.name,
                       good=False, verdict="skipped", report=report_said,
@@ -418,8 +426,9 @@ class CDirectoryWork:
         if cause is not None and state is E_TaskState.UNSUPPORTED \
            and node.kind is E_TaskKind.TEST:
             breaker = self.node_of(cause)
-            if breaker is not None and breaker.name() in self.unreached_set:
-                self.provision_note(node, "device-unreachable", None)
+            if breaker is not None and breaker.name() in self.unreached_db:
+                self.provision_note(node,
+                                    self.unreached_db[breaker.name()], None)
                 return
         if node.kind in (E_TaskKind.TEST, E_TaskKind.DEPLOY) \
            and cause is not None and state is E_TaskState.UNSUPPORTED:
@@ -923,9 +932,13 @@ class CTreeScheduler:
             unit.lenient_set   = self.lenient_set
             if kind == "withdrawn" and node.kind is E_TaskKind.TEST:
                 skipped_f(node)                  # counted where withdrawn
+            #  THE PLATFORM IS ASKED BEFORE THE CASE IS SAID OR BOOKED
+            #  (intend/56 o-1, ruled 2026-12-16 (b2); run O-69): the case
+            #  that shows the loss is the platform's too. MEASURED before:
+            #  asked after, that case stood red in the book.
+            if kind == "ended": probed(node, field_db.get("state"))
             unit.notify(kind, node, **field_db)
             if unit.open_n == 0: ended_list.append(unit)
-            if kind == "ended": probed(node, field_db.get("state"))
 
         def broke(node, error):
             if node.kind in PLATFORM_STEP_KIND_SET:

@@ -95,8 +95,8 @@ $ hwut.config.show test-a.py
                 # -- default: ["<stdout>"]
                 output = ["<stdout>"]             # default
                 # the exit status the test means (F-11): another one fails the
-                # case 'exit-status'; "any" accepts every status; 77 is the
-                # device's, never stated -- default: 0
+                # case 'exit-status'; "any" accepts every status; none is reserved
+                # -- default: 0
                 exit = 0                          # default
             }
             two {
@@ -183,8 +183,8 @@ $ hwut.config.show test-a.py
                 # -- default: ["<stdout>"]
                 output = ["<stdout>"]             # default
                 # the exit status the test means (F-11): another one fails the
-                # case 'exit-status'; "any" accepts every status; 77 is the
-                # device's, never stated -- default: 0
+                # case 'exit-status'; "any" accepts every status; none is reserved
+                # -- default: 0
                 exit = 0                          # default
             }
         }

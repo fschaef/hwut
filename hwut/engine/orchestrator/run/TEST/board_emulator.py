@@ -80,10 +80,11 @@ def serve(directory):
 
 
 def talk(path, line_list):
-    """RETURN: int, 0 where every line was answered; 77 where the board is
-    not there (no such tty) -- a board's 'no device'."""
+    """RETURN: int, 0 where every line was answered; 1 where the board is
+    not there (no such tty) or does not answer -- no status of its own
+    (intend/56: whether the board is there is said by its 'check')."""
     if not os.path.exists(path):
-        print("no board at %s" % path); return 77
+        print("no board at %s" % path); return 1
     fd = os.open(path, os.O_RDWR | os.O_NOCTTY)
     buffer = b""
     for line in ["OPEN"] + list(line_list) + ["CLOSE"]:
@@ -93,7 +94,7 @@ def talk(path, line_list):
             ready, _, _ = select.select([fd], [], [], 0.5)
             if ready: buffer += os.read(fd, 4096)
             if time.monotonic() > deadline:
-                print("the board did not answer '%s'" % line); return 77
+                print("the board did not answer '%s'" % line); return 1
         reply, buffer = buffer.split(b"\n", 1)
         if line not in ("OPEN", "CLOSE"): print(reply.decode().strip())
         #  A SESSION HOLDS THE BOARD A WHILE: two at once would overlap.

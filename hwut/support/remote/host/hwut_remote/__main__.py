@@ -10,8 +10,8 @@ PURPOSE: THE CLI -- the same factory as a test's 'create_hub' (README 11).
     python3 -m hwut_remote list [F ...]
 
 'flash' and 'reset' print what happened and exit 0; a refusal or failure
-exits 1 with its text; a device that is absent exits 77, its text the last
-line of stderr. 'list' writes nothing and opens no link.
+exits 1 with its text -- a device that is absent among them, its text
+the last line of stderr. 'list' writes nothing and opens no link.
 ______________________________________________________________________________
 """
 import sys

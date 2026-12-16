@@ -320,3 +320,18 @@ DECISION  '_handed': its branch went with the far 'hwut.run' (PL-7,
           MEASURED: a test exiting 77 -- 'no-device [SKIP]', NOTE
           'platform 'local' NOT FUNCTIONAL (provide)', exit 4.
 COST      None in behaviour: words only, and one dead branch.
+
+
+PL-10 A BOARD SAYS BY ITS CHECK THAT IT IS STILL THERE           (2026-12-16)
+      (intend/56 o-1, ruled 2026-12-16 (b2); run O-69)
+----------------------------------------------------------------------------
+PROBLEM   'functional' is asked where a case of a platform ends red; a
+          board had no answer (run O-49: "NOT FUNCTIONAL cannot be
+          seen") and left the word to the test's exit 77.
+DECISION  'Board.functional' runs the entry's 'check' command again:
+          exit 0 passes, anything else is NOT FUNCTIONAL, the remedy
+          "'<command>' exited <n>: <last line>". PL-9's "exit 77 is the
+          platform's failure" is retired with the status.
+          MEASURED: run test-board.py 'lost', 'red'.
+COST      One 'check' per red case of a board, run while the board's one
+          job is still held.

@@ -58,8 +58,10 @@ jobs:
           #  THIS RELEASE'S RECORDS alone: a desk's, of other commits, are
           #  unsigned by intent (intend/53 V-27).
           bin/hwut.verify --revision="$GITHUB_SHA" > "$out/verify.txt" 2>&1 || verify=$?
-          #  GO OR NO-GO, as 'hwut.gate' reads it (E-254): evidence. What
-          #  stops the release is decided below.
+          #  GO OR NO-GO, as 'hwut.gate' reads it (E-254). A no-go stops the
+          #  release, IN ADDITION to the passes' own exits (ruled
+          #  2026-12-16): the record holds the last pass's verdict, so the
+          #  gate alone would not see a case red in the first pass.
           bin/hwut.gate --revision="$GITHUB_SHA" > "$out/gate.txt" \
                         2> "$out/gate.talk.txt" || gate=$?
           find . -path '*/TMP' -prune -o -path "*/BOOK/$GITHUB_SHA.csv" -print \
@@ -71,7 +73,7 @@ jobs:
           fi
           rm -f "$RUNNER_TEMP/hwut-sign-key"
           echo "census normal: exit $normal; meta: exit $meta; verify: exit $verify; gate: exit $gate"
-          [ $normal = 0 ] && [ $meta = 0 ] || exit 1
+          [ $normal = 0 ] && [ $meta = 0 ] && [ $gate = 0 ] || exit 1
           #  UNSIGNED ONLY WHERE NO KEY WAS GIVEN (a fork): said, not hidden.
           if [ -n "$SIGN_KEY_TEXT" ] && [ $verify != 0 ]; then exit 1; fi
       - name: the evidence of a trial

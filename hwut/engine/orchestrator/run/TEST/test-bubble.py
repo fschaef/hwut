@@ -144,15 +144,19 @@ gone       THE CONTAINER DIES DURING THE RUN (spec/50 section 6; plan/50
            PF-4b; ruled 2026-12-08: "(b), the others skipped without an
            entry in the book"). '--deterministic -p linux
            --exclude-local': test-d.sh ok; test-b.sh's tool kills the
-           container and fails -- red, booked; asked, the container is
-           gone: test-c.sh, still waiting, SKIPPED -- no line, no book
-           row; RESULTS '1 ok, 1 fail, 1 skip', exit 4 (INCOMPLETE,
-           spec/50 D-9, wins over 1); after RESULTS the NOTE
-           'platform 'linux' NOT FUNCTIONAL (active): container ... is
-           gone; 1 case(s) skipped, not booked'; the container removed
-           at the end all the same.
+           container and fails; asked BEFORE that case is booked
+           (intend/56 o-1, ruled 2026-12-16 (b2); run O-69), the
+           container is gone: test-b.sh closed 'END ... [SKIP]', no book
+           row; test-c.sh, still waiting, SKIPPED -- no line, no book
+           row; RESULTS '1 ok, 0 fail, 2 skip', exit 4 (INCOMPLETE);
+           after RESULTS the NOTE 'platform 'linux' NOT FUNCTIONAL
+           (active): container ... is gone; 2 case(s) skipped, not
+           booked'; the container removed at the end all the same.
            MEASURED before (07afff0 + bundle 24): test-c.sh ran on, its
            tool failing in turn -- each case red for itself.
+           MEASURED before (5f28917): asked after the booking --
+           test-b.sh '[FAIL]', its row in the book, '1 ok, 1 fail,
+           1 skip'.
 probe      the declaration is the contract (intend/45 R-5, amending
            E-226, 2026-11-15): 'HWUT_ROOT/tools.rst' gives iverilog 'probe:
            hwut-bubble-probe'. Not on PATH: both/ and a directory below
@@ -600,8 +604,8 @@ def here_podman_bin(before=""):
 
 
 def test_gone():
-    """RETURN: None. The container dies under a case: the others skipped,
-    unbooked; one NOTE."""
+    """RETURN: None. The container dies under a case: that case and the
+    others skipped, unbooked; one NOTE."""
     root = tree()
     bin_dir = here_podman_bin("    open(os.path.join(here, 'dead'), 'w').close(); "
                               "sys.exit(1)")
@@ -637,7 +641,8 @@ def test_gone():
         print("    %-18s %s" % (where, row_list or "none"))
     print("the container was last asked: %s" % call_list[-1])
     ok_f = done.returncode == 4 and book_db["linux/inner/TEST"] == [] \
-           and "1 skip" in done.stdout and "NOT FUNCTIONAL" in done.stdout \
+           and book_db["linux/TEST"] == [] \
+           and "2 skip" in done.stdout and "NOT FUNCTIONAL" in done.stdout \
            and call_list[-1].startswith("rm -f ")
     print("%s: the platform gone, its waiting cases skipped and unbooked, "
           "said once." % ("SUCCESS" if ok_f else "FAILURE"))
