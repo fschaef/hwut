@@ -1,0 +1,78 @@
+For:       branch session-a
+--- the header
+    # branch  session-a
+--- a receiver on the branch
+STATUS: 0
+STDOUT {
+    == cut on <cut>
+       this tree: on it
+    == for branch session-a
+       this tree: on it
+      CHANGED    +1     -1     a/x.txt
+    == 0 new, 0 identical, 1 changed, 0 to delete
+    == applying
+    == verifying
+      every member verified: 0 created, 1 overwritten, 0 deleted
+}
+--- a receiver on ANOTHER branch of the same commit: refused
+STATUS: 2
+STDOUT {
+    == cut on <cut>
+       this tree: on it
+    == for branch session-a
+    !! this tree stands on session-b, not on 'session-a'.
+       REFUSED, '--force' or not; nothing touched. 'git switch session-a' first,
+       or 'sh ../b.sh --any-branch' applies here anyway.
+}
+--- and '--force' does not make it the right branch
+STATUS: 2
+STDOUT {
+    == cut on <cut>
+       this tree: on it
+    == for branch session-a
+    !! this tree stands on session-b, not on 'session-a'.
+       REFUSED, '--force' or not; nothing touched. 'git switch session-a' first,
+       or 'sh ../b.sh --any-branch' applies here anyway.
+}
+    a/x.txt: one
+--- '--any-branch' does
+STATUS: 0
+STDOUT {
+    == cut on <cut>
+       this tree: on it
+    == for branch session-a
+       this tree: on session-b -- taken all the same ('--any-branch')
+      CHANGED    +1     -1     a/x.txt
+    == 0 new, 0 identical, 1 changed, 0 to delete
+    == applying
+    == verifying
+      every member verified: 0 created, 1 overwritten, 0 deleted
+}
+    a/x.txt: two
+--- a receiver on a detached HEAD: refused
+STATUS: 2
+STDOUT {
+    == cut on <cut>
+       this tree: on it
+    == for branch session-a
+    !! this tree stands on no branch (detached HEAD), not on 'session-a'.
+       REFUSED, '--force' or not; nothing touched. 'git switch session-a' first,
+       or 'sh ../b.sh --any-branch' applies here anyway.
+}
+--- a receiver that is no git working tree: said, taken
+STATUS: 0
+STDOUT {
+    == cut on <cut>
+       this tree: no git here -- its commit cannot be named
+    == for branch session-a
+       this tree: no git here -- its branch cannot be named
+      NEW        +1          a/x.txt
+    == 1 new, 0 identical, 0 changed, 0 to delete
+    == applying
+    == verifying
+      every member verified: 1 created, 0 overwritten, 0 deleted
+}
+--- '--branch' names another one; a detached sender names none
+For:       branch release
+    '# branch' lines in a detached sender's bundle: 0
+<hwut-end>

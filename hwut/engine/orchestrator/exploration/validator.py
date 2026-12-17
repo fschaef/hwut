@@ -375,47 +375,79 @@ def _get_data(entry, file, fault_list):
 def _env(entry, file, fault_list):
     """
     RETURN: dict, what 'env { }' states: 'path' -> the tuple of
-                directories searched before PATH, every other key -> its
-                string, a variable of the project, if success;
+                directories searched before PATH, a system's name ->
+                the dict of its section, every other key -> its string,
+                a variable of the project, if success;
             None, else -- a fault recorded: not a block, a 'path' that
-                is no list of strings, a variable that is no string.
+                is no list of strings, a variable that is no string, a
+                block that names no system, a block inside a section.
     WHAT THE VALUES STAND FOR -- their '${NAME}' expanded, 'path' made
-    absolute -- is 'auxiliary/command.project_env''s, asked at the door.
+    absolute, the section of THIS system folded over the general -- is
+    'auxiliary/command.project_env''s, asked at the door.
     """
+    from ....auxiliary.command import SYSTEM_TUPLE
     usage = "'env { TOOLS = \"${HOME}/tools\"  path = [\"adm/tools\", " \
-            "\"${TOOLS}/bin\"] }'"
+            "\"${TOOLS}/bin\"]  windows { TOOLS = \"C:/tools\" } }'"
     if not isinstance(entry.node, ObjectNode):
         fault_list.append(Fault(E_FaultKind.TYPE, file,
                                 _position_of(entry.node, entry), usage))
         return None
-    value_db, faulty_f = {}, False
-    for item in entry.node.entry_list:
-        if item.key == "path":
-            node  = item.node
-            value = [element.value for element in node.item_list] \
-                    if isinstance(node, ListNode) \
-                       and all(isinstance(element, ScalarNode)
-                               and isinstance(element.value, str)
-                               for element in node.item_list) else None
-            if value is None:
-                fault_list.append(Fault(
-                    E_FaultKind.TYPE, file, item.key_position,
-                    "'env.path' is a list of directories: %s" % usage))
+
+    def read(node, section):
+        """RETURN: dict, the entries of 'node' -- 'env' itself where
+        'section' is None, a system's section else; None, a fault
+        recorded."""
+        prefix = "env" if section is None else "env.%s" % section
+        value_db, faulty_f = {}, False
+        for item in node.entry_list:
+            if isinstance(item.node, ObjectNode):
+                if section is not None:
+                    fault_list.append(Fault(
+                        E_FaultKind.TYPE, file, item.key_position,
+                        "'%s.%s' is a block; a system's section holds "
+                        "variables and 'path'" % (prefix, item.key)))
+                    faulty_f = True
+                elif item.key not in SYSTEM_TUPLE:
+                    fault_list.append(Fault(
+                        E_FaultKind.VOCABULARY, file, item.key_position,
+                        "'env.%s' is a block and names no system: %s"
+                        % (item.key, ", ".join("'%s'" % name
+                                               for name in SYSTEM_TUPLE))))
+                    faulty_f = True
+                else:
+                    inner = read(item.node, item.key)
+                    if inner is None: faulty_f = True
+                    else:             value_db[item.key] = inner
+                continue
+            if item.key == "path":
+                node_ = item.node
+                value = [element.value for element in node_.item_list] \
+                        if isinstance(node_, ListNode) \
+                           and all(isinstance(element, ScalarNode)
+                                   and isinstance(element.value, str)
+                                   for element in node_.item_list) else None
+                if value is None:
+                    fault_list.append(Fault(
+                        E_FaultKind.TYPE, file, item.key_position,
+                        "'%s.path' is a list of directories: %s"
+                        % (prefix, usage)))
+                    faulty_f = True
+                else:
+                    value_db["path"] = tuple(value)
+                continue
+            value = item.node.value if isinstance(item.node, ScalarNode) \
+                    else None
+            if not isinstance(value, str):
+                fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                        item.key_position,
+                                        "'%s.%s' is a string: %s"
+                                        % (prefix, item.key, usage)))
                 faulty_f = True
-            else:
-                value_db["path"] = tuple(value)
-            continue
-        value = item.node.value if isinstance(item.node, ScalarNode) \
-                else None
-        if not isinstance(value, str):
-            fault_list.append(Fault(E_FaultKind.TYPE, file,
-                                    item.key_position,
-                                    "'env.%s' is a string: %s"
-                                    % (item.key, usage)))
-            faulty_f = True
-            continue
-        value_db[item.key] = value
-    return None if faulty_f else value_db
+                continue
+            value_db[item.key] = value
+        return None if faulty_f else value_db
+
+    return read(entry.node, None)
 
 
 #  THE KEYS OF 'sign { }' (intend/53 V-23) are the signature service's.

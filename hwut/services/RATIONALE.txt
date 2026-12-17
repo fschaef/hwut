@@ -9475,3 +9475,24 @@ COST      One face more. The release scripts call it themselves
           session's).
 GRAVEYARD The verdict check inside 'hwut.verify --revision' (o-8 (a)):
           two questions in one exit.
+
+E-255  'hwut.execute -c': ONE COMMAND LINE, NO SHELL
+      (2026-12-17; intend/59 o-5 (a). Ruled 2026-12-17, by voice: no
+       shell is defined that would read the commands -- "c'est une
+       faiblesse ... un lien qui n'est pas defini"; "la regle est
+       simple. Parce que c'est juste une commande et puis des
+       arguments." Amends the entry that brought '-c "<commands>"'.)
+----------------------------------------------------------------------------
+PROBLEM   '-c "<commands>"' ran its text by 'sh -c': the one door where
+          hwut started a shell on purpose, a shell no conf names and a
+          plain Windows does not have.
+DECISION  '-c "<command line>"': one program and its arguments, started
+          by 'auxiliary/command' in every test directory -- resolved by
+          hwut, '${NAME}' expanded, shell syntax refused BEFORE the walk
+          (zero executions). Who wants a shell names it in the line:
+          '-c "sh -c '...'"', 'pwsh -Command ...'.
+COST      'hwut.execute -c "ls; pwd"' is refused.
+GRAVEYARD - A shell named in the root conf: one name does not hold on
+            every system (sh here, PowerShell or cmd there).
+          - 'sh' found by hwut's resolver, refused where absent: the
+            line would still mean what THAT shell makes of it.

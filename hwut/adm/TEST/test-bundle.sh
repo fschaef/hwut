@@ -7,6 +7,7 @@
 #         self    { features = ["adm.bundle_self_applying", "adm.bundle_classifies"] }
 #         refused { features = ["adm.bundle_manifest_proved", "adm.bundle_wrong_root_refused", "adm.bundle_self_limits"] }
 #         base    { features = ["adm.bundle_names_its_cut"] }
+#         branch  { features = ["adm.bundle_refuses_another_branch"] }
 #     }
 # }
 #
@@ -37,6 +38,15 @@
 #             MEASURED before: a bundle said nothing of its base, and
 #             '--check' compared files only. It checks out nothing and
 #             refuses nothing on the base: '--force' applies as ever.
+# branch      THE BRANCH (ruled 2026-12-17, "b"): a bundle records
+#             '# branch <name>' -- the sender's, or '--branch NAME'. A
+#             receiving tree on another branch, or on none, is REFUSED,
+#             '--force' or not, nothing touched; '--any-branch' applies
+#             there; a tree without git is told so and taken. A bundle
+#             cut on a detached HEAD names no branch and asks none.
+#             MEASURED before (2026-12-17): three branches stood on one
+#             commit, two sessions cut bundles from it, and the applier
+#             said 'on it' on each of the three.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
@@ -157,7 +167,7 @@ base)
     git clone -q send beside 2> /dev/null
     ( cd beside && gitq checkout --orphan aside && gitq commit -m aside )
     ASIDE=$(cd beside && git rev-parse HEAD)
-    ( cd beside && apply ../b.sh --check ) | names | sed "s/$ASIDE/<aside>/g"
+    ( cd beside && apply ../b.sh --check --any-branch ) | names | sed "s/$ASIDE/<aside>/g"
     echo "--- a receiver that does not know the cut"
     mkdir -p other/HWUT_ROOT other/a && touch other/HWUT_ROOT/setup.conf
     ( cd other && gitq init && printf 'x\n' > a/y.txt && gitq add -A && gitq commit -m other )
@@ -171,6 +181,50 @@ base)
                  | grep '^Cut on' | sed "s/$CUT/<cut>/" )
     ( cd send && bash "$TOOL" --self --from-list "$WORK/list.txt" --base nowhere -o "$WORK/d.sh" 2>&1 \
                  | grep -i 'error\|names no' | sed 's/^/    /' )
+    ;;
+branch)
+    #  FIXED IDENTITY AND DATES, the hash shown as '<cut>': as in 'base'.
+    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t \
+           GIT_COMMITTER_EMAIL=t@t GIT_AUTHOR_DATE='2026-01-01T00:00:00Z' \
+           GIT_COMMITTER_DATE='2026-01-01T00:00:00Z'
+    gitq() { git -c init.defaultBranch=main "$@" > /dev/null 2>&1; }
+    shown() { sed -E 's/[0-9a-f]{40}/<cut>/g'; }
+    mkdir -p send/HWUT_ROOT send/a && touch send/HWUT_ROOT/setup.conf
+    printf 'one\n' > send/a/x.txt
+    ( cd send && gitq init && gitq add -A && gitq commit -m cut \
+              && gitq checkout -b session-a )
+    printf 'two\n' > send/a/x.txt
+    echo a/x.txt > "$WORK/list.txt"
+    ( cd send && bash "$TOOL" --self --from-list "$WORK/list.txt" -o "$WORK/b.sh" 2>&1 \
+                 | grep '^For' )
+    echo "--- the header"
+    grep '^# branch' b.sh | sed 's/^/    /'
+    echo "--- a receiver on the branch"
+    git clone -q -b session-a send on 2> /dev/null
+    ( cd on && apply ../b.sh --force ) | shown
+    echo "--- a receiver on ANOTHER branch of the same commit: refused"
+    git clone -q -b session-a send other 2> /dev/null
+    ( cd other && gitq checkout -b session-b )
+    ( cd other && apply ../b.sh --check ) | shown
+    echo "--- and '--force' does not make it the right branch"
+    ( cd other && apply ../b.sh --force ) | shown
+    echo "    a/x.txt: $(cat other/a/x.txt)"
+    echo "--- '--any-branch' does"
+    ( cd other && apply ../b.sh --force --any-branch ) | shown
+    echo "    a/x.txt: $(cat other/a/x.txt)"
+    echo "--- a receiver on a detached HEAD: refused"
+    git clone -q -b session-a send detached 2> /dev/null
+    ( cd detached && gitq checkout --detach )
+    ( cd detached && apply ../b.sh --force ) | shown
+    echo "--- a receiver that is no git working tree: said, taken"
+    mkdir -p plain/HWUT_ROOT plain/a && touch plain/HWUT_ROOT/setup.conf
+    ( cd plain && apply ../b.sh --force ) | shown
+    echo "--- '--branch' names another one; a detached sender names none"
+    ( cd send && bash "$TOOL" --self --from-list "$WORK/list.txt" --branch release -o "$WORK/c.sh" 2>&1 \
+                 | grep '^For' )
+    ( cd send && gitq checkout --detach \
+              && bash "$TOOL" --self --from-list "$WORK/list.txt" -o "$WORK/d.sh" > /dev/null 2>&1 )
+    echo "    '# branch' lines in a detached sender's bundle: $(grep -c '^# branch' d.sh)"
     ;;
 
 *)

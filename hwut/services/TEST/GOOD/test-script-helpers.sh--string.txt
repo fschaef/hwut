@@ -1,10 +1,10 @@
 DIR  sub/TEST                                                                 
 FRAME sub/TEST:on_entry ........................ states no '$( )': nothing ran
 START test-a.sh  x                                                         ||1
-FRAME sub/TEST:on_before_test of test-a.sh x . refused: $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+FRAME sub/TEST:on_before_test of test-a.sh x . refused: $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 END   :          x ................................................. [OK]  ||0
 START :          y                                                         ||1
-FRAME sub/TEST:on_before_test of test-a.sh y . refused: $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+FRAME sub/TEST:on_before_test of test-a.sh y . refused: $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 END   :          y ................................................. [OK]  ||0
 FRAME sub/TEST:on_exit . refused: '${HWUT_NO_SUCH_NAME}' is stated nowhere -- not by hwut, not in 'env { }' of HWUT_ROOT/setup.conf, not in the environment
 
@@ -17,7 +17,7 @@ NOTE  frame scripts that did not end well (helpers, no verdict):
           sub/TEST
               on_entry        states no '$( )': nothing ran                                  $ echo entry >> log.txt
               on_before_test  refused: $ echo x | cat a pipe is shell syntax     all 2 runs  $ $(sh -c 'echo before >> log.txt') $(echo x | cat)
-                  -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+                  -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
               on_exit         refused: '${HWUT_NO_SUCH_NAME}' is stated nowhere              $ $(echo ${HWUT_NO_SUCH_NAME})
                   -- not by hwut, not in 'env { }' of HWUT_ROOT/setup.conf, not in the environment
 

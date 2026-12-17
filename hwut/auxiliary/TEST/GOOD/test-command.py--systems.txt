@@ -1,0 +1,40 @@
+## the name of each system
+    linux        linux
+    win32        windows
+    cygwin       windows
+    darwin       macos
+    freebsd14    bsd
+    openbsd7     bsd
+    netbsd       bsd
+    dragonfly6   bsd
+    qnx          qnx
+    sunos5       sunos
+## on linux
+    path   adm/tools
+    PYTHON python3
+    TOOLS  tools
+    BIN    tools/bin
+## on windows
+    path   adm/tools
+    PYTHON python
+    TOOLS  C:/tools
+    BIN    C:/tools/bin
+    EXE    .exe
+## on macos
+    path   adm/tools
+    path   adm/mac
+    PYTHON python3
+    TOOLS  tools
+    BIN    tools/bin
+## on bsd
+    path   adm/tools
+    PYTHON python3
+    TOOLS  tools
+    BIN    tools/bin
+## a block that names no system
+    REFUSED: HWUT_ROOT/setup.conf:2:11: VOCABULARY: 'env.window' is a block and names no system: 'windows', 'linux', 'macos', 'bsd', 'qnx'
+## a block inside a section
+    REFUSED: HWUT_ROOT/setup.conf:2:19: TYPE: 'env.linux.deep' is a block; a system's section holds variables and 'path'
+## a section's own fault is said where the system is another
+    REFUSED: HWUT_ROOT/setup.conf:2:21: TYPE: 'env.windows.N' is a string
+<hwut-end>

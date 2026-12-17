@@ -38,6 +38,22 @@ C-2, C-3 and run RATIONALE O-71. Cut 2: N-8 with R-9, and a call that
 passed a cap between two polls is named when it has ended; procsitter
 RATIONALE P-1, MANUAL 8.
 
+RULED 2026-12-17, by voice, on 'hwut.execute -c "<commands>"' -- the one
+door where hwut started a shell on purpose ('sh -c'; an earlier text of
+this file wrongly said a TARGET did: a target is a script started
+directly): no shell is defined that would read the commands, "c'est une
+faiblesse"; "la regle est simple. Parce que c'est juste une commande et
+puis des arguments." So '-c "<command line>"' is one program and its
+arguments, no shell; who wants a shell names it in the line. BUILT, cut
+3: services RATIONALE E-255.
+
+RULED 2026-12-17, by voice, on the line that is not the same on every
+system ('python3' here, 'python' there; no '#!' on Windows): the line
+names the interpreter by a variable, and "il y a une section globale qui
+vaut pour tout le systeme. Et s'il y a des trucs speciaux, alors on va
+les mettre dans des sections de Windows, Linux ou macOS ou BSD". BUILT,
+cut 4: auxiliary RATIONALE-command C-4.
+
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
                                ('sign'), hwut_hocon.py; a new resolver
@@ -132,22 +148,6 @@ ______________________________________________________________________________
 
 o-4  'env { }' IN THE ENVIRONMENT OF WHAT hwut STARTS (R-8 says no).
      Not asked; stands here so that it is not built by the way.
-
-o-5  'hwut.execute -c "<commands>"'. CORRECTED 2026-12-17: this entry
-     said a TARGET runs as 'sh -c <command>'. It does not -- a target
-     ('target { hello = "./hello.sh" }') is a script, started directly
-     as argv, no shell. The shell stands at ANOTHER door: the option
-     '-c "<commands>"', whose stated purpose is shell commands in every
-     test directory ('services/execute.py', 'sh -c'). "Ja alles"
-     (2026-12-17) answered the question as it was wrongly put.
-     (a) '-c' takes ONE command line, started without a shell, as
-         every other of hwut's. Buys: no shell anywhere in hwut. Costs:
-         'hwut.execute -c "ls; pwd"' is refused; the face's help, its
-         feature text and four cases of 'test-execute.sh' move.
-     (b) '-c' stays a shell line: who types it asks for a shell. 'sh'
-         is then found by hwut's resolver, and its absence is a refusal
-         naming it. Buys: the option keeps its use. Costs: one door of
-         hwut needs a shell the system may not have.
 
 o-6  THE TREE'S LINE ENDS ON WINDOWS. MEASURED 2026-12-17: Git for
      Windows checks out with 'core.autocrlf=true' on the runner; every

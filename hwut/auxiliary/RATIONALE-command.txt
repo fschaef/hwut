@@ -51,3 +51,27 @@ DECISION  'hwut { env { path = [...]  <NAME> = "..." } }' in
 COST      '${...}' as a VALUE stays refused by the parser; it expands
           inside a string alone. 'env { }' is not exported to what hwut
           starts.
+
+C-4   A SECTION PER OPERATING SYSTEM IN 'env { }'
+      (2026-12-17; ruled by voice: "il y a une section globale qui vaut
+       pour tout le systeme. Et s'il y a des trucs speciaux, alors on va
+       les mettre dans des sections de Windows, Linux ou macOS ou BSD".)
+----------------------------------------------------------------------------
+PROBLEM   The rule is one on every system -- a program and its
+          arguments -- but the LINE is not: the interpreter is
+          'python3' here and 'python' there, and Windows starts no
+          script by its first line. hwut cannot hide that.
+DECISION  The line names the interpreter by a variable, and 'env { }'
+          says per system what it is: the general entries hold
+          everywhere; a section 'windows', 'linux', 'macos', 'bsd',
+          'qnx' holds what is special there and wins on that system,
+          key by key, 'path' included ('command.system_name',
+          '_env_entry_list'). A section's entry stands where the
+          general one stood, so a variable stated below sees it.
+COST      Five names, fixed: a block naming none of them is refused.
+          A system outside the five has no section; its special values
+          come from the environment.
+GRAVEYARD - The interpreter looked up by the script's extension in
+            'language-setup', a list of candidates per language: a
+            second mechanism beside the variables the ruling of C-3
+            already gave.

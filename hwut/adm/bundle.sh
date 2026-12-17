@@ -33,6 +33,7 @@ SELF=0                        # --self: a self-extracting shell script
 DELETE_PATHS=()               # --delete: paths the receiver removes
 BASE_REF=""                   # --base: the commit the bundle is cut on
 BASE_HASH=""                  #   ... resolved; empty: none recorded
+BRANCH_NAME=""                # --branch: the branch the bundle is FOR
 # Pruned even under --complete: a bundled .git would be enormous and could not
 # be re-applied into a repository anyway. Name it in an explicit -x to include.
 HARD_PRUNE=(.git)
@@ -116,6 +117,13 @@ Modes:
                        header lines are honoured; a directory a deletion empties goes with
                        it. Text members only; one part. (Default output:
                        dump-<first-dir-name>.sh)
+      --branch NAME    Record the branch the bundle is FOR ('# branch' header
+                       line). Default: the branch the sender stands on;
+                       none on a detached HEAD or outside a git tree. The
+                       '--self' applier REFUSES, '--force' or not, a
+                       receiving tree that stands on another branch;
+                       'sh <bundle> --any-branch' applies there anyway. A
+                       receiving tree without git is told so, not refused.
       --base REF       Record the commit the bundle is CUT ON ('# base' header
                        line, the full hash). Default: 'HEAD', where the
                        sender stands in a git working tree; none outside.
@@ -214,6 +222,7 @@ command_line_parse() {
             --chmod-script) CHMOD_SCRIPT=1; shift ;;
             --self) SELF=1; shift ;;
             --base) command_line_get_follower BASE_REF "$@"; shift "$SHIFT_COUNT" ;;
+            --branch) command_line_get_follower BRANCH_NAME "$@"; shift "$SHIFT_COUNT" ;;
             --delete) command_line_get_nominus_followers DELETE_PATHS "$@"; shift "$SHIFT_COUNT" ;;
             -a|--complete) COMPLETE=1; BINARY_MODE="git"; MAX_FILE_BYTES=0
                            EXCLUDE_PATTERNS=(); EXCLUDE_GIVEN=1
@@ -757,6 +766,8 @@ header_write() {
         [[ -n "$anchor_found" ]] && printf '# anchor  %s\n' "$anchor_found"
         #  THE CUT: the commit the members were taken against.
         if [[ -n "$BASE_HASH" ]]; then printf '# base  %s\n' "$BASE_HASH"; fi
+        #  THE BRANCH the bundle is for: the receiver must stand on it.
+        if [[ -n "$BRANCH_NAME" ]]; then printf '# branch  %s\n' "$BRANCH_NAME"; fi
     } >> "$target"
 }
 
@@ -775,7 +786,7 @@ self_applier_write() {
     cat > "$target" << 'APPLIER'
 #!/bin/sh
 # SELF-EXTRACTING BUNDLE -- written by adm/bundle.sh --self. Run at the
-# receiving root:   sh <this-file> [--check] [--force] [--here]
+# receiving root:   sh <this-file> [--check] [--force] [--here] [--any-branch]
 #   --check   report what would happen; touch nothing
 #   --force   overwrite CHANGED members (files standing here with other
 #             content); without it they are refused and nothing is applied
@@ -784,13 +795,18 @@ self_applier_write() {
 #             listed file does and no 'HWUT_ROOT/setup.conf' marks a root --
 #             which is otherwise refused, '--force' or not, because it is
 #             the wrong directory far more often than an empty one
+#   --any-branch  apply although this tree stands on another branch than
+#             the one the bundle is for ('# branch' below) -- which is
+#             otherwise refused, '--force' or not: two sessions on one
+#             commit are told apart by their branch alone
 # The bundle itself follows the '__BUNDLE__' line, unchanged: 'git apply'
 # and 'patch -p1' read it as ever, ignoring these lines.
 set -e
-SELF="$0"; CHECK=0; FORCE=0; HERE=0
+SELF="$0"; CHECK=0; FORCE=0; HERE=0; ANY_BRANCH=0
 for a in "$@"; do case "$a" in
     --check) CHECK=1 ;; --force) FORCE=1 ;; --here) HERE=1 ;;
-    *) echo "usage: sh $SELF [--check] [--force] [--here]"; exit 2 ;;
+    --any-branch) ANY_BRANCH=1 ;;
+    *) echo "usage: sh $SELF [--check] [--force] [--here] [--any-branch]"; exit 2 ;;
 esac; done
 S=$(mktemp -d); trap 'rm -rf "$S"' EXIT
 sed -n '/^__BUNDLE__$/,$p' "$SELF" | sed '1d' > "$S/bundle"
@@ -826,6 +842,28 @@ if [ -n "$BASE" ]; then
         echo "   this tree: $HEAD_HERE, NOT descending from it"
     else
         echo "   this tree: $HEAD_HERE; the cut is unknown here -- fetch it to compare"
+    fi
+fi
+#  THE BRANCH THE BUNDLE IS FOR (ruled 2026-12-17): a tree standing on
+#  another one is REFUSED. The commit does not tell two sessions apart
+#  that started from it; the branch does. A tree without git has no
+#  branch to compare: said, nothing refused.
+BRANCH=$(sed -n '/^# branch  /p' "$S/bundle" | sed 's/^# branch  //' | head -1)
+if [ -n "$BRANCH" ]; then
+    echo "== for branch $BRANCH"
+    if ! git rev-parse --git-dir > /dev/null 2>&1; then
+        echo "   this tree: no git here -- its branch cannot be named"
+    else
+        BRANCH_HERE=$(git symbolic-ref --short -q HEAD 2>/dev/null || true)
+        if [ "$BRANCH_HERE" = "$BRANCH" ]; then
+            echo "   this tree: on it"
+        elif [ $ANY_BRANCH = 1 ]; then
+            echo "   this tree: on ${BRANCH_HERE:-no branch (detached HEAD)} -- taken all the same ('--any-branch')"
+        else
+            echo "!! this tree stands on ${BRANCH_HERE:-no branch (detached HEAD)}, not on '$BRANCH'."
+            echo "   REFUSED, '--force' or not; nothing touched. 'git switch $BRANCH' first,"
+            echo "   or 'sh $SELF --any-branch' applies here anyway."; exit 2
+        fi
     fi
 fi
 
@@ -1273,6 +1311,11 @@ main() {
     else
         BASE_HASH=$(git rev-parse --verify -q HEAD 2>/dev/null || true)
     fi
+    #  THE BRANCH (--branch): named, or the one the sender stands on; none
+    #  on a detached HEAD or outside a git working tree.
+    if [[ -z "$BRANCH_NAME" ]]; then
+        BRANCH_NAME=$(git symbolic-ref --short -q HEAD 2>/dev/null || true)
+    fi
     if [[ $SELF -eq 1 ]]; then
         [[ "$BINARY_MODE" == "skip" ]] || die "--self carries text members only; drop --binary/--complete"
         [[ "$MAX_PART_BYTES" -eq 0 ]] || die "--self writes one part; drop --max-bytes"
@@ -1295,6 +1338,7 @@ main() {
     if [[ $SELF -eq 1 ]]; then
         chmod a+x "${WRITTEN_PARTS[0]}"
         if [[ -n "$BASE_HASH" ]]; then echo "Cut on:    ${BASE_HASH}"; fi
+        if [[ -n "$BRANCH_NAME" ]]; then echo "For:       branch ${BRANCH_NAME}"; fi
         echo "To apply:  sh ${WRITTEN_PARTS[0]} --check   then   sh ${WRITTEN_PARTS[0]} [--force]"
     else
         echo "To undump: git apply ${WRITTEN_PARTS[0]}   (or: patch -p1 < ${WRITTEN_PARTS[0]})"

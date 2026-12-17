@@ -2,11 +2,11 @@
 ______________________________________________________________________________
 
 PURPOSE: THE 'hwut.execute' COMMAND LINE -- run one user-defined target
-         over every directory that binds targets (E-7), or shell
-         commands in every test directory.
+         over every directory that binds targets (E-7), or one
+         command line in every test directory.
 
     hwut.execute <option-list> <target> <passed-through>
-    hwut.execute <option-list> -c "<commands>"
+    hwut.execute <option-list> -c "<command line>"
 
 OPTIONS STAND BEFORE THE TARGET NAME. Everything after the target
 belongs to each directory's script, argv-style and untouched -- so
@@ -64,6 +64,7 @@ from ..engine.orchestrator.plan.wish import WishError, parse_wish
 _WISH_TAKE_TUPLE = ("--dir", "--exclude-dir", "--no-bubbles",
                     "--no-boundary")       # the last two: refused by name
 from ..auxiliary.no_entry import entered
+from ..auxiliary          import command as command_line
 from ._exit import E_ExitCode
 from ..engine.procsitter.api import spawn
 from ..engine.orchestrator.run.adapter import script_config_of
@@ -81,12 +82,12 @@ USAGE = "\n".join((
                 + ("[--directory=<path>]", "<target>", "[<argument> ...]")),
     _usage_line("       hwut.execute",
                 ("[-q]",) + _wish_tokens(_WISH_TAKE_TUPLE)
-                + ("[--directory=<path>]", '-c "<commands>"'))))
+                + ("[--directory=<path>]", '-c "<command line>"'))))
 
 HELP = """hwut.execute -- run one user-defined target over the tree
 
     hwut.execute <option-list> <target> <passed-through>
-    hwut.execute <option-list> -c "<commands>"
+    hwut.execute <option-list> -c "<command line>"
 
 OPTIONS STAND BEFORE THE TARGET NAME. Everything after the target
 belongs to each directory's script, argv-style and untouched -- so
@@ -104,10 +105,13 @@ Every directory below the root whose 'hwut.conf' binds targets --
 -- takes part; definition is membership. Everything after the target
 name goes to each directory's script, argv-style, untouched.
 
-'-c "<commands>"' stands where the target would: the commands run by
-'sh -c' in EVERY TEST DIRECTORY -- every directory hwut finds tests in,
-as 'hwut.run' walks them -- under the same lock, from the same cwd,
-reported the same way. No target and no script: '--default' and '+x'
+'-c "<command line>"' stands where the target would: ONE PROGRAM AND ITS
+ARGUMENTS, started by hwut itself in EVERY TEST DIRECTORY -- every
+directory hwut finds tests in, as 'hwut.run' walks them -- under the
+same lock, from the same cwd, reported the same way. NO SHELL stands
+between: a pipe, ';', '&&', a redirection, a wildcard, '$NAME' are
+refused, and '${NAME}' expands as in a conf. Who wants a shell names it:
+'-c "sh -c 'ls; pwd'"'. No target and no script: '--default' and '+x'
 are refused beside it, and no word may follow it.
 
 PHASE ONE settles the plan; a refusal costs zero executions. Per
@@ -134,8 +138,8 @@ OPTIONS
     --exclude-dir <glob>  not the directories the glob names; with
                         '--dir', the LAST one matching decides (grep's
                         rule)
-    -c "<commands>"     run <commands> by 'sh -c' in every test
-                        directory, instead of a target
+    -c "<command line>" start the program of <command line> in every
+                        test directory, instead of a target; no shell
     --help              this text
 
 EXIT STATUS
@@ -250,12 +254,12 @@ def _read_command_line(argv, write):
         elif argument == "-c":
             i += 1
             if i >= len(argv):
-                write("REFUSED: '-c' stands without commands")
+                write("REFUSED: '-c' stands without a command line")
                 write(USAGE)
                 return None
             result["command"] = argv[i]
             if i + 1 < len(argv):
-                write("REFUSED: '-c' runs its commands and nothing "
+                write("REFUSED: '-c' runs its command line and nothing "
                       "follows it: '%s'" % argv[i + 1])
                 write(USAGE)
                 return None
@@ -286,6 +290,15 @@ def _command_checked(result, write):
                   "'-c'" % flag)
             write(USAGE)
             return None
+    #  NO SHELL (intend/59 N-2, o-5 ruled 2026-12-17): the line's syntax
+    #  is read HERE, before the walk -- a refusal costs zero executions.
+    try:
+        command_line.word_list(result["command"])
+    except command_line.CommandRefused as refusal:
+        for i, text in enumerate(str(refusal).splitlines()):
+            write(("REFUSED: '-c': %s" if i == 0 else "         %s")
+                  % text.strip())
+        return None
     return result
 
 
@@ -391,8 +404,17 @@ def _phase_two(arguments, plan, skipped_n, write):
                 path = os.path.join(directory, script)
                 os.chmod(path, os.stat(path).st_mode | 0o111)
             if arguments["command"] is not None:
-                argv, shown = ["sh", "-c", arguments["command"]], \
-                              arguments["command"]
+                #  ONE PROGRAM AND ITS ARGUMENTS, resolved per directory
+                #  ('env.path', PATH; a relative name from the directory).
+                shown = arguments["command"]
+                try:
+                    argv = command_line.argv(shown, directory)
+                except command_line.CommandRefused as refusal:
+                    failed_list.append(
+                        "%s: cannot execute '%s': %s"
+                        % (relative, shown,
+                           str(refusal).splitlines()[-1].strip()))
+                    continue
             else:
                 argv, shown = [script] + arguments["pass_through"], script
             #  SUPERVISED, AS EVERY SCRIPT OF THE TREE (B-17): under the

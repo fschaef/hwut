@@ -2311,3 +2311,5 @@ HWUT-2309 ; auxiliary.command_resolved_by_hwut
 HWUT-2310 ; auxiliary.env_block_of_root
 HWUT-2311 ; engine.orchestrator.run.handler_runs_its_commands
 HWUT-2312 ; engine.procsitter.watchdog_stands_in_for_kernel_caps
+HWUT-2313 ; adm.bundle_refuses_another_branch
+HWUT-2314 ; auxiliary.env_section_per_system

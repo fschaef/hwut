@@ -6,6 +6,8 @@ STATUS: 2
 STDOUT {
     == cut on <cut>
        this tree: on it
+    == for branch main
+       this tree: on it
       CHANGED    +1     -1     a/x.txt
     == 0 new, 0 identical, 1 changed, 0 to delete
     !! 1 file(s) stand here with OTHER content -- would be REFUSED.
@@ -16,6 +18,8 @@ STATUS: 0
 STDOUT {
     == cut on <cut>
        this tree: <later>, descends from it
+    == for branch main
+       this tree: on it
       CHANGED    +1     -1     a/x.txt
     == 0 new, 0 identical, 1 changed, 0 to delete
     == applying
@@ -27,6 +31,8 @@ STATUS: 2
 STDOUT {
     == cut on <cut>
        this tree: <aside>, NOT descending from it
+    == for branch main
+       this tree: on aside -- taken all the same ('--any-branch')
       CHANGED    +1     -1     a/x.txt
     == 0 new, 0 identical, 1 changed, 0 to delete
     !! 1 file(s) stand here with OTHER content -- would be REFUSED.
@@ -37,6 +43,8 @@ STATUS: 0
 STDOUT {
     == cut on <cut>
        this tree: <other>; the cut is unknown here -- fetch it to compare
+    == for branch main
+       this tree: on it
       NEW        +1          a/x.txt
     == 1 new, 0 identical, 0 changed, 0 to delete
     == --check: nothing applied
@@ -46,6 +54,8 @@ STATUS: 0
 STDOUT {
     == cut on <cut>
        this tree: no git here -- its commit cannot be named
+    == for branch main
+       this tree: no git here -- its branch cannot be named
       NEW        +1          a/x.txt
     == 1 new, 0 identical, 0 changed, 0 to delete
     == applying

@@ -11,7 +11,7 @@
              no revision is claimed that cannot be read => HWUT_ROOT/setup.conf
 ## shell syntax
     REFUSED: 'get_data.revision': $ git describe | cut -c1-8
-             a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+             a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
              => HWUT_ROOT/setup.conf
 ## no program found
     REFUSED: 'get_data.revision': $ hwut-no-such-program HEAD

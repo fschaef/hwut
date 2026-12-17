@@ -8,6 +8,10 @@
     [(False, 'r'), (True, 'git rev-parse HEAD'), (False, '-x')]
 ## ''
     []
+## '$(python -c "print(len(\'a)b\'))") $(true)'
+    [(True, 'python -c "print(len(\'a)b\'))"'), (False, ' '), (True, 'true')]
 ## '$(never closed'
     REFUSED: '$(never closed': a '$(' is never closed
+## "$(tool 'never closed)"
+    REFUSED: '$(tool 'never closed)': a '$(' is never closed
 <hwut-end>

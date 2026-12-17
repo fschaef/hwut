@@ -8,6 +8,7 @@
 #         pieces    { features = ["auxiliary.command_without_shell"] }
 #         resolve   { features = ["auxiliary.command_resolved_by_hwut"] }
 #         env       { features = ["auxiliary.env_block_of_root"] }
+#         systems   { features = ["auxiliary.env_section_per_system"] }
 #     }
 # }
 #
@@ -27,11 +28,17 @@ words     a line split into words: blanks, both quotes, a backslash that
 refused   shell syntax, each sign by name; a quote left open; no word; a
           '${NAME}' stated nowhere; a program not found.
 pieces    a string value cut at its '$( )': none, one, several, one left
-          open.
+          open; a ')' inside quotes is the command's own.
 resolve   a bare name by 'env.path' before PATH, first match; a name
           with a separator from the directory the command runs in.
 env       'env { }' of a root: variables naming each other and the
           environment, 'path' made absolute; its faults, by position.
+systems   a section per operating system in 'env { }' (ruled
+          2026-12-17): the general values hold everywhere, a section
+          'windows', 'linux', 'macos', 'bsd', 'qnx' states what is
+          special there and wins, key by key; another system's section
+          is left aside; a block naming no system, a block inside a
+          section: refused. The name hwut gives each system.
 ______________________________________________________________________________
 """
 import os
@@ -102,7 +109,9 @@ def refused():
 def pieces():
     for text in ("./setup.sh", "$(make -s fixture.exe)",
                  "$(make -s fixture.exe) $(./fixture.exe open)",
-                 "r$( git rev-parse HEAD )-x", "", "$(never closed"):
+                 "r$( git rev-parse HEAD )-x", "",
+                 "$(python -c \"print(len('a)b'))\") $(true)",
+                 "$(never closed", "$(tool 'never closed)"):
         print("## %r" % text)
         _said(lambda: command.piece_list(text))
 
@@ -167,7 +176,51 @@ def env():
             shutil.rmtree(root, ignore_errors=True)
 
 
+def systems():
+    print("## the name of each system")
+    for platform in ("linux", "win32", "cygwin", "darwin", "freebsd14",
+                     "openbsd7", "netbsd", "dragonfly6", "qnx", "sunos5"):
+        print("    %-12s %s" % (platform, command.system_name(platform)))
+    text = ('    env { PYTHON = "python3"\n'
+            '          TOOLS  = "tools"\n'
+            '          BIN    = "${TOOLS}/bin"\n'
+            '          path   = ["adm/tools"]\n'
+            '          windows { PYTHON = "python"\n'
+            '                    TOOLS  = "C:/tools"\n'
+            '                    EXE    = ".exe" }\n'
+            '          macos   { path = ["adm/tools", "adm/mac"] } }')
+    for system in ("linux", "windows", "macos", "bsd"):
+        root = _root(text)
+        try:
+            print("## on %s" % system)
+            answer = command.project_env(root, system)
+            for directory in answer.path_tuple:
+                print("    path   %s" % os.path.relpath(
+                          directory, os.path.realpath(root)).replace(os.sep, "/"))
+            for name, value in answer.variable_db.items():
+                print("    %-6s %s" % (name, value))
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+    for label, text in (
+        ("a block that names no system",
+         '    env { window { PYTHON = "python" } }'),
+        ("a block inside a section",
+         '    env { linux { deep { A = "x" } } }'),
+        ("a section's own fault is said where the system is another",
+         '    env { windows { N = 3 } }')):
+        root = _root(text)
+        try:
+            print("## %s" % label)
+            try:
+                command.project_env(root, "linux")
+                print("    taken")
+            except command.CommandRefused as refusal:
+                print("    REFUSED: %s" % refusal)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
 if __name__ == "__main__":
-    {"words": words, "refused": refused, "pieces": pieces,
+    {"systems": systems, "words": words, "refused": refused, "pieces": pieces,
      "resolve": resolve, "env": env}[sys.argv[1]]()
     print("<hwut-end>")

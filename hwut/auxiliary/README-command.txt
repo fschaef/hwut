@@ -3,9 +3,11 @@ command -- A COMMAND LINE hwut RUNS, WITHOUT A SHELL
 ==============================================================================
 
     hwut {
-        env { TOOLS = "${HOME}/tools"
-              path  = ["adm/tools", "${TOOLS}/bin"] }
-        get_data { revision: "$(git rev-parse HEAD)" ... }
+        env { TOOLS  = "${HOME}/tools"
+              PYTHON = "python3"
+              path   = ["adm/tools", "${TOOLS}/bin"]
+              windows { PYTHON = "python" } }
+        get_data { revision: "$(${PYTHON} adm/revision.py)" ... }
     }
 
     on_entry       = "$(make -s fixture.exe) $(./fixture.exe open)"
@@ -16,7 +18,8 @@ command -- A COMMAND LINE hwut RUNS, WITHOUT A SHELL
 ______________________________________________________________________________
 
 A '$( <command line> )' in a string hwut reads as a command: 'get_data',
-the four directory handlers. hwut starts the line's program itself, on
+the four directory handlers. The line of 'hwut.execute -c "<command
+line>"' is read the same way, without the '$( )'. hwut starts the line's program itself, on
 every operating system the same way:
 
     1. the line is split into words     blanks separate; "..." and '...'
@@ -71,6 +74,24 @@ Stands in 'HWUT_ROOT/setup.conf' alone.
     <NAME> = "<text>"               a variable; it may name the ones
                                     stated above it, and the
                                     environment's
+
+    windows { ... }  linux { ... }  WHAT IS SPECIAL ON ONE SYSTEM: a
+    macos { ... }    bsd { ... }    section named after it, holding
+    qnx { ... }                     variables and 'path' as 'env { }'
+                                    does. On that system its entries
+                                    WIN, key by key; elsewhere the
+                                    section is left aside.
+
+WHAT IS GENERAL STANDS IN 'env { }' ITSELF and holds on every system. A
+line then reads the same everywhere, and what differs stands at one
+place:
+
+    env { PYTHON = "python3"            get_data { revision:
+          windows { PYTHON = "python" } }   "$(${PYTHON} adm/rev.py)" ... }
+
+'macos' is Darwin, 'bsd' every BSD. A block in 'env { }' that names
+none of the five is refused -- a misspelt section would otherwise hold
+nowhere, silently. A fault inside a section is said on every system.
 
 'env { }' serves hwut's resolving and expanding. It is not put into the
 environment of what hwut starts.

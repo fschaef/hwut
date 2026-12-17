@@ -24,8 +24,10 @@
 # ---------------------------------------------------------------------------
 #
 # 'hwut.execute <target>' runs the script each directory's 'hwut.conf'
-# binds to <target> (E-7); '-c "<commands>"' runs shell commands in every
-# TEST DIRECTORY instead. Both run each directory under its lock, from the
+# binds to <target> (E-7); '-c "<command line>"' starts ONE program and
+# its arguments in every TEST DIRECTORY instead -- no shell between
+# (intend/59 o-5, ruled 2026-12-17: "c'est juste une commande et puis
+# des arguments"; MEASURED before: the line ran by 'sh -c'). Both run each directory under its lock, from the
 # directory itself, and report exit codes without letting them decide.
 #
 # run            the target over the tree: 'alpha' binds 'clean' to a
@@ -178,11 +180,18 @@ help)
 command)
     test_tree
     echo "--- every test directory, from its own cwd"
-    cface --directory=tree -c 'basename $(dirname $PWD); ls'
-    echo "--- '--dir' narrows"
-    cface --directory=tree --dir c -c 'echo in $(basename $(dirname $PWD))'
+    cface --directory=tree -c 'ls'
+    echo "--- '--dir' narrows; a quoted argument is one word"
+    cface --directory=tree --dir c -c 'echo "in  c" and here'
     echo "--- an exit code informs, it does not decide"
-    cface --directory=tree -c 'exit 7'
+    cface --directory=tree -c 'false'
+    echo "--- who wants a shell names it"
+    cface --directory=tree --dir c -c "sh -c 'basename \$(dirname \$PWD); exit 7'"
+    echo "--- shell syntax: refused before anything runs"
+    cface --directory=tree -c 'ls; pwd'
+    cface --directory=tree -c 'echo $HOME'
+    echo "--- a program not found: said per directory"
+    cface --directory=tree --dir c -c 'hwut-no-such-program x'
     echo "--- a tree without tests"
     cface --directory=tree/no-tests-here -c 'echo never'
     ;;

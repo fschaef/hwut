@@ -6,7 +6,7 @@ USAGE
                  [--exclude-dir <glob>]... [--directory=<path>] <target>
                  [<argument> ...]
     hwut.execute [-q] [--dir <glob>]... [--exclude-dir <glob>]...
-                 [--directory=<path>] -c "<commands>"
+                 [--directory=<path>] -c "<command line>"
 
 DESCRIPTION
 OPTIONS STAND BEFORE THE TARGET NAME. Everything after the target
@@ -25,10 +25,13 @@ Every directory below the root whose 'hwut.conf' binds targets --
 -- takes part; definition is membership. Everything after the target
 name goes to each directory's script, argv-style, untouched.
 
-'-c "<commands>"' stands where the target would: the commands run by
-'sh -c' in EVERY TEST DIRECTORY -- every directory hwut finds tests in,
-as 'hwut.run' walks them -- under the same lock, from the same cwd,
-reported the same way. No target and no script: '--default' and '+x'
+'-c "<command line>"' stands where the target would: ONE PROGRAM AND ITS
+ARGUMENTS, started by hwut itself in EVERY TEST DIRECTORY -- every
+directory hwut finds tests in, as 'hwut.run' walks them -- under the
+same lock, from the same cwd, reported the same way. NO SHELL stands
+between: a pipe, ';', '&&', a redirection, a wildcard, '$NAME' are
+refused, and '${NAME}' expands as in a conf. Who wants a shell names it:
+'-c "sh -c 'ls; pwd'"'. No target and no script: '--default' and '+x'
 are refused beside it, and no word may follow it.
 
 PHASE ONE settles the plan; a refusal costs zero executions. Per
@@ -55,8 +58,8 @@ OPTIONS
     --exclude-dir <glob>  not the directories the glob names; with
                         '--dir', the LAST one matching decides (grep's
                         rule)
-    -c "<commands>"     run <commands> by 'sh -c' in every test
-                        directory, instead of a target
+    -c "<command line>" start the program of <command line> in every
+                        test directory, instead of a target; no shell
     --help              this text
 
 EXIT STATUS

@@ -1,33 +1,33 @@
 ## git describe | cut -c1-8
     REFUSED: $ git describe | cut -c1-8
-    a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## make && ./fixture open
     REFUSED: $ make && ./fixture open
-    '&' is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    '&' is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## echo x; echo y
     REFUSED: $ echo x; echo y
-    ';' is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    ';' is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## tool > out.txt
     REFUSED: $ tool > out.txt
-    a redirection is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    a redirection is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## tool < in.txt
     REFUSED: $ tool < in.txt
-    a redirection is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    a redirection is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## tool $(other)
     REFUSED: $ tool $(other)
-    '$' outside '${NAME}' is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    '$' outside '${NAME}' is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## tool `other`
     REFUSED: $ tool `other`
-    a backquote is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    a backquote is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## tool $HOME
     REFUSED: $ tool $HOME
-    '$' outside '${NAME}' is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    '$' outside '${NAME}' is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## ls *.c
     REFUSED: $ ls *.c
-    a wildcard is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    a wildcard is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## ls a?.c
     REFUSED: $ ls a?.c
-    a wildcard is shell syntax -- hwut starts the program itself, no shell; for more: '$( <interpreter> <script> )'
+    a wildcard is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## tool "a b
     REFUSED: $ tool "a b
     a quote (") is left open

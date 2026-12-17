@@ -18,8 +18,10 @@ shell for hwut's own sake.
     [ "/usr/bin/git", "rev-parse", "HEAD" ]   started directly
 
     hwut {
-        env { TOOLS = "${HOME}/tools"
-              path  = ["adm/tools", "${TOOLS}/bin"] }
+        env { TOOLS  = "${HOME}/tools"
+              PYTHON = "python3"
+              path   = ["adm/tools", "${TOOLS}/bin"]
+              windows { PYTHON = "python" } }
     }
 
     project_env()      'env { }' of a root, read once per root and process
@@ -48,6 +50,7 @@ ______________________________________________________________________________
 import os
 import re
 import subprocess
+import sys
 from dataclasses import dataclass
 
 from .         import hwut_hocon
@@ -62,7 +65,7 @@ _SHELL_SIGN_DB = {
 }
 _VARIABLE_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _COMMAND_OPEN = "$("
-_REMEDY = "'$( <interpreter> <script> )'"
+_REMEDY = "'<interpreter> <script>'"
 
 
 class CommandRefused(Exception):
@@ -87,7 +90,7 @@ class CEnv:
 
 
 NO_ENV  = CEnv((), {})
-_ENV_DB = {}        # root -> CEnv: once per root and process
+_ENV_DB = {}        # (root, system) -> CEnv: once per process
 _AT_DB  = {}        # directory -> CEnv of the root above it
 
 
@@ -218,6 +221,7 @@ def piece_list(text):
                  in order, (False, <text>) for what stands between
             raises CommandRefused, where a '$(' is never closed.
     A value without '$( )' is one piece of text: a string, nothing runs.
+    A ')' inside quotes belongs to the command line, not to the '$( )'.
     """
     answer, i = [], 0
     while True:
@@ -225,7 +229,17 @@ def piece_list(text):
         if begin == -1:
             if text[i:]: answer.append((False, text[i:]))
             return answer
-        end = text.find(")", begin)
+        #  THE ')' THAT CLOSES stands outside quotes: a quoted one is
+        #  the command's own ("... -c 'f(x)'").
+        end, quote = -1, None
+        for k in range(begin + len(_COMMAND_OPEN), len(text)):
+            c = text[k]
+            if quote is not None:
+                if c == quote: quote = None
+            elif c in "\"'": quote = c
+            elif c == ")":
+                end = k
+                break
         if end == -1:
             raise CommandRefused("'%s': a '$(' is never closed" % text)
         if text[i:begin]: answer.append((False, text[i:begin]))
@@ -258,20 +272,90 @@ def _env_fault(position, text):
     return CommandRefused("%s:%s: %s" % (ROOT_CONF_NAME, position, text))
 
 
-def project_env(root):
+#  THE SYSTEMS A SECTION OF 'env { }' MAY NAME (ruled 2026-12-17): what
+#  is special on one of them stands in its section, the rest above.
+SYSTEM_TUPLE = ("windows", "linux", "macos", "bsd", "qnx")
+
+
+def system_name(platform=None):
+    """
+    RETURN: str, the operating system as a section of 'env { }' names
+            it: 'windows', 'linux', 'macos', 'bsd' (every BSD), 'qnx';
+            else 'sys.platform' ('platform' where given) without its
+            version digits.
+    """
+    name = (sys.platform if platform is None else platform) \
+           .rstrip("0123456789")
+    if name in ("win", "cygwin", "msys"):    return "windows"
+    if name == "darwin":                     return "macos"
+    if name.endswith("bsd") or name == "dragonfly": return "bsd"
+    return name
+
+
+def _env_entry_list(entry, system):
+    """
+    RETURN: list, the entries of the block 'env' that hold on 'system':
+                 the general ones in their order, each REPLACED IN PLACE
+                 by the entry of the same key in the section 'system'
+                 where it states one; what the section alone states
+                 follows
+            raises CommandRefused, where a block in 'env' names no
+                 system, or a section holds a block.
+    A section of ANOTHER system is read for its form -- a fault in it is
+    said on every system -- and left aside.
+    """
+    general_list, section_db = [], {}
+    for item in entry.node.entry_list:
+        if not isinstance(item.node, hwut_hocon.ObjectNode):
+            general_list.append(item)
+            continue
+        if item.key not in SYSTEM_TUPLE and item.key != system:
+            raise _env_fault(item.key_position,
+                             "VOCABULARY: 'env.%s' is a block and names no "
+                             "system: %s" % (item.key, ", ".join(
+                                 "'%s'" % name for name in SYSTEM_TUPLE)))
+        for inner in item.node.entry_list:
+            if isinstance(inner.node, hwut_hocon.ObjectNode):
+                raise _env_fault(inner.key_position,
+                                 "TYPE: 'env.%s.%s' is a block; a system's "
+                                 "section holds variables and 'path'"
+                                 % (item.key, inner.key))
+            if inner.key != "path" and not (
+                   isinstance(inner.node, hwut_hocon.ScalarNode)
+                   and isinstance(inner.node.value, str)):
+                raise _env_fault(inner.key_position,
+                                 "TYPE: 'env.%s.%s' is a string"
+                                 % (item.key, inner.key))
+            if item.key == system: section_db[inner.key] = inner
+    answer = [section_db.pop(item.key, item) for item in general_list]
+    return answer + list(section_db.values())
+
+
+def project_env(root, system=None):
     """
     RETURN: CEnv, what 'hwut { env { } }' in '<root>/HWUT_ROOT/setup.conf'
-                 states -- 'path' as absolute directories (a relative
-                 entry counts from 'root'), every other key a variable --
-                 read ONCE per root and process; the empty one where the
-                 root states no 'env'
+                 states for 'system' (this one where None) -- 'path' as
+                 absolute directories (a relative entry counts from
+                 'root'), every other key a variable -- read ONCE per
+                 root, system and process; the empty one where the root
+                 states no 'env'
             raises CommandRefused, where the file cannot be read, 'env'
                  is no block, 'path' no list of strings, a variable no
-                 string, or a '${NAME}' in it is stated nowhere.
-    A variable may name the ones stated above it, and the environment's.
+                 string, a block in it names no system, or a '${NAME}'
+                 in it is stated nowhere.
+
+        env { PYTHON = "python3"
+              path   = ["adm/tools"]
+              windows { PYTHON = "python" } }
+
+    WHAT IS GENERAL STANDS IN 'env { }' ITSELF; what is special on one
+    system in its section -- 'windows', 'linux', 'macos', 'bsd', 'qnx' --
+    which WINS there, key by key. A variable may name the ones stated
+    above it, and the environment's.
     """
     root = os.path.realpath(root)
-    if root in _ENV_DB: return _ENV_DB[root]
+    if system is None: system = system_name()
+    if (root, system) in _ENV_DB: return _ENV_DB[(root, system)]
     from .revision import root_block_entry
     entry = root_block_entry(root, "env", CommandRefused)
     if entry is None:
@@ -281,7 +365,7 @@ def project_env(root):
                          "'env { path = [\"<directory>\"] }'")
     else:
         variable_db, path_entry = {}, None
-        for item in entry.node.entry_list:
+        for item in _env_entry_list(entry, system):
             if item.key == "path":
                 path_entry = item
                 continue
@@ -315,7 +399,7 @@ def project_env(root):
                 path_list.append(os.path.normpath(
                                      os.path.join(root, directory)))
         answer = CEnv(tuple(path_list), variable_db)
-    _ENV_DB[root] = answer
+    _ENV_DB[(root, system)] = answer
     return answer
 
 
