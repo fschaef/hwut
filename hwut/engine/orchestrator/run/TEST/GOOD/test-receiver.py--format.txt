@@ -101,6 +101,7 @@ tree-done
     skip_n           int    (optional) how many cases the wish did not want -- present in the tree, not selected, not run; the SKIPPED of the closing bar
     not_run_n        int    (optional) how many test directories no platform took -- not run, said once in the closing numbers (intend/45 R-6)
     unrun_n          int    (optional) how many cases were NOT EXECUTED because their build or deploy broke and '--lenient' names that stage -- unbooked, among 'skip_n' (spec/50 D-9)
+    aborted_n        int    (optional) the run ended at its first failure ('--abort-on-first-fail'): how many cases were stopped or never started -- unbooked, among 'skip_n' (run O-70)
     platform         str    (optional) the platform that measured it (spec/42); absent for 'local'; on 'not-run': the platform both specified and required, '' where none is
 
 not-run

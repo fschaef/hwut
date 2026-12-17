@@ -36,6 +36,9 @@ PURPOSE: THE 'hwut.run' COMMAND LINE -- the tree run made visible. It
     --lenient=build[,deploy]    a broken build or deploy leaves its
                                 cases NOT EXECUTED (unbooked, skipped,
                                 exit 4) instead of booked failed
+    --abort-on-first-fail       the first '[FAIL]' ends the run: what
+                                runs is stopped, what waits is not
+                                started, neither booked; exit 1
     -v --verbose                every event as it arrives
     --plain                     the default rendering, statable
     --quiet                     the closing blocks alone
@@ -124,6 +127,7 @@ PARSER.add_argument("--jobs", default=None, metavar="n")
 PARSER.add_argument("--strategy", default=None, metavar="name")
 PARSER.add_argument("--deterministic", action="store_true")
 PARSER.add_argument("--lenient", default=None, metavar="stage[,stage]")
+PARSER.add_argument("--abort-on-first-fail", action="store_true")
 PARSER.add_argument("--directory", default=None)
 #  TAKEN, NOT ADVERTISED: what the usage line never named.
 PARSER.add_argument("--force-run", action="store_true", help=argparse.SUPPRESS)
@@ -209,6 +213,17 @@ EXECUTION
                         failed', 'deploy-failed'), so that '--fail'
                         finds them. A platform's failure skips its cases
                         either way (spec/50 D-9).
+    --abort-on-first-fail
+                        FOR THE ONE WHO WANTS EVERYTHING GREEN: the
+                        first task that ends '[FAIL]' -- a case, a
+                        build, a deploy -- ends the run. hwut says so
+                        where it happens and tries to stop every task
+                        still running, with its processes; each closes
+                        'END ... [SKIP]'. What waited is not started.
+                        Neither is booked: they are counted as 'skip',
+                        one NOTE after RESULTS, exit 1. A platform that
+                        was set up is still shut down. The cases of a
+                        remote host run on to their end.
 
 """ + RENDERING_HELP + """
 
@@ -247,6 +262,8 @@ class Execution:
     #  THE STAGES WHOSE FAILURE LEAVES ITS CASES NOT EXECUTED instead of
     #  booked FAILED (spec/50 D-9; plan/50 PF-4d): 'build', 'deploy'.
     lenient_tuple:   tuple       = ()
+    #  THE FIRST FAILURE ENDS THE RUN ('--abort-on-first-fail', run O-70).
+    abort_on_fail_f: bool        = False
 
 
 @dataclass(frozen=True)
@@ -404,6 +421,7 @@ async def _drive(root, request: Request, flow, event_sink=None,
                          strategy        = exec_conf.strategy,
                          label_view      = label_view,
                          lenient_set     = frozenset(exec_conf.lenient_tuple),
+                         abort_on_fail_f = exec_conf.abort_on_fail_f,
                          argv            = request.argv)
     event_list = []
     #  THE WAKE: a run that merely takes long emits no event, so a
@@ -638,7 +656,8 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
             timing_f        = arguments.timing,
             despite_stain_f = despite_stain_f,
             force_run_f     = force_run_f or arguments.force_run,
-            lenient_tuple   = lenient_tuple
+            lenient_tuple   = lenient_tuple,
+            abort_on_fail_f = arguments.abort_on_first_fail
         ),
         argv      = tuple(argv)
     )

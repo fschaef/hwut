@@ -191,6 +191,9 @@ class CDirectoryWork:
         #  the E_TaskKind of the task 'key'; the tree scheduler sets it.
         self.cause_kind_of = lambda cause: None
         self.lenient_set   = frozenset()
+        #  set by the tree scheduler: the run ended at its first failure
+        self.abort_f       = False
+        self.begun_set     = set()        # tasks whose START was said
         self.unrun_n       = 0
         #  WHAT THE PLATFORM COULD NOT PROVIDE (ruled 2026-12-08; run
         #  O-43; no exit status says it, intend/56): an interpreter or
@@ -374,8 +377,10 @@ class CDirectoryWork:
 
     def notify(self, kind, node, state=None, cause=None, record=None):
         """
-        RETURN: None. What the scheduler said of one task of this
-                directory, as the directory's events:
+        RETURN: bool | None, True where the task was said FAILED -- a
+                'run-ended' or 'frame' that is not good, not skipped;
+                None, else. What the scheduler said of one task of this
+                directory went out as the directory's events:
 
             'started'    'run-begun'; a FRAME task says nothing
             'ended'      'run-ended', verdict and cause named, report,
@@ -391,11 +396,20 @@ class CDirectoryWork:
         directory  = self.entry.directory
         if kind == "started":
             if node.kind is E_TaskKind.FRAME: return
+            self.begun_set.add(node.name())
             emit("run-begun", directory=directory,
                  task=node.name(), task_kind=node.kind.name)
             return
         self.open_n -= 1
-        if kind == "withdrawn": return
+        if kind == "withdrawn":
+            #  A TASK STOPPED WHERE THE RUN ENDED AT ITS FIRST FAILURE
+            #  (run O-70): its START is closed 'END ... [SKIP]' (O-44).
+            if self.abort_f and node.kind is not E_TaskKind.FRAME \
+               and node.name() in self.begun_set:
+                emit("run-ended", directory=directory,
+                     task=node.name(), task_kind=node.kind.name,
+                     good=False, verdict="skipped", skipped=True)
+            return
         #  A CASE OF A PLATFORM NO LONGER FUNCTIONAL (spec/50 section 6;
         #  ruled 2026-12-08: "skipped, no entry in the book"): no
         #  verdict, no booking, no line -- the platform's NOTE counts it.
@@ -453,7 +467,7 @@ class CDirectoryWork:
                                  else None) or "failed"
             emit("frame", directory=directory, role=node.role,
                  good=good_f, **extra)
-            return
+            return not good_f or None
         if state in FAILURE_SET: self.state_db[node.name()] = state
         if node.kind is E_TaskKind.TEST and not self._booked_f(record):
             return
@@ -493,6 +507,7 @@ class CDirectoryWork:
         for file, comparator, file_good_f in file_verdict_tuple(record):
             emit("file-ended", directory=directory, task=node.name(),
                  file=file, comparator=comparator, good=file_good_f)
+        return not good_f or None
 
     def _booked_f(self, record):
         """
@@ -591,7 +606,7 @@ class CTreeScheduler:
 
     def __init__(self, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, lenient_set=frozenset(),
-                 argv=None):
+                 argv=None, abort_on_fail_f=False):
         """
         RETURN: CTreeScheduler, ready to run a tree plan.
 
@@ -615,7 +630,14 @@ class CTreeScheduler:
                               unbooked, counted as skipped, the run
                               INCOMPLETE -- instead of booked FAILED
                               (spec/50 D-9; plan/50 PF-4d).
+        'abort_on_fail_f'     True: the FIRST task that ends FAILED ends
+                              the run -- what runs is stopped, what
+                              waits is not started, neither booked; a
+                              'warning' says so where it happens,
+                              'tree-done' counts them ('aborted_n';
+                              run O-70).
         """
+        self.abort_on_fail_f    = bool(abort_on_fail_f)
         self.lenient_set        = frozenset(lenient_set)
         #  THE NEAR RUN'S OWN COMMAND LINE, handed to a remote host's
         #  daemon with its part (spec/50 s.9).
@@ -875,6 +897,28 @@ class CTreeScheduler:
             if entry[1] is None: entry[1] = detail
             if node is None or node.kind is E_TaskKind.TEST: entry[0] += 1
         live      = []                       # the workflow scheduler
+        #  THE RUN ENDED AT ITS FIRST FAILURE ('--abort-on-first-fail',
+        #  ruled 2026-12-16; run O-70): the task that failed, and the
+        #  cases stopped or never started since.
+        abort_db  = {"by": None, "skip_n": 0}
+
+        def aborted(node):
+            """RETURN: None. 'node' ended FAILED and the run is to end at
+            its first failure: said once, where it happens; what runs is
+            told to stop, what waits is withdrawn -- but a platform's
+            SHUTDOWN, which still tidies up."""
+            if not self.abort_on_fail_f or abort_db["by"] is not None:
+                return
+            abort_db["by"] = node.name()
+            running_n = live[0].abort(
+                keep=lambda target: target.kind is E_TaskKind.SHUTDOWN)
+            emit("warning",
+                 text="NOTE: '--abort-on-first-fail': '%s' in '%s' failed "
+                      "-- the run ends here; %s."
+                      % (node.name(), node.directory,
+                         "nothing else was running" if running_n == 0
+                         else "trying to stop %i running task(s) and "
+                              "their processes" % running_n))
 
         def skipped_f(node, cause=None):
             """RETURN: bool, True where the task 'node' is to end
@@ -922,6 +966,14 @@ class CTreeScheduler:
             #  (spec/50 section 4). The directory begins now, to say it.
             #  MEASURED (2026-12-08): 'emit' was None, the run raised, the
             #  face waited for ever.
+            if abort_db["by"] is not None and kind == "withdrawn" \
+               and not unit.begun_f and unit.done is None:
+                #  THE RUN ENDED BEFORE THIS DIRECTORY BEGAN: it does not
+                #  begin now to say nothing -- its cases are counted.
+                if node.kind is E_TaskKind.TEST: abort_db["skip_n"] += 1
+                unit.open_n -= 1
+                if unit.open_n == 0: unit.done = CDirDone(True, 0)
+                return
             if not unit.begun_f and unit.done is None and not begun(unit):
                 return
             if unit.done is not None: return     # the door never opened
@@ -937,7 +989,11 @@ class CTreeScheduler:
             #  that shows the loss is the platform's too. MEASURED before:
             #  asked after, that case stood red in the book.
             if kind == "ended": probed(node, field_db.get("state"))
-            unit.notify(kind, node, **field_db)
+            unit.abort_f = abort_db["by"] is not None
+            if unit.abort_f and kind == "withdrawn" \
+               and node.kind is E_TaskKind.TEST:
+                abort_db["skip_n"] += 1
+            if unit.notify(kind, node, **field_db): aborted(node)
             if unit.open_n == 0: ended_list.append(unit)
 
         def broke(node, error):
@@ -1022,8 +1078,11 @@ class CTreeScheduler:
         unrun_n = sum(unit.unrun_n for unit in unit_db.values())
         skip_n = tree_plan.wish_skipped_n + unrun_n + provision_n \
                  + sum(skip for _, _, skip in host_done_list) \
-                 + sum(gone[1] for gone in broken_db.values())
+                 + sum(gone[1] for gone in broken_db.values()) \
+                 + abort_db["skip_n"]
         extra = {}
+        if abort_db["by"] is not None:
+            extra["aborted_n"] = abort_db["skip_n"]
         if unrun_n:                  extra["unrun_n"] = unrun_n
         if tree_plan.meta_hidden_n:  extra["meta_n"] = tree_plan.meta_hidden_n
         if skip_n:                   extra["skip_n"] = skip_n
@@ -1823,7 +1882,8 @@ def roster_gone_tuple(root, wish):
 
 def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
                  clock=None, strategy=None, label_view=None,
-                 lenient_set=frozenset(), argv=None):
+                 lenient_set=frozenset(), argv=None,
+                 abort_on_fail_f=False):
     """
     RETURN: asyncio.Queue, the report stream of the run -- the events
             of 'vocabulary.py', then one 'None'. The run stands as an
@@ -1844,5 +1904,5 @@ def orchestrator(root, wish, dispatcher_factory, worker_max_n=None,
     asyncio.ensure_future(
         CTreeScheduler(dispatcher_factory, worker_max_n,
                        clock, strategy, lenient_set,
-                       argv).run(tree_plan, queue))
+                       argv, abort_on_fail_f).run(tree_plan, queue))
     return queue

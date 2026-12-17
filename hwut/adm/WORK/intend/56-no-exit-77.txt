@@ -15,7 +15,7 @@ Nothing in OPEN is presupposed. (r) marks a reading, not a ruling.
 RULED 2026-12-16: o-1 (b2), o-2 (a). BUILT on 5f28917 (branch
 26y12m15d-remaining-todos): C-1 .. C-5, o-1, o-2. The results stand in run
 RATIONALE O-69, operations O-39, platforms PL-10, support/remote RX-14.
-OPEN: o-3.
+o-3 fell 2026-12-16.
 
 COMPONENTS CONCERNED:
   engine/orchestrator/run      O-43 law, orchestrate.py, dispatcher.py,
@@ -120,11 +120,13 @@ RULED
        check after every case.
   o-2  HWUT_REMOTE'S STATUS FOR "NO DEVICE": (a), 2026-12-16 -- exit 1,
        the reason on stderr. Struck: (b) a status of its own.
+  o-3  A RED 77 GETS A HINT? No -- 2026-12-16: "was soll denn bitte ein
+       rotes 77 sein, nach unseren aenderungen." 77 is a status like any
+       other; there is nothing to hint at. K-2's and K-5's "(o-3)" fall
+       with it.
 
 ------------------------------------------------------------------------------
 OPEN
 ------------------------------------------------------------------------------
-  o-3  A RED 77 GETS A HINT?
-        (a) yes, once per run: "exit 77 is behaviour in hwut; a missing
-            device is its platform's 'check' (Platforms)"
-        (b) no: 77 is a status like any other
+  none. Built and ruled: once blessed, the residue stands in run O-69,
+  operations O-39, platforms PL-10, support/remote RX-14; this file goes.

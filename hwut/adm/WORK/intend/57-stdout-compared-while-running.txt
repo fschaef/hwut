@@ -1,0 +1,133 @@
+==============================================================================
+intend/57-stdout-compared-while-running -- STDOUT IS COMPARED AS IT ARRIVES
+==============================================================================
+Born 2026-12-16, in the figure review of the book (fig-ways-to-end, branch
+26y12m15d-figures). Ruled by Frank-Rene, before this file:
+
+  "le standard output, ca devait etre compare autant que le programme
+   tourne"; extra files are compared at the end, "on ne veut pas risquer
+   que l'application de test va ecrire un fichier et puis ca change avant
+   que le test termine"; "si c'est pas comme ca, il faut une note pour le
+   developpement parce que ca doit changer."
+
+Read against aef56cc (branch 26y12m13d-functional-safety).
+Nothing in OPEN is presupposed. (r) marks a reading, not a ruling.
+
+READ AGAIN 2026-12-16 against 287fc0c (M-5 .. M-7, K-4). RULED the same
+day: o-1 (below). BUILT on 287fc0c: 'hwut.run --abort-on-first-fail'
+alone (run RATIONALE O-70) -- it does not need the stream. NOT BUILT:
+C-1 .. C-5, the comparison while the program runs; o-2 and o-4 stand open.
+
+COMPONENTS CONCERNED:
+  engine/operations/run        stage_execute.py, core.py (_provide)
+  engine/operations/consume    equivalence_check.py, difference_display.py
+  engine/compare               api.is_equivalent, reading/chunk_pipe.py
+                               (already async, reader-fed -- unchanged)
+  engine/operations/run        multi_execute.py (a session's sinks, M-6)
+  engine/pype                  where a pype owns a choice's stdout
+  book                         Execution, fig-ways-to-end
+
+------------------------------------------------------------------------------
+MEASURED (aef56cc)
+------------------------------------------------------------------------------
+  M-1  stage_execute.supply reads stdout to EOF ('read_all'), then
+       awaits the process record; stderr likewise.
+  M-2  core._provide runs execute, THEN canonicalise (pype), and returns
+       whole texts; equivalence_check._compare runs after provision.
+  M-3  So stdout is compared only after the process ended. The only line
+       taken as it arrives is the tap 'on_raw_line' (E-83), display only
+       (hwut.play).
+  M-4  compare is built for streams: 'is_equivalent' takes readers,
+       'reading/chunk_pipe.py' is an async producer over a line stream.
+       The run does not feed it one.
+  M-5  (287fc0c) 'fast_fail' stops NO process and is no word a user can
+       say: it is a field of the consumer's own configuration
+       (equivalence_check.py), "after the first red SUBJECT judge no
+       further subject". No header, no hwut.conf, no switch knows it.
+  M-6  (287fc0c) A SESSION DELIVERS NO STREAM: where one application
+       serves its choices (multi_execute.py), each choice's stdout goes
+       into a sink FILE ('TMP/session/<file>--<choice>.out') and is read
+       after 'done <choice>'. Nothing of it arrives while it runs.
+  M-7  (287fc0c) 'is_equivalent' stops READING at the first difference
+       ("consumes no further input"). C-1's record for OUT/ must read
+       on by itself.
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+The compare engine was designed to judge stdout while the program runs; the
+run never wired it so. Comparing as it arrives is the design's own order:
+behaviour is judged where it appears. Extra files are different on purpose:
+a file the application may still rewrite is read once, at the end.
+
+------------------------------------------------------------------------------
+WHAT CHANGES (r)
+------------------------------------------------------------------------------
+  C-1  The run hands stdout to compare as a stream: each line read is fed
+       both to the subject reader of compare and to the record (OUT/).
+  C-2  While it runs, two watches stand side by side: the procsitter's
+       caps (as today) and the comparison of stdout.
+  C-3  After the end, unchanged in meaning: <hwut-end>, the exit status of
+       a whole stream, stderr, the extra files, then the verdict.
+  C-4  The verdict and its report are the same as today for every case:
+       only WHEN stdout is judged moves, not WHAT is judged. Proof: the
+       census moves nowhere (no GOOD changes).
+  C-5  OUT/ still holds the whole last output (accept, difference
+       display, hwut.play read it).
+
+------------------------------------------------------------------------------
+CONSEQUENCES
+------------------------------------------------------------------------------
+  K-1  A PYPE THAT OWNS STDOUT. The subject is the pype's output, not the
+       application's. It can be compared as it arrives only if the pype
+       emits as it reads. A pype that sorts or collects (the determinism
+       law's model) emits at its end: for those, the comparison waits for
+       the pype, as today.
+  K-2  CANONICALISATION, line by line, must hold for a stream (no stage
+       that needs the whole text before its first line).
+  K-4  A SESSION (M-6). The comparison while it runs needs the sink read
+       as it grows, or another road for a session's stdout, or sessions
+       stay judged at each choice's end (o-4).
+  K-3  THE BOOK. fig-ways-to-end shows today's behaviour (caps watched
+       while running, everything else after the end). It is redrawn once
+       this is built and measured.
+
+------------------------------------------------------------------------------
+RULED
+------------------------------------------------------------------------------
+  o-1  ON THE FIRST DIFFERENCE, WHILE IT RUNS. Ruled 2026-12-16:
+         "beim vergleich, also association muss alles durchlaufen. bei
+          equivalenz tests kann beim ersten fehler abgebrochen werden."
+         "a good parameter for hwut.run '--abort-on-first-fail'"
+         "alles was mit FAIL endet soll den Lauf stoppen. laufende
+          prozesse versuchen zu stoppen. den user informieren about
+          attempt to terminate all processes. der sinn ist klar: ich
+          mache aenderungen und sobald etwas schiefgeht brauch ich nicht
+          weiter testen, wenn ich alles perfekt anstrebe."
+       So: the ASSOCIATION (the display of a difference) always sees the
+       whole output; the EQUIVALENCE test may stop at the first
+       difference. Without the switch the process runs to its end and
+       OUT/ stays whole. With 'hwut.run --abort-on-first-fail' the first
+       task that ends '[FAIL]' ends the RUN: what runs is stopped, what
+       waits is not started, neither booked, the user told (run O-70,
+       built). The recommendation's "with 'fast_fail'" fell with M-5.
+       STILL TO BUILD, with C-1 .. C-5: under the switch, the case that
+       differs is itself stopped at its first difference, not at its
+       end.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+  o-2  A PYPE THAT DOES NOT STREAM (K-1).
+        (a) the comparison waits for the pype, silently   <- recommended
+        (b) hwut says so once (a NOTE), so the author knows it is judged
+            at the end
+  o-4  A SESSION'S STDOUT IS A FILE, NOT A STREAM (M-6, K-4).
+        (a) the sink file is read as it grows (hwut follows it)
+            cost: polling a file; the application's buffering decides
+            when a line can be seen
+        (b) a session's choices stay judged at each choice's end; only
+            the plain road compares while running
+            cost: two behaviours, by how the test is written
+        (c) the session protocol changes: stdout comes over a pipe
+            cost: every language's runner library changes

@@ -233,7 +233,7 @@ class RunCollector:
         elif kind == "tree-done":
             self.tree = {key: event.get(key) for key in
                          ("good", "fail_n", "skip_n", "not_run_n",
-                          "unrun_n")}
+                          "unrun_n", "aborted_n")}
 
     def document(self, exit_code, revision_name=None, root="."):
         """RETURN: dict, the run as the contract's structure. A plain

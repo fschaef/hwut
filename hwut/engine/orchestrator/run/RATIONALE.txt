@@ -2504,3 +2504,51 @@ GRAVEYARD 77 as the platform's word (intend/26 o-36, o-49; operations
           (o-2 (b): a protocol by another number). Asking after the
           booking (b1): the case that shows the loss stays booked
           against the software. A check after every case (c).
+
+
+O-70  '--abort-on-first-fail': THE FIRST FAILURE ENDS THE RUN
+      (2026-12-16; intend/57 o-1. Ruled 2026-12-16: "a good parameter
+       for hwut.run '--abort-on-first-fail'" -- "alles was mit FAIL
+       endet soll den Lauf stoppen. laufende prozesse versuchen zu
+       stoppen. den user informieren about attempt to terminate all
+       processes. der sinn ist klar: ich mache aenderungen und sobald
+       etwas schiefgeht brauch ich nicht weiter testen, wenn ich alles
+       perfekt anstrebe.")
+----------------------------------------------------------------------------
+PROBLEM   A run always went to its last case. Who changes the software
+          and wants everything green learns nothing from the cases after
+          the first red one, and waits for them.
+DECISION  'hwut.run --abort-on-first-fail': the first task said FAILED
+          -- a case, a build, a deploy, a frame; never a '[SKIP]' -- ends
+          the run.
+            said where it happens   NOTE: '--abort-on-first-fail':
+                                    '<task>' in '<directory>' failed --
+                                    the run ends here; trying to stop
+                                    <n> running task(s) and their
+                                    processes.
+            what runs               its chunk is cancelled, as where the
+                                    run is interrupted: the processes
+                                    are ended; its START is closed
+                                    'END ... [SKIP]' (O-44); not booked
+            what waits              withdrawn: no line, not booked; a
+                                    directory that never began does not
+                                    begin and is not in the closing tree
+            a platform's SHUTDOWN   still runs
+            counted                 among 'skip'; 'tree-done' carries
+                                    'aborted_n', the NOTE after RESULTS
+                                    says it
+            exit                    1 -- a failure was met
+          The scheduler's part is 'CWorkflowScheduler.abort(keep)'; the
+          failing chunk takes no further task (a living application's
+          later choices are not run).
+          MEASURED: run test-abort-first-fail.py 'waiting', 'running'
+          (a case sleeping 60 s beside the failure: stopped, its process
+          gone, the run over in about a second), 'without'.
+COST      A case that ran beside the failure and would have been green
+          is stopped and unbooked. The cases of a remote host run on to
+          their end (their daemon is not told). What a build's failure
+          leaves unsupported is still said '[FAIL]' and booked, as
+          without the switch: it ended with the build.
+GRAVEYARD Stopping the failing case alone (the others run on: nothing
+          gained for the purpose). Stopping the run but letting what
+          runs finish (the wait the switch exists to end).

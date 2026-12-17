@@ -71,7 +71,14 @@ KIND_DB = {
                                                      #  build or deploy
                                                      #  broke, '--lenient'
                                                      #  (spec/50 D-9)
-                                                     "unrun_n": int}),
+                                                     "unrun_n": int,
+                                                     #  the run ended at
+                                                     #  its first failure
+                                                     #  ('--abort-on-first-
+                                                     #  fail', run O-70):
+                                                     #  cases stopped or
+                                                     #  never started
+                                                     "aborted_n": int}),
     #  A BUBBLE NOT RUN HERE (spec/42 section 6, rulings 13, 21): no
     #  platform both specified and required ('available'), or the one
     #  that is cannot be reached ('reachable'). Nothing of it is counted.
@@ -154,6 +161,9 @@ _FIELD_TEXT_DB = {
     "unrun_n":        "how many cases were NOT EXECUTED because their "
                       "build or deploy broke and '--lenient' names that "
                       "stage -- unbooked, among 'skip_n' (spec/50 D-9)",
+    "aborted_n":      "the run ended at its first failure ('--abort-on-"
+                      "first-fail'): how many cases were stopped or never "
+                      "started -- unbooked, among 'skip_n' (run O-70)",
     "not_run_n":      "how many test directories no platform took -- "
                       "not run, said once in the closing numbers "
                       "(intend/45 R-6)",

@@ -1,0 +1,9 @@
+$ hwut.run --jobs=1 --deterministic   [exit 1]
+    END   test-a.sh .................................................... [OK]
+    END   test-c.sh .................................................... [OK]
+    END   test-b.sh .................................................. [FAIL]
+    RESULTS: 2 ok, 1 fail
+    book: test-a.sh true ok
+    book: test-b.sh false not-equivalent-with-nominal
+    book: test-c.sh true ok
+<hwut-end>

@@ -1,0 +1,2 @@
+'hwut.run --abort-on-first-fail' ends the run at the first task that ends '[FAIL]': a NOTE says so where it happens, every task still running is told to stop with its processes and closes 'END ... [SKIP]', what waited is not started; neither is booked, they count as 'skip', one NOTE after RESULTS, exit 1.
+run RATIONALE O-70.

@@ -42,6 +42,7 @@ STDERR {
                     [--faster-than=<sec>] [<file-glob> [choice-glob]...]
                     [--no-store] [--timing] [--jobs=<n>] [--strategy=<name>]
                     [--deterministic] [--lenient=<stage[,stage]>]
+                    [--abort-on-first-fail]
                     [-v|--verbose|--plain|--quiet|--silent] [--colour|--no-colour]
                     [--show-timing] [--show-jobs] [--show-details]
                     [--no-failure-summary] [--brief] [--log <file>]

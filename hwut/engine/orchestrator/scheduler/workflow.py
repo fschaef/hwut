@@ -121,6 +121,9 @@ class CWorkflowScheduler:
         self.broke         = broke
         self.job_db        = dict(job_db or {})
         self.bound_of      = bound_of or (lambda key: None)
+        #  'abort': which PENDING tasks still run (None: no abort).
+        self._abort_keep   = None
+        self._task_set     = set()
 
     async def run(self, plan):
         """
@@ -137,7 +140,7 @@ class CWorkflowScheduler:
         dispatched = []
         rank_db    = _rank_db(plan)
         rank_of    = rank_db.__getitem__
-        task_set   = set()              # asyncio.Task, one per chunk
+        task_set   = self._task_set     # asyncio.Task, one per chunk
         held_db    = {}                 # asyncio.Task -> the CBudget of
                                         # its platform it holds
         busy_set   = set()              # chunk keys with a chunk running
@@ -147,6 +150,16 @@ class CWorkflowScheduler:
             #  member of an exclusion set withdraws admission from the
             #  others.
             settle_f = False
+            if self._abort_keep is not None:
+                #  THE RUN ENDS HERE ('abort'): what has not started is
+                #  withdrawn, but what the keeper holds back.
+                for key in list(state.state_db):
+                    #  (asked NOW: one may have gone with an earlier one)
+                    if state.state_db[key] is not E_TaskState.PENDING:
+                        continue
+                    if self._abort_keep(plan.node(key)):         continue
+                    self._withdraw(plan, state, key)
+                    settle_f = True
             while self.budget.free_f():
                 ready_tuple = tuple(
                     key for key in state.ready()
@@ -273,6 +286,28 @@ class CWorkflowScheduler:
                 self.notify("withdrawn", node=plan.node(name))
         return tuple(withdrawn)
 
+    def abort(self, keep):
+        """
+        RETURN: int, the number of OTHER chunks at work that were told
+                to stop.
+
+        THE RUN ENDS: every other chunk at work is cancelled -- its
+        dispatcher ends its processes as it does where the run is
+        interrupted -- and its open tasks are withdrawn; the chunk that
+        calls (from its own 'notify') takes no further task; every
+        PENDING task for which 'keep(node)' is False is withdrawn before
+        the next start. What 'keep' holds back (a platform's SHUTDOWN)
+        still runs. One 'withdrawn' notification each.
+        """
+        self._abort_keep = keep
+        own       = asyncio.current_task()
+        running_n = 0
+        for task in self._task_set:
+            if task.done() or task is own: continue
+            task.cancel()
+            running_n += 1
+        return running_n
+
     def _withdraw(self, plan, state, key):
         """
         RETURN: None. The task of 'key' is WITHDRAWN, and what it
@@ -306,10 +341,10 @@ class CWorkflowScheduler:
             dispatched.append(pending[0])
             self.notify("started", node=plan.node(pending[0]))
 
-        error = None
+        error    = None
+        iterator = dispatcher.run(tuple(plan.node(key) for key in chunk))
         try:
-            async for record in dispatcher.run(
-                                    tuple(plan.node(key) for key in chunk)):
+            async for record in iterator:
                 key = name_db.get(record.name)
                 assert key in pending, \
                        "the dispatcher answered a record for '%s', which " \
@@ -323,11 +358,31 @@ class CWorkflowScheduler:
                     self.notify("ended", node=plan.node(target),
                                 state=state.state(target), cause=key,
                                 record=None)
+                if self._abort_keep is not None:
+                    #  THE RUN ENDED WITH THIS RECORD OR BESIDE IT
+                    #  ('abort'): the chunk takes no further task.
+                    close = getattr(iterator, "aclose", None)
+                    if close is not None: await close()
+                    for key in list(pending):
+                        if state.state(key) is E_TaskState.RUNNING:
+                            self._withdraw(plan, state, key)
+                    busy_set.discard(chunk_key)
+                    progress.set()
+                    return
                 announce()
                 progress.set()
             assert not pending, \
                    "the dispatcher of '%s' answered no record" \
                    % plan.node(pending[0]).name()
+        except asyncio.CancelledError:
+            #  'abort' stopped this chunk; anybody else's cancel goes up.
+            if self._abort_keep is None: raise
+            busy_set.discard(chunk_key)
+            for key in list(pending):
+                if state.state(key) is E_TaskState.RUNNING:
+                    self._withdraw(plan, state, key)
+            progress.set()
+            return
         except Exception as raised:                     # noqa: BLE001
             error = raised
         busy_set.discard(chunk_key)

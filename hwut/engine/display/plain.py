@@ -1214,7 +1214,7 @@ class CPlainFlow(CRunReportReceiver):
                           key=lambda p: (rank.get(p[1][0], -1), p[0]))]
 
     def on_tree_done(self, when, good, fail_n, meta_n=0, skip_n=0,
-                     not_run_n=0, unrun_n=0):
+                     not_run_n=0, unrun_n=0, aborted_n=None):
         """RETURN: None. The stream's own closing word, held for the
         tail; a line in the VERBOSE tier alone. 'skip_n' is what the
         wish did not want; 'meta_n' what the standard label hid --
@@ -1229,6 +1229,9 @@ class CPlainFlow(CRunReportReceiver):
         self.not_run_n = not_run_n or 0
         #  NOT EXECUTED UNDER '--lenient' (spec/50 D-9): said in a NOTE.
         self.unrun_n = unrun_n or 0
+        #  THE RUN ENDED AT ITS FIRST FAILURE (run O-70): None where it
+        #  did not; else the cases stopped or never started.
+        self.aborted_n = aborted_n
         if self.tier is not E_Tier.VERBOSE: return
         self._line(when, "TREE ", self.ink.bold("TREE "),
                    "done, %d failure(s)" % fail_n,
@@ -1291,10 +1294,13 @@ class CPlainFlow(CRunReportReceiver):
             return any(bubble == "." or directory == bubble
                        or str(directory).startswith(bubble + "/")
                        for bubble in self.not_run_db)
+        #  A RUN ENDED AT ITS FIRST FAILURE (run O-70) leaves directories
+        #  announced and never begun: its NOTE counts their cases.
+        aborted_f = getattr(self, "aborted_n", None) is not None
         return [directory for directory in self.dir_order
                 if directory in self.verdict_db
                 or directory in self.dir_good_db
-                or not unrun_bubble_f(directory)]
+                or not (aborted_f or unrun_bubble_f(directory))]
 
     def _directory_tree(self):
         """
@@ -1667,6 +1673,10 @@ class CPlainFlow(CRunReportReceiver):
         if getattr(self, "unrun_n", 0):
             write("NOTE: %i case(s) not executed, not booked: their build "
                   "or deploy failed ('--lenient')." % self.unrun_n)
+        if getattr(self, "aborted_n", None) is not None:
+            write("NOTE: the run ended at its first failure "
+                  "('--abort-on-first-fail'): %i case(s) not run, not "
+                  "booked." % self.aborted_n)
         said = set()
         for name, step, failure, text, log in self.platform_failure_list:
             if (name, step, failure) in said: continue

@@ -1,4 +1,4 @@
-# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2307
+# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2308
 reqif_id ; (feature)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2305,3 +2305,4 @@ HWUT-2303 ; services.wish.untested
 HWUT-2304 ; test_writing_support.python.fixture_root
 HWUT-2305 ; engine.orchestrator.run.no_exit_status_reserved
 HWUT-2306 ; engine.orchestrator.run.platform_lost_unbooked
+HWUT-2307 ; engine.orchestrator.run.abort_on_first_fail
