@@ -2306,3 +2306,8 @@ HWUT-2304 ; test_writing_support.python.fixture_root
 HWUT-2305 ; engine.orchestrator.run.no_exit_status_reserved
 HWUT-2306 ; engine.orchestrator.run.platform_lost_unbooked
 HWUT-2307 ; engine.orchestrator.run.abort_on_first_fail
+HWUT-2308 ; auxiliary.command_without_shell
+HWUT-2309 ; auxiliary.command_resolved_by_hwut
+HWUT-2310 ; auxiliary.env_block_of_root
+HWUT-2311 ; engine.orchestrator.run.handler_runs_its_commands
+HWUT-2312 ; engine.procsitter.watchdog_stands_in_for_kernel_caps

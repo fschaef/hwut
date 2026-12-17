@@ -1,0 +1,13 @@
+## git rev-parse HEAD
+    ['git', 'rev-parse', 'HEAD']
+##   python3   adm/revision.py  
+    ['python3', 'adm/revision.py']
+## tool "a b" 'c d' e"f g"h
+    ['tool', 'a b', 'c d', 'ef gh']
+## C:\tools\x.exe "C:\Program Files\y" -v
+    ['C:\\tools\\x.exe', 'C:\\Program Files\\y', '-v']
+## tool ${TOOLS}/bin --name=${HWUT_TEST} '${TOOLS}'
+    ['tool', 'my tools/bin', '--name=t.sh', 'my tools']
+## tool ${EMPTY} end
+    ['tool', '', 'end']
+<hwut-end>

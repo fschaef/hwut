@@ -134,8 +134,8 @@ def fixture(entry_command="true"):
     put(test, "hwut.conf",
         'hwut {\n'
         '    ignore   = ["Makefile", "strip_noise.py"]\n'
-        '    on_entry = "%s"\n'
-        '    on_exit  = "true"\n'
+        '    on_entry = "$(%s)"\n'
+        '    on_exit  = "$(true)"\n'
         '    dependency { "test-m.sh" = ["required.dat"] }\n'
         '}\n' % entry_command)
     put(test, "test-ok.sh",
@@ -438,9 +438,9 @@ def test_chunk():
 
         async def all_of():
             answer = []
-            for node in (CTask.frame("suite/TEST", "on_entry", "true"),
+            for node in (CTask.frame("suite/TEST", "on_entry", "$(true)"),
                          CTask.frame("suite/TEST", "on_exit",
-                                         "exit 3"),
+                                         "$(sh -c 'exit 3')"),
                          node_db["test-ok.sh"],
                          node_db["test-diff.sh"]):
                 answer.append((node,) + await one(node))

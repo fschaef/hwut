@@ -1,0 +1,13 @@
+## './setup.sh'
+    [(False, './setup.sh')]
+## '$(make -s fixture.exe)'
+    [(True, 'make -s fixture.exe')]
+## '$(make -s fixture.exe) $(./fixture.exe open)'
+    [(True, 'make -s fixture.exe'), (False, ' '), (True, './fixture.exe open')]
+## 'r$( git rev-parse HEAD )-x'
+    [(False, 'r'), (True, 'git rev-parse HEAD'), (False, '-x')]
+## ''
+    []
+## '$(never closed'
+    REFUSED: '$(never closed': a '$(' is never closed
+<hwut-end>

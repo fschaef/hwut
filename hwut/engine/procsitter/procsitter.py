@@ -26,9 +26,10 @@ DESCRIPTION
        Dependencies: stdlib + psutil. Degradable: without psutil the
        memory and pid-count caps cannot be enforced and are REPORTED
        in ProcsitterResult.unenforced -- never silently ignored. On
-       platforms without the 'resource' module (Windows) the CPU-time
-       and file-size caps are likewise reported as unenforced; the
-       wall-clock cap works everywhere.
+       platforms without the 'resource' module (Windows) the WATCHDOG
+       stands in for the kernel's CPU-time and file-size caps
+       (intend/59 N-8): at its poll period, and once more when the
+       call has ended. The wall-clock cap works everywhere.
 
 MECHANISMS
        preexec hook     os.setsid (own process group) + rlimits for
@@ -63,6 +64,7 @@ ______________________________________________________________________________
 """
 import asyncio
 import atexit
+import math
 import os
 import shutil
 import signal
@@ -79,6 +81,7 @@ from   typing      import Awaitable, Callable, Optional, Sequence
 #  keeps standing wherever it is already written.
 from   ..configuration.procsitter import ProcsitterConfig        # noqa: F401
 from   .capability    import capability_db
+from   ...auxiliary   import command as command_line
 
 try:                import resource
 except ImportError: resource = None      # e.g. Windows
@@ -297,6 +300,23 @@ class Procsitter:
             return ProcsitterResult(E_Containment.FAIL_DISK_SPACE_LOW, None,
                                     0.0, None, None, unenforced)
 
+        #  THE PROGRAM IS RESOLVED BY hwut (intend/59 N-4, R-6), the one
+        #  resolver of 'auxiliary/command.py': a bare name by 'env.path',
+        #  then the PATH the call runs under. A name holding a separator
+        #  is the system's on POSIX, which takes it from 'work_dir' as
+        #  the resolver does; Windows takes it from the PARENT's
+        #  directory, so there it is resolved here. Nothing found: the
+        #  launch fails as it did, attributed below.
+        command = [str(word) for word in command]
+        bare_f  = os.sep not in command[0] and not (os.altsep
+                                                    and os.altsep in command[0])
+        if bare_f or os.name == "nt":
+            program = command_line.resolve(
+                          command[0], str(self.work_dir),
+                          path=(env_overlay or {}).get("PATH"))
+            if program is not None:
+                command = [program] + list(command[1:])
+
         try:
             process = await asyncio.create_subprocess_exec(
                 *command,
@@ -420,6 +440,30 @@ class Procsitter:
 
     # ------------------------------------------------------- result shaping
 
+    def _late_cause(self, state, cpu, standing_before):
+        """
+        RETURN: E_Containment, the cap a call that ENDED BY ITSELF is
+                    found past, where the watchdog stands in for the
+                    kernel (no 'resource', intend/59 N-8): cpu time,
+                    then the size of a file it created;
+                None, where the kernel holds the caps, or none is passed.
+        THE POLL IS NOT THE KERNEL: a call may pass a cap and end
+        between two samples. It is then said to have passed it -- a cap
+        that caps late, never one that lets a call through unnamed.
+        """
+        if resource is not None: return None
+        cpu_cap = self.config.max_cpu_time_sec
+        used    = max(cpu or 0.0, state.cpu_time_sec or 0.0)
+        if cpu_cap is not None and used >= math.ceil(cpu_cap):
+            return E_Containment.FAIL_CPU_TIME_EXCEEDED
+        size_cap = self.config.max_file_size_mb
+        if size_cap is not None:
+            largest = [0]
+            self._disk_usage_mb(standing_before, largest)
+            if largest[0] > size_cap * 1024 * 1024:
+                return E_Containment.FAIL_FILE_SIZE_EXCEEDED
+        return None
+
     def _make_result(self, returncode, state, wall, cpu, unenforced,
                      stderr_last_100_lines, standing_before=frozenset()):
         """
@@ -429,8 +473,11 @@ class Procsitter:
                 process's own exit: OK_COMPLETED (0) or FAIL_COMPLETED
                 (nonzero, incl. death by signal).
         """
+        late = self._late_cause(state, cpu, standing_before)
         if state.cause is not None:
             containment, exit_code = state.cause, None
+        elif late is not None:
+            containment, exit_code = late, None
         elif resource is not None and returncode == -signal.SIGXCPU:
             containment, exit_code = E_Containment.FAIL_CPU_TIME_EXCEEDED, None
         elif resource is not None and returncode == -signal.SIGXFSZ:
@@ -667,8 +714,32 @@ class Procsitter:
                         state.set_cause(E_Containment.FAIL_PIDS_EXCEEDED)
                         await self._kill_ladder(process)
                         return
+                    #  THE KERNEL'S CAP, STOOD IN FOR (intend/59 N-8):
+                    #  where 'resource' is absent no RLIMIT_CPU was set,
+                    #  and the group's sampled cpu time is the cap's
+                    #  measure -- rounded up as the rlimit is.
+                    if resource is None \
+                       and self.config.max_cpu_time_sec is not None \
+                       and state.cpu_time_sec is not None \
+                       and state.cpu_time_sec \
+                           >= math.ceil(self.config.max_cpu_time_sec):
+                        state.set_cause(E_Containment.FAIL_CPU_TIME_EXCEEDED)
+                        await self._kill_ladder(process)
+                        return
                 if tick % _DISK_POLL_EVERY == 0:
-                    usage_mb = self._disk_usage_mb(state.standing_before)
+                    largest  = [0]
+                    usage_mb = self._disk_usage_mb(state.standing_before,
+                                                   largest)
+                    #  RLIMIT_FSIZE, STOOD IN FOR (intend/59 N-8): the
+                    #  largest file the call created, off the same walk.
+                    if resource is None and usage_mb is not None \
+                       and self.config.max_file_size_mb is not None \
+                       and largest[0] > self.config.max_file_size_mb \
+                                        * 1024 * 1024:
+                        state.set_cause(
+                            E_Containment.FAIL_FILE_SIZE_EXCEEDED)
+                        await self._kill_ladder(process)
+                        return
                     if usage_mb is not None:
                         state.peak_disk_mb = max(state.peak_disk_mb or 0.0,
                                                  usage_mb)
@@ -730,7 +801,7 @@ class Procsitter:
                     rss_byte += proc.memory_info().rss
         return rss_byte / (1024.0 * 1024.0)
 
-    def _disk_usage_mb(self, standing_before=frozenset()):
+    def _disk_usage_mb(self, standing_before=frozenset(), largest=None):
         """
         RETURN: float, allocated megabytes THE CALL HOLDS -- its scratch
                        ground whole, and what it created under the work
@@ -741,6 +812,11 @@ class Procsitter:
                        addresses); platforms without st_blocks
                        (Windows) fall back to st_size.
                 None,  if the work dir cannot be walked.
+
+        'largest', where given, is a one-element list: on return it
+        holds the size in bytes ('st_size': what was WRITTEN, as
+        RLIMIT_FSIZE counts) of the largest FILE among what the call
+        holds -- the watchdog's stand-in for the file-size cap.
 
         THE CALL'S OWN, NOT THE DIRECTORY'S (D-24). MEASURED 2026-10-19:
         the whole work dir was summed -- 'GOOD/', 'OUT/', every sibling's
@@ -771,6 +847,18 @@ class Procsitter:
                                 if not under_work_f \
                                    or shown not in standing_before:
                                     total_byte += allocated(st)
+                                    if largest is not None \
+                                       and entry.is_file(
+                                               follow_symlinks=False):
+                                        #  MEASURED 2026-12-17 on
+                                        #  windows-latest: the directory
+                                        #  entry's size stands still
+                                        #  while the file is written;
+                                        #  the file itself is asked.
+                                        if os.name == "nt":
+                                            st = os.stat(entry.path)
+                                        largest[0] = max(largest[0],
+                                                         st.st_size)
                                 if entry.is_dir(follow_symlinks=False):
                                     stack.append(entry.path)
         except OSError:

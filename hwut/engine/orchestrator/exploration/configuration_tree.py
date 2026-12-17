@@ -451,6 +451,7 @@ class DirectorySpec:
     feature_source:  str | None = None   # 'features.source': spec/47 1.1
     get_data:        object     = None   # CGetData: intend/53 V-4, V-19
     sign:            dict       = None   # 'record', 'verify': intend/53 V-23
+    env:             dict       = None   # 'path', variables: intend/59 N-5
     position:        Position   = None
 
 
@@ -459,8 +460,8 @@ class CGetData:
     """'get_data { }' of the root's 'HWUT_ROOT/setup.conf' (intend/53 V-4):
     how the project's configuration management is ASKED -- hwut knows no
     CM system. 'revision' and 'local_changes_detect' are each either a
-    fixed value or '$( <command line> )', run by 'bash -c' where the
-    'HWUT_ROOT/' directory stands; 'local_changes_hint' is prose, the CM's
+    fixed value or '$( <command line> )', started without a shell where
+    the 'HWUT_ROOT/' directory stands; 'local_changes_hint' is prose, the CM's
     own words, never run."""
     revision:             str
     local_changes_detect: str

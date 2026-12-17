@@ -9,15 +9,23 @@ PURPOSE: THE DIRECTORY'S HANDLERS, CALLED ONE WAY -- by 'hwut.run' (the
                                     'HWUT_TEST' and 'HWUT_CHOICE' ('' for
                                     none)
 
-Each runs as 'bash -c <command>' in the directory: the command line is
-the author's, and the two variables expand in it where it names them --
-'on_before_test = "./check.sh $HWUT_TEST $HWUT_CHOICE"'.
+A HANDLER IS A STRING, and what runs is its '$( <command line> )'
+(intend/59 N-7), each started in the directory WITHOUT A SHELL
+('auxiliary/command.py'), one after the other; the first that does not
+exit 0 ends the handler. The two variables expand where the line names
+them, and stand in the command's environment --
+
+    on_entry       = "$(make -s fixture.exe) $(./fixture.exe open)"
+    on_before_test = "$(./fixture.exe check ${HWUT_TEST} ${HWUT_CHOICE})"
+
+A handler stating no '$( )' is a string: nothing runs, and that is said.
 
 EVERY HANDLER IS SUPERVISED (B-17): under the directory's 'script_caps'
 ('adapter.script_config_of'). An end other than exit 0 is no verdict
 (E-158): the caller says it, and the tests run.
 ______________________________________________________________________________
 """
+from ....auxiliary      import command as command_line
 from ...procsitter.api import Procsitter
 from .adapter          import script_config_of
 
@@ -37,22 +45,46 @@ def helper_env(app, choice):
 
 async def run(directory_spec, directory, command, env=None):
     """
-    RETURN: None, the handler 'command' ran to exit 0 -- 'bash -c' in
-                  'directory', supervised, 'env' overlaid;
-            str, how it ended else -- 'exited <n>', its last stderr
-                 line beside ('exited <n> -- <line>'), or 'ended: <how>'
-                 where the supervisor ended it.
+    RETURN: None, every '$( <command line> )' of the handler 'command'
+                  ran to exit 0 -- in 'directory', in order, supervised,
+                  no shell, 'env' overlaid and expanding as '${NAME}';
+            str, how it ended else -- 'exited <n>', the last stderr
+                 line beside ('exited <n> -- <line>'); 'ended: <how>'
+                 where the supervisor ended it; 'refused: <why>' where
+                 a line cannot be started as stated; "states no '$( )':
+                 nothing ran" where the handler is a string alone.
     """
+    def refused(refusal):
+        return "refused: %s" % " ".join(part.strip() for part
+                                        in str(refusal).splitlines())
+    try:
+        line_list = command_line.command_list(command)
+    except command_line.CommandRefused as refusal:
+        return refused(refusal)
+    if not line_list: return "states no '$( )': nothing ran"
+    #  SYNTAX BEFORE ANY EFFECT: a handler one of whose lines cannot be
+    #  started as stated runs none of them. A program is RESOLVED only
+    #  when its turn comes -- an earlier line may have built it.
+    try:
+        for line in line_list: command_line.word_list(line)
+    except command_line.CommandRefused as refusal:
+        return refused(refusal)
     procsitter = Procsitter(script_config_of(directory_spec, env),
                             work_dir=directory)
-    record = await procsitter.run(["bash", "-c", command])
-    name   = record.containment.name
-    if name == "OK_COMPLETED" and record.exit_code == 0: return None
-    if name in ("OK_COMPLETED", "FAIL_COMPLETED"):
-        #  WHY, where the script said it: its last line on stderr.
-        said = [line.strip() for line in
-                (getattr(record, "stderr_last_100_lines", "") or "")
-                .splitlines() if line.strip()]
-        reason = (" -- %s" % said[-1][:100]) if said else ""
-        return "exited %s%s" % (record.exit_code, reason)
-    return "ended: %s" % name[len("FAIL_"):].lower().replace("_", " ")
+    for line in line_list:
+        try:
+            argv = command_line.argv(line, str(directory), call_db=env)
+        except command_line.CommandRefused as refusal:
+            return refused(refusal)
+        record = await procsitter.run(argv)
+        name   = record.containment.name
+        if name == "OK_COMPLETED" and record.exit_code == 0: continue
+        if name in ("OK_COMPLETED", "FAIL_COMPLETED"):
+            #  WHY, where the script said it: its last line on stderr.
+            said = [text.strip() for text in
+                    (getattr(record, "stderr_last_100_lines", "") or "")
+                    .splitlines() if text.strip()]
+            reason = (" -- %s" % said[-1][:100]) if said else ""
+            return "exited %s%s" % (record.exit_code, reason)
+        return "ended: %s" % name[len("FAIL_"):].lower().replace("_", " ")
+    return None

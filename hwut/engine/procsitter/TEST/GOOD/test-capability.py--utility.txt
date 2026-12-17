@@ -9,13 +9,14 @@ darwin  (the common row)
     max_memory_mb      psutil    pip install psutil
     max_pids           psutil    pip install psutil
 windows
+    max_cpu_time_sec   psutil    pip install psutil
     max_memory_mb      psutil    pip install psutil
     max_pids           psutil    pip install psutil
 windows, psutil present -- 'resource' does not exist there
     file_handle_max_n      NOT
-    max_cpu_time_sec       NOT
+    max_cpu_time_sec       watched
     max_disk_mb            watched
-    max_file_size_mb       NOT
+    max_file_size_mb       watched
     max_memory_mb          watched
     max_output_gap_sec     watched
     max_pids               watched

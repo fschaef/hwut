@@ -2552,3 +2552,32 @@ COST      A case that ran beside the failure and would have been green
 GRAVEYARD Stopping the failing case alone (the others run on: nothing
           gained for the purpose). Stopping the run but letting what
           runs finish (the wait the switch exists to end).
+
+O-71  A HANDLER IS A STRING; WHAT RUNS IS ITS '$( )', WITHOUT A SHELL
+      (2026-12-17; intend/59 N-7. Ruled 2026-12-17: "das mit den on_entry
+       etc. soll auch $(...) verwenden" -- "ein handler ohne $(...) ist
+       eben einfach nur ein String. Das was aus $(..) ist auch ein
+       String" -- several '$( )' in one handler, in order: "Ja".
+       Amends E-204, E-207 in 'bash -c'.)
+----------------------------------------------------------------------------
+PROBLEM   The four handlers ran as 'bash -c <command>'. hwut presupposes
+          no bash (auxiliary RATIONALE-command C-1).
+DECISION  'directory_script.run': each '$( <command line> )' of the
+          handler is started by 'auxiliary/command', supervised, in the
+          directory, in order; the first that does not exit 0 ends the
+          handler. '${HWUT_TEST}', '${HWUT_CHOICE}' expand in the line
+          and stand in the environment. What the commands print is not
+          used.
+            no '$( )'             "states no '$( )': nothing ran", said
+                                  as a frame that did not end well
+            a line that cannot    'refused: <why>', said the same way;
+            be started as stated  the syntax of ALL lines is read before
+                                  the first runs, a program is resolved
+                                  when its turn comes -- an earlier line
+                                  may have built it
+COST      Every handler of the tree moved: 73 lines got '$( )', 36
+          '${HWUT_...}', 9 'a && b' became '$(a) $(b)'. A handler in the
+          old spelling runs NOTHING, and says so.
+GRAVEYARD - A list of '$( )' as the handler's value: a second form.
+          - One command per handler, a script for two: nine handlers of
+            the tree would each need a two-line script.

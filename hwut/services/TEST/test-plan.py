@@ -233,7 +233,7 @@ def test_tree():
                      '= "linux", kind = "container", image = "hwut-dev", '
                      'tools = ["ghdl"] } ]\n}\n')
         page_db = {
-            "a/TEST/hwut.conf": 'hwut {\n    on_entry = "true"\n}\n',
+            "a/TEST/hwut.conf": 'hwut {\n    on_entry = "$(true)"\n}\n',
             "a/TEST/test-a.sh": '#! /bin/sh\n# @hwut { title = "a"  build '
                                 '= "make"  choices { one {} two {} } }\n',
             "a/TEST/Makefile":  "test-a:\n\ttrue\n",

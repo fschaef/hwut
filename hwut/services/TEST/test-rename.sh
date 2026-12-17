@@ -89,7 +89,7 @@ the_file() {
 
 fixture() {             # one app with two choices, run and accepted
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     { echo '#!/bin/bash'
       echo '# @hwut { title = "Two"  choices = ["one", "two"] }'
@@ -185,7 +185,7 @@ across)
 
 notes)
     fixture
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n    apps {\n        "test-app.sh" { title = "T"  choices = ["one", "two"] }\n    }\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    apps {\n        "test-app.sh" { title = "T"  choices = ["one", "two"] }\n    }\n}\n' \
         > tree/suite/TEST/hwut.conf
     echo "--- the application under the OLD name, a conf section naming it"
     ( cd tree/suite/TEST && $RENAME test-app.sh -to test-fresh.sh --dont-ask ) \

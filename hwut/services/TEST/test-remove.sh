@@ -95,7 +95,7 @@ print(Bookkeeper('tree/suite/TEST').tests())")"
 
 fixture() {             # <choice-line...> -- one app, run and accepted
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     { echo '#!/bin/bash'
       printf '%s\n' "$@"

@@ -35,7 +35,7 @@ STDOUT {
 STDERR {
     NOTE  frame scripts that did not end well (helpers, no verdict):
               gamma/TEST
-                  on_entry  exited 1  $ false
+                  on_entry  exited 1  $ $(false)
     NOTE: verdicts for revision=fixture
 }
 big-chunk-first: digest identical to linear: True

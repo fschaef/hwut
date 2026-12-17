@@ -1,0 +1,342 @@
+"""SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+______________________________________________________________________________
+
+PURPOSE: A COMMAND LINE hwut RUNS, WITHOUT A SHELL (intend/59 N-1 .. N-7).
+
+hwut starts programs; it never starts a shell to do so. What a line means
+is then the same on every operating system, and no system has to bring a
+shell for hwut's own sake.
+
+    "$( git rev-parse HEAD )"
+          |
+          |  1. split into words            quotes group; shell syntax
+          |                                 is refused, by its sign
+          |  2. '${NAME}' expanded          what hwut tells the call,
+          |                                 'env { }', the environment
+          |  3. first word resolved         'env.path', then PATH
+          v
+    [ "/usr/bin/git", "rev-parse", "HEAD" ]   started directly
+
+    hwut {
+        env { TOOLS = "${HOME}/tools"
+              path  = ["adm/tools", "${TOOLS}/bin"] }
+    }
+
+    project_env()      'env { }' of a root, read once per root and process
+    piece_list()       a string value cut at its '$( <command line> )'
+    argv()             a command line -> the argv hwut starts
+    resolve()          a program's name -> the file hwut starts
+    run()              a command line run to its end, output captured
+
+WHO NEEDS MORE than one program and its arguments writes
+'<interpreter> <script>' and sees to it that both are there (N-3).
+
+THE WORDS. Blanks separate; '"..."' and "'...'" group, the quotes fall.
+A backslash is a character -- a Windows path is written as it is. A
+'${NAME}' is expanded INSIDE its word, after the split: what a variable
+holds never becomes a second word, and never syntax.
+
+THE RESOLVING IS hwut'S OWN (N-4). MEASURED 2026-12-17 on windows-latest:
+'subprocess.run(["bash", ...])' started 'System32/bash.exe', the WSL
+placeholder, while PATH named Git's bash first -- that system searches
+its own directories before PATH, and takes a relative program from the
+PARENT's directory, not the one the command runs in.
+
+A SERVICE BELOW EVERY LAYER, as 'revision.py' beside it.
+______________________________________________________________________________
+"""
+import os
+import re
+import subprocess
+from dataclasses import dataclass
+
+from .         import hwut_hocon
+from .no_entry import ROOT_CONF_NAME
+
+#  SHELL SYNTAX, each sign by the name a refusal gives it. A word of a
+#  command line holds none of them outside '${NAME}'.
+_SHELL_SIGN_DB = {
+    "|": "a pipe", "&": "'&'", ";": "';'", "<": "a redirection",
+    ">": "a redirection", "(": "'('", ")": "')'", "`": "a backquote",
+    "$": "'$' outside '${NAME}'", "*": "a wildcard", "?": "a wildcard",
+}
+_VARIABLE_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+_COMMAND_OPEN = "$("
+_REMEDY = "'$( <interpreter> <script> )'"
+
+
+class CommandRefused(Exception):
+    """A command line that cannot be started as stated: its text is what
+    is wrong and the remedy, ready to stand behind 'REFUSED: '."""
+
+
+@dataclass(frozen=True, slots=True)
+class CEnv:
+    """'env { }' of a root: 'path_tuple' the directories searched before
+    PATH, absolute; 'variable_db' the project's variables, expanded."""
+    path_tuple:  tuple = ()
+    variable_db: dict  = None
+
+    def value(self, name, call_db=None):
+        """RETURN: str, what '${name}' stands for: what hwut tells the
+        call, else the project's variable, else the environment's; None,
+        where no one states it."""
+        if call_db and name in call_db:                   return call_db[name]
+        if self.variable_db and name in self.variable_db: return self.variable_db[name]
+        return os.environ.get(name)
+
+
+NO_ENV  = CEnv((), {})
+_ENV_DB = {}        # root -> CEnv: once per root and process
+_AT_DB  = {}        # directory -> CEnv of the root above it
+
+
+def expand(text, env=NO_ENV, call_db=None):
+    """
+    RETURN: str, 'text' with every '${NAME}' replaced by what it stands
+                 for ('CEnv.value')
+            raises CommandRefused, where a name is stated nowhere.
+    """
+    def value(match):
+        answer = env.value(match.group(1), call_db)
+        if answer is None:
+            raise CommandRefused("'${%s}' is stated nowhere -- not by hwut, "
+                                 "not in 'env { }' of %s, not in the "
+                                 "environment" % (match.group(1),
+                                                  ROOT_CONF_NAME))
+        return answer
+    return _VARIABLE_RE.sub(value, text)
+
+
+def word_list(line):
+    """
+    RETURN: list[str], the words of the command line 'line', quotes
+                 fallen, '${NAME}' still standing
+            raises CommandRefused, where the line holds shell syntax, a
+                 quote left open, or no word at all.
+    """
+    answer, word, quote, i = [], None, None, 0
+    while i < len(line):
+        c = line[i]
+        if quote is not None:
+            if c == quote: quote = None
+            else:          word += c
+        elif c in "\"'":
+            quote = c
+            if word is None: word = ""
+        elif c in " \t\n":
+            if word is not None: answer.append(word)
+            word = None
+        else:
+            match = _VARIABLE_RE.match(line, i) if c == "$" else None
+            if match is not None:
+                word = (word or "") + match.group(0)
+                i    = match.end()
+                continue
+            if c in _SHELL_SIGN_DB:
+                raise CommandRefused(
+                    "$ %s\n         %s is shell syntax -- hwut starts the "
+                    "program itself, no shell; for more: %s"
+                    % (line.strip(), _SHELL_SIGN_DB[c], _REMEDY))
+            word = (word or "") + c
+        i += 1
+    if quote is not None:
+        raise CommandRefused("$ %s\n         a quote (%s) is left open"
+                             % (line.strip(), quote))
+    if word is not None: answer.append(word)
+    if not answer:
+        raise CommandRefused("'$( )' names no program")
+    return answer
+
+
+def _candidate_list(path):
+    """RETURN: list[str], the files 'path' may name as a program: itself;
+    on Windows itself where it ends in an extension of PATHEXT, else
+    itself with each of them -- a file of another kind starts nothing
+    there, whatever its permissions say."""
+    if os.name != "nt": return [path]
+    extension_list = [e for e in os.environ.get(
+                          "PATHEXT", ".COM;.EXE;.BAT;.CMD").split(";") if e]
+    if os.path.splitext(path)[1].upper() in [e.upper()
+                                              for e in extension_list]:
+        return [path]
+    return [path + e for e in extension_list]
+
+
+def _program_f(path):
+    """RETURN: bool, True where 'path' is a file that can be started."""
+    return os.path.isfile(path) and os.access(path, os.X_OK)
+
+
+def resolve(name, cwd, env=None, path=None):
+    """
+    RETURN: str, the file hwut starts for the program 'name': a name
+                 holding a path separator taken from 'cwd'; a bare name
+                 searched in 'env.path_tuple' ('env { }' of the root
+                 above 'cwd' where None), then in 'path' (the PATH of
+                 this process where None), the first match
+            None, where nothing that can be started bears the name.
+    """
+    if env is None: env = env_at(cwd)
+    separator_f = os.sep in name or (os.altsep is not None
+                                     and os.altsep in name)
+    if separator_f or os.path.isabs(name):
+        for candidate in _candidate_list(os.path.join(cwd, name)):
+            if _program_f(candidate): return candidate
+        return None
+    if path is None: path = os.environ.get("PATH", os.defpath)
+    for directory in list(env.path_tuple) + path.split(os.pathsep):
+        if not directory: continue
+        for candidate in _candidate_list(os.path.join(directory, name)):
+            if _program_f(candidate): return candidate
+    return None
+
+
+def argv(line, cwd, env=None, call_db=None):
+    """
+    RETURN: list[str], what hwut starts for the command line 'line' run
+                 in 'cwd': the program's file, resolved, and its
+                 arguments, each '${NAME}' expanded
+            raises CommandRefused, where the line holds shell syntax, a
+                 '${NAME}' stated nowhere, or names no program found.
+    """
+    if env is None: env = env_at(cwd)
+    expanded = [expand(word, env, call_db) for word in word_list(line)]
+    program  = resolve(expanded[0], cwd, env)
+    if program is None:
+        raise CommandRefused(
+            "$ %s\n         '%s' is no program found -- searched: "
+            "'env.path' of %s, then PATH"
+            % (line.strip(), expanded[0], ROOT_CONF_NAME))
+    return [program] + expanded[1:]
+
+
+def piece_list(text):
+    """
+    RETURN: list[(bool, str)], the string value 'text' cut at its
+                 '$( <command line> )': (True, <command line>) for each,
+                 in order, (False, <text>) for what stands between
+            raises CommandRefused, where a '$(' is never closed.
+    A value without '$( )' is one piece of text: a string, nothing runs.
+    """
+    answer, i = [], 0
+    while True:
+        begin = text.find(_COMMAND_OPEN, i)
+        if begin == -1:
+            if text[i:]: answer.append((False, text[i:]))
+            return answer
+        end = text.find(")", begin)
+        if end == -1:
+            raise CommandRefused("'%s': a '$(' is never closed" % text)
+        if text[i:begin]: answer.append((False, text[i:begin]))
+        answer.append((True, text[begin + len(_COMMAND_OPEN):end].strip()))
+        i = end + 1
+
+
+def command_list(text):
+    """RETURN: list[str], the command lines of the '$( )' in the string
+    value 'text', in order; empty where it states none."""
+    return [piece for command_f, piece in piece_list(text) if command_f]
+
+
+def run(line, cwd, env=None, call_db=None, timeout=None, input=None):
+    """
+    RETURN: CompletedProcess, the command line 'line' run to its end in
+                 'cwd', no shell between: 'returncode', 'stdout',
+                 'stderr' (str)
+            raises CommandRefused, as 'argv';
+                   subprocess.TimeoutExpired, past 'timeout' seconds;
+                   OSError, where the system refuses the start.
+    """
+    return subprocess.run(argv(line, cwd, env, call_db), cwd=cwd,
+                          capture_output=True, text=True, input=input,
+                          timeout=timeout)
+
+
+def _env_fault(position, text):
+    """RETURN: CommandRefused, a fault of 'env { }' at 'position'."""
+    return CommandRefused("%s:%s: %s" % (ROOT_CONF_NAME, position, text))
+
+
+def project_env(root):
+    """
+    RETURN: CEnv, what 'hwut { env { } }' in '<root>/HWUT_ROOT/setup.conf'
+                 states -- 'path' as absolute directories (a relative
+                 entry counts from 'root'), every other key a variable --
+                 read ONCE per root and process; the empty one where the
+                 root states no 'env'
+            raises CommandRefused, where the file cannot be read, 'env'
+                 is no block, 'path' no list of strings, a variable no
+                 string, or a '${NAME}' in it is stated nowhere.
+    A variable may name the ones stated above it, and the environment's.
+    """
+    root = os.path.realpath(root)
+    if root in _ENV_DB: return _ENV_DB[root]
+    from .revision import root_block_entry
+    entry = root_block_entry(root, "env", CommandRefused)
+    if entry is None:
+        answer = NO_ENV
+    elif not isinstance(entry.node, hwut_hocon.ObjectNode):
+        raise _env_fault(entry.key_position, "TYPE: 'env' is a block: "
+                         "'env { path = [\"<directory>\"] }'")
+    else:
+        variable_db, path_entry = {}, None
+        for item in entry.node.entry_list:
+            if item.key == "path":
+                path_entry = item
+                continue
+            value = item.node.value \
+                    if isinstance(item.node, hwut_hocon.ScalarNode) else None
+            if not isinstance(value, str):
+                raise _env_fault(item.key_position,
+                                 "TYPE: 'env.%s' is a string" % item.key)
+            try:
+                variable_db[item.key] = expand(value, CEnv((), variable_db))
+            except CommandRefused as refusal:
+                raise _env_fault(item.key_position, "'env.%s': %s"
+                                 % (item.key, refusal))
+        path_list = []
+        if path_entry is not None:
+            node  = path_entry.node
+            value = [element.value for element in node.item_list
+                     if isinstance(element, hwut_hocon.ScalarNode)] \
+                    if isinstance(node, hwut_hocon.ListNode) else None
+            if value is None or len(value) != len(node.item_list) \
+               or any(not isinstance(v, str) for v in value):
+                raise _env_fault(path_entry.key_position,
+                                 "TYPE: 'env.path' is a list of "
+                                 "directories: 'path = [\"adm/tools\"]'")
+            for directory in value:
+                try:
+                    directory = expand(directory, CEnv((), variable_db))
+                except CommandRefused as refusal:
+                    raise _env_fault(path_entry.key_position,
+                                     "'env.path': %s" % refusal)
+                path_list.append(os.path.normpath(
+                                     os.path.join(root, directory)))
+        answer = CEnv(tuple(path_list), variable_db)
+    _ENV_DB[root] = answer
+    return answer
+
+
+def env_at(directory):
+    """
+    RETURN: CEnv, 'env { }' of the root 'directory' stands under -- the
+                 nearest directory at or above it holding
+                 'HWUT_ROOT/setup.conf'; the empty one where none does,
+                 or where its 'env' cannot be read: that refusal is the
+                 face's, made at its door ('revision.obtain').
+    """
+    directory = os.path.realpath(str(directory))
+    if directory in _AT_DB: return _AT_DB[directory]
+    answer, at = NO_ENV, directory
+    while True:
+        if os.path.isfile(os.path.join(at, ROOT_CONF_NAME)):
+            try:                   answer = project_env(at)
+            except CommandRefused: answer = NO_ENV
+            break
+        above = os.path.dirname(at)
+        if above == at: break
+        at = above
+    _AT_DB[directory] = answer
+    return answer

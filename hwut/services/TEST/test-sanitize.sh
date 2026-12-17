@@ -108,7 +108,7 @@ json.dump({'pid': os.getppid(),
 
 tree() {                  #  one directory, one application, one choice
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     printf '#! /bin/bash\n# @hwut { title = "A" }\necho "line"\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-app.sh
@@ -244,7 +244,7 @@ unreachable)
     printf '#! /bin/bash\necho "hi"\n' > tree/suite/TEST/test-hidden.sh
     chmod +x tree/suite/TEST/test-hidden.sh
     printf 'hi\n' > tree/suite/TEST/GOOD/test-hidden.sh.txt
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n    ignore = ["test-hidden.sh"]\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    ignore = ["test-hidden.sh"]\n}\n' \
         > tree/suite/TEST/hwut.conf
     commands --directory=tree --orphans
     face "$SANITIZE.forget" tree/suite/TEST/test-hidden.sh
@@ -266,7 +266,7 @@ target)
     echo "--- a target NO directory binds:"
     commands --directory=tree --target clean
     echo "--- a target one directory binds:"
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n    target { clean = "./clean.sh" }\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    target { clean = "./clean.sh" }\n}\n' \
         > tree/suite/TEST/hwut.conf
     printf '#! /bin/bash\necho "the project cleaned itself"\n' \
         > tree/suite/TEST/clean.sh

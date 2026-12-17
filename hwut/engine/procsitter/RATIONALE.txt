@@ -1,0 +1,27 @@
+==============================================================================
+procsitter -- RATIONALE
+==============================================================================
+
+P-1   WITHOUT THE KERNEL'S CAPS THE WATCHDOG STANDS IN
+      (2026-12-17; intend/59 N-8. Ruled 2026-12-17, of the caps Windows
+       cannot enforce: "hwut hat doch einen kleinen ersatz-watchdog fuer
+       solche faelle. der sollte greifen.")
+----------------------------------------------------------------------------
+PROBLEM   'cpu_sec' and 'file_size_mb' rested on RLIMIT_CPU and
+          RLIMIT_FSIZE alone. Without 'resource' the board said both
+          could not be watched, and the level above refused every case
+          stating one (exploration R-48). MEASURED 2026-12-17 on
+          windows-latest: 2673 cases of hwut's own tree, all of them.
+          The watchdog ran there all the while -- wall clock, RSS, pids,
+          disk -- and SAMPLED the group's cpu time without acting on it.
+DECISION  Where 'resource' is absent the watchdog enforces both: cpu
+          time off its sample, file size off the largest file the call
+          created, found by the disk walk it makes anyway. Both are
+          asked once more when the call has ended ('_late_cause'). The
+          board ('capability_db', 'SUBSTITUTE_DB') says watched; cpu
+          time then rests on psutil.
+COST      Later than the kernel, by the poll period; blind to cpu time
+          of a child between two samples, to a file outside work_dir
+          and scratch, to a standing file that grew (MANUAL 8).
+GRAVEYARD - Refusing the cases, tolerated per run by '--ignore': a
+            Windows run then tests without the two caps, every time.

@@ -27,13 +27,13 @@ STDOUT {
     
     ==============================================================================
     
-    RESULTS: 5 ok, 1 fail, 0.18 [sec], 0.20 [sec] total
+    RESULTS: 5 ok, 1 fail, 0.11 [sec], 0.12 [sec] total
     |                              ok                               |    fail    |
 }
 STDERR {
     NOTE  frame scripts that did not end well (helpers, no verdict):
               gamma/TEST
-                  on_entry  exited 1  $ false
+                  on_entry  exited 1  $ $(false)
     NOTE: verdicts for revision=fixture
 }
 == --dbd, gone ==

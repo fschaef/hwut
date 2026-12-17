@@ -419,8 +419,8 @@ directory's word, and a directory has no stem. Nothing else expands it.
 ______________________________________________________________________________
 
     hwut {
-        on_entry  = "setup.sh"
-        on_exit   = "teardown.sh"
+        on_entry  = "$(./setup.sh)"
+        on_exit   = "$(./teardown.sh)"
         ignore    = ["*.gen.c"]
 
         collision = ["test-net.py", "test-port.py two"]
@@ -445,12 +445,18 @@ the author's helpers, no verdict: the tests run whatever they did, and
 one that exits non-zero is said at the end of the run,
 'NOTE  <directory>  on_entry exited 1: <command>' (services E-158).
 'on_before_test' and 'on_after_test' do the same around EACH test run,
-told which by 'HWUT_TEST' and 'HWUT_CHOICE' -- variables of the
-environment, so they expand in the command line itself:
+told which by 'HWUT_TEST' and 'HWUT_CHOICE' -- they expand in the
+command line as '${NAME}', and stand in the command's environment:
 
-    on_before_test = "./check.sh before $HWUT_TEST $HWUT_CHOICE"
+    on_entry       = "$(make -s fixture.exe) $(./fixture.exe open)"
+    on_before_test = "$(./check.sh before ${HWUT_TEST} ${HWUT_CHOICE})"
 
-Each runs as 'bash -c <command>' in the directory. Every script of a directory
+A HANDLER IS A STRING, and what runs is each '$( <command line> )' in
+it, in order, in the directory; the first that does not exit 0 ends it.
+One stating no '$( )' runs nothing, and that is said. The program of a
+line is started by hwut itself, WITHOUT A SHELL: no pipe, no '&&', no
+redirection -- who needs more writes '$( <interpreter> <script> )'
+('auxiliary/README-command.txt'). Every script of a directory
 -- these four and the targets of 'hwut.execute' -- runs under the
 procsitter with 'script_caps { ... }', the words of 'caps { }', a minute
 of wall clock where it states none; it flows down the tree (services
@@ -620,8 +626,8 @@ can (R-99, scheduler S-5). A property of the disk: the root's alone.
 
 'get_data { revision: ... local_changes_detect: ... local_changes_hint:
 ... }' says how the project's configuration management is asked (R-108):
-each value fixed or '$( <command line> )', run by 'bash -c' beside
-'HWUT_ROOT/'; the hint is prose. The root's alone, and REQUIRED:
+each value fixed or '$( <command line> )', started without a shell
+beside 'HWUT_ROOT/' ('auxiliary/README-command.txt'); the hint is prose. The root's alone, and REQUIRED:
 'hwut.run', 'hwut.report' and 'hwut.features.report' refuse a root
 without it, a command exiting non-zero, and a revision that is not one
 line of [A-Za-z0-9._+-] (exit 2). Output of 'local_changes_detect' other

@@ -12,9 +12,9 @@ psutil present, resource present
     write_directory_list   NOT
 psutil present, resource absent
     file_handle_max_n      NOT
-    max_cpu_time_sec       NOT
+    max_cpu_time_sec       watched
     max_disk_mb            watched
-    max_file_size_mb       NOT
+    max_file_size_mb       watched
     max_memory_mb          watched
     max_output_gap_sec     watched
     max_pids               watched
@@ -38,7 +38,7 @@ psutil absent, resource absent
     file_handle_max_n      NOT
     max_cpu_time_sec       NOT
     max_disk_mb            watched
-    max_file_size_mb       NOT
+    max_file_size_mb       watched
     max_memory_mb          NOT
     max_output_gap_sec     watched
     max_pids               NOT

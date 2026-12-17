@@ -63,7 +63,7 @@ printf 'steady line\n<hwut-end>\n' > ok_dir/GOOD/test-ok.sh.txt
 #  '1' that column showed came from an ImportError in the interview,
 #  not from a fault: a GOOD recorded over a crash.)
 mkdir -p fault_dir
-printf 'hwut {\n    on_entry = "true"\n    on_exit = "true"\n    dependency { "test-a.sh" = ["test-b.sh"]  "test-b.sh" = ["test-a.sh"] }\n}\n' \
+printf 'hwut {\n    on_entry = "$(true)"\n    on_exit = "$(true)"\n    dependency { "test-a.sh" = ["test-b.sh"]  "test-b.sh" = ["test-a.sh"] }\n}\n' \
     > fault_dir/hwut.conf
 for name in a b; do
     printf '#!/bin/bash\n# @hwut { title = "T" }\necho x\n' \
@@ -74,7 +74,7 @@ done
 mkdir -p run_ok/suite/TEST run_fault/suite/TEST
 cp -r ok_dir/.    run_ok/suite/TEST/
 cp -r fault_dir/. run_fault/suite/TEST/
-printf 'hwut {\n    on_entry = "true"\n    on_exit = "true"\n}\n' \
+printf 'hwut {\n    on_entry = "$(true)"\n    on_exit = "$(true)"\n}\n' \
     > run_ok/suite/TEST/hwut.conf
 
 status() { "$@" > /dev/null 2>&1; echo -n "$?"; }
@@ -131,7 +131,7 @@ signal)
     mkdir -p tree/suite/TEST/GOOD
     mkdir -p tree/HWUT_ROOT
     printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root tree/HWUT_ROOT/setup.conf
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     printf '#!/bin/bash\n# @hwut { title = "Slow" }\nsleep 30\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-slow.sh

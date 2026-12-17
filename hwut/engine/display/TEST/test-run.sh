@@ -199,7 +199,7 @@ fixture_tree() {        # [<beta-two-nominal>] -- three directories,
     local d t
     for d in alpha beta gamma; do
         mkdir -p tree/$d/TEST/GOOD
-        printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
             > tree/$d/TEST/hwut.conf
         for t in one two; do
             if [ "$d/$t" = "beta/two" ] && [ -n "$1" ]; then
@@ -214,13 +214,13 @@ fixture_tree() {        # [<beta-two-nominal>] -- three directories,
 fixture_tree_fail() {   # the tree; one test of beta differs, gamma's
                         # entry fails and its tests never run
     fixture_tree "what the GOOD expects\n<hwut-end>"
-    printf 'hwut {\n    on_entry = "false"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(false)"\n    on_exit  = "$(true)"\n}\n' \
         > tree/gamma/TEST/hwut.conf
 }
 
 fixture_green() {       # one directory, one passing test
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     app tree/suite/TEST test-ok.sh Ok "steady line\n<hwut-end>"
 }
@@ -233,7 +233,7 @@ fixture_fail() {        # the green one, one differing test beside it
 
 fixture_fault() {       # a dependency the directory does not offer
     fixture_green
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n    dependency { "test-ok.sh" = ["required.dat"] }\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    dependency { "test-ok.sh" = ["required.dat"] }\n}\n' \
         > tree/suite/TEST/hwut.conf
 }
 

@@ -308,7 +308,7 @@ case "$1" in
         page test-b.sh '#     title = "b"\n#     choices = ["one", "two"]\n' \
              'echo "b $1"; echo "b $1 ran" >> log.txt'
         page test-c.sh '#     title = "c"\n' 'echo c; echo "c ran" >> log.txt'
-        printf 'hwut {\n    on_entry = "echo ENTRY >> log.txt"\n    on_exit  = "echo EXIT >> log.txt"\n    collision = ["test-a.sh", "test-b.sh two"]\n    dependency {\n        "test-a.sh" = ["test-c.sh"]\n        "test-b.sh one" = ["test-a.sh", "test-b.sh two"]\n    }\n}\n' > hwut.conf
+        printf 'hwut {\n    on_entry = "$(sh -c '\''echo ENTRY >> log.txt'\'')"\n    on_exit  = "$(sh -c '\''echo EXIT >> log.txt'\'')"\n    collision = ["test-a.sh", "test-b.sh two"]\n    dependency {\n        "test-a.sh" = ["test-c.sh"]\n        "test-b.sh one" = ["test-a.sh", "test-b.sh two"]\n    }\n}\n' > hwut.conf
         $ACCEPT > /dev/null 2>&1 < /dev/null
         echo "== hwut.plan"
         $PLAN 2>&1 | shown
@@ -327,7 +327,7 @@ case "$1" in
         [ "$(order a)" -lt "$(order 'b one')" ] && echo "a before b one"
         [ "$(order 'b two')" -lt "$(order 'b one')" ] && echo "b two before b one"
         echo "== on_entry fails: nothing is dispatched"
-        printf 'hwut {\n    on_entry = "false"\n    on_exit  = "echo EXIT >> log.txt"\n}\n' > hwut.conf
+        printf 'hwut {\n    on_entry = "$(false)"\n    on_exit  = "$(sh -c '\''echo EXIT >> log.txt'\'')"\n}\n' > hwut.conf
         rm -f log.txt
         python3 -m hwut.services.run --jobs=1 --deterministic --no-colour --plain 2>&1 \
             | grep "FRAME\|START\|END"

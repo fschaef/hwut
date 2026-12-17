@@ -93,10 +93,14 @@ def refused():
     _ask("a key missing", 'hwut {\n    get_data { revision: "x" }\n}\n')
     _ask("an unknown key", _get_data("x", "").replace(
          "local_changes_hint", "local_changes_hint: \"y\"\n               author"))
-    _ask("exit non-zero", _get_data("$(echo broken >&2; exit 3)", ""))
+    _ask("exit non-zero", _get_data("$(sh -c 'echo broken >&2; exit 3')", ""))
+    #  NO SHELL BETWEEN (intend/59 N-2, N-4). MEASURED before (72e6eaf):
+    #  'bash -c' ran the line; on Windows that was the WSL placeholder.
+    _ask("shell syntax", _get_data("$(git describe | cut -c1-8)", ""))
+    _ask("no program found", _get_data("$(hwut-no-such-program HEAD)", ""))
     _ask("two lines", _get_data("$(printf 'a\\nb')", ""))
     _ask("a slash", _get_data("feature/x", ""))
-    _ask("detect fails", _get_data("x", "$(exit 1)"))
+    _ask("detect fails", _get_data("x", "$(false)"))
 
 
 def changes():

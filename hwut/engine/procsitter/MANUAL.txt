@@ -160,11 +160,13 @@ CAP the procsitter ENFORCES:
     max_wall_clock_sec   total run time--hang-catcher: e.g. a process blocked
                          on a dead socket burns no CPU; only wall clock
                          catches it.
-    max_cpu_time_sec     CPU seconds (RLIMIT_CPU).
+    max_cpu_time_sec     CPU seconds (RLIMIT_CPU; without 'resource' the
+                         watchdog's sample of the group, section 8).
     max_memory_mb        resident memory, summed over the whole process GROUP
                          (watchdog).
     max_pids             process count of the group.
-    max_file_size_mb     size cap PER created file (RLIMIT_FSIZE).
+    max_file_size_mb     size cap PER created file (RLIMIT_FSIZE; without
+                         'resource' the watchdog's disk walk, section 8).
     max_disk_mb          WHAT THE CALL HOLDS (watchdog, st_blocks): its
                          scratch ground and the files it created under
                          work_dir -- the many-files loop RLIMIT_FSIZE cannot
@@ -205,7 +207,9 @@ not watched, on every platform.
 
 'UTILITY_DB' is what the board is derived from: platform -> utility ->
 the caps it watches ('psutil': memory, pids; 'resource': cpu time, file
-size -- POSIX only). 'utility_of(cap, platform)' asks it; 'INSTALL_DB'
+size -- POSIX only; where it is absent 'SUBSTITUTE_DB' names what the
+watchdog's stand-in rests on: 'psutil' for cpu time, nothing for file
+size). 'utility_of(cap, platform)' asks it; 'INSTALL_DB'
 says how a utility comes onto a machine.
 
 Default values can be examined in dataclass 'ProcsitterConfig'.
@@ -337,9 +341,11 @@ Containment Overview:
     FAIL_COMPLETED           exited by itself, code    the app's own
                              != 0 (incl. signal death) failure/crash
     FAIL_WALL_CLOCK_EXCEEDED watchdog                  hang, deadlock
-    FAIL_CPU_TIME_EXCEEDED   kernel, SIGXCPU           endless loop
+    FAIL_CPU_TIME_EXCEEDED   kernel, SIGXCPU; without  endless loop
+                             'resource' the watchdog
     FAIL_MEMORY_EXCEEDED     watchdog (group RSS)      leak, hoard
-    FAIL_FILE_SIZE_EXCEEDED  kernel, SIGXFSZ           one huge file
+    FAIL_FILE_SIZE_EXCEEDED  kernel, SIGXFSZ; without  one huge file
+                             'resource' the watchdog
     FAIL_PIDS_EXCEEDED       watchdog (group count)    fork bomb
     FAIL_DISK_USAGE_EXCEEDED watchdog (work-dir walk)  many-files flood
     FAIL_DISK_SPACE_LOW      watchdog (free-space      filesystem near
@@ -577,14 +583,33 @@ ______________________________________________________________________________
       watchdog (psutil)        +      +      +       +
     rlimits: cpu, fsize
       ('resource')             +      +      +       -
+    cpu, fsize by the
+      watchdog instead         -      -      -       +
     process-group kill         +      +      +      (single
                                                     process)
     everything reported        +      +      +       +
 
 Dependencies: python stdlib + 'psutil'. Without psutil the RSS and
 pid-count caps are off and REPORTED ('.unenforced'); wall clock and
-rlimits keep working. Without 'resource' (Windows) the kernel caps are
-off and reported; the watchdog carries wall clock and memory.
+rlimits keep working.
+
+WITHOUT 'resource' (Windows) THE WATCHDOG STANDS IN for the kernel's two
+caps (intend/59 N-8), and neither is reported unenforced:
+
+    max_cpu_time_sec   the group's summed cpu time, sampled each period
+                       (needs psutil; without it the cap IS unenforced)
+    max_file_size_mb   the largest file the call created under work_dir
+                       or its scratch ground, off the disk walk (~1 s)
+
+Both are asked once more when the call has ended: one that passed a cap
+between two polls is named all the same. The stand-in is weaker than the
+kernel, and says where:
+
+    - it acts at the poll period, so a call overshoots before it ends
+    - cpu time of a child that starts and ends between two samples is
+      not counted
+    - a file written outside work_dir and scratch is not seen; a file
+      that stood before the call and grew is not charged
 
 Deliberate non-choices, so nobody re-litigates them:
 

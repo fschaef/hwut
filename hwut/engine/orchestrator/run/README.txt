@@ -145,7 +145,8 @@ the tree scheduler puts it on the wire as 'run-ended.report' (O-6).
 
 A DISPATCHER PER CHUNK: 'for_chunk(chunk)' answers the dispatcher the
 scheduler is handed -- the ready-made 'RunScriptDispatcher' for a FRAME
-task ('on_entry', 'on_exit': a supervised 'bash -c' in the directory), a
+task ('on_entry', 'on_exit': each '$( )' of the handler, supervised, in
+the directory, no shell), a
 'CChunkDispatcher' over the workshop else -- made when the chunk is about
 to start and gone after it.
 

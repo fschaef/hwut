@@ -122,7 +122,8 @@ def support_env(env=None):
                   os.path.dirname(os.path.abspath(__file__)))))
     digest  = hashlib.sha1(package.encode()).hexdigest()[:12]
     lead    = os.path.join(tempfile.gettempdir(),
-                           "hwut-%s-%s" % (os.getuid(), digest))
+                           "hwut-%s-%s" % (getattr(os, "getuid", lambda: 0)(),
+                                            digest))
     link    = os.path.join(lead, "hwut")
     if os.path.realpath(link) != os.path.realpath(package):
         try:

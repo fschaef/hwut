@@ -51,11 +51,20 @@ def platform_name():
 #  of its platform is watched by the procsitter alone, or -- the
 #  unfielded three -- by nothing. 'resource' is the POSIX standard
 #  library's and does not exist on Windows: no entry, nothing to install.
+#
+#  WHERE THE KERNEL'S CAPS ARE ABSENT, THE WATCHDOG STANDS IN (intend/59
+#  N-8): cpu time off the group's sample ('psutil'), file size off the
+#  disk walk it makes anyway (no utility). Later than the kernel, by the
+#  poll period -- a cap that caps late, not one that does not cap.
 UTILITY_DB = {
     None:      {"psutil":   ("max_memory_mb", "max_pids"),
                 "resource": ("max_cpu_time_sec", "max_file_size_mb")},
-    "windows": {"psutil":   ("max_memory_mb", "max_pids")},
+    "windows": {"psutil":   ("max_memory_mb", "max_pids",
+                             "max_cpu_time_sec")},
 }
+#  THE KERNEL'S CAPS -> what the watchdog's stand-in rests on, where
+#  'resource' is absent: a utility, or None for the procsitter alone.
+SUBSTITUTE_DB = {"max_cpu_time_sec": "psutil", "max_file_size_mb": None}
 
 #  Utility -> how it comes onto a machine; absent where it cannot.
 INSTALL_DB = {"psutil": "pip install psutil"}
@@ -98,7 +107,11 @@ def capability_db(psutil_f=None, resource_f=None, platform=None):
                  "max_pids", "max_file_size_mb", "max_disk_mb",
                  "max_output_gap_sec", "min_free_disk_mb"):
         utility = utility_of(name, platform)
-        if utility is not None: board[name] = present_db[utility]
-        else:                   board[name] = name not in _UTILITY_CAP_SET
+        if utility == "resource" and not resource_f:
+            utility = SUBSTITUTE_DB[name]
+            board[name] = True if utility is None else present_db[utility]
+        elif utility is not None: board[name] = present_db[utility]
+        else: board[name] = name not in _UTILITY_CAP_SET \
+                            or name in SUBSTITUTE_DB
     board.update((name, False) for name in UNFIELDED_CAP_TUPLE)
     return board

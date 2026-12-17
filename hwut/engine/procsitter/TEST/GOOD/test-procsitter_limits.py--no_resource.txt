@@ -1,0 +1,11 @@
+INSPECT: spin = FAIL_CPU_TIME_EXCEEDED, slow = FAIL_FILE_SIZE_EXCEEDED, fast = FAIL_FILE_SIZE_EXCEEDED, calm = OK_COMPLETED
+INSPECT: unenforced = []
+  OK  : the spin loop is CPU_TIME_EXCEEDED, by the watchdog's sample
+  OK  : ended near its cpu cap, nowhere near the 15 s wall cap
+  OK  : the slow flood is FILE_SIZE_EXCEEDED, ended while it wrote
+  OK  : well before the flood's natural end (64 MB, 13 s)
+  OK  : a flood that ends between two polls is named all the same
+  OK  : a call under both caps is left alone
+  OK  : neither cap is reported unenforced
+SUCCESS: without 'resource' the watchdog stands in for the kernel's caps.
+<hwut-end>

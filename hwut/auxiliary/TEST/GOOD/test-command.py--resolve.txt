@@ -1,0 +1,10 @@
+    env.path before PATH               first/tool
+    PATH where env.path has none       second/other
+    PATH alone                         second/tool
+    nowhere                            None
+    a file that cannot be started      None
+    with a separator: from cwd         work/sub/local
+    with a separator: never searched   None
+## run: the program started, no shell between
+    0 'tool\n'
+<hwut-end>

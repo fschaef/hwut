@@ -123,6 +123,9 @@ ROOT_CONF_ONLY_REASON_DB = {
                       "record of the run carries it (intend/53 V-4)",
     "sign":           "a record of verdicts is signed by the root's "
                       "command, one for the tree (intend/53 V-23)",
+    "env":            "what a command line means -- its '${NAME}', the "
+                      "path its program is searched on -- is ONE for "
+                      "the tree (intend/59 N-5)",
 }
 
 
@@ -145,7 +148,8 @@ KEY_OF_FIELD = {"variant_db":     "variant_group",
                 "requires_tuple": "requires",
                 "feature_source": "features.source",
                 "get_data":       "get_data",
-                "sign":           "sign"}
+                "sign":           "sign",
+                "env":            "env"}
 
 #  THE BOUNDARY OF THE ASCENT, and the most dominant configuration
 #  there is. It plays BOTH ROLES: it is READ like any other conf --

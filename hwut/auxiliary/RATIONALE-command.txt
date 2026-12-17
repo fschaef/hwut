@@ -1,0 +1,53 @@
+==============================================================================
+command -- RATIONALE
+==============================================================================
+
+C-1   hwut STARTS PROGRAMS, NEVER A SHELL
+      (2026-12-17; intend/59 N-1, N-2, N-3. Ruled 2026-12-17: "bash
+       sollte nicht vorrausgesetzt werden. fuer die tests ist es aber
+       unter umstaenden notwendig. nicht fuer die app an sich" -- "man
+       koennte ja explicit alles verbieten was eine shell benoetigt" --
+       "falls mehr benoetigt wird koennte der user schreiben
+       '<interpreter> <script>' und sicherstellen, dass beides immer da
+       ist.")
+----------------------------------------------------------------------------
+PROBLEM   Every command line of hwut's own ran as 'bash -c <line>'
+          ('get_data', the directory handlers). MEASURED 2026-12-17 on
+          windows-latest: that started 'System32/bash.exe', the WSL
+          placeholder; no face got past 'get_data'.
+DECISION  A line is split into words and its program started directly.
+          Shell syntax is refused, each sign by name. More than one
+          program is a script: '$( <interpreter> <script> )'.
+COST      A 'setup.conf' or 'hwut.conf' holding a pipe, '&&', ';' or a
+          redirection is refused on EVERY system, Linux included.
+GRAVEYARD - Shell syntax where a bash is found, direct start else: the
+            same line would mean two things.
+          - The system's own shell ('cmd /c' on Windows): the same.
+
+C-2   THE PROGRAM IS RESOLVED BY hwut
+      (2026-12-17; intend/59 N-4. Ruled: "hwut soll ueber eine Pfad
+       variable verfuegen und selbst aufloesen.")
+----------------------------------------------------------------------------
+PROBLEM   MEASURED: Windows searches its own directories before PATH
+          and takes a relative program from the PARENT's directory, not
+          the command's. What a name starts was the system's choice.
+DECISION  'resolve()': a bare name in 'env.path', then PATH; a name with
+          a separator from the directory the command runs in. The
+          procsitter asks it for every program it launches.
+COST      On POSIX a bare name reaches the program as an absolute path
+          in 'argv[0]'.
+
+C-3   'env { }': THE PATH AND THE VARIABLES, THE ROOT'S ALONE
+      (2026-12-17; intend/59 N-5, N-6. Ruled: "erlaube env and other
+       variable extensions as ${...} inside. Let the path be defined in
+       env { } only in root")
+----------------------------------------------------------------------------
+PROBLEM   A project's own tools stand where the system's PATH does not
+          name them, at a place that differs by machine.
+DECISION  'hwut { env { path = [...]  <NAME> = "..." } }' in
+          'HWUT_ROOT/setup.conf'. '${NAME}' expands in it and in every
+          command line: what hwut tells the call, 'env { }', the
+          environment. The system PATH counts behind 'env.path'.
+COST      '${...}' as a VALUE stays refused by the parser; it expands
+          inside a string alone. 'env { }' is not exported to what hwut
+          starts.

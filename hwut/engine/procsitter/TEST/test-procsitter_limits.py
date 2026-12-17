@@ -13,6 +13,7 @@
 #         file_size        { features = ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
 #         memory           { features = ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
 #         no_psutil        { features = ["engine.procsitter.unenforced_caps_reported"] }
+#         no_resource      { features = ["engine.procsitter.watchdog_stands_in_for_kernel_caps"] }
 #         output_gap       { features = ["engine.procsitter.silence_cap"] }
 #         pids             { features = ["engine.procsitter.cap_hit_ends_call_and_is_named", "engine.procsitter.no_child_left_behind"] }
 #         self_exit_codes  { features = ["engine.procsitter.exit_classes"] }
@@ -63,6 +64,14 @@ CHOICES:
                is the framework's and never the call's.
   no_psutil:   psutil absent -> memory/pid caps reported in .unenforced,
                wall clock still enforced.
+  no_resource: WITHOUT 'resource' (Windows) the watchdog stands in
+               for the kernel's caps (intend/59 N-8, ruled 2026-12-17):
+               a spin loop -> CPU_TIME_EXCEEDED, a slow flood and one
+               that ends between two polls -> FILE_SIZE_EXCEEDED; a
+               call under both caps is left alone; nothing is reported
+               unenforced. MEASURED before (72e6eaf): both caps stood in
+               '.unenforced' and every case stating one was refused on
+               Windows (2673 cases of hwut's own tree).
   cancelled_run: an INTERRUPTED run (Ctrl-C, a logout killing the
                harness) leaks NO child -- the cleanup is
                cancellation-proof; the accident that exhausts the
@@ -438,6 +447,64 @@ async def test_cancelled_run():
                  "prevented.")
 
 
+async def test_no_resource():
+    """Without the 'resource' module no rlimit is set: the watchdog's
+    sample and its disk walk are the caps' measure (intend/59 N-8)."""
+    import os
+    saved = procsitter_module.resource
+    procsitter_module.resource = None
+    try:
+        spin = await _run(ProcsitterConfig(max_cpu_time_sec=1,
+                                           max_wall_clock_sec=15.0),
+                          "while True: pass")
+        slow = ("import time\n"
+                "with open('flood.bin', 'wb') as fh:\n"
+                "    for _ in range(64):\n"
+                "        fh.write(b'x' * (1024 * 1024)); fh.flush()\n"
+                "        time.sleep(0.2)\n")
+        fast = ("with open('flood.bin', 'wb') as fh:\n"
+                "    fh.write(b'x' * (3 * 1024 * 1024))\n")
+        calm = ("with open('small.bin', 'wb') as fh:\n"
+                "    fh.write(b'x' * 1024)\n")
+        config = ProcsitterConfig(max_file_size_mb=1, max_cpu_time_sec=5,
+                                  max_wall_clock_sec=30.0)
+        answer_db = {}
+        for name, app in (("slow", slow), ("fast", fast), ("calm", calm)):
+            with tempfile.TemporaryDirectory(
+                     prefix="hwut_procsitter_test_") as work_dir:
+                answer_db[name] = await Procsitter(config, work_dir).run(
+                                            _argv(app))
+    finally:
+        procsitter_module.resource = saved
+
+    print(f"INSPECT: spin = {spin.containment.name}, "
+          f"slow = {answer_db['slow'].containment.name}, "
+          f"fast = {answer_db['fast'].containment.name}, "
+          f"calm = {answer_db['calm'].containment.name}")
+    print(f"INSPECT: unenforced = {sorted(spin.unenforced)}")
+    ok = _check([
+        (spin.containment is E_Containment.FAIL_CPU_TIME_EXCEEDED,
+         "the spin loop is CPU_TIME_EXCEEDED, by the watchdog's sample"),
+        (spin.wall_clock_sec < 10.0,
+         "ended near its cpu cap, nowhere near the 15 s wall cap"),
+        (answer_db["slow"].containment
+         is E_Containment.FAIL_FILE_SIZE_EXCEEDED,
+         "the slow flood is FILE_SIZE_EXCEEDED, ended while it wrote"),
+        (answer_db["slow"].wall_clock_sec < 10.0,
+         "well before the flood's natural end (64 MB, 13 s)"),
+        (answer_db["fast"].containment
+         is E_Containment.FAIL_FILE_SIZE_EXCEEDED,
+         "a flood that ends between two polls is named all the same"),
+        (answer_db["calm"].containment is E_Containment.OK_COMPLETED,
+         "a call under both caps is left alone"),
+        ("max_cpu_time_sec" not in spin.unenforced
+         and "max_file_size_mb" not in spin.unenforced,
+         "neither cap is reported unenforced"),
+    ])
+    _verdict(ok, "without 'resource' the watchdog stands in for the "
+                 "kernel's caps.")
+
+
 async def test_no_psutil():
     """Honest reporting: without psutil the memory and pid caps cannot be
     enforced -- they must appear in .unenforced; the wall-clock cap must
@@ -706,6 +773,7 @@ if __name__ == "__main__":
             "file_size":  test_file_size,
             "pids":       test_pids,
             "no_psutil":  test_no_psutil,
+            "no_resource": test_no_resource,
             "cancelled_run": test_cancelled_run,
             "disk_usage":      test_disk_usage,
             "disk_space_low":  test_disk_space_low,

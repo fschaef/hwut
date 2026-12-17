@@ -6,6 +6,6 @@ caps 'memory_mb', 'network' not enforceable on 'windows': 'psutil' missing
     => pip install psutil, or delete 'network' from the test's caps, or run with --ignore=memory_mb --ignore=network
 caps 'cpu_sec', 'file_size_mb' not enforceable on 'linux': 'resource' missing
     => run with --ignore=cpu_sec --ignore=file_size_mb
-cap 'cpu_sec' not enforceable on 'windows'
-    => run with --ignore=cpu_sec
+cap 'cpu_sec' not enforceable on 'windows': 'psutil' missing
+    => pip install psutil, or run with --ignore=cpu_sec
 <hwut-end>

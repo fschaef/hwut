@@ -197,7 +197,7 @@ def test_root():
     named 'TEST' looked everywhere except where it already stood.
     """
     file_db = {
-        "TEST/hwut.conf": 'hwut {\n    on_entry = "true"\n}\n',
+        "TEST/hwut.conf": 'hwut {\n    on_entry = "$(true)"\n}\n',
         "TEST/test-a.py": '# @hwut { title = "A"  choices = ["one","two"] }\n',
         "TEST/test-b.py": '# @hwut { title = "B" }\n',
     }

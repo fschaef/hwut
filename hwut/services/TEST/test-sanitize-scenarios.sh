@@ -105,7 +105,7 @@ json.dump({'pid': os.getppid(),
 
 app() {                   #  <dir> [<hwut.conf body>]: one application
     mkdir -p "tree/$1/TEST/GOOD"
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n%b}\n' "$2" \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n%b}\n' "$2" \
         > "tree/$1/TEST/hwut.conf"
     printf '#! /bin/bash\n# @hwut { title = "A" }\necho "line"\necho "<hwut-end>"\n' \
         > "tree/$1/TEST/test-app.sh"

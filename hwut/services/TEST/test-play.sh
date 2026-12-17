@@ -95,7 +95,7 @@ standing() {            # what the directory holds -- play writes none of it
 
 fixture() {             # one directory, applications written per choice
     mkdir -p suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
         > suite/TEST/hwut.conf
 }
 

@@ -107,7 +107,7 @@ masked() {
 
 fixture() {         # <body...> -- one directory, one app, run
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     { echo '#!/bin/bash'; printf '%s\n' "$@"; } > tree/suite/TEST/test-app.sh
     chmod +x tree/suite/TEST/test-app.sh
@@ -295,7 +295,7 @@ run_agrees)
             "$1" "$2" > $T/$1
         chmod +x $T/$1
     }
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' > $T/hwut.conf
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' > $T/hwut.conf
     app test-ok.sh   ''
     app test-ch.sh   'choices = ["one", "two"]'
     app test-gone.sh ''
@@ -313,7 +313,7 @@ run_agrees)
     printf '#!/bin/bash\n# @hwut { title = "B" frobnicate = 1 }\necho b\n' \
         > $T/test-broken.sh                               # a broken header
     chmod +x $T/test-broken.sh
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n    dependency { "test-dep.sh" = ["test-ghost.sh"] }\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    dependency { "test-dep.sh" = ["test-ghost.sh"] }\n}\n' \
         > $T/hwut.conf                                    # a dependency lost
     printf 'other\n<hwut-end>\n' > $T/GOOD/test-diff.sh.txt # a difference
     $RUN --directory=tree --plain > run.txt 2>&1

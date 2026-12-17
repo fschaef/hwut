@@ -88,7 +88,7 @@ face() {                # <args...>  -- status, stdout
 fixture() {             # one directory, one plain test, one two-choice
     rm -rf tree
     mkdir -p tree/suite/TEST
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     printf '#!/bin/bash\n# @hwut { title = "Ok" }\necho "steady line"\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-ok.sh

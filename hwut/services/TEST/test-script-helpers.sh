@@ -10,6 +10,7 @@
 #         caps      { }
 #         execute   { }
 #         misplaced { }
+#         string    { features = ["engine.orchestrator.run.handler_runs_its_commands"] }
 #     }
 # }
 #
@@ -35,6 +36,11 @@
 # execute    'hwut.execute': a target within its caps runs and speaks; one
 #            past them is ended by the supervisor, FAILED by name.
 #            MEASURED 2026-10-19 before: targets ran unsupervised.
+# string     intend/59 N-2, N-7, ruled 2026-12-17: a handler is a STRING,
+#            and what runs is its '$( )', without a shell. One stating
+#            none: nothing runs, said. One whose line holds shell syntax,
+#            or a '${NAME}' stated nowhere: refused, said; the tests run.
+#            MEASURED before (72e6eaf): every handler ran as 'bash -c'.
 # misplaced  a helper named at a tree level, above the test directory: a
 #            fault, a local matter.
 # ---------------------------------------------------------------------------
@@ -67,10 +73,10 @@ case "$1" in
     around|play)
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
-    on_entry       = "echo entry >> log.txt"
-    on_before_test = "echo before $HWUT_TEST $HWUT_CHOICE >> log.txt"
-    on_after_test  = "echo after $HWUT_TEST $HWUT_CHOICE >> log.txt; test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }"
-    on_exit        = "echo exit >> log.txt"
+    on_entry       = "$(sh -c 'echo entry >> log.txt')"
+    on_before_test = "$(sh -c 'echo before $0 $1 >> log.txt' ${HWUT_TEST} ${HWUT_CHOICE})"
+    on_after_test  = "$(sh -c 'echo after $HWUT_TEST $HWUT_CHOICE >> log.txt') $(sh -c 'test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }')"
+    on_exit        = "$(sh -c 'echo exit >> log.txt')"
 }
 E
         if [ "$1" = around ]; then
@@ -83,7 +89,7 @@ E
     caps)
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
-    on_entry    = "sleep 5"
+    on_entry    = "$(sleep 5)"
     script_caps { platform { local { timeout_sec = 1 } } }
 }
 E
@@ -97,8 +103,18 @@ hwut {
 E
         "$BIN/hwut.execute" hello 2>&1; echo "STATUS: $?"
         "$BIN/hwut.execute" slow 2>&1;  echo "STATUS: $?" ;;
+    string)
+        cat > sub/TEST/hwut.conf <<'E'
+hwut {
+    on_entry       = "echo entry >> log.txt"
+    on_before_test = "$(sh -c 'echo before >> log.txt') $(echo x | cat)"
+    on_exit        = "$(echo ${HWUT_NO_SUCH_NAME})"
+}
+E
+        $RUN 2>&1 | shown
+        [ -e sub/TEST/log.txt ] && echo "a handler ran" || echo "no handler ran" ;;
     misplaced)
-        printf 'hwut {\n    on_before_test = "true"\n}\n' > sub/hwut.conf
+        printf 'hwut {\n    on_before_test = "$(true)"\n}\n' > sub/hwut.conf
         $RUN 2>&1 | grep -E "ERROR|VOCABULARY" | shown ;;
 esac
 echo "<hwut-end>"

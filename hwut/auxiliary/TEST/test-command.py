@@ -1,0 +1,173 @@
+#! /usr/bin/env python3
+#
+# @hwut {
+#     title    = "A command line hwut runs: no shell, resolved by hwut, 'env { }'"
+#     choices {
+#         words     { features = ["auxiliary.command_without_shell"] }
+#         refused   { features = ["auxiliary.command_without_shell"] }
+#         pieces    { features = ["auxiliary.command_without_shell"] }
+#         resolve   { features = ["auxiliary.command_resolved_by_hwut"] }
+#         env       { features = ["auxiliary.env_block_of_root"] }
+#     }
+# }
+#
+"""SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+______________________________________________________________________________
+
+PURPOSE: 'auxiliary/command' (intend/59 N-1 .. N-7).
+         MEASURED before (72e6eaf): every command line of hwut's own ran
+         as 'bash -c <line>'; on windows-latest that started the WSL
+         placeholder ('System32/bash.exe') and no face got past
+         'get_data'.
+
+CHOICES:
+
+words     a line split into words: blanks, both quotes, a backslash that
+          is a character, '${NAME}' expanded inside its word.
+refused   shell syntax, each sign by name; a quote left open; no word; a
+          '${NAME}' stated nowhere; a program not found.
+pieces    a string value cut at its '$( )': none, one, several, one left
+          open.
+resolve   a bare name by 'env.path' before PATH, first match; a name
+          with a separator from the directory the command runs in.
+env       'env { }' of a root: variables naming each other and the
+          environment, 'path' made absolute; its faults, by position.
+______________________________________________________________________________
+"""
+import os
+import sys
+import shutil
+import tempfile
+
+import config                                            # noqa: F401
+
+from hwut.auxiliary import command
+
+
+def _said(action):
+    """RETURN: None. What 'action()' answers, or its refusal, printed."""
+    try:
+        print("    %s" % (action(),))
+    except command.CommandRefused as refusal:
+        for i, line in enumerate(str(refusal).splitlines()):
+            print("    %s%s" % ("REFUSED: " if i == 0 else "", line.strip()))
+
+
+def _program(directory, name):
+    """RETURN: str, an executable file 'name' made in 'directory'."""
+    os.makedirs(directory, exist_ok=True)
+    path = os.path.join(directory, name)
+    with open(path, "w") as fh: fh.write("#! /bin/sh\necho %s\n" % name)
+    os.chmod(path, 0o755)
+    return path
+
+
+def _root(env_text):
+    """RETURN: str, a fresh root whose 'hwut { }' holds 'env_text'."""
+    root = tempfile.mkdtemp(prefix="hwut-command-")
+    os.makedirs(os.path.join(root, "HWUT_ROOT"))
+    with open(os.path.join(root, "HWUT_ROOT", "setup.conf"), "w") as fh:
+        fh.write("hwut {\n%s\n}\n" % env_text)
+    return root
+
+
+def words():
+    env = command.CEnv((), {"TOOLS": "my tools"})
+    for line in ("git rev-parse HEAD",
+                 "  python3   adm/revision.py  ",
+                 "tool \"a b\" 'c d' e\"f g\"h",
+                 "C:\\tools\\x.exe \"C:\\Program Files\\y\" -v",
+                 "tool ${TOOLS}/bin --name=${HWUT_TEST} '${TOOLS}'",
+                 "tool ${EMPTY} end"):
+        print("## %s" % line)
+        _said(lambda: [command.expand(word, env, {"HWUT_TEST": "t.sh",
+                                                  "EMPTY": ""})
+                       for word in command.word_list(line)])
+
+
+def refused():
+    for line in ("git describe | cut -c1-8", "make && ./fixture open",
+                 "echo x; echo y", "tool > out.txt", "tool < in.txt",
+                 "tool $(other)", "tool `other`", "tool $HOME",
+                 "ls *.c", "ls a?.c", "tool \"a b", "   "):
+        print("## %s" % line)
+        _said(lambda: command.word_list(line))
+    print("## a name stated nowhere")
+    _said(lambda: command.expand("${HWUT_NO_SUCH_NAME}/bin"))
+    print("## a program not found")
+    _said(lambda: command.argv("hwut-no-such-program x", os.getcwd(),
+                               command.NO_ENV))
+
+
+def pieces():
+    for text in ("./setup.sh", "$(make -s fixture.exe)",
+                 "$(make -s fixture.exe) $(./fixture.exe open)",
+                 "r$( git rev-parse HEAD )-x", "", "$(never closed"):
+        print("## %r" % text)
+        _said(lambda: command.piece_list(text))
+
+
+def resolve():
+    base = tempfile.mkdtemp(prefix="hwut-command-")
+    try:
+        first  = os.path.join(base, "first")
+        second = os.path.join(base, "second")
+        for directory in (first, second): _program(directory, "tool")
+        _program(second, "other")
+        _program(os.path.join(base, "work", "sub"), "local")
+        with open(os.path.join(first, "data"), "w") as fh: fh.write("x")
+        env  = command.CEnv((first,), {})
+        work = os.path.join(base, "work")
+        def shown(label, name, env, path):
+            answer = command.resolve(name, work, env, path)
+            print("    %-34s %s" % (label, None if answer is None
+                  else os.path.relpath(answer, base)))
+        shown("env.path before PATH",        "tool",  env, second)
+        shown("PATH where env.path has none", "other", env, second)
+        shown("PATH alone",                  "tool",  command.NO_ENV, second)
+        shown("nowhere",                     "tool",  command.NO_ENV, "")
+        shown("a file that cannot be started", "data", env, "")
+        shown("with a separator: from cwd",  "sub/local", env, second)
+        shown("with a separator: never searched", "sub/tool", env, second)
+        print("## run: the program started, no shell between")
+        result = command.run("tool '| not a pipe'", work, env)
+        print("    %s %r" % (result.returncode, result.stdout))
+    finally:
+        shutil.rmtree(base, ignore_errors=True)
+
+
+def env():
+    os.environ["HWUT_TEST_HOME"] = "/home/x"
+    for label, text in (
+        ("no env",        ""),
+        ("variables and path",
+         '    env { TOOLS = "${HWUT_TEST_HOME}/tools"\n'
+         '          BIN   = "${TOOLS}/bin"\n'
+         '          path  = ["adm/tools", "${BIN}"] }'),
+        ("no block",      '    env = "x"'),
+        ("path no list",  '    env { path = "adm/tools" }'),
+        ("variable no string", '    env { N = 3 }'),
+        ("a name stated nowhere", '    env { A = "${HWUT_NO_SUCH_NAME}" }'),
+        ("a variable stated below its use",
+         '    env { A = "${B}"\n          B = "x" }')):
+        root = _root(text)
+        try:
+            print("## %s" % label)
+            try:
+                answer = command.project_env(root)
+                for directory in answer.path_tuple:
+                    print("    path  %s" % (os.path.relpath(directory, os.path.realpath(root))
+                          if directory.startswith(os.path.realpath(root)) else directory))
+                for name, value in answer.variable_db.items():
+                    print("    %-5s %s" % (name, value))
+                if answer == command.NO_ENV: print("    (empty)")
+            except command.CommandRefused as refusal:
+                print("    REFUSED: %s" % refusal)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    {"words": words, "refused": refused, "pieces": pieces,
+     "resolve": resolve, "env": env}[sys.argv[1]]()
+    print("<hwut-end>")

@@ -64,7 +64,7 @@ the_file() {
 fixture() {             # three directories, two apps each
     for where in messaging/queue messaging/net storage; do
         mkdir -p "tree/$where/TEST/GOOD"
-        printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' \
+        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
             > "tree/$where/TEST/hwut.conf"
         printf '#!/bin/bash\n# @hwut { title = "A"  choices = ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-a.sh"

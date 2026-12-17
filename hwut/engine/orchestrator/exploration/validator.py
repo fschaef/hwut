@@ -56,7 +56,7 @@ _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "dependency", "app_defaults", "language-setup",
                        "apps", "procsitter", "free_disk_min_mb",
                        "platform", "requires", "features", "get_data",
-                       "sign")
+                       "sign", "env")
 
 
 #  THE BOOK'S NAME LAW (bookkeeper B-7, B-8), ASKED FOR AND NOT COPIED.
@@ -289,6 +289,11 @@ def validate_conf(hwut_node, file):
             #  commands, never a key hwut holds.
             value = _sign(entry, file, fault_list)
             if value is not None: field_db["sign"] = value
+        elif entry.key == "env":
+            #  WHAT A COMMAND LINE IS RESOLVED BY (intend/59 N-5): the
+            #  root's alone.
+            value = _env(entry, file, fault_list)
+            if value is not None: field_db["env"] = value
         elif entry.key == "variant_group":
             value = _variant_group(entry, file, fault_list)
             if value is not None: field_db["variant_db"] = value
@@ -365,6 +370,52 @@ def _get_data(entry, file, fault_list):
         return None
     if faulty_f: return None
     return CGetData(**value_db)
+
+
+def _env(entry, file, fault_list):
+    """
+    RETURN: dict, what 'env { }' states: 'path' -> the tuple of
+                directories searched before PATH, every other key -> its
+                string, a variable of the project, if success;
+            None, else -- a fault recorded: not a block, a 'path' that
+                is no list of strings, a variable that is no string.
+    WHAT THE VALUES STAND FOR -- their '${NAME}' expanded, 'path' made
+    absolute -- is 'auxiliary/command.project_env''s, asked at the door.
+    """
+    usage = "'env { TOOLS = \"${HOME}/tools\"  path = [\"adm/tools\", " \
+            "\"${TOOLS}/bin\"] }'"
+    if not isinstance(entry.node, ObjectNode):
+        fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                _position_of(entry.node, entry), usage))
+        return None
+    value_db, faulty_f = {}, False
+    for item in entry.node.entry_list:
+        if item.key == "path":
+            node  = item.node
+            value = [element.value for element in node.item_list] \
+                    if isinstance(node, ListNode) \
+                       and all(isinstance(element, ScalarNode)
+                               and isinstance(element.value, str)
+                               for element in node.item_list) else None
+            if value is None:
+                fault_list.append(Fault(
+                    E_FaultKind.TYPE, file, item.key_position,
+                    "'env.path' is a list of directories: %s" % usage))
+                faulty_f = True
+            else:
+                value_db["path"] = tuple(value)
+            continue
+        value = item.node.value if isinstance(item.node, ScalarNode) \
+                else None
+        if not isinstance(value, str):
+            fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                    item.key_position,
+                                    "'env.%s' is a string: %s"
+                                    % (item.key, usage)))
+            faulty_f = True
+            continue
+        value_db[item.key] = value
+    return None if faulty_f else value_db
 
 
 #  THE KEYS OF 'sign { }' (intend/53 V-23) are the signature service's.

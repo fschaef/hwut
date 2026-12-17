@@ -60,7 +60,7 @@ printf 'alpha\nvalue 3.141\n' > nominal.txt
 
 store_fixture() {       # a suite: two-choice app, run, accepted; then changed and re-run
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "true"\n    on_exit  = "true"\n}\n' > tree/suite/TEST/hwut.conf
+    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' > tree/suite/TEST/hwut.conf
     printf '#!/bin/bash\n# @hwut { title = "Two"  choices = ["one", "two"] }\necho "line for $1"\necho "<hwut-end>"\n' > tree/suite/TEST/test-app.sh
     printf '#!/bin/bash\n# @hwut { title = "Steady" }\necho "steady"\necho "<hwut-end>"\n' > tree/suite/TEST/test-b.sh
     chmod +x tree/suite/TEST/*.sh

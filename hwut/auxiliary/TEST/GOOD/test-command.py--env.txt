@@ -1,0 +1,18 @@
+## no env
+    (empty)
+## variables and path
+    path  adm/tools
+    path  /home/x/tools/bin
+    TOOLS /home/x/tools
+    BIN   /home/x/tools/bin
+## no block
+    REFUSED: HWUT_ROOT/setup.conf:2:5: TYPE: 'env' is a block: 'env { path = ["<directory>"] }'
+## path no list
+    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.path' is a list of directories: 'path = ["adm/tools"]'
+## variable no string
+    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.N' is a string
+## a name stated nowhere
+    REFUSED: HWUT_ROOT/setup.conf:2:11: 'env.A': '${HWUT_NO_SUCH_NAME}' is stated nowhere -- not by hwut, not in 'env { }' of HWUT_ROOT/setup.conf, not in the environment
+## a variable stated below its use
+    REFUSED: HWUT_ROOT/setup.conf:2:11: 'env.A': '${B}' is stated nowhere -- not by hwut, not in 'env { }' of HWUT_ROOT/setup.conf, not in the environment
+<hwut-end>

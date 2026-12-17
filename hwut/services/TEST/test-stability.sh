@@ -93,8 +93,8 @@ masked() {              # <args...> -- as 'face', every number the
 conf() {                # <extra-lines...>
     mkdir -p tree/suite/TEST/GOOD
     { echo 'hwut {'
-      echo '    on_entry = "true"'
-      echo '    on_exit  = "true"'
+      echo '    on_entry = "$(true)"'
+      echo '    on_exit  = "$(true)"'
       printf '%s\n' "$@"
       echo '}'
     } > tree/suite/TEST/hwut.conf
