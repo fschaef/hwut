@@ -2,7 +2,7 @@
 ______________________________________________________________________________
 
 PURPOSE: 'hwut.verify' -- are the records of verdicts what hwut wrote, in
-         the place it wrote them? (intend/53 V-23 .. V-26)
+         the place it wrote them? (intend/58 C-3)
 
     hwut.verify                         every record below '.'
     hwut.verify <directory>...          every record below each
@@ -14,19 +14,27 @@ PURPOSE: 'hwut.verify' -- are the records of verdicts what hwut wrote, in
 
 A RECORD is 'TEST/BOOK/<revision>.csv': the verdicts of one revision,
 under a first line that names the tool, the installation, the revision
-and the directory, and -- where the root states 'sign { }' -- the
-signature over that line and every row:
+and the directory, and ends on a checksum:
 
-    # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sig=<base64>
+    # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sign=3f0c9a1e7b25d460
+
+THE REGISTER 'TEST/BOOK/book.csv' is no record: it holds ids, not
+verdicts, carries no checksum and is not verified (intend/58 o-3).
+
+THE CHECKSUM ('sign=') is the sha256 of the record's path relative to the
+root and its text, CR LF read as LF (engine/bookkeeper/checksum.py). It
+tells a file changed or moved BY ACCIDENT. It proves nothing against
+intent: the formula is public (intend/58 K-1). A signature, where one is
+needed, is made outside hwut.
 
 ONE LINE PER RECORD, in path order:
 
-    signed ok           the root's 'sign.verify' accepts it, and the
-                        file stands where its first line says
-    unsigned            no signature; the root states no 'sign', or the
-                        signing failed when it was written
-    signature broken    'sign.verify' refuses it: a row, the first line
-                        or the signature was changed after signing
+    ok                  the record sums to its 'sign=' and stands where
+                        its first line says
+    changed             the record does not sum to its 'sign=', or
+                        carries none: a row or the first line was changed
+                        after hwut wrote it, it was moved, or it was
+                        written before intend/58
     context differs     the first line names another revision than the
                         file, or another directory than where it stands:
                         copied or moved
@@ -36,16 +44,16 @@ A REVISION NAMED BY HAND ('get_data.revision' fixed, "LUCA") binds a
 name, not a state: its records are checked, and their line says so.
 
 NO CHECKOUT: the revision pins the GOOD files -- they are versioned in it
--- so a record is checked by its signature and its context alone, every
-old revision's included. 'sources=' names the installation that measured;
+-- so a record is checked by its sum and its context alone, every old
+revision's included. 'sources=' names the installation that measured;
 it is shown by the record, not judged: an old revision was measured by
 an old hwut.
 
 EXIT STATUS:
 
-    0  every record selected is 'signed ok'
+    0  every record selected is 'ok'
     1  any record is not
-    2  refused: no root, or its 'sign' does not read
+    2  refused: no root
     3  no record selected
 ______________________________________________________________________________
 """
@@ -56,10 +64,9 @@ from dataclasses import dataclass
 
 from ._exit    import E_ExitCode
 from .lib.face import Refused, Empty, answered, write_refusal
-from hwut.auxiliary import revision, signature
-from hwut.engine.bookkeeper.api import (BOOK_DIRECTORY_NAME,
-                                        record_header_db_of,
-                                        record_signed_bytes, record_split)
+from hwut.auxiliary import revision
+from hwut.engine.bookkeeper.api import (BOOK_DIRECTORY_NAME, checksum,
+                                        record_header_db_of, record_split)
 from hwut.engine.orchestrator.exploration.tree_explorer \
      import RootConfMissing, root_conf_directory
 
@@ -72,12 +79,11 @@ HELP  = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip() \
 #  WHAT HWUT NEVER ENTERS looking for records: its own scratch, the
 #  recordings, the nominals.
 _SKIPPED_NAME_SET = {"TMP", "OUT", "GOOD", "__pycache__"}
-#  THE REGISTER beside the records is no record.
-_REGISTER_NAME    = "book.csv"
+#  THE REGISTER beside the records is no record (intend/58 o-3).
+REGISTER_NAME     = "book.csv"
 
-SIGNED_OK  = "signed ok"
-UNSIGNED   = "unsigned"
-BROKEN     = "signature broken"
+OK         = "ok"
+CHANGED    = "changed"
 DIFFERS    = "context differs"
 NO_HEADER  = "no header"
 
@@ -142,15 +148,14 @@ def _record_path_list(directory, revision=None):
         if os.path.basename(here) != BOOK_DIRECTORY_NAME:
             continue
         result.extend(os.path.join(here, name) for name in sorted(file_list)
-                      if name.endswith(".csv") and name != _REGISTER_NAME
+                      if name.endswith(".csv") and name != REGISTER_NAME
                       and (revision is None or name == revision + ".csv"))
     return result
 
 
-def _finding(path, root, sign_spec, hand_named_f):
+def _finding(path, root, hand_named_f):
     """
-    RETURN: CFinding, what the record at 'path' is, under 'root' whose
-            'sign' is 'sign_spec' (None: states none).
+    RETURN: CFinding, what the record at 'path' under 'root' is.
     """
     shown = os.path.relpath(path)
     part  = record_split(path)
@@ -170,20 +175,9 @@ def _finding(path, root, sign_spec, hand_named_f):
     if header_db.get("dir") != standing:
         return CFinding(shown, DIFFERS, "dir=%s, the record stands in %s"
                         % (header_db.get("dir"), standing))
-    if "sig" not in header_db:
-        return CFinding(shown, UNSIGNED,
-                        "" if sign_spec is not None
-                        else "no 'sign' in HWUT_ROOT/setup.conf")
-    if sign_spec is None:
-        return CFinding(shown, BROKEN, "no 'sign' in HWUT_ROOT/setup.conf "
-                        "to verify it by")
-    ok_f, why = signature.verify(root, sign_spec,
-                                 record_signed_bytes(header_line,
-                                                              body),
-                                 header_db["sig"])
-    if not ok_f:
-        return CFinding(shown, BROKEN, why or "")
-    return CFinding(shown, SIGNED_OK,
+    kind, why = checksum.state_of(root, path, header_line + "\n" + body)
+    if kind != checksum.OK: return CFinding(shown, CHANGED, why)
+    return CFinding(shown, OK,
                     "hand-named revision: a name, not a state"
                     if hand_named_f else "")
 
@@ -191,9 +185,8 @@ def _finding(path, root, sign_spec, hand_named_f):
 def do(request):
     """
     RETURN: list of CFinding, one per record selected, in path order
-            raises Refused, where a directory stands under no root or its
-                 root's 'sign' does not read; Empty, where no record is
-                 selected.
+            raises Refused, where a directory stands under no root;
+                 Empty, where no record is selected.
     """
     directory_list = list(request.directory_tuple)
     for file_name in request.wishlist_tuple:
@@ -216,19 +209,15 @@ def do(request):
         except RootConfMissing as error:
             raise Refused("REFUSED: %s" % error) from error
         if root not in root_db:
-            try:
-                root_db[root] = (signature.stated(root),
-                                 revision.hand_named_f(root))
-            except signature.SignRefused as error:
-                raise Refused(str(error)) from error
-        result.append(_finding(path, root, *root_db[root]))
+            root_db[root] = revision.hand_named_f(root)
+        result.append(_finding(path, root, root_db[root]))
     return result
 
 
 def _printed(finding_list, write):
     """
-    RETURN: E_ExitCode, OK where every finding is 'signed ok', FAULT
-            else -- one line per finding, then the counts.
+    RETURN: E_ExitCode, OK where every finding is 'ok', FAULT else --
+            one line per finding, then the counts.
     """
     width = max(len(f.path) for f in finding_list)
     for finding in finding_list:
@@ -238,12 +227,11 @@ def _printed(finding_list, write):
                               else (": %s" % finding.detail
                                     if finding.detail else "")))
     count = lambda kind: sum(1 for f in finding_list if f.kind == kind)
-    write("RESULTS: %i signed ok, %i unsigned, %i broken, %i differs%s"
-          % (count(SIGNED_OK), count(UNSIGNED), count(BROKEN),
-             count(DIFFERS),
+    write("RESULTS: %i ok, %i changed, %i differs%s"
+          % (count(OK), count(CHANGED), count(DIFFERS),
              (", %i no header" % count(NO_HEADER)) if count(NO_HEADER)
              else ""))
-    return E_ExitCode.OK if count(SIGNED_OK) == len(finding_list) \
+    return E_ExitCode.OK if count(OK) == len(finding_list) \
            else E_ExitCode.FAULT
 
 

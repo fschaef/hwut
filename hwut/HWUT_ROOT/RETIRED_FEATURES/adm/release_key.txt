@@ -1,2 +1,3 @@
 'adm/packaging/release-key.sh' makes the key that signs a release's evidence: the public half into 'HWUT_ROOT/allowed_signers', the private half to the repository secret HWUT_SIGN_KEY and nowhere else, the fingerprint into README.md; '--rotate' adds a key beside the old one, which keeps verifying.
 Usage: adm/packaging/README.txt.
+Retired 2026-12-17 (intend/58): signing left hwut.

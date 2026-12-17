@@ -1,10 +1,10 @@
 ## --wishlist release.txt: only a/
 STATUS: 0
-    a/TEST/BOOK/r1.csv  signed ok
-    RESULTS: 1 signed ok, 0 unsigned, 0 broken, 0 differs
+    a/TEST/BOOK/r1.csv  ok
+    RESULTS: 1 ok, 0 changed, 0 differs
 ## a/ b/
 STATUS: 1
-    a/TEST/BOOK/r1.csv  signed ok
-    b/TEST/BOOK/r1.csv  signature broken -- exited 1
-    RESULTS: 1 signed ok, 0 unsigned, 1 broken, 0 differs
+    a/TEST/BOOK/r1.csv  ok
+    b/TEST/BOOK/r1.csv  changed -- sign=<sum>, the file sums to <sum>
+    RESULTS: 1 ok, 1 changed, 0 differs
 <hwut-end>

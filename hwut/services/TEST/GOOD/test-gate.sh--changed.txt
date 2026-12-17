@@ -1,0 +1,7 @@
+STATUS: 1
+    record    BOOK/r1.csv  changed -- sign=<sum>, the file sums to <sum>
+    untested  TEST/test-a.sh x
+    untested  TEST/test-a.sh y
+    NO-GO: revision=r1 -- cases: 2, failed: 0, untested: 2, records not genuine: 1
+    stderr: ERROR: BOOK/r1.csv does not sum to its checksum -- sign=<sum>, the file sums to <sum>: changed since hwut wrote it => its verdicts are untested until measured again
+<hwut-end>

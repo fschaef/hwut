@@ -102,8 +102,8 @@ from .stream_store  import (DirectoryBusy, DirectoryLock,
                             LOCK_DIRECTORY_NAME, Store,
                             source_digest_of)
 from .revision_record import (header_db_of as record_header_db_of,
-                              signed_bytes as record_signed_bytes,
                               split as record_split)
+from .              import checksum
 from .test_id_db    import TestIdDb, TestIdFault
 from .test_run_id   import RunIdFault, TestRunId, run_id_of_text
 from .test_run_info.of_disk import (carries_unaccepted_f,
@@ -122,7 +122,7 @@ __all__ = ("BASE", "DIGITS", "ID_LIMIT", "IdScope", "decimal_parts",
            "compare_setup_delta",
            "error_witness_name", "key_parts_of", "nominal_stands_f",
            "BOOK_DIRECTORY_NAME", "book_path_of", "standing_book_path",
-           "record_header_db_of", "record_signed_bytes", "record_split",
+           "record_header_db_of", "record_split", "checksum",
            "observation_of", "STAIN_CONSTRAINT_WORD", "STAIN_STDERR_WORD",
            "stain_text",
            "LINK_SUFFIX", "LinkFault", "NominalLinked", "boundary_fault", "link_path_of",

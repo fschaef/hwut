@@ -1,6 +1,6 @@
 ## the record: 0.0 gone, 0.1 FAIL
 ## BOOK/r1.csv
-    | # hwut=<version> sources=<digest> revision=r1 dir=TEST
+    | # hwut=<version> sources=<digest> revision=r1 dir=TEST sign=<sum>
     | run;verdict;report;time
     | 0.1;false;not-equivalent;<time>
 ## --untested

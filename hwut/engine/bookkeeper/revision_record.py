@@ -8,7 +8,7 @@ PURPOSE: THE VERDICTS OF A REVISION (intend/53 V-2, V-5, V-8, V-9, V-12;
     TEST/TMP/BOOK/<revision>+changes.csv  a run on local changes   not tracked
     TEST/TMP/BOOK/unrevised.csv         a directory under no root   not tracked
 
-    # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sig=<base64>
+    # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sign=3f0c9a1e7b25d460
     run;verdict;report;time
     0.1;true;ok;2026-12-14T09:12:07Z
     0.1//result.json;true;ok;2026-12-14T09:12:07Z
@@ -24,20 +24,20 @@ file names hwut's version and the installation's source digest once, the
 revision, and the TEST directory relative to the root. A run by another
 hwut starts the file afresh -- one file, one tool.
 
-SIGNED BY THE ROOT'S COMMAND (intend/53 V-23 .. V-25): where the root
-states 'sign { }', every write of EVIDENCE signs line 1 (without 'sig=')
-and every following line; the signature, base64, is the last word,
-'sig='. It binds the context, not file contents: the revision pins the
-GOOD files (V-24). A signing that fails writes the record unsigned.
+A CHECKSUM ENDS LINE 1 (intend/58 C-2): 'sign=', over the file's path
+relative to the root and its text ('checksum.py'). It tells a record
+changed or moved by accident; it proves nothing against intent (K-1).
+Signing left hwut (intend/58): whoever needs a signature signs the
+records outside it.
 ______________________________________________________________________________
 """
 import os
 import time
 from dataclasses import dataclass
 
-from ...auxiliary import signature
 from ...auxiliary.installation import source_digest
 from ...auxiliary.no_entry import TRANSIENT_DIRECTORY_NAME
+from . import checksum
 
 #  THE BOOK'S OWN DIRECTORY, the bookkeeper's name (B-34).
 BOOK_DIRECTORY_NAME = "BOOK"
@@ -64,38 +64,28 @@ def sources_text():
 @dataclass(frozen=True, slots=True)
 class CRecordContext:
     """What a record's header binds besides the tool: the 'root' (the
-    directory holding 'HWUT_ROOT/'), the 'revision' the file names, the
-    TEST directory 'dir_name' relative to the root, and the root's
-    'sign' (signature.CSign; None: unsigned)."""
+    directory holding 'HWUT_ROOT/'), the 'revision' the file names, and
+    the TEST directory 'dir_name' relative to the root."""
     root:      str
     revision:  str
     dir_name:  str
-    sign_spec: object = None
 
 
 def context_of(directory, root, place):
     """
     RETURN: CRecordContext, the header's context for the record 'place'
-            of 'directory' under 'root' -- signed only where 'place' is
-            evidence and the root states 'sign' (V-25); None, where no
-            root stands.
+            of 'directory' under 'root'; None, where no root stands.
     """
     if root is None: return None
     dir_name = os.path.relpath(os.path.realpath(directory),
                                os.path.realpath(root)).replace(os.sep, "/")
-    sign_spec = None
-    if place.evidence_f:
-        try:
-            sign_spec = signature.stated(root)
-        except signature.SignRefused:
-            sign_spec = None        # refused at every face's door already
-    return CRecordContext(root, place.name, dir_name, sign_spec)
+    return CRecordContext(root, place.name, dir_name)
 
 
 def header_db_of(line):
     """
     RETURN: dict, word -> value of a record's first line ('hwut',
-            'sources', 'revision', 'dir', 'sig'); empty where 'line' is
+            'sources', 'revision', 'dir', 'sign'); empty where 'line' is
             no header of hwut ('# hwut=...').
     """
     if not line.startswith(HWUT_HEADER_PREFIX): return {}
@@ -104,17 +94,6 @@ def header_db_of(line):
         key, _, value = word.partition("=")
         result[key] = value
     return result
-
-
-def signed_bytes(header_line, body_text):
-    """
-    RETURN: bytes, what a signature covers: 'header_line' without its
-            ' sig=...' word, a newline, then 'body_text' -- every
-            following line of the file as written (spec/53 6.3).
-    """
-    word_list = [word for word in header_line.split()
-                 if not word.startswith("sig=")]
-    return (" ".join(word_list) + "\n" + body_text).encode("utf-8")
 
 
 def split(path):
@@ -136,8 +115,8 @@ def current_f(path, context):
     """
     RETURN: bool, True where the header standing at 'path' is the one
             this hwut would write for 'context': the same version,
-            sources, revision and directory, and signed where it would
-            sign -- a write of the same rows can then be spared.
+            sources, revision and directory, and a 'sign=' the file
+            sums to -- a write of the same rows can then be spared.
     """
     part = split(path)
     if part is None: return False
@@ -148,7 +127,8 @@ def current_f(path, context):
     if context is None: return True
     return header_db.get("revision") == context.revision \
            and header_db.get("dir") == context.dir_name \
-           and ("sig" in header_db) == (context.sign_spec is not None)
+           and checksum.state_of(context.root, path,
+                                 part[0] + "\n" + part[1])[0] == checksum.OK
 
 
 def now_text():
@@ -244,7 +224,7 @@ def write(path, row_db, context=None):
     RETURN: None. 'row_db' (run key -> {'verdict', 'report', 'time'})
             written to 'path', sorted, under a header naming this hwut,
             its sources and the 'context' (CRecordContext; None: no
-            root) -- signed where the context carries the root's 'sign';
+            root) -- its first line ending on 'sign=' where a root stands;
             removed where 'row_db' is empty and a file stands. Written
             beside and replaced: a reader never meets half a file.
     """
@@ -265,12 +245,10 @@ def write(path, row_db, context=None):
         body_list.append(RECORD_SEPARATOR.join(
             (key, row.get("verdict", ""), row.get("report", ""),
              row.get("time", ""))) + "\n")
-    body = "".join(body_list)
-    if context is not None and context.sign_spec is not None:
-        signed = signature.sign(context.root, context.sign_spec,
-                                signed_bytes(header, body))
-        if signed is not None: header += " sig=%s" % signed
+    text = header + "\n" + "".join(body_list)
+    if context is not None:
+        text = checksum.sealed(context.root, path, text)
     temporary = path + ".tmp"
     with open(temporary, "w", encoding="utf-8", newline="") as handle:
-        handle.write(header + "\n" + body)
+        handle.write(text)
     os.replace(temporary, path)

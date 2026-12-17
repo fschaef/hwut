@@ -1,9 +1,0 @@
-## a fixed value
-STATUS: 2
-    stderr: REFUSED: HWUT_ROOT/setup.conf:7:12: TYPE: 'sign.record' is a '$( ... )' string -- a fixed value signs nothing: 'sign { record: "$(ssh-keygen -Y sign -q -f <key> -n hwut-record)"  verify: "$(ssh-keygen -Y verify -f <signers> -I <identity> -n hwut-record -s \"$HWUT_SIGNATURE\")" }'
-STATUS: 3
-    stderr: EMPTY: no record 'BOOK/<revision>.csv' below '.'
-## a key missing
-STATUS: 2
-    stderr: REFUSED: HWUT_ROOT/setup.conf:7:11: VOCABULARY: 'sign' lacks 'verify': 'sign { record: "$(ssh-keygen -Y sign -q -f <key> -n hwut-record)"  verify: "$(ssh-keygen -Y verify -f <signers> -I <identity> -n hwut-record -s \"$HWUT_SIGNATURE\")" }'
-<hwut-end>

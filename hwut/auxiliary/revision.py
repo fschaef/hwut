@@ -20,10 +20,9 @@ keys MEAN to a tree, their faults at their positions, stays the
 exploration's validator's (R-108).
 
 hwut knows no CM system: a value is either FIXED, as written, or a
-'$( <command line> )' that hwut starts in the directory holding
-'HWUT_ROOT/' -- the program itself, NO SHELL between ('command.py',
-intend/59 N-2). Several CM systems are combined by a script of the
-project's own: '$( <interpreter> <script> )'.
+'$( <command line> )' that 'bash -c' runs in the directory holding
+'HWUT_ROOT/' (the directory handlers' convention, E-204). Several CM
+systems are combined by a script of the project's own.
 
 IT FAILS CLOSED: a root without 'get_data', a key missing, unknown or no
 string, a command exiting non-zero, a revision that is not ONE line of
@@ -43,7 +42,6 @@ import subprocess
 from dataclasses import dataclass
 
 from .         import hwut_hocon
-from .         import command as command_line
 from .no_entry import ROOT_CONF_NAME
 
 #  'revision' becomes a file name (BOOK/<R>.csv): one line of these.
@@ -109,21 +107,16 @@ def _value(key, value, root):
     RETURN: str, what 'value' of 'get_data.<key>' stands for -- the value
                  itself where it is fixed, the standard output of its
                  command where it is '$( ... )'
-            raises RevisionRefused, where the command holds shell syntax,
-                 names no program found, cannot run, exits
+            raises RevisionRefused, where the command cannot run, exits
                  non-zero or outlasts COMMAND_TIMEOUT_SEC.
     """
     match = _COMMAND_RE.match(value)
     if match is None: return value
     command = match.group(1).strip()
     try:
-        result = command_line.run(command, root,
-                                  command_line.project_env(root),
-                                  timeout=COMMAND_TIMEOUT_SEC)
-    except command_line.CommandRefused as refusal:
-        raise RevisionRefused(
-            "REFUSED: 'get_data.%s': %s\n"
-            "         => HWUT_ROOT/setup.conf" % (key, refusal))
+        result = subprocess.run(["bash", "-c", command], cwd=root,
+                                capture_output=True, text=True,
+                                timeout=COMMAND_TIMEOUT_SEC)
     except subprocess.TimeoutExpired:
         raise RevisionRefused(
             "REFUSED: 'get_data.%s' ran past %i [sec]: $ %s\n"
@@ -151,8 +144,7 @@ def root_block_entry(root, name, refusal):
                  '.key_position'; None, where the file states none
             raises 'refusal' (an Exception class), where the file cannot
                  be read.
-    THE ONE READER of the root's own blocks below every layer: 'get_data'
-    here, 'sign' in 'signature.py'.
+    THE ONE READER of the root's own blocks below every layer: 'get_data'.
     """
     try:
         with open(os.path.join(root, ROOT_CONF_NAME), encoding="utf-8") \
@@ -242,16 +234,6 @@ def obtain(root):
         _LAST[0] = _OBTAINED_DB[root]
         return _LAST[0]
     value_db = _get_data_db(root)
-    #  'env { }' FAILS CLOSED AT THE DOOR too (intend/59 N-5): what every
-    #  command of the run is resolved by is read before the first runs.
-    try:
-        command_line.project_env(root)
-    except command_line.CommandRefused as refusal:
-        raise RevisionRefused("REFUSED: %s" % refusal)
-    #  'sign' FAILS CLOSED AT THE DOOR, as 'get_data' (V-23): a face
-    #  refuses before it writes a record it could not sign as stated.
-    from . import signature
-    signature.stated(root)
     revision = _value("revision", value_db["revision"], root).strip()
     if not REVISION_RE.match(revision):
         raise RevisionRefused(
@@ -315,12 +297,11 @@ def note_line_list():
 
     the second line only where the files differ from the revision and the
     root states a hint; empty, where no revision was obtained or asked."""
-    from . import signature
     name = read_name()
-    if name is None: return signature.note_line_list()
+    if name is None: return []
     line_list = ["NOTE: verdicts for revision=%s" % name]
     last = _LAST[0]
     if _ASKED[0] is None and last is not None and last.changes_f() \
        and last.hint:
         line_list.append("      for clean revision: %s" % last.hint)
-    return line_list + signature.note_line_list()
+    return line_list

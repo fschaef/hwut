@@ -76,6 +76,7 @@ mask() {                # the record's time and the run's seconds are the
            -e 's/[0-9]+\.[0-9]+ \[sec\]/<s> [sec]/g' \
            -e 's/# hwut=[^ ]*/# hwut=<version>/' \
            -e 's/sources=[0-9a-f]{16}/sources=<digest>/' \
+           -e 's/sign=[0-9a-f]{16}/sign=<sum>/' \
            -e 's/\|\|[0-9]+//' \
            -e 's/[0-9]{4}y[0-9]{2}m[0-9]{2}d [0-9]{2}h[0-9]{2}/<date>/' \
            -e 's/[0-9]{2}:[0-9]{2}:[0-9]{2}/hh:mm:ss/g'
@@ -134,9 +135,12 @@ import re
 p = "BOOK/r1.csv"
 s = open(p).read()
 s = re.sub(r"^0\.1;true;ok;", "0.1;false;not-equivalent;", s, flags=re.M)
-open(p, "w").write(s)
+s = re.sub(r"^0\.0;.*\n", "", s, flags=re.M)
+#  A RECORD MADE BY HAND IS SEALED BY HAND (intend/58 C-2): else the
+#  run reads it as changed, and its verdicts as untested (o-4).
+from hwut.engine.bookkeeper import checksum
+open(p, "w").write(checksum.sealed("..", p, s))
 EOF
-    sed -i '/^0\.0;/d' BOOK/r1.csv
     echo "## the record: 0.0 gone, 0.1 FAIL"
     show BOOK/r1.csv
     echo "## --untested"

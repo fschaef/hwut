@@ -8,8 +8,8 @@
 #         fail      { features = ["services.gate.answer"] }
 #         untested  { features = ["services.gate.answer"] }
 #         named     { features = ["services.gate.answer"] }
-#         broken    { features = ["services.gate.records"] }
-#         unsigned  { features = ["services.gate.records"] }
+#         changed   { features = ["services.gate.records"] }
+#         register  { features = ["services.gate.records"] }
 #         changes   { features = ["services.gate.changes"] }
 #         json      { features = ["services.gate.json"] }
 #         refused   { features = ["services.gate.answer"] }
@@ -20,19 +20,20 @@
 # THE GATE (intend/55 o-8, ruled 2026-12-15; RATIONALE E-254). MEASURED
 # before: no face answered "may R be released" by its exit -- the
 # report's exit is its own work (E-252), and 'hwut.verify --revision'
-# judges signature and context alone (E-249).
+# judges the records alone (E-249).
 #
-# The fixture signs as test-verify.sh does: sha256 of the signed bytes.
-#
-# go        every case passed on r1, the record signed: GO, exit 0
+# go        every case passed on r1, the record ok: GO, exit 0
 # fail      one case's output moved, run again: NO-GO, exit 1, the case
 #           named with its reason
 # untested  the revision of now is r2, never run: NO-GO, exit 4
 # named     the same tree, '--revision=r1': GO, exit 0
-# broken    a row of the record edited: 'signature broken', NO-GO, exit 1
-#           -- not refused (o-8 (a))
-# unsigned  a root without 'sign': the record unsigned, GO; a root that
-#           states 'sign' and whose record went unsigned: NO-GO
+# changed   a row of the record edited: 'changed' (its checksum,
+#           intend/58 C-4), its verdicts untested (o-4), an error on
+#           stderr; NO-GO, exit 1 -- not refused (o-8 (a)).
+#           MEASURED before (2026-12-17): the verdict read 'signature
+#           broken' only where the root stated 'sign { }'
+# register  a line added to the register by hand: GO -- the register holds ids,
+#           not verdicts (intend/58 C-5)
 # changes   'local_changes_detect' names a file: the record is
 #           'r1+changes', NO-GO, exit 1
 # json      the no-go of 'fail' as one document
@@ -52,25 +53,15 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
-SIGN_BLOCK='    sign {
-        record: "$(sha256sum | cut -c1-64)"
-        verify: "$(test $(sha256sum | cut -c1-64) = $(cat $HWUT_SIGNATURE))"
-    }'
-NO_KEY_BLOCK='    sign {
-        record: "$(true)"
-        verify: "$(true)"
-    }'
-
-conf() {                # <revision> <sign block> [<changes>] -- the root
+conf() {                # <revision> [<changes>] -- the root
     mkdir -p HWUT_ROOT
     {
         echo 'hwut {'
         echo '    get_data {'
         echo "        revision:             \"\$(echo $1)\""
-        echo "        local_changes_detect: \"$3\""
+        echo "        local_changes_detect: \"$2\""
         echo '        local_changes_hint:   "commit it"'
         echo '    }'
-        [ -n "$2" ] && echo "$2"
         echo '    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }'
         echo '}'
     } > HWUT_ROOT/setup.conf
@@ -96,47 +87,48 @@ face() {                # <args...> -- the gate from TEST: status, stdout,
     (cd TEST && $GATE "$@" > "$WORK/out.txt" 2> "$WORK/err.txt"
      echo "STATUS: $?")
     sed 's/^/    /' < "$WORK/out.txt" \
-        | sed -E 's/"hwut": "[^"]*"/"hwut": "<version>"/'
-    [ -s "$WORK/err.txt" ] && sed 's/^/    stderr: /' < "$WORK/err.txt"
+        | sed -E -e 's/"hwut": "[^"]*"/"hwut": "<version>"/' \
+                 -e 's/sign=[0-9a-f]{16}/sign=<sum>/g' \
+                 -e 's/sums to [0-9a-f]{16}/sums to <sum>/g'
+    [ -s "$WORK/err.txt" ] && sed 's/^/    stderr: /' < "$WORK/err.txt" \
+        | sed -E -e 's/sign=[0-9a-f]{16}/sign=<sum>/g' \
+                 -e 's/sums to [0-9a-f]{16}/sums to <sum>/g'
     return 0
 }
 
 case "$1" in
 go)
-    conf r1 "$SIGN_BLOCK"; tree
+    conf r1; tree
     face
     ;;
 fail|json)
-    conf r1 "$SIGN_BLOCK"; tree
+    conf r1; tree
     sed -i 's/echo "case \$1"/echo "case $1, moved"/' TEST/test-a.sh
     (cd TEST && $RUN test-a.sh y > /dev/null 2>&1)
     if [ "$1" = fail ]; then face; else face --format json; fi
     ;;
 untested|named)
-    conf r1 "$SIGN_BLOCK"; tree
-    conf r2 "$SIGN_BLOCK"
+    conf r1; tree
+    conf r2
     if [ "$1" = untested ]; then face; else face --revision=r1; fi
     ;;
-broken)
-    conf r1 "$SIGN_BLOCK"; tree
+changed)
+    conf r1; tree
     sed -i '3s/;true;/;false;/' TEST/BOOK/r1.csv
     face
     ;;
-unsigned)
-    echo "## no 'sign' in the root"
-    conf r1 ""; tree
-    face
-    rm -rf TEST HWUT_ROOT
-    echo "## 'sign' stated, the record went unsigned"
-    conf r1 "$NO_KEY_BLOCK"; tree
+register)
+    conf r1; tree
+    chmod u+w TEST/BOOK/book.csv
+    printf '# a line added by hand\n' >> TEST/BOOK/book.csv
     face
     ;;
 changes)
-    conf r1 "$SIGN_BLOCK" '$(echo M TEST/test-a.sh)'; tree
+    conf r1 '$(echo M TEST/test-a.sh)'; tree
     face
     ;;
 refused)
-    conf r1 "$SIGN_BLOCK"; tree
+    conf r1; tree
     mkdir -p TEST/void
     face --bogus
     face . ..

@@ -1,2 +1,3 @@
 A record without a signature reads 'unsigned', and why: no 'sign' in the root, or a signing that failed.
 RATIONALE E-247.
+Retired 2026-12-17 (intend/58): signing left hwut.

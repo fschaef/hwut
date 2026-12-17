@@ -1,5 +1,0 @@
-STATUS: 1
-    record    BOOK/r1.csv  signature broken -- exited 1
-    fail      TEST/test-a.sh x  ok
-    NO-GO: revision=r1 -- cases: 2, failed: 1, untested: 0, records not genuine: 1
-<hwut-end>
