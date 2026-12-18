@@ -204,9 +204,13 @@ class Entry:
 
 @dataclass(slots=True)
 class ObjectNode:
-    """One object: ordered entries, duplicate keys refused at parse."""
+    """One object: ordered entries, duplicate keys refused at parse.
+    'private' is the object of its 'private { }' block (intend/61 o-7):
+    keys that templates and expressions below may name, and that are
+    no entries -- no consumer meets them. None, the object states none."""
     position:   Position
     entry_list: list = field(default_factory=list)
+    private:    object = None
 
     def get(self, key):
         """
@@ -373,6 +377,23 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
     if node is None:
         #  The value parser has recovered already (line skipped or cursor
         #  at the fault); a second skip here would eat the NEXT line.
+        return
+
+    if key == "private":
+        #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+        #  expressions below, part of no result.
+        if not isinstance(node, ObjectNode):
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, key_position,
+                "'private' holds the keys that templates and expressions "
+                "name; it is written 'private { ... }'"))
+        elif object_node.private is not None:
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, key_position,
+                "duplicate key 'private'; the first stands, this one is "
+                "refused"))
+        else:
+            object_node.private = node
         return
 
     if object_node.get(key) is not None:
@@ -595,6 +616,8 @@ def _lookup(name, scope):
     """
     for object_node in reversed(scope):
         entry = object_node.get(name)
+        if entry is None and object_node.private is not None:
+            entry = object_node.private.get(name)
         if entry is not None: return entry.node
     return None
 

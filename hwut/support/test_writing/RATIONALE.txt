@@ -130,3 +130,30 @@ GRAVEYARD '#"..."' for expressions: '#' opens a comment. '${x}' inside
           bare values ('5 * 60'): computes, explains nothing a comment
           does not. Saturating or wrapping out-of-range integers: a
           silent lie, different in every port.
+
+
+T-5   'private { }': THE AUTHOR'S OWN KEYS                      (2026-12-18)
+PROBLEM   MEASURED: inside '@hwut { }' the validator refuses every key
+          outside its vocabulary ('root_dir = "rig"': "VOCABULARY:
+          unknown key 'root_dir'"), before a template is read. So in
+          hwut's own files a template (T-4) could name vocabulary keys
+          only (intend/61 o-7).
+DECISION  Ruled 2026-12-18, o-7 "(c)", the name "private": a block
+          'private { ... }' holds keys that templates and expressions
+          below name, looked up as any key above. The PARSER takes the
+          block out of the tree: its keys are no entries, no consumer
+          and no validator meets them. An entry of the object stands
+          before a private key of the same name. 'private' without
+          braces and a second block in one object are faults.
+          MEASURED: python TEST 'own-keys'; '@hwut { private { base =
+          0x10 } ... cpu_sec = !"{base} + 4" }' shows 'cpu_sec = 20'.
+COST      'private' is reserved at every depth: no key, and no choice
+          of a test, can be named so (found: the test's own choice
+          'private' vanished from its header; it is 'own-keys'). The
+          tree held no such key. The sixteen ports do not know the
+          block yet.
+GRAVEYARD 'mine': one person. 'placeholders': names the gap, not the
+          value, and is wrong for an expression's operand.
+          'parameters': taken (platform parameters). The validator
+          admitting helper keys ((b)): every validator would have to
+          learn it; the parser does it once.

@@ -2320,3 +2320,4 @@ HWUT-2318 ; test_writing_support.python.hocon_templates
 HWUT-2319 ; auxiliary.path_shown_with_slash
 HWUT-2320 ; engine.orchestrator.plan.probe_library
 HWUT-2321 ; adm.requirement_per_system
+HWUT-2322 ; test_writing_support.python.hocon_private_keys

@@ -12,6 +12,7 @@
 #         oneline   { features = ["test_writing_support.python.hocon_separators"] }
 #         operators { features = ["test_writing_support.python.hocon_keys"] }
 #         positions { features = ["test_writing_support.python.hocon_positions"] }
+#         own-keys  { features = ["test_writing_support.python.hocon_private_keys"] }
 #         quoting   { features = ["test_writing_support.python.hocon_strings_quoted"] }
 #         range     { features = ["test_writing_support.python.hocon_numbers"] }
 #         refused   { features = ["test_writing_support.python.hocon_refused_by_name"] }
@@ -31,7 +32,7 @@ PURPOSE: The HOCON parser against HOCON alone -- no exploration vocabulary
          appears anywhere in this file.
 
 CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
-         comments, operators, refused, triple, template, derived,
+         comments, operators, refused, triple, template, derived, own-keys,
          faults, positions, unclosed, fuzz;
 
 DESCRIPTION:
@@ -88,6 +89,14 @@ triple     a text of several lines between three double quotes: taken as
            blank lines at both ends dropped; on one line; inside a list;
            with a quote and a comment marker inside; and one that never
            closes, which is a fault.
+
+private    'private { }' HOLDS THE AUTHOR'S OWN KEYS (intend/61 o-7, ruled
+           2026-12-18): templates and expressions below name them as
+           they name any key above; they are no entries of the object
+           -- no consumer meets them. Seen from the object that states
+           the block and from every object inside it, never from
+           outside. 'private' without braces, and a second block in one
+           object: each a fault.
 
 template   '$"..."' FILLS IN NAMES (intend/61, ruled 2026-12-18): '{name}'
            is the STRING the key 'name' holds, stated above in the same
@@ -389,6 +398,34 @@ def test_triple():
         'c = 2\n' % q)
 
 
+def test_private():
+    """RETURN: None. The private block feeds names and leaves the tree."""
+    run("named below; no entry of the object",
+        'private {\n'
+        '    root = "/opt/rig"\n'
+        '    base = 0x4000_0000\n'
+        '    log  = $"{root}/log"\n'
+        '}\n'
+        'title = $"{root} probe"\n'
+        'hsync = !"{base} + 0x10"\n'
+        'caps { deep = $"{log}/deep" }\n')
+    run("an entry of the object stands before its private key",
+        'private { x = "private" }\n'
+        'x = "entry"\n'
+        'y = $"{x}"\n')
+    run("seen from inside the object only; stated above only",
+        'a = $"{later}"\n'
+        'private { later = "now" }\n'
+        'inner { private { own = "mine" } }\n'
+        'b = $"{own}"\n')
+    run("faults: no braces, a second block",
+        'private = 5\n'
+        'private { a = "1" }\n'
+        'private { b = "2" }\n'
+        'c = $"{a}"\n'
+        'd = $"{b}"\n')
+
+
 def test_template():
     """RETURN: None. Names filled in, and every way a template fails."""
     q = '"' * 3
@@ -585,6 +622,7 @@ if __name__ == "__main__":
         "triple":    test_triple,
         "template":  test_template,
         "derived":   test_derived,
+        "own-keys":  test_private,
         "unclosed":  test_unclosed,
         "fuzz":      test_fuzz,
         "faults":    test_faults,
