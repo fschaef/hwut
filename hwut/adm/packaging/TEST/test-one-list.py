@@ -66,8 +66,9 @@ def banner(label):
 
 
 def staged():
-    """RETURN: str, a fresh stage written by 'build.py stage' in '/tmp'."""
-    target = os.path.join(tempfile.mkdtemp(dir="/tmp"), "stage")
+    """RETURN: str, a fresh stage written by 'build.py stage' in the run's
+    temp directory."""
+    target = os.path.join(tempfile.mkdtemp(), "stage")
     subprocess.run([sys.executable, BUILD, "stage", target], check=True,
                    stdout=subprocess.DEVNULL)
     return target
@@ -200,7 +201,7 @@ def masked(text):
 
 
 def test_help_missing():
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     try:
         venv = os.path.join(root, "bare")
         subprocess.run([sys.executable, "-m", "venv", "--without-pip", venv],
@@ -236,7 +237,7 @@ def test_deb():
     if shutil.which("dpkg-deb") is None:
         print("    MISSING PRECONDITION: 'dpkg-deb' is not on PATH")
         return
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     try:
         subprocess.run([sys.executable, BUILD, "deb", root], check=True,
                        stdout=subprocess.DEVNULL)

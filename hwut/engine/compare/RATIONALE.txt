@@ -948,3 +948,27 @@ DECISION  RULED 2026-12-08 (spelled '((=...))'): what stands between the
           MEASURED: services test-book-defects-8.sh 'exact-text'.
 COST      An analogy whose text began with '=' is exact text now; no
           GOOD of the tree held one.
+
+------------------------------------------------------------------------------
+C-28  '((://...))' IS A PATH, COMPARED BY ITS PARTS              (2026-12-17)
+PROBLEM   A path printed on Windows is 'GOOD\demo.py', on Linux
+          'GOOD/demo.py': a GOOD recorded on one system fails on the
+          other. MEASURED (d108252, windows-latest): 49 failing cases of
+          hwut's own tree differed in nothing but a path's separator. A
+          default equivalence of '/' and '\' is what C-18 removed, and a
+          default rewrite would read 'a\.b' as 'a/.b' -- 78 of the
+          tree's 2695 GOOD files hold a '\', none of them a path.
+DECISION  RULED 2026-12-17 (intend/59 N-10): the test application marks
+          a path that depends on the system: it prints '((://<path>))'.
+          What stands between '((://' and '))' is held in one spelling,
+          every run of '/' and '\' one '/' ('LineElementPath'), so the
+          comparison, its anchors and its hashes see one path; the rest
+          of the line stays exact. Both sides are read so -- a GOOD may
+          come from another system. On one line; where analogies are on,
+          as '((=...))' is. MEASURED: services test-path-region.sh.
+COST      Inside the marker a '\' is a separator on every system, Linux
+          included, where it may be part of a file name. The marker
+          shows in what the test prints. A path the test does not print
+          itself -- a program it calls prints it -- cannot be marked; the
+          test filters that output (a '.pype', 'sed') or states an
+          'eq_pattern'. hwut's OWN text writes '/' (intend/59 N-11).

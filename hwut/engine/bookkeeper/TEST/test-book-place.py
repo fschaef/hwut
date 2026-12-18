@@ -30,6 +30,7 @@ ______________________________________________________________________________
 import os
 import sys
 import shutil
+import stat
 import tempfile
 
 import config                                            # noqa: F401
@@ -42,6 +43,19 @@ LEGACY_BOOK = ("# vut-register 5 generation:2 apps:1 marks:0=2\n"
                "test-a.sh;x;true;ok;;0;0\n"
                ";y;false;not-equivalent-diverged;;0;1\n")
 
+
+
+def _removed(directory):
+    """
+    RETURN: None. 'directory' and all below it removed -- a book hwut
+            made read-only (B-24) first made writable: Windows removes
+            no read-only file (MEASURED 2026-12-17, windows-latest:
+            'WinError 5' on 'BOOK/book.csv').
+    """
+    for base, _, file_list in os.walk(directory):
+        for name in file_list:
+            os.chmod(os.path.join(base, name), stat.S_IRUSR | stat.S_IWUSR)
+    shutil.rmtree(directory)
 
 def _directory():
     """RETURN: str, a fresh empty TEST directory with an empty GOOD/."""
@@ -73,7 +87,7 @@ def fresh():
         print("## after the first write")
         _listing(directory)
     finally:
-        shutil.rmtree(os.path.dirname(directory))
+        _removed(os.path.dirname(directory))
 
 
 def legacy():
@@ -93,7 +107,7 @@ def legacy():
         print("## after the first write")
         _listing(directory)
     finally:
-        shutil.rmtree(os.path.dirname(directory))
+        _removed(os.path.dirname(directory))
 
 
 def readers():
@@ -112,7 +126,7 @@ def readers():
             fh.write(LEGACY_BOOK)
         said("both")
     finally:
-        shutil.rmtree(os.path.dirname(directory))
+        _removed(os.path.dirname(directory))
 
 
 if __name__ == "__main__":

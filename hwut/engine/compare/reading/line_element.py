@@ -186,6 +186,31 @@ class LineElementString(LineElement):
     def __hash__(self):
         return hash(self._string) ^ hash(self.tolerance_id)
 
+class LineElementPath(LineElementString):
+    """A PATH '((://GOOD/demo.py))' (ruled 2026-12-17, compare C-28): the
+    test application says that what stands between '((://' and '))' is a
+    path. Its text is held in ONE spelling -- every run of '/' and '\\'
+    one '/' -- so the comparison, the anchors and the hashes, which all
+    read '_string', see 'GOOD\\demo.py' and 'GOOD/demo.py' as the same
+    path, and nothing else in the line is touched.
+    """
+    __slots__ = ()
+
+    def __init__(self, content, begin_n, end_n):
+        """
+        RETURN: None. 'content' is the whole marked text, markers included;
+                'begin_n', 'end_n' the lengths of the analogy's markers.
+        """
+        head  = content[:begin_n + 3]                 # '((://'
+        tail  = content[len(content) - end_n:]        # '))'
+        inner = content[begin_n + 3:len(content) - end_n]
+        LineElementString.__init__(self, head + _SEPARATOR_RUN_RE.sub("/", inner)
+                                        + tail)
+
+
+_SEPARATOR_RUN_RE = re.compile(r"[\\/]+")
+
+
 class LineElementAnalogy(LineElement):
     __slots__ = ()
 

@@ -1,0 +1,11 @@
+GOOD  file ((://GOOD/demo.py--basic.txt)) 12 bytes
+      file ((://GOOD\demo.py--basic.txt)) 12 bytes [OK]
+      file ((://GOOD//demo.py--basic.txt)) 12 bytes [OK]
+      file ((://GOOD\/demo.py--basic.txt)) 12 bytes [OK]
+      file ((://GOOD\demo.py--other.txt)) 12 bytes [FAIL]
+      file ((://demo.py--basic.txt)) 12 bytes      [FAIL]
+      file ((://OUT\demo.py--basic.txt)) 12 bytes  [FAIL]
+GOOD  root ((://C:\Users\x\TEST))
+      root ((://C:/Users/x/TEST))                  [OK]
+      root ((://C:/Users/y/TEST))                  [FAIL]
+<hwut-end>

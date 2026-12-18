@@ -24,7 +24,7 @@ ______________________________________________________________________________
 
 THE COMPLETION (services E-151, adm/WORK/gathered/0s). Every choice but
 'setup' asks the completer against a FIXTURE table and a fixture tree in
-'/tmp'; 'setup' asks the real faces.
+the run's temp directory; 'setup' asks the real faces.
 
     static    face names; a face's options; a face without a table
     values    an option's words ('enum'), '--opt=value', directories
@@ -112,12 +112,12 @@ def ask(line, shell="bash", table_db=TABLE_DB):
 
 def fixture_tree():
     """
-    RETURN: str, a fresh tree in '/tmp': 'HWUT_ROOT/setup.conf', a labels file,
+    RETURN: str, a fresh tree: 'HWUT_ROOT/setup.conf', a labels file,
             'TEST/' with two applications, a plain file and a 'hwut.conf'
             binding two targets, 'TEST/sub/', and 'GOOD/', 'OUT/', 'TMP/'
             and a marked 'hwut.coverage/' that hold no application.
     """
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     test = os.path.join(root, "TEST")
     os.makedirs(os.path.join(test, "sub"))
     for name in ("GOOD", "OUT", "TMP", "hwut.coverage"):
@@ -202,6 +202,18 @@ def test_apps():
     in_fixture(body)
 
 
+def _outside_any_tree():
+    """
+    RETURN: str, a directory of the system's own for temporary files,
+            outside the tree this page runs in: '/tmp' where it stands,
+            else the user's own temp directory ('~/AppData/Local/Temp',
+            Windows). The temp directory a run gives its call is not:
+            hwut puts it below the test directory, inside the tree.
+    """
+    if os.path.isdir("/tmp"): return "/tmp"
+    return os.path.expanduser(os.path.join("~", "AppData", "Local", "Temp"))
+
+
 def test_labels():
     def body():
         banner("labels at the boundary, and the standard ones")
@@ -210,7 +222,7 @@ def test_labels():
         ask("hwut.labels.remove ")
         ask("hwut.labels.remove s")
     in_fixture(body)
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp(dir=_outside_any_tree())
     here = os.getcwd()
     try:
         os.chdir(root)
@@ -246,7 +258,7 @@ def run_main(argv, environ=None):
 
 
 def test_silent():
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     try:
         missing = os.path.join(root, "absent.py")
         broken  = os.path.join(root, "broken.py")
@@ -286,7 +298,7 @@ def written_table(root):
 
 
 def test_entry():
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     try:
         env = dict(os.environ, PYTHONPATH=os.path.dirname(HWUT),
                    HWUT_COMPLETE_DB=written_table(root))
@@ -310,7 +322,7 @@ def test_entry():
 
 
 def test_setup():
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     try:
         output = os.path.join(root, "db.py")
         done = subprocess.run([os.path.join(BIN, "hwut"),
@@ -341,7 +353,7 @@ def test_setup():
 
 
 def test_bash():
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     try:
         script = os.path.join(HWUT, "services", "shell", "hwut.bash")
         program = """
@@ -389,7 +401,7 @@ def shell_run(program_name, argv, root):
 
 
 def test_zsh():
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     try:
         os.mkdir(os.path.join(root, "sub"))
         script = os.path.join(HWUT, "services", "shell", "hwut.zsh")
@@ -411,7 +423,7 @@ def test_zsh():
 
 
 def test_powershell():
-    root = tempfile.mkdtemp(dir="/tmp")
+    root = tempfile.mkdtemp()
     try:
         os.mkdir(os.path.join(root, "sub"))
         script = os.path.join(HWUT, "services", "shell", "hwut.ps1")

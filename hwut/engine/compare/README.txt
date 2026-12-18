@@ -59,6 +59,17 @@ CORE CONCEPTS
         pointers, or timestamps that change per run but must maintain 
         internal structural integrity.
 
+        Two kinds of text stand between the same markers:
+
+            ((=01234))           EXACT TEXT: compared character by
+                                 character, nothing read in it (C-27)
+            ((://GOOD/demo.py))  A PATH: compared by its parts, every
+                                 run of '/' and '\\' one separator (C-28)
+
+        The test application prints them; they work where analogies are
+        on. A path printed WITHOUT the marker is plain text: '/' and '\\'
+        differ there (C-18).
+
     Numeric Tolerance
         Numerical values can be compared with a configurable epsilon ratio. 
         If the ratio is 0.1, then 100.0 in the subject is equivalent to 105.0 

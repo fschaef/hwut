@@ -118,7 +118,7 @@ application, and its general parameters are that one call's parameters.
 A STRING VALUE IS WRITTEN IN DOUBLE QUOTES:
 
     build   = "make"            choices = ["one", "two"]
-    numeric = 0.01              slash   = yes
+    numeric = 0.01              regions = yes
 
 A bare token is a boolean ('true', 'yes', 'false', 'no'), a number, or a
 spelling of nothing ('null', 'nil', 'none', 'nihil', or an empty value), and
@@ -260,10 +260,10 @@ cannot make.
         stderr_ignored  true: the test writes to stderr on purpose; a
                     word there is no error. Unstated or false: it fails
                     the run 'unexpected stderr' and refuses an accept.
-        slash_eqv       '/' and '\\' are the same character: the dos and
-                        the unix spelling of one path. On by default.
-        whitespace_eqv  whitespace of any kind and any extent is the
-                        same whitespace. On by default.
+        A PATH the test prints as '((://<path>))' compares by its parts:
+                    '/' and '\\' are one separator there (compare C-28).
+                    Elsewhere they differ: no default makes them equal
+                    (compare C-18; 'slash' and 'slash_eqv' are gone).
 
     THE FILE'S OWN, AT THE ROOT ONLY
         same         all choices share ONE nominal file. It saves
@@ -741,7 +741,7 @@ where an editor's error parser looks for it:
     test-a.py:1:9:                  network = true
     test-a.py:4:17:             }
     test-a.py:5:23:             tolerance { numeric_ratio = 0.05 }
-    hwut.conf:2:19:             tolerance { slash = false }
+    hwut.conf:2:19:             tolerance { whitespace = false }
 
 The places stand in a column of their own, padded to the longest of them,
 and the specification's own indentation stands underneath.
@@ -956,7 +956,7 @@ lists it as a wallflower (R-102).
 THE TOLERANCE SCOPE (E-42) holds every lexical tolerance and there is no
 second place one may be written:
 
-    tolerance { numeric_ratio  whitespace  slash  regions
+    tolerance { numeric_ratio  whitespace  regions
                 eq_pattern  nothing  analogy  constraints  comment }
 
 Each is a RELATION key 'tolerance.<leaf>', so 'hwut.config.show' prints it

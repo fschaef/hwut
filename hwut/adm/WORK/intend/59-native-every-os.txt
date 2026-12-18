@@ -54,6 +54,24 @@ vaut pour tout le systeme. Et s'il y a des trucs speciaux, alors on va
 les mettre dans des sections de Windows, Linux ou macOS ou BSD". BUILT,
 cut 4: auxiliary RATIONALE-command C-4.
 
+RULED 2026-12-17 ("A"), on a test program of no known language, which is
+started directly and which Windows cannot start by its '#!' line:
+N-9  On Windows hwut reads the '#!' line and calls the interpreter it
+     names, resolved by hwut's resolver. BUILT, cut 5: operations
+     RATIONALE O-40. MEASURED: 1092 ok / 480 fail -> 1209 ok / 363 fail
+     on windows-latest (with four test pages freed of '/tmp').
+
+RULED 2026-12-17, on paths whose separator depends on the system ("Yes
+that is good"): C-18 stands -- no default makes '/' and '\' equal.
+N-10 A test application that prints a path subject to the system prints
+     it as '((://<path>))'; the comparison reads it by its parts. BUILT,
+     cut 6: compare RATIONALE C-28. Where the test calls a program that
+     prints such paths itself, the marker cannot be printed: the test
+     filters the output ('sed' or so) -- for the book writers.
+N-11 hwut writes '/' in its OWN text where it names a path (diff headers,
+     'forgotten:', listings, STAIN, REFUSED). NOT YET BUILT: about 25
+     modules, verifiable on Windows alone.
+
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
                                ('sign'), hwut_hocon.py; a new resolver

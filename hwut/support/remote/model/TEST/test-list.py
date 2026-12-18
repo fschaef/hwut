@@ -86,24 +86,36 @@ def show(text_list, root):
 
 def run_given():
     """RETURN: None. Three files named."""
+    here = os.getcwd()
     with tempfile.TemporaryDirectory() as root:
-        serial, net = tree(root)
-        show(listing.lines(files(root, serial), serial, net), root)
+        try:
+            serial, net = tree(root)
+            show(listing.lines(files(root, serial), serial, net), root)
+        finally:
+            os.chdir(here)              # Windows removes no cwd
 
 
 def run_directory():
     """RETURN: None. No file named: the directory's."""
+    here = os.getcwd()
     with tempfile.TemporaryDirectory() as root:
-        serial, net = tree(root)
-        files(root, serial)
-        show(listing.lines([], serial, net, cwd="."), root)
+        try:
+            serial, net = tree(root)
+            files(root, serial)
+            show(listing.lines([], serial, net, cwd="."), root)
+        finally:
+            os.chdir(here)              # Windows removes no cwd
 
 
 def run_nothing():
     """RETURN: None. Nothing attached, nothing named."""
+    here = os.getcwd()
     with tempfile.TemporaryDirectory() as root:
-        serial, net = tree(root, attached_f=False)
-        show(listing.lines([], serial, net, cwd="bin"), root)
+        try:
+            serial, net = tree(root, attached_f=False)
+            show(listing.lines([], serial, net, cwd="bin"), root)
+        finally:
+            os.chdir(here)              # Windows removes no cwd
 
 
 HwutRunner(sys.argv, "list: what is attached, which file names it;", {

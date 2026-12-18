@@ -1,7 +1,8 @@
 
-size: 7;
+size: 8;
 None -> STRING
 \(\(=(?:.|\n)*?\)\) -> STRING
+\(\(://[^\n]*?\)\) -> STRING
 \(\(\s*[A-Za-z_]\w*\s*:\s*(?:(?:[-+]?0(?:[xX][0-9a-fA-F]+|[oO][0-7]+|[bB][01]+)\b|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)(?:[ \t]*(?:[A-Za-zµΩ°%][A-Za-z0-9µΩ°%_]*(?:\*\*-?\d+|\^-?\d+)?(?:[/*][A-Za-zµΩ°%][A-Za-z0-9µΩ°%_]*(?:\*\*-?\d+|\^-?\d+)?)*))?|\"[^\"]*\")\s*\)\) -> CONSTRAINT_BINDING
 \(\((?:.|\n)+?\)\) -> ANALOGY
 otto -> EQUIVALENCE_PATTERN
@@ -11,9 +12,10 @@ fritz -> EQUIVALENCE_PATTERN
 Map:
   [0] STRING
   [1] STRING
-  [2] CONSTRAINT_BINDING
-  [3] ANALOGY
-  [4] EQUIVALENCE_PATTERN 0
-  [5] EQUIVALENCE_PATTERN 1
-  [6] NUMERIC
+  [2] STRING
+  [3] CONSTRAINT_BINDING
+  [4] ANALOGY
+  [5] EQUIVALENCE_PATTERN 0
+  [6] EQUIVALENCE_PATTERN 1
+  [7] NUMERIC
 <hwut-end>

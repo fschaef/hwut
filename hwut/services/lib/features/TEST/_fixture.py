@@ -38,7 +38,7 @@ def test(root, path, body):
 def tree(file_db=None):
     """RETURN: str, the root of a new scratch tree: 'HWUT_ROOT/setup.conf' and
     the files of 'file_db' (path below the root -> text)."""
-    root = tempfile.mkdtemp(prefix="hwut-features-", dir="/tmp")
+    root = tempfile.mkdtemp(prefix="hwut-features-")
     _ROOT_LIST.append(root)
     write(root, "HWUT_ROOT/setup.conf", fixture_root.text_of("hwut {\n}\n"))
     for path, text in (file_db or {}).items():

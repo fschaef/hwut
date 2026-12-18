@@ -29,6 +29,7 @@
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -41,6 +42,19 @@ SOURCE = ('/* @hwut { title = "t" choices = [ "add" ] build { framework = '
           'int main(int c, char** v) { struct item b; b.%s = 1; '
           'printf("x\\n<hwut-end>\\n"); return 0; }\n')
 
+
+
+def _removed(directory):
+    """
+    RETURN: None. 'directory' and all below it removed -- a book hwut
+            made read-only (B-24) first made writable: Windows removes
+            no read-only file (MEASURED 2026-12-17, windows-latest:
+            'WinError 5' on 'BOOK/book.csv').
+    """
+    for base, _, file_list in os.walk(directory):
+        for name in file_list:
+            os.chmod(os.path.join(base, name), stat.S_IRUSR | stat.S_IWUSR)
+    shutil.rmtree(directory)
 
 def tree(member):
     """RETURN: str, a tree's root; x/TEST/test-list.c setting 'member',
@@ -114,6 +128,6 @@ try:
             if line.startswith(("FAULT", "  build said")):
                 print("    %s" % masked(line))
 finally:
-    shutil.rmtree(ROOT)
+    _removed(ROOT)
 print("SUCCESS: a failed build names the compiler's line and keeps the log.")
 print("<hwut-end>")

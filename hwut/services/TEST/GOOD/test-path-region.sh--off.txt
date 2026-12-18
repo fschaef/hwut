@@ -1,0 +1,4 @@
+GOOD  file ((://GOOD/demo.py))
+      file ((://GOOD\demo.py))                     [FAIL]
+      file ((://GOOD/demo.py))                     [OK]
+<hwut-end>

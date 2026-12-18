@@ -55,6 +55,7 @@ from .line_element import (E_ToleranceId,
                                                    TolerancePattern,
                                                    LineElement,
                                                    LineElementString,
+                                                   LineElementPath,
                                                    LineElementVisibleNothing)
 
 class PatternFinder:
@@ -109,6 +110,18 @@ class PatternFinder:
             b = re.escape(config.analogy_begin_marker)
             e = re.escape(config.analogy_end_marker)
             _register(E_ToleranceId.STRING, f"{b}=(?:.|\\n)*?{e}")
+
+        # A PATH '((://GOOD/demo.py))' (ruled 2026-12-17, C-28): the
+        # application marks it; its separators, '/' or '\\', are one
+        # (LineElementPath). On one line; where analogies are on, as the
+        # exact text is.
+        self._path_group = None
+        self._path_marker_n = (0, 0)
+        if config.analogy_f:
+            _register(E_ToleranceId.STRING, f"{b}://[^\\n]*?{e}")
+            self._path_group = f"G{len(self._group_map) - 1}"
+            self._path_marker_n = (len(config.analogy_begin_marker),
+                                   len(config.analogy_end_marker))
 
         # CONSTRAINT BINDING '((name: number|"string"))' -- registered
         # BEFORE the analogy pattern: both use the same markers and regex
@@ -264,12 +277,15 @@ class PatternFinder:
                 # Use the cached overlap checker
                 pattern_indices = self._get_matching_pattern_indices(m.group(), tolerance.pattern_index)
 
-            match_obj = LineElement.from_match(
-                tolerance.id,
-                m.group(),
-                self.numeric_tolerance_ratio,
-                pattern_i_set=pattern_indices
-            )
+            if group_name == self._path_group:
+                match_obj = LineElementPath(m.group(), *self._path_marker_n)
+            else:
+                match_obj = LineElement.from_match(
+                    tolerance.id,
+                    m.group(),
+                    self.numeric_tolerance_ratio,
+                    pattern_i_set=pattern_indices
+                )
 
             if match_obj:
                 result.append(match_obj)

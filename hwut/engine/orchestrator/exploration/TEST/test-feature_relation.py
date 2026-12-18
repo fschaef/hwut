@@ -139,7 +139,7 @@ def _tree(root):
 
 def test_tree():
     """RETURN: None. Prints the relation of a tree."""
-    root = tempfile.mkdtemp(prefix="hwut-features-", dir="/tmp")
+    root = tempfile.mkdtemp(prefix="hwut-features-")
     try:
         _tree(root)
         relation = relation_of_tree(root)
@@ -169,7 +169,7 @@ def test_tree():
 
 def test_names():
     """RETURN: None. Prints how '$<name>' resolves down the confs."""
-    root = tempfile.mkdtemp(prefix="hwut-features-", dir="/tmp")
+    root = tempfile.mkdtemp(prefix="hwut-features-")
     try:
         _write(root, "HWUT_ROOT/setup.conf", "hwut {\n}\n")
         _write(root, "demo/hwut.conf",

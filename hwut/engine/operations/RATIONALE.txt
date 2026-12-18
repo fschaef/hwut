@@ -214,3 +214,32 @@ DECISION  RULED 2026-12-16 (intend/56; run O-69): every exit status of a
           0 is OK, any other exit 'deploy-failed'.
 COST      Run O-69's: a device on 'local' that is missing is red.
 RETIRES   O-36; O-37's "Exit 77: 'device-unreachable'".
+
+
+O-40  ON WINDOWS hwut READS THE '#!' LINE                          (2026-12-17)
+PROBLEM   A test program of no known language -- no 'language' in its
+          header, its extension in no 'language-setup' -- is started
+          DIRECTLY (E_SourceKind.EXECUTABLE). On POSIX the kernel reads
+          its '#!' line; Windows starts no script so ('WinError 193').
+          hwut's fixture trees state 'hwut { }' with no language table:
+          their '.sh' programs never ran there, and the page above saw
+          "no recording". MEASURED (d108252, windows-latest): 1092 ok,
+          480 fail; 109 failing cases showed the launch's sign.
+DECISION  RULED 2026-12-17 (intend/59 N-9, "A"): where the system is
+          Windows, 'application_argv' calls such a program by the
+          interpreter its '#!' line names ('shebang_argv'): the
+          program's NAME -- a path's last part; the word after 'env' or
+          'env -S' -- its arguments, then the file. The procsitter
+          resolves the name by hwut's own resolver ('env.path', PATH).
+          A file without the line is started as it stands. MEASURED
+          with it (and four pages freed of '/tmp'): 1209 ok, 363 fail.
+          Operations test-provision.py shebang.
+COST      hwut interprets a POSIX convention on Windows. '#!/usr/bin/env
+          python3' asks for 'python3', which a plain Windows may lack;
+          the launch failure names it. POSIX is untouched: the kernel
+          reads the line there, as before.
+GRAVEYARD - Refusing, without a known language, naming 'language' or
+            'language-setup' as the remedy: every fixture of hwut and
+            every user's tree would have to state its languages.
+          - A default language table of hwut's own where the root
+            states none: contradicts exploration R-73.
