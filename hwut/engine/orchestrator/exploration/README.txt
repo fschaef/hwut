@@ -83,7 +83,9 @@ carries a header means adding it to the header.
 1  THE SPECIFICATION LANGUAGE
 ______________________________________________________________________________
 
-Specifications are written in HOCON. All keys are lowercase. 'hwut' is the
+Specifications are written in hwut's subset of HOCON, stated in
+'hwut/support/test_writing/python/README-hwut_hocon.txt'. All keys are
+lowercase. 'hwut' is the
 marker: a region opened by it and closed by its matching brace is a
 specification. THE MARKER makes a file a test application; 'title' names it,
 and stands in where it is absent (section 0).
@@ -796,11 +798,12 @@ text.
 
 THE HOCON PARSER produces the ANNOTATED TREE: every key, every value and
 every block carries its position in the source file. It does not live here:
-it is test-writing support and stands at
+it stands at
 
-    hwut/support/test_writing/python/hocon_parser.py
+    hwut/auxiliary/hwut_hocon.py
 
-with its own TEST directory. Every supported language is given a parser that
+and is handed on to tests as 'hwut/support/test_writing/python/hwut_hocon.py',
+whose TEST directory holds its GOOD files. Every supported language is given a parser that
 behaves the same way; the Python one's GOOD files are the description the
 other ports are measured against. It states its own fault record, which
 'reader.py' converts into the engine's.

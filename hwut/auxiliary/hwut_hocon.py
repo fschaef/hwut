@@ -62,6 +62,27 @@ class Position:
 
 
 @dataclass(frozen=True, slots=True)
+class FormedPosition(Position):
+    """The place of a key whose value was MADE from other keys, with the
+    form as written ('$"{root}/log"', '!"{base} + 0x10"'): what
+    '--provenance' adds beside the final value (intend/61 o-4)."""
+    form: str = ""
+
+
+def key_place(entry):
+    """
+    RETURN: FormedPosition, the key's place with the form as written,
+                            where the entry's value was made from other
+                            keys.
+            Position,       the key's place, else.
+    """
+    form = getattr(entry.node, "form", None)
+    if form is None: return entry.key_position
+    return FormedPosition(entry.key_position.line,
+                          entry.key_position.column, form)
+
+
+@dataclass(frozen=True, slots=True)
 class ParseFault:
     """One fault of the parse, where it stands and what it is. The engine
     converts it into its own fault record; this module knows nothing of
@@ -136,6 +157,20 @@ _TOKEN_RE = re.compile(r'[^\s{}\[\]=,:"#]*')
 _QUOTED_PLAIN_RE = re.compile(r'([^"\\\n]*)"')
 
 _ESCAPE_DB = {"n": "\n", "t": "\t", '"': '"', "\\": "\\"}
+
+#  EVERY INTEGER IS 64-BIT SIGNED, in every port (intend/61, 2026-12-18).
+#  A decimal literal is a VALUE and must lie in the range; a hexadecimal,
+#  binary or octal literal is a 64-BIT PATTERN read in two's complement:
+#  0xFFFF_FFFF_FFFF_FFFF is -1. A float beyond the range of a double is a
+#  fault, never 'inf'.
+INT64_MIN   = -(1 << 63)
+INT64_MAX   = (1 << 63) - 1
+_UINT64_TOP = 1 << 64
+
+#  WHAT IS NO KEY: a bare token made of operator signs alone, or a
+#  delimiter where a key stands. Named as what it is, not as a key.
+_OPERATOR_CHARACTER_SET = frozenset("+-*/!%&|^~<>=")
+_DELIMITER_CHARACTER_SET = frozenset(",:;[]{}()")
 _TRIPLE_QUOTE = '"' * 3
 
 
@@ -143,9 +178,13 @@ _TRIPLE_QUOTE = '"' * 3
 
 @dataclass(frozen=True, slots=True)
 class ScalarNode:
-    """One scalar value: str, int, float or bool."""
+    """One scalar value: str, int, float or bool -- the FINAL value.
+    'form' is the text as written where the value was made from other
+    keys ('$"..."', '$\"\"\"...\"\"\"', '!"..."'); None for a value
+    written as it is."""
     value:    object
     position: Position
+    form:     object = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -256,16 +295,20 @@ def parse(line_list, file):
     """
     fault_list = []
     cursor     = _Cursor(line_list)
-    document   = _parse_body(cursor, None, file, fault_list)
+    document   = _parse_body(cursor, None, file, fault_list, ())
     return document, fault_list
 
 
-def _parse_body(cursor, terminator, file, fault_list):
+def _parse_body(cursor, terminator, file, fault_list, scope):
     """
     RETURN: ObjectNode, the entries up to 'terminator' ('}' or None for
             the end of the text).
+
+    'scope' are the objects around this one, outermost first: where a
+    name in '$"{...}"' or '!"{...}"' is looked up (intend/61 2.2).
     """
     result = ObjectNode(cursor.position())
+    scope  = scope + (result,)
     while True:
         _skip_blank(cursor)
         if cursor.at_end():
@@ -285,10 +328,10 @@ def _parse_body(cursor, terminator, file, fault_list):
                     "unmatched '}'"))
                 cursor.skip(1)
             case _:
-                _parse_entry(cursor, result, file, fault_list)
+                _parse_entry(cursor, result, file, fault_list, scope)
 
 
-def _parse_entry(cursor, object_node, file, fault_list):
+def _parse_entry(cursor, object_node, file, fault_list, scope):
     """RETURN: None. Parses one 'key = value' pair into 'object_node';
     faults recover at the next line."""
     key_position = cursor.position()
@@ -326,7 +369,7 @@ def _parse_entry(cursor, object_node, file, fault_list):
             cursor.skip_line()
             return
 
-    node = _parse_value(cursor, file, fault_list)
+    node = _parse_value(cursor, file, fault_list, scope)
     if node is None:
         #  The value parser has recovered already (line skipped or cursor
         #  at the fault); a second skip here would eat the NEXT line.
@@ -356,13 +399,32 @@ def _parse_key(cursor, file, fault_list):
     if not text:
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, cursor.position(),
-            "expected a key, found '%s'" % cursor.peek().strip()))
+            "expected a key, found %s" % _what_it_is(cursor.peek().strip())))
+        return None
+    if all(c in _OPERATOR_CHARACTER_SET for c in text) or text == "$":
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, cursor.position(),
+            "expected a key, found %s" % _what_it_is(text)))
         return None
     cursor.skip(len(text))
     return text
 
 
-def _parse_value(cursor, file, fault_list, in_list_f=False):
+def _what_it_is(text):
+    """
+    RETURN: str, 'text' named as what it is where a key was expected:
+            "the operator '-'", "the delimiter ':'", or "'x'" quoted alone.
+    """
+    if text == "$":
+        return "the template sign '$'"
+    if text and all(c in _OPERATOR_CHARACTER_SET for c in text):
+        return "the operator '%s'" % text
+    if text and all(c in _DELIMITER_CHARACTER_SET for c in text):
+        return "the delimiter '%s'" % text
+    return "'%s'" % text
+
+
+def _parse_value(cursor, file, fault_list, scope, in_list_f=False):
     """
     RETURN: ScalarNode | ListNode | ObjectNode, the value here.
             None, nothing usable stands here (fault recorded).
@@ -376,10 +438,16 @@ def _parse_value(cursor, file, fault_list, in_list_f=False):
     match cursor.peek():
         case "{":
             cursor.skip(1)
-            return _parse_body(cursor, "}", file, fault_list)
+            return _parse_body(cursor, "}", file, fault_list, scope)
         case "[":
             cursor.skip(1)
-            return _parse_list(cursor, position, file, fault_list)
+            return _parse_list(cursor, position, file, fault_list, scope)
+        case "$" if cursor.peek(1) == '"':
+            return _parse_template(cursor, position, file, fault_list,
+                                   scope)
+        case "!" if cursor.peek(1) == '"':
+            return _parse_derived(cursor, position, file, fault_list,
+                                  scope)
         case '"' if cursor.peek(1) == '"' and cursor.peek(2) == '"':
             value = _parse_triple_quoted(cursor, file, fault_list)
             return None if value is None else ScalarNode(value, position)
@@ -398,7 +466,7 @@ def _parse_value(cursor, file, fault_list, in_list_f=False):
                                in_list_f)
 
 
-def _parse_list(cursor, position, file, fault_list):
+def _parse_list(cursor, position, file, fault_list, scope):
     """RETURN: ListNode, the items up to ']'."""
     item_list = []
     while True:
@@ -425,7 +493,7 @@ def _parse_list(cursor, position, file, fault_list):
                 break
             case _:
                 before = (cursor.i_line, cursor.i_col)
-                item = _parse_value(cursor, file, fault_list,
+                item = _parse_value(cursor, file, fault_list, scope,
                                     in_list_f=True)
                 if item is not None: item_list.append(item)
                 #  NO VALUE READ AND NOTHING CONSUMED: step over the
@@ -467,7 +535,9 @@ def _parse_triple_quoted(cursor, file, fault_list):
 def _parse_quoted(cursor, file, fault_list):
     """
     RETURN: str,  the string's content, escapes resolved.
-            None, the string is unterminated at its line's end.
+            None, the string is unterminated at its line's end, or holds a
+                  backslash that is no escape (fault recorded; the
+                  cursor stands behind the closing quote).
 
     The common case -- a string with no backslash in it -- is taken in one
     step: the closing quote is FOUND rather than walked to.
@@ -482,6 +552,7 @@ def _parse_quoted(cursor, file, fault_list):
         return match.group(1)
 
     piece_list = []
+    faulty_f   = False
     while True:
         if i >= len(text):
             fault_list.append(ParseFault(
@@ -492,15 +563,352 @@ def _parse_quoted(cursor, file, fault_list):
         match c:
             case '"':
                 cursor.i_col = i + 1
-                return "".join(piece_list)
+                return None if faulty_f else "".join(piece_list)
+            case "\\" if i + 1 < len(text) and text[i + 1] in _ESCAPE_DB:
+                piece_list.append(_ESCAPE_DB[text[i + 1]])
+                i += 2
+            case "\\" if i + 1 < len(text):
+                #  NO ESCAPE: '\q', '\u00e9', 'C:\data'. MEASURED before
+                #  (2026-12-18): the backslash was dropped in silence, and
+                #  "C:\data" read 'C:data'; "C:\temp" is a TAB (intend/61 #1).
+                line = cursor.line_list[cursor.i_line]
+                fault_list.append(ParseFault(
+                    E_ParseFault.SYNTAX, file,
+                    Position(line.line, line.column_offset + i + 1),
+                    "'\\%s' is no escape; a backslash is written '\\\\'"
+                    % text[i + 1]))
+                faulty_f = True
+                i += 2
             case "\\":
-                i += 1
-                escaped = text[i] if i < len(text) else ""
-                piece_list.append(_ESCAPE_DB.get(escaped, escaped))
-                i += 1
+                i += 1                     # at the line's end: unterminated
             case _:
                 piece_list.append(c)
                 i += 1
+
+
+def _lookup(name, scope):
+    """
+    RETURN: ScalarNode | ListNode | ObjectNode, the value of the key 'name'
+            stated ABOVE this place, looked up from the innermost object
+            outwards.
+            None, no key of that name stands above, in this file.
+    """
+    for object_node in reversed(scope):
+        entry = object_node.get(name)
+        if entry is not None: return entry.node
+    return None
+
+
+def _kind_text(node):
+    """RETURN: str, what a node holds, as a fault names it: 'a string',
+    'an integer', 'a float', 'a boolean', 'nothing', 'an object', 'a
+    list'."""
+    if isinstance(node, ObjectNode): return "an object"
+    if isinstance(node, ListNode):   return "a list"
+    value = node.value
+    if value is None:                return "nothing"
+    if isinstance(value, bool):      return "a boolean"
+    if isinstance(value, int):       return "an integer"
+    if isinstance(value, float):     return "a float"
+    return "a string"
+
+
+def _name_at(text, i, file, position_of, fault_list):
+    """
+    RETURN: [0] str | None, the key name between '{' at 'i' and its '}';
+                None where none stands there (fault recorded).
+            [1] int, the index behind the closing '}' -- or behind the
+                text where it never closes.
+
+    A NAME IS A KEY AND NOTHING ELSE (intend/61, ruled 2026-12-18): no
+    blank, no expression, no format. 'position_of(i)' gives the place of
+    index 'i' for a fault.
+    """
+    end = text.find("}", i + 1)
+    if end == -1:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position_of(i),
+            "'{' opens no name: '}' missing; a brace is written '{{'"))
+        return None, len(text)
+    name = text[i + 1:end]
+    if not name or _TOKEN_RE.match(name).end() != len(name) \
+       or all(c in _OPERATOR_CHARACTER_SET for c in name):
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position_of(i),
+            "'{%s}' names no key: between the braces stands a key and "
+            "nothing else" % name))
+        return None, end + 1
+    return name, end + 1
+
+
+def _parse_template(cursor, position, file, fault_list, scope):
+    """
+    RETURN: ScalarNode, the string '$"..."' or '$\"\"\"...\"\"\"' spells,
+                        every '{name}' replaced by the STRING the key
+                        'name' holds above this place; 'form' the text as
+                        written.
+            None, the template is faulty (fault recorded).
+
+    The text is read as its plain form reads it -- escapes in '"...",
+    as written and laid out in '\"\"\"...\"\"\"' -- and the names are
+    filled in AFTER: a value filled in is never re-indented or trimmed.
+    '{{' and '}}' are one brace each.
+    """
+    begin_line, begin_col = cursor.i_line, cursor.i_col
+    line   = cursor.line_list[cursor.i_line]
+    cursor.skip(1)                                          # the '$'
+    triple_f = cursor.peek(1) == '"' and cursor.peek(2) == '"'
+    if triple_f:
+        text = _parse_triple_quoted(cursor, file, fault_list)
+        #  A text of several lines is laid out before it is read: a fault
+        #  inside it is placed at its beginning.
+        position_of = lambda i: position
+    else:
+        before = len(fault_list)
+        text   = _parse_quoted(cursor, file, fault_list)
+        #  WHERE A CHARACTER OF THE TEXT STANDS: the text holds no escape
+        #  where it is placed by index (a template with an escape places
+        #  its faults at its beginning).
+        raw_f  = text is not None and len(fault_list) == before \
+                 and cursor.i_line == begin_line \
+                 and cursor.i_col - begin_col - 3 == len(text)
+        position_of = (lambda i: Position(line.line,
+                                          line.column_offset + begin_col
+                                          + 3 + i)) if raw_f \
+                      else (lambda i: position)
+    if text is None: return None
+    form = _form_text(cursor, begin_line, begin_col)
+
+    piece_list = []
+    faulty_f   = False
+    i, n       = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "{" and text.startswith("{{", i):
+            piece_list.append("{"); i += 2; continue
+        if c == "}" and text.startswith("}}", i):
+            piece_list.append("}"); i += 2; continue
+        if c == "}":
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, position_of(i),
+                "a lone '}': a brace is written '}}'"))
+            faulty_f = True; i += 1; continue
+        if c != "{":
+            piece_list.append(c); i += 1; continue
+        name, i_next = _name_at(text, i, file, position_of, fault_list)
+        if name is None:
+            faulty_f = True; i = i_next; continue
+        node = _lookup(name, scope)
+        if node is None:
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, position_of(i),
+                "'{%s}': no key '%s' stands above, in this file" % (name, name)))
+            faulty_f = True
+        elif not isinstance(node, ScalarNode) \
+             or not isinstance(node.value, str):
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, position_of(i),
+                "'{%s}' holds %s; a template fills in strings only"
+                % (name, _kind_text(node))))
+            faulty_f = True
+        else:
+            piece_list.append(node.value)
+        i = i_next
+    if faulty_f: return None
+    return ScalarNode("".join(piece_list), position, form)
+
+
+def _form_text(cursor, begin_line, begin_col):
+    """RETURN: str, the text as written from ('begin_line', 'begin_col')
+    to the cursor; lines joined by '\n'."""
+    if cursor.i_line == begin_line:
+        return cursor.text[begin_col:cursor.i_col]
+    piece_list = [cursor.line_list[begin_line].text[begin_col:]]
+    for k in range(begin_line + 1, cursor.i_line):
+        piece_list.append(cursor.line_list[k].text)
+    if cursor.i_line < cursor.line_n:
+        piece_list.append(cursor.text[:cursor.i_col])
+    return "\n".join(piece_list)
+
+
+def _parse_derived(cursor, position, file, fault_list, scope):
+    """
+    RETURN: ScalarNode, the INTEGER '!"..."' computes: '+', '-', '*' and
+                        parentheses over integer literals of any radix and
+                        '{name}', each name an INTEGER key stated above
+                        this place; 'form' the text as written.
+            None, the expression is faulty (fault recorded).
+
+    Every step stays in 64-bit signed; leaving it is a fault, nothing
+    wraps (intend/61 o-5, ruled 2026-12-18). There is no division.
+    """
+    begin_col = cursor.i_col
+    line      = cursor.line_list[cursor.i_line]
+    text      = cursor.text
+    end       = text.find('"', begin_col + 2)
+    if end == -1:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position, "unterminated expression"))
+        cursor.i_col = len(text)
+        return None
+    cursor.i_col = end + 1
+    form = text[begin_col:end + 1]
+
+    def position_of(i):
+        """RETURN: Position of index 'i' of the expression's text."""
+        return Position(line.line, line.column_offset + begin_col + 3 + i)
+
+    parser = _Derived(text[begin_col + 2:end], scope, file, position_of,
+                      fault_list)
+    value  = parser.result()
+    return None if value is None else ScalarNode(value, position, form)
+
+
+class _Derived:
+    """The expression of '!"..."', read by recursive descent:
+
+        expression = term   { ("+" | "-") term }
+        term       = factor { "*" factor }
+        factor     = ("+" | "-") factor | "(" expression ")"
+                   | "{" name "}" | integer
+    """
+    __slots__ = ("text", "i", "scope", "file", "position_of",
+                 "fault_list", "faulty_f")
+
+    def __init__(self, text, scope, file, position_of, fault_list):
+        """RETURN: _Derived, at the expression's first character."""
+        self.text, self.i, self.scope = text, 0, scope
+        self.file, self.position_of   = file, position_of
+        self.fault_list, self.faulty_f = fault_list, False
+
+    def result(self):
+        """
+        RETURN: int,  the value of the whole expression.
+                None, it is faulty (one fault recorded).
+        """
+        self._blank()
+        if self.i >= len(self.text):
+            return self._fault(self.i, "an expression is empty")
+        value = self._expression()
+        if value is None: return None
+        self._blank()
+        if self.i < len(self.text):
+            return self._unexpected()
+        return value
+
+    def _fault(self, i, message):
+        """RETURN: None. Records the expression's first fault."""
+        if not self.faulty_f:
+            self.fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, self.file, self.position_of(i),
+                message))
+        self.faulty_f = True
+        return None
+
+    def _unexpected(self):
+        """RETURN: None. The character here has no place."""
+        c = self.text[self.i] if self.i < len(self.text) else ""
+        if not c:
+            return self._fault(self.i, "the expression ends too early")
+        if c == "/":
+            return self._fault(self.i, "'/' does not exist here: there is "
+                                       "no division")
+        return self._fault(self.i, "'%s' has no place in an expression" % c)
+
+    def _blank(self):
+        """RETURN: None. Skips blanks."""
+        while self.i < len(self.text) and self.text[self.i] in " \t":
+            self.i += 1
+
+    def _checked(self, i, value):
+        """RETURN: int, 'value', where it lies in 64-bit signed; None
+        (fault recorded) where it does not."""
+        if INT64_MIN <= value <= INT64_MAX: return value
+        return self._fault(i, "the expression leaves the 64-bit signed "
+                              "integers (%d .. %d)" % (INT64_MIN, INT64_MAX))
+
+    def _expression(self):
+        """RETURN: int | None, a sum of terms."""
+        value = self._term()
+        while value is not None:
+            self._blank()
+            if self.i >= len(self.text) or self.text[self.i] not in "+-":
+                return value
+            i, sign = self.i, self.text[self.i]
+            self.i += 1
+            right = self._term()
+            if right is None: return None
+            value = self._checked(i, value + right if sign == "+"
+                                     else value - right)
+        return None
+
+    def _term(self):
+        """RETURN: int | None, a product of factors."""
+        value = self._factor()
+        while value is not None:
+            self._blank()
+            if self.i >= len(self.text) or self.text[self.i] != "*":
+                return value
+            i = self.i
+            self.i += 1
+            right = self._factor()
+            if right is None: return None
+            value = self._checked(i, value * right)
+        return None
+
+    def _factor(self):
+        """RETURN: int | None, one factor."""
+        self._blank()
+        if self.i >= len(self.text): return self._unexpected()
+        i, c = self.i, self.text[self.i]
+        if c in "+-":
+            self.i += 1
+            value = self._factor()
+            if value is None: return None
+            return value if c == "+" else self._checked(i, -value)
+        if c == "(":
+            self.i += 1
+            value = self._expression()
+            if value is None: return None
+            self._blank()
+            if self.i >= len(self.text) or self.text[self.i] != ")":
+                return self._fault(self.i, "'(' is not closed: ')' missing")
+            self.i += 1
+            return value
+        if c == "{":
+            name, i_next = _name_at(self.text, i, self.file,
+                                    self.position_of, self.fault_list)
+            self.i = i_next
+            if name is None:
+                self.faulty_f = True
+                return None
+            node = _lookup(name, self.scope)
+            if node is None:
+                return self._fault(i, "'{%s}': no key '%s' stands above, "
+                                      "in this file" % (name, name))
+            if not isinstance(node, ScalarNode) \
+               or isinstance(node.value, bool) \
+               or not isinstance(node.value, int):
+                return self._fault(i, "'{%s}' holds %s; an expression "
+                                      "computes with integers only"
+                                      % (name, _kind_text(node)))
+            return node.value
+        end = i
+        while end < len(self.text) \
+              and (self.text[end].isalnum() or self.text[end] in "_."):
+            end += 1
+        if end == i: return self._unexpected()
+        raw   = self.text[i:end]
+        value = _number(raw)
+        self.i = end
+        if value is _NOT_A_TOKEN:
+            return self._fault(i, "'%s' is no integer" % raw)
+        if isinstance(value, _OutOfRange):
+            return self._fault(i, value.message)
+        if isinstance(value, float):
+            return self._fault(i, "'%s' is a float; an expression computes "
+                                  "with integers only" % raw)
+        return value
 
 
 def _parse_bare(cursor, position, file, fault_list, in_list_f):
@@ -530,6 +938,10 @@ def _parse_bare(cursor, position, file, fault_list, in_list_f):
             joined = _number(raw + after)
             if joined is not _NOT_A_TOKEN:
                 cursor.i_col = _blank_end(text, cursor.i_col + 1) + len(after)
+                if isinstance(joined, _OutOfRange):
+                    fault_list.append(ParseFault(
+                        E_ParseFault.SYNTAX, file, position, joined.message))
+                    return None
                 return ScalarNode(joined, position)
 
     if raw.startswith("${"):
@@ -556,6 +968,10 @@ def _parse_bare(cursor, position, file, fault_list, in_list_f):
             E_ParseFault.SYNTAX, file, position,
             'a string is written in double quotes: "%s"' % raw))
         return None
+    if isinstance(value, _OutOfRange):
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position, value.message))
+        return None
     return ScalarNode(value, position)
 
 
@@ -572,10 +988,44 @@ def _interpret(raw):
         case _:                         return _number(raw)
 
 
+class _OutOfRange:
+    """A number the text spells that no value of the dialect holds."""
+    __slots__ = ("message",)
+
+    def __init__(self, message):
+        """RETURN: _OutOfRange, carrying the fault's message."""
+        self.message = message
+
+
+def as_unsigned64(value):
+    """
+    RETURN: int,  the UNSIGNED reading of a 64-bit integer: its two's
+                  complement pattern, 0 .. 2^64-1 (-1 reads
+                  18446744073709551615). Defined for every value the
+                  parser hands back.
+            None, 'value' is no integer (a bool is none).
+    """
+    if isinstance(value, bool) or not isinstance(value, int): return None
+    return value & (_UINT64_TOP - 1)
+
+
+def _signed(raw, value):
+    """
+    RETURN: int,          'value', where it lies in 64-bit signed.
+            _OutOfRange,  it does not.
+    """
+    if INT64_MIN <= value <= INT64_MAX: return value
+    return _OutOfRange("'%s' lies beyond the 64-bit signed integers "
+                       "(%d .. %d)" % (raw, INT64_MIN, INT64_MAX))
+
+
 def _number(raw):
     """
     RETURN: int | float, the number the text spells, in whatever radix it
             spells it; '_' is a visual helper and enters no value.
+            _OutOfRange, it spells a number no value holds: an integer
+            beyond 64-bit signed, a pattern of more than 64 bits, a float
+            beyond a double.
             '_NOT_A_TOKEN', the text spells no number.
     """
     body = raw[1:] if raw[:1] in _SIGN_SET else raw
@@ -591,12 +1041,21 @@ def _number(raw):
             digit_set = _RADIX_DIGIT_DB[radix]
             digit_text = _without_helper(body[2:], digit_set)
             if digit_text is None: return _NOT_A_TOKEN
-            return sign * int(digit_text, radix)
+            pattern = int(digit_text, radix)
+            if pattern >= _UINT64_TOP:
+                return _OutOfRange("'%s' has more than 64 bits" % raw)
+            if pattern > INT64_MAX: pattern -= _UINT64_TOP  # two's complement
+            return _signed(raw, sign * pattern)
 
     if not _DECIMAL_RE.match(raw): return _NOT_A_TOKEN
     text = raw.replace("_", "")
-    if "." in text or "e" in text or "E" in text: return float(text)
-    return int(text)
+    if "." in text or "e" in text or "E" in text:
+        value = float(text)
+        if value in (float("inf"), float("-inf")):
+            return _OutOfRange("'%s' lies beyond the range of a float"
+                               % raw)
+        return value
+    return _signed(raw, int(text))
 
 
 def _without_helper(text, digit_set):

@@ -1,0 +1,59 @@
+
+--- computed from keys above ---
+{ at 1:1
+  key 'vga_base' at 1:1 ->
+    1073745920 (int) at 1:13
+  key 'adr_hsync' at 2:1 ->
+    1073745936 (int) at 2:13
+  key 'adr_vsync' at 3:1 ->
+    1073745940 (int) at 3:13
+  key 'stride' at 4:1 ->
+    1073745932 (int) at 4:13
+  key 'seconds' at 5:1 ->
+    18000 (int) at 5:13
+  key 'negative' at 6:1 ->
+    9 (int) at 6:13
+  key 'pattern' at 7:1 ->
+    1 (int) at 7:13
+  key 'list' at 8:1 ->
+    [ at 8:13
+        2 (int) at 8:14
+        4 (int) at 8:24
+    ]
+}
+
+--- the ends of 64-bit signed: reached, and left ---
+{ at 1:1
+  key 'max' at 1:1 ->
+    9223372036854775807 (int) at 1:8
+  key 'a' at 2:1 ->
+    9223372036854775807 (int) at 2:5
+  key 'c' at 4:1 ->
+    -9223372036854775808 (int) at 4:5
+}
+FAULT f.hocon:3:13: SYNTAX: the expression leaves the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+FAULT f.hocon:5:15: SYNTAX: the expression leaves the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+FAULT f.hocon:6:13: SYNTAX: the expression leaves the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+FAULT f.hocon:7:7: SYNTAX: the expression leaves the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+
+--- faults: each at its place ---
+{ at 1:1
+  key 'text' at 1:1 ->
+    'x' (str) at 1:8
+  key 'flag' at 2:1 ->
+    True (bool) at 2:8
+  key 'l' at 14:1 ->
+    1 (int) at 14:5
+}
+FAULT f.hocon:3:10: SYNTAX: '/' does not exist here: there is no division
+FAULT f.hocon:4:7: SYNTAX: '1.5' is a float; an expression computes with integers only
+FAULT f.hocon:5:7: SYNTAX: '{text}' holds a string; an expression computes with integers only
+FAULT f.hocon:6:7: SYNTAX: '{flag}' holds a boolean; an expression computes with integers only
+FAULT f.hocon:7:7: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
+FAULT f.hocon:8:7: SYNTAX: an expression is empty
+FAULT f.hocon:9:10: SYNTAX: the expression ends too early
+FAULT f.hocon:10:13: SYNTAX: '(' is not closed: ')' missing
+FAULT f.hocon:11:9: SYNTAX: '2' has no place in an expression
+FAULT f.hocon:12:7: SYNTAX: '0x' is no integer
+FAULT f.hocon:13:5: SYNTAX: unterminated expression
+<hwut-end>

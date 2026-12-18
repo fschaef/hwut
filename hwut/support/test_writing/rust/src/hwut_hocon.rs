@@ -100,7 +100,8 @@ pub enum Value {
     /// The spellings of nothing, and an empty value: Python's None.
     Null,
     Bool(bool),
-    Int(i128),
+    /// Every integer is 64-bit signed (intend/61).
+    Int(i64),
     Float(f64),
     Str(String),
 }
@@ -132,6 +133,15 @@ impl PyRepr for Value {
 /// One scalar value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScalarNode { pub value: Value, pub position: Position }
+
+impl ScalarNode {
+    /// RETURN: Some(u64), the UNSIGNED reading of an integer -- its 64-bit
+    ///         two's complement pattern, -1 reads 18446744073709551615
+    ///         (intend/61 o-6); None where the value is no integer.
+    pub fn as_unsigned64(&self) -> Option<u64> {
+        match self.value { Value::Int(n) => Some(n as u64), _ => None }
+    }
+}
 
 /// One list of nodes.
 #[derive(Clone, Debug, PartialEq)]
@@ -243,6 +253,10 @@ fn stripped(c: Option<char>) -> String {
 struct Parse<'a> {
     file:       &'a str,
     fault_list: Vec<ParseFault>,
+    /// THE OBJECTS AROUND THE PLACE BEING READ, outermost first: the keys
+    /// each has stated so far, with their values -- where a name of '$"..."'
+    /// or '!"..."' is looked up (intend/61).
+    scope:      Vec<Vec<(String, Node)>>,
 }
 
 impl Parse<'_> {
@@ -256,7 +270,7 @@ impl Parse<'_> {
 ///         outermost level, possibly empty; and every fault found, empty on
 ///         a clean parse. 'file' names the file for the faults.
 pub fn parse(line_list: &[SourceLine], file: &str) -> (ObjectNode, Vec<ParseFault>) {
-    let mut p      = Parse { file, fault_list: Vec::new() };
+    let mut p      = Parse { file, fault_list: Vec::new(), scope: Vec::new() };
     let mut cursor = Cursor::new(line_list);
     let document   = parse_body(&mut cursor, None, &mut p);
     (document, p.fault_list)
@@ -265,6 +279,14 @@ pub fn parse(line_list: &[SourceLine], file: &str) -> (ObjectNode, Vec<ParseFaul
 /// RETURN: ObjectNode, the entries up to 'terminator' ('}', or None for the
 ///         end of the text).
 fn parse_body(cursor: &mut Cursor, terminator: Option<char>, p: &mut Parse) -> ObjectNode {
+    p.scope.push(Vec::new());
+    let result = parse_body_entries(cursor, terminator, p);
+    p.scope.pop();
+    result
+}
+
+/// RETURN: ObjectNode, as 'parse_body', its scope level standing.
+fn parse_body_entries(cursor: &mut Cursor, terminator: Option<char>, p: &mut Parse) -> ObjectNode {
     let mut result = ObjectNode { position: cursor.position(), entry_list: Vec::new() };
     loop {
         skip_blank(cursor);
@@ -323,6 +345,7 @@ fn parse_entry(cursor: &mut Cursor, object_node: &mut ObjectNode, p: &mut Parse)
                 format!("duplicate key '{}'; the first stands, this one is refused", key));
         return;
     }
+    if let Some(level) = p.scope.last_mut() { level.push((key.clone(), node.clone())); }
     object_node.entry_list.push(Entry { key, key_position, node });
 }
 
@@ -330,9 +353,9 @@ fn parse_entry(cursor: &mut Cursor, object_node: &mut ObjectNode, p: &mut Parse)
 fn parse_key(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
     if cursor.peek(0) == Some('"') { return parse_quoted(cursor, p); }
     let text = cursor.token_at(cursor.i_col);
-    if text.is_empty() {
-        p.fault(EParseFault::Syntax, cursor.position(),
-                format!("expected a key, found '{}'", stripped(cursor.peek(0))));
+    if text.is_empty() || all_in(&text, OPERATOR_SET) || text == "$" {
+        let shown = if text.is_empty() { stripped(cursor.peek(0)) } else { text };
+        p.fault(EParseFault::Syntax, cursor.position(), format!("expected a key, found {}", what_it_is(&shown)));
         return None;
     }
     cursor.skip(text.chars().count());
@@ -360,6 +383,8 @@ fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> Option<No
         Some('"') => {
             parse_quoted(cursor, p).map(|s| Node::Scalar(ScalarNode { value: Value::Str(s), position }))
         }
+        Some('$') if cursor.peek(1) == Some('"') => parse_template(cursor, position, p),
+        Some('!') if cursor.peek(1) == Some('"') => parse_derived(cursor, position, p),
         Some('$') if cursor.peek(1) == Some('{') => {
             p.fault(EParseFault::Refused, position,
                     "substitutions '${...}' do not exist here: a specification refers to nothing outside its file"
@@ -442,7 +467,8 @@ fn parse_quoted(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
         cursor.i_col = k + 1;
         return Some(text[i.min(text.len())..k].iter().collect());
     }
-    let mut piece = String::new();
+    let mut piece    = String::new();
+    let mut faulty_f = false;
     loop {
         if i >= text.len() {
             p.fault(EParseFault::Syntax, begin, "unterminated string".to_string());
@@ -450,16 +476,23 @@ fn parse_quoted(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
             return None;
         }
         match text[i] {
-            '"' => { cursor.i_col = i + 1; return Some(piece); }
+            '"' => { cursor.i_col = i + 1; return if faulty_f { None } else { Some(piece) }; }
             '\\' => {
-                i += 1;
-                match text.get(i) {
-                    Some('n') => piece.push('\n'),
-                    Some('t') => piece.push('\t'),
-                    Some(c)   => piece.push(*c),
-                    None      => {}
+                match text.get(i + 1) {
+                    Some('n')  => piece.push('\n'),
+                    Some('t')  => piece.push('\t'),
+                    Some('"')  => piece.push('"'),
+                    Some('\\') => piece.push('\\'),
+                    Some(c)    => {
+                        //  NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
+                        let line = &cursor.line_list[cursor.i_line];
+                        p.fault(EParseFault::Syntax, Position { line: line.line, column: line.column_offset + i as i64 + 1 },
+                                format!("'\\{}' is no escape; a backslash is written '\\\\'", c));
+                        faulty_f = true;
+                    }
+                    None       => {}                          // at the line's end: unterminated
                 }
-                i += 1;
+                i += 2;
             }
             c => { piece.push(c); i += 1; }
         }
@@ -480,7 +513,10 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f:
         if !after.is_empty() && number(&after).is_some() {
             if let Some(value) = number(&format!("{}{}", raw, after)) {
                 cursor.i_col = start + after.chars().count();
-                return Some(Node::Scalar(ScalarNode { value, position }));
+                return match value {
+                    Ok(value)    => Some(Node::Scalar(ScalarNode { value, position })),
+                    Err(message) => { p.fault(EParseFault::Syntax, position, message); None }
+                };
             }
         }
     }
@@ -499,7 +535,8 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f:
         return Some(Node::Scalar(ScalarNode { value: Value::Null, position }));   // an empty value is null
     }
     match interpret(&raw) {
-        Some(value) => Some(Node::Scalar(ScalarNode { value, position })),
+        Some(Ok(value))    => Some(Node::Scalar(ScalarNode { value, position })),
+        Some(Err(message)) => { p.fault(EParseFault::Syntax, position, message); None }
         None => {
             p.fault(EParseFault::Syntax, position, format!("a string is written in double quotes: \"{}\"", raw));
             None
@@ -507,22 +544,26 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f:
     }
 }
 
-/// RETURN: Some(Value), what the bare text says -- Null for the spellings
-///         of nothing, a Bool, an Int or a Float; None where it is no bare
+/// RETURN: Some(Ok(Value)), what the bare text says -- Null for the
+///         spellings of nothing, a Bool, an Int or a Float; Some(Err(fault
+///         message)), a number no value holds; None where it is no bare
 ///         token at all (an unquoted string, which this language lacks).
-fn interpret(raw: &str) -> Option<Value> {
-    if NULL_SET.contains(&raw) { return Some(Value::Null); }
+fn interpret(raw: &str) -> Option<Result<Value, String>> {
+    if NULL_SET.contains(&raw) { return Some(Ok(Value::Null)); }
     match raw {
-        "true" | "yes" => Some(Value::Bool(true)),
-        "false" | "no" => Some(Value::Bool(false)),
+        "true" | "yes" => Some(Ok(Value::Bool(true))),
+        "false" | "no" => Some(Ok(Value::Bool(false))),
         _              => number(raw),
     }
 }
 
-/// RETURN: Some(Value::Int | Value::Float), the number the text spells, in
-///         whatever radix ('0x', '0b', '0o', '0r' roman, decimal); '_' is a
-///         visual helper and enters no value. None where it spells none.
-fn number(raw: &str) -> Option<Value> {
+/// RETURN: Some(Ok(Value::Int | Value::Float)), the number the text spells,
+///         in whatever radix ('0x', '0b', '0o', '0r' roman, decimal); '_' is
+///         a visual helper and enters no value. Some(Err(message)), a number
+///         no value holds: an integer beyond 64-bit signed, a pattern of more
+///         than 64 bits, a float beyond a double (intend/61). None where it
+///         spells none.
+fn number(raw: &str) -> Option<Result<Value, String>> {
     let (body, sign): (&str, i128) = match raw.chars().next() {
         Some('+') => (&raw[1..], 1),
         Some('-') => (&raw[1..], -1),
@@ -530,7 +571,7 @@ fn number(raw: &str) -> Option<Value> {
     };
     let prefix: String = body.chars().take(2).collect();
     match prefix.as_str() {
-        "0r" | "0R" => return roman(&body[2..]).map(|v| Value::Int(sign * v)),
+        "0r" | "0R" => return roman(&body[2..]).map(|v| signed(raw, sign * v)),
         "0x" | "0X" | "0b" | "0B" | "0o" | "0O" => {
             let (radix, digit_set) = match &prefix[1..] {
                 "x" | "X" => (16, "0123456789abcdefABCDEF"),
@@ -538,26 +579,279 @@ fn number(raw: &str) -> Option<Value> {
                 _         => (8, "01234567"),
             };
             let digit_text = without_helper(&body[2..], digit_set)?;
-            let mut value: i128 = 0;
+            let mut pattern: u128 = 0;
             for c in digit_text.chars() {
-                value = value.wrapping_mul(radix).wrapping_add(c.to_digit(radix as u32).unwrap() as i128);
+                pattern = pattern * radix as u128 + c.to_digit(radix as u32).unwrap() as u128;
+                if pattern >= 1u128 << 64 { return Some(Err(format!("'{}' has more than 64 bits", raw))); }
             }
-            return Some(Value::Int(sign.wrapping_mul(value)));
+            //  A 64-BIT PATTERN, two's complement: 0xFFFF_FFFF_FFFF_FFFF is -1.
+            return Some(signed(raw, sign * (pattern as u64 as i64 as i128)));
         }
         _ => {}
     }
     if !decimal_f(raw) { return None; }
     let text: String = raw.chars().filter(|c| *c != '_').collect();
     if text.contains('.') || text.contains('e') || text.contains('E') {
-        return Some(Value::Float(text.parse::<f64>().unwrap_or(f64::NAN)));
+        let value = text.parse::<f64>().unwrap_or(f64::NAN);
+        if value.is_infinite() { return Some(Err(format!("'{}' lies beyond the range of a float", raw))); }
+        return Some(Ok(Value::Float(value)));
     }
     let (digits, negative_f) = match text.strip_prefix('-') {
         Some(rest) => (rest, true),
         None       => (text.strip_prefix('+').unwrap_or(&text), false),
     };
     let mut value: i128 = 0;
-    for c in digits.chars() { value = value.wrapping_mul(10).wrapping_add(c.to_digit(10).unwrap() as i128); }
-    Some(Value::Int(if negative_f { value.wrapping_neg() } else { value }))
+    for c in digits.chars() {
+        value = value * 10 + c.to_digit(10).unwrap() as i128;
+        if value > 1i128 << 64 { break; }                     // beyond the range already
+    }
+    Some(signed(raw, if negative_f { -value } else { value }))
+}
+
+/// RETURN: Ok(Value::Int), 'value' where it lies in 64-bit signed; Err(the
+///         fault's message) else.
+fn signed(raw: &str, value: i128) -> Result<Value, String> {
+    if value >= i64::MIN as i128 && value <= i64::MAX as i128 { return Ok(Value::Int(value as i64)); }
+    Err(format!("'{}' lies beyond the 64-bit signed integers ({} .. {})", raw, i64::MIN, i64::MAX))
+}
+
+const OPERATOR_SET:  &str = "+-*/!%&|^~<>=";
+const DELIMITER_SET: &str = ",:;[]{}()";
+
+/// RETURN: bool, 'text' is not empty and every character is in 'set'.
+fn all_in(text: &str, set: &str) -> bool { !text.is_empty() && text.chars().all(|c| set.contains(c)) }
+
+/// RETURN: String, 'text' named as what it is where a key was expected.
+fn what_it_is(text: &str) -> String {
+    if text == "$"                    { return "the template sign '$'".to_string(); }
+    if all_in(text, OPERATOR_SET)     { return format!("the operator '{}'", text); }
+    if all_in(text, DELIMITER_SET)    { return format!("the delimiter '{}'", text); }
+    format!("'{}'", text)
+}
+
+// ------------------------------------------- '$"..."' and '!"..."' (intend/61)
+
+/// RETURN: Some(Node), the value of the key 'name' stated ABOVE this place,
+///         looked up from the innermost object outwards; None where none.
+fn lookup(name: &str, p: &Parse) -> Option<Node> {
+    for level in p.scope.iter().rev() {
+        if let Some((_, node)) = level.iter().find(|(key, _)| key == name) { return Some(node.clone()); }
+    }
+    None
+}
+
+/// RETURN: &str, what a node holds, as a fault names it.
+fn kind_text(node: &Node) -> &'static str {
+    match node {
+        Node::Object(_) => "an object",
+        Node::List(_)   => "a list",
+        Node::Scalar(s) => match s.value {
+            Value::Null => "nothing", Value::Bool(_) => "a boolean", Value::Int(_) => "an integer",
+            Value::Float(_) => "a float", Value::Str(_) => "a string",
+        },
+    }
+}
+
+/// RETURN: (Some(name) | None, next) -- the key between '{' at 'i' and its
+///         '}' (None: none stands there, fault recorded) and the index
+///         behind the '}', the text's end where it never closes.
+fn name_at(text: &[char], i: usize, place_of: &dyn Fn(usize) -> Position, p: &mut Parse) -> (Option<String>, usize) {
+    let end = match (i + 1..text.len()).find(|&k| text[k] == '}') {
+        Some(end) => end,
+        None => {
+            p.fault(EParseFault::Syntax, place_of(i), "'{' opens no name: '}' missing; a brace is written '{{'".to_string());
+            return (None, text.len());
+        }
+    };
+    let name: String = text[i + 1..end].iter().collect();
+    if name.is_empty() || name.chars().any(ends_token) || all_in(&name, OPERATOR_SET) {
+        p.fault(EParseFault::Syntax, place_of(i),
+                format!("'{{{}}}' names no key: between the braces stands a key and nothing else", name));
+        return (None, end + 1);
+    }
+    (Some(name), end + 1)
+}
+
+/// RETURN: Some(Node), the string '$"..."' or '$"""..."""' spells, every
+///         '{name}' replaced by the STRING the key 'name' holds above; None
+///         where faulty (fault recorded). '{{' and '}}' are one brace.
+fn parse_template(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Option<Node> {
+    let (begin_line, begin_col) = (cursor.i_line, cursor.i_col);
+    let line = cursor.line_list[begin_line].clone();
+    cursor.skip(1);
+    let mut raw_f = false;
+    let text = if cursor.peek(1) == Some('"') && cursor.peek(2) == Some('"') {
+        parse_triple_quoted(cursor, p)
+    } else {
+        let before = p.fault_list.len();
+        let text = parse_quoted(cursor, p);
+        raw_f = matches!(&text, Some(t) if p.fault_list.len() == before && cursor.i_line == begin_line
+                                           && cursor.i_col - begin_col - 3 == t.chars().count());
+        text
+    }?;
+    let place_of = move |i: usize| if raw_f {
+        Position { line: line.line, column: line.column_offset + (begin_col + 3 + i) as i64 }
+    } else { position.clone() };
+    let chars: Vec<char> = text.chars().collect();
+    let (mut out, mut faulty_f, mut i) = (String::new(), false, 0);
+    while i < chars.len() {
+        let c = chars[i];
+        let twice = i + 1 < chars.len() && chars[i + 1] == c;
+        if c == '{' && twice { out.push('{'); i += 2; continue; }
+        if c == '}' && twice { out.push('}'); i += 2; continue; }
+        if c == '}' {
+            p.fault(EParseFault::Syntax, place_of(i), "a lone '}': a brace is written '}}'".to_string());
+            faulty_f = true; i += 1; continue;
+        }
+        if c != '{' { out.push(c); i += 1; continue; }
+        let (name, next) = name_at(&chars, i, &place_of, p);
+        match name {
+            None => faulty_f = true,
+            Some(name) => match lookup(&name, p) {
+                None => {
+                    p.fault(EParseFault::Syntax, place_of(i), format!("'{{{}}}': no key '{}' stands above, in this file", name, name));
+                    faulty_f = true;
+                }
+                Some(Node::Scalar(ScalarNode { value: Value::Str(s), .. })) => out.push_str(&s),
+                Some(node) => {
+                    p.fault(EParseFault::Syntax, place_of(i),
+                            format!("'{{{}}}' holds {}; a template fills in strings only", name, kind_text(&node)));
+                    faulty_f = true;
+                }
+            },
+        }
+        i = next;
+    }
+    if faulty_f { None } else { Some(Node::Scalar(ScalarNode { value: Value::Str(out), position })) }
+}
+
+/// RETURN: Some(Node), the INTEGER '!"..."' computes -- '+', '-', '*' and
+///         parentheses over integer literals of any radix and '{name}' of
+///         integer keys above, 64-bit signed at every step; None where
+///         faulty (fault recorded). There is no division.
+fn parse_derived(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Option<Node> {
+    let begin_col = cursor.i_col;
+    let line      = cursor.line_list[cursor.i_line].clone();
+    let text: Vec<char> = cursor.text().to_vec();
+    let end = match (begin_col + 2..text.len()).find(|&k| text[k] == '"') {
+        Some(end) => end,
+        None => {
+            p.fault(EParseFault::Syntax, position, "unterminated expression".to_string());
+            cursor.i_col = text.len();
+            return None;
+        }
+    };
+    cursor.i_col = end + 1;
+    let place_of = move |i: usize| Position { line: line.line, column: line.column_offset + (begin_col + 3 + i) as i64 };
+    let mut d = Derived { text: text[begin_col + 2..end].to_vec(), i: 0, faulty_f: false };
+    d.blank();
+    if d.i >= d.text.len() { d.fault(d.i, "an expression is empty", &place_of, p); return None; }
+    let value = d.expression(&place_of, p)?;
+    d.blank();
+    if d.i < d.text.len() { d.unexpected(&place_of, p); return None; }
+    Some(Node::Scalar(ScalarNode { value: Value::Int(value as i64), position }))
+}
+
+/// The expression of '!"..."', read by recursive descent:
+///     expression = term   { ("+" | "-") term }
+///     term       = factor { "*" factor }
+///     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
+struct Derived { text: Vec<char>, i: usize, faulty_f: bool }
+
+type PlaceOf<'a> = dyn Fn(usize) -> Position + 'a;
+
+impl Derived {
+    /// RETURN: None; the expression's first fault recorded.
+    fn fault(&mut self, at: usize, message: &str, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
+        if !self.faulty_f { p.fault(EParseFault::Syntax, place_of(at), message.to_string()); }
+        self.faulty_f = true;
+        None
+    }
+
+    /// RETURN: None; the character here has no place.
+    fn unexpected(&mut self, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
+        match self.text.get(self.i) {
+            None      => self.fault(self.i, "the expression ends too early", place_of, p),
+            Some('/') => self.fault(self.i, "'/' does not exist here: there is no division", place_of, p),
+            Some(c)   => { let m = format!("'{}' has no place in an expression", c); self.fault(self.i, &m, place_of, p) }
+        }
+    }
+
+    fn blank(&mut self) { while self.i < self.text.len() && (self.text[self.i] == ' ' || self.text[self.i] == '\t') { self.i += 1; } }
+
+    /// RETURN: Some(value) where it lies in 64-bit signed; None else.
+    fn checked(&mut self, at: usize, value: i128, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
+        if value >= i64::MIN as i128 && value <= i64::MAX as i128 { return Some(value); }
+        let m = format!("the expression leaves the 64-bit signed integers ({} .. {})", i64::MIN, i64::MAX);
+        self.fault(at, &m, place_of, p)
+    }
+
+    fn expression(&mut self, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
+        let mut value = self.term(place_of, p)?;
+        loop {
+            self.blank();
+            let sign = match self.text.get(self.i) { Some(c) if *c == '+' || *c == '-' => *c, _ => return Some(value) };
+            let at = self.i;
+            self.i += 1;
+            let right = self.term(place_of, p)?;
+            value = self.checked(at, if sign == '+' { value + right } else { value - right }, place_of, p)?;
+        }
+    }
+
+    fn term(&mut self, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
+        let mut value = self.factor(place_of, p)?;
+        loop {
+            self.blank();
+            if self.text.get(self.i) != Some(&'*') { return Some(value); }
+            let at = self.i;
+            self.i += 1;
+            let right = self.factor(place_of, p)?;
+            value = self.checked(at, value * right, place_of, p)?;
+        }
+    }
+
+    fn factor(&mut self, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
+        self.blank();
+        let at = self.i;
+        let c = match self.text.get(at) { Some(c) => *c, None => return self.unexpected(place_of, p) };
+        if c == '+' || c == '-' {
+            self.i += 1;
+            let value = self.factor(place_of, p)?;
+            return if c == '+' { Some(value) } else { self.checked(at, -value, place_of, p) };
+        }
+        if c == '(' {
+            self.i += 1;
+            let value = self.expression(place_of, p)?;
+            self.blank();
+            if self.text.get(self.i) != Some(&')') { return self.fault(self.i, "'(' is not closed: ')' missing", place_of, p); }
+            self.i += 1;
+            return Some(value);
+        }
+        if c == '{' {
+            let (name, next) = name_at(&self.text, at, place_of, p);
+            self.i = next;
+            let name = match name { Some(name) => name, None => { self.faulty_f = true; return None; } };
+            return match lookup(&name, p) {
+                None => { let m = format!("'{{{}}}': no key '{}' stands above, in this file", name, name); self.fault(at, &m, place_of, p) }
+                Some(Node::Scalar(ScalarNode { value: Value::Int(n), .. })) => Some(n as i128),
+                Some(node) => {
+                    let m = format!("'{{{}}}' holds {}; an expression computes with integers only", name, kind_text(&node));
+                    self.fault(at, &m, place_of, p)
+                }
+            };
+        }
+        let mut end = at;
+        while end < self.text.len() && (self.text[end].is_alphanumeric() || self.text[end] == '_' || self.text[end] == '.') { end += 1; }
+        if end == at { return self.unexpected(place_of, p); }
+        let raw: String = self.text[at..end].iter().collect();
+        self.i = end;
+        match number(&raw) {
+            None                       => { let m = format!("'{}' is no integer", raw); self.fault(at, &m, place_of, p) }
+            Some(Err(m))               => self.fault(at, &m, place_of, p),
+            Some(Ok(Value::Int(n)))    => Some(n as i128),
+            Some(Ok(_))                => { let m = format!("'{}' is a float; an expression computes with integers only", raw); self.fault(at, &m, place_of, p) }
+        }
+    }
 }
 
 /// RETURN: usize, the end of the digits '[0-9](_?[0-9])*' that begin at

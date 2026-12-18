@@ -78,6 +78,9 @@ public:
     bool        is_null() const;
     bool        as_bool() const;
     long long   as_int() const;
+    // THE UNSIGNED READING of an integer (intend/61 o-6): its 64-bit pattern,
+    // -1 reads 18446744073709551615; nothing where the scalar is no integer.
+    std::optional<unsigned long long> as_unsigned64() const;
     double      as_float() const;
     std::string as_str() const;
     // a list

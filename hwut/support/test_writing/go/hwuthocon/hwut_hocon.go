@@ -21,9 +21,9 @@
 //
 // WHERE GO DIFFERS FROM PYTHON:
 //
-//	a value             'ScalarNode.Value' is nil (None), bool, int64 -- a
-//	                    *big.Int where the number is beyond int64, as
-//	                    Python's int has no bound -- float64 or string
+//	a value             'ScalarNode.Value' is nil (None), bool, int64 --
+//	                    every integer is 64-bit signed (intend/61) --
+//	                    float64 or string
 //	a column            counts CHARACTERS (runes), as Python's str does
 //	Python's '\s'       is Unicode's white space: 'pytext.IsSpace'
 //
@@ -37,6 +37,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"hwut/support/test_writing/go/pytext"
 )
@@ -98,8 +99,7 @@ type Node interface {
 	NodePosition() Position
 }
 
-// ScalarNode is one scalar value: nil, bool, int64 (*big.Int), float64 or
-// string.
+// ScalarNode is one scalar value: nil, bool, int64, float64 or string.
 type ScalarNode struct {
 	Value    any
 	Position Position
@@ -319,10 +319,13 @@ func hasPrefixAt(text []rune, i int, prefix string) bool {
 
 // ------------------------------------------------------------------- parse
 
-// parser holds one parse's file name and faults.
+// parser holds one parse's file name and faults, and the objects around
+// the place being read, outermost first -- where a name of '$"..."' or
+// '!"..."' is looked up (intend/61).
 type parser struct {
 	file      string
 	faultList []ParseFault
+	scope     []*ObjectNode
 }
 
 // fault
@@ -351,6 +354,8 @@ func Parse(lineList []SourceLine, file string) (*ObjectNode, []ParseFault) {
 // end of the text).
 func (self *parser) parseBody(c *cursor, terminator rune) *ObjectNode {
 	result := &ObjectNode{Position: c.position()}
+	self.scope = append(self.scope, result)
+	defer func() { self.scope = self.scope[:len(self.scope)-1] }()
 	for {
 		skipBlank(c)
 		if c.atEnd() {
@@ -426,8 +431,12 @@ func (self *parser) parseKey(c *cursor) (string, bool) {
 		return self.parseQuoted(c)
 	}
 	text := tokenAt(c.text, c.iCol)
-	if len(text) == 0 {
-		self.fault(SYNTAX, c.position(), fmt.Sprintf("expected a key, found '%s'", c.peekText()))
+	if len(text) == 0 || allIn(string(text), operatorSet) || string(text) == "$" {
+		shown := string(text)
+		if shown == "" {
+			shown = c.peekText()
+		}
+		self.fault(SYNTAX, c.position(), "expected a key, found "+whatItIs(shown))
 		return "", false
 	}
 	c.skip(len(text))
@@ -457,6 +466,16 @@ func (self *parser) parseValue(c *cursor, inListF bool) Node {
 	case ch == '"':
 		if value, found := self.parseQuoted(c); found {
 			return &ScalarNode{value, position}
+		}
+		return nil
+	case ch == '$' && c.peek(1) == '"':
+		if node := self.parseTemplate(c, position); node != nil {
+			return node
+		}
+		return nil
+	case ch == '!' && c.peek(1) == '"':
+		if node := self.parseDerived(c, position); node != nil {
+			return node
 		}
 		return nil
 	case ch == '$' && c.peek(1) == '{':
@@ -561,6 +580,7 @@ func (self *parser) parseQuoted(c *cursor) (string, bool) {
 		return string(text[i:j]), true
 	}
 	var piece strings.Builder
+	faultyF := false
 	for {
 		if i >= len(text) {
 			self.fault(SYNTAX, begin, "unterminated string")
@@ -570,17 +590,24 @@ func (self *parser) parseQuoted(c *cursor) (string, bool) {
 		switch ch := text[i]; ch {
 		case '"':
 			c.iCol = i + 1
+			if faultyF {
+				return "", false
+			}
 			return piece.String(), true
 		case '\\':
-			i++
-			if i < len(text) {
-				escaped := text[i]
+			if i+1 < len(text) {
+				escaped := text[i+1]
 				if resolved, found := escapeDb[escaped]; found {
-					escaped = resolved
+					piece.WriteRune(resolved)
+				} else {
+					//  NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
+					line := c.lineList[c.iLine]
+					self.fault(SYNTAX, Position{line.Line, line.ColumnOffset + i + 1},
+						fmt.Sprintf("'\\%c' is no escape; a backslash is written '\\\\'", escaped))
+					faultyF = true
 				}
-				piece.WriteRune(escaped)
 			}
-			i++
+			i += 2
 		default:
 			piece.WriteRune(ch)
 			i++
@@ -603,7 +630,12 @@ func (self *parser) parseBare(c *cursor, position Position, inListF bool) *Scala
 		//  The two must make ONE number: '- -1.5e3' does not (python hwut_hocon).
 		if after != "" && number(after) != notAToken && number(raw+after) != notAToken {
 			c.iCol = blankEnd(text, c.iCol+1) + len([]rune(after))
-			return &ScalarNode{number(raw + after), position}
+			joined := number(raw + after)
+			if r, ok := joined.(outOfRange); ok {
+				self.fault(SYNTAX, position, r.message)
+				return nil
+			}
+			return &ScalarNode{joined, position}
 		}
 	}
 	if strings.HasPrefix(raw, "${") {
@@ -627,6 +659,10 @@ func (self *parser) parseBare(c *cursor, position Position, inListF bool) *Scala
 		self.fault(SYNTAX, position, fmt.Sprintf("a string is written in double quotes: \"%s\"", raw))
 		return nil
 	}
+	if r, ok := value.(outOfRange); ok {
+		self.fault(SYNTAX, position, r.message)
+		return nil
+	}
 	return &ScalarNode{value, position}
 }
 
@@ -645,21 +681,76 @@ func interpret(raw string) any {
 	return number(raw)
 }
 
+// EVERY INTEGER IS 64-BIT SIGNED (intend/61): a decimal is a VALUE in the
+// range; hexadecimal, binary and octal are 64-BIT PATTERNS in two's
+// complement (0xFFFF_FFFF_FFFF_FFFF is -1); a float beyond a double is a
+// fault, never Inf.
+const operatorSet = "+-*/!%&|^~<>="
+const delimiterSet = ",:;[]{}()"
+
+var rangeText = fmt.Sprintf("(%d .. %d)", int64(math.MinInt64), int64(math.MaxInt64))
+
+// outOfRange is a number no value holds, with the fault's message.
+type outOfRange struct{ message string }
+
+// AsUnsigned64
+//
+// RETURN: (uint64, true), the UNSIGNED reading of an integer -- its 64-bit
+// two's complement pattern, -1 reads 18446744073709551615 (intend/61 o-6);
+// (0, false) where 'value' is no integer.
+func AsUnsigned64(value any) (uint64, bool) {
+	if n, ok := value.(int64); ok {
+		return uint64(n), true
+	}
+	return 0, false
+}
+
+// allIn
+//
+// RETURN: bool, 'text' is not empty and every character is in 'set'.
+func allIn(text, set string) bool {
+	if text == "" {
+		return false
+	}
+	for _, c := range text {
+		if !strings.ContainsRune(set, c) {
+			return false
+		}
+	}
+	return true
+}
+
+// whatItIs
+//
+// RETURN: string, 'text' named as what it is where a key was expected.
+func whatItIs(text string) string {
+	switch {
+	case text == "$":
+		return "the template sign '$'"
+	case allIn(text, operatorSet):
+		return "the operator '" + text + "'"
+	case allIn(text, delimiterSet):
+		return "the delimiter '" + text + "'"
+	}
+	return "'" + text + "'"
+}
+
 // integer
 //
-// RETURN: any, 'value' as an int64 where it fits, the *big.Int else.
-func integer(value *big.Int) any {
+// RETURN: any, 'value' as an int64 where it lies in 64-bit signed; an
+// outOfRange else.
+func integer(raw string, value *big.Int) any {
 	if value.IsInt64() {
 		return value.Int64()
 	}
-	return value
+	return outOfRange{fmt.Sprintf("'%s' lies beyond the 64-bit signed integers %s", raw, rangeText)}
 }
 
 // number
 //
-// RETURN: any, the number the text spells -- int64 (*big.Int beyond it) or
-// float64 -- in whatever radix it spells it; '_' is a visual helper and
-// enters no value. notAToken, the text spells no number.
+// RETURN: any, the number the text spells -- int64 or float64 -- in
+// whatever radix it spells it; '_' is a visual helper and enters no value.
+// outOfRange, a number no value holds; notAToken, the text spells no number.
 func number(raw string) any {
 	body, sign := raw, int64(1)
 	if strings.HasPrefix(raw, "+") || strings.HasPrefix(raw, "-") {
@@ -684,20 +775,393 @@ func number(raw string) any {
 		if !ok {
 			return notAToken
 		}
-		value, _ := new(big.Int).SetString(digitText, radix)
-		return integer(value.Mul(value, big.NewInt(sign)))
+		pattern, _ := new(big.Int).SetString(digitText, radix)
+		if pattern.BitLen() > 64 {
+			return outOfRange{fmt.Sprintf("'%s' has more than 64 bits", raw)}
+		}
+		if pattern.BitLen() == 64 { // two's complement: the top bit set
+			pattern.Sub(pattern, new(big.Int).Lsh(big.NewInt(1), 64))
+		}
+		return integer(raw, pattern.Mul(pattern, big.NewInt(sign)))
 	}
 	if !decimalRe.MatchString(raw) {
 		return notAToken
 	}
 	text := strings.ReplaceAll(raw, "_", "")
 	if strings.ContainsAny(text, ".eE") {
-		//  OUT OF RANGE IS NO FAULT: Python's 'float' gives inf, or 0.0.
 		value, _ := strconv.ParseFloat(text, 64)
+		if math.IsInf(value, 0) {
+			return outOfRange{fmt.Sprintf("'%s' lies beyond the range of a float", raw)}
+		}
 		return value
 	}
 	value, _ := new(big.Int).SetString(text, 10)
-	return integer(value)
+	return integer(raw, value)
+}
+
+// ------------------------------------------ '$"..."' and '!"..."' (intend/61)
+
+// lookup
+//
+// RETURN: Node, the value of the key 'name' stated ABOVE this place, looked
+// up from the innermost object outwards; nil where none stands above.
+func (self *parser) lookup(name string) Node {
+	for k := len(self.scope) - 1; k >= 0; k-- {
+		if entry := self.scope[k].Get(name); entry != nil {
+			return entry.Node
+		}
+	}
+	return nil
+}
+
+// kindText
+//
+// RETURN: string, what a node holds, as a fault names it.
+func kindText(node Node) string {
+	switch n := node.(type) {
+	case *ObjectNode:
+		return "an object"
+	case *ListNode:
+		return "a list"
+	case *ScalarNode:
+		switch n.Value.(type) {
+		case nil:
+			return "nothing"
+		case bool:
+			return "a boolean"
+		case int64:
+			return "an integer"
+		case float64:
+			return "a float"
+		}
+	}
+	return "a string"
+}
+
+// nameAt
+//
+// RETURN: (name, true, next), the key between '{' at 'i' and its '}', and
+// the index behind the '}'; ("", false, next), none stands there (fault
+// recorded) -- 'next' the text's end where it never closes.
+func (self *parser) nameAt(text []rune, i int, placeOf func(int) Position) (string, bool, int) {
+	end := -1
+	for k := i + 1; k < len(text); k++ {
+		if text[k] == '}' {
+			end = k
+			break
+		}
+	}
+	if end < 0 {
+		self.fault(SYNTAX, placeOf(i), "'{' opens no name: '}' missing; a brace is written '{{'")
+		return "", false, len(text)
+	}
+	name := string(text[i+1 : end])
+	if name == "" || len(tokenAt(text[i+1:end], 0)) != end-i-1 || allIn(name, operatorSet) {
+		self.fault(SYNTAX, placeOf(i), "'{"+name+"}' names no key: between the braces stands a key and nothing else")
+		return "", false, end + 1
+	}
+	return name, true, end + 1
+}
+
+// parseTemplate
+//
+// RETURN: *ScalarNode, the string '$"..."' or '$"""..."""' spells, every
+// '{name}' replaced by the STRING the key 'name' holds above; nil where
+// faulty (fault recorded). '{{' and '}}' are one brace.
+func (self *parser) parseTemplate(c *cursor, position Position) *ScalarNode {
+	beginLine, beginCol := c.iLine, c.iCol
+	line := c.lineList[beginLine]
+	c.skip(1)
+	var text string
+	var found bool
+	placeOf := func(int) Position { return position }
+	if c.peek(1) == '"' && c.peek(2) == '"' {
+		text, found = self.parseTripleQuoted(c)
+	} else {
+		before := len(self.faultList)
+		text, found = self.parseQuoted(c)
+		if found && len(self.faultList) == before && c.iLine == beginLine && c.iCol-beginCol-3 == len([]rune(text)) {
+			placeOf = func(i int) Position { return Position{line.Line, line.ColumnOffset + beginCol + 3 + i} }
+		}
+	}
+	if !found {
+		return nil
+	}
+	chars := []rune(text)
+	var out strings.Builder
+	faultyF := false
+	for i := 0; i < len(chars); {
+		ch := chars[i]
+		twice := i+1 < len(chars) && chars[i+1] == ch
+		switch {
+		case ch == '{' && twice:
+			out.WriteRune('{')
+			i += 2
+			continue
+		case ch == '}' && twice:
+			out.WriteRune('}')
+			i += 2
+			continue
+		case ch == '}':
+			self.fault(SYNTAX, placeOf(i), "a lone '}': a brace is written '}}'")
+			faultyF = true
+			i++
+			continue
+		case ch != '{':
+			out.WriteRune(ch)
+			i++
+			continue
+		}
+		name, ok, next := self.nameAt(chars, i, placeOf)
+		if !ok {
+			faultyF = true
+			i = next
+			continue
+		}
+		node := self.lookup(name)
+		if node == nil {
+			self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", name, name))
+			faultyF = true
+		} else if s, isScalar := node.(*ScalarNode); isScalar {
+			if v, isStr := s.Value.(string); isStr {
+				out.WriteString(v)
+			} else {
+				self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}' holds %s; a template fills in strings only", name, kindText(node)))
+				faultyF = true
+			}
+		} else {
+			self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}' holds %s; a template fills in strings only", name, kindText(node)))
+			faultyF = true
+		}
+		i = next
+	}
+	if faultyF {
+		return nil
+	}
+	return &ScalarNode{out.String(), position}
+}
+
+// parseDerived
+//
+// RETURN: *ScalarNode, the INTEGER '!"..."' computes -- '+', '-', '*' and
+// parentheses over integer literals of any radix and '{name}' of integer
+// keys above, 64-bit signed at every step; nil where faulty (fault
+// recorded). There is no division.
+func (self *parser) parseDerived(c *cursor, position Position) *ScalarNode {
+	beginCol := c.iCol
+	line := c.lineList[c.iLine]
+	end := -1
+	for k := beginCol + 2; k < len(c.text); k++ {
+		if c.text[k] == '"' {
+			end = k
+			break
+		}
+	}
+	if end < 0 {
+		self.fault(SYNTAX, position, "unterminated expression")
+		c.iCol = len(c.text)
+		return nil
+	}
+	d := &derived{text: c.text[beginCol+2 : end], p: self,
+		placeOf: func(i int) Position { return Position{line.Line, line.ColumnOffset + beginCol + 3 + i} }}
+	c.iCol = end + 1
+	value := d.result()
+	if value == nil {
+		return nil
+	}
+	return &ScalarNode{value.Int64(), position}
+}
+
+// derived reads the expression of '!"..."' by recursive descent:
+//
+//	expression = term   { ("+" | "-") term }
+//	term       = factor { "*" factor }
+//	factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
+type derived struct {
+	text    []rune
+	i       int
+	p       *parser
+	placeOf func(int) Position
+	faultyF bool
+}
+
+var int64Min, int64Max = big.NewInt(math.MinInt64), big.NewInt(math.MaxInt64)
+
+// result
+//
+// RETURN: *big.Int, the whole expression's value; nil where faulty.
+func (self *derived) result() *big.Int {
+	self.blank()
+	if self.i >= len(self.text) {
+		return self.fault(self.i, "an expression is empty")
+	}
+	value := self.expression()
+	if value == nil {
+		return nil
+	}
+	self.blank()
+	if self.i < len(self.text) {
+		return self.unexpected()
+	}
+	return value
+}
+
+// fault
+//
+// RETURN: nil; the expression's first fault recorded.
+func (self *derived) fault(at int, message string) *big.Int {
+	if !self.faultyF {
+		self.p.fault(SYNTAX, self.placeOf(at), message)
+	}
+	self.faultyF = true
+	return nil
+}
+
+// unexpected
+//
+// RETURN: nil; the character here has no place.
+func (self *derived) unexpected() *big.Int {
+	if self.i >= len(self.text) {
+		return self.fault(self.i, "the expression ends too early")
+	}
+	if self.text[self.i] == '/' {
+		return self.fault(self.i, "'/' does not exist here: there is no division")
+	}
+	return self.fault(self.i, fmt.Sprintf("'%c' has no place in an expression", self.text[self.i]))
+}
+
+// blank
+//
+// RETURN: nothing; blanks were skipped.
+func (self *derived) blank() {
+	for self.i < len(self.text) && (self.text[self.i] == ' ' || self.text[self.i] == '\t') {
+		self.i++
+	}
+}
+
+// checked
+//
+// RETURN: *big.Int, 'value' where it lies in 64-bit signed; nil else.
+func (self *derived) checked(at int, value *big.Int) *big.Int {
+	if value.Cmp(int64Min) >= 0 && value.Cmp(int64Max) <= 0 {
+		return value
+	}
+	return self.fault(at, "the expression leaves the 64-bit signed integers "+rangeText)
+}
+
+// expression
+//
+// RETURN: *big.Int, a sum of terms; nil where faulty.
+func (self *derived) expression() *big.Int {
+	value := self.term()
+	for value != nil {
+		self.blank()
+		if self.i >= len(self.text) || (self.text[self.i] != '+' && self.text[self.i] != '-') {
+			return value
+		}
+		at, sign := self.i, self.text[self.i]
+		self.i++
+		right := self.term()
+		if right == nil {
+			return nil
+		}
+		if sign == '+' {
+			value = self.checked(at, new(big.Int).Add(value, right))
+		} else {
+			value = self.checked(at, new(big.Int).Sub(value, right))
+		}
+	}
+	return nil
+}
+
+// term
+//
+// RETURN: *big.Int, a product of factors; nil where faulty.
+func (self *derived) term() *big.Int {
+	value := self.factor()
+	for value != nil {
+		self.blank()
+		if self.i >= len(self.text) || self.text[self.i] != '*' {
+			return value
+		}
+		at := self.i
+		self.i++
+		right := self.factor()
+		if right == nil {
+			return nil
+		}
+		value = self.checked(at, new(big.Int).Mul(value, right))
+	}
+	return nil
+}
+
+// factor
+//
+// RETURN: *big.Int, one factor; nil where faulty.
+func (self *derived) factor() *big.Int {
+	self.blank()
+	if self.i >= len(self.text) {
+		return self.unexpected()
+	}
+	at, ch := self.i, self.text[self.i]
+	switch {
+	case ch == '+' || ch == '-':
+		self.i++
+		value := self.factor()
+		if value == nil || ch == '+' {
+			return value
+		}
+		return self.checked(at, new(big.Int).Neg(value))
+	case ch == '(':
+		self.i++
+		value := self.expression()
+		if value == nil {
+			return nil
+		}
+		self.blank()
+		if self.i >= len(self.text) || self.text[self.i] != ')' {
+			return self.fault(self.i, "'(' is not closed: ')' missing")
+		}
+		self.i++
+		return value
+	case ch == '{':
+		name, ok, next := self.p.nameAt(self.text, at, self.placeOf)
+		self.i = next
+		if !ok {
+			self.faultyF = true
+			return nil
+		}
+		node := self.p.lookup(name)
+		if node == nil {
+			return self.fault(at, fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", name, name))
+		}
+		if s, isScalar := node.(*ScalarNode); isScalar {
+			if n, isInt := s.Value.(int64); isInt {
+				return big.NewInt(n)
+			}
+		}
+		return self.fault(at, fmt.Sprintf("'{%s}' holds %s; an expression computes with integers only", name, kindText(node)))
+	}
+	end := at
+	for end < len(self.text) && (unicode.IsLetter(self.text[end]) || unicode.IsDigit(self.text[end]) || self.text[end] == '_' || self.text[end] == '.') {
+		end++
+	}
+	if end == at {
+		return self.unexpected()
+	}
+	raw := string(self.text[at:end])
+	self.i = end
+	switch value := number(raw).(type) {
+	case notATokenType:
+		return self.fault(at, fmt.Sprintf("'%s' is no integer", raw))
+	case outOfRange:
+		return self.fault(at, value.message)
+	case float64:
+		return self.fault(at, fmt.Sprintf("'%s' is a float; an expression computes with integers only", raw))
+	case int64:
+		return big.NewInt(value)
+	}
+	return self.fault(at, fmt.Sprintf("'%s' is no integer", raw))
 }
 
 // withoutHelper

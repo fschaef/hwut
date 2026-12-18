@@ -2,6 +2,11 @@
 ;;     title      = "HOCON parser: subset (A), annotated tree"
 ;;     choices {
 ;;         comments  { features = ["test_writing_support.guile.hocon"] }
+;;         derived   { features = ["test_writing_support.guile.hocon"] }
+;;         escapes   { features = ["test_writing_support.guile.hocon"] }
+;;         operators { features = ["test_writing_support.guile.hocon"] }
+;;         range     { features = ["test_writing_support.guile.hocon"] }
+;;         template  { features = ["test_writing_support.guile.hocon"] }
 ;;         faults    { features = ["test_writing_support.guile.hocon"] }
 ;;         fuzz      { features = ["test_writing_support.guile.hocon"] }
 ;;         numbers   { features = ["test_writing_support.guile.hocon"] }
@@ -265,6 +270,61 @@ in a larger file, as an unwrapped header would be."
     (run "plain: as its own file" text)
     (run "offset: same text, region begins at line 40, 3 columns stripped" text 39 3)))
 
+(define (test-range)
+  "RETURN: unspecified. The choice 'range' of the Python test."
+  (run "decimal: the ends of 64-bit signed, and one beyond each"
+       "a = 9223372036854775807\nb = -9223372036854775808\nc = - 9223372036854775808\nd = 9223372036854775808\ne = -9223372036854775809\n")
+  (run "hexadecimal, binary, octal: a 64-bit pattern, two's complement"
+       "a = 0xFFFF_FFFF_FFFF_FFFF\nb = 0x8000_0000_0000_0000\nc = 0x7FFF_FFFF_FFFF_FFFF\nd = - 0xFFFF_FFFF_FFFF_FFFF\ne = 0b1111111111111111111111111111111111111111111111111111111111111111\nf = 0o1777777777777777777777\ng = 0x1_0000_0000_0000_0000\nh = 0o2000000000000000000000\ni = -0x8000_0000_0000_0000\n")
+  (run "float: beyond a double is a fault, never inf"
+       "a = 1.7976931348623157e308\nb = 1e999\nc = -1e999\nd = 1e-999\n")
+  (banner "the unsigned reading")
+  (call-with-values (lambda () (hocon-parse (lines "a = -1\nb = 0x8000_0000_0000_0000\nc = 42\nd = 0\ne = 9223372036854775807\nf = 1.5\ng = true\nh = \"7\"\n") "f.hocon"))
+    (lambda (document fault-list)
+      (for-each (lambda (entry)
+                  (let* ((value (hocon-scalar-value (hocon-entry-node entry)))
+                         (u     (hocon-as-unsigned64 value)))
+                    (say "    " (hocon-entry-key entry) "  " (py-repr value) " -> "
+                         (if u (number->string u) "None"))))
+                (hocon-object-entries document)))))
+
+(define (test-escapes)
+  "RETURN: unspecified. The choice 'escapes' of the Python test."
+  (run "the four escapes"
+       "a = \"tab\\there\"\nb = \"line\\nbreak\"\nc = \"say \\\"so\\\"\"\nd = \"back\\\\slash\"\ne = \"C:\\\\temp\"\n")
+  (run "no escape: a fault at the backslash, the string refused"
+       "a = \"C:\\data\"\nb = \"x\\qy\"\nc = \"\\u00e9\"\nd = \"two \\a and \\b\"\ne = \"survives\"\n")
+  (run "in a key"
+       "\"a\\qb\" = 1\nc = 2\n"))
+
+(define (test-operators)
+  "RETURN: unspecified. The choice 'operators' of the Python test."
+  (run "operator signs are no key"
+       "a = 5 - 1\nb = 5 - = 1\nc = 2 * 3\n+ = 1\n-- = 1\nd = 4\n")
+  (run "a delimiter where a key stands"
+       ": 1\n= 2\ne = 5\n")
+  (run "a key may hold such signs among others"
+       "a-b = 1\nx+ = 2\n\"-\" = 3\n"))
+
+(define (test-template)
+  "RETURN: unspecified. The choice 'template' of the Python test."
+  (run "names filled in, from the enclosing object outwards"
+       "root = \"/opt/gateway\"\ncaps {\n    log  = $\"{root}/log\"\n    deep = $\"{log}/deep\"\n}\nplain = \"{root} stays as written\"\nbrace = $\"{{root}} and }}\"\nesc   = $\"\\t{root}\\n\"\nlist  = [$\"{root}/a\", \"{root}\"]\n")
+  (run "several lines: laid out first, then filled in"
+       "two = \"x\\ny\"\ndoc = $\"\"\"\n    head {two}\n      tail {{ok}}\n    \"\"\"\n")
+  (run "faults: each at its place"
+       "port = 8080\na = $\"{a}\"\nb = $\"{nowhere}\"\nc = $\"port {port}\"\nd = $\"lone } brace\"\ne = $\"{ root }\"\nf = $\"{open\"\ng = $\"{}\"\nh = $\"{-}\"\n$\"k\" = 1\nlater = \"L\"\ni = $\"{caps}\"\ncaps { x = 1 }\nj = $\"{caps}\"\n"))
+
+(define (test-derived)
+  "RETURN: unspecified. The choice 'derived' of the Python test."
+  (run "computed from keys above"
+       "vga_base  = 0x4000_1000\nadr_hsync = !\"{vga_base} + 0x10\"\nadr_vsync = !\"{vga_base} + 0x14\"\nstride    = !\"{vga_base} + 4 * (2 + 1)\"\nseconds   = !\"5 * 60 * 60\"\nnegative  = !\"-(1 + 2) * - 0rIII\"\npattern   = !\"0xFFFF_FFFF_FFFF_FFFF + 2\"\nlist      = [!\"1 + 1\", !\"{adr_vsync} - {adr_hsync}\"]\n")
+  (run "the ends of 64-bit signed: reached, and left"
+       "max  = 9223372036854775807\na = !\"{max}\"\nb = !\"{max} + 1\"\nc = !\"- {max} - 1\"\nd = !\"- {max} - 2\"\ne = !\"{max} * 2\"\nf = !\"- 0x8000_0000_0000_0000\"\n")
+  (run "faults: each at its place"
+       "text = \"x\"\nflag = true\na = !\"10 / 2\"\nb = !\"1.5 + 1\"\nc = !\"{text} + 1\"\nd = !\"{flag} + 1\"\ne = !\"{nowhere}\"\nf = !\"\"\ng = !\"1 +\"\nh = !\"(1 + 2\"\ni = !\"1 2\"\nj = !\"0x\"\nk = !\"1 + 1\nl = 1\n"))
+
+
 (hwut-runner-run
  (make-hwut-runner (command-line) "HOCON parser: subset (A), annotated tree;"
                    `(("scalars"   . ,test-scalars)
@@ -278,4 +338,9 @@ in a larger file, as an unwrapped header would be."
                      ("unclosed"  . ,test-unclosed)
                      ("fuzz"      . ,test-fuzz)
                      ("faults"    . ,test-faults)
-                     ("positions" . ,test-positions))))
+                     ("positions" . ,test-positions)
+                     ("range"     . ,test-range)
+                     ("escapes"   . ,test-escapes)
+                     ("operators" . ,test-operators)
+                     ("template"  . ,test-template)
+                     ("derived"   . ,test-derived))))

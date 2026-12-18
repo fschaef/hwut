@@ -4,14 +4,19 @@
 #     title      = "HOCON parser: subset (A), annotated tree"
 #     choices {
 #         comments  { features = ["test_writing_support.python.hocon_comments"] }
+#         derived   { features = ["test_writing_support.python.hocon_derived_integers"] }
+#         escapes   { features = ["test_writing_support.python.hocon_strings_quoted"] }
 #         faults    { features = ["test_writing_support.python.hocon_faults_are_values", "test_writing_support.python.hocon_duplicate_key"] }
 #         fuzz      { features = ["test_writing_support.python.hocon_faults_are_values"] }
 #         numbers   { features = ["test_writing_support.python.hocon_numbers"] }
 #         oneline   { features = ["test_writing_support.python.hocon_separators"] }
+#         operators { features = ["test_writing_support.python.hocon_keys"] }
 #         positions { features = ["test_writing_support.python.hocon_positions"] }
 #         quoting   { features = ["test_writing_support.python.hocon_strings_quoted"] }
+#         range     { features = ["test_writing_support.python.hocon_numbers"] }
 #         refused   { features = ["test_writing_support.python.hocon_refused_by_name"] }
 #         scalars   { features = ["test_writing_support.python.hocon_strings_quoted", "test_writing_support.python.hocon_booleans_and_nothing", "test_writing_support.python.hocon_objects_and_lists"] }
+#         template  { features = ["test_writing_support.python.hocon_templates"] }
 #         structure { features = ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
 #         triple    { features = ["test_writing_support.python.hocon_text_of_several_lines"] }
 #         unclosed  { features = ["test_writing_support.python.hocon_faults_are_values"] }
@@ -25,8 +30,9 @@ ______________________________________________________________________________
 PURPOSE: The HOCON parser against HOCON alone -- no exploration vocabulary
          appears anywhere in this file.
 
-CHOICES: scalars, numbers, quoting, structure, oneline, comments,
-         refused, triple, faults, positions, unclosed, fuzz;
+CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
+         comments, operators, refused, triple, template, derived,
+         faults, positions, unclosed, fuzz;
 
 DESCRIPTION:
 
@@ -40,11 +46,25 @@ numbers    every radix, and '_' anywhere between digits as a visual
            radix is a string, and a string carries quotes; a sign
            apart from a SIGNED number makes none ('- -1.5e3').
 
+range      EVERY INTEGER IS 64-BIT SIGNED (intend/61, 2026-12-18): a
+           decimal outside -2^63 .. 2^63-1 is a fault; hexadecimal,
+           binary and octal are 64-bit PATTERNS read in two's complement
+           (0xFFFF_FFFF_FFFF_FFFF is -1), more than 64 bits a fault; a
+           float beyond a double is a fault, never 'inf'. Then the
+           UNSIGNED READING of each integer ('as_unsigned64'). MEASURED
+           before: '1e999' read inf, '0x1_0000_0000_0000_0000' read
+           2^64 here and 0 in the C port, both in silence.
+
 quoting    A STRING VALUE IS WRITTEN IN DOUBLE QUOTES. An unquoted
            word that is no bare token is refused, and the message
            shows the word in the quotes it wants. A bare token ends
            at a blank, so no value ever runs into a comment marker or
            into the next key.
+
+escapes    '\n', '\t', '\"' and '\\' are the escapes; a backslash before
+           anything else is a fault at the backslash, and the string is
+           refused. MEASURED before (2026-12-18): the backslash was
+           dropped in silence -- "C:\\data" read 'C:data'.
 
 structure  nested objects, the brace directly after a key, lists with
            comma and with newline separation, objects inside lists.
@@ -55,6 +75,11 @@ oneline    several entries on one line without commas: a bare value
 comments   '#' and '//', whole-line and trailing; a comment never
            becomes content.
 
+operators  where a key is expected, a run of operator signs ('-', '+',
+           '*') or a delimiter (':') is named as what it is, never as a
+           key. MEASURED before: 'a = 5 - = 1' parsed CLEAN into a key
+           '-' bound to 1.
+
 refused    'include', '${...}' and '+=' -- each refused BY NAME, never
            silently misread.
 
@@ -63,6 +88,21 @@ triple     a text of several lines between three double quotes: taken as
            blank lines at both ends dropped; on one line; inside a list;
            with a quote and a comment marker inside; and one that never
            closes, which is a fault.
+
+template   '$"..."' FILLS IN NAMES (intend/61, ruled 2026-12-18): '{name}'
+           is the STRING the key 'name' holds, stated above in the same
+           file, looked up from the enclosing object outwards; '{{' and
+           '}}' are one brace. Between the braces stands a key and
+           nothing else. A name not found, a name holding anything but a
+           string, a lone brace: each a fault at its place. '"..."'
+           stays as written. '$' before three double quotes: the text
+           is laid out first, then filled in -- a value filled in is
+           never re-indented.
+
+derived    '!"..."' COMPUTES AN INTEGER: '+', '-', '*' and parentheses
+           over integer literals of any radix and '{name}' of integer
+           keys above. 64-bit signed at every step, leaving it a fault;
+           no division, no float.
 
 faults     duplicate keys, unterminated strings, unmatched and missing
            braces; the parse completes and reports them all at once.
@@ -88,7 +128,8 @@ from config import HwutRunner                                # noqa: F401
 
 from hwut.support.test_writing.python.hwut_hocon import (parse, SourceLine,
                                                       ScalarNode, ListNode,
-                                                      ObjectNode)
+                                                      ObjectNode,
+                                                      as_unsigned64)
 
 
 def banner(label):
@@ -189,6 +230,83 @@ def test_numbers():
         'a = 5 - 1\n')
 
 
+def test_range():
+    """RETURN: None. The 64-bit integers, patterns, and the float's end;
+    then the unsigned reading of each integer read."""
+    run("decimal: the ends of 64-bit signed, and one beyond each",
+        'a = 9223372036854775807\n'
+        'b = -9223372036854775808\n'
+        'c = - 9223372036854775808\n'
+        'd = 9223372036854775808\n'
+        'e = -9223372036854775809\n')
+    run("hexadecimal, binary, octal: a 64-bit pattern, two's complement",
+        'a = 0xFFFF_FFFF_FFFF_FFFF\n'
+        'b = 0x8000_0000_0000_0000\n'
+        'c = 0x7FFF_FFFF_FFFF_FFFF\n'
+        'd = - 0xFFFF_FFFF_FFFF_FFFF\n'
+        'e = 0b%s\n'
+        'f = 0o1777777777777777777777\n'
+        'g = 0x1_0000_0000_0000_0000\n'
+        'h = 0o2000000000000000000000\n'
+        'i = -0x8000_0000_0000_0000\n' % ("1" * 64))
+    run("float: beyond a double is a fault, never inf",
+        'a = 1.7976931348623157e308\n'
+        'b = 1e999\n'
+        'c = -1e999\n'
+        'd = 1e-999\n')
+    banner("the unsigned reading")
+    document, _ = parse(lines('a = -1\n'
+                              'b = 0x8000_0000_0000_0000\n'
+                              'c = 42\n'
+                              'd = 0\n'
+                              'e = 9223372036854775807\n'
+                              'f = 1.5\n'
+                              'g = true\n'
+                              'h = "7"\n'), "f.hocon")
+    for entry in document.entry_list:
+        print("    %s  %r -> %r" % (entry.key, entry.node.value,
+                                  as_unsigned64(entry.node.value)))
+
+
+def test_escapes():
+    """RETURN: None. The four escapes, and a backslash before anything
+    else."""
+    run("the four escapes",
+        'a = "tab\\there"\n'
+        'b = "line\\nbreak"\n'
+        'c = "say \\"so\\""\n'
+        'd = "back\\\\slash"\n'
+        'e = "C:\\\\temp"\n')
+    run("no escape: a fault at the backslash, the string refused",
+        'a = "C:\\data"\n'
+        'b = "x\\qy"\n'
+        'c = "\\u00e9"\n'
+        'd = "two \\a and \\b"\n'
+        'e = "survives"\n')
+    run("in a key",
+        '"a\\qb" = 1\n'
+        'c = 2\n')
+
+
+def test_operators():
+    """RETURN: None. Operator signs and delimiters where a key stands."""
+    run("operator signs are no key",
+        'a = 5 - 1\n'
+        'b = 5 - = 1\n'
+        'c = 2 * 3\n'
+        '+ = 1\n'
+        '-- = 1\n'
+        'd = 4\n')
+    run("a delimiter where a key stands",
+        ': 1\n'
+        '= 2\n'
+        'e = 5\n')
+    run("a key may hold such signs among others",
+        'a-b = 1\n'
+        'x+ = 2\n'
+        '"-" = 3\n')
+
+
 def test_quoting():
     """RETURN: None. The quoted string, and the unquoted word."""
     run("quoted: blanks, comment markers and binders are content",
@@ -269,6 +387,78 @@ def test_triple():
         'a = 1\n'
         'b = %sopen\n'
         'c = 2\n' % q)
+
+
+def test_template():
+    """RETURN: None. Names filled in, and every way a template fails."""
+    q = '"' * 3
+    run("names filled in, from the enclosing object outwards",
+        'root = "/opt/gateway"\n'
+        'caps {\n'
+        '    log  = $"{root}/log"\n'
+        '    deep = $"{log}/deep"\n'
+        '}\n'
+        'plain = "{root} stays as written"\n'
+        'brace = $"{{root}} and }}"\n'
+        'esc   = $"\\t{root}\\n"\n'
+        'list  = [$"{root}/a", "{root}"]\n')
+    run("several lines: laid out first, then filled in",
+        'two = "x\\ny"\n'
+        'doc = $%s\n'
+        '    head {two}\n'
+        '      tail {{ok}}\n'
+        '    %s\n' % (q, q))
+    run("faults: each at its place",
+        'port = 8080\n'
+        'a = $"{a}"\n'
+        'b = $"{nowhere}"\n'
+        'c = $"port {port}"\n'
+        'd = $"lone } brace"\n'
+        'e = $"{ root }"\n'
+        'f = $"{open"\n'
+        'g = $"{}"\n'
+        'h = $"{-}"\n'
+        '$"k" = 1\n'
+        'later = "L"\n'
+        'i = $"{caps}"\n'
+        'caps { x = 1 }\n'
+        'j = $"{caps}"\n')
+
+
+def test_derived():
+    """RETURN: None. The integer expression, and every way it fails."""
+    run("computed from keys above",
+        'vga_base  = 0x4000_1000\n'
+        'adr_hsync = !"{vga_base} + 0x10"\n'
+        'adr_vsync = !"{vga_base} + 0x14"\n'
+        'stride    = !"{vga_base} + 4 * (2 + 1)"\n'
+        'seconds   = !"5 * 60 * 60"\n'
+        'negative  = !"-(1 + 2) * - 0rIII"\n'
+        'pattern   = !"0xFFFF_FFFF_FFFF_FFFF + 2"\n'
+        'list      = [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]\n')
+    run("the ends of 64-bit signed: reached, and left",
+        'max  = 9223372036854775807\n'
+        'a = !"{max}"\n'
+        'b = !"{max} + 1"\n'
+        'c = !"- {max} - 1"\n'
+        'd = !"- {max} - 2"\n'
+        'e = !"{max} * 2"\n'
+        'f = !"- 0x8000_0000_0000_0000"\n')
+    run("faults: each at its place",
+        'text = "x"\n'
+        'flag = true\n'
+        'a = !"10 / 2"\n'
+        'b = !"1.5 + 1"\n'
+        'c = !"{text} + 1"\n'
+        'd = !"{flag} + 1"\n'
+        'e = !"{nowhere}"\n'
+        'f = !""\n'
+        'g = !"1 +"\n'
+        'h = !"(1 + 2"\n'
+        'i = !"1 2"\n'
+        'j = !"0x"\n'
+        'k = !"1 + 1\n'
+        'l = 1\n')
 
 
 def test_faults():
@@ -384,12 +574,17 @@ if __name__ == "__main__":
     HwutRunner(sys.argv, "HOCON parser: subset (A), annotated tree;", {
         "scalars":   test_scalars,
         "numbers":   test_numbers,
+        "range":     test_range,
         "quoting":   test_quoting,
+        "escapes":   test_escapes,
+        "operators": test_operators,
         "structure": test_structure,
         "oneline":   test_oneline,
         "comments":  test_comments,
         "refused":   test_refused,
         "triple":    test_triple,
+        "template":  test_template,
+        "derived":   test_derived,
         "unclosed":  test_unclosed,
         "fuzz":      test_fuzz,
         "faults":    test_faults,

@@ -48,7 +48,7 @@ BIN DISCIPLINE
       guidance does not catch it. THIS is why the ownership test
       replaces the variance test
     - cure: eq_pattern over the census alone
-          eq_pattern = ["known handlers: [a-z, \-]+"]
+          eq_pattern = ["known handlers: [a-z, \\-]+"]
     - result: 'quacksalber' still pinned (rename it -> fails; reword
       the clause -> fails); the list moves freely; GOOD BYTE-IDENTICAL,
       the page never moved
@@ -62,7 +62,7 @@ BIN DISCIPLINE
     - a machine-chosen value in an oracle: fails forever on any
       machine slower than the recording one
     - cure: eq_pattern
-          eq_pattern = [", [0-9]+\.[0-9]+ \[sec\]"]
+          eq_pattern = [", [0-9]+\\.[0-9]+ \\[sec\\]"]
     - TRAP, MEASURED: the LEADING COMMA is load-bearing. Without it
       the NUMERIC tolerance claims the digits first and the pattern
       never fires. Start such a pattern on a WORD or a punctuation

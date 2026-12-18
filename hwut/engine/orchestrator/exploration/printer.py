@@ -376,11 +376,18 @@ def _line(name, value, origin, depth, provenance_f=False, gnu_f=False):
 
 
 def _place_text(origin):
-    """RETURN: str, 'file:line' where the value has a place, the short
-    word where it has none."""
+    """RETURN: str, 'file:line' where the value has a place, followed by
+    the form as written where the value was made from other keys; the
+    short word where it has none."""
     if origin.file is None:  return origin.text
     file = origin.shown or origin.file
     if origin.line is None:  return file
+    if origin.form is not None:
+        #  A VALUE MADE FROM OTHER KEYS: the line prints the final value,
+        #  the comment adds the form as written, on one line (intend/61
+        #  o-4).
+        return "%s:%d  %s" % (file, origin.line,
+                              origin.form.replace("\n", "\\n"))
     return "%s:%d" % (file, origin.line)
 
 

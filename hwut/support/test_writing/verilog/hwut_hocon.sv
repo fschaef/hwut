@@ -129,6 +129,15 @@ package hwut_hocon;
             endcase
         endfunction
 
+        function longint unsigned as_unsigned64();
+            // RETURN: the unsigned reading of the integer -- its 64-bit
+            //         pattern, -1 reads 18446744073709551615 (intend/61
+            //         o-6); 0 where the scalar is no integer: ask
+            //         'value_kind' first.
+            longint unsigned pattern = i;                 // the same 64 bits
+            return value_kind == INT ? pattern : 0;
+        endfunction
+
         function string type_name();
             // RETURN: the name Python's 'type(value).__name__' gives the
             //         value: 'NoneType', 'bool', 'int', 'float', 'str'.

@@ -47,6 +47,58 @@ _HOCON_TRIPLE='"""'
 declare -gA _HOCON_ROMAN_VALUE=([I]=1 [V]=5 [X]=10 [L]=50 [C]=100 [D]=500 [M]=1000)
 declare -gA _HOCON_RADIX=([0x]=16 [0X]=16 [0b]=2 [0B]=2 [0o]=8 [0O]=8)
 declare -gA _HOCON_RADIX_DIGITS=([16]='0-9a-fA-F' [2]='01' [8]='0-7')
+#  EVERY INTEGER IS 64-BIT SIGNED (intend/61): a decimal is a VALUE in the
+#  range; hexadecimal, binary and octal are 64-BIT PATTERNS in two's
+#  complement (0xFFFF_FFFF_FFFF_FFFF is -1); a float beyond a double is a
+#  fault, never inf.
+_HOCON_INT64_MAX=9223372036854775807
+_HOCON_INT64_MIN=-9223372036854775808
+_HOCON_RANGE_TEXT="($_HOCON_INT64_MIN .. $_HOCON_INT64_MAX)"
+_HOCON_OPERATOR_SET='+-*/!%&|^~<>='
+_HOCON_DELIMITER_SET=',:;[]{}()'
+
+hocon_as_unsigned64() {
+    #  RETURN: 0, REPLY = the UNSIGNED reading of the integer node '$2' of
+    #             the tree '$1' -- its 64-bit two's complement pattern, -1
+    #             reads 18446744073709551615 (intend/61 o-6);
+    #          1, the node holds no integer.
+    local -n _hk=$1_kind _hv=$1_value
+    [[ ${_hk[$2]} == int ]] || return 1
+    printf -v REPLY '%u' "${_hv[$2]}"
+}
+
+_hocon_all_in() {
+    #  RETURN: 0, the text '$1' is not empty and every character is in '$2'.
+    [[ -n $1 ]] || return 1
+    local i
+    for (( i = 0; i < ${#1}; ++i )); do [[ $2 == *"${1:i:1}"* ]] || return 1; done
+}
+
+_hocon_what_it_is() {
+    #  RETURN: 0, REPLY = the text '$1' named as what it is where a key was
+    #             expected.
+    if   [[ $1 == '$' ]];                                then REPLY="the template sign '\$'"
+    elif _hocon_all_in "$1" "$_HOCON_OPERATOR_SET";  then REPLY="the operator '$1'"
+    elif _hocon_all_in "$1" "$_HOCON_DELIMITER_SET"; then REPLY="the delimiter '$1'"
+    else                                                    REPLY="'$1'"
+    fi
+}
+
+_hocon_place_at() {
+    #  RETURN: 0, REPLY = 'line:column' of byte '$2' of source line '$1' --
+    #             the column in CHARACTERS.
+    local text=${_hlt[$1]:0:$2}
+    text=${text//[$'\x80'-$'\xbf']/}
+    REPLY=${_hll[$1]}:$(( _hlo[$1] + ${#text} + 1 ))
+}
+
+_hocon_char_at() {
+    #  RETURN: 0, REPLY = the whole character (UTF-8) that begins at byte '$2'
+    #             of the text '$1'.
+    REPLY=${1:$2:1}
+    local k=$(( $2 + 1 ))
+    while [[ ${1:k:1} == [$'\x80'-$'\xbf'] ]]; do REPLY+=${1:k:1}; (( ++k )); done
+}
 
 hocon_source_lines() {
     #  RETURN: 0; the source lines '$1' hold the text '$2' split at its
@@ -83,6 +135,7 @@ hocon_parse() {
     #  THE CURSOR: line, column (a byte index into the line), the line's text.
     local _hl_n=${#_hlt[@]} _hi_line=-1 _hi_col=0 _ht="" _hn=0 _hfile=$file _hwide_f=0
     local -A _hkeys=()                                  # object|key -> 1
+    local -a _hscope=()                                 # the objects around, outermost first
     local _hdeadline=0 _hhang_f=0 _hocon_kind=""
     if [[ -n $bound_s ]]; then
         local micro
@@ -271,6 +324,7 @@ _hocon_body() {
     #             terminator '$1' ('}', or '' for the end of the text).
     local c id
     _hocon_position; _hocon_node object "" "$REPLY"; id=$REPLY
+    _hscope+=("$id")
     while true; do
         _hocon_skip_blank
         if (( _hi_line >= _hl_n )); then
@@ -290,6 +344,7 @@ _hocon_body() {
         fi
         (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
     done
+    unset '_hscope[-1]'
     REPLY=$id
 }
 
@@ -335,11 +390,15 @@ _hocon_key() {
     #          1, no key stands here (fault recorded).
     if [[ ${_ht:_hi_col:1} == '"' ]]; then _hocon_quoted; return; fi
     [[ ${_ht:_hi_col} =~ $_HOCON_TOKEN_RE ]]
-    if [[ -z ${BASH_REMATCH[0]} ]]; then
-        local found=${_ht:_hi_col:1}
-        [[ $found == [[:space:]] ]] && found=""
+    local text=${BASH_REMATCH[0]}
+    if [[ -z $text || $text == '$' ]] || _hocon_all_in "$text" "$_HOCON_OPERATOR_SET"; then
+        if [[ -z $text ]]; then
+            text=${_ht:_hi_col:1}
+            [[ $text == [[:space:]] ]] && text=""
+        fi
+        _hocon_what_it_is "$text"; local what=$REPLY
         _hocon_position
-        _hocon_fault SYNTAX "$REPLY" "expected a key, found '$found'"
+        _hocon_fault SYNTAX "$REPLY" "expected a key, found $what"
         return 1
     fi
     REPLY=${BASH_REMATCH[0]}
@@ -362,7 +421,11 @@ _hocon_value() {
             else                                              _hocon_quoted        || return 1
             fi
             _hocon_node str "$REPLY" "$position" ;;
+        '!')
+            if [[ ${_ht:_hi_col+1:1} == '"' ]]; then _hocon_derived "$position"; return; fi
+            _hocon_bare "$position" "$1" ;;
         '$')
+            if [[ ${_ht:_hi_col+1:1} == '"' ]]; then _hocon_template "$position"; return; fi
             if [[ ${_ht:_hi_col+1:1} == "{" ]]; then
                 _hocon_fault REFUSED "$position" "substitutions '\${...}' do not exist here: a specification refers to nothing outside its file"
                 _hocon_skip_line
@@ -436,7 +499,7 @@ _hocon_quoted() {
     #             resolved;
     #          1, the string is unterminated at its line's end (fault
     #             recorded).
-    local begin i=$(( _hi_col + 1 )) out="" c escaped
+    local begin i=$(( _hi_col + 1 )) out="" c escaped faulty_f=0
     if [[ ${_ht:i} =~ $_HOCON_QUOTED_PLAIN_RE ]]; then
         _hi_col=$(( i + ${#BASH_REMATCH[0]} ))
         REPLY=${BASH_REMATCH[1]}
@@ -451,17 +514,260 @@ _hocon_quoted() {
         fi
         c=${_ht:i:1}
         case $c in
-            '"')  _hi_col=$(( i + 1 )); REPLY=$out; return 0 ;;
+            '"')  _hi_col=$(( i + 1 )); REPLY=$out; return $faulty_f ;;
             \\)   escaped=${_ht:i+1:1}
                   case $escaped in
-                      n) out+=$'\n' ;;
-                      t) out+=$'\t' ;;
-                      *) out+=$escaped ;;
+                      n)        out+=$'\n' ;;
+                      t)        out+=$'\t' ;;
+                      '"'|\\)   out+=$escaped ;;
+                      "")       ;;                          # at the line's end: unterminated
+                      *)        #  NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
+                                _hocon_char_at "$_ht" $(( i + 1 )); escaped=$REPLY
+                                _hocon_place_at "$_hi_line" "$i"
+                                _hocon_fault SYNTAX "$REPLY" "'\\$escaped' is no escape; a backslash is written '\\\\'"
+                                faulty_f=1
+                                (( i += ${#escaped} - 1 )) ;;
                   esac
                   (( i += 2 )) ;;
             *)    out+=$c; (( ++i )) ;;
         esac
     done
+}
+
+# ------------------------------------------ '$"..."' and '!"..."' (intend/61)
+_hocon_lookup() {
+    #  RETURN: 0, REPLY = the node of the key '$1' stated ABOVE this place,
+    #             looked up from the innermost object outwards;
+    #          1, none stands above.
+    local k child
+    for (( k = ${#_hscope[@]} - 1; k >= 0; --k )); do
+        for child in ${_hc[_hscope[k]]}; do
+            [[ ${_hkey[child]} == "$1" ]] && { REPLY=$child; return 0; }
+        done
+    done
+    return 1
+}
+
+_hocon_kind_text() {
+    #  RETURN: 0, REPLY = what the node '$1' holds, as a fault names it.
+    case ${_hk[$1]} in
+        object)   REPLY="an object" ;;   list)  REPLY="a list" ;;
+        NoneType) REPLY="nothing" ;;     bool)  REPLY="a boolean" ;;
+        int)      REPLY="an integer" ;;  float) REPLY="a float" ;;
+        *)        REPLY="a string" ;;
+    esac
+}
+
+#  WHERE INDEX i OF A TEMPLATE'S OR AN EXPRESSION'S TEXT STANDS: '_hpl_raw'
+#  1: at byte '_hpl_col' + i of line '_hpl_line'; 0: at '_hpl_begin'.
+_hocon_place() {
+    #  RETURN: 0, REPLY = the position of index '$1' of the text read.
+    if (( _hpl_raw )); then _hocon_place_at "$_hpl_line" $(( _hpl_col + $1 ))
+    else                    REPLY=$_hpl_begin
+    fi
+}
+
+_hocon_name_at() {
+    #  RETURN: 0, REPLY = the key between '{' at index '$2' of the text '$1'
+    #             and its '}'; '_hnext' the index behind the '}';
+    #          1, none stands there (fault recorded) -- '_hnext' the text's
+    #             end where it never closes.
+    local rest=${1:$2+1} name
+    if [[ $rest != *"}"* ]]; then
+        _hocon_place "$2"
+        _hocon_fault SYNTAX "$REPLY" "'{' opens no name: '}' missing; a brace is written '{{'"
+        _hnext=${#1}; return 1
+    fi
+    name=${rest%%"}"*}
+    _hnext=$(( $2 + 1 + ${#name} + 1 ))
+    [[ $name =~ $_HOCON_TOKEN_RE ]]
+    if [[ -z $name || ${BASH_REMATCH[0]} != "$name" ]] || _hocon_all_in "$name" "$_HOCON_OPERATOR_SET"; then
+        _hocon_place "$2"
+        _hocon_fault SYNTAX "$REPLY" "'{$name}' names no key: between the braces stands a key and nothing else"
+        return 1
+    fi
+    REPLY=$name
+}
+
+_hocon_template() {
+    #  RETURN: 0, REPLY = the str node of '$"..."' or '$"""..."""' at the
+    #             position '$1', every '{name}' replaced by the STRING the
+    #             key 'name' holds above; '{{' and '}}' are one brace;
+    #          1, faulty (fault recorded).
+    local begin_line=$_hi_line begin_col=$_hi_col before=${#_hfk[@]} text out="" faulty_f=0 i=0 c name node
+    local _hpl_raw=0 _hpl_line=$_hi_line _hpl_col=$(( _hi_col + 2 )) _hpl_begin=$1 _hnext
+    (( ++_hi_col ))
+    if [[ ${_ht:_hi_col:3} == "$_HOCON_TRIPLE" ]]; then
+        _hocon_triple_quoted || return 1
+        text=$REPLY
+    else
+        _hocon_quoted || return 1
+        text=$REPLY
+        (( ${#_hfk[@]} == before && _hi_line == begin_line && _hi_col - begin_col - 3 == ${#text} )) && _hpl_raw=1
+    fi
+    while (( i < ${#text} )); do
+        c=${text:i:1}
+        if [[ $c == "{" && ${text:i+1:1} == "{" ]]; then out+="{"; (( i += 2 )); continue; fi
+        if [[ $c == "}" && ${text:i+1:1} == "}" ]]; then out+="}"; (( i += 2 )); continue; fi
+        if [[ $c == "}" ]]; then
+            _hocon_place "$i"; _hocon_fault SYNTAX "$REPLY" "a lone '}': a brace is written '}}'"
+            faulty_f=1; (( ++i )); continue
+        fi
+        if [[ $c != "{" ]]; then out+=$c; (( ++i )); continue; fi
+        if ! _hocon_name_at "$text" "$i"; then faulty_f=1; i=$_hnext; continue; fi
+        name=$REPLY
+        if ! _hocon_lookup "$name"; then
+            _hocon_place "$i"; _hocon_fault SYNTAX "$REPLY" "'{$name}': no key '$name' stands above, in this file"
+            faulty_f=1
+        elif [[ ${_hk[REPLY]} != str ]]; then
+            node=$REPLY; _hocon_kind_text "$node"; local what=$REPLY
+            _hocon_place "$i"; _hocon_fault SYNTAX "$REPLY" "'{$name}' holds $what; a template fills in strings only"
+            faulty_f=1
+        else
+            out+=${_hv[REPLY]}
+        fi
+        i=$_hnext
+    done
+    (( faulty_f )) && return 1
+    _hocon_node str "$out" "$1"
+}
+
+_hocon_derived() {
+    #  RETURN: 0, REPLY = the int node of what '!"..."' at the position '$1'
+    #             computes -- '+', '-', '*' and parentheses over integer
+    #             literals of any radix and '{name}' of integer keys above,
+    #             64-bit signed at every step;
+    #          1, faulty (fault recorded). There is no division.
+    local rest=${_ht:_hi_col+2}
+    if [[ $rest != *'"'* ]]; then
+        _hocon_fault SYNTAX "$1" "unterminated expression"
+        _hi_col=${#_ht}; return 1
+    fi
+    local _hdx=${rest%%'"'*} _hdi=0 _hdfault=0
+    local _hpl_raw=1 _hpl_line=$_hi_line _hpl_col=$(( _hi_col + 2 )) _hpl_begin=$1 _hnext
+    (( _hi_col += 2 + ${#_hdx} + 1 ))
+    _hocon_d_blank
+    if (( _hdi >= ${#_hdx} )); then _hocon_d_fault "$_hdi" "an expression is empty"; return 1; fi
+    _hocon_d_expression || return 1
+    local value=$REPLY
+    _hocon_d_blank
+    if (( _hdi < ${#_hdx} )); then _hocon_d_unexpected; return 1; fi
+    _hocon_node int "$value" "$1"
+}
+
+_hocon_d_fault() {
+    #  RETURN: 1; the expression's first fault recorded at index '$1'.
+    if (( ! _hdfault )); then _hocon_place "$1"; _hocon_fault SYNTAX "$REPLY" "$2"; fi
+    _hdfault=1
+    return 1
+}
+
+_hocon_d_blank() { while [[ ${_hdx:_hdi:1} == [$' \t'] ]]; do (( ++_hdi )); done; return 0; }
+
+_hocon_d_unexpected() {
+    #  RETURN: 1; the character here has no place (fault recorded).
+    (( _hdi >= ${#_hdx} )) && { _hocon_d_fault "$_hdi" "the expression ends too early"; return 1; }
+    [[ ${_hdx:_hdi:1} == / ]] && { _hocon_d_fault "$_hdi" "'/' does not exist here: there is no division"; return 1; }
+    _hocon_char_at "$_hdx" "$_hdi"
+    _hocon_d_fault "$_hdi" "'$REPLY' has no place in an expression"
+}
+
+_hocon_d_overflow() {
+    #  RETURN: 1; the step at index '$1' left 64-bit signed (fault recorded).
+    _hocon_d_fault "$1" "the expression leaves the 64-bit signed integers $_HOCON_RANGE_TEXT"
+}
+
+_hocon_d_expression() {
+    #  RETURN: 0, REPLY = the value of a sum of terms; 1, faulty.
+    _hocon_d_term || return 1
+    local value=$REPLY at sign right
+    while true; do
+        _hocon_d_blank
+        sign=${_hdx:_hdi:1}
+        [[ $sign == [-+] ]] || { REPLY=$value; return 0; }
+        at=$_hdi; (( ++_hdi ))
+        _hocon_d_term || return 1
+        right=$REPLY
+        if [[ $sign == - ]]; then
+            if (( right == _HOCON_INT64_MIN )); then
+                (( value >= 0 )) && { _hocon_d_overflow "$at"; return 1; }
+                value=$(( value - right )); continue
+            fi
+            right=$(( -right ))
+        fi
+        if (( (right > 0 && value > _HOCON_INT64_MAX - right) || (right < 0 && value < _HOCON_INT64_MIN - right) )); then
+            _hocon_d_overflow "$at"; return 1
+        fi
+        value=$(( value + right ))
+    done
+}
+
+_hocon_d_term() {
+    #  RETURN: 0, REPLY = the value of a product of factors; 1, faulty.
+    _hocon_d_factor || return 1
+    local value=$REPLY at right overflow_f
+    while true; do
+        _hocon_d_blank
+        [[ ${_hdx:_hdi:1} == '*' ]] || { REPLY=$value; return 0; }
+        at=$_hdi; (( ++_hdi ))
+        _hocon_d_factor || return 1
+        right=$REPLY overflow_f=0
+        if (( value > 0 )); then
+            if (( right > 0 )); then (( value > _HOCON_INT64_MAX / right )) && overflow_f=1
+            else                     (( right < _HOCON_INT64_MIN / value )) && overflow_f=1
+            fi
+        elif (( value < 0 )); then
+            if (( right > 0 )); then (( value < _HOCON_INT64_MIN / right )) && overflow_f=1
+            elif (( right < 0 )); then (( right < _HOCON_INT64_MAX / value )) && overflow_f=1
+            fi
+        fi
+        (( overflow_f )) && { _hocon_d_overflow "$at"; return 1; }
+        value=$(( value * right ))
+    done
+}
+
+_hocon_d_factor() {
+    #  RETURN: 0, REPLY = the value of one factor; 1, faulty.
+    _hocon_d_blank
+    (( _hdi >= ${#_hdx} )) && { _hocon_d_unexpected; return 1; }
+    local at=$_hdi c=${_hdx:_hdi:1} value raw
+    case $c in
+        [-+])
+            (( ++_hdi ))
+            _hocon_d_factor || return 1
+            [[ $c == + ]] && return 0
+            (( REPLY == _HOCON_INT64_MIN )) && { _hocon_d_overflow "$at"; return 1; }
+            REPLY=$(( -REPLY )); return 0 ;;
+        "(")
+            (( ++_hdi ))
+            _hocon_d_expression || return 1
+            value=$REPLY
+            _hocon_d_blank
+            [[ ${_hdx:_hdi:1} == ")" ]] || { _hocon_d_fault "$_hdi" "'(' is not closed: ')' missing"; return 1; }
+            (( ++_hdi )); REPLY=$value; return 0 ;;
+        "{")
+            if ! _hocon_name_at "$_hdx" "$at"; then _hdi=$_hnext; _hdfault=1; return 1; fi
+            _hdi=$_hnext
+            local name=$REPLY
+            if ! _hocon_lookup "$name"; then
+                _hocon_d_fault "$at" "'{$name}': no key '$name' stands above, in this file"; return 1
+            fi
+            if [[ ${_hk[REPLY]} != int ]]; then
+                _hocon_kind_text "$REPLY"
+                _hocon_d_fault "$at" "'{$name}' holds $REPLY; an expression computes with integers only"; return 1
+            fi
+            REPLY=${_hv[REPLY]}; return 0 ;;
+    esac
+    raw=${_hdx:_hdi}; raw=${raw%%[!A-Za-z0-9_.]*}
+    [[ -z $raw ]] && { _hocon_d_unexpected; return 1; }
+    (( _hdi += ${#raw} ))
+    _hocon_number "$raw"
+    case $? in
+        1) _hocon_d_fault "$at" "'$raw' is no integer"; return 1 ;;
+        2) _hocon_d_fault "$at" "$REPLY"; return 1 ;;
+    esac
+    [[ $_hocon_kind == float ]] && { _hocon_d_fault "$at" "'$raw' is a float; an expression computes with integers only"; return 1; }
+    return 0
 }
 
 _hocon_bare() {
@@ -481,8 +787,13 @@ _hocon_bare() {
         local blank=${rest%%[!$' \t']*}
         blank_end=$(( _hi_col + 1 + ${#blank} ))
         [[ ${_ht:blank_end} =~ $_HOCON_TOKEN_RE ]]; after=${BASH_REMATCH[0]}
-        if [[ -n $after ]] && _hocon_number "$after" && _hocon_number "$raw$after"; then
+        if [[ -n $after ]] && { _hocon_number "$after"; (( $? != 1 )); } \
+                           && { _hocon_number "$raw$after"; (( $? != 1 )); }; then
             _hi_col=$(( blank_end + ${#after} ))
+            if [[ $_hocon_kind == range ]]; then
+                _hocon_fault SYNTAX "$position" "$REPLY"
+                return 1
+            fi
             _hocon_node "${_hocon_kind}" "$REPLY" "$position"
             return 0
         fi
@@ -511,7 +822,9 @@ _hocon_bare() {
         false|no)            _hocon_node bool False "$position";  return 0 ;;
     esac
     if ! _hocon_number "$raw"; then
-        _hocon_fault SYNTAX "$position" "a string is written in double quotes: \"$raw\""
+        if [[ $_hocon_kind == range ]]; then _hocon_fault SYNTAX "$position" "$REPLY"
+        else _hocon_fault SYNTAX "$position" "a string is written in double quotes: \"$raw\""
+        fi
         return 1
     fi
     _hocon_node "$_hocon_kind" "$REPLY" "$position"
@@ -521,6 +834,8 @@ _hocon_number() {
     #  RETURN: 0, REPLY = the number the text '$1' spells, in whatever radix
     #             it spells it, as a decimal ('int') or as written without
     #             '_' ('float') -- the kind in '_hocon_kind';
+    #          2, it spells a number no value holds: '_hocon_kind' is
+    #             'range', REPLY the fault's message (intend/61);
     #          1, the text spells no number.
     local raw=$1 body=$1 sign=""
     [[ $raw == [-+]* ]] && body=${raw:1}
@@ -538,15 +853,51 @@ _hocon_number() {
         [[ -z $digits || $digits == _* || $digits == *_ || $digits == *__* ]] && return 1
         digits=${digits//_/}
         [[ -z $digits || $digits == *[!${_HOCON_RADIX_DIGITS[$radix]}]* ]] && return 1
-        _hocon_radix_decimal "$radix" "$digits"
-        _hocon_signed "$sign" "$REPLY"
+        #  MORE THAN 64 BITS: counted on the digits, leading zeros dropped.
+        local bare=${digits#"${digits%%[!0]*}"}
+        if (( radix == 16 && ${#bare} > 16 || radix == 2 && ${#bare} > 64 \
+              || radix == 8 && (${#bare} > 22 || ${#bare} == 22 && ${bare:0:1} > 1) )); then
+            _hocon_kind=range; REPLY="'$raw' has more than 64 bits"; return 2
+        fi
+        #  A 64-BIT PATTERN: bash's arithmetic reads it in two's complement.
+        local pattern=$(( $radix#${bare:-0} ))
+        if [[ $sign == - ]]; then
+            if (( pattern == _HOCON_INT64_MIN )); then _hocon_range "$raw"; return 2; fi
+            pattern=$(( -pattern ))
+        fi
+        REPLY=$pattern
         return 0
     fi
     [[ $raw =~ $_HOCON_DECIMAL_RE ]] || return 1
     local text=${raw//_/}
-    if [[ $text == *[.eE]* ]]; then _hocon_kind=float; REPLY=$text; return 0; fi
+    if [[ $text == *[.eE]* ]]; then
+        if awk -v s="$text" 'BEGIN { x = s + 0; exit !(x == 2 * x && x != 0) }'; then
+            _hocon_kind=range; REPLY="'$raw' lies beyond the range of a float"; return 2
+        fi
+        _hocon_kind=float; REPLY=$text; return 0
+    fi
     text=${text#[-+]}
     _hocon_signed "$sign" "$text"
+    _hocon_in_range "$REPLY" || { _hocon_range "$raw"; return 2; }
+    return 0
+}
+
+_hocon_range() {
+    #  RETURN: 0; '_hocon_kind' is 'range', REPLY the fault's message for the
+    #          text '$1' beyond 64-bit signed.
+    _hocon_kind=range
+    REPLY="'$1' lies beyond the 64-bit signed integers $_HOCON_RANGE_TEXT"
+}
+
+_hocon_in_range() {
+    #  RETURN: 0, the decimal integer '$1' (Python's form: no leading zero)
+    #             lies in 64-bit signed; 1 else -- compared as digits, before
+    #             bash's arithmetic could wrap it.
+    local digits=${1#-} limit=$_HOCON_INT64_MAX
+    [[ $1 == -* ]] && limit=${_HOCON_INT64_MIN#-}
+    (( ${#digits} < ${#limit} )) && return 0
+    (( ${#digits} > ${#limit} )) && return 1
+    [[ ! $digits > $limit ]]
 }
 
 _hocon_signed() {

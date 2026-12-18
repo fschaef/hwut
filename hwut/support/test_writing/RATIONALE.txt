@@ -93,3 +93,40 @@ COST      The Python port, written out by 'hwut.support', needs hwut
           installed for 'hwut_hocon' (its other modules use the standard
           library alone). adm/LAYERING.txt: 'support/test_writing ->
           auxiliary'.
+
+
+T-4   COOKED, NOT COOKING: THE SPECIFICATION STATES VALUES      (2026-12-18)
+PROBLEM   A review of the seventeen parsers (intend/61) measured: 'a = 5 -
+          = 1' parsed clean into a key '-'; '"\q"' read 'q', silently; the
+          C port wrapped an integer beyond 64 bits, others saturated,
+          Python kept it whole; a float beyond a double read Infinity.
+          Authors asked for '((5 * 60 * 60))' and '${root_dir}/path'.
+DECISION  Ruled 2026-12-17/18: a specification is COOKED, NOT COOKING.
+          No arithmetic on bare values: an explanation goes in a comment.
+          '+=', 'include', '${...}' stay refused. Faults where the text
+          lied: an unknown escape; an operator or delimiter where a key
+          stands ("expected a key, found the operator '-'"); every
+          integer 64-bit signed, hexadecimal, binary and octal a 64-bit
+          two's complement PATTERN (0xFFFF_FFFF_FFFF_FFFF is -1), more
+          than 64 bits a fault, a decimal outside the range a fault; a
+          float beyond a double a fault. Each port offers the unsigned
+          reading (o-6 a: the language's type, else decimal text).
+          Two forms take values from keys STATED ABOVE in the same file,
+          innermost object outwards, never inherited, because they show
+          a structure: '$"..."' fills in STRINGS ('{name}', nothing else
+          between braces; '$"{numeric}"' a fault); '$"""..."""' is laid
+          out first, then filled (o-3 B); '!"..."' computes an integer
+          with '+ - * ( )', no division, no float, 64-bit signed at
+          every step (o-5). 'hwut.config.show' prints the value,
+          '--provenance' adds the form as written (o-4 A).
+          MEASURED: python TEST 'escapes', 'operators', 'range',
+          'template', 'derived'; all sixteen ports equal to them.
+COST      A regular expression in a plain string doubles each backslash
+          (the tree's patterns did already). A key the hwut validator's
+          vocabulary refuses cannot serve as a template's source inside
+          '@hwut' blocks.
+GRAVEYARD '#"..."' for expressions: '#' opens a comment. '${x}' inside
+          quotes: quotes take their content as written. Arithmetic on
+          bare values ('5 * 60'): computes, explains nothing a comment
+          does not. Saturating or wrapping out-of-range integers: a
+          silent lie, different in every port.

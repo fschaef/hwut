@@ -3,6 +3,11 @@
 !     build      { framework = "make", target = "%.exe" }
 !     choices {
 !         comments  { features = ["test_writing_support.fortran.hocon"] }
+!         derived   { features = ["test_writing_support.fortran.hocon"] }
+!         escapes   { features = ["test_writing_support.fortran.hocon"] }
+!         operators { features = ["test_writing_support.fortran.hocon"] }
+!         range     { features = ["test_writing_support.fortran.hocon"] }
+!         template  { features = ["test_writing_support.fortran.hocon"] }
 !         faults    { features = ["test_writing_support.fortran.hocon"] }
 !         fuzz      { features = ["test_writing_support.fortran.hocon"] }
 !         numbers   { features = ["test_writing_support.fortran.hocon"] }
@@ -286,6 +291,156 @@ contains
         if( allocated(first_hang) ) call say("FIRST HANG:" // NL // first_hang)
     end subroutine
 
+    subroutine run_range()
+        type(HoconDocument)           :: document
+        type(ParseFault), allocatable :: fault(:)
+        integer                       :: i, k
+        call run("decimal: the ends of 64-bit signed, and one beyond each", &
+            'a = 9223372036854775807' // NL // &
+            'b = -9223372036854775808' // NL // &
+            'c = - 9223372036854775808' // NL // &
+            'd = 9223372036854775808' // NL // &
+            'e = -9223372036854775809' // NL)
+        call run("hexadecimal, binary, octal: a 64-bit pattern, two's complement", &
+            'a = 0xFFFF_FFFF_FFFF_FFFF' // NL // &
+            'b = 0x8000_0000_0000_0000' // NL // &
+            'c = 0x7FFF_FFFF_FFFF_FFFF' // NL // &
+            'd = - 0xFFFF_FFFF_FFFF_FFFF' // NL // &
+            'e = 0b1111111111111111111111111111111111111111111111111111111111111111' // NL // &
+            'f = 0o1777777777777777777777' // NL // &
+            'g = 0x1_0000_0000_0000_0000' // NL // &
+            'h = 0o2000000000000000000000' // NL // &
+            'i = -0x8000_0000_0000_0000' // NL)
+        call run("float: beyond a double is a fault, never inf", &
+            'a = 1.7976931348623157e308' // NL // &
+            'b = 1e999' // NL // &
+            'c = -1e999' // NL // &
+            'd = 1e-999' // NL)
+        call banner("the unsigned reading")
+        call parse(lines('a = -1' // NL // &
+                    'b = 0x8000_0000_0000_0000' // NL // &
+                    'c = 42' // NL // &
+                    'd = 0' // NL // &
+                    'e = 9223372036854775807' // NL // &
+                    'f = 1.5' // NL // &
+                    'g = true' // NL // &
+                    'h = "7"' // NL), "f.hocon", document, fault)
+        do i = 1, size(document%node(document%root)%child)
+            k = document%node(document%root)%child(i)
+            if( document%node(k)%value_kind == VALUE_INT ) then
+                call say("    " // document%node(k)%key // "  " // document%node(k)%value_repr() // " -> " &
+                         // as_unsigned64(document%node(k)%i))
+            else
+                call say("    " // document%node(k)%key // "  " // document%node(k)%value_repr() // " -> None")
+            end if
+        end do
+    end subroutine
+
+    subroutine run_escapes()
+        call run("the four escapes", &
+            'a = "tab\there"' // NL // &
+            'b = "line\nbreak"' // NL // &
+            'c = "say \"so\""' // NL // &
+            'd = "back\\slash"' // NL // &
+            'e = "C:\\temp"' // NL)
+        call run("no escape: a fault at the backslash, the string refused", &
+            'a = "C:\data"' // NL // &
+            'b = "x\qy"' // NL // &
+            'c = "\u00e9"' // NL // &
+            'd = "two \a and \b"' // NL // &
+            'e = "survives"' // NL)
+        call run("in a key", &
+            '"a\qb" = 1' // NL // &
+            'c = 2' // NL)
+    end subroutine
+
+    subroutine run_operators()
+        call run("operator signs are no key", &
+            'a = 5 - 1' // NL // &
+            'b = 5 - = 1' // NL // &
+            'c = 2 * 3' // NL // &
+            '+ = 1' // NL // &
+            '-- = 1' // NL // &
+            'd = 4' // NL)
+        call run("a delimiter where a key stands", &
+            ': 1' // NL // &
+            '= 2' // NL // &
+            'e = 5' // NL)
+        call run("a key may hold such signs among others", &
+            'a-b = 1' // NL // &
+            'x+ = 2' // NL // &
+            '"-" = 3' // NL)
+    end subroutine
+
+    subroutine run_template()
+        call run("names filled in, from the enclosing object outwards", &
+            'root = "/opt/gateway"' // NL // &
+            'caps {' // NL // &
+            '    log  = $"{root}/log"' // NL // &
+            '    deep = $"{log}/deep"' // NL // &
+            '}' // NL // &
+            'plain = "{root} stays as written"' // NL // &
+            'brace = $"{{root}} and }}"' // NL // &
+            'esc   = $"\t{root}\n"' // NL // &
+            'list  = [$"{root}/a", "{root}"]' // NL)
+        call run("several lines: laid out first, then filled in", &
+            'two = "x\ny"' // NL // &
+            'doc = $"""' // NL // &
+            '    head {two}' // NL // &
+            '      tail {{ok}}' // NL // &
+            '    """' // NL)
+        call run("faults: each at its place", &
+            'port = 8080' // NL // &
+            'a = $"{a}"' // NL // &
+            'b = $"{nowhere}"' // NL // &
+            'c = $"port {port}"' // NL // &
+            'd = $"lone } brace"' // NL // &
+            'e = $"{ root }"' // NL // &
+            'f = $"{open"' // NL // &
+            'g = $"{}"' // NL // &
+            'h = $"{-}"' // NL // &
+            '$"k" = 1' // NL // &
+            'later = "L"' // NL // &
+            'i = $"{caps}"' // NL // &
+            'caps { x = 1 }' // NL // &
+            'j = $"{caps}"' // NL)
+    end subroutine
+
+    subroutine run_derived()
+        call run("computed from keys above", &
+            'vga_base  = 0x4000_1000' // NL // &
+            'adr_hsync = !"{vga_base} + 0x10"' // NL // &
+            'adr_vsync = !"{vga_base} + 0x14"' // NL // &
+            'stride    = !"{vga_base} + 4 * (2 + 1)"' // NL // &
+            'seconds   = !"5 * 60 * 60"' // NL // &
+            'negative  = !"-(1 + 2) * - 0rIII"' // NL // &
+            'pattern   = !"0xFFFF_FFFF_FFFF_FFFF + 2"' // NL // &
+            'list      = [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]' // NL)
+        call run("the ends of 64-bit signed: reached, and left", &
+            'max  = 9223372036854775807' // NL // &
+            'a = !"{max}"' // NL // &
+            'b = !"{max} + 1"' // NL // &
+            'c = !"- {max} - 1"' // NL // &
+            'd = !"- {max} - 2"' // NL // &
+            'e = !"{max} * 2"' // NL // &
+            'f = !"- 0x8000_0000_0000_0000"' // NL)
+        call run("faults: each at its place", &
+            'text = "x"' // NL // &
+            'flag = true' // NL // &
+            'a = !"10 / 2"' // NL // &
+            'b = !"1.5 + 1"' // NL // &
+            'c = !"{text} + 1"' // NL // &
+            'd = !"{flag} + 1"' // NL // &
+            'e = !"{nowhere}"' // NL // &
+            'f = !""' // NL // &
+            'g = !"1 +"' // NL // &
+            'h = !"(1 + 2"' // NL // &
+            'i = !"1 2"' // NL // &
+            'j = !"0x"' // NL // &
+            'k = !"1 + 1' // NL // &
+            'l = 1' // NL)
+    end subroutine
+
 end module test_hwut_hocon_choices
 
 program test_hwut_hocon
@@ -301,6 +456,9 @@ program test_hwut_hocon
                  HwutChoice("oneline", run_oneline), HwutChoice("comments", run_comments), &
                  HwutChoice("refused", run_refused), HwutChoice("triple", run_triple), &
                  HwutChoice("unclosed", run_unclosed), HwutChoice("fuzz", run_fuzz), &
-                 HwutChoice("faults", run_faults), HwutChoice("positions", run_positions)])
+                 HwutChoice("faults", run_faults), HwutChoice("positions", run_positions), &
+                 HwutChoice("range", run_range), HwutChoice("escapes", run_escapes), &
+                 HwutChoice("operators", run_operators), HwutChoice("template", run_template), &
+                 HwutChoice("derived", run_derived)])
     call runner%run()
 end program test_hwut_hocon

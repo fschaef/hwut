@@ -2315,3 +2315,5 @@ HWUT-2313 ; adm.bundle_refuses_another_branch
 HWUT-2314 ; auxiliary.env_section_per_system
 HWUT-2315 ; engine.operations.run.shebang_read_by_hwut
 HWUT-2316 ; engine.compare.path_region
+HWUT-2317 ; test_writing_support.python.hocon_derived_integers
+HWUT-2318 ; test_writing_support.python.hocon_templates

@@ -26,7 +26,10 @@
 # or ':' before a value, a brace directly after a key. A string value is
 # written in double quotes; a text of several lines in three. Refused by
 # name: 'include', '${...}', '+='. The parser accumulates faults and recovers
-# at the next line; it never dies.
+# at the next line; it never dies. Every integer is 64-bit signed; hexadecimal,
+# binary and octal are 64-bit patterns (0xFFFF_FFFF_FFFF_FFFF is -1).
+# '$"..."' fills in the strings of keys above, '!"..."' computes an integer
+# from them (intend/61). 'as_unsigned64' is an integer's unsigned reading.
 #
 # THE KIND IS PYTHON'S TYPE, said: Perl has one scalar, so a value carries
 # the kind Python's parser gives it -- 'int' for '42', 'float' for '42.0'.
@@ -34,6 +37,7 @@
 package Hwut::Hocon;
 use strict;
 use warnings;
+use Math::BigInt;
 
 #  ------------------------------------------------------------ the records
 package Hwut::Hocon::Position {
@@ -142,6 +146,45 @@ my $NOT_A_TOKEN = \"not a token";
 my $TOKEN_RE  = qr/\G[^\s{}\[\]=,:"#]*/;
 my $QUOTED_PLAIN_RE = qr/\G([^"\\\n]*)"/;
 my %ESCAPE    = (n => "\n", t => "\t", '"' => '"', "\\" => "\\");
+my $INT64_MIN = Math::BigInt->new("-9223372036854775808");
+my $INT64_MAX = Math::BigInt->new("9223372036854775807");
+my $UINT64_TOP = Math::BigInt->new("18446744073709551616");
+my $OPERATOR_SET  = "+-*/!%&|^~<>=";
+my $DELIMITER_SET = ",:;[]{}()";
+
+package Hwut::Hocon::OutOfRange {
+    sub new     { my ($c, $m) = @_; bless { message => $m }, $c }
+    sub message { $_[0]{message} }
+}
+package Hwut::Hocon;
+
+sub as_unsigned64 {
+    # RETURN: integer, the UNSIGNED reading of a 64-bit integer -- its two's
+    #         complement pattern, -1 reads 18446744073709551615 (intend/61
+    #         o-6); undef where 'kind' says it is no integer.
+    my ($value, $kind) = @_;
+    return undef unless defined $kind && $kind eq "int";
+    return $value & ~0;
+}
+
+sub _all_in { my ($text, $set) = @_; return 0 if $text eq ""; index($set, $_) >= 0 || return 0 for split //, $text; 1 }
+
+sub _what_it_is {
+    # RETURN: string, 'text' named as what it is where a key was expected.
+    my ($text) = @_;
+    return "the template sign '\$'"      if $text eq '$';
+    return "the operator '$text'"       if _all_in($text, $OPERATOR_SET);
+    return "the delimiter '$text'"      if _all_in($text, $DELIMITER_SET);
+    return "'$text'";
+}
+
+sub _signed {
+    # RETURN: (value, 'int') where the Math::BigInt 'big' lies in 64-bit
+    #         signed; (OutOfRange) else.
+    my ($raw, $big) = @_;
+    return ($big->numify, "int") if $big >= $INT64_MIN && $big <= $INT64_MAX;
+    return (Hwut::Hocon::OutOfRange->new("'$raw' lies beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)"));
+}
 my $TRIPLE    = '"""';
 
 sub _fault {
@@ -168,13 +211,16 @@ sub parse {
     my ($line_list, $file) = @_;
     my @fault;
     my $cursor   = Hwut::Hocon::Cursor->new($line_list);
-    my $document = _parse_body($cursor, undef, $file, \@fault);
+    my $document = _parse_body($cursor, undef, $file, \@fault, []);
     return ($document, \@fault);
 }
 
 sub _parse_body {
-    my ($cursor, $terminator, $file, $fault) = @_;
+    #  'scope' are the objects around this one, outermost first: where a name
+    #  of '$"..."' or '!"..."' is looked up (intend/61).
+    my ($cursor, $terminator, $file, $fault, $outer) = @_;
     my $result = Hwut::Hocon::Object->new($cursor->position);
+    my $scope  = [@$outer, $result];
     while (1) {
         _skip_blank($cursor);
         if ($cursor->at_end) {
@@ -188,12 +234,12 @@ sub _parse_body {
             _fault($fault, "SYNTAX", $file, $cursor->position, "unmatched '}'");
             $cursor->skip(1);
         }
-        else { _parse_entry($cursor, $result, $file, $fault) }
+        else { _parse_entry($cursor, $result, $file, $fault, $scope) }
     }
 }
 
 sub _parse_entry {
-    my ($cursor, $object, $file, $fault) = @_;
+    my ($cursor, $object, $file, $fault, $scope) = @_;
     my $key_position = $cursor->position;
     my $key = _parse_key($cursor, $file, $fault);
     if (!defined $key) { $cursor->skip_line; return }
@@ -218,7 +264,7 @@ sub _parse_entry {
         $cursor->skip_line;
         return;
     }
-    my $node = _parse_value($cursor, $file, $fault, 0);
+    my $node = _parse_value($cursor, $file, $fault, 0, $scope);
     return unless defined $node;
     if (defined $object->get($key)) {
         _fault($fault, "SYNTAX", $file, $key_position,
@@ -234,7 +280,11 @@ sub _parse_key {
     my $text = _token_at($cursor->{text}, $cursor->{i_col});
     if ($text eq "") {
         _fault($fault, "SYNTAX", $file, $cursor->position,
-               "expected a key, found '" . _strip($cursor->peek) . "'");
+               "expected a key, found " . _what_it_is(_strip($cursor->peek)));
+        return undef;
+    }
+    if (_all_in($text, $OPERATOR_SET) || $text eq '$') {
+        _fault($fault, "SYNTAX", $file, $cursor->position, "expected a key, found " . _what_it_is($text));
         return undef;
     }
     $cursor->skip(length $text);
@@ -242,12 +292,14 @@ sub _parse_key {
 }
 
 sub _parse_value {
-    my ($cursor, $file, $fault, $in_list_f) = @_;
+    my ($cursor, $file, $fault, $in_list_f, $scope) = @_;
     _skip_space($cursor);
     my $position = $cursor->position;
     my $c = $cursor->peek;
-    if ($c eq "{") { $cursor->skip(1); return _parse_body($cursor, "}", $file, $fault) }
-    if ($c eq "[") { $cursor->skip(1); return _parse_list($cursor, $position, $file, $fault) }
+    if ($c eq "{") { $cursor->skip(1); return _parse_body($cursor, "}", $file, $fault, $scope) }
+    if ($c eq "[") { $cursor->skip(1); return _parse_list($cursor, $position, $file, $fault, $scope) }
+    return _parse_template($cursor, $position, $file, $fault, $scope) if $c eq '$' && $cursor->peek(1) eq '"';
+    return _parse_derived($cursor, $position, $file, $fault, $scope)  if $c eq '!' && $cursor->peek(1) eq '"';
     if ($c eq '"' && $cursor->peek(1) eq '"' && $cursor->peek(2) eq '"') {
         my $value = _parse_triple_quoted($cursor, $file, $fault);
         return defined $value ? Hwut::Hocon::Scalar->new($value, "str", $position) : undef;
@@ -266,7 +318,7 @@ sub _parse_value {
 }
 
 sub _parse_list {
-    my ($cursor, $position, $file, $fault) = @_;
+    my ($cursor, $position, $file, $fault, $scope) = @_;
     my @item;
     while (1) {
         _skip_blank($cursor);
@@ -284,13 +336,222 @@ sub _parse_list {
         }
         else {
             my @before = @$cursor{qw(i_line i_col)};
-            my $item = _parse_value($cursor, $file, $fault, 1);
+            my $item = _parse_value($cursor, $file, $fault, 1, $scope);
             push @item, $item if defined $item;
             $cursor->skip(1) if !defined $item
                              && $cursor->{i_line} == $before[0] && $cursor->{i_col} == $before[1];
         }
     }
     return Hwut::Hocon::List->new(\@item, $position);
+}
+
+# --------------------------------------------- '$"..."' and '!"..."' (intend/61)
+sub _lookup {
+    # RETURN: the node of the key 'name' stated ABOVE this place, looked up
+    #         from the innermost object outwards; undef where none is.
+    my ($name, $scope) = @_;
+    for my $object (reverse @$scope) { my $e = $object->get($name); return $e->node if defined $e }
+    return undef;
+}
+
+sub _kind_text {
+    # RETURN: string, what a node holds, as a fault names it.
+    my ($node) = @_;
+    return "an object" if ref $node eq "Hwut::Hocon::Object";
+    return "a list"    if ref $node eq "Hwut::Hocon::List";
+    my %text = (null => "nothing", bool => "a boolean", int => "an integer", float => "a float", str => "a string");
+    return $text{$node->kind};
+}
+
+sub _name_at {
+    # RETURN: (name | undef, next) -- the key between '{' at 'i' and its '}'
+    #         (undef: none stands there, fault recorded), and the index behind
+    #         the '}' -- the text's end where it never closes.
+    my ($text, $i, $file, $place_of, $fault) = @_;
+    my $end = index($text, "}", $i + 1);
+    if ($end < 0) {
+        _fault($fault, "SYNTAX", $file, $place_of->($i), "'{' opens no name: '}' missing; a brace is written '{{'");
+        return (undef, length $text);
+    }
+    my $name = substr($text, $i + 1, $end - $i - 1);
+    if ($name eq "" || _token_at($name, 0) ne $name || _all_in($name, $OPERATOR_SET)) {
+        _fault($fault, "SYNTAX", $file, $place_of->($i),
+               "'{$name}' names no key: between the braces stands a key and nothing else");
+        return (undef, $end + 1);
+    }
+    return ($name, $end + 1);
+}
+
+sub _parse_template {
+    # RETURN: Scalar, the string '$"..."' or '$"""..."""' spells, every
+    #         '{name}' replaced by the STRING the key 'name' holds above; undef
+    #         where faulty (fault recorded). '{{' and '}}' are one brace.
+    my ($cursor, $position, $file, $fault, $scope) = @_;
+    my ($begin_line, $begin_col) = @$cursor{qw(i_line i_col)};
+    my $line = $cursor->{line_list}[$begin_line];
+    $cursor->skip(1);
+    my ($text, $place_of);
+    if ($cursor->peek(1) eq '"' && $cursor->peek(2) eq '"') {
+        $text = _parse_triple_quoted($cursor, $file, $fault);
+        $place_of = sub { $position };
+    } else {
+        my $before = @$fault;
+        $text = _parse_quoted($cursor, $file, $fault);
+        my $raw_f = defined $text && @$fault == $before && $cursor->{i_line} == $begin_line
+                    && $cursor->{i_col} - $begin_col - 3 == length $text;
+        $place_of = $raw_f ? sub { Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $begin_col + 3 + $_[0]) }
+                           : sub { $position };
+    }
+    return undef unless defined $text;
+    my ($out, $faulty_f, $i, $n) = ("", 0, 0, length $text);
+    while ($i < $n) {
+        my $c = substr($text, $i, 1);
+        if ($c eq "{" && substr($text, $i, 2) eq "{{") { $out .= "{"; $i += 2; next }
+        if ($c eq "}" && substr($text, $i, 2) eq "}}") { $out .= "}"; $i += 2; next }
+        if ($c eq "}") {
+            _fault($fault, "SYNTAX", $file, $place_of->($i), "a lone '}': a brace is written '}}'");
+            $faulty_f = 1; $i += 1; next;
+        }
+        if ($c ne "{") { $out .= $c; $i += 1; next }
+        my ($name, $next) = _name_at($text, $i, $file, $place_of, $fault);
+        if (!defined $name) { $faulty_f = 1; $i = $next; next }
+        my $node = _lookup($name, $scope);
+        if (!defined $node) {
+            _fault($fault, "SYNTAX", $file, $place_of->($i), "'{$name}': no key '$name' stands above, in this file");
+            $faulty_f = 1;
+        } elsif (ref $node ne "Hwut::Hocon::Scalar" || $node->kind ne "str") {
+            _fault($fault, "SYNTAX", $file, $place_of->($i),
+                   "'{$name}' holds " . _kind_text($node) . "; a template fills in strings only");
+            $faulty_f = 1;
+        } else { $out .= $node->value }
+        $i = $next;
+    }
+    return undef if $faulty_f;
+    return Hwut::Hocon::Scalar->new($out, "str", $position);
+}
+
+sub _parse_derived {
+    # RETURN: Scalar, the INTEGER '!"..."' computes -- '+', '-', '*' and
+    #         parentheses over integer literals of any radix and '{name}' of
+    #         integer keys above, 64-bit signed at every step; undef where
+    #         faulty (fault recorded). There is no division.
+    my ($cursor, $position, $file, $fault, $scope) = @_;
+    my $begin_col = $cursor->{i_col};
+    my $line      = $cursor->{line_list}[$cursor->{i_line}];
+    my $text      = $cursor->{text};
+    my $end       = index($text, '"', $begin_col + 2);
+    if ($end < 0) {
+        _fault($fault, "SYNTAX", $file, $position, "unterminated expression");
+        $cursor->{i_col} = length $text;
+        return undef;
+    }
+    $cursor->{i_col} = $end + 1;
+    my $self = { text => substr($text, $begin_col + 2, $end - $begin_col - 2), i => 0, scope => $scope,
+                 file => $file, fault => $fault, faulty_f => 0,
+                 place_of => sub { Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $begin_col + 3 + $_[0]) } };
+    _d_blank($self);
+    if ($self->{i} >= length $self->{text}) { _d_fault($self, $self->{i}, "an expression is empty"); return undef }
+    my $value = _d_expression($self);
+    return undef unless defined $value;
+    _d_blank($self);
+    if ($self->{i} < length $self->{text}) { _d_unexpected($self); return undef }
+    return Hwut::Hocon::Scalar->new($value->numify, "int", $position);
+}
+
+sub _d_fault {
+    my ($self, $i, $message) = @_;
+    _fault($self->{fault}, "SYNTAX", $self->{file}, $self->{place_of}->($i), $message) unless $self->{faulty_f};
+    $self->{faulty_f} = 1;
+    return undef;
+}
+
+sub _d_blank { my ($self) = @_; $self->{i}++ while $self->{i} < length $self->{text} && substr($self->{text}, $self->{i}, 1) =~ /^[ \t]$/ }
+
+sub _d_unexpected {
+    my ($self) = @_;
+    return _d_fault($self, $self->{i}, "the expression ends too early") if $self->{i} >= length $self->{text};
+    my $c = substr($self->{text}, $self->{i}, 1);
+    return _d_fault($self, $self->{i}, "'/' does not exist here: there is no division") if $c eq "/";
+    return _d_fault($self, $self->{i}, "'$c' has no place in an expression");
+}
+
+sub _d_checked {
+    my ($self, $i, $value) = @_;
+    return $value if $value >= $INT64_MIN && $value <= $INT64_MAX;
+    return _d_fault($self, $i, "the expression leaves the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)");
+}
+
+sub _d_expression {
+    my ($self) = @_;
+    my $value = _d_term($self);
+    while (defined $value) {
+        _d_blank($self);
+        my $c = substr($self->{text}, $self->{i}, 1);
+        return $value if $self->{i} >= length $self->{text} || ($c ne "+" && $c ne "-");
+        my $i = $self->{i}++;
+        my $right = _d_term($self);
+        return undef unless defined $right;
+        $value = _d_checked($self, $i, $c eq "+" ? $value + $right : $value - $right);
+    }
+    return undef;
+}
+
+sub _d_term {
+    my ($self) = @_;
+    my $value = _d_factor($self);
+    while (defined $value) {
+        _d_blank($self);
+        return $value if $self->{i} >= length $self->{text} || substr($self->{text}, $self->{i}, 1) ne "*";
+        my $i = $self->{i}++;
+        my $right = _d_factor($self);
+        return undef unless defined $right;
+        $value = _d_checked($self, $i, $value * $right);
+    }
+    return undef;
+}
+
+sub _d_factor {
+    my ($self) = @_;
+    _d_blank($self);
+    return _d_unexpected($self) if $self->{i} >= length $self->{text};
+    my $i = $self->{i};
+    my $c = substr($self->{text}, $i, 1);
+    if ($c eq "+" || $c eq "-") {
+        $self->{i}++;
+        my $value = _d_factor($self);
+        return undef unless defined $value;
+        return $c eq "+" ? $value : _d_checked($self, $i, -$value);
+    }
+    if ($c eq "(") {
+        $self->{i}++;
+        my $value = _d_expression($self);
+        return undef unless defined $value;
+        _d_blank($self);
+        return _d_fault($self, $self->{i}, "'(' is not closed: ')' missing")
+            if $self->{i} >= length $self->{text} || substr($self->{text}, $self->{i}, 1) ne ")";
+        $self->{i}++;
+        return $value;
+    }
+    if ($c eq "{") {
+        my ($name, $next) = _name_at($self->{text}, $i, $self->{file}, $self->{place_of}, $self->{fault});
+        $self->{i} = $next;
+        if (!defined $name) { $self->{faulty_f} = 1; return undef }
+        my $node = _lookup($name, $self->{scope});
+        return _d_fault($self, $i, "'{$name}': no key '$name' stands above, in this file") unless defined $node;
+        return _d_fault($self, $i, "'{$name}' holds " . _kind_text($node) . "; an expression computes with integers only")
+            if ref $node ne "Hwut::Hocon::Scalar" || $node->kind ne "int";
+        return Math::BigInt->new($node->value);
+    }
+    my $end = $i;
+    $end++ while $end < length $self->{text} && substr($self->{text}, $end, 1) =~ /^[A-Za-z0-9_.]$/;
+    return _d_unexpected($self) if $end == $i;
+    my $raw = substr($self->{text}, $i, $end - $i);
+    $self->{i} = $end;
+    my @value = _number($raw);
+    return _d_fault($self, $i, "'$raw' is no integer") if _is_not_token($value[0]);
+    return _d_fault($self, $i, $value[0]->message) if ref $value[0] eq "Hwut::Hocon::OutOfRange";
+    return _d_fault($self, $i, "'$raw' is a float; an expression computes with integers only") if $value[1] eq "float";
+    return Math::BigInt->new($value[0]);
 }
 
 sub cleandoc {
@@ -357,7 +618,8 @@ sub _parse_quoted {
         $cursor->{i_col} = $+[0];
         return $1;
     }
-    my $piece = "";
+    my $piece    = "";
+    my $faulty_f = 0;
     while (1) {
         if ($i >= length $text) {
             _fault($fault, "SYNTAX", $file, $begin, "unterminated string");
@@ -365,13 +627,21 @@ sub _parse_quoted {
             return undef;
         }
         my $c = substr($text, $i, 1);
-        if ($c eq '"') { $cursor->{i_col} = $i + 1; return $piece }
-        if ($c eq "\\") {
-            $i += 1;
-            my $escaped = $i < length $text ? substr($text, $i, 1) : "";
-            $piece .= exists $ESCAPE{$escaped} ? $ESCAPE{$escaped} : $escaped;
-            $i += 1;
+        if ($c eq '"') { $cursor->{i_col} = $i + 1; return $faulty_f ? undef : $piece }
+        if ($c eq "\\" && $i + 1 < length $text) {
+            my $escaped = substr($text, $i + 1, 1);
+            if (exists $ESCAPE{$escaped}) { $piece .= $ESCAPE{$escaped} }
+            else {
+                #  NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
+                my $line = $cursor->{line_list}[$cursor->{i_line}];
+                _fault($fault, "SYNTAX", $file,
+                       Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $i + 1),
+                       "'\\$escaped' is no escape; a backslash is written '\\\\'");
+                $faulty_f = 1;
+            }
+            $i += 2;
         }
+        elsif ($c eq "\\") { $i += 1 }                 # at the line's end: unterminated
         else { $piece .= $c; $i += 1 }
     }
 }
@@ -388,7 +658,12 @@ sub _parse_bare {
         if ($after ne "" && !_is_not_token(_number($after))
                          && !_is_not_token(_number($raw . $after))) {
             $cursor->{i_col} = $start + length $after;
-            return Hwut::Hocon::Scalar->new(_number($raw . $after), $position);
+            my @value = _number($raw . $after);
+            if (ref $value[0] eq "Hwut::Hocon::OutOfRange") {
+                _fault($fault, "SYNTAX", $file, $position, $value[0]->message);
+                return undef;
+            }
+            return Hwut::Hocon::Scalar->new(@value, $position);
         }
     }
     if (substr($raw, 0, 2) eq '${') {
@@ -412,10 +687,14 @@ sub _parse_bare {
         _fault($fault, "SYNTAX", $file, $position, "a string is written in double quotes: \"$raw\"");
         return undef;
     }
+    if (ref $value[0] eq "Hwut::Hocon::OutOfRange") {
+        _fault($fault, "SYNTAX", $file, $position, $value[0]->message);
+        return undef;
+    }
     return Hwut::Hocon::Scalar->new(@value, $position);
 }
 
-sub _is_not_token { my ($v) = @_; return ref $v && $v == $NOT_A_TOKEN }
+sub _is_not_token { my ($v) = @_; return ref $v eq "SCALAR" && $v == $NOT_A_TOKEN }
 
 sub _interpret {
     # RETURN: (value, kind) -- what the bare text says: (undef, 'null') for
@@ -442,14 +721,21 @@ sub _number {
     if (my $radix = $RADIX{$prefix}) {
         my $digit = _without_helper(substr($body, 2), $RADIX_DIGIT{$radix});
         return ($NOT_A_TOKEN) unless defined $digit;
-        my $value = 0;
-        $value = $value * $radix + index($RADIX_DIGIT{16}, lc $_) for split //, $digit;
-        return ($sign * $value, "int");
+        my $pattern = Math::BigInt->new(0);
+        $pattern = $pattern * $radix + index($RADIX_DIGIT{16}, lc $_) for split //, $digit;
+        return (Hwut::Hocon::OutOfRange->new("'$raw' has more than 64 bits")) if $pattern >= $UINT64_TOP;
+        $pattern -= $UINT64_TOP if $pattern > $INT64_MAX;            # two's complement
+        return _signed($raw, $pattern * $sign);
     }
     return ($NOT_A_TOKEN) unless $raw =~ $DECIMAL_RE;
     (my $text = $raw) =~ s/_//g;
-    return ($text + 0.0, "float") if $text =~ /[.eE]/;
-    return ($text + 0, "int");
+    if ($text =~ /[.eE]/) {
+        my $value = $text + 0.0;
+        return (Hwut::Hocon::OutOfRange->new("'$raw' lies beyond the range of a float"))
+            if $value == 9**9**9 || $value == -9**9**9;
+        return ($value, "float");
+    }
+    return _signed($raw, Math::BigInt->new($text));
 }
 
 sub _without_helper {

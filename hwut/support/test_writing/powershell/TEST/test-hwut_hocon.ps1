@@ -2,6 +2,11 @@
 #     title      = "HOCON parser: subset (A), annotated tree"
 #     choices {
 #         comments  { features = ["test_writing_support.powershell.hocon"] }
+#         derived   { features = ["test_writing_support.powershell.hocon"] }
+#         escapes   { features = ["test_writing_support.powershell.hocon"] }
+#         operators { features = ["test_writing_support.powershell.hocon"] }
+#         range     { features = ["test_writing_support.powershell.hocon"] }
+#         template  { features = ["test_writing_support.powershell.hocon"] }
 #         faults    { features = ["test_writing_support.powershell.hocon"] }
 #         fuzz      { features = ["test_writing_support.powershell.hocon"] }
 #         numbers   { features = ["test_writing_support.powershell.hocon"] }
@@ -224,6 +229,44 @@ $positions = {
     run 'offset: same text, region begins at line 40, 3 columns stripped' $text 39 3
 }
 
+$range = {
+    run 'decimal: the ends of 64-bit signed, and one beyond each' (L 'a = 9223372036854775807' 'b = -9223372036854775808' 'c = - 9223372036854775808' 'd = 9223372036854775808' 'e = -9223372036854775809')
+    run 'hexadecimal, binary, octal: a 64-bit pattern, two''s complement' (L 'a = 0xFFFF_FFFF_FFFF_FFFF' 'b = 0x8000_0000_0000_0000' 'c = 0x7FFF_FFFF_FFFF_FFFF' 'd = - 0xFFFF_FFFF_FFFF_FFFF' 'e = 0b1111111111111111111111111111111111111111111111111111111111111111' 'f = 0o1777777777777777777777' 'g = 0x1_0000_0000_0000_0000' 'h = 0o2000000000000000000000' 'i = -0x8000_0000_0000_0000')
+    run 'float: beyond a double is a fault, never inf' (L 'a = 1.7976931348623157e308' 'b = 1e999' 'c = -1e999' 'd = 1e-999')
+    banner 'the unsigned reading'
+    $document, $faultList = [Hocon]::Parse((lines (L 'a = -1' 'b = 0x8000_0000_0000_0000' 'c = 42' 'd = 0' 'e = 9223372036854775807' 'f = 1.5' 'g = true' 'h = "7"')), 'f.hocon')
+    foreach ($entry in $document.entry_list) {
+        $u = $entry.node.AsUnsigned64()
+        $shown = if ($null -eq $u) { 'None' } else { $u.ToString() }
+        Out-Py "    $($entry.key)  $($entry.node.Repr()) -> $shown"
+    }
+}
+
+$escapes = {
+    run 'the four escapes' (L 'a = "tab\there"' 'b = "line\nbreak"' 'c = "say \"so\""' 'd = "back\\slash"' 'e = "C:\\temp"')
+    run 'no escape: a fault at the backslash, the string refused' (L 'a = "C:\data"' 'b = "x\qy"' 'c = "\u00e9"' 'd = "two \a and \b"' 'e = "survives"')
+    run 'in a key' (L '"a\qb" = 1' 'c = 2')
+}
+
+$operators = {
+    run 'operator signs are no key' (L 'a = 5 - 1' 'b = 5 - = 1' 'c = 2 * 3' '+ = 1' '-- = 1' 'd = 4')
+    run 'a delimiter where a key stands' (L ': 1' '= 2' 'e = 5')
+    run 'a key may hold such signs among others' (L 'a-b = 1' 'x+ = 2' '"-" = 3')
+}
+
+$template = {
+    run 'names filled in, from the enclosing object outwards' (L 'root = "/opt/gateway"' 'caps {' '    log  = $"{root}/log"' '    deep = $"{log}/deep"' '}' 'plain = "{root} stays as written"' 'brace = $"{{root}} and }}"' 'esc   = $"\t{root}\n"' 'list  = [$"{root}/a", "{root}"]')
+    run 'several lines: laid out first, then filled in' (L 'two = "x\ny"' 'doc = $"""' '    head {two}' '      tail {{ok}}' '    """')
+    run 'faults: each at its place' (L 'port = 8080' 'a = $"{a}"' 'b = $"{nowhere}"' 'c = $"port {port}"' 'd = $"lone } brace"' 'e = $"{ root }"' 'f = $"{open"' 'g = $"{}"' 'h = $"{-}"' '$"k" = 1' 'later = "L"' 'i = $"{caps}"' 'caps { x = 1 }' 'j = $"{caps}"')
+}
+
+$derived = {
+    run 'computed from keys above' (L 'vga_base  = 0x4000_1000' 'adr_hsync = !"{vga_base} + 0x10"' 'adr_vsync = !"{vga_base} + 0x14"' 'stride    = !"{vga_base} + 4 * (2 + 1)"' 'seconds   = !"5 * 60 * 60"' 'negative  = !"-(1 + 2) * - 0rIII"' 'pattern   = !"0xFFFF_FFFF_FFFF_FFFF + 2"' 'list      = [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]')
+    run 'the ends of 64-bit signed: reached, and left' (L 'max  = 9223372036854775807' 'a = !"{max}"' 'b = !"{max} + 1"' 'c = !"- {max} - 1"' 'd = !"- {max} - 2"' 'e = !"{max} * 2"' 'f = !"- 0x8000_0000_0000_0000"')
+    run 'faults: each at its place' (L 'text = "x"' 'flag = true' 'a = !"10 / 2"' 'b = !"1.5 + 1"' 'c = !"{text} + 1"' 'd = !"{flag} + 1"' 'e = !"{nowhere}"' 'f = !""' 'g = !"1 +"' 'h = !"(1 + 2"' 'i = !"1 2"' 'j = !"0x"' 'k = !"1 + 1' 'l = 1')
+}
+
+
 [HwutRunner]::new(@{
     argv       = @($PSCommandPath) + $args
     title      = 'HOCON parser: subset (A), annotated tree;'
@@ -240,5 +283,10 @@ $positions = {
         fuzz      = $fuzz
         faults    = $faults
         positions = $positions
+        range    = $range
+        escapes  = $escapes
+        operators= $operators
+        template = $template
+        derived  = $derived
     }
 }).Run()

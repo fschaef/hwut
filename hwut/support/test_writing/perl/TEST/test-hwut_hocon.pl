@@ -4,6 +4,11 @@
 #     title      = "HOCON parser: subset (A), annotated tree"
 #     choices {
 #         comments  { features = ["test_writing_support.perl.hocon"] }
+#         derived   { features = ["test_writing_support.perl.hocon"] }
+#         escapes   { features = ["test_writing_support.perl.hocon"] }
+#         operators { features = ["test_writing_support.perl.hocon"] }
+#         range     { features = ["test_writing_support.perl.hocon"] }
+#         template  { features = ["test_writing_support.perl.hocon"] }
 #         faults    { features = ["test_writing_support.perl.hocon"] }
 #         fuzz      { features = ["test_writing_support.perl.hocon"] }
 #         numbers   { features = ["test_writing_support.perl.hocon"] }
@@ -253,6 +258,149 @@ sub test_fuzz {
     }
 }
 
+sub test_range {
+    run("decimal: the ends of 64-bit signed, and one beyond each",
+        "a = 9223372036854775807\n"
+      . "b = -9223372036854775808\n"
+      . "c = - 9223372036854775808\n"
+      . "d = 9223372036854775808\n"
+      . "e = -9223372036854775809\n");
+    run("hexadecimal, binary, octal: a 64-bit pattern, two's complement",
+        "a = 0xFFFF_FFFF_FFFF_FFFF\n"
+      . "b = 0x8000_0000_0000_0000\n"
+      . "c = 0x7FFF_FFFF_FFFF_FFFF\n"
+      . "d = - 0xFFFF_FFFF_FFFF_FFFF\n"
+      . "e = 0b1111111111111111111111111111111111111111111111111111111111111111\n"
+      . "f = 0o1777777777777777777777\n"
+      . "g = 0x1_0000_0000_0000_0000\n"
+      . "h = 0o2000000000000000000000\n"
+      . "i = -0x8000_0000_0000_0000\n");
+    run("float: beyond a double is a fault, never inf",
+        "a = 1.7976931348623157e308\n"
+      . "b = 1e999\n"
+      . "c = -1e999\n"
+      . "d = 1e-999\n");
+    banner("the unsigned reading");
+    my ($document) = Hwut::Hocon::parse(lines("a = -1\n"
+                            . "b = 0x8000_0000_0000_0000\n"
+                            . "c = 42\n"
+                            . "d = 0\n"
+                            . "e = 9223372036854775807\n"
+                            . "f = 1.5\n"
+                            . "g = true\n"
+                            . "h = \"7\"\n"), "f.hocon");
+    for my $entry ($document->entry_list) {
+        my $u = Hwut::Hocon::as_unsigned64($entry->node->value, $entry->node->kind);
+        printf "    %s  %s -> %s\n", $entry->key, value_repr($entry->node), defined $u ? $u : "None";
+    }
+}
+
+sub test_escapes {
+    run("the four escapes",
+        "a = \"tab\\there\"\n"
+      . "b = \"line\\nbreak\"\n"
+      . "c = \"say \\\"so\\\"\"\n"
+      . "d = \"back\\\\slash\"\n"
+      . "e = \"C:\\\\temp\"\n");
+    run("no escape: a fault at the backslash, the string refused",
+        "a = \"C:\\data\"\n"
+      . "b = \"x\\qy\"\n"
+      . "c = \"\\u00e9\"\n"
+      . "d = \"two \\a and \\b\"\n"
+      . "e = \"survives\"\n");
+    run("in a key",
+        "\"a\\qb\" = 1\n"
+      . "c = 2\n");
+}
+
+sub test_operators {
+    run("operator signs are no key",
+        "a = 5 - 1\n"
+      . "b = 5 - = 1\n"
+      . "c = 2 * 3\n"
+      . "+ = 1\n"
+      . "-- = 1\n"
+      . "d = 4\n");
+    run("a delimiter where a key stands",
+        ": 1\n"
+      . "= 2\n"
+      . "e = 5\n");
+    run("a key may hold such signs among others",
+        "a-b = 1\n"
+      . "x+ = 2\n"
+      . "\"-\" = 3\n");
+}
+
+sub test_template {
+    run("names filled in, from the enclosing object outwards",
+        "root = \"/opt/gateway\"\n"
+      . "caps {\n"
+      . "    log  = \$\"{root}/log\"\n"
+      . "    deep = \$\"{log}/deep\"\n"
+      . "}\n"
+      . "plain = \"{root} stays as written\"\n"
+      . "brace = \$\"{{root}} and }}\"\n"
+      . "esc   = \$\"\\t{root}\\n\"\n"
+      . "list  = [\$\"{root}/a\", \"{root}\"]\n");
+    run("several lines: laid out first, then filled in",
+        "two = \"x\\ny\"\n"
+      . "doc = \$\"\"\"\n"
+      . "    head {two}\n"
+      . "      tail {{ok}}\n"
+      . "    \"\"\"\n");
+    run("faults: each at its place",
+        "port = 8080\n"
+      . "a = \$\"{a}\"\n"
+      . "b = \$\"{nowhere}\"\n"
+      . "c = \$\"port {port}\"\n"
+      . "d = \$\"lone } brace\"\n"
+      . "e = \$\"{ root }\"\n"
+      . "f = \$\"{open\"\n"
+      . "g = \$\"{}\"\n"
+      . "h = \$\"{-}\"\n"
+      . "\$\"k\" = 1\n"
+      . "later = \"L\"\n"
+      . "i = \$\"{caps}\"\n"
+      . "caps { x = 1 }\n"
+      . "j = \$\"{caps}\"\n");
+}
+
+sub test_derived {
+    run("computed from keys above",
+        "vga_base  = 0x4000_1000\n"
+      . "adr_hsync = !\"{vga_base} + 0x10\"\n"
+      . "adr_vsync = !\"{vga_base} + 0x14\"\n"
+      . "stride    = !\"{vga_base} + 4 * (2 + 1)\"\n"
+      . "seconds   = !\"5 * 60 * 60\"\n"
+      . "negative  = !\"-(1 + 2) * - 0rIII\"\n"
+      . "pattern   = !\"0xFFFF_FFFF_FFFF_FFFF + 2\"\n"
+      . "list      = [!\"1 + 1\", !\"{adr_vsync} - {adr_hsync}\"]\n");
+    run("the ends of 64-bit signed: reached, and left",
+        "max  = 9223372036854775807\n"
+      . "a = !\"{max}\"\n"
+      . "b = !\"{max} + 1\"\n"
+      . "c = !\"- {max} - 1\"\n"
+      . "d = !\"- {max} - 2\"\n"
+      . "e = !\"{max} * 2\"\n"
+      . "f = !\"- 0x8000_0000_0000_0000\"\n");
+    run("faults: each at its place",
+        "text = \"x\"\n"
+      . "flag = true\n"
+      . "a = !\"10 / 2\"\n"
+      . "b = !\"1.5 + 1\"\n"
+      . "c = !\"{text} + 1\"\n"
+      . "d = !\"{flag} + 1\"\n"
+      . "e = !\"{nowhere}\"\n"
+      . "f = !\"\"\n"
+      . "g = !\"1 +\"\n"
+      . "h = !\"(1 + 2\"\n"
+      . "i = !\"1 2\"\n"
+      . "j = !\"0x\"\n"
+      . "k = !\"1 + 1\n"
+      . "l = 1\n");
+}
+
+
 sub test_positions {
     my $text = "\@hwut {\n    title = \"T\"\n}";
     run("plain: as its own file", $text);
@@ -275,5 +423,10 @@ Hwut::Runner->new(
         fuzz      => \&test_fuzz,
         faults    => \&test_faults,
         positions => \&test_positions,
+        range     => \&test_range,
+        escapes   => \&test_escapes,
+        operators => \&test_operators,
+        template  => \&test_template,
+        derived   => \&test_derived,
     },
 )->run;

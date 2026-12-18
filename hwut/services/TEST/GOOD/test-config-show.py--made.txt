@@ -1,0 +1,57 @@
+
+--- the final value ---
+$ hwut.config.show test-m.py --no-default
+    test-m.py {
+        title = "M"
+        choices {                                 # app
+            one {
+                caps {
+                    platform {
+                        local {
+                            # CPU seconds of the whole process group (RLIMIT_CPU);
+                            # a call that spins is caught here even where the wall
+                            # clock has room -- default: 300
+                            cpu_sec = 24
+                            # resident set size of the whole process group in MB,
+                            # watched; exceeding it ends the call -- default: 512
+                            memory_mb = 256       # app
+                        }
+                    }
+                }
+                # the pype file the stream passes through; None: no
+                # canonicalisation -- the stream stands as it came -- default:
+                # null
+                pype = "M.pype"
+            }
+        }
+    }
+    [status 0]
+
+--- --provenance: the form as written beside the place ---
+$ hwut.config.show test-m.py --no-default --provenance
+    test-m.py {
+        title = "M"
+        choices {                                 # app
+            one {
+                caps {
+                    platform {
+                        local {
+                            # CPU seconds of the whole process group (RLIMIT_CPU);
+                            # a call that spins is caught here even where the wall
+                            # clock has room -- default: 300
+                            cpu_sec = 24          # test-m.py:6  !"2 * 0rXII"
+                            # resident set size of the whole process group in MB,
+                            # watched; exceeding it ends the call -- default: 512
+                            memory_mb = 256       # test-m.py:2
+                        }
+                    }
+                }
+                # the pype file the stream passes through; None: no
+                # canonicalisation -- the stream stands as it came -- default:
+                # null
+                pype = "M.pype"                   # test-m.py:4  $"{title}.pype"
+            }
+        }
+    }
+    [status 0]
+<hwut-end>

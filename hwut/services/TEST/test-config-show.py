@@ -10,6 +10,7 @@
 #         file      { features = ["services.config.show_resolved", "services.config.show_no_default"] }
 #         help      { features = ["services.face.help_page"] }
 #         labels    { features = ["services.config.show_labels"] }
+#         made      { features = ["services.config.show_provenance"] }
 #         refused   { features = ["services.face.refusal_by_name"] }
 #     }
 #     interactive = true
@@ -24,7 +25,7 @@ The face is driven through 'main(argv, write)', so what is shown is the
 face itself and no process stands between. The directory is stated with
 '--directory='; its path is machine-chosen and never printed.
 
-CHOICES: file, directory, above, faults, refused, help, labels;
+CHOICES: file, directory, above, faults, refused, help, labels, made;
 
 DESCRIPTION:
 
@@ -43,6 +44,11 @@ above      three confs speak for one test: the test directory's own
 
 faults     a broken header: its faults print, its tree does not; the
            status is 1.
+
+made       a value MADE from other keys -- '$"{title}.pype"', '!"2 *
+           0rXII"' -- prints as the FINAL value, which reads back
+           as it is; '--provenance' adds the form as written beside the
+           place (intend/61 o-4, ruled 2026-12-18).
 
 refused    an unknown option; two source files: refused at the door,
            with the usage line.
@@ -108,6 +114,25 @@ def call(directory, argument_list):
         for piece in str(line).split("\n"):
             print("    %s" % piece if piece else "")
     print("    [status %d]" % status)
+
+
+def test_made():
+    """RETURN: None. A value made from other keys: the final value, and
+    with '--provenance' the form as written."""
+    directory = build_directory({
+        "test-m.py": '# @hwut { title = "M"\n'
+                     '#   caps { platform { local { memory_mb = 0x100 } } }\n'
+                     '#   choices { one {\n'
+                     '#     pype = $"{title}.pype"\n'
+                     '#     caps { platform { local {\n'
+                     '#       cpu_sec = !"2 * 0rXII" } } } } } }\n'})
+    try:
+        banner("the final value")
+        call(directory, ["test-m.py", "--no-default"])
+        banner("--provenance: the form as written beside the place")
+        call(directory, ["test-m.py", "--no-default", "--provenance"])
+    finally:
+        shutil.rmtree(directory)
 
 
 def test_file():
@@ -256,4 +281,5 @@ if __name__ == "__main__":
         "refused":   test_refused,
         "help":      test_help,
         "labels":    test_labels,
+        "made":      test_made,
     }).run()

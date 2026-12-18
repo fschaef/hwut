@@ -72,6 +72,14 @@ bool Node::as_bool() const
 /* RETURN: the boolean value; std::invalid_argument where it is none.       */
 { scalar_required(node_, HOCON_BOOL, "bool"); return node_->value.b != 0; }
 
+std::optional<unsigned long long> Node::as_unsigned64() const
+/* RETURN: the unsigned reading of the integer -- its 64-bit pattern;
+ *         std::nullopt where the scalar is no integer.                     */
+{
+    if( node_->kind != c::HOCON_SCALAR || node_->value_kind != c::HOCON_INT ) return std::nullopt;
+    return c::Hocon_as_unsigned64(node_->value.i);
+}
+
 long long Node::as_int() const
 /* RETURN: the integer value; std::invalid_argument where it is none.       */
 { scalar_required(node_, HOCON_INT, "int"); return node_->value.i; }

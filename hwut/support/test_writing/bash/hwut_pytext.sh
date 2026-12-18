@@ -74,7 +74,15 @@ function py_round(x,    f, d) {
 pytext_float_repr() {
     #  RETURN: 0, REPLY = the float the text '$1' spells (a decimal, or an
     #             awk expression such as '1/3') as Python's 'repr' writes it.
-    REPLY=$(awk "$PYTEXT_AWK"' BEGIN { print float_repr(('"$1"') + 0) }')
+    #  A DECIMAL TEXT IS HANDED AS DATA, not as program: mawk refuses a
+    #  literal such as '1e-999' in its source ('decimal underflow') and reads
+    #  it as 0 at run time. MEASURED (2026-12-18): 'a = 1e-999' printed
+    #  nothing. An expression such as '1/3' still stands in the program.
+    if [[ $1 =~ ^[-+]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?$ ]]; then
+        REPLY=$(awk -v x="$1" "$PYTEXT_AWK"' BEGIN { print float_repr(x + 0) }')
+    else
+        REPLY=$(awk "$PYTEXT_AWK"' BEGIN { print float_repr(('"$1"') + 0) }')
+    fi
 }
 
 pytext_bool() {

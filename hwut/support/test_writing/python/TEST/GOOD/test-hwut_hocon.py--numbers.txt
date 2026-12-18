@@ -72,5 +72,5 @@ FAULT f.hocon:6:5: SYNTAX: a string is written in double quotes: "0rVX"
   key 'a' at 1:1 ->
     5 (int) at 1:5
 }
-FAULT f.hocon:1:9: SYNTAX: expected '=', ':' or '{' after key '-'
+FAULT f.hocon:1:7: SYNTAX: expected a key, found the operator '-'
 <hwut-end>

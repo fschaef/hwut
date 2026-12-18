@@ -19,7 +19,10 @@
  * and '//' comments, '=' or ':' before a value, a brace directly after a key.
  * A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
  * triple quotes, laid out as 'inspect.cleandoc' lays it out. 'include',
- * '${...}' and '+=' are refused by name.
+ * '${...}' and '+=' are refused by name. Every integer is 64-bit signed;
+ * hexadecimal, binary and octal are 64-bit patterns (0xFFFF_FFFF_FFFF_FFFF is
+ * -1). '$"..."' fills in the strings of keys above, '!"..."' computes an
+ * integer from them (intend/61).
  *
  * The parser accumulates faults and recovers at the next line; it never
  * fails. The fault messages are Python's, character for character.
@@ -82,5 +85,10 @@ const char* HoconNode_type_name(const HoconNode* self);
 char*       HoconNode_value_repr(const HoconNode* self, char* buffer, size_t size);
 
 char*       Hocon_cleandoc(const char* text);
+
+/* THE UNSIGNED READING of a 64-bit integer (intend/61 o-6): its two's
+ * complement pattern, 0 .. 2^64-1; -1 reads 18446744073709551615. Defined
+ * for every value -- the conversion to 'unsigned long long' is.            */
+unsigned long long Hocon_as_unsigned64(long long value);
 
 #endif

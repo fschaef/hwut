@@ -4,9 +4,20 @@ hwut_hocon -- THE SPECIFICATION LANGUAGE
 
 A HWUT specification is written in a subset of HOCON. This file states the
 subset: what it admits, what it refuses, and what each form means. It is
-support for WRITING TESTS, given to every language HWUT supports; the Python
-implementation stands here and its GOOD files are the description the other
-ports are measured against.
+support for WRITING TESTS, given to every language HWUT supports. The Python
+implementation stands in 'hwut/auxiliary/hwut_hocon.py', where hwut reads its
+own specifications; 'hwut_hocon.py' here hands it on to tests. The GOOD files
+in 'TEST/' are the description the other ports are measured against.
+
+A specification is COOKED, NOT COOKING: it states values, it does not
+compute them. What needs explaining is explained in a comment:
+
+    timeout_sec = 18000             # 5 hours = 5 * 60 * 60 seconds
+
+Two forms take values from keys stated above -- a template fills in strings
+(section 2.2), an expression combines integers (section 3.1) -- because they
+show a STRUCTURE the reader would otherwise have to guess: that a hundred
+paths share one root, that two addresses are offsets of one base.
 
 The parser depends on nothing but the standard library and names no engine
 type. It hands back an ANNOTATED TREE -- every key, every value and every
@@ -22,6 +33,7 @@ ______________________________________________________________________________
                 | key object
     key         = bare-token | string
     value       = object | list | string | number | boolean | nothing
+                | template | expression
 
     object      = "{" entry* "}"
     list        = "[" value* "]"
@@ -59,7 +71,9 @@ What quotes preserve, that nothing else can:
     a = "x = y"                     the binder is content
     a = "make %.exe"                the blanks are content
 
-Inside a string, '\\n', '\\t', '\\"' and '\\\\' are the escapes.
+Inside a string, '\\n', '\\t', '\\"' and '\\\\' are the escapes, and there is
+no other: '\\q' is a fault, and so is the backslash of '"C:\\data"'. A
+backslash is written '\\\\'.
 
 A TEXT OF SEVERAL LINES stands between three double quotes:
 
@@ -73,6 +87,28 @@ marker are content -- and laid out as a docstring is: the indentation
 common to its lines is removed, blank lines at its beginning and end are
 dropped. It ends at the next three double quotes; one that never closes
 is a fault.
+
+2.2  TEMPLATES
+
+A string after '$' FILLS IN the strings of keys stated above:
+
+    root_dir = "/opt/rig"
+    log_dir  = $"{root_dir}/log"            reads "/opt/rig/log"
+    doc      = $"""
+        Logs go to {log_dir}.
+        """
+
+Between the braces stands a KEY and nothing else. It is looked up from the
+innermost object outwards, among the keys stated ABOVE it in the same file;
+nothing is inherited, nothing comes from elsewhere. The key must hold a
+string: '{n}' of an integer is a fault (an expression, section 3.1, computes
+with integers). '{{' and '}}' are one brace each; a lone brace is a fault.
+
+A text of several lines is laid out first, then filled: the indentation is
+the template's, never the filled-in values'.
+
+The value is the filled-in string. Where the specification is shown,
+'hwut.config.show' prints it, and '--provenance' adds the form as written.
 
 A KEY may stand bare -- a key is not a value. A key carrying a blank
 carries quotes:
@@ -100,11 +136,33 @@ A SIGN MAY STAND APART from its digits, in any radix:
 The roman form is the strict one: 'IIII' and 'VX' are refused, 'IV' and
 'MCMLXXXIV' are read.
 
-There is NO ARITHMETIC. '5 - 1' is not four; it is the number five followed
-by something that is not a key.
+There is NO ARITHMETIC on a bare value. '5 - 1' is not four; it is the
+number five followed by '-', and the fault says so: "expected a key, found
+the operator '-'". Where a computation shows structure, section 3.1 states
+it in quotes.
 
 What spells no number in any radix is a string, and carries quotes: '1.2.3'
 is a version, '0x' is a fragment, '0b012' is not binary.
+
+EVERY INTEGER IS 64-BIT SIGNED. A decimal outside -9223372036854775808 ..
+9223372036854775807 is a fault. Hexadecimal, binary and octal spell a 64-bit
+PATTERN, read in two's complement: 0xFFFF_FFFF_FFFF_FFFF is -1, and a pattern
+of more than 64 bits is a fault. Where a consumer needs the unsigned reading,
+each port offers one ('as_unsigned64'; Fortran and bash hand back decimal
+text). A float beyond the range of a double is a fault, never Infinity.
+
+3.1  EXPRESSIONS
+
+A string after '!' COMPUTES an integer:
+
+    vga_base  = 0x4000_0000
+    adr_hsync = !"{vga_base} + 0x10"
+    adr_vsync = !"{vga_base} + 0x14"
+
+'+', '-', '*' and parentheses, over integer literals of any radix and keys
+of integers stated above (looked up as a template's are). There is NO
+DIVISION and no float. Every step stays inside the 64-bit signed integers;
+one that leaves them is a fault.
 
 
 4  BOOLEANS AND NOTHING
@@ -140,6 +198,9 @@ ______________________________________________________________________________
     include "other.conf"        a specification refers to nothing
     a = ${outside.value}        outside its own file
     a += "appended"             no accumulation
+
+'${...}' is not the template: a template fills in only keys stated above,
+in quotes, after '$' (section 2.2).
 
 Each is refused with its own message, saying what does not exist rather
 than what was unexpected. The first two are refused for one reason: a
@@ -178,7 +239,9 @@ ______________________________________________________________________________
 
     ObjectNode      position, entry_list
     Entry           key, key_position, node
-    ScalarNode      value, position          str | int | float | bool | None
+    ScalarNode      value, position, form    str | int | float | bool | None
+                                             'form': a template's or an
+                                             expression's text, else None
     ListNode        item_list, position
 
 'SourceLine(text, line, column_offset)' is the parser's input record: one

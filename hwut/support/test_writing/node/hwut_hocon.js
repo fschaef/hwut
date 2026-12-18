@@ -146,6 +146,47 @@ const ESCAPE_DB       = { n: '\n', t: '\t', '"': '"', '\\': '\\' };
 const TRIPLE_QUOTE    = '"""';
 const SURROGATE_RE    = /[\uD800-\uDFFF]/;
 
+//  EVERY INTEGER IS 64-BIT SIGNED (intend/61): a decimal is a VALUE in the
+//  range; hexadecimal, binary and octal are 64-BIT PATTERNS in two's
+//  complement (0xFFFF_FFFF_FFFF_FFFF is -1); a float beyond a double is a
+//  fault, never Infinity.
+const INT64_MIN    = -(1n << 63n);
+const INT64_MAX    = (1n << 63n) - 1n;
+const UINT64_TOP   = 1n << 64n;
+const OPERATOR_SET  = '+-*/!%&|^~<>=';
+const DELIMITER_SET = ',:;[]{}()';
+const RANGE_TEXT    = `(${INT64_MIN} .. ${INT64_MAX})`;
+
+class OutOfRange {
+    /* RETURN: OutOfRange, a number no value holds, with the fault's message. */
+    constructor(message) { this.message = message; }
+}
+
+/* RETURN: BigInt, the UNSIGNED reading of a 64-bit integer -- its two's
+ *         complement pattern, -1 reads 18446744073709551615n (intend/61 o-6);
+ *         null where 'node' holds no integer. */
+function asUnsigned64(node) {
+    if (!node || node.py_type !== 'int') return null;
+    return BigInt.asUintN(64, BigInt(node.value));
+}
+
+/* RETURN: boolean, 'text' is not empty and every character is in 'set'. */
+function allIn(text, set) { return text.length > 0 && [...text].every(c => set.includes(c)); }
+
+/* RETURN: string, 'text' named as what it is where a key was expected. */
+function whatItIs(text) {
+    if (text === '$')                return "the template sign '$'";
+    if (allIn(text, OPERATOR_SET))   return `the operator '${text}'`;
+    if (allIn(text, DELIMITER_SET))  return `the delimiter '${text}'`;
+    return `'${text}'`;
+}
+
+/* RETURN: [int, 'int'], 'big' where it lies in 64-bit signed; OutOfRange else. */
+function signed(raw, big) {
+    if (big >= INT64_MIN && big <= INT64_MAX) return [intOf(big), 'int'];
+    return new OutOfRange(`'${raw}' lies beyond the 64-bit signed integers ${RANGE_TEXT}`);
+}
+
 /* RETURN: string, the run of token characters in 'text' from index 'i' on
  *         (possibly empty). */
 function tokenAt(text, i) {
@@ -224,14 +265,16 @@ function codePointLength(s) {
 function parse(line_list, file) {
     const fault_list = [];
     const cursor     = new Cursor(line_list);
-    const document   = parseBody(cursor, null, file, fault_list);
+    const document   = parseBody(cursor, null, file, fault_list, []);
     return [document, fault_list];
 }
 
 /* RETURN: ObjectNode, the entries up to 'terminator' ('}', or null for the
- *         end of the text). */
-function parseBody(cursor, terminator, file, fault_list) {
+ *         end of the text). 'outer' are the objects around it, outermost
+ *         first: where a name of '$"..."' or '!"..."' is looked up. */
+function parseBody(cursor, terminator, file, fault_list, outer) {
     const result = new ObjectNode(cursor.position());
+    const scope  = [...outer, result];
     while (true) {
         skipBlank(cursor);
         if (cursor.at_end()) {
@@ -246,14 +289,14 @@ function parseBody(cursor, terminator, file, fault_list) {
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(), "unmatched '}'"));
             cursor.skip(1);
         } else {
-            parseEntry(cursor, result, file, fault_list);
+            parseEntry(cursor, result, file, fault_list, scope);
         }
     }
 }
 
 /* RETURN: undefined. Parses one 'key = value' pair into 'object_node';
  *         faults recover at the next line. */
-function parseEntry(cursor, object_node, file, fault_list) {
+function parseEntry(cursor, object_node, file, fault_list, scope) {
     const key_position = cursor.position();
     const key          = parseKey(cursor, file, fault_list);
     if (key === null) { cursor.skip_line(); return; }
@@ -283,7 +326,7 @@ function parseEntry(cursor, object_node, file, fault_list) {
         return;
     }
 
-    const node = parseValue(cursor, file, fault_list, false);
+    const node = parseValue(cursor, file, fault_list, false, scope);
     if (node === null) return;          // the value parser has recovered already
 
     if (object_node.get(key) !== null) {
@@ -298,9 +341,9 @@ function parseEntry(cursor, object_node, file, fault_list) {
 function parseKey(cursor, file, fault_list) {
     if (cursor.peek() === '"') return parseQuoted(cursor, file, fault_list);
     const text = tokenAt(cursor.text, cursor.i_col);
-    if (!text) {
+    if (!text || allIn(text, OPERATOR_SET) || text === '$') {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
-                                       `expected a key, found '${cursor.peek().trim()}'`));
+                                       `expected a key, found ${whatItIs(text || cursor.peek().trim())}`));
         return null;
     }
     cursor.skip(text.length);
@@ -310,12 +353,14 @@ function parseKey(cursor, file, fault_list) {
 /* RETURN: ScalarNode | ListNode | ObjectNode, the value here; null, nothing
  *         usable stands here (fault recorded). 'in_list_f' says an empty
  *         value is a fault rather than null. */
-function parseValue(cursor, file, fault_list, in_list_f) {
+function parseValue(cursor, file, fault_list, in_list_f, scope) {
     skipSpace(cursor);
     const position = cursor.position();
     const c = cursor.peek();
-    if (c === '{') { cursor.skip(1); return parseBody(cursor, '}', file, fault_list); }
-    if (c === '[') { cursor.skip(1); return parseList(cursor, position, file, fault_list); }
+    if (c === '{') { cursor.skip(1); return parseBody(cursor, '}', file, fault_list, scope); }
+    if (c === '[') { cursor.skip(1); return parseList(cursor, position, file, fault_list, scope); }
+    if (c === '$' && cursor.peek(1) === '"') return parseTemplate(cursor, position, file, fault_list, scope);
+    if (c === '!' && cursor.peek(1) === '"') return parseDerived(cursor, position, file, fault_list, scope);
     if (c === '"' && cursor.peek(1) === '"' && cursor.peek(2) === '"') {
         const value = parseTripleQuoted(cursor, file, fault_list);
         return value === null ? null : new ScalarNode(value, position, 'str');
@@ -334,7 +379,7 @@ function parseValue(cursor, file, fault_list, in_list_f) {
 }
 
 /* RETURN: ListNode, the items up to ']' (a fault where it is missing). */
-function parseList(cursor, position, file, fault_list) {
+function parseList(cursor, position, file, fault_list, scope) {
     const item_list = [];
     while (true) {
         skipBlank(cursor);
@@ -353,7 +398,7 @@ function parseList(cursor, position, file, fault_list) {
             break;
         }
         const beforeLine = cursor.i_line, beforeCol = cursor.i_col;
-        const item = parseValue(cursor, file, fault_list, true);
+        const item = parseValue(cursor, file, fault_list, true, scope);
         if (item !== null) item_list.push(item);
         //  NO VALUE READ AND NOTHING CONSUMED: step over the refused character.
         if (item === null && cursor.i_line === beforeLine && cursor.i_col === beforeCol)
@@ -433,6 +478,7 @@ function parseQuoted(cursor, file, fault_list) {
         return match[1];
     }
     const piece_list = [];
+    let   faulty_f   = false;
     while (true) {
         if (i >= text.length) {
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, begin, 'unterminated string'));
@@ -440,16 +486,256 @@ function parseQuoted(cursor, file, fault_list) {
             return null;
         }
         const c = text[i];
-        if (c === '"') { cursor.i_col = i + 1; return piece_list.join(''); }
-        if (c === '\\') {
-            i += 1;
-            const escaped = i < text.length ? String.fromCodePoint(text.codePointAt(i)) : '';
-            piece_list.push(Object.prototype.hasOwnProperty.call(ESCAPE_DB, escaped) ? ESCAPE_DB[escaped] : escaped);
-            i += escaped.length || 1;
+        if (c === '"') { cursor.i_col = i + 1; return faulty_f ? null : piece_list.join(''); }
+        if (c === '\\' && i + 1 < text.length) {
+            const escaped = String.fromCodePoint(text.codePointAt(i + 1));
+            if (Object.prototype.hasOwnProperty.call(ESCAPE_DB, escaped)) {
+                piece_list.push(ESCAPE_DB[escaped]);
+            } else {
+                //  NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
+                fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, columnAt(cursor, i),
+                    `'\\${escaped}' is no escape; a backslash is written '\\\\'`));
+                faulty_f = true;
+            }
+            i += 1 + escaped.length;
+        } else if (c === '\\') {
+            i += 1;                          // at the line's end: unterminated
         } else {
             piece_list.push(c);
             i += 1;
         }
+    }
+}
+
+/* RETURN: Position of code unit 'i' of the cursor's current line -- columns
+ *         in code points. */
+function columnAt(cursor, i) {
+    const line = cursor.line_list[cursor.i_line];
+    return new Position(line.line, line.column_offset + codePointLength(line.text.slice(0, i)) + 1);
+}
+
+/* ------------------------------------------ '$"..."' and '!"..."' (intend/61) */
+
+/* RETURN: node of the key 'name' stated ABOVE this place, looked up from the
+ *         innermost object outwards; null where none stands above. */
+function lookup(name, scope) {
+    for (let k = scope.length - 1; k >= 0; --k) {
+        const entry = scope[k].get(name);
+        if (entry !== null) return entry.node;
+    }
+    return null;
+}
+
+/* RETURN: string, what a node holds, as a fault names it. */
+function kindText(node) {
+    if (node instanceof ObjectNode) return 'an object';
+    if (node instanceof ListNode)   return 'a list';
+    return { NoneType: 'nothing', bool: 'a boolean', int: 'an integer', float: 'a float', str: 'a string' }[node.py_type];
+}
+
+/* RETURN: [name | null, next] -- the key between '{' at 'i' and its '}'
+ *         (null: none stands there, fault recorded) and the index behind
+ *         the '}', the text's end where it never closes. */
+function nameAt(text, i, file, placeOf, fault_list) {
+    const end = text.indexOf('}', i + 1);
+    if (end < 0) {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
+                                       "'{' opens no name: '}' missing; a brace is written '{{'"));
+        return [null, text.length];
+    }
+    const name = text.slice(i + 1, end);
+    if (!name || tokenAt(name, 0) !== name || allIn(name, OPERATOR_SET)) {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
+                                       `'{${name}}' names no key: between the braces stands a key and nothing else`));
+        return [null, end + 1];
+    }
+    return [name, end + 1];
+}
+
+/* RETURN: ScalarNode, the string '$"..."' or '$"""..."""' spells, every
+ *         '{name}' replaced by the STRING the key 'name' holds above; null
+ *         where faulty (fault recorded). '{{' and '}}' are one brace. */
+function parseTemplate(cursor, position, file, fault_list, scope) {
+    const beginLine = cursor.i_line, beginCol = cursor.i_col;
+    const line      = cursor.line_list[beginLine];
+    cursor.skip(1);
+    let text, placeOf = () => position;
+    if (cursor.peek(1) === '"' && cursor.peek(2) === '"') {
+        text = parseTripleQuoted(cursor, file, fault_list);
+    } else {
+        const before = fault_list.length;
+        text = parseQuoted(cursor, file, fault_list);
+        if (text !== null && fault_list.length === before && cursor.i_line === beginLine
+            && cursor.i_col - beginCol - 3 === text.length)
+            placeOf = i => new Position(line.line, line.column_offset
+                                        + codePointLength(line.text.slice(0, beginCol + 2 + i)) + 1);
+    }
+    if (text === null) return null;
+    let out = '', faulty_f = false, i = 0;
+    while (i < text.length) {
+        const c = text[i];
+        if (c === '{' && text.startsWith('{{', i)) { out += '{'; i += 2; continue; }
+        if (c === '}' && text.startsWith('}}', i)) { out += '}'; i += 2; continue; }
+        if (c === '}') {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i), "a lone '}': a brace is written '}}'"));
+            faulty_f = true; i += 1; continue;
+        }
+        if (c !== '{') { out += c; i += 1; continue; }
+        const [name, next] = nameAt(text, i, file, placeOf, fault_list);
+        if (name === null) { faulty_f = true; i = next; continue; }
+        const node = lookup(name, scope);
+        if (node === null) {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
+                                           `'{${name}}': no key '${name}' stands above, in this file`));
+            faulty_f = true;
+        } else if (!(node instanceof ScalarNode) || node.py_type !== 'str') {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
+                                           `'{${name}}' holds ${kindText(node)}; a template fills in strings only`));
+            faulty_f = true;
+        } else {
+            out += node.value;
+        }
+        i = next;
+    }
+    return faulty_f ? null : new ScalarNode(out, position, 'str');
+}
+
+/* RETURN: ScalarNode, the INTEGER '!"..."' computes -- '+', '-', '*' and
+ *         parentheses over integer literals of any radix and '{name}' of
+ *         integer keys above, 64-bit signed at every step; null where faulty
+ *         (fault recorded). There is no division. */
+function parseDerived(cursor, position, file, fault_list, scope) {
+    const beginCol = cursor.i_col;
+    const line     = cursor.line_list[cursor.i_line];
+    const end      = cursor.text.indexOf('"', beginCol + 2);
+    if (end < 0) {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, 'unterminated expression'));
+        cursor.i_col = cursor.text.length;
+        return null;
+    }
+    cursor.i_col = end + 1;
+    const self = new Derived(cursor.text.slice(beginCol + 2, end), scope, file, fault_list,
+                             i => new Position(line.line, line.column_offset
+                                               + codePointLength(line.text.slice(0, beginCol + 2 + i)) + 1));
+    const value = self.result();
+    return value === null ? null : new ScalarNode(intOf(value), position, 'int');
+}
+
+class Derived {
+    /* The expression of '!"..."', read by recursive descent:
+     *     expression = term   { ("+" | "-") term }
+     *     term       = factor { "*" factor }
+     *     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer */
+    constructor(text, scope, file, fault_list, placeOf) {
+        this.text = text; this.i = 0; this.scope = scope; this.file = file;
+        this.fault_list = fault_list; this.placeOf = placeOf; this.faulty_f = false;
+    }
+
+    /* RETURN: BigInt, the value of the whole expression; null, faulty. */
+    result() {
+        this.blank();
+        if (this.i >= this.text.length) return this.fault(this.i, 'an expression is empty');
+        const value = this.expression();
+        if (value === null) return null;
+        this.blank();
+        if (this.i < this.text.length) return this.unexpected();
+        return value;
+    }
+
+    /* RETURN: null; the expression's first fault recorded. */
+    fault(i, message) {
+        if (!this.faulty_f)
+            this.fault_list.push(new ParseFault(E_ParseFault.SYNTAX, this.file, this.placeOf(i), message));
+        this.faulty_f = true;
+        return null;
+    }
+
+    /* RETURN: null; the character here has no place. */
+    unexpected() {
+        if (this.i >= this.text.length) return this.fault(this.i, 'the expression ends too early');
+        const c = String.fromCodePoint(this.text.codePointAt(this.i));
+        if (c === '/') return this.fault(this.i, "'/' does not exist here: there is no division");
+        return this.fault(this.i, `'${c}' has no place in an expression`);
+    }
+
+    /* RETURN: undefined. Skips blanks. */
+    blank() { while (this.i < this.text.length && (this.text[this.i] === ' ' || this.text[this.i] === '\t')) this.i += 1; }
+
+    /* RETURN: BigInt 'value' where it lies in 64-bit signed; null else. */
+    checked(i, value) {
+        if (value >= INT64_MIN && value <= INT64_MAX) return value;
+        return this.fault(i, `the expression leaves the 64-bit signed integers ${RANGE_TEXT}`);
+    }
+
+    /* RETURN: BigInt | null, a sum of terms. */
+    expression() {
+        let value = this.term();
+        while (value !== null) {
+            this.blank();
+            const c = this.text[this.i];
+            if (this.i >= this.text.length || (c !== '+' && c !== '-')) return value;
+            const i = this.i++;
+            const right = this.term();
+            if (right === null) return null;
+            value = this.checked(i, c === '+' ? value + right : value - right);
+        }
+        return null;
+    }
+
+    /* RETURN: BigInt | null, a product of factors. */
+    term() {
+        let value = this.factor();
+        while (value !== null) {
+            this.blank();
+            if (this.i >= this.text.length || this.text[this.i] !== '*') return value;
+            const i = this.i++;
+            const right = this.factor();
+            if (right === null) return null;
+            value = this.checked(i, value * right);
+        }
+        return null;
+    }
+
+    /* RETURN: BigInt | null, one factor. */
+    factor() {
+        this.blank();
+        if (this.i >= this.text.length) return this.unexpected();
+        const i = this.i, c = this.text[i];
+        if (c === '+' || c === '-') {
+            this.i += 1;
+            const value = this.factor();
+            if (value === null) return null;
+            return c === '+' ? value : this.checked(i, -value);
+        }
+        if (c === '(') {
+            this.i += 1;
+            const value = this.expression();
+            if (value === null) return null;
+            this.blank();
+            if (this.i >= this.text.length || this.text[this.i] !== ')') return this.fault(this.i, "'(' is not closed: ')' missing");
+            this.i += 1;
+            return value;
+        }
+        if (c === '{') {
+            const [name, next] = nameAt(this.text, i, this.file, this.placeOf, this.fault_list);
+            this.i = next;
+            if (name === null) { this.faulty_f = true; return null; }
+            const node = lookup(name, this.scope);
+            if (node === null) return this.fault(i, `'{${name}}': no key '${name}' stands above, in this file`);
+            if (!(node instanceof ScalarNode) || node.py_type !== 'int')
+                return this.fault(i, `'{${name}}' holds ${kindText(node)}; an expression computes with integers only`);
+            return BigInt(node.value);
+        }
+        let end = i;
+        while (end < this.text.length && /[A-Za-z0-9_.]/.test(this.text[end])) end += 1;
+        if (end === i) return this.unexpected();
+        const raw = this.text.slice(i, end);
+        this.i = end;
+        const value = number(raw);
+        if (value === NOT_A_TOKEN)          return this.fault(i, `'${raw}' is no integer`);
+        if (value instanceof OutOfRange)    return this.fault(i, value.message);
+        if (value[1] === 'float')           return this.fault(i, `'${raw}' is a float; an expression computes with integers only`);
+        return BigInt(value[0]);
     }
 }
 
@@ -474,7 +760,12 @@ function parseBare(cursor, position, file, fault_list, in_list_f) {
         //  The two must make ONE number: '- -1.5e3' does not (python hwut_hocon).
         if (after && number(after) !== NOT_A_TOKEN && number(raw + after) !== NOT_A_TOKEN) {
             cursor.i_col = blankEnd(text, cursor.i_col + 1) + after.length;
-            return scalarOf(number(raw + after), position);
+            const joined = number(raw + after);
+            if (joined instanceof OutOfRange) {
+                fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, joined.message));
+                return null;
+            }
+            return scalarOf(joined, position);
         }
     }
     if (raw.startsWith('${')) {
@@ -499,6 +790,10 @@ function parseBare(cursor, position, file, fault_list, in_list_f) {
     if (value === NOT_A_TOKEN) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
                                        `a string is written in double quotes: "${raw}"`));
+        return null;
+    }
+    if (value instanceof OutOfRange) {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, value.message));
         return null;
     }
     return scalarOf(value, position);
@@ -543,13 +838,20 @@ function number(raw) {
         const radix = RADIX_DB[prefix];
         const digitText = withoutHelper(body.slice(2), RADIX_DIGIT_DB[radix]);
         if (digitText === null) return NOT_A_TOKEN;
-        return [intOf(sign * BigInt(RADIX_PREFIX[radix] + digitText)), 'int'];
+        let pattern = BigInt(RADIX_PREFIX[radix] + digitText);
+        if (pattern >= UINT64_TOP) return new OutOfRange(`'${raw}' has more than 64 bits`);
+        if (pattern > INT64_MAX) pattern -= UINT64_TOP;                 // two's complement
+        return signed(raw, sign * pattern);
     }
     if (!DECIMAL_RE.test(raw)) return NOT_A_TOKEN;
     const text = raw.replace(/_/g, '');
-    if (/[.eE]/.test(text)) return [Number(text), 'float'];
+    if (/[.eE]/.test(text)) {
+        const value = Number(text);
+        if (!Number.isFinite(value)) return new OutOfRange(`'${raw}' lies beyond the range of a float`);
+        return [value, 'float'];
+    }
     const digits = text.replace(/^[-+]/, '');
-    return [intOf((text[0] === '-' ? -1n : 1n) * BigInt(digits)), 'int'];
+    return signed(raw, (text[0] === '-' ? -1n : 1n) * BigInt(digits));
 }
 
 /* RETURN: string, 'text' with every '_' removed; null, the text carries no
@@ -603,4 +905,4 @@ function skipBlank(cursor) {
 }
 
 module.exports = { parse, E_ParseFault, Position, ParseFault, SourceLine,
-                   ScalarNode, ListNode, Entry, ObjectNode, cleandoc };
+                   ScalarNode, ListNode, Entry, ObjectNode, cleandoc, asUnsigned64 };

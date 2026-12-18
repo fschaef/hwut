@@ -1,0 +1,57 @@
+
+--- names filled in, from the enclosing object outwards ---
+{ at 1:1
+  key 'root' at 1:1 ->
+    '/opt/gateway' (str) at 1:8
+  key 'caps' at 2:1 ->
+    { at 2:7
+      key 'log' at 3:5 ->
+        '/opt/gateway/log' (str) at 3:12
+      key 'deep' at 4:5 ->
+        '/opt/gateway/log/deep' (str) at 4:12
+    }
+  key 'plain' at 6:1 ->
+    '{root} stays as written' (str) at 6:9
+  key 'brace' at 7:1 ->
+    '{root} and }' (str) at 7:9
+  key 'esc' at 8:1 ->
+    '\t/opt/gateway\n' (str) at 8:9
+  key 'list' at 9:1 ->
+    [ at 9:9
+        '/opt/gateway/a' (str) at 9:10
+        '{root}' (str) at 9:23
+    ]
+}
+
+--- several lines: laid out first, then filled in ---
+{ at 1:1
+  key 'two' at 1:1 ->
+    'x\ny' (str) at 1:7
+  key 'doc' at 2:1 ->
+    'head x\ny\n  tail {ok}' (str) at 2:7
+}
+
+--- faults: each at its place ---
+{ at 1:1
+  key 'port' at 1:1 ->
+    8080 (int) at 1:8
+  key 'later' at 11:1 ->
+    'L' (str) at 11:9
+  key 'caps' at 13:1 ->
+    { at 13:7
+      key 'x' at 13:8 ->
+        1 (int) at 13:12
+    }
+}
+FAULT f.hocon:2:7: SYNTAX: '{a}': no key 'a' stands above, in this file
+FAULT f.hocon:3:7: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
+FAULT f.hocon:4:12: SYNTAX: '{port}' holds an integer; a template fills in strings only
+FAULT f.hocon:5:12: SYNTAX: a lone '}': a brace is written '}}'
+FAULT f.hocon:6:7: SYNTAX: '{ root }' names no key: between the braces stands a key and nothing else
+FAULT f.hocon:7:7: SYNTAX: '{' opens no name: '}' missing; a brace is written '{{'
+FAULT f.hocon:8:7: SYNTAX: '{}' names no key: between the braces stands a key and nothing else
+FAULT f.hocon:9:7: SYNTAX: '{-}' names no key: between the braces stands a key and nothing else
+FAULT f.hocon:10:1: SYNTAX: expected a key, found the template sign '$'
+FAULT f.hocon:12:7: SYNTAX: '{caps}': no key 'caps' stands above, in this file
+FAULT f.hocon:14:7: SYNTAX: '{caps}' holds an object; a template fills in strings only
+<hwut-end>

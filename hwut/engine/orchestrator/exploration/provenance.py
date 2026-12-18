@@ -35,12 +35,16 @@ class Provenance:
     where there is no place, which is what a declared default has.
     'shown' is the file as a reader is told it -- a conf above the test
     directory by its path from there; None where 'file' is that already.
+    'form' is the value as written where it was made from other keys
+    ('$"{root}/log"', '!"{base} + 0x10"'); None where it was written as
+    it is (intend/61 o-4: the value printed is the final one).
     """
     text: str
     file: str | None = None
     line: int | None = None
     column: int | None = None
     shown: str | None = None
+    form: str | None = None
 
     def __str__(self):
         """RETURN: str, the short form -- what stands in a comment."""
@@ -151,10 +155,12 @@ def _made(carrier, own_text, file, position_db, name, conf_file,
         return Provenance(text, conf_file,
                           position.line if position else None,
                           position.column if position else None,
-                          label if label != conf_file else None)
+                          label if label != conf_file else None,
+                          getattr(position, "form", None))
     return Provenance(own_text or "", file,
                       position.line if position else None,
-                      position.column if position else None)
+                      position.column if position else None,
+                      form=getattr(position, "form", None))
 
 
 def _name_list():

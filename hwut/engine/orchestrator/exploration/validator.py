@@ -23,7 +23,8 @@ import re
 from .fault         import Fault, E_FaultKind
 from ....auxiliary.hwut_hocon import (ScalarNode,
                                                       ListNode,
-                                                      ObjectNode)
+                                                      ObjectNode,
+                                                      key_place)
 from ...bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
 from ...compare.api import constraint_fault_of
 from ...              import platforms
@@ -669,13 +670,13 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
     key's place is recorded in it -- a value's provenance names a line."""
     key = entry.key
     if position_db is not None:
-        position_db[key] = entry.key_position
+        position_db[key] = key_place(entry)
         if isinstance(entry.node, ObjectNode) \
            and key in ("caps", "build", "deploy", "tolerance",
                        "diff_display_parameters"):
             for inner in entry.node.entry_list:
                 position_db["%s.%s" % (key, inner.key)] = \
-                                                    inner.key_position
+                                                    key_place(inner)
                 #  EACH CAP OF EACH PLATFORM'S BLOCK has its own place
                 #  (plan/50 PF-5): 'caps.platform.local.timeout_sec'.
                 if key == "caps" and inner.key == "platform" \
@@ -685,7 +686,7 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
                         for cap in block.node.entry_list:
                             position_db["caps.platform.%s.%s"
                                         % (block.key, cap.key)] = \
-                                                    cap.key_position
+                                                    key_place(cap)
             #  WHERE THE LAWS STAND, for a refusal judged after the fold
             #  ('explorer._constraint_module_refused'): the list's place,
             #  as this door names it.

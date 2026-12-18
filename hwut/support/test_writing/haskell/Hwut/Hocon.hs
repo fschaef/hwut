@@ -39,14 +39,16 @@ module Hwut.Hocon
     , keys
     , typeName
     , cleandoc
+    , asUnsigned64
     ) where
 
+import           Data.Bits           ((.&.))
 import           Control.Monad       (unless, when)
 import           Control.Monad.State (State, runState, gets, modify)
 import           Data.Array          (Array, listArray, (!))
 import           Data.Array.Unboxed  (UArray, bounds)
 import qualified Data.Array.Unboxed  as U
-import           Data.Char           (isSpace, digitToInt)
+import           Data.Char           (isSpace, digitToInt, isAlphaNum)
 import           Data.List           (find, isInfixOf, isPrefixOf, foldl')
 import qualified Data.Map.Strict     as Map
 import           Data.Ratio          ((%))
@@ -93,6 +95,47 @@ instance Show Value where
     show (Str s)   = strRepr s
 
 -- | RETURN: String, the name of the value's Python type.
+-- | RETURN: Maybe Integer, the UNSIGNED reading of a 64-bit integer -- its
+--           two's complement pattern, -1 reads 18446744073709551615
+--           (intend/61 o-6); Nothing where the value is no integer.
+asUnsigned64 :: Value -> Maybe Integer
+asUnsigned64 (Int n) = Just (n .&. (2 ^ (64 :: Int) - 1))
+asUnsigned64 _       = Nothing
+
+-- | EVERY INTEGER IS 64-BIT SIGNED (intend/61): a decimal is a VALUE in the
+--   range; hexadecimal, binary and octal are 64-BIT PATTERNS in two's
+--   complement (0xFFFF_FFFF_FFFF_FFFF is -1); a float beyond a double is a
+--   fault, never Infinity.
+int64Min, int64Max :: Integer
+int64Min = negate (2 ^ (63 :: Int))
+int64Max = 2 ^ (63 :: Int) - 1
+
+rangeText :: String
+rangeText = "(" ++ show int64Min ++ " .. " ++ show int64Max ++ ")"
+
+operatorSet, delimiterSet :: String
+operatorSet  = "+-*/!%&|^~<>="
+delimiterSet = ",:;[]{}()"
+
+-- | RETURN: Bool, the text is not empty and every character is in 'set'.
+allIn :: String -> String -> Bool
+allIn t set = not (null t) && all (`elem` set) t
+
+-- | RETURN: String, 'text' named as what it is where a key was expected.
+whatItIs :: String -> String
+whatItIs "$" = "the template sign '$'"
+whatItIs t
+    | allIn t operatorSet  = "the operator '" ++ t ++ "'"
+    | allIn t delimiterSet = "the delimiter '" ++ t ++ "'"
+    | otherwise            = "'" ++ t ++ "'"
+
+-- | RETURN: Either String Value, 'n' as an Int where it lies in 64-bit
+--           signed; Left the fault's message else.
+signed :: String -> Integer -> Either String Value
+signed raw n
+    | n >= int64Min && n <= int64Max = Right (Int n)
+    | otherwise = Left ("'" ++ raw ++ "' lies beyond the 64-bit signed integers " ++ rangeText)
+
 typeName :: Value -> String
 typeName Null      = "NoneType"
 typeName (Bool _)  = "bool"
@@ -130,6 +173,8 @@ data PState = PState
     , iCol      :: Int
     , faultsR   :: [ParseFault]     -- reversed
     , fileName  :: String
+    , scopeR    :: [[Entry]]        -- the objects around, innermost first:
+                                    -- where '$"..."' and '!"..."' look up
     }
 
 type P = State PState
@@ -220,7 +265,7 @@ parse sourceLines name = (document, reverse (faultsR final))
     start = PState
         { lineArray = listArray (0, n - 1) [ U.listArray (0, length (text l) - 1) (text l) | l <- sourceLines ]
         , infoArray = listArray (0, n - 1) sourceLines
-        , lineN = n, iLine = 0, iCol = 0, faultsR = [], fileName = name }
+        , lineN = n, iLine = 0, iCol = 0, faultsR = [], fileName = name, scopeR = [] }
     (document, final) = runState (parseBody Nothing) start
 
 -- | RETURN: P Node, the ObjectNode of the entries up to 'terminator' ('}',
@@ -229,10 +274,13 @@ parse sourceLines name = (document, reverse (faultsR final))
 parseBody :: Maybe Char -> P Node
 parseBody terminator = do
     at <- here
+    modify (\s -> s { scopeR = [] : scopeR s })
     entries <- loop []
+    modify (\s -> s { scopeR = drop 1 (scopeR s) })
     return (ObjectNode (reverse entries) at)
   where
     loop entries = do
+        modify (\s -> s { scopeR = entries : drop 1 (scopeR s) })
         skipBlank
         endF <- atEnd
         if endF
@@ -304,10 +352,10 @@ parseKey = do
     c <- peek 0
     if c == Just '"' then parseQuoted else do
         token <- gets iCol >>= tokenAt
-        if null token
+        if null token || token == "$" || allIn token operatorSet
             then do
                 p <- here
-                fault SYNTAX p ("expected a key, found '" ++ stripped c ++ "'")
+                fault SYNTAX p ("expected a key, found " ++ whatItIs (if null token then stripped c else token))
                 return Nothing
             else skip (length token) >> return (Just token)
 
@@ -330,6 +378,8 @@ parseValue inListF = do
     case c of
         Just '{' -> skip 1 >> Just <$> parseBody (Just '}')
         Just '[' -> skip 1 >> Just <$> parseList at
+        Just '$' | c1 == Just '"' -> parseTemplate at
+        Just '!' | c1 == Just '"' -> parseDerived at
         Just '"' | c1 == Just '"' && c2 == Just '"' -> fmap (\s -> ScalarNode (Str s) at) <$> parseTripleQuoted
         Just '"' -> fmap (\s -> ScalarNode (Str s) at) <$> parseQuoted
         Just '$' | c1 == Just '{' -> do
@@ -412,21 +462,31 @@ parseQuoted = do
     begin <- here
     t <- currentText
     i0 <- gets ((+ 1) . iCol)
+    lineAt <- gets (\s -> infoArray s ! iLine s)
     let n = size t
         at j = t U.! j
-        go i acc
-            | i >= n = Left i
+        go i acc bad
+            | i >= n = Left (i, bad)
             | otherwise = case at i of
-                '"'  -> Right (i + 1, reverse acc)
-                '\\' -> let escaped = if i + 1 < n then [at (i + 1)] else ""
-                        in go (i + 2) (reverse (resolve escaped) ++ acc)
-                c    -> go (i + 1) (c : acc)
-        resolve "n" = "\n"
-        resolve "t" = "\t"
+                '"'  -> Right (i + 1, reverse acc, bad)
+                '\\' | i + 1 >= n -> go (i + 2) acc bad
+                     | at (i + 1) `elem` "nt\"\\" -> go (i + 2) (resolve (at (i + 1)) : acc) bad
+                     | otherwise -> go (i + 2) acc ((i, at (i + 1)) : bad)
+                c    -> go (i + 1) (c : acc) bad
+        resolve 'n' = '\n'
+        resolve 't' = '\t'
         resolve e   = e
-    case go i0 [] of
-        Right (end, s) -> modify (\st -> st { iCol = end }) >> return (Just s)
-        Left end -> do
+        --  NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
+        report bad = mapM_ (\(i, e) -> fault SYNTAX (Position (lineNumber lineAt) (columnOffset lineAt + i + 1))
+                                         ("'\\" ++ [e] ++ "' is no escape; a backslash is written '\\\\'"))
+                           (reverse bad)
+    case go i0 [] [] of
+        Right (end, s, bad) -> do
+            report bad
+            modify (\st -> st { iCol = end })
+            return (if null bad then Just s else Nothing)
+        Left (end, bad) -> do
+            report bad
             fault SYNTAX begin "unterminated string"
             modify (\st -> st { iCol = end })
             return Nothing
@@ -450,7 +510,8 @@ parseBare at inListF = do
                 return (Just x)
             _ -> return Nothing
     case joined of
-        Just x -> return (Just (ScalarNode x at))
+        Just (Left m)  -> fault SYNTAX at m >> return Nothing
+        Just (Right x) -> return (Just (ScalarNode x at))
         Nothing
             | "${" `isPrefixOf` raw -> do
                 p <- here
@@ -466,7 +527,8 @@ parseBare at inListF = do
                         then fault SYNTAX at ("expected a value, found '" ++ stripped c ++ "'") >> return Nothing
                         else return (Just (ScalarNode Null at))
                     else case interpret cut of
-                        Just x  -> return (Just (ScalarNode x at))
+                        Just (Right x) -> return (Just (ScalarNode x at))
+                        Just (Left m)  -> fault SYNTAX at m >> return Nothing
                         Nothing -> do
                             fault SYNTAX at ("a string is written in double quotes: \"" ++ cut ++ "\"")
                             return Nothing
@@ -517,23 +579,31 @@ skipBlank = do
 -- | RETURN: Maybe Value, what the bare text says -- Null for the spellings
 --           of nothing, a Bool, a number; Nothing where it is an unquoted
 --           string, which this language has not.
-interpret :: String -> Maybe Value
+interpret :: String -> Maybe (Either String Value)
 interpret raw
-    | raw `elem` ["null", "nil", "none", "nihil"] = Just Null
-    | raw `elem` ["true", "yes"]                  = Just (Bool True)
-    | raw `elem` ["false", "no"]                  = Just (Bool False)
+    | raw `elem` ["null", "nil", "none", "nihil"] = Just (Right Null)
+    | raw `elem` ["true", "yes"]                  = Just (Right (Bool True))
+    | raw `elem` ["false", "no"]                  = Just (Right (Bool False))
     | otherwise                                   = number raw
 
--- | RETURN: Maybe Value, the Int or Float the text spells in whatever radix
---           -- '0x' '0b' '0o' '0r' (roman), or decimal -- '_' between digits
---           entering no value; Nothing where it spells no number.
-number :: String -> Maybe Value
+-- | RETURN: Maybe (Either String Value), Right the Int or Float the text
+--           spells in whatever radix -- '0x' '0b' '0o' '0r' (roman), or
+--           decimal -- '_' between digits entering no value; Left the
+--           fault's message where no value holds it (intend/61); Nothing
+--           where it spells no number.
+number :: String -> Maybe (Either String Value)
 number raw = case take 2 body of
-    p | p `elem` ["0r", "0R"] -> (\v -> Int (sign * v)) <$> roman (drop 2 body)
+    p | p `elem` ["0r", "0R"] -> (\v -> Right (Int (sign * v))) <$> roman (drop 2 body)
     p | Just radix <- lookup p radixList -> do
         digits <- withoutHelper (drop 2 body) (digitsOf radix)
-        return (Int (sign * foldl' (\acc c -> acc * radix + fromIntegral (digitToInt c)) 0 digits))
-    _ | decimalF raw -> Just (decimal (filter (/= '_') raw))
+        let pattern = foldl' (\acc c -> acc * radix + fromIntegral (digitToInt c)) 0 digits
+            top     = 2 ^ (64 :: Int)
+        return $ if pattern >= top then Left ("'" ++ raw ++ "' has more than 64 bits")
+                 else signed raw (sign * (if pattern > int64Max then pattern - top else pattern))
+    _ | decimalF raw -> Just (case decimal (filter (/= '_') raw) of
+                                 Float x | isInfinite x -> Left ("'" ++ raw ++ "' lies beyond the range of a float")
+                                 Int n                  -> signed raw n
+                                 v                      -> Right v)
       | otherwise    -> Nothing
   where
     (sign, body) = case raw of
@@ -618,6 +688,165 @@ decimal t
         | e >= 0              = fromRational (fromInteger (m * 10 ^ e))
         | otherwise           = fromRational (m % (10 ^ negate e))
       where digitN = length (show m)
+
+-- ----------------------------------------- '$"..."' and '!"..."' (intend/61)
+
+-- | RETURN: P (Maybe Node), the value of the key 'name' stated ABOVE this
+--           place, looked up from the innermost object outwards.
+lookupP :: P (String -> Maybe Node)
+lookupP = do
+    scope <- gets scopeR
+    return (\name -> case [ node e | entries <- scope, e <- entries, key e == name ] of
+                         (n : _) -> Just n
+                         []      -> Nothing)
+
+-- | RETURN: String, what a node holds, as a fault names it.
+kindText :: Node -> String
+kindText (ObjectNode _ _)       = "an object"
+kindText (ListNode _ _)         = "a list"
+kindText (ScalarNode Null _)    = "nothing"
+kindText (ScalarNode (Bool _) _) = "a boolean"
+kindText (ScalarNode (Int _) _)  = "an integer"
+kindText (ScalarNode (Float _) _) = "a float"
+kindText _                      = "a string"
+
+-- | RETURN: Either (Int, String) (String, Int), Right the key between '{' at
+--           'i' and its '}' with the index behind it; Left (index behind,
+--           fault) where none stands there -- the text's end where it never
+--           closes.
+nameAt :: String -> Int -> Either (Int, String) (String, Int)
+nameAt t i = case break (== '}') (drop (i + 1) t) of
+    (_, [])  -> Left (length t, "'{' opens no name: '}' missing; a brace is written '{{'")
+    (name, _)
+        | null name || not (all tokenChar name) || allIn name operatorSet ->
+            Left (i + 2 + length name, "'{" ++ name ++ "}' names no key: between the braces stands a key and nothing else")
+        | otherwise -> Right (name, i + 2 + length name)
+
+-- | RETURN: P (Maybe Node), the string '$"..."' or '$"""..."""' spells,
+--           every '{name}' replaced by the STRING the key 'name' holds
+--           above; Nothing where faulty (fault recorded). '{{' and '}}'
+--           are one brace.
+parseTemplate :: Position -> P (Maybe Node)
+parseTemplate at = do
+    beginLine <- gets iLine
+    beginCol  <- gets iCol
+    lineAt    <- gets (\s -> infoArray s ! beginLine)
+    before    <- gets (length . faultsR)
+    skip 1
+    c1 <- peek 1
+    c2 <- peek 2
+    let tripleF = c1 == Just '"' && c2 == Just '"'
+    read' <- if tripleF then parseTripleQuoted else parseQuoted
+    case read' of
+        Nothing -> return Nothing
+        Just t -> do
+            after  <- gets (length . faultsR)
+            sameF  <- gets (\s -> iLine s == beginLine && iCol s - beginCol - 3 == length t)
+            look   <- lookupP
+            let rawF = not tripleF && after == before && sameF
+                placeOf i = if rawF then Position (lineNumber lineAt) (columnOffset lineAt + beginCol + 3 + i) else at
+                go i acc bad
+                    | i >= length t = (reverse acc, reverse bad)
+                    | "{{" `isPrefixOf` rest = go (i + 2) ('{' : acc) bad
+                    | "}}" `isPrefixOf` rest = go (i + 2) ('}' : acc) bad
+                    | head rest == '}' = go (i + 1) acc ((i, "a lone '}': a brace is written '}}'") : bad)
+                    | head rest /= '{' = go (i + 1) (head rest : acc) bad
+                    | otherwise = case nameAt t i of
+                        Left (next, m) -> go next acc ((i, m) : bad)
+                        Right (name, next) -> case look name of
+                            Nothing -> go next acc ((i, "'{" ++ name ++ "}': no key '" ++ name ++ "' stands above, in this file") : bad)
+                            Just (ScalarNode (Str s) _) -> go next (reverse s ++ acc) bad
+                            Just other -> go next acc ((i, "'{" ++ name ++ "}' holds " ++ kindText other ++ "; a template fills in strings only") : bad)
+                  where rest = drop i t
+                (out, bad) = go 0 [] []
+            mapM_ (\(i, m) -> fault SYNTAX (placeOf i) m) bad
+            return (if null bad then Just (ScalarNode (Str out) at) else Nothing)
+
+-- | RETURN: P (Maybe Node), the INTEGER '!"..."' computes -- '+', '-', '*'
+--           and parentheses over integer literals of any radix and '{name}'
+--           of integer keys above, 64-bit signed at every step; Nothing
+--           where faulty (fault recorded). There is no division.
+parseDerived :: Position -> P (Maybe Node)
+parseDerived at = do
+    beginCol <- gets iCol
+    lineAt   <- gets (\s -> infoArray s ! iLine s)
+    rest     <- spanFrom (beginCol + 2) (const True)
+    case break (== '"') rest of
+        (_, []) -> do
+            fault SYNTAX at "unterminated expression"
+            t <- currentText
+            modify (\s -> s { iCol = size t })
+            return Nothing
+        (t, _) -> do
+            skip (2 + length t + 1)
+            look <- lookupP
+            let placeOf i = Position (lineNumber lineAt) (columnOffset lineAt + beginCol + 3 + i)
+            case evalDerived look t of
+                Right v       -> return (Just (ScalarNode (Int v) at))
+                Left (i, m)   -> fault SYNTAX (placeOf i) m >> return Nothing
+
+-- | RETURN: Either (Int, String) Integer, the value of the expression text,
+--           or its first fault with the index it stands at.
+--
+--     expression = term   { ("+" | "-") term }
+--     term       = factor { "*" factor }
+--     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
+evalDerived :: (String -> Maybe Node) -> String -> Either (Int, String) Integer
+evalDerived look t = do
+    let i0 = blank 0
+    when (i0 >= n) (Left (i0, "an expression is empty"))
+    (v, i1) <- expression i0
+    let i2 = blank i1
+    when (i2 < n) (Left (unexpected i2))
+    return v
+  where
+    n = length t
+    at i = t !! i
+    blank i | i < n && at i `elem` " \t" = blank (i + 1)
+            | otherwise                  = i
+    unexpected i
+        | i >= n      = (i, "the expression ends too early")
+        | at i == '/' = (i, "'/' does not exist here: there is no division")
+        | otherwise   = (i, "'" ++ [at i] ++ "' has no place in an expression")
+    checked i v | v >= int64Min && v <= int64Max = Right v
+                | otherwise = Left (i, "the expression leaves the 64-bit signed integers " ++ rangeText)
+    expression i = term i >>= uncurry sumOn
+    sumOn v i0 = let i = blank i0 in
+        if i < n && at i `elem` "+-"
+            then do (r, i1) <- term (i + 1)
+                    v1 <- checked i (if at i == '+' then v + r else v - r)
+                    sumOn v1 i1
+            else Right (v, i)
+    term i = factor i >>= uncurry productOn
+    productOn v i0 = let i = blank i0 in
+        if i < n && at i == '*'
+            then do (r, i1) <- factor (i + 1)
+                    v1 <- checked i (v * r)
+                    productOn v1 i1
+            else Right (v, i)
+    factor i0
+        | i >= n = Left (unexpected i)
+        | at i `elem` "+-" = do
+            (v, i1) <- factor (i + 1)
+            if at i == '+' then Right (v, i1) else (\w -> (w, i1)) <$> checked i (negate v)
+        | at i == '(' = do
+            (v, i1) <- expression (i + 1)
+            let i2 = blank i1
+            if i2 < n && at i2 == ')' then Right (v, i2 + 1) else Left (i2, "'(' is not closed: ')' missing")
+        | at i == '{' = case nameAt t i of
+            Left (_, m) -> Left (i, m)
+            Right (name, next) -> case look name of
+                Nothing -> Left (i, "'{" ++ name ++ "}': no key '" ++ name ++ "' stands above, in this file")
+                Just (ScalarNode (Int v) _) -> Right (v, next)
+                Just other -> Left (i, "'{" ++ name ++ "}' holds " ++ kindText other ++ "; an expression computes with integers only")
+        | otherwise =
+            let raw = takeWhile (\c -> isAlphaNum c || c `elem` "_.") (drop i t)
+            in if null raw then Left (unexpected i) else case number raw of
+                Nothing                -> Left (i, "'" ++ raw ++ "' is no integer")
+                Just (Left m)          -> Left (i, m)
+                Just (Right (Int v))   -> Right (v, i + length raw)
+                Just (Right _)         -> Left (i, "'" ++ raw ++ "' is a float; an expression computes with integers only")
+      where i = blank i0
 
 -- | RETURN: Maybe Integer, the number the strict roman numeral spells
 --           (1 to 3999: 'IIII' and 'VX' spell none); Nothing else.

@@ -1,0 +1,33 @@
+
+--- the four escapes ---
+{ at 1:1
+  key 'a' at 1:1 ->
+    'tab\there' (str) at 1:5
+  key 'b' at 2:1 ->
+    'line\nbreak' (str) at 2:5
+  key 'c' at 3:1 ->
+    'say "so"' (str) at 3:5
+  key 'd' at 4:1 ->
+    'back\\slash' (str) at 4:5
+  key 'e' at 5:1 ->
+    'C:\\temp' (str) at 5:5
+}
+
+--- no escape: a fault at the backslash, the string refused ---
+{ at 1:1
+  key 'e' at 5:1 ->
+    'survives' (str) at 5:5
+}
+FAULT f.hocon:1:8: SYNTAX: '\d' is no escape; a backslash is written '\\'
+FAULT f.hocon:2:7: SYNTAX: '\q' is no escape; a backslash is written '\\'
+FAULT f.hocon:3:6: SYNTAX: '\u' is no escape; a backslash is written '\\'
+FAULT f.hocon:4:10: SYNTAX: '\a' is no escape; a backslash is written '\\'
+FAULT f.hocon:4:17: SYNTAX: '\b' is no escape; a backslash is written '\\'
+
+--- in a key ---
+{ at 1:1
+  key 'c' at 2:1 ->
+    2 (int) at 2:5
+}
+FAULT f.hocon:1:3: SYNTAX: '\q' is no escape; a backslash is written '\\'
+<hwut-end>

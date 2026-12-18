@@ -4,6 +4,11 @@
 #     title      = "HOCON parser: subset (A), annotated tree"
 #     choices {
 #         comments  { features = ["test_writing_support.bash.hocon"] }
+#         derived   { features = ["test_writing_support.bash.hocon"] }
+#         escapes   { features = ["test_writing_support.bash.hocon"] }
+#         operators { features = ["test_writing_support.bash.hocon"] }
+#         range     { features = ["test_writing_support.bash.hocon"] }
+#         template  { features = ["test_writing_support.bash.hocon"] }
 #         faults    { features = ["test_writing_support.bash.hocon"] }
 #         fuzz      { features = ["test_writing_support.bash.hocon"] }
 #         numbers   { features = ["test_writing_support.bash.hocon"] }
@@ -240,11 +245,72 @@ test_positions() {
     run "offset: same text, region begins at line 40, 3 columns stripped" "$text" 39 3
 }
 
+test_range() {
+    run "decimal: the ends of 64-bit signed, and one beyond each" \
+$'a = 9223372036854775807\nb = -9223372036854775808\nc = - 9223372036854775808\nd = 9223372036854775808\ne = -9223372036854775809\n'
+    run "hexadecimal, binary, octal: a 64-bit pattern, two's complement" \
+$'a = 0xFFFF_FFFF_FFFF_FFFF\nb = 0x8000_0000_0000_0000\nc = 0x7FFF_FFFF_FFFF_FFFF\nd = - 0xFFFF_FFFF_FFFF_FFFF\ne = 0b1111111111111111111111111111111111111111111111111111111111111111\nf = 0o1777777777777777777777\ng = 0x1_0000_0000_0000_0000\nh = 0o2000000000000000000000\ni = -0x8000_0000_0000_0000\n'
+    run "float: beyond a double is a fault, never inf" \
+$'a = 1.7976931348623157e308\nb = 1e999\nc = -1e999\nd = 1e-999\n'
+    banner "the unsigned reading"
+    hocon_source_lines src $'a = -1\nb = 0x8000_0000_0000_0000\nc = 42\nd = 0\ne = 9223372036854775807\nf = 1.5\ng = true\nh = "7"\n'
+    hocon_parse doc src f.hocon
+    local child shown
+    for child in ${doc_children[${doc[root]}]}; do
+        hocon_value_repr doc "$child"; shown=$REPLY
+        if hocon_as_unsigned64 doc "$child"; then echo "    ${doc_key[child]}  $shown -> $REPLY"
+        else                                      echo "    ${doc_key[child]}  $shown -> None"
+        fi
+    done
+}
+
+test_escapes() {
+    run "the four escapes" \
+$'a = "tab\\there"\nb = "line\\nbreak"\nc = "say \\"so\\""\nd = "back\\\\slash"\ne = "C:\\\\temp"\n'
+    run "no escape: a fault at the backslash, the string refused" \
+$'a = "C:\\data"\nb = "x\\qy"\nc = "\\u00e9"\nd = "two \\a and \\b"\ne = "survives"\n'
+    run "in a key" \
+$'"a\\qb" = 1\nc = 2\n'
+}
+
+test_operators() {
+    run "operator signs are no key" \
+$'a = 5 - 1\nb = 5 - = 1\nc = 2 * 3\n+ = 1\n-- = 1\nd = 4\n'
+    run "a delimiter where a key stands" \
+$': 1\n= 2\ne = 5\n'
+    run "a key may hold such signs among others" \
+$'a-b = 1\nx+ = 2\n"-" = 3\n'
+}
+
+test_template() {
+    run "names filled in, from the enclosing object outwards" \
+$'root = "/opt/gateway"\ncaps {\n    log  = $"{root}/log"\n    deep = $"{log}/deep"\n}\nplain = "{root} stays as written"\nbrace = $"{{root}} and }}"\nesc   = $"\\t{root}\\n"\nlist  = [$"{root}/a", "{root}"]\n'
+    run "several lines: laid out first, then filled in" \
+$'two = "x\\ny"\ndoc = $"""\n    head {two}\n      tail {{ok}}\n    """\n'
+    run "faults: each at its place" \
+$'port = 8080\na = $"{a}"\nb = $"{nowhere}"\nc = $"port {port}"\nd = $"lone } brace"\ne = $"{ root }"\nf = $"{open"\ng = $"{}"\nh = $"{-}"\n$"k" = 1\nlater = "L"\ni = $"{caps}"\ncaps { x = 1 }\nj = $"{caps}"\n'
+}
+
+test_derived() {
+    run "computed from keys above" \
+$'vga_base  = 0x4000_1000\nadr_hsync = !"{vga_base} + 0x10"\nadr_vsync = !"{vga_base} + 0x14"\nstride    = !"{vga_base} + 4 * (2 + 1)"\nseconds   = !"5 * 60 * 60"\nnegative  = !"-(1 + 2) * - 0rIII"\npattern   = !"0xFFFF_FFFF_FFFF_FFFF + 2"\nlist      = [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]\n'
+    run "the ends of 64-bit signed: reached, and left" \
+$'max  = 9223372036854775807\na = !"{max}"\nb = !"{max} + 1"\nc = !"- {max} - 1"\nd = !"- {max} - 2"\ne = !"{max} * 2"\nf = !"- 0x8000_0000_0000_0000"\n'
+    run "faults: each at its place" \
+$'text = "x"\nflag = true\na = !"10 / 2"\nb = !"1.5 + 1"\nc = !"{text} + 1"\nd = !"{flag} + 1"\ne = !"{nowhere}"\nf = !""\ng = !"1 +"\nh = !"(1 + 2"\ni = !"1 2"\nj = !"0x"\nk = !"1 + 1\nl = 1\n'
+}
+
+
 declare -A choice_map=(
     [scalars]=test_scalars [numbers]=test_numbers [quoting]=test_quoting
     [structure]=test_structure [oneline]=test_oneline [comments]=test_comments
     [refused]=test_refused [triple]=test_triple [unclosed]=test_unclosed
     [fuzz]=test_fuzz [faults]=test_faults [positions]=test_positions
+    [range]=test_range
+    [escapes]=test_escapes
+    [operators]=test_operators
+    [template]=test_template
+    [derived]=test_derived
 )
 hwut_runner_new runner "HOCON parser: subset (A), annotated tree;" choice_map
 hwut_runner_run runner "$@"

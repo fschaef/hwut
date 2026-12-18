@@ -35,7 +35,9 @@ sub float_repr {
     return "nan"  if $x != $x;
     return "inf"  if $x ==  9**9**9;
     return "-inf" if $x == -9**9**9;
-    return ($x < 0 || 1 / $x < 0 ? "-0.0" : "0.0") if $x == 0;
+    #  ZERO'S SIGN is read from its text: '1 / $x' dies on a zero in Perl.
+    #  MEASURED before (2026-12-18): 'a = 1e-999' killed the test.
+    return (sprintf("%g", $x) =~ /^-/ ? "-0.0" : "0.0") if $x == 0;
     my $text;
     for my $precision (0 .. 16) {
         $text = sprintf("%.${precision}e", $x);

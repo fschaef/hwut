@@ -30,6 +30,7 @@
 (define-module (hwut hocon)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-9)
+  #:use-module (ice-9 control)
   #:export (make-source-line source-line? source-line-text source-line-line
             source-line-column-offset
             hocon-parse
@@ -39,7 +40,46 @@
             hocon-list-items hocon-scalar-value
             hocon-fault-kind hocon-fault-file hocon-fault-position hocon-fault-message
             hocon-position->string hocon-fault->string
-            hocon-cleandoc))
+            hocon-cleandoc hocon-as-unsigned64))
+
+;;  EVERY INTEGER IS 64-BIT SIGNED (intend/61): a decimal is a VALUE in the
+;;  range; hexadecimal, binary and octal are 64-BIT PATTERNS in two's
+;;  complement (0xFFFF_FFFF_FFFF_FFFF is -1); a float beyond a double is a
+;;  fault, never inf.
+(define int64-min (- (expt 2 63)))
+(define int64-max (- (expt 2 63) 1))
+(define range-text "(-9223372036854775808 .. 9223372036854775807)")
+(define operator-set "+-*/!%&|^~<>=")
+(define delimiter-set ",:;[]{}()")
+
+(define-record-type <out-of-range>
+  (out-of-range message)
+  out-of-range?
+  (message out-of-range-message))
+
+(define (hocon-as-unsigned64 value)
+  "RETURN: exact integer, the UNSIGNED reading of a 64-bit integer -- its
+two's complement pattern, -1 reads 18446744073709551615 (intend/61 o-6);
+#f where 'value' is no integer."
+  (and (exact-integer? value) (logand value #xFFFFFFFFFFFFFFFF)))
+
+(define (signed raw value)
+  "RETURN: (value), where 'value' lies in 64-bit signed; an out-of-range
+else."
+  (if (<= int64-min value int64-max)
+      (list value)
+      (out-of-range (string-append "'" raw "' lies beyond the 64-bit signed integers " range-text))))
+
+(define (all-in? text set)
+  "RETURN: #t where 'text' is not empty and every character is in 'set'."
+  (and (not (string-null? text)) (string-every (lambda (c) (string-index set c)) text)))
+
+(define (what-it-is text)
+  "RETURN: string, 'text' named as what it is where a key was expected."
+  (cond ((string=? text "$")             "the template sign '$'")
+        ((all-in? text operator-set)     (string-append "the operator '" text "'"))
+        ((all-in? text delimiter-set)    (string-append "the delimiter '" text "'"))
+        (else                            (string-append "'" text "'"))))
 
 ;;  --------------------------------------------------------------- the tree
 (define-record-type <source-line>
@@ -175,14 +215,19 @@ the order found, '() for a clean parse. 'line-list' are source lines,
 'file' names the file for the faults. Never raises on any text."
   (let* ((cursor    (make-cursor line-list))
          (fault-box (list '()))
-         (document  (parse-body cursor #f file fault-box)))
+         (document  (parse-body cursor #f file fault-box '())))
     (values document (reverse (car fault-box)))))
 
-(define (parse-body cursor terminator file fault-box)
+(define (parse-body cursor terminator file fault-box outer)
   "RETURN: object node, the entries up to 'terminator' (#\\} or #f for the
-end of the text)."
-  (let ((start (position cursor)))
+end of the text). 'outer' are the boxes of the objects around it, the
+innermost first -- each holds the entries read so far: where a name of
+'$\"...\"' or '!\"...\"' is looked up (intend/61)."
+  (let* ((start (position cursor))
+         (box   (list '()))
+         (scope (cons box outer)))
     (let loop ((entries '()))
+      (set-car! box entries)
       (skip-blank! cursor)
       (cond
        ((at-end? cursor)
@@ -197,9 +242,9 @@ end of the text)."
         (fault! fault-box 'SYNTAX file (position cursor) "unmatched '}'")
         (skip! cursor 1)
         (loop entries))
-       (else (loop (parse-entry cursor entries file fault-box)))))))
+       (else (loop (parse-entry cursor entries file fault-box scope)))))))
 
-(define (parse-entry cursor entries file fault-box)
+(define (parse-entry cursor entries file fault-box scope)
   "RETURN: list, 'entries' (newest first) with the one 'key = value' pair
 read here, where it was read and its key is new; 'entries' as it was else
 -- faults recover at the next line."
@@ -217,8 +262,8 @@ read here, where it was read and its key is new; 'entries' as it was else
       (skip-space! cursor)
       (let ((c (peek cursor)))
         (cond
-         ((memv c '(#\= #\:)) (skip! cursor 1) (skip-space! cursor) (value-of cursor key key-position entries file fault-box))
-         ((eqv? c #\{)        (value-of cursor key key-position entries file fault-box))
+         ((memv c '(#\= #\:)) (skip! cursor 1) (skip-space! cursor) (value-of cursor key key-position entries file fault-box scope))
+         ((eqv? c #\{)        (value-of cursor key key-position entries file fault-box scope))
          ((and (eqv? c #\+) (eqv? (peek cursor 1) #\=))
           (fault! fault-box 'REFUSED file (position cursor) "'+=' does not exist here")
           (skip-line! cursor)
@@ -229,10 +274,10 @@ read here, where it was read and its key is new; 'entries' as it was else
           (skip-line! cursor)
           entries)))))))
 
-(define (value-of cursor key key-position entries file fault-box)
+(define (value-of cursor key key-position entries file fault-box scope)
   "RETURN: list, 'entries' with (entry key key-position value) where a value
 is read here and 'key' is new; 'entries' else (a duplicate is a fault)."
-  (let ((node (parse-value cursor file fault-box #f)))
+  (let ((node (parse-value cursor file fault-box #f scope)))
     (cond
      ;;  The value parser has recovered already; a second skip would eat
      ;;  the NEXT line.
@@ -248,12 +293,13 @@ is read here and 'key' is new; 'entries' else (a duplicate is a fault)."
   (if (eqv? (peek cursor) #\")
       (parse-quoted cursor file fault-box)
       (let ((text (token-at (cursor-text cursor) (cursor-i-col cursor))))
-        (if (string-null? text)
+        (if (or (string-null? text) (string=? text "$") (all-in? text operator-set))
             (begin
               (fault! fault-box 'SYNTAX file (position cursor)
-                      (string-append "expected a key, found '"
-                                     (string-trim-both (char->text (peek cursor)) space-set)
-                                     "'"))
+                      (string-append "expected a key, found "
+                                     (what-it-is (if (string-null? text)
+                                                     (string-trim-both (char->text (peek cursor)) space-set)
+                                                     text))))
               #f)
             (begin (skip! cursor (string-length text)) text)))))
 
@@ -261,14 +307,16 @@ is read here and 'key' is new; 'entries' else (a duplicate is a fault)."
   "RETURN: string, the character 'c' as a text; '' for #f."
   (if c (string c) ""))
 
-(define (parse-value cursor file fault-box in-list?)
+(define (parse-value cursor file fault-box in-list? scope)
   "RETURN: node, the value here; #f, where nothing usable stands (fault
 recorded). 'in-list?' makes an empty value a fault rather than null."
   (skip-space! cursor)
   (let ((start (position cursor)) (c (peek cursor)))
     (cond
-     ((eqv? c #\{) (skip! cursor 1) (parse-body cursor #\} file fault-box))
-     ((eqv? c #\[) (skip! cursor 1) (parse-list cursor start file fault-box))
+     ((eqv? c #\{) (skip! cursor 1) (parse-body cursor #\} file fault-box scope))
+     ((eqv? c #\[) (skip! cursor 1) (parse-list cursor start file fault-box scope))
+     ((and (eqv? c #\$) (eqv? (peek cursor 1) #\")) (parse-template cursor start file fault-box scope))
+     ((and (eqv? c #\!) (eqv? (peek cursor 1) #\")) (parse-derived cursor start file fault-box scope))
      ((and (eqv? c #\") (eqv? (peek cursor 1) #\") (eqv? (peek cursor 2) #\"))
       (let ((value (parse-triple-quoted cursor file fault-box)))
         (and value `(scalar ,start ,value))))
@@ -283,7 +331,7 @@ recorded). 'in-list?' makes an empty value a fault rather than null."
       #f)
      (else (parse-bare cursor start file fault-box in-list?)))))
 
-(define (parse-list cursor start file fault-box)
+(define (parse-list cursor start file fault-box scope)
   "RETURN: list node, the items up to ']'."
   (let loop ((items '()))
     (skip-blank! cursor)
@@ -301,7 +349,7 @@ recorded). 'in-list?' makes an empty value a fault rather than null."
       `(list ,start ,@(reverse items)))
      (else
       (let* ((before (cons (cursor-i-line cursor) (cursor-i-col cursor)))
-             (item   (parse-value cursor file fault-box #t)))
+             (item   (parse-value cursor file fault-box #t scope)))
         ;;  NO VALUE READ AND NOTHING CONSUMED: step over the refused
         ;;  character, or the loop never ends.
         (when (and (not item)
@@ -343,8 +391,9 @@ three quotes stand before the text's end (fault recorded)."
 unterminated at its line's end (fault recorded)."
   (let* ((start (position cursor))
          (text  (cursor-text cursor))
-         (n     (string-length text)))
-    (let loop ((i (+ (cursor-i-col cursor) 1)) (pieces '()))
+         (n     (string-length text))
+         (line  (vector-ref (cursor-line-vector cursor) (cursor-i-line cursor))))
+    (let loop ((i (+ (cursor-i-col cursor) 1)) (pieces '()) (faulty? #f))
       (cond
        ((>= i n)
         (fault! fault-box 'SYNTAX file start "unterminated string")
@@ -352,18 +401,33 @@ unterminated at its line's end (fault recorded)."
         #f)
        ((char=? (string-ref text i) #\")
         (set-cursor-i-col! cursor (+ i 1))
-        (list->string (reverse pieces)))
+        (and (not faulty?) (list->string (reverse pieces))))
        ((char=? (string-ref text i) #\\)
         (if (< (+ i 1) n)
             (let ((e (string-ref text (+ i 1))))
-              (loop (+ i 2) (cons (case e ((#\n) #\newline) ((#\t) #\tab) (else e)) pieces)))
-            (loop (+ i 2) pieces)))
-       (else (loop (+ i 1) (cons (string-ref text i) pieces)))))))
+              (case e
+                ((#\n) (loop (+ i 2) (cons #\newline pieces) faulty?))
+                ((#\t) (loop (+ i 2) (cons #\tab pieces) faulty?))
+                ((#\" #\\) (loop (+ i 2) (cons e pieces) faulty?))
+                (else
+                 ;;  NO ESCAPE: '\\q', '\\u00e9', 'C:\\data' (intend/61 #1).
+                 (fault! fault-box 'SYNTAX file
+                         (cons (source-line-line line) (+ (source-line-column-offset line) i 1))
+                         (string-append "'\\" (string e) "' is no escape; a backslash is written '\\\\'"))
+                 (loop (+ i 2) pieces #t))))
+            (loop (+ i 2) pieces faulty?)))
+       (else (loop (+ i 1) (cons (string-ref text i) pieces) faulty?))))))
 
 (define (parse-bare cursor start file fault-box in-list?)
   "RETURN: scalar node, the bare token here: a boolean, a number or a
 spelling of nothing; #f, where it is none of those (fault recorded) -- a
 string value is written in double quotes."
+  (let ((node (parse-bare-token cursor start file fault-box in-list?)))
+    (and (not (eq? node 'refused)) node)))
+
+(define (parse-bare-token cursor start file fault-box in-list?)
+  "RETURN: as 'parse-bare'; 'refused where a joined sign spells a number no
+value holds (fault recorded)."
   (let* ((text (cursor-text cursor))
          (raw  (token-at text (cursor-i-col cursor))))
     (or
@@ -376,7 +440,10 @@ string value is written in double quotes."
                  (let ((joined (number-of (string-append raw after))))
                    (and joined
                         (begin (set-cursor-i-col! cursor (+ at (string-length after)))
-                               `(scalar ,start ,(car joined))))))))
+                               (if (out-of-range? joined)
+                                   (begin (fault! fault-box 'SYNTAX file start (out-of-range-message joined))
+                                          'refused)
+                                   `(scalar ,start ,(car joined)))))))))
      (cond
       ((string-prefix? "${" raw)
        (fault! fault-box 'REFUSED file (position cursor) "substitutions '${...}' do not exist here")
@@ -395,11 +462,193 @@ string value is written in double quotes."
                                         "'"))
                  #f)
                `(scalar ,start null)))            ; an empty value is null
-          ((interpret raw) => (lambda (value) `(scalar ,start ,(car value))))
+          ((interpret raw)
+           => (lambda (value)
+                (if (out-of-range? value)
+                    (begin (fault! fault-box 'SYNTAX file start (out-of-range-message value)) #f)
+                    `(scalar ,start ,(car value)))))
           (else
            (fault! fault-box 'SYNTAX file start
                    (string-append "a string is written in double quotes: \"" raw "\""))
            #f))))))))
+
+;;  ----------------------------------- '$"..."' and '!"..."' (intend/61)
+(define (lookup name scope)
+  "RETURN: node, the value of the key 'name' stated ABOVE this place, looked
+up from the innermost object outwards; #f where none stands above."
+  (and (pair? scope)
+       (let ((entry (find (lambda (e) (string=? (hocon-entry-key e) name)) (car (car scope)))))
+         (if entry (hocon-entry-node entry) (lookup name (cdr scope))))))
+
+(define (kind-text node)
+  "RETURN: string, what a node holds, as a fault names it."
+  (cond ((hocon-object? node) "an object")
+        ((hocon-list? node)   "a list")
+        (else (let ((v (hocon-scalar-value node)))
+                (cond ((eq? v 'null)       "nothing")
+                      ((boolean? v)        "a boolean")
+                      ((exact-integer? v)  "an integer")
+                      ((number? v)         "a float")
+                      (else                "a string"))))))
+
+(define (name-at text i place-of fault-box file)
+  "RETURN: (values name next): the key between '{' at 'i' and its '}' and
+the index behind the '}'; name #f where none stands there (fault
+recorded), 'next' the text's end where it never closes."
+  (let ((end (string-index text #\} (+ i 1))))
+    (if (not end)
+        (begin (fault! fault-box 'SYNTAX file (place-of i)
+                       "'{' opens no name: '}' missing; a brace is written '{{'")
+               (values #f (string-length text)))
+        (let ((name (substring text (+ i 1) end)))
+          (if (or (string-null? name) (not (string=? (token-at name 0) name)) (all-in? name operator-set))
+              (begin (fault! fault-box 'SYNTAX file (place-of i)
+                             (string-append "'{" name "}' names no key: between the braces stands a key and nothing else"))
+                     (values #f (+ end 1)))
+              (values name (+ end 1)))))))
+
+(define (parse-template cursor start file fault-box scope)
+  "RETURN: scalar node, the string '$\"...\"' or '$\"\"\"...\"\"\"' spells,
+every '{name}' replaced by the STRING the key 'name' holds above; #f where
+faulty (fault recorded). '{{' and '}}' are one brace."
+  (let* ((begin-line (cursor-i-line cursor))
+         (begin-col  (cursor-i-col cursor))
+         (line       (vector-ref (cursor-line-vector cursor) begin-line))
+         (before     (length (car fault-box))))
+    (skip! cursor 1)
+    (let* ((triple? (and (eqv? (peek cursor 1) #\") (eqv? (peek cursor 2) #\")))
+           (text    (if triple? (parse-triple-quoted cursor file fault-box) (parse-quoted cursor file fault-box)))
+           (raw?    (and text (not triple?) (= (length (car fault-box)) before)
+                         (= (cursor-i-line cursor) begin-line)
+                         (= (- (cursor-i-col cursor) begin-col 3) (string-length text))))
+           (place-of (lambda (i)
+                       (if raw?
+                           (cons (source-line-line line) (+ (source-line-column-offset line) begin-col 3 i))
+                           start))))
+      (and text
+           (let loop ((i 0) (out '()) (faulty? #f))
+             (cond
+              ((>= i (string-length text))
+               (and (not faulty?) `(scalar ,start ,(string-concatenate (reverse out)))))
+              ((string-prefix? "{{" (substring text i)) (loop (+ i 2) (cons "{" out) faulty?))
+              ((string-prefix? "}}" (substring text i)) (loop (+ i 2) (cons "}" out) faulty?))
+              ((char=? (string-ref text i) #\})
+               (fault! fault-box 'SYNTAX file (place-of i) "a lone '}': a brace is written '}}'")
+               (loop (+ i 1) out #t))
+              ((not (char=? (string-ref text i) #\{))
+               (loop (+ i 1) (cons (string (string-ref text i)) out) faulty?))
+              (else
+               (call-with-values (lambda () (name-at text i place-of fault-box file))
+                 (lambda (name next)
+                   (if (not name)
+                       (loop next out #t)
+                       (let ((node (lookup name scope)))
+                         (cond
+                          ((not node)
+                           (fault! fault-box 'SYNTAX file (place-of i)
+                                   (string-append "'{" name "}': no key '" name "' stands above, in this file"))
+                           (loop next out #t))
+                          ((and (hocon-scalar? node) (string? (hocon-scalar-value node)))
+                           (loop next (cons (hocon-scalar-value node) out) faulty?))
+                          (else
+                           (fault! fault-box 'SYNTAX file (place-of i)
+                                   (string-append "'{" name "}' holds " (kind-text node) "; a template fills in strings only"))
+                           (loop next out #t))))))))))))))
+
+(define (parse-derived cursor start file fault-box scope)
+  "RETURN: scalar node, the INTEGER '!\"...\"' computes -- '+', '-', '*' and
+parentheses over integer literals of any radix and '{name}' of integer keys
+above, 64-bit signed at every step; #f where faulty (fault recorded).
+There is no division."
+  (let* ((line-text (cursor-text cursor))
+         (begin-col (cursor-i-col cursor))
+         (line      (vector-ref (cursor-line-vector cursor) (cursor-i-line cursor)))
+         (end       (string-index line-text #\" (+ begin-col 2))))
+    (if (not end)
+        (begin (fault! fault-box 'SYNTAX file start "unterminated expression")
+               (set-cursor-i-col! cursor (string-length line-text))
+               #f)
+        (let* ((text     (substring line-text (+ begin-col 2) end))
+               (n        (string-length text))
+               (place-of (lambda (i) (cons (source-line-line line) (+ (source-line-column-offset line) begin-col 3 i))))
+               (i        0))
+          (set-cursor-i-col! cursor (+ end 1))
+          (let/ec fail
+           (let ()
+            (define (fault-at! at message)
+              (fault! fault-box 'SYNTAX file (place-of at) message)
+              (fail #f))
+            (define (blank!) (while (and (< i n) (memv (string-ref text i) '(#\space #\tab))) (set! i (+ i 1))))
+            (define (unexpected!)
+              (cond ((>= i n) (fault-at! i "the expression ends too early"))
+                    ((char=? (string-ref text i) #\/) (fault-at! i "'/' does not exist here: there is no division"))
+                    (else (fault-at! i (string-append "'" (string (string-ref text i)) "' has no place in an expression")))))
+            (define (checked at value)
+              (if (<= int64-min value int64-max)
+                  value
+                  (fault-at! at (string-append "the expression leaves the 64-bit signed integers " range-text))))
+            (define (factor)
+              (blank!)
+              (when (>= i n) (unexpected!))
+              (let ((at i) (c (string-ref text i)))
+                (cond
+                 ((memv c '(#\+ #\-))
+                  (set! i (+ i 1))
+                  (let ((value (factor))) (if (char=? c #\+) value (checked at (- value)))))
+                 ((char=? c #\()
+                  (set! i (+ i 1))
+                  (let ((value (expression)))
+                    (blank!)
+                    (unless (and (< i n) (char=? (string-ref text i) #\)))
+                      (fault-at! i "'(' is not closed: ')' missing"))
+                    (set! i (+ i 1))
+                    value))
+                 ((char=? c #\{)
+                  (call-with-values (lambda () (name-at text at place-of fault-box file))
+                    (lambda (name next)
+                      (set! i next)
+                      (unless name (fail #f))
+                      (let ((node (lookup name scope)))
+                        (cond
+                         ((not node) (fault-at! at (string-append "'{" name "}': no key '" name "' stands above, in this file")))
+                         ((and (hocon-scalar? node) (exact-integer? (hocon-scalar-value node))) (hocon-scalar-value node))
+                         (else (fault-at! at (string-append "'{" name "}' holds " (kind-text node)
+                                                            "; an expression computes with integers only"))))))))
+                 (else
+                  (let loop ((end at))
+                    (if (and (< end n) (let ((d (string-ref text end))) (or (char-alphabetic? d) (char-numeric? d) (memv d '(#\_ #\.)))))
+                        (loop (+ end 1))
+                        (begin
+                          (when (= end at) (unexpected!))
+                          (let* ((raw   (substring text at end))
+                                 (value (number-of raw)))
+                            (set! i end)
+                            (cond ((not value) (fault-at! at (string-append "'" raw "' is no integer")))
+                                  ((out-of-range? value) (fault-at! at (out-of-range-message value)))
+                                  ((not (exact-integer? (car value)))
+                                   (fault-at! at (string-append "'" raw "' is a float; an expression computes with integers only")))
+                                  (else (car value)))))))))))
+            (define (term)
+              (let loop ((value (factor)))
+                (blank!)
+                (if (and (< i n) (char=? (string-ref text i) #\*))
+                    (let ((at i)) (set! i (+ i 1)) (loop (checked at (* value (factor)))))
+                    value)))
+            (define (expression)
+              (let loop ((value (term)))
+                (blank!)
+                (if (and (< i n) (memv (string-ref text i) '(#\+ #\-)))
+                    (let ((at i) (sign (string-ref text i)))
+                      (set! i (+ i 1))
+                      (let ((right (term)))
+                        (loop (checked at (if (char=? sign #\+) (+ value right) (- value right))))))
+                    value)))
+            (blank!)
+            (when (>= i n) (fault-at! i "an expression is empty"))
+            (let ((value (expression)))
+              (blank!)
+              (when (< i n) (unexpected!))
+              `(scalar ,start ,value))))))))
 
 ;;  -------------------------------------------------------------- the values
 (define (interpret raw)
@@ -414,7 +663,8 @@ token -- an unquoted string, which this language has not."
 (define (number-of raw)
   "RETURN: (number), a one-element list of the number 'raw' spells --
 decimal, '0x' hexadecimal, '0b' binary, '0o' octal or '0r' strict roman,
-'_' between digits entering no value; #f, where it spells none."
+'_' between digits entering no value; an out-of-range, a number no value
+holds (intend/61); #f, where it spells none."
   (let* ((signed? (and (> (string-length raw) 0) (memv (string-ref raw 0) '(#\+ #\-))))
          (body    (if signed? (substring raw 1) raw))
          (sign    (if (and signed? (char=? (string-ref raw 0) #\-)) -1 1))
@@ -426,12 +676,21 @@ decimal, '0x' hexadecimal, '0b' binary, '0o' octal or '0r' strict roman,
      ((assoc prefix '(("0x" . 16) ("0X" . 16) ("0b" . 2) ("0B" . 2) ("0o" . 8) ("0O" . 8)))
       => (lambda (p)
            (let ((digits (without-helper (substring body 2) (cdr p))))
-             (and digits (list (* sign (string->number digits (cdr p))))))))
+             (and digits
+                  (let ((pattern (string->number digits (cdr p))))
+                    (cond ((>= pattern (expt 2 64))
+                           (out-of-range (string-append "'" raw "' has more than 64 bits")))
+                          ;;  A 64-BIT PATTERN, two's complement.
+                          ((> pattern int64-max) (signed raw (* sign (- pattern (expt 2 64)))))
+                          (else                  (signed raw (* sign pattern)))))))))
      ((decimal? raw)
       (let ((text (string-delete #\_ raw)))
         (if (string-any (lambda (c) (memv c '(#\. #\e #\E))) text)
-            (list (decimal->float text))
-            (list (string->number (if (string-prefix? "+" text) (substring text 1) text))))))
+            (let ((value (decimal->float text)))
+              (if (inf? value)
+                  (out-of-range (string-append "'" raw "' lies beyond the range of a float"))
+                  (list value)))
+            (signed raw (string->number (if (string-prefix? "+" text) (substring text 1) text))))))
      (else #f))))
 
 (define (without-helper text radix)

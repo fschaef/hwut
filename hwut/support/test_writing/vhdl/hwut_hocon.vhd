@@ -34,6 +34,9 @@
 -- A string of Python's str(fault) stands in 'text' -- a function cannot take
 -- a record holding an access value, so it is made when the fault is.
 -- _____________________________________________________________________________
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 use std.textio.all;
 use work.hwut_vhpi.all;
 use work.hwut_pytext.all;
@@ -91,6 +94,12 @@ package hwut_hocon is
     procedure free(variable node : inout HoconNodeAccess);
     procedure free(variable faults : inout HoconFaultVectorAccess);
     impure function cleandoc(text : string) return string;
+
+    -- THE UNSIGNED READING of an integer (intend/61 o-6): its 64-bit pattern
+    -- from the integer's text ('value' of a node whose 'type_name' is
+    -- "int"); -1 reads 2^64-1. 'to_decimal' writes such a vector in decimal.
+    function as_unsigned64(value_text : string) return unsigned;
+    function to_decimal(value : unsigned) return string;
 end package;
 
 package body hwut_hocon is
@@ -275,6 +284,39 @@ package body hwut_hocon is
         end loop;
         deallocate(faults);
     end procedure;
+
+    function as_unsigned64(value_text : string) return unsigned is
+        -- RETURN: the 64-bit two's complement pattern of the decimal
+        --         integer 'value_text', read unsigned.
+        variable result   : unsigned(63 downto 0) := (others => '0');
+        variable negative : boolean := false;
+    begin
+        for i in value_text'range loop
+            if value_text(i) = '-' then
+                negative := true;
+            elsif value_text(i) /= '+' then
+                result := resize(result * 10, 64)
+                          + to_unsigned(character'pos(value_text(i)) - character'pos(character'('0')), 64);
+            end if;
+        end loop;
+        if negative then result := (not result) + 1; end if;
+        return result;
+    end function;
+
+    function to_decimal(value : unsigned) return string is
+        -- RETURN: 'value' in decimal digits, no sign.
+        variable rest   : unsigned(value'length - 1 downto 0) := value;
+        variable digits : string(1 to 24);
+        variable k      : natural := digits'right + 1;
+    begin
+        loop
+            k := k - 1;
+            digits(k) := character'val(character'pos(character'('0')) + to_integer(rest mod 10));
+            rest := rest / 10;
+            exit when rest = 0;
+        end loop;
+        return digits(k to digits'right);
+    end function;
 
     impure function cleandoc(text : string) return string is
         -- RETURN: string, 'text' laid out as Python's 'inspect.cleandoc' lays

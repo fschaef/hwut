@@ -20,7 +20,11 @@
 ! A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
 ! triple quotes, laid out as 'inspect.cleandoc' lays it out. 'include',
 ! '${...}' and '+=' are refused by name. The fault messages are Python's,
-! character for character.
+! character for character. Every integer is 64-bit signed; hexadecimal, binary
+! and octal are 64-bit patterns (0xFFFF_FFFF_FFFF_FFFF is -1). '$"..."' fills
+! in the strings of keys above, '!"..."' computes an integer from them
+! (intend/61). 'as_unsigned64' is an integer's unsigned reading, as decimal
+! TEXT: Fortran has no unsigned 64-bit type (intend/61 o-6).
 !
 ! THE TREE IS AN ARENA: every node stands in ONE array, 'document%node', and
 ! a list or an object holds its children as POSITIONS in it ('child'). An
@@ -46,11 +50,14 @@ module hwut_hocon
     public :: parse, cleandoc, Position, ParseFault, SourceLine, HoconNode, HoconDocument
     public :: FAULT_SYNTAX, FAULT_REFUSED, SCALAR_NODE, LIST_NODE, OBJECT_NODE
     public :: VALUE_NULL, VALUE_BOOL, VALUE_INT, VALUE_FLOAT, VALUE_STR
+    public :: as_unsigned64
 
     integer, parameter :: FAULT_SYNTAX = 1, FAULT_REFUSED = 2
     integer, parameter :: SCALAR_NODE = 1, LIST_NODE = 2, OBJECT_NODE = 3
     integer, parameter :: VALUE_NULL = 0, VALUE_BOOL = 1, VALUE_INT = 2, VALUE_FLOAT = 3, VALUE_STR = 4
-    integer, parameter :: NOT_A_TOKEN = -1
+    integer, parameter :: NOT_A_TOKEN = -1, OUT_OF_RANGE = -2
+    character(*), parameter :: RANGE_TEXT = "(-9223372036854775808 .. 9223372036854775807)"
+    character(*), parameter :: OPERATOR_SET = "+-*/!%&|^~<>=", DELIMITER_SET = ",:;[]{}()" 
     character,    parameter :: NONE = achar(0)          ! beyond the last line
     character(*), parameter :: TRIPLE_QUOTE = '"""'
 
@@ -101,6 +108,13 @@ module hwut_hocon
         procedure :: keys => document_keys
     end type
 
+    type :: Derived                      ! the expression of '!"..."', read by recursive descent
+        character(:), allocatable :: text
+        integer                   :: i = 0
+        type(Position)            :: base, at
+        logical                   :: faulty_f = .false.
+    end type
+
     type :: Parser                       ! the cursor, and what the parse built
         type(SourceLine), allocatable :: line_list(:)
         integer                       :: line_n = 0, i_line = 1, i_col = 0     ! i_col: 0-based
@@ -109,11 +123,65 @@ module hwut_hocon
         type(ParseFault), allocatable :: fault(:)
         integer                       :: fault_n = 0, step_n = 0, step_max = 0
         logical                       :: hung_f = .false.
+        integer, allocatable          :: scope(:)    ! the objects around, outermost first
     end type
 
 contains
 
     ! ============================================================ the records
+    function as_unsigned64(value) result(text)
+        ! RETURN: the UNSIGNED reading of the 64-bit integer 'value' -- its
+        !         two's complement pattern -- in decimal digits: -1 reads
+        !         '18446744073709551615' (intend/61 o-6).
+        integer(int64), intent(in) :: value
+        character(:), allocatable  :: text
+        integer(int64)             :: half, q, r
+        if( value >= 0 ) then
+            text = str(value)
+            return
+        end if
+        !  u = 2 * half + bit; floor(u / 10) = half / 5, the rest below ten.
+        half = ishft(value, -1)
+        q    = half / 5
+        r    = 2 * (half - 5 * q) + iand(value, 1_int64)
+        text = str(q) // achar(iachar("0") + int(r))
+    end function
+
+    pure logical function all_in(text, set)
+        ! RETURN: .true. where 'text' is not empty and every character is in
+        !         'set'.
+        character(*), intent(in) :: text, set
+        all_in = len(text) > 0 .and. verify(text, set) == 0
+    end function
+
+    function what_it_is(text) result(shown_text)
+        ! RETURN: 'text' named as what it is where a key was expected.
+        character(*), intent(in)  :: text
+        character(:), allocatable :: shown_text
+        if( text == "$" .and. len(text) == 1 ) then
+            shown_text = "the template sign '$'"
+        else if( all_in(text, OPERATOR_SET) ) then
+            shown_text = "the operator '" // text // "'"
+        else if( all_in(text, DELIMITER_SET) ) then
+            shown_text = "the delimiter '" // text // "'"
+        else
+            shown_text = "'" // text // "'"
+        end if
+    end function
+
+    function range_message(raw, kind_of_range) result(message)
+        ! RETURN: the fault's message for a number 'raw' no value holds:
+        !         'kind_of_range' 1 beyond 64-bit signed, 2 more than 64
+        !         bits, 3 beyond a float.
+        character(*), intent(in)  :: raw
+        integer, intent(in)       :: kind_of_range
+        character(:), allocatable :: message
+        select case( kind_of_range )
+        case( 2 );    message = "'" // raw // "' has more than 64 bits"
+        case( 3 );    message = "'" // raw // "' lies beyond the range of a float"
+        case default; message = "'" // raw // "' lies beyond the 64-bit signed integers " // RANGE_TEXT
+        end select
+    end function
     function position_str(self) result(text)
         ! RETURN: 'line:column'.
         class(Position), intent(in) :: self
@@ -516,17 +584,19 @@ contains
         ok_f = .true.
     end function
 
-    integer function number(raw, i_value, f_value) result(kind)
+    integer function number(raw, i_value, f_value, why) result(kind)
         ! RETURN: VALUE_INT or VALUE_FLOAT, the number 'raw' spells in
         !         whatever radix it spells it ('_' enters no value), in
-        !         'i_value' or 'f_value'; NOT_A_TOKEN, it spells no number.
-        !         An integer beyond 64 bits saturates (Python's has none).
-        character(*), intent(in)    :: raw
-        integer(int64), intent(out) :: i_value
-        real(real64), intent(out)   :: f_value
-        character(:), allocatable   :: body, digits, set
-        integer(int64)              :: sign, d, radix
-        integer                     :: k, ios, v
+        !         'i_value' or 'f_value'; OUT_OF_RANGE, it spells one no value
+        !         holds -- 'why' says which end (see 'range_message');
+        !         NOT_A_TOKEN, it spells no number.
+        character(*), intent(in)       :: raw
+        integer(int64), intent(out)    :: i_value
+        real(real64), intent(out)      :: f_value
+        integer, intent(out), optional :: why
+        character(:), allocatable      :: body, digits, set
+        integer(int64)                 :: sign, d, radix
+        integer                        :: k, ios, v, bits, first, shift
         i_value = 0
         f_value = 0
         kind    = NOT_A_TOKEN
@@ -551,15 +621,33 @@ contains
                 case default;     radix = 8;  set = "01234567"
                 end select
                 if( .not. without_helper(body(3:), set, digits) ) return
+                !  MORE THAN 64 BITS: counted on the digits, leading zeros dropped.
+                first = verify(digits, "0")
+                shift = merge(4, merge(1, 3, radix == 2), radix == 16)
+                bits  = 0
+                if( first > 0 ) then
+                    d    = index("0123456789abcdef", achar(ior(iachar(digits(first:first)), 32))) - 1
+                    bits = (len(digits) - first) * shift + (64 - leadz(d))
+                end if
+                if( bits > 64 ) then
+                    kind = OUT_OF_RANGE
+                    if( present(why) ) why = 2
+                    return
+                end if
+                !  A 64-BIT PATTERN, two's complement: the bits are set, the
+                !  top one makes it negative.
                 do k = 1, len(digits)
                     d = index("0123456789abcdef", achar(ior(iachar(digits(k:k)), 32))) - 1   ! 'A' -> 'a'
-                    if( i_value > (huge(i_value) - d) / radix ) then
-                        i_value = huge(i_value)
-                    else
-                        i_value = i_value * radix + d
-                    end if
+                    i_value = ior(ishft(i_value, shift), d)
                 end do
-                i_value = sign * i_value
+                if( sign < 0 ) then
+                    if( i_value == -huge(i_value) - 1 ) then
+                        kind = OUT_OF_RANGE
+                        if( present(why) ) why = 1
+                        return
+                    end if
+                    i_value = -i_value
+                end if
                 kind    = VALUE_INT
                 return
             end select
@@ -567,12 +655,19 @@ contains
         if( .not. decimal_f(raw) ) return
         digits = replace_all(raw, "_", "")
         if( scan(digits, ".eE") > 0 ) then
-            read(digits, *, iostat = ios) f_value             ! too large: Infinity, as Python
+            read(digits, *, iostat = ios) f_value
             kind = VALUE_FLOAT
+            if( ios /= 0 .or. abs(f_value) > huge(f_value) ) then
+                kind = OUT_OF_RANGE
+                if( present(why) ) why = 3
+            end if
         else
             read(digits, *, iostat = ios) i_value
-            if( ios /= 0 ) i_value = sign * huge(i_value)
             kind = VALUE_INT
+            if( ios /= 0 ) then
+                kind = OUT_OF_RANGE
+                if( present(why) ) why = 1
+            end if
         end if
     end function
 
@@ -667,12 +762,14 @@ contains
         !         (fault recorded).
         type(Parser), intent(inout)            :: p
         character(:), allocatable, intent(out) :: value
-        type(Position)                         :: begin
+        type(Position)                         :: begin, at
         integer                                :: i
         character                              :: c, escaped
-        begin = here(p)
-        value = ""
-        i     = p%i_col + 1                     ! 0-based, past the opening quote
+        logical                                :: faulty_f
+        begin    = here(p)
+        value    = ""
+        faulty_f = .false.
+        i        = p%i_col + 1                  ! 0-based, past the opening quote
         do
             if( i >= len(p%text) ) then
                 call add_fault(p, FAULT_SYNTAX, begin, "unterminated string")
@@ -683,19 +780,24 @@ contains
             c = p%text(i + 1:i + 1)
             if( c == '"' ) then
                 p%i_col = i + 1
-                ok_f    = .true.
+                ok_f    = .not. faulty_f
                 return
             else if( c == "\" ) then
-                i = i + 1
-                if( i < len(p%text) ) then
-                    escaped = p%text(i + 1:i + 1)
+                if( i + 1 < len(p%text) ) then
+                    escaped = p%text(i + 2:i + 2)
                     select case( escaped )
-                    case( "n" );  value = value // NL
-                    case( "t" );  value = value // TAB
-                    case default; value = value // escaped
+                    case( "n" );       value = value // NL
+                    case( "t" );       value = value // TAB
+                    case( '"', "\" );  value = value // escaped
+                    case default
+                        ! NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
+                        at%line   = p%line_list(p%i_line)%line
+                        at%column = p%line_list(p%i_line)%column_offset + i + 1
+                        call add_fault(p, FAULT_SYNTAX, at, "'\" // escaped // "' is no escape; a backslash is written '\\'")
+                        faulty_f = .true.
                     end select
                 end if
-                i = i + 1
+                i = i + 2
             else
                 value = value // c
                 i     = i + 1
@@ -726,11 +828,16 @@ contains
         end if
         n = token_length(p%text, p%i_col)
         if( n == 0 ) then
-            call add_fault(p, FAULT_SYNTAX, here(p), "expected a key, found '" // shown(peek(p, 0)) // "'")
+            call add_fault(p, FAULT_SYNTAX, here(p), "expected a key, found " // what_it_is(shown(peek(p, 0))))
             ok_f = .false.
             return
         end if
         key  = p%text(p%i_col + 1:p%i_col + n)
+        if( all_in(key, OPERATOR_SET) .or. key == "$" ) then
+            call add_fault(p, FAULT_SYNTAX, here(p), "expected a key, found " // what_it_is(key))
+            ok_f = .false.
+            return
+        end if
         call skip(p, n)
         ok_f = .true.
     end function
@@ -746,7 +853,7 @@ contains
         character(:), allocatable   :: raw, after
         integer(int64)              :: i_value
         real(real64)                :: f_value
-        integer                     :: from, n, kind, cut
+        integer                     :: from, n, kind, cut, why
 
         n   = token_length(p%text, p%i_col)
         raw = p%text(min(p%i_col, len(p%text)) + 1:min(p%i_col, len(p%text)) + n)
@@ -761,9 +868,13 @@ contains
                 after = p%text(min(from, len(p%text)) + 1:min(from, len(p%text)) + n)
                 if( len(after) > 0 ) then
                     if( number(after, i_value, f_value) /= NOT_A_TOKEN ) then
-                        kind = number(raw // after, i_value, f_value)
+                        kind = number(raw // after, i_value, f_value, why)
                         if( kind /= NOT_A_TOKEN ) then
                             p%i_col = from + len(after)
+                            if( kind == OUT_OF_RANGE ) then
+                                call add_fault(p, FAULT_SYNTAX, at, range_message(raw // after, why))
+                                return
+                            end if
                             k = scalar(p, kind, at)
                             p%document%node(k)%i = i_value
                             p%document%node(k)%f = f_value
@@ -797,9 +908,13 @@ contains
             k = scalar(p, VALUE_BOOL, at)
             p%document%node(k)%b = raw == "true" .or. raw == "yes"
         case default
-            kind = number(raw, i_value, f_value)
+            kind = number(raw, i_value, f_value, why)
             if( kind == NOT_A_TOKEN ) then
                 call add_fault(p, FAULT_SYNTAX, at, 'a string is written in double quotes: "' // raw // '"')
+                return
+            end if
+            if( kind == OUT_OF_RANGE ) then
+                call add_fault(p, FAULT_SYNTAX, at, range_message(raw, why))
                 return
             end if
             k = scalar(p, kind, at)
@@ -807,6 +922,372 @@ contains
             p%document%node(k)%f = f_value
         end select
     end function
+
+    ! ============================================ '$"..."' and '!"..."' (intend/61)
+    integer function lookup(p, name) result(k)
+        ! RETURN: the position of the node of the key 'name' stated ABOVE this
+        !         place, looked up from the innermost object outwards; 0,
+        !         none stands above.
+        type(Parser), intent(in) :: p
+        character(*), intent(in) :: name
+        integer                  :: j
+        do j = size(p%scope), 1, -1
+            k = p%document%get(p%scope(j), name)
+            if( k /= 0 ) return
+        end do
+        k = 0
+    end function
+
+    function kind_text(node) result(text)
+        ! RETURN: what a node holds, as a fault names it.
+        type(HoconNode), intent(in) :: node
+        character(:), allocatable   :: text
+        if( node%kind == OBJECT_NODE ) then
+            text = "an object"
+        else if( node%kind == LIST_NODE ) then
+            text = "a list"
+        else
+            select case( node%value_kind )
+            case( VALUE_NULL );  text = "nothing"
+            case( VALUE_BOOL );  text = "a boolean"
+            case( VALUE_INT );   text = "an integer"
+            case( VALUE_FLOAT ); text = "a float"
+            case default;        text = "a string"
+            end select
+        end if
+    end function
+
+    function place_of(raw_f, base, at, i) result(where)
+        ! RETURN: the position of index 'i' (0-based) of a template's or an
+        !         expression's text: 'base' plus 'i' where 'raw_f', 'at' else.
+        logical, intent(in)        :: raw_f
+        type(Position), intent(in) :: base, at
+        integer, intent(in)        :: i
+        type(Position)             :: where
+        where = at
+        if( raw_f ) then
+            where%line   = base%line
+            where%column = base%column + i
+        end if
+    end function
+
+    logical function name_at(p, text, i, raw_f, base, at, name, next) result(ok_f)
+        ! RETURN: .true., 'name' is the key between '{' at index 'i' (0-based)
+        !         and its '}', 'next' the index behind it; .false., none
+        !         stands there (fault recorded) -- 'next' the text's end
+        !         where it never closes.
+        type(Parser), intent(inout)            :: p
+        character(*), intent(in)               :: text
+        integer, intent(in)                    :: i
+        logical, intent(in)                    :: raw_f
+        type(Position), intent(in)             :: base, at
+        character(:), allocatable, intent(out) :: name
+        integer, intent(out)                   :: next
+        integer                                :: e
+        ok_f = .false.
+        name = ""
+        e    = index(text(i + 2:), "}")
+        if( e == 0 ) then
+            call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
+                           "'{' opens no name: '}' missing; a brace is written '{{'")
+            next = len(text)
+            return
+        end if
+        name = text(i + 2:i + e)
+        next = i + e + 1
+        if( len(name) == 0 .or. token_length(name, 0) /= len(name) .or. all_in(name, OPERATOR_SET) ) then
+            call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
+                           "'{" // name // "}' names no key: between the braces stands a key and nothing else")
+            return
+        end if
+        ok_f = .true.
+    end function
+
+    integer function parse_template(p, at) result(k)
+        ! RETURN: the position of the string '$"..."' or '$' before three double quotes
+        !         spells, every '{name}' replaced by the STRING the key 'name'
+        !         holds above; 0 where faulty (fault recorded). '{{' and '}}'
+        !         are one brace.
+        type(Parser), intent(inout) :: p
+        type(Position), intent(in)  :: at
+        character(:), allocatable   :: text, out, name
+        integer                     :: begin_line, begin_col, before, i, next, node
+        logical                     :: ok_f, raw_f, triple_f, faulty_f
+        type(Position)              :: base
+        begin_line = p%i_line
+        begin_col  = p%i_col
+        before     = p%fault_n
+        k          = 0
+        call skip(p, 1)
+        triple_f = peek(p, 1) == '"' .and. peek(p, 2) == '"'
+        if( triple_f ) then
+            ok_f = parse_triple_quoted(p, text)
+        else
+            ok_f = parse_quoted(p, text)
+        end if
+        if( .not. ok_f ) return
+        raw_f = .not. triple_f .and. p%fault_n == before .and. p%i_line == begin_line &
+                .and. p%i_col - begin_col - 3 == len(text)
+        base%line   = p%line_list(begin_line)%line
+        base%column = p%line_list(begin_line)%column_offset + begin_col + 3
+        out      = ""
+        faulty_f = .false.
+        i        = 0
+        do while( i < len(text) )
+            if( text(i + 1:min(i + 2, len(text))) == "{{" ) then
+                out = out // "{"; i = i + 2; cycle
+            end if
+            if( text(i + 1:min(i + 2, len(text))) == "}}" ) then
+                out = out // "}"; i = i + 2; cycle
+            end if
+            if( text(i + 1:i + 1) == "}" ) then
+                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), "a lone '}': a brace is written '}}'")
+                faulty_f = .true.; i = i + 1; cycle
+            end if
+            if( text(i + 1:i + 1) /= "{" ) then
+                out = out // text(i + 1:i + 1); i = i + 1; cycle
+            end if
+            if( .not. name_at(p, text, i, raw_f, base, at, name, next) ) then
+                faulty_f = .true.; i = next; cycle
+            end if
+            node = lookup(p, name)
+            if( node == 0 ) then
+                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
+                               "'{" // name // "}': no key '" // name // "' stands above, in this file")
+                faulty_f = .true.
+            else if( p%document%node(node)%kind /= SCALAR_NODE .or. p%document%node(node)%value_kind /= VALUE_STR ) then
+                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), "'{" // name // "}' holds " &
+                               // kind_text(p%document%node(node)) // "; a template fills in strings only")
+                faulty_f = .true.
+            else
+                out = out // p%document%node(node)%s
+            end if
+            i = next
+        end do
+        if( faulty_f ) return
+        k = scalar(p, VALUE_STR, at)
+        p%document%node(k)%s = out
+    end function
+
+    integer function parse_derived(p, at) result(k)
+        ! RETURN: the position of the INTEGER '!"..."' computes -- '+', '-',
+        !         '*' and parentheses over integer literals of any radix and
+        !         '{name}' of integer keys above, 64-bit signed at every step;
+        !         0 where faulty (fault recorded). There is no division.
+        type(Parser), intent(inout) :: p
+        type(Position), intent(in)  :: at
+        type(Derived)               :: d
+        integer                     :: e
+        integer(int64)              :: value
+        k = 0
+        e = index(p%text(p%i_col + 3:), '"')
+        if( e == 0 ) then
+            call add_fault(p, FAULT_SYNTAX, at, "unterminated expression")
+            p%i_col = len(p%text)
+            return
+        end if
+        d%text        = p%text(p%i_col + 3:p%i_col + 2 + e - 1)
+        d%base%line   = p%line_list(p%i_line)%line
+        d%base%column = p%line_list(p%i_line)%column_offset + p%i_col + 3
+        d%at          = at
+        p%i_col       = p%i_col + 2 + e
+        call d_blank(d)
+        if( d%i >= len(d%text) ) then
+            call d_fault(p, d, d%i, "an expression is empty")
+            return
+        end if
+        call d_expression(p, d, value)
+        if( d%faulty_f ) return
+        call d_blank(d)
+        if( d%i < len(d%text) ) then
+            call d_unexpected(p, d)
+            return
+        end if
+        k = scalar(p, VALUE_INT, at)
+        p%document%node(k)%i = value
+    end function
+
+    subroutine d_fault(p, d, i, message)
+        ! RETURN: nothing; the expression's first fault recorded at index 'i'.
+        type(Parser), intent(inout)  :: p
+        type(Derived), intent(inout) :: d
+        integer, intent(in)          :: i
+        character(*), intent(in)     :: message
+        if( .not. d%faulty_f ) call add_fault(p, FAULT_SYNTAX, place_of(.true., d%base, d%at, i), message)
+        d%faulty_f = .true.
+    end subroutine
+
+    subroutine d_blank(d)
+        ! RETURN: nothing; blanks skipped.
+        type(Derived), intent(inout) :: d
+        do while( d%i < len(d%text) )
+            if( d%text(d%i + 1:d%i + 1) /= " " .and. d%text(d%i + 1:d%i + 1) /= TAB ) exit
+            d%i = d%i + 1
+        end do
+    end subroutine
+
+    subroutine d_unexpected(p, d)
+        ! RETURN: nothing; the fault that the character here has no place.
+        type(Parser), intent(inout)  :: p
+        type(Derived), intent(inout) :: d
+        if( d%i >= len(d%text) ) then
+            call d_fault(p, d, d%i, "the expression ends too early")
+        else if( d%text(d%i + 1:d%i + 1) == "/" ) then
+            call d_fault(p, d, d%i, "'/' does not exist here: there is no division")
+        else
+            call d_fault(p, d, d%i, "'" // d%text(d%i + 1:d%i + 1) // "' has no place in an expression")
+        end if
+    end subroutine
+
+    subroutine d_checked(p, d, at, overflow_f)
+        ! RETURN: nothing; where 'overflow_f', the fault that the step at
+        !         'at' left 64-bit signed.
+        type(Parser), intent(inout)  :: p
+        type(Derived), intent(inout) :: d
+        integer, intent(in)          :: at
+        logical, intent(in)          :: overflow_f
+        if( overflow_f ) call d_fault(p, d, at, "the expression leaves the 64-bit signed integers " // RANGE_TEXT)
+    end subroutine
+
+    recursive subroutine d_expression(p, d, value)
+        ! RETURN: nothing; 'value' a sum of terms (d%faulty_f where faulty).
+        type(Parser), intent(inout)  :: p
+        type(Derived), intent(inout) :: d
+        integer(int64), intent(out)  :: value
+        integer(int64)               :: right
+        integer                      :: at
+        character                    :: sign
+        call d_term(p, d, value)
+        do while( .not. d%faulty_f )
+            call d_blank(d)
+            if( d%i >= len(d%text) ) return
+            sign = d%text(d%i + 1:d%i + 1)
+            if( sign /= "+" .and. sign /= "-" ) return
+            at  = d%i
+            d%i = d%i + 1
+            call d_term(p, d, right)
+            if( d%faulty_f ) return
+            if( sign == "+" ) then
+                call d_checked(p, d, at, (right > 0 .and. value > huge(value) - right) &
+                                         .or. (right < 0 .and. value < -huge(value) - 1 - right))
+                if( .not. d%faulty_f ) value = value + right
+            else
+                call d_checked(p, d, at, (right < 0 .and. value > huge(value) + right) &
+                                         .or. (right > 0 .and. value < -huge(value) - 1 + right))
+                if( .not. d%faulty_f ) value = value - right
+            end if
+        end do
+    end subroutine
+
+    recursive subroutine d_term(p, d, value)
+        ! RETURN: nothing; 'value' a product of factors (d%faulty_f where
+        !         faulty).
+        type(Parser), intent(inout)  :: p
+        type(Derived), intent(inout) :: d
+        integer(int64), intent(out)  :: value
+        integer(int64)               :: right, lo
+        integer                      :: at
+        logical                      :: overflow_f
+        lo = -huge(value) - 1
+        call d_factor(p, d, value)
+        do while( .not. d%faulty_f )
+            call d_blank(d)
+            if( d%i >= len(d%text) ) return
+            if( d%text(d%i + 1:d%i + 1) /= "*" ) return
+            at  = d%i
+            d%i = d%i + 1
+            call d_factor(p, d, right)
+            if( d%faulty_f ) return
+            overflow_f = .false.
+            if( value > 0 ) then
+                if( right > 0 ) then
+                    overflow_f = value > huge(value) / right
+                else
+                    overflow_f = right < lo / value
+                end if
+            else if( value < 0 ) then
+                if( right > 0 ) then
+                    overflow_f = value < lo / right
+                else if( right < 0 ) then
+                    overflow_f = right < huge(value) / value
+                end if
+            end if
+            call d_checked(p, d, at, overflow_f)
+            if( .not. d%faulty_f ) value = value * right
+        end do
+    end subroutine
+
+    recursive subroutine d_factor(p, d, value)
+        ! RETURN: nothing; 'value' one factor (d%faulty_f where faulty).
+        type(Parser), intent(inout)  :: p
+        type(Derived), intent(inout) :: d
+        integer(int64), intent(out)  :: value
+        character(:), allocatable    :: name, raw
+        character                    :: c
+        integer                      :: at, next, node, kind, why, e
+        real(real64)                 :: f_value
+        value = 0
+        call d_blank(d)
+        if( d%i >= len(d%text) ) then
+            call d_unexpected(p, d)
+            return
+        end if
+        at = d%i
+        c  = d%text(at + 1:at + 1)
+        if( c == "+" .or. c == "-" ) then
+            d%i = d%i + 1
+            call d_factor(p, d, value)
+            if( d%faulty_f .or. c == "+" ) return
+            call d_checked(p, d, at, value == -huge(value) - 1)
+            if( .not. d%faulty_f ) value = -value
+        else if( c == "(" ) then
+            d%i = d%i + 1
+            call d_expression(p, d, value)
+            if( d%faulty_f ) return
+            call d_blank(d)
+            if( d%i >= len(d%text) ) then
+                call d_fault(p, d, d%i, "'(' is not closed: ')' missing")
+            else if( d%text(d%i + 1:d%i + 1) /= ")" ) then
+                call d_fault(p, d, d%i, "'(' is not closed: ')' missing")
+            else
+                d%i = d%i + 1
+            end if
+        else if( c == "{" ) then
+            if( .not. name_at(p, d%text, at, .true., d%base, d%at, name, next) ) then
+                d%i = next
+                d%faulty_f = .true.
+                return
+            end if
+            d%i  = next
+            node = lookup(p, name)
+            if( node == 0 ) then
+                call d_fault(p, d, at, "'{" // name // "}': no key '" // name // "' stands above, in this file")
+            else if( p%document%node(node)%kind /= SCALAR_NODE .or. p%document%node(node)%value_kind /= VALUE_INT ) then
+                call d_fault(p, d, at, "'{" // name // "}' holds " // kind_text(p%document%node(node)) &
+                                       // "; an expression computes with integers only")
+            else
+                value = p%document%node(node)%i
+            end if
+        else
+            e = at
+            do while( e < len(d%text) )
+                if( verify(d%text(e + 1:e + 1), "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.") /= 0 ) exit
+                e = e + 1
+            end do
+            if( e == at ) then
+                call d_unexpected(p, d)
+                return
+            end if
+            raw = d%text(at + 1:e)
+            d%i = e
+            kind = number(raw, value, f_value, why)
+            select case( kind )
+            case( NOT_A_TOKEN );  call d_fault(p, d, at, "'" // raw // "' is no integer")
+            case( OUT_OF_RANGE ); call d_fault(p, d, at, range_message(raw, why))
+            case( VALUE_FLOAT );  call d_fault(p, d, at, "'" // raw // "' is a float; an expression computes with integers only")
+            end select
+        end if
+    end subroutine
 
     recursive integer function parse_list(p, at) result(k)
         ! RETURN: the position of the list of the items up to ']'.
@@ -873,6 +1354,10 @@ contains
             if( .not. ok_f ) return
             k = scalar(p, VALUE_STR, at)
             p%document%node(k)%s = value
+        else if( c == "$" .and. peek(p, 1) == '"' ) then
+            k = parse_template(p, at)
+        else if( c == "!" .and. peek(p, 1) == '"' ) then
+            k = parse_derived(p, at)
         else if( c == "$" .and. peek(p, 1) == "{" ) then
             call add_fault(p, FAULT_REFUSED, at, "substitutions '${...}' do not exist here: a specification " &
                                                  // "refers to nothing outside its file")
@@ -941,16 +1426,19 @@ contains
         character, intent(in)       :: terminator
         character                   :: c
         k = new_node(p, OBJECT_NODE, here(p))
+        p%scope = [p%scope, k]
         do
             call skip_blank(p)
             if( at_end(p) ) then
                 if( terminator /= NONE ) &
                     call add_fault(p, FAULT_SYNTAX, here(p), "unterminated object: '" // terminator // "' missing")
+                p%scope = p%scope(:size(p%scope) - 1)
                 return
             end if
             c = peek(p, 0)
             if( terminator /= NONE .and. c == terminator ) then
                 call skip(p, 1)
+                p%scope = p%scope(:size(p%scope) - 1)
                 return
             end if
             if( c == "}" ) then
@@ -986,7 +1474,7 @@ contains
             n = n + len(line_list(i)%text) + 1
         end do
         p%step_max = 16 * n + 64
-        allocate(p%document%node(16), p%fault(8))
+        allocate(p%document%node(16), p%fault(8), p%scope(0))
         p%document%root = parse_body(p, NONE)
         document   = p%document
         fault_list = p%fault(1:p%fault_n)

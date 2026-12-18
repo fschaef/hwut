@@ -3,6 +3,11 @@
 --     build      { framework = "make", target = "%.exe" }
 --     choices {
 --         comments  { features = ["test_writing_support.vhdl.hocon"] }
+--         derived   { features = ["test_writing_support.vhdl.hocon"] }
+--         escapes   { features = ["test_writing_support.vhdl.hocon"] }
+--         operators { features = ["test_writing_support.vhdl.hocon"] }
+--         range     { features = ["test_writing_support.vhdl.hocon"] }
+--         template  { features = ["test_writing_support.vhdl.hocon"] }
 --         faults    { features = ["test_writing_support.vhdl.hocon"] }
 --         fuzz      { features = ["test_writing_support.vhdl.hocon"] }
 --         numbers   { features = ["test_writing_support.vhdl.hocon"] }
@@ -253,6 +258,168 @@ architecture test of test_hwut_hocon is
         for k in alphabet'range loop deallocate(alphabet(k)); end loop;
     end procedure;
 
+    procedure run_range is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("decimal: the ends of 64-bit signed, and one beyond each",
+            "a = 9223372036854775807" & LF &
+            "b = -9223372036854775808" & LF &
+            "c = - 9223372036854775808" & LF &
+            "d = 9223372036854775808" & LF &
+            "e = -9223372036854775809" & LF);
+        run("hexadecimal, binary, octal: a 64-bit pattern, two's complement",
+            "a = 0xFFFF_FFFF_FFFF_FFFF" & LF &
+            "b = 0x8000_0000_0000_0000" & LF &
+            "c = 0x7FFF_FFFF_FFFF_FFFF" & LF &
+            "d = - 0xFFFF_FFFF_FFFF_FFFF" & LF &
+            "e = 0b1111111111111111111111111111111111111111111111111111111111111111" & LF &
+            "f = 0o1777777777777777777777" & LF &
+            "g = 0x1_0000_0000_0000_0000" & LF &
+            "h = 0o2000000000000000000000" & LF &
+            "i = -0x8000_0000_0000_0000" & LF);
+        run("float: beyond a double is a fault, never inf",
+            "a = 1.7976931348623157e308" & LF &
+            "b = 1e999" & LF &
+            "c = -1e999" & LF &
+            "d = 1e-999" & LF);
+        banner("the unsigned reading");
+        parse("a = -1" & LF &
+              "b = 0x8000_0000_0000_0000" & LF &
+              "c = 42" & LF &
+              "d = 0" & LF &
+              "e = 9223372036854775807" & LF &
+              "f = 1.5" & LF &
+              "g = true" & LF &
+              "h = " & Q & "7" & Q & LF & LF, "f.hocon", document, faults);
+        for i in document.entry'range loop
+            if document.entry(i).node.type_name.all = "int" then
+                print("    " & document.entry(i).key.all & "  " & document.entry(i).node.value_repr.all & " -> "
+                      & to_decimal(as_unsigned64(document.entry(i).node.value.all)));
+            else
+                print("    " & document.entry(i).key.all & "  " & document.entry(i).node.value_repr.all & " -> None");
+            end if;
+        end loop;
+        free(document); free(faults);
+    end procedure;
+
+    procedure run_escapes is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("the four escapes",
+            "a = " & Q & "tab\there" & Q & LF &
+            "b = " & Q & "line\nbreak" & Q & LF &
+            "c = " & Q & "say \" & Q & "so\" & Q & Q & LF &
+            "d = " & Q & "back\\slash" & Q & LF &
+            "e = " & Q & "C:\\temp" & Q & LF);
+        run("no escape: a fault at the backslash, the string refused",
+            "a = " & Q & "C:\data" & Q & LF &
+            "b = " & Q & "x\qy" & Q & LF &
+            "c = " & Q & "\u00e9" & Q & LF &
+            "d = " & Q & "two \a and \b" & Q & LF &
+            "e = " & Q & "survives" & Q & LF);
+        run("in a key",
+            Q & "a\qb" & Q & " = 1" & LF &
+            "c = 2" & LF);
+    end procedure;
+
+    procedure run_operators is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("operator signs are no key",
+            "a = 5 - 1" & LF &
+            "b = 5 - = 1" & LF &
+            "c = 2 * 3" & LF &
+            "+ = 1" & LF &
+            "-- = 1" & LF &
+            "d = 4" & LF);
+        run("a delimiter where a key stands",
+            ": 1" & LF &
+            "= 2" & LF &
+            "e = 5" & LF);
+        run("a key may hold such signs among others",
+            "a-b = 1" & LF &
+            "x+ = 2" & LF &
+            Q & "-" & Q & " = 3" & LF);
+    end procedure;
+
+    procedure run_template is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("names filled in, from the enclosing object outwards",
+            "root = " & Q & "/opt/gateway" & Q & LF &
+            "caps {" & LF &
+            "    log  = $" & Q & "{root}/log" & Q & LF &
+            "    deep = $" & Q & "{log}/deep" & Q & LF &
+            "}" & LF &
+            "plain = " & Q & "{root} stays as written" & Q & LF &
+            "brace = $" & Q & "{{root}} and }}" & Q & LF &
+            "esc   = $" & Q & "\t{root}\n" & Q & LF &
+            "list  = [$" & Q & "{root}/a" & Q & ", " & Q & "{root}" & Q & "]" & LF);
+        run("several lines: laid out first, then filled in",
+            "two = " & Q & "x\ny" & Q & LF &
+            "doc = $" & Q & Q & Q & LF &
+            "    head {two}" & LF &
+            "      tail {{ok}}" & LF &
+            "    " & Q & Q & Q & LF);
+        run("faults: each at its place",
+            "port = 8080" & LF &
+            "a = $" & Q & "{a}" & Q & LF &
+            "b = $" & Q & "{nowhere}" & Q & LF &
+            "c = $" & Q & "port {port}" & Q & LF &
+            "d = $" & Q & "lone } brace" & Q & LF &
+            "e = $" & Q & "{ root }" & Q & LF &
+            "f = $" & Q & "{open" & Q & LF &
+            "g = $" & Q & "{}" & Q & LF &
+            "h = $" & Q & "{-}" & Q & LF &
+            "$" & Q & "k" & Q & " = 1" & LF &
+            "later = " & Q & "L" & Q & LF &
+            "i = $" & Q & "{caps}" & Q & LF &
+            "caps { x = 1 }" & LF &
+            "j = $" & Q & "{caps}" & Q & LF);
+    end procedure;
+
+    procedure run_derived is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("computed from keys above",
+            "vga_base  = 0x4000_1000" & LF &
+            "adr_hsync = !" & Q & "{vga_base} + 0x10" & Q & LF &
+            "adr_vsync = !" & Q & "{vga_base} + 0x14" & Q & LF &
+            "stride    = !" & Q & "{vga_base} + 4 * (2 + 1)" & Q & LF &
+            "seconds   = !" & Q & "5 * 60 * 60" & Q & LF &
+            "negative  = !" & Q & "-(1 + 2) * - 0rIII" & Q & LF &
+            "pattern   = !" & Q & "0xFFFF_FFFF_FFFF_FFFF + 2" & Q & LF &
+            "list      = [!" & Q & "1 + 1" & Q & ", !" & Q & "{adr_vsync} - {adr_hsync}" & Q & "]" & LF);
+        run("the ends of 64-bit signed: reached, and left",
+            "max  = 9223372036854775807" & LF &
+            "a = !" & Q & "{max}" & Q & LF &
+            "b = !" & Q & "{max} + 1" & Q & LF &
+            "c = !" & Q & "- {max} - 1" & Q & LF &
+            "d = !" & Q & "- {max} - 2" & Q & LF &
+            "e = !" & Q & "{max} * 2" & Q & LF &
+            "f = !" & Q & "- 0x8000_0000_0000_0000" & Q & LF);
+        run("faults: each at its place",
+            "text = " & Q & "x" & Q & LF &
+            "flag = true" & LF &
+            "a = !" & Q & "10 / 2" & Q & LF &
+            "b = !" & Q & "1.5 + 1" & Q & LF &
+            "c = !" & Q & "{text} + 1" & Q & LF &
+            "d = !" & Q & "{flag} + 1" & Q & LF &
+            "e = !" & Q & "{nowhere}" & Q & LF &
+            "f = !" & Q & Q & LF &
+            "g = !" & Q & "1 +" & Q & LF &
+            "h = !" & Q & "(1 + 2" & Q & LF &
+            "i = !" & Q & "1 2" & Q & LF &
+            "j = !" & Q & "0x" & Q & LF &
+            "k = !" & Q & "1 + 1" & LF &
+            "l = 1" & LF);
+    end procedure;
+
     procedure run_fuzz is
         variable stream      : DeterministicStream;
         variable text        : line;
@@ -290,6 +457,8 @@ begin
         runner.add("scalars"); runner.add("numbers"); runner.add("quoting"); runner.add("structure");
         runner.add("oneline"); runner.add("comments"); runner.add("refused"); runner.add("triple");
         runner.add("unclosed"); runner.add("fuzz"); runner.add("faults"); runner.add("positions");
+        runner.add("range"); runner.add("escapes"); runner.add("operators"); runner.add("template");
+        runner.add("derived");
         while runner.dispatch loop
             if    runner.choice = "scalars"   then run_scalars;
             elsif runner.choice = "numbers"   then run_numbers;
@@ -303,6 +472,11 @@ begin
             elsif runner.choice = "fuzz"      then run_fuzz;
             elsif runner.choice = "faults"    then run_faults;
             elsif runner.choice = "positions" then run_positions;
+            elsif runner.choice = "range"     then run_range;
+            elsif runner.choice = "escapes"   then run_escapes;
+            elsif runner.choice = "operators" then run_operators;
+            elsif runner.choice = "template"  then run_template;
+            elsif runner.choice = "derived"   then run_derived;
             end if;
             runner.choice_done;
         end loop;

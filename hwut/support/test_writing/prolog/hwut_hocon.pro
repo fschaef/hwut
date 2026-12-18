@@ -37,7 +37,8 @@
             hocon_keys/2,               % +ObjectNode, -Keys
             hocon_position_text/2,      % +Position, -String
             hocon_fault_text/2,         % +Fault, -String
-            hocon_type_name/2           % +Value, -PythonTypeName
+            hocon_type_name/2,          % +Value, -PythonTypeName
+            hocon_as_unsigned64/2       % +Value, -Unsigned
           ]).
 :- encoding(utf8).
 :- use_module(library(lists)).
@@ -63,7 +64,34 @@ hocon_lines(Text, LineOffset, ColumnOffset, Lines) :-
 %           fails.
 hocon_parse(Lines, File, Document, Faults) :-
     context(Lines, File, Ctx, Codes),
-    phrase(body(none, Ctx, Document, Faults, []), Codes, _).
+    phrase(body(none, Ctx, [], Document, Faults, []), Codes, _).
+
+%   hocon_as_unsigned64(+Value, -Unsigned) is semidet: the UNSIGNED reading
+%   of a 64-bit integer -- its two's complement pattern, -1 reads
+%   18446744073709551615 (intend/61 o-6); fails where Value is no integer.
+hocon_as_unsigned64(V, U) :- integer(V), U is V /\ 0xFFFFFFFFFFFFFFFF.
+
+/* EVERY INTEGER IS 64-BIT SIGNED (intend/61): a decimal is a VALUE in the
+   range; hexadecimal, binary and octal are 64-BIT PATTERNS in two's
+   complement (0xFFFF_FFFF_FFFF_FFFF is -1); a float beyond a double is a
+   fault, never inf. A number no value holds is 'range(Message)'.        */
+int64_min(-9223372036854775808).
+int64_max(9223372036854775807).
+range_text("(-9223372036854775808 .. 9223372036854775807)").
+
+signed_value(Raw, V0, V) :-
+    int64_min(Lo), int64_max(Hi),
+    (   V0 >= Lo, V0 =< Hi -> V = V0
+    ;   range_text(T), format(string(M), "'~s' lies beyond the 64-bit signed integers ~w", [Raw, T]),
+        V = range(M)
+    ).
+
+all_in(Cs, Set) :- Cs \== [], forall(member(C, Cs), memberchk(C, Set)).
+
+what_it_is(`$`, "the template sign '$'") :- !.
+what_it_is(Cs, T) :- all_in(Cs, `+-*/!%&|^~<>=`), !, format(string(T), "the operator '~s'", [Cs]).
+what_it_is(Cs, T) :- all_in(Cs, `,:;[]{}()`), !, format(string(T), "the delimiter '~s'", [Cs]).
+what_it_is(Cs, T) :- format(string(T), "'~s'", [Cs]).
 
 %!  hocon_get(+ObjectNode, +Key, -Entry) is semidet.
 %
@@ -187,10 +215,12 @@ found_text(T) --> peek(C), { C == end -> T = "" ; code_type(C, space) -> T = "" 
 %   body(+Terminator, +Ctx, -ObjectNode, F0, F)//
 %   RETURN: the entries up to
 %           'Terminator' ('}', or none for the end of the text).
-body(Term, Ctx, object_node(P, Entries), F0, F) -->
-    position(Ctx, P), body_loop(Term, Ctx, [], Entries, F0, F).
+%   'Outer' are the entries read so far of the objects around, the
+%   innermost first: where a name of '$"..."' or '!"..."' is looked up.
+body(Term, Ctx, Outer, object_node(P, Entries), F0, F) -->
+    position(Ctx, P), body_loop(Term, Ctx, Outer, [], Entries, F0, F).
 
-body_loop(Term, Ctx, Acc, Entries, F0, F) -->
+body_loop(Term, Ctx, Outer, Acc, Entries, F0, F) -->
     skip_blank, peek(C),
     (   { C == end }
     ->  (   { Term == none } -> { F0 = F }
@@ -201,15 +231,15 @@ body_loop(Term, Ctx, Acc, Entries, F0, F) -->
     ->  skip(1), { reverse(Acc, Entries), F0 = F }
     ;   { C == 0'} }
     ->  fault_at(Ctx, syntax, "unmatched '}'", [], F0, F1), skip(1),
-        body_loop(Term, Ctx, Acc, Entries, F1, F)
-    ;   entry(Ctx, Acc, Acc1, F0, F1),
-        body_loop(Term, Ctx, Acc1, Entries, F1, F)
+        body_loop(Term, Ctx, Outer, Acc, Entries, F1, F)
+    ;   entry(Ctx, Outer, Acc, Acc1, F0, F1),
+        body_loop(Term, Ctx, Outer, Acc1, Entries, F1, F)
     ).
 
 %   entry(+Ctx, +Acc0, -Acc, F0, F)//
 %   RETURN: one 'key = value' pair; faults recover
 %           at the next line.
-entry(Ctx, Acc0, Acc, F0, F) -->
+entry(Ctx, Outer, Acc0, Acc, F0, F) -->
     position(Ctx, KeyPos),
     key(Ctx, Key, F0, F1),
     (   { Key == none }
@@ -221,9 +251,9 @@ entry(Ctx, Acc0, Acc, F0, F) -->
         skip_line, { Acc = Acc0 }
     ;   skip_space, peek2(C, C2),
         (   { C == 0'= ; C == 0': }
-        ->  skip(1), skip_space, binding(Ctx, Key, KeyPos, Acc0, Acc, F1, F)
+        ->  skip(1), skip_space, binding(Ctx, [Acc0|Outer], Key, KeyPos, Acc0, Acc, F1, F)
         ;   { C == 0'{ }
-        ->  binding(Ctx, Key, KeyPos, Acc0, Acc, F1, F)
+        ->  binding(Ctx, [Acc0|Outer], Key, KeyPos, Acc0, Acc, F1, F)
         ;   { C == 0'+, C2 == 0'= }
         ->  fault_at(Ctx, refused, "'+=' does not exist here", [], F1, F), skip_line, { Acc = Acc0 }
         ;   fault_at(Ctx, syntax, "expected '=', ':' or '{' after key '~w'", [Key], F1, F),
@@ -231,8 +261,8 @@ entry(Ctx, Acc0, Acc, F0, F) -->
         )
     ).
 
-binding(Ctx, Key, KeyPos, Acc0, Acc, F0, F) -->
-    value(Ctx, false, Node, F0, F1),
+binding(Ctx, Scope, Key, KeyPos, Acc0, Acc, F0, F) -->
+    value(Ctx, Scope, false, Node, F0, F1),
     {   Node == none
     ->  Acc = Acc0, F1 = F              % the value recovered already
     ;   memberchk(entry(Key, _, _), Acc0)
@@ -250,8 +280,11 @@ key(Ctx, Key, F0, F) -->
     ->  quoted(Ctx, Key, F0, F)
     ;   here(R), token(Cs),
         (   { Cs == [] }
-        ->  { phrase(found_text(T), R, _) },
-            fault_at(Ctx, syntax, "expected a key, found '~w'", [T], F0, F), { Key = none }
+        ->  { phrase(found_text(T), R, _), string_codes(T, TCs), what_it_is(TCs, W) },
+            fault_at(Ctx, syntax, "expected a key, found ~w", [W], F0, F), { Key = none }
+        ;   { Cs == `$` ; all_in(Cs, `+-*/!%&|^~<>=`) }
+        ->  { what_it_is(Cs, W), pos(Ctx, R, P), format(string(M), "expected a key, found ~w", [W]),
+              fault(Ctx, syntax, P, M, F0, F), Key = none }
         ;   { string_codes(Key, Cs), F0 = F }
         )
     ).
@@ -260,12 +293,16 @@ key(Ctx, Key, F0, F) -->
 %   RETURN: the value here; none where nothing
 %           usable stands (fault recorded). 'InList': an empty value is a fault, not
 %           null -- in a list there is no key it could belong to.
-value(Ctx, InList, Node, F0, F) -->
+value(Ctx, Scope, InList, Node, F0, F) -->
     skip_space, position(Ctx, P), peek3(C, C2, C3),
     (   { C == 0'{ }
-    ->  skip(1), body(0'}, Ctx, Node, F0, F)
+    ->  skip(1), body(0'}, Ctx, Scope, Node, F0, F)
     ;   { C == 0'[ }
-    ->  skip(1), list(Ctx, P, Node, F0, F)
+    ->  skip(1), list(Ctx, Scope, P, Node, F0, F)
+    ;   { C == 0'$, C2 == 0'" }
+    ->  template(Ctx, Scope, P, Node, F0, F)
+    ;   { C == 0'!, C2 == 0'" }
+    ->  derived(Ctx, Scope, P, Node, F0, F)
     ;   { C == 0'", C2 == 0'", C3 == 0'" }
     ->  triple(Ctx, V, F0, F), { V == none -> Node = none ; Node = scalar_node(V, P) }
     ;   { C == 0'" }
@@ -280,28 +317,28 @@ value(Ctx, InList, Node, F0, F) -->
 
 %   list(+Ctx, +Position, -ListNode, F0, F)//
 %   RETURN: the items up to ']'.
-list(Ctx, P, list_node(Items, P), F0, F) --> list_loop(Ctx, [], Items, F0, F).
+list(Ctx, Scope, P, list_node(Items, P), F0, F) --> list_loop(Ctx, Scope, [], Items, F0, F).
 
-list_loop(Ctx, Acc, Items, F0, F) -->
+list_loop(Ctx, Scope, Acc, Items, F0, F) -->
     skip_blank, peek(C),
     (   { C == end }
     ->  fault_at(Ctx, syntax, "unterminated list: ']' missing", [], F0, F), { reverse(Acc, Items) }
     ;   { C == 0'] }
     ->  skip(1), { reverse(Acc, Items), F0 = F }
     ;   { C == 0', }
-    ->  skip(1), list_loop(Ctx, Acc, Items, F0, F)
+    ->  skip(1), list_loop(Ctx, Scope, Acc, Items, F0, F)
     ;   { C == 0'} }
     ->  %  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was forgotten.
         %  Said once, the brace left to its owner.
         fault_at(Ctx, syntax, "unterminated list: ']' missing before '}'", [], F0, F),
         { reverse(Acc, Items) }
-    ;   here(Before), value(Ctx, true, Item, F0, F1), here(After),
+    ;   here(Before), value(Ctx, Scope, true, Item, F0, F1), here(After),
         (   { Item == none }
         ->  %  NO VALUE READ AND NOTHING CONSUMED: step over the code the
             %  value refused, or the loop never ends.
             ( { same_length(Before, After) } -> skip(1) ; [] ),
-            list_loop(Ctx, Acc, Items, F1, F)
-        ;   list_loop(Ctx, [Item|Acc], Items, F1, F)
+            list_loop(Ctx, Scope, Acc, Items, F1, F)
+        ;   list_loop(Ctx, Scope, [Item|Acc], Items, F1, F)
         )
     ).
 
@@ -339,26 +376,38 @@ line_piece([C|Cs], F) --> [C], line_piece(Cs, F).
 %   RETURN: the string's content, escapes resolved;
 %           none where it is unterminated at its line's end (the cursor stays there).
 quoted(Ctx, V, F0, F) -->
-    position(Ctx, Begin), skip(1), string_body(Cs, Ok),
-    (   { Ok == true } -> { string_codes(V, Cs), F0 = F }
-    ;   { fault(Ctx, syntax, Begin, "unterminated string", F0, F), V = none }
-    ).
-
-string_body(Cs, Ok) -->
-    peek(C),
-    (   { C == end ; C == 0'\n } -> { Cs = [], Ok = false }
-    ;   { C == 0'" } -> skip(1), { Cs = [], Ok = true }
-    ;   { C == 0'\\ }
-    ->  skip(1), peek(E),
-        (   { E == end ; E == 0'\n } -> { Cs = [], Ok = false }
-        ;   skip(1), { escape(E, X), Cs = [X|Cs1] }, string_body(Cs1, Ok)
+    position(Ctx, Begin), skip(1), string_body(Cs, Ok, Bad),
+    {   foldl(bad_escape(Ctx), Bad, F0, F1),
+        (   Ok == true, Bad == [] -> string_codes(V, Cs), F1 = F
+        ;   Ok == true -> V = none, F1 = F
+        ;   fault(Ctx, syntax, Begin, "unterminated string", F1, F), V = none
         )
-    ;   skip(1), { Cs = [C|Cs1] }, string_body(Cs1, Ok)
+    }.
+
+%   NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1) -- one fault per
+%   backslash before anything but n, t, a quote and a backslash, at it.
+bad_escape(Ctx, bad(Rest, E), F0, F) :-
+    pos(Ctx, Rest, P), format(string(M), "'\\~c' is no escape; a backslash is written '\\\\'", [E]),
+    fault(Ctx, syntax, P, M, F0, F).
+
+string_body(Cs, Ok, Bad) -->
+    peek(C),
+    (   { C == end ; C == 0'\n } -> { Cs = [], Ok = false, Bad = [] }
+    ;   { C == 0'" } -> skip(1), { Cs = [], Ok = true, Bad = [] }
+    ;   { C == 0'\\ }
+    ->  here(At), skip(1), peek(E),
+        (   { E == end ; E == 0'\n } -> { Cs = [], Ok = false, Bad = [] }
+        ;   { escape(E, X) }
+        ->  skip(1), { Cs = [X|Cs1] }, string_body(Cs1, Ok, Bad)
+        ;   skip(1), { Bad = [bad(At, E)|Bad1] }, string_body(Cs, Ok, Bad1)
+        )
+    ;   skip(1), { Cs = [C|Cs1] }, string_body(Cs1, Ok, Bad)
     ).
 
-escape(0'n, 0'\n) :- !.
-escape(0't, 0'\t) :- !.
-escape(C, C).
+escape(0'n, 0'\n).
+escape(0't, 0'\t).
+escape(0'", 0'").
+escape(0'\\, 0'\\).
 
 %   bare(+Ctx, +Position, +InList, -Node, F0, F)//
 %   RETURN: a boolean, a number or a
@@ -372,7 +421,10 @@ bare(Ctx, P, InList, Node, F0, F) -->
           append(Raw0, After, Joined), number_value(Joined, Value) }
     ->  %  A SIGN STANDING APART from its digits ('- 0.12'): the two are ONE
         %  number, where they make one ('- -1.5e3' makes none).
-        rest_is(R3), { Node = scalar_node(Value, P), F0 = F }
+        rest_is(R3),
+        (   { Value = range(M) } -> { fault(Ctx, syntax, P, M, F0, F), Node = none }
+        ;   { Node = scalar_node(Value, P), F0 = F }
+        )
     ;   { Raw0 = [0'$, 0'{|_] }
     ->  fault_at(Ctx, refused, "substitutions '${...}' do not exist here", [], F0, F),
         skip_line, { Node = none }
@@ -386,7 +438,9 @@ bare(Ctx, P, InList, Node, F0, F) -->
             ;   { Node = scalar_node(none, P), F0 = F }
             )
         ;   { interpret(Raw, Value) }
-        ->  { Node = scalar_node(Value, P), F0 = F }
+        ->  (   { Value = range(M) } -> { fault(Ctx, syntax, P, M, F0, F), Node = none }
+            ;   { Node = scalar_node(Value, P), F0 = F }
+            )
         ;   { format(string(M), "a string is written in double quotes: \"~s\"", [Raw]),
               fault(Ctx, syntax, P, M, F0, F), Node = none }
         )
@@ -404,6 +458,191 @@ interpret(Raw, V) :- atom_codes(A, Raw), ( nothing(A) -> V = none ; boolean(A, V
 nothing(null). nothing(nil). nothing(none). nothing(nihil).
 boolean(true, true). boolean(yes, true). boolean(false, false). boolean(no, false).
 
+/* '$"..."' AND '!"..."' (intend/61) ------------------------------------- */
+
+%   lookup(+Name, +Scope, -Node) is semidet: the node of the key 'Name'
+%   stated ABOVE this place, looked up from the innermost object outwards.
+lookup(Name, [Acc|Outer], Node) :-
+    (   member(entry(K, _, N), Acc), K == Name -> Node = N
+    ;   lookup(Name, Outer, Node)
+    ).
+
+kind_text(object_node(_, _), "an object") :- !.
+kind_text(list_node(_, _), "a list") :- !.
+kind_text(scalar_node(none, _), "nothing") :- !.
+kind_text(scalar_node(V, _), "a boolean") :- ( V == true ; V == false ), !.
+kind_text(scalar_node(V, _), "an integer") :- integer(V), !.
+kind_text(scalar_node(V, _), "a float") :- float(V), !.
+kind_text(_, "a string").
+
+%   place_of(+Place, +I, -Position): 'Place' is raw(Line, Column0) -- the
+%   text placed by index -- or at(Position).
+place_of(raw(L, C0), I, position(L, C)) :- C is C0 + I.
+place_of(at(P), _, P).
+
+%   name_at(+Codes, +I, -Result): ok(Name, Next) -- the key between '{' at
+%   'I' and its '}', 'Next' the index behind it -- or bad(Next, Message).
+name_at(Cs, I, R) :-
+    I1 is I + 1, length(Pre, I1), append(Pre, After, Cs),
+    (   append(NameCs, [0'}|_], After), \+ memberchk(0'}, NameCs)
+    ->  length(NameCs, K), Next is I1 + K + 1,
+        (   NameCs \== [], phrase(token(T), NameCs, []), T == NameCs, \+ all_in(NameCs, `+-*/!%&|^~<>=`)
+        ->  string_codes(Name, NameCs), R = ok(Name, Next)
+        ;   format(string(M), "'{~s}' names no key: between the braces stands a key and nothing else", [NameCs]),
+            R = bad(Next, M)
+        )
+    ;   length(Cs, N), R = bad(N, "'{' opens no name: '}' missing; a brace is written '{{'")
+    ).
+
+%   template(+Ctx, +Scope, +P, -Node, F0, F)//: the string '$"..."' or
+%   '$"""..."""' spells, every '{name}' replaced by the STRING the key
+%   'name' holds above; none where faulty (fault recorded).
+template(Ctx, Scope, P, Node, F0, F) -->
+    skip(1), here(R0), peek3(_, C2, C3),
+    (   { C2 == 0'", C3 == 0'" } -> triple(Ctx, V, F0, F1), { Raw = false }
+    ;   quoted(Ctx, V, F0, F1), here(R1),
+        { length(R0, N0), length(R1, N1), Used is N0 - N1,
+          ( V \== none, F0 == F1, string_length(V, Len), Used =:= Len + 2 -> Raw = true ; Raw = false ) }
+    ),
+    {   V == none -> Node = none, F1 = F
+    ;   ( Raw == true -> pos(Ctx, R0, position(L, C)), C0 is C + 1, Place = raw(L, C0) ; Place = at(P) ),
+        string_codes(V, Cs),
+        fill(Cs, 0, Cs, Place, Scope, Ctx, Out, Bad, F1, F),
+        ( Bad == true -> Node = none ; string_codes(S, Out), Node = scalar_node(S, P) )
+    }.
+
+%   fill(+Rest, +I, +All, +Place, +Scope, +Ctx, -Out, -Bad, F0, F): the
+%   template's codes from index 'I' on, names filled in; Bad true where a
+%   fault was recorded.
+fill([], _, _, _, _, _, [], false, F, F) :- !.
+fill([0'{, 0'{|Rest], I, All, Place, Scope, Ctx, [0'{|Out], Bad, F0, F) :- !,
+    I1 is I + 2, fill(Rest, I1, All, Place, Scope, Ctx, Out, Bad, F0, F).
+fill([0'}, 0'}|Rest], I, All, Place, Scope, Ctx, [0'}|Out], Bad, F0, F) :- !,
+    I1 is I + 2, fill(Rest, I1, All, Place, Scope, Ctx, Out, Bad, F0, F).
+fill([0'}|Rest], I, All, Place, Scope, Ctx, Out, true, F0, F) :- !,
+    place_of(Place, I, Pos), fault(Ctx, syntax, Pos, "a lone '}': a brace is written '}}'", F0, F1),
+    I1 is I + 1, fill(Rest, I1, All, Place, Scope, Ctx, Out, _, F1, F).
+fill([0'{|_], I, All, Place, Scope, Ctx, Out, Bad, F0, F) :- !,
+    name_at(All, I, R), place_of(Place, I, Pos),
+    (   R = bad(Next, M)
+    ->  fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
+    ;   R = ok(Name, Next),
+        (   \+ lookup(Name, Scope, _)
+        ->  format(string(M), "'{~w}': no key '~w' stands above, in this file", [Name, Name]),
+            fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
+        ;   lookup(Name, Scope, scalar_node(S, _)), string(S)
+        ->  string_codes(S, Piece), F1 = F0, Here = false
+        ;   lookup(Name, Scope, Node), kind_text(Node, K),
+            format(string(M), "'{~w}' holds ~w; a template fills in strings only", [Name, K]),
+            fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
+        )
+    ),
+    length(All, N), ( Next >= N -> Rest = [] ; length(Pre, Next), append(Pre, Rest, All) ),
+    fill(Rest, Next, All, Place, Scope, Ctx, Out1, Bad1, F1, F),
+    append(Piece, Out1, Out),
+    ( Here == true -> Bad = true ; Bad = Bad1 ).
+fill([C|Rest], I, All, Place, Scope, Ctx, [C|Out], Bad, F0, F) :-
+    I1 is I + 1, fill(Rest, I1, All, Place, Scope, Ctx, Out, Bad, F0, F).
+
+%   derived(+Ctx, +Scope, +P, -Node, F0, F)//: the INTEGER '!"..."'
+%   computes -- '+', '-', '*' and parentheses over integer literals of any
+%   radix and '{name}' of integer keys above, 64-bit signed at every step;
+%   none where faulty (fault recorded). There is no division.
+derived(Ctx, Scope, P, Node, F0, F) -->
+    skip(2), here(R0), expression_codes(Cs, Closed),
+    {   Closed == false
+    ->  fault(Ctx, syntax, P, "unterminated expression", F0, F), Node = none
+    ;   pos(Ctx, R0, position(L, C)), Place = raw(L, C),
+        catch(( d_result(Cs, Scope, V), Node = scalar_node(V, P), F0 = F ),
+              d_fault(I, M),
+              ( place_of(Place, I, Pos), fault(Ctx, syntax, Pos, M, F0, F), Node = none ))
+    }.
+
+%   expression_codes(-Codes, -Closed)//: the codes up to the closing quote
+%   (consumed); Closed false where the line ends first.
+expression_codes([], true) --> [0'"], !.
+expression_codes([], false), [0'\n] --> [0'\n], !.
+expression_codes([], false) --> at_end, !.
+expression_codes([C|Cs], Closed) --> [C], expression_codes(Cs, Closed).
+
+%   The expression, by recursive descent over the codes and an index; a
+%   fault is thrown as d_fault(Index, Message) -- the first ends it.
+%       expression = term   { ("+" | "-") term }
+%       term       = factor { "*" factor }
+%       factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
+d_result(Cs, Scope, V) :-
+    length(Cs, N), D = d(Cs, N, Scope),
+    d_blank(D, 0, I0),
+    ( I0 >= N -> throw(d_fault(I0, "an expression is empty")) ; true ),
+    d_expression(D, I0, V, I1), d_blank(D, I1, I2),
+    ( I2 < N -> d_unexpected(D, I2) ; true ).
+
+d_at(d(Cs, _, _), I, C) :- nth0(I, Cs, C).
+d_blank(D, I, J) :- ( d_at(D, I, C), ( C == 0'  ; C == 0'\t ) -> I1 is I + 1, d_blank(D, I1, J) ; J = I ).
+d_unexpected(d(_, N, _), I) :- I >= N, !, throw(d_fault(I, "the expression ends too early")).
+d_unexpected(D, I) :- d_at(D, I, 0'/), !, throw(d_fault(I, "'/' does not exist here: there is no division")).
+d_unexpected(D, I) :- d_at(D, I, C), format(string(M), "'~c' has no place in an expression", [C]), throw(d_fault(I, M)).
+d_checked(At, V) :-
+    int64_min(Lo), int64_max(Hi),
+    (   V >= Lo, V =< Hi -> true
+    ;   range_text(T), format(string(M), "the expression leaves the 64-bit signed integers ~w", [T]),
+        throw(d_fault(At, M))
+    ).
+
+d_expression(D, I, V, J) :- d_term(D, I, V0, I1), d_sum(D, V0, I1, V, J).
+d_sum(D, V0, I0, V, J) :-
+    d_blank(D, I0, I),
+    (   d_at(D, I, S), ( S == 0'+ ; S == 0'- )
+    ->  I1 is I + 1, d_term(D, I1, R, I2),
+        ( S == 0'+ -> V1 is V0 + R ; V1 is V0 - R ), d_checked(I, V1),
+        d_sum(D, V1, I2, V, J)
+    ;   V = V0, J = I
+    ).
+
+d_term(D, I, V, J) :- d_factor(D, I, V0, I1), d_product(D, V0, I1, V, J).
+d_product(D, V0, I0, V, J) :-
+    d_blank(D, I0, I),
+    (   d_at(D, I, 0'*)
+    ->  I1 is I + 1, d_factor(D, I1, R, I2), V1 is V0 * R, d_checked(I, V1),
+        d_product(D, V1, I2, V, J)
+    ;   V = V0, J = I
+    ).
+
+d_factor(D, I0, V, J) :-
+    d_blank(D, I0, I),
+    D = d(Cs, N, Scope),
+    (   I >= N -> d_unexpected(D, I)
+    ;   d_at(D, I, C), ( C == 0'+ ; C == 0'- )
+    ->  I1 is I + 1, d_factor(D, I1, V0, J),
+        ( C == 0'+ -> V = V0 ; V is -V0, d_checked(I, V) )
+    ;   d_at(D, I, 0'()
+    ->  I1 is I + 1, d_expression(D, I1, V, I2), d_blank(D, I2, I3),
+        ( d_at(D, I3, 0')) -> J is I3 + 1 ; throw(d_fault(I3, "'(' is not closed: ')' missing")) )
+    ;   d_at(D, I, 0'{)
+    ->  name_at(Cs, I, R),
+        (   R = bad(_, M) -> throw(d_fault(I, M))
+        ;   R = ok(Name, J),
+            (   \+ lookup(Name, Scope, _)
+            ->  format(string(M), "'{~w}': no key '~w' stands above, in this file", [Name, Name]), throw(d_fault(I, M))
+            ;   lookup(Name, Scope, scalar_node(V, _)), integer(V) -> true
+            ;   lookup(Name, Scope, Node), kind_text(Node, K),
+                format(string(M), "'{~w}' holds ~w; an expression computes with integers only", [Name, K]),
+                throw(d_fault(I, M))
+            )
+        )
+    ;   d_literal(D, I, Lit), Lit \== []
+    ->  length(Lit, K), J is I + K,
+        (   \+ number_value(Lit, _) -> format(string(M), "'~s' is no integer", [Lit]), throw(d_fault(I, M))
+        ;   number_value(Lit, range(M)) -> throw(d_fault(I, M))
+        ;   number_value(Lit, V), integer(V) -> true
+        ;   format(string(M), "'~s' is a float; an expression computes with integers only", [Lit]), throw(d_fault(I, M))
+        )
+    ;   d_unexpected(D, I)
+    ).
+
+d_literal(D, I, [C|Cs]) :- d_at(D, I, C), ( code_type(C, alnum) ; C == 0'_ ; C == 0'. ), !, I1 is I + 1, d_literal(D, I1, Cs).
+d_literal(_, _, []).
+
 /* THE NUMBER, in every radix, '_' admitted between digits as a visual helper
    and carried by none of them into the value.                            */
 
@@ -416,11 +655,19 @@ number_value(Raw, V) :-
     ->  phrase(roman(Value), Digits), V is Sign * Value
     ;   Body = [0'0, X|Digits], radix(X, Radix)
     ->  without_helper(Digits, Radix, Stripped),
-        foldl([D, A0, A]>>( code_type(D, xdigit(W)), A is A0 * Radix + W ), Stripped, 0, Value),
-        V is Sign * Value
+        foldl([D, A0, A]>>( code_type(D, xdigit(W)), A is A0 * Radix + W ), Stripped, 0, Pattern),
+        (   Pattern >= 1 << 64
+        ->  format(string(M), "'~s' has more than 64 bits", [Raw]), V = range(M)
+        ;   int64_max(Hi), ( Pattern > Hi -> P1 is Pattern - (1 << 64) ; P1 = Pattern ),   % two's complement
+            V0 is Sign * P1, signed_value(Raw, V0, V)
+        )
     ;   phrase(decimal(Int, Frac, Exp, Kind), Raw),
-        (   Kind == int -> number_codes(V, Int)
-        ;   float_of(Int, Frac, Exp, V)
+        (   Kind == int -> number_codes(V0, Int), signed_value(Raw, V0, V)
+        ;   float_of(Int, Frac, Exp, F),
+            (   ( F =:= inf ; F =:= -inf )
+            ->  format(string(M), "'~s' lies beyond the range of a float", [Raw]), V = range(M)
+            ;   V = F
+            )
         )
     ).
 
