@@ -63,6 +63,7 @@ import os
 import sys
 
 from fnmatch import fnmatchcase
+from hwut.auxiliary.shown_path import shown_path
 
 
 def glob(value, pattern):
@@ -457,7 +458,7 @@ _LOADED_DB = {}
 def _shown(module_path):
     """RETURN: str, 'module_path' as a reader finds it: from where the face
                stands where it lies below, else absolute."""
-    relative = os.path.relpath(module_path)
+    relative = shown_path(os.path.relpath(module_path))
     return module_path if relative.startswith("..") else relative
 
 

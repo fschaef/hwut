@@ -63,6 +63,7 @@ from ....engine.orchestrator.run.tolerance_text import (leaf_db_of, text_of,
                                                          value_text)
 from ....engine.orchestrator.exploration import amend
 from ....auxiliary.no_entry import TRANSIENT_DIRECTORY_NAME
+from hwut.auxiliary.shown_path import shown_path
 
 QUESTION_HEAD = "tolerances were changed in memory for '%s' -- to copy:"
 
@@ -85,7 +86,8 @@ def keep_question(adapter, key, directory, commit_f, err, ask):
     err("")
     for line in pretty_line_list(pair_list): err("    " + line)
     err("")
-    err("  [1]      store them in %s" % tmp_path(key.test, key.choice))
+    err("  [1]      store them in %s" % shown_path(tmp_path(key.test,
+                                                           key.choice)))
     if commit_f:
         err("  [2]      enter them into %s, where its other configuration "
             "stands" % key.test)
@@ -115,7 +117,7 @@ def keep_question(adapter, key, directory, commit_f, err, ask):
             return "entered"
         err("REFUSED: not entered into %s -- %s" % (key.test, reason))
     path = store_tmp(directory, key.test, key.choice, options, page)
-    err("stored in %s" % os.path.relpath(path, directory))
+    err("stored in %s" % shown_path(os.path.relpath(path, directory)))
     return "stored"
 
 

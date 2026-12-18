@@ -84,6 +84,26 @@ README.md, the book -- and a reader compares it once:
     ssh-keygen -lf hwut/HWUT_ROOT/allowed_signers
 
 
+WHAT A PACKAGE REQUIRES, AND WHERE
+______________________________________________________________________________
+
+The wheel's dependencies and the Debian package's 'Depends' are read off
+'adm/requirement-list.txt' ('services/lib/requirements.py'), never
+restated. A row may name the systems it holds on ('census@linux,macos,
+bsd,qnx', intend/59 N-12): 'libvterm' is such a row. It serves the test
+writing support's 'hwut_vterm' alone -- hwut itself never loads it -- and
+'hwut_vterm' needs a POSIX pseudo-terminal, which Windows has not. So:
+
+    Debian 'Depends'    libvterm0 (the row holds on Linux)
+    wheel               no library: a wheel carries none
+    hwut.help           names libvterm as missing on Linux, macOS, BSD,
+                        QNX; on Windows it does not look for it
+    a page using it     'requires = ["libvterm"]': skipped where absent
+
+A packager for another system names the library as that system's
+package does; for Windows there is nothing to bring.
+
+
 ROTATING THE KEY
 ______________________________________________________________________________
 

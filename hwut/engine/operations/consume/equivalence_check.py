@@ -24,6 +24,7 @@ DESCRIPTION
        nominal that IS named and cannot be read is a FAULT, not a pass.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 from   dataclasses import dataclass, field
 from   typing      import Mapping, Optional
 
@@ -98,7 +99,7 @@ def nominal_utf8_fault_of(nominal):
         column = error.start - (data.rfind(b"\n", 0, error.start) + 1) + 1
         import os
         return "%s:%i: not UTF-8 (byte 0x%02x at column %i)" \
-               % (os.path.relpath(str(path)), line_n, data[error.start],
+               % (shown_path(os.path.relpath(str(path))), line_n, data[error.start],
                   column)
 
 

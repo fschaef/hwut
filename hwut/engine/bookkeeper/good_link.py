@@ -45,6 +45,7 @@ from ...auxiliary.no_entry import (OUT_DIRECTORY_NAME, TRANSIENT_DIRECTORY_NAME,
                                    own_ground_f)
 
 from hwut.auxiliary.no_entry import ROOT_CONF_NAME       # noqa: E402  (E-235)
+from hwut.auxiliary.shown_path import shown_path
 LINK_SUFFIX    = "link"
 TEXT_SUFFIX    = "txt"
 
@@ -65,18 +66,18 @@ class NominalLinked(Exception):
     def __init__(self, link):
         self.link = Path(link)
         try:
-            self.target_text = os.path.relpath(str(link_target(self.link)))
+            self.target_text = shown_path(os.path.relpath(str(link_target(self.link))))
         except LinkFault as fault:
             self.target_text = "(%s)" % fault
         super().__init__("'%s' links '%s' -- writing would change that "
-                         "GOOD" % (os.path.relpath(str(self.link)),
+                         "GOOD" % (shown_path(os.path.relpath(str(self.link))),
                                    self.target_text))
 
 
 def _said(path):
     """RETURN: str, 'path' from where hwut was called -- every message
                names a file the way the caller typed toward it."""
-    return os.path.relpath(os.path.abspath(str(path)))
+    return shown_path(os.path.relpath(os.path.abspath(str(path))))
 
 
 def link_path_of(nominal_path):
@@ -168,8 +169,8 @@ def boundary_fault(link_directory, target_directory):
        or (target_root != link_root
            and not target_root.startswith(link_root.rstrip(os.sep) + os.sep)):
         return "the target stands beyond the link's root '%s'" \
-               % os.path.normpath(os.path.join(os.path.relpath(link_root),
-                                               ROOT_CONF_NAME))
+               % shown_path(os.path.normpath(os.path.join(os.path.relpath(link_root),
+                                               ROOT_CONF_NAME)))
     return None
 
 

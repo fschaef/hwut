@@ -2,6 +2,7 @@
 #
 # @hwut {
 #     title      = "A terminal's screen read by a test: libvterm through ctypes."
+#     requires   = ["libvterm"]
 #     choices {
 #         attributes { features = ["test_writing_support.python.vterm_cell_attributes"] }
 #         colours    { features = ["test_writing_support.python.vterm_cell_colours"] }

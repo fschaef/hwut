@@ -41,6 +41,7 @@ DESCRIPTION
        that key, and ONE line on stderr names what was ignored and where.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 
@@ -115,19 +116,21 @@ def _read(path, known_set):
     if fault_list:
         fault = fault_list[0]
         return {}, ["NOTE: %s:%i: preferences ignored -- %s"
-                    % (path, fault.position.line, fault.message)]
+                    % (shown_path(path), fault.position.line, fault.message)]
     result, note_list = {}, []
     for entry in document.entry_list:
         if entry.key != "hwut" or not hasattr(entry.node, "entry_list"):
             note_list.append("NOTE: %s:%i: '%s' ignored -- a preference "
                              "file holds one 'hwut' block"
-                             % (path, entry.key_position.line, entry.key))
+                             % (shown_path(path), entry.key_position.line,
+                                entry.key))
             continue
         for inner in entry.node.entry_list:
             if inner.key != "colors" or not hasattr(inner.node, "entry_list"):
                 note_list.append("NOTE: %s:%i: '%s' ignored -- not a "
                                  "preference ('colors' is)"
-                                 % (path, inner.key_position.line, inner.key))
+                                 % (shown_path(path), inner.key_position.line,
+                                    inner.key))
                 continue
             _collect(inner.node, "", path, known_set, result, note_list)
     return result, note_list
@@ -141,7 +144,8 @@ def _collect(node, prefix, path, known_set, result, note_list):
         if hasattr(entry.node, "entry_list"):
             _collect(entry.node, role + ".", path, known_set, result, note_list)
             continue
-        where = "NOTE: %s:%i: colour '%s'" % (path, entry.key_position.line, role)
+        where = "NOTE: %s:%i: colour '%s'" % (shown_path(path),
+                                              entry.key_position.line, role)
         if known_set is not None and role not in known_set:
             note_list.append("%s ignored -- no such role" % where)
             continue

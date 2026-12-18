@@ -98,6 +98,7 @@ from   ._follow                  import labels_renamed
 from   ._target                  import split_words, TargetError
 from   ._exit                    import E_ExitCode
 from .lib.cmdline import face_parser, parse_or_refuse
+from hwut.auxiliary.shown_path import shown_path
 
 KEYWORD = "-to"
 
@@ -146,8 +147,8 @@ def _shown(store: Store, path: Union[str, Path]) -> str:
     -- 'GOOD/x.stdout' and 'TMP/store/x.stdout' are DIFFERENT files and
     a basename alone would print them alike; a target in another
     directory reads with that directory in front."""
-    try:               return str(Path(path).relative_to(store.directory))
-    except ValueError: return str(path)
+    try:               return shown_path(Path(path).relative_to(store.directory))
+    except ValueError: return shown_path(path)
 
 
 def _same_place(a: Union[str, Path], b: Union[str, Path]) -> bool:
@@ -203,7 +204,7 @@ class Rename:
                 GOOD/x' in the block of what was done.
         """
         if not self.across_f: return _shown(self.source, path)
-        return os.path.relpath(str(path))
+        return shown_path(os.path.relpath(str(path)))
 
     def text(self) -> str:
         """RETURN: str, 'app [choice] -> [dir/]app' [choice]', as
@@ -577,7 +578,7 @@ def _read(argv: list[str], write: Callable[[str], None]):
     yes_f     = arguments.dont_ask
     word_list = [KEYWORD if w == stand_in else w for w in arguments.word]
     if not Path(directory).is_dir():
-        write(f"REFUSED: the directory '{directory}' does not exist")
+        write(f"REFUSED: the directory '{shown_path(directory)}' does not exist")
         write(USAGE)
         return None, yes_f
     if not word_list:
@@ -620,7 +621,7 @@ def _read(argv: list[str], write: Callable[[str], None]):
             target_dir, fresh_test = source_dir, fresh
         fresh_choice = None
         if not Path(target_dir).is_dir():
-            write(f"REFUSED: the target directory '{target_dir}' does not exist")
+            write(f"REFUSED: the target directory '{shown_path(target_dir)}' does not exist")
             return None, yes_f
         #  A TEST MOVES INTO A TEST DIRECTORY ONLY (B-13, ruled
         #  2026-12-11, exploration R-106). MEASURED before (07afff0 +

@@ -92,6 +92,7 @@ EXIT STATUS (E-1, services/_exit.py):
     2  the command line cannot be read
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 import textwrap
@@ -661,7 +662,7 @@ def main(argv=None, write=None):
     if found is None: return E_ExitCode.REFUSED
     directory, word_list = found
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(directory))
         write(USAGE)
         return E_ExitCode.REFUSED
     #  THE INSTALLATION CHECK (spec 24; ruled 2026-10-17, D-11 "(a)"):

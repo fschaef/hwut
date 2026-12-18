@@ -1,5 +1,6 @@
 // @hwut {
 //     title      = "A terminal's screen read by a test: libvterm through cgo."
+//     requires   = ["libvterm"]
 //     build      { framework = "make", target = "%.exe"
 //                  caps { platform { linux { file_size_mb = 256 } } } }
 //     choices {

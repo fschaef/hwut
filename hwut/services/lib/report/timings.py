@@ -38,6 +38,7 @@ DESCRIPTION
        and this face does not invent a row to say 'unmeasured'.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 
@@ -172,7 +173,7 @@ def do(directory=".", table_f=False, recursive_f=False, out_path=None,
                                 output file cannot be written.
     """
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(directory))
         return E_ExitCode.REFUSED
     row_list = row_list_of(directory_list_of(directory, recursive_f))
     if not row_list:
@@ -190,7 +191,7 @@ def do(directory=".", table_f=False, recursive_f=False, out_path=None,
     except OSError as error:
         write("REFUSED: '%s' cannot be written -- %s" % (out_path, error))
         return E_ExitCode.REFUSED
-    write("written: %s" % out_path)
+    write("written: %s" % shown_path(out_path))
     return E_ExitCode.OK
 
 

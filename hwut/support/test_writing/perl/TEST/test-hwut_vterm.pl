@@ -2,6 +2,7 @@
 #
 # @hwut {
 #     title      = "A terminal's screen read by a test: libvterm through FFI::Platypus."
+#     requires   = ["libvterm"]
 #     choices {
 #         attributes { features = ["test_writing_support.perl.vterm"] }
 #         colours    { features = ["test_writing_support.perl.vterm"] }

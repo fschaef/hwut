@@ -70,6 +70,7 @@ from .          import reader
 from .explorer  import explore, governed, conf_fault_f
 from .fault     import Fault, E_FaultKind
 from .configuration_tree import DirectorySpec
+from hwut.auxiliary.shown_path import shown_path
 from ....auxiliary.no_entry import (TRANSIENT_DIRECTORY_NAME,
                                     below_no_entry_f, no_entry_f,
                                     own_ground_f, entered,
@@ -636,7 +637,7 @@ class OldRootConf(RootConfMissing):
         """RETURN: None. 'directory' holds the old 'HWUT_ROOT/setup.conf'."""
         self.directory = directory
         #  SHOWN FROM WHERE HWUT WAS CALLED, as every refusal names a path.
-        shown = os.path.relpath(os.path.join(directory, OLD_ROOT_CONF_NAME))
+        shown = shown_path(os.path.relpath(os.path.join(directory, OLD_ROOT_CONF_NAME)))
         Exception.__init__(self,
             "'%s' is the old place of '%s' => hwut.renovate"
             % (shown.replace(os.sep, "/"), ROOT_CONF_NAME))

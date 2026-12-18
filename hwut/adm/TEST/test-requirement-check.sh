@@ -4,7 +4,12 @@
 # @hwut {
 #     title    = "adm/requirement-check.sh: ok, MISSING, OLD; exit 1 for the census and the test writing support"
 #     features = ["adm.requirement_check"]
-#     choices  = ["census", "road", "support"]
+#     choices {
+#         census  { features = ["adm.requirement_check"] }
+#         road    { features = ["adm.requirement_check"] }
+#         support { features = ["adm.requirement_check"] }
+#         system  { features = ["adm.requirement_per_system"] }
+#     }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -23,6 +28,11 @@
 #            E-217), with the kinds 'perl' (a module: 'strict' stands) and
 #            'header' ('stdio.h' stands): the missing ones name the
 #            languages that go red, exit 1.
+#   system   rows naming systems ('census@<systems>', ruled 2026-12-18,
+#            intend/59 N-12): one naming this system and another holds
+#            here; one naming another system alone is not looked for --
+#            its absent program counts nowhere, exit 0. 'libvterm' is
+#            such a row: no requirement on Windows.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 
@@ -34,7 +44,19 @@ cp "$HERE/../requirement-check.sh" "$WORK/"
 #  the suite runs (the census installs through it); its version is far
 #  below 999 and far above 0.1.
 need=$1
-if [ "$need" = support ]; then
+if [ "$need" = system ]; then
+#  THIS SYSTEM and ANOTHER, as the script names them.
+case "$(uname -s)" in
+    Linux) this=linux ;; Darwin) this=macos ;; *BSD|DragonFly) this=bsd ;;
+    QNX) this=qnx ;; MINGW*|MSYS*|CYGWIN*) this=windows ;; *) this=unknown ;;
+esac
+other=qnx; [ "$this" = qnx ] && other=bsd
+cat > "$WORK/requirement-list.txt" <<EOF
+program  sh                    census@$other,$this  -   stands, a requirement here
+program  no-such-program-x     census@$other        -   absent, a requirement elsewhere only
+program  no-such-program-y     road@$other          -   the same, of a road
+EOF
+elif [ "$need" = support ]; then
 cat > "$WORK/requirement-list.txt" <<EOF
 program  sh                    support:all            -   a program that stands
 program  no-such-program-x     support:erlang,prolog  -   a program that does not

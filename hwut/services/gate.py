@@ -35,6 +35,7 @@ EXIT STATUS:
     4  no-go: nothing failed, and a case is untested on R
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 from dataclasses import dataclass, field
@@ -241,7 +242,7 @@ def main(argv=None, write=None):
     directory = directory or "."
     if not os.path.isdir(directory):
         write_refusal(write, "REFUSED: the directory '%s' does not exist"
-                      % directory, USAGE)
+                      % shown_path(directory), USAGE)
         return E_ExitCode.REFUSED
     try:
         answer = do(Request(directory, revision_name))

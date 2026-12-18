@@ -37,6 +37,7 @@ import sys
 from   ..._exit  import E_ExitCode, guarded
 from   ...lib.wallflowers                import (wallflower_list_paths,
                                                   WALLFLOWERS_GLOB)
+from hwut.auxiliary.shown_path import shown_path
 from ....engine.orchestrator.plan.wish import (wishlist_target_tuple,
                                                   WishError)
 
@@ -142,7 +143,7 @@ def do(path_list, ask_f=True, write=print, ask=input):
         write("Nothing to do: every name stands under 'ignore' already.")
         return E_ExitCode.OK
     for conf_path, _, name_list in plan_list:
-        write("%s:  ignore %s" % (conf_path, " ".join(name_list)))
+        write("%s:  ignore %s" % (shown_path(conf_path), " ".join(name_list)))
     if ask_f:
         answer = ask("write? [y/N] ")
         if answer.strip().lower() not in ("y", "yes"):
@@ -208,7 +209,7 @@ def main(argv):
     if status is E_ExitCode.OK:
         for list_path in wallflower_list:
             os.remove(list_path)
-            print("removed: %s" % os.path.relpath(list_path))
+            print("removed: %s" % shown_path(os.path.relpath(list_path)))
     return status
 
 

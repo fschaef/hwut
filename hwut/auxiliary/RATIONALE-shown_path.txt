@@ -1,0 +1,34 @@
+==============================================================================
+auxiliary/shown_path.py -- RATIONALE
+==============================================================================
+
+S-1  hwut WRITES '/' IN ITS OWN TEXT (intend/59 N-11, 2026-12-18)
+
+PROBLEM:
+  On Windows hwut named paths with '\' -- a diff's head, 'forgotten:',
+  a listing, a STAIN, a REFUSED. A GOOD that shows hwut's output holds
+  '/', written on Linux. MEASURED (d108252 + probe (a), windows-latest):
+  85 line forms in 49 failing cases of hwut's own tree differed in
+  nothing but that separator.
+
+DECISION:
+  One function, 'shown_path(path)', turns the system's separator into
+  '/'. It is applied where a path is MADE for the reader (the
+  'relpath's that feed a message, '_shown', '_said', 'tmp_path' as
+  printed), not where it is printed, so a path passed on keeps one
+  spelling. On a system whose separator is '/' it changes nothing.
+  Windows takes '/' in a path, so a line can be copied and typed.
+
+  A test page that prints a path it built itself does the same with
+  '.replace(os.sep, "/")'. What a TEST APPLICATION prints is not hwut's
+  text: there the application marks it '((://<path>))' (compare C-28).
+
+COST:
+  About 85 sites in 45 modules. A new site that prints a path without
+  'shown_path' is found on Windows alone.
+
+GRAVEYARD:
+  - A default equivalence of '/' and '\' in the compare: struck by C-18;
+    it would hide a real difference in a subject's own output.
+  - Replacing '\' in everything hwut writes: it would alter the
+    subject's text a diff shows.

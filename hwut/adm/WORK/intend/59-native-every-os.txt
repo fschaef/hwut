@@ -69,8 +69,21 @@ N-10 A test application that prints a path subject to the system prints
      prints such paths itself, the marker cannot be printed: the test
      filters the output ('sed' or so) -- for the book writers.
 N-11 hwut writes '/' in its OWN text where it names a path (diff headers,
-     'forgotten:', listings, STAIN, REFUSED). NOT YET BUILT: about 25
-     modules, verifiable on Windows alone.
+     'forgotten:', listings, STAIN, REFUSED). BUILT, cut 7: one function,
+     'auxiliary/shown_path.py', at about 85 sites in 45 modules;
+     auxiliary RATIONALE-shown_path S-1. MEASURED on windows-latest:
+     85 line forms differing by the separator alone (d108252 + cut 5)
+     -> 0 (d4a0f60 + cut 7); census 1278 ok / 298 fail.
+
+RULED 2026-12-18, on the pages that need libvterm ("Actually, yes (b).
+But the packager and the book writers also need to be aware of the
+restriction"; on the package: "Os dependent requirement"):
+N-12 A page using 'hwut_vterm' states 'requires = ["libvterm"]'; the
+     probe names a shared library ('library:vterm'). A row of
+     'adm/requirement-list.txt' may name the systems it holds on;
+     libvterm holds on linux, macos, bsd, qnx -- not on Windows, where
+     'hwut_vterm' finds no POSIX pseudo-terminal. BUILT, cut 8: plan
+     RATIONALE P-30; packaging README; README-hwut_vterm section 4.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py

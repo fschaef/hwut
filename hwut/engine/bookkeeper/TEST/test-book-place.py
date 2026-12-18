@@ -116,7 +116,8 @@ def readers():
         def said(label):
             path = standing_book_path(directory)
             print("    %-24s %s" % (label, "None" if path is None
-                                    else os.path.relpath(str(path), directory)))
+                                    else os.path.relpath(str(path), directory)
+                                        .replace(os.sep, "/")))
         said("no book")
         with open(os.path.join(directory, "GOOD", "book.csv"), "w") as fh:
             fh.write(LEGACY_BOOK)

@@ -83,6 +83,7 @@ DESCRIPTION
        TEST directory; FAULT where a write failed.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import re
 import sys
@@ -169,7 +170,7 @@ def do(request):
     """
     root = request.directory or "."
     if not os.path.isdir(root):
-        raise Refused("REFUSED: the directory '%s' does not exist" % root)
+        raise Refused("REFUSED: the directory '%s' does not exist" % shown_path(root))
     try:
         tree = explore_tree(root)
         top  = root_conf_directory(root)

@@ -42,6 +42,7 @@ from   hwut.engine.orchestrator.exploration.tree_explorer \
                                                               root_conf_directory)
 from ....engine.orchestrator.plan.label import STANDARD_LABEL
 from ..labels import _file
+from hwut.auxiliary.shown_path import shown_path
 from ....engine.bookkeeper.api import (Bookkeeper,
                                                               TestIdFault)
 from   ..._exit                                       import E_ExitCode
@@ -159,7 +160,7 @@ def labels_line_tuple(directory, name):
     except _file.LabelFileError as error:
         return (), "FAULT: %s" % error
 
-    where = os.path.relpath(os.path.abspath(directory), boundary)
+    where = shown_path(os.path.relpath(os.path.abspath(directory), boundary))
     where = "" if where == "." else where.replace(os.sep, "/")
     def local_f(key):
         head, _, tail = key[0].rpartition("/")

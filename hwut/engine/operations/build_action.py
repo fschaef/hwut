@@ -23,6 +23,7 @@ DESCRIPTION
        failed test (README 8).
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import re
 from   dataclasses import dataclass, field
@@ -218,6 +219,7 @@ def _build_detail(said, log):
                  if _ERROR_RE.search(l)), None) or last_line_of(said)
     if line is None and log is None: return None
     if log is None: return line
+    log = shown_path(log)
     return "%s (%s)" % (line, log) if line else "see %s" % log
 
 

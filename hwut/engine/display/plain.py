@@ -47,6 +47,7 @@ from datetime import datetime
 from enum     import Enum
 
 from ..protocol.receiver import CRunReportReceiver
+from hwut.auxiliary.shown_path import shown_path
 from ..protocol.summary  import fold
 from .word                       import CInk
 from .vocabulary                 import RUN_VOCABULARY
@@ -1804,7 +1805,7 @@ class CPlainFlow(CRunReportReceiver):
         """
         def reachable(directory):
             """RETURN: str, 'directory' as seen from the call directory."""
-            return os.path.relpath(os.path.join(self.root or "", directory))
+            return shown_path(os.path.relpath(os.path.join(self.root or "", directory)))
 
         directory_db = {reachable(directory): sorted(self.silent_db.get(
                                                          directory, []))

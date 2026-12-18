@@ -579,3 +579,35 @@ COST      A system name is free: a misspelt one ('windwos') is never
           a program name with a comma cannot be probed.
 GRAVEYARD One program per system without alternatives (D-12's letter):
           'pwsh, powershell' in its own example needs them.
+
+
+P-30 A 'probe:' MAY NAME A SHARED LIBRARY                     (2026-12-18)
+     (intend/59 N-12: "Actually, yes (b)"; "Os dependent requirement")
+----------------------------------------------------------------------------
+PROBLEM   The pages of the test writing support that use 'hwut_vterm'
+          went red wherever libvterm is absent -- 27 of 53 sandbox
+          failures measured 2026-12-15, 20 cases on windows-latest. A
+          probe knew programs on PATH alone; a library is on none.
+DECISION  An item 'library:<name>' of a 'probe:' line is a shared
+          library: found where 'HWUT_LIB<NAME>' names it, else where the
+          system's loader finds it (ctypes.util.find_library), as
+          'hwut_vterm' finds libvterm. Missing, the NOTE says 'not
+          found', not 'not on PATH'. A toolbox lays no stand-in for it
+          and does not probe it in its image. 'HWUT_ROOT/tools.rst':
+          '[[libvterm]] probe: library:vterm'; 'local' and 'linux' (the
+          image holds it) announce it; the 35 pages that use it state
+          'requires = ["libvterm"]'. 'hwut.support' writes the same into
+          the root it makes: the copy is a bubble of its own (services
+          E-200), nothing of hwut's root reaches it. Its root is the
+          template plus that one platform line, and a 'tools.rst'
+          (ruled 2026-12-18: "yes"; book defect D-43 amended). MEASURED: without 'linux' announcing it, a
+          port page requiring 'gcc' (its directory) and 'libvterm' (its
+          header) had no platform holding both -- 165 cases left the
+          census's count, neither run nor skipped.
+          MEASURED (plan test-probe-system.py 'library').
+COST      The page-level 'requires' (P-25) skips a page's 'missing'
+          choice too where the library is absent; it runs wherever the
+          library stands, by naming no file.
+GRAVEYARD A label and a label expression for the Windows run: chosen by
+          hand per run, and Linux without the library stays red.
+

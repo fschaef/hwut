@@ -69,6 +69,7 @@ EXIT STATUS (E-1, services/_exit.py):
     3  the command line reads, and asks for nothing
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 from ..face import write_refusal
 import asyncio
 import os
@@ -470,7 +471,7 @@ def main(argv=None, write=None, write_error=None):
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(directory))
         write(USAGE)
         return E_ExitCode.REFUSED
     root = os.path.abspath(directory)

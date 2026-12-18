@@ -26,6 +26,7 @@ what it reserved, and the free space shows it; counted twice, the guard
 delays a start it might have allowed. It never admits one it should not.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import asyncio
 import os
 import shutil
@@ -48,7 +49,7 @@ class CDiskAnswer:
                 needs 200 MB above the floor of 128 MB'.
         """
         return ("free %.0f MB on %s; needs %.0f MB above the floor of "
-                "%.0f MB" % (self.free_mb or 0.0, self.mount,
+                "%.0f MB" % (self.free_mb or 0.0, shown_path(self.mount),
                              self.need_mb, self.floor_mb))
 
 

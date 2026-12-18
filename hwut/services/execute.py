@@ -40,6 +40,7 @@ run never collides with a test run, or another target run, on the same
 directory.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import shutil
 import sys
@@ -176,7 +177,7 @@ def main(argv=None, write=None):
     #  directory below 'nowhere' binds any target".
     if not os.path.isdir(arguments["directory"]):
         write("REFUSED: the directory '%s' does not exist"
-              % arguments["directory"])
+              % shown_path(arguments["directory"]))
         return E_ExitCode.REFUSED
     if arguments["command"] is not None:
         try:

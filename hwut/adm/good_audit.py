@@ -33,6 +33,7 @@ ______________________________________________________________________________
 """
 import os
 import sys
+from hwut.auxiliary.shown_path import shown_path
 
 
 def subsequence_f(small, large):
@@ -107,7 +108,7 @@ def main(argv):
               "UNREADABLE": []}
     for good, candidate, stem in pair_list_of(directory):
         bin_db[shape_of(good, candidate)].append(
-            (os.path.relpath(good, directory), stem))
+            (shown_path(os.path.relpath(good, directory)), stem))
 
     for kind, note in (("GREW", "extra lines; every recorded line "
                                 "stands, in order"),

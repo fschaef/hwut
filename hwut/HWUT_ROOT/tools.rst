@@ -31,6 +31,18 @@ alternatives, any one enough. A part that does not read refuses the run.
 A tool is probed where it runs: a remote host's by its daemon, on the
 host; a toolbox's stand-ins take the ``linux`` names.
 
+A ``library:<name>`` among the programs is a shared library: found by the
+system's loader, or named by the variable ``HWUT_LIB<NAME>`` (``HWUT_LIBVTERM``)
+as the test writing support names it. The NOTE then says ``not found``.
+
+[[libvterm]]
+    libvterm -- the terminal the test writing support's ``hwut_vterm``
+    reads a program's screen through (support/test_writing, support/demo,
+    the keyed merge screen's own page). ``hwut_vterm`` needs a POSIX
+    pseudo-terminal besides: Windows has none, and the library is no
+    requirement there (adm/requirement-list.txt, ``census@linux,...``).
+    probe: library:vterm
+
 [[iverilog]]
     Icarus Verilog -- ``iverilog`` and its runtime ``vvp``: the simulator
     under which the remote agent and its prototype are tested

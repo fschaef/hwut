@@ -72,6 +72,7 @@ EXIT STATUS (E-1, services/_exit.py):
     3  the command line reads, and selects nothing
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import itertools
 import shutil
@@ -1167,7 +1168,7 @@ def do(request, sink):
     """
     directory = request.directory or "."
     if not os.path.isdir(directory):
-        raise Refused("REFUSED: the directory '%s' does not exist" % directory)
+        raise Refused("REFUSED: the directory '%s' does not exist" % shown_path(directory))
     try:
         #  THE REVISION, ONCE (intend/53 V-4, V-19): a root that cannot
         #  say it is refused.
@@ -1276,7 +1277,7 @@ def main(argv=None, write=None):
     if found is None: return E_ExitCode.REFUSED
     directory, word_list = found
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(directory))
         write(USAGE)
         return E_ExitCode.REFUSED
 

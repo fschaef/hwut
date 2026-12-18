@@ -119,6 +119,7 @@ SOURCE_EXTENSION_SET   = frozenset((
     "exe", "bat", "ps1", "js", "ts", "vhd", "v", "sv"))
 
 #  THE TWO GROUNDS' NAMES ARE 'auxiliary/no_entry.py's, referred to.
+from hwut.auxiliary.shown_path import shown_path
 from ..auxiliary.no_entry import (OUT_DIRECTORY_NAME,       # noqa: E402,F401
                                       TRANSIENT_DIRECTORY_NAME,
                                       OWN_GROUND_NAME_TUPLE)
@@ -439,7 +440,7 @@ class DirectoryLive(Exception):
 
 def shown(root, path):
     """RETURN: str, the path as it reads from the run's root."""
-    try:               return os.path.relpath(path, root)
+    try:               return shown_path(os.path.relpath(path, root))
     except ValueError: return path
 
 
@@ -880,7 +881,7 @@ def registry_issue_list(root):
     if os.path.normpath(top) != os.path.normpath(os.path.abspath(root)):
         return [], ["features: the root at '%s' governs here "
                     "=> sanitize there"
-                    % os.path.relpath(top, os.path.abspath(root))]
+                    % shown_path(os.path.relpath(top, os.path.abspath(root)))]
     try:
         db = feature_db_of(top)
     except FeatureDbFault as fault:
@@ -1047,7 +1048,7 @@ def caps_issue_list(directory, result):
         if len(bound_set) != 1:
             note_list.append("%s: caps name %s; its tests run on %s -- "
                              "write the blocks per platform yourself"
-                             % (os.path.join(directory, file),
+                             % (shown_path(os.path.join(directory, file)),
                                 ", ".join("'%s'" % n for n in foreign),
                                 ", ".join("'%s'" % n
                                           for n in sorted(bound_set))))
@@ -1255,7 +1256,7 @@ def command_main(verb, argv=None, write=None, ask=None, help_text=""):
         else:
             word_list.append(argument)
     if not os.path.isdir(base):
-        write("REFUSED: the directory '%s' does not exist" % base)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(base))
         write(usage)
         return E_ExitCode.REFUSED
     if word_list == ["root"]:
@@ -1271,14 +1272,16 @@ def command_main(verb, argv=None, write=None, ask=None, help_text=""):
         if standing is not None:
             if os.path.abspath(standing) == os.path.abspath(base):
                 write("nothing to do: a root stands: '%s'"
-                      % os.path.join(shown(base, standing), ROOT_CONF_NAME))
+                      % shown_path(os.path.join(shown(base, standing),
+                                                ROOT_CONF_NAME)))
                 return E_ExitCode.OK
             #  BELOW A ROOT, 'root' WOULD CUT A PROJECT OUT OF A TREE
             #  (RQ-1, intend/45 R-3): refused (D-89, 2026-11-22).
             write("REFUSED: root -- a root stands above: '%s' => none "
                   "below it: a root below a root is a project of its own, "
                   "never run from above"
-                  % os.path.join(shown(base, standing), ROOT_CONF_NAME))
+                  % shown_path(os.path.join(shown(base, standing),
+                                            ROOT_CONF_NAME)))
             return E_ExitCode.REFUSED
         if ask is None:
             if not sys.stdin.isatty():

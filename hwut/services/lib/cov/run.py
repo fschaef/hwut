@@ -64,6 +64,7 @@ line cannot be read or the output directory may not be emptied, EMPTY
 where the wish selects nothing.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 from ..face import write_refusal
 import asyncio
 import os
@@ -245,7 +246,7 @@ def main(argv=None, write=None, demand=None, write_error=None, ask=None):
     directory, word_list = found
     if not os.path.isdir(directory):
         return _refused(write, "the directory '%s' does not exist"
-                               % directory)
+                               % shown_path(directory))
     directory = os.path.abspath(directory)
 
     #  THE BOUNDARY BEFORE THE OUTPUT DIRECTORY: outside a tree the run

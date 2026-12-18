@@ -1,5 +1,6 @@
 ;; @hwut {
 ;;     title      = "A terminal's screen read by a test: libvterm through (system foreign)."
+;;     requires   = ["libvterm"]
 ;;     choices {
 ;;         attributes { features = ["test_writing_support.guile.vterm"] }
 ;;         colours    { features = ["test_writing_support.guile.vterm"] }

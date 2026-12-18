@@ -25,6 +25,7 @@ is NOT a path: it is a WISH GLOB with a path member (E-15), and is
 left to the wish. The base name may glob either way:
 'a/TEST/test-*.py' enters 'a/TEST' and asks for 'test-*.py'.
 """
+from hwut.auxiliary.shown_path import shown_path
 from .lib.face import write_refusal
 import os
 
@@ -66,7 +67,7 @@ def split_words(word_list, directory="."):
             found = where
         elif found != where:
             raise TargetError("the words name two directories: '%s' and "
-                              "'%s'" % (found, where))
+                              "'%s'" % (shown_path(found), shown_path(where)))
         out.append(name)
     if found is None:
         return directory, out

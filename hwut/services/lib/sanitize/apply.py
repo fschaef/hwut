@@ -37,6 +37,7 @@ one was refused by the tree or failed, REFUSED where the file cannot be
 read or holds a line that spells no command, EMPTY where every line is
 a comment or blank.
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 
@@ -139,7 +140,7 @@ def main(argv=None, write=None):
         write("         (write one with 'hwut.sanitize.propose -o <file>')")
         return E_ExitCode.REFUSED
     if not os.path.isdir(base):
-        write("REFUSED: the directory '%s' does not exist" % base)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(base))
         return E_ExitCode.REFUSED
     try:
         command_list, refusal_list = command_list_of(file_name)

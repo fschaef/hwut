@@ -147,6 +147,7 @@ EXIT: OK where something was proposed, EMPTY where nothing is insane,
 REFUSED where the command line cannot be read or names a target no
 directory binds.
 """
+from hwut.auxiliary.shown_path import shown_path
 from hwut.engine.orchestrator.exploration.tree_explorer import inner_root_note_tuple
 from ..face import write_refusal
 import os
@@ -263,7 +264,7 @@ def main(argv=None, write=None, err=None):
                                        + sanitize.EXPLICIT_ASPECT_TUPLE
                   if getattr(arguments, aspect)}
     if not os.path.isdir(directory):
-        err("REFUSED: the directory '%s' does not exist" % directory)
+        err("REFUSED: the directory '%s' does not exist" % shown_path(directory))
         err(USAGE)
         return E_ExitCode.REFUSED
     if not aspect_set: aspect_set = set(sanitize.ASPECT_TUPLE)

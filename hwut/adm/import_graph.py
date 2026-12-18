@@ -134,7 +134,11 @@ def imported_tuple(root, module_path):
     whole = os.path.join(root, module_path)
     try:
         with open(whole, "r", encoding="utf-8") as file_handle:
-            tree = ast.parse(file_handle.read(), filename=whole)
+            #  THE FILE'S OWN NAME, on every system: Python names it by its
+            #  last part after the SYSTEM's separator, and 'whole' mixes
+            #  both on Windows (intend/59 N-11).
+            tree = ast.parse(file_handle.read(),
+                             filename=module_path.rsplit("/", 1)[-1])
     except (SyntaxError, UnicodeDecodeError, OSError) as error:
         return (), "%s: %s" % (module_path, error)
 

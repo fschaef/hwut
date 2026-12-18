@@ -205,6 +205,22 @@ stands in the difference:
 The development container ('adm/container/Containerfile') holds the
 library, so a census run inside it never meets this message.
 
+A PAGE THAT USES THIS MODULE states it in its header, so that where the
+library is absent its cases are SKIPPED, never booked, instead of red
+(intend/59 N-12; 'HWUT_ROOT/tools.rst' explains the tool):
+
+    #     requires   = ["libvterm"]
+
+The NOTE of such a run names it: 'platform local does not provide tool
+libvterm (not found: library:vterm; ...)'. 'HWUT_LIBVTERM' counts there
+as it counts here.
+
+WHERE IT RUNS. 'Screen' needs the library alone. 'Terminal' (section 2)
+runs the application on a POSIX pseudo-terminal besides, which Windows
+has not: on Windows this module is not offered, and libvterm is no
+requirement of hwut there ('adm/requirement-list.txt', a row
+'census@linux,macos,bsd,qnx').
+
 
 5  WHY libvterm
 ______________________________________________________________________________

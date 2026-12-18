@@ -33,6 +33,7 @@ from ..engine.bookkeeper.api import Store
 from ._accept_common import stderr_ignored_f_of
 from .lib.labels import view_at
 from .lib.labels._file import LabelFileError
+from hwut.auxiliary.shown_path import shown_path
 from   ._target                                       import entered
 from   ._exit                                         import E_ExitCode
 
@@ -76,7 +77,8 @@ def select(wish, word_list, directory, directory_said_f, write, usage):
     if found is None: return None, E_ExitCode.REFUSED
     directory, word_list = found
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist"
+              % shown_path(directory))
         write(usage)
         return None, E_ExitCode.REFUSED
     try:
@@ -326,7 +328,7 @@ def differing_keys(selected, write, stained_list=None,
                             else "%s/%s" % (where, name), stain,
                             None if witness is None else str(witness),
                             None if witness is None
-                            else os.path.relpath(str(witness))))
+                            else shown_path(os.path.relpath(str(witness)))))
                         continue      # a stain is said, never shown (E-141)
                 if not named_f: continue
             key_list.append(DifferingKey(where, test, choice, subject_text,
@@ -359,7 +361,7 @@ def region_fault_line(name, error, out_path="output", good_path="GOOD file"):
                -- and compare's own message with its line number."""
     path = out_path if getattr(error, "side", None) == "subject" \
            else good_path
-    if os.path.isabs(path): path = os.path.relpath(path)
+    if os.path.isabs(path): path = shown_path(os.path.relpath(path))
     return "FAULT: '%s' -- broken region framing in '%s': %s" \
            % (name, path, error)
 

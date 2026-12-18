@@ -1,5 +1,6 @@
 /* @hwut {
  *     title     = "Demo: a terminal program's screen, as a person sees it"
+ *     requires  = ["libvterm"]
  *     build     { framework = "make", target = "%.exe" }
  *     tolerance { regions    = false
  *                 comment    = false

@@ -15,6 +15,7 @@ in the new form is left alone, so a second run does nothing.
 
 ONCE, BEFOREHAND: the framework reads the new form only.
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 
@@ -79,7 +80,7 @@ def main(argv):
         new = converted_text(text)
         if new is None: continue
         changed_n += 1
-        print("%s  %s" % ("converted" if apply_f else "would convert", path))
+        print("%s  %s" % ("converted" if apply_f else "would convert", shown_path(path)))
         if apply_f:
             with open(path, "w", encoding="utf-8") as fh: fh.write(new)
     print("%d book(s) %s" % (changed_n, "converted" if apply_f

@@ -22,6 +22,7 @@ EXIT STATUS
     3    no wallflower stands below the directory
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 
@@ -59,7 +60,7 @@ def main(argv=None, write=None):
             write(USAGE)
             return E_ExitCode.REFUSED
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(directory))
         write(USAGE)
         return E_ExitCode.REFUSED
 

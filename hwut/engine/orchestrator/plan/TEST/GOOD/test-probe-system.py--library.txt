@@ -1,0 +1,13 @@
+--- no such library
+$ probe: library:hwutnolib
+  on PATH:    [exit 4]
+    RESULTS: 0 ok, 0 fail, 1 skip, <t>
+    NOTE: platform 'local' NOT PROVIDED (provide): a declared tool its probe finds missing (platform local does not provide tool pwsh (not found: library:hwutnolib; HWUT_ROOT/tools.rst probe)); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
+--- the library named by HWUT_LIBHWUTNOLIB
+$ probe: library:hwutnolib
+  on PATH:    [exit 0]
+    END   test-t.sh .................................................... [OK]
+    RESULTS: 1 ok, 0 fail, <t>
+    NOTE: verdicts for revision=fixture
+SUCCESS: a probe resolves its programs for the system it runs on.
+<hwut-end>

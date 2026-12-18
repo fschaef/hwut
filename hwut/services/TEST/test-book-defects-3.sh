@@ -88,7 +88,11 @@
 # propose-aligned    D-42b: one inserted line is one entry of the proposal.
 #                    MEASURED before: every later line a replacement.
 # demo-root          D-43, D-45: 'hwut.support python' writes the template
-#                    root. MEASURED before: 'hwut { }'.
+#                    root. MEASURED before: 'hwut { }'. AMENDED 2026-12-18
+#                    (plan P-30): plus one line, 'local' announcing
+#                    'libvterm', and 'HWUT_ROOT/tools.rst' probing it --
+#                    the copy is its own bubble (E-200); its screen page
+#                    requires the tool.
 # cov-dir            D-50: 'hwut.cov.run' takes '--cov-dir' beside '-o'.
 # labels-derived     D-56: '[derived]' in 'HWUT_ROOT/labels.txt' -- recursive,
 #                    'missing in expression evaluation', a circle refused,
@@ -351,8 +355,15 @@ PYPE
     demo-root)
         "$BIN/hwut.support" python demo > /dev/null 2>&1
         "$BIN/hwut.config.show" --root-conf-template > template.txt 2>/dev/null
-        cmp -s demo/HWUT_ROOT/setup.conf template.txt && echo "root: the template" \
+        #  The template, and the 'local' platform announcing the tool the
+        #  screen page requires (plan P-30, ruled 2026-12-18).
+        grep -v '^    platform = \[ { name = "local", tools = \["libvterm"\] } \]$' \
+            demo/HWUT_ROOT/setup.conf > root.txt
+        cmp -s root.txt template.txt && echo "root: the template" \
             || echo "root: NOT the template"
+        grep -c 'tools = \["libvterm"\]' demo/HWUT_ROOT/setup.conf \
+            | sed 's/^/platform lines announcing libvterm: /'
+        sed -n 's/^ *probe: /tools.rst probe: /p' demo/HWUT_ROOT/tools.rst
         grep -c "language-setup" demo/HWUT_ROOT/setup.conf | sed 's/^/language-setup blocks: /' ;;
     cov-dir)
         "$BIN/hwut.cov.run" --help 2>&1 | grep -o -- "--cov-dir[^]]*" | head -1

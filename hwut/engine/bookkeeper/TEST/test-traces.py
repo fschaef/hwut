@@ -181,7 +181,8 @@ def test_place():
     with open(old, "w", encoding="utf-8") as fh:
         fh.write(";".join(traces.COLUMN_TUPLE) + "\n"
                  + LINUX + ";test-old.py;;Run;2026-01-01;77;;\n")
-    print("  the path:  %s" % os.path.relpath(db.path, directory))
+    print("  the path:  %s" % os.path.relpath(db.path, directory)
+                                  .replace(os.sep, "/"))
     before = db.read()
     db.note("test-new.py", None, "Run", duration_ms=5)
     after  = db.read()

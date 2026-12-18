@@ -166,7 +166,9 @@ def env():
                 answer = command.project_env(root)
                 for directory in answer.path_tuple:
                     print("    path  %s" % (os.path.relpath(directory, os.path.realpath(root))
-                          if directory.startswith(os.path.realpath(root)) else directory))
+                          .replace(os.sep, "/")
+                          if directory.startswith(os.path.realpath(root))
+                          else os.path.splitdrive(directory)[1].replace(os.sep, "/")))
                 for name, value in answer.variable_db.items():
                     print("    %-5s %s" % (name, value))
                 if answer == command.NO_ENV: print("    (empty)")

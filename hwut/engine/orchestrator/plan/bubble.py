@@ -58,6 +58,7 @@ above (R-3). A directory is named by its path from the top, '.' for the
 top itself.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import platform as platform_module
 import re
@@ -169,7 +170,7 @@ def decision_tuple(top, wish):
             refusal_list.append(
                 "%s/hwut.conf: 'platform' stands in the root alone (%s); "
                 "here say 'requires = [ <tool> ... ]' (intend/26 o-53)"
-                % (name, os.path.join(outermost, ROOT_CONF_NAME)))
+                % (name, shown_path(os.path.join(outermost, ROOT_CONF_NAME))))
         if conf_spec.requires_tuple:
             read_list.append((path, name, conf_spec.requires_tuple))
     refusal_list.extend(_unexplained_tuple(outermost, declared, read_list))
@@ -287,9 +288,12 @@ def tool_absent_reason(decision, required, platform=None):
     if not pair_list: return None
     program_list = list(dict.fromkeys(p for _, lacking in pair_list
                                       for p in lacking))
-    return "platform %s does not provide tool %s (not on PATH: %s; %s probe)" \
-           % (platform, ", ".join(t for t, _ in pair_list), ", ".join(program_list),
-              TOOLS_FILE_NAME)
+    #  A LIBRARY is not looked for on PATH: the words say so.
+    where = "not found" if any(LIBRARY_MARK in p for p in program_list) \
+            else "not on PATH"
+    return "platform %s does not provide tool %s (%s: %s; %s probe)" \
+           % (platform, ", ".join(t for t, _ in pair_list), where,
+              ", ".join(program_list), TOOLS_FILE_NAME)
 
 
 def application_required_tuple(app_set, test):
@@ -568,7 +572,10 @@ def platform_of(defined, name, outermost):
     #  A TOOLBOX PROBES ITS TOOLS IN ITS IMAGE AT LAUNCH (U-43, P-5): the
     #  'linux' names of each tool's 'probe:' line.
     if hasattr(platform, "probe_item_db"):
-        platform.probe_item_db = {tool: db[tool].program_tuple("linux")
+        platform.probe_item_db = {tool: tuple(
+                                      item for item in
+                                      db[tool].program_tuple("linux")
+                                      if not item[0].startswith(LIBRARY_MARK))
                                   for tool in spec.get("tools", ())
                                   if tool in db}
     return platform
@@ -692,7 +699,7 @@ class CProbe:
         which = which or shutil.which
         return tuple(" or ".join(item)
                      for item in self.program_tuple(system)
-                     if all(which(name) is None for name in item))
+                     if all(_found(name, which) is None for name in item))
 
     def name_tuple(self, system=None):
         """
@@ -701,7 +708,28 @@ class CProbe:
                 for.
         """
         return tuple(name for item in self.program_tuple(system)
-                     for name in item)
+                     for name in item if not name.startswith(LIBRARY_MARK))
+
+
+#  A SHARED LIBRARY IN A 'probe:' LINE: 'library:vterm' -- found by the
+#  system's loader (ctypes.util.find_library), or named by the variable
+#  'HWUT_LIB<NAME>' ('HWUT_LIBVTERM'), as the test writing support names it.
+LIBRARY_MARK = "library:"
+
+
+def _found(name, which):
+    """
+    RETURN: str, where the program or library 'name' of a 'probe:' line
+            stands -- a program by 'which', a 'library:<x>' by the
+            variable 'HWUT_LIB<X>' or the system's loader;
+            None, where it is not found.
+    """
+    if not name.startswith(LIBRARY_MARK): return which(name)
+    library = name[len(LIBRARY_MARK):]
+    named   = os.environ.get("HWUT_LIB" + library.upper())
+    if named: return named
+    import ctypes.util
+    return ctypes.util.find_library(library)
 
 
 def here_platform_tuple(defined, here=None):

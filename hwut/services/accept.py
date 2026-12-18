@@ -73,6 +73,7 @@ from ..engine.orchestrator.run.adapter import \
                                                        test_configuration_of
 from   ._exit                                          import E_ExitCode
 from   ._target                                        import entered
+from hwut.auxiliary.shown_path import shown_path
 from .lib.cmdline import (face_parser, usage_of,
                                         parse_or_refuse)
 
@@ -287,7 +288,7 @@ class CKey:
                    called; '(<why>)' where it cannot be followed."""
         from ..engine.bookkeeper.api import LinkFault, link_target
         try:
-            return os.path.relpath(str(link_target(self.link_path)))
+            return shown_path(os.path.relpath(str(link_target(self.link_path))))
         except LinkFault as fault:
             return "(%s)" % fault
 
@@ -629,7 +630,8 @@ def _brief_label(directory, key):
            if key.name.endswith((".stdout", ".stderr")) \
            or " ." in key.name else key.name
     test, _, choice = name.partition(" ")
-    return (os.path.relpath(directory, os.getcwd()), test, choice.strip())
+    return (shown_path(os.path.relpath(directory, os.getcwd())), test,
+            choice.strip())
 
 
 def _grouped(entry_list):
@@ -947,7 +949,7 @@ def propose(store, case_sequence, directory, line_n, write,
     #  STDOUT -- what cannot: the cases a reader must open himself.
     #  A proposal one has to strip before use is not a proposal.
     said_n, unproposed_n = 0, 0
-    where = os.path.relpath(directory, os.getcwd())
+    where = shown_path(os.path.relpath(directory, os.getcwd()))
     #  ONE CONFIGURATION PER TEST, built as the run builds it, so the
     #  tolerances a proposal honours are the ones the run honoured.
     #  THE COMPARE SETUP IS THE CHOICE'S, not the test's: one scenario,
@@ -990,7 +992,7 @@ def propose(store, case_sequence, directory, line_n, write,
             #  spans the whole tree and the script resolves each line
             #  where it belongs. A path-bearing glob is the wish's own
             #  form (E-15), relative to the run's root.
-            label = "%s%s" % (os.path.join(where, case.source_file),
+            label = "%s%s" % (shown_path(os.path.join(where, case.source_file)),
                               "" if choice is None else " " + choice)
             #  TOO BIG, OR UNREADABLE: ONE LINE AND NO TARGET. The
             #  reader is told which case and that it exceeds the
@@ -1195,7 +1197,8 @@ def main(argv=None, write=None, read_line=None, propose_n=None,
     if found is None: return E_ExitCode.REFUSED
     directory, word_list = found
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist"
+              % shown_path(directory))
         write(USAGE)
         return E_ExitCode.REFUSED
 
@@ -1278,8 +1281,8 @@ def main(argv=None, write=None, read_line=None, propose_n=None,
     for where in conf_refused_list:
         write("REFUSED: '%s' -- its configuration does not read (the "
               "FAULT above); nothing is accepted under it"
-              % os.path.normpath(os.path.relpath(
-                    os.path.join(directory, where), os.getcwd())))
+              % shown_path(os.path.normpath(os.path.relpath(
+                    os.path.join(directory, where), os.getcwd()))))
 
     #  THE CASES, GROUPED BY THE DIRECTORY THEY WERE FOUND IN -- walk
     #  order, which is the order a reader met them in the run's report.
@@ -1329,7 +1332,7 @@ def main(argv=None, write=None, read_line=None, propose_n=None,
         whole = os.path.normpath(os.path.join(directory, where))
         if len(where_list) > 1 and propose_n is None and not brief_f:
             write("")
-            write("== %s" % os.path.relpath(whole, os.getcwd()))
+            write("== %s" % shown_path(os.path.relpath(whole, os.getcwd())))
         code = accept_one(whole, result, bookkeeper, case_db[where],
                           force_f,
                           propose_n, write, read_line, put=put,
@@ -1578,8 +1581,8 @@ def accept_one(directory, result, bookkeeper, case_sequence,
             write("REFUSED link: '%s' -- its GOOD is '%s' -> '%s', another "
                   "case's text => '--unlink' gives it its own file; "
                   "'hwut.good.link.show %s' names who shares it"
-                  % (key.name, os.path.relpath(str(link)),
-                     key.link_target_text, os.path.relpath(str(link))))
+                  % (key.name, shown_path(os.path.relpath(str(link))),
+                     key.link_target_text, shown_path(os.path.relpath(str(link)))))
             skipped_list.append(key)
             refused_f = True
             continue

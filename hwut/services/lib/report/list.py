@@ -70,6 +70,7 @@ from ..._target import entered
 from ..cmdline import (face_parser, usage_of,
                                                              parse_or_refuse)
 from ..face import Refused, Fault, answered
+from hwut.auxiliary.shown_path import shown_path
 
 
 #  THE STANDARD READER (E-84): the parser IS the vocabulary and the
@@ -127,7 +128,7 @@ def line_tuple_of(root, wish, warning_list=None, ground=None):
         """RETURN: str, the wishlist line of a case of the walk's
         directory 'where', written from 'ground'."""
         if ground is not None:
-            where = os.path.relpath(os.path.join(root, where), ground)
+            where = shown_path(os.path.relpath(os.path.join(root, where), ground))
         return target_line(where, source_file, choice)
 
     found = selection.of_tree(root, wish, view_at(root))
@@ -222,7 +223,7 @@ def do(request):
     """
     directory = request.directory or "."
     if not os.path.isdir(directory):
-        raise Refused("REFUSED: the directory '%s' does not exist" % directory)
+        raise Refused("REFUSED: the directory '%s' does not exist" % shown_path(directory))
     warning_list = []
     try:
         line_list = list(line_tuple_of(os.path.abspath(directory),
@@ -308,7 +309,7 @@ def main(argv=None, write=None):
     if found is None: return E_ExitCode.REFUSED
     directory, word_list = found
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(directory))
         write(USAGE)
         return E_ExitCode.REFUSED
 

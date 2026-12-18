@@ -2317,3 +2317,6 @@ HWUT-2315 ; engine.operations.run.shebang_read_by_hwut
 HWUT-2316 ; engine.compare.path_region
 HWUT-2317 ; test_writing_support.python.hocon_derived_integers
 HWUT-2318 ; test_writing_support.python.hocon_templates
+HWUT-2319 ; auxiliary.path_shown_with_slash
+HWUT-2320 ; engine.orchestrator.plan.probe_library
+HWUT-2321 ; adm.requirement_per_system

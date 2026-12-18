@@ -244,7 +244,8 @@ for v, expected in (("sys.pypes", by_pype),
                          [os.path.join(work, "lib")]))):
     got = file_set(v, d)
     print("    %-50s %s  %s" % (v, "equal" if got == expected else "DIFFER",
-          " ".join(sorted(os.path.relpath(p, work) for p in got))))
+          " ".join(sorted(os.path.relpath(p, work).replace(os.sep, "/")
+                           for p in got))))
 PY
     ;;
 refused)

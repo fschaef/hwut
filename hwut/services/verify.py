@@ -57,6 +57,7 @@ from dataclasses import dataclass
 from ._exit    import E_ExitCode
 from .lib.face import Refused, Empty, answered, write_refusal
 from hwut.auxiliary import revision, signature
+from hwut.auxiliary.shown_path import shown_path
 from hwut.engine.bookkeeper.api import (BOOK_DIRECTORY_NAME,
                                         record_header_db_of,
                                         record_signed_bytes, record_split)
@@ -152,7 +153,7 @@ def _finding(path, root, sign_spec, hand_named_f):
     RETURN: CFinding, what the record at 'path' is, under 'root' whose
             'sign' is 'sign_spec' (None: states none).
     """
-    shown = os.path.relpath(path)
+    shown = shown_path(os.path.relpath(path))
     part  = record_split(path)
     if part is None:
         return CFinding(shown, NO_HEADER, "cannot be read")
@@ -164,9 +165,9 @@ def _finding(path, root, sign_spec, hand_named_f):
     if header_db["revision"] != file_revision:
         return CFinding(shown, DIFFERS, "revision=%s, the file names %s"
                         % (header_db["revision"], file_revision))
-    standing = os.path.relpath(os.path.realpath(os.path.dirname(
+    standing = shown_path(os.path.relpath(os.path.realpath(os.path.dirname(
                    os.path.dirname(path))),
-                   os.path.realpath(root)).replace(os.sep, "/")
+                   os.path.realpath(root))).replace(os.sep, "/")
     if header_db.get("dir") != standing:
         return CFinding(shown, DIFFERS, "dir=%s, the record stands in %s"
                         % (header_db.get("dir"), standing))

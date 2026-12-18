@@ -73,6 +73,7 @@ import time
 from   contextlib import contextmanager
 from   datetime import datetime, timezone
 from   dataclasses import dataclass, field
+from hwut.auxiliary.shown_path import shown_path
 
 from .lib.face import write_refusal
 from .lib import preferences
@@ -464,7 +465,7 @@ def do(request: Request, sink=None, flow=None, write=None):
     """
     directory = request.directory or "."
     if not os.path.isdir(directory):
-        raise Refused("REFUSED: the directory '%s' does not exist" % directory)
+        raise Refused("REFUSED: the directory '%s' does not exist" % shown_path(directory))
     directory = os.path.abspath(directory)
 
     try:
@@ -643,7 +644,7 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
     directory, word_list = found
     
     if not os.path.isdir(directory):
-        return _abort(write, "the directory '%s' does not exist" % directory)
+        return _abort(write, "the directory '%s' does not exist" % shown_path(directory))
 
     request = Request(
         directory = directory,

@@ -1,5 +1,6 @@
 // @hwut {
 //     title      = "A terminal's screen read by a test: libvterm through DPI-C."
+//     requires   = ["libvterm"]
 //     build      { framework = "make", target = "%.exe"
 //                  caps { platform { linux { memory_mb = 2048 } } } }
 //     choices {

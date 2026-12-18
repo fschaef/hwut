@@ -1,0 +1,8 @@
+    'GOOD\\test-a.sh--x.txt'             -> 'GOOD/test-a.sh--x.txt'
+    '..\\..\\a\\TEST'                    -> '../../a/TEST'
+    'TMP/store\\x.stdout'                -> 'TMP/store/x.stdout'
+    'plain'                              -> 'plain'
+    ''                                   -> ''
+    None                                 -> None
+    PurePosixPath('GOOD/test-a.sh--x.link') -> 'GOOD/test-a.sh--x.link'
+<hwut-end>

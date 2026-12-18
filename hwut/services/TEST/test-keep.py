@@ -99,7 +99,8 @@ def run(source_text, answer_list, commit_f=True, choice="one", unchanged_f=False
         for root, _, file_list in sorted(os.walk(directory)):
             for name in sorted(file_list):
                 path = os.path.join(root, name)
-                print("\n   == %s" % os.path.relpath(path, directory))
+                print("\n   == %s" % os.path.relpath(path, directory)
+                                          .replace(os.sep, "/"))
                 with open(path) as file_handle:
                     for line in file_handle.read().splitlines():
                         print("   %s" % line)

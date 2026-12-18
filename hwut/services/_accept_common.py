@@ -23,6 +23,7 @@ DESCRIPTION
        '_accept.py' beside 'accept.py' would read as a near-duplicate.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path as _shown_path
 import io
 import os
 
@@ -141,7 +142,7 @@ def stain_line_list(label, stain, witness_path=None, shown_path=None):
     text      = read_text(witness_path) or ""
     line_list = text.splitlines()
     result.append("STAIN: %s -- stdout equivalent; stderr SPOKE, "
-                  "untolerated: '%s'" % (label, shown_path))
+                  "untolerated: '%s'" % (label, _shown_path(shown_path)))
     result   += ["    | %s" % line for line in line_list[:STDERR_SHOWN_LINE_N]]
     if len(line_list) > STDERR_SHOWN_LINE_N:
         result.append("    : %i more line(s)"

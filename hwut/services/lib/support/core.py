@@ -13,7 +13,11 @@ guile, haskell, prolog, fortran.
 
 <dir> receives
 
-    HWUT_ROOT/setup.conf      the template a new root receives
+    HWUT_ROOT/setup.conf      the template a new root receives, its
+                              'local' platform announcing 'libvterm'
+    HWUT_ROOT/tools.rst       'libvterm' probed ('library:vterm'): the
+                              screen page is skipped where it is absent;
+                              every other tool the copy requires, named
     <language>/         the language's test writing support
     <required>/         each port it stands on ('requires' in LANGUAGES.conf,
                         e.g. 'c' below 'cpp')
@@ -319,12 +323,68 @@ def written(language, target, replacement=None):
                          replacement or "../%s" % language)
         _caps_platform_local(test)
         _demo_features_written(language, target)
-        #  THE ROOT IS THE TEMPLATE (services E-25, D-43).
+        #  THE ROOT IS THE TEMPLATE (services E-25, D-43) -- and the tool
+        #  the demonstration's screen page requires (plan P-30).
         from ..._boundary import written as root_written
-        root_written(target)
+        _libvterm_announced(root_written(target))
         return test, entry
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+#  THE TOOL A 'hwut_vterm' PAGE REQUIRES (intend/59 N-12, plan P-30): the
+#  'local' platform announces it, 'HWUT_ROOT/tools.rst' probes it -- where
+#  libvterm is absent the screen page is skipped, not red.
+LIBVTERM_PLATFORM_LINE = \
+    '    platform = [ { name = "local", tools = ["libvterm"] } ]\n'
+LIBVTERM_TOOLS_TEXT = """\
+[[libvterm]]
+    libvterm -- the terminal 'hwut_vterm' reads a program's screen
+    through. Not on Windows: 'hwut_vterm' needs a POSIX pseudo-terminal.
+    'HWUT_LIBVTERM' names the library's file where the loader does not
+    find it.
+    probe: library:vterm
+"""
+
+#  A TOOL THE COPY REQUIRES besides: once 'tools.rst' stands it binds, and
+#  every tool a conf of the copy requires must be explained there.
+OTHER_TOOL_TEXT = """
+[[%s]]
+    Required by the copied support ('requires'); not probed: taken as
+    declared.
+"""
+
+_REQUIRES_RE = re.compile(r"\brequires\s*=\s*\[([^\]]*)\]")
+
+
+def _libvterm_announced(setup_path):
+    """
+    RETURN: None. The root conf 'setup_path' (the template, just written)
+            has its 'local' platform announce 'libvterm', and
+            'HWUT_ROOT/tools.rst' beside it probes it and explains every
+            other tool a file below the root requires.
+    """
+    with open(setup_path, encoding="utf-8") as fh: text = fh.read()
+    head, mark, tail = text.partition("\nhwut {\n")
+    with open(setup_path, "w", encoding="utf-8") as fh:
+        fh.write(head + mark + LIBVTERM_PLATFORM_LINE + tail)
+    root  = os.path.dirname(os.path.dirname(setup_path))
+    other = []
+    for directory, _, name_list in os.walk(root):
+        for name in name_list:
+            try:
+                with open(os.path.join(directory, name),
+                          encoding="utf-8") as fh:
+                    found = _REQUIRES_RE.findall(fh.read())
+            except (OSError, UnicodeDecodeError):
+                continue
+            for word_list in found:
+                other.extend(re.findall(r'"([^"]+)"', word_list))
+    with open(os.path.join(os.path.dirname(setup_path), "tools.rst"), "w",
+              encoding="utf-8") as fh:
+        fh.write(LIBVTERM_TOOLS_TEXT + "".join(
+            OTHER_TOOL_TEXT % tool for tool in sorted(set(other))
+            if tool != "libvterm"))
 
 
 def importable_lines(entry, target):

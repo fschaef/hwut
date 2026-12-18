@@ -41,7 +41,7 @@ def tree(root, attached_f=True):
     """RETURN: (serial_dir, net_dir), a fake device tree under 'root'; a
     fake 'jtagconfig' first on PATH, 'openFPGALoader' and 'pyvisa' absent."""
     os.chdir(root)                         # paths relative: no machine fact
-    serial = os.path.join("dev", "serial", "by-id")
+    serial = "dev/serial/by-id"          # as a configuration file says it
     net    = os.path.join("sys", "class", "net")
     tool   = os.path.join(root, "bin")
     for directory in (serial, net, tool): os.makedirs(directory)

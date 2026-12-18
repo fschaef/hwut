@@ -6,6 +6,7 @@
 #         system       { features = ["engine.orchestrator.plan.probe_per_system"] }
 #         alternatives { features = ["engine.orchestrator.plan.probe_per_system"] }
 #         fault        { features = ["engine.orchestrator.plan.probe_per_system"] }
+#         library      { features = ["engine.orchestrator.plan.probe_library"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }
@@ -27,7 +28,7 @@
 # needed; 'pwsh | windows: pwsh, powershell' probed the programs 'pwsh',
 # '|', 'windows:', 'pwsh,' and 'powershell'.
 #
-# CHOICES: system, alternatives, fault;
+# CHOICES: system, alternatives, fault, library;
 #
 # system        tools.rst: 'probe: hwut-p-general | <this system>:
 #               hwut-p-mine | elsewhere: hwut-p-other'. Only hwut-p-mine
@@ -39,6 +40,11 @@
 #               PATH: runs; hwut-b alone: skipped, 'hwut-a1 or hwut-a2'.
 # fault         'probe: hwut-x | windows hwut-y' (no ':'): the run is
 #               refused before it begins, the tool and the part named.
+# library       'probe: library:hwutnolib' (ruled 2026-12-18, intend/59
+#               N-12: a page using 'hwut_vterm' requires 'libvterm'): no
+#               such library: skipped, the NOTE saying 'not found', not
+#               'not on PATH'; then 'HWUT_LIBHWUTNOLIB' naming a file, as
+#               'HWUT_LIBVTERM' names libvterm's: the case runs.
 import os
 import platform
 import re
@@ -76,9 +82,10 @@ def tree(probe):
     return root
 
 
-def run(probe, program_list, title):
+def run(probe, program_list, title, variable_db=None):
     """RETURN: None. 'hwut.run' over a new tree whose probe is 'probe',
-    the programs 'program_list' alone laid on PATH."""
+    the programs 'program_list' alone laid on PATH, the variables
+    'variable_db' set."""
     root, bin_dir = tree(probe), tempfile.mkdtemp(prefix="hwut_probe_bin_")
     for name in program_list:
         with open(os.path.join(bin_dir, name), "w") as fh:
@@ -86,7 +93,8 @@ def run(probe, program_list, title):
         os.chmod(os.path.join(bin_dir, name), 0o755)
     environment = dict(os.environ,
                        PATH=bin_dir + os.pathsep + os.environ["PATH"],
-                       PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
+                       PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY),
+                       **(variable_db or {}))
     try:
         done = subprocess.run([sys.executable, "-m", "hwut.services.run",
                                "--plain", "--jobs=1", "--deterministic"],
@@ -130,8 +138,17 @@ def test_fault():
         "a system part without ':'")
 
 
+def test_library():
+    """RETURN: None. A 'library:' item is looked for by the loader, or
+    named by 'HWUT_LIB<NAME>'."""
+    run("library:hwutnolib", [], "no such library")
+    run("library:hwutnolib", [], "the library named by HWUT_LIBHWUTNOLIB",
+        {"HWUT_LIBHWUTNOLIB": os.path.abspath(__file__)})
+
+
 {"system":       test_system,
  "alternatives": test_alternatives,
- "fault":        test_fault}[sys.argv[1]]()
+ "fault":        test_fault,
+ "library":      test_library}[sys.argv[1]]()
 print("SUCCESS: a probe resolves its programs for the system it runs on.")
 print("<hwut-end>")

@@ -42,6 +42,7 @@ import os
 from pathlib import Path
 from ....engine.bookkeeper.api import carries_unaccepted_text_f, link_path_of
 import sys
+from hwut.auxiliary.shown_path import shown_path
 
 
 async def merge_text(subject_text, nominal_text, adapter,
@@ -158,7 +159,7 @@ def run_sessions(key_list, store_of, adapter, err, setup=None,
                                  "'hwut.good.isolate %s' gives it its own "
                                  "file first; 'hwut.good.link.show %s' "
                                  "names who shares it"
-                                 % ((os.path.relpath(str(link)),) * 3)))
+                                 % ((shown_path(os.path.relpath(str(link))),) * 3)))
             continue
         #  THE STANDING REACHES THE SCREEN (B-14). Optional on the
         #  contract, so this call is the same on every tier.

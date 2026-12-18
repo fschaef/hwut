@@ -98,6 +98,7 @@ EXIT STATUS (the face's own, intend/55 o-6)
     3    no TEST directory stands below the root
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 from   dataclasses import dataclass
@@ -373,7 +374,7 @@ def do(request):
     directory = request.directory or "."
     if not os.path.isdir(directory):
         raise Refused("REFUSED: the directory '%s' does not exist"
-                      % directory)
+                      % shown_path(directory))
     root = os.path.abspath(directory)
     try:
         #  THE REVISION, ONCE (intend/53 V-4, V-19): a root that cannot

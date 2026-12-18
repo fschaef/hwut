@@ -22,19 +22,48 @@ LIST_PATH = os.path.normpath(os.path.join(os.path.dirname(
                 "requirement-list.txt"))
 
 _ROW_RE = re.compile(r"^(program|python|library)\s+(\S+)\s+(census|road)"
-                     r"\s+(\S+)\s*(.*)$")
+                     r"(?:@([a-z,]+))?\s+(\S+)\s*(.*)$")
+
+#  THE SYSTEMS A ROW MAY NAME ('census@linux,macos'), named as 'env { }'
+#  names them (auxiliary RATIONALE-command C-4).
+SYSTEM_TUPLE = ("windows", "linux", "macos", "bsd", "qnx")
+
+
+def system_name():
+    """
+    RETURN: str, this machine's system as a row names it: 'windows',
+            'linux', 'macos', 'bsd' or 'qnx'; None, where it is none of
+            them.
+    """
+    import sys
+    platform = sys.platform
+    if platform.startswith("win"):    return "windows"
+    if platform.startswith("linux"):  return "linux"
+    if platform == "darwin":          return "macos"
+    if "bsd" in platform:             return "bsd"
+    if platform.startswith("qnx"):    return "qnx"
+    return None
 _LEAST_RE = re.compile(r"^([^><=\s]+)(?:>=(\S+))?$")
 
 
 class Row:
     """One entry of the list: 'kind', 'name' (the module, program or
     library), 'least' (pip's oldest version measured to work, or None),
-    'need', 'debian' (the package), 'debian_least' (Debian's numbering,
-    or None), 'note'."""
-    def __init__(self, kind, name_word, need, debian_word, note):
+    'need', 'system_tuple' (the systems it is a requirement on, None for
+    every one), 'debian' (the package), 'debian_least' (Debian's
+    numbering, or None), 'note'."""
+    def __init__(self, kind, name_word, need, systems, debian_word, note):
         self.kind, self.need, self.note = kind, need, note
+        self.system_tuple = tuple(systems.split(",")) if systems else None
         self.name,   self.least        = _LEAST_RE.match(name_word).groups()
         self.debian, self.debian_least = _LEAST_RE.match(debian_word).groups()
+
+    def holds_on(self, system):
+        """
+        RETURN: True, if the row is a requirement on 'system' -- it names
+                no system, or names this one; False, else.
+        """
+        return self.system_tuple is None or system in self.system_tuple
 
 
 def rows(path=LIST_PATH):
@@ -93,7 +122,7 @@ def debian_depends(path=LIST_PATH):
     """
     return ", ".join("%s (>= %s)" % (r.debian, r.debian_least)
                      if r.debian_least else r.debian
-                     for r in user_rows(path))
+                     for r in user_rows(path) if r.holds_on("linux"))
 
 
 #  THE REFERENCE ENVIRONMENT (intend/54 P-2): the version of every Python
@@ -215,7 +244,11 @@ def missing(path=LIST_PATH):
     import importlib.util
     import shutil
     result = []
+    system = system_name()
     for r in help_rows(path):
+        #  A REQUIREMENT OF OTHER SYSTEMS is none here: 'libvterm' serves
+        #  'hwut_vterm', which needs a POSIX pseudo-terminal.
+        if not r.holds_on(system): continue
         if r.kind == "program":
             if r.name != "python3" and shutil.which(r.name) is None:
                 result.append((r, "absent"))

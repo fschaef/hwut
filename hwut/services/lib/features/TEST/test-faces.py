@@ -274,7 +274,8 @@ def run_label():
         try:
             found = feature_link.feature_label_case_set(root, name)
             print("    %-20s %s" % (name, ", ".join(sorted(
-                "%s [%s]" % (os.path.relpath(test, root), choice)
+                "%s [%s]" % (os.path.relpath(test, root).replace(os.sep, "/"),
+                              choice)
                 for test, choice in found)) or "(none)"))
         except SelectionError as error:
             print("    %-20s REFUSED: %s" % (name, error))

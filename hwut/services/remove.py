@@ -64,6 +64,7 @@ from ..engine.bookkeeper.api import (Bookkeeper, STORE_DIRECTORY_NAME,
                                            key_parts_of, link_path_of,
                                            links_to)
 from ..engine.bookkeeper.api import Store
+from hwut.auxiliary.shown_path import shown_path
 from   ._follow                           import labels_forgotten
 from   ._exit                             import E_ExitCode
 from   ._target                           import split_words, TargetError
@@ -184,7 +185,7 @@ def _shown(store, path):
     """RETURN: str, the path as it reads from the test directory --
     'GOOD/x.stdout' and 'TMP/store/x.stdout' are DIFFERENT files and
     a basename alone would print them alike."""
-    try:    return os.path.relpath(path, str(store.directory))
+    try:    return shown_path(os.path.relpath(path, str(store.directory)))
     except ValueError: return path
 
 
@@ -334,7 +335,7 @@ def main(argv=None, write=None, read_line=None):
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
     if not os.path.isdir(directory):
-        write("REFUSED: the directory '%s' does not exist" % directory)
+        write("REFUSED: the directory '%s' does not exist" % shown_path(directory))
         write(USAGE)
         return E_ExitCode.REFUSED
     if not word_list:

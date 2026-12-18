@@ -82,6 +82,7 @@ from   typing      import Awaitable, Callable, Optional, Sequence
 from   ..configuration.procsitter import ProcsitterConfig        # noqa: F401
 from   .capability    import capability_db
 from   ...auxiliary   import command as command_line
+from   ...auxiliary.shown_path import shown_path
 
 try:                import resource
 except ImportError: resource = None      # e.g. Windows
@@ -533,7 +534,7 @@ class Procsitter:
                 except OSError:
                     continue
                 for entry in entry_list:
-                    shown = (os.path.relpath(entry.path, root)
+                    shown = (shown_path(os.path.relpath(entry.path, root))
                              if under_work_f else entry.path)
                     #  The work dir's own 'TMP/' is the FRAMEWORK'S
                     #  ground (E-24): sinks and records written beside
@@ -841,7 +842,7 @@ class Procsitter:
                     with os.scandir(path) as entry_iter:
                         for entry in entry_iter:
                             with suppress(OSError):
-                                shown = os.path.relpath(entry.path, root)
+                                shown = shown_path(os.path.relpath(entry.path, root))
                                 if under_work_f and shown == "TMP": continue
                                 st = entry.stat(follow_symlinks=False)
                                 if not under_work_f \

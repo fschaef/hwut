@@ -68,6 +68,7 @@ from ...sanitize import orphan_issue_list
 from ....engine.orchestrator.exploration import selection
 from ....engine.orchestrator.exploration.task_list import SelectionError
 from ....engine.orchestrator.plan.wish import parse_wish
+from hwut.auxiliary.shown_path import shown_path
 
 #  THE WISH WORDS THIS FACE TAKES: none -- it proposes over the tree, or
 #  over the one directory '--directory' names. The wish's reader still
@@ -130,7 +131,8 @@ def lost_case_list(directory, app_set, home_db=None, here=None):
                      if os.path.normpath(w) != os.path.normpath(here or "")]
         if not elsewhere: return "app absent"
         return "app absent, possibly moved to %s" % ", ".join(
-                   sorted(os.path.normpath(w) for w in elsewhere))
+                   sorted(shown_path(os.path.normpath(w))
+                          for w in elsewhere))
 
     row_list = []
     for issue in issue_list:
@@ -204,7 +206,7 @@ def main(argv=None, write=None):
             put("")
             for where, result in found.result_db.items():
                 whole = os.path.normpath(os.path.join(root, where))
-                shown = os.path.relpath(whole, os.getcwd())
+                shown = shown_path(os.path.relpath(whole, os.getcwd()))
                 if result.fault_list:
                     #  A DIRECTORY THAT WOULD NOT EXPLORE CANNOT BE
                     #  JUDGED: nothing in it is offered, so everything
@@ -220,7 +222,7 @@ def main(argv=None, write=None):
                     write("NOTE(%s) %s" % (shown, note.split(": ", 1)[-1]))
                 for test, choice, reason in row_list:
                     put("# %s" % reason)
-                    put("%s%s" % (os.path.join(shown, test),
+                    put("%s%s" % (shown_path(os.path.join(shown, test)),
                                   "" if choice is None else " " + choice))
                     put("")
                     said_n += 1

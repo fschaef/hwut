@@ -28,6 +28,7 @@ and an UNSUPPORTED node each get their 'run-ended', verdict and cause
 named (O-3).
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import asyncio
 import os
 import re
@@ -1576,7 +1577,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                                    os.path.abspath(root))
             #  THE APPLICATION, not the case: 'requires' is its header's
             #  (ruled 2026-12-08), so its choices say one thing, once.
-            case = name
+            case = shown_path(name)
             unexplained = unexplained_case_tuple(outermost, own)
             if unexplained:
                 return "%s %s requires %s; %s does not explain %s -- add " \
@@ -1847,11 +1848,11 @@ def pending_move_note_tuple(tree_plan):
         if test in Bookkeeper(os.path.join(root, directory)).tests(): continue
         there = [d for d in vanished_db.get(test, ()) if d != directory]
         if len(there) != 1: continue
-        source = "%s/%s" % (directory, test)
-        target = "%s/%s" % (there[0], test)
+        source = "%s/%s" % (shown_path(directory), test)
+        target = "%s/%s" % (shown_path(there[0]), test)
         result.append("NOTE: pending move? '%s' stands, and its records "
                       "stand in '%s' => git mv %s %s"
-                      % (source, there[0], source, target))
+                      % (source, shown_path(there[0]), source, target))
     return tuple(result)
 
 

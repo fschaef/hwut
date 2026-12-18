@@ -38,9 +38,24 @@ sys.exit(0 if ctypes.util.find_library('$2') else 1)" > /dev/null 2>&1 ;;
     esac
 }
 
+#  THIS SYSTEM as a row names it ('census@linux,macos'): a row naming
+#  other systems alone is no requirement here.
+case "$(uname -s)" in
+    Linux)                    system=linux ;;
+    Darwin)                   system=macos ;;
+    *BSD|DragonFly)           system=bsd ;;
+    QNX)                      system=qnx ;;
+    MINGW*|MSYS*|CYGWIN*)     system=windows ;;
+    *)                        system=unknown ;;
+esac
+
 missing_n=0
 red_list=""             #  the languages of a missing 'support:' row
 while read -r kind name need package rest; do
+    case "$need" in
+        *@*) case ",${need#*@}," in *",$system,"*) need=${need%%@*} ;;
+                                    *) continue ;; esac ;;
+    esac
     #  AN ENTRY IS A LINE WHOSE FIRST AND THIRD WORDS ARE OF THE LIST'S
     #  OWN VOCABULARY; everything else is the list's prose.
     case "$kind" in program|python|library|perl|header) ;; *) continue ;; esac

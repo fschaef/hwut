@@ -1,0 +1,6 @@
+    'GOOD/test-a.sh--x.txt'              -> 'GOOD/test-a.sh--x.txt'
+    'name\\with\\backslash'              -> 'name\\with\\backslash'
+    ''                                   -> ''
+    None                                 -> None
+    PurePosixPath('GOOD/x.txt')          -> 'GOOD/x.txt'
+<hwut-end>

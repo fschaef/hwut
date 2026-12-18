@@ -103,6 +103,7 @@ if __package__ in (None, ""):
     import _config
     __package__ = _config.PACKAGE + ".lib.report"
 from ..._exit import E_ExitCode  # delayed past _config adoption
+from hwut.auxiliary.shown_path import shown_path
 
 
 def bookkeeper_of(directory):
@@ -275,9 +276,9 @@ def find_records(directory, application, choice):
         path twice under two names."""
         if section in found:                    return
         if not path.is_file():                  return
-        try:    relative = str(path.relative_to(root))
+        try:    relative = shown_path(path.relative_to(root))
         except ValueError:
-            relative = str(path)
+            relative = shown_path(path)
         if relative in found.values():          return
         found[section] = relative
 
@@ -303,7 +304,7 @@ def find_records(directory, application, choice):
     if link is not None:
         take("good link", link)
         try:               take("good stdout",
-                                Path(os.path.relpath(str(link_target(link)))))
+                                Path(shown_path(os.path.relpath(str(link_target(link))))))
         except LinkFault:  pass
 
     #  THE ERROR WITNESS. 'OUT/' witnesses the LAST RUN, and where that

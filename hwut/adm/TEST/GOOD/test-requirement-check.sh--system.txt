@@ -1,0 +1,5 @@
+ok       program sh              census -                      stands, a requirement here
+
+every requirement of the census stands.
+exit: 0
+<hwut-end>

@@ -22,6 +22,7 @@ import sys
 import csv
 import time
 import subprocess
+from hwut.auxiliary.shown_path import shown_path
 
 _cur = os.path.abspath(os.path.dirname(__file__))
 while os.path.basename(_cur) != "hwut":
@@ -104,7 +105,7 @@ def main(argv):
         print("== %s  %s%s" % (directory, test,
                                "" if choice is None else " " + choice))
         if not os.path.isfile(csv_path):
-            print("   NO book.csv in %s" % os.path.relpath(good, base))
+            print("   NO book.csv in %s" % shown_path(os.path.relpath(good, base)))
         else:
             age = time.time() - os.path.getmtime(csv_path)
             print("   book header : %s" % head)

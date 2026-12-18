@@ -1,5 +1,6 @@
 # @hwut {
 #     title      = "A terminal's screen read by a test: libvterm through P/Invoke."
+#     requires   = ["libvterm"]
 #     choices {
 #         attributes { features = ["test_writing_support.powershell.vterm"] }
 #         colours    { features = ["test_writing_support.powershell.vterm"] }

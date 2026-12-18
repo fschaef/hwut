@@ -38,6 +38,7 @@ HWUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
            __file__)), ".."))
 sys.path.insert(0, os.path.dirname(HWUT))
 from hwut.auxiliary import hwut_hocon      # noqa: E402
+from hwut.auxiliary.shown_path import shown_path
 
 SUPPORT       = os.path.join("support", "test_writing")
 LANGUAGE_FILE = os.path.join(SUPPORT, "LANGUAGES.conf")
@@ -118,7 +119,7 @@ def _link_fault_list(hwut_dir, db, reference_list):
                            for a in allowed):
                     fault_list.append("'%s' links beyond its port and the "
                                       "reference: '%s'"
-                                      % (os.path.relpath(link, hwut_dir),
+                                      % (shown_path(os.path.relpath(link, hwut_dir)),
                                          target))
     return fault_list
 
@@ -141,7 +142,7 @@ def _naming_fault_list(hwut_dir, departing_list):
                              if d not in SKIP_DIR_SET and d != "GOOD")
         for f in sorted(filenames):
             path     = os.path.join(dirpath, f)
-            relative = os.path.relpath(path, hwut_dir)
+            relative = shown_path(os.path.relpath(path, hwut_dir))
             if relative in REGISTRY or relative.startswith(REGISTRY_TREE) \
                or _is_record(relative): continue
             try:

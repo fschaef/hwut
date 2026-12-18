@@ -24,6 +24,10 @@ THE COLUMNS, separated by blanks; '#' opens a comment:
               numbers it
     need      census    'bin/hwut.run' over the tree is red without it
               road      one road of hwut wants it; the census does not
+              census@<system>,...   (also 'road@...') a requirement on
+                        the systems named alone -- 'windows', 'linux',
+                        'macos', 'bsd', 'qnx'; elsewhere it is not
+                        looked for, and 'hwut.help' does not name it
               support:<language>,...
                         the test writing support of those languages and
                         their demonstrations ('support/') are red without
@@ -70,9 +74,11 @@ python   psutil>=5.9.8           census  python3-psutil>=5.9.8           hwut im
 python   pint>=0.26.2            census  python3-pint                    quantities with units ('quantity(...)' in pype)
 #        RQ-7, measured with 0.26.2 only; Debian's numbering not measured
 
-library  vterm           census  libvterm0              testing terminal programs ('hwut_vterm')
+library  vterm           census@linux,macos,bsd,qnx  libvterm0  testing terminal programs ('hwut_vterm')
 #        read by 'support/test_writing/python/hwut_vterm.py'; red without it:
-#        'test-hwut_vterm.py', 'keyed/TEST/test-screen.py'
+#        'test-hwut_vterm.py', 'keyed/TEST/test-screen.py'. Not on Windows:
+#        'hwut_vterm' needs a POSIX pseudo-terminal, which Windows has not;
+#        a page using it states 'requires = ["libvterm"]' (HWUT_ROOT/tools.rst)
 
 program  pdflatex        road    texlive-latex-base     'hwut.cov.conv.to_pdf'
 program  latexmk         road    latexmk                the same

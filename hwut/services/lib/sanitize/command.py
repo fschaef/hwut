@@ -22,6 +22,7 @@ THE ACTING IS SPLIT FROM THE SAYING (E-103): 'execute' answers a CDone
 and prints nothing; the faces turn it into lines.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import re
 import os
 import shutil
@@ -221,8 +222,8 @@ class CContext:
         except RootConfMissing:
             standing = None
         if standing is not None:
-            where = os.path.join(sanitize.shown(self.base, standing),
-                                 _boundary.ROOT_CONF_NAME)
+            where = shown_path(os.path.join(sanitize.shown(self.base, standing),
+                                            _boundary.ROOT_CONF_NAME))
             if os.path.normpath(standing) == directory:
                 #  A ROOT WITHOUT 'get_data' IS COMPLETED (intend/53 V-19):
                 #  the block of the repository found, nothing else moved.
@@ -622,7 +623,8 @@ class CContext:
             return CDone(E_Done.NOTHING if not refused else E_Done.REFUSED,
                          "its caps name no platform its tests do not run "
                          "on" if not refused
-                         else refused[0].replace(self.base + os.sep, ""))
+                         else refused[0].replace(shown_path(self.base) + "/",
+                                                 ""))
         if issue.word_tuple[1] != platform:
             return CDone(E_Done.REFUSED, "its tests run on '%s', not '%s'"
                                          % (issue.word_tuple[1], platform))
