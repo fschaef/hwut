@@ -1,0 +1,40 @@
+
+--- named below; no entry of the object ---
+{ at 1:1
+  key 'title' at 6:1 ->
+    '/opt/rig probe' (str) at 6:9
+  key 'hsync' at 7:1 ->
+    1073741840 (int) at 7:9
+  key 'caps' at 8:1 ->
+    { at 8:7
+      key 'deep' at 8:8 ->
+        '/opt/rig/log/deep' (str) at 8:15
+    }
+}
+
+--- an entry of the object stands before its private key ---
+{ at 1:1
+  key 'x' at 2:1 ->
+    'entry' (str) at 2:5
+  key 'y' at 3:1 ->
+    'entry' (str) at 3:5
+}
+
+--- seen from inside the object only; stated above only ---
+{ at 1:1
+  key 'inner' at 3:1 ->
+    { at 3:8
+    }
+}
+FAULT f.hocon:1:7: SYNTAX: '{later}': no key 'later' stands above, in this file
+FAULT f.hocon:4:7: SYNTAX: '{own}': no key 'own' stands above, in this file
+
+--- faults: no braces, a second block ---
+{ at 1:1
+  key 'c' at 4:1 ->
+    '1' (str) at 4:5
+}
+FAULT f.hocon:1:1: SYNTAX: 'private' holds the keys that templates and expressions name; it is written 'private { ... }'
+FAULT f.hocon:3:1: SYNTAX: duplicate key 'private'; the first stands, this one is refused
+FAULT f.hocon:5:7: SYNTAX: '{b}': no key 'b' stands above, in this file
+<hwut-end>

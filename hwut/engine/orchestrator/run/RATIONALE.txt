@@ -2436,6 +2436,8 @@ DECISION  RULED 2026-12-13 (mark in display only): every control
           GOOD keep the character.
           MEASURED: services test-book-defects-8.sh 'control-shown'.
 COST      A carriage return shows '((\x0d))' at a line's end.
+AMENDED   2026-12-18 by O-72: the spelling is '␛u001b', '␛xff'; the rule
+          stands.
 
 
 O-68  A STATUS THE TEST DOES NOT MEAN FAILS                      (2026-12-13)
@@ -2581,3 +2583,58 @@ COST      Every handler of the tree moved: 73 lines got '$( )', 36
 GRAVEYARD - A list of '$( )' as the handler's value: a second form.
           - One command per handler, a script for two: nine handlers of
             the tree would each need a two-line script.
+
+
+O-72  A CHARACTER SHOWN IS '␛x', '␛u' OR '␛U', NEVER '((..))'    (2026-12-18)
+      (intend/62: "je pense the ((\x...)) etait une erreur de design";
+      "'␛xNN', '␛uNNNN', et '␛UNNNNNN'"; "(a) et U avec 8 chiffre comme
+      c'est etabli dans la tradition")
+----------------------------------------------------------------------------
+PROBLEM   O-67 and B-12 spelt a character hwut shows with the comparison's
+          brackets, '((\x1b))'. In a diff a reader could not tell an
+          analogy the test printed from an ESC hwut showed; a GOOD that
+          held hwut's own display had to guard it ('a~((\xff))~b').
+DECISION  '␛' (U+241B, SYMBOL FOR ESCAPE) and a code of fixed width:
+            ␛xNN         a raw byte that is no UTF-8 (B-12, surrogateescape)
+            ␛uNNNN       a character of the Basic Multilingual Plane
+            ␛UNNNNNNNN   a character beyond it (8 digits, as C and Python)
+          'x' is a raw byte alone: ESC is '␛u001b', U+0085 '␛u0085', the
+          byte 0x85 that is no UTF-8 '␛x85'. Hex digits lowercase. Which
+          characters are shown stays O-67's rule; '␛U' is defined, no
+          character of that rule needs it today.
+          ONE PLACE: 'core.shown_byte', 'core.shown_character'.
+          MEASURED: services test-book-defects-8.sh 'control-shown',
+          test-not-utf8.py 'play', 'file' (re-recorded, a formatting cut).
+COST      '␛' is hwut's first character beyond ASCII in its own words: a
+          stream whose encoding cannot hold it (a Windows pipe without
+          UTF-8 mode) cannot print it -- intend/59 o-7. A font without
+          '␛' shows a box; the code after it still reads.
+GRAVEYARD - '\xNN' plain: every Python 'repr()' and C string prints it.
+          - '^[' (caret notation): ESC itself, and '^[\x1b]' is a valid
+            regular expression.
+          - (b) Python's repr ('\x' up to U+00FF): a C1 control and a raw
+            byte read the same.
+
+
+O-73  AN INVISIBLE FORMAT CHARACTER IS SHOWN AS WELL              (2026-12-19)
+      (intend/62 o-1: "A")
+----------------------------------------------------------------------------
+PROBLEM   O-67 showed controls alone. A format character is none: a
+          U+202E (right-to-left override) turned the rest of a line of a
+          diff backwards on the terminal, a U+200B (zero width space) was
+          not seen at all ("Trojan Source"). MEASURED (services
+          test-book-defects-8.sh 'invisible-shown', 261c812 + bundle 72):
+          both printed raw.
+DECISION  'core.shown' writes, besides O-67's characters, every character
+          of Unicode category Cf (format: U+00AD, U+200B..U+200F,
+          U+202A..U+202E, U+2060.., U+FEFF, U+E0001..) and Zl, Zp (line,
+          paragraph separator) as '␛uNNNN' -- '␛UNNNNNNNN' beyond the
+          Basic Multilingual Plane (O-72). DISPLAY ONLY, as O-67: the
+          recording, the GOOD and the comparison keep the character.
+          The category is read per character only where a line is not
+          ASCII.
+COST      A test that means a U+200B or a soft hyphen reads '␛u200b',
+          '␛u00ad' in play, diff and details; an emoji joined by U+200D
+          shows its parts.
+GRAVEYARD (b) left as they stand: a diff can lie to the eye.
+

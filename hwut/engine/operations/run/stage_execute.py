@@ -143,7 +143,7 @@ class StageExecute(I_ExecuteProvider):
             self.detail = "stdout is not UTF-8 -- %s; print bytes as " \
                           "hex, or write them to a file named in " \
                           "'output'" % utf8_fault
-            #  THE PRODUCT CARRIES THE BYTES MARKED ('((\xff))'), to be
+            #  THE PRODUCT CARRIES THE BYTES MARKED ('␛xff'), to be
             #  shown; a NOT_UTF8 report is never recorded or compared.
             raw_db[STDOUT] = stdout_text.encode(
                 "utf-8", "surrogateescape").decode("utf-8", "hwut-mark")
@@ -268,7 +268,7 @@ def txt_utf8_detail_of(raw_db):
                  UTF-8, named with its bytes -- "'log.txt' is not UTF-8
                  -- 1 byte(s), first at line 2, column 3 (0xff); a '.txt'
                  file is text; name it otherwise to compare its bytes"
-                 (run O-65); its text in 'raw_db' is marked ('((\xff))')
+                 (run O-65); its text in 'raw_db' is marked ('␛xff')
                  to be shown, never recorded;
             None, where every '.txt' file is UTF-8.
     """

@@ -191,12 +191,25 @@ def run_face(module, face):
         sys.exit(1)
 
 
+def utf8_streams():
+    """
+    RETURN: None. stdout and stderr write UTF-8, whatever the locale says
+            (intend/59 o-7, ruled 2026-12-18; services E-256): hwut's text
+            is UTF-8, as a test's output must be (run O-61). A stream that
+            cannot be set (no 'reconfigure') stays as it is.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:                                    stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):    pass
+
+
 def launch(module, face=None):
     """
     RETURN: never. 'module' run as the face 'face' (looked up where None,
             for the report only) under the urgency reaction. Where the
             platform cannot fork, the module runs without the watcher.
     """
+    utf8_streams()
     least = least_python()
     problem = None if least is None \
               else too_old_problem(sys.version_info, least)

@@ -180,6 +180,15 @@ ______________________________________________________________________________
 o-4  'env { }' IN THE ENVIRONMENT OF WHAT hwut STARTS (R-8 says no).
      Not asked; stands here so that it is not built by the way.
 
+o-7  WHAT hwut PRINTS WHERE THE STREAM CANNOT HOLD IT. MEASURED
+     2026-12-18: with stdout's encoding cp1252 -- a Windows pipe or file
+     without UTF-8 mode ('PYTHONUTF8'; the probe sets it) -- printing
+     '␛' (intend/62) or a test's own '─' raises UnicodeEncodeError, and
+     the face ends. Before intend/62 hwut's own words were ASCII; a
+     test's output beyond cp1252, shown in a pane or a diff, ended the
+     face already. RULED 2026-12-18 ("text is constraint to utf8" --
+     "yes"): hwut writes UTF-8 always. BUILT: services RATIONALE E-256.
+
 o-6  THE TREE'S LINE ENDS ON WINDOWS. MEASURED 2026-12-17: Git for
      Windows checks out with 'core.autocrlf=true' on the runner; every
      text file of the tree, GOOD files and '.sh' pages included, then

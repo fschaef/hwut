@@ -1,0 +1,95 @@
+==============================================================================
+intend/62-control-characters-shown -- A CHARACTER SHOWN IS ␛x, ␛u OR ␛U
+==============================================================================
+Born 2026-12-18, in the book review (Comparison, the marker family). Ruled
+by Frank-Rene, before this file:
+
+  08:25 "je pense the ((\x...)) etait une erreur de design."
+  08:48 "Ou si l'on dit '␛xNN', '␛uNNNN', et '␛UNNNNNN'"
+  08:50 "(a) et U avec 8 chiffre comme c'est etabli dans la tradition."
+        -- (a): 'x' stands for a raw byte alone.
+
+Read against d4a0f60 (branch 26y12m17d-os-compatibility-1st-steps).
+BUILT 2026-12-18 on 261c812: R-1 .. R-3, C-1 .. C-4, and B-12's foreign
+byte ('hwut-mark', '␛xff'); run RATIONALE O-72, O-67 amended.
+RULED 2026-12-19, o-1: "A". BUILT: run RATIONALE O-73 (category Cf, Zl,
+Zp shown). Nothing of this file stays open.
+Replaces the spelling of run O-67 (B-53), not its rule. Nothing in OPEN is
+presupposed. (r) marks a reading, not a ruling.
+
+COMPONENTS CONCERNED:
+  engine/operations/run        core.py: 'shown', '_SHOWN_TABLE' (272, 291-297)
+  engine/orchestrator/run      RATIONALE O-67 (its spelling), a new entry
+  services                     test-book-defects-8.sh 'control-shown'; every
+                               GOOD that shows a diff, a play pane or a
+                               report detail with a control character
+  book                         Comparison, "Reading a Difference"
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+'((' ... '))' belongs to the comparison: an analogy, exact text '((=...))',
+a path '((://...))'. O-67 borrowed it for the DISPLAY: a control character
+is shown '((\x1b))'. In a diff a reader cannot tell an analogy the test
+printed from an ESC that hwut shows. The display leaves the comparison's
+markers.
+
+A plain '\xNN' would collide more often: every Python 'repr()' prints
+'\x1b' as text, so do C strings and code generators. '^[' is ESC itself in
+caret notation, and '^[\x1b]' is a valid regular expression. The sign '␛'
+(U+241B, SYMBOL FOR ESCAPE) is seldom printed by a program and is seen at
+once.
+
+------------------------------------------------------------------------------
+RULED
+------------------------------------------------------------------------------
+  R-1  THE DISPLAY LEAVES '((..))'. What 'hwut.play', 'hwut.diff' and
+       'hwut.report.details' show for a character they do not obey is
+       spelt with '␛', never with the analogy's markers.
+  R-2  THREE FORMS, each of a fixed width, so the end of a code is known:
+         ␛xNN         a raw byte that is no UTF-8 (held by surrogateescape)
+         ␛uNNNN       a character of the Basic Multilingual Plane
+         ␛UNNNNNNNN   a character beyond it: 8 digits, as '\U' in C and
+                      Python ("comme c'est etabli dans la tradition")
+  R-3  'x' IS A RAW BYTE ALONE (a). A character is 'u' or 'U' whatever its
+       value: ESC is '␛u001b', U+0085 is '␛u0085', the byte 0x85 that is
+       no UTF-8 is '␛x85'. Struck: (b) Python's repr ('\x' up to U+00FF),
+       under which a C1 control and a raw byte read the same.
+
+------------------------------------------------------------------------------
+WHAT CHANGES (r)
+------------------------------------------------------------------------------
+  C-1  'core.shown' and '_SHOWN_TABLE' write the forms of R-2. Which
+       characters are shown stays O-67's rule: every control but tab and
+       line end, and every byte held by surrogateescape.
+  C-2  Hex digits lowercase, as today ('%02x'): '␛u001b', not '␛u001B'.
+  C-3  The recording and every GOOD keep the characters themselves; the
+       comparison is untouched (O-67 stands).
+  C-4  B-53's line reads: title␛u001b]0;HACKED␛u0007
+
+------------------------------------------------------------------------------
+CONSEQUENCES
+------------------------------------------------------------------------------
+  K-1  '((' ... '))' is the comparison's alone again: analogy, '((=...))',
+       '((://...))'.
+  K-2  Every GOOD that shows a play pane, a diff or a report detail with a
+       control character changes once: a formatting cut, after no
+       behaviour change (bin section 4), checked by eye, then blessed.
+  K-3  '␛' is a sign of hwut's display, not ESC: '␛u0007' is BEL, not
+       "ESC 7". The book says so in one sentence.
+  K-4  A reader without '␛' in its font sees a box; the code after it
+       still reads.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+  o-1  INVISIBLE FORMAT CHARACTERS (U+200B zero width space, U+202E
+       right-to-left override, ...): no controls, so O-67 lets them
+       through. A U+202E makes a line of a diff read backwards and nothing
+       shows it ("Trojan Source").
+         (a) shown as '␛uNNNN', like the controls            <- recommended
+             + no trap for the eye
+             - a line with a U+200B the test means reads less well
+         (b) left as they stand, as today
+             + nothing changes
+             - a diff can lie to the eye

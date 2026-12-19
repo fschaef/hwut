@@ -9496,3 +9496,25 @@ GRAVEYARD - A shell named in the root conf: one name does not hold on
             every system (sh here, PowerShell or cmd there).
           - 'sh' found by hwut's resolver, refused where absent: the
             line would still mean what THAT shell makes of it.
+
+
+E-256  hwut WRITES UTF-8, WHATEVER THE LOCALE SAYS                 (2026-12-18)
+       (intend/59 o-7: "or, we simply define, and actually did that that
+       text is constraint to utf8" -- "yes")
+----------------------------------------------------------------------------
+PROBLEM   hwut's streams followed the locale. Where it was cp1252 -- a
+          Windows pipe or file without UTF-8 mode -- showing '␛' (run
+          O-72) or a test's own '─' raised UnicodeEncodeError, and the
+          face ended. MEASURED (services test-not-utf8.py 'locale',
+          PYTHONIOENCODING=cp1252): exit 1, the pane cut after line 1.
+          The Windows probe never met it: it sets PYTHONUTF8=1.
+DECISION  Text is UTF-8 by rule, as a test's output must be (run O-61).
+          '_launch.utf8_streams' sets stdout and stderr to UTF-8 before
+          any face runs; a stream without 'reconfigure' stays as it is.
+COST      A reader that expects cp1252 sees UTF-8 bytes as two or three
+          odd characters; nothing is lost, nothing ends. On a UTF-8
+          locale (Linux, macOS) nothing changes.
+GRAVEYARD - Replacing what the stream cannot hold ('\u241b'): the reader
+            sees an escape for an escape, and the GOOD would depend on
+            the locale.
+

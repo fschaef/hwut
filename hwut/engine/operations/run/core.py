@@ -264,12 +264,36 @@ def shebang_argv(path):
     return [program] + word_list[1:] + [path]
 
 
-#  A BYTE THAT IS NOT UTF-8, SHOWN (B-12): '((\xff))' -- the analogy's
-#  brackets, the byte's value; never stored.
+#  A CHARACTER SHOWN (intend/62, ruled 2026-12-18; run O-72): '␛' (U+241B,
+#  SYMBOL FOR ESCAPE) and a code of fixed width -- '␛xNN' a raw byte that
+#  is no UTF-8, '␛uNNNN' a character of the Basic Multilingual Plane,
+#  '␛UNNNNNNNN' one beyond it. Never the comparison's '((..))'.
+SHOWN_SIGN = "\u241b"
+
+
+def shown_byte(byte):
+    """
+    RETURN: str, the raw byte 'byte' (an int, no UTF-8) as hwut shows
+            it: '␛x' and two lowercase hex digits, '␛xff'.
+    """
+    return "%sx%02x" % (SHOWN_SIGN, byte)
+
+
+def shown_character(code):
+    """
+    RETURN: str, the character of code point 'code' as hwut shows it:
+            '␛u' and four lowercase hex digits within the Basic
+            Multilingual Plane ('␛u001b'), '␛U' and eight beyond it.
+    """
+    if code <= 0xffff: return "%su%04x" % (SHOWN_SIGN, code)
+    return "%sU%08x" % (SHOWN_SIGN, code)
+
+
+#  A BYTE THAT IS NOT UTF-8, SHOWN (B-12): '␛xff'; never stored.
 def _marked(error):
     """RETURN: (str, int), the bytes 'error' could not decode, each as
-    '((\\x<hex>))', and where decoding resumes."""
-    return ("".join("((\\x%02x))" % b
+    '␛x<hex>', and where decoding resumes."""
+    return ("".join(shown_byte(b)
                     for b in error.object[error.start:error.end]),
             error.end)
 
@@ -279,29 +303,51 @@ codecs.register_error("hwut-mark", _marked)
 
 def marked_line(raw):
     """RETURN: str, the bytes 'raw' decoded as UTF-8, every byte that is
-    not UTF-8 shown as '((\\x<hex>))'."""
+    not UTF-8 shown as '␛x<hex>'."""
     return raw.decode("utf-8", errors="hwut-mark")
 
 
 #  A CONTROL CHARACTER, SHOWN (B-53): what a terminal would OBEY -- an
 #  escape sequence that retitles the window or clears the screen, a
-#  bell -- is shown the way a foreign byte is, '((\x1b))'. DISPLAY ONLY:
-#  the recording and every GOOD keep the character itself. The tab and
-#  the line end are text and stay.
-_SHOWN_TABLE = {code: "((\\x%02x))" % code
-                for code in list(range(0x00, 0x20)) + [0x7f]
+#  bell -- is shown, '␛u001b' (intend/62). DISPLAY ONLY: the recording and
+#  every GOOD keep the character itself. The tab and the line end are
+#  text and stay. A character is 'u' whatever its value, a C1 control
+#  too; 'x' is a raw byte alone.
+_SHOWN_TABLE = {code: shown_character(code)
+                for code in list(range(0x00, 0x20)) + list(range(0x7f, 0xa0))
                 if code not in (0x09, 0x0a)}
-_SHOWN_TABLE.update({code: "((\\u%04x))" % code
-                     for code in range(0x80, 0xa0)})
 #  A byte held by 'surrogateescape' (run O-61) shows as the byte it was.
-_SHOWN_TABLE.update({0xdc00 + b: "((\\x%02x))" % b for b in range(0x80, 0x100)})
+_SHOWN_TABLE.update({0xdc00 + b: shown_byte(b) for b in range(0x80, 0x100)})
+
+
+#  AN INVISIBLE FORMAT CHARACTER, SHOWN (intend/62 o-1, ruled 2026-12-19:
+#  "A"; run O-73): Unicode's format characters (category Cf: U+200B zero
+#  width space, U+202E right-to-left override, U+FEFF, ...) and the line
+#  and paragraph separators (Zl, Zp). A U+202E turns the rest of a line
+#  of a diff backwards and nothing shows it ("Trojan Source").
+_INVISIBLE_CATEGORY_SET = frozenset(("Cf", "Zl", "Zp"))
+
+
+def _invisible_shown(character):
+    """
+    RETURN: str, 'character' as hwut shows it ('␛u202e', '␛U000e0001'),
+            where it is an invisible format character;
+            'character' itself, else.
+    """
+    import unicodedata
+    if unicodedata.category(character) not in _INVISIBLE_CATEGORY_SET:
+        return character
+    return shown_character(ord(character))
 
 
 def shown(text):
     """RETURN: str, 'text' fit for a terminal: every control character
-    but tab and line end, and every byte held by 'surrogateescape',
-    written as '((\\x<hex>))' ('((\\u<hex>))' for a C1 control)."""
-    return text.translate(_SHOWN_TABLE)
+    but tab and line end, and every invisible format character, written
+    '␛u<4 hex>' ('␛U<8 hex>' beyond the Basic Multilingual Plane); every
+    byte held by 'surrogateescape' written '␛x<2 hex>' (intend/62)."""
+    text = text.translate(_SHOWN_TABLE)
+    if text.isascii(): return text
+    return "".join(c if c < "\u00ad" else _invisible_shown(c) for c in text)
 
 
 def utf8_fault_of(text):

@@ -1,6 +1,6 @@
 $ play test-u.sh --plain   [exit 0]
          1 | ok
-         2 | a~((\xff))~b
+         2 | a␛xffb
          3 | <hwut-end>
     NOT RECORDED: stdout is not UTF-8 -- 1 byte(s), first at line 2, column 2 (0xff); print bytes as hex, or write them to a file named in 'output'
     OUT/: (nothing)

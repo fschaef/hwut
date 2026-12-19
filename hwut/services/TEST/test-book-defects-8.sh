@@ -9,7 +9,8 @@
 #                 "ask-eof", "label-words", "orphan", "good-latin1",
 #                 "platform-caps", "cov-faces", "since-date", "busy-pid",
 #                 "living-chdir", "blank-name", "control-shown",
-#                 "exit-status", "exact-text", "orphan-lock"]
+#                 "exit-status", "exact-text", "orphan-lock",
+#                 "invisible-shown"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -75,7 +76,8 @@
 #                 accepted, and 'hwut.play test-a b.sh' read 'b.sh' as
 #                 the choice.
 # control-shown   B-53 (ruled 2026-12-13): a control character is SHOWN
-#                 as '((\x1b))' by play, diff and details, never obeyed;
+#                 as '␛u001b' (intend/62, run O-72; was '((\x1b))') by
+#                 play, diff and details, never obeyed;
 #                 the GOOD keeps it. MEASURED before: the reader's title
 #                 set, the bell rung, the colours taken.
 # exit-status     F-11 (a) (ruled 2026-12-13): a status after
@@ -250,6 +252,20 @@ EOT
         "$BIN/hwut.run" --plain > /dev/null 2>&1
         said hwut.diff test-c.sh --plain | grep -E "^\\\$|^[SN ] .*title|^[SN] "
         said hwut.report.details test-c.sh | grep -E "^\\\$|^title" ;;
+    invisible-shown)
+        #  intend/62 o-1, ruled 2026-12-19 ("A"); run O-73. A U+202E
+        #  (right-to-left override) turned the rest of the line backwards
+        #  on the terminal; a U+200B (zero width space) was not seen.
+        #  MEASURED before (261c812 + bundle 72): both printed raw.
+        page test-v.sh 'title = "v"' '*) cat inv.txt;;'
+        printf 'pay \342\200\256001 $\342\200\254 to\342\200\213me\n' > inv.txt
+        said hwut.play test-v.sh --plain | grep -E "^\\\$| \| pay"
+        "$BIN/hwut.accept" test-v.sh > /dev/null 2>&1
+        echo "--- the GOOD keeps the characters:"
+        od -An -c GOOD/test-v.sh.txt | head -2
+        sed -i 's/001/999/' inv.txt
+        "$BIN/hwut.run" --plain > /dev/null 2>&1
+        said hwut.diff test-v.sh --plain | grep -E "^\\\$|^[SN] " ;;
     exit-status)
         page test-e.sh 'title = "e" choices { a { } b { exit = 3 } c { exit = "any" } }' \
              'a) echo a; echo "<hwut-end>"; exit $(cat code);;

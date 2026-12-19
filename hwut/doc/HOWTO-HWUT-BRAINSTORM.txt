@@ -962,3 +962,11 @@ the page died before its first line -- 'one-job ... stderr [FAIL]', OUT
 empty. Wait while the helper LIVES, with a generous bound (60 s), and
 say in the page's own words why it gave up. A wait that only covers the
 quiet machine is a flake you have scheduled.
+
+A POSITIVE CONTROL LEAVES ITS OUT BEHIND (2026-12-18, services E-256).
+To see the page catch the old behaviour, the fix was switched off and
+'hwut.play' run: the face crashed, OUT held the crash. The fix was put
+back and 'hwut.accept' run -- it blessed the crash as the first GOOD,
+and the page then failed on the fixed code. After a positive control,
+'hwut.play' again on the restored tree and read OUT before any accept;
+or run the control in a throwaway copy, never in the tree you bless.

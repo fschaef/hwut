@@ -1,0 +1,9 @@
+$ hwut.play test-v.sh --plain [exit 0]
+     1 | pay ␛u202e{001} $␛u202c to␛u200bme
+--- the GOOD keeps the characters:
+   p   a   y     342 200 256   0   0   1       $ 342 200 254    
+   t   o 342 200 213   m   e  \n   <   h   w   u   t   -   e   n
+$ hwut.diff test-v.sh --plain [exit 0]
+S    1      | pay ␛u202e[999] $␛u202c to␛u200bme
+N         1 | pay ␛u202e[001] $␛u202c to␛u200bme
+<hwut-end>

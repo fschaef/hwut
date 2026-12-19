@@ -18,22 +18,22 @@ $ details test-f.sh   [exit 0]
     verdict:       OUT not equivalent to GOOD: data.dat
     differs:       'data.dat' compared byte for byte -- 8 byte(s) against 7, the first difference at byte 5 (0x30 where the GOOD has 0x0d)
     ==[ GOOD BLOB.BIN: GOOD/test-f.sh.blob.bin ]====================================
-    a((\xff))b((\x0d))
-    c((\x00))d
+    a␛xffb␛u000d
+    c␛u0000d
     
     ==[ GOOD DATA.DAT: GOOD/test-f.sh.data.dat ]====================================
-    n 1.0((\x0d))
+    n 1.0␛u000d
     
     ==[ GOOD TEXT.TXT: GOOD/test-f.sh.text.txt ]====================================
     one
     two
     
     ==[ OUT BLOB.BIN: OUT/test-f.sh.blob.bin ]======================================
-    a((\xff))b((\x0d))
-    c((\x00))d
+    a␛xffb␛u000d
+    c␛u0000d
     
     ==[ OUT DATA.DAT: OUT/test-f.sh.data.dat ]======================================
-    n 1.00((\x0d))
+    n 1.00␛u000d
     
     ==[ OUT TEXT.TXT: OUT/test-f.sh.text.txt ]======================================
     one
@@ -46,22 +46,22 @@ $ details test-f.sh   [exit 0]
     verdict:       OUT not equivalent to GOOD: blob.bin
     differs:       'blob.bin' compared byte for byte -- 8 byte(s) against 8, the first difference at byte 1 (0xfe where the GOOD has 0xff)
     ==[ GOOD BLOB.BIN: GOOD/test-f.sh.blob.bin ]====================================
-    a((\xff))b((\x0d))
-    c((\x00))d
+    a␛xffb␛u000d
+    c␛u0000d
     
     ==[ GOOD DATA.DAT: GOOD/test-f.sh.data.dat ]====================================
-    n 1.0((\x0d))
+    n 1.0␛u000d
     
     ==[ GOOD TEXT.TXT: GOOD/test-f.sh.text.txt ]====================================
     one
     two
     
     ==[ OUT BLOB.BIN: OUT/test-f.sh.blob.bin ]======================================
-    a((\xfe))b((\x0d))
-    c((\x00))d
+    a␛xfeb␛u000d
+    c␛u0000d
     
     ==[ OUT DATA.DAT: OUT/test-f.sh.data.dat ]======================================
-    n 1.0((\x0d))
+    n 1.0␛u000d
     
     ==[ OUT TEXT.TXT: OUT/test-f.sh.text.txt ]======================================
     one

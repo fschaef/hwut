@@ -8,6 +8,7 @@
 #         run  { features = ["services.play.not_utf8"] }
 #         fffd { features = ["services.play.not_utf8"] }
 #         file { features = ["services.play.file_bytes"] }
+#         locale { features = ["services.utf8_streams"] }
 #     }
 #     tolerance { eq_pattern = ["SUCCESS.*"] }
 # }
@@ -16,14 +17,20 @@
 # Ausgabe UTF-8 vorschreiben ... also verbieten und markieren"); run
 # RATIONALE O-60.
 #
+# 'locale' (intend/59 o-7, ruled 2026-12-18: "text is constrained to
+# utf8"; services E-256): stdout's encoding set to cp1252, as a Windows
+# pipe without UTF-8 mode has it; a test printing ESC and U+2500.
+# MEASURED BEFORE (261c812 + bundle 71): UnicodeEncodeError, the face
+# ended.
+#
 # MEASURED BEFORE (07afff0 + bundle 46): 'printf "a\377b"' was RECORDED
 # with the byte stored as U+FFFD; '\376' and '\200' read the same and
 # passed against it.
 #
-# CHOICES: play, run, fffd, file;
+# CHOICES: play, run, fffd, file, locale;
 #
 # play  'hwut.play' of a test printing 'a\377b': the byte shown
-#       '((\xff))' where it stands; NOT RECORDED, the count, the line, the
+#       '␛xff' where it stands (intend/62, run O-72); NOT RECORDED, the count, the line, the
 #       column and the value named, the remedy; no candidate stored.
 # run   'hwut.run' of the same test, its GOOD the plain text: the case
 #       'not-utf8 [FAIL]', never compared, never booked as passed.
@@ -68,14 +75,15 @@ def tree(body):
     return root
 
 
-def face(root, module, *argument_list):
-    """RETURN: None. The face run in x/TEST: its exit and the lines that
-    say what happened, the machine's facts masked."""
+def face(root, module, *argument_list, variable_db=None):
+    """RETURN: None. The face run in x/TEST, the variables 'variable_db'
+    set besides: its exit and the lines that say what happened, the
+    machine's facts masked."""
     done = subprocess.run([sys.executable, "-m", "hwut.services._launch",
                            module, *argument_list],
                           cwd=os.path.join(root, "x", "TEST"),
                           env=dict(os.environ, PYTHONPATH=os.path.dirname(
-                              config.HWUT_DIRECTORY)),
+                              config.HWUT_DIRECTORY), **(variable_db or {})),
                           capture_output=True, timeout=120)
     text = (done.stdout + done.stderr).decode("utf-8", "backslashreplace")
     print("$ %s %s   [exit %i]" % (module.rsplit(".", 1)[-1],
@@ -183,11 +191,17 @@ if CHOICE == "file":
     print("<hwut-end>")
     sys.exit(0)
 
-ROOT = tree("a\\377b" if CHOICE != "fffd" else "a\\357\\277\\275b")
+ROOT = tree({"fffd":   "a\\357\\277\\275b",
+             "locale": "a\\033b \\342\\224\\200"}.get(CHOICE, "a\\377b"))
 try:
     if CHOICE in ("play", "fffd"):
         face(ROOT, "hwut.services.lib.run.play", "test-u.sh", "--plain")
         stored(ROOT)
+    elif CHOICE == "locale":
+        #  THE LOCALE SAYS cp1252 (a Windows pipe without UTF-8 mode):
+        #  hwut writes UTF-8 still -- '␛' and the test's own U+2500.
+        face(ROOT, "hwut.services.lib.run.play", "test-u.sh", "--plain",
+             variable_db={"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
     elif CHOICE == "run":
         with open(os.path.join(ROOT, "x", "TEST", "GOOD", "test-u.sh.txt"),
                   "w") as fh:
