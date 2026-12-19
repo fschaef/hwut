@@ -336,8 +336,6 @@ PY
         #  file of ids; its 'TEST/hwut.conf' names 'p', so the copied
         #  headers' '$p.<member>' resolve as at home -- and, no file of ids
         #  standing, none is judged.
-        #  'tools.rst' since 2026-12-18 (plan P-30): the screen page
-        #  requires 'libvterm', the copy's own root probes it.
         ls "$WORK/demo/HWUT_ROOT"
         sed -n '/names/p' "$WORK/demo/TEST/hwut.conf"
         ( cd "$WORK/demo" && "$BIN/hwut.features.report" > /dev/null 2>&1; echo "report exit $?" )

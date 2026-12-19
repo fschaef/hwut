@@ -29,6 +29,8 @@
 #                 'constraint 'm == "run"''. MEASURED before: '"m == "run""'.
 # help-coverage   RQ-5: 'hwut.help' names an absent 'coverage' as a road,
 #                 exit 0. MEASURED before: libvterm alone, then INSTALLED.
+#                 Since 2026-12-19 (intend/59 N-13) it is OPTIONAL, not
+#                 MISSING: hwut works without it.
 # numeral         RQ-6: a number binding takes the longest numeral; '5.5'
 #                 is no 'int'. MEASURED before: 'count 5.5' bound n = 5.
 # nested-root     RQ-1, RQ-9 (E-200), AMENDED by intend/45 R-2, R-3
@@ -145,7 +147,7 @@ case "$1" in
         done
         OUT=$(mktemp -d)        # no 'HWUT_ROOT/setup.conf' in or above it
         ( cd "$OUT" && PATH="$WORK/nocov" COLUMNS=72 "$BIN/hwut.help" 2>&1 \
-             | grep -E -A2 "MISSING: the program 'coverage'"; echo "exit ${PIPESTATUS[0]}" )
+             | grep -E -A2 "(MISSING|OPTIONAL): the program 'coverage'"; echo "exit ${PIPESTATUS[0]}" )
         rm -rf "$OUT" ;;
     numeral)
         pype 'on: "count" <n = int> => { print("int", n) }\non: "count" <x = number> => { print("number", x) }\non: <else> => { print("no match:", pype.line()) }\non: <eof> => ignore;\n' \

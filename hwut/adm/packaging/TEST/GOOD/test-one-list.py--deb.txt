@@ -4,6 +4,7 @@
     Version:       the same as adm/version.py: True
     Architecture:  all
     Depends:       the list's census rows: True
+    Recommends:    libvterm0
 
 --- what it lands ---
     /usr/bin:      the faces of bin/ but hwut.dev.*: True

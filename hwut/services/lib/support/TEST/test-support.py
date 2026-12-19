@@ -24,6 +24,7 @@
 #         haskell    { features = ["services.lib.support.written", "services.lib.support.importable"] }
 #         prolog     { features = ["services.lib.support.written", "services.lib.support.importable"] }
 #         fortran    { features = ["services.lib.support.written", "services.lib.support.importable"] }
+#         python-vterm { features = ["services.lib.support.written"] }
 #     }
 # }
 #
@@ -36,8 +37,10 @@ PURPOSE: 'hwut.support <language> <dir>' -- what it writes, what it says,
     faces       'hwut.support' offers the languages of LANGUAGES.conf, each
                 with a title and a demonstration; a word naming none is
                 refused with the list.
-    refused     a directory not empty, one word, three words, the retired
-                'hwut.demo.python'.
+    refused     a directory not empty, one word, three words. ('hwut.demo.
+                python', retired, left the wheel on 2026-12-19, N-13.)
+    python-vterm  the terminal demonstration of the python port (intend/59
+                N-13): its own root announces and probes 'libvterm'.
     <language>  (1) the face writes '<dir>'; its words are shown with
                 '<dir>' for the place. The written demonstration runs, its
                 MAKE IT IMPORTABLE lines applied (most languages need none
@@ -111,7 +114,7 @@ def test_faces():
     #  A REFUSAL IS TALK, ON STDERR (intend/55 o-1).
     print("    %s" % done.stderr.splitlines()[0])
     print("    the list is the languages: %s"
-          % (done.stderr.split("the languages: ")[-1].strip()
+          % (done.stderr.split("the languages: ")[-1].split(";")[0].strip()
              == ", ".join(db)))
 
 
@@ -126,12 +129,6 @@ def test_refused():
                   % (shown(" ".join(word_list), root), done.returncode))
             for line in done.stderr.splitlines()[:1]:   # talk (o-1)
                 print("    %s" % shown(line, root))
-        done = subprocess.run([os.path.join(BIN, "hwut.demo.python"),
-                               os.path.join(root, "d")],
-                              capture_output=True, text=True)
-        print("hwut.demo.python <dir> -> exit %i" % done.returncode)
-        for line in done.stderr.splitlines()[:1]:       # talk (o-1)
-            print("    %s" % shown(line, root))
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

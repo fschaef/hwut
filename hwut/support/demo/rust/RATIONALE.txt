@@ -107,7 +107,7 @@ DEMO-RUST-4  TWO CHOICES OF ONE TEST, ONE SCRATCH FILE            (2026-11-01)
 PROBLEM   MEASURED: the second run failed 'screen.rs scroll' once: 'open'
           and 'scroll', run at once, both wrote 'TMP/race.txt'; the viewer
           of one read the file while the other had truncated it ('lines
-          1-0 of 0'). 'python/TEST/screen.py' writes the same one file.
+          1-0 of 0'). 'python-vterm/TEST/screen.py' writes the same one file.
 DECISION  Each choice writes its sample to 'TMP/<choice>/race.txt' -- the
           name on the screen stays 'race.txt'. Three runs after: 27 ok.
 ==============================================================================

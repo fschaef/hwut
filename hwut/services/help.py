@@ -113,6 +113,9 @@ if __name__ == "__main__":
             + "\n\n" + _system_report.ADVICE + "\n")
         if any(row.kind == "python" for row, _ in _missing_list):
             sys.exit(1)
+    #  WHAT IS OPTIONAL is named, never a problem (intend/59 N-13).
+    sys.stdout.write(_requirements.optional_text(
+        _requirements.optional_missing()))
 
 from .lib.face import write_refusal
 from ..engine.orchestrator.plan.wish import (HELP as WISH_HELP,

@@ -82,17 +82,33 @@ def rows(path=LIST_PATH):
     return result
 
 
+#  WHAT A USER MAY LACK AND hwut STILL WORKS (intend/59 N-13, ruled
+#  2026-12-19): each enables one road -- libvterm testing terminal
+#  programs ('hwut_vterm'), coverage measuring Python ('hwut.cov.run').
+#  'hwut.help' names them as optional; the Debian package recommends what
+#  apt brings of them; neither is a dependency of the wheel.
+OPTIONAL_TUPLE = (("library", "vterm"), ("program", "coverage"))
+
+
 def user_rows(path=LIST_PATH):
     """
     RETURN: list[Row], what an installation of hwut needs to run: the
-            'python' modules of need 'census', the program 'python3' and
-            the library 'vterm'. The rest serves developing hwut, or a road.
+            'python' modules of need 'census' and the program 'python3'.
+            The rest serves developing hwut, a road, or is optional
+            ('optional_rows').
     """
     return [r for r in rows(path)
             if r.need == "census"
             and (r.kind == "python"
-                 or (r.kind, r.name) in (("program", "python3"),
-                                         ("library", "vterm")))]
+                 or (r.kind, r.name) == ("program", "python3"))]
+
+
+def optional_rows(path=LIST_PATH):
+    """
+    RETURN: list[Row], what an installation may lack and still work
+            (OPTIONAL_TUPLE), each with what it enables in its 'note'.
+    """
+    return [r for r in rows(path) if (r.kind, r.name) in OPTIONAL_TUPLE]
 
 
 def wheel_dependencies(path=LIST_PATH):
@@ -123,6 +139,16 @@ def debian_depends(path=LIST_PATH):
     return ", ".join("%s (>= %s)" % (r.debian, r.debian_least)
                      if r.debian_least else r.debian
                      for r in user_rows(path) if r.holds_on("linux"))
+
+
+def debian_recommends(path=LIST_PATH):
+    """
+    RETURN: str, the Debian package's 'Recommends' line: what apt brings
+            of the optional rows that hold on Linux -- 'libvterm0'.
+    """
+    return ", ".join(r.debian for r in optional_rows(path)
+                     if r.holds_on("linux")
+                     and not r.debian.startswith("pip:"))
 
 
 #  THE REFERENCE ENVIRONMENT (intend/54 P-2): the version of every Python
@@ -216,36 +242,27 @@ def _version_tuple(text):
     return tuple(int(n) for n in re.findall(r"\d+", text.split("+")[0])[:4])
 
 
-#  THE ROADS 'hwut.help' NAMES (RQ-5): programs a user's road wants that
-#  no package brings -- not a failure of the installation, a road not yet
-#  open. They stay out of 'user_rows', which is the wheel's dependencies
-#  and the package's 'Depends'.
-HELP_ROAD_TUPLE = (("program", "coverage"),)
-
-
 def help_rows(path=LIST_PATH):
     """
-    RETURN: list[Row], what 'hwut.help' checks: the user requirements
-            ('user_rows'), then the roads of HELP_ROAD_TUPLE -- the
-            coverage tool 'hwut.cov.run' calls over Python.
+    RETURN: list[Row], what 'hwut.help' requires: the user requirements
+            ('user_rows'). What is optional is 'optional_rows'.
     """
-    return user_rows(path) + [r for r in rows(path)
-                              if (r.kind, r.name) in HELP_ROAD_TUPLE]
+    return user_rows(path)
 
 
-def missing(path=LIST_PATH):
+def missing(path=LIST_PATH, row_list=None):
     """
-    RETURN: list[(Row, str)], each requirement 'hwut.help' checks that
-            this machine lacks, with what is wrong: 'absent', or 'too
-            old: <version>'. A module is looked for without importing it,
-            a program on PATH.
+    RETURN: list[(Row, str)], each requirement of 'row_list' (by default
+            what 'hwut.help' requires) that this machine lacks, with what
+            is wrong: 'absent', or 'too old: <version>'. A module is looked
+            for without importing it, a program on PATH.
             [], where every one stands.
     """
     import importlib.util
     import shutil
     result = []
     system = system_name()
-    for r in help_rows(path):
+    for r in (help_rows(path) if row_list is None else row_list):
         #  A REQUIREMENT OF OTHER SYSTEMS is none here: 'libvterm' serves
         #  'hwut_vterm', which needs a POSIX pseudo-terminal.
         if not r.holds_on(system): continue
@@ -328,4 +345,36 @@ def missing_text(missing_list, width=None):
             out.append("    pip:            pip install '%s>=%s'"
                        % (row.name, row.least) if row.least
                        else "    pip:            pip install %s" % row.name)
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def optional_missing(path=LIST_PATH):
+    """
+    RETURN: list[(Row, str)], each optional piece this machine lacks
+            (OPTIONAL_TUPLE), with what is wrong; [], where every one
+            stands.
+    """
+    return missing(path, optional_rows(path))
+
+
+def optional_text(missing_list, width=None):
+    """
+    RETURN: str, one paragraph per optional piece absent -- what it
+            enables, how Debian/Ubuntu or pip installs it -- wrapped to
+            'width' (the terminal's, where None), as 'missing_text'. No
+            problem is said: hwut works without it. "", for an empty list.
+    """
+    if width is None: width = _width()
+    out = []
+    for row, what in missing_list:
+        noun = {"python":  "the Python module",
+                "library": "the shared library",
+                "program": "the program"}.get(row.kind, row.kind)
+        out.extend(_wrapped("OPTIONAL: %s '%s' (%s) -- %s."
+                            % (noun, row.name, what, row.note.rstrip(".")),
+                            width, "    "))
+        if row.debian.startswith("pip:"):
+            out.append("    pip:            pip install %s" % row.debian[4:])
+        else:
+            out.append("    Debian/Ubuntu:  sudo apt install %s" % row.debian)
     return "\n".join(out) + ("\n" if out else "")

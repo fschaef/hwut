@@ -3,7 +3,7 @@ THE DEMONSTRATION OVER PYTHON -- one test directory, everything a test
 directory can say, each thing shown once
 ==============================================================================
 
-    hwut --plain                    every test here: 27 ok
+    hwut --plain                    every test here: 25 ok
     hwut.features.report            every feature, and the run that proves
                                     it -- this port's are 'demo.python.*'
     hwut.play <file> <choice>       one choice, run and shown
@@ -54,10 +54,8 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
                   ('hwut.execute fixture open'); 'output' files;
                   'stderr_ignored'; '##! table unordered sep={;}'
 
-screen.py         A TERMINAL PROGRAM'S SCREEN: hwut_vterm runs 'viewer.py'
-viewer.py         on a pseudo-terminal and presses its keys; the screen is
-                  compared as seen -- 'regions', 'comment', 'whitespace'
-                  off. Needs libvterm ('apt install libvterm0').
+A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
+not install. 'hwut.support python-vterm <dir>' writes that demonstration.
 
 build.py          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested

@@ -44,8 +44,8 @@ no 'python3' stands on PATH, 'services/_no_python.sh', which says so
                         hwut.support (<language> <dir>, the language one
                         of 17: python, perl, c, cpp, java, rust, go, node,
                         verilog, vhdl, bash, powershell, erlang, guile,
-                        haskell, prolog, fortran); hwut.demo.python,
-                        retired (E-217)
+                        haskell, prolog, fortran; '<language>-vterm' the
+                        terminal demonstration)
 
     hwut            THE DEFAULT FACE: 'hwut' alone is 'hwut.run'. A
                     bare 'hwut' states no wish, and a wish that states

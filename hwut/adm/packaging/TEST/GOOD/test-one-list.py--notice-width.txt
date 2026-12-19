@@ -26,9 +26,6 @@ MISSING: the Python module 'pint' (absent) -- quantities with units
     ('quantity(...)' in pype).
     Debian/Ubuntu:  sudo apt install python3-pint
     pip:            pip install 'pint>=0.26.2'
-MISSING: the shared library 'vterm' (absent) -- testing terminal
-    programs ('hwut_vterm').
-    Debian/Ubuntu:  sudo apt install libvterm0
     widest line: <= 72
     a note ending in "':.": False
 <hwut-end>

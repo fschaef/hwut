@@ -6,18 +6,25 @@ PURPOSE: THE 'hwut.support' COMMAND LINE -- the test writing support of one
          from any installed form (services E-217).
 
     hwut.support <language> <dir>
+    hwut.support <language>-vterm <dir>
 
 <language> is one of 'support/test_writing/LANGUAGES.conf': python, perl,
 c, cpp, java, rust, go, node, verilog, vhdl, bash, powershell, erlang,
-guile, haskell, prolog, fortran.
+guile, haskell, prolog, fortran. '<language>-vterm' writes the TERMINAL
+demonstration of that language instead (intend/59 N-13): a full-screen
+program driven by hwut_vterm, which needs libvterm -- pip does not install
+it. '<language>' alone needs nothing pip does not install: its first run is
+green.
 
 <dir> receives
 
-    HWUT_ROOT/setup.conf      the template a new root receives, its
-                              'local' platform announcing 'libvterm'
-    HWUT_ROOT/tools.rst       'libvterm' probed ('library:vterm'): the
-                              screen page is skipped where it is absent;
-                              every other tool the copy requires, named
+    HWUT_ROOT/setup.conf      the template a new root receives; for
+                              '-vterm' its 'local' platform announcing
+                              'libvterm'
+    HWUT_ROOT/tools.rst       '-vterm' alone: 'libvterm' probed
+                              ('library:vterm') -- the screen page is
+                              skipped where it is absent; every other tool
+                              the copy requires, named
     <language>/         the language's test writing support
     <required>/         each port it stands on ('requires' in LANGUAGES.conf,
                         e.g. 'c' below 'cpp')
@@ -81,6 +88,18 @@ LEFT_BEHIND   = ("OUT", "TMP", "__pycache__", "hwut-traces*", "hwut.log",
 MODULE_PRODUCT = "*.mod"
 KEPT_NAME_SET  = {"go.mod"}
 LINK_SUFFIX   = ".link"
+#  THE TERMINAL DEMONSTRATION of a language: 'support/demo/<language>-vterm'.
+VTERM_SUFFIX  = "-vterm"
+
+
+def port_of(demonstration):
+    """
+    RETURN: str, the language whose port the demonstration 'demonstration'
+            stands on: 'python' for 'python' and for 'python-vterm'.
+    """
+    if demonstration.endswith(VTERM_SUFFIX):
+        return demonstration[:-len(VTERM_SUFFIX)]
+    return demonstration
 
 
 def fallback_literal(language):
@@ -91,20 +110,21 @@ def fallback_literal(language):
     return "../../../test_writing/%s" % language
 
 
-def source_root(language, temp_dir):
+def source_root(demonstration, temp_dir):
     """
     RETURN: str, a directory holding 'support/test_writing/<language>' and
-                 'support/demo/<language>/TEST' (and the Python demo the
-                 links name) -- 'HWUT' itself in a clone, else 'temp_dir'
-                 with the archive's members for the language extracted.
-            None, where neither carries the language.
+                 'support/demo/<demonstration>/TEST' (and the Python demo
+                 the links name) -- 'HWUT' itself in a clone, else
+                 'temp_dir' with the archive's members for it extracted.
+            None, where neither carries the demonstration.
     """
-    if os.path.isdir(os.path.join(SUPPORT, "demo", language, "TEST")) \
+    language = port_of(demonstration)
+    if os.path.isdir(os.path.join(SUPPORT, "demo", demonstration, "TEST")) \
        and os.path.isdir(os.path.join(SUPPORT, "test_writing", language)):
         return HWUT
     if not os.path.isfile(ARCHIVE): return None
     prefix_tuple = ("support/test_writing/",
-                    "support/demo/%s/" % language,
+                    "support/demo/%s/" % demonstration,
                     "support/demo/python/TEST/GOOD/")
     with tarfile.open(ARCHIVE, "r:xz") as archive:
         member_list = [m for m in archive.getmembers()
@@ -296,7 +316,7 @@ def _demo_features_written(language, target):
     return 0
 
 
-def written(language, target, replacement=None):
+def written(demonstration, target, replacement=None):
     """
     RETURN: [0] str, the 'TEST' directory written below 'target'.
             [1] dict, the language's 'LANGUAGES.conf' entry (language_db).
@@ -307,12 +327,14 @@ def written(language, target, replacement=None):
     by default '../<language>', the copy written beside TEST.
     """
     temp_dir = tempfile.mkdtemp(prefix="hwut_support_")
+    language = port_of(demonstration)
     try:
-        root = source_root(language, temp_dir)
+        root = source_root(demonstration, temp_dir)
         if root is None: return None
         entry = language_db(root).get(language)
         if entry is None: return None
-        source_test = os.path.join(root, "support", "demo", language, "TEST")
+        source_test = os.path.join(root, "support", "demo", demonstration,
+                                   "TEST")
         os.makedirs(target, exist_ok=True)
         for port in [language] + list(entry["requires"]):
             _port_written(root, port, target)
@@ -323,10 +345,13 @@ def written(language, target, replacement=None):
                          replacement or "../%s" % language)
         _caps_platform_local(test)
         _demo_features_written(language, target)
-        #  THE ROOT IS THE TEMPLATE (services E-25, D-43) -- and the tool
-        #  the demonstration's screen page requires (plan P-30).
+        #  THE ROOT IS THE TEMPLATE (services E-25, D-43); the terminal
+        #  demonstration's root announces the tool its page requires
+        #  (plan P-30, intend/59 N-13).
         from ..._boundary import written as root_written
-        _libvterm_announced(root_written(target))
+        setup_path = root_written(target)
+        if demonstration != language or _libvterm_required(test):
+            _libvterm_announced(setup_path)
         return test, entry
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
@@ -355,6 +380,25 @@ OTHER_TOOL_TEXT = """
 """
 
 _REQUIRES_RE = re.compile(r"\brequires\s*=\s*\[([^\]]*)\]")
+
+
+def _libvterm_required(test_dir):
+    """
+    RETURN: True, if a file below 'test_dir' requires 'libvterm' -- a
+            demonstration whose terminal pages have not yet moved to its
+            '-vterm' directory (intend/59 N-13); False, else.
+    """
+    for directory, _, name_list in os.walk(test_dir):
+        for name in name_list:
+            try:
+                with open(os.path.join(directory, name),
+                          encoding="utf-8") as fh:
+                    found = _REQUIRES_RE.findall(fh.read())
+            except (OSError, UnicodeDecodeError):
+                continue
+            if any('"libvterm"' in word_list for word_list in found):
+                return True
+    return False
 
 
 def _libvterm_announced(setup_path):
@@ -436,10 +480,12 @@ def main(argv=None, write=None):
                   "directory to write -- the languages: %s" % (NAME, known))
         write(USAGE)
         return E_ExitCode.REFUSED
-    language, target = arguments.word
+    demonstration, target = arguments.word
+    language = port_of(demonstration)
     if language not in db:
         write("REFUSED: '%s' is no language of the test writing support "
-              "-- the languages: %s" % (language, known))
+              "-- the languages: %s; '<language>%s' for its terminal "
+              "demonstration" % (demonstration, known, VTERM_SUFFIX))
         return E_ExitCode.REFUSED
     title = db[language]["title"] or language
     if os.path.isdir(target) and os.listdir(target):
@@ -449,7 +495,7 @@ def main(argv=None, write=None):
         write("REFUSED: '%s' stands and is no directory" % target)
         return E_ExitCode.REFUSED
     try:
-        result = written(language, target)
+        result = written(demonstration, target)
     except OSError as error:
         write("REFUSED: '%s' cannot be written: %s" % (target, error))
         return E_ExitCode.REFUSED
@@ -458,8 +504,10 @@ def main(argv=None, write=None):
               "in %s (neither 'support/' nor 'support.tar.xz')" % title)
         return E_ExitCode.REFUSED
     test, entry = result
-    write("WRITTEN: %s -- the test writing support in %s, and its "
-          "demonstration" % (target, title))
+    write("WRITTEN: %s -- the test writing support in %s, and its %s"
+          "demonstration" % (target, title,
+                             "terminal " if demonstration != language
+                             else ""))
     write("    %s" % os.path.join(target, language))
     for port in entry["requires"]:
         write("    %s   (the %s support stands on it)"

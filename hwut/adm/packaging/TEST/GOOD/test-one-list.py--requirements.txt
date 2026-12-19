@@ -21,6 +21,5 @@
     python3-prompt-toolkit (>= 3.0.43)
     python3-psutil (>= 5.9.8)
     python3-pint
-    libvterm0
     every census module there:  True
 <hwut-end>

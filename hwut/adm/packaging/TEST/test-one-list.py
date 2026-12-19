@@ -37,9 +37,11 @@ the census.
                   were absent, at 72 columns: one paragraph each, no line
                   wider, the note ending in one '.' (the book's D-10: the
                   'vterm' note ran on into the list's next line, was cut
-                  there, and ended in "':.", 95 columns)
+                  there, and ended in "':.", 95 columns). libvterm is
+                  optional since 2026-12-19 (N-13): no user requirement.
     deb           'build.py deb': its control file states the version,
-                  'Architecture: all' and the 'Depends' of the list; its
+                  'Architecture: all' and the 'Depends' of the list, and
+                  'Recommends: libvterm0' (optional, intend/59 N-13); its
                   '/usr/bin' the same faces as the wheel; every face's bash
                   completion linked; postinst and prerm stand
 ______________________________________________________________________________
@@ -263,7 +265,7 @@ def test_deb():
                                      fh.read(), re.M).group(1)
         stated_depends = ["python3 (>= %s)" % python_least] + \
                          [re.sub(r">=(.*)", r" (>= \1)", d)
-                          for _, d in census_python_rows()] + ["libvterm0"]
+                          for _, d in census_python_rows()]
         info = subprocess.run(["dpkg-deb", "-I", path], check=True,
                               capture_output=True, text=True).stdout
         banner("the control file")
@@ -273,6 +275,9 @@ def test_deb():
         print("    Architecture:  %s" % field_db.get("Architecture"))
         print("    Depends:       the list's census rows: %s"
               % (field_db.get("Depends", "").split(", ") == stated_depends))
+        #  WHAT IS OPTIONAL IS RECOMMENDED, never depended on (intend/59
+        #  N-13, 2026-12-19): libvterm.
+        print("    Recommends:    %s" % field_db.get("Recommends"))
         banner("what it lands")
         print("    /usr/bin:      the faces of bin/ but hwut.dev.*: %s"
               % (face_set == shim_set - dev_set))

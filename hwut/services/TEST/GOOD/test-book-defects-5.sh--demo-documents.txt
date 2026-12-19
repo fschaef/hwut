@@ -1,6 +1,5 @@
 exit 0
 setup.conf
-tools.rst
     #  The feature names of the copied demonstration (spec/46 4.2): its
         names = { p = "demo.python" }
 report exit 0

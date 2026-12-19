@@ -29,7 +29,7 @@
 --
 -- THE SCREEN IS COMPARED AS A PERSON SEES IT -- 'regions', 'comment' and
 -- 'whitespace' off in the header; why each, the Python demonstration says
--- ('../../python/TEST/screen.py'). The GOOD is this test's own: its first
+-- ('../../python-vterm/TEST/screen.py'). The GOOD is this test's own: its first
 -- line names the program started, 'viewer.exe' (RATIONALE DEMO-VHDL-4).
 --
 -- libvterm must be installed ('apt install libvterm0'); where it is not, the

@@ -28,7 +28,7 @@
 ;; THE SCREEN IS COMPARED AS A PERSON SEES IT: 'regions', 'comment' and
 ;; 'whitespace' are off in the header -- the file shown is a GOOD file of
 ;; hwut, whose '##! potpourri' and '## ...' lines are characters on this
-;; screen, and the status line's blanks count. '../../python/TEST/screen.py'
+;; screen, and the status line's blanks count. '../../python-vterm/TEST/screen.py'
 ;; says each at length.
 ;;
 ;; libvterm must be installed ('apt install libvterm0'); where it is not, the

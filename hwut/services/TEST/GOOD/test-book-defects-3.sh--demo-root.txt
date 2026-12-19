@@ -1,5 +1,3 @@
 root: the template
-platform lines announcing libvterm: 1
-tools.rst probe: library:vterm
 language-setup blocks: 2
 <hwut-end>

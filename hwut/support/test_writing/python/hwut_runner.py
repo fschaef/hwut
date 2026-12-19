@@ -276,8 +276,15 @@ class HwutRunner:
         barrier for the app's own writes; writes of processes spawned by
         the choice are the choice's concern (see README, BARRIER).
         """
-        out_fd = os.open(sink_out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
-        err_fd = os.open(sink_err, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+        #  BINARY ON WINDOWS: a descriptor 'os.open' gives there is in TEXT
+        #  mode, its C library writes every '\n' as '\r\n' -- after
+        #  Python's own stream did so already: '\r\r\n', read back as
+        #  two line ends (MEASURED windows-latest, 49 cases, every line
+        #  doubled). 'O_BINARY' is 0 where it does not exist.
+        flag_set = os.O_WRONLY | os.O_CREAT | os.O_TRUNC \
+                   | getattr(os, "O_BINARY", 0)
+        out_fd = os.open(sink_out, flag_set, 0o644)
+        err_fd = os.open(sink_err, flag_set, 0o644)
 
         sys.stdout.flush(); sys.stderr.flush()
         saved_1 = os.dup(1)

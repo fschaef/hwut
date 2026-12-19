@@ -9518,3 +9518,40 @@ GRAVEYARD - Replacing what the stream cannot hold ('\u241b'): the reader
             sees an escape for an escape, and the GOOD would depend on
             the locale.
 
+
+E-257  THE FIRST RUN IS GREEN: THE TERMINAL DEMONSTRATION STANDS APART;
+       WHAT IS OPTIONAL IS NAMED SO                                (2026-12-19)
+       (intend/59 N-13: "It is important that the first ten minutes go
+       well for a first user"; "(a)"; "like a only 'python-vterm' and
+       that for all languages"; the request 'TO-DEVELOPMENT-first-run-
+       green-2026-12-19')
+----------------------------------------------------------------------------
+PROBLEM   MEASURED 2026-12-19, fresh venv, no libvterm, no coverage:
+          'pip install --pre hwut', 'hwut.support python demo', 'hwut.run'
+          -> 25 ok, 2 fail ('screen.py' open, scroll: output cut short).
+          The README promised 27 ok. 'hwut.help' said 'problem:
+          requirements of hwut are missing' for libvterm and coverage,
+          both optional. 'hwut.demo.python' was still an entry point,
+          answering 'retired'.
+DECISION  - The terminal pages of a demonstration ('screen.*', 'viewer.*')
+            stand in 'support/demo/<language>-vterm/TEST', their feature
+            names the language's ('demo.<language>.screen.*').
+            'hwut.support <language>-vterm <dir>' writes them; its root
+            announces and probes libvterm (plan P-30). 'hwut.support
+            <language>' needs nothing pip does not install; its root is
+            exactly the template again (D-43 as first ruled).
+          - libvterm and coverage are OPTIONAL ('requirements.
+            OPTIONAL_TUPLE'): 'hwut.help' names each, with what it enables
+            and how it is installed, and says no problem; the Debian
+            package 'Recommends: libvterm0' instead of 'Depends'.
+          - 'hwut.demo.python' and 'services/lib/demo' are gone.
+          MEASURED (wheel built from the branch, fresh venv, no coverage):
+          'hwut.support python demo', 'hwut.run' -> 25 ok, exit 0.
+COST      Two directories where there was one, per language. The NOTE
+          'verdicts for revision=LUCA' still closes the run (intend/53
+          V-6).
+GRAVEYARD - 'requires = ["libvterm"]' probed in the plain demonstration:
+            skipped cases, exit 4 and a NOTE -- no clean first run.
+          - 'hwut.support' filtering the files at every copy: text
+            surgery on 17 Makefiles and confs.
+

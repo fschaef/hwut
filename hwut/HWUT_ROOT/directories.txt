@@ -51,6 +51,7 @@
 ./support/demo/perl/TEST
 ./support/demo/powershell/TEST
 ./support/demo/prolog/TEST
+./support/demo/python-vterm/TEST
 ./support/demo/python/TEST
 ./support/demo/rust/TEST
 ./support/demo/verilog/TEST

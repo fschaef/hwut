@@ -85,6 +85,20 @@ N-12 A page using 'hwut_vterm' states 'requires = ["libvterm"]'; the
      'hwut_vterm' finds no POSIX pseudo-terminal. BUILT, cut 8: plan
      RATIONALE P-30; packaging README; README-hwut_vterm section 4.
 
+RULED 2026-12-19, on a first user's first run (the request
+'claude/TO-DEVELOPMENT-first-run-green-2026-12-19.md'; "It is important
+that the first ten minutes go well"; "(a)"; "like a only 'python-vterm'
+and that for all languages"):
+N-13 The terminal demonstration of each language stands apart:
+     'support/demo/<language>-vterm', written by 'hwut.support
+     <language>-vterm'. 'hwut.support <language>' needs nothing pip does
+     not install. libvterm and coverage are optional for a user. BUILT
+     for python, cut 9: services RATIONALE E-257. The other 16 languages
+     follow.
+N-14 A path a test page prints that depends on the system stands as
+     '((://<path>))', relative to the root ("use that and use HWUT_ROOT
+     relative paths"). NOT YET BUILT.
+
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
                                ('sign'), hwut_hocon.py; a new resolver

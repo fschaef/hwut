@@ -278,6 +278,7 @@ def control_text(installed_kb):
         "Maintainer: %s" % MAINTAINER,
         "Installed-Size: %i" % installed_kb,
         "Depends: %s" % requirements.debian_depends(),
+        "Recommends: %s" % requirements.debian_recommends(),
         "Section: devel",
         "Priority: optional",
         "Homepage: https://github.com/fschaef/hwut",
