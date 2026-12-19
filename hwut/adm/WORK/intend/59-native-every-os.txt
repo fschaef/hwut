@@ -98,6 +98,10 @@ N-13 The terminal demonstration of each language stands apart:
 N-14 A path a test page prints that depends on the system stands as
      '((://<path>))', relative to the root ("use that and use HWUT_ROOT
      relative paths"). NOT YET BUILT.
+N-15 Under the first revision named by hand, 'LUCA', a run's closing NOTE
+     (intend/53 V-6) is left out; a help text says so ("LUCA can be left
+     out; may be some help message says it"). BUILT, cut 9: services
+     RATIONALE E-257 (amended).
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py

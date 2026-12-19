@@ -272,7 +272,7 @@ GET_DATA_ORDER_TUPLE = ("git", "mercurial", "svn", "perforce")
 #  A REVISION NAMED BY HAND (ruled 2026-12-14): where no repository hwut
 #  can ask stands, the revision is a name the user gives -- in practice a
 #  version, by nature a name -- and its first one is LUCA.
-HAND_NAMED_REVISION = "LUCA"
+from hwut.auxiliary.revision import HAND_NAMED_REVISION      # noqa: E402
 
 
 def get_data_text(system):
@@ -296,6 +296,8 @@ def get_data_text(system):
             "    #  NO REPOSITORY HWUT CAN ASK: the revision is NAMED BY HAND.",
             "    #  Rename it for every release; nothing can tell local",
             "    #  changes, so a record under it rests on that discipline.",
+            "    #  While it is %s, a run names no revision in its closing" % HAND_NAMED_REVISION,
+            "    #  NOTE; the verdicts are recorded under it all the same.",
             "    get_data { revision:             \"%s\"" % HAND_NAMED_REVISION,
             "               local_changes_detect: \"\"",
             "               local_changes_hint:   \"name a new revision in "

@@ -9547,9 +9547,13 @@ DECISION  - The terminal pages of a demonstration ('screen.*', 'viewer.*')
           - 'hwut.demo.python' and 'services/lib/demo' are gone.
           MEASURED (wheel built from the branch, fresh venv, no coverage):
           'hwut.support python demo', 'hwut.run' -> 25 ok, exit 0.
-COST      Two directories where there was one, per language. The NOTE
-          'verdicts for revision=LUCA' still closes the run (intend/53
-          V-6).
+COST      Two directories where there was one, per language.
+AMENDED   2026-12-19 ("LUCA can be left out; may be some help message
+          says it"; intend/59 N-15): under the first revision named by
+          hand, 'LUCA', the closing NOTE of intend/53 V-6 is left out
+          ('revision.HAND_NAMED_REVISION', 'note_line_list'); the root's
+          comment and 'hwut.run --help' say so. MEASURED: 'hwut.support
+          python d5', 'hwut.run' -> 25 ok, exit 0, no NOTE, no HINT.
 GRAVEYARD - 'requires = ["libvterm"]' probed in the plain demonstration:
             skipped cases, exit 4 and a NOTE -- no clean first run.
           - 'hwut.support' filtering the files at every copy: text

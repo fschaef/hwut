@@ -305,6 +305,14 @@ def read_name():
     return _LAST[0].name() if _LAST[0] is not None else None
 
 
+#  A REVISION NAMED BY HAND, the first one (ruled 2026-12-14; services
+#  '_boundary' writes it into a root no repository stands beside). A run
+#  under it names no revision in its closing NOTE (intend/59 N-15, ruled
+#  2026-12-19: "LUCA can be left out"): a first run in a copied
+#  demonstration ends without a NOTE.
+HAND_NAMED_REVISION = "LUCA"
+
+
 def note_line_list():
     """RETURN: list of str, the NOTE that closes a run or a report (intend/53
     V-6) -- which revision's verdicts were written or read:
@@ -314,10 +322,13 @@ def note_line_list():
                   for clean revision: <local_changes_hint>
 
     the second line only where the files differ from the revision and the
-    root states a hint; empty, where no revision was obtained or asked."""
+    root states a hint; empty, where no revision was obtained or asked,
+    or where it is the first revision named by hand, HAND_NAMED_REVISION
+    ('LUCA': the root's own comment and 'hwut.run --help' say so)."""
     from . import signature
     name = read_name()
-    if name is None: return signature.note_line_list()
+    if name is None or name == HAND_NAMED_REVISION:
+        return signature.note_line_list()
     line_list = ["NOTE: verdicts for revision=%s" % name]
     last = _LAST[0]
     if _ASKED[0] is None and last is not None and last.changes_f() \

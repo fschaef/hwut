@@ -53,6 +53,13 @@ EXIT STATUS (E-1, services/_exit.py):
     3  the command line reads, and asks for nothing
     4  a platform failed and its cases were skipped, unbooked: the run
        is incomplete (wins over 1)
+
+THE CLOSING NOTE names the revision the verdicts were recorded for:
+'NOTE: verdicts for revision=<R>', '+changes' where the files differ from
+it (intend/53 V-6). Under the first revision named by hand, 'LUCA' -- a
+root no repository stands beside, as 'hwut.support' writes one -- it is
+left out (intend/59 N-15); the verdicts are recorded under 'LUCA' all the
+same.
 ______________________________________________________________________________
 """
 import sys
