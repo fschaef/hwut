@@ -1026,3 +1026,37 @@ COST      A desk's records say 'unsigned' to 'hwut.verify', by design: only
           the release's records are evidence.
 GRAVEYARD A second root conf for CI (two roots to keep in step); a NOTE
           suppressed by an environment variable (a switch to forget).
+
+B-38  A RECORD CARRIES A CHECKSUM; SIGNING LEAVES hwut      (2026-12-17)
+PROBLEM   B-36/B-37 signed records by the root's command. In hwut's own
+          release job the key stood in the environment of the whole
+          census: every test program could read it. On every desk a
+          record went unsigned, and a row edited by hand read like any
+          other. What a record must be protected against is the accident;
+          intent is out of a test tool's reach (intend/58, T-1 .. T-6).
+DECISION  Ruled 2026-12-17 (intend/58 o-1 .. o-4). Line 1 of a record ends
+          on 'sign=<16 hex>': the sha256 of the record's path relative to
+          the root, a newline, and its text without that word, CR LF read
+          as LF ('checksum.py'). The register carries none (o-3): it holds
+          ids. A run that reads a record not summing to its checksum says
+          so on stderr, once ('ERROR: <path> does not sum to its
+          checksum'), and takes none of its verdicts: they are untested,
+          and the next write starts the record afresh, as for another
+          hwut's (B-35). The write itself stays under the bookkeeper's
+          lock, taken for the write alone (B-9).
+          MEASURED before: auxiliary/TEST, row 1.3 edited, a run of one
+          other choice carried the edit into the write under a fresh,
+          valid sum; 'hwut.verify' said ok (services/TEST/test-verify.sh
+          'rerun').
+COST      A desk's records written before this read as changed once and
+          lose their verdicts: one re-run. The checksum proves nothing
+          against intent -- the formula is public.
+GRAVEYARD B-36's signing by the root's 'sign { }' and B-37 (not signing
+          here, the key in CI): the key reached the census, and a desk
+          signed nothing. A per-file RSA signature by a separate
+          'hwut.security.sign' (the first reading of intend/58: a key,
+          a dependency, a signing job -- protection against intent that
+          belongs to whoever holds the key). crc32 (o-1). A checksum on
+          the register (o-3 (b), reversed the same day). A run carrying
+          a changed record's rows over with a warning (launders the
+          accident), or refusing the directory (o-4 (c)).

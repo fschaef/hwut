@@ -724,6 +724,37 @@ def _root_below_ground(directory):
         here = parent
 
 
+#  THE RECORDS ALREADY SAID TO BE CHANGED, once per process: the book is
+#  read many times in a run, the console hears it once.
+_CHANGED_REPORTED_SET = set()
+
+
+def _record_sums_f(directory, path):
+    """
+    RETURN: True, where the record at 'path' of 'directory' sums to its
+            checksum, or stands under no root (nothing binds it)
+            False, else -- said once per process on stderr:
+            'ERROR: <path> does not sum to its checksum'.
+    """
+    from . import checksum
+    root = _root_below_ground(directory)
+    if root is None: return True
+    try:
+        with open(path, encoding="utf-8", newline="") as handle:
+            text = handle.read()
+    except OSError:
+        return True
+    kind, why = checksum.state_of(root, path, text)
+    if kind == checksum.OK: return True
+    if path not in _CHANGED_REPORTED_SET:
+        _CHANGED_REPORTED_SET.add(path)
+        sys.stderr.write("ERROR: %s does not sum to its checksum -- %s: "
+                         "changed since hwut wrote it => its verdicts are "
+                         "untested until measured again\n"
+                         % (os.path.relpath(path), why))
+    return False
+
+
 class Bookkeeper:
     """ONE test directory's book: the naming, the entries, the
     reproducible configurations, and the divergence verdicts.
@@ -1304,6 +1335,14 @@ class Bookkeeper:
         self._record_foreign_f = version is not None \
                                  and version != revision_record.hwut_version()
         if not row_db: return
+        #  A RECORD THAT DOES NOT SUM TO ITS CHECKSUM (intend/58 o-4,
+        #  ruled 2026-12-17): an error on the console, and its verdicts
+        #  default to untested -- never carried into the next write with
+        #  a fresh sum. The next write starts it afresh, as a record of
+        #  another hwut.
+        if not _record_sums_f(str(self.directory), place.path):
+            self._record_foreign_f = True
+            return
         for test_book in content.values():
             choice_db = test_book.get("choices", {})
             for key, book in choice_db.items():

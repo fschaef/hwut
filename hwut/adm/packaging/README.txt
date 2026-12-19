@@ -7,7 +7,6 @@ ______________________________________________________________________________
     build.py              the wheel, the deb, the runtime image -- one file
                           list (FILE_TUPLE) for every installed form
     Containerfile         the runtime image
-    release-key.sh        makes the key that signs a release's evidence
     release-verify.sh     checks a release's evidence, offline
     TEST/                 the pages of the above
 
@@ -31,10 +30,8 @@ green:
              ('adm/lock.py --check' first), the directories of the 'linux'
              platform in the dev image:
                1. hwut.run, the normal pass and the meta pass;
-               2. every record 'BOOK/<commit>.csv' SIGNED as it is written
-                  -- the root's 'sign.record' runs 'ssh-keygen -Y sign'
-                  with the private key from the secret HWUT_SIGN_KEY,
-                  which lives on the runner for this step alone;
+               2. every record 'BOOK/<commit>.csv' written with its
+                  checksum 'sign=' (intend/58);
                3. 'hwut.verify --revision=<commit>';
                4. 'evidence-<version>.tar' attached to the release,
                   whatever the outcome: both passes' output and JSON
@@ -44,8 +41,9 @@ green:
                   reads it; a no-go stops the job, as a failing pass
                   does), and
                   'records.tar' with every record of the commit.
-             A failed case, a platform not reached (exit 4), or -- where
-             the secret is given -- a record not 'signed ok' fails the job.
+             A failed case, a platform not reached (exit 4), or a record
+             not 'ok' fails the job. NO KEY STANDS IN THE JOB: hwut signs
+             nothing (intend/58).
 
     pypi     builds the wheel ('build.py wheel') and uploads it.
 
@@ -55,33 +53,6 @@ A TRIAL (intend/54 o-2): 'Run workflow' on the Actions page
 ('workflow_dispatch') runs the census job alone on the branch chosen.
 Nothing goes onto a release and nothing to PyPI; the evidence is the
 run's artifact 'evidence'.
-
-
-THE KEY: ONCE, BY 'release-key.sh'
-______________________________________________________________________________
-
-    adm/packaging/release-key.sh
-
-needs 'ssh-keygen' (OpenSSH) and 'gh' (the GitHub CLI, logged in with
-the right to set secrets). It
-
-    1. makes an ed25519 pair in a private temporary directory;
-    2. adds the PUBLIC half to 'HWUT_ROOT/allowed_signers', as
-       'hwut-release' -- the name the root's 'sign.verify' asks for;
-    3. sets the PRIVATE half as the repository secret HWUT_SIGN_KEY
-       ('gh secret set') and deletes it: it exists nowhere else;
-    4. writes the key's fingerprint into the top README.md;
-    5. says what to commit: 'allowed_signers' and README.md.
-
-'--no-secret' leaves the private half in a file beside the repository,
-for a machine without 'gh': set the secret by hand, then delete the file.
-
-THE FINGERPRINT IS THE ANCHOR. The public key is trusted because it is in
-the repository; whoever could change the repository could change both the
-records and the key. So the fingerprint is published apart from it --
-README.md, the book -- and a reader compares it once:
-
-    ssh-keygen -lf hwut/HWUT_ROOT/allowed_signers
 
 
 WHAT A PACKAGE REQUIRES, AND WHERE
@@ -104,22 +75,6 @@ A packager for another system names the library as that system's
 package does; for Windows there is nothing to bring.
 
 
-ROTATING THE KEY
-______________________________________________________________________________
-
-    adm/packaging/release-key.sh --rotate
-
-adds a new pair beside the old one, replaces the secret, and adds the new
-fingerprint under the old in README.md. The old line STAYS, UNBOUNDED:
-old releases were signed with it, and an expiry ('valid-before' in the
-past) makes ssh-keygen refuse every old signature today (measured,
-OpenSSH 9.6). The old private half is gone with the secret it replaced.
-
-Only where the old key LEAKED, delete its line from 'allowed_signers' by
-hand: the records it signed then read 'signature broken' -- which is the
-truth about them.
-
-
 CHECKING A RELEASE, OFFLINE
 ______________________________________________________________________________
 
@@ -129,23 +84,17 @@ ______________________________________________________________________________
     1. takes 'evidence-<version>.tar' from the release ('gh release
        download'), or the file named -- then nothing reaches the network;
     2. checks the tag's tree out into a temporary worktree: the records
-       speak of that commit, its 'allowed_signers' is the key;
+       speak of that commit;
     3. lays the records over it and runs THIS checkout's
        'hwut.verify --revision=<commit>' -- the release's records alone,
-       each 'signed ok', or which is not and why;
-    4. prints the census's RESULTS lines and the key's fingerprint, to
-       compare with the published one; removes the worktree.
+       each 'ok', or which is not and why;
+    4. prints the census's RESULTS lines; removes the worktree.
 
-Exit 0: every record of the release is signed ok.
+Exit 0: every record of the release is ok.
 
-No step of signing or verifying reaches the network: 'ssh-keygen' works
-with local files alone. 'gh' talks to GitHub to set the secret and to
-download the evidence, and nothing else does.
+WHAT 'ok' PROVES: the records are what the census wrote, unchanged and in
+place -- against accident. Not against intent: the checksum's formula is
+public (intend/58 K-1). Whoever needs that proof signs the evidence
+outside hwut, with a key of their own.
 
 
-ON A DESK
-______________________________________________________________________________
-
-Where HWUT_SIGN_KEY is not set, the root's 'sign.record' exits 0 and
-prints nothing: records are written unsigned, by intent, without a NOTE
-(intend/53 V-27). Only a release's records are evidence.

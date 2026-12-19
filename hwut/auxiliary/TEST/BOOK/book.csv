@@ -1,5 +1,11 @@
-# vut-register 5 generation:14 apps:2 marks:0=8,1=4
+# vut-register 5 generation:24 apps:4 marks:0=8,1=4,2=6,3=2
 test;choice;stain;test_id;choice_id
+test-command.py;env;;2;0
+;pieces;;2;1
+;refused;;2;2
+;resolve;;2;3
+;systems;;2;4
+;words;;2;5
 test-directory-mutex.py;age;;0;0
 ;dead;;0;1
 ;foreign;;0;2
@@ -12,3 +18,5 @@ test-revision.py;changes;;1;0
 ;fixture;;1;1
 ;read;;1;2
 ;refused;;1;3
+test-shown_path.py;posix;;3;0
+;windows;;3;1

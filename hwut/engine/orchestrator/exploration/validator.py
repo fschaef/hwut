@@ -51,6 +51,12 @@ PROCSITTER_STRUCK_TEXT = ("'procsitter' is struck (exploration R-48, "
                           "2026-12-01): a cap the supervisor cannot "
                           "enforce is tolerated per run => delete the "
                           "entry; 'hwut.run --ignore=<cap>'")
+#  THE ROOT'S SIGNING IS STRUCK (intend/58, 2026-12-17): hwut signs no
+#  record; a checksum ends its first line.
+SIGN_STRUCK_TEXT = ("'sign' is struck (intend/58, 2026-12-17): hwut "
+                    "signs no record, a checksum 'sign=' ends its first "
+                    "line => delete the entry; sign the records outside "
+                    "hwut where a signature is needed")
 _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "on_after_test", "script_caps",
                        "ignore", "admit", "collision",
@@ -286,10 +292,10 @@ def validate_conf(hwut_node, file):
             value = _get_data(entry, file, fault_list)
             if value is not None: field_db["get_data"] = value
         elif entry.key == "sign":
-            #  WHO SIGNS A RECORD OF VERDICTS (intend/53 V-23): the root's
-            #  commands, never a key hwut holds.
-            value = _sign(entry, file, fault_list)
-            if value is not None: field_db["sign"] = value
+            #  STRUCK 2026-12-17 (intend/58): signing left hwut.
+            fault_list.append(Fault(
+                E_FaultKind.VOCABULARY, file, entry.key_position,
+                SIGN_STRUCK_TEXT))
         elif entry.key == "env":
             #  WHAT A COMMAND LINE IS RESOLVED BY (intend/59 N-5): the
             #  root's alone.
@@ -449,59 +455,6 @@ def _env(entry, file, fault_list):
         return None if faulty_f else value_db
 
     return read(entry.node, None)
-
-
-#  THE KEYS OF 'sign { }' (intend/53 V-23) are the signature service's.
-from ....auxiliary.signature import SIGN_KEY_TUPLE              # noqa: E402
-from ....auxiliary.revision  import command_of                  # noqa: E402
-
-
-def _sign(entry, file, fault_list):
-    """
-    RETURN: dict, 'record' and 'verify' -> the command line each
-                '$( ... )' of 'sign { }' states, if success;
-            None, else -- a fault recorded: not a block, an unknown key, a
-                value that is no '$( ... )' string, a key missing.
-    """
-    usage = ("'sign { record: \"$(ssh-keygen -Y sign -q -f <key> -n "
-             "hwut-record)\"  verify: \"$(ssh-keygen -Y verify -f "
-             "<signers> -I <identity> -n hwut-record -s "
-             "\\\"$HWUT_SIGNATURE\\\")\" }'")
-    if not isinstance(entry.node, ObjectNode):
-        fault_list.append(Fault(E_FaultKind.TYPE, file,
-                                _position_of(entry.node, entry), usage))
-        return None
-    command_db, faulty_f = {}, False
-    for item in entry.node.entry_list:
-        if item.key not in SIGN_KEY_TUPLE:
-            fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
-                                    item.key_position,
-                                    "'sign.%s': %s" % (item.key, usage)))
-            faulty_f = True
-            continue
-        value   = item.node.value if isinstance(item.node, ScalarNode) \
-                  else None
-        command = command_of(value) if isinstance(value, str) else None
-        if not command:
-            fault_list.append(Fault(E_FaultKind.TYPE, file,
-                                    item.key_position,
-                                    "'sign.%s' is a '$( ... )' string -- a "
-                                    "fixed value signs nothing: %s"
-                                    % (item.key, usage)))
-            faulty_f = True
-            continue
-        command_db[item.key] = command
-    missing_list = [key for key in SIGN_KEY_TUPLE if key not in command_db]
-    if missing_list:
-        fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
-                                _position_of(entry.node, entry),
-                                "'sign' lacks %s: %s"
-                                % (", ".join("'%s'" % key
-                                             for key in missing_list),
-                                   usage)))
-        return None
-    if faulty_f: return None
-    return command_db
 
 
 def _feature_names(entry, file, fault_list):

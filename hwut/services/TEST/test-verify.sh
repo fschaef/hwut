@@ -2,54 +2,48 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "Signed records: the root signs, hwut.verify checks"
+#     title    = "The files of the book against their checksums: hwut.verify"
 #     choices {
-#         signed    { features = ["services.verify.signed", "auxiliary.signature_root_command"] }
-#         tampered  { features = ["services.verify.signed"] }
+#         ok        { features = ["services.verify.checksum", "engine.bookkeeper.checksum"] }
+#         changed   { features = ["services.verify.checksum"] }
+#         crlf      { features = ["services.verify.checksum", "engine.bookkeeper.checksum"] }
 #         copied    { features = ["services.verify.context"] }
-#         moved     { features = ["services.verify.context"] }
-#         unsigned  { features = ["services.verify.unsigned"] }
-#         failing   { features = ["auxiliary.signature_failure_noted"] }
-#         nokey     { features = ["auxiliary.signature_not_here"] }
+#         moved     { features = ["services.verify.context", "services.verify.checksum"] }
 #         revision  { features = ["services.verify.revision"] }
-#         refused   { features = ["auxiliary.signature_root_command"] }
-#         wishlist  { features = ["services.verify.signed"] }
+#         wishlist  { features = ["services.verify.checksum"] }
+#         struck    { features = ["engine.bookkeeper.checksum"] }
+#         rerun     { features = ["engine.bookkeeper.checksum"] }
 #     }
 # }
 #
 # ---------------------------------------------------------------------------
-# A RECORD OF VERDICTS SIGNED BY THE ROOT'S OWN COMMAND (intend/53 V-23 ..
-# V-26, RATIONALE B-36, E-247). MEASURED before (bundle fs4): a record
-# carried '# hwut=<version>' alone; a row edited by hand, or a record
-# copied under another revision's name, read like any other.
+# A CHECKSUM ENDS THE FIRST LINE OF EVERY RECORD (intend/58 C-2, C-3;
+# ruled 2026-12-17). MEASURED before (72e6eaf): a record carried
+# 'sig=' only where the root stated 'sign { }' and a key was given; on
+# every desk it was unsigned, and a row edited by hand read like any
+# other. The register 'BOOK/book.csv' carries none (o-3): it holds ids.
 #
-# The fixture's 'sign' is a stand-in, deterministic and keyless: the
-# signature is the sha256 of the signed bytes. The real tool is the
-# root's business (ssh-keygen -Y sign, gpg ...); hwut only runs it.
+# sign = sha256(path relative to the root, newline, the text without the
+# 'sign=' word, CR LF read as LF), 16 hex digits.
 #
-# signed    a run signs 'BOOK/r1.csv'; its first line binds tool,
-#           installation, revision, directory; hwut.verify: signed ok
-# tampered  one row's verdict edited: signature broken, exit 1
+# ok        a run writes 'BOOK/r1.csv' with 'sign='; hwut.verify: ok,
+#           exit 0
+# changed   one row's verdict edited: 'changed', exit 1
+# crlf      every LF turned into CR LF (a Windows checkout): still ok
 # copied    the record copied as 'BOOK/r0.csv': context differs (revision)
 # moved     the record copied into another TEST directory: context
-#           differs (dir)
-# unsigned  a root without 'sign': the record unsigned, said why
-# failing   'sign.record' fails: the run writes the record unsigned and
-#           says so after RESULTS
-# refused   'sign' with a fixed value, and one key missing: every face
-#           refuses at the door, exit 2
+#           differs (dir); the same record with its line 1 edited to
+#           the new place: changed -- the sum binds the path
+# revision  ONE REVISION'S RECORDS: beside a changed record of another
+#           revision, '--revision=r1' judges r1's alone: exit 0
 # wishlist  the directories of a wishlist's targets are verified
-# revision  ONE REVISION'S RECORDS (2026-12-15): beside an unsigned record of
-#           another revision, '--revision=r1' judges r1's alone: exit 0 --
-#           a release's evidence among a desk's records. MEASURED before:
-#           the release check judged every record of the tree and exited 1
-#           on a desk's unsigned ones.
-# nokey     NOT SIGNING HERE, BY INTENT (V-27, 2026-12-15): 'sign.record'
-#           exits 0 and prints nothing where no key is given -- the record
-#           is unsigned and no NOTE says otherwise; given the key, the
-#           same root signs. MEASURED before: every run on a machine
-#           without the key closed on 'NOTE: record unsigned'.
-# ssh         the real road, ssh-keygen: test-verify-ssh.sh
+# struck    a root stating 'sign { }': refused at the door, the entry
+#           named and the remedy (intend/58)
+# rerun     A RUN OVER A CHANGED RECORD (intend/58 o-4, ruled 2026-12-17):
+#           row 0.1 edited, then a run of choice x alone. An error on the
+#           console; 0.1 is untested -- the record holds x's fresh row
+#           alone, with a sum that verifies. MEASURED before: 0.1 was
+#           carried into the write as edited, under a fresh, valid sum
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
@@ -64,12 +58,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
-SIGN_BLOCK='    sign {
-        record: "$(sha256sum | cut -c1-64)"
-        verify: "$(test $(sha256sum | cut -c1-64) = $(cat $HWUT_SIGNATURE))"
-    }'
-
-conf() {                # <sign block> -- the fixture root
+conf() {                # [<block>] -- the fixture root
     mkdir -p HWUT_ROOT
     {
         echo 'hwut {'
@@ -99,7 +88,9 @@ EOF
 
 mask() {                # what is the machine's or the installation's
     sed -E -e 's/sources=[0-9a-f]{16}/sources=<digest>/' \
-           -e 's/sig=[A-Za-z0-9+\/=]+/sig=<signature>/' \
+           -e 's/sign=[0-9a-f]{16}/sign=<sum>/g' \
+           -e 's/sums to [0-9a-f]{16}/sums to <sum>/' \
+           -e 's/generation:[0-9]+/generation:<n>/' \
            -e 's/# hwut=[^ ]*/# hwut=<version>/' \
            -e 's/;[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/;<time>/' \
            -e 's/[0-9]+\.[0-9]+ \[sec\]/<s> [sec]/g' \
@@ -112,7 +103,7 @@ face() {                # <command> <args...> -- status and stdout
     $command "$@" > "$WORK/out.txt" 2> "$WORK/err.txt"
     echo "STATUS: $?"
     sed 's/^/    /' < "$WORK/out.txt" | mask
-    [ -s "$WORK/err.txt" ] && sed 's/^/    stderr: /' < "$WORK/err.txt"
+    [ -s "$WORK/err.txt" ] && sed 's/^/    stderr: /' < "$WORK/err.txt" | mask
     return 0
 }
 
@@ -123,59 +114,43 @@ show() {                # <file>
 }
 
 case "$1" in
-signed)
-    conf "$SIGN_BLOCK"; tree TEST
+ok)
+    conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
     show TEST/BOOK/r1.csv
     face $VERIFY
     ;;
-tampered)
-    conf "$SIGN_BLOCK"; tree TEST
+changed)
+    conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
     sed -i 's/^0\.1;true;ok;/0.1;false;ok;/' TEST/BOOK/r1.csv
     face $VERIFY TEST
     ;;
+crlf)
+    conf; tree TEST
+    (cd TEST && $RUN > /dev/null 2>&1)
+    sed -i 's/$/\r/' TEST/BOOK/r1.csv
+    echo "## CR LF: $(grep -c $'\r$' TEST/BOOK/r1.csv) lines of the record"
+    face $VERIFY
+    ;;
 copied)
-    conf "$SIGN_BLOCK"; tree TEST
+    conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
     cp TEST/BOOK/r1.csv TEST/BOOK/r0.csv
-    face $VERIFY
+    face $VERIFY --revision=r0
     ;;
 moved)
-    conf "$SIGN_BLOCK"; tree TEST; tree other/TEST
+    conf; tree TEST; tree other/TEST
     (cd TEST && $RUN > /dev/null 2>&1)
     cp TEST/BOOK/r1.csv other/TEST/BOOK/r1.csv
-    face $VERIFY
-    ;;
-unsigned)
-    conf ""; tree TEST
-    (cd TEST && $RUN > /dev/null 2>&1)
-    show TEST/BOOK/r1.csv
-    face $VERIFY
-    ;;
-failing)
-    conf '    sign {
-        record: "$(echo no key here >&2; exit 3)"
-        verify: "$(true)"
-    }'
-    tree TEST
-    cd TEST
-    face $RUN
-    show BOOK/r1.csv
-    face $VERIFY
-    ;;
-refused)
-    echo "## a fixed value"
-    conf '    sign { record: "my-key"  verify: "$(true)" }'
-    mkdir -p TEST
-    (cd TEST && face $RUN)
-    face $VERIFY
-    echo "## a key missing"
-    conf '    sign { record: "$(true)" }'
-    (cd TEST && face $RUN)
+    echo "## copied as it is"
+    face $VERIFY --revision=r1
+    echo "## its line 1 edited to the new place"
+    sed -i '1s/ dir=TEST / dir=other\/TEST /' other/TEST/BOOK/r1.csv
+    face $VERIFY --revision=r1
     ;;
 wishlist)
-    conf "$SIGN_BLOCK"; tree a/TEST; tree b/TEST
+    conf; tree a/TEST; tree b/TEST
     (cd a/TEST && $RUN > /dev/null 2>&1)
     (cd b/TEST && $RUN > /dev/null 2>&1)
     sed -i 's/^0\.0;true;ok;/0.0;false;ok;/' b/TEST/BOOK/r1.csv
@@ -185,32 +160,30 @@ wishlist)
     echo "## a/ b/"
     face $VERIFY a b
     ;;
-nokey)
-    printf 'stand-in key\n' > "$WORK/key"
-    conf '    sign {
-        record: "$(test -n \"$KEY\" || exit 0; sha256sum | cut -c1-64)"
-        verify: "$(test $(sha256sum | cut -c1-64) = $(cat $HWUT_SIGNATURE))"
-    }'
-    tree TEST
-    cd TEST
-    echo "## no key on this machine"
-    face $RUN
-    face $VERIFY
-    echo "## the key given"
-    KEY="$WORK/key" face $RUN
-    face $VERIFY
-    ;;
 revision)
-    conf "$SIGN_BLOCK"; tree TEST
+    conf; tree TEST
     (cd TEST && $RUN > /dev/null 2>&1)
     printf '# hwut=2.0.0a1 sources=0000000000000000 revision=r0 dir=TEST\nrun;verdict;report;time\n' \
            > TEST/BOOK/r0.csv
-    echo "## every record"
+    echo "## every file"
     face $VERIFY
     echo "## --revision=r1"
     face $VERIFY --revision=r1
     echo "## --revision=r9"
     face $VERIFY --revision=r9
+    ;;
+rerun)
+    conf; tree TEST
+    (cd TEST && $RUN > /dev/null 2>&1)
+    sed -i 's/^0\.1;true;ok;/0.1;false;deviation;/' TEST/BOOK/r1.csv
+    (cd TEST && face $RUN test-a.sh x) | grep -E 'STATUS|stderr|RESULTS'
+    show TEST/BOOK/r1.csv
+    face $VERIFY
+    ;;
+struck)
+    conf '    sign { record: "$(true)"  verify: "$(true)" }'
+    mkdir -p TEST
+    (cd TEST && face $RUN)
     ;;
 esac
 echo "<hwut-end>"

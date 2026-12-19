@@ -3,9 +3,10 @@ name: publish
 #  the census runs on the reference environment -- this runner, Python and
 #  its packages from 'hwut/adm/requirements.lock', the directories of the
 #  'linux' platform in the image 'hwut/adm/container/Containerfile' builds
-#  -- signs its records with the secret HWUT_SIGN_KEY, and attaches the
-#  evidence to the release. Any red case, any platform not reached (exit
-#  4), any record not 'signed ok': no upload to PyPI.
+#  -- and attaches the evidence to the release. Any red case, any platform
+#  not reached (exit 4), any record not 'ok' (its checksum, intend/58): no
+#  upload to PyPI. NO KEY STANDS HERE (intend/58): hwut signs nothing; a
+#  signature over the evidence, where one is wanted, is made outside.
 #
 #  A TRIAL (intend/54 o-2): 'workflow_dispatch' runs the census job alone
 #  on the branch chosen -- nothing goes onto a release, nothing to PyPI;
@@ -30,18 +31,9 @@ jobs:
                libvterm0 zsh iverilog openssh-client
           python3 -m pip install -r hwut/adm/requirements.lock
           python3 hwut/adm/lock.py --check
-      - name: the census, signed
-        env:
-          SIGN_KEY_TEXT: ${{ secrets.HWUT_SIGN_KEY }}
+      - name: the census
         run: |
           export PYTHONPATH="$GITHUB_WORKSPACE"
-          #  THE PRIVATE KEY lives in the secret alone; on the runner only
-          #  for this step, outside the tree.
-          if [ -n "$SIGN_KEY_TEXT" ]; then
-              export HWUT_SIGN_KEY="$RUNNER_TEMP/hwut-sign-key"
-              printf '%s\n' "$SIGN_KEY_TEXT" > "$HWUT_SIGN_KEY"
-              chmod 600 "$HWUT_SIGN_KEY"
-          fi
           out="$RUNNER_TEMP/evidence"; mkdir -p "$out"
           version=$(python3 -c 'from hwut.adm import version; print(version.string)')
           cd hwut
@@ -55,8 +47,7 @@ jobs:
           bin/hwut.report --format=json --glob 'test-*' > "$out/census-meta.json" \
                           2> "$out/census-meta.talk.txt" || true
           bin/hwut.about > "$out/about.txt" 2>&1
-          #  THIS RELEASE'S RECORDS alone: a desk's, of other commits, are
-          #  unsigned by intent (intend/53 V-27).
+          #  THIS RELEASE'S RECORDS alone, each against its checksum.
           bin/hwut.verify --revision="$GITHUB_SHA" > "$out/verify.txt" 2>&1 || verify=$?
           #  GO OR NO-GO, as 'hwut.gate' reads it (E-254). A no-go stops the
           #  release, IN ADDITION to the passes' own exits (ruled
@@ -71,11 +62,8 @@ jobs:
               GH_TOKEN="${{ github.token }}" gh release upload "$GITHUB_REF_NAME" \
                    "$RUNNER_TEMP/evidence-$version.tar" --clobber
           fi
-          rm -f "$RUNNER_TEMP/hwut-sign-key"
           echo "census normal: exit $normal; meta: exit $meta; verify: exit $verify; gate: exit $gate"
-          [ $normal = 0 ] && [ $meta = 0 ] && [ $gate = 0 ] || exit 1
-          #  UNSIGNED ONLY WHERE NO KEY WAS GIVEN (a fork): said, not hidden.
-          if [ -n "$SIGN_KEY_TEXT" ] && [ $verify != 0 ]; then exit 1; fi
+          [ $normal = 0 ] && [ $meta = 0 ] && [ $verify = 0 ] && [ $gate = 0 ] || exit 1
       - name: the evidence of a trial
         if: always() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4

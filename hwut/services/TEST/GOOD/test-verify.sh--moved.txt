@@ -1,5 +1,11 @@
+## copied as it is
 STATUS: 1
-    TEST/BOOK/r1.csv        signed ok
+    TEST/BOOK/r1.csv        ok
     other/TEST/BOOK/r1.csv  context differs: dir=TEST, the record stands in other/TEST
-    RESULTS: 1 signed ok, 0 unsigned, 0 broken, 1 differs
+    RESULTS: 1 ok, 0 changed, 1 differs
+## its line 1 edited to the new place
+STATUS: 1
+    TEST/BOOK/r1.csv        ok
+    other/TEST/BOOK/r1.csv  changed -- sign=<sum>, the file sums to <sum>
+    RESULTS: 1 ok, 1 changed, 0 differs
 <hwut-end>

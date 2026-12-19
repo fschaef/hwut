@@ -46,13 +46,13 @@ red on pristine `2388850` in the same sandbox:
   Python 3.13), the packages pinned in `hwut/adm/requirements.lock`, and,
   for the directories of the `linux` platform, the image that
   `hwut/adm/container/Containerfile` builds. That image holds libvterm.
-- **Every release** runs the normal and the meta pass there, signs the
-  records, and attaches `evidence-<version>.tar` to the release: both
+- **Every release** runs the normal and the meta pass there, verifies
+  the records' checksums, and attaches `evidence-<version>.tar` to the release: both
   passes' output and JSON, `hwut.about`, `hwut.verify`, and every
   `BOOK/<commit>.csv`.
 - **A red case is no release.** The upload to PyPI needs the census job.
   A failed case, an unreached platform (exit 4), or a record that is not
-  `signed ok` stops it.
+  `ok` stops it.
 
 The workflow has not yet run: GitHub alone runs it. Until the 21
 unexplained failures above are read, it stops every release.
@@ -154,35 +154,29 @@ the census above.
   sources    476 files, sha256 318015fddc570dc7
   ```
 
-- **hwut's own release records are signed by CI.** The private key is the
-  repository's secret `HWUT_SIGN_KEY`; the public half is
-  `hwut/HWUT_ROOT/allowed_signers`. Compare its fingerprint
-  (`ssh-keygen -lf hwut/HWUT_ROOT/allowed_signers`) with the one published
-  in `README.md`. Signing and verifying use local files only; hwut never
-  reaches the network. `hwut/adm/packaging/release-key.sh` makes and rotates
-  the key; `hwut/adm/packaging/release-verify.sh <tag>` checks a release's
-  evidence offline. On a desk without the key, records are unsigned by
-  intent, without a NOTE.
-- **The record binds its context and can be signed.** Its first line names
-  the version, the installation's digest, the revision and the directory:
+- **The record binds its context and its content.** Its first line names
+  the version, the installation's digest, the revision and the directory,
+  and ends on a checksum:
 
   ```
-  # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sig=...
+  # hwut=2.0.0a2 sources=318015fddc570dc7 revision=2406afd dir=services/TEST sign=3f0c9a1e7b25d460
   ```
 
-  Where the root states `sign { record: "$(...)" verify: "$(...)" }`, the
-  root's own command (for example `ssh-keygen -Y sign`) signs that line and
-  every row. hwut holds no key. `hwut.verify` checks every record, old
+  The checksum is the sha256 of the record's path relative to the root and
+  its text, CR LF read as LF. `hwut.verify` checks every record, old
   revisions included, without a checkout, and exits 0 only where every
-  record is `signed ok`. It reports a row edited by hand, a record copied
-  under another revision's name, and a record moved to another directory
-  (`services/TEST/test-verify.sh`).
+  record is `ok`. It reports a row edited by hand, a record copied under
+  another revision's name, and a record moved to another directory
+  (`services/TEST/test-verify.sh`). A run that finds a record not summing
+  to its checksum says so on the console and takes none of its verdicts:
+  they are untested until measured again.
 
 **Limits of this section:**
 
-- A signature proves that a holder of the key wrote the record. Where the key
-  sits on a developer's machine, that developer can sign anything. Keep it
-  where only CI reaches it.
+- The checksum proves nothing against intent: its formula is public, and
+  anyone who edits a record can write a matching sum. hwut signs nothing.
+  Where proof against intent is required, sign the records outside hwut,
+  with a key held where only CI reaches it.
 - A clean record whose revision name lies is not caught. The defence is
   `local_changes_detect`, which sends a run on changed files to
   `TMP/BOOK/<revision>+changes.csv`, never evidence.

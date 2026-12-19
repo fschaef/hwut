@@ -336,15 +336,11 @@ For whoever must justify confidence in HWUT as a verification tool (ISO
 26262-8, DO-330): [`TRUST.md`](TRUST.md) -- what HWUT claims of itself, the
 measured evidence for each claim, and what it does not detect.
 
-hwut's release records are signed by CI; verify them offline with
-`hwut.verify`. The public key is `hwut/HWUT_ROOT/allowed_signers`; its
-fingerprint, to compare with `ssh-keygen -lf hwut/HWUT_ROOT/allowed_signers`:
-
-    (published here when the release key is made)
-
-The key is made, and rotated, by `hwut/adm/packaging/release-key.sh`; a
-release is checked by `hwut/adm/packaging/release-verify.sh <tag>`. What a
-release does, step by step: `hwut/adm/packaging/README.txt`.
+Every record of verdicts ends its first line on a checksum; `hwut.verify`
+checks them offline. The checksum tells a record changed or moved by
+accident; it is no signature. A release is checked by
+`hwut/adm/packaging/release-verify.sh <tag>`. What a release does, step by
+step: `hwut/adm/packaging/README.txt`.
 
 ## License and no warranty
 

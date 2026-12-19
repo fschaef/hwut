@@ -18,7 +18,7 @@ STATUS: 0
 ## BOOK/r1.csv
     (none)
 ## TMP/BOOK/r1+changes.csv
-    | # hwut=<version> sources=<digest> revision=r1+changes dir=TEST
+    | # hwut=<version> sources=<digest> revision=r1+changes dir=TEST sign=<sum>
     | run;verdict;report;time
     | 0.0;true;ok;<time>
     | 0.1;true;ok;<time>

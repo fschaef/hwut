@@ -312,31 +312,14 @@ def get_data_text(system):
     return "\n".join(line_list) + "\n"
 
 
-#  WHO SIGNS A RECORD OF VERDICTS (intend/53 V-23): offered commented --
-#  a key is the user's to place, never hwut's to invent.
-SIGN_TEXT = "\n".join([
-    "    #  SIGNED RECORDS (intend/53 V-23): the root's commands sign every",
-    "    #  'BOOK/<revision>.csv' and 'hwut.verify' checks it. 'record' gets",
-    "    #  the bytes on stdin and prints the signature; 'verify' gets them",
-    "    #  on stdin, the signature in '$HWUT_SIGNATURE', exit 0 = good. Keep",
-    "    #  the key where forgers are not: CI alone, an HSM.",
-    "    # sign {",
-    "    #     record: \"$(ssh-keygen -Y sign -q -f <key> -n hwut-record)\"",
-    "    #     verify: \"$(ssh-keygen -Y verify -f HWUT_ROOT/allowed_signers"
-    " -I <identity> -n hwut-record -s \\\"$HWUT_SIGNATURE\\\")\"",
-    "    # }"])
-
-
 def root_conf_text(system):
     """
     RETURN: str, the root conf template, ROOT_CONF_TEXT, with the
-                 'get_data' block of 'system' (get_data_text) and the
-                 commented 'sign' block (SIGN_TEXT) as the first entries
-                 of its 'hwut {' block.
+                 'get_data' block of 'system' (get_data_text) as the first
+                 entry of its 'hwut {' block.
     """
     head, sep, tail = ROOT_CONF_TEXT.partition("\nhwut {\n")
-    return head + sep + get_data_text(system) + "\n" + SIGN_TEXT + "\n" \
-           + tail
+    return head + sep + get_data_text(system) + "\n" + tail
 
 
 def get_data_lacking_f(directory):

@@ -9559,3 +9559,17 @@ GRAVEYARD - 'requires = ["libvterm"]' probed in the plain demonstration:
           - 'hwut.support' filtering the files at every copy: text
             surgery on 17 Makefiles and confs.
 
+E-258  'hwut.verify' JUDGES THE CHECKSUM; THE GATE ALWAYS          (2026-12-17)
+PROBLEM   'hwut.verify' read 'signed ok', 'unsigned', 'signature broken'
+          from a signature the root's command made (E-249); the gate
+          blocked on 'unsigned' only where the root stated 'sign'.
+DECISION  intend/58 C-3, C-4: per record 'ok', 'changed' (it does not sum
+          to its 'sign=', or carries none), 'context differs', 'no
+          header'; exit 0 only where all are 'ok'. The register is no
+          record and is not judged. 'hwut.gate' makes the same check of
+          the revision's records, always, without options: any record not
+          'ok' blocks. A root stating 'sign { }' is refused at the door,
+          the entry named and the remedy.
+COST      'ok' proves no author: the checksum is public (bookkeeper B-38).
+GRAVEYARD '--verify --key --signatures' on the gate (the first reading of
+          intend/58); 'unsigned' blocking only where 'sign' stands.

@@ -151,8 +151,7 @@ def root_block_entry(root, name, refusal):
                  '.key_position'; None, where the file states none
             raises 'refusal' (an Exception class), where the file cannot
                  be read.
-    THE ONE READER of the root's own blocks below every layer: 'get_data'
-    here, 'sign' in 'signature.py'.
+    THE ONE READER of the root's own blocks below every layer: 'get_data'.
     """
     try:
         with open(os.path.join(root, ROOT_CONF_NAME), encoding="utf-8") \
@@ -248,10 +247,6 @@ def obtain(root):
         command_line.project_env(root)
     except command_line.CommandRefused as refusal:
         raise RevisionRefused("REFUSED: %s" % refusal)
-    #  'sign' FAILS CLOSED AT THE DOOR, as 'get_data' (V-23): a face
-    #  refuses before it writes a record it could not sign as stated.
-    from . import signature
-    signature.stated(root)
     revision = _value("revision", value_db["revision"], root).strip()
     if not REVISION_RE.match(revision):
         raise RevisionRefused(
@@ -325,13 +320,12 @@ def note_line_list():
     root states a hint; empty, where no revision was obtained or asked,
     or where it is the first revision named by hand, HAND_NAMED_REVISION
     ('LUCA': the root's own comment and 'hwut.run --help' say so)."""
-    from . import signature
     name = read_name()
     if name is None or name == HAND_NAMED_REVISION:
-        return signature.note_line_list()
+        return []
     line_list = ["NOTE: verdicts for revision=%s" % name]
     last = _LAST[0]
     if _ASKED[0] is None and last is not None and last.changes_f() \
        and last.hint:
         line_list.append("      for clean revision: %s" % last.hint)
-    return line_list + signature.note_line_list()
+    return line_list

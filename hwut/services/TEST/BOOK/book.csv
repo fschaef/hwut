@@ -1,4 +1,4 @@
-# vut-register 5 generation:665 apps:74 marks:0=7,1=8,2=13,3=5,4=8,5=7,6=12,7=10,8=10,9=2,10=3,11=5,12=7,13=7,14=8,15=5,16=6,17=10,18=3,19=5,20=7,21=13,22=4,23=16,24=8,25=11,26=5,27=13,28=10,29=3,30=8,31=4,32=1,33=4,34=4,35=4,36=10,37=18,38=13,39=3,40=2,41=12,45=12,46=3,48=5,49=5,50=7,51=19,52=20,53=30,54=8,55=2,56=4,57=3,58=6,59=2,60=6,61=8,62=9,64=6,65=6,66=21,67=4,68=10,69=1,70=4,71=6,72=6,73=9
+# vut-register 5 generation:692 apps:75 marks:0=7,1=8,2=13,3=5,4=8,5=8,6=12,7=10,8=10,9=2,10=3,11=5,12=7,13=7,14=8,15=5,16=6,17=10,18=3,19=5,20=7,21=13,22=4,23=16,24=8,25=11,26=5,27=13,28=10,29=3,30=8,31=4,32=1,33=4,34=4,35=4,36=10,37=18,38=13,39=3,40=2,41=12,45=12,46=3,48=5,49=6,50=7,51=19,52=20,53=30,54=8,55=2,56=4,57=3,58=6,59=3,60=6,61=8,62=9,64=6,65=6,66=22,67=4,68=15,70=5,71=6,72=7,73=11,74=3
 test;choice;stain;test_id;choice_id
 test-about.sh;page;;39;0
 ;refused;;39;1
@@ -128,6 +128,7 @@ test-book-defects-8.sh;accept-again;;66;10
 ;exclude-typo;;66;0
 ;exit-status;;66;5
 ;good-latin1;;66;15
+;invisible-shown;;66;21
 ;label-words;;66;12
 ;living-chdir;;66;7
 ;orphan;;66;1
@@ -180,6 +181,7 @@ test-config-show.py;above;;5;6
 ;file;;5;2
 ;help;;5;3
 ;labels;;5;4
+;made;;5;7
 ;refused;;5;5
 test-constraint.py;accept;;30;0
 ;cleared;;30;1
@@ -224,7 +226,8 @@ test-dev_podman.py;build;;35;0
 ;enter;;35;1
 ;help;;35;2
 ;refused;;35;3
-test-device.sh;other-status;;59;1
+test-device.sh;meant-77;;59;2
+;other-status;;59;1
 ;unreachable;;59;0
 test-diff.sh;differing;;8;0
 ;named;;8;9
@@ -279,14 +282,14 @@ test-gate.py;backup_shaped;;11;0
 ;not_accepted;;11;2
 ;plan_agrees;;11;3
 ;registered;;11;4
-test-gate.sh;broken;;73;4
+test-gate.sh;changed;;73;9
 ;changes;;73;6
 ;fail;;73;1
 ;go;;73;0
 ;json;;73;7
 ;named;;73;3
 ;refused;;73;8
-;unsigned;;73;5
+;register;;73;10
 ;untested;;73;2
 test-good-link.sh;faces;;54;0
 ;inward;;54;7
@@ -331,6 +334,7 @@ test-keep.py;cancel;;28;0
 ;store;;28;8
 ;unchanged;;28;9
 test-machine-contract.sh;about;;72;5
+;affected;;72;6
 ;no-terminal;;72;4
 ;query-exit;;72;3
 ;streams;;72;0
@@ -338,12 +342,16 @@ test-machine-contract.sh;about;;72;5
 ;words;;72;2
 test-not-utf8.py;fffd;;70;1
 ;file;;70;3
+;locale;;70;4
 ;play;;70;0
 ;run;;70;2
 test-output-formats.sh;accept;;67;3
 ;fail;;67;2
 ;report;;67;1
 ;run;;67;0
+test-path-region.sh;exact-around;;74;0
+;off;;74;1
+;separators;;74;2
 test-plan.py;faults;;12;0
 ;help;;12;1
 ;plan;;12;2
@@ -479,6 +487,7 @@ test-script-helpers.sh;around;;49;2
 ;execute;;49;0
 ;misplaced;;49;3
 ;play;;49;4
+;string;;49;5
 test-stability.sh;bytes;;24;0
 ;cadence;;24;1
 ;length;;24;2
@@ -505,16 +514,14 @@ test-verdict-record.sh;changes;;65;1
 ;select;;65;4
 ;tool;;65;5
 ;untested;;65;2
-test-verify-ssh.sh;ssh;;69;0
-test-verify.sh;copied;;68;2
-;failing;;68;5
+test-verify.sh;changed;;68;11
+;copied;;68;2
+;crlf;;68;12
 ;moved;;68;3
-;nokey;;68;8
-;refused;;68;6
+;ok;;68;10
+;rerun;;68;14
 ;revision;;68;9
-;signed;;68;0
-;tampered;;68;1
-;unsigned;;68;4
+;struck;;68;13
 ;wishlist;;68;7
 test-wishlist.sh;dirs;;25;10
 ;elided;;25;0

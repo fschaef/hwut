@@ -12,9 +12,9 @@ answers "go or no-go", so its exit is that answer. It reads what
 same functions, not a second reading -- of the revision of now, or of
 the one '--revision=<R>' names:
 
-    1. THE RECORDS of R ('BOOK/<R>.csv', E-249) are genuine: none
-       'signature broken', 'context differs' or 'no header'; none
-       'unsigned' where the root states 'sign { }'.
+    1. THE RECORDS of R ('BOOK/<R>.csv', E-249) are genuine: each sums
+       to its checksum and stands where its first line says -- none
+       'changed', 'context differs' or 'no header' (intend/58 C-4).
     2. THE FILES ARE R: a record of '<R>+changes' holds verdicts of files
        that are not R.
     3. EVERY CASE IS PASSED on R, by the report's own judgement:
@@ -30,7 +30,7 @@ EXIT STATUS:
 
     0  go: every record genuine, every case passed on R
     1  no-go: a record not genuine, the files not R, or a case failed
-    2  refused: the command line, the root, its 'get_data' or its 'sign'
+    2  refused: the command line, the root or its 'get_data'
     3  the directory holds no case
     4  no-go: nothing failed, and a case is untested on R
 ______________________________________________________________________________
@@ -45,11 +45,11 @@ from .lib.face   import Empty, FaceError, write_refusal
 from .lib        import machine
 from .           import report as _report
 from .           import verify as _verify
-from hwut.auxiliary import revision, signature
+from hwut.auxiliary import revision
 from hwut.engine.orchestrator.plan.wish import (parse_wish, WishError,
                                                 REVISION_USAGE_TOKEN)
 from hwut.engine.orchestrator.exploration.tree_explorer \
-     import RootConfMissing, root_conf_directory
+     import RootConfMissing
 
 NAME  = "hwut.gate"
 USAGE = ("usage: %s [<directory>] %s [--format=text|json] | --help"
@@ -99,23 +99,17 @@ class CAnswer:
 def _record_item_list(directory, revision_name):
     """
     RETURN: list of dict, one per record of 'revision_name' below
-            'directory' that is not genuine (step 1) -- a record
-            'unsigned' counts where the root states 'sign'.
-            raises Refused, where the root's 'sign' does not read.
+            'directory' that is not genuine (step 1): not 'ok'.
     """
     try:
         finding_list = _verify.do(_verify.Request((directory,), (),
                                                   revision_name))
     except Empty:
         return []                  # no record: every case is untested (4)
-    root      = root_conf_directory(os.path.abspath(directory))
-    signing_f = signature.stated(root) is not None
-    blocking  = {_verify.BROKEN, _verify.DIFFERS, _verify.NO_HEADER}
     return [{"kind": RECORD, "path": finding.path,
              "finding": finding.kind, "text": finding.detail or None}
             for finding in finding_list
-            if finding.kind in blocking
-               or (finding.kind == _verify.UNSIGNED and signing_f)]
+            if finding.kind != _verify.OK]
 
 
 def _case_item(row, kind):
@@ -133,8 +127,8 @@ def _case_item(row, kind):
 def do(request):
     """
     RETURN: CAnswer, the blocking items of the revision read
-            raises Refused, where the directory, the root, its 'get_data'
-                 or its 'sign' does not read; Empty, where the directory
+            raises Refused, where the directory, the root or its
+                 'get_data' does not read; Empty, where the directory
                  holds no case.
     """
     wish, _ = parse_wish(["--revision=%s" % request.revision]
@@ -252,7 +246,7 @@ def main(argv=None, write=None):
     except RootConfMissing as error:
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED
-    except (revision.RevisionRefused, signature.SignRefused) as error:
+    except revision.RevisionRefused as error:
         write(str(error))
         return E_ExitCode.REFUSED
     except FaceError as error:

@@ -2,8 +2,8 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 # ______________________________________________________________________________
 #
-# PURPOSE: CHECK A RELEASE'S EVIDENCE (intend/54 P-3) -- what anyone can do
-#          with the public key alone. See README.txt.
+# PURPOSE: CHECK A RELEASE'S EVIDENCE (intend/54 P-3, intend/58) -- the
+#          records against their checksums. See README.txt.
 #
 #     adm/packaging/release-verify.sh <tag>
 #     adm/packaging/release-verify.sh <tag> --evidence <file.tar>
@@ -12,19 +12,18 @@
 #   1. takes 'evidence-<version>.tar' from the release <tag> ('gh release
 #      download'), or the file '--evidence' names -- offline;
 #   2. checks the tag's tree out into a temporary worktree: the records
-#      speak of that commit, and its 'allowed_signers' is the key. The
-#      hwut that verifies is THIS checkout's: an old release is checked
-#      as well as a new one;
+#      speak of that commit. The hwut that verifies is THIS checkout's:
+#      an old release is checked as well as a new one;
 #   3. lays the records over it and runs 'hwut.verify --revision=<commit>':
-#      the release's records alone -- a desk's records of older commits,
-#      unsigned by intent, are not judged -- each 'signed ok', or which
-#      is not;
-#   4. prints the census's RESULTS lines, the key's fingerprint -- compare
-#      it with the one published in README.md and the book --, and
-#      removes the worktree.
+#      the release's records alone, each 'ok' or which is not;
+#   4. prints the census's RESULTS lines and removes the worktree.
 #
-# Exit status: 'hwut.verify''s -- 0 every record signed ok; 1 any not; 2
-# refused (no tag, no evidence, no ssh-keygen).
+# WHAT 'ok' PROVES: the records are what the census wrote, unchanged and
+# in place -- against accident. Not against intent: the checksum is
+# public (intend/58 K-1).
+#
+# Exit status: 'hwut.verify''s -- 0 every record ok; 1 any not; 2 refused
+# (no tag, no evidence).
 # ______________________________________________________________________________
 set -euo pipefail
 
@@ -41,8 +40,6 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ -n "$tag" ] || { echo "REFUSED: no tag -- usage: adm/packaging/release-verify.sh <tag> [--evidence <file.tar>]"; exit 2; }
-command -v ssh-keygen > /dev/null \
-    || { echo "REFUSED: no 'ssh-keygen' -- install OpenSSH (openssh-client)"; exit 2; }
 commit=$(git -C "$REPO" rev-list -n 1 "$tag" 2> /dev/null) \
     || { echo "REFUSED: '$tag' names no commit here -- 'git fetch --tags'"; exit 2; }
 
@@ -73,17 +70,14 @@ tar -xf "$work/evidence/records.tar" -C "$tree/hwut"
 echo "== $tag  ($commit)"
 status=0
 #  THE CHECKER'S hwut verifies -- this checkout's, so an old release is
-#  checked as well as a new one; the KEY and the root are the tag's.
+#  checked as well as a new one; the root is the tag's.
 (cd "$tree/hwut" && PYTHONPATH="$REPO" "$REPO/hwut/bin/hwut.verify" \
                     --revision="$commit") || status=$?
 
-#  4. WHAT THE CENSUS SAID; THE KEY TO COMPARE.
+#  4. WHAT THE CENSUS SAID.
 echo
 for pass in normal meta; do
     line=$(grep '^RESULTS' "$work/evidence/census-$pass.txt" 2> /dev/null || true)
     echo "census $pass:  ${line:-(no RESULTS line)}"
 done
-echo
-echo "the key of $tag -- compare with the fingerprint published in README.md:"
-ssh-keygen -lf "$tree/hwut/HWUT_ROOT/allowed_signers" | sed 's/^/    /'
 exit $status
