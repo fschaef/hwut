@@ -39,7 +39,6 @@ FAULT f.hocon:5:3: REFUSED: '+=' does not exist here
   key 'm' at 6:1 ->
     [ at 6:4
         1 (int) at 6:5
-        2 (int) at 6:7
     ]
   key 'n' at 7:1 ->
     True (bool) at 7:4

@@ -24,6 +24,7 @@
 #         structure { features: ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
 #         triple    { features: ["test_writing_support.python.hocon_text_of_several_lines"] }
 #         unclosed  { features: ["test_writing_support.python.hocon_faults_are_values"] }
+#         modulators { features: ["test_writing_support.python.hocon_modulators"] }
 #     }
 #     interactive: true
 # }
@@ -37,7 +38,7 @@ PURPOSE: The HOCON parser against HOCON alone -- no exploration vocabulary
 CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
          comments, operators, refused, triple, template, derived, own-keys,
           paths, named, binding,
-         faults, positions, unclosed, fuzz;
+         faults, positions, unclosed, fuzz, modulators;
 
 DESCRIPTION:
 
@@ -155,6 +156,12 @@ fuzz       TYPOS DO NOT HANG AND DO NOT RAISE: valid headers, each edited
            never an exception. Only the counts are recorded. Measured
            before the fix of 'unclosed': 49 of 400 hung.
 
+modulators THE CALLER READS THE TEXT FOR A SYSTEM (ruled 2026-12-20): an
+           object's '@WINDOWS { }' applies under WINDOWS, key by key, where
+           the general key stands -- a relation below reads the modulated
+           value; every section disappears from the tree. The faults are
+           the same under every modulator. README H-70 .. H-74.
+
 unclosed   a list whose ']' was forgotten before the object's '}', and
            a stray character in a list: the parse ENDS and says so once.
            It looped for ever, and a test header with the typo hung
@@ -204,11 +211,12 @@ def show(node, indent=0):
                  node.position))
 
 
-def run(label, text, line_offset=0, column_offset=0):
-    """RETURN: None. Parses 'text' and prints tree and faults."""
+def run(label, text, line_offset=0, column_offset=0, modulator=None):
+    """RETURN: None. Parses 'text' -- for 'modulator', where one is
+    given -- and prints tree and faults."""
     banner(label)
     document, fault_list = parse(
-        lines(text, line_offset, column_offset), "f.hocon")
+        lines(text, line_offset, column_offset), "f.hocon", modulator)
     show(document)
     for fault in fault_list:
         print("FAULT %s" % fault)
@@ -374,6 +382,26 @@ def test_structure():
         ']\n'
         'objects:  [ { a: 1 }, { a: 2 } ]\n'
         'empty:    []\n')
+    #  NESTING AS DEEP AS MEMORY ALLOWS (ruled 2026-12-20: "a 'stack'
+    #  instead of recursion ... so that I would not rely on the python call
+    #  stack size"). MEASURED before: some 330 levels raised RecursionError.
+    #  The levels stand in 'private', which the tree does not show: the
+    #  result is one line, the depth any. One level a line: a port reads a
+    #  line of 90 000 characters as slowly as it may, and what is measured
+    #  here is the nesting.
+    run("%d nested objects and lists, %d brackets" % (DEEP_N, DEEP_EXPRESSION_N),
+        "private {\n" + "o {\n" * DEEP_N + "}\n" * DEEP_N + "}\n"
+        "private {\nl: " + "[\n" * DEEP_N + "]\n" * DEEP_N + "}\n"
+        "private {\nm: [\n" + "{ m: [\n" * DEEP_N + "1\n" + "] }\n" * DEEP_N + "]\n}\n"
+        'e: !"' + "(" * DEEP_EXPRESSION_N + "1" + ")" * DEEP_EXPRESSION_N + '"\n'
+        'f: !"' + "-" * DEEP_EXPRESSION_N + "1" + '"\n')
+    run("a fault %d levels deep: one fault, the rest read" % DEEP_N,
+        "private {\n" + "o {\n" * DEEP_N + "x: yes\n" + "}\n" * DEEP_N + "}\n"
+        "after: 1\n")
+    #  A BYTE ORDER MARK before the text is no part of the first key
+    #  (ruled 2026-12-20). MEASURED before: the key read '\ufeffbom'.
+    run("a byte order mark before the text",
+        "\ufeffbom: 1\n")
 
 
 def test_oneline():
@@ -666,6 +694,24 @@ def test_faults():
         'l: [1, ${y}, 2]\n'
         'm: 1 }\n'
         'n: 2\n')
+    #  ONE MISTAKE, ONE FAULT, NAMED AS IT STANDS (measured 2026-12-20 by
+    #  a mutation stress: each line one mistake). MEASURED before: 'a'
+    #  and 'b' said two faults, the rest of the line read as a value;
+    #  'c' the key as an item, then ':'; 'd' and 'e' bound null and said
+    #  "after a value" of none; 'f' "found ''" of a form feed -- the
+    #  token ended at Python's '\s', not at the grammar's blank (a
+    #  no-break space alike: hwucon/TEST/test-parser-stress.py 'blanks').
+    run("one mistake, one fault: an unquoted string is one",
+        'a: xx 1\n'
+        'b: [1 zz, 2]\n'
+        'c: [k: 1]\n'
+        'd: =1\n'
+        'e:\f1\n'
+        'f: [1,\f 2]\n'
+        'g: yes please\n'
+        'h: 99999999999999999999 x\n'
+        'i: [xx yy, 2]\n'
+        'j: 3\n')
 
 
 def test_unclosed():
@@ -678,6 +724,15 @@ def test_unclosed():
         'after: 1\n')
     run("a stray character in a list",
         'a: [1, ; 2]\n')
+
+
+#  Deeper than a call stack carried before (Python: some 330 levels; Java,
+#  Node, Bash, PowerShell: under 1000) -- read in no time where nesting
+#  costs no stack. Every port's page holds the text as written, and a
+#  compiler of hardware descriptions refuses a far longer one; the
+#  reference meets 100 000 in 'hwut/hwucon/TEST/test-parser-stress.py'.
+DEEP_N            = 1000
+DEEP_EXPRESSION_N = 1000
 
 
 FUZZ_SEED_TUPLE = (
@@ -766,6 +821,56 @@ def test_positions():
         "stripped", text, line_offset=39, column_offset=3)
 
 
+MODULATED_TEXT = (
+    '# general first, the sections of each object at its end\n'
+    'env { PYTHON: "python3"\n'
+    '      path: ["adm/tools"]\n'
+    '      command: $"{PYTHON} -m hwut"\n'
+    '      @WINDOWS { PYTHON: "python" }\n'
+    '      @LINUX   { path: ["adm/tools", "/usr/local/bin"] } }\n'
+    'python { use: ["export PYTHONPATH=<dir>"]\n'
+    '         @WINDOWS { use: ["$env:PYTHONPATH = <dir>"], shell: "pwsh" } }\n'
+    '# a section above the key it overrides\n'
+    '@LINUX { tmp: "/var/tmp" }\n'
+    'tmp: "/tmp"\n'
+    'log: $"{tmp}/hwut.log"\n'
+    '# an object in a list; a private block\n'
+    'step: [ { run: "make", @WINDOWS { run: "nmake" } }, { run: "test" } ]\n'
+    'private { root: "/opt"\n'
+    '          @WINDOWS { root: "C:/hwut" } }\n'
+    'bin: $"{root}/bin"\n'
+    'size: !"{level} * 2"\n'
+    '@WINDOWS { level: 3 }\n'
+    '@LINUX { level: 5 }\n'
+    'level: 1\n')
+
+MODULATOR_FAULT_TEXT = (
+    'a: 1\n'
+    '@windows { a: 2 }\n'
+    '@WINDWOS { a: 2 }\n'
+    '@ { a: 2 }\n'
+    '@WINDOWS a: 2\n'
+    '@WINDOWS {\n'
+    '  @LINUX { a: 3 }\n'
+    '  b.c: 1\n'
+    '  private { p: 1 }\n'
+    '  a: 4\n'
+    '  a: 5\n'
+    '}\n'
+    '@WINDOWS { a: 6 }\n')
+
+
+def test_modulators():
+    """RETURN: None. The same text read for no modulator, for WINDOWS and
+    for LINUX; the faults, the same under every modulator."""
+    for modulator in (None, "WINDOWS", "LINUX"):
+        run("read for %s" % (modulator or "no modulator"), MODULATED_TEXT,
+            modulator=modulator)
+    for modulator in (None, "WINDOWS"):
+        run("faults, read for %s" % (modulator or "no modulator"),
+            MODULATOR_FAULT_TEXT, modulator=modulator)
+
+
 if __name__ == "__main__":
     HwutRunner(sys.argv, "HOCON parser: subset (A), annotated tree;", {
         "scalars":   test_scalars,
@@ -789,4 +894,5 @@ if __name__ == "__main__":
         "fuzz":      test_fuzz,
         "faults":    test_faults,
         "positions": test_positions,
+        "modulators": test_modulators,
     }).run()

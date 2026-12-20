@@ -81,7 +81,12 @@ fault_text(#hocon_fault{kind = Kind, file = File, position = Position, message =
 %%         at the end).
 enter(I, #cursor{n = N} = C) when I > N -> C#cursor{il = I, ic = 0, text = <<>>, ascii_f = true};
 enter(I, #cursor{lines = Lines} = C) ->
-    Text = (element(I, Lines))#source_line.text,
+    Text = case {I, (element(I, Lines))#source_line.text} of
+               %  A BYTE ORDER MARK before the first line's text is no part
+               %  of it (python hwut_hocon, ruled 2026-12-20).
+               {1, <<16#EF, 16#BB, 16#BF, Rest/binary>>} -> Rest;
+               {_, Whole}                                 -> Whole
+           end,
     C#cursor{il = I, ic = 0, text = Text, ascii_f = ascii_f(Text)}.
 
 %% RETURN: true, the text holds nothing beyond ASCII; false else.
@@ -160,6 +165,29 @@ string_end(Text, K) ->
         _                             -> string_end(Text, K + 1)
     end.
 
+%% RETURN: cursor, past the rest of a bare value that is no value -- at the
+%%         ',', the closer, the comment or the line's end that ends what
+%%         HOCON would read as ONE unquoted string: 'a: xx 1' and the item
+%%         '[1 zz]' say one fault, not two (2026-12-20).
+skip_unquoted(#cursor{text = Text, ic = Ic} = C) ->
+    C#cursor{ic = min(unquoted_end(Text, Ic, 0), byte_size(Text))}.
+
+unquoted_end(Text, K, _) when K >= byte_size(Text) -> K;
+unquoted_end(Text, K, Depth) ->
+    case Text of
+        <<_:K/binary, "#", _/binary>>  -> K;
+        <<_:K/binary, "//", _/binary>> -> K;
+        <<_:K/binary, $", _/binary>>   -> unquoted_end(Text, string_end(Text, K + 1), Depth);
+        <<_:K/binary, B, _/binary>> when B == ${; B == $[ -> unquoted_end(Text, K + 1, Depth + 1);
+        <<_:K/binary, B, _/binary>> when B == $}; B == $] ->
+            case Depth of
+                0 -> K;
+                _ -> unquoted_end(Text, K + 1, Depth - 1)
+            end;
+        <<_:K/binary, $,, _/binary>> when Depth == 0 -> K;
+        _ -> unquoted_end(Text, K + 1, Depth)
+    end.
+
 %% RETURN: {Line, Column}, file-relative, of the character at the cursor --
 %%         past the last line's end where no line remains; {1, 1} for no
 %%         text at all.
@@ -235,11 +263,10 @@ after_item(C1) ->
                 none     -> C1;
                 <<"}">>  -> C1;
                 Found    ->
-                    C2 = skip_space(separator_fault(C1, "an item", Found)),
-                    case at_end(C2) orelse peek(C2) == $] orelse peek(C2) == $} of
-                        true  -> C2;
-                        false -> C2#cursor{ic = blank_end(C2#cursor.text, C2#cursor.ic)}
-                    end
+                    %  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
+                    %  or line end (python hwut_hocon, 2026-12-20).
+                    C2 = separator_fault(C1, "an item", Found),
+                    skip_unquoted(C2#cursor{ic = blank_end(C2#cursor.text, C2#cursor.ic)})
             end
     end.
 
@@ -664,15 +691,17 @@ parse_bare(#cursor{text = Text, ic = Ic} = C, Position, InListF) ->
                           end,
                     C1 = skip(byte_size(Raw), C),
                     case Raw of
-                        <<>> when InListF ->
-                            {none, fault(syntax, Position, ["expected a value, found '", peek_text(C1), "'"], C1)};
                         <<>> ->
-                            {#hocon_scalar{position = Position, value = none}, C1};   % empty: nothing
+                            %  NO VALUE STANDS HERE, in a list or behind a key: an
+                            %  empty value is no 'null' (python hwut_hocon, 2026-12-20).
+                            _ = InListF,
+                            {none, skip_unquoted(fault(syntax, Position,
+                                                       ["expected a value, found ", what_it_is(peek_text(C1))], C1))};
                         _ ->
                             case retired(Raw) of
                                 none -> bare_value(Raw, Position, C1);
                                 Remedy ->
-                                    {none, fault(syntax, Position, ["'", Raw, "' is no value here: write ", Remedy], C1)}
+                                    {none, skip_unquoted(fault(syntax, Position, ["'", Raw, "' is no value here: write ", Remedy], C1))}
                             end
                     end
             end
@@ -692,10 +721,16 @@ retired(_)           -> none.
 bare_value(Raw, Position, C1) ->
                             case interpret(Raw) of
                                 not_a_token ->
+                                    %  WHAT HOCON READS AS ONE UNQUOTED STRING is one
+                                    %  fault, named whole.
+                                    C2 = skip_unquoted(C1),
+                                    Begin = C1#cursor.ic - byte_size(Raw),
+                                    Shown = string:trim(binary:part(C2#cursor.text, Begin, C2#cursor.ic - Begin),
+                                                        trailing, " \t"),
                                     {none, fault(syntax, Position,
-                                                 ["a string is written in double quotes: \"", Raw, "\""], C1)};
+                                                 ["a string is written in double quotes: \"", Shown, "\""], C2)};
                                 {range, Message} ->
-                                    {none, fault(syntax, Position, Message, C1)};
+                                    {none, skip_unquoted(fault(syntax, Position, Message, C1))};
                                 Value ->
                                     {#hocon_scalar{position = Position, value = Value}, C1}
                             end.
@@ -1225,8 +1260,9 @@ roman_value($M) -> 1000.
 
 %% ------------------------------------------------------------------ tokens
 %% RETURN: binary, the token from byte 'I' on: up to the first character
-%%         that binds, opens, closes or separates, or a blank -- Python's
-%%         '[^\s{}\[\]=,:"#]*' (\s: every Unicode blank).
+%%         that binds, opens, closes or separates, or a blank:
+%%         '[^ \t{}\[\]=,:"#]*'. A BLANK IS ' ' OR TAB, as the grammar says
+%%         (python hwut_hocon, 2026-12-20).
 token(Text, I) when I >= byte_size(Text) -> <<>>;
 token(Text, I) ->
     <<_:I/binary, Rest/binary>> = Text,
@@ -1234,12 +1270,7 @@ token(Text, I) ->
 
 %% RETURN: integer, the bytes of the token at the start of the text, plus 'N'.
 token_n(<<C, _/binary>>, N) when C == ${; C == $}; C == $[; C == $]; C == $=; C == $,;
-                                 C == $:; C == $"; C == $# -> N;
-token_n(<<C/utf8, Rest/binary>> = Text, N) ->
-    case space_f(C) of
-        true  -> N;
-        false -> token_n(Rest, N + (byte_size(Text) - byte_size(Rest)))
-    end;
+                                 C == $:; C == $"; C == $#; C == $\s; C == $\t -> N;
 token_n(<<_, Rest/binary>>, N) -> token_n(Rest, N + 1);
 token_n(<<>>, N) -> N.
 

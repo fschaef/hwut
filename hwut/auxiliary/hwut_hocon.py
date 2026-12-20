@@ -13,10 +13,13 @@ Python port of the test-writing support reaches it by its PACKAGE NAME
 supported language is given a parser that behaves the same way. It
 depends on nothing but the standard library, and names no engine type.
 
-THE SUBSET: nested objects, lists, numbers, booleans (true/false/yes/no),
-the spellings of nothing, '#' and '//' comments, '=' or ':' before a value,
-a brace directly after a key. A dot inside a key is a literal character,
-never a path -- 'test-gen.c' is one key.
+THE SUBSET: nested objects, lists, numbers, booleans ('true', 'false'),
+nothing ('null'), '#' and '//' comments, ':' before a value, a brace
+directly after a key. A dot in a bare key is a PATH -- 'a.b: 1' states the
+member 'b' of 'a'; a key in quotes is one key, dots and all ('"test-gen.c"').
+The grammar stands in 'hwut/hwucon/grammar.txt'; the rulings of 2026-12-19
+(intend/61 o-10) retired '=', 'yes', 'no' and the other spellings of
+nothing.
 
 A STRING VALUE IS WRITTEN IN DOUBLE QUOTES. Real HOCON admits the unquoted
 string and pays for it: an unquoted value runs to the end of the line, so a
@@ -36,7 +39,12 @@ and '+='. The first two would let a specification refer outside its file.
 
 The parser accumulates faults and recovers at the next line -- or at the
 brace that closes, on the fault's line, the object it stands in; it never
-raises. The annotated tree lives between this parser and the validator and
+raises. It KEEPS ITS OWN STACK (ruled 2026-12-20): nesting is bounded by
+memory, not by Python's recursion limit ('_driven'). Every line end is
+one, a byte order mark is no part of the text, a file is read as its mark
+says ('source_lines', 'decoded', 'read_text'). The caller may name a
+MODULATOR: an object's '@WINDOWS { }' then applies to it, and no section
+reaches the tree ('parse', README section 16). The annotated tree lives between this parser and the validator and
 nowhere else.
 ______________________________________________________________________________
 """
@@ -190,13 +198,21 @@ _NOT_A_TOKEN = object()
 #  binds, opens, closes or separates. Blanks end it too: a bare value is a
 #  boolean, a number or a spelling of nothing, and a string carries quotes
 #  (R-49). Matching the whole run in one step is what makes the scan
-#  cheap.
-_TOKEN_RE = re.compile(r'[^\s{}\[\]=,:"#]*')
+#  cheap. A BLANK IS ' ' OR TAB, as the grammar says: Python's '\s' took
+#  a no-break space or a form feed for one and named no value at all
+#  ("found ''", "after a value" with none read; measured 2026-12-20).
+_TOKEN_RE = re.compile(r'[^ \t{}\[\]=,:"#]*')
 
 #  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
 #  2026-12-19): none of these characters, no '//', no line end; a blank
 #  INSIDE it is part of the key ('a b c: 1' is the key "a b c"), a blank
 #  at its ends is not.
+#  THE MODULATORS (ruled 2026-12-20): '@' and one of these opens a section
+#  that applies where the caller reads for that system (README H-70).
+MODULATOR_TUPLE    = ("WINDOWS", "LINUX", "MACOS", "BSD", "QNX")
+_MODULATOR_NAME_RE = re.compile(r"[A-Za-z0-9_]*")
+_PRIVATE           = object()   # in a path: the object's 'private' block
+
 _KEY_STOP_SET = frozenset('$"{}[]:=,+#`^?!@*&\\')
 
 #  A string with no backslash in it -- the common case -- is taken whole.
@@ -218,6 +234,8 @@ _UINT64_TOP = 1 << 64
 _OPERATOR_CHARACTER_SET = frozenset("+-*/!%&|^~<>=")
 _DELIMITER_CHARACTER_SET = frozenset(",:;[]{}()")
 _TRIPLE_QUOTE = '"' * 3
+_BYTE_ORDER_MARK = "\ufeff"
+_LINE_END_RE     = re.compile(r"\r\n|\r|\n")
 
 
 
@@ -257,15 +275,34 @@ class ObjectNode:
     position:   Position
     entry_list: list = field(default_factory=list)
     private:    object = None
+    #  THE INDEX OF 'entry_list', key -> first position, brought up to date
+    #  on every 'get': the parse asks for every key it reads, and a scan
+    #  of the list made the parse quadratic -- 10 000 entries 1.5 s,
+    #  100 000 beyond a minute (measured 2026-12-20).
+    _index_db:  dict = field(default_factory=dict, repr=False, compare=False)
+    _indexed_n: int  = field(default=0, repr=False, compare=False)
 
     def get(self, key):
         """
         RETURN: Entry, the entry named 'key'.
                 None,  no such entry.
         """
-        for entry in self.entry_list:
-            if entry.key == key: return entry
-        return None
+        entry_list = self.entry_list
+        n          = len(entry_list)
+        if self._indexed_n > n:
+            self._index_db.clear()
+            self._indexed_n = 0
+        for i in range(self._indexed_n, n):
+            self._index_db.setdefault(entry_list[i].key, i)
+        self._indexed_n = n
+        i = self._index_db.get(key)
+        if i is None: return None
+        if entry_list[i].key == key: return entry_list[i]
+        #  AN ENTRY REPLACED IN PLACE behind the index (the parser only
+        #  appends; nothing else writes the list): built anew, asked again.
+        self._index_db.clear()
+        self._indexed_n = 0
+        return self.get(key)
 
     def keys(self):
         """RETURN: list[str], the keys in written order."""
@@ -279,15 +316,49 @@ class _Cursor:
     The current line's text is held in a slot: every 'peek' would otherwise
     index the line list and the dataclass to reach the same string.
     """
-    __slots__ = ("line_list", "line_n", "i_line", "i_col", "text")
+    __slots__ = ("line_list", "line_n", "i_line", "i_col", "text",
+                 "mod", "seen", "in_section", "discard", "section_db",
+                 "path_db")
 
-    def __init__(self, line_list):
-        """RETURN: _Cursor at the first character."""
-        self.line_list = line_list
-        self.line_n    = len(line_list)
-        self.i_line    = 0
-        self.i_col     = 0
-        self.text      = line_list[0].text if line_list else ""
+    def __init__(self, line_list, mod=None, seen=None):
+        """RETURN: _Cursor at the first character. 'mod' is the
+        '_Modulation' of the parse, None where no modulator is set; 'seen'
+        a set that collects the modulators the text holds sections for,
+        or None."""
+        self.line_list  = line_list
+        self.line_n     = len(line_list)
+        self.i_line     = 0
+        self.i_col      = 0
+        self.text       = line_list[0].text if line_list else ""
+        self.mod        = mod
+        self.seen       = seen
+        self.in_section = 0      # > 0: inside a modulator section
+        self.discard    = 0      # > 0: a statement read into nothing
+        #  (path, modulator) -> ObjectNode: every section of one modulator
+        #  in one object read into one object, so that a key stated in two
+        #  of them is a fault under EVERY modulator, not only under its own.
+        self.section_db = {}
+        #  (parent path, name) -> path: AN OBJECT'S PATH IS A NUMBER, given
+        #  on its first meeting and kept by the modulation for the second
+        #  reading. A tuple per path made depth quadratic.
+        self.path_db    = {} if mod is None else mod.path_db
+
+    def child(self, path, name):
+        """RETURN: int, the path of member 'name' (a key, a list index or
+        '_PRIVATE') of the object at 'path'."""
+        path_db = self.path_db
+        return path_db.setdefault((path, name), len(path_db) + 1)
+
+    def saved(self):
+        """RETURN: tuple, the cursor's place, for 'restore'."""
+        return (self.i_line, self.i_col, self.text)
+
+    def restore(self, place):
+        """RETURN: None. The cursor stands at 'place' (from 'saved', or a
+        (line index, column index) pair)."""
+        self.i_line, self.i_col = place[0], place[1]
+        self.text = (self.line_list[self.i_line].text
+                     if self.i_line < self.line_n else "")
 
     def at_end(self):
         """RETURN: bool, no character remains."""
@@ -315,6 +386,29 @@ class _Cursor:
         """RETURN: None. Steps 'n' characters WITHIN the current line; the
         caller has already seen that they are there."""
         self.i_col += n
+
+    def skip_unquoted(self):
+        """RETURN: None. Steps over the rest of a bare value that is no
+        value -- to the ',', the closer, the comment or the line's end
+        that ends what HOCON would read as ONE unquoted string. 'a: xx 1'
+        and the item '[1 zz]' so say one fault, not two (2026-12-20)."""
+        text, k, depth = self.text, self.i_col, 0
+        while k < len(text):
+            c = text[k]
+            if c == '"':
+                k += 1
+                while k < len(text) and text[k] != '"':
+                    k += 2 if text[k] == "\\" else 1
+                k += 1
+                continue
+            if c == "#" or text.startswith("//", k): break
+            if c in "{[": depth += 1
+            elif c in "}]":
+                if depth == 0: break
+                depth -= 1
+            elif c == "," and depth == 0: break
+            k += 1
+        self.i_col = min(k, len(text))
 
     def skip_entry(self, closer_set="}"):
         """RETURN: None. Steps over what is left of a faulty entry or value:
@@ -364,32 +458,147 @@ class _Cursor:
         return Position(line.line, line.column_offset + self.i_col + 1)
 
 
-def parse(line_list, file):
+def parse(line_list, file, modulator=None, seen=None):
     """
     RETURN: [0] ObjectNode, the document -- every entry of the outermost
                             level; possibly empty.
             [1] list[Fault], every fault found; empty on a clean parse.
+    RAISES: ValueError, 'modulator' is none of 'MODULATOR_TUPLE'.
 
-    'line_list' are SourceLines; 'file' names the file for faults.
+    'line_list' are SourceLines; 'file' names the file for faults. A
+    BYTE ORDER MARK before the first line's text is no part of it (ruled
+    2026-12-20): the first key is the key as written.
+
+    'modulator' is the name, without '@', of the MODULATOR the caller
+    reads the text for (ruled 2026-12-20): every object's section
+    '@<modulator> { ... }' applies to that object; every other section
+    disappears unapplied; None, every section disappears. The tree shows
+    the result, never a section. 'seen', a set, collects the name of every
+    modulator the text holds a section for.
     """
-    fault_list = []
-    cursor     = _Cursor(line_list)
-    document   = _parse_body(cursor, None, file, fault_list, ())
-    return document, fault_list
+    if modulator is not None and modulator not in MODULATOR_TUPLE:
+        raise ValueError("'%s' is no modulator; the modulators are %s"
+                         % (modulator, ", ".join(MODULATOR_TUPLE)))
+    if line_list and line_list[0].text.startswith(_BYTE_ORDER_MARK):
+        first     = line_list[0]
+        line_list = [SourceLine(first.text[1:], first.line,
+                                first.column_offset)] + list(line_list[1:])
+
+    def read(mod):
+        fault_list = []
+        cursor     = _Cursor(line_list, mod, seen)
+        document   = _driven(_parse_body(cursor, None, file, fault_list, ()))
+        return document, fault_list
+
+    if modulator is None: return read(None)
+    #  TWO READINGS (README H-73): the first, unmodulated, finds where the
+    #  sections of 'modulator' stand; where there are none, it is the
+    #  answer. The second puts each section's entry where the general one
+    #  stood, so that every relation below it reads the modulated value.
+    mod    = _Modulation(modulator)
+    result = read(mod)
+    if not mod.section_db: return result
+    mod.apply_f = True
+    return read(mod)
 
 
-def _parse_body(cursor, terminator, file, fault_list, scope, into=None):
+class _Modulation:
+    """What a parse under one modulator knows: where its sections' entries
+    stand, and which keys every object states generally. Objects are named
+    by their PATH from the document -- keys, list indices, '_PRIVATE' --
+    held as a number ('_Cursor.child')."""
+    __slots__ = ("name", "apply_f", "section_db", "general_db",
+                 "applied_db", "stated_db", "path_db")
+
+    def __init__(self, name):
+        """RETURN: _Modulation for the modulator 'name', recording."""
+        self.name       = name
+        self.apply_f    = False
+        self.section_db = {}    # path -> {key: (line index, column index)}
+        self.general_db = {}    # path -> set of keys stated generally
+        self.applied_db = {}    # path -> set of keys whose section entry stands
+        self.stated_db  = {}    # path -> set of overriding keys met in sections
+        self.path_db    = {}    # (parent path, name) -> path, both readings
+
+
+def source_lines(text, line_offset=0, column_offset=0):
+    """RETURN: list[SourceLine], 'text' parted into its lines, numbered from
+    1 + 'line_offset'. EVERY LINE END IS ONE (ruled 2026-12-20): CR LF, CR
+    alone and LF alone -- a text from Windows or an old Mac reads as from
+    Linux. A byte order mark before the text is dropped."""
+    if text.startswith(_BYTE_ORDER_MARK): text = text[1:]
+    return [SourceLine(line, i + line_offset, column_offset)
+            for i, line in enumerate(_LINE_END_RE.split(text), start=1)]
+
+
+def decoded(data):
+    """RETURN: str, the bytes of a text file read as their byte order mark
+    says -- UTF-16 (little or big endian) where it begins with one, else
+    UTF-8, a UTF-8 mark dropped (ruled 2026-12-20: "read utf8 and windows
+    utf16"). Raises UnicodeDecodeError where the bytes are no such text."""
+    if data.startswith(b"\xff\xfe"): return data[2:].decode("utf-16-le")
+    if data.startswith(b"\xfe\xff"): return data[2:].decode("utf-16-be")
+    if data.startswith(b"\xef\xbb\xbf"): return data[3:].decode("utf-8")
+    return data.decode("utf-8")
+
+
+def read_text(path):
+    """RETURN: str, the text of the file 'path', decoded as 'decoded' says.
+    Raises OSError where it cannot be read, UnicodeDecodeError where it
+    holds no text."""
+    with open(path, "rb") as handle:
+        return decoded(handle.read())
+
+
+def _driven(generator):
+    """
+    RETURN: object, what 'generator' returns: it is run to its end, and
+            every generator it yields is run first, its result sent back.
+
+    THE PARSE KEEPS ITS OWN STACK (ruled 2026-12-20, "a 'stack' instead of
+    recursion ... so that I would not rely on the python call stack
+    size"). A function that would call one of its kind yields it instead:
+    the nesting of a text is bounded by memory, not by Python's recursion
+    limit. MEASURED before: some 330 nested objects, lists or brackets
+    raised RecursionError.
+    """
+    stack = [generator]
+    value = None
+    while True:
+        try:
+            called = stack[-1].send(value)
+        except StopIteration as end:
+            stack.pop()
+            if not stack: return end.value
+            value = end.value
+            continue
+        stack.append(called)
+        value = None
+
+
+def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
+                path=0, section_f=False, record=None, applied_to=None):
     """
     RETURN: ObjectNode, the entries up to 'terminator' ('}' or None for
             the end of the text) -- 'into' itself where it is given: the
             body then DESCRIBES FURTHER MEMBERS of an object that stands
             (intend/61 o-10, ruled 2026-12-19).
 
-    'scope' are the objects around this one, outermost first: where a
-    name in '$"{...}"' or '!"{...}"' is looked up (intend/61 2.2).
+    'path' names the object, from the document. 'section_f': the body is
+    a modulator section's. 'record', a dict, receives every entry's key
+    and where it begins (the first reading). 'applied_to', the path of
+    the object a section of the parse's modulator applies to (the second
+    reading): an entry that overrides a general one is read where the
+    general one stands, here into nothing.
+
+    'scope' are the objects around this one, a chain '(innermost, outer)'
+    ending in '()': where a name in '$"{...}"' or '!"{...}"' is looked up
+    (intend/61 2.2). A chain, not a tuple: a level costs one pair, where a
+    tuple copied per level made deep nesting quadratic in memory.
     """
+    #  A GENERATOR: every nested parse is yielded to '_driven'.
     result = ObjectNode(cursor.position()) if into is None else into
-    scope  = scope + (result,)
+    scope  = (result, scope)
     while True:
         _skip_blank(cursor)
         if cursor.at_end():
@@ -410,7 +619,30 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None):
                 cursor.skip(1)
             case _:
                 line_before = cursor.i_line
-                _parse_entry(cursor, result, file, fault_list, scope)
+                begin       = (cursor.i_line, cursor.i_col)
+                n_before    = len(result.entry_list)
+                target, faults = result, fault_list
+                if applied_to is not None:
+                    key = _peeked_key(cursor)
+                    mod = cursor.mod
+                    if key is not None \
+                       and key in mod.section_db.get(applied_to, ()) \
+                       and key in mod.general_db.get(applied_to, ()):
+                        #  IT OVERRIDES: it stands where the general entry
+                        #  stands, read there; read here into nothing.
+                        stated = mod.stated_db.setdefault(applied_to, set())
+                        if key in stated:
+                            fault_list.append(ParseFault(
+                                E_ParseFault.SYNTAX, file, cursor.position(),
+                                "duplicate key '%s'; the first stands, this "
+                                "one is refused" % key))
+                        stated.add(key)
+                        target = ObjectNode(cursor.position())
+                        faults = []
+                yield _parse_entry(cursor, target, file, faults, scope, path,
+                                   section_f)
+                if record is not None and len(result.entry_list) > n_before:
+                    record.setdefault(result.entry_list[-1].key, begin)
                 if cursor.i_col == 0 and cursor.i_line > line_before:
                     continue                   # it left its line already
                 if cursor.i_line >= cursor.line_n: continue
@@ -429,10 +661,19 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None):
                     cursor.skip_entry()
 
 
-def _parse_entry(cursor, object_node, file, fault_list, scope):
-    """RETURN: None. Parses one 'key: value' pair into 'object_node';
-    faults recover at the next line, or at the '}' that closes the object
-    on the fault's line ('_Cursor.skip_entry')."""
+def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
+                 section_f=False):
+    """RETURN: None. Parses one 'key: value' pair -- or a modulator
+    section -- into 'object_node', whose path is 'path'; faults recover at
+    the next line, or at the '}' that closes the object on the fault's
+    line ('_Cursor.skip_entry'). 'section_f': the entry stands directly in
+    a modulator section. A generator, run by '_driven'."""
+    if cursor.peek() == "@":
+        yield _parse_modulator(cursor, object_node, file, fault_list, scope,
+                               path)
+        return
+    begin        = cursor.saved()
+    entry_scope  = scope
     key_position = cursor.position()
     quoted_f     = cursor.peek() == '"'
     key          = _parse_key(cursor, file, fault_list)
@@ -510,27 +751,58 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
     #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10, ruled
     #  2026-12-19): 'a.b.c: 1' states the member 'c' of 'b' of 'a'. A key in
     #  quotes is one key, dots and all.
-    path = (key,) if quoted_f or "." not in key else tuple(key.split("."))
-    if not all(path):
+    key_path = (key,) if quoted_f or "." not in key \
+               else tuple(key.split("."))
+    if not all(key_path):
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, key_position,
             "'%s' is no path: a name is missing beside a dot" % key))
         cursor.skip_entry()
         return
-    for k, name in enumerate(path[:-1]):
+    if section_f and (len(key_path) > 1
+                      or (key == "private" and not quoted_f)):
+        #  A SECTION'S ENTRY REPLACES ONE ENTRY OF ITS OBJECT, key by key:
+        #  a member deeper down is overridden in that member's own object.
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, key_position,
+            "'private' stands in no modulator section"
+            if len(key_path) == 1 else
+            "a modulator section states keys of its own object, not '%s': "
+            "'%s { @<MODULATOR> { %s: ... } }'"
+            % (key, ".".join(key_path[:-1]), key_path[-1])))
+        cursor.skip_entry()
+        return
+
+    mod      = cursor.mod
+    record_f = mod is not None and not mod.apply_f \
+               and not cursor.discard and not cursor.in_section
+    apply_f  = mod is not None and mod.apply_f \
+               and not cursor.discard and not cursor.in_section
+    last     = len(key_path) - 1
+    for k, name in enumerate(key_path):
+        private_f = name == "private" and not quoted_f
+        if not private_f:
+            if record_f:
+                mod.general_db.setdefault(path, set()).add(name)
+            if apply_f and name in mod.section_db.get(path, ()):
+                yield _overridden(cursor, begin, entry_scope, object_node,
+                                  path, name, file, fault_list, scope)
+                return
+        if k == last: break
         object_node = _member_object(object_node, name, quoted_f, key,
                                      key_position, file, fault_list)
         if object_node is None:
             cursor.skip_entry()
             return
-        scope = scope + (object_node,)
-    name = path[-1]
+        scope = (object_node, scope)
+        path  = cursor.child(path, _PRIVATE if private_f else name)
+    name = key_path[-1]
 
     if name == "private" and not quoted_f:
         #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         #  expressions below, part of no result.
         if cursor.peek() != "{":
-            _parse_value(cursor, file, fault_list, scope)
+            yield _parse_value(cursor, file, fault_list, scope)
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, key_position,
                 "'private' holds the keys that templates and expressions "
@@ -539,8 +811,8 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
         if object_node.private is None:
             object_node.private = ObjectNode(key_position)
         cursor.skip(1)
-        _parse_body(cursor, "}", file, fault_list, scope,
-                    into=object_node.private)
+        yield _parse_body(cursor, "}", file, fault_list, scope,
+                          into=object_node.private, path=cursor.child(path, _PRIVATE))
         return
 
     standing = object_node.get(name)
@@ -549,10 +821,12 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
         #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged;
         #  a member stated twice is refused inside, as any key is.
         cursor.skip(1)
-        _parse_body(cursor, "}", file, fault_list, scope, into=standing.node)
+        yield _parse_body(cursor, "}", file, fault_list, scope,
+                          into=standing.node, path=cursor.child(path, name))
         return
 
-    node = _parse_value(cursor, file, fault_list, scope)
+    node = yield _parse_value(cursor, file, fault_list, scope,
+                              path=cursor.child(path, name))
     if node is None:
         #  The value parser has recovered already (line skipped or cursor
         #  at the fault); a second skip here would eat the NEXT line.
@@ -565,6 +839,96 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
             % key))
         return
     object_node.entry_list.append(Entry(name, key_position, node))
+
+
+def _overridden(cursor, begin, entry_scope, object_node, path, name, file,
+                fault_list, scope):
+    """RETURN: None. The entry beginning at 'begin' states 'name' of the
+    object at 'path', and a section of the modulator overrides it: the
+    statement is read into nothing -- its faults remain faults -- and,
+    where 'name' is stated the first time, the SECTION'S ENTRY IS READ
+    HERE, with the scope of this place: every relation below sees the
+    modulated value (README H-73). A generator, run by '_driven'."""
+    mod = cursor.mod
+    cursor.restore(begin)
+    cursor.discard += 1
+    yield _parse_entry(cursor, ObjectNode(cursor.position()), file,
+                       fault_list, entry_scope, path)
+    cursor.discard -= 1
+    applied = mod.applied_db.setdefault(path, set())
+    if name in applied: return
+    applied.add(name)
+    after = cursor.saved()
+    cursor.restore(mod.section_db[path][name])
+    cursor.in_section += 1
+    yield _parse_entry(cursor, object_node, file, fault_list, scope, path,
+                       True)
+    cursor.in_section -= 1
+    cursor.restore(after)
+
+
+def _peeked_key(cursor):
+    """RETURN: str, the key that begins at the cursor; the cursor stays.
+    None, no key begins there."""
+    place = cursor.saved()
+    if cursor.peek() == "@": return None
+    key = _parse_key(cursor, "", [])
+    cursor.restore(place)
+    return key
+
+
+def _parse_modulator(cursor, object_node, file, fault_list, scope, path):
+    """RETURN: None. Reads the modulator section '@NAME { ... }' at the
+    cursor, a member of 'object_node' at 'path'. Under the parse's
+    modulator its entries apply to 'object_node'; every other section is
+    read for its faults alone and disappears (README H-70 .. H-73). A
+    generator, run by '_driven'."""
+    position = cursor.position()
+    cursor.skip(1)
+    word = _MODULATOR_NAME_RE.match(cursor.text, cursor.i_col).group(0)
+    known_f = word in MODULATOR_TUPLE
+    if not known_f:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position,
+            "%s is no modulator; the modulators are %s"
+            % ("'@%s'" % word if word else "'@' alone",
+               ", ".join("@" + m for m in MODULATOR_TUPLE))))
+    cursor.skip(len(word))
+    cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    if cursor.peek() != "{":
+        if known_f:
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "a modulator section is written '@%s { ... }'" % word))
+        cursor.skip_entry()
+        return
+    cursor.skip(1)
+    if known_f and cursor.in_section:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position,
+            "'@%s' stands inside a modulator section: a section holds no "
+            "section" % word))
+        known_f = False
+    if known_f and cursor.seen is not None: cursor.seen.add(word)
+
+    mod   = cursor.mod
+    own_f = known_f and mod is not None and word == mod.name \
+            and not cursor.discard
+    cursor.in_section += 1
+    if own_f and mod.apply_f:
+        yield _parse_body(cursor, "}", file, fault_list, scope,
+                          into=object_node, path=path, section_f=True,
+                          applied_to=path)
+    else:
+        into   = cursor.section_db.setdefault((path, word), ObjectNode(position)) \
+                 if known_f else ObjectNode(position)
+        record = {} if own_f else None
+        yield _parse_body(cursor, "}", file, fault_list, scope, into=into,
+                          path=path, section_f=True, record=record)
+        if record:
+            section = mod.section_db.setdefault(path, {})
+            for key, begin in record.items(): section.setdefault(key, begin)
+    cursor.in_section -= 1
 
 
 def _value_missing(text, i):
@@ -682,13 +1046,13 @@ def _what_it_is(text):
     return "'%s'" % text
 
 
-def _parse_value(cursor, file, fault_list, scope, in_list_f=False):
+def _parse_value(cursor, file, fault_list, scope, in_list_f=False,
+                 path=0):
     """
     RETURN: ScalarNode | ListNode | ObjectNode, the value here.
             None, nothing usable stands here (fault recorded).
 
-    'in_list_f' says an empty value is a fault rather than null: inside a
-    list there is no key it could belong to.
+    A generator, run by '_driven'.
     """
     _skip_space(cursor)
     position = cursor.position()
@@ -696,10 +1060,12 @@ def _parse_value(cursor, file, fault_list, scope, in_list_f=False):
     match cursor.peek():
         case "{":
             cursor.skip(1)
-            return _parse_body(cursor, "}", file, fault_list, scope)
+            return (yield _parse_body(cursor, "}", file, fault_list, scope,
+                                      path=path))
         case "[":
             cursor.skip(1)
-            return _parse_list(cursor, position, file, fault_list, scope)
+            return (yield _parse_list(cursor, position, file, fault_list,
+                                      scope, path))
         case "$" if cursor.peek(1) == '"':
             return _parse_template(cursor, position, file, fault_list,
                                    scope)
@@ -724,8 +1090,9 @@ def _parse_value(cursor, file, fault_list, scope, in_list_f=False):
                                in_list_f)
 
 
-def _parse_list(cursor, position, file, fault_list, scope):
-    """RETURN: ListNode, the items up to ']'."""
+def _parse_list(cursor, position, file, fault_list, scope, path=0):
+    """RETURN: ListNode, the items up to ']'. A generator, run by
+    '_driven'."""
     item_list = []
     while True:
         _skip_blank(cursor)
@@ -751,8 +1118,9 @@ def _parse_list(cursor, position, file, fault_list, scope):
                 break
             case _:
                 before = (cursor.i_line, cursor.i_col)
-                item = _parse_value(cursor, file, fault_list, scope,
-                                    in_list_f=True)
+                item = yield _parse_value(cursor, file, fault_list, scope,
+                                          in_list_f=True,
+                                          path=cursor.child(path, len(item_list)))
                 if item is not None: item_list.append(item)
                 #  NO VALUE READ AND NOTHING CONSUMED: step over the
                 #  character the value refused, or the loop never ends.
@@ -769,11 +1137,11 @@ def _parse_list(cursor, position, file, fault_list, scope):
                                 - cursor.i_col),
                             "after an item stands ',' or the line's end, "
                             "not %s" % _what_it_is(found)))
-                        _skip_space(cursor)
-                        if cursor.i_line < cursor.line_n \
-                           and cursor.peek() not in ("]", "}"):
-                            cursor.i_col = _blank_end(cursor.text,
-                                                      cursor.i_col)
+                        #  THE JUNK IS ONE FAULT: stepped over to the next
+                        #  ',', closer or line end -- read as the next item,
+                        #  '[1 zz]' and '[k: 1]' said two (2026-12-20).
+                        cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+                        cursor.skip_unquoted()
     return ListNode(tuple(item_list), position)
 
 
@@ -890,7 +1258,8 @@ def _lookup(name, scope):
             None, no key of that name stands above, in this file.
     """
     path = name.path
-    for object_node in reversed(scope):
+    while scope:
+        object_node, scope = scope
         entry = _member(object_node, path[0])
         if entry is None: continue
         #  THE FIRST NAME decides where the path begins; the rest is
@@ -1172,7 +1541,9 @@ def _parse_derived(cursor, position, file, fault_list, scope):
 
 
 class _Derived:
-    """The expression of '!"..."', read by recursive descent:
+    """The expression of '!"..."', read by descent on its own stack: each
+    rule is a generator, run by '_driven' -- brackets nest as deep as
+    memory allows (ruled 2026-12-20):
 
         expression = term   { ("+" | "-") term }
         term       = factor { "*" factor }
@@ -1196,7 +1567,7 @@ class _Derived:
         self._blank()
         if self.i >= len(self.text):
             return self._fault(self.i, "an expression is empty")
-        value = self._expression()
+        value = _driven(self._expression())
         if value is None: return None
         self._blank()
         if self.i < len(self.text):
@@ -1236,14 +1607,14 @@ class _Derived:
 
     def _expression(self):
         """RETURN: int | None, a sum of terms."""
-        value = self._term()
+        value = yield self._term()
         while value is not None:
             self._blank()
             if self.i >= len(self.text) or self.text[self.i] not in "+-":
                 return value
             i, sign = self.i, self.text[self.i]
             self.i += 1
-            right = self._term()
+            right = yield self._term()
             if right is None: return None
             value = self._checked(i, value + right if sign == "+"
                                      else value - right)
@@ -1251,31 +1622,32 @@ class _Derived:
 
     def _term(self):
         """RETURN: int | None, a product of factors."""
-        value = self._factor()
+        value = yield self._factor()
         while value is not None:
             self._blank()
             if self.i >= len(self.text) or self.text[self.i] != "*":
                 return value
             i = self.i
             self.i += 1
-            right = self._factor()
+            right = yield self._factor()
             if right is None: return None
             value = self._checked(i, value * right)
         return None
 
     def _factor(self):
         """RETURN: int | None, one factor."""
+        if False: yield                 # a generator on every path
         self._blank()
         if self.i >= len(self.text): return self._unexpected()
         i, c = self.i, self.text[self.i]
         if c in "+-":
             self.i += 1
-            value = self._factor()
+            value = yield self._factor()
             if value is None: return None
             return value if c == "+" else self._checked(i, -value)
         if c == "(":
             self.i += 1
-            value = self._expression()
+            value = yield self._expression()
             if value is None: return None
             self._blank()
             if self.i >= len(self.text) or self.text[self.i] != ")":
@@ -1359,30 +1731,39 @@ def _parse_bare(cursor, position, file, fault_list, in_list_f):
         return None
     i_comment = raw.find("//")
     if i_comment != -1: raw = raw[:i_comment]
+    begin = cursor.i_col
     cursor.skip(len(raw))
 
     if not raw:
-        if in_list_f:
-            fault_list.append(ParseFault(
-                E_ParseFault.SYNTAX, file, position,
-                "expected a value, found '%s'" % cursor.peek().strip()))
-            return None
-        return ScalarNode(None, position)          # an empty value is null
+        #  NO VALUE STANDS HERE, in a list or behind a key: an empty value
+        #  is no 'null' (intend/61 o-10). MEASURED before: 'a: =1' bound
+        #  null and said "after a value stands ..." of a value never read.
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position,
+            "expected a value, found %s" % _what_it_is(cursor.peek())))
+        cursor.skip_unquoted()
+        return None
 
     if raw in _RETIRED_DB:
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, position,
             "'%s' is no value here: write %s" % (raw, _RETIRED_DB[raw])))
+        cursor.skip_unquoted()
         return None
     value = _interpret(raw)
     if value is _NOT_A_TOKEN:
+        #  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named
+        #  whole: 'a: xx 1' -- "xx 1".
+        cursor.skip_unquoted()
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, position,
-            'a string is written in double quotes: "%s"' % raw))
+            'a string is written in double quotes: "%s"'
+            % cursor.text[begin:cursor.i_col].rstrip(" \t")))
         return None
     if isinstance(value, _OutOfRange):
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, position, value.message))
+        cursor.skip_unquoted()
         return None
     return ScalarNode(value, position)
 

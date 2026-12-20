@@ -28,6 +28,7 @@ import argparse
 import sys
 
 from .       import plain
+from   hwut.auxiliary import hwut_hocon
 from .to     import WRITER_DB
 from .from_  import READER_DB
 from .hocon  import hocon_tree
@@ -37,6 +38,9 @@ NAME_TUPLE = ("json", "toml", "xml", "hocon")
 #  THE OPTIONS, each where the construct it answers can occur:
 #  (direction, names) -> (flag, choices | None, help)
 _OPTION_LIST = [
+    ("to",   ("json", "toml", "xml", "hocon"),
+     "--modulator", hwut_hocon.MODULATOR_TUPLE + ("none",),
+     "the system the text is read for: its '@<MODULATOR> { }' sections apply, every other disappears; 'none', all disappear"),
     ("to",   ("json",),
      "--big-integer", ("number", "string"),
      "an integer beyond +-2**53: written as the number it is, or as a string"),
@@ -138,9 +142,21 @@ def reported(refused_list, write):
 def to_text(name, text, file, option):
     """RETURN: [0] str, the HWUCON 'text' cooked and written as <name>;
     None where it was refused. [1] list[Refused]."""
-    tree, fault_list = plain.cooked(text, file)
+    modulator = getattr(option, "modulator", None)
+    seen      = set()
+    tree, fault_list = plain.cooked(
+        text, file, None if modulator in (None, "none") else modulator, seen)
     if fault_list:
         return None, [plain.Refused(fault) for fault in fault_list]
+    if seen and modulator is None:
+        #  A SECTION IS NEVER WRITTEN AS DATA (README H-74): what the
+        #  other format gets is the text read for one system, or for none.
+        name_list = [m for m in hwut_hocon.MODULATOR_TUPLE if m in seen]
+        return None, [plain.Refused(
+            "%s: the text holds modulator sections (%s)"
+            % (file, ", ".join("@" + m for m in name_list)),
+            "'--modulator=%s' reads it for that system, '--modulator=none' "
+            "for none" % name_list[0])]
     try:
         return WRITER_DB[name](tree, option), []
     except plain.Refused as refused:
@@ -184,9 +200,11 @@ def main(argv=None, stdin=None, stdout=None, stderr=None):
     try:
         if option.file is None: text = stdin.read()
         else:
-            with open(option.file, encoding="utf-8", newline="") as fh: text = fh.read()
+            #  UTF-8 OR UTF-16, as the byte order mark says; the mark is no
+            #  part of the text (ruled 2026-12-20).
+            text = hwut_hocon.read_text(option.file)
     except (OSError, UnicodeDecodeError) as error:
-        stderr.write("error: %s: %s\n" % (option.file, "no UTF-8 text" if isinstance(
+        stderr.write("error: %s: %s\n" % (option.file, "no UTF-8 or UTF-16 text" if isinstance(
             error, UnicodeDecodeError) else "the file cannot be read"))
         return 1
     file = option.file or "<stdin>"

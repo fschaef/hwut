@@ -39,6 +39,11 @@
 package Hwut::Hocon;
 use strict;
 use warnings;
+# NESTING AS DEEP AS MEMORY ALLOWS (python hwut_hocon, ruled 2026-12-20: "I
+# would not rely on the call stack size"): Perl's calls stand on the heap,
+# not on a call stack of fixed size, and a nesting of 100 000 is read. Its
+# warning past 100 calls deep says nothing here.
+no warnings 'recursion';
 use Math::BigInt;
 
 #  ------------------------------------------------------------ the records
@@ -121,6 +126,29 @@ package Hwut::Hocon::Cursor {
     # fault, outside a string. A fault in 'a { c++: 1 }' so leaves the brace
     # to its object (reported 2026-12-20). An entry stops at '}' alone,
     # which a body always takes; a value at ']' too, which its list takes.
+    # RETURN: nothing. Steps over the rest of a bare value that is no value --
+    # to the ',', the closer, the comment or the line's end that ends what
+    # HOCON would read as ONE unquoted string: 'a: xx 1' and the item
+    # '[1 zz]' say one fault, not two (2026-12-20).
+    sub skip_unquoted {
+        my ($self) = @_;
+        my ($text, $k, $depth) = ($self->{text}, $self->{i_col}, 0);
+        my $n = length $text;
+        while ($k < $n) {
+            my $c = substr($text, $k, 1);
+            if ($c eq '"') {
+                for (++$k; $k < $n && substr($text, $k, 1) ne '"'; $k += substr($text, $k, 1) eq "\\" ? 2 : 1) {}
+                ++$k;
+                next;
+            }
+            last if $c eq "#" || substr($text, $k, 2) eq "//";
+            if ($c eq "{" || $c eq "[") { ++$depth }
+            elsif ($c eq "}" || $c eq "]") { last if $depth == 0; --$depth }
+            elsif ($c eq "," && $depth == 0) { last }
+            ++$k;
+        }
+        $self->{i_col} = $k < $n ? $k : $n;
+    }
     sub skip_entry {
         my ($self, $closer_set) = @_;
         my ($text, $k, $depth) = ($self->{text}, $self->{i_col}, 0);
@@ -178,7 +206,7 @@ my %RADIX_DIGIT = (16 => "0123456789abcdefABCDEF", 2 => "01", 8 => "01234567");
 my $ROMAN_RE  = qr/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
 my %ROMAN     = (I => 1, V => 5, X => 10, L => 50, C => 100, D => 500, M => 1000);
 my $NOT_A_TOKEN = \"not a token";
-my $TOKEN_RE  = qr/\G[^\s{}\[\]=,:"#]*/;
+my $TOKEN_RE  = qr/\G[^ \t{}\[\]=,:"#]*/;   # A BLANK IS ' ' OR TAB (2026-12-20)
 my $QUOTED_PLAIN_RE = qr/\G([^"\\\n]*)"/;
 my %ESCAPE    = (n => "\n", t => "\t", '"' => '"', "\\" => "\\");
 my $INT64_MIN = Math::BigInt->new("-9223372036854775808");
@@ -256,20 +284,29 @@ sub parse {
     #         and every fault found, empty on a clean parse. 'line_list' are
     #         SourceLines; 'file' names the file for faults.
     my ($line_list, $file) = @_;
+    # A BYTE ORDER MARK before the first line's text is no part of it
+    # (python hwut_hocon, ruled 2026-12-20) -- as a character or as bytes.
+    if (@$line_list && $line_list->[0]{text} =~ /\A(?:\x{FEFF}|\xEF\xBB\xBF)/) {
+        my $first = $line_list->[0];
+        (my $text = $first->{text}) =~ s/\A(?:\x{FEFF}|\xEF\xBB\xBF)//;
+        $line_list = [Hwut::Hocon::SourceLine->new($text, $first->{line}, $first->{column_offset}),
+                      @$line_list[1 .. $#$line_list]];
+    }
     my @fault;
     my $cursor   = Hwut::Hocon::Cursor->new($line_list);
-    my $document = _parse_body($cursor, undef, $file, \@fault, []);
+    my $document = _parse_body($cursor, undef, $file, \@fault, undef);
     return ($document, \@fault);
 }
 
 sub _parse_body {
-    #  'scope' are the objects around this one, outermost first: where a name
+    #  'scope' are the objects around this one, a chain [innermost, outer]
+    #  ending in undef -- a level costs one pair, not a copy: where a name
     #  of '$"..."' or '!"..."' is looked up (intend/61). 'into', where given,
     #  is the object that stands: the body DESCRIBES FURTHER MEMBERS of it
     #  (intend/61 o-10, ruled 2026-12-19).
     my ($cursor, $terminator, $file, $fault, $outer, $into) = @_;
     my $result = $into // Hwut::Hocon::Object->new($cursor->position);
-    my $scope  = [@$outer, $result];
+    my $scope  = [$result, $outer];
     while (1) {
         _skip_blank($cursor);
         if ($cursor->at_end) {
@@ -418,11 +455,10 @@ sub _parse_entry {
         $cursor->skip_entry('}');
         return;
     }
-    $scope = [@$scope];
     for my $k (0 .. $#path - 1) {
         $object = _member_object($object, $path[$k], $quoted_f, $key, $key_position, $file, $fault);
         if (!defined $object) { $cursor->skip_entry('}'); return }
-        push @$scope, $object;
+        $scope = [$object, $scope];
     }
     my $name = $path[-1];
     if ($name eq "private" && !$quoted_f) {
@@ -539,9 +575,10 @@ sub _parse_list {
                 my $found = _rest_of_line_free($cursor, "]");
                 if (defined $found && $found ne "}") {
                     _separator_fault($cursor, $file, $fault, "an item", $found);
-                    _skip_space($cursor);
-                    $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col})
-                        if $cursor->{i_line} < $cursor->{line_n} && $cursor->peek ne "]" && $cursor->peek ne "}";
+                    # THE JUNK IS ONE FAULT: stepped over to the next ',',
+                    # closer or line end (python hwut_hocon, 2026-12-20).
+                    $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
+                    $cursor->skip_unquoted;
                 }
             }
         }
@@ -566,8 +603,8 @@ sub _lookup {
     #         undef where none is.
     my ($name, $scope) = @_;
     my @path = @{$name->{path}};
-    for my $object (reverse @$scope) {
-        my $e = _member($object, $path[0]);
+    for (my $link = $scope; defined $link; $link = $link->[1]) {
+        my $e = _member($link->[0], $path[0]);
         next unless defined $e;
         for my $further (@path[1 .. $#path]) {
             return undef if ref $e->node ne "Hwut::Hocon::Object";
@@ -975,26 +1012,33 @@ sub _parse_bare {
     }
     my $i_comment = index($raw, "//");
     $raw = substr($raw, 0, $i_comment) if $i_comment != -1;
+    my $begin = $cursor->{i_col};
     $cursor->skip(length $raw);
     if ($raw eq "") {
-        if ($in_list_f) {
-            _fault($fault, "SYNTAX", $file, $position,
-                   "expected a value, found '" . _strip($cursor->peek) . "'");
-            return undef;
-        }
-        return Hwut::Hocon::Scalar->new(undef, "null", $position);
+        # NO VALUE STANDS HERE, in a list or behind a key: an empty value is
+        # no 'null' (python hwut_hocon, 2026-12-20).
+        _fault($fault, "SYNTAX", $file, $position,
+               "expected a value, found " . _what_it_is($cursor->peek));
+        $cursor->skip_unquoted;
+        return undef;
     }
     if (exists $RETIRED{$raw}) {
         _fault($fault, "SYNTAX", $file, $position, "'$raw' is no value here: write $RETIRED{$raw}");
+        $cursor->skip_unquoted;
         return undef;
     }
     my @value = _interpret($raw);
     if (_is_not_token($value[0])) {
-        _fault($fault, "SYNTAX", $file, $position, "a string is written in double quotes: \"$raw\"");
+        # WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+        $cursor->skip_unquoted;
+        my $shown = substr($cursor->{text}, $begin, $cursor->{i_col} - $begin);
+        $shown =~ s/[ \t]+\z//;
+        _fault($fault, "SYNTAX", $file, $position, "a string is written in double quotes: \"$shown\"");
         return undef;
     }
     if (ref $value[0] eq "Hwut::Hocon::OutOfRange") {
         _fault($fault, "SYNTAX", $file, $position, $value[0]->message);
+        $cursor->skip_unquoted;
         return undef;
     }
     return Hwut::Hocon::Scalar->new(@value, $position);

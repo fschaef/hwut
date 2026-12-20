@@ -44,4 +44,25 @@
 FAULT f.hocon:1:12: SYNTAX: a string is written in double quotes: "one"
 FAULT f.hocon:1:17: SYNTAX: a string is written in double quotes: "two"
 FAULT f.hocon:1:22: SYNTAX: a string is written in double quotes: "three"
+
+--- 1000 nested objects and lists, 1000 brackets ---
+{ at 1:1
+  key 'e' at 6010:1 ->
+    1 (int) at 6010:4
+  key 'f' at 6011:1 ->
+    1 (int) at 6011:4
+}
+
+--- a fault 1000 levels deep: one fault, the rest read ---
+{ at 1:1
+  key 'after' at 2004:1 ->
+    1 (int) at 2004:8
+}
+FAULT f.hocon:1002:4: SYNTAX: 'yes' is no value here: write true
+
+--- a byte order mark before the text ---
+{ at 1:1
+  key 'bom' at 1:1 ->
+    1 (int) at 1:6
+}
 <hwut-end>

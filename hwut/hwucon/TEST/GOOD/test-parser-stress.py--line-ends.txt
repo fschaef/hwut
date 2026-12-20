@@ -1,0 +1,11 @@
+LF             {'a': 1, 'b': {'c': 2}}; 'c' on line 3; 0 faults
+CR LF          {'a': 1, 'b': {'c': 2}}; 'c' on line 3; 0 faults
+CR alone       {'a': 1, 'b': {'c': 2}}; 'c' on line 3; 0 faults
+all three      {'a': 1, 'b': {'c': 2}}; 'c' on line 3; 0 faults
+a mark, CR LF  {'a': 1, 'b': {'c': 2}}; 'c' on line 3; 0 faults
+UTF-8            {'a': 1, 'b': 'ä'}; 0 faults
+UTF-8 with mark  {'a': 1, 'b': 'ä'}; 0 faults
+UTF-16 LE, mark  {'a': 1, 'b': 'ä'}; 0 faults
+UTF-16 BE, mark  {'a': 1, 'b': 'ä'}; 0 faults
+no text          UnicodeDecodeError
+<hwut-end>

@@ -149,6 +149,23 @@ impl ScalarNode {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ListNode { pub item_list: Vec<Node>, pub position: Position }
 
+/// A TREE AS DEEP AS MEMORY ALLOWS (2026-12-20) is given back without the
+/// call stack: the nodes below are taken off one by one, where the drop
+/// Rust writes would recurse once per level.
+fn dropped_flat(mut stack: Vec<Node>) {
+    while let Some(node) = stack.pop() {
+        match node {
+            Node::List(mut list)     => stack.append(&mut list.item_list),
+            Node::Object(mut object) => stack.extend(object.entry_list.drain(..).map(|e| e.node)),
+            Node::Scalar(_)          => {}
+        }
+    }
+}
+
+impl Drop for ListNode {
+    fn drop(&mut self) { dropped_flat(std::mem::take(&mut self.item_list)); }
+}
+
 /// One key with its value inside an object.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Entry { pub key: String, pub key_position: Position, pub node: Node }
@@ -156,6 +173,10 @@ pub struct Entry { pub key: String, pub key_position: Position, pub node: Node }
 /// One object: ordered entries, duplicate keys refused at parse.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ObjectNode { pub position: Position, pub entry_list: Vec<Entry> }
+
+impl Drop for ObjectNode {
+    fn drop(&mut self) { dropped_flat(self.entry_list.drain(..).map(|e| e.node).collect()); }
+}
 
 impl ObjectNode {
     /// RETURN: Some(&Entry), the entry named 'key'; None, no such entry.
@@ -198,7 +219,8 @@ fn bare_key(text: &[char], i: usize) -> String {
 fn py_isspace(c: char) -> bool { c.is_whitespace() || ('\x1c'..='\x1f').contains(&c) }
 
 /// RETURN: bool, true where 'c' ends a token: '[\s{}\[\]=,:"#]'.
-fn ends_token(c: char) -> bool { py_isspace(c) || "{}[]=,:\"#".contains(c) }
+// A BLANK IS ' ' OR TAB, as the grammar says (python hwut_hocon, 2026-12-20).
+fn ends_token(c: char) -> bool { c == ' ' || c == '\t' || "{}[]=,:\"#".contains(c) }
 
 /// Walks the lines character by character; every position it reports is
 /// file-relative through the lines' offsets.
@@ -241,6 +263,31 @@ impl<'a> Cursor<'a> {
     /// fault, outside a string. A fault in 'a { c++: 1 }' so leaves the brace
     /// to its object (reported 2026-12-20). An entry stops at '}' alone,
     /// which a body always takes; a value at ']' too, which its list takes.
+    /// RETURN: nothing. Steps over the rest of a bare value that is no value
+    /// -- to the ',', the closer, the comment or the line's end that ends
+    /// what HOCON would read as ONE unquoted string: 'a: xx 1' and the item
+    /// '[1 zz]' say one fault, not two (2026-12-20).
+    fn skip_unquoted(&mut self) {
+        let text = self.text();
+        let n = text.len();
+        let (mut k, mut depth) = (self.i_col, 0i64);
+        while k < n {
+            let c = text[k];
+            if c == '"' {
+                k += 1;
+                while k < n && text[k] != '"' { k += if text[k] == '\\' { 2 } else { 1 }; }
+                k += 1;
+                continue;
+            }
+            if c == '#' || (c == '/' && k + 1 < n && text[k + 1] == '/') { break; }
+            if c == '{' || c == '[' { depth += 1; }
+            else if c == '}' || c == ']' { if depth == 0 { break; } depth -= 1; }
+            else if c == ',' && depth == 0 { break; }
+            k += 1;
+        }
+        self.i_col = k.min(n);
+    }
+
     fn skip_entry(&mut self, closer_set: &str) {
         let text = self.text();
         let n = text.len();
@@ -307,6 +354,18 @@ enum INode { Scalar(ScalarNode), List(Vec<INode>, Position), Object(usize) }
 
 struct IObject { position: Position, entry_list: Vec<(String, Position, INode)>, private: Option<usize> }
 
+/// THE ARENA IS GIVEN BACK FLAT (2026-12-20): lists inside lists would be
+/// dropped one call per level.
+impl Drop for Parse<'_> {
+    fn drop(&mut self) {
+        let mut stack: Vec<INode> = Vec::new();
+        for object in self.arena.iter_mut() { stack.extend(object.entry_list.drain(..).map(|(_, _, node)| node)); }
+        while let Some(node) = stack.pop() {
+            if let INode::List(mut item_list, _) = node { stack.append(&mut item_list); }
+        }
+    }
+}
+
 /// Collects the faults of one parse.
 struct Parse<'a> {
     file:       &'a str,
@@ -349,21 +408,38 @@ impl Parse<'_> {
     }
 
     /// RETURN: Node, the public node of 'node'.
-    fn public(&self, node: &INode) -> Node {
-        match node {
-            INode::Scalar(s)              => Node::Scalar(s.clone()),
-            INode::List(item_list, position) => Node::List(ListNode { item_list: item_list.iter().map(|n| self.public(n)).collect(),
-                                                                      position: position.clone() }),
-            INode::Object(o)              => Node::Object(self.public_object(*o)),
-        }
-    }
-
-    /// RETURN: ObjectNode, the public object of arena index 'o'.
+    /// ITS OWN STACK, as the parse's (2026-12-20): the nodes are built
+    /// bottom up, a level costing no call.
     fn public_object(&self, o: usize) -> ObjectNode {
-        let object = &self.arena[o];
-        ObjectNode { position: object.position.clone(),
-                     entry_list: object.entry_list.iter().map(|(key, key_position, node)|
-                         Entry { key: key.clone(), key_position: key_position.clone(), node: self.public(node) }).collect() }
+        enum Task<'b> { Visit(&'b INode), List(usize, &'b Position), Object(usize) }
+        let mut task_list = vec![Task::Object(o)];
+        for (_, _, node) in self.arena[o].entry_list.iter().rev() { task_list.push(Task::Visit(node)); }
+        let mut built: Vec<Node> = Vec::new();
+        while let Some(task) = task_list.pop() {
+            match task {
+                Task::Visit(INode::Scalar(s)) => built.push(Node::Scalar(s.clone())),
+                Task::Visit(INode::List(item_list, position)) => {
+                    task_list.push(Task::List(item_list.len(), position));
+                    for item in item_list.iter().rev() { task_list.push(Task::Visit(item)); }
+                }
+                Task::Visit(INode::Object(o)) => {
+                    task_list.push(Task::Object(*o));
+                    for (_, _, node) in self.arena[*o].entry_list.iter().rev() { task_list.push(Task::Visit(node)); }
+                }
+                Task::List(n, position) => {
+                    let item_list = built.split_off(built.len() - n);
+                    built.push(Node::List(ListNode { item_list, position: position.clone() }));
+                }
+                Task::Object(o) => {
+                    let object = &self.arena[o];
+                    let node_list = built.split_off(built.len() - object.entry_list.len());
+                    let entry_list = object.entry_list.iter().zip(node_list).map(|((key, key_position, _), node)|
+                        Entry { key: key.clone(), key_position: key_position.clone(), node }).collect();
+                    built.push(Node::Object(ObjectNode { position: object.position.clone(), entry_list }));
+                }
+            }
+        }
+        match built.pop() { Some(Node::Object(object)) => object, _ => unreachable!() }
     }
 }
 
@@ -371,47 +447,157 @@ impl Parse<'_> {
 ///         outermost level, possibly empty; and every fault found, empty on
 ///         a clean parse. 'file' names the file for the faults.
 pub fn parse(line_list: &[SourceLine], file: &str) -> (ObjectNode, Vec<ParseFault>) {
+    // A BYTE ORDER MARK before the first line's text is no part of it
+    // (python hwut_hocon, ruled 2026-12-20).
+    let owned: Vec<SourceLine>;
+    let line_list = match line_list.first() {
+        Some(first) if first.text.starts_with('\u{feff}') => {
+            owned = std::iter::once(SourceLine { text: first.text['\u{feff}'.len_utf8()..].to_string(),
+                                                 line: first.line, column_offset: first.column_offset })
+                    .chain(line_list[1..].iter().cloned()).collect();
+            &owned[..]
+        }
+        _ => line_list,
+    };
     let mut p      = Parse { file, fault_list: Vec::new(), arena: Vec::new(), scope: Vec::new() };
     let mut cursor = Cursor::new(line_list);
     let root       = p.object(cursor.position());
-    parse_body_into(&mut cursor, None, &mut p, root);
+    parse_document(&mut cursor, &mut p, root);
     let document   = p.public_object(root);
-    (document, p.fault_list)
+    (document, std::mem::take(&mut p.fault_list))
 }
 
-/// RETURN: nothing; the entries up to 'terminator' ('}', or None for the end
-///         of the text) entered object 'into' -- a new one, or one that
-///         stands: the body then DESCRIBES FURTHER MEMBERS of it (intend/61
-///         o-10, ruled 2026-12-19).
-fn parse_body_into(cursor: &mut Cursor, terminator: Option<char>, p: &mut Parse, into: usize) {
-    p.scope.push(into);
+/// RETURN: nothing; what follows an entry on its line is checked -- the
+///         entry began on line 'line_before'.
+fn after_entry(cursor: &mut Cursor, p: &mut Parse, line_before: usize) {
+    if cursor.i_col == 0 && cursor.i_line > line_before { return; }   // it left its line already
+    if cursor.at_end() { return; }
+    // A '}' BEHIND A VALUE is no separator's business: it closes this
+    // object, or the body says "unmatched '}'" itself.
+    if let Some(found) = rest_of_line_free(cursor, Some('}')) {
+        separator_fault(cursor, p, "a value", found);
+        cursor.skip_entry("}");
+    }
+}
+
+/// THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+/// 'stack' instead of recursion ... so that I would not rely on the call
+/// stack size"): one frame per object or list being read, on the heap. A
+/// value that opens one pushes its frame; the frame below waits -- a body
+/// with its entry, a list with its item -- and takes what it reads.
+/// MEASURED before: 10 000 nested objects overflowed the stack.
+enum Frame {
+    Body { o: usize, terminator: Option<char>, wait: Option<EntryWait>, line: usize },
+    List { item_list: Vec<INode>, position: Position, before: (usize, usize) },
+}
+
+/// What a frame's step asks of the driver: a frame on top, or its end with
+/// what it read.
+enum Step { Push(Frame), End(Option<INode>) }
+
+/// RETURN: Frame, the frame of what a value opens -- an object or a list.
+fn opened(cursor: &Cursor, p: &mut Parse, value: ValueStep) -> Frame {
+    match value {
+        ValueStep::List(position) => Frame::List { item_list: Vec::new(), position, before: (0, 0) },
+        _ => Frame::Body { o: p.object(cursor.position()), terminator: Some('}'), wait: None, line: 0 },
+    }
+}
+
+/// RETURN: Step, what the body frame 'f' asks for next: a frame for what an
+///         entry opens, or its end. 'ended' is what the frame above it read,
+///         for the entry that waits.
+fn body_step(cursor: &mut Cursor, p: &mut Parse, f: &mut Frame, ended: Option<Option<INode>>) -> Step {
+    let Frame::Body { o, terminator, wait, line } = f else { unreachable!() };
+    if let Some(node) = ended {
+        entry_end(p, wait.take().expect("an entry waits"), node);
+        after_entry(cursor, p, *line);
+    }
     loop {
         skip_blank(cursor);
         if cursor.at_end() {
             if let Some(t) = terminator {
                 p.fault(EParseFault::Syntax, cursor.position(), format!("unterminated object: '{}' missing", t));
             }
-            break;
+            return Step::End(Some(INode::Object(*o)));
         }
         let c = cursor.peek(0);
-        if c.is_some() && c == terminator { cursor.skip(1); break; }
+        if c.is_some() && c == *terminator { cursor.skip(1); return Step::End(Some(INode::Object(*o))); }
         if c == Some('}') {
             p.fault(EParseFault::Syntax, cursor.position(), "unmatched '}'".to_string());
             cursor.skip(1);
-        } else {
-            let line_before = cursor.i_line;
-            parse_entry(cursor, into, p);
-            if cursor.i_col == 0 && cursor.i_line > line_before { continue; }   // it left its line already
-            if cursor.at_end() { continue; }
-            // A '}' BEHIND A VALUE is no separator's business: it closes this
-            // object, or the body says "unmatched '}'" itself.
-            if let Some(found) = rest_of_line_free(cursor, Some('}')) {
-                separator_fault(cursor, p, "a value", found);
-                cursor.skip_entry("}");
+            continue;
+        }
+        *line = cursor.i_line;
+        let entry = match entry_begin(cursor, *o, p) {
+            None        => { after_entry(cursor, p, *line); continue; }
+            Some(entry) => entry,
+        };
+        if let EntryStep::Into(into) = entry.step {
+            *wait = Some(entry);
+            return Step::Push(Frame::Body { o: into, terminator: Some('}'), wait: None, line: 0 });
+        }
+        match value_begin(cursor, p, false) {
+            ValueStep::Read(node) => { entry_end(p, entry, node); after_entry(cursor, p, *line); }
+            opens => { *wait = Some(entry); return Step::Push(opened(cursor, p, opens)); }
+        }
+    }
+}
+
+/// RETURN: Step, what the list frame 'f' asks for next: a frame for what an
+///         item opens, or its end. 'ended' is the item the frame above read.
+fn list_step(cursor: &mut Cursor, p: &mut Parse, f: &mut Frame, ended: Option<Option<INode>>) -> Step {
+    let Frame::List { item_list, position, before } = f else { unreachable!() };
+    if let Some(item) = ended { after_item(cursor, p, item_list, item, *before); }
+    loop {
+        skip_blank(cursor);
+        if cursor.at_end() {
+            p.fault(EParseFault::Syntax, cursor.position(), "unterminated list: ']' missing".to_string());
+            break;
+        }
+        match cursor.peek(0) {
+            Some(']') => { cursor.skip(1); break; }
+            Some(',') => cursor.skip(1),
+            Some('}') => {
+                //  A BRACE CLOSES THE OBJECT AROUND THE LIST: said once, the
+                //  brace left to its owner.
+                p.fault(EParseFault::Syntax, cursor.position(), "unterminated list: ']' missing before '}'".to_string());
+                break;
+            }
+            _ => {
+                *before = (cursor.i_line, cursor.i_col);
+                match value_begin(cursor, p, true) {
+                    ValueStep::Read(item) => after_item(cursor, p, item_list, item, *before),
+                    opens => return Step::Push(opened(cursor, p, opens)),
+                }
             }
         }
     }
-    p.scope.pop();
+    Step::End(Some(INode::List(std::mem::take(item_list), position.clone())))
+}
+
+/// RETURN: nothing; the document's entries read into object 'root'.
+fn parse_document(cursor: &mut Cursor, p: &mut Parse, root: usize) {
+    let mut stack = vec![Frame::Body { o: root, terminator: None, wait: None, line: 0 }];
+    p.scope.push(root);
+    let mut ended: Option<Option<INode>> = None;
+    loop {
+        let f = stack.last_mut().expect("a frame");
+        let step = match f {
+            Frame::Body { .. } => body_step(cursor, p, f, ended.take()),
+            Frame::List { .. } => list_step(cursor, p, f, ended.take()),
+        };
+        match step {
+            Step::Push(frame) => {
+                if let Frame::Body { o, .. } = &frame { p.scope.push(*o); }
+                stack.push(frame);
+            }
+            Step::End(node) => {
+                if let Some(Frame::Body { .. }) = stack.pop() { p.scope.pop(); }
+                if stack.is_empty() { return; }
+                ended = Some(node);
+            }
+        }
+    }
 }
 
 /// RETURN: None, what follows a value on its line is a ',', the line's end,
@@ -462,28 +648,58 @@ fn member_object(p: &mut Parse, o: usize, name: &str, quoted_f: bool, key: &str,
     }
 }
 
-/// RETURN: nothing; one 'key: value' pair is parsed into object 'o'; faults
-///         recover at the next line.
-fn parse_entry(cursor: &mut Cursor, o: usize, p: &mut Parse) {
-    let depth = p.scope.len();
-    parse_entry_at(cursor, o, p);
-    p.scope.truncate(depth);                    // the objects of a path stand no more
+/// What an entry waits for: its value, a body read into an object that
+/// stands, or the value 'private' must not have.
+enum EntryStep { Value, Into(usize), PrivateValue }
+
+/// AN ENTRY WAITING FOR WHAT ITS VALUE OR BODY READS.
+struct EntryWait { step: EntryStep, key: String, key_position: Position, o: usize, name: String,
+                   standing_f: bool, depth: usize }
+
+/// RETURN: nothing; what the entry waited for is entered -- 'node' its value
+///         (None: the value parser recorded a fault and recovered) -- and
+///         the objects of its path leave the scope.
+fn entry_end(p: &mut Parse, e: EntryWait, node: Option<INode>) {
+    match e.step {
+        EntryStep::PrivateValue => p.fault(EParseFault::Syntax, e.key_position,
+            "'private' holds the keys that templates and expressions name; it is written 'private { ... }'".to_string()),
+        EntryStep::Value => if let Some(node) = node {
+            if e.standing_f {
+                p.fault(EParseFault::Syntax, e.key_position,
+                        format!("duplicate key '{}'; the first stands, this one is refused", e.key));
+            } else {
+                p.arena[e.o].entry_list.push((e.name, e.key_position, node));
+            }
+        },
+        EntryStep::Into(_) => {}
+    }
+    p.scope.truncate(e.depth);                  // the objects of a path stand no more
 }
 
-fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
+/// RETURN: None, the entry is done -- a fault recorded and the parse
+///         recovers at the next line; Some(EntryWait), what it waits for:
+///         its value (the cursor before it) or a body (behind its '{').
+fn entry_begin(cursor: &mut Cursor, o: usize, p: &mut Parse) -> Option<EntryWait> {
+    let depth = p.scope.len();
+    let wait = entry_begin_at(cursor, o, p, depth);
+    if wait.is_none() { p.scope.truncate(depth); }
+    wait
+}
+
+fn entry_begin_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse, depth: usize) -> Option<EntryWait> {
     let key_position = cursor.position();
     let quoted_f     = cursor.peek(0) == Some('"');
     let key_col      = cursor.i_col;
     let key = match parse_key(cursor, p) {
         Some(key) => key,
-        None      => { cursor.skip_entry("}"); return; }
+        None      => { cursor.skip_entry("}"); return None; }
     };
     if !quoted_f && key == "include" {
         //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         p.fault(EParseFault::Refused, key_position,
                 "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"".to_string());
         cursor.skip_entry("}");
-        return;
+        return None;
     }
     //  Blanks only: a comment between a key and its binder leaves the key
     //  without one.
@@ -497,7 +713,7 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
                         "a value is missing after ':'; nothing is written 'null'".to_string());
                 let k = blank_end(cursor.text(), cursor.i_col);
                 if k < cursor.text().len() && ",}]".contains(cursor.text()[k]) { cursor.i_col = k; } else { cursor.skip_entry("}"); }
-                return;
+                return None;
             }
             skip_space(cursor);
         }
@@ -505,13 +721,13 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
         Some('+') if cursor.peek(1) == Some('=') => {
             p.fault(EParseFault::Refused, cursor.position(), "'+=' does not exist here".to_string());
             cursor.skip_entry("}");
-            return;
+            return None;
         }
         Some('=') => {
             //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
             p.fault(EParseFault::Refused, cursor.position(), "'=' does not exist here: a key is bound with ':'".to_string());
             cursor.skip_entry("}");
-            return;
+            return None;
         }
         Some(c) if c != '\n' && KEY_STOP.contains(c) && !",}]#".contains(c) => {
             let rest: String = cursor.text()[key_col..].iter().collect();
@@ -519,12 +735,12 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
             p.fault(EParseFault::Syntax, cursor.position(),
                     format!("'{}' cannot stand in a bare key: a key with it carries quotes: \"{}\"", c, written));
             cursor.skip_entry("}");
-            return;
+            return None;
         }
         _ => {
             p.fault(EParseFault::Syntax, cursor.position(), format!("expected ':' or '{{' after key '{}'", key));
             cursor.skip_entry("}");
-            return;
+            return None;
         }
     }
     //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
@@ -534,12 +750,12 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
     if path.iter().any(|part| part.is_empty()) {
         p.fault(EParseFault::Syntax, key_position, format!("'{}' is no path: a name is missing beside a dot", key));
         cursor.skip_entry("}");
-        return;
+        return None;
     }
     for part in &path[..path.len() - 1] {
         o = match member_object(p, o, part, quoted_f, &key, &key_position) {
             Some(o) => o,
-            None    => { cursor.skip_entry("}"); return; }
+            None    => { cursor.skip_entry("}"); return None; }
         };
         p.scope.push(o);
     }
@@ -548,33 +764,21 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
         //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         //  expressions below, part of no result.
         if cursor.peek(0) != Some('{') {
-            parse_value(cursor, p, false);
-            p.fault(EParseFault::Syntax, key_position,
-                    "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"
-                    .to_string());
-            return;
+            return Some(EntryWait { step: EntryStep::PrivateValue, key, key_position, o, name, standing_f: false, depth });
         }
-        let own = p.private_of(o, key_position);
+        let own = p.private_of(o, key_position.clone());
         cursor.skip(1);
-        parse_body_into(cursor, Some('}'), p, own);
-        return;
+        return Some(EntryWait { step: EntryStep::Into(own), key, key_position, o, name, standing_f: false, depth });
     }
     let standing = p.get(o, &name);
     if let (Some('{'), Some(INode::Object(standing_o))) = (cursor.peek(0), &standing) {
         //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+        let into = *standing_o;
         cursor.skip(1);
-        parse_body_into(cursor, Some('}'), p, *standing_o);
-        return;
+        return Some(EntryWait { step: EntryStep::Into(into), key, key_position, o, name, standing_f: false, depth });
     }
-    //  NO NODE: the value parser has recovered already; a second skip here
-    //  would eat the NEXT line.
-    let node = match parse_value(cursor, p, false) { Some(node) => node, None => return };
-    if standing.is_some() {
-        p.fault(EParseFault::Syntax, key_position,
-                format!("duplicate key '{}'; the first stands, this one is refused", key));
-        return;
-    }
-    p.arena[o].entry_list.push((name, key_position, node));
+    let standing_f = standing.is_some();
+    Some(EntryWait { step: EntryStep::Value, key, key_position, o, name, standing_f, depth })
 }
 
 /// RETURN: Some(key); None where no key stands here (fault recorded).
@@ -603,23 +807,19 @@ fn parse_key(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
     Some(text)
 }
 
-/// RETURN: Some(INode), the value here; None where nothing usable stands
-///         here (fault recorded). 'in_list_f' makes an empty value a fault
-///         rather than null.
-fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> Option<INode> {
+/// What a value asks of the stack: nothing (it is read), or a frame for the
+/// object or the list it opens.
+enum ValueStep { Read(Option<INode>), Object, List(Position) }
+
+/// RETURN: ValueStep::Read(Some(node)), the value here -- a scalar; Read(None),
+///         nothing usable stands here (fault recorded); Object or List, a
+///         '{' or '[' opens one, stepped over: the caller pushes its frame.
+fn value_begin(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> ValueStep {
     skip_space(cursor);
     let position = cursor.position();
-    match cursor.peek(0) {
-        Some('{') => {
-            cursor.skip(1);
-            let o = p.object(cursor.position());
-            parse_body_into(cursor, Some('}'), p, o);
-            Some(INode::Object(o))
-        }
-        Some('[') => {
-            cursor.skip(1);
-            Some(parse_list(cursor, position, p))
-        }
+    ValueStep::Read(match cursor.peek(0) {
+        Some('{') => { cursor.skip(1); return ValueStep::Object; }
+        Some('[') => { cursor.skip(1); return ValueStep::List(position); }
         Some('"') if cursor.peek(1) == Some('"') && cursor.peek(2) == Some('"') => {
             parse_triple_quoted(cursor, p).map(|s| INode::Scalar(ScalarNode { value: Value::Str(s), position }))
         }
@@ -636,49 +836,27 @@ fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> Option<IN
             None
         }
         _ => parse_bare(cursor, position, p, in_list_f),
-    }
+    })
 }
 
-/// RETURN: INode, the list of the items up to ']'.
-fn parse_list(cursor: &mut Cursor, position: Position, p: &mut Parse) -> INode {
-    let mut item_list = Vec::new();
-    loop {
-        skip_blank(cursor);
-        if cursor.at_end() {
-            p.fault(EParseFault::Syntax, cursor.position(), "unterminated list: ']' missing".to_string());
-            break;
-        }
-        match cursor.peek(0) {
-            Some(']') => { cursor.skip(1); break; }
-            Some(',') => cursor.skip(1),
-            Some('}') => {
-                //  A BRACE CLOSES THE OBJECT AROUND THE LIST: said once, the
-                //  brace left to its owner.
-                p.fault(EParseFault::Syntax, cursor.position(), "unterminated list: ']' missing before '}'".to_string());
-                break;
-            }
-            _ => {
-                let before = (cursor.i_line, cursor.i_col);
-                let item = parse_value(cursor, p, true);
-                let none_f = item.is_none();
-                if let Some(item) = item { item_list.push(item); }
-                //  NO VALUE READ AND NOTHING CONSUMED: step over the character.
-                if none_f && (cursor.i_line, cursor.i_col) == before { cursor.skip(1); }
-                else if !none_f && !cursor.at_end() {
-                    if let Some(found) = rest_of_line_free(cursor, Some(']')) {
-                        if found != '}' {
-                            separator_fault(cursor, p, "an item", found);
-                            skip_space(cursor);
-                            if !cursor.at_end() && cursor.peek(0) != Some(']') && cursor.peek(0) != Some('}') {
-                                cursor.i_col = blank_end(cursor.text(), cursor.i_col);
-                            }
-                        }
-                    }
-                }
+/// RETURN: nothing; the item read (None: none) entered 'item_list', and what
+///         follows it on its line checked -- the item began at 'before'.
+fn after_item(cursor: &mut Cursor, p: &mut Parse, item_list: &mut Vec<INode>, item: Option<INode>, before: (usize, usize)) {
+    let none_f = item.is_none();
+    if let Some(item) = item { item_list.push(item); }
+    //  NO VALUE READ AND NOTHING CONSUMED: step over the character.
+    if none_f && (cursor.i_line, cursor.i_col) == before { cursor.skip(1); }
+    else if !none_f && !cursor.at_end() {
+        if let Some(found) = rest_of_line_free(cursor, Some(']')) {
+            if found != '}' {
+                separator_fault(cursor, p, "an item", found);
+                // THE JUNK IS ONE FAULT: stepped over to the next ',',
+                // closer or line end (python hwut_hocon, 2026-12-20).
+                cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+                cursor.skip_unquoted();
             }
         }
     }
-    INode::List(item_list, position)
 }
 
 /// RETURN: Some(text) between three double quotes and the next three, over
@@ -772,7 +950,7 @@ fn parse_quoted(cursor: &mut Cursor, p: &mut Parse, reference_f: bool) -> Option
 ///         a spelling of nothing, or null for an empty value; None where
 ///         the token is none of those (fault recorded): a string value is
 ///         written in double quotes.
-fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f: bool) -> Option<INode> {
+fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, _in_list_f: bool) -> Option<INode> {
     let mut raw = cursor.token_at(cursor.i_col);
     //  A SIGN STANDING APART from its digits: '- 0.12'.
     if SIGN_SET.contains(&raw.as_str()) {
@@ -795,23 +973,30 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f:
         return None;
     }
     if let Some(i) = raw.find("//") { raw.truncate(i); }
+    let begin = cursor.i_col;
     cursor.skip(raw.chars().count());
     if raw.is_empty() {
-        if in_list_f {
-            p.fault(EParseFault::Syntax, position, format!("expected a value, found '{}'", stripped(cursor.peek(0))));
-            return None;
-        }
-        return Some(INode::Scalar(ScalarNode { value: Value::Null, position }));   // an empty value is null
+        // NO VALUE STANDS HERE, in a list or behind a key: an empty value is
+        // no 'null' (python hwut_hocon, 2026-12-20).
+        let found: String = cursor.peek(0).map(|c| c.to_string()).unwrap_or_default();
+        p.fault(EParseFault::Syntax, position, format!("expected a value, found {}", what_it_is(&found)));
+        cursor.skip_unquoted();
+        return None;
     }
     if let Some((_, remedy)) = RETIRED_DB.iter().find(|(word, _)| *word == raw) {
         p.fault(EParseFault::Syntax, position, format!("'{}' is no value here: write {}", raw, remedy));
+        cursor.skip_unquoted();
         return None;
     }
     match interpret(&raw) {
         Some(Ok(value))    => Some(INode::Scalar(ScalarNode { value, position })),
-        Some(Err(message)) => { p.fault(EParseFault::Syntax, position, message); None }
+        Some(Err(message)) => { p.fault(EParseFault::Syntax, position, message); cursor.skip_unquoted(); None }
         None => {
-            p.fault(EParseFault::Syntax, position, format!("a string is written in double quotes: \"{}\"", raw));
+            // WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+            cursor.skip_unquoted();
+            let shown: String = cursor.text()[begin..cursor.i_col].iter().collect();
+            let shown = shown.trim_end_matches(|c| c == ' ' || c == '\t');
+            p.fault(EParseFault::Syntax, position, format!("a string is written in double quotes: \"{}\"", shown));
             None
         }
     }
@@ -1141,47 +1326,72 @@ impl Derived {
         self.fault(at, &m, place_of, p)
     }
 
+    /// THE EXPRESSION KEEPS ITS OWN STACK (python hwut_hocon, ruled
+    /// 2026-12-20): one frame per rule the descent would call -- a sum, a
+    /// product, a sign, a bracket -- on the heap, so that brackets nest as
+    /// deep as memory allows. The order of the steps, and so the fault said
+    /// first, is the descent's.
     fn expression(&mut self, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
-        let mut value = self.term(place_of, p)?;
+        enum Rule { Sum, Product, Sign(char, usize), Bracket }
+        struct Frame { rule: Rule, phase: u8, op: char, at: usize, value: i128 }
+        let fresh = |rule| Frame { rule, phase: 0, op: ' ', at: 0, value: 0 };
+        let mut stack = vec![fresh(Rule::Sum)];
+        let mut v: i128 = 0;                    // what the frame that ended computed
         loop {
-            self.blank();
-            let sign = match self.text.get(self.i) { Some(c) if *c == '+' || *c == '-' => *c, _ => return Some(value) };
-            let at = self.i;
-            self.i += 1;
-            let right = self.term(place_of, p)?;
-            value = self.checked(at, if sign == '+' { value + right } else { value - right }, place_of, p)?;
+            let Some(f) = stack.last_mut() else { return Some(v) };
+            let factor_f = match f.rule {
+                Rule::Sum | Rule::Product => {
+                    let product_f = matches!(f.rule, Rule::Product);
+                    if f.phase == 0 {
+                        f.phase = 1;
+                        if !product_f { stack.push(fresh(Rule::Product)); continue; }
+                        true
+                    } else {
+                        if f.phase == 1 { f.value = v; }
+                        else {
+                            let r = if product_f { f.value * v } else if f.op == '+' { f.value + v } else { f.value - v };
+                            let at = f.at;
+                            f.value = self.checked(at, r, place_of, p)?;
+                        }
+                        self.blank();
+                        let next = self.text.get(self.i).copied();
+                        let goes_on = if product_f { next == Some('*') } else { next == Some('+') || next == Some('-') };
+                        if !goes_on { v = f.value; stack.pop(); continue; }
+                        f.at = self.i; f.op = next.unwrap(); self.i += 1; f.phase = 2;
+                        if !product_f { stack.push(fresh(Rule::Product)); continue; }
+                        true
+                    }
+                }
+                Rule::Sign(c, at) => {
+                    stack.pop();
+                    if c == '-' { v = self.checked(at, -v, place_of, p)?; }
+                    false
+                }
+                Rule::Bracket => {
+                    stack.pop();
+                    self.blank();
+                    if self.text.get(self.i) != Some(&')') { return self.fault(self.i, "'(' is not closed: ')' missing", place_of, p); }
+                    self.i += 1;
+                    false
+                }
+            };
+            if !factor_f { continue; }
+            //  A FACTOR: '+' or '-' and a factor, '(' a sum ')', or a leaf.
+            loop {
+                self.blank();
+                let at = self.i;
+                let c = match self.text.get(at) { Some(c) => *c, None => return self.unexpected(place_of, p) };
+                if c == '+' || c == '-' { self.i += 1; stack.push(fresh(Rule::Sign(c, at))); continue; }
+                if c == '(' { self.i += 1; stack.push(fresh(Rule::Bracket)); stack.push(fresh(Rule::Sum)); break; }
+                v = self.leaf(c, at, place_of, p)?;
+                break;
+            }
         }
     }
 
-    fn term(&mut self, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
-        let mut value = self.factor(place_of, p)?;
-        loop {
-            self.blank();
-            if self.text.get(self.i) != Some(&'*') { return Some(value); }
-            let at = self.i;
-            self.i += 1;
-            let right = self.factor(place_of, p)?;
-            value = self.checked(at, value * right, place_of, p)?;
-        }
-    }
-
-    fn factor(&mut self, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
-        self.blank();
-        let at = self.i;
-        let c = match self.text.get(at) { Some(c) => *c, None => return self.unexpected(place_of, p) };
-        if c == '+' || c == '-' {
-            self.i += 1;
-            let value = self.factor(place_of, p)?;
-            return if c == '+' { Some(value) } else { self.checked(at, -value, place_of, p) };
-        }
-        if c == '(' {
-            self.i += 1;
-            let value = self.expression(place_of, p)?;
-            self.blank();
-            if self.text.get(self.i) != Some(&')') { return self.fault(self.i, "'(' is not closed: ')' missing", place_of, p); }
-            self.i += 1;
-            return Some(value);
-        }
+    /// RETURN: Some(value), the factor at 'at' that is no sign and no '(' --
+    ///         a '{name}' or an integer literal; None, faulty (recorded).
+    fn leaf(&mut self, c: char, at: usize, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
         if c == '{' {
             let (name, next) = name_at(&self.text, at, place_of, p);
             self.i = next;
@@ -1206,7 +1416,7 @@ impl Derived {
             Some(Ok(Value::Int(n)))    => Some(n as i128),
             Some(Ok(_))                => { let m = format!("'{}' is a float; an expression computes with integers only", raw); self.fault(at, &m, place_of, p) }
         }
-    }
+        }
 }
 
 /// RETURN: usize, the end of the digits '[0-9](_?[0-9])*' that begin at

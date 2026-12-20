@@ -26,6 +26,11 @@ ______________________________________________________________________________
 A text is a sequence of LINES. No form but the text of several lines (4.2)
 reaches over a line's end.
 
+    line end    = CR LF | CR | LF
+                  -- each one line end (README H-67)
+
+    -- A byte order mark (U+FEFF) before the text is no part of it.
+
     blank       = " " | <TAB>
     comment     = ( "#" | "//" ) { <any character but the line's end> }
     gap         = { blank }
@@ -50,6 +55,7 @@ ______________________________________________________________________________
     entry       = key  gap  ":"  gap  value
                 | key  gap  [ ":"  gap ]  object
                 | private-block
+                | modulator-block
 
                   -- Key, ':' and the FIRST character of the value stand on
                   -- one line. A ':' with no value behind it is a fault.
@@ -75,6 +81,14 @@ ______________________________________________________________________________
     private-block = "private"  gap  [ ":"  gap ]  object
                   | "private."  path  gap  ":"  gap  value
 
+    modulator-block = "@"  modulator  gap  object
+    modulator   = "WINDOWS" | "LINUX" | "MACOS" | "BSD" | "QNX"
+
+    -- An entry may be a MODULATOR SECTION (README H-70 .. H-74). '@' is
+    -- no key-char: no key begins with it, and the bare key 'WINDOWS' is a
+    -- key like any other. Inside a section's object, an entry is
+    -- key ":" value or key object, the key one name: no path, no
+    -- private-block, no modulator-block -- at any depth.
     -- REFUSED BY NAME where an entry stands (README H-40..H-42):
     --     include ... (bare)     key "+=" ...          key "=" ...
     --     "${" ...

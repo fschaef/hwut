@@ -6,6 +6,5 @@
   key 'b' at 4:1 ->
     2 (int) at 4:4
 }
-FAULT f.hocon:5:4: SYNTAX: a string is written in double quotes: "bare"
-FAULT f.hocon:5:9: SYNTAX: after a value stands ',' or the line's end, not 'v'
+FAULT f.hocon:5:4: SYNTAX: a string is written in double quotes: "bare value"
 <hwut-end>

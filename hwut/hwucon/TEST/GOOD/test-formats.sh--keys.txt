@@ -15,11 +15,19 @@ $ hwucon.from.json --key =include k.json
     stderr:        => '--key =<name>' writes it under another name
     [exit 1]
 $ hwucon.from.json ctl.json
-    stderr: error: ctl.json: s: the string holds the control character U+0001, which HWUCON spells by no escape
-    stderr:        => '--control=drop' leaves such characters out, '--control=keep' writes them as they are
+    stderr: error: ctl.json: s: the string holds a carriage return (U+000D), a line end in a HWUCON text (README H-67): no string keeps it
+    stderr:        => '--control=drop' leaves it out
     [exit 1]
 $ hwucon.from.json --control=drop ctl.json
     s: "abc"
     [exit 0]
-    --control=keep writes 's: "a\rb\x01c"\n'
+$ hwucon.from.json --control=keep ctl.json
+    stderr: error: ctl.json: s: the string holds a carriage return (U+000D), a line end in a HWUCON text (README H-67): no string keeps it
+    stderr:        => '--control=drop' leaves it out
+    [exit 1]
+$ hwucon.from.json ctl2.json
+    stderr: error: ctl2.json: s: the string holds the control character U+0001, which HWUCON spells by no escape
+    stderr:        => '--control=drop' leaves such characters out, '--control=keep' writes them as they are
+    [exit 1]
+    --control=keep writes 's: "a\x02b\x01c"\n'
 <hwut-end>

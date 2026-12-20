@@ -1,0 +1,10 @@
+objects, one a line          ends; 0 faults
+objects on one line          ends; 0 faults
+lists on one line            ends; 0 faults
+lists and objects            ends; 0 faults
+brackets of an expression    ends; 0 faults
+signs of an expression       ends; 0 faults
+objects never closed         ends; 100000 faults
+lists never closed           ends; 100000 faults
+a name 100 000 levels down   ends; 0 faults
+<hwut-end>

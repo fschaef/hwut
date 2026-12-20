@@ -295,6 +295,30 @@ skipLine = modify (\s -> s { iLine = iLine s + 1, iCol = 0 })
 --           'a { c++: 1 }' so leaves the brace to its object (reported
 --           2026-12-20). An entry stops at '}' alone, which a body always
 --           takes; a value at ']' too, which its list takes.
+-- | RETURN: P (); the rest of a bare value that is no value stepped over --
+--           to the ',', the closer, the comment or the line's end that ends
+--           what HOCON would read as ONE unquoted string: 'a: xx 1' and the
+--           item '[1 zz]' say one fault, not two (2026-12-20).
+skipUnquoted :: P ()
+skipUnquoted = do
+    t <- currentText
+    i <- gets iCol
+    let n = size t
+        str k | k >= n        = k + 1
+              | t U.! k == '"'  = k + 1
+              | t U.! k == '\\' = str (k + 2)
+              | otherwise     = str (k + 1)
+        go k depth
+            | k >= n = n
+            | c == '"' = go (str (k + 1)) depth
+            | c == '#' || (c == '/' && k + 1 < n && t U.! (k + 1) == '/') = k
+            | c `elem` "{[" = go (k + 1) (depth + 1)
+            | c `elem` "}]" = if depth == (0 :: Int) then k else go (k + 1) (depth - 1)
+            | c == ',' && depth == 0 = k
+            | otherwise = go (k + 1) depth
+          where c = t U.! k
+    modify (\s -> s { iCol = min (go i 0) n })
+
 skipEntry :: String -> P ()
 skipEntry closerSet = do
     t <- currentText
@@ -346,7 +370,7 @@ pySpace c = isSpace c || (c >= '\x1c' && c <= '\x1f') || c == '\x85'
 -- | RETURN: Bool, True for a character a TOKEN may hold: none that binds,
 --           opens, closes, separates, or is blank.
 tokenChar :: Char -> Bool
-tokenChar c = not (pySpace c) && c `notElem` "{}[]=,:\"#"
+tokenChar c = c `notElem` " \t{}[]=,:\"#"      -- A BLANK IS ' ' OR TAB (2026-12-20)
 
 -- | RETURN: P String, the token from column 'i': the run of 'tokenChar's.
 tokenAt :: Int -> P String
@@ -359,8 +383,13 @@ tokenAt i = spanFrom i tokenChar
 --           found, in order; [] on a clean parse. 'name' names the file in
 --           the faults.
 parse :: [SourceLine] -> String -> (Node, [ParseFault])
-parse sourceLines name = (finished (arena final) (PObj document), reverse (faultsR final))
+parse sourceLines0 name = (finished (arena final) (PObj document), reverse (faultsR final))
   where
+    --  A BYTE ORDER MARK before the first line's text is no part of it
+    --  (python hwut_hocon, ruled 2026-12-20).
+    sourceLines = case sourceLines0 of
+        (l : ls) | take 1 (text l) == "\xFEFF" -> l { text = drop 1 (text l) } : ls
+        ls                                      -> ls
     n     = length sourceLines
     start = PState
         { lineArray = listArray (0, n - 1) [ U.listArray (0, length (text l) - 1) (text l) | l <- sourceLines ]
@@ -663,7 +692,11 @@ parseList at = loop []
                                 unless endF' $ do
                                     found <- restOfLineFree (Just ']')
                                     case found of
-                                        Just f | f /= "}" -> separatorFault "an item" f >> skipSpace
+                                        --  THE JUNK IS ONE FAULT: stepped over to the next
+                                        --  ',', closer or line end (python hwut_hocon, 2026-12-20).
+                                        Just f | f /= "}" -> separatorFault "an item" f
+                                                             >> (gets iCol >>= blankEnd >>= \j -> modify (\s -> s { iCol = j }))
+                                                             >> skipUnquoted
                                         _                 -> return ()
                                 loop (x : items)
                             Nothing -> when (before == after) (skip 1) >> loop items
@@ -784,21 +817,32 @@ parseBare at inListF = do
                 let cut = cutComment raw
                 skip (length cut)
                 c <- peek 0
+                let _ = inListF
                 if null cut
-                    then if inListF
-                        then fault SYNTAX at ("expected a value, found '" ++ stripped c ++ "'") >> return Nothing
-                        else return (Just (PScalar Null at))
+                    then do
+                        --  NO VALUE STANDS HERE, in a list or behind a key: an
+                        --  empty value is no 'null' (python hwut_hocon, 2026-12-20).
+                        fault SYNTAX at ("expected a value, found " ++ whatItIs (maybe "" (: []) c))
+                        skipUnquoted
+                        return Nothing
                     else case (lookup cut retired, interpret cut) of
                         --  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10,
                         --  ruled 2026-12-19): 'yes' and 'no' -- the Norway
                         --  problem -- and the other spellings of nothing.
                         (Just w, _) -> do
                             fault SYNTAX at ("'" ++ cut ++ "' is no value here: write " ++ w)
+                            skipUnquoted
                             return Nothing
                         (_, Just (Right x)) -> return (Just (PScalar x at))
-                        (_, Just (Left m))  -> fault SYNTAX at m >> return Nothing
+                        (_, Just (Left m))  -> fault SYNTAX at m >> skipUnquoted >> return Nothing
                         (_, Nothing) -> do
-                            fault SYNTAX at ("a string is written in double quotes: \"" ++ cut ++ "\"")
+                            --  WHAT HOCON READS AS ONE UNQUOTED STRING is one
+                            --  fault, named whole.
+                            skipUnquoted
+                            t <- currentText
+                            e <- gets iCol
+                            let shown = dropWhileEnd (`elem` " \t") [ t U.! k | k <- [i .. e - 1] ]
+                            fault SYNTAX at ("a string is written in double quotes: \"" ++ shown ++ "\"")
                             return Nothing
   where
     retired = [("yes", "true"), ("no", "false"), ("nil", "null"), ("none", "null"), ("nihil", "null")]

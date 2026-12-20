@@ -218,3 +218,74 @@ GRAVEYARD '=' beside ':' for a time: two languages meanwhile. A dot as a
           literal character: diverges from HOCON. A second statement of
           a member overwriting the first (HOCON): cooking. 'placeholders'
           for the private block, 'mine': see T-5.
+
+
+T-9   THE PARSE KEEPS ITS OWN STACK                           (2026-12-20)
+PROBLEM   The reference parser called itself for every object, list and
+          bracket: some 330 nested levels raised RecursionError -- 'it
+          never raises' did not hold. Java, Node, Bash and PowerShell
+          broke under 1000 levels, C, C++, SystemVerilog, VHDL and Rust
+          under 10 000 (a segmentation fault, a stack overflow).
+DECISION  Ruled 2026-12-20: "a 'stack' instead of recursion ... so that I
+          would not rely on the call stack size" (option b of three; a
+          limit of nesting as a fault (a), a larger recursion limit (c)
+          struck). Every parser keeps its own stack: Python and Node by
+          generators run by one driver, the others by frames on the heap
+          -- a body waits with its entry, a list with its item. Where a
+          language's calls stand on the heap (Erlang, Go, Guile, Haskell,
+          Perl, Prolog), the parser may call itself; Perl's warning about
+          deep recursion is silenced. The scope became a chain or a stack
+          kept in place: copied per level, it made depth quadratic.
+          MEASURED: the reference reads 100 000 levels of each kind; C,
+          Rust, Java, Fortran 1 000 000.
+COST      The parse core of six ports rewritten as a state machine; a
+          C or Rust tree is also given back without recursion (an own
+          'free', an own 'Drop').
+GRAVEYARD A limit of nesting: a rule no reader needs. A larger recursion
+          limit: still a crash, only deeper, and in Python alone.
+
+
+T-10  LINE ENDS, BYTE ORDER MARK, UTF-16                      (2026-12-20)
+PROBLEM   'hwucon.to.json' read a CR LF file as one fault a line, its
+          messages broken by the CR. A byte order mark became part of the
+          first key -- of hwut's own 'hwut.conf' too -- and nothing said
+          so. A file in UTF-16 could not be read.
+DECISION  Ruled 2026-12-20: "BOM => should not become part of the key.
+          can we read utf8 and windows utf16"; "CRLF => ... simply treat
+          any newline representation as newline". Every parser drops a
+          mark before the text; the reference parts lines at CR LF, CR
+          and LF ('source_lines') and reads a file as its mark says
+          ('decoded', 'read_text'), used by 'hwucon'. MEASURED: CR LF, CR,
+          a mark, UTF-16 LE and BE read the same tree (test-parser-stress
+          'line-ends').
+          A carriage return in a string cannot be kept any more: written
+          as it is, it ends the line. 'hwucon.from.* --control=keep'
+          refuses it ('--control=drop' leaves it out); before, it was
+          written raw and read back (formats 'keys').
+COST      hwut's own conf readers (engine, services: twelve places) read
+          UTF-8 still; they meet CR LF and the mark already (Python's text
+          mode, the parser), UTF-16 not.
+
+
+T-11  MODULATORS: '@WINDOWS { }' READ FOR ONE SYSTEM             (2026-12-20)
+PROBLEM   hwut's configuration differs by system ('env', the import lines
+          of LANGUAGES.conf for Windows), and 'command.py' read its own
+          sections for it (C-4). The language had no way to say it.
+DECISION  Ruled 2026-12-20: OS names in capitals open sections for
+          modulation; any object may hold them; the caller sets the
+          modulator; the tree shows the modulated result, never the
+          modulator; '@' is the sign. Built in the reference: a section's
+          entry stands where the general entry stands, so every relation
+          below reads the modulated value (as C-4); the faults of a text
+          are the same under every modulator; 'hwucon.to.*' refuses a
+          text with sections unless '--modulator' says for which system.
+          Built the narrowest way where the request left forks (README
+          o-10, m-1 .. m-4): key by key, one modulator, no section in a
+          section, five fixed names.
+COST      A text holding sections of the modulator is read twice. Paths
+          of objects are numbered per parse (a tuple per path made depth
+          quadratic again: 'deep' killed, measured).
+          The sixteen ports follow in a later cut.
+GRAVEYARD Resolving relations after the whole parse: every fault would
+          move to the end, and 'above' (H-23) would need positions
+          compared. Merging sections into nested objects: m-1, open.

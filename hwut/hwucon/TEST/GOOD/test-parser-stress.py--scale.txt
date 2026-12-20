@@ -1,0 +1,8 @@
+100000 entries                       ends; 100000 entries at the top, 0 faults
+100000 members of one object         ends; 1 entries at the top, 0 faults
+100000 paths into one object         ends; 1 entries at the top, 0 faults
+50000 keys stated twice              ends; 50000 entries at the top, 50000 faults
+a list of 1000000 items on one line  ends; 1 entries at the top, 0 faults
+a string of 1000000 characters       ends; 1 entries at the top, 0 faults
+100000 faults                        ends; 0 entries at the top, 100000 faults
+<hwut-end>

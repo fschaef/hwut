@@ -152,7 +152,7 @@ const ROMAN_VALUE_DB = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
 
 const NOT_A_TOKEN = Symbol('NOT_A_TOKEN');   // a bare token that is none: an unquoted string
 
-const TOKEN_RE        = /[^\s{}\[\]=,:"#]*/uy;
+const TOKEN_RE        = /[^ \t{}\[\]=,:"#]*/uy;   // A BLANK IS ' ' OR TAB (2026-12-20)
 const QUOTED_PLAIN_RE = /([^"\\\n]*)"/y;
 const ESCAPE_DB       = { n: '\n', t: '\t', '"': '"', '\\': '\\' };
 const TRIPLE_QUOTE    = '"""';
@@ -256,6 +256,29 @@ class Cursor {
      * fault, outside a string. A fault in 'a { c++: 1 }' so leaves the brace
      * to its object (reported 2026-12-20). An entry stops at '}' alone,
      * which a body always takes; a value at ']' too, which its list takes. */
+    /* RETURN: undefined. Steps over the rest of a bare value that is no value --
+     * to the ',', the closer, the comment or the line's end that ends what
+     * HOCON would read as ONE unquoted string: 'a: xx 1' and the item
+     * '[1 zz]' say one fault, not two (2026-12-20). */
+    skip_unquoted() {
+        const text = this.text;
+        let k = this.i_col, depth = 0;
+        while (k < text.length) {
+            const c = text[k];
+            if (c === '"') {
+                for (++k; k < text.length && text[k] !== '"'; k += text[k] === '\\' ? 2 : 1) {}
+                ++k;
+                continue;
+            }
+            if (c === '#' || text.startsWith('//', k)) break;
+            if (c === '{' || c === '[') ++depth;
+            else if (c === '}' || c === ']') { if (depth === 0) break; --depth; }
+            else if (c === ',' && depth === 0) break;
+            ++k;
+        }
+        this.i_col = Math.min(k, text.length);
+    }
+
     skip_entry(closer_set) {
         const text = this.text;
         let k = this.i_col, depth = 0;
@@ -310,21 +333,53 @@ function codePointLength(s) {
  *         the outermost level (possibly empty), and every fault found (empty
  *         on a clean parse). 'line_list' are SourceLines; 'file' names the
  *         file for faults. Never throws on any text. */
+/* RETURN: what 'generator' returns: it is run to its end, and every
+ *         generator it yields is run first, its result sent back.
+ *
+ * THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+ * 'stack' instead of recursion ... so that I would not rely on the call
+ * stack size"). A function that would call one of its kind yields it: the
+ * nesting of a text is bounded by memory, not by the call stack. MEASURED
+ * before: 1000 nested objects raised "Maximum call stack size exceeded". */
+function driven(generator) {
+    const stack = [generator];
+    let value;
+    for (;;) {
+        const step = stack[stack.length - 1].next(value);
+        if (step.done) {
+            stack.pop();
+            if (!stack.length) return step.value;
+            value = step.value;
+        } else {
+            stack.push(step.value);
+            value = undefined;
+        }
+    }
+}
+
 function parse(line_list, file) {
+    //  A BYTE ORDER MARK before the first line's text is no part of it
+    //  (python hwut_hocon, ruled 2026-12-20).
+    if (line_list.length && line_list[0].text.startsWith('\uFEFF')) {
+        const first = line_list[0];
+        line_list = [new SourceLine(first.text.slice(1), first.line, first.column_offset), ...line_list.slice(1)];
+    }
     const fault_list = [];
     const cursor     = new Cursor(line_list);
-    const document   = parseBody(cursor, null, file, fault_list, []);
+    const document   = driven(parseBody(cursor, null, file, fault_list, null));
     return [document, fault_list];
 }
 
 /* RETURN: ObjectNode, the entries up to 'terminator' ('}', or null for the
  *         end of the text) -- 'into' itself where it is given: the body then
  *         DESCRIBES FURTHER MEMBERS of an object that stands (intend/61
- *         o-10, ruled 2026-12-19). 'outer' are the objects around it,
- *         outermost first: where a name of '$"..."' or '!"..."' is looked up. */
-function parseBody(cursor, terminator, file, fault_list, outer, into = null) {
+ *         o-10, ruled 2026-12-19). 'outer' are the objects around it, a
+ *         chain { object, outer } innermost first, null outside: where a name
+ *         of '$"..."' or '!"..."' is looked up. A generator, run by 'driven'. */
+function* parseBody(cursor, terminator, file, fault_list, outer, into = null) {
     const result = into !== null ? into : new ObjectNode(cursor.position());
-    const scope  = [...outer, result];
+    //  A CHAIN, innermost first: a level costs one pair, not a copy.
+    const scope  = { object: result, outer };
     while (true) {
         skipBlank(cursor);
         if (cursor.at_end()) {
@@ -340,7 +395,7 @@ function parseBody(cursor, terminator, file, fault_list, outer, into = null) {
             cursor.skip(1);
         } else {
             const lineBefore = cursor.i_line;
-            parseEntry(cursor, result, file, fault_list, scope);
+            yield parseEntry(cursor, result, file, fault_list, scope);
             if (cursor.i_col === 0 && cursor.i_line > lineBefore) continue;   // it left its line already
             if (cursor.i_line >= cursor.line_n) continue;
             /* A '}' BEHIND A VALUE is no separator's business: it closes this
@@ -404,7 +459,7 @@ function memberObject(object_node, name, quoted_f, key, key_position, file, faul
 
 /* RETURN: undefined. Parses one 'key: value' pair into 'object_node';
  *         faults recover at the next line. */
-function parseEntry(cursor, object_node, file, fault_list, scope) {
+function* parseEntry(cursor, object_node, file, fault_list, scope) {
     const key_position = cursor.position();
     const quoted_f     = cursor.peek() === '"';
     const keyCol       = cursor.i_col;
@@ -472,7 +527,7 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
     for (const part of path.slice(0, -1)) {
         object_node = memberObject(object_node, part, quoted_f, key, key_position, file, fault_list);
         if (object_node === null) { cursor.skip_entry('}'); return; }
-        scope = [...scope, object_node];
+        scope = { object: object_node, outer: scope };
     }
     const name = path[path.length - 1];
 
@@ -480,14 +535,14 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
         // THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         // expressions below, part of no result.
         if (cursor.peek() !== '{') {
-            parseValue(cursor, file, fault_list, false, scope);
+            yield parseValue(cursor, file, fault_list, false, scope);
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
                 "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"));
             return;
         }
         if (object_node.private === null) object_node.private = new ObjectNode(key_position);
         cursor.skip(1);
-        parseBody(cursor, '}', file, fault_list, scope, object_node.private);
+        yield parseBody(cursor, '}', file, fault_list, scope, object_node.private);
         return;
     }
 
@@ -495,11 +550,11 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
     if (cursor.peek() === '{' && standing !== null && standing.node instanceof ObjectNode) {
         //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
         cursor.skip(1);
-        parseBody(cursor, '}', file, fault_list, scope, standing.node);
+        yield parseBody(cursor, '}', file, fault_list, scope, standing.node);
         return;
     }
 
-    const node = parseValue(cursor, file, fault_list, false, scope);
+    const node = yield parseValue(cursor, file, fault_list, false, scope);
     if (node === null) return;          // the value parser has recovered already
     if (standing !== null) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
@@ -538,12 +593,12 @@ function parseKey(cursor, file, fault_list) {
 /* RETURN: ScalarNode | ListNode | ObjectNode, the value here; null, nothing
  *         usable stands here (fault recorded). 'in_list_f' says an empty
  *         value is a fault rather than null. */
-function parseValue(cursor, file, fault_list, in_list_f, scope) {
+function* parseValue(cursor, file, fault_list, in_list_f, scope) {
     skipSpace(cursor);
     const position = cursor.position();
     const c = cursor.peek();
-    if (c === '{') { cursor.skip(1); return parseBody(cursor, '}', file, fault_list, scope); }
-    if (c === '[') { cursor.skip(1); return parseList(cursor, position, file, fault_list, scope); }
+    if (c === '{') { cursor.skip(1); return yield parseBody(cursor, '}', file, fault_list, scope); }
+    if (c === '[') { cursor.skip(1); return yield parseList(cursor, position, file, fault_list, scope); }
     if (c === '$' && cursor.peek(1) === '"') return parseTemplate(cursor, position, file, fault_list, scope);
     if (c === '!' && cursor.peek(1) === '"') return parseDerived(cursor, position, file, fault_list, scope);
     if (c === '"' && cursor.peek(1) === '"' && cursor.peek(2) === '"') {
@@ -564,7 +619,7 @@ function parseValue(cursor, file, fault_list, in_list_f, scope) {
 }
 
 /* RETURN: ListNode, the items up to ']' (a fault where it is missing). */
-function parseList(cursor, position, file, fault_list, scope) {
+function* parseList(cursor, position, file, fault_list, scope) {
     const item_list = [];
     while (true) {
         skipBlank(cursor);
@@ -583,7 +638,7 @@ function parseList(cursor, position, file, fault_list, scope) {
             break;
         }
         const beforeLine = cursor.i_line, beforeCol = cursor.i_col;
-        const item = parseValue(cursor, file, fault_list, true, scope);
+        const item = yield parseValue(cursor, file, fault_list, true, scope);
         if (item !== null) item_list.push(item);
         //  NO VALUE READ AND NOTHING CONSUMED: step over the refused character.
         if (item === null && cursor.i_line === beforeLine && cursor.i_col === beforeCol) {
@@ -592,9 +647,10 @@ function parseList(cursor, position, file, fault_list, scope) {
             const found = restOfLineFree(cursor, ']');
             if (found !== null && found !== '}') {
                 separatorFault(cursor, file, fault_list, 'an item', found);
-                skipSpace(cursor);
-                if (cursor.i_line < cursor.line_n && cursor.peek() !== ']' && cursor.peek() !== '}')
-                    cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+                //  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
+                //  or line end (python hwut_hocon, 2026-12-20).
+                cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+                cursor.skip_unquoted();
             }
         }
     }
@@ -737,8 +793,8 @@ function member(object_node, name) {
  *         this place, looked up from the innermost object outwards -- THE
  *         FIRST NAME decides where the path begins; null where none stands. */
 function lookup(name, scope) {
-    for (let k = scope.length - 1; k >= 0; --k) {
-        let entry = member(scope[k], name.path[0]);
+    for (; scope; scope = scope.outer) {
+        let entry = member(scope.object, name.path[0]);
         if (entry === null) continue;
         for (const further of name.path.slice(1)) {
             if (!(entry.node instanceof ObjectNode)) return null;
@@ -916,7 +972,7 @@ class Derived {
     result() {
         this.blank();
         if (this.i >= this.text.length) return this.fault(this.i, 'an expression is empty');
-        const value = this.expression();
+        const value = driven(this.expression());
         if (value === null) return null;
         this.blank();
         if (this.i < this.text.length) return this.unexpected();
@@ -949,14 +1005,14 @@ class Derived {
     }
 
     /* RETURN: BigInt | null, a sum of terms. */
-    expression() {
-        let value = this.term();
+    *expression() {
+        let value = yield this.term();
         while (value !== null) {
             this.blank();
             const c = this.text[this.i];
             if (this.i >= this.text.length || (c !== '+' && c !== '-')) return value;
             const i = this.i++;
-            const right = this.term();
+            const right = yield this.term();
             if (right === null) return null;
             value = this.checked(i, c === '+' ? value + right : value - right);
         }
@@ -964,13 +1020,13 @@ class Derived {
     }
 
     /* RETURN: BigInt | null, a product of factors. */
-    term() {
-        let value = this.factor();
+    *term() {
+        let value = yield this.factor();
         while (value !== null) {
             this.blank();
             if (this.i >= this.text.length || this.text[this.i] !== '*') return value;
             const i = this.i++;
-            const right = this.factor();
+            const right = yield this.factor();
             if (right === null) return null;
             value = this.checked(i, value * right);
         }
@@ -978,19 +1034,19 @@ class Derived {
     }
 
     /* RETURN: BigInt | null, one factor. */
-    factor() {
+    *factor() {
         this.blank();
         if (this.i >= this.text.length) return this.unexpected();
         const i = this.i, c = this.text[i];
         if (c === '+' || c === '-') {
             this.i += 1;
-            const value = this.factor();
+            const value = yield this.factor();
             if (value === null) return null;
             return c === '+' ? value : this.checked(i, -value);
         }
         if (c === '(') {
             this.i += 1;
-            const value = this.expression();
+            const value = yield this.expression();
             if (value === null) return null;
             this.blank();
             if (this.i >= this.text.length || this.text[this.i] !== ')') return this.fault(this.i, "'(' is not closed: ')' missing");
@@ -1057,29 +1113,35 @@ function parseBare(cursor, position, file, fault_list, in_list_f) {
     }
     const iComment = raw.indexOf('//');
     if (iComment !== -1) raw = raw.slice(0, iComment);
+    const begin = cursor.i_col;
     cursor.skip(raw.length);
 
     if (!raw) {
-        if (in_list_f) {
-            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
-                                           `expected a value, found '${cursor.peek().trim()}'`));
-            return null;
-        }
-        return new ScalarNode(null, position, 'NoneType');     // an empty value is null
+        //  NO VALUE STANDS HERE, in a list or behind a key: an empty value is
+        //  no 'null' (python hwut_hocon, 2026-12-20).
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
+                                       `expected a value, found ${whatItIs(cursor.peek())}`));
+        cursor.skip_unquoted();
+        return null;
     }
     if (Object.prototype.hasOwnProperty.call(RETIRED_DB, raw)) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
                                        `'${raw}' is no value here: write ${RETIRED_DB[raw]}`));
+        cursor.skip_unquoted();
         return null;
     }
     const value = interpret(raw);
     if (value === NOT_A_TOKEN) {
+        //  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+        cursor.skip_unquoted();
+        const shown = cursor.text.slice(begin, cursor.i_col).replace(/[ \t]+$/, '');
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
-                                       `a string is written in double quotes: "${raw}"`));
+                                       `a string is written in double quotes: "${shown}"`));
         return null;
     }
     if (value instanceof OutOfRange) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, value.message));
+        cursor.skip_unquoted();
         return null;
     }
     return scalarOf(value, position);

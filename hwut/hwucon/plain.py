@@ -75,19 +75,22 @@ class Refused(Exception):
 
 def source_lines(text):
     """RETURN: list[SourceLine], 'text' line by line as the parser takes it:
-    numbered from 1, no column removed."""
-    return [hwut_hocon.SourceLine(line, i + 1, 0)
-            for i, line in enumerate(text.split("\n"))]
+    numbered from 1, no column removed; every line end one -- CR LF, CR,
+    LF -- and a byte order mark dropped ('hwut_hocon.source_lines')."""
+    return hwut_hocon.source_lines(text)
 
 
-def cooked(text, file):
+def cooked(text, file, modulator=None, seen=None):
     """
     RETURN: [0] Obj, the cooked tree of the HWUCON 'text'; None where the
                 text has a fault.
             [1] list[str], every fault, 'file:line:column: KIND: message';
                 empty on a clean text.
+
+    'modulator' and 'seen' as 'hwut_hocon.parse'.
     """
-    document, fault_list = hwut_hocon.parse(source_lines(text), file)
+    document, fault_list = hwut_hocon.parse(source_lines(text), file,
+                                            modulator, seen)
     if fault_list: return None, [str(fault) for fault in fault_list]
     return _plain(document), []
 
@@ -165,6 +168,12 @@ def checked(tree, option, path=()):
                 for i, item in enumerate(tree)]
     if isinstance(tree, str):
         control = sorted(set(c for c in tree if _control_f(c)))
+        if "\r" in control and option.control != "drop":
+            raise Refused(
+                "%s: the string holds a carriage return (U+000D), a line end "
+                "in a HWUCON text (README H-67): no string keeps it"
+                % path_text(path),
+                "'--control=drop' leaves it out")
         if control and option.control is None:
             raise Refused(
                 "%s: the string holds the control character U+%04X, which "

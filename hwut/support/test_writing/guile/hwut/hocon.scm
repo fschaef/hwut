@@ -132,6 +132,18 @@ else."
   (i-col       cursor-i-col  set-cursor-i-col!)
   (text        cursor-text   set-cursor-text!))
 
+(define (without-byte-order-mark line-list)
+  "RETURN: list, 'line-list' with a BYTE ORDER MARK before the first line's
+text dropped: it is no part of it (python hwut_hocon, ruled 2026-12-20)."
+  (if (and (pair? line-list)
+           (string-prefix? (string #\xfeff) (source-line-text (car line-list))))
+      (let ((first (car line-list)))
+        (cons (make-source-line (substring (source-line-text first) 1)
+                                (source-line-line first)
+                                (source-line-column-offset first))
+              (cdr line-list)))
+      line-list))
+
 (define (make-cursor line-list)
   "RETURN: cursor at the first character of the source lines 'line-list'."
   (let ((v (list->vector line-list)))
@@ -153,6 +165,33 @@ else."
 (define (skip! c n)
   "RETURN: unspecified. Steps 'n' characters within the current line."
   (set-cursor-i-col! c (+ (cursor-i-col c) n)))
+
+(define (skip-unquoted! c)
+  "RETURN: unspecified. Steps over the rest of a bare value that is no
+value -- to the ',', the closer, the comment or the line's end that ends
+what HOCON would read as ONE unquoted string: 'a: xx 1' and the item
+'[1 zz]' say one fault, not two (2026-12-20)."
+  (let* ((text (cursor-text c)) (n (string-length text)))
+    (let loop ((k (cursor-i-col c)) (depth 0))
+      (define (stop) (set-cursor-i-col! c (min k n)))
+      (if (>= k n)
+          (stop)
+          (let ((ch (string-ref text k)))
+            (cond
+             ((eqv? ch #\")
+              (let skip-string ((k (+ k 1)))
+                (cond ((>= k n)                          (loop (+ k 1) depth))
+                      ((eqv? (string-ref text k) #\")    (loop (+ k 1) depth))
+                      ((eqv? (string-ref text k) #\\)    (skip-string (+ k 2)))
+                      (else                              (skip-string (+ k 1))))))
+             ((or (eqv? ch #\#)
+                  (and (eqv? ch #\/) (< (+ k 1) n) (eqv? (string-ref text (+ k 1)) #\/)))
+              (stop))
+             ((memv ch '(#\{ #\[)) (loop (+ k 1) (+ depth 1)))
+             ((memv ch '(#\} #\]))
+              (if (= depth 0) (stop) (loop (+ k 1) (- depth 1))))
+             ((and (eqv? ch #\,) (= depth 0)) (stop))
+             (else (loop (+ k 1) depth))))))))
 
 (define (skip-entry! c closer-set)
   "RETURN: unspecified. Steps over what is left of a faulty entry or value:
@@ -212,8 +251,9 @@ past the end, the place after the last line's last character."
 (define space-set
   (char-set-union char-set:whitespace (ucs-range->char-set #x1c #x20)))
 
+;;  A BLANK IS ' ' OR TAB, as the grammar says (python hwut_hocon, 2026-12-20).
 (define token-stop-set
-  (char-set-union space-set (string->char-set "{}[]=,:\"#")))
+  (string->char-set " \t{}[]=,:\"#"))
 
 (define (token-at text i)
   "RETURN: string, the TOKEN at index 'i' of 'text' -- the run up to the
@@ -247,7 +287,8 @@ that is no blank (' ' or tab)."
 entry of the outermost level, possibly empty; 'fault-list' every fault in
 the order found, '() for a clean parse. 'line-list' are source lines,
 'file' names the file for the faults. Never raises on any text."
-  (let* ((cursor    (make-cursor line-list))
+  (let* ((line-list (without-byte-order-mark line-list))
+         (cursor    (make-cursor line-list))
          (fault-box (list '()))
          (document  (parse-body cursor #f file fault-box '())))
     (values (finished document) (reverse (car fault-box)))))
@@ -579,9 +620,10 @@ recorded). 'in-list?' makes an empty value a fault rather than null."
           (let ((found (rest-of-line-free cursor #\])))
             (when (and found (not (string=? found "}")))
               (separator-fault! cursor file fault-box "an item" found)
-              (skip-space! cursor)
-              (unless (or (at-end? cursor) (memv (peek cursor) '(#\] #\})))
-                (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))))))
+              ;;  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
+              ;;  or line end (python hwut_hocon, 2026-12-20).
+              (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
+              (skip-unquoted! cursor))))
         (loop (if item (cons item items) items)))))))
 
 (define (string-find text pattern start)
@@ -694,17 +736,16 @@ value holds (fault recorded)."
        #f)
       (else
        (let ((raw (let ((i (string-contains raw "//"))) (if i (substring raw 0 i) raw))))
+         (define begin-col (cursor-i-col cursor))
          (skip! cursor (string-length raw))
          (cond
           ((string-null? raw)
-           (if in-list?
-               (begin
-                 (fault! fault-box 'SYNTAX file start
-                         (string-append "expected a value, found '"
-                                        (string-trim-both (char->text (peek cursor)) space-set)
-                                        "'"))
-                 #f)
-               `(scalar ,start null)))            ; an empty value is null
+           ;;  NO VALUE STANDS HERE, in a list or behind a key: an empty value
+           ;;  is no 'null' (python hwut_hocon, 2026-12-20).
+           (fault! fault-box 'SYNTAX file start
+                   (string-append "expected a value, found " (what-it-is (char->text (peek cursor)))))
+           (skip-unquoted! cursor)
+           #f)
           ((assoc raw '(("yes" . "true") ("no" . "false") ("nil" . "null") ("none" . "null") ("nihil" . "null")))
            ;;  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled
            ;;  2026-12-19): 'yes' and 'no' -- the Norway problem -- and the
@@ -712,15 +753,23 @@ value holds (fault recorded)."
            => (lambda (word)
                 (fault! fault-box 'SYNTAX file start
                         (string-append "'" raw "' is no value here: write " (cdr word)))
+                (skip-unquoted! cursor)
                 #f))
           ((interpret raw)
            => (lambda (value)
                 (if (out-of-range? value)
-                    (begin (fault! fault-box 'SYNTAX file start (out-of-range-message value)) #f)
+                    (begin (fault! fault-box 'SYNTAX file start (out-of-range-message value))
+                           (skip-unquoted! cursor)
+                           #f)
                     `(scalar ,start ,(car value)))))
           (else
+           ;;  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+           (skip-unquoted! cursor)
            (fault! fault-box 'SYNTAX file start
-                   (string-append "a string is written in double quotes: \"" raw "\""))
+                   (string-append "a string is written in double quotes: \""
+                                  (string-trim-right (substring (cursor-text cursor) begin-col (cursor-i-col cursor))
+                                                     (string->char-set " \t"))
+                                  "\""))
            #f))))))))
 
 ;;  ----------------------------------- '$"..."' and '!"..."' (intend/61)

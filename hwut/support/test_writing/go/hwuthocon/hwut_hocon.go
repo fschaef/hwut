@@ -264,6 +264,49 @@ func (self *cursor) peekText() string {
 // RETURN: nothing; 'n' characters WITHIN the current line are stepped over.
 func (self *cursor) skip(n int) { self.iCol += n }
 
+// skipUnquoted
+//
+// RETURN: nothing. Steps over the rest of a bare value that is no value --
+// to the ',', the closer, the comment or the line's end that ends what
+// HOCON would read as ONE unquoted string: 'a: xx 1' and the item '[1 zz]'
+// say one fault, not two (2026-12-20).
+func (self *cursor) skipUnquoted() {
+	text, n := self.text, len(self.text)
+	k, depth := self.iCol, 0
+loop:
+	for k < n {
+		ch := text[k]
+		switch {
+		case ch == '"':
+			for k++; k < n && text[k] != '"'; {
+				if text[k] == '\\' {
+					k += 2
+				} else {
+					k++
+				}
+			}
+			k++
+			continue
+		case ch == '#' || (ch == '/' && k+1 < n && text[k+1] == '/'):
+			break loop
+		case ch == '{' || ch == '[':
+			depth++
+		case ch == '}' || ch == ']':
+			if depth == 0 {
+				break loop
+			}
+			depth--
+		case ch == ',' && depth == 0:
+			break loop
+		}
+		k++
+	}
+	if k > n {
+		k = n
+	}
+	self.iCol = k
+}
+
 // skipEntry
 //
 // RETURN: nothing. Steps over what is left of a faulty entry or value: to
@@ -337,10 +380,11 @@ func (self *cursor) position() Position {
 //
 // RETURN: []rune, the TOKEN beginning at 'i' of 'text' -- a key, or a bare
 // value: the run up to the first blank or character that binds, opens,
-// closes or separates ('{}[]=,:"#'); empty where one stands at 'i'.
+// closes or separates ('{}[]=,:"#'); empty where one stands at 'i'. A
+// BLANK IS ' ' OR TAB, as the grammar says (python hwut_hocon, 2026-12-20).
 func tokenAt(text []rune, i int) []rune {
 	j := i
-	for j < len(text) && !pytext.IsSpace(text[j]) && !strings.ContainsRune(`{}[]=,:"#`, text[j]) {
+	for j < len(text) && text[j] != ' ' && text[j] != '\t' && !strings.ContainsRune(`{}[]=,:"#`, text[j]) {
 		j++
 	}
 	if i > len(text) {
@@ -416,6 +460,13 @@ func (self *parser) fault(kind EParseFault, position Position, message string) {
 // outermost level, possibly none -- and every fault found, none on a clean
 // parse. 'lineList' are the lines, 'file' names the file for faults.
 func Parse(lineList []SourceLine, file string) (*ObjectNode, []ParseFault) {
+	//  A BYTE ORDER MARK before the first line's text is no part of it
+	//  (python hwut_hocon, ruled 2026-12-20).
+	if len(lineList) > 0 && strings.HasPrefix(lineList[0].Text, "\uFEFF") {
+		first := lineList[0]
+		lineList = append([]SourceLine{{strings.TrimPrefix(first.Text, "\uFEFF"), first.Line, first.ColumnOffset}},
+			lineList[1:]...)
+	}
 	p := &parser{file: file}
 	c := newCursor(lineList)
 	document := p.parseBody(c, 0)
@@ -764,10 +815,10 @@ func (self *parser) parseList(c *cursor, position Position) *ListNode {
 			if !c.atEnd() {
 				if found, ok := restOfLineFree(c, ']'); ok && found != '}' {
 					self.separatorFault(c, "an item", found)
-					skipSpace(c)
-					if !c.atEnd() && c.peek(0) != ']' && c.peek(0) != '}' {
-						c.iCol = blankEnd(c.text, c.iCol)
-					}
+					//  THE JUNK IS ONE FAULT: stepped over to the next ',',
+					//  closer or line end (python hwut_hocon, 2026-12-20).
+					c.iCol = blankEnd(c.text, c.iCol)
+					c.skipUnquoted()
 				}
 			}
 		} else if c.iLine == beforeLine && c.iCol == beforeCol {
@@ -917,25 +968,31 @@ func (self *parser) parseBare(c *cursor, position Position, inListF bool) *Scala
 	if i := strings.Index(raw, "//"); i != -1 {
 		raw = raw[:i]
 	}
+	begin := c.iCol
 	c.skip(len([]rune(raw)))
 	if raw == "" {
-		if inListF {
-			self.fault(SYNTAX, position, fmt.Sprintf("expected a value, found '%s'", c.peekText()))
-			return nil
-		}
-		return &ScalarNode{nil, position} // an empty value is null
+		//  NO VALUE STANDS HERE, in a list or behind a key: an empty value is
+		//  no 'null' (python hwut_hocon, 2026-12-20).
+		self.fault(SYNTAX, position, "expected a value, found "+whatItIs(string(c.peek(0))))
+		c.skipUnquoted()
+		return nil
 	}
 	if remedy, found := retiredDb[raw]; found {
 		self.fault(SYNTAX, position, fmt.Sprintf("'%s' is no value here: write %s", raw, remedy))
+		c.skipUnquoted()
 		return nil
 	}
 	value := interpret(raw)
 	if value == notAToken {
-		self.fault(SYNTAX, position, fmt.Sprintf("a string is written in double quotes: \"%s\"", raw))
+		//  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+		c.skipUnquoted()
+		shown := strings.TrimRight(string(c.text[begin:c.iCol]), " \t")
+		self.fault(SYNTAX, position, fmt.Sprintf("a string is written in double quotes: \"%s\"", shown))
 		return nil
 	}
 	if r, ok := value.(outOfRange); ok {
 		self.fault(SYNTAX, position, r.message)
+		c.skipUnquoted()
 		return nil
 	}
 	return &ScalarNode{value, position}

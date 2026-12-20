@@ -1,0 +1,97 @@
+CR:
+    before a key     {'\ra': 1}
+    inside a key     {'a\rb': 1}
+    after a key      {'a\r': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\ry'}
+FF:
+    before a key     {'\x0ca': 1}
+    inside a key     {'a\x0cb': 1}
+    after a key      {'a\x0c': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\x0cy'}
+VT:
+    before a key     {'\x0ba': 1}
+    inside a key     {'a\x0bb': 1}
+    after a key      {'a\x0b': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\x0by'}
+NBSP:
+    before a key     {'\xa0a': 1}
+    inside a key     {'a\xa0b': 1}
+    after a key      {'a\xa0': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\xa0y'}
+EMSP:
+    before a key     {'\u2003a': 1}
+    inside a key     {'a\u2003b': 1}
+    after a key      {'a\u2003': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\u2003y'}
+IDSP:
+    before a key     {'\u3000a': 1}
+    inside a key     {'a\u3000b': 1}
+    after a key      {'a\u3000': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\u3000y'}
+NEL:
+    before a key     {'\x85a': 1}
+    inside a key     {'a\x85b': 1}
+    after a key      {'a\x85': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\x85y'}
+LSEP:
+    before a key     {'\u2028a': 1}
+    inside a key     {'a\u2028b': 1}
+    after a key      {'a\u2028': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\u2028y'}
+BOM:
+    before a key     {'a': 1}
+    inside a key     {'a\ufeffb': 1}
+    after a key      {'a\ufeff': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\ufeffy'}
+ZWSP:
+    before a key     {'\u200ba': 1}
+    inside a key     {'a\u200bb': 1}
+    after a key      {'a\u200b': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\u200by'}
+ESC:
+    before a key     {'\x1ba': 1}
+    inside a key     {'a\x1bb': 1}
+    after a key      {'a\x1b': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\x1by'}
+NUL:
+    before a key     {'\x00a': 1}
+    inside a key     {'a\x00b': 1}
+    after a key      {'a\x00': 1}
+    after ':'        fault at column 3
+    after a value    fault at column 4
+    between items    fault at column 7
+    inside a string  {'a': 'x\x00y'}
+<hwut-end>

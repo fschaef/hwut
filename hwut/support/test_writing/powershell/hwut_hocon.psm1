@@ -202,6 +202,29 @@ class HoconCursor {
        fault, outside a string. A fault in 'a { c++: 1 }' so leaves the brace
        to its object (reported 2026-12-20). An entry stops at '}' alone,
        which a body always takes; a value at ']' too, which its list takes. #>
+    <# RETURN: nothing. Steps over the rest of a bare value that is no value --
+       to the ',', the closer, the comment or the line's end that ends what
+       HOCON would read as ONE unquoted string: 'a: xx 1' and the item
+       '[1 zz]' say one fault, not two (2026-12-20). #>
+    [void] SkipUnquoted() {
+        $t = $this.text; $n = $t.Length; $k = $this.i_col; $depth = 0
+        while ($k -lt $n) {
+            $c = $t[$k]
+            if ($c -ceq '"') {
+                $k++
+                while ($k -lt $n -and $t[$k] -cne '"') { if ($t[$k] -ceq '\') { $k += 2 } else { $k++ } }
+                $k++
+                continue
+            }
+            if ($c -ceq '#' -or ($c -ceq '/' -and $k + 1 -lt $n -and $t[$k + 1] -ceq '/')) { break }
+            if ($c -ceq '{' -or $c -ceq '[') { $depth++ }
+            elseif ($c -ceq '}' -or $c -ceq ']') { if ($depth -eq 0) { break }; $depth-- }
+            elseif ($c -ceq ',' -and $depth -eq 0) { break }
+            $k++
+        }
+        $this.i_col = [Math]::Min($k, $n)
+    }
+
     [void] SkipEntry([string]$closer_set) {
         $t = $this.text; $n = $t.Length; $k = $this.i_col; $depth = 0
         while ($k -lt $n) {
@@ -244,7 +267,7 @@ class HoconCursor {
 
 [NoRunspaceAffinity()]
 class Hocon {
-    static hidden [regex] $TOKEN_RE        = [regex]::new('\G[^\s\x1c-\x1f{}\[\]=,:"#]*', 'Compiled')
+    static hidden [regex] $TOKEN_RE        = [regex]::new('\G[^ \t{}\[\]=,:"#]*', 'Compiled')   # A BLANK IS ' ' OR TAB (2026-12-20)
     static hidden [regex] $QUOTED_PLAIN_RE = [regex]::new('\G([^"\\\n]*)"', 'Compiled')
     static hidden [regex] $DECIMAL_RE      = [regex]::new('^[-+]?(?:[0-9](?:_?[0-9])*(?:\.(?:[0-9](?:_?[0-9])*)?)?|\.[0-9](?:_?[0-9])*)(?:[eE][-+]?[0-9](?:_?[0-9])*)?$', 'Compiled')
     static hidden [regex] $ROMAN_RE        = [regex]::new('^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$', 'Compiled')
@@ -304,9 +327,18 @@ class Hocon {
     #>
     static [object[]] Parse([object[]]$line_list, [string]$file) {
         if ($null -eq $line_list) { $line_list = @() }
+        #  A BYTE ORDER MARK before the first line's text is no part of it
+        #  (python hwut_hocon, ruled 2026-12-20).
+        if ($line_list.Count -gt 0 -and $line_list[0].text.StartsWith([string][char]0xFEFF, [System.StringComparison]::Ordinal)) {
+            $first = $line_list[0]
+            $copy  = [object[]]::new($line_list.Count)
+            [array]::Copy([object[]]$line_list, $copy, $line_list.Count)
+            $copy[0] = [SourceLine]::new($first.text.Substring(1), $first.line, $first.column_offset)
+            $line_list = $copy
+        }
         $fault_list = [System.Collections.Generic.List[ParseFault]]::new()
         $cursor     = [HoconCursor]::new($line_list)
-        $document   = [Hocon]::ParseBody($cursor, $null, $file, $fault_list, [System.Collections.Generic.List[ObjectNode]]::new())
+        $document   = [Hocon]::ParseDocument($cursor, $file, $fault_list)
         return @($document, $fault_list.ToArray())
     }
 
@@ -316,46 +348,159 @@ class Hocon {
         $fault_list.Add([ParseFault]::new($kind, $file, $position, $message))
     }
 
-    <# RETURN: ObjectNode, the entries up to 'terminator' ('}', or $null for the end of the text). 'outer' are the objects around it, outermost first: where a name of '$"..."' or '!"..."' is looked up (intend/61). #>
-    static hidden [ObjectNode] ParseBody([HoconCursor]$cursor, [object]$terminator, [string]$file,
-                                         [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$outer) {
-        return [Hocon]::ParseBodyInto($cursor, $terminator, $file, $fault_list, $outer, [ObjectNode]::new($cursor.Position()))
-    }
-
-    <# RETURN: ObjectNode, 'into' holding the entries up to 'terminator' -- a new object, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it (intend/61 o-10, ruled 2026-12-19). #>
-    static hidden [ObjectNode] ParseBodyInto([HoconCursor]$cursor, [object]$terminator, [string]$file,
-                                             [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$outer, [ObjectNode]$into) {
-        $result = $into
-        $scope  = [System.Collections.Generic.List[ObjectNode]]::new($outer)
-        $scope.Add($result)
+    <#
+    THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+    'stack' instead of recursion ... so that I would not rely on the call
+    stack size"): one frame per object or list being read, on the heap. A
+    value that opens one pushes its frame; the frame below waits -- a body
+    with its entry, a list with its item -- and takes what it reads. The
+    scope is one list for the whole parse: a body adds its object while it
+    reads, an entry the objects of its path. MEASURED before: 1000 nested
+    objects ended in "Stack overflow".
+    #>
+    static hidden [ObjectNode] ParseDocument([HoconCursor]$cursor, [string]$file,
+                                             [System.Collections.Generic.List[ParseFault]]$fault_list) {
+        $scope = [System.Collections.Generic.List[ObjectNode]]::new()
+        $stack = [System.Collections.Generic.List[hashtable]]::new()
+        $root  = [ObjectNode]::new($cursor.Position())
+        $stack.Add(@{ body = $true; node = $root; terminator = $null; wait = $null; line = 0 })
+        $scope.Add($root)
+        $done  = $null
+        $ended = $false
         while ($true) {
-            [Hocon]::SkipBlank($cursor)
-            if ($cursor.AtEnd()) {
-                if ($null -ne $terminator) {
-                    [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unterminated object: '$terminator' missing")
+            $f     = $stack[$stack.Count - 1]
+            $ends  = $false
+            $opens = $null
+            if ($f.body) {
+                if ($ended) {
+                    $ended = $false
+                    [Hocon]::EntryEnd($f.wait, $done, $file, $fault_list, $scope)
+                    $f.wait = $null
+                    [Hocon]::AfterEntry($cursor, $file, $fault_list, $f.line)
                 }
-                return $result
-            }
-            $c = $cursor.Peek()
-            if ($null -ne $terminator -and $c -ceq $terminator) { $cursor.Skip(1); return $result }
-            if ($c -ceq '}') {
-                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unmatched '}'")
-                $cursor.Skip(1)
+                while ($true) {
+                    [Hocon]::SkipBlank($cursor)
+                    if ($cursor.AtEnd()) {
+                        if ($null -ne $f.terminator) {
+                            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unterminated object: '$($f.terminator)' missing")
+                        }
+                        $ends = $true; break
+                    }
+                    $c = $cursor.Peek()
+                    if ($null -ne $f.terminator -and $c -ceq $f.terminator) { $cursor.Skip(1); $ends = $true; break }
+                    if ($c -ceq '}') {
+                        [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unmatched '}'")
+                        $cursor.Skip(1)
+                        continue
+                    }
+                    $f.line = $cursor.i_line
+                    $w = [Hocon]::EntryBegin($cursor, $f.node, $file, $fault_list, $scope)
+                    if ($null -eq $w) { [Hocon]::AfterEntry($cursor, $file, $fault_list, $f.line); continue }
+                    if ($w.step -ceq 'into') {
+                        $f.wait = $w
+                        $opens  = @{ body = $true; node = $w.into; terminator = '}'; wait = $null; line = 0 }
+                        break
+                    }
+                    $v = [Hocon]::ValueBegin($cursor, $file, $fault_list, $false, $scope)
+                    if ($v[0] -eq 0) {
+                        [Hocon]::EntryEnd($w, $v[1], $file, $fault_list, $scope)
+                        [Hocon]::AfterEntry($cursor, $file, $fault_list, $f.line)
+                        continue
+                    }
+                    $f.wait = $w
+                    $opens  = [Hocon]::Opened($cursor, $v)
+                    break
+                }
             } else {
-                $line_before = $cursor.i_line
-                [Hocon]::ParseEntry($cursor, $result, $file, $fault_list, $scope)
-                if ($cursor.i_col -eq 0 -and $cursor.i_line -gt $line_before) { continue }   # it left its line already
-                if ($cursor.AtEnd()) { continue }
-                #  A '}' BEHIND A VALUE is no separator's business: it closes this
-                #  object, or the body says "unmatched '}'" itself.
-                $found = [Hocon]::RestOfLineFree($cursor, '}')
-                if ($null -ne $found) {
-                    [Hocon]::SeparatorFault($cursor, $file, $fault_list, 'a value', $found)
-                    $cursor.SkipEntry('}')
+                if ($ended) { $ended = $false; [Hocon]::AfterItem($cursor, $file, $fault_list, $f, $done) }
+                while ($true) {
+                    [Hocon]::SkipBlank($cursor)
+                    if ($cursor.AtEnd()) {
+                        [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unterminated list: ']' missing")
+                        $ends = $true; break
+                    }
+                    $c = $cursor.Peek()
+                    if ($c -ceq ']') { $cursor.Skip(1); $ends = $true; break }
+                    if ($c -ceq ',') { $cursor.Skip(1); continue }
+                    if ($c -ceq '}') {
+                        #  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was forgotten.
+                        [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unterminated list: ']' missing before '}'")
+                        $ends = $true; break
+                    }
+                    $f.before_line = $cursor.i_line; $f.before_col = $cursor.i_col
+                    $v = [Hocon]::ValueBegin($cursor, $file, $fault_list, $true, $scope)
+                    if ($v[0] -eq 0) { [Hocon]::AfterItem($cursor, $file, $fault_list, $f, $v[1]); continue }
+                    $opens = [Hocon]::Opened($cursor, $v)
+                    break
                 }
+            }
+            if ($ends) {
+                #  THE FRAME ENDS: what it read goes to the frame below.
+                $stack.RemoveAt($stack.Count - 1)
+                if ($f.body) { $done = $f.node; $scope.RemoveAt($scope.Count - 1) }
+                else         { $done = [ListNode]::new($f.items.ToArray(), $f.position) }
+                if ($stack.Count -eq 0) { return $done }
+                $ended = $true
+            } else {
+                #  THE VALUE OPENS AN OBJECT OR A LIST: its frame goes on top.
+                $stack.Add($opens)
+                if ($opens.body) { $scope.Add($opens.node) }
             }
         }
-        return $result
+        return $null
+    }
+
+    <# RETURN: hashtable, the frame of what the value 'v' of 'ValueBegin' opens -- an object or a list. #>
+    static hidden [hashtable] Opened([HoconCursor]$cursor, [object[]]$v) {
+        if ($v[0] -eq 1) { return @{ body = $true; node = [ObjectNode]::new($cursor.Position()); terminator = '}'; wait = $null; line = 0 } }
+        return @{ body = $false; items = [System.Collections.Generic.List[object]]::new(); position = $v[2]; before_line = 0; before_col = 0 }
+    }
+
+    <# RETURN: nothing; what follows an entry on its line is checked -- the entry began on line 'line_before'. #>
+    static hidden [void] AfterEntry([HoconCursor]$cursor, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list, [int]$line_before) {
+        if ($cursor.i_col -eq 0 -and $cursor.i_line -gt $line_before) { return }   # it left its line already
+        if ($cursor.AtEnd()) { return }
+        #  A '}' BEHIND A VALUE is no separator's business: it closes this
+        #  object, or the body says "unmatched '}'" itself.
+        $found = [Hocon]::RestOfLineFree($cursor, '}')
+        if ($null -ne $found) {
+            [Hocon]::SeparatorFault($cursor, $file, $fault_list, 'a value', $found)
+            $cursor.SkipEntry('}')
+        }
+    }
+
+    <# RETURN: nothing; the item read ($null: none) entered the list of frame 'f', and what follows it on its line checked. #>
+    static hidden [void] AfterItem([HoconCursor]$cursor, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list,
+                                   [hashtable]$f, [object]$item) {
+        if ($null -ne $item) { $f.items.Add($item) }
+        #  NO VALUE READ AND NOTHING CONSUMED: step over the refused character.
+        if ($null -eq $item -and $cursor.i_line -eq $f.before_line -and $cursor.i_col -eq $f.before_col) {
+            $cursor.Skip($cursor.Peek().Length)
+        } elseif ($null -ne $item -and -not $cursor.AtEnd()) {
+            $found = [Hocon]::RestOfLineFree($cursor, ']')
+            if ($null -ne $found -and $found -cne '}') {
+                [Hocon]::SeparatorFault($cursor, $file, $fault_list, 'an item', $found)
+                #  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
+                #  or line end (python hwut_hocon, 2026-12-20).
+                $cursor.i_col = [Hocon]::BlankEnd($cursor.text, $cursor.i_col)
+                $cursor.SkipUnquoted()
+            }
+        }
+    }
+
+    <# RETURN: nothing; what the entry 'w' waited for is entered -- 'node' its value ($null: the value parser recorded a fault and recovered) -- and the objects of its path leave the scope. #>
+    static hidden [void] EntryEnd([hashtable]$w, [object]$node, [string]$file,
+                                  [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
+        if ($w.step -ceq 'private') {
+            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $w.key_position, "'private' holds the keys that templates and expressions name; it is written 'private { ... }'")
+        } elseif ($w.step -ceq 'value' -and $null -ne $node) {
+            if ($null -ne $w.standing) {
+                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $w.key_position, "duplicate key '$($w.key)'; the first stands, this one is refused")
+            } else {
+                $w.object.entry_list.Add([Entry]::new($w.name, $w.key_position, $node))
+            }
+        }
+        if ($scope.Count -gt $w.depth) { $scope.RemoveRange($w.depth, $scope.Count - $w.depth) }   # the objects of a path stand no more
     }
 
     <# RETURN: string, what follows a value on its line where it is no ',', line end, comment or 'closer'; $null, else. A BLANK NEVER SEPARATES (intend/61 o-10, ruled 2026-12-19). #>
@@ -400,21 +545,22 @@ class Hocon {
         return $null
     }
 
-    <# RETURN: nothing. Parses one 'key: value' pair into 'object_node'; faults recover at the next line. #>
-    static hidden [void] ParseEntry([HoconCursor]$cursor, [ObjectNode]$object_node, [string]$file,
-                                    [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
+    <# RETURN: hashtable, what the entry waits for -- 'step' value or private (its value, the cursor before it) or into (a body read into 'into', the cursor behind its '{') -- with its state for 'EntryEnd'; $null, the entry is done: a fault recorded, the parse recovers at the next line. #>
+    static hidden [hashtable] EntryBegin([HoconCursor]$cursor, [ObjectNode]$object_node, [string]$file,
+                                         [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
+        $depth        = $scope.Count
         $key_position = $cursor.Position()
         $quoted_f     = $cursor.Peek() -ceq '"'
         $key_col      = $cursor.i_col
         $key          = [Hocon]::ParseKey($cursor, $file, $fault_list)
-        if ($null -eq $key) { $cursor.SkipEntry('}'); return }
+        if ($null -eq $key) { $cursor.SkipEntry('}'); return $null }
 
         if (-not $quoted_f -and $key -ceq 'include') {
             #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $key_position,
                            "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: `"include`"")
             $cursor.SkipEntry('}')
-            return
+            return $null
         }
 
         #  Blanks only: a comment between a key and its binder leaves the key without one.
@@ -427,7 +573,7 @@ class Hocon {
                 [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "a value is missing after ':'; nothing is written 'null'")
                 $k = [Hocon]::BlankEnd($cursor.text, $cursor.i_col)
                 if ($k -lt $cursor.text.Length -and ',}]'.IndexOf($cursor.text[$k]) -ge 0) { $cursor.i_col = $k } else { $cursor.SkipEntry('}') }
-                return
+                return $null
             }
             [Hocon]::SkipSpace($cursor)
         } elseif ($c -ceq '{') {
@@ -435,21 +581,21 @@ class Hocon {
         } elseif ($c -ceq '+' -and $cursor.Peek(1) -ceq '=') {
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $cursor.Position(), "'+=' does not exist here")
             $cursor.SkipEntry('}')
-            return
+            return $null
         } elseif ($c -ceq '=') {
             #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $cursor.Position(), "'=' does not exist here: a key is bound with ':'")
             $cursor.SkipEntry('}')
-            return
+            return $null
         } elseif ($c -and $c -cne "`n" -and $c.Length -eq 1 -and [Hocon]::KEY_STOP.IndexOf($c) -ge 0 -and ',}]#'.IndexOf($c) -lt 0) {
             $written = ($cursor.text.Substring($key_col) -split '[:{=]', 2)[0].Trim()
             [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "'$c' cannot stand in a bare key: a key with it carries quotes: `"$written`"")
             $cursor.SkipEntry('}')
-            return
+            return $null
         } else {
             [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "expected ':' or '{' after key '$key'")
             $cursor.SkipEntry('}')
-            return
+            return $null
         }
 
         #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in quotes is one key, dots and all.
@@ -458,13 +604,16 @@ class Hocon {
             if (-not $part) {
                 [Hocon]::Fault($fault_list, 'SYNTAX', $file, $key_position, "'$key' is no path: a name is missing beside a dot")
                 $cursor.SkipEntry('}')
-                return
+                return $null
             }
         }
-        $scope = [System.Collections.Generic.List[ObjectNode]]::new($scope)
         for ($k = 0; $k + 1 -lt $path.Length; $k++) {
             $object_node = [Hocon]::MemberObject($object_node, $path[$k], $quoted_f, $key, $key_position, $file, $fault_list)
-            if ($null -eq $object_node) { $cursor.SkipEntry('}'); return }
+            if ($null -eq $object_node) {
+                $cursor.SkipEntry('}')
+                if ($scope.Count -gt $depth) { $scope.RemoveRange($depth, $scope.Count - $depth) }
+                return $null
+            }
             $scope.Add($object_node)
         }
         $name = $path[$path.Length - 1]
@@ -473,31 +622,20 @@ class Hocon {
             # THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
             # expressions below, part of no result.
             if ($cursor.Peek() -cne '{') {
-                [void][Hocon]::ParseValue($cursor, $file, $fault_list, $false, $scope)
-                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $key_position, "'private' holds the keys that templates and expressions name; it is written 'private { ... }'")
-                return
+                return @{ step = 'private'; key = $key; key_position = $key_position; object = $object_node; name = $name; standing = $null; depth = $depth; into = $null }
             }
             if ($null -eq $object_node.private_keys) { $object_node.private_keys = [ObjectNode]::new($key_position) }
             $cursor.Skip(1)
-            [void][Hocon]::ParseBodyInto($cursor, '}', $file, $fault_list, $scope, $object_node.private_keys)
-            return
+            return @{ step = 'into'; key = $key; key_position = $key_position; object = $object_node; name = $name; standing = $null; depth = $depth; into = $object_node.private_keys }
         }
 
         $standing = $object_node.Get($name)
         if ($cursor.Peek() -ceq '{' -and $null -ne $standing -and $standing.node -is [ObjectNode]) {
             #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
             $cursor.Skip(1)
-            [void][Hocon]::ParseBodyInto($cursor, '}', $file, $fault_list, $scope, $standing.node)
-            return
+            return @{ step = 'into'; key = $key; key_position = $key_position; object = $object_node; name = $name; standing = $null; depth = $depth; into = $standing.node }
         }
-
-        $node = [Hocon]::ParseValue($cursor, $file, $fault_list, $false, $scope)
-        if ($null -eq $node) { return }          # the value parser has recovered already
-        if ($null -ne $standing) {
-            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $key_position, "duplicate key '$key'; the first stands, this one is refused")
-            return
-        }
-        $object_node.entry_list.Add([Entry]::new($name, $key_position, $node))
+        return @{ step = 'value'; key = $key; key_position = $key_position; object = $object_node; name = $name; standing = $standing; depth = $depth; into = $null }
     }
 
     <# RETURN: string, the key; $null, no key stands here (fault recorded). #>
@@ -526,75 +664,38 @@ class Hocon {
     }
 
     <#
-    RETURN: ScalarNode, ListNode or ObjectNode, the value here; $null,
-            nothing usable stands here (fault recorded). 'in_list_f' says an
+    RETURN: object[], @(step, node, position) -- step 0, 'node' the value
+            here, a scalar, or $null where nothing usable stands here (fault
+            recorded); step 1 or 2, a '{' or '[' opens an object or a list,
+            stepped over: the caller pushes its frame. 'in_list_f' says an
             empty value is a fault rather than null.
     #>
-    static hidden [object] ParseValue([HoconCursor]$cursor, [string]$file,
-                                      [System.Collections.Generic.List[ParseFault]]$fault_list, [bool]$in_list_f,
-                                      [System.Collections.Generic.List[ObjectNode]]$scope) {
+    static hidden [object[]] ValueBegin([HoconCursor]$cursor, [string]$file,
+                                        [System.Collections.Generic.List[ParseFault]]$fault_list, [bool]$in_list_f,
+                                        [System.Collections.Generic.List[ObjectNode]]$scope) {
         [Hocon]::SkipSpace($cursor)
         $position = $cursor.Position()
         $c = $cursor.Peek()
-        if ($c -ceq '{') { $cursor.Skip(1); return [Hocon]::ParseBody($cursor, '}', $file, $fault_list, $scope) }
-        if ($c -ceq '[') { $cursor.Skip(1); return [Hocon]::ParseList($cursor, $position, $file, $fault_list, $scope) }
-        if ($c -ceq '$' -and $cursor.Peek(1) -ceq '"') { return [Hocon]::ParseTemplate($cursor, $position, $file, $fault_list, $scope) }
-        if ($c -ceq '!' -and $cursor.Peek(1) -ceq '"') { return [Hocon]::ParseDerived($cursor, $position, $file, $fault_list, $scope) }
-        if ($c -ceq '"' -and $cursor.Peek(1) -ceq '"' -and $cursor.Peek(2) -ceq '"') {
+        if ($c -ceq '{') { $cursor.Skip(1); return @(1, $null, $position) }
+        if ($c -ceq '[') { $cursor.Skip(1); return @(2, $null, $position) }
+        $node = $null
+        if ($c -ceq '$' -and $cursor.Peek(1) -ceq '"') { $node = [Hocon]::ParseTemplate($cursor, $position, $file, $fault_list, $scope) }
+        elseif ($c -ceq '!' -and $cursor.Peek(1) -ceq '"') { $node = [Hocon]::ParseDerived($cursor, $position, $file, $fault_list, $scope) }
+        elseif ($c -ceq '"' -and $cursor.Peek(1) -ceq '"' -and $cursor.Peek(2) -ceq '"') {
             $value = [Hocon]::ParseTripleQuoted($cursor, $file, $fault_list)
-            if ($null -eq $value) { return $null }
-            return [ScalarNode]::new($value, $position, 'str')
+            if ($null -ne $value) { $node = [ScalarNode]::new($value, $position, 'str') }
         }
-        if ($c -ceq '"') {
+        elseif ($c -ceq '"') {
             $value = [Hocon]::ParseQuoted($cursor, $file, $fault_list)
-            if ($null -eq $value) { return $null }
-            return [ScalarNode]::new($value, $position, 'str')
+            if ($null -ne $value) { $node = [ScalarNode]::new($value, $position, 'str') }
         }
-        if ($c -ceq '$' -and $cursor.Peek(1) -ceq '{') {
+        elseif ($c -ceq '$' -and $cursor.Peek(1) -ceq '{') {
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $position,
                            "substitutions '`${...}' do not exist here: a specification refers to nothing outside its file")
             $cursor.SkipEntry('}]')
-            return $null
         }
-        return [Hocon]::ParseBare($cursor, $position, $file, $fault_list, $in_list_f)
-    }
-
-    <# RETURN: ListNode, the items up to ']' (a fault where it is missing). #>
-    static hidden [ListNode] ParseList([HoconCursor]$cursor, [Position]$position, [string]$file,
-                                       [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
-        $item_list = [System.Collections.Generic.List[object]]::new()
-        while ($true) {
-            [Hocon]::SkipBlank($cursor)
-            if ($cursor.AtEnd()) {
-                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unterminated list: ']' missing")
-                break
-            }
-            $c = $cursor.Peek()
-            if ($c -ceq ']') { $cursor.Skip(1); break }
-            if ($c -ceq ',') { $cursor.Skip(1); continue }
-            if ($c -ceq '}') {
-                #  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was forgotten.
-                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unterminated list: ']' missing before '}'")
-                break
-            }
-            $beforeLine = $cursor.i_line; $beforeCol = $cursor.i_col
-            $item = [Hocon]::ParseValue($cursor, $file, $fault_list, $true, $scope)
-            if ($null -ne $item) { $item_list.Add($item) }
-            #  NO VALUE READ AND NOTHING CONSUMED: step over the refused character.
-            if ($null -eq $item -and $cursor.i_line -eq $beforeLine -and $cursor.i_col -eq $beforeCol) {
-                $cursor.Skip($cursor.Peek().Length)
-            } elseif ($null -ne $item -and -not $cursor.AtEnd()) {
-                $found = [Hocon]::RestOfLineFree($cursor, ']')
-                if ($null -ne $found -and $found -cne '}') {
-                    [Hocon]::SeparatorFault($cursor, $file, $fault_list, 'an item', $found)
-                    [Hocon]::SkipSpace($cursor)
-                    if (-not $cursor.AtEnd() -and $cursor.Peek() -cne ']' -and $cursor.Peek() -cne '}') {
-                        $cursor.i_col = [Hocon]::BlankEnd($cursor.text, $cursor.i_col)
-                    }
-                }
-            }
-        }
-        return [ListNode]::new($item_list.ToArray(), $position)
+        else { $node = [Hocon]::ParseBare($cursor, $position, $file, $fault_list, $in_list_f) }
+        return @(0, $node, $position)
     }
 
     <#
@@ -764,14 +865,15 @@ class Hocon {
         }
         $iComment = $raw.IndexOf('//', [System.StringComparison]::Ordinal)
         if ($iComment -ge 0) { $raw = $raw.Substring(0, $iComment) }
+        $begin = $cursor.i_col
         $cursor.Skip($raw.Length)
 
         if (-not $raw) {
-            if ($in_list_f) {
-                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "expected a value, found '$($cursor.Peek().Trim())'")
-                return $null
-            }
-            return [ScalarNode]::new($null, $position, 'NoneType')     # an empty value is null
+            #  NO VALUE STANDS HERE, in a list or behind a key: an empty value is
+            #  no 'null' (python hwut_hocon, 2026-12-20).
+            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "expected a value, found $([Hocon]::WhatItIs($cursor.Peek()))")
+            $cursor.SkipUnquoted()
+            return $null
         }
         switch -CaseSensitive ($raw) {
             'null'  { return [ScalarNode]::new($null, $position, 'NoneType') }
@@ -779,18 +881,21 @@ class Hocon {
             'false' { return [ScalarNode]::new($false, $position, 'bool') }
             #  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19):
             #  'yes' and 'no' -- the Norway problem -- and the other spellings of nothing.
-            'yes'   { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'yes' is no value here: write true"); return $null }
-            'no'    { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'no' is no value here: write false"); return $null }
-            'nil'   { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'nil' is no value here: write null"); return $null }
-            'none'  { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'none' is no value here: write null"); return $null }
-            'nihil' { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'nihil' is no value here: write null"); return $null }
+            'yes'   { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'yes' is no value here: write true"); $cursor.SkipUnquoted(); return $null }
+            'no'    { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'no' is no value here: write false"); $cursor.SkipUnquoted(); return $null }
+            'nil'   { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'nil' is no value here: write null"); $cursor.SkipUnquoted(); return $null }
+            'none'  { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'none' is no value here: write null"); $cursor.SkipUnquoted(); return $null }
+            'nihil' { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'nihil' is no value here: write null"); $cursor.SkipUnquoted(); return $null }
         }
         $number = [Hocon]::Number($raw)
         if ($null -eq $number) {
-            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "a string is written in double quotes: `"$raw`"")
+            #  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+            $cursor.SkipUnquoted()
+            $shown = $cursor.text.Substring($begin, $cursor.i_col - $begin).TrimEnd([char[]]@(' ', "`t"))
+            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "a string is written in double quotes: `"$shown`"")
             return $null
         }
-        if ($number[1] -ceq 'range') { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, $number[0]); return $null }
+        if ($number[1] -ceq 'range') { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, $number[0]); $cursor.SkipUnquoted(); return $null }
         return [ScalarNode]::new($number[0], $position, $number[1])
     }
 
@@ -1083,7 +1188,7 @@ class Hocon {
 
 
 <#
-The expression of '!"..."', read by recursive descent:
+The expression of '!"..."', read by descent on its own stack:
     expression = term   { ("+" | "-") term }
     term       = factor { "*" factor }
     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
@@ -1133,55 +1238,75 @@ class HoconDerived {
         return $this.Fault($at, "the expression leaves the 64-bit signed integers ($([long]::MinValue) .. $([long]::MaxValue))")
     }
 
+    <#
+    RETURN: BigInteger, a sum of terms; $null, faulty.
+    THE EXPRESSION KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20):
+    one frame per rule the descent would call -- a sum, a product, a sign, a
+    bracket -- on the heap, so that brackets nest as deep as memory allows.
+    The order of the steps, and so the fault said first, is the descent's.
+    #>
     [object] Expression() {
-        $value = $this.Term()
-        while ($null -ne $value) {
-            $this.Blank()
-            if ($this.i -ge $this.text.Length) { return $value }
-            $sign = [string]$this.text[$this.i]
-            if ($sign -cne '+' -and $sign -cne '-') { return $value }
-            $at = $this.i; $this.i++
-            $right = $this.Term()
-            if ($null -eq $right) { return $null }
-            if ($sign -ceq '+') { $value = $this.Checked($at, [System.Numerics.BigInteger]$value + [System.Numerics.BigInteger]$right) }
-            else                { $value = $this.Checked($at, [System.Numerics.BigInteger]$value - [System.Numerics.BigInteger]$right) }
+        $stack = [System.Collections.Generic.List[hashtable]]::new()
+        $stack.Add(@{ rule = 'sum'; phase = 0; op = ''; at = 0; value = $null })
+        $v = $null                              # what the frame that ended computed
+        while ($stack.Count -gt 0) {
+            $f = $stack[$stack.Count - 1]
+            $factor_f = $false
+            if ($f.rule -ceq 'sum' -or $f.rule -ceq 'product') {
+                $product_f = $f.rule -ceq 'product'
+                if ($f.phase -eq 0) {
+                    $f.phase = 1
+                    if (-not $product_f) { $stack.Add(@{ rule = 'product'; phase = 0; op = ''; at = 0; value = $null }); continue }
+                    $factor_f = $true
+                } else {
+                    if ($f.phase -eq 1) { $f.value = $v }
+                    else {
+                        if ($product_f)          { $f.value = $this.Checked($f.at, [System.Numerics.BigInteger]$f.value * [System.Numerics.BigInteger]$v) }
+                        elseif ($f.op -ceq '+')  { $f.value = $this.Checked($f.at, [System.Numerics.BigInteger]$f.value + [System.Numerics.BigInteger]$v) }
+                        else                     { $f.value = $this.Checked($f.at, [System.Numerics.BigInteger]$f.value - [System.Numerics.BigInteger]$v) }
+                        if ($null -eq $f.value) { return $null }
+                    }
+                    $this.Blank()
+                    $next = if ($this.i -lt $this.text.Length) { [string]$this.text[$this.i] } else { '' }
+                    $goes_on_f = if ($product_f) { $next -ceq '*' } else { $next -ceq '+' -or $next -ceq '-' }
+                    if (-not $goes_on_f) { $v = $f.value; $stack.RemoveAt($stack.Count - 1); continue }
+                    $f.at = $this.i; $f.op = $next; $this.i++; $f.phase = 2
+                    if (-not $product_f) { $stack.Add(@{ rule = 'product'; phase = 0; op = ''; at = 0; value = $null }); continue }
+                    $factor_f = $true
+                }
+            } elseif ($f.rule -ceq 'sign') {
+                $stack.RemoveAt($stack.Count - 1)
+                if ($f.op -ceq '-') { $v = $this.Checked($f.at, -([System.Numerics.BigInteger]$v)); if ($null -eq $v) { return $null } }
+            } else {
+                $stack.RemoveAt($stack.Count - 1)
+                $this.Blank()
+                if ($this.i -ge $this.text.Length -or $this.text[$this.i] -cne ')') { return $this.Fault($this.i, "'(' is not closed: ')' missing") }
+                $this.i++
+            }
+            if (-not $factor_f) { continue }
+            #  A FACTOR: '+' or '-' and a factor, '(' a sum ')', or a leaf.
+            while ($true) {
+                $this.Blank()
+                if ($this.i -ge $this.text.Length) { return $this.Unexpected() }
+                $at = $this.i
+                $c  = [string]$this.text[$at]
+                if ($c -ceq '+' -or $c -ceq '-') { $this.i++; $stack.Add(@{ rule = 'sign'; phase = 0; op = $c; at = $at; value = $null }); continue }
+                if ($c -ceq '(') {
+                    $this.i++
+                    $stack.Add(@{ rule = 'bracket'; phase = 0; op = ''; at = $at; value = $null })
+                    $stack.Add(@{ rule = 'sum'; phase = 0; op = ''; at = 0; value = $null })
+                    break
+                }
+                $v = $this.Leaf($c, $at)
+                if ($null -eq $v) { return $null }
+                break
+            }
         }
-        return $null
+        return $v
     }
 
-    [object] Term() {
-        $value = $this.Factor()
-        while ($null -ne $value) {
-            $this.Blank()
-            if ($this.i -ge $this.text.Length -or $this.text[$this.i] -cne '*') { return $value }
-            $at = $this.i; $this.i++
-            $right = $this.Factor()
-            if ($null -eq $right) { return $null }
-            $value = $this.Checked($at, [System.Numerics.BigInteger]$value * [System.Numerics.BigInteger]$right)
-        }
-        return $null
-    }
-
-    [object] Factor() {
-        $this.Blank()
-        if ($this.i -ge $this.text.Length) { return $this.Unexpected() }
-        $at = $this.i
-        $c  = [string]$this.text[$at]
-        if ($c -ceq '+' -or $c -ceq '-') {
-            $this.i++
-            $value = $this.Factor()
-            if ($null -eq $value -or $c -ceq '+') { return $value }
-            return $this.Checked($at, -([System.Numerics.BigInteger]$value))
-        }
-        if ($c -ceq '(') {
-            $this.i++
-            $value = $this.Expression()
-            if ($null -eq $value) { return $null }
-            $this.Blank()
-            if ($this.i -ge $this.text.Length -or $this.text[$this.i] -cne ')') { return $this.Fault($this.i, "'(' is not closed: ')' missing") }
-            $this.i++
-            return $value
-        }
+    <# RETURN: BigInteger, the factor at 'at' that is no sign and no '(' -- a '{name}' or an integer literal; $null, faulty (recorded). #>
+    [object] Leaf([string]$c, [int]$at) {
         if ($c -ceq '{') {
             $found = [Hocon]::NameAt($this.text, $at, $this.file, $this.fault_list, $this.place_of)
             $this.i = $found[1]

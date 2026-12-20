@@ -63,7 +63,13 @@ hocon_lines(Text, LineOffset, ColumnOffset, Lines) :-
 %           (possibly none); Faults, every parse_fault found -- [] on a clean
 %           parse. 'File' names the file in the faults. Never raises; never
 %           fails.
-hocon_parse(Lines, File, Document, Faults) :-
+hocon_parse(Lines0, File, Document, Faults) :-
+    %  A BYTE ORDER MARK before the first line's text is no part of it
+    %  (python hwut_hocon, ruled 2026-12-20).
+    (   Lines0 = [source_line(T0, L0, O0)|Rest], sub_string(T0, 0, 1, _, "\uFEFF")
+    ->  sub_string(T0, 1, _, 0, T1), Lines = [source_line(T1, L0, O0)|Rest]
+    ;   Lines = Lines0
+    ),
     context(Lines, File, Ctx, Codes),
     phrase(body(none, Ctx, [], Obj, Faults, []), Codes, _),
     finished(Obj, Document).
@@ -198,6 +204,24 @@ entry_rest([C|T], Set, D, S) :-
     ;   entry_rest(T, Set, D, S)
     ).
 
+%   skip_unquoted//
+%   RETURN: past the rest of a bare value that is no value -- before the
+%           ',', the closer, the comment or the line's end that ends what
+%           HOCON would read as ONE unquoted string: 'a: xx 1' and the item
+%           '[1 zz]' say one fault, not two (2026-12-20).
+skip_unquoted(S0, S) :- unquoted_rest(S0, 0, S).
+
+unquoted_rest([], _, []).
+unquoted_rest([C|T], D, S) :-
+    (   C == 0'\n -> S = [C|T]
+    ;   ( C == 0'# ; C == 0'/, T = [0'/|_] ) -> S = [C|T]
+    ;   C == 0'" -> string_rest(T, T1), unquoted_rest(T1, D, S)
+    ;   memberchk(C, `{[`) -> D1 is D + 1, unquoted_rest(T, D1, S)
+    ;   memberchk(C, `}]`) -> ( D =:= 0 -> S = [C|T] ; D1 is D - 1, unquoted_rest(T, D1, S) )
+    ;   C == 0',, D =:= 0 -> S = [C|T]
+    ;   unquoted_rest(T, D, S)
+    ).
+
 %   string_rest(+Codes, -Rest): behind the '"' that closes a string whose
 %   content begins at 'Codes' -- before the line's end where none does.
 string_rest([], []).
@@ -233,7 +257,8 @@ skip_blank --> [].
 token([C|Cs]) --> [C], { token_code(C) }, !, token(Cs).
 token([]) --> [].
 
-token_code(C) :- \+ code_type(C, space), \+ memberchk(C, `{}[]=,:"#`).
+%   A BLANK IS ' ' OR TAB, as the grammar says (python hwut_hocon, 2026-12-20).
+token_code(C) :- \+ memberchk(C, ` \t\n{}[]=,:"#`).
 
 fault(Ctx, Kind, Pos, Message, [parse_fault(Kind, File, Pos, Message)|F], F) :- Ctx = ctx(_, _, File).
 
@@ -575,7 +600,9 @@ list_loop(Ctx, Scope, Acc, Items, F0, F) -->
             (   { R == [] } -> { F1 = F2 }
             ;   rest_of_line_free(0'], Found),
                 (   { Found == none ; Found == "}" } -> { F1 = F2 }
-                ;   separator_fault(Ctx, "an item", Found, F1, F2), skip_space
+                ;   %  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
+                    %  or line end (python hwut_hocon, 2026-12-20).
+                    separator_fault(Ctx, "an item", Found, F1, F2), blanks, skip_unquoted
                 )
             ),
             list_loop(Ctx, Scope, [Item|Acc], Items, F2, F)
@@ -695,25 +722,32 @@ bare(Ctx, P, InList, Node, F0, F) -->
         skip_entry(`}]`), { Node = none }
     ;   { ( append(Raw, [0'/, 0'/|_], Raw0) -> true ; Raw = Raw0 ), length(Raw, N) },
         skip(N),
+        { _ = InList },
         (   { Raw == [] }
-        ->  (   { InList == true }
-            ->  found_text(T),
-                { format(string(M), "expected a value, found '~w'", [T]),
-                  fault(Ctx, syntax, P, M, F0, F), Node = none }
-            ;   { Node = scalar_node(none, P), F0 = F }
-            )
+        ->  %  NO VALUE STANDS HERE, in a list or behind a key: an empty value
+            %  is no 'null' (python hwut_hocon, 2026-12-20).
+            peek(C),
+            { ( C == end -> Cs = [] ; Cs = [C] ), what_it_is(Cs, W),
+              format(string(M), "expected a value, found ~w", [W]),
+              fault(Ctx, syntax, P, M, F0, F), Node = none },
+            skip_unquoted
         ;   { atom_codes(A, Raw), retired(A, Word) }
         ->  %  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled
             %  2026-12-19): 'yes' and 'no' -- the Norway problem -- and the
             %  other spellings of nothing, each refused with its remedy.
             { format(string(M), "'~s' is no value here: write ~w", [Raw, Word]),
-              fault(Ctx, syntax, P, M, F0, F), Node = none }
+              fault(Ctx, syntax, P, M, F0, F), Node = none },
+            skip_unquoted
         ;   { interpret(Raw, Value) }
-        ->  (   { Value = range(M) } -> { fault(Ctx, syntax, P, M, F0, F), Node = none }
+        ->  (   { Value = range(M) } -> { fault(Ctx, syntax, P, M, F0, F), Node = none }, skip_unquoted
             ;   { Node = scalar_node(Value, P), F0 = F }
             )
-        ;   { format(string(M), "a string is written in double quotes: \"~s\"", [Raw]),
-              fault(Ctx, syntax, P, M, F0, F), Node = none }
+        ;   %  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+            here(R1), skip_unquoted, here(R2),
+            {   append(Mid, R2, R1), !, append(Raw, Mid, Whole0),
+                reverse(Whole0, W0), drop_blanks(W0, W1), reverse(W1, Whole),
+                format(string(M), "a string is written in double quotes: \"~s\"", [Whole]),
+                fault(Ctx, syntax, P, M, F0, F), Node = none }
         )
     ).
 

@@ -18,8 +18,7 @@
 }
 FAULT f.hocon:1:4: SYNTAX: a string is written in double quotes: "bare"
 FAULT f.hocon:7:4: SYNTAX: 'no' is no value here: write false
-FAULT f.hocon:8:4: SYNTAX: a string is written in double quotes: "make"
-FAULT f.hocon:8:9: SYNTAX: after a value stands ',' or the line's end, not the operator '%'
+FAULT f.hocon:8:4: SYNTAX: a string is written in double quotes: "make %.exe"
 FAULT f.hocon:11:4: SYNTAX: 'nihil' is no value here: write null
 FAULT f.hocon:12:3: SYNTAX: a value is missing after ':'; nothing is written 'null'
 <hwut-end>

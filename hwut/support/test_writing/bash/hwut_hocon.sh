@@ -39,7 +39,7 @@ source "${BASH_SOURCE[0]%/*}/hwut_pytext.sh"
 
 #  A TOKEN -- a bare value -- runs to the first character that
 #  binds, opens, closes or separates; a blank ends it too (R-49).
-_HOCON_TOKEN_RE='^[^][:space:]{}=,:"#[]*'
+_HOCON_TOKEN_RE=$'^[^][ \t{}=,:"#[]*'      # A BLANK IS ' ' OR TAB (2026-12-20)
 #  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
 #  2026-12-19): none of these characters, no '//', no line end; a blank
 #  INSIDE it is part of the key, a blank at its ends is not.
@@ -182,7 +182,8 @@ hocon_parse() {
         _hdeadline=$(( ${EPOCHREALTIME/./} + micro ))
     fi
     _hocon_skip_line                                    # onto the first line
-    _hocon_body ""
+    local _hv_position=""
+    _hocon_document
     _hd[root]=$REPLY
     (( _hhang_f )) && return 2
     return 0
@@ -281,7 +282,38 @@ _hocon_skip_line() {
     #          '_hwide_f' says whether that line holds a byte beyond ASCII.
     (( ++_hi_line )); _hi_col=0
     _ht=${_hlt[_hi_line]-}
+    #  A BYTE ORDER MARK before the first line's text is no part of it
+    #  (python hwut_hocon, ruled 2026-12-20).
+    (( _hi_line == 0 )) && [[ $_ht == $'\xef\xbb\xbf'* ]] && _ht=${_ht:3}
     [[ $_ht == *[$'\x80'-$'\xff']* ]] && _hwide_f=1 || _hwide_f=0
+}
+
+_hocon_skip_unquoted() {
+    #  RETURN: 0; the rest of a bare value that is no value is stepped over --
+    #          to the ',', the closer, the comment or the line's end that
+    #          ends what HOCON would read as ONE unquoted string: 'a: xx 1'
+    #          and the item '[1 zz]' say one fault, not two (2026-12-20).
+    local k=$_hi_col n=${#_ht} depth=0 c
+    while (( k < n )); do
+        c=${_ht:k:1}
+        if [[ $c == '"' ]]; then
+            for (( ++k; k < n; )); do
+                c=${_ht:k:1}
+                [[ $c == '"' ]] && break
+                [[ $c == '\' ]] && (( k += 2 )) || (( ++k ))
+            done
+            (( ++k )); continue
+        fi
+        [[ $c == '#' || ${_ht:k:2} == '//' ]] && break
+        case $c in
+            '{'|'[') (( ++depth )) ;;
+            '}'|']') (( depth == 0 )) && break; (( --depth )) ;;
+            ',')     (( depth == 0 )) && break ;;
+        esac
+        (( ++k ))
+    done
+    (( k > n )) && k=$n
+    _hi_col=$k
 }
 
 _hocon_skip_entry() {
@@ -388,49 +420,6 @@ _hocon_skip_blank() {
     done
 }
 
-# ---------------------------------------------------------------- the parse
-_hocon_body() {
-    #  RETURN: 0, REPLY = the object node of the entries up to the
-    #             terminator '$1' ('}', or '' for the end of the text) --
-    #             the node '$2' where it is given: the body then DESCRIBES
-    #             FURTHER MEMBERS of an object that stands (intend/61 o-10,
-    #             ruled 2026-12-19).
-    local c id line_before
-    if [[ -n ${2-} ]]; then id=$2
-    else _hocon_position; _hocon_node object "" "$REPLY"; id=$REPLY
-    fi
-    _hscope+=("$id")
-    while true; do
-        _hocon_skip_blank
-        if (( _hi_line >= _hl_n )); then
-            if [[ -n $1 ]]; then
-                _hocon_position
-                _hocon_fault SYNTAX "$REPLY" "unterminated object: '$1' missing"
-            fi
-            break
-        fi
-        c=${_ht:_hi_col:1}
-        if [[ -n $1 && $c == "$1" ]]; then (( ++_hi_col )); break; fi
-        if [[ $c == "}" ]]; then
-            _hocon_position; _hocon_fault SYNTAX "$REPLY" "unmatched '}'"
-            (( ++_hi_col ))
-        else
-            line_before=$_hi_line
-            _hocon_entry $id
-            if (( _hi_col == 0 && _hi_line > line_before || _hi_line >= _hl_n )); then
-                :                                       # it left its line already
-            elif _hocon_rest_free "}"; then        # a '}' BEHIND A VALUE closes this
-                                                    # object, or the body says "unmatched '}'"
-                _hocon_separator_fault "a value" "$REPLY"
-                _hocon_skip_entry '}'
-            fi
-        fi
-        (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
-    done
-    unset '_hscope[-1]'
-    REPLY=$id
-}
-
 _hocon_rest_free() {
     #  RETURN: 0, REPLY = what follows a value on its line where it is no
     #             ',', line end, comment or the closer '$1';
@@ -498,16 +487,207 @@ _hocon_member_object() {
     _hc[$1]+="${_hc[$1]:+ }$REPLY"
 }
 
-_hocon_entry() {
-    #  RETURN: 0; one 'key: value' pair is parsed into the object node '$1';
-    #          a fault recovers at the next line.
-    local depth=${#_hscope[@]}
-    _hocon_entry_at "$1"
-    _hscope=("${_hscope[@]:0:depth}")                  # the objects of a path stand no more
+# ---------------------------------------------------------------- the parse
+#  THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+#  'stack' instead of recursion ... so that I would not rely on the call
+#  stack size"): one frame per object or list being read, held in the
+#  arrays '_hf_*' of '_hocon_document'. A value that opens one pushes its
+#  frame; the frame below waits -- a body with its entry, a list with its
+#  item -- and takes what it reads. MEASURED before: 1000 nested objects
+#  ended in a segmentation fault.
+
+_hocon_after_entry() {
+    #  RETURN: 0; what follows an entry on its line is checked -- the entry
+    #          began on line '$1'.
+    if (( _hi_col == 0 && _hi_line > $1 || _hi_line >= _hl_n )); then
+        :                                               # it left its line already
+    elif _hocon_rest_free "}"; then                     # a '}' BEHIND A VALUE closes this
+                                                        # object, or the body says "unmatched '}'"
+        _hocon_separator_fault "a value" "$REPLY"
+        _hocon_skip_entry '}'
+    fi
     return 0
 }
 
-_hocon_entry_at() {
+_hocon_after_item() {
+    #  RETURN: 0; the item read entered the list node '$1' -- '$2' 0: the
+    #          item is REPLY; else none (fault recorded) -- and what follows
+    #          it on its line checked; it began at line '$3', column '$4'.
+    if (( $2 == 0 )); then
+        _hc[$1]+="${_hc[$1]:+ }$REPLY"
+        if (( _hi_line < _hl_n )) && _hocon_rest_free "]" && [[ $REPLY != "}" ]]; then
+            _hocon_separator_fault "an item" "$REPLY"
+            #  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
+            #  or line end (python hwut_hocon, 2026-12-20).
+            local item_rest=${_ht:_hi_col} item_blank
+            item_blank=${item_rest%%[!$' \t']*}; (( _hi_col += ${#item_blank} ))
+            _hocon_skip_unquoted
+        fi
+    elif (( $3 == _hi_line && $4 == _hi_col )); then
+        #  NO VALUE READ AND NOTHING CONSUMED: step over the character the
+        #  value refused, or the loop never ends.
+        (( ++_hi_col ))
+    fi
+    return 0
+}
+
+_hocon_document() {
+    #  RETURN: 0, REPLY = the object node of every entry up to the text's
+    #          end -- the document.
+    local -a _hf_kind=() _hf_id=() _hf_term=() _hf_line=() _hf_col=() _hf_step=() \
+             _hf_key=() _hf_kp=() _hf_obj=() _hf_name=() _hf_stand=() _hf_depth=()
+    local n=0 i c done_node="" ended=0 ends opens rc position
+    local _he_step _he_key _he_kp _he_object _he_name _he_standing _he_depth _he_into
+    _hocon_position; _hocon_node object "" "$REPLY"
+    _hf_kind[0]=body _hf_id[0]=$REPLY _hf_term[0]="" _hf_step[0]=""; n=1
+    _hscope+=("$REPLY")
+    while true; do
+        i=$(( n - 1 )) ends=0 opens=""
+        if [[ ${_hf_kind[i]} == body ]]; then
+            if (( ended )); then
+                ended=0
+                _hocon_entry_end "${_hf_step[i]}" "${_hf_key[i]}" "${_hf_kp[i]}" "${_hf_obj[i]}" \
+                                 "${_hf_name[i]}" "${_hf_stand[i]}" "${_hf_depth[i]}" 0 "$done_node"
+                _hf_step[i]=""
+                _hocon_after_entry "${_hf_line[i]}"
+            fi
+            while true; do
+                _hocon_skip_blank
+                if (( _hi_line >= _hl_n )); then
+                    if [[ -n ${_hf_term[i]} ]]; then
+                        _hocon_position
+                        _hocon_fault SYNTAX "$REPLY" "unterminated object: '${_hf_term[i]}' missing"
+                    fi
+                    ends=1; break
+                fi
+                c=${_ht:_hi_col:1}
+                if [[ -n ${_hf_term[i]} && $c == "${_hf_term[i]}" ]]; then (( ++_hi_col )); ends=1; break; fi
+                if [[ $c == "}" ]]; then
+                    _hocon_position; _hocon_fault SYNTAX "$REPLY" "unmatched '}'"
+                    (( ++_hi_col ))
+                    continue
+                fi
+                _hf_line[i]=$_hi_line
+                _hocon_entry_begin "${_hf_id[i]}"
+                if [[ $_he_step == done ]]; then
+                    _hocon_after_entry "${_hf_line[i]}"
+                    (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
+                    continue
+                fi
+                if [[ $_he_step == into ]]; then
+                    _hocon_entry_wait "$i"
+                    opens=into; break
+                fi
+                _hocon_value_begin 0; rc=$?
+                if (( rc <= 1 )); then
+                    _hocon_entry_end "$_he_step" "$_he_key" "$_he_kp" "$_he_object" "$_he_name" \
+                                     "$_he_standing" "$_he_depth" "$rc" "$REPLY"
+                    _hocon_after_entry "${_hf_line[i]}"
+                    (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
+                    continue
+                fi
+                _hocon_entry_wait "$i"
+                opens=$rc position=$_hv_position; break
+            done
+        else
+            if (( ended )); then
+                ended=0
+                REPLY=$done_node
+                _hocon_after_item "${_hf_id[i]}" 0 "${_hf_line[i]}" "${_hf_col[i]}"
+            fi
+            while true; do
+                _hocon_skip_blank
+                if (( _hi_line >= _hl_n )); then
+                    _hocon_position; _hocon_fault SYNTAX "$REPLY" "unterminated list: ']' missing"
+                    ends=1; break
+                fi
+                case ${_ht:_hi_col:1} in
+                    "]") (( ++_hi_col )); ends=1; break ;;
+                    ",") (( ++_hi_col )); continue ;;
+                    "}")
+                        #  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was
+                        #  forgotten. Said once, and the brace left to its owner.
+                        _hocon_position; _hocon_fault SYNTAX "$REPLY" "unterminated list: ']' missing before '}'"
+                        ends=1; break ;;
+                esac
+                _hf_line[i]=$_hi_line _hf_col[i]=$_hi_col
+                _hocon_value_begin 1; rc=$?
+                if (( rc <= 1 )); then
+                    _hocon_after_item "${_hf_id[i]}" "$rc" "${_hf_line[i]}" "${_hf_col[i]}"
+                    (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
+                    continue
+                fi
+                opens=$rc position=$_hv_position; break
+            done
+        fi
+        if (( ends )); then
+            #  THE FRAME ENDS: what it read goes to the frame below.
+            done_node=${_hf_id[i]}
+            [[ ${_hf_kind[i]} == body ]] && unset '_hscope[-1]'
+            (( --n ))
+            (( n == 0 )) && break
+            ended=1
+            continue
+        fi
+        #  THE VALUE OPENS AN OBJECT OR A LIST, or the entry a body: its frame
+        #  goes on top.
+        case $opens in
+            into) _hf_kind[n]=body _hf_id[n]=$_he_into _hf_term[n]="}" ;;
+            2)    _hocon_position; _hocon_node object "" "$REPLY"
+                  _hf_kind[n]=body _hf_id[n]=$REPLY _hf_term[n]="}" ;;
+            3)    _hocon_node list "" "$position"
+                  _hf_kind[n]=list _hf_id[n]=$REPLY _hf_term[n]="" ;;
+        esac
+        _hf_step[n]=""
+        [[ ${_hf_kind[n]} == body ]] && _hscope+=("${_hf_id[n]}")
+        (( ++n ))
+    done
+    REPLY=$done_node
+}
+
+_hocon_entry_wait() {
+    #  RETURN: 0; the entry of '_hocon_entry_begin' waits in frame '$1'.
+    _hf_step[$1]=$_he_step _hf_key[$1]=$_he_key _hf_kp[$1]=$_he_kp _hf_obj[$1]=$_he_object
+    _hf_name[$1]=$_he_name _hf_stand[$1]=$_he_standing _hf_depth[$1]=$_he_depth
+}
+
+_hocon_entry_end() {
+    #  RETURN: 0; what the entry waited for is entered -- step '$1', key
+    #          '$2' at '$3', the member '$5' of the object '$4', standing
+    #          '$6' (empty: none), the scope's depth before it '$7'; '$8' 0:
+    #          the value node is '$9', else none (the value parser recorded
+    #          a fault and recovered) -- and the objects of its path leave the
+    #          scope.
+    if [[ $1 == private ]]; then
+        _hocon_fault SYNTAX "$3" \
+            "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"
+    elif [[ $1 == value ]] && (( $8 == 0 )); then
+        if [[ -n $6 ]]; then
+            _hocon_fault SYNTAX "$3" "duplicate key '$2'; the first stands, this one is refused"
+        else
+            _hkeys[$4|$5]=1
+            _hkey[$9]=$5; _hkp[$9]=$3
+            _hc[$4]+="${_hc[$4]:+ }$9"
+        fi
+    fi
+    while (( ${#_hscope[@]} > $7 )); do unset '_hscope[-1]'; done    # the objects of a path stand no more
+    return 0
+}
+
+_hocon_entry_begin() {
+    #  RETURN: 0; '_he_step' says what the entry in the object node '$1'
+    #          waits for -- 'done' (a fault recorded, the parse recovers at
+    #          the next line), 'value' or 'private' (its value, the cursor
+    #          before it), 'into' (a body read into '_he_into', the cursor
+    #          behind its '{') -- the other '_he_*' its state for
+    #          '_hocon_entry_end'.
+    _he_depth=${#_hscope[@]} _he_step=done
+    _hocon_entry_head "$1"
+    [[ $_he_step == done ]] && while (( ${#_hscope[@]} > _he_depth )); do unset '_hscope[-1]'; done
+    return 0
+}
+
+_hocon_entry_head() {
     local object=$1 key key_position c quoted_f=0 key_col=$_hi_col
     _hocon_position; key_position=$REPLY
     [[ ${_ht:_hi_col:1} == '"' ]] && quoted_f=1
@@ -579,18 +759,14 @@ _hocon_entry_at() {
         _hscope+=("$object")
     done
     local name=${path[-1]}
+    _he_key=$key _he_kp=$key_position _he_object=$object _he_name=$name _he_standing="" _he_into=""
     if [[ $name == private && $quoted_f == 0 ]]; then
         #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         #  expressions below, part of no result.
-        if [[ ${_ht:_hi_col:1} != "{" ]]; then
-            _hocon_value 0
-            _hocon_fault SYNTAX "$key_position" \
-                "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"
-            return 0
-        fi
+        if [[ ${_ht:_hi_col:1} != "{" ]]; then _he_step=private; return 0; fi
         _hocon_private_of "$object" "$key_position"
         (( ++_hi_col ))
-        _hocon_body "}" "$REPLY"
+        _he_into=$REPLY _he_step=into
         return 0
     fi
     local standing=""
@@ -598,20 +774,10 @@ _hocon_entry_at() {
     if [[ -n $standing && ${_ht:_hi_col:1} == "{" && ${_hk[standing]} == object ]]; then
         #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
         (( ++_hi_col ))
-        _hocon_body "}" "$standing"
+        _he_into=$standing _he_step=into
         return 0
     fi
-    #  NO NODE: the value parser has recovered already; a second skip here
-    #  would eat the NEXT line.
-    _hocon_value 0 || return 0
-    local node=$REPLY
-    if [[ -n $standing ]]; then
-        _hocon_fault SYNTAX "$key_position" "duplicate key '$key'; the first stands, this one is refused"
-        return 0
-    fi
-    _hkeys[$object|$name]=1
-    _hkey[node]=$name; _hkp[node]=$key_position
-    _hc[object]+="${_hc[object]:+ }$node"
+    _he_standing=$standing _he_step=value
 }
 
 _hocon_key() {
@@ -644,17 +810,20 @@ _hocon_key() {
     (( _hi_col += ${#REPLY} ))
 }
 
-_hocon_value() {
-    #  RETURN: 0, REPLY = the node of the value at the cursor;
-    #          1, nothing usable stands here (fault recorded).
+_hocon_value_begin() {
+    #  RETURN: 0, REPLY = the node of the value at the cursor -- a scalar;
+    #          1, nothing usable stands here (fault recorded);
+    #          2, a '{' opens an object; 3, a '[' opens a list, which
+    #             begins at '_hv_position' -- each stepped over: the caller
+    #             pushes its frame.
     #  '$1' 1 says an empty value is a fault rather than null: inside a
     #  list there is no key it could belong to.
     local position
     _hocon_skip_space
     _hocon_position; position=$REPLY
     case ${_ht:_hi_col:1} in
-        "{") (( ++_hi_col )); _hocon_body "}" ;;
-        "[") (( ++_hi_col )); _hocon_list "$position" ;;
+        "{") (( ++_hi_col )); return 2 ;;
+        "[") (( ++_hi_col )); _hv_position=$position; return 3 ;;
         '"')
             if [[ ${_ht:_hi_col:3} == "$_HOCON_TRIPLE" ]]; then _hocon_triple_quoted || return 1
             else                                              _hocon_quoted        || return 1
@@ -673,48 +842,6 @@ _hocon_value() {
             _hocon_bare "$position" "$1" ;;
         *)   _hocon_bare "$position" "$1" ;;
     esac
-}
-
-_hocon_list() {
-    #  RETURN: 0, REPLY = the list node of the items up to ']', at the
-    #             position '$1'.
-    local id item_line item_col
-    _hocon_node list "" "$1"; id=$REPLY
-    while true; do
-        _hocon_skip_blank
-        if (( _hi_line >= _hl_n )); then
-            _hocon_position; _hocon_fault SYNTAX "$REPLY" "unterminated list: ']' missing"
-            break
-        fi
-        case ${_ht:_hi_col:1} in
-            "]") (( ++_hi_col )); break ;;
-            ",") (( ++_hi_col )) ;;
-            "}")
-                #  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was
-                #  forgotten. Said once, and the brace left to its owner.
-                _hocon_position; _hocon_fault SYNTAX "$REPLY" "unterminated list: ']' missing before '}'"
-                break ;;
-            *)
-                item_line=$_hi_line item_col=$_hi_col
-                if _hocon_value 1; then
-                    _hc[id]+="${_hc[id]:+ }$REPLY"
-                    if (( _hi_line < _hl_n )) && _hocon_rest_free "]" && [[ $REPLY != "}" ]]; then
-                        _hocon_separator_fault "an item" "$REPLY"
-                        _hocon_skip_space
-                        if (( _hi_line < _hl_n )) && [[ ${_ht:_hi_col:1} != [\]}] ]]; then
-                            local item_rest=${_ht:_hi_col} item_blank
-                            item_blank=${item_rest%%[!$' \t']*}; (( _hi_col += ${#item_blank} ))
-                        fi
-                    fi
-                elif (( item_line == _hi_line && item_col == _hi_col )); then
-                    #  NO VALUE READ AND NOTHING CONSUMED: step over the
-                    #  character the value refused, or the loop never ends.
-                    (( ++_hi_col ))
-                fi ;;
-        esac
-        (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
-    done
-    REPLY=$id
 }
 
 _hocon_triple_quoted() {
@@ -988,85 +1115,126 @@ _hocon_d_overflow() {
 
 _hocon_d_expression() {
     #  RETURN: 0, REPLY = the value of a sum of terms; 1, faulty.
-    _hocon_d_term || return 1
-    local value=$REPLY at sign right
-    while true; do
-        _hocon_d_blank
-        sign=${_hdx:_hdi:1}
-        [[ $sign == [-+] ]] || { REPLY=$value; return 0; }
-        at=$_hdi; (( ++_hdi ))
-        _hocon_d_term || return 1
-        right=$REPLY
-        if [[ $sign == - ]]; then
-            if (( right == _HOCON_INT64_MIN )); then
-                (( value >= 0 )) && { _hocon_d_overflow "$at"; return 1; }
-                value=$(( value - right )); continue
-            fi
-            right=$(( -right ))
-        fi
-        if (( (right > 0 && value > _HOCON_INT64_MAX - right) || (right < 0 && value < _HOCON_INT64_MIN - right) )); then
-            _hocon_d_overflow "$at"; return 1
-        fi
-        value=$(( value + right ))
-    done
-}
-
-_hocon_d_term() {
-    #  RETURN: 0, REPLY = the value of a product of factors; 1, faulty.
-    _hocon_d_factor || return 1
-    local value=$REPLY at right overflow_f
-    while true; do
-        _hocon_d_blank
-        [[ ${_hdx:_hdi:1} == '*' ]] || { REPLY=$value; return 0; }
-        at=$_hdi; (( ++_hdi ))
-        _hocon_d_factor || return 1
-        right=$REPLY overflow_f=0
-        if (( value > 0 )); then
-            if (( right > 0 )); then (( value > _HOCON_INT64_MAX / right )) && overflow_f=1
-            else                     (( right < _HOCON_INT64_MIN / value )) && overflow_f=1
-            fi
-        elif (( value < 0 )); then
-            if (( right > 0 )); then (( value < _HOCON_INT64_MIN / right )) && overflow_f=1
-            elif (( right < 0 )); then (( right < _HOCON_INT64_MAX / value )) && overflow_f=1
-            fi
-        fi
-        (( overflow_f )) && { _hocon_d_overflow "$at"; return 1; }
-        value=$(( value * right ))
-    done
-}
-
-_hocon_d_factor() {
-    #  RETURN: 0, REPLY = the value of one factor; 1, faulty.
-    _hocon_d_blank
-    (( _hdi >= ${#_hdx} )) && { _hocon_d_unexpected; return 1; }
-    local at=$_hdi c=${_hdx:_hdi:1} value raw
-    case $c in
-        [-+])
-            (( ++_hdi ))
-            _hocon_d_factor || return 1
-            [[ $c == + ]] && return 0
-            (( REPLY == _HOCON_INT64_MIN )) && { _hocon_d_overflow "$at"; return 1; }
-            REPLY=$(( -REPLY )); return 0 ;;
-        "(")
-            (( ++_hdi ))
-            _hocon_d_expression || return 1
-            value=$REPLY
+    #  THE EXPRESSION KEEPS ITS OWN STACK (python hwut_hocon, ruled
+    #  2026-12-20): one frame per rule the descent would call -- a sum, a
+    #  product, a sign, a bracket -- in the arrays below, so that brackets
+    #  nest as deep as memory allows. The order of the steps, and so the
+    #  fault said first, is the descent's.
+    local -a rule=(sum) phase=(0) op=("") at=(0) acc=(0)
+    local n=1 i v=0 c next right overflow_f
+    while (( n > 0 )); do
+        i=$(( n - 1 ))
+        local factor_f=0
+        case ${rule[i]} in
+            sum|product)
+                if (( phase[i] == 0 )); then
+                    phase[i]=1
+                    if [[ ${rule[i]} == sum ]]; then
+                        rule[n]=product phase[n]=0 op[n]="" at[n]=0 acc[n]=0; (( ++n )); continue
+                    fi
+                    factor_f=1
+                else
+                    if (( phase[i] == 1 )); then
+                        acc[i]=$v
+                    elif [[ ${rule[i]} == product ]]; then
+                        right=$v overflow_f=0
+                        if (( acc[i] > 0 )); then
+                            if (( right > 0 )); then (( acc[i] > _HOCON_INT64_MAX / right )) && overflow_f=1
+                            else                     (( right < _HOCON_INT64_MIN / acc[i] )) && overflow_f=1
+                            fi
+                        elif (( acc[i] < 0 )); then
+                            if (( right > 0 )); then (( acc[i] < _HOCON_INT64_MIN / right )) && overflow_f=1
+                            elif (( right < 0 )); then (( right < _HOCON_INT64_MAX / acc[i] )) && overflow_f=1
+                            fi
+                        fi
+                        (( overflow_f )) && { _hocon_d_overflow "${at[i]}"; return 1; }
+                        acc[i]=$(( acc[i] * right ))
+                    else
+                        right=$v
+                        if [[ ${op[i]} == - ]]; then
+                            if (( right == _HOCON_INT64_MIN )); then
+                                (( acc[i] >= 0 )) && { _hocon_d_overflow "${at[i]}"; return 1; }
+                                right=""
+                                acc[i]=$(( acc[i] - _HOCON_INT64_MIN ))
+                            else
+                                right=$(( -right ))
+                            fi
+                        fi
+                        if [[ -n $right ]]; then
+                            if (( (right > 0 && acc[i] > _HOCON_INT64_MAX - right) || (right < 0 && acc[i] < _HOCON_INT64_MIN - right) )); then
+                                _hocon_d_overflow "${at[i]}"; return 1
+                            fi
+                            acc[i]=$(( acc[i] + right ))
+                        fi
+                    fi
+                    _hocon_d_blank
+                    next=${_hdx:_hdi:1}
+                    if [[ ${rule[i]} == product && $next != '*' || ${rule[i]} == sum && $next != [-+] ]]; then
+                        v=${acc[i]}
+                        unset 'rule[i]' 'phase[i]' 'op[i]' 'at[i]' 'acc[i]'; (( --n ))
+                        continue
+                    fi
+                    at[i]=$_hdi op[i]=$next phase[i]=2; (( ++_hdi ))
+                    if [[ ${rule[i]} == sum ]]; then
+                        rule[n]=product phase[n]=0 op[n]="" at[n]=0 acc[n]=0; (( ++n )); continue
+                    fi
+                    factor_f=1
+                fi ;;
+            sign)
+                c=${op[i]} right=${at[i]}
+                unset 'rule[i]' 'phase[i]' 'op[i]' 'at[i]' 'acc[i]'; (( --n ))
+                if [[ $c == - ]]; then
+                    (( v == _HOCON_INT64_MIN )) && { _hocon_d_overflow "$right"; return 1; }
+                    v=$(( -v ))
+                fi ;;
+            bracket)
+                unset 'rule[i]' 'phase[i]' 'op[i]' 'at[i]' 'acc[i]'; (( --n ))
+                _hocon_d_blank
+                [[ ${_hdx:_hdi:1} == ")" ]] || { _hocon_d_fault "$_hdi" "'(' is not closed: ')' missing"; return 1; }
+                (( ++_hdi )) ;;
+        esac
+        (( factor_f )) || continue
+        #  A FACTOR: '+' or '-' and a factor, '(' a sum ')', or a leaf.
+        while true; do
             _hocon_d_blank
-            [[ ${_hdx:_hdi:1} == ")" ]] || { _hocon_d_fault "$_hdi" "'(' is not closed: ')' missing"; return 1; }
-            (( ++_hdi )); REPLY=$value; return 0 ;;
-        "{")
-            if ! _hocon_name_at "$_hdx" "$at"; then _hdi=$_hnext; _hdfault=1; return 1; fi
-            _hdi=$_hnext
-            local name=$REPLY
-            if ! _hocon_lookup "$name"; then
-                _hocon_d_fault "$at" "'{$name}': no key '$_hname_key' stands above, in this file"; return 1
-            fi
-            if [[ ${_hk[REPLY]} != int ]]; then
-                _hocon_kind_text "$REPLY"
-                _hocon_d_fault "$at" "'{$name}' holds $REPLY; an expression computes with integers only"; return 1
-            fi
-            REPLY=${_hv[REPLY]}; return 0 ;;
-    esac
+            (( _hdi >= ${#_hdx} )) && { _hocon_d_unexpected; return 1; }
+            c=${_hdx:_hdi:1}
+            case $c in
+                [-+])
+                    rule[n]=sign phase[n]=0 op[n]=$c at[n]=$_hdi acc[n]=0; (( ++n ))
+                    (( ++_hdi ))
+                    continue ;;
+                "(")
+                    rule[n]=bracket phase[n]=0 op[n]="" at[n]=$_hdi acc[n]=0; (( ++n ))
+                    rule[n]=sum phase[n]=0 op[n]="" at[n]=0 acc[n]=0; (( ++n ))
+                    (( ++_hdi ))
+                    break ;;
+            esac
+            _hocon_d_leaf || return 1
+            v=$REPLY
+            break
+        done
+    done
+    REPLY=$v
+}
+
+_hocon_d_leaf() {
+    #  RETURN: 0, REPLY = the value of the factor here that is no sign and
+    #             no '(' -- a '{name}' or an integer literal; 1, faulty.
+    local at=$_hdi c=${_hdx:_hdi:1} raw
+    if [[ $c == "{" ]]; then
+        if ! _hocon_name_at "$_hdx" "$at"; then _hdi=$_hnext; _hdfault=1; return 1; fi
+        _hdi=$_hnext
+        local name=$REPLY
+        if ! _hocon_lookup "$name"; then
+            _hocon_d_fault "$at" "'{$name}': no key '$_hname_key' stands above, in this file"; return 1
+        fi
+        if [[ ${_hk[REPLY]} != int ]]; then
+            _hocon_kind_text "$REPLY"
+            _hocon_d_fault "$at" "'{$name}' holds $REPLY; an expression computes with integers only"; return 1
+        fi
+        REPLY=${_hv[REPLY]}; return 0
+    fi
     raw=${_hdx:_hdi}; raw=${raw%%[!A-Za-z0-9_.]*}
     [[ -z $raw ]] && { _hocon_d_unexpected; return 1; }
     (( _hdi += ${#raw} ))
@@ -1114,16 +1282,15 @@ _hocon_bare() {
         return 1
     fi
     [[ $raw == *//* ]] && raw=${raw%%//*}
+    local begin=$_hi_col
     (( _hi_col += ${#raw} ))
     if [[ -z $raw ]]; then
-        if (( in_list_f )); then
-            local found=${_ht:_hi_col:1}
-            [[ $found == [[:space:]] ]] && found=""
-            _hocon_fault SYNTAX "$position" "expected a value, found '$found'"
-            return 1
-        fi
-        _hocon_node NoneType "" "$position"                 # an empty value is null
-        return 0
+        #  NO VALUE STANDS HERE, in a list or behind a key: an empty value is
+        #  no 'null' (python hwut_hocon, 2026-12-20).
+        _hocon_what_it_is "${_ht:_hi_col:1}"
+        _hocon_fault SYNTAX "$position" "expected a value, found $REPLY"
+        _hocon_skip_unquoted
+        return 1
     fi
     case $raw in
         null)  _hocon_node NoneType "" "$position"; return 0 ;;
@@ -1132,13 +1299,20 @@ _hocon_bare() {
         #  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19):
         #  'yes' and 'no' -- the Norway problem -- and the other spellings of
         #  nothing, each refused with its remedy.
-        yes)   _hocon_fault SYNTAX "$position" "'yes' is no value here: write true"; return 1 ;;
-        no)    _hocon_fault SYNTAX "$position" "'no' is no value here: write false"; return 1 ;;
-        nil|none|nihil) _hocon_fault SYNTAX "$position" "'$raw' is no value here: write null"; return 1 ;;
+        yes)   _hocon_fault SYNTAX "$position" "'yes' is no value here: write true"; _hocon_skip_unquoted; return 1 ;;
+        no)    _hocon_fault SYNTAX "$position" "'no' is no value here: write false"; _hocon_skip_unquoted; return 1 ;;
+        nil|none|nihil) _hocon_fault SYNTAX "$position" "'$raw' is no value here: write null"; _hocon_skip_unquoted; return 1 ;;
     esac
     if ! _hocon_number "$raw"; then
-        if [[ $_hocon_kind == range ]]; then _hocon_fault SYNTAX "$position" "$REPLY"
-        else _hocon_fault SYNTAX "$position" "a string is written in double quotes: \"$raw\""
+        if [[ $_hocon_kind == range ]]; then
+            _hocon_fault SYNTAX "$position" "$REPLY"
+            _hocon_skip_unquoted
+        else
+            #  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+            _hocon_skip_unquoted
+            local shown=${_ht:begin:_hi_col-begin}
+            shown=${shown%"${shown##*[!$' \t']}"}
+            _hocon_fault SYNTAX "$position" "a string is written in double quotes: \"$shown\""
         fi
         return 1
     fi

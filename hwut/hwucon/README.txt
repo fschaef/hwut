@@ -145,6 +145,19 @@ H-9  A DOT IN A BARE KEY IS A PATH, as in HOCON: 'a.b.c: 1' states the
      'c..d', '.e', 'f.' are faults.
      shown by: paths
 
+H-67 EVERY LINE END IS ONE: CR LF, CR alone, LF -- a text from Windows or
+     an old Mac reads as from Linux. A BYTE ORDER MARK before the text is
+     no part of it: the first key is the key as written, its column
+     counted from the character after the mark. A FILE IS READ AS ITS
+     MARK SAYS: UTF-16, little or big endian, where it begins with one;
+     else UTF-8. Ruled 2026-12-20 ("BOM should not become part of the
+     key ... read utf8 and windows utf16"; "simply treat any newline
+     representation as newline").
+     Every parser drops the mark; the reference also parts the lines and
+     decodes the file ('source_lines', 'decoded', 'read_text') -- a port
+     takes lines its caller has parted.
+     shown by: structure; TEST/test-parser-stress.py line-ends, blanks
+
 
 3  SEPARATING
 ______________________________________________________________________________
@@ -411,8 +424,10 @@ ______________________________________________________________________________
 H-47 FAULTS ARE VALUES. The reader collects them, recovers at the next
      line, and finishes: a text with four mistakes reports four. Where
      the line closes an object after the fault, the reader recovers at
-     that brace: 'a { c++: 1 }' is one fault, not two.
-     shown by: faults, unclosed
+     that brace: 'a { c++: 1 }' is one fault, not two. What HOCON would
+     read as one unquoted string is one fault, named whole: 'a: xx 1'
+     says 'a string is written in double quotes: "xx 1"'.
+     shown by: faults, unclosed; TEST/test-parser-stress.py one-fault
 
 H-48 A FAULT IS: its kind, the file's name, its position (H-7), its
      message. The kinds are SYNTAX (the text does not parse) and REFUSED
@@ -425,6 +440,15 @@ H-49 A VALUE WITH A FAULT IN IT IS NO VALUE: its entry is absent from the
 
 H-50 NO TEXT MAKES THE READER HANG OR RAISE.
      shown by: fuzz (3000 edited texts), unclosed
+
+H-68 NESTING IS BOUNDED BY MEMORY, NOT BY A CALL STACK. Every parser
+     keeps its own stack of what it reads -- objects, lists, an
+     expression's brackets and signs -- and calls no function of its kind
+     (ruled 2026-12-20). Where a language's own calls stand on the heap
+     (Erlang, Go, Guile, Haskell, Perl, Prolog), its parser may call
+     itself.
+     shown by: structure (1000 levels, every parser); TEST/
+     test-parser-stress.py deep (100 000 levels, the reference)
 
 
 12 USING IT, AND ENFORCING STRUCTURE
@@ -549,6 +573,22 @@ o-9  RULED 2026-12-20 and built (H-40): 'include' bare is refused, with a
      any more.
 
 
+o-10 MODULATORS, BUILT 2026-12-20 (section 16): four points the request
+     left open were built the narrowest way, each one widened later
+     without a text changing its meaning. For a ruling:
+       m-1  key by key: a section's entry replaces the WHOLE entry of its
+            object ('@WINDOWS { a { b: 1 } }' replaces 'a'); a member
+            deeper down is overridden in its own object (H-73). The
+            other branch: merged into nested objects.
+       m-2  ONE modulator per parse (H-72). The other: a set, with an order
+            for two sections that set one key.
+       m-3  a section inside a section is a fault (H-71). The other: it
+            applies where both modulators are set -- needs m-2's set.
+       m-4  the five names, fixed by the language (H-70). The other: names
+            the caller declares (an architecture).
+     m-5 and m-6 as the request proposed: H-74.
+
+
 15 TO OTHER FORMATS AND BACK
 ______________________________________________________________________________
 
@@ -581,6 +621,8 @@ H-62 WHAT IS NOT COVERED IS REFUSED, NAMING THE OPTION THAT HELPS. No
      to.xml      --unwritable=drop|mark         a character XML 1.0 admits
                                                 nowhere
      to.hocon    (none: a cooked text is HOCON)
+     every to    --modulator=<M>|none           a modulator section: read
+                                                for M, or for none (H-74)
 
      from.json   --duplicate=first|last         a key twice in one object
                  --root=<key>                   a document that is a list
@@ -604,7 +646,10 @@ H-62 WHAT IS NOT COVERED IS REFUSED, NAMING THE OPTION THAT HELPS. No
      every from  --key <old>=<new>              a key no text states: the
                                                 empty key (H-20)
                  --control=drop|keep            a control character in a
-                                                string: no escape spells it
+                                                string: no escape spells it;
+                                                a carriage return only
+                                                drops -- kept, it would end
+                                                the line (H-67)
      shown by: formats 'to-refused', 'from-json', 'from-toml',
                'hocon-refused', 'keys'
 
@@ -653,3 +698,63 @@ NOT DONE HERE, because it lies outside this directory: the faces are not
 on hwut's PATH ('hwut/bin'), not in the package ('adm/packaging/build.py'
 lists 'hwucon/' file by file), and this directory's tests link no feature
 of 'HWUT_ROOT/FEATURES'.
+
+
+16 MODULATORS
+______________________________________________________________________________
+
+Ruled by Frank-Rene Schaefer, 2026-12-20: "attributes to be used by hwut
+remain lowercase; attributes that open sections for modulation, i.e.
+OS-names, become capitals"; "every section is free to apply modulators
+... The caller of the hwucon-parser may set a modulator ... the modulator
+does not appear in the AST, but the modified AST appears as modulated by
+the modulator"; "'@' is perfect".
+
+    env { PYTHON:  "python3"
+          command: $"{PYTHON} -m hwut"
+          @WINDOWS { PYTHON: "python" } }
+
+          read for WINDOWS:  env { PYTHON: "python", command: "python -m hwut" }
+          read for LINUX:    env { PYTHON: "python3", command: "python3 -m hwut" }
+
+H-70 '@' AND A MODULATOR OPEN A SECTION: '@WINDOWS', '@LINUX', '@MACOS',
+     '@BSD', '@QNX' -- capitals, the language's fixed set. Any other word
+     after '@', '@windows' too, is a fault naming the five. No key name is
+     reserved: a key 'WINDOWS' is a key.
+     shown by: modulators
+
+H-71 ANY OBJECT MAY HOLD SECTIONS, at any depth: an object in a list, a
+     'private { }' block. A section states keys OF ITS OWN OBJECT, each one
+     name: a path ('a.b'), 'private' and a section inside a section are
+     faults.
+     shown by: modulators
+
+H-72 THE CALLER NAMES THE MODULATOR the text is read for, one or none
+     ('parse(line_list, file, modulator="WINDOWS")'). The reader never
+     looks at the system it runs on: the text stays COOKED (section 1).
+     shown by: modulators
+
+H-73 THE TREE SHOWS THE RESULT, NEVER THE SECTION. Read for M, an object's
+     '@M { }' sections apply to it KEY BY KEY: the section's entry STANDS
+     WHERE THE GENERAL ENTRY STANDS -- first stated -- and every general
+     statement of that key goes, further members (H-8) included. Every
+     relation below that place reads the section's value; a relation
+     above it is a fault as before (H-23). A key that only a section
+     states stands where the section stands. Every other section
+     disappears unapplied; read for none, every section does.
+     The reference reads a text with sections of M twice: the first
+     reading finds them, the second puts each where it applies.
+     shown by: modulators
+
+H-74 THE FAULTS OF A TEXT ARE THE SAME UNDER EVERY MODULATOR: a section
+     not applied is read for its faults; a key stated twice in the
+     sections of one modulator of one object is a fault whichever
+     modulator the text is read for.
+     'hwucon.to.<name> --modulator=<M>|none' reads the text for M, or for
+     none; without the option a text holding a section is REFUSED, naming
+     the option -- a section is never written as data. 'hwucon.from.*'
+     writes a key '@WINDOWS' of another format in quotes: a key.
+     shown by: modulators; formats 'modulators'
+
+NOT YET in the sixteen other parsers: each reads '@' as no key, a fault.
+'modulators' is the reference's choice alone until they follow.

@@ -1,4 +1,4 @@
-# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2329
+# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2330
 reqif_id ; (feature)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2321,3 +2321,4 @@ HWUT-2325 ; test_writing_support.python.hocon_paths_and_members
 HWUT-2326 ; test_writing_support.python.hocon_names_in_quotes
 HWUT-2327 ; test_writing_support.python.hocon_binding_and_separating
 HWUT-2328 ; engine.orchestrator.exploration.start_stated
+HWUT-2329 ; test_writing_support.python.hocon_modulators

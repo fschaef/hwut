@@ -213,18 +213,24 @@ contains
         ! RETURN: the pieces of 'text' between newlines -- an ending newline
         !         gives a last, empty piece; '' gives one empty piece --
         !         Python's 'text.split("\n")'.
+        !         The pieces are counted first and the list made once: a
+        !         list grown a piece at a time is copied whole each time,
+        !         and a text of 60 000 lines took over a minute (2026-12-20).
         character(*), intent(in)  :: text
         type(string), allocatable :: list(:)
-        integer                   :: i, k
-        allocate(list(0))
-        i = 1
-        do
-            k = index(text(i:), NL)
-            if( k == 0 ) exit
-            call push(list, text(i:i + k - 2))
-            i    = i + k
+        integer                   :: i, k, n
+        n = 1
+        do i = 1, len(text)
+            if( text(i:i) == NL ) n = n + 1
         end do
-        call push(list, text(i:))
+        allocate(list(n))
+        i = 1
+        do n = 1, size(list) - 1
+            k = index(text(i:), NL)
+            list(n)%s = text(i:i + k - 2)
+            i = i + k
+        end do
+        list(size(list))%s = text(i:)
     end function
 
     pure integer function char_count(text)

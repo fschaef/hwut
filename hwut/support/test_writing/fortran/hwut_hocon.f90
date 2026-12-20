@@ -110,7 +110,7 @@ module hwut_hocon
         procedure :: keys => document_keys
     end type
 
-    type :: Derived                      ! the expression of '!"..."', read by recursive descent
+    type :: Derived                      ! the expression of '!"..."', read on its own stack
         character(:), allocatable :: text
         integer                   :: i = 0
         type(Position)            :: base, at
@@ -126,6 +126,25 @@ module hwut_hocon
         integer                       :: fault_n = 0, step_n = 0, step_max = 0
         logical                       :: hung_f = .false.
         integer, allocatable          :: scope(:)    ! the objects around, outermost first
+        integer                       :: scope_n = 0 ! how many of 'scope' stand
+    end type
+
+    ! WHAT A VALUE AND AN ENTRY ASK OF THE PARSE'S OWN STACK (2026-12-20).
+    integer, parameter :: STEP_READ = 0, STEP_OBJECT = 1, STEP_LIST = 2
+    integer, parameter :: ENTRY_DONE = 0, ENTRY_VALUE = 1, ENTRY_INTO = 2, ENTRY_PRIVATE_VALUE = 3
+    integer, parameter :: D_SUM = 1, D_PRODUCT = 2, D_SIGN = 3, D_BRACKET = 4
+
+    type :: EntryWait                    ! an entry waiting for what its value or body reads
+        character(:), allocatable :: key, name
+        type(Position)            :: key_position
+        integer                   :: object = 0, standing = 0, into = 0, pushed = 0
+    end type
+
+    type :: Frame                        ! one object or list being read
+        logical         :: body_f = .true.
+        integer         :: node = 0, step = 0, line = 0, column = 0
+        character       :: terminator = " "
+        type(EntryWait) :: w
     end type
 
 contains
@@ -337,6 +356,48 @@ contains
         end if
     end subroutine
 
+    subroutine skip_unquoted(p)
+        ! RETURN: nothing; the rest of a bare value that is no value is
+        !         stepped over -- to the ',', the closer, the comment or the
+        !         line's end that ends what HOCON would read as ONE unquoted
+        !         string: 'a: xx 1' and the item '[1 zz]' say one fault, not
+        !         two (2026-12-20).
+        type(Parser), intent(inout) :: p
+        integer   :: k, n, depth
+        character :: c
+        n = len(p%text); k = p%i_col; depth = 0
+        do while( k < n )
+            c = p%text(k + 1:k + 1)
+            if( c == '"' ) then
+                k = k + 1
+                do while( k < n )
+                    if( p%text(k + 1:k + 1) == '"' ) exit
+                    if( p%text(k + 1:k + 1) == achar(92) ) then
+                        k = k + 2
+                    else
+                        k = k + 1
+                    end if
+                end do
+                k = k + 1
+                cycle
+            end if
+            if( c == "#" ) exit
+            if( c == "/" .and. k + 1 < n ) then
+                if( p%text(k + 2:k + 2) == "/" ) exit
+            end if
+            if( c == "{" .or. c == "[" ) then
+                depth = depth + 1
+            else if( c == "}" .or. c == "]" ) then
+                if( depth == 0 ) exit
+                depth = depth - 1
+            else if( c == "," .and. depth == 0 ) then
+                exit
+            end if
+            k = k + 1
+        end do
+        p%i_col = min(k, n)
+    end subroutine
+
     subroutine skip_entry(p, closer_set)
         ! RETURN: nothing; what is left of a faulty entry or value is stepped
         !         over: to the beginning of the next line -- or, where it
@@ -417,14 +478,15 @@ contains
     end function
 
     pure integer function token_length(text, i) result(n)
-        ! RETURN: the length of the run '[^\s{}\[\]=,:"#]*' beginning at the
-        !         0-based 'i' of 'text' -- 0 where 'i' is at or past its end.
+        ! RETURN: the length of the run '[^ \t{}\[\]=,:"#]*' beginning at the
+        !         0-based 'i' of 'text' -- 0 where 'i' is at or past its end. A
+        !         BLANK IS ' ' OR TAB, as the grammar says (2026-12-20).
         character(*), intent(in) :: text
         integer, intent(in)      :: i
         integer                  :: k
         k = i + 1
         do while( k <= len(text) )
-            if( space_f(text(k:k)) .or. index('{}[]=,:"#', text(k:k)) > 0 ) exit
+            if( text(k:k) == " " .or. text(k:k) == achar(9) .or. index('{}[]=,:"#', text(k:k)) > 0 ) exit
             k = k + 1
         end do
         n = max(0, k - 1 - i)
@@ -971,7 +1033,7 @@ contains
         character(:), allocatable   :: raw, after
         integer(int64)              :: i_value
         real(real64)                :: f_value
-        integer                     :: from, n, kind, cut, why
+        integer                     :: from, n, kind, cut, why, begin, last
 
         n   = token_length(p%text, p%i_col)
         raw = p%text(min(p%i_col, len(p%text)) + 1:min(p%i_col, len(p%text)) + n)
@@ -1009,14 +1071,14 @@ contains
         end if
         cut = index(raw, "//")
         if( cut > 0 ) raw = raw(:cut - 1)
+        begin = p%i_col
         call skip(p, len(raw))
 
         if( len(raw) == 0 ) then
-            if( in_list_f ) then
-                call add_fault(p, FAULT_SYNTAX, at, "expected a value, found '" // shown(peek(p, 0)) // "'")
-                return
-            end if
-            k = scalar(p, VALUE_NULL, at)                  ! an empty value is null
+            ! NO VALUE STANDS HERE, in a list or behind a key: an empty value
+            ! is no 'null' (python hwut_hocon, 2026-12-20).
+            call add_fault(p, FAULT_SYNTAX, at, "expected a value, found " // what_it_is(peek(p, 0)))
+            call skip_unquoted(p)
             return
         end if
         select case( raw )
@@ -1030,18 +1092,30 @@ contains
         ! nothing, each refused with its remedy.
         case( "yes" )
             call add_fault(p, FAULT_SYNTAX, at, "'yes' is no value here: write true")
+            call skip_unquoted(p)
         case( "no" )
             call add_fault(p, FAULT_SYNTAX, at, "'no' is no value here: write false")
+            call skip_unquoted(p)
         case( "nil", "none", "nihil" )
             call add_fault(p, FAULT_SYNTAX, at, "'" // raw // "' is no value here: write null")
+            call skip_unquoted(p)
         case default
             kind = number(raw, i_value, f_value, why)
             if( kind == NOT_A_TOKEN ) then
-                call add_fault(p, FAULT_SYNTAX, at, 'a string is written in double quotes: "' // raw // '"')
+                ! WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
+                call skip_unquoted(p)
+                last = p%i_col
+                do while( last > begin )
+                    if( p%text(last:last) /= " " .and. p%text(last:last) /= achar(9) ) exit
+                    last = last - 1
+                end do
+                call add_fault(p, FAULT_SYNTAX, at, 'a string is written in double quotes: "' &
+                                                    // p%text(begin + 1:last) // '"')
                 return
             end if
             if( kind == OUT_OF_RANGE ) then
                 call add_fault(p, FAULT_SYNTAX, at, range_message(raw, why))
+                call skip_unquoted(p)
                 return
             end if
             k = scalar(p, kind, at)
@@ -1071,7 +1145,7 @@ contains
         type(string), intent(in) :: path(:)
         integer                  :: j, m
         k = 0
-        do j = size(p%scope), 1, -1
+        do j = p%scope_n, 1, -1
             k = member_of(p, p%scope(j), path(1)%s)
             if( k /= 0 ) exit
         end do
@@ -1417,111 +1491,176 @@ contains
         if( overflow_f ) call d_fault(p, d, at, "the expression leaves the 64-bit signed integers " // RANGE_TEXT)
     end subroutine
 
-    recursive subroutine d_expression(p, d, value)
+    pure logical function mul_overflow_f(a, b)
+        ! RETURN: .true., 'a * b' leaves 64-bit signed.
+        integer(int64), intent(in) :: a, b
+        integer(int64)             :: lo
+        lo = -huge(a) - 1
+        mul_overflow_f = .false.
+        if( a > 0 ) then
+            if( b > 0 ) then
+                mul_overflow_f = a > huge(a) / b
+            else
+                mul_overflow_f = b < lo / a
+            end if
+        else if( a < 0 ) then
+            if( b > 0 ) then
+                mul_overflow_f = a < lo / b
+            else if( b < 0 ) then
+                mul_overflow_f = b < huge(a) / a
+            end if
+        end if
+    end function
+
+    subroutine d_expression(p, d, value)
         ! RETURN: nothing; 'value' a sum of terms (d%faulty_f where faulty).
+        !         THE EXPRESSION KEEPS ITS OWN STACK (python hwut_hocon, ruled
+        !         2026-12-20): one frame per rule the descent would call -- a
+        !         sum, a product, a sign, a bracket -- on the heap, so that
+        !         brackets nest as deep as memory allows. The order of the
+        !         steps, and so the fault said first, is the descent's.
         type(Parser), intent(inout)  :: p
         type(Derived), intent(inout) :: d
         integer(int64), intent(out)  :: value
-        integer(int64)               :: right
-        integer                      :: at
-        character                    :: sign
-        call d_term(p, d, value)
-        do while( .not. d%faulty_f )
-            call d_blank(d)
-            if( d%i >= len(d%text) ) return
-            sign = d%text(d%i + 1:d%i + 1)
-            if( sign /= "+" .and. sign /= "-" ) return
-            at  = d%i
-            d%i = d%i + 1
-            call d_term(p, d, right)
-            if( d%faulty_f ) return
-            if( sign == "+" ) then
-                call d_checked(p, d, at, (right > 0 .and. value > huge(value) - right) &
-                                         .or. (right < 0 .and. value < -huge(value) - 1 - right))
-                if( .not. d%faulty_f ) value = value + right
-            else
-                call d_checked(p, d, at, (right < 0 .and. value > huge(value) + right) &
-                                         .or. (right > 0 .and. value < -huge(value) - 1 + right))
-                if( .not. d%faulty_f ) value = value - right
-            end if
+        integer, allocatable         :: rule(:), phase(:), at(:)
+        character, allocatable       :: op(:)
+        integer(int64), allocatable  :: acc(:)
+        integer(int64)               :: v, lo
+        integer                      :: n, i0
+        character                    :: c, next
+        logical                      :: factor_f, product_f, goes_on_f
+        lo = -huge(v) - 1
+        allocate(rule(16), phase(16), at(16), op(16), acc(16))
+        n     = 0
+        v     = 0
+        value = 0
+        call d_push(D_SUM, " ", 0)
+        do while( n > 0 .and. .not. d%faulty_f )
+            factor_f = .false.
+            select case( rule(n) )
+            case( D_SUM, D_PRODUCT )
+                product_f = rule(n) == D_PRODUCT
+                if( phase(n) == 0 ) then
+                    phase(n) = 1
+                    if( .not. product_f ) then
+                        call d_push(D_PRODUCT, " ", 0)
+                        cycle
+                    end if
+                    factor_f = .true.
+                else
+                    if( phase(n) == 1 ) then
+                        acc(n) = v
+                    else if( product_f ) then
+                        call d_checked(p, d, at(n), mul_overflow_f(acc(n), v))
+                        if( d%faulty_f ) exit
+                        acc(n) = acc(n) * v
+                    else if( op(n) == "+" ) then
+                        call d_checked(p, d, at(n), (v > 0 .and. acc(n) > huge(v) - v) .or. (v < 0 .and. acc(n) < lo - v))
+                        if( d%faulty_f ) exit
+                        acc(n) = acc(n) + v
+                    else
+                        call d_checked(p, d, at(n), (v < 0 .and. acc(n) > huge(v) + v) .or. (v > 0 .and. acc(n) < lo + v))
+                        if( d%faulty_f ) exit
+                        acc(n) = acc(n) - v
+                    end if
+                    call d_blank(d)
+                    next = " "
+                    if( d%i < len(d%text) ) next = d%text(d%i + 1:d%i + 1)
+                    if( product_f ) then
+                        goes_on_f = next == "*"
+                    else
+                        goes_on_f = next == "+" .or. next == "-"
+                    end if
+                    if( .not. goes_on_f ) then
+                        v = acc(n)
+                        n = n - 1
+                        cycle
+                    end if
+                    at(n)    = d%i
+                    op(n)    = next
+                    d%i      = d%i + 1
+                    phase(n) = 2
+                    if( .not. product_f ) then
+                        call d_push(D_PRODUCT, " ", 0)
+                        cycle
+                    end if
+                    factor_f = .true.
+                end if
+            case( D_SIGN )
+                c  = op(n)
+                i0 = at(n)
+                n  = n - 1
+                if( c == "-" ) then
+                    call d_checked(p, d, i0, v == lo)
+                    if( d%faulty_f ) exit
+                    v = -v
+                end if
+            case default                           ! D_BRACKET: its sum ended
+                n = n - 1
+                call d_blank(d)
+                if( d%i >= len(d%text) ) then
+                    call d_fault(p, d, d%i, "'(' is not closed: ')' missing")
+                else if( d%text(d%i + 1:d%i + 1) /= ")" ) then
+                    call d_fault(p, d, d%i, "'(' is not closed: ')' missing")
+                else
+                    d%i = d%i + 1
+                end if
+            end select
+            if( .not. factor_f ) cycle
+            ! A FACTOR: '+' or '-' and a factor, '(' a sum ')', or a leaf.
+            do
+                call d_blank(d)
+                if( d%i >= len(d%text) ) then
+                    call d_unexpected(p, d)
+                    exit
+                end if
+                i0 = d%i
+                c  = d%text(i0 + 1:i0 + 1)
+                if( c == "+" .or. c == "-" ) then
+                    d%i = d%i + 1
+                    call d_push(D_SIGN, c, i0)
+                    cycle
+                end if
+                if( c == "(" ) then
+                    d%i = d%i + 1
+                    call d_push(D_BRACKET, " ", i0)
+                    call d_push(D_SUM, " ", 0)
+                    exit
+                end if
+                call d_leaf(p, d, i0, v)
+                exit
+            end do
         end do
+        value = v
+    contains
+        subroutine d_push(r, o, a)
+            ! RETURN: nothing; a fresh frame of rule 'r' on top.
+            integer, intent(in)   :: r, a
+            character, intent(in) :: o
+            if( n == size(rule) ) then
+                rule = [rule, rule]; phase = [phase, phase]; at = [at, at]; op = [op, op]; acc = [acc, acc]
+            end if
+            n = n + 1
+            rule(n) = r; phase(n) = 0; op(n) = o; at(n) = a; acc(n) = 0
+        end subroutine
     end subroutine
 
-    recursive subroutine d_term(p, d, value)
-        ! RETURN: nothing; 'value' a product of factors (d%faulty_f where
+    subroutine d_leaf(p, d, at, value)
+        ! RETURN: nothing; 'value' the factor at 'at' that is no sign and no
+        !         '(' -- a '{name}' or an integer literal (d%faulty_f where
         !         faulty).
         type(Parser), intent(inout)  :: p
         type(Derived), intent(inout) :: d
-        integer(int64), intent(out)  :: value
-        integer(int64)               :: right, lo
-        integer                      :: at
-        logical                      :: overflow_f
-        lo = -huge(value) - 1
-        call d_factor(p, d, value)
-        do while( .not. d%faulty_f )
-            call d_blank(d)
-            if( d%i >= len(d%text) ) return
-            if( d%text(d%i + 1:d%i + 1) /= "*" ) return
-            at  = d%i
-            d%i = d%i + 1
-            call d_factor(p, d, right)
-            if( d%faulty_f ) return
-            overflow_f = .false.
-            if( value > 0 ) then
-                if( right > 0 ) then
-                    overflow_f = value > huge(value) / right
-                else
-                    overflow_f = right < lo / value
-                end if
-            else if( value < 0 ) then
-                if( right > 0 ) then
-                    overflow_f = value < lo / right
-                else if( right < 0 ) then
-                    overflow_f = right < huge(value) / value
-                end if
-            end if
-            call d_checked(p, d, at, overflow_f)
-            if( .not. d%faulty_f ) value = value * right
-        end do
-    end subroutine
-
-    recursive subroutine d_factor(p, d, value)
-        ! RETURN: nothing; 'value' one factor (d%faulty_f where faulty).
-        type(Parser), intent(inout)  :: p
-        type(Derived), intent(inout) :: d
+        integer, intent(in)          :: at
         integer(int64), intent(out)  :: value
         type(string), allocatable    :: path(:)
         character(:), allocatable    :: name, raw
         character                    :: c
-        integer                      :: at, next, node, kind, why, e
+        integer                      :: next, node, kind, why, e
         real(real64)                 :: f_value
         value = 0
-        call d_blank(d)
-        if( d%i >= len(d%text) ) then
-            call d_unexpected(p, d)
-            return
-        end if
-        at = d%i
-        c  = d%text(at + 1:at + 1)
-        if( c == "+" .or. c == "-" ) then
-            d%i = d%i + 1
-            call d_factor(p, d, value)
-            if( d%faulty_f .or. c == "+" ) return
-            call d_checked(p, d, at, value == -huge(value) - 1)
-            if( .not. d%faulty_f ) value = -value
-        else if( c == "(" ) then
-            d%i = d%i + 1
-            call d_expression(p, d, value)
-            if( d%faulty_f ) return
-            call d_blank(d)
-            if( d%i >= len(d%text) ) then
-                call d_fault(p, d, d%i, "'(' is not closed: ')' missing")
-            else if( d%text(d%i + 1:d%i + 1) /= ")" ) then
-                call d_fault(p, d, d%i, "'(' is not closed: ')' missing")
-            else
-                d%i = d%i + 1
-            end if
-        else if( c == "{" ) then
+        c     = d%text(at + 1:at + 1)
+        if( c == "{" ) then
             if( .not. name_at(p, d%text, at, .true., d%base, d%at, name, path, next) ) then
                 d%i = next
                 d%faulty_f = .true.
@@ -1558,70 +1697,50 @@ contains
         end if
     end subroutine
 
-    recursive integer function parse_list(p, at) result(k)
-        ! RETURN: the position of the list of the items up to ']'.
-        type(Parser), intent(inout) :: p
-        type(Position), intent(in)  :: at
-        integer                     :: item, line, column
-        character                   :: c
-        character(:), allocatable   :: found
-        k = new_node(p, LIST_NODE, at)
-        do
-            call skip_blank(p)
-            if( at_end(p) ) then
-                call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing")
-                exit
-            end if
-            c = peek(p, 0)
-            if( c == "]" ) then
-                call skip(p, 1)
-                exit
-            else if( c == "," ) then
-                call skip(p, 1)
-            else if( c == "}" ) then
-                ! A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' forgotten.
-                call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing before '}'")
-                exit
-            else
-                line   = p%i_line
-                column = p%i_col
-                item   = parse_value(p, .true.)
-                if( item > 0 ) then
-                    p%document%node(k)%child = [p%document%node(k)%child, item]
-                    if( .not. at_end(p) ) then
-                        found = rest_of_line_free(p, "]")
-                        if( len(found) > 0 .and. found /= "}" ) then
-                            call separator_fault(p, "an item", found)
-                            call skip_space(p)
-                        end if
-                    end if
-                else if( p%i_line == line .and. p%i_col == column ) then
-                    call skip(p, 1)           ! NOTHING CONSUMED: step over what was refused
-                end if
-            end if
-        end do
-    end function
+    ! THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+    ! 'stack' instead of recursion ... so that I would not rely on the call
+    ! stack size"): one frame per object or list being read, on the heap. A
+    ! value that opens one pushes its frame; the frame below waits -- a body
+    ! with its entry, a list with its item -- and takes what it reads.
 
-    recursive integer function parse_value(p, in_list_f) result(k)
-        ! RETURN: the position of the value here -- a scalar, a list or an
-        !         object; 0, nothing usable stands here (fault recorded).
-        !         'in_list_f': an empty value is a fault, not null.
+    subroutine scope_push(p, k)
+        ! RETURN: nothing; the object 'k' is the innermost of the scope.
         type(Parser), intent(inout) :: p
-        logical, intent(in)         :: in_list_f
-        type(Position)              :: at
-        character(:), allocatable   :: value
-        character                   :: c
-        logical                     :: ok_f
+        integer, intent(in)         :: k
+        integer, allocatable        :: wider(:)
+        if( p%scope_n == size(p%scope) ) then
+            allocate(wider(max(16, 2 * size(p%scope))))
+            wider(1:p%scope_n) = p%scope(1:p%scope_n)
+            call move_alloc(wider, p%scope)
+        end if
+        p%scope_n = p%scope_n + 1
+        p%scope(p%scope_n) = k
+    end subroutine
+
+    integer function value_begin(p, in_list_f, k, at) result(step)
+        ! RETURN: STEP_READ, 'k' the position of the value here -- a scalar
+        !         -- or 0, nothing usable stands here (fault recorded);
+        !         STEP_OBJECT or STEP_LIST, a '{' or '[' opens one,
+        !         stepped over: the caller pushes its frame. 'at' is where the
+        !         value begins; 'in_list_f': an empty value is a fault.
+        type(Parser), intent(inout)  :: p
+        logical, intent(in)          :: in_list_f
+        integer, intent(out)         :: k
+        type(Position), intent(out)  :: at
+        character(:), allocatable    :: value
+        character                    :: c
+        logical                      :: ok_f
         call skip_space(p)
-        at = here(p)
-        c  = peek(p, 0)
-        k  = 0
+        at   = here(p)
+        c    = peek(p, 0)
+        k    = 0
+        step = STEP_READ
         if( c == "{" ) then
             call skip(p, 1)
-            k = parse_body(p, "}")
+            step = STEP_OBJECT
         else if( c == "[" ) then
             call skip(p, 1)
-            k = parse_list(p, at)
+            step = STEP_LIST
         else if( c == '"' ) then
             if( peek(p, 1) == '"' .and. peek(p, 2) == '"' ) then
                 ok_f = parse_triple_quoted(p, value)
@@ -1644,17 +1763,45 @@ contains
         end if
     end function
 
-    recursive subroutine parse_entry(p, object)
-        ! RETURN: nothing; one 'key: value' pair read into the object at
-        !         position 'object', or a fault was recorded and the parse
-        !         recovers at the next line.
+    subroutine after_item(p, list, item, line, column)
+        ! RETURN: nothing; the item read ('item', 0: none) entered the list
+        !         'list', and what follows it on its line checked -- the item
+        !         began at 'line' and 'column'.
         type(Parser), intent(inout) :: p
-        integer, intent(in)         :: object
-        type(Position)              :: key_position, at
-        character(:), allocatable   :: key, written
-        character                   :: c
-        integer                     :: key_col, j, stop_at
-        logical                     :: quoted_f
+        integer, intent(in)         :: list, item, line, column
+        character(:), allocatable   :: found
+        if( item > 0 ) then
+            p%document%node(list)%child = [p%document%node(list)%child, item]
+            if( .not. at_end(p) ) then
+                found = rest_of_line_free(p, "]")
+                if( len(found) > 0 .and. found /= "}" ) then
+                    call separator_fault(p, "an item", found)
+                    ! THE JUNK IS ONE FAULT: stepped over to the next ',',
+                    ! closer or line end (python hwut_hocon, 2026-12-20).
+                    p%i_col = blank_end(p%text, p%i_col)
+                    call skip_unquoted(p)
+                end if
+            end if
+        else if( p%i_line == line .and. p%i_col == column ) then
+            call skip(p, 1)           ! NOTHING CONSUMED: step over what was refused
+        end if
+    end subroutine
+
+    integer function entry_begin(p, object, w) result(step)
+        ! RETURN: ENTRY_DONE, the entry is done -- a fault recorded and the
+        !         parse recovers at the next line; else what it waits for,
+        !         'w' its state for 'entry_end': its value (ENTRY_VALUE,
+        !         ENTRY_PRIVATE_VALUE: the cursor before it) or a body read
+        !         into 'w%into' (ENTRY_INTO: the cursor behind its '{').
+        type(Parser), intent(inout)   :: p
+        integer, intent(in)           :: object
+        type(EntryWait), intent(out)  :: w
+        type(Position)                :: key_position, at
+        character(:), allocatable     :: key, written
+        character                     :: c
+        integer                       :: key_col, j, stop_at
+        logical                       :: quoted_f
+        step         = ENTRY_DONE
         key_position = here(p)
         quoted_f     = peek(p, 0) == '"'
         key_col      = p%i_col
@@ -1691,9 +1838,9 @@ contains
                 return
             end if
             call skip_space(p)
-            call entry_path(p, object, key, key_position, quoted_f)
+            step = entry_path_begin(p, object, key, key_position, quoted_f, w)
         else if( c == "{" ) then
-            call entry_path(p, object, key, key_position, quoted_f)
+            step = entry_path_begin(p, object, key, key_position, quoted_f, w)
         else if( c == "+" .and. peek(p, 1) == "=" ) then
             call add_fault(p, FAULT_REFUSED, at, "'+=' does not exist here")
             call skip_entry(p, "}")
@@ -1712,7 +1859,259 @@ contains
             call add_fault(p, FAULT_SYNTAX, at, "expected ':' or '{' after key '" // key // "'")
             call skip_entry(p, "}")
         end if
+    end function
+
+    integer function entry_path_begin(p, object, key, key_position, quoted_f, w) result(step)
+        ! RETURN: as 'entry_begin', for the member the key states -- A DOT IN
+        !         A BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in
+        !         quotes is one key, dots and all. The objects of the path
+        !         stand in the scope until 'entry_end'.
+        type(Parser), intent(inout)   :: p
+        integer, intent(in)           :: object
+        character(*), intent(in)      :: key
+        type(Position), intent(in)    :: key_position
+        logical, intent(in)           :: quoted_f
+        type(EntryWait), intent(out)  :: w
+        type(string), allocatable     :: path(:)
+        integer                       :: b, child, m, standing
+        step = ENTRY_DONE
+        if( quoted_f .or. index(key, ".") == 0 ) then
+            allocate(path(1))
+            path(1)%s = key
+        else
+            path = split_dots(key)
+        end if
+        do m = 1, size(path)
+            if( len(path(m)%s) == 0 ) then
+                call add_fault(p, FAULT_SYNTAX, key_position, "'" // key // "' is no path: a name is missing beside a dot")
+                call skip_entry(p, "}")
+                return
+            end if
+        end do
+        b        = object
+        w%pushed = 0
+        do m = 1, size(path) - 1
+            child = member_object(p, b, path(m)%s, quoted_f, key, key_position)
+            if( child == 0 ) then
+                call skip_entry(p, "}")
+                p%scope_n = p%scope_n - w%pushed
+                return
+            end if
+            call scope_push(p, child)
+            w%pushed = w%pushed + 1
+            b        = child
+        end do
+        w%key          = key
+        w%name         = path(size(path))%s
+        w%key_position = key_position
+        w%object       = b
+        w%standing     = 0
+        w%into         = 0
+        if( w%name == "private" .and. len(w%name) == 7 .and. .not. quoted_f ) then
+            ! THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+            ! expressions below, part of no result.
+            if( peek(p, 0) == "{" ) then
+                w%into = private_of(p, b, key_position)
+                call skip(p, 1)
+                step = ENTRY_INTO
+            else
+                step = ENTRY_PRIVATE_VALUE
+            end if
+            return
+        end if
+        standing = p%document%get(b, w%name)
+        if( peek(p, 0) == "{" .and. standing /= 0 ) then
+            if( p%document%node(standing)%kind == OBJECT_NODE ) then
+                ! FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+                call skip(p, 1)
+                w%into = standing
+                step   = ENTRY_INTO
+                return
+            end if
+        end if
+        w%standing = standing
+        step       = ENTRY_VALUE
+    end function
+
+    subroutine entry_end(p, step, w, node)
+        ! RETURN: nothing; what the entry waited for is entered -- 'node' its
+        !         value (0: the value parser recorded a fault and recovered)
+        !         -- and the objects of its path leave the scope.
+        type(Parser), intent(inout)   :: p
+        integer, intent(in)           :: step, node
+        type(EntryWait), intent(in)   :: w
+        if( step == ENTRY_PRIVATE_VALUE ) then
+            call add_fault(p, FAULT_SYNTAX, w%key_position, "'private' holds the keys that templates and " &
+                           // "expressions name; it is written 'private { ... }'")
+        else if( step == ENTRY_VALUE .and. node /= 0 ) then
+            if( w%standing /= 0 ) then
+                call add_fault(p, FAULT_SYNTAX, w%key_position, "duplicate key '" // w%key &
+                                                                // "'; the first stands, this one is refused")
+            else
+                p%document%node(node)%key          = w%name
+                p%document%node(node)%key_position = w%key_position
+                p%document%node(w%object)%child    = [p%document%node(w%object)%child, node]
+            end if
+        end if
+        p%scope_n = p%scope_n - w%pushed
     end subroutine
+
+    subroutine after_entry(p, line_before)
+        ! RETURN: nothing; what follows an entry on its line is checked --
+        !         the entry began on 'line_before'.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: line_before
+        character(:), allocatable   :: found
+        if( (p%i_col == 0 .and. p%i_line > line_before) .or. at_end(p) ) return
+        ! A '}' BEHIND A VALUE is no separator's business: it closes this
+        ! object, or the body says "unmatched '}'" itself.
+        found = rest_of_line_free(p, "}")
+        if( len(found) > 0 ) then
+            call separator_fault(p, "a value", found)
+            call skip_entry(p, "}")
+        end if
+    end subroutine
+
+    integer function parse_document(p) result(root)
+        ! RETURN: the position of the document -- the object of every entry
+        !         up to the text's end.
+        type(Parser), intent(inout)  :: p
+        type(Frame), allocatable     :: stack(:), wider(:)
+        type(EntryWait)              :: w
+        type(Position)               :: at
+        integer                      :: n, done, node, step, value_step
+        logical                      :: ended_f, ends_f
+        character                    :: c
+        allocate(stack(16))
+        n       = 0
+        done    = 0
+        ended_f = .false.
+        call frame_push(.true., new_node(p, OBJECT_NODE, here(p)), NONE)
+        do
+            ends_f     = .false.
+            value_step = STEP_READ
+            if( stack(n)%body_f ) then
+                if( ended_f ) then
+                    ended_f = .false.
+                    call entry_end(p, stack(n)%step, stack(n)%w, done)
+                    stack(n)%step = ENTRY_DONE
+                    call after_entry(p, stack(n)%line)
+                end if
+                do
+                    call skip_blank(p)
+                    if( at_end(p) ) then
+                        if( stack(n)%terminator /= NONE ) &
+                            call add_fault(p, FAULT_SYNTAX, here(p), "unterminated object: '" // stack(n)%terminator &
+                                                                     // "' missing")
+                        ends_f = .true.
+                        exit
+                    end if
+                    c = peek(p, 0)
+                    if( stack(n)%terminator /= NONE .and. c == stack(n)%terminator ) then
+                        call skip(p, 1)
+                        ends_f = .true.
+                        exit
+                    end if
+                    if( c == "}" ) then
+                        call add_fault(p, FAULT_SYNTAX, here(p), "unmatched '}'")
+                        call skip(p, 1)
+                        cycle
+                    end if
+                    stack(n)%line = p%i_line
+                    step = entry_begin(p, stack(n)%node, w)
+                    if( step == ENTRY_DONE ) then
+                        call after_entry(p, stack(n)%line)
+                        cycle
+                    end if
+                    if( step == ENTRY_INTO ) then
+                        stack(n)%step = step
+                        stack(n)%w    = w
+                        call frame_push(.true., w%into, "}")
+                        exit
+                    end if
+                    value_step = value_begin(p, .false., node, at)
+                    if( value_step == STEP_READ ) then
+                        call entry_end(p, step, w, node)
+                        call after_entry(p, stack(n)%line)
+                        cycle
+                    end if
+                    stack(n)%step = step
+                    stack(n)%w    = w
+                    exit
+                end do
+            else
+                if( ended_f ) then
+                    ended_f = .false.
+                    call after_item(p, stack(n)%node, done, stack(n)%line, stack(n)%column)
+                end if
+                do
+                    call skip_blank(p)
+                    if( at_end(p) ) then
+                        call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing")
+                        ends_f = .true.
+                        exit
+                    end if
+                    c = peek(p, 0)
+                    if( c == "]" ) then
+                        call skip(p, 1)
+                        ends_f = .true.
+                        exit
+                    else if( c == "," ) then
+                        call skip(p, 1)
+                        cycle
+                    else if( c == "}" ) then
+                        ! A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' forgotten.
+                        call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing before '}'")
+                        ends_f = .true.
+                        exit
+                    end if
+                    stack(n)%line   = p%i_line
+                    stack(n)%column = p%i_col
+                    value_step = value_begin(p, .true., node, at)
+                    if( value_step == STEP_READ ) then
+                        call after_item(p, stack(n)%node, node, stack(n)%line, stack(n)%column)
+                        cycle
+                    end if
+                    exit
+                end do
+            end if
+            if( ends_f ) then
+                ! THE FRAME ENDS: what it read goes to the frame below.
+                done = stack(n)%node
+                if( stack(n)%body_f ) p%scope_n = p%scope_n - 1
+                n = n - 1
+                if( n == 0 ) exit
+                ended_f = .true.
+            else if( value_step == STEP_OBJECT ) then
+                ! THE VALUE OPENS AN OBJECT OR A LIST: its frame goes on top.
+                call frame_push(.true., new_node(p, OBJECT_NODE, here(p)), "}")
+            else if( value_step == STEP_LIST ) then
+                call frame_push(.false., new_node(p, LIST_NODE, at), NONE)
+            end if
+        end do
+        root = done
+    contains
+        subroutine frame_push(body_f, k, terminator)
+            ! RETURN: nothing; a frame reading the node 'k' on top.
+            logical, intent(in)   :: body_f
+            integer, intent(in)   :: k
+            character, intent(in) :: terminator
+            integer               :: i
+            if( n == size(stack) ) then
+                allocate(wider(2 * size(stack)))
+                do i = 1, n
+                    wider(i) = stack(i)
+                end do
+                call move_alloc(wider, stack)
+            end if
+            n = n + 1
+            stack(n)%body_f     = body_f
+            stack(n)%node       = k
+            stack(n)%terminator = terminator
+            stack(n)%step       = ENTRY_DONE
+            if( body_f ) call scope_push(p, k)
+        end subroutine
+    end function
 
     logical function value_missing_f(text, i)
         ! RETURN: .true., nothing but blanks, a comment, or a ',', '}' or ']'
@@ -1727,46 +2126,6 @@ contains
         if( index(",}]", text(k + 1:k + 1)) > 0 .or. comment_at(text, k) ) return
         value_missing_f = .false.
     end function
-
-    recursive subroutine entry_path(p, object, key, key_position, quoted_f)
-        ! RETURN: nothing; the member the key states was read into the object
-        !         'object' -- A DOT IN A BARE KEY IS A PATH, as in HOCON
-        !         (intend/61 o-10); a key in quotes is one key, dots and all.
-        type(Parser), intent(inout)  :: p
-        integer, intent(in)          :: object
-        character(*), intent(in)     :: key
-        type(Position), intent(in)   :: key_position
-        logical, intent(in)          :: quoted_f
-        type(string), allocatable    :: path(:)
-        integer                      :: b, child, m, pushed
-        if( quoted_f .or. index(key, ".") == 0 ) then
-            allocate(path(1))
-            path(1)%s = key
-        else
-            path = split_dots(key)
-        end if
-        do m = 1, size(path)
-            if( len(path(m)%s) == 0 ) then
-                call add_fault(p, FAULT_SYNTAX, key_position, "'" // key // "' is no path: a name is missing beside a dot")
-                call skip_entry(p, "}")
-                return
-            end if
-        end do
-        b      = object
-        pushed = 0
-        do m = 1, size(path) - 1
-            child = member_object(p, b, path(m)%s, quoted_f, key, key_position)
-            if( child == 0 ) then
-                call skip_entry(p, "}")
-                exit
-            end if
-            p%scope = [p%scope, child]
-            pushed  = pushed + 1
-            b       = child
-        end do
-        if( m == size(path) ) call final_member(p, b, path(m)%s, key, key_position, quoted_f)
-        p%scope = p%scope(:size(p%scope) - pushed)
-    end subroutine
 
     pure function split_dots(key) result(path)
         ! RETURN: the names of 'key', cut at every dot.
@@ -1822,104 +2181,6 @@ contains
         end if
     end function
 
-    recursive subroutine final_member(p, object, name, key, key_position, quoted_f)
-        ! RETURN: nothing; the member 'name' of 'object' was read: the private
-        !         block, further members of an object that stands, or the
-        !         value of a new key.
-        type(Parser), intent(inout) :: p
-        integer, intent(in)         :: object
-        character(*), intent(in)    :: name, key
-        type(Position), intent(in)  :: key_position
-        logical, intent(in)         :: quoted_f
-        integer                     :: node, standing, own
-        if( name == "private" .and. len(name) == 7 .and. .not. quoted_f ) then
-            ! THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
-            ! expressions below, part of no result.
-            if( peek(p, 0) == "{" ) then
-                own = private_of(p, object, key_position)
-                call skip(p, 1)
-                call parse_body_into(p, "}", own)
-            else
-                node = parse_value(p, .false.)
-                call add_fault(p, FAULT_SYNTAX, key_position, "'private' holds the keys that templates and " &
-                               // "expressions name; it is written 'private { ... }'")
-            end if
-            return
-        end if
-        standing = p%document%get(object, name)
-        if( peek(p, 0) == "{" .and. standing /= 0 ) then
-            if( p%document%node(standing)%kind == OBJECT_NODE ) then
-                ! FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-                call skip(p, 1)
-                call parse_body_into(p, "}", standing)
-                return
-            end if
-        end if
-        ! The value parser recovers by itself; a second skip would eat a line.
-        node = parse_value(p, .false.)
-        if( node == 0 ) return
-        if( standing /= 0 ) then
-            call add_fault(p, FAULT_SYNTAX, key_position, "duplicate key '" // key &
-                                                          // "'; the first stands, this one is refused")
-            return
-        end if
-        p%document%node(node)%key          = name
-        p%document%node(node)%key_position = key_position
-        p%document%node(object)%child      = [p%document%node(object)%child, node]
-    end subroutine
-
-    recursive integer function parse_body(p, terminator) result(k)
-        ! RETURN: the position of a new object of the entries up to
-        !         'terminator' -- '}', or NONE for the end of the text.
-        type(Parser), intent(inout) :: p
-        character, intent(in)       :: terminator
-        k = new_node(p, OBJECT_NODE, here(p))
-        call parse_body_into(p, terminator, k)
-    end function
-
-    recursive subroutine parse_body_into(p, terminator, into)
-        ! RETURN: nothing; the entries up to 'terminator' were read into the
-        !         object 'into' -- a new one, or one that stands: the body
-        !         then DESCRIBES FURTHER MEMBERS of it (intend/61 o-10, ruled
-        !         2026-12-19).
-        type(Parser), intent(inout) :: p
-        character, intent(in)       :: terminator
-        integer, intent(in)         :: into
-        character                   :: c
-        character(:), allocatable   :: found
-        integer                     :: line_before
-        p%scope = [p%scope, into]
-        do
-            call skip_blank(p)
-            if( at_end(p) ) then
-                if( terminator /= NONE ) &
-                    call add_fault(p, FAULT_SYNTAX, here(p), "unterminated object: '" // terminator // "' missing")
-                exit
-            end if
-            c = peek(p, 0)
-            if( terminator /= NONE .and. c == terminator ) then
-                call skip(p, 1)
-                exit
-            end if
-            if( c == "}" ) then
-                call add_fault(p, FAULT_SYNTAX, here(p), "unmatched '}'")
-                call skip(p, 1)
-            else
-                line_before = p%i_line
-                call parse_entry(p, into)
-                if( (p%i_col == 0 .and. p%i_line > line_before) .or. at_end(p) ) cycle
-                ! A '}' BEHIND A VALUE is no separator's business: it closes
-                ! this object, or the body says "unmatched '}'" itself.
-                found = rest_of_line_free(p, "}")
-                if( len(found) > 0 ) then
-                    call separator_fault(p, "a value", found)
-                    call skip_entry(p, "}")
-                end if
-            end if
-        end do
-        p%scope = p%scope(:size(p%scope) - 1)
-    end subroutine
-
     function rest_of_line_free(p, closer) result(found)
         ! RETURN: '', what follows a value on its line is a ',', the line's
         !         end, a comment, or 'closer'; else the character standing
@@ -1966,14 +2227,22 @@ contains
         p%line_n    = size(line_list)
         p%file      = file
         p%text      = ""
-        if( p%line_n > 0 ) p%text = line_list(1)%text
+        ! A BYTE ORDER MARK before the first line's text is no part of it
+        ! (python hwut_hocon, ruled 2026-12-20).
+        if( p%line_n > 0 ) then
+            if( len(p%line_list(1)%text) >= 3 ) then
+                if( p%line_list(1)%text(1:3) == achar(239) // achar(187) // achar(191) ) &
+                    p%line_list(1)%text = p%line_list(1)%text(4:)
+            end if
+            p%text = p%line_list(1)%text
+        end if
         n = 0
         do i = 1, p%line_n
             n = n + len(line_list(i)%text) + 1
         end do
         p%step_max = 16 * n + 64
-        allocate(p%document%node(16), p%fault(8), p%scope(0))
-        p%document%root = parse_body(p, NONE)
+        allocate(p%document%node(16), p%fault(8), p%scope(16))
+        p%document%root = parse_document(p)
         document   = p%document
         fault_list = p%fault(1:p%fault_n)
         if( present(hung) ) hung = p%hung_f
