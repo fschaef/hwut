@@ -73,15 +73,15 @@ def launch_detail_of(command):
     """
     RETURN: str, why the command cannot be called, where the reason is
                  one a file can show: 'not executable: no x bit, and
-                 no language calls an interpreter for it'
+                 it is started as it stands'
             None, where the command is a bare name or the file does
                  not stand -- the caller says 'not found'.
     """
     if os.sep not in str(command): return None
     if not os.path.isfile(command): return None
     if os.access(command, os.X_OK): return None
-    return ("not executable: no x bit, and no language calls an "
-            "interpreter for it")
+    #  ONLY A FILE MARKED 'executable' IS STARTED SO (exploration R-110).
+    return "not executable: no x bit, and it is started as it stands"
 
 
 def signal_name_of(record):

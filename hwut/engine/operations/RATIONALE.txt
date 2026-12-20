@@ -243,3 +243,23 @@ GRAVEYARD - Refusing, without a known language, naming 'language' or
             every user's tree would have to state its languages.
           - A default language table of hwut's own where the root
             states none: contradicts exploration R-73.
+
+
+O-41  O-40 STRUCK: hwut READS NO '#!' LINE                         (2026-12-20)
+PROBLEM   O-40 let hwut start a program of no known language by the
+          interpreter its '#!' line names, on Windows. The line names a
+          POSIX path ('/bin/bash') or asks 'env' for a name ('python3')
+          that a Windows may not hold: hwut guessed from the last word.
+          A configuration that states the interpreter says it plainly.
+DECISION  RULED 2026-12-20 (intend/59 N-16, "(a) is the only rational
+          choice, whatever it costs"): 'shebang_argv' is gone. How a test
+          starts is the configuration's word alone (exploration R-110):
+          an interpreter from 'language' or 'language-setup', a 'build',
+          or 'executable: true' under 'apps' -- then the file is started
+          as it stands. One rule on every system: a tree green on Linux
+          does not lean on a line Windows ignores.
+COST      Every root names its languages; a fixture through
+          'fixture_root' gets '.sh' and '.py'. A tree that relied on
+          '#!' alone now meets a refusal naming the remedy.
+GRAVEYARD - Keeping O-40 (reading '#!' on Windows only): an OS branch,
+            and a guess where the configuration can say it.

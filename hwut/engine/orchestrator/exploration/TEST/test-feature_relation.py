@@ -43,6 +43,7 @@ import tempfile
 import config                                                    # noqa F401
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.support.test_writing.python import fixture_root     # noqa E402
 from hwut.engine.bookkeeper.api import Bookkeeper               # noqa E402
 from hwut.engine.orchestrator.exploration import reader         # noqa E402
 from   hwut.engine.orchestrator.exploration.feature_relation \
@@ -112,7 +113,7 @@ def _tree(root):
     """RETURN: None. A tree of four TEST directories below 'root' -- one
     whose tests link nothing -- a feature file of the past beside one,
     and the book verdicts written by the bookkeeper."""
-    _write(root, "HWUT_ROOT/setup.conf", "hwut {\n}\n")
+    fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"))
     _write(root, "engine/compare/core/TEST/hwut-features.conf",
            'features {\n  childs { line-pairing { } }\n}\n')
     _test(root, "engine/compare/core/TEST/test-pair.sh",
@@ -171,7 +172,7 @@ def test_names():
     """RETURN: None. Prints how '$<name>' resolves down the confs."""
     root = tempfile.mkdtemp(prefix="hwut-features-")
     try:
-        _write(root, "HWUT_ROOT/setup.conf", "hwut {\n}\n")
+        fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"))
         _write(root, "demo/hwut.conf",
                'hwut {\n    features { names: { p: "demo.rust", '
                'q: "game" } }\n}\n')

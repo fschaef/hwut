@@ -76,6 +76,7 @@ face() {                # <args...> -- status, stdout, stderr
                      | sed -E 's/wall [0-9.]+s/wall <t>s/;
                                s/\(digest: [A-Za-z0-9_-]+\)/(digest: <tag>)/;
                                s/^(  RESOLVED   [^ ]+ -> ).*/\1<path>/;
+                               /^  RESOLVED +-> /d;
                                /^ +-> /d' \
                      | sed 's/^/    /'; echo "}"
     if [ -s err.txt ]; then

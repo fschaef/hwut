@@ -25,7 +25,7 @@ from   .core                      import (Supply, scratch_dir_of,
                                           read_all,
                                           read_all_timed)
 from   .provider                  import I_ExecuteProvider
-from   ..configuration            import caps_of
+from   ..configuration            import caps_of, E_SourceKind
 from   .containment               import token_of, detail_of
 
 
@@ -114,7 +114,16 @@ class StageExecute(I_ExecuteProvider):
             #  that stands, callable, and still cannot start (its '#!'
             #  interpreter absent). A file that does not stand was never
             #  made -- the test's.
-            if self.detail is None and (os.sep not in str(argv[0])
+            #  AN INTERPRETER THE CONFIGURATION NAMES (exploration R-110)
+            #  and the platform lacks is the platform's, by name or path.
+            #  Not an 'execute' command: its first word is the test's.
+            interpreter   = getattr(self.configuration, "interpreter", None)
+            interpreted_f = getattr(self.configuration, "source_kind",
+                                    None) is E_SourceKind.INTERPRETED \
+                            and bool(interpreter) \
+                            and str(argv[0]) == str(interpreter[0])
+            if self.detail is None and (interpreted_f
+                                        or os.sep not in str(argv[0])
                                         or os.path.isfile(argv[0])):
                 self.detail = "'%s' cannot be called here" \
                               % _wanted_program(argv[0])

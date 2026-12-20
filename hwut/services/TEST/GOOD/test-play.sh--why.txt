@@ -2,8 +2,8 @@ STATUS: 3
 STDOUT {
     
     EXPLAIN  test-wrong.sh, choice None
-      REQUEST    ['<work>/suite/TEST/test-wrong.sh']
-      RESOLVED   <work>/suite/TEST/test-wrong.sh -> <path>
+      REQUEST    ['bash', 'test-wrong.sh']
+      RESOLVED   bash -> <path>
       CWD        <work>/suite/TEST
       call[0]    containment fail-completed   exit 3   wall <t>s
       REPORT     ok

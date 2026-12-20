@@ -216,16 +216,19 @@ PYPE
         echo "== the file"
         cat p.txt ;;
     not-executable)
-        printf '#! /usr/bin/env python3\n# @hwut { choices: ["x"] }\nprint("hi")\nprint("<hwut-end>")\n' \
-            > test-n.py
-        chmod +x test-n.py
+        #  STARTED AS IT STANDS, marked so under 'apps' (exploration
+        #  R-110): without its x bit it cannot start -- the test's fault.
+        printf '#! /bin/sh\necho hi\necho "<hwut-end>"\n' > test-n
+        printf 'hwut { apps { "test-n" { choices: ["x"]\n                       executable: true } } }\n' \
+            > hwut.conf
+        chmod +x test-n
         record
-        "$BIN/hwut.accept" --whole test-n.py > /dev/null 2>&1
-        chmod -x test-n.py
+        "$BIN/hwut.accept" --whole test-n > /dev/null 2>&1
+        chmod -x test-n
         echo "== hwut.run"
         "$BIN/hwut.run" --no-colour 2>&1 | grep "launch failed"
         echo "== hwut.play"
-        "$BIN/hwut.play" test-n.py x --plain 2>&1 | grep "RESOLVED" | shown ;;
+        "$BIN/hwut.play" test-n x --plain 2>&1 | grep "RESOLVED" | shown ;;
     stability-names)
         page test-f.sh 'choices: ["x"]' \
              'N=$(cat "$(dirname "$0")/n" 2>/dev/null || echo 0)' \

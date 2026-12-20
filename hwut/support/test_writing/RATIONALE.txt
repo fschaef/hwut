@@ -218,21 +218,3 @@ GRAVEYARD '=' beside ':' for a time: two languages meanwhile. A dot as a
           literal character: diverges from HOCON. A second statement of
           a member overwriting the first (HOCON): cooking. 'placeholders'
           for the private block, 'mine': see T-5.
-
-
-T-8   "include" IN QUOTES IS A KEY; THE BARE WORD IS REFUSED   (2026-12-20)
-PROBLEM   'include' was refused in every spelling, '"include": 1'
-          included. HOCON reads only the BARE word as a statement; in
-          quotes it is a key like any other. A JSON or TOML document
-          with that key had no HWUCON spelling ('hwucon.from.<name>'
-          needed '--key include=<name>').
-DECISION  Ruled 2026-12-20: "include is a key; but to avoid confusion,
-          I would only allow it in quotes". '"include"' in quotes is a
-          key; the bare word is REFUSED with a message that names the
-          remedy: "'include' is not supported: a specification refers
-          to nothing outside its file; a key of that name carries
-          quotes: \"include\"". Writers quote it ('key_text').
-          MEASURED: python TEST 'refused'; every port 21 of 21.
-COST      None for a text that was clean: no clean text held the key.
-GRAVEYARD The bare word as a key too: a reader who knows HOCON would
-          read a statement where HWUCON reads a key.

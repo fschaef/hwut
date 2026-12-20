@@ -985,3 +985,12 @@ a change is meant only to mark paths '((://...))', every moved GOOD line
 is compared mechanically with the marker stripped: 64 lines in 23 files
 were equal to the old ones, nothing else moved. Any line that differs
 after the strip is a defect, not a re-record.
+
+A FIXTURE'S ROOT GOES THROUGH 'fixture_root', OR IT KNOWS NO LANGUAGE
+(2026-12-20, exploration R-110). Since hwut reads no '#!' line, a test
+starts only by a language the root names. Two pages wrote their root as
+plain text ('hwut {\n}\n'), bypassing 'fixture_root' (V-20): every test
+in their trees was refused, "no interpreter for ...", and the pages
+showed it as missing links and missing applications, not as a refusal.
+A page that builds a tree writes its root conf through 'fixture_root';
+a page that names its own 'language-setup' names every language it uses.

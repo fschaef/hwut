@@ -18,7 +18,9 @@ determinism law, O-30).
         | python3 -m hwut.support.test_writing.python.fixture_root \\
                   tree/HWUT_ROOT/setup.conf
 
-The block goes LAST into the FIRST 'hwut {' block of the text. A text without one
+The block goes LAST into the FIRST 'hwut {' block of the text, and with
+it, where the page states none, a 'language-setup' naming '.sh' (bash)
+and '.py' (python3): hwut reads no '#!' line (exploration R-110). A text without one
 is written as it stands: a page that writes a broken or an empty root
 conf means it.
 ______________________________________________________________________________
@@ -34,6 +36,15 @@ GET_DATA_TEXT = ("    get_data { revision:             \"%s\"\n"
                  "               local_changes_detect: \"\"\n"
                  "               local_changes_hint:   \"commit\" }\n"
                  % FIXTURE_REVISION)
+
+#  HOW A FIXTURE'S TESTS START (exploration R-110): hwut reads no '#!'
+#  line, so a root names its languages. A page that states its own
+#  'language-setup' keeps it; every other fixture gets this one.
+LANGUAGE_TEXT = ("    language-setup { bash   { extensions: [\".sh\"] }\n"
+                 "                     python { extensions:  [\".py\"]\n"
+                 "                              interpreter: \"python3\" } }\n")
+
+_LANGUAGE_SETUP_RE = re.compile(r"^\s*language-setup\b", re.MULTILINE)
 
 _HWUT_BLOCK_RE = re.compile(r"^(\s*hwut\s*\{)[ \t]*\n?", re.MULTILINE)
 
@@ -63,7 +74,9 @@ def text_of(text):
     """
     RETURN: str, 'text' with the fixture's 'get_data' block as the LAST
                  entry of its first 'hwut {' block -- any 'get_data' it
-                 states replaced -- if it has a 'hwut {' block;
+                 states replaced -- and, where it states no
+                 'language-setup', LANGUAGE_TEXT after it, if it has a
+                 'hwut {' block;
             str, 'text' unchanged, else.
 
     LAST, so that every line the page wrote keeps its number: a fault a
@@ -82,7 +95,8 @@ def text_of(text):
     if i >= len(text): return text
     head = text[:i].rstrip(" \t")
     if not head.endswith("\n"): head += "\n"
-    return head + GET_DATA_TEXT + text[i:]
+    language = "" if _LANGUAGE_SETUP_RE.search(text) else LANGUAGE_TEXT
+    return head + GET_DATA_TEXT + language + text[i:]
 
 
 def write(path, text="hwut {\n}\n"):

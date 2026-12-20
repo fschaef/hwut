@@ -12,7 +12,7 @@ $ hwut.cov.run -o <out>
     | END   :           b .............................. no data [NO REC] [ ]    ||0
     | START test-sh.sh  s                                                        ||1
     | END   :           s ....................... not measurable [NO REC] [ ]    ||0
-    | NOTE  NOT MEASURABLE test-k.ksh: 'test-k.ksh' has no language: coverage needs one to know its tool. State 'language' in its header, or claim its extension in 'language-setup' of 'HWUT_ROOT/setup.conf'.
+    | NOTE  NOT MEASURABLE test-k.ksh: 'test-k.ksh' has no language: coverage needs one to know its tool. State 'language', or claim its extension in 'language-setup' of 'HWUT_ROOT/setup.conf'.
     | NOTE  NOT MEASURABLE test-sh.sh: language 'bash' names no coverage tool in 'language-setup'; tools hwut drives: 'coverage', 'gcov', 'kcov', 'witness'
     | 
     | ==============================================================================

@@ -355,7 +355,10 @@ reaches.
                 application files and carries their specifications.
 
 One file is described by exactly one carrier. 'hwut.conf' describes only
-files that carry no header. A file that carries a header and is also named
+files that carry no header. An 'apps' entry alone may say
+'executable: true': the file -- a program of the system, or a script
+whose start is the system's business -- is started as it stands. A file
+carrying 'hwut { }' is text and never says it (R-110). A file that carries a header and is also named
 under 'apps' is a TEST DIRECTORY ERROR.
 
 Nothing above the TEST directory is consulted. 'hwut.propagate global.conf'
@@ -686,7 +689,10 @@ HOW A FILE'S LANGUAGE IS FOUND, in this order:
     1  the header's (or 'apps' entry's) 'language' word
     2  the entry whose 'extensions' claims the file's extension --
        DERIVED, and said so: 'hwut.config.show' marks it
-    3  none: the file is EXECUTABLE, and its she-bang decides
+    3  none: the file is refused -- "no interpreter for '<file>'" --
+       unless its 'apps' entry says 'executable: true' (then it is
+       started as it stands) or it states a 'build'. hwut reads no
+       '#!' line, on any system (R-110)
 
 A language with no 'language-setup' entry is called by its own name
 (R-10): 'language: "heartfun"' calls 'heartfun test-app.hf'.

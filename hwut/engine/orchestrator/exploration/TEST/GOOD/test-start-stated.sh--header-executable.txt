@@ -1,0 +1,4 @@
+ERROR test-h.zz:2:11: VOCABULARY: 'executable' is said in 'hwut.conf' under 'apps': a file carrying 'hwut { }' is text, read by its language's interpreter -- state 'language', or name the extension in 'language-setup'
+SKIP  test-h.zz ............................................. spec [FAIL]
+RESULTS: 0 ok, 1 fail
+<hwut-end>

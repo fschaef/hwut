@@ -654,10 +654,14 @@ def test_unmeasurable():
         "    }\n}\n",
         "        bash   { extensions:  [\".sh\"] }\n    }\n}\n"))
     test = os.path.join(root, "suite", "TEST")
+    #  'test-k.ksh' has no language: started as it stands, marked so
+    #  under 'apps' (exploration R-110).
+    with open(os.path.join(test, "hwut.conf"), "w") as fh:
+        fh.write('hwut { apps { "test-k.ksh" { choices: ["k"]\n'
+                 '                             executable: true } } }\n')
     for name, body in (("test-sh.sh", "#! /bin/sh\n# @hwut { choices: "
                                        "[\"s\"] }\n"),
-                       ("test-k.ksh", "#! /bin/sh\n# @hwut { choices: "
-                                      "[\"k\"] }\n")):
+                       ("test-k.ksh", "#! /bin/sh\n")):
         path = os.path.join(test, name)
         with open(path, "w") as fh:
             fh.write(body + 'echo %s\necho "<hwut-end>"\n' % name[5])

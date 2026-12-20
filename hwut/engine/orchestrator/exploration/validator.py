@@ -149,6 +149,7 @@ def validate_header(hwut_node, file, origin=E_Origin.HEADER,
     title       = None
     doc         = None
     language    = None
+    executable_f = False
     choice_db   = {}
     choice_position_db = {}
     choices_f   = False
@@ -163,6 +164,19 @@ def validate_header(hwut_node, file, origin=E_Origin.HEADER,
             doc = _string(entry, file, fault_list)
         elif entry.key == "language":
             language = _string(entry, file, fault_list)
+        elif entry.key == "executable":
+            #  STARTED AS IT STANDS (R-110): an 'apps' entry says it of a
+            #  file that may be a program of the system. A file carrying
+            #  'hwut { }' is text; it is read by an interpreter.
+            if origin is not E_Origin.CONF:
+                fault_list.append(Fault(
+                    E_FaultKind.VOCABULARY, file, entry.key_position,
+                    "'executable' is said in 'hwut.conf' under 'apps': a "
+                    "file carrying 'hwut { }' is text, read by its "
+                    "language's interpreter -- state 'language', or name "
+                    "the extension in 'language-setup'"))
+            else:
+                executable_f = bool(_bool(entry, file, fault_list))
         elif entry.key == "choices":
             choices_f = True
             choice_db = _choices(entry, file, fault_list,
@@ -195,7 +209,8 @@ def validate_header(hwut_node, file, origin=E_Origin.HEADER,
                        position           = hwut_node.position,
                        position_db        = position_db,
                        choice_position_db = choice_position_db,
-                       doc                = doc), fault_list
+                       doc                = doc,
+                       executable_f       = executable_f), fault_list
 
 
 def validate_conf(hwut_node, file):

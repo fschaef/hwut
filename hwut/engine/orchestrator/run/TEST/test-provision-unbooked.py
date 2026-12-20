@@ -37,10 +37,13 @@
 #              and exits 77 on 'local': behaviour -- red, booked false,
 #              exit 1 (intend/56 K-2).
 # meant        test-m77.sh states 'exit: 77' and exits 77: green, booked.
-# interpreter  test-shb.sh's '#!' names '/no/such/interpreter': the same,
-#              the NOTE names the interpreter; no row is written.
-# noxbit       test-nox.sh has no x bit and no language calls it: red,
-#              booked 'false test-app-launch-failed', exit 1.
+# interpreter  test-shb.nsi's language 'nosuch' names the interpreter
+#              '/no/such/interpreter' in 'language-setup': the same, the
+#              NOTE names the interpreter; no row is written. (Before
+#              2026-12-20 its '#!' line named it; hwut reads none since,
+#              exploration R-110.)
+# noxbit       test-nox, marked 'executable: true' under 'apps', has no x
+#              bit: red, booked 'false test-app-launch-failed', exit 1.
 # disk         the disk floor above any disk ('free_disk_min_mb'): no
 #              room -- the platform's (ruled 2026-12-09): no line, no row
 #              written, the NOTE 'no room on the disk', exit 4. MEASURED
@@ -142,15 +145,23 @@ def test_meant(root):
 
 def test_interpreter(root):
     """RETURN: bool. An interpreter the platform lacks: skipped, no row."""
-    test(root, "test-shb.sh", "#! /no/such/interpreter\n", "echo x\n")
+    test(root, "test-shb.nsi", "", "echo x\n")
     run(root)
     book(root)
     return True
 
 
 def test_noxbit(root):
-    """RETURN: bool. No x bit: the test's own fault, booked red."""
-    test(root, "test-nox.sh", "", "echo x\n", mode=0o644)
+    """RETURN: bool. No x bit on a file started as it stands: the test's
+    own fault, booked red."""
+    path = os.path.join(root, "TEST", "test-nox")
+    with open(path, "w") as fh: fh.write("echo x\n")
+    os.chmod(path, 0o644)
+    with open(os.path.join(root, "TEST", "GOOD", "test-nox.txt"), "w") as fh:
+        fh.write("x\n<hwut-end>\n")
+    with open(os.path.join(root, "TEST", "hwut.conf"), "w") as fh:
+        fh.write('hwut { apps { "test-nox" { title: "test-nox"\n'
+                 '                            executable: true } } }\n')
     run(root)
     book(root)
     return True
@@ -163,8 +174,16 @@ def test_disk(root):
     return True
 
 
-ROOT = tree() if sys.argv[1] != "disk" \
-       else tree("hwut {\n    free_disk_min_mb: 999999999\n}\n")
+ROOT = {"disk":        tree("hwut {\n    free_disk_min_mb: 999999999\n}\n"),
+        #  A LANGUAGE WHOSE INTERPRETER THIS MACHINE LACKS (R-110: the
+        #  configuration names it).
+        "interpreter": tree("hwut {\n"
+                            "    language-setup {\n"
+                            "        bash   { extensions: [\".sh\"] }\n"
+                            "        nosuch { extensions:  [\".nsi\"]\n"
+                            "                 interpreter: \"/no/such/interpreter\" }\n"
+                            "    }\n"
+                            "}\n")}.get(sys.argv[1]) or tree()
 try:
     ok_f = {"device": test_device, "meant": test_meant,
             "interpreter": test_interpreter,

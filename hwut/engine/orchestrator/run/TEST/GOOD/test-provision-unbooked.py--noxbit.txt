@@ -1,11 +1,11 @@
 $ hwut.run   [exit 1]
-    START test-nox.sh
-    END   test-nox.sh ...................................... no-launch [FAIL]
+    START test-nox
+    END   test-nox ......................................... no-launch [FAIL]
     START test-ok.sh
     END   test-ok.sh ................................................... [OK]
     RESULTS: 1 ok, 1 fail
     NOTE: verdicts for revision=fixture
-    book: test-nox.sh false test-app-launch-failed
+    book: test-nox false test-app-launch-failed
     book: test-ok.sh true ok
 SUCCESS: the platform's failures leave the book alone; the test's are booked.
 <hwut-end>

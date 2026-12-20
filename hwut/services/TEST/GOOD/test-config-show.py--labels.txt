@@ -9,6 +9,7 @@ $ hwut.config.show --no-default
 
     "test-a.py" {
         title: "A"
+        language: "python"                        # derived: extension -> 'language-setup'
         choices {                                 # app
             one {
                 tolerance {
@@ -29,6 +30,7 @@ $ hwut.config.show --no-default
 
     "test-b.py" {
         title: "B"
+        language: "python"                        # derived: extension -> 'language-setup'
         choices {                                 # app
             - {
             }
@@ -44,6 +46,7 @@ $ hwut.config.show --no-default
 $ hwut.config.show test-b.py --no-default
     "test-b.py" {
         title: "B"
+        language: "python"                        # derived: extension -> 'language-setup'
         choices {                                 # app
             - {
             }
@@ -68,6 +71,7 @@ $ hwut.config.show test-b.py --no-default
 $ hwut.config.show test-b.py --no-default
     "test-b.py" {
         title: "B"
+        language: "python"                        # derived: extension -> 'language-setup'
         choices {                                 # app
             - {
             }

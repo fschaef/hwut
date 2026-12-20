@@ -70,6 +70,7 @@ from config import HwutRunner                                # noqa: F401
 
 from hwut.services.lib.config.show import main
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
+from hwut.support.test_writing.python import fixture_root  # noqa E402
 
 
 FILE_DB = {
@@ -97,6 +98,8 @@ def build_directory(extra_db=None):
     for name, content in dict(FILE_DB, **(extra_db or {})).items():
         os.makedirs(os.path.dirname(os.path.join(directory, name)),
                     exist_ok=True)
+        if name.endswith("HWUT_ROOT/setup.conf"):
+            content = fixture_root.text_of(content)   # V-20, R-110
         with open(os.path.join(directory, name), "w") as fh:
             fh.write(content)
     return directory

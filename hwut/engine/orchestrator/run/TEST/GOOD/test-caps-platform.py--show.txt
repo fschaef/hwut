@@ -1,6 +1,7 @@
 $ hwut.config.show --no-default test-slow.sh   [exit 0]
     "test-slow.sh" {
         title: "Slow"
+        language: "bash"                          # derived: extension -> 'language-setup'
         choices {                                 # app
             - {
                 caps {

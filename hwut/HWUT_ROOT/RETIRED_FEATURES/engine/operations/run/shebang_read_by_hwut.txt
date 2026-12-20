@@ -1,2 +1,3 @@
 On a system that starts no script by its first line (Windows), a test program of no known language is called by the interpreter its '#!' line names -- the program's name, resolved by hwut, its arguments, then the file; 'env' and 'env -S' name it in their turn; a file without the line is started as it stands.
 Ruled 2026-12-17, intend/59 N-9; operations RATIONALE O-40.
+Retired 2026-12-20: O-40 struck by O-41 (intend/59 N-16); hwut reads no '#!' line, exploration R-110.

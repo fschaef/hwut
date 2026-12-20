@@ -324,6 +324,9 @@ class TestAppSpec:
     position_db:        dict = None       # key -> Position (root)
     choice_position_db: dict = None       # choice -> {key: Position}
     doc:                str | None = None # what the test is about (R-90)
+    #  R-110: an 'apps' entry's word that the file is started AS IT
+    #  STANDS -- no interpreter. A header cannot say it.
+    executable_f:       bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -493,6 +496,9 @@ class CTestApp:
     #  R-73: True where 'language' was DERIVED from the file's extension
     #  through 'language-setup', not stated by the header. Never silent.
     language_derived_f: bool = False
+    #  R-110: started as it stands, no interpreter; an 'apps' entry's
+    #  word only.
+    executable_f: bool = False
     #  THE PLATFORMS ITS OWN CARRIER NAMES IN 'caps.platform' (plan/50
     #  PF-5c): name -> (file, Position), from every 'caps' of the header
     #  (or of its 'apps' entry) -- the root's, each choice's, 'build's,

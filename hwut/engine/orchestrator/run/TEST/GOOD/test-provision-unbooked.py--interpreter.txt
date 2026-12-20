@@ -1,8 +1,8 @@
 $ hwut.run   [exit 4]
     START test-ok.sh
     END   test-ok.sh ................................................... [OK]
-    START test-shb.sh
-    END   test-shb.sh ...................................... no-launch [SKIP]
+    START test-shb.nsi
+    END   test-shb.nsi ..................................... no-launch [SKIP]
     RESULTS: 1 ok, 0 fail, 1 skip
     NOTE: platform 'local' NOT PROVIDED (provide): an interpreter or program not to be called ('/no/such/interpreter' cannot be called here); 1 case(s) skipped, not booked; take it out: '--exclude-local'.
     NOTE: verdicts for revision=fixture

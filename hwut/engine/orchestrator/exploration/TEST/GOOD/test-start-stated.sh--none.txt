@@ -1,0 +1,4 @@
+ERROR test-n.zz:2:10: TYPE: no interpreter for 'test-n.zz': state 'language' in its header, name its extension in 'language-setup', or state 'execute'
+SKIP  test-n.zz ............................................. spec [FAIL]
+RESULTS: 0 ok, 1 fail
+<hwut-end>

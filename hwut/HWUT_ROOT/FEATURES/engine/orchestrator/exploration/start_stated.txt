@@ -1,0 +1,2 @@
+A test starts as its configuration says -- an interpreter ('language', or its extension in 'language-setup'), its 'build', its 'execute' command, or, marked 'executable: true' in its 'apps' entry, as it stands; hwut reads no '#!' line, on any system, and anything else is refused when the directory is read, naming the remedy.
+exploration RATIONALE R-110; operations O-41; intend/59 N-16.

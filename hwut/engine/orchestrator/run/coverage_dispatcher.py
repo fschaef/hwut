@@ -63,7 +63,7 @@ def coverage_setup_of(app, configuration, demand, entry):
     if app.language is None:
         raise CoverageRefused(
             "'%s' has no language: coverage needs one to know its tool. "
-            "State 'language' in its header, or claim its extension in "
+            "State 'language', or claim its extension in "
             "'language-setup' of 'HWUT_ROOT/setup.conf'." % app.source_file)
     if entry is None:
         raise CoverageRefused(

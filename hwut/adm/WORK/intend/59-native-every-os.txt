@@ -60,6 +60,7 @@ N-9  On Windows hwut reads the '#!' line and calls the interpreter it
      names, resolved by hwut's resolver. BUILT, cut 5: operations
      RATIONALE O-40. MEASURED: 1092 ok / 480 fail -> 1209 ok / 363 fail
      on windows-latest (with four test pages freed of '/tmp').
+     STRUCK 2026-12-20 by N-16.
 
 RULED 2026-12-17, on paths whose separator depends on the system ("Yes
 that is good"): C-18 stands -- no default makes '/' and '\' equal.
@@ -108,6 +109,18 @@ N-15 Under the first revision named by hand, 'LUCA', a run's closing NOTE
      (intend/53 V-6) is left out; a help text says so ("LUCA can be left
      out; may be some help message says it"). BUILT, cut 9: services
      RATIONALE E-257 (amended).
+
+RULED 2026-12-20, on how hwut starts a test ("shebang is quirky lingo.
+interpreter spec is explicit"; "(a) is the only rational choice,
+whatever it costs"):
+N-16 hwut reads no '#!' line, on any system. A test starts by an
+     interpreter ('language', 'language-setup'), by its 'build', or --
+     marked 'executable' in its 'apps' entry of 'hwut.conf' -- as it
+     stands. Anything else is refused, naming the remedy. N-9 struck.
+     A test PAGE that starts a program calls its interpreter itself,
+     without '#!' (the faces: o-8). BUILT, cut 11: exploration
+     RATIONALE R-110, operations O-41; 'fixture_root' names '.sh' and
+     '.py' for a fixture that states no 'language-setup'.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
@@ -221,3 +234,18 @@ o-6  THE TREE'S LINE ENDS ON WINDOWS. MEASURED 2026-12-17: Git for
      first census there (742 ok, 821 fail); whether hwut should read
      such a tree, or the repository should pin its line ends
      ('.gitattributes'), is not asked yet.
+
+o-8  HOW A TEST PAGE STARTS A FACE. MEASURED 2026-12-20 (e73d70e +
+     bundle 76, windows-latest): 25 failing cases are pages that start
+     'bin/hwut.*' -- sh scripts -- themselves ('WinError 193'):
+     test-support.py 20, test-complete.py 2, test-urgency.sh,
+     test-faces.py, one more. Under N-16 a page calls the interpreter
+     itself. Proposed, not ruled: one helper gives the argv,
+     '[sys.executable, "-m", "hwut.services.<face>"]'; the pages call it.
+
+o-9  'hwut.execute' AND THE '#!' LINE. A user-defined target
+     ('target { }', E-7) is checked in phase one for "the shebang's
+     interpreter executable" (services README, target.py); on Windows it
+     refuses '#! /bin/bash' (6 cases, 2026-12-19). N-16 rules how a
+     TEST starts; whether a target, too, starts only by a stated
+     interpreter -- and where that is stated -- is not asked yet.

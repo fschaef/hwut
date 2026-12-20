@@ -86,7 +86,6 @@ DESCRIPTION
 ______________________________________________________________________________
 """
 import codecs
-import os
 import re
 from   dataclasses import dataclass
 from   pathlib     import Path
@@ -224,44 +223,14 @@ def application_argv(configuration, choice_name):
                                      else configuration.stem
         argv = [str(configuration.build_directory / artifact)]
     else:
-        path = str(Path(configuration.test_directory)
-                   / configuration.source_file)
-        argv = shebang_argv(path) if os.name == "nt" else [path]
+        #  STARTED AS IT STANDS (exploration R-110): marked 'executable'
+        #  under 'apps'; hwut reads no '#!' line (O-41, O-40 struck).
+        argv = [str(Path(configuration.test_directory)
+                    / configuration.source_file)]
     if choice_name is not None:
         argv.append(str(choice_name))
     return argv
 
-
-def shebang_argv(path):
-    """
-    RETURN: list[str], the call of the file 'path' by the interpreter
-                 its '#!' line names -- the program's NAME, to be
-                 resolved by hwut ('auxiliary/command.resolve'), its
-                 arguments, then 'path':
-
-                     #! /bin/bash             -> ["bash", path]
-                     #! /usr/bin/env python3  -> ["python3", path]
-                     #! /usr/bin/perl -w      -> ["perl", "-w", path]
-
-            [path], where the file has no '#!' line or cannot be read.
-
-    WINDOWS STARTS NO SCRIPT BY ITS FIRST LINE; POSIX's kernel does.
-    hwut does here what the kernel does there, so that one tree means
-    the same on every system (intend/59 N-9, operations O-40).
-    """
-    try:
-        with open(path, "rb") as fh: first = fh.readline(256)
-    except OSError:
-        return [path]
-    if not first.startswith(b"#!"): return [path]
-    word_list = first[2:].decode("utf-8", "replace").split()
-    if not word_list: return [path]
-    program = os.path.basename(word_list[0].replace("\\", "/"))
-    if program == "env" and len(word_list) > 1:
-        rest = word_list[1:]
-        if rest[0] == "-S": rest = rest[1:]
-        return rest + [path] if rest else [path]
-    return [program] + word_list[1:] + [path]
 
 
 #  A CHARACTER SHOWN (intend/62, ruled 2026-12-18; run O-72): '␛' (U+241B,

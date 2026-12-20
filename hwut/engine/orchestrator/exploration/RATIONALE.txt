@@ -3087,3 +3087,32 @@ DECISION  Ruled 2026-12-14 (by voice): "not as a service for the user,
           under hwut's own writes.
           MEASURED: auxiliary test-revision.py (moved there by 'hwut.move').
 COST      One layering line: 'support/test_writing -> auxiliary'.
+
+
+R-110 A TEST STARTS AS ITS CONFIGURATION SAYS, NEVER BY ITS '#!' LINE
+                                                                 (2026-12-20)
+PROBLEM   A test application of no known language -- no 'language' in
+          its header, its extension claimed by no 'language-setup' entry
+          -- was EXECUTABLE: started directly, its '#!' line read by the
+          POSIX kernel and, on Windows, by hwut (operations O-40). The
+          tree's own words did not say how the test starts.
+DECISION  RULED 2026-12-20 (intend/59 N-16, (a)). A test application
+          starts in one of three ways, each stated:
+            - INTERPRETED: 'language' in its header, or its extension in
+              'language-setup' (R-73);
+            - COMPILED: 'build { }';
+            - BY A COMMAND: 'execute' (the file is the command's input);
+            - AS IT STANDS: 'executable: true' in its 'apps' entry of
+              'hwut.conf'. A file carrying 'hwut { }' is text: its
+              header cannot say 'executable', and is refused naming
+              'language' and 'language-setup'.
+          An application that states none of them is refused at
+          exploration: "no interpreter for '<file>': ..." with the
+          remedy. Alike on every system.
+COST      A root names its languages (hwut's own did already;
+          'fixture_root' gives a fixture '.sh' and '.py'). The word
+          'executable' stands again, now in an 'apps' entry; inside
+          'build { }' it stays refused for 'target' (o-48).
+GRAVEYARD - Refusing on Windows only: a page green on Linux, red on
+            Windows, found late.
+          - Reading '#!' (O-40): struck by operations O-41.

@@ -399,7 +399,8 @@ raw output is canonicalised per subject; taps record it for a later loaded read:
         |  COMPILED: build ---------\
         |  INTERPRETED: [interp, source] >-- argv --> procsitter.run
         |  EXECUTABLE: [source] ----/                (caps enforced)
-        |    on Windows: [<#! interpreter>, <its args>, source] (O-40)
+        |    only where 'apps' says 'executable: true'; no '#!'
+        |    is read, on any system (O-41, exploration R-110)
         |                                                |
         |                                     raw stdout/stderr, files
         |                                                |

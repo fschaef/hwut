@@ -10,7 +10,6 @@
 #         containment          { features: ["engine.operations.run.cap_named_in_report", "engine.operations.run.partial_streams_delivered"] }
 #         loaded               { features: ["engine.operations.run.loaded_same_shape", "engine.operations.run.absent_recording_reported"] }
 #         same_shape           { features: ["engine.operations.run.loaded_same_shape"] }
-#         shebang              { features: ["engine.operations.run.shebang_read_by_hwut"] }
 #         source_kinds         { features: ["engine.operations.run.argv_from_source_kind"] }
 #         stages               { features: ["engine.operations.run.wrong_slot_refused"] }
 #         subjects             { features: ["engine.operations.run.channels_and_declared_files_are_subjects"] }
@@ -519,40 +518,6 @@ def test_stages():
     _verdict(ok, "the wiring is data, and its law lives at the door.")
 
 
-def test_shebang():
-    """RETURN: None. A program of no known language, read by its '#!'
-    line: what 'shebang_argv' calls, for each form of the line (ruled
-    2026-12-17, intend/59 N-9; on Windows hwut does what POSIX's kernel
-    does). MEASURED before (d108252, windows-latest): such a program was
-    started directly and did not start ('WinError 193'); 1092 ok, 480
-    fail, and with the reading 1209 ok, 363 fail."""
-    import tempfile
-    from hwut.engine.operations.run.core import shebang_argv
-    directory = tempfile.mkdtemp()
-    try:
-        for label, first in (("a path",                 "#! /bin/bash"),
-                             ("no blank",               "#!/bin/sh"),
-                             ("'env' names it",         "#!/usr/bin/env python3"),
-                             ("'env -S' and arguments", "#!/usr/bin/env -S node --x"),
-                             ("an argument",            "#!/usr/bin/perl -w"),
-                             ("'env' alone",            "#!/usr/bin/env"),
-                             ("no '#!' line",           "echo hello"),
-                             ("an empty file",          None)):
-            path = os.path.join(directory, "test-x")
-            with open(path, "w") as fh:
-                if first is not None: fh.write(first + "\necho hello\n")
-            argv = shebang_argv(path)
-            shown = [("<the file>" if word == path else word) for word in argv]
-            print("    %-24s %-30r -> %s" % (label, first, shown))
-        print("    %-24s %-30r -> %s" % ("a file that is not there", None,
-              ["<the file>" if w.endswith("absent") else w
-               for w in shebang_argv(os.path.join(directory, "absent"))]))
-    finally:
-        import shutil
-        shutil.rmtree(directory)
-    print("SUCCESS: shebang read")
-
-
 if __name__ == "__main__":
     HwutRunner(
         argv       = sys.argv,
@@ -565,7 +530,6 @@ if __name__ == "__main__":
             "absent_application":   test_absent_application,
             "loaded":               test_loaded,
             "same_shape":           test_same_shape,
-            "shebang":              test_shebang,
             "source_kinds":         test_source_kinds,
             "stages":               test_stages,
             "containment":          test_containment_reaches_the_report,

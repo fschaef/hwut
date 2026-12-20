@@ -1,4 +1,4 @@
-# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2328
+# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2329
 reqif_id ; (feature)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2308,7 +2308,6 @@ HWUT-2311 ; engine.orchestrator.run.handler_runs_its_commands
 HWUT-2312 ; engine.procsitter.watchdog_stands_in_for_kernel_caps
 HWUT-2313 ; adm.bundle_refuses_another_branch
 HWUT-2314 ; auxiliary.env_section_per_system
-HWUT-2315 ; engine.operations.run.shebang_read_by_hwut
 HWUT-2316 ; engine.compare.path_region
 HWUT-2317 ; test_writing_support.python.hocon_derived_integers
 HWUT-2318 ; test_writing_support.python.hocon_templates
@@ -2321,3 +2320,4 @@ HWUT-2324 ; test_writing_support.python.hocon_private_keys
 HWUT-2325 ; test_writing_support.python.hocon_paths_and_members
 HWUT-2326 ; test_writing_support.python.hocon_names_in_quotes
 HWUT-2327 ; test_writing_support.python.hocon_binding_and_separating
+HWUT-2328 ; engine.orchestrator.exploration.start_stated

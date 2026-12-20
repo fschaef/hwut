@@ -110,7 +110,10 @@ def fixture():
     put(test, "hwut.conf", "hwut { }\n")
     put(test, "test-old.py", SCRIPT % ("Old", "old"), True)
     put(good, "test-old.py.txt", "old\n<hwut-end>\n")
-    put(test, "test-old.py.backup", SCRIPT % ("Old", "old"), True)
+    #  '.backup' names no language: the header states it (R-110).
+    put(test, "test-old.py.backup",
+        (SCRIPT % ("Old", "old")).replace('{ title:', '{ language: "python"\n#         title:'),
+        True)
     put(test, "test-new.py", SCRIPT % ("New", "new"), True)
     put(test, "test-two.py", TWO, True)
     put(good, "test-two.py--a.txt", "two a\n<hwut-end>\n")

@@ -2,8 +2,8 @@ STATUS: 3
 STDOUT {
     
     EXPLAIN  test-mute.sh, choice None
-      REQUEST    ['<work>/suite/TEST/test-mute.sh']
-      RESOLVED   <work>/suite/TEST/test-mute.sh -> <path>
+      REQUEST    ['bash', 'test-mute.sh']
+      RESOLVED   bash -> <path>
       CWD        <work>/suite/TEST
       call[0]    containment ok-completed   exit 0   wall <t>s
       REPORT     ok

@@ -3,12 +3,18 @@
         get_data { revision:             "fixture"
                    local_changes_detect: ""
                    local_changes_hint:   "commit" }
+        language-setup { bash   { extensions: [".sh"] }
+                         python { extensions:  [".py"]
+                                  interpreter: "python3" } }
     }
 ## one line
     hwut {
         get_data { revision:             "fixture"
                    local_changes_detect: ""
                    local_changes_hint:   "commit" }
+        language-setup { bash   { extensions: [".sh"] }
+                         python { extensions:  [".py"]
+                                  interpreter: "python3" } }
     }
 ## a key standing
     #  c
@@ -17,12 +23,18 @@
         get_data { revision:             "fixture"
                    local_changes_detect: ""
                    local_changes_hint:   "commit" }
+        language-setup { bash   { extensions: [".sh"] }
+                         python { extensions:  [".py"]
+                                  interpreter: "python3" } }
     }
 ## a copied get_data
     hwut {
         get_data { revision:             "fixture"
                    local_changes_detect: ""
                    local_changes_hint:   "commit" }
+        language-setup { bash   { extensions: [".sh"] }
+                         python { extensions:  [".py"]
+                                  interpreter: "python3" } }
     }
 ## no hwut block
     nothing = 1

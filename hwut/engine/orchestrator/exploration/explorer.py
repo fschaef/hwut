@@ -22,6 +22,7 @@ from .              import reader
 from .              import satisfiability
 from .fault         import Fault, E_FaultKind
 from .              import provenance
+from .configuration_tree import E_Origin
 from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
                                  caps_platform_position_db,
                             TestParameters)
@@ -43,6 +44,35 @@ def _execute_interactive_refused(app):
                 "'execute' beside 'interactive': the session protocol "
                 "assumes the runner; state one"))
     return fault_list
+
+
+def _start_refused(app):
+    """
+    RETURN: list[Fault], one fault where 'app' names no way to be started
+            -- no language (stated, or claimed by its extension in
+            'language-setup'), no 'build', no 'execute' command, and not
+            marked 'executable' under 'apps' (R-110); empty, else.
+
+    hwut never reads a file's first line to find its interpreter: the
+    configuration says how a test starts, on every system alike.
+    """
+    if app.language is not None or app.executable_f: return []
+    for p in (app.root, *app.choice_db.values()):
+        if p is None: continue
+        if p.execute is not None: return []         # the command says it
+        if p.build is not None and p.build.framework is not None:
+            return []
+    if app.origin is E_Origin.CONF:
+        remedy = ("state 'language', name its extension in "
+                  "'language-setup', state 'execute', or mark it "
+                  "'executable: true' under 'apps'")
+    else:
+        remedy = ("state 'language' in its header, name its extension "
+                  "in 'language-setup', or state 'execute'")
+    carrier = finder.CONF_NAME if app.origin is E_Origin.CONF \
+              else app.source_file
+    return [Fault(E_FaultKind.TYPE, carrier, app.position,
+                  "no interpreter for '%s': %s" % (app.source_file, remedy))]
 
 
 def _constraint_module_set(app_db, directory):
@@ -199,6 +229,11 @@ def explore(directory, inherited=None):
     field, 'app_defaults' parameter by parameter.
     """
     fault_list = []
+    #  HOW A TEST STARTS IS JUDGED WHERE THE ROOT SPEAKS (R-110): its
+    #  'language-setup' stands there alone (R-73). A directory explored
+    #  without the spec handed down from its root cannot know its
+    #  languages, and judges no start.
+    root_known_f = inherited is not None
 
     #  hwut.conf FIRST: its 'ignore' governs the walk, its 'apps' carries
     #  the header-less files.
@@ -262,6 +297,7 @@ def explore(directory, inherited=None):
             continue
         app = _resolve(spec, directory_spec, directory)
         pair_fault_list = _execute_interactive_refused(app) \
+                          + (_start_refused(app) if root_known_f else []) \
                           + _constraint_module_refused(app, directory, spec,
                                                        directory_spec)
         if pair_fault_list:
@@ -284,6 +320,7 @@ def explore(directory, inherited=None):
             continue
         app = _resolve(spec, directory_spec, directory)
         pair_fault_list = _execute_interactive_refused(app) \
+                          + (_start_refused(app) if root_known_f else []) \
                           + _constraint_module_refused(app, directory, spec,
                                                        directory_spec)
         if pair_fault_list:
@@ -375,6 +412,7 @@ def _resolve(spec, directory_spec=None, directory=None):
                     position    = spec.position,
                     origin_db   = origin_db,
                     doc         = getattr(spec, "doc", None),
+                    executable_f = getattr(spec, "executable_f", False),
                     carrier_caps_platform_db = caps_platform_position_db(
                         [spec.root_parameters, *spec.choice_db.values()])
                     or None)

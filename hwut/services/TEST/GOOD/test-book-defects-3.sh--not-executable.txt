@@ -1,5 +1,5 @@
 == hwut.run
-        test-n.py  x   application launch failed  (not executable: no x bit, and no language calls an interpreter for it)
+        test-n  x   application launch failed  (not executable: no x bit, and it is started as it stands)
 == hwut.play
-  RESOLVED   test-n.py: not executable: no x bit, and no language calls an interpreter for it
+  RESOLVED   test-n: not executable: no x bit, and it is started as it stands
 <hwut-end>
