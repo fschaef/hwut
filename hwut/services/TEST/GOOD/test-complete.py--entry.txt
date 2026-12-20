@@ -1,5 +1,5 @@
 
---- through 'bin/hwut' ---
+--- through the face 'hwut' ---
     'hwut.run --f'           status 0, '--fail\n--format\n', stderr ''
     'hwut.r'                 status 0, 'hwut.run\n', stderr ''
     'hwut.run --format='     status 0, 'junit\nplain\n', stderr ''

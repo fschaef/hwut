@@ -104,9 +104,12 @@ fi
 if [ "$1" == "crash" ]; then
     mkdir -p fake/bidict
     printf 'import ctypes\nctypes.string_at(0)\n' > fake/bidict/__init__.py
-    PYTHONPATH="$WORK/fake" python3 - "$BIN/hwut.run" err.txt <<'EOF'
+    #  THE FACE STARTED BY ITS INTERPRETER, no shim (intend/59 o-8).
+    PYTHONPATH="$WORK/fake:$ROOT" python3 - hwut.run err.txt <<'EOF'
 import signal, subprocess, sys
-done = subprocess.run([sys.argv[1], "--plain"], capture_output=True, text=True)
+from hwut.services._launch import face_argv, face_env
+done = subprocess.run(face_argv(sys.argv[1]) + ["--plain"], env=face_env(),
+                      capture_output=True, text=True)
 print("launcher: %s" % ("killed by %s" % signal.Signals(-done.returncode).name
                         if done.returncode < 0 else
                         "status %i" % done.returncode))

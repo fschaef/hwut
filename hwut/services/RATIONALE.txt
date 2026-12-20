@@ -9573,3 +9573,28 @@ DECISION  intend/58 C-3, C-4: per record 'ok', 'changed' (it does not sum
 COST      'ok' proves no author: the checksum is public (bookkeeper B-38).
 GRAVEYARD '--verify --key --signatures' on the gate (the first reading of
           intend/58); 'unsigned' blocking only where 'sign' stands.
+
+
+E-259 A TEST PAGE STARTS A FACE BY ITS INTERPRETER, NOT BY ITS SHIM
+                                                                 (2026-12-20)
+PROBLEM   Test pages started faces as 'bin/hwut.<face>' -- sh scripts. On
+          Windows a program started from Python is a Win32 program or
+          nothing: 24 cases failed 'WinError 193' (test-support 20,
+          test-complete 2, test-faces, test-urgency; windows-latest,
+          cf6ab4b). Under intend/59 N-16 nothing is started by its '#!'.
+DECISION  RULED 2026-12-20 (intend/59 o-8 -> N-17). '_launch.py', which
+          holds the face -> module table, gives
+            face_argv(face)  [sys.executable, "-m", "hwut.services._launch",
+                              face] -- None where no face has the name;
+            face_env(env)    the environment with the directory holding
+                             'hwut' first on PYTHONPATH, as a shim sets it;
+          and its '__main__' takes a face's name where it takes a module,
+          setting argv[0] to the name, as 'main()' does. A page writes
+          'subprocess.run(face_argv("hwut.support") + words,
+          env=face_env())'. The shims stay: a person in a clone types them.
+COST      'test-complete entry' shows "through the face 'hwut'" where it
+          showed "through 'bin/hwut'". Shell pages that run '$BIN/hwut.*'
+          under bash are left: bash reads the shim on every system.
+GRAVEYARD - '[sys.executable, "-m", "hwut.services.<face>"]' written in each
+            page: the module is not the face's name ('hwut.support' runs
+            'hwut.services.lib.support.core'); a second table.

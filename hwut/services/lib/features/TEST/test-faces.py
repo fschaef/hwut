@@ -84,6 +84,7 @@ from hwut.engine.orchestrator.exploration import feature_db      # noqa E402
 from hwut.engine.orchestrator.exploration import feature_link    # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.auxiliary.shown_path import marked_path   # noqa: E402
+from hwut.services._launch import face_argv              # noqa: E402
 
 DB_HEAD = "reqif_id ; (feature)\n"
 
@@ -360,10 +361,9 @@ def run_sanitize():
                                 "b/TEST/test-gone.sh": ""})
     fx.test(root, "b/TEST/test-gone.sh", ['features: ["retired.long.ago"]'])
     env = dict(os.environ, PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
-    bin_dir = os.path.join(config.HWUT_DIRECTORY, "bin")
 
     def face(*argv):
-        done = subprocess.run([os.path.join(bin_dir, argv[0])] + list(argv[1:]),
+        done = subprocess.run(face_argv(argv[0]) + list(argv[1:]),
                               cwd=root, capture_output=True, text=True,
                               env=env)
         print(">>> %s" % " ".join(argv))

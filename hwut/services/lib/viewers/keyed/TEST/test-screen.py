@@ -44,6 +44,7 @@ sys.path.insert(0, os.path.dirname(VUT))
 from hwut.support.test_writing.python.hwut_vterm import (Terminal,   # noqa: E402
                                                         LibraryMissing)
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.services._launch import face_argv              # noqa: E402
 
 ROW_N, COLUMN_N = 12, 100
 
@@ -90,8 +91,8 @@ def session(key_list, observe=None):
     try:
         with Terminal(ROW_N, COLUMN_N, settle_s=0.3) as terminal:
             if observe is not None: observe(terminal)
-            terminal.run([os.path.join(VUT, "bin", "hwut.merge"),
-                          "--all"], cwd=directory, env=ENVIRONMENT,
+            terminal.run(face_argv("hwut.merge") + ["--all"],
+                         cwd=directory, env=ENVIRONMENT,
                          start_s=30)
             terminal.expect("OUTPUT of", 30)
             if observe is None: shown(terminal)

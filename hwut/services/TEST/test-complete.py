@@ -57,6 +57,7 @@ import tempfile
 from   config import HwutRunner                                  # noqa F401,E402
 from hwut.services import _complete                              # noqa: E402
 from hwut.services._complete_setup import text_of                # noqa: E402
+from hwut.services._launch import face_argv, face_env            # noqa: E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 HWUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
@@ -302,10 +303,10 @@ def test_entry():
     try:
         env = dict(os.environ, PYTHONPATH=os.path.dirname(HWUT),
                    HWUT_COMPLETE_DB=written_table(root))
-        banner("through 'bin/hwut'")
+        banner("through the face 'hwut'")
         for line in ("hwut.run --f", "hwut.r", "hwut.run --format="):
-            done = subprocess.run([os.path.join(BIN, "hwut"),
-                                   "--command-line-complete", "bash", line],
+            done = subprocess.run(face_argv("hwut") +
+                                  ["--command-line-complete", "bash", line],
                                   env=env, capture_output=True, text=True)
             print("    %-24r status %i, %r, stderr %r"
                   % (line, done.returncode, done.stdout, done.stderr))
@@ -325,9 +326,10 @@ def test_setup():
     root = tempfile.mkdtemp()
     try:
         output = os.path.join(root, "db.py")
-        done = subprocess.run([os.path.join(BIN, "hwut"),
-                               "--command-line-setup", "--output=" + output],
-                              capture_output=True, text=True, cwd=root)
+        done = subprocess.run(face_argv("hwut") +
+                              ["--command-line-setup", "--output=" + output],
+                              capture_output=True, text=True, cwd=root,
+                              env=face_env())
         banner("written and compiled")
         print("    status %i, stderr %r" % (done.returncode, done.stderr))
         print("    first word: %s" % done.stdout.split()[0])
@@ -344,9 +346,10 @@ def test_setup():
                   % (face, face in name_db["FACE_TUPLE"], bool(row_list),
                      "--glob" in spelling_set))
         banner("a word setup does not take")
-        done = subprocess.run([os.path.join(BIN, "hwut"),
-                               "--command-line-setup", "--force"],
-                              capture_output=True, text=True, cwd=root)
+        done = subprocess.run(face_argv("hwut") +
+                              ["--command-line-setup", "--force"],
+                              capture_output=True, text=True, cwd=root,
+                              env=face_env())
         print("    status %i, %s" % (done.returncode, done.stderr.strip()))
     finally:
         shutil.rmtree(root)

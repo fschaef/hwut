@@ -121,6 +121,12 @@ N-16 hwut reads no '#!' line, on any system. A test starts by an
      without '#!' (the faces: o-8). BUILT, cut 11: exploration
      RATIONALE R-110, operations O-41; 'fixture_root' names '.sh' and
      '.py' for a fixture that states no 'language-setup'.
+N-17 A test page that starts a face names its interpreter: 'face_argv(face)'
+     and 'face_env()' of 'services/_launch.py'; '_launch' takes a face's
+     name where it takes a module ("then, I guess you can do that",
+     2026-12-20, o-8). The shims in 'bin/' stay, for a person in a clone.
+     BUILT, cut 12: services RATIONALE E-259. MEASURED before
+     (windows-latest, cf6ab4b): 24 cases 'WinError 193' in four pages.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
@@ -234,14 +240,6 @@ o-6  THE TREE'S LINE ENDS ON WINDOWS. MEASURED 2026-12-17: Git for
      first census there (742 ok, 821 fail); whether hwut should read
      such a tree, or the repository should pin its line ends
      ('.gitattributes'), is not asked yet.
-
-o-8  HOW A TEST PAGE STARTS A FACE. MEASURED 2026-12-20 (e73d70e +
-     bundle 76, windows-latest): 25 failing cases are pages that start
-     'bin/hwut.*' -- sh scripts -- themselves ('WinError 193'):
-     test-support.py 20, test-complete.py 2, test-urgency.sh,
-     test-faces.py, one more. Under N-16 a page calls the interpreter
-     itself. Proposed, not ruled: one helper gives the argv,
-     '[sys.executable, "-m", "hwut.services.<face>"]'; the pages call it.
 
 o-9  'hwut.execute' AND THE '#!' LINE. A user-defined target
      ('target { }', E-7) is checked in phase one for "the shebang's

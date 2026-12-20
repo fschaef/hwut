@@ -20,6 +20,8 @@ PURPOSE: EVERY FACE STARTS HERE (adm/WORK/spec/24). In a clone every face
     face_module_db()   face name -> module, read off the shims in a clone,
                        or off '_launch_db' (written by the package build)
                        where no shim stands
+    face_argv(face)    the argv that starts a face on every system, for a
+    face_env()         test page: the interpreter named, no shim (o-8)
     launch(module, face)   the face's module run under the reaction
     main()             the entry point of every installed face
 
@@ -87,6 +89,35 @@ def face_module_db():
     except ImportError:
         return {}
     return dict(FACE_MODULE_DB)
+
+
+def face_argv(face):
+    """
+    RETURN: list of str, the argv that starts face 'face' on every system
+            -- [sys.executable, "-m", "hwut.services._launch", face] -- the
+            interpreter named, no shim, no '#!' (intend/59 N-16, o-8);
+            None, where no face carries the name 'face'.
+
+    For a test page that starts a face; the words for the face follow:
+    'subprocess.run(face_argv("hwut.support") + word_list,
+    env=face_env())'.
+    """
+    if face not in face_module_db(): return None
+    return [sys.executable, "-m", "hwut.services._launch", face]
+
+
+def face_env(environ=None):
+    """
+    RETURN: dict, 'environ' (default: os.environ) with the directory that
+            holds the package 'hwut' first on PYTHONPATH -- what a shim in
+            'bin/' sets, so that '-m hwut...' finds this hwut.
+    """
+    environ = dict(os.environ if environ is None else environ)
+    top = os.path.dirname(os.path.dirname(os.path.dirname(
+              os.path.abspath(__file__))))
+    rest = environ.get("PYTHONPATH")
+    environ["PYTHONPATH"] = top + (os.pathsep + rest if rest else "")
+    return environ
 
 
 def face_of(module):
@@ -380,5 +411,11 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.stderr.write("REFUSED: '_launch' needs the module to run\n")
         sys.exit(2)
-    _module = sys.argv.pop(1)
-    launch(_module)
+    #  A FACE'S NAME IS TAKEN AS WELL ('hwut.support'): it stands for its
+    #  module, and is the face's own argv[0], as 'main()' sets it.
+    _word = sys.argv.pop(1)
+    _module = face_module_db().get(_word)
+    if _module is None:
+        launch(_word)
+    sys.argv[0] = _word
+    launch(_module, _word)

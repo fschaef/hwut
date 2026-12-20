@@ -64,6 +64,7 @@ HWUT = config.HWUT_DIRECTORY
 BIN  = os.path.join(HWUT, "bin")
 sys.path.insert(0, os.path.dirname(HWUT))
 from hwut.services.lib.support import core                  # noqa: E402
+from hwut.services._launch import face_argv, face_env       # noqa: E402
 
 EXPORT_RE = re.compile(r"\bexport\s+([A-Za-z_][A-Za-z0-9_]*)=")
 RESULT_RE = re.compile(r"^RESULTS: (\d+) ok, (\d+) fail")
@@ -95,8 +96,9 @@ def face(*word_list, merged_f=False):
     'merged_f': its talk -- the NOTE under MAKE IT IMPORTABLE -- stands in
     'stdout' where the face said it (intend/55 o-1: the splitter flushes
     stdout before every line of talk)."""
-    return subprocess.run([os.path.join(BIN, "hwut.support")] + list(word_list),
-                          stdout=subprocess.PIPE, text=True,
+    #  THE INTERPRETER NAMED, no shim (intend/59 N-16, o-8).
+    return subprocess.run(face_argv("hwut.support") + list(word_list),
+                          stdout=subprocess.PIPE, text=True, env=face_env(),
                           stderr=subprocess.STDOUT if merged_f
                                  else subprocess.PIPE)
 
