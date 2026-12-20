@@ -1,4 +1,4 @@
-$ hwut.cov.conv.to_jacoco <dir>/out
+$ hwut.cov.conv.to_jacoco ((://<dir>/out))
     [38 line(s) written to stdout]
     [status 0]
     {

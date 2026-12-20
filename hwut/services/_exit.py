@@ -37,6 +37,7 @@ suite's 'status == 2' keeps holding while the faces migrate.
 ______________________________________________________________________________
 """
 from enum import IntEnum
+from hwut.auxiliary.shown_path import shown_path
 
 
 class E_ExitCode(IntEnum):
@@ -171,7 +172,7 @@ def unraisable_to_file(name):
             try:
                 with open(file_name, "a", encoding="utf-8") as fh:
                     fh.write("".join(text_list))
-                where = '=> "%s"' % file_name
+                where = '=> "%s"' % shown_path(file_name)
             except OSError as error:
                 where = "(not recorded: %s)" % error.strerror
             if not said["f"]:

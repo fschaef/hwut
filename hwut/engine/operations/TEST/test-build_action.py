@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.shown_path import marked_path  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.build_action import (BuildConfig,    # noqa E402
@@ -150,7 +151,7 @@ def test_success():
     outcome = asyncio.run(build(configuration))
     where   = os.path.relpath(configuration.build_directory, directory)
 
-    print("INSPECT: ran in    = %s" % where)
+    print("INSPECT: ran in    = %s" % marked_path(where))
     print("         report    = %s" % outcome.report)
     print("         built     = %s" % list(outcome.built_target_list))
     print("         missing   = %s" % list(outcome.missing_target_list))

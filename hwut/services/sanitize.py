@@ -660,7 +660,7 @@ def orphan_issue_list(directory, app_set):
             note_list.append("%s: the choice-less records of '%s' name no "
                              "offered case; forgetting '%s' alone would "
                              "take the whole test -- not proposed"
-                             % (directory, test, test))
+                             % (shown_path(directory), test, test))
         else:
             issue_db[(test, choice)] = CIssue("orphan-choice", directory,
                                               (test, choice))
@@ -950,7 +950,7 @@ def books_issue_list(directory, app_set):
         bookkeeper.roster()
     except TestIdFault as error:
         return [], ["%s: the register cannot be read -- %s"
-                    % (directory, error)]
+                    % (shown_path(directory), error)]
     result = []
     for test, choice in sorted(offered_key_set(app_set),
                                key=lambda k: (k[0], k[1] or "")):
@@ -1123,7 +1123,8 @@ def directory_issue_list(root, directory, result, aspect_set, wanted_f):
     if "books" in aspect_set and not result.fault_list:
         found, refused = books_issue_list(directory, result.app_set)
         issue_list.extend(found)
-        note_list.extend(r.replace(directory, where, 1) for r in refused)
+        note_list.extend(r.replace(shown_path(directory), shown_path(where), 1)
+                         for r in refused)
     if "constraints" in aspect_set and not result.fault_list:
         issue_list.extend(constraint_issue_list(directory, result))
     if "links" in aspect_set:
@@ -1131,7 +1132,8 @@ def directory_issue_list(root, directory, result, aspect_set, wanted_f):
     if "caps" in aspect_set and not result.fault_list:
         found, refused = caps_issue_list(directory, result)
         issue_list.extend(found)
-        note_list.extend(r.replace(directory, where, 1) for r in refused)
+        note_list.extend(r.replace(shown_path(directory), shown_path(where), 1)
+                         for r in refused)
 
     if "wallflowers" in aspect_set:
         #  ONE LINE PER FILE NOBODY SPOKE FOR (R-102): the list the run
@@ -1155,7 +1157,8 @@ def directory_issue_list(root, directory, result, aspect_set, wanted_f):
         else:
             found, refused = orphan_issue_list(directory, result.app_set)
             issue_list.extend(found)
-            note_list.extend(r.replace(directory, where, 1) for r in refused)
+            note_list.extend(r.replace(shown_path(directory), shown_path(where), 1)
+                         for r in refused)
 
     return issue_list, note_list
 

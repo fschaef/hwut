@@ -122,7 +122,7 @@ printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "b
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
-    sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/, [0-9:]+$/, <t>/"
+    python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" | sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/, [0-9:]+$/, <t>/"
 }
 record() {              # every case here recorded by play (E-165)
     "$BIN/hwut.play" --all --plain > /dev/null 2>&1

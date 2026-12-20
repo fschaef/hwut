@@ -1,4 +1,4 @@
-INSPECT: ran in    = BUILD/demo.c
+INSPECT: ran in    = ((://BUILD/demo.c))
          report    = ok
          built     = ['app']
          missing   = []

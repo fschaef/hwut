@@ -1,4 +1,4 @@
-$ hwut.cov.conv.to_tex <dir>/out
+$ hwut.cov.conv.to_tex ((://<dir>/out))
     [26 line(s) written to stdout]
     [status 0]
     {
@@ -29,9 +29,9 @@ $ hwut.cov.conv.to_tex <dir>/out
       \end{covlisting}
       \end{document}
     }
-$ hwut.cov.conv.to_tex <dir>/out -o <dir>/cov.tex --style mystyle
+$ hwut.cov.conv.to_tex ((://<dir>/out)) -o ((://<dir>/cov.tex)) --style mystyle
     [status 0]
-$ hwut.cov.conv.to_tex <dir>/out --body-only
+$ hwut.cov.conv.to_tex ((://<dir>/out)) --body-only
     [21 line(s) written to stdout]
     [status 0]
   OK  : a document over the package

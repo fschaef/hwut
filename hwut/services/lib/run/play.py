@@ -92,6 +92,7 @@ EXIT STATUS (E-1, services/_exit.py):
     3  EMPTY    the choice produced no output to read
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import asyncio
 import os
 import sys
@@ -422,7 +423,8 @@ def _toolbox(directory, wish, app_set, source_file, write):
     if started.good_f: started = platform.launch()
     if not started.good_f:
         write("REFUSED: %s" % missing_text(((name, started.remedy),)))
-        if started.log_path: write("         See %s" % started.log_path)
+        if started.log_path:
+            write("         See %s" % shown_path(started.log_path))
         return _REFUSED
     return platform
 

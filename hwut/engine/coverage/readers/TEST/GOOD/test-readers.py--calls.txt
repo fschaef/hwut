@@ -5,7 +5,7 @@
          coverage run --branch --data-file=OUT/COVERAGE/.coverage -- test-parse.py
 
 --- and names a SECOND call: what the run left is a database ---
-         coverage json --data-file=<work>/OUT/COVERAGE/.coverage -o <work>/OUT/COVERAGE/coverage.json -q
+         coverage json --data-file=((://<work>/OUT/COVERAGE/.coverage)) -o ((://<work>/OUT/COVERAGE/coverage.json)) -q
 
 --- gcov is not on the command line -- it instruments at BUILD time ---
          None

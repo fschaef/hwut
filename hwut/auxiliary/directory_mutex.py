@@ -46,6 +46,7 @@ DESCRIPTION
                           broken. Default None: liveness alone decides.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import json
 import os
 import time
@@ -159,10 +160,10 @@ def busy_text(directory, busy):
     pid = getattr(busy, "pid", None)
     if getattr(busy, "orphan_f", False):
         return "the directory '%s' is held by an orphan of an earlier " \
-               "run%s -- end it, then run again" % (directory,
+               "run%s -- end it, then run again" % (shown_path(directory),
                                                    holder_text(pid))
     return "the directory '%s' is held by a live process%s" \
-           % (directory, holder_text(pid))
+           % (shown_path(directory), holder_text(pid))
 
 
 def holder_text(pid):

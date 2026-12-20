@@ -1,4 +1,4 @@
-$ hwut.cov.conv.to_html <dir>/out
+$ hwut.cov.conv.to_html ((://<dir>/out))
     COVERAGE PAGES: <dir>/out/html/index.html -- 1 source file(s)
     [status 0]
     index.html {
@@ -82,7 +82,7 @@ $ hwut.cov.conv.to_html <dir>/out
       </body>
       </html>
     }
-$ hwut.cov.conv.to_html <dir>/out -o <dir>/pages
+$ hwut.cov.conv.to_html ((://<dir>/out)) -o ((://<dir>/pages))
     COVERAGE PAGES: <dir>/pages/index.html -- 1 source file(s)
     [status 0]
   OK  : the index says 5 of 9 lines, 55.6%

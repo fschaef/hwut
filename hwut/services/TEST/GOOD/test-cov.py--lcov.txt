@@ -1,10 +1,10 @@
-$ hwut.cov.conv.to_lcov <dir>/out
+$ hwut.cov.conv.to_lcov ((://<dir>/out))
     [27 line(s) written to stdout]
     [status 0]
     the tracefile {
       # not rendered by hwut.cov.conv.to_lcov: toggle
       TN:
-      SF:<dir>/src/a.c
+      SF:((://<dir>/src/a.c))
       BRDA:3,0,0,1
       BRDA:3,0,1,1
       BRDA:8,0,0,-
@@ -30,12 +30,12 @@ $ hwut.cov.conv.to_lcov <dir>/out
       LH:5
       end_of_record
     }
-$ hwut.cov.conv.to_lcov <dir>/out -o <dir>/cov.info
+$ hwut.cov.conv.to_lcov ((://<dir>/out)) -o ((://<dir>/cov.info))
     [status 0]
-$ hwut.cov.conv.to_lcov <dir>/plain
+$ hwut.cov.conv.to_lcov ((://<dir>/plain))
     FAULT: '<dir>/plain' carries no marker of a coverage run; name the '-o' directory of 'hwut.cov.run'
     [status 1]
-$ hwut.cov.conv.to_lcov <dir>/nowhere
+$ hwut.cov.conv.to_lcov ((://<dir>/nowhere))
     FAULT: '<dir>/nowhere' is no directory
     [status 1]
 $ hwut.cov.conv.to_lcov

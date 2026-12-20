@@ -54,6 +54,7 @@ import sys
 import tempfile
 import config                                                     # noqa F401
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
 
 ROOT_CONF = ('hwut {\n    platform: [ { name: "local" }\n'
@@ -113,7 +114,7 @@ def face(root, where, module, *argument_list):
                                    " ".join(argument_list),
                                    done.returncode))
     for line in (done.stdout + done.stderr).splitlines():
-        line = line.replace(root, "<root>")
+        line = root_masked(line, root, "<root>")
         line = re.sub(r"\d+\.\d+ \[sec\].*$", "<t>", line)
         line = re.sub(r"\s+\|\|\d+$", "", line)
         print("    %s" % line.rstrip())

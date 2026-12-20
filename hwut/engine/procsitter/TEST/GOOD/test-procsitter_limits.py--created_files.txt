@@ -1,11 +1,11 @@
 INSPECT: created_tuple ->
-           <scratch>/handle_<random>
-           <scratch>/leak_<random>
-           <scratch>/leak_<random>/inside.txt
+           ((://<scratch>/handle_<random>))
+           ((://<scratch>/leak_<random>))
+           ((://<scratch>/leak_<random>/inside.txt))
            left.txt
            made
-           made/deep
-           made/deep/file.txt
+           ((://made/deep))
+           ((://made/deep/file.txt))
   OK  : a file made beside the source is listed
   OK  : a directory and what it holds, both listed
   OK  : a file made and removed is NOT listed

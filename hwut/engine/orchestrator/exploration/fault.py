@@ -10,6 +10,7 @@ ______________________________________________________________________________
 """
 from dataclasses import dataclass
 from enum        import Enum, auto
+from ....auxiliary.shown_path import shown_path
 
 
 class E_FaultKind(Enum):
@@ -41,6 +42,6 @@ class Fault:
 
     def __str__(self):
         """RETURN: str, 'file:line:column: KIND: message'."""
-        where = "%s:%s" % (self.file, self.position) if self.position \
-                else self.file
+        where = "%s:%s" % (shown_path(self.file), self.position) \
+                if self.position else shown_path(self.file)
         return "%s: %s: %s" % (where, self.kind.name, self.message)

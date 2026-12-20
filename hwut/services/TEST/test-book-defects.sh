@@ -146,7 +146,8 @@ print("answer: %s" % output_directory_of(None, False, _terminal_ask))
 
 cov-outside)
     OUTSIDE=$(mktemp -d)
-    ( cd "$OUTSIDE" && said hwut.cov.run --dont-ask ) | sed "s|$OUTSIDE|<outside>|"
+    ( cd "$OUTSIDE" && said hwut.cov.run --dont-ask ) \
+        | python3 -m hwut.auxiliary.shown_path '<outside>' "$OUTSIDE"
     echo "entries written: $(ls -A "$OUTSIDE" | wc -l)"
     rm -rf "$OUTSIDE"
     ;;
@@ -160,18 +161,19 @@ jobs-help)
 help-outside)
     OUTSIDE=$(mktemp -d)
     ( cd "$OUTSIDE" && said hwut.help ) \
-        | sed "s|$OUTSIDE|<outside>|; s/hwut [0-9][0-9a-z.]* --/hwut <version> --/"
+        | python3 -m hwut.auxiliary.shown_path '<outside>' "$OUTSIDE" \
+        | sed "s/hwut [0-9][0-9a-z.]* --/hwut <version> --/"
     rm -rf "$OUTSIDE"
     ;;
 
 refused-remedy)
     echo "--- no 'HWUT_ROOT/FEATURES/': the remedy is another command"
-    said hwut.features.report | sed "s|$WORK|<tree>|"
+    said hwut.features.report | python3 -m hwut.auxiliary.shown_path '<tree>' "$WORK"
     page a/TEST/test-r.py 'one { }' <<'EOF2'
 print("x")
 EOF2
     echo "--- the same, asked of 'hwut.run -l f/shot'"
-    said hwut.run -l f/shot | sed "s|$WORK|<tree>|"
+    said hwut.run -l f/shot | python3 -m hwut.auxiliary.shown_path '<tree>' "$WORK"
     echo "--- a misspelt option: the usage names the spelling"
     said hwut.features.report --test-to-featre
     ;;

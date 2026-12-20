@@ -135,6 +135,8 @@ from hwut.engine.coverage.api import (CCoverageFramework,
                                                   artifact_directory_of)
 from hwut.engine.coverage.api import Output, OutputRefused  # noqa E402
 from hwut.engine.coverage.api import CoverageConfig       # noqa E402
+from hwut.auxiliary.shown_path import (marked_path, root_masked,  # noqa E402
+                                       shown_path)
 
 DEMAND = CoverageConfig()                   # what THIS RUN gathers; the tool
                                             # is the root conf's word (D-26)
@@ -267,7 +269,8 @@ def call(face, argument_list, root, no_output_f=False):
         #  THE OUTPUT DIRECTORY: where every choice below reads what
         #  the run gathered.
         argument_list = argument_list + ["-o", "<out>"]
-    shown = " ".join(argument_list).replace(root, "<root>")
+    shown = " ".join(marked_path(word, root, "<root>") if root in word
+                     else word for word in argument_list)
     print("$ %s %s" % (face, shown) if shown else "$ %s" % face)
     argument_list = [os.path.join(root, "out") if word == "<out>" else word
                      for word in argument_list]
@@ -281,7 +284,7 @@ def call(face, argument_list, root, no_output_f=False):
         for line in "\n".join(sink).splitlines():
             line = re.sub(r"\d\d:\d\d:\d\d", "<h:m:s>", line)
             line = re.sub(r"[0-9.]+ \[sec\]", "<s> [sec]", line)
-            line = line.replace(root, "<root>")
+            line = root_masked(line, root, "<root>")
             print("    | %s" % line.rstrip())
     else:
         status = run_main(argument_list + ["--directory=%s" % root,
@@ -336,13 +339,14 @@ def show_output(root):
     directory, relative and sorted, and the output read; prints the
     files and every table and coverage file as it stands."""
     out = os.path.join(root, "out")
-    found = sorted(os.path.relpath(os.path.join(d, name), out)
+    found = sorted(shown_path(os.path.relpath(os.path.join(d, name), out))
                    for d, _, name_list in os.walk(out)
                    for name in name_list)
-    print("    <out> { %s }" % ", ".join(found))
+    print("    <out> { %s }" % ", ".join(marked_path(name) if "/" in name
+                                       else name for name in found))
     for name in found:
         if name in (MARKER_FILE, NO_ENTRY_MARKER_FILE): continue
-        print("      -- %s" % name)
+        print("      -- %s" % (marked_path(name) if "/" in name else name))
         for line in shown(os.path.join(out, name)).splitlines():
             print("      | %s" % line)
     try:                  return found, Output(out)

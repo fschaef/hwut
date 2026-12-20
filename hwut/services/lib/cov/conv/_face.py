@@ -14,6 +14,7 @@ PURPOSE: THE ONE COMMAND LINE of the converters over an output
                 the ones that are many (a default beside the data)
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import sys
 
@@ -87,11 +88,11 @@ def checked(directory, write):
     """RETURN: True, 'directory' is an output directory of a coverage
     run; False, 'write' said what it is instead."""
     if not os.path.isdir(directory):
-        write("FAULT: '%s' is no directory" % directory)
+        write("FAULT: '%s' is no directory" % shown_path(directory))
         return False
     if root_of(directory) is None:
         write("FAULT: '%s' carries no marker of a coverage run; name "
-              "the '-o' directory of 'hwut.cov.run'" % directory)
+              "the '-o' directory of 'hwut.cov.run'" % shown_path(directory))
         return False
     return True
 

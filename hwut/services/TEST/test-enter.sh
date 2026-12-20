@@ -49,9 +49,9 @@ face() {                # <face> <args...> -- status and stdout
     local f="$1"; shift
     $f "$@" > out.txt 2> err.txt
     echo "STATUS: $?"
-    echo "STDOUT {"; sed "s|$WORK|\$WORK|g; s/^/    /" < out.txt; echo "}"
+    echo "STDOUT {"; python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" < out.txt | sed "s|$WORK|\$WORK|g; s/^/    /"; echo "}"
     if [ -s err.txt ]; then
-        echo "STDERR {"; sed "s|$WORK|\$WORK|g; s/^/    /" < err.txt; echo "}"
+        echo "STDERR {"; python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" < err.txt | sed "s|$WORK|\$WORK|g; s/^/    /"; echo "}"
     fi
 }
 

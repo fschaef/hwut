@@ -78,7 +78,7 @@ def main(argv=None, write=None):
     path_list = sorted(os.path.normpath(os.path.join(where, name))
                        for where, name_list in directory_db.items()
                        for name in name_list)
-    for path in path_list: write(path)
+    for path in path_list: write(shown_path(path))
     return E_ExitCode.OK if path_list else E_ExitCode.EMPTY
 
 

@@ -83,6 +83,7 @@ from hwut.services.lib.features import report, rename           # noqa E402
 from hwut.engine.orchestrator.exploration import feature_db      # noqa E402
 from hwut.engine.orchestrator.exploration import feature_link    # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.auxiliary.shown_path import marked_path   # noqa: E402
 
 DB_HEAD = "reqif_id ; (feature)\n"
 
@@ -153,7 +154,7 @@ def run_db():
     for link in ("R-1", "a.one", "~a.one", "~R-1", "b.two", "~b.two"):
         print("    link %-8s -> %s" % (link, db.row_of(link)))
     for line in db.note_tuple: print("    " + line)
-    print("    path:  %s" % fx.masked(db.path))
+    print("    path:  %s" % marked_path(fx.masked(db.path)))
     print("    glob 'a.*':  %s" % (db.glob_tuple("a.*"),))
     print("    glob '*:*':  %s" % (db.glob_tuple("*:*"),))
     print("    glob '[a]*': %s" % (db.glob_tuple("[a]*"),))
@@ -173,7 +174,7 @@ def run_db():
             'hwut {\n    features { source: "ids/req.csv" }\n}\n'),
         "HWUT_ROOT/ids/req.csv": db_text([("DOORS.1", ""), ("DOORS.2", "")])})
     db = feature_db.feature_db_of(root)
-    print("    %s: %s" % (fx.masked(db.path), ", ".join(db.id_tuple)))
+    print("    %s: %s" % (marked_path(fx.masked(db.path)), ", ".join(db.id_tuple)))
 
     from hwut.services.lib.config import show
     fx.call("hwut.config.show --get features.source", show,

@@ -23,6 +23,7 @@ from dataclasses    import dataclass
 
 from .relation      import RELATION
 from .configuration_tree import KEY_TO_FIELD, E_Origin
+from ....auxiliary.shown_path import shown_path
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,8 +58,9 @@ class Provenance:
                 place.
         """
         if self.file is None: return self.text
-        if self.column is None: return "%s:%d" % (self.file, self.line)
-        return "%s:%d:%d" % (self.file, self.line, self.column)
+        if self.column is None: return "%s:%d" % (shown_path(self.file),
+                                                  self.line)
+        return "%s:%d:%d" % (shown_path(self.file), self.line, self.column)
 
 
 def of_choice(spec, choice, app_defaults, directory_spec, directory=None):

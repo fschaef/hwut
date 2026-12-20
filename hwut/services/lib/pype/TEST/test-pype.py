@@ -92,6 +92,7 @@ from hwut.support.test_writing.python.script_runner import CRunScript as _CRunSc
 from hwut.engine.procsitter.api import spawn
 from hwut.services.lib.pype.pype import parse as _parse, Interpreter, PypeError, generate_example_input
 import re
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 
 #  EVERY SCOPE COPES WITH THE END OF THE INPUT (pype D-39, services
@@ -675,7 +676,7 @@ def _run_pipe_file_inputs():
              script_path, a_path, b_path],
             capture_output=True, text=True)
         for line in result.stderr.splitlines():
-            print("    " + line.replace(work_dir + os.sep, ""))
+            print("    " + root_masked(line, work_dir + os.sep, ""))
     finally:
         import shutil
         shutil.rmtree(work_dir, ignore_errors=True)
@@ -1198,7 +1199,7 @@ def run_boundaries_stack():
             print("}")
             print("TRACE, %s (stderr): {" % label)
             for line in result.stderr.splitlines():
-                print("    " + line.replace(os.path.abspath(script_path),
+                print("    " + root_masked(line, os.path.abspath(script_path),
                                             "tmp-trace.pype"))
             print("}")
 
@@ -1221,7 +1222,7 @@ def run_boundaries_stack():
             capture_output = True, text = True)
         print("TRACE, filtered to DEEP (stderr): {")
         for line in result.stderr.splitlines():
-            print("    " + line.replace(os.path.abspath(script_path),
+            print("    " + root_masked(line, os.path.abspath(script_path),
                                         "tmp-trace-filter.pype"))
         print("}")
 
@@ -1254,8 +1255,9 @@ def run_boundaries_stack():
              os.path.abspath(script_path)],
             capture_output = True, text = True)
         exit_shown(result)
-        print("STDERR:", result.stderr.strip().replace(
-            os.path.abspath(script_path), "tmp-dry-bad.pype"))
+        print("STDERR:", root_masked(result.stderr.strip(),
+                                     os.path.abspath(script_path),
+                                     "tmp-dry-bad.pype"))
 
 
 def run_if_cause():
@@ -1358,7 +1360,7 @@ def run_imports():
             print("UNEXPECTED: parse returned")
         except PypeError as e:
             print("PypeError (expected): %s"
-                  % str(e).replace(work_dir, "WORK"))
+                  % root_masked(str(e), work_dir, "WORK"))
 
         banner("missing import reported with the searched paths")
         try:
@@ -1368,7 +1370,7 @@ def run_imports():
             print("UNEXPECTED: parse returned")
         except PypeError as e:
             print("PypeError (expected): %s"
-                  % str(e).replace(work_dir, "WORK"))
+                  % root_masked(str(e), work_dir, "WORK"))
 
         banner("import cycle rejected")
         a_path = os.path.join(work_dir, "a.pype")
@@ -1383,7 +1385,7 @@ def run_imports():
             print("UNEXPECTED: parse returned")
         except PypeError as e:
             print("PypeError (expected): %s"
-                  % str(e).replace(work_dir, "WORK"))
+                  % root_masked(str(e), work_dir, "WORK"))
 
         #  RULED 2026-11-26: an imported file gives named scopes only;
         #  the start scope is the script's own; ticks from an import only
@@ -1399,7 +1401,7 @@ def run_imports():
                 print("UNEXPECTED: parse returned")
             except PypeError as e:
                 print("PypeError (expected): %s"
-                      % str(e).replace(work_dir, "WORK"))
+                      % root_masked(str(e), work_dir, "WORK"))
 
         def lib(name, txt):
             with open(os.path.join(work_dir, name), "w") as fh: fh.write(txt)

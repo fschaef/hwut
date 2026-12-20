@@ -49,6 +49,7 @@ from ....auxiliary.hwut_hocon import key_text
 from .relation      import RELATION, default_of, doc_of
 from .configuration_tree import E_Origin, NO_LIMIT
 from .configuration_tree import KEY_TO_FIELD, ROOT_ONLY_KEY_SET
+from ....auxiliary.shown_path import shown_path
 
 _INDENT      = "    "
 _VALUE_COLUMN = 46
@@ -307,7 +308,7 @@ def _gnu_place(file, position):
             None, there is no position to name.
     """
     if position is None: return None
-    return "%s:%d:%d:" % (file, position.line, position.column)
+    return "%s:%d:%d:" % (shown_path(file), position.line, position.column)
 
 
 def _inherited(pair_list, enclosing_place):

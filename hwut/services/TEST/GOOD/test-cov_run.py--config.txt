@@ -1,7 +1,7 @@
 $ hwut.cov.run -o <out> --silent
     [status 1]
-    <out> { hwut-coverage.marker, hwut.no-entry-here.marker, suite/TEST/py.py.cover, test_run_group_id_db.csv, test_run_id_db.csv }
-      -- suite/TEST/py.py.cover
+    <out> { hwut-coverage.marker, hwut.no-entry-here.marker, ((://suite/TEST/py.py.cover)), test_run_group_id_db.csv, test_run_id_db.csv }
+      -- ((://suite/TEST/py.py.cover))
       | ##VUT-COVERAGE 3
       | ##source:   suite/TEST/py.py
       | ##language: python
@@ -23,8 +23,8 @@ $ hwut.cov.run -o <out> --silent
     | ERROR HWUT_ROOT/setup.conf:3:9: VOCABULARY: coverage tool 'witnes' of language 'python' is unknown; tools hwut drives: 'coverage', 'gcov', 'kcov', 'witness'
     | REFUSED: the configuration does not read -- the output directory is left as it stands; mend the line(s) above
     [status 2]
-    <out> { hwut-coverage.marker, hwut.no-entry-here.marker, suite/TEST/py.py.cover, test_run_group_id_db.csv, test_run_id_db.csv }
-      -- suite/TEST/py.py.cover
+    <out> { hwut-coverage.marker, hwut.no-entry-here.marker, ((://suite/TEST/py.py.cover)), test_run_group_id_db.csv, test_run_id_db.csv }
+      -- ((://suite/TEST/py.py.cover))
       | ##VUT-COVERAGE 3
       | ##source:   suite/TEST/py.py
       | ##language: python

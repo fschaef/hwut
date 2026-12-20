@@ -61,11 +61,12 @@ def language_db(hwut_dir=HWUT):
         line_list = [hwut_hocon.SourceLine(text, i + 1, 0)
                      for i, text in enumerate(fh.read().split("\n"))]
     document, parse_fault_list = hwut_hocon.parse(line_list, path)
-    fault_list = ["%s:%i: %s" % (LANGUAGE_FILE, f.position.line, f.message)
+    fault_list = ["%s:%i: %s" % (shown_path(LANGUAGE_FILE), f.position.line,
+                                 f.message)
                   for f in parse_fault_list]
     result = {}
     for entry in document.entry_list:
-        where = "%s:%i: '%s'" % (LANGUAGE_FILE, entry.key_position.line,
+        where = "%s:%i: '%s'" % (shown_path(LANGUAGE_FILE), entry.key_position.line,
                                  entry.key)
         node = entry.node
         home = node.get("home") if hasattr(node, "get") else None
@@ -153,7 +154,8 @@ def _naming_fault_list(hwut_dir, departing_list):
             if hit:
                 line = text.count("\n", 0, hit.start()) + 1
                 fault_list.append("'%s':%i names the 'home: support' port "
-                                  "'%s'" % (relative, line, hit.group(1)))
+                                  "'%s'" % (shown_path(relative), line,
+                                            hit.group(1)))
     return fault_list
 
 
@@ -171,11 +173,11 @@ def check(hwut_dir=HWUT):
     for name in present:
         if name not in db and not any("'%s'" % name in f for f in fault_list):
             fault_list.append("'%s/%s' is not listed in LANGUAGES.conf"
-                              % (SUPPORT, name))
+                              % (shown_path(SUPPORT), name))
     for name in db:
         if name not in present:
             fault_list.append("'%s' is listed, but '%s/%s' does not stand"
-                              % (name, SUPPORT, name))
+                              % (name, shown_path(SUPPORT), name))
     reference_list = [name for name, (_, ref_f) in db.items() if ref_f]
     if len(reference_list) != 1:
         fault_list.append("%i ports say 'reference: true' -- exactly one "

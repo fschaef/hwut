@@ -970,3 +970,18 @@ back and 'hwut.accept' run -- it blessed the crash as the first GOOD,
 and the page then failed on the fixed code. After a positive control,
 'hwut.play' again on the restored tree and read OUT before any accept;
 or run the control in a throwaway copy, never in the tree you bless.
+
+A SWEEP THAT ADDS AN IMPORT MUST KNOW WHERE CODE ENDS (2026-12-19,
+intend/59 N-14). A script put 'from hwut.auxiliary.shown_path import ...'
+after the last line that began with 'import' -- in 'test-cov_run.py' that
+line ('import json, os, sys') stood inside a program text the page writes
+to disk. Seven choices died with a NameError; 'hwut.play' printed no
+complaint and the census showed them as moved GOODs. After any sweep,
+'py_compile' is not enough: run each touched page once and read the
+first failing choice's '.err' before reading its diff.
+
+A MOVE MEANT TO BE A WRAP IS CHECKED AS A WRAP (2026-12-19, N-14). When
+a change is meant only to mark paths '((://...))', every moved GOOD line
+is compared mechanically with the marker stripped: 64 lines in 23 files
+were equal to the old ones, nothing else moved. Any line that differs
+after the strip is a defect, not a re-record.

@@ -1686,7 +1686,7 @@ class CPlainFlow(CRunReportReceiver):
                   else "--exclude-platform %s" % name
             write("NOTE: platform '%s' %s (%s): %s; take it out: "
                   "'%s'." % (name, failure, step, text, way))
-            if log: write("      See %s" % log)
+            if log: write("      See %s" % shown_path(log))
 
     def _write_untested(self, write, w):
         """

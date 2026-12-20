@@ -35,6 +35,7 @@ import tempfile
 
 from   config import HwutRunner                                  # noqa F401,E402
 from hwut.services.lib import preferences                     # noqa: E402
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 os.environ["HOME"] = tempfile.mkdtemp(prefix="hwut-home-")
 
@@ -58,7 +59,7 @@ def loaded(user_text):
                               default=preferences.default_path(),
                               err=note_list.append)
     home = os.environ["HOME"]
-    return result, [n.replace(home, "~") for n in note_list]
+    return result, [root_masked(n, home, "~") for n in note_list]
 
 
 def test_defaults():

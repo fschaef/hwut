@@ -76,7 +76,7 @@ EOF
     printf 'on: <else =>\n' > "$WORK/broken.pype"
     $PYPE "$WORK/broken.pype" < /dev/null > /dev/null 2>"$WORK/err"
     echo "          a broken script      -> exit code: $?"
-    echo "REACTION  stderr says: $(head -1 "$WORK/err" | sed "s|$WORK|<work>|")"
+    echo "REACTION  stderr says: $(head -1 "$WORK/err" | python3 -m hwut.auxiliary.shown_path '<work>' "$WORK")"
     echo "SUCCESS: zero on success, non-zero with a spoken reason."
     echo "<hwut-end>"
     ;;
@@ -88,7 +88,7 @@ absent_script)
     echo "STIMULUS  hwut.pype no-such.pype   (the file does not exist)"
     echo "REACTION  exit code: $code"
     echo "          stdout   : $(wc -c < "$WORK/out") bytes"
-    echo "          stderr   : $(head -1 "$WORK/err" | sed "s|$WORK|<work>|")"
+    echo "          stderr   : $(head -1 "$WORK/err" | python3 -m hwut.auxiliary.shown_path '<work>' "$WORK")"
     echo "SUCCESS: the fault is spoken on stderr; stdout stays clean."
     echo "<hwut-end>"
     ;;

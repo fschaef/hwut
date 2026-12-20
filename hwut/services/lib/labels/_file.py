@@ -63,6 +63,7 @@ rewrite keeps it verbatim, in its order, with its comments; an entry
 below the heading is refused by name.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import io
 import re
 import os
@@ -322,7 +323,7 @@ def _order_derivations(path, kept):
             circle = trail[trail.index(label):] + [label]
             raise LabelFileError(
                 "%s:%d: derived labels form a circle: %s"
-                % (path, by_label[label][0], " -> ".join(circle)))
+                % (shown_path(path), by_label[label][0], " -> ".join(circle)))
         state[label] = "open"
         for name in label_name_tuple(by_label[label][3]):
             if name in by_label: visit(name, trail + [label])
@@ -526,7 +527,7 @@ def _key(path, number, target_text):
     if not target_text.startswith("./"):
         raise LabelFileError(
             "%s:%d: a target starts './' -- the file's own ground -- "
-            "and '%s' does not" % (path, number, target_text))
+            "and '%s' does not" % (shown_path(path), number, target_text))
     if any(mark in target_text for mark in GLOB_MARK_TUPLE):
         raise LabelFileError(
             "%s:%d: '%s' carries a glob; this file holds LITERAL "

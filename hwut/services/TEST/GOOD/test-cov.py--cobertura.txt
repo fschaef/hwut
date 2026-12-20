@@ -1,4 +1,4 @@
-$ hwut.cov.conv.to_cobertura <dir>/out
+$ hwut.cov.conv.to_cobertura ((://<dir>/out))
     [43 line(s) written to stdout]
     [status 0]
     {

@@ -50,6 +50,7 @@ from hwut.services.lib.face import (record_check, Refused, Fault,  # noqa: E402
 from hwut.services._exit import E_ExitCode                      # noqa: E402
 from hwut.engine.orchestrator.plan.wish import Wish              # noqa: E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 ROOT = tempfile.mkdtemp(prefix="hwut-face-")
 TEST = os.path.join(ROOT, "suite", "TEST")
@@ -74,7 +75,7 @@ def masked(text):
     """RETURN: str, 'text' with the fixture's temporary root spelled
                '<ROOT>' -- the page must not carry a path that changes
                with every run."""
-    return text.replace(ROOT, "<ROOT>")
+    return root_masked(text, ROOT, "<ROOT>")
 
 
 def banner(label):

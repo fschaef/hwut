@@ -33,6 +33,7 @@ import sys
 
 import hwut.adm.version         as     version
 from ._exit import E_ExitCode
+from hwut.auxiliary.shown_path import shown_path
 
 NAME    = "hwut.about"
 USAGE   = "usage: %s [--version] [--format=text|json] | --help" % NAME
@@ -72,7 +73,7 @@ def about_line_list():
             "",
             "THIS INSTALLATION",
             "",
-            "    package    %s" % package_directory(),
+            "    package    %s" % shown_path(package_directory()),
             "    python     %s" % platform.python_version(),
             "    run by     %s" % sys.executable,
             "    platform   %s" % sys.platform,

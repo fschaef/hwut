@@ -97,7 +97,13 @@ N-13 The terminal demonstration of each language stands apart:
      follow.
 N-14 A path a test page prints that depends on the system stands as
      '((://<path>))', relative to the root ("use that and use HWUT_ROOT
-     relative paths"). NOT YET BUILT.
+     relative paths"). BUILT, cut 10: auxiliary RATIONALE-shown_path S-2
+     ('marked_path', 'root_masked', and 'python3 -m
+     hwut.auxiliary.shown_path <name> <dir>' as a shell page's filter);
+     about 30 more sites of hwut's own text written with '/' (S-1). On
+     Linux 23 GOODs moved, 64 lines, each a path wrapped and nothing
+     else. MEASURED windows-latest: see 'claude/MEASURED-windows-
+     remaining-2026-12-19.md'.
 N-15 Under the first revision named by hand, 'LUCA', a run's closing NOTE
      (intend/53 V-6) is left out; a help text says so ("LUCA can be left
      out; may be some help message says it"). BUILT, cut 9: services

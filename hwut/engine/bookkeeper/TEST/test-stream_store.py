@@ -54,6 +54,7 @@ from hwut.engine.bookkeeper.stream_store import (Store,                # noqa E4
                                            DirectoryLock,
                                            liveness_can_be_asked,
                                            LOCK_DIRECTORY_NAME)
+from hwut.auxiliary.shown_path import marked_path, shown_path  # noqa E402
 
 
 def _check(pair_list):
@@ -88,9 +89,9 @@ def test_keys():
     no_choice   = store.nominal_path("parse", None, "stdout")
     candidate   = store.candidate_path("parse", "basic", "stdout")
 
-    print("INSPECT: with choice = %s" % os.path.relpath(with_choice, directory))
-    print("         no choice   = %s" % os.path.relpath(no_choice, directory))
-    print("         candidate   = %s" % os.path.relpath(candidate, directory))
+    print("INSPECT: with choice = %s" % marked_path(os.path.relpath(with_choice, directory)))
+    print("         no choice   = %s" % marked_path(os.path.relpath(no_choice, directory)))
+    print("         candidate   = %s" % marked_path(os.path.relpath(candidate, directory)))
     ok = _check([
         (with_choice.name == "parse--basic.txt",
          "the choice is part of the key, so choices never collide"),

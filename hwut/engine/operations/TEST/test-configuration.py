@@ -52,6 +52,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 from   config import HwutRunner                                  # noqa F401,E402
 from   dataclasses import FrozenInstanceError                    # noqa E402
 
+from hwut.auxiliary.shown_path import marked_path, shown_path  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig  # noqa E402
 from hwut.engine.operations.configuration import (                # noqa E402
                                         TestConfiguration,
@@ -100,15 +101,15 @@ def test_places():
     c = _compiled()
     print("INSPECT: source_file = %s" % c.source_file)
     print("         stem        = %s" % c.stem)
-    print("         runs in     = %s" % c.test_directory)
-    print("         builds in   = %s" % c.build_directory)
-    print("         outputs to  = %s" % c.output_directory)
+    print("         runs in     = %s" % marked_path(c.test_directory))
+    print("         builds in   = %s" % marked_path(c.build_directory))
+    print("         outputs to  = %s" % marked_path(c.output_directory))
     ok = _check([
         (c.stem == "parse",
          "the stem drops the extension"),
-        (str(c.build_directory) == "/tests/parser/BUILD/parse.c",
+        (shown_path(c.build_directory) == "/tests/parser/BUILD/parse.c",
          "the build directory is BUILD/<file> under the test directory"),
-        (str(c.output_directory) == "/tests/parser/OUT",
+        (shown_path(c.output_directory) == "/tests/parser/OUT",
          "outputs go to OUT/ beside BUILD/"),
         (c.build_directory != c.output_directory,
          "a build writes nowhere near the application's output"),

@@ -41,6 +41,7 @@ import tempfile
 from config import HwutRunner                                # noqa: F401
 
 from hwut.engine.orchestrator.scheduler.disk_guard import CDiskGuard
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 
 def banner(label):
@@ -52,7 +53,7 @@ def banner(label):
 def said(answer):
     """RETURN: str, an answer as a line: granted, or refused and why."""
     if answer.granted_f: return "granted %.0f MB" % answer.need_mb
-    return "REFUSED: " + answer.text().replace(answer.mount, "<disk>")
+    return "REFUSED: " + root_masked(answer.text(), answer.mount, "<disk>")
 
 
 def test_room():

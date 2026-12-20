@@ -187,7 +187,7 @@ def output_directory_of(stated, dont_ask_f, ask):
     if dont_ask_f: return default
     if ask is None: return None
     answer = ask("no '-o <directory>': gather coverage data in '%s'? "
-                 "Everything in it is removed. [y/N] " % default)
+                 "Everything in it is removed. [y/N] " % shown_path(default))
     return default if answer.strip().lower() in ("y", "yes") else None
 
 
@@ -323,7 +323,7 @@ def main(argv=None, write=None, demand=None, write_error=None, ask=None):
             write("NOTE: '%s' lies outside '%s'; not gathered"
                   % (source, directory))
         write("COVERAGE DATA: %s -- %i test run(s), %i source file(s)"
-              % (output, run_n, source_n))
+              % (shown_path(output), run_n, source_n))
     #  WHAT THE TOOL DID NOT SAY (E-179): after the summary, where it is
     #  read, and whatever the tier -- it qualifies the record.
     for note in note_list:

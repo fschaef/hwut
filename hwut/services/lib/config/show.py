@@ -215,7 +215,7 @@ def got(argv, write):
         write(USAGE)
         return E_ExitCode.REFUSED
     try:
-        write(source_of(directory))
+        write(shown_path(source_of(directory)))
     except RootConfMissing as error:
         write("REFUSED: %s" % error)
         return E_ExitCode.REFUSED

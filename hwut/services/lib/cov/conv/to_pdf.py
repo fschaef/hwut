@@ -25,6 +25,7 @@ directory cannot be read, no engine stands, or the engine failed (its
 last lines are shown), REFUSED where the command line cannot be.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import os
 import shutil
 import subprocess
@@ -87,7 +88,8 @@ def _build(write):
                     write("    | %s" % line)
                 return None
         shutil.copyfile(os.path.join(build_dir, "coverage.pdf"), target)
-        return "COVERAGE PDF: %s -- %i source file(s)" % (target, len(summary_list))
+        return "COVERAGE PDF: %s -- %i source file(s)" % (shown_path(target),
+                                                          len(summary_list))
     return build
 
 

@@ -1,7 +1,7 @@
-$ hwut.cov.conv.to_pdf <dir>/out
+$ hwut.cov.conv.to_pdf ((://<dir>/out))
     COVERAGE PDF: <dir>/out/coverage.pdf -- 1 source file(s)
     [status 0]
-$ hwut.cov.conv.to_pdf <dir>/out -o <dir>/styled.pdf --style <dir>/mystyle.sty
+$ hwut.cov.conv.to_pdf ((://<dir>/out)) -o ((://<dir>/styled.pdf)) --style ((://<dir>/mystyle.sty))
     COVERAGE PDF: <dir>/styled.pdf -- 1 source file(s)
     [status 0]
     kept in the build directory: coverage.tex, hwut-coverage.sty, mystyle.sty

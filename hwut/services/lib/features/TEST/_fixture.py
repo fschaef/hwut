@@ -10,6 +10,7 @@ import os
 import shutil
 import tempfile
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.auxiliary.shown_path import root_masked   # noqa: E402
 
 _ROOT_LIST = []
 
@@ -56,8 +57,8 @@ def removed():
 def masked(text):
     """RETURN: str, 'text' with every scratch root written '<root>'."""
     for root in _ROOT_LIST:
-        text = text.replace(os.path.realpath(root), "<root>") \
-                   .replace(root, "<root>")
+        text = root_masked(root_masked(text, os.path.realpath(root), "<root>"),
+                           root, "<root>")
     return text
 
 

@@ -1,8 +1,8 @@
 INSPECT: source_file = parse.c
          stem        = parse
-         runs in     = /tests/parser
-         builds in   = /tests/parser/BUILD/parse.c
-         outputs to  = /tests/parser/OUT
+         runs in     = ((:///tests/parser))
+         builds in   = ((:///tests/parser/BUILD/parse.c))
+         outputs to  = ((:///tests/parser/OUT))
   OK  : the stem drops the extension
   OK  : the build directory is BUILD/<file> under the test directory
   OK  : outputs go to OUT/ beside BUILD/

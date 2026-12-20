@@ -133,7 +133,7 @@ page() {                # <file> <header lines> <body line>
 }
 #  The recording's tag (E-168) is a hash of the recording: masked, so a
 #  page about header words does not hang on hash values.
-shown() { sed "s|$WORK|\$WORK|g; s/(digest: [A-Za-z0-9_-]*)/(digest: <tag>)/"; }
+shown() { python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" | sed "s|$WORK|\$WORK|g; s/(digest: [A-Za-z0-9_-]*)/(digest: <tag>)/"; }
 
 #  ONE WORD, ONE LINE: the word in a header, and the first line of what
 #  'hwut.config.show --no-default' says of it -- the fault, or the key.

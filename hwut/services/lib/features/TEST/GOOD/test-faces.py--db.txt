@@ -7,7 +7,7 @@
     link b.two    -> b.two
     link ~b.two   -> None
     NOTE  HWUT_ROOT/feature_db.csv:4: 'R-1' stands after 'b.two' -- the rows are sorted by ReqIF id
-    path:  <root>/HWUT_ROOT/feature_db.csv
+    path:  ((://<root>/HWUT_ROOT/feature_db.csv))
     glob 'a.*':  ('R-1',)
     glob '*:*':  ('c.three',)
     glob '[a]*': ()
@@ -26,7 +26,7 @@
         HWUT_ROOT/feature_db.csv:13: 3 cells -- a row is 'reqif_id ; (feature)'
     }
 --- 'features { source }' names another file --------------------
-    <root>/HWUT_ROOT/ids/req.csv: DOORS.1, DOORS.2
+    ((://<root>/HWUT_ROOT/ids/req.csv)): DOORS.1, DOORS.2
 >>> hwut.config.show --get features.source
     <root>/HWUT_ROOT/ids/req.csv
     exit 0

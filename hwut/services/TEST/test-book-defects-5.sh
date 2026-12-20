@@ -150,7 +150,7 @@ printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "b
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
-    sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/, [0-9:]+$/, <t>/;
+    python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" | sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/, [0-9:]+$/, <t>/;
             s/\(digest: [A-Za-z0-9_-]+\)/(digest: <tag>)/; s/wall [0-9.]+s/wall <t>s/;
             s/ +\|\|[0-9]+$//"
     #  ' ||N' ends a run line: how many runs stood at that instant -- the

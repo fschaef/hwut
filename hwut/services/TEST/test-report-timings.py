@@ -48,6 +48,7 @@ import config                                                       # noqa: F401
 from hwut.engine.bookkeeper.traces import system_key
 from hwut.services.lib.report import timings
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 
 ROW_TUPLE = (
@@ -114,7 +115,7 @@ def run_table():
         banner("--table")
         line_list = timings.table_line_list_of(
             timings.row_list_of([directory]))
-        for line in line_list: print("    %s" % line.replace(directory, "."))
+        for line in line_list: print("    %s" % root_masked(line, directory, "."))
         banner("the foreign machine's row stands in no line")
         print("    'test-elsewhere.py' appears: %s"
               % any("test-elsewhere" in line for line in line_list))
@@ -129,13 +130,13 @@ def run_file():
         status = timings.do(directory=directory, table_f=True,
                             out_path=out_path,
                             write=lambda text: print(
-                                "    %s" % text.replace(directory, ".")))
+                                "    %s" % root_masked(text, directory, ".")))
         banner("status")
         print("    %s" % status.name)
         banner("and the file holds the report")
         with open(out_path, encoding="utf-8") as handle:
             for line in handle.read().splitlines()[:3]:
-                print("    %s" % line.replace(directory, "."))
+                print("    %s" % root_masked(line, directory, "."))
     _in_fixture(body)
 
 
@@ -146,14 +147,14 @@ def run_empty():
         banner("no traces at all")
         status = timings.do(directory=directory,
                             write=lambda text: print(
-                                "    %s" % text.replace(directory, ".")))
+                                "    %s" % root_masked(text, directory, ".")))
         print("    status: %s" % status.name)
 
         banner("traces of ANOTHER machine only (B-11)")
         fixture(directory, system="some-other-machine")
         status = timings.do(directory=directory,
                             write=lambda text: print(
-                                "    %s" % text.replace(directory, ".")))
+                                "    %s" % root_masked(text, directory, ".")))
         print("    status: %s" % status.name)
     finally:
         shutil.rmtree(directory, ignore_errors=True)

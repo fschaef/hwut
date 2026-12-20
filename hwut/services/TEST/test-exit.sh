@@ -190,8 +190,9 @@ PYEOF
         echo "          exit code : $1"
         echo "          stdout {"; sed 's/^/              /' out.txt; echo "          }"
         echo "          stderr {"
-        sed -e "s#$WORK#<tmp>#g" -e 's#hwut-unraisable-[^/"]*\.txt#hwut-unraisable-<user>.txt#' \
-            -e 's/at 0x[0-9a-f]*/at <address>/' err.txt | grep -v '^  ' | sed 's/^/              /'
+        python3 -m hwut.auxiliary.shown_path '<tmp>' "$WORK" < err.txt \
+          | sed -e "s#$WORK#<tmp>#g" -e 's#hwut-unraisable-[^/"]*\.txt#hwut-unraisable-<user>.txt#' \
+            -e 's/at 0x[0-9a-f]*/at <address>/' | grep -v '^  ' | sed 's/^/              /'
         echo "          }"
         echo "          tracebacks in stderr : $(grep -c Traceback err.txt)"
     }

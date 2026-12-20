@@ -69,6 +69,7 @@ import tempfile
 from config import HwutRunner                                # noqa: F401
 
 from hwut.services.lib.config.show import main
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 
 FILE_DB = {
@@ -253,8 +254,8 @@ def test_labels():
                        "--directory=%s" % directory],
                       line_list.append)
         for line in line_list:
-            for piece in str(line).replace(directory,
-                                           "WORK").split("\n"):
+            for piece in root_masked(str(line), directory,
+                                     "WORK").split("\n"):
                 print("    %s" % piece if piece else "")
         print("    [status %d]" % status)
     finally:

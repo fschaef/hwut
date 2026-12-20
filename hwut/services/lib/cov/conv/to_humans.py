@@ -23,6 +23,7 @@ A record that cannot be read is refused by name and nothing is
 written; the exit status says so (E-1).
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import sys
 
 from .....engine.coverage.api import (parse_record, format_record,
@@ -124,7 +125,7 @@ def main(argv=None, write=None, write_bytes=None):
     except OSError as fault:
         #  SAID IN WORDS (B-9): the file and what is wrong with it.
         write("FAULT: '%s' cannot be read -- %s"
-              % (file_list[0], fault.strerror or fault))
+              % (shown_path(file_list[0]), fault.strerror or fault))
         return E_ExitCode.FAULT
     guessed_f = source_form is None
     if source_form is None:
@@ -132,7 +133,7 @@ def main(argv=None, write=None, write_bytes=None):
         if source_form is None:
             write("FAULT: '%s' is no coverage record -- a record ends in "
                   "'.cover' and begins in either spelling; '--from' names "
-                  "the spelling where it is one" % file_list[0])
+                  "the spelling where it is one" % shown_path(file_list[0]))
             return E_ExitCode.FAULT
     if target_form is None:
         target_form = "text" if source_form == "binary" else "binary"
@@ -143,7 +144,7 @@ def main(argv=None, write=None, write_bytes=None):
             #  A FILE THAT IS NO RECORD AT ALL (B-9) is named as such,
             #  not by the decoder's words.
             write("FAULT: '%s' is no coverage record -- a record ends in "
-                  "'.cover' (%s)" % (file_list[0], fault))
+                  "'.cover' (%s)" % (shown_path(file_list[0]), fault))
         else:
             write("FAULT: %s" % fault)
         return E_ExitCode.FAULT

@@ -88,6 +88,8 @@ import sys
 import textwrap
 import time
 
+from hwut.auxiliary.shown_path import shown_path
+
 # Compatibility policy: this file restricts itself to language features
 # available across the widest practical range of Python 3 versions --
 # no f-strings, no type annotations, no keyword-only arguments, no
@@ -241,7 +243,7 @@ def parse(source_txt, file_name, search_dir_list=None, source_db=None,
             if _os.path.isfile(candidate): return candidate
         raise PypeError("%s: cannot find import '%s' (searched: %s)"
                         % (where, path_txt,
-                           ", ".join(candidate_list)))
+                           ", ".join(shown_path(c) for c in candidate_list)))
 
     tick_where_db = {}        # absolute path -> where its first tick stands
 
@@ -278,11 +280,11 @@ def parse(source_txt, file_name, search_dir_list=None, source_db=None,
                 body.append(line_list[j])
                 j += 1
             raise PypeError("%s:%d: block opened here is never closed by '}'"
-                            % (file_name, start_i))
+                            % (shown_path(file_name), start_i))
 
         while i < len(line_list):
             raw   = line_list[i]
-            where = "%s:%d" % (file_name, i + 1)
+            where = "%s:%d" % (shown_path(file_name), i + 1)
             text  = raw.strip()
             if not text or text.startswith("#"):
                 i += 1
@@ -301,7 +303,7 @@ def parse(source_txt, file_name, search_dir_list=None, source_db=None,
                 key = _os.path.abspath(imported)
                 if key in import_stack:
                     raise PypeError("%s: import cycle via '%s'"
-                                    % (where, imported))
+                                    % (where, shown_path(imported)))
                 if key not in seen_files:
                     seen_files.add(key)
                     with open(imported, "r") as fh:
@@ -446,7 +448,8 @@ def parse(source_txt, file_name, search_dir_list=None, source_db=None,
     if DEFAULT_SCOPE in scope_db:  start_scope_name = DEFAULT_SCOPE
     elif first_scope_name is None:
         raise PypeError("%s: script defines no scope of its own => "
-                        "'is: SCOPE' takes an imported one" % file_name)
+                        "'is: SCOPE' takes an imported one"
+                        % shown_path(file_name))
     else:                        start_scope_name = first_scope_name
 
     _check_else_present(scope_db, start_scope_name, file_name)
@@ -1148,7 +1151,7 @@ def _check_else_present(scope_db, start_scope_name, file_name):
             raise PypeError("%s: scope '%s' has no <else> handler in its "
                             "effective list; every activatable scope must "
                             "state what happens to unmatched lines"
-                            % (file_name, name))
+                            % (shown_path(file_name), name))
 
 
 def _check_eof_present(scope_db, file_name):
@@ -1168,7 +1171,7 @@ def _check_eof_present(scope_db, file_name):
             raise PypeError("%s: scope '%s' has no <eof> handler in its "
                             "effective list; every scope must state what "
                             "happens at the end of the input"
-                            % (file_name, shown))
+                            % (shown_path(file_name), shown))
 
 
 def _resolve_inheritance(scope_db, file_name):
@@ -1191,7 +1194,8 @@ def _resolve_inheritance(scope_db, file_name):
     def resolve(scope, trail):
         if scope.resolved_list is IN_PROGRESS:
             raise PypeError("%s: inheritance cycle: %s"
-                            % (file_name, " is: ".join(trail + [scope.name])))
+                            % (shown_path(file_name),
+                               " is: ".join(trail + [scope.name])))
         if scope.resolved_list is not None:
             return scope.resolved_list
         scope.resolved_list = IN_PROGRESS

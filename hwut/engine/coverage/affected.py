@@ -71,6 +71,8 @@ ______________________________________________________________________________
 import os
 import sys
 
+from ...auxiliary.shown_path import shown_path
+
 from .database.api import (ranges_of, index_of)
 from .output       import (DEFAULT_DIRECTORY_NAME, RUN_ID_FILE, Output,
                            OutputRefused)
@@ -283,7 +285,7 @@ def main(argv, write=None, error=None):
               "tests.\n" % DEFAULT_DIRECTORY_NAME)
         return E_ExitCode.REFUSED
     if not os.path.isdir(root):
-        error("REFUSED: '%s' is no directory\n" % root)
+        error("REFUSED: '%s' is no directory\n" % shown_path(root))
         return E_ExitCode.REFUSED
 
     try:

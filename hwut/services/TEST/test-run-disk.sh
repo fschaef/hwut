@@ -52,7 +52,7 @@ conf() {                # <line of the root conf's own>
            "$1" | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 }
 shown() {               # stdin -> stdout: no machine-chosen word
-    sed "s|$WORK|\$WORK|g; s/free [0-9]* MB/free <n> MB/g; \
+    python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" | sed "s|$WORK|\$WORK|g; s/free [0-9]* MB/free <n> MB/g; \
          s/floor of [0-9]* MB/floor of <n> MB/g; \
          s/[0-9]*\.[0-9]* \[sec\]/<t> [sec]/g; s/, [0-9:]*$/, <t>/"
 }

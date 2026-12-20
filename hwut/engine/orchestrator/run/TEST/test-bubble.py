@@ -187,6 +187,7 @@ from hwut.engine.orchestrator.run.orchestrate import orchestrate  # noqa E402
 from hwut.engine.orchestrator.exploration.task_list import \
                                               SelectionError      # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
          'recipe: "Containerfile", tools: ["iverilog", "ghdl"] }')
@@ -272,7 +273,7 @@ def decided(root, argv, path=None, label_view=None):
     except SelectionError as error:
         print("    REFUSED: %s"
               % re.sub(r"\S*/hwut_bubble_\w+", "<root>",
-                       str(error).replace(root, "<root>")))
+                       root_masked(str(error), root, "<root>")))
         print("    EXPLORED: %s" % (sorted(counted.count_db) or "nothing"))
         return
     finally:
@@ -281,7 +282,7 @@ def decided(root, argv, path=None, label_view=None):
     for decision in tree_plan.not_run_tuple:
         print("    not-run  %-14s %-10s %-9s %s"
               % (decision.name, decision.platform or "''", decision.reason,
-                 decision.text.replace(root, "<root>")))
+                 root_masked(decision.text, root, "<root>")))
     for platform in tree_plan.platform_tuple:
         print("    toolbox  %-10s %-9s programs: %s"
               % (platform.name, platform.stage.name,
@@ -439,7 +440,7 @@ def test_header():
                 if (show_f or line.startswith("RESULTS")) and line.strip() \
                    and not line.startswith("="):
                     print("    %s"
-                          % seconds_cut(line.replace(root, "<root>")))
+                          % seconds_cut(root_masked(line, root, "<root>")))
                 if line.startswith("RESULTS") or "test-g.sh" in line:
                     show_f = False
             print("    the container was asked: %s"
@@ -453,7 +454,7 @@ def test_header():
         print("$ (none/TEST) hwut.play --exclude-platform linux test-g.sh   "
               "[exit %i]" % done.returncode)
         for line in (done.stdout + done.stderr).splitlines():
-            print("    %s" % line.replace(root, "<root>"))
+            print("    %s" % root_masked(line, root, "<root>"))
     finally:
         shutil.rmtree(root); shutil.rmtree(bin_dir)
     print("SUCCESS: outside the wish silent; an application on another "
@@ -487,7 +488,7 @@ def test_excluded():
                or "platform 'linux'" in line or "<- " in line \
                or line.startswith("      See "):
                 line = re.sub(r"\S*hwut_bubble_\w+", "<root>",
-                              line.replace(root, "<root>"))
+                              root_masked(line, root, "<root>"))
                 print("    %s" % seconds_cut(re.sub(r"\s*\|\|\d+$", "",
                                                     line)))
     finally:
@@ -541,7 +542,7 @@ def test_untouched():
             for line in done.stdout.splitlines():
                 if line.startswith(("NOTE  ", "RESULTS", "    (no directory",
                                     "REFUSED", "         =>")):
-                    print("    %s" % seconds_cut(line.replace(root, "<root>")))
+                    print("    %s" % seconds_cut(root_masked(line, root, "<root>")))
             after = listing(root, below_tuple)
             print("    below %s: %i file(s) before, %i after%s"
                   % (", ".join(below_tuple), len(before), len(after),
@@ -872,7 +873,7 @@ def test_label():
         shown_f = False
         for line in done.stdout.splitlines():
             shown_f = shown_f or line.startswith("PLATFORM")
-            if shown_f: print("    %s" % line.replace(root, "<root>"))
+            if shown_f: print("    %s" % root_masked(line, root, "<root>"))
     finally:
         shutil.rmtree(root); shutil.rmtree(bin_dir)
     print("SUCCESS: what the label selects decides what is needed.")

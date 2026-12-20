@@ -70,6 +70,7 @@ refused    an unknown option, a form that is not one, two files, an
 help       the text of each face.
 ______________________________________________________________________________
 """
+import json
 import os
 import shutil
 import sys
@@ -87,6 +88,8 @@ from hwut.services.lib.cov.conv.to_cobertura import main as cobertura_main  # no
 from hwut.services.lib.cov.conv.to_jacoco import main as jacoco_main  # noqa E402
 from hwut.services.lib.cov.conv.to_json import main as json_main    # noqa E402
 from hwut.services.lib.cov.conv.to_tex import main as tex_main     # noqa E402
+from hwut.services.lib.cov.conv.to_tex import escaped as tex_escaped  # noqa E402
+from hwut.auxiliary.shown_path import marked_path, root_masked  # noqa E402
 from hwut.services.lib.cov.conv.to_pdf import main as pdf_main     # noqa E402
 from hwut.services.lib.cov.formats import main as formats_main # noqa E402
 from hwut.engine.coverage.database.record import (CoverageRecord,     # noqa E402
@@ -115,17 +118,19 @@ def call(face, argument_list, directory):
     RETURN: bytes, what the face wrote to stdout's buffer. Shows the
             command line, the lines the face writes, and the exit
             status; a path under the temporary directory is shown as
-            '<dir>'.
+            '<dir>', an argument that is a path marked '((://...))'
+            (compare C-28).
     """
     name, main, bytes_f = FACE_DB[face]
-    shown = [a.replace(directory or "\0", "<dir>") for a in argument_list]
+    shown = [marked_path(a, directory, "<dir>")
+             if directory and directory in a else a
+             for a in argument_list]
     print("$ %s %s" % (name, " ".join(shown)) if shown else "$ %s" % name)
     line_list, chunk_list = [], []
     if bytes_f: status = main(argument_list, line_list.append, chunk_list.append)
     else:       status = main(argument_list, line_list.append)
     for line in line_list:
-        for piece in str(line).replace(directory or "\0", "<dir>") \
-                              .split("\n"):
+        for piece in masked(str(line), directory).split("\n"):
             print("    %s" % piece if piece else "")
     data = b"".join(chunk_list)
     if data and form_of_bytes(data) == "binary":
@@ -227,7 +232,9 @@ def test_lcov():
     data = call("to_lcov", [out], root)
     print("    the tracefile {")
     for line in data.decode().splitlines():
-        print("      %s" % line.replace(root, "<dir>"))
+        if line.startswith("SF:"):          # the tool's own path
+            line = "SF:" + marked_path(line[3:], root, "<dir>")
+        print("      %s" % masked(line, root))
     print("    }")
     target = os.path.join(root, "cov.info")
     call("to_lcov", [out, "-o", target], root)
@@ -283,7 +290,7 @@ def test_html():
         print("    %s {" % name.replace(os.sep, "/"))
         with open(os.path.join(html_dir, name), encoding="utf-8") as fh:
             for line in fh.read().splitlines():
-                print("      %s" % line.replace(root, "<dir>"))
+                print("      %s" % masked(line, root))
         print("    }")
     #  A SOURCE THE ROOT NO LONGER HOLDS: the page stands, says so.
     os.remove(os.path.join(root, "src", "a.c"))
@@ -320,12 +327,24 @@ def test_html():
                 "them.")
 
 
+def masked(text, root):
+    """
+    RETURN: str, 'text' with the temporary directory 'root' written
+            '<dir>' in every spelling a face gives it: the system's, with
+            '/' (hwut's own text), JSON-escaped, TeX-escaped; 'text'
+            unchanged where 'root' is None.
+    """
+    if not root: return text
+    for spelling in (json.dumps(root)[1:-1], tex_escaped(root)):
+        text = text.replace(spelling, "<dir>")
+    return root_masked(text, root, "<dir>")
+
+
 def shown(data, root):
     """RETURN: None. The bytes as text, indented, the root replaced."""
     print("    {")
-    tex_root = root.replace("_", "\\_")        # as 'to_tex' escapes it
     for line in data.decode("utf-8").splitlines():
-        print("      %s" % line.replace(root, "<dir>").replace(tex_root, "<dir>"))
+        print("      %s" % masked(line, root))
     print("    }")
 
 

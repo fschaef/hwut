@@ -58,6 +58,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.shown_path import marked_path, shown_path  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.configuration import (              # noqa E402
                                                    TestConfiguration,
@@ -186,7 +187,7 @@ def _show(token, bookkeeper, directory):
         print("         record: <none>")
         return
     print("         record: %s  (binary; shown converted)"
-          % os.path.relpath(path, directory))
+          % marked_path(os.path.relpath(path, directory)))
     for line in format_record(unpack_record(path.read_bytes())) \
                     .splitlines()[:8]:
         print("           | %s" % line)
@@ -206,7 +207,7 @@ def test_harvested():
     ok = _check([
         (token is E_CoverageResult.OK,
          "the step concluded OK"),
-        (str(path).endswith(os.path.join("TMP/store", "demo.py.cover")),
+        (shown_path(path).endswith("TMP/store/demo.py.cover"),
          "the record lives in the store's own ground, never in OUT/"),
         (record.run == frozenset([TestRunId(0, 0)]),
          "the record is SEATED with the run id handed in"),

@@ -32,3 +32,39 @@ GRAVEYARD:
     it would hide a real difference in a subject's own output.
   - Replacing '\' in everything hwut writes: it would alter the
     subject's text a diff shows.
+
+
+S-2  A TEST PAGE MARKS THE PATH IT PRINTS, AND MASKS THE ROOT IN EVERY
+     SPELLING (intend/59 N-14, 2026-12-19)
+
+PROBLEM:
+  After S-1, about 65 failing cases on windows-latest still differed in
+  a separator, or in a root the page had masked by one spelling only:
+  the page printed a path it had built ('<dir>\out'), or masked
+  'D:\a\...\tmp' where hwut now wrote 'D:/a/.../tmp'. A shell page
+  knows its directory by MSYS's spelling ('/d/a/...'), which Python
+  never writes.
+
+DECISION:
+  'marked_path(path, root, name)' gives '((://<name>/<rest>))': the page
+  prints a path that depends on the system marked (compare C-28), the
+  machine part masked, the rest relative to it. The page's checks read
+  'shown_path(path)', not 'str(path)'. 'root_masked(text, root, name)'
+  writes 'name' for the root as the system and as hwut spell it.
+  'python3 -m hwut.auxiliary.shown_path <name> <directory> ...' is the
+  same as a filter for a shell page: Python receives the directory in
+  the system's spelling and masks every form of it.
+
+  ("use that and use HWUT_ROOT relative paths", 2026-12-19.)
+
+  The modules of 'engine/platforms' import nothing beyond the engine
+  (test-container.py 'imports'): '_shown' there writes '/' itself.
+
+COST:
+  23 GOOD files moved on Linux, 64 lines, each one a path wrapped in
+  '((://...))' and nothing else (checked with the marker stripped).
+
+GRAVEYARD:
+  - The page printing its own path with '/' ('shown_path'): leaves the
+    GOOD as it was, but hides that the path is the system's; struck in
+    favour of the marker the compare already reads.

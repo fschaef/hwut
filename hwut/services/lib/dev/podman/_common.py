@@ -16,6 +16,8 @@ ______________________________________________________________________________
 """
 import os
 
+from hwut.auxiliary.shown_path import shown_path
+
 #  THE ENGINE AND THE ROOT ARE THE ENGINE'S (spec/42 section 4): a
 #  platform of kind 'container' finds them the same way, and the engine
 #  imports nothing of the faces.
@@ -34,7 +36,7 @@ def hand_over(argv, write, run=None):
             this process ('execvp'), so a shell entered is the shell
             itself, not a child of python.
     """
-    write("$ " + " ".join(_quoted(word) for word in argv))
+    write("$ " + " ".join(_quoted(shown_path(word)) for word in argv))
     if run is not None: return run(argv)
     os.execvp(argv[0], argv)
 

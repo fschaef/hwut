@@ -108,7 +108,7 @@ mkdir -p "$WORK/HWUT_ROOT" "$WORK/x/TEST"
 echo 'hwut { }' | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
 cd "$WORK/x/TEST"
 shown() {
-    sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g;
+    python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" | sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g;
             s/ +\|\|[0-9]+$//; s/wall [0-9.]+s/wall <t>/;
             s/(by hwut\.[a-z]+), [0-9-]+ [0-9:]+/\1, <t>/;
             s/pid [0-9]+/pid <n>/; s/, [0-9:]+$/, <t>/;

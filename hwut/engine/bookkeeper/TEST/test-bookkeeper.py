@@ -71,6 +71,7 @@ from hwut.engine.operations.result import E_TestRunResult  # noqa F401,E402
 from hwut.engine.operations.run.core import Run             # noqa E402
 from hwut.engine.operations.session import E_Goal           # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
+from hwut.auxiliary.shown_path import marked_path, shown_path  # noqa E402
 
 
 def _check(pair_list):
@@ -153,17 +154,17 @@ def test_naming():
     raw         = book.raw_path("parse", "basic", "stdout")
     cadence     = book.timing_path("parse", "basic", "stdout")
 
-    print("INSPECT: with choice = %s" % os.path.relpath(with_choice, "/place"))
-    print("         no choice   = %s" % os.path.relpath(without, "/place"))
-    print("         candidate   = %s" % os.path.relpath(candidate, "/place"))
-    print("         raw         = %s" % os.path.relpath(raw, "/place"))
-    print("         cadence     = %s" % os.path.relpath(cadence, "/place"))
+    print("INSPECT: with choice = %s" % marked_path(os.path.relpath(with_choice, "/place")))
+    print("         no choice   = %s" % marked_path(os.path.relpath(without, "/place")))
+    print("         candidate   = %s" % marked_path(os.path.relpath(candidate, "/place")))
+    print("         raw         = %s" % marked_path(os.path.relpath(raw, "/place")))
+    print("         cadence     = %s" % marked_path(os.path.relpath(cadence, "/place")))
     ok = _check([
-        (str(with_choice).endswith("GOOD/parse--basic.txt"),
+        (shown_path(with_choice).endswith("GOOD/parse--basic.txt"),
          "the choice is part of the key, so choices never collide"),
-        (str(without).endswith("GOOD/parse.txt"),
+        (shown_path(without).endswith("GOOD/parse.txt"),
          "a test without choices carries no choice part"),
-        (str(candidate).endswith("OUT/parse--basic.txt"),
+        (shown_path(candidate).endswith("OUT/parse--basic.txt"),
          "nominals and candidates live in SEPARATE key spaces: "
          "'GOOD/' and 'OUT/', one name, two grounds"),
         (str(raw).endswith(".stdout.raw")

@@ -49,6 +49,7 @@ directory cannot be read or OUTDIR not written, REFUSED where the
 command line cannot be read.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import html
 import os
 import sys
@@ -296,7 +297,7 @@ def _build(root, summary_list, found, out_dir):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as handle: handle.write(text)
     return "COVERAGE PAGES: %s -- %i source file(s)" % (
-        os.path.join(out_dir, "index.html"), len(summary_list))
+        shown_path(os.path.join(out_dir, "index.html")), len(summary_list))
 
 
 def main(argv=None, write=None):

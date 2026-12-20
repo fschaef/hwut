@@ -25,6 +25,7 @@ import tempfile
 HERE   = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "..", "book_stain.py")
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "..")))
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 OLD_BOOK = ("# vut-register 5 generation:5 apps:1 marks:0=4\n"
             "test;choice;verdict;report;coverage;stderr;"
@@ -49,7 +50,7 @@ def call(*word_list):
                           capture_output=True, text=True)
     root = word_list[0]
     for line in done.stdout.splitlines():
-        print("   %s" % line.replace(root + os.sep, ""))
+        print("   %s" % root_masked(line, root + os.sep, ""))
 
 
 def test_convert():

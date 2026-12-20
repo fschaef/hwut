@@ -53,6 +53,7 @@ import sys
 import tempfile
 import config                                                     # noqa F401
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 
 def tree(setup="hwut {\n}\n"):
@@ -92,7 +93,7 @@ def run(root):
            or line.startswith("NOTE: "):
             line = re.sub(r", [0-9.]+ \[sec\].*$", "", line)
             line = re.sub(r"free \d+ MB", "free <n> MB", line)
-            line = re.sub(r"\s+\|\|\d+$", "", line.replace(root, "<root>"))
+            line = re.sub(r"\s+\|\|\d+$", "", root_masked(line, root, "<root>"))
             print("    %s" % line.rstrip())
 
 

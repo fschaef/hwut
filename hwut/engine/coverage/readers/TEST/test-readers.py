@@ -213,7 +213,19 @@ from hwut.support.test_writing.python.hwut_runner import HwutRunner
 from hwut.engine.coverage.configuration import CoverageConfig
 from hwut.engine.coverage.database.record import format_record, line_n
 from hwut.engine.coverage.readers.reader import framework_of, registered_tuple
+from hwut.auxiliary.shown_path import marked_path  # noqa E402
 
+
+
+def word_shown(word, root):
+    """
+    RETURN: str, a word of a command line as the page shows it: a path
+            under 'root' -- alone or after an option's '=' -- marked
+            '((://<work>/...))' (compare C-28); any other word as it is.
+    """
+    head, equal, tail = word.rpartition("=")
+    if root not in tail: return word
+    return head + equal + marked_path(tail, root, "<work>")
 
 def raised(action):
     """
@@ -1559,8 +1571,7 @@ def test_calls():
 
         banner("and names a SECOND call: what the run left is a database")
         second = framework_of("coverage").report_argv(config, root)
-        print("         %s" % " ".join(
-            w.replace(root, "<work>") for w in second))
+        print("         %s" % " ".join(word_shown(w, root) for w in second))
 
         banner("gcov is not on the command line -- it instruments at "
                "BUILD time")

@@ -111,6 +111,8 @@ import tempfile
 
 from   config import HwutRunner                                   # noqa F401
 
+from hwut.auxiliary.shown_path import (marked_path, root_masked,  # noqa E402
+                                       shown_path)
 import hwut.engine.procsitter.procsitter              as procsitter_module  # noqa E402
 from hwut.engine.procsitter.procsitter import (Procsitter,   # noqa E402
                                                        ProcsitterConfig,
@@ -177,13 +179,14 @@ async def test_created_files():
                   "open(os.path.join(d, 'inside.txt'), 'w').close()\n"
                   "tempfile.mkstemp(prefix='handle_')\n")
         result = await Procsitter(config, work).run(_argv(app))
-        shown  = [(x.replace(scratch, "<scratch>") if x.startswith(scratch)
-                   else x) for x in result.created_tuple]
+        shown  = [shown_path(root_masked(x, scratch, "<scratch>"))
+                  for x in result.created_tuple]
         #  the scratch leak's random name is not for the record
         shown  = [re.sub(r"(leak_|handle_)[A-Za-z0-9_]+", r"\1<random>", x)
                   for x in shown]
         print("INSPECT: created_tuple ->")
-        for line in shown: print("           %s" % line)
+        for line in shown:
+            print("           %s" % (marked_path(line) if "/" in line else line))
         ok = _check([
             ("left.txt" in shown,
              "a file made beside the source is listed"),

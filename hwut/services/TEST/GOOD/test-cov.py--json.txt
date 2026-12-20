@@ -1,4 +1,4 @@
-$ hwut.cov.conv.to_json <dir>/out
+$ hwut.cov.conv.to_json ((://<dir>/out))
     [102 line(s) written to stdout]
     [status 0]
     {

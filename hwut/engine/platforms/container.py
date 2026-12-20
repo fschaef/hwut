@@ -149,10 +149,12 @@ def _build(tool, image, recipe, root, log):
 def _shown(recipe, root):
     """
     RETURN: str, 'recipe' as the tree names it: relative to the tree's
-            top, '<root>/hwut' -- 'adm/container/Containerfile'.
+            top, '<root>/hwut' -- 'adm/container/Containerfile' -- with
+            '/' on every system (intend/59 N-11; the platforms import
+            nothing beyond the engine, so not 'shown_path' itself).
     """
     return os.path.relpath(os.path.abspath(recipe),
-                           os.path.join(root, "hwut"))
+                           os.path.join(root, "hwut")).replace(os.sep, "/")
 
 
 def _engine_text(spec):
@@ -237,7 +239,7 @@ class Container(Platform):
             return _absent("image '%s' absent and no recipe" % image)
         if not os.path.isfile(recipe):
             return _absent("image '%s' absent and recipe '%s' not found"
-                           % (image, recipe))
+                           % (image, recipe.replace(os.sep, "/")))
         return CStepResult.passed()
 
     def is_ready(self):

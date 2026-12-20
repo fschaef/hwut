@@ -75,7 +75,8 @@ def split_words(word_list, directory="."):
         base = os.path.abspath(directory)
         if os.path.commonpath([base, found]) != base:
             raise TargetError("the path '%s' lies outside "
-                              "'--directory=%s'" % (found, directory))
+                              "'--directory=%s'" % (shown_path(found),
+                                                    shown_path(directory)))
     return found, out
 
 

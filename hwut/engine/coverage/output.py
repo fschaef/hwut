@@ -67,6 +67,7 @@ name -- a mistyped '-o' must not cost a directory of somebody's files.
 HIT COUNTS ARE NOT CARRIED: a line was executed or it was not.
 ______________________________________________________________________________
 """
+from hwut.auxiliary.shown_path import shown_path
 import csv
 import os
 import shutil
@@ -112,13 +113,13 @@ def prepared(output_directory, root):
     path = os.path.abspath(str(output_directory))
     if os.path.exists(path):
         if not os.path.isdir(path):
-            raise OutputRefused("'%s' is no directory" % path)
+            raise OutputRefused("'%s' is no directory" % shown_path(path))
         if os.listdir(path) \
            and not os.path.isfile(os.path.join(path, MARKER_FILE)):
             raise OutputRefused(
                 "'%s' holds files and no '%s': not emptied. Name an "
                 "empty directory, or one a coverage run made"
-                % (path, MARKER_FILE))
+                % (shown_path(path), MARKER_FILE))
         shutil.rmtree(path)
     os.makedirs(path)
     #  NO WALK ENTERS IT (exploration R-85): what stands below mirrors

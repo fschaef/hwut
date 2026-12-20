@@ -2,7 +2,7 @@ INSPECT: the call, plain:     python3 -u demo.py
          under the tool:      python3 -u demo.py --witness
 INSPECT: the run came to: ok
          book entry: <none>
-         record: TMP/store/demo.py.cover  (binary; shown converted)
+         record: ((://TMP/store/demo.py.cover))  (binary; shown converted)
            | ##VUT-COVERAGE 4
            | ##run:      0.0
            | ##language: python

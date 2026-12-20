@@ -703,7 +703,7 @@ def root_conf_directory(start):
         if parent == here or transient_ground_f(here):
             raise RootConfMissing(
                 "no '%s' stands in or above '%s' -- the tree has no "
-                "boundary%s" % (ROOT_CONF_NAME, start,
+                "boundary%s" % (ROOT_CONF_NAME, shown_path(start),
                                 "" if parent == here else
                                 " (the climb ends at the transient "
                                 "ground 'TMP/', E-24)"))

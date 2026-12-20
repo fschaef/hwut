@@ -36,7 +36,8 @@ trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 
 masked() {
-    sed -e "s|$VUT|<package>|" \
+    PYTHONPATH="$VUT/.." python3 -m hwut.auxiliary.shown_path '<package>' "$VUT" \
+      | sed -e "s|$VUT|<package>|" \
         -e "s|^\(    python     \).*|\1<python>|" \
         -e "s|^\(    run by     \).*|\1<interpreter>|" \
         -e "s|^\(    platform   \).*|\1<platform>|" \

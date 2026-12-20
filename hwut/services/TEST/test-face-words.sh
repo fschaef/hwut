@@ -154,7 +154,7 @@ page() {                # <file> <header lines> <body line>
     printf '#! /bin/bash\n# @hwut {\n%b# }\n%s\necho "<hwut-end>"\n' "$2" "$3" > "$1"
     chmod +x "$1"
 }
-shown() { sed "s|$WORK|\$WORK|g"; }
+shown() { python3 -m hwut.auxiliary.shown_path '$WORK' "$WORK" | sed "s|$WORK|\$WORK|g"; }
 
 #  ONE LINE PER FACE: what it said first, and how it left.
 answered() {            # <launcher name> <argument>...

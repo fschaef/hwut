@@ -66,6 +66,7 @@ from hwut.engine.coverage.database.binary import pack_record
 from hwut.engine.bookkeeper.api import TestRunId
 from hwut.engine.coverage.affected import (change_db_of_diff, main,
                                           E_ExitCode)
+from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 
 DIFF = """diff --git a/parser/core.py b/parser/core.py
@@ -197,7 +198,7 @@ def show(status, out, err, root=None):
     """
     def masked(text):
         """RETURN: str, with the machine-chosen root spoken as '<work>'."""
-        return text if root is None else text.replace(root, "<work>")
+        return text if root is None else root_masked(text, root, "<work>")
 
     print("REACTION  status %s   stderr %i line(s)"
           % (status, len(err.splitlines())))
