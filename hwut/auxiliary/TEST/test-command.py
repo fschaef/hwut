@@ -33,12 +33,14 @@ resolve   a bare name by 'env.path' before PATH, first match; a name
           with a separator from the directory the command runs in.
 env       'env { }' of a root: variables naming each other and the
           environment, 'path' made absolute; its faults, by position.
-systems   a section per operating system in 'env { }' (ruled
-          2026-12-17): the general values hold everywhere, a section
-          'windows', 'linux', 'macos', 'bsd', 'qnx' states what is
-          special there and wins, key by key; another system's section
-          is left aside; a block naming no system, a block inside a
-          section: refused. The name hwut gives each system.
+systems   a section per operating system in 'env { }' (C-4, 2026-12-17;
+          C-5, 2026-12-20): the general values hold everywhere, a
+          section '@WINDOWS', '@LINUX', '@MACOS', '@BSD', '@QNX' states
+          what is special there and wins, key by key -- applied by the
+          HWUCON parser under the system's modulator; another system's
+          section is left aside; a block in 'env', a lower-case
+          'windows { }' among them: refused, naming '@WINDOWS'. The name
+          and the modulator hwut gives each system.
 ______________________________________________________________________________
 """
 import os
@@ -182,16 +184,17 @@ def systems():
     print("## the name of each system")
     for platform in ("linux", "win32", "cygwin", "darwin", "freebsd14",
                      "openbsd7", "netbsd", "dragonfly6", "qnx", "sunos5"):
-        print("    %-12s %s" % (platform, command.system_name(platform)))
+        print("    %-12s %-8s %s" % (platform, command.system_name(platform),
+                                     command.system_modulator(platform)))
     text = ('    env { PYTHON: "python3"\n'
             '          TOOLS:  "tools"\n'
             '          BIN:    "${TOOLS}/bin"\n'
             '          path:   ["adm/tools"]\n'
-            '          windows { PYTHON: "python"\n'
-            '                    TOOLS:  "C:/tools"\n'
-            '                    EXE:    ".exe" }\n'
-            '          macos   { path: ["adm/tools", "adm/mac"] } }')
-    for system in ("linux", "windows", "macos", "bsd"):
+            '          @WINDOWS { PYTHON: "python"\n'
+            '                     TOOLS:  "C:/tools"\n'
+            '                     EXE:    ".exe" }\n'
+            '          @MACOS   { path: ["adm/tools", "adm/mac"] } }')
+    for system in ("LINUX", "WINDOWS", "MACOS", "BSD"):
         root = _root(text)
         try:
             print("## on %s" % system)
@@ -204,17 +207,17 @@ def systems():
         finally:
             shutil.rmtree(root, ignore_errors=True)
     for label, text in (
-        ("a block that names no system",
-         '    env { window { PYTHON: "python" } }'),
-        ("a block inside a section",
-         '    env { linux { deep { A: "x" } } }'),
-        ("a section's own fault is said where the system is another",
-         '    env { windows { N: 3 } }')):
+        ("a block in 'env'",
+         '    env { tools { PYTHON: "python" } }'),
+        ("a section written as before 2026-12-20, lower case",
+         '    env { linux { PYTHON: "python3" } }'),
+        ("a block inside this system's section",
+         '    env { @LINUX { deep { A: "x" } } }')):
         root = _root(text)
         try:
             print("## %s" % label)
             try:
-                command.project_env(root, "linux")
+                command.project_env(root, "LINUX")
                 print("    taken")
             except command.CommandRefused as refusal:
                 print("    REFUSED: %s" % refusal)

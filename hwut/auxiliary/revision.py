@@ -144,11 +144,13 @@ def _value(key, value, root):
     return result.stdout
 
 
-def root_block_entry(root, name, refusal):
+def root_block_entry(root, name, refusal, modulator=False):
     """
     RETURN: hwut_hocon entry, the block 'name' in the 'hwut { }' block of
-                 '<root>/HWUT_ROOT/setup.conf' -- its '.node', its
-                 '.key_position'; None, where the file states none
+                 '<root>/HWUT_ROOT/setup.conf', read under 'modulator'
+                 (this system's where not given; None: no section
+                 applies) -- its '.node', its '.key_position'; None,
+                 where the file states none
             raises 'refusal' (an Exception class), where the file cannot
                  be read.
     THE ONE READER of the root's own blocks below every layer: 'get_data'.
@@ -162,7 +164,9 @@ def root_block_entry(root, name, refusal):
                       % (ROOT_CONF_NAME, error))
     line_list = [hwut_hocon.SourceLine(line, i + 1, 0)
                  for i, line in enumerate(text.split("\n"))]
-    document, _fault_list = hwut_hocon.parse(line_list, ROOT_CONF_NAME)
+    if modulator is False: modulator = command_line.system_modulator()
+    document, _fault_list = hwut_hocon.parse(line_list, ROOT_CONF_NAME,
+                                             modulator=modulator)
     hwut_entry = document.get("hwut") if document is not None else None
     hwut_node  = hwut_entry.node if hwut_entry is not None else None
     if not isinstance(hwut_node, hwut_hocon.ObjectNode): return None

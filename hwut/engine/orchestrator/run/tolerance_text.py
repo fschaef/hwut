@@ -44,6 +44,7 @@ from ..exploration.unwrapper import plain_lines
 #  what 'hwut.config.show' shows, escaped so it reads back as written.
 from ..exploration.printer import value_text
 from .adapter import TOLERANCE_LEAF_TUPLE, tolerance_applied
+from ....auxiliary.command import system_modulator
 
 PANE_FILE = "<tolerance pane>"
 
@@ -136,7 +137,8 @@ def configuration_of(text, base):
     """
     pane_line_list = _lower_line_stands(text.split("\n"))
     source_list    = plain_lines("\n".join(["hwut {"] + pane_line_list + ["}"]))
-    document, parse_fault_list = hwut_hocon.parse(source_list, PANE_FILE)
+    document, parse_fault_list = hwut_hocon.parse(source_list, PANE_FILE,
+                                                  modulator=system_modulator())
     if parse_fault_list:
         return None, _fault_text(parse_fault_list[0].position,
                                  parse_fault_list[0].message)

@@ -21,6 +21,7 @@ from .      import source_file_detector
 from .      import unwrapper
 from .      import validator
 from .fault import Fault, E_FaultKind, Position
+from ....auxiliary.command import system_modulator
 
 
 def read_header(text, file):
@@ -34,7 +35,8 @@ def read_header(text, file):
     if region is None: return None, []
 
     line_list             = unwrapper.unwrap(text, region)
-    document, parse_faults = hwut_hocon.parse(line_list, file)
+    document, parse_faults = hwut_hocon.parse(line_list, file,
+                                              modulator=system_modulator())
     fault_list             = [_converted(f) for f in parse_faults]
 
     hwut_node = validator.document_hwut_node(document, file, fault_list)
@@ -52,7 +54,8 @@ def read_conf(text, file):
             [2] list[Fault], every fault found.
     """
     line_list             = unwrapper.plain_lines(text)
-    document, parse_faults = hwut_hocon.parse(line_list, file)
+    document, parse_faults = hwut_hocon.parse(line_list, file,
+                                              modulator=system_modulator())
     fault_list             = [_converted(f) for f in parse_faults]
 
     hwut_node = validator.document_hwut_node(document, file, fault_list)

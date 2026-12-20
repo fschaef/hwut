@@ -65,6 +65,7 @@ import tempfile
 
 from ..cmdline import face_parser, parse_or_refuse, usage_of
 from ..._exit  import E_ExitCode
+from ....auxiliary.shown_path import shown_path
 
 HWUT          = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
                     __file__)), "..", "..", ".."))
@@ -147,12 +148,14 @@ def language_db(root):
             ports it stands on); {} where the file is absent.
     """
     from ....auxiliary import hwut_hocon
+    from ....auxiliary.command import system_modulator
     path = os.path.join(root, LANGUAGE_FILE)
     if not os.path.isfile(path): return {}
     with open(path, encoding="utf-8") as fh:
         line_list = [hwut_hocon.SourceLine(text, i + 1, 0)
                      for i, text in enumerate(fh.read().split("\n"))]
-    document, _ = hwut_hocon.parse(line_list, path)
+    document, _ = hwut_hocon.parse(line_list, path,
+                                   modulator=system_modulator())
     result = {}
     for entry in document.entry_list:
         node = entry.node
@@ -436,7 +439,7 @@ def importable_lines(entry, target):
     RETURN: list[str], the MAKE IT IMPORTABLE block for 'entry' with
             '<dir>' replaced by the absolute 'target'.
     """
-    where = os.path.abspath(target)
+    where = shown_path(os.path.abspath(target))      # '/' everywhere (N-11)
     line_list = ["MAKE IT IMPORTABLE -- for a test of your own:"]
     line_list += ["    %s" % line.replace("<dir>", where)
                   for line in entry["use"]]
@@ -505,15 +508,15 @@ def main(argv=None, write=None):
         return E_ExitCode.REFUSED
     test, entry = result
     write("WRITTEN: %s -- the test writing support in %s, and its %s"
-          "demonstration" % (target, title,
+          "demonstration" % (shown_path(target), title,
                              "terminal " if demonstration != language
                              else ""))
-    write("    %s" % os.path.join(target, language))
+    write("    %s" % shown_path(os.path.join(target, language)))
     for port in entry["requires"]:
         write("    %s   (the %s support stands on it)"
-              % (os.path.join(target, port), title))
-    write("    %s" % test)
-    write("NEXT:    cd %s && hwut --plain" % test)
+              % (shown_path(os.path.join(target, port)), title))
+    write("    %s" % shown_path(test))
+    write("NEXT:    cd %s && hwut --plain" % shown_path(test))
     for line in importable_lines(entry, target):
         write(line)
     return E_ExitCode.OK

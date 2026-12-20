@@ -1,40 +1,40 @@
 ## the name of each system
-    linux        linux
-    win32        windows
-    cygwin       windows
-    darwin       macos
-    freebsd14    bsd
-    openbsd7     bsd
-    netbsd       bsd
-    dragonfly6   bsd
-    qnx          qnx
-    sunos5       sunos
-## on linux
+    linux        linux    LINUX
+    win32        windows  WINDOWS
+    cygwin       windows  WINDOWS
+    darwin       macos    MACOS
+    freebsd14    bsd      BSD
+    openbsd7     bsd      BSD
+    netbsd       bsd      BSD
+    dragonfly6   bsd      BSD
+    qnx          qnx      QNX
+    sunos5       sunos    None
+## on LINUX
     path   adm/tools
     PYTHON python3
     TOOLS  tools
     BIN    tools/bin
-## on windows
+## on WINDOWS
     path   adm/tools
     PYTHON python
     TOOLS  C:/tools
     BIN    C:/tools/bin
     EXE    .exe
-## on macos
+## on MACOS
     path   adm/tools
     path   adm/mac
     PYTHON python3
     TOOLS  tools
     BIN    tools/bin
-## on bsd
+## on BSD
     path   adm/tools
     PYTHON python3
     TOOLS  tools
     BIN    tools/bin
-## a block that names no system
-    REFUSED: HWUT_ROOT/setup.conf:2:11: VOCABULARY: 'env.window' is a block and names no system: 'windows', 'linux', 'macos', 'bsd', 'qnx'
-## a block inside a section
-    REFUSED: HWUT_ROOT/setup.conf:2:19: TYPE: 'env.linux.deep' is a block; a system's section holds variables and 'path'
-## a section's own fault is said where the system is another
-    REFUSED: HWUT_ROOT/setup.conf:2:21: TYPE: 'env.windows.N' is a string
+## a block in 'env'
+    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.tools' is a block; 'env' holds 'path' and variables
+## a section written as before 2026-12-20, lower case
+    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.linux' is a block; what is special on one system is written '@LINUX { }'
+## a block inside this system's section
+    REFUSED: HWUT_ROOT/setup.conf:2:20: TYPE: 'env.deep' is a block; 'env' holds 'path' and variables
 <hwut-end>

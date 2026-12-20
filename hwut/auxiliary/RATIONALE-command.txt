@@ -75,3 +75,26 @@ GRAVEYARD - The interpreter looked up by the script's extension in
             'language-setup', a list of candidates per language: a
             second mechanism beside the variables the ruling of C-3
             already gave.
+
+C-5   C-4 AMENDED: THE SECTION IS A HWUCON MODULATOR, '@<SYSTEM>'
+      (2026-12-20; intend/59 N-18. Ruled: "attributes to be used by hwut
+       remain lowercase; attributes that open sections for modulation,
+       i.e. OS-names, become capitals"; "'@' is perfect"; the HWUCON
+       modulators, hwucon README.)
+----------------------------------------------------------------------------
+PROBLEM   C-4 built a section per system inside 'env { }' alone, read by
+          hwut's own code ('SYSTEM_TUPLE', '_env_entry_list'). HWUCON now
+          states it in the language, in any object: '@WINDOWS { }'.
+DECISION  hwut reads EVERY configuration under its system's modulator --
+          'command.system_modulator()': 'WINDOWS', 'LINUX', 'MACOS',
+          'BSD', 'QNX', None elsewhere -- 'HWUT_ROOT/setup.conf', every
+          'hwut.conf' and header, the preferences, LANGUAGES.conf. The
+          parser applies the section and leaves the others aside;
+          'SYSTEM_TUPLE' and '_env_entry_list' are gone. A block left in
+          'env { }' is refused; a lower-case system name is told
+          '@<SYSTEM>'.
+COST      A fault in ANOTHER system's section that is hwut's (a variable
+          no string) is no longer said here: the parser leaves the
+          section aside unread by hwut. Its own faults (a name after '@'
+          it does not know) still are, on every system.
+GRAVEYARD - C-4's lower-case sections inside 'env' only.

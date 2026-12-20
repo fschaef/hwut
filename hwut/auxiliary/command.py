@@ -18,12 +18,13 @@ shell for hwut's own sake.
     [ "/usr/bin/git", "rev-parse", "HEAD" ]   started directly
 
     hwut {
-        env { TOOLS  = "${HOME}/tools"
-              PYTHON = "python3"
-              path   = ["adm/tools", "${TOOLS}/bin"]
-              windows { PYTHON = "python" } }
+        env { TOOLS:  "${HOME}/tools"
+              PYTHON: "python3"
+              path:   ["adm/tools", "${TOOLS}/bin"]
+              @WINDOWS { PYTHON: "python" } }
     }
 
+    system_modulator() this system as a HWUCON modulator: 'WINDOWS', ...
     project_env()      'env { }' of a root, read once per root and process
     piece_list()       a string value cut at its '$( <command line> )'
     argv()             a command line -> the argv hwut starts
@@ -272,15 +273,11 @@ def _env_fault(position, text):
     return CommandRefused("%s:%s: %s" % (ROOT_CONF_NAME, position, text))
 
 
-#  THE SYSTEMS A SECTION OF 'env { }' MAY NAME (ruled 2026-12-17): what
-#  is special on one of them stands in its section, the rest above.
-SYSTEM_TUPLE = ("windows", "linux", "macos", "bsd", "qnx")
-
-
 def system_name(platform=None):
     """
-    RETURN: str, the operating system as a section of 'env { }' names
-            it: 'windows', 'linux', 'macos', 'bsd' (every BSD), 'qnx';
+    RETURN: str, the operating system, lower case: 'windows', 'linux',
+            'macos', 'bsd' (every BSD), 'qnx' -- 'system_modulator' writes
+            it as a modulator;
             else 'sys.platform' ('platform' where given) without its
             version digits.
     """
@@ -292,72 +289,50 @@ def system_name(platform=None):
     return name
 
 
-def _env_entry_list(entry, system):
+def system_modulator(platform=None):
     """
-    RETURN: list, the entries of the block 'env' that hold on 'system':
-                 the general ones in their order, each REPLACED IN PLACE
-                 by the entry of the same key in the section 'system'
-                 where it states one; what the section alone states
-                 follows
-            raises CommandRefused, where a block in 'env' names no
-                 system, or a section holds a block.
-    A section of ANOTHER system is read for its form -- a fault in it is
-    said on every system -- and left aside.
+    RETURN: str, the HWUCON modulator of this operating system ('platform'
+                 where given) -- 'WINDOWS', 'LINUX', 'MACOS', 'BSD', 'QNX'
+                 -- under which hwut reads every configuration;
+            None, where the system is none of them: then no '@<SYSTEM>'
+                 section applies.
+
+    WHAT IS SPECIAL ON ONE SYSTEM stands in '@<SYSTEM> { }' in any object
+    of a configuration; the parser applies it (RATIONALE-command C-5,
+    hwucon README section on modulators).
     """
-    general_list, section_db = [], {}
-    for item in entry.node.entry_list:
-        if not isinstance(item.node, hwut_hocon.ObjectNode):
-            general_list.append(item)
-            continue
-        if item.key not in SYSTEM_TUPLE and item.key != system:
-            raise _env_fault(item.key_position,
-                             "VOCABULARY: 'env.%s' is a block and names no "
-                             "system: %s" % (item.key, ", ".join(
-                                 "'%s'" % name for name in SYSTEM_TUPLE)))
-        for inner in item.node.entry_list:
-            if isinstance(inner.node, hwut_hocon.ObjectNode):
-                raise _env_fault(inner.key_position,
-                                 "TYPE: 'env.%s.%s' is a block; a system's "
-                                 "section holds variables and 'path'"
-                                 % (item.key, inner.key))
-            if inner.key != "path" and not (
-                   isinstance(inner.node, hwut_hocon.ScalarNode)
-                   and isinstance(inner.node.value, str)):
-                raise _env_fault(inner.key_position,
-                                 "TYPE: 'env.%s.%s' is a string"
-                                 % (item.key, inner.key))
-            if item.key == system: section_db[inner.key] = inner
-    answer = [section_db.pop(item.key, item) for item in general_list]
-    return answer + list(section_db.values())
+    name = system_name(platform).upper()
+    return name if name in hwut_hocon.MODULATOR_TUPLE else None
 
 
 def project_env(root, system=None):
     """
     RETURN: CEnv, what 'hwut { env { } }' in '<root>/HWUT_ROOT/setup.conf'
-                 states for 'system' (this one where None) -- 'path' as
+                 states under the modulator 'system' ('WINDOWS', ...;
+                 this system's where None) -- 'path' as
                  absolute directories (a relative entry counts from
                  'root'), every other key a variable -- read ONCE per
                  root, system and process; the empty one where the root
                  states no 'env'
             raises CommandRefused, where the file cannot be read, 'env'
                  is no block, 'path' no list of strings, a variable no
-                 string, a block in it names no system, or a '${NAME}'
-                 in it is stated nowhere.
+                 string, a block stands in it, or a '${NAME}' in it is
+                 stated nowhere.
 
-        env { PYTHON = "python3"
-              path   = ["adm/tools"]
-              windows { PYTHON = "python" } }
+        env { PYTHON: "python3"
+              path:   ["adm/tools"]
+              @WINDOWS { PYTHON: "python" } }
 
     WHAT IS GENERAL STANDS IN 'env { }' ITSELF; what is special on one
-    system in its section -- 'windows', 'linux', 'macos', 'bsd', 'qnx' --
-    which WINS there, key by key. A variable may name the ones stated
-    above it, and the environment's.
+    system in its section '@WINDOWS', '@LINUX', '@MACOS', '@BSD', '@QNX',
+    which the PARSER applies, key by key (C-5). A variable may name the
+    ones stated above it, and the environment's.
     """
     root = os.path.realpath(root)
-    if system is None: system = system_name()
-    if (root, system) in _ENV_DB: return _ENV_DB[(root, system)]
+    modulator = system_modulator() if system is None else system.upper()
+    if (root, modulator) in _ENV_DB: return _ENV_DB[(root, modulator)]
     from .revision import root_block_entry
-    entry = root_block_entry(root, "env", CommandRefused)
+    entry = root_block_entry(root, "env", CommandRefused, modulator)
     if entry is None:
         answer = NO_ENV
     elif not isinstance(entry.node, hwut_hocon.ObjectNode):
@@ -365,7 +340,15 @@ def project_env(root, system=None):
                          "'env { path: [\"<directory>\"] }'")
     else:
         variable_db, path_entry = {}, None
-        for item in _env_entry_list(entry, system):
+        for item in entry.node.entry_list:
+            if isinstance(item.node, hwut_hocon.ObjectNode):
+                lower = item.key.upper() in hwut_hocon.MODULATOR_TUPLE
+                raise _env_fault(item.key_position,
+                                 "TYPE: 'env.%s' is a block; %s" % (item.key,
+                                 ("what is special on one system is "
+                                  "written '@%s { }'" % item.key.upper())
+                                 if lower else "'env' holds 'path' and "
+                                 "variables"))
             if item.key == "path":
                 path_entry = item
                 continue
@@ -399,7 +382,7 @@ def project_env(root, system=None):
                 path_list.append(os.path.normpath(
                                      os.path.join(root, directory)))
         answer = CEnv(tuple(path_list), variable_db)
-    _ENV_DB[(root, system)] = answer
+    _ENV_DB[(root, modulator)] = answer
     return answer
 
 

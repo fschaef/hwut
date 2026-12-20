@@ -3,6 +3,11 @@
 # @hwut {
 #     title:    "hwut.support <language>: the support and its demonstration, written out and importable (E-217)"
 #     caps { platform { local { timeout_sec: 1800, cpu_sec: 7200, memory_mb: 8192, file_size_mb: 512, child_process_max_n: 512, disk_mb: 8192 } } }   # each choice builds and runs a whole demonstration, twice
+#     #  THE MAKE IT IMPORTABLE LINES ARE THE SYSTEM'S (intend/59 N-18): sh on
+#     #  POSIX, PowerShell on Windows -- one line of either is the other.
+#     tolerance { eq_pattern: ["(?:export [A-Za-z_][A-Za-z0-9_]*=|\\$env:[A-Za-z_][A-Za-z0-9_]* = )[^\\n]*",
+#                              "(?:\\(cd \\S+ && npm install\\)|Push-Location \\S+; npm install; Pop-Location)",
+#                              "rustc --edition 2021 [^\\n]*lib\\.rs\"?"] }
 #     choices {
 #         faces      { features: ["services.lib.support.faces"] }
 #         refused    { features: ["services.lib.support.refused"] }
@@ -65,14 +70,31 @@ BIN  = os.path.join(HWUT, "bin")
 sys.path.insert(0, os.path.dirname(HWUT))
 from hwut.services.lib.support import core                  # noqa: E402
 from hwut.services._launch import face_argv, face_env       # noqa: E402
+from hwut.auxiliary.shown_path import root_masked           # noqa: E402
 
-EXPORT_RE = re.compile(r"\bexport\s+([A-Za-z_][A-Za-z0-9_]*)=")
+EXPORT_RE = re.compile(r"\bexport\s+([A-Za-z_][A-Za-z0-9_]*)="
+                       r"|\$env:([A-Za-z_][A-Za-z0-9_]*)\s*=")
+WINDOWS_F = os.name == "nt"   # the lines are PowerShell's there (N-18)
 RESULT_RE = re.compile(r"^RESULTS: (\d+) ok, (\d+) fail")
 
 
 def shown(text, place):
-    """RETURN: str, 'text' with the path 'place' written as '<dir>'."""
-    return text.replace(os.path.abspath(place), "<dir>").replace(place, "<dir>")
+    """RETURN: str, 'text' with the path 'place' written as '<dir>', in
+    every spelling (the system's, and '/' as hwut writes it)."""
+    return root_masked(root_masked(text, os.path.abspath(place), "<dir>"),
+                       place, "<dir>")
+
+
+def set_names(line_list):
+    """RETURN: list[str], the variables the MAKE IT IMPORTABLE lines set,
+    sorted, once each."""
+    return sorted(set(a or b for a, b in EXPORT_RE.findall("\n".join(line_list))))
+
+
+def unset_line(name):
+    """RETURN: str, the line that unsets 'name' in the system's shell."""
+    return "Remove-Item Env:%s -ErrorAction SilentlyContinue" % name \
+           if WINDOWS_F else "unset %s" % name
 
 
 def results(test_dir, prologue=""):
@@ -81,10 +103,25 @@ def results(test_dir, prologue=""):
             times cut off -- run by bash after 'prologue', with hwut's
             'bin/' first on PATH.
     """
-    script = "%s\ncd '%s' && hwut --plain 2>&1" % (prologue, test_dir)
-    env = dict(os.environ, PATH=BIN + os.pathsep + os.environ.get("PATH", ""))
-    done = subprocess.run(["bash", "-c", script], capture_output=True,
-                          text=True, env=env)
+    if WINDOWS_F:
+        #  POWERSHELL, as a Windows user runs the lines (N-18); 'hwut' is
+        #  started by its interpreter, the repository put on PYTHONPATH as
+        #  a 'bin/' shim puts it (N-17).
+        script = ("%s\nSet-Location '%s'\n"
+                  "$env:PYTHONPATH = '%s' + $(if ($env:PYTHONPATH) "
+                  "{ ';' + $env:PYTHONPATH })\n"
+                  "& '%s' -m hwut.services._launch hwut --plain 2>&1"
+                  % (prologue, test_dir, os.path.dirname(HWUT),
+                     sys.executable))
+        argv = [shutil.which("pwsh") or "powershell", "-NoProfile",
+                "-Command", script]
+        env  = dict(os.environ)
+    else:
+        script = "%s\ncd '%s' && hwut --plain 2>&1" % (prologue, test_dir)
+        argv = ["bash", "-c", script]
+        env  = dict(os.environ,
+                    PATH=BIN + os.pathsep + os.environ.get("PATH", ""))
+    done = subprocess.run(argv, capture_output=True, text=True, env=env)
     for line in done.stdout.splitlines():
         m = RESULT_RE.match(line)
         if m: return "RESULTS: %s ok, %s fail" % m.groups()
@@ -155,9 +192,8 @@ def test_language(language):
               l.replace("<dir>", os.path.abspath(place)) for l in entry["use"])))
         #  PATH is kept: without it nothing runs; the fallback is then the
         #  only other way to the support, and it points nowhere.
-        name_set = sorted(set(EXPORT_RE.findall("\n".join(entry["use"])))
-                          - {"PATH"})
-        prologue = "\n".join(["unset %s" % n for n in name_set]
+        name_set = [n for n in set_names(entry["use"]) if n != "PATH"]
+        prologue = "\n".join([unset_line(n) for n in name_set]
                              + [l.replace("<dir>", os.path.abspath(bare))
                                 for l in entry["use"]])
         print("-- the marked line pointing nowhere; unset: %s; then only the "
@@ -170,14 +206,22 @@ def test_language(language):
             #  source tree's 'support/' is on no path. MEASURED 2026-12-15:
             #  with PYTHONPATH unset alone, the check failed wherever hwut
             #  is reached by PYTHONPATH and not installed (the CI runner).
+            probe = ("from hwut_runner import HwutRunner; import hwut_hocon, "
+                     "hwut_fsm, space_iterator, deterministic_random, "
+                     "deterministic_timeline; print('the copy imports')")
+            if WINDOWS_F:
+                argv = [shutil.which("pwsh") or "powershell", "-NoProfile",
+                        "-Command",
+                        "%s\n$env:PYTHONPATH = $env:PYTHONPATH + ';%s'\n"
+                        "Set-Location /\n& '%s' -c \"%s\""
+                        % (prologue, os.path.dirname(HWUT), sys.executable,
+                           probe)]
+            else:
+                argv = ["bash", "-c", "%s\nexport PYTHONPATH=\"$PYTHONPATH:%s\"\n"
+                        "cd / && python3 -c \"%s\""
+                        % (prologue, os.path.dirname(HWUT), probe)]
             check = subprocess.run(
-                ["bash", "-c", "%s\nexport PYTHONPATH=\"$PYTHONPATH:%s\"\n"
-                 "cd / && python3 -c 'from hwut_runner "
-                 "import HwutRunner; import hwut_hocon, hwut_fsm, "
-                 "space_iterator, deterministic_random, "
-                 "deterministic_timeline; print(\"the copy imports\")'"
-                 % (prologue, os.path.dirname(HWUT))],
-                capture_output=True, text=True,
+                argv, capture_output=True, text=True,
                 env={k: v for k, v in os.environ.items()
                      if k != "PYTHONPATH"})
             print("   %s" % (check.stdout.strip() or check.stderr.strip()[-300:]))

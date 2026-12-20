@@ -3,10 +3,10 @@ command -- A COMMAND LINE hwut RUNS, WITHOUT A SHELL
 ==============================================================================
 
     hwut {
-        env { TOOLS  = "${HOME}/tools"
+        env { TOOLS:  "${HOME}/tools"
               PYTHON: "python3"
-              path   = ["adm/tools", "${TOOLS}/bin"]
-              windows { PYTHON: "python" } }
+              path:   ["adm/tools", "${TOOLS}/bin"]
+              @WINDOWS { PYTHON: "python" } }
         get_data { revision: "$(${PYTHON} adm/revision.py)" ... }
     }
 
@@ -75,23 +75,28 @@ Stands in 'HWUT_ROOT/setup.conf' alone.
                                     stated above it, and the
                                     environment's
 
-    windows { ... }  linux { ... }  WHAT IS SPECIAL ON ONE SYSTEM: a
-    macos { ... }    bsd { ... }    section named after it, holding
-    qnx { ... }                     variables and 'path' as 'env { }'
-                                    does. On that system its entries
-                                    WIN, key by key; elsewhere the
-                                    section is left aside.
+    @WINDOWS { ... } @LINUX { ... } WHAT IS SPECIAL ON ONE SYSTEM: a
+    @MACOS { ... }   @BSD { ... }   HWUCON modulator section, holding
+    @QNX { ... }                    variables and 'path' as 'env { }'
+                                    does. hwut reads the file under its
+                                    system's modulator: there the
+                                    section's entries WIN, key by key;
+                                    elsewhere the section is left aside.
 
 WHAT IS GENERAL STANDS IN 'env { }' ITSELF and holds on every system. A
 line then reads the same everywhere, and what differs stands at one
 place:
 
-    env { PYTHON: "python3"            get_data { revision:
-          windows { PYTHON: "python" } }   "$(${PYTHON} adm/rev.py)" ... }
+    env { PYTHON: "python3"             get_data { revision:
+          @WINDOWS { PYTHON: "python" } }   "$(${PYTHON} adm/rev.py)" ... }
 
-'macos' is Darwin, 'bsd' every BSD. A block in 'env { }' that names
-none of the five is refused -- a misspelt section would otherwise hold
-nowhere, silently. A fault inside a section is said on every system.
+'@MACOS' is Darwin, '@BSD' every BSD. The PARSER applies the section
+(C-5): a misspelt '@WINDWOS' is its fault, on every system. A block left
+in 'env { }' -- a lower-case 'windows { }' written before 2026-12-20
+among them -- is refused, naming '@WINDOWS'. What is special on one
+system may stand in '@<SYSTEM> { }' in ANY object of hwut's
+configuration, not in 'env' alone: hwut reads every configuration under
+its system's modulator.
 
 'env { }' serves hwut's resolving and expanding. It is not put into the
 environment of what hwut starts.
