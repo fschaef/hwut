@@ -55,10 +55,10 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.explorer import explore
 from hwut.engine.orchestrator.exploration.relation import effective
 
@@ -142,7 +142,7 @@ def test_directory():
                           '}\n',
     })
     try:     show(explore(directory))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
 
 def test_resolve():
@@ -162,7 +162,7 @@ def test_resolve():
                        '# }\n',
     })
     try:     show(explore(directory))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
 
 def test_carriers():
@@ -179,7 +179,7 @@ def test_carriers():
                         '}\n',
     })
     try:     show(explore(directory))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
 
 def test_faults():
@@ -191,7 +191,7 @@ def test_faults():
         "test-good.py": '# @hwut { title: "good" }\n',
     })
     try:     show(explore(directory))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
     #  X-EMPTY-CHOICES: an EMPTY 'choices' states nothing runnable.
     #  MEASURED before this refusal: such an application reached the run
@@ -205,7 +205,7 @@ def test_faults():
         "test-good.py":  '# @hwut { title: "good" }\n',
     })
     try:     show(explore(directory))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
 
 def test_defaults():
@@ -225,7 +225,7 @@ def test_defaults():
                  effective(parameters, "tolerance.comment"),
                  effective(parameters, "tolerance.analogy")))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_graph():
@@ -244,7 +244,7 @@ def test_graph():
                       '}\n',
     })
     try:     show(explore(directory))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
     banner("a target the directory does not offer")
     directory = build_directory({
@@ -257,7 +257,7 @@ def test_graph():
                       '}\n',
     })
     try:     show(explore(directory))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
     banner("a cycle, and what hangs off it")
     directory = build_directory({
@@ -277,7 +277,7 @@ def test_graph():
                       '}\n',
     })
     try:     show(explore(directory))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
 
 if __name__ == "__main__":

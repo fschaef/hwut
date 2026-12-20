@@ -57,12 +57,12 @@ not-list .. value-no-string
                 (run O-57). A refused list reaches nothing.
 ______________________________________________________________________________
 """
-import shutil
 import sys
 import tempfile
 import os
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.tree_explorer import explore_tree
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 
@@ -106,7 +106,7 @@ def walked(root_text, file_db=None):
         for fault in tree.fault_tuple:
             print("    FAULT %s" % fault)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_reads():

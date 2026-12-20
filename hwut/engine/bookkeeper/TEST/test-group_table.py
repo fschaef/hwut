@@ -48,7 +48,6 @@ is 'Gathered', the aggregator's qualification of a run id, tested in
 ______________________________________________________________________________
 """
 import os
-import shutil
 import stat
 import sys
 import tempfile
@@ -56,6 +55,7 @@ import tempfile
 import config                                                    # noqa F401
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper.test_run_id import (TestRunId,      # noqa E402
                                                  ID_LIMIT)
 from hwut.engine.bookkeeper.group_table import (GroupTable,     # noqa E402
@@ -248,7 +248,7 @@ def test_persisted():
         (GroupDb(directory).group_of({TestRunId(1)}, allocate_f=False) == 4,
          "and the allocation after the reload was persisted too"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     verdict(ok, "one file, atomically replaced, write-protected.")
 
 

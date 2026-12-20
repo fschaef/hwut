@@ -53,13 +53,13 @@ refused   a configuration that does not register 'interactive' is
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import asyncio
 import tempfile
 from dataclasses import replace
 import config                                                       # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.hwut_runner import HwutRunner    # noqa: E402
 from   hwut.engine.operations.run.multi_execute \
                                           import MultiExecute       # noqa: E402
@@ -246,7 +246,7 @@ def test_files():
              and sorted(b.product[0]) == ["stderr", "stdout"],
          "a file-less sibling is untouched by its neighbours' files"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the session road obeys R-71: declared, after the "
                  "token, removed.")
 

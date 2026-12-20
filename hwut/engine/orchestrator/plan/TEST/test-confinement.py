@@ -41,11 +41,11 @@ gate          'admit_of' over an explored directory: per case, None or
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.configuration_tree import Caps
 from hwut.engine.orchestrator.exploration.explorer import explore
 from hwut.engine.orchestrator.exploration.tree_explorer import \
@@ -141,7 +141,7 @@ def test_gate():
                           % (test, choice or "-",
                              admit(test, choice) or "admitted"))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

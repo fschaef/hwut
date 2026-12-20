@@ -51,12 +51,12 @@ ______________________________________________________________________________
 import io
 import os
 import sys
-import shutil
 import tempfile
 import subprocess
 import contextlib
 
 from   config import HwutRunner                                  # noqa F401,E402
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services import accept                                # noqa: E402
 from hwut.services.lib.accept import engine                     # noqa: E402
 from hwut.services.lib.accept import interactive                # noqa: E402
@@ -146,7 +146,7 @@ def door(act_list):
         if line.startswith(("    ", "The screen", "'<enter>'", "A nominal",
                             "ACCEPTED", "first blessing", "NOTE")):
             print("  | %s" % line)
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":
@@ -170,4 +170,4 @@ if __name__ == "__main__":
                 "unbuilt": lambda: door(None),
             }).run()
     finally:
-        shutil.rmtree(os.environ["HOME"], ignore_errors=True)
+        remove_tree(os.environ["HOME"], ignore_errors=True)

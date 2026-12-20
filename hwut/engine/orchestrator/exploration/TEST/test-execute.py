@@ -25,11 +25,11 @@ refused  an unknown '$word' named at validation; 'execute' beside
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.explorer import explore
 
 
@@ -51,7 +51,7 @@ def explored(file_db):
                 fh.write(content)
         return explore(directory)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_stated():

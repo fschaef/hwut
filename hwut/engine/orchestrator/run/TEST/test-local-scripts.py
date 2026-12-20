@@ -36,11 +36,11 @@
 #          as every entry's fault (exploration test-platform.py).
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 STEP_TUPLE = ("check", "setup", "launch", "shutdown", "teardown")
@@ -104,7 +104,7 @@ def case(entry, plan_f=False):
         face(root, "run", ["--plain"])
         logged(root)
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 choice = sys.argv[1]

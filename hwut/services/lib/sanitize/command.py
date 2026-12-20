@@ -25,7 +25,7 @@ ______________________________________________________________________________
 from hwut.auxiliary.shown_path import shown_path
 import re
 import os
-import shutil
+from hwut.auxiliary.remove_tree import remove_tree
 from   dataclasses import dataclass, field
 
 from ....auxiliary.directory_mutex import LOCK_DIRECTORY_NAME
@@ -302,7 +302,7 @@ class CContext:
         if not found_f:
             return CDone(E_Done.NOTHING, "nothing stands there")
         try:
-            shutil.rmtree(path)
+            remove_tree(path)
         except OSError as error:
             return CDone(E_Done.FAULT, str(error))
         self._touch_set.add(directory)

@@ -203,6 +203,7 @@ def _absorbs(fmt, name, path):
                 % (os.path.basename(source) if source else None,
                    len(line_db)))
     if name == "python_coverage":
+        from hwut.auxiliary.remove_tree import remove_tree
         import shutil
         import tempfile
         from hwut.engine.coverage.readers.python_coverage import _json_path
@@ -212,7 +213,7 @@ def _absorbs(fmt, name, path):
             shutil.copy(path, _json_path(work_dir))
             record = fmt.read(work_dir, work_dir)
         finally:
-            shutil.rmtree(work_dir, ignore_errors=True)
+            remove_tree(work_dir, ignore_errors=True)
         return (record is not None and bool(record.file_db),
                 "read %d file(s)" % (len(record.file_db) if record else 0))
     if name in ("go", "luacov"):
@@ -316,6 +317,7 @@ def _measures_read(fmt, name, path, record_only=False):
             with 'record_only', the source files the record names
             instead.
     """
+    from hwut.auxiliary.remove_tree import remove_tree
     import shutil
     import tempfile
     from hwut.engine.coverage.readers.reader import artifact_directory_of
@@ -332,7 +334,7 @@ def _measures_read(fmt, name, path, record_only=False):
         shutil.copy(path, target)
         record = fmt.read(work_dir, work_dir)
     finally:
-        shutil.rmtree(work_dir, ignore_errors=True)
+        remove_tree(work_dir, ignore_errors=True)
     if record is None: return ()
     if record_only: return tuple(sorted(record.file_db))
     return tuple(sorted({measure for entry in record.file_db.values()

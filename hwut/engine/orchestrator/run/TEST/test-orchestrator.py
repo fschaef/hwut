@@ -43,11 +43,11 @@ ______________________________________________________________________________
 import asyncio
 import json
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.plan.wish import Wish
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from hwut.engine.orchestrator.run.orchestrate import orchestrator
@@ -193,7 +193,7 @@ def test_stream():
         banner("folded")
         show_summary(event_list)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_broken():
@@ -211,7 +211,7 @@ def test_broken():
         banner("folded")
         show_summary(event_list)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_frame():
@@ -224,7 +224,7 @@ def test_frame():
         banner("folded")
         show_summary(event_list)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_empty():
@@ -237,7 +237,7 @@ def test_empty():
         banner("folded")
         show_summary(event_list)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

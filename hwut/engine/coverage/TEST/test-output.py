@@ -36,12 +36,12 @@ refused  what cannot be gathered, by name: two runs that disagree on the
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 
 import config                                                   # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
 from hwut.engine.coverage.database.record import (CoverageRecord,
                                                  FileCoverage)
@@ -141,7 +141,7 @@ def test_carry():
                                   % test))
     result_list.append((output.measures_of_run(".", "nobody", None) is None,
                         "a run the output does not name has no measures"))
-    shutil.rmtree(root)
+    remove_tree(root)
     ok = check(result_list)
     verdict(ok, "nothing a run reported beside the lines is lost.")
 
@@ -156,7 +156,7 @@ def test_rebased():
     output = Output(out)
     found  = dict(output.measures_of_run("x/TEST", "t1", None) or ())
     print("         sources: %s" % sorted(found))
-    shutil.rmtree(root)
+    remove_tree(root)
     ok = check([
         (list(found) == [SOURCE], "the source stands under the root"),
         (found.get(SOURCE, {}).get("branch") == RUN_LIST[1][1]["branch"],
@@ -184,7 +184,7 @@ def test_refused():
             name, text = "OutputRefused", str(fault)
         print("         %-9s -> %s: %s" % (label, name, text))
         result_list.append((name == "OutputRefused", "refused: %s" % label))
-        shutil.rmtree(root)
+        remove_tree(root)
     ok = check(result_list)
     verdict(ok, "a measure that cannot name its items is not gathered.")
 

@@ -43,12 +43,12 @@ ______________________________________________________________________________
 """
 import io
 import os
-import shutil
 import sys
 import tempfile
 import contextlib
 
 import config                                                    # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from   config import HwutRunner                                  # noqa F401,E402
 
@@ -150,7 +150,7 @@ def test_records():
         (not state["nominal"], "no nominal: play blesses nothing"),
         (not state["booked"], "no book entry: play judges nothing"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "play shows and records, and only that.")
 
 
@@ -177,7 +177,7 @@ def test_entrance():
          "and it is what the application printed"),
         (state["registered"], "the register has the test"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "a new test enters by play, then accept.")
 
 
@@ -211,7 +211,7 @@ def test_accept_hints():
          nominal.read_text().startswith("hello from new"),
          "the nominal is what was RECORDED, not what the edit prints"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "accept blesses the recording, and says it is older "
                  "than the source.")
 
@@ -281,7 +281,7 @@ def test_look_hints():
          "diff showed the RECORDING, ran nothing"),
         (bool(hint_of(merge_list)), "merge says the same HINT"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "diff and merge read the recording and say it is older "
                  "than the source.")
 

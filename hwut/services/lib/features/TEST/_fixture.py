@@ -7,8 +7,8 @@ PURPOSE: WHAT THE PAGES OF THE FEATURE FACES SHARE: a scratch tree, the
 ______________________________________________________________________________
 """
 import os
-import shutil
 import tempfile
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.auxiliary.shown_path import root_masked   # noqa: E402
 
@@ -50,7 +50,7 @@ def tree(file_db=None):
 def removed():
     """RETURN: None. Every tree made here, gone."""
     for root in _ROOT_LIST:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
     del _ROOT_LIST[:]
 
 

@@ -36,13 +36,13 @@ names   '$<name>' (spec/46 4.2): 'features { names = { ... } }' in a
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 
 import config                                                    # noqa F401
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root     # noqa E402
 from hwut.engine.bookkeeper.api import Bookkeeper               # noqa E402
 from hwut.engine.orchestrator.exploration import reader         # noqa E402
@@ -165,7 +165,7 @@ def test_tree():
                                                  "engine/compare/TEST"))
         print(sorted(relation.test_directory_db))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_names():
@@ -199,7 +199,7 @@ def test_names():
             print("%-52s %s" % (text, "; ".join(str(f) for f in fault_list)
                                 or spec.feature_name_db))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 # ---------------------------------------------------------------------------

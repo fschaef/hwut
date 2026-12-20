@@ -56,11 +56,11 @@ deterministic  the same wish on the same directory, determined ten
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.explorer import explore
 from hwut.engine.orchestrator.exploration.task_list_query import \
                                                          CTestTaskListQuery
@@ -127,7 +127,7 @@ def test_whole():
         banner("everything the directory offers")
         determined(app_set, Wish())
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_platform():
@@ -153,7 +153,7 @@ def test_platform():
         print("    the same with and without: %s"
               % (len({tuple(v) for v in print_db.values()}) == 1))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_closure():
@@ -166,7 +166,7 @@ def test_closure():
         banner("'test-c.py' alone: the chain runs to its end")
         determined(app_set, Wish(glob_tuple=("test-c.py",)))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_pruned():
@@ -180,7 +180,7 @@ def test_pruned():
         banner("one member stands: the group constrains nothing")
         determined(app_set, Wish(glob_tuple=("test-net.py",)))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_empty():
@@ -190,7 +190,7 @@ def test_empty():
         banner("a glob matching nothing")
         determined(app_set, Wish(glob_tuple=("test-*.pt",)))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_misdep():
@@ -201,7 +201,7 @@ def test_misdep():
         determined(app_set, Wish(glob_tuple=("test-lost.py",
                                              "test-heir.py")))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 DEPLOY_FILE_DB = {
@@ -242,7 +242,7 @@ def test_deploy():
             print("    %-26s %s" % (node.name(),
                                     node.provision_stage().name))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_deterministic():
@@ -260,7 +260,7 @@ def test_deterministic():
         print("    distinct prints: %d" % len(text_set))
         print("    lines of the one print: %d" % len(line_list))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 if __name__ == "__main__":

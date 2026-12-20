@@ -43,11 +43,11 @@ THE GATE IS ON THE NOMINAL (services E-41). One fixture tree holds:
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 
 import config                                                    # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from   config import HwutRunner                                  # noqa F401,E402
 
@@ -251,7 +251,7 @@ def test_backup_shaped():
         (len(seen) == 1 and "no GOOD file [FAIL]" in seen[0],
          "admitted, it is a test: no GOOD file of its own, so it fails"),
     ]) and ok
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "a backup-shaped name is ignored; 'admit' admits it.")
 
 
@@ -279,7 +279,7 @@ def test_not_accepted():
          "the book has no entry for it"),
         (status.value == 1, "the run fails"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "no GOOD file, no run -- a failure, named in HINTS.")
 
 
@@ -302,7 +302,7 @@ def test_registered():
         (entry is not None and entry.get("verdict") is E_TestVerdict.PASS,
          "the book has the run's verdict"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "a nominal's word registers the test, and says so.")
 
 
@@ -330,7 +330,7 @@ def test_plan_agrees():
         (any(text.rstrip().endswith("--- test-old.py") for text in plan_list),
          "the accepted test is in the plan"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "plan and run admit by the same gate.")
 
 
@@ -353,7 +353,7 @@ def test_new_choice():
         (Bookkeeper(test).choices("test-two.py") == ["a"],
          "the book knows 'a' and not 'b'"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "the gate is per case.")
 
 

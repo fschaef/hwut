@@ -75,11 +75,11 @@ linear   the links 'linear' injects and the one flow they leave: at
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.tree_explorer import explore_tree
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from hwut.engine.orchestrator.plan.form     import E_LinkKind
@@ -220,7 +220,7 @@ def test_joined():
             set_n = len(plan.exclusion_sets_of(node.key()))
             if set_n: print("        covers %s" % spelt(node.key()))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_ranks():
@@ -244,7 +244,7 @@ def test_ranks():
         for key, ready_n in flow_of(plan):
             print("    %-36s (of %i admissible)" % (spelt(key), ready_n))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_linear():
@@ -277,7 +277,7 @@ def test_linear():
         banner("no trace is read")
         print("    directories asked for durations: %s" % asked)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 class Stand:
@@ -319,7 +319,7 @@ def test_steps():
         print("    steps: %s" % [node.name() for node in bare
                                  if node.directory is None])
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

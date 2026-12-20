@@ -45,11 +45,11 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 
 import config                                            # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.auxiliary import command
 
 
@@ -144,7 +144,7 @@ def resolve():
         result = command.run("tool '| not a pipe'", work, env)
         print("    %s %r" % (result.returncode, result.stdout))
     finally:
-        shutil.rmtree(base, ignore_errors=True)
+        remove_tree(base, ignore_errors=True)
 
 
 def env():
@@ -177,7 +177,7 @@ def env():
             except command.CommandRefused as refusal:
                 print("    REFUSED: %s" % refusal)
         finally:
-            shutil.rmtree(root, ignore_errors=True)
+            remove_tree(root, ignore_errors=True)
 
 
 def systems():
@@ -205,7 +205,7 @@ def systems():
             for name, value in answer.variable_db.items():
                 print("    %-6s %s" % (name, value))
         finally:
-            shutil.rmtree(root, ignore_errors=True)
+            remove_tree(root, ignore_errors=True)
     for label, text in (
         ("a block in 'env'",
          '    env { tools { PYTHON: "python" } }'),
@@ -222,7 +222,7 @@ def systems():
             except command.CommandRefused as refusal:
                 print("    REFUSED: %s" % refusal)
         finally:
-            shutil.rmtree(root, ignore_errors=True)
+            remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

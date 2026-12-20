@@ -48,11 +48,11 @@
 import os
 import platform
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 SYSTEM = platform.system().lower()
@@ -101,8 +101,8 @@ def run(probe, program_list, title, variable_db=None):
                               cwd=root, env=environment,
                               capture_output=True, text=True, timeout=120)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
-        shutil.rmtree(bin_dir, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
+        remove_tree(bin_dir, ignore_errors=True)
     print("--- %s" % title)
     print("$ probe: %s" % probe.replace(SYSTEM + ":", "<system>:"))
     print("  on PATH: %s   [exit %i]" % (", ".join(program_list),

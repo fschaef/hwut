@@ -50,11 +50,11 @@
 #       as 'a', U+FFFD, 'b\nc\000d'.
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 
@@ -185,7 +185,7 @@ if CHOICE == "file":
                         "a\\376b\\r\\nc\\000d", txt="one\\377\\n")
         face(ROOT, "hwut.services.lib.run.play", "test-f.sh", "--plain")
     finally:
-        shutil.rmtree(ROOT)
+        remove_tree(ROOT)
     print("SUCCESS: a file subject not named '.txt', or not UTF-8, is "
           "its bytes.")
     print("<hwut-end>")
@@ -208,6 +208,6 @@ try:
             fh.write("ok\nab\n<hwut-end>\n")
         face(ROOT, "hwut.services.run", "--plain")
 finally:
-    shutil.rmtree(ROOT)
+    remove_tree(ROOT)
 print("SUCCESS: stdout that is not UTF-8 is never recorded, and fails.")
 print("<hwut-end>")

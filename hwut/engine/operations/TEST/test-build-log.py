@@ -28,12 +28,12 @@
 #       the build's own (no error in it).
 import os
 import re
-import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 SOURCE = ('/* @hwut { title: "t", choices: [ "add" ], build { framework: '
@@ -54,7 +54,7 @@ def _removed(directory):
     for base, _, file_list in os.walk(directory):
         for name in file_list:
             os.chmod(os.path.join(base, name), stat.S_IRUSR | stat.S_IWUSR)
-    shutil.rmtree(directory)
+    remove_tree(directory)
 
 def tree(member):
     """RETURN: str, a tree's root; x/TEST/test-list.c setting 'member',

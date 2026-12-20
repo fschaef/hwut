@@ -43,11 +43,11 @@ stream   the generators and the snapshots walk the SAME directories in
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.tree_explorer import (explore_tree,
                                                                explore_tree_stream,
                                                                RootConfMissing)
@@ -108,7 +108,7 @@ def test_walk():
         banner("two test directories, walk order")
         show(tree)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_inherit():
@@ -130,7 +130,7 @@ def test_inherit():
         banner("the untouched sibling still flows from the root")
         show(tree, detail="pype")
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
     #  R-98 (D-25): 'ignore' and 'admit' ADD UP; a child's own glob does
     #  not undo its parent's. MEASURED 2026-10-19: 'sub/TEST' read
@@ -153,7 +153,7 @@ def test_inherit():
                   % (directory, spec.ignore, spec.admit))
         show(tree)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_marker():
@@ -167,7 +167,7 @@ def test_marker():
         banner("the marker is 'checks'; 'TEST' is an ordinary name")
         show(tree)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_locals():
@@ -186,7 +186,7 @@ def test_locals():
                   % (directory, spec.on_entry,
                      [str(x) for x in spec.collision]))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_root():
@@ -212,13 +212,13 @@ def test_root():
     for where, result in explore_tree(os.path.join(root, "TEST")):
         print("    %-8s %s" % (where, ", ".join(
               sorted(a.source_file for a in result.app_set))))
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
 
     banner("a root that is NOT a test directory, and holds none")
     plain = tempfile.mkdtemp(prefix="hwut_walk_")
     tree_boundary(plain)
     print("    directories explored: %d" % len(list(explore_tree(plain))))
-    shutil.rmtree(plain, ignore_errors=True)
+    remove_tree(plain, ignore_errors=True)
 
     banner("and one with NO boundary above it: refused, not guessed")
     naked = tempfile.mkdtemp(prefix="hwut_walk_")
@@ -227,7 +227,7 @@ def test_root():
         print("    NOT REFUSED -- which would be wrong")
     except RootConfMissing:
         print("    RootConfMissing, as owed")
-    shutil.rmtree(naked, ignore_errors=True)
+    remove_tree(naked, ignore_errors=True)
 
 
 def test_stream():
@@ -283,7 +283,7 @@ def test_stream():
         print("    cases stream/snapshot    %d/%d, same order: %s"
               % (len(s_case), len(n_case), s_case == n_case))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

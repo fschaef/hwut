@@ -40,11 +40,11 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 
 import config                                                       # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper.traces import system_key
 from hwut.services.lib.report import timings
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
@@ -94,7 +94,7 @@ def _in_fixture(function):
         fixture(directory)
         function(directory)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def run_traditional():
@@ -157,7 +157,7 @@ def run_empty():
                                 "    %s" % root_masked(text, directory, ".")))
         print("    status: %s" % status.name)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def run_refused():

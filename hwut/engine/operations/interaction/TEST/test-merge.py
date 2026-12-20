@@ -41,7 +41,6 @@ ______________________________________________________________________________
 """
 import asyncio
 import os
-import shutil
 import sys
 import tempfile
 
@@ -49,6 +48,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.consume.accept import (Accept,       # noqa E402
@@ -194,7 +194,7 @@ def test_merge_commits():
         ("subject line" in stored,
          "and the tool saw the real subject as its material"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the merge tool's artifact becomes the nominal.")
 
 
@@ -228,7 +228,7 @@ def test_cancel_stores_nothing():
         (after2 == "the old nominal\n",
          "the nominal survives that too"),
     ])
-    for d in (directory, silent_dir): shutil.rmtree(d, ignore_errors=True)
+    for d in (directory, silent_dir): remove_tree(d, ignore_errors=True)
     _verdict(ok, "an abandoned merge never becomes a nominal.")
 
 

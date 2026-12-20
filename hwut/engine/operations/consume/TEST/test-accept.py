@@ -36,7 +36,6 @@ ______________________________________________________________________________
 """
 import asyncio
 import os
-import shutil
 import sys
 import tempfile
 from   types import SimpleNamespace
@@ -45,6 +44,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.consume.accept import (Accept,       # noqa E402
@@ -123,7 +123,7 @@ def test_take_dump():
         (result.accepted_db == {"stdout": "the NEW dump\n"},
          "and the result says exactly what was stored"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a dump replaces the nominal, wholesale.")
 
 
@@ -161,7 +161,7 @@ def test_pulls_provision():
              and len(result.provision.records) == 1,
          "provision ran ONCE, one attribution record"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "an unmet precondition pulls provision.")
 
 
@@ -190,7 +190,7 @@ def test_all_or_nothing():
         (result.report is E_TestRunResult.RECORDING_MISSING,
          "and the report names the missing dump"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "all or nothing -- never half a nominal.")
 
 
@@ -237,7 +237,7 @@ def test_the_loop_closes():
              and changed.report is E_TestRunResult.NOT_EQUIVALENT_WITH_NOMINAL,
          "and a change of behaviour makes it fail again"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "run -> differ -> accept -> pass -> change -> differ.")
 
 
@@ -273,7 +273,7 @@ def test_initiate_needs_its_session():
         (not store.nominal_path("other", None, "stdout").exists(),
          "and does NOT fall back to the current output"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "INITIATE stores its session's stream, or nothing.")
 
 
@@ -322,7 +322,7 @@ def test_ledger():
          "the run's own instant is an OBSERVATION and is not in the "
          "book (E-20)"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the accept writes what was decided; when is git's.")
 
 
@@ -362,7 +362,7 @@ def test_stderr():
             store).run())
         state = (result, stain_text(bookkeeper.stain("demo", None)),
                  store.nominal_path("demo", None, "stderr").exists())
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
         return state
 
     print("         %-10s %-8s %-9s %-20s %-20s %s"

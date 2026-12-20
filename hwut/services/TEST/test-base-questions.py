@@ -37,11 +37,11 @@ ______________________________________________________________________________
 """
 import io
 import os
-import shutil
 import sys
 import contextlib
 
 import config                                                    # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from   config import HwutRunner                                  # noqa F401,E402
 
@@ -163,7 +163,7 @@ def test_asked():
         (all("status" in said for _, said in outcome),
          "every base question answers, none raises"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "the base questions are asked, and answered.")
 
 
@@ -177,7 +177,7 @@ def test_fail():
         ("test-bad.py" in selected, "the failing case is selected"),
         ("test-good.py" not in selected, "the passing one is not"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "--fail selects what last failed.")
 
 
@@ -191,7 +191,7 @@ def test_pass():
         ("test-good.py" in selected, "the passing case is selected"),
         ("test-bad.py" not in selected, "the failing one is not"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "--pass selects what last passed.")
 
 
@@ -206,7 +206,7 @@ def test_never_run():
         ("test-fresh.py" not in _selected(pass_lines),
          "--pass does not want it either"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "no verdict is no match for a verdict question.")
 
 
@@ -242,7 +242,7 @@ def test_until():
             clock.state(T + timedelta(seconds=later))
             _, line_list = _run(root, spec)
             selected = _selected(line_list)
-            shutil.rmtree(root, ignore_errors=True)
+            remove_tree(root, ignore_errors=True)
             print("  %-26s %-11s selected: %s"
                   % (label, spec, ", ".join(sorted(selected)) or "(none)"))
             outcome.append((label, selected))

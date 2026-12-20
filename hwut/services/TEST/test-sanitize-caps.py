@@ -48,11 +48,11 @@
 #          its tests run on 'far', not 'local'.
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
@@ -160,6 +160,6 @@ try:
         face(ROOT, ".", SANITIZE + "move_caps", "a/TEST/test-one.sh",
              "local")
 finally:
-    shutil.rmtree(ROOT)
+    remove_tree(ROOT)
 print("SUCCESS: caps for another platform are said once and healed.")
 print("<hwut-end>")

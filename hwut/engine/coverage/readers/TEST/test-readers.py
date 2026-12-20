@@ -205,10 +205,10 @@ ______________________________________________________________________________
 import io
 import os
 import sys
-import shutil
 import tempfile
 import config                                                   # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
 from hwut.engine.coverage.configuration import CoverageConfig
 from hwut.engine.coverage.database.record import format_record, line_n
@@ -606,7 +606,7 @@ def harvested(tool, name_text_pair_list, config=None, root_pair_list=(),
     root = work_dir_with(name_text_pair_list, root_pair_list)
     try:     return framework_of(tool).harvest(root, source_root or root,
                                             config or CoverageConfig())
-    finally: shutil.rmtree(root, ignore_errors=True)
+    finally: remove_tree(root, ignore_errors=True)
 
 
 def show(record):
@@ -672,7 +672,7 @@ def test_lcov():
                 handle.write("SF:%s\n%send_of_record\n" % (deep, body))
         merged = framework_of("lcov").harvest(root, root, CoverageConfig())
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
     show(merged)
 
     banner("with counts asked for")
@@ -1457,7 +1457,7 @@ def test_kcov():
               % (joined == os.path.join(root, "lib", "util.sh")))
         print("         not here      -> as written: %s" % foreign)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
     ok = check([
         (argv[:2] == ["kcov", "--bash-dont-parse-binary-dir"]
          and "./greet.sh" in argv and argv[-1] == "a"
@@ -1511,7 +1511,7 @@ def test_roles():
     fw    = framework_of("c8")
     plain = fw.format.read(root, root, CoverageConfig())
     full  = fw.harvest(root, root, CoverageConfig())
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     print("         format.read -> tool '%s'  format '%s'"
           % (plain.tool, plain.source))
     print("         harvest     -> tool '%s'  format '%s'"
@@ -1521,11 +1521,11 @@ def test_roles():
     root = work_dir_with([("x.gcno", "")])
     print("         gcov,   a '.gcno' present -> %s"
           % framework_of("gcov").instrumented_f("app", root))
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     root = work_dir_with([])
     print("         gcov,   none present      -> %s"
           % framework_of("gcov").instrumented_f("app", root))
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     print("         coverage.py               -> %s"
           % framework_of("coverage").instrumented_f("app.py", "."))
 
@@ -1616,7 +1616,7 @@ def test_calls():
              "a tracefile needs no second call"),
         ])
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
     verdict(ok, "a reader names its calls; the execute stage makes them.")
 
 

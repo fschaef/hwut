@@ -38,11 +38,11 @@ the book knows by a run's verdict, since the book dates no acceptance
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 
 import config                                                    # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from   config import HwutRunner                                  # noqa F401,E402
 
@@ -172,7 +172,7 @@ def test_disagree():
          "a nominal booked by a run is no disagreement: the book dates "
          "no acceptance (B-25)"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "every disagreement is proposed under its kind.")
 
 
@@ -203,7 +203,7 @@ def test_agree():
          "accept booked the case"),
         (not finding_list, "nothing proposed: the records agree"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "where the records agree, nothing is proposed.")
 
 
@@ -238,7 +238,7 @@ def test_apply_books():
          is E_TestVerdict.ASPIRANT, "the aspirant is still an aspirant"),
         (not _finding_list(_proposal(test)), "asked again: nothing"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "'book' mends the book and never GOOD/.")
 
 

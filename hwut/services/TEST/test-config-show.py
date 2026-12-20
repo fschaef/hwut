@@ -63,11 +63,11 @@ labels     'hwut.config.show' must say why a test did not run (disc-8
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services.lib.config.show import main
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 from hwut.support.test_writing.python import fixture_root  # noqa E402
@@ -136,7 +136,7 @@ def test_made():
         banner("--provenance: the form as written beside the place")
         call(directory, ["test-m.py", "--no-default", "--provenance"])
     finally:
-        shutil.rmtree(directory)
+        remove_tree(directory)
 
 
 def test_file():
@@ -152,7 +152,7 @@ def test_file():
             fh.write('# @hwut { title: "two\\nlines\\tand a \\"tab\\"" }\n')
         call(directory, ["test-c.py", "--no-default"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_directory():
@@ -162,7 +162,7 @@ def test_directory():
         banner("the directory, --no-default")
         call(directory, ["--no-default"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_above():
@@ -193,7 +193,7 @@ def test_above():
         os.remove(os.path.join(directory, "hwut.conf"))
         call(directory, ["test-push.py", "--no-default", "--provenance"])
     finally:
-        shutil.rmtree(ground, ignore_errors=True)
+        remove_tree(ground, ignore_errors=True)
 
 
 def test_faults():
@@ -204,7 +204,7 @@ def test_faults():
         banner("the broken file alone")
         call(directory, ["test-broken.py"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_refused():
@@ -219,7 +219,7 @@ def test_refused():
         banner("two source files")
         call(directory, ["test-a.py", "test-b.py"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_labels():
@@ -235,14 +235,14 @@ def test_labels():
         banner("one file: its entries alone")
         call(directory, ["test-b.py", "--no-default"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
     directory = build_directory()
     try:
         banner("no boundary above: no section")
         call(directory, ["test-b.py", "--no-default"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
     directory = build_directory({"HWUT_ROOT/setup.conf":   "hwut {\n}\n",
                                  "HWUT_ROOT/labels.txt": "x : y\n"})
@@ -262,7 +262,7 @@ def test_labels():
                 print("    %s" % piece if piece else "")
         print("    [status %d]" % status)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_help():
@@ -272,7 +272,7 @@ def test_help():
         banner("--help")
         call(directory, ["--help"])
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 if __name__ == "__main__":

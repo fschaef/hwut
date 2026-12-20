@@ -42,13 +42,13 @@ vanished     a registered application whose file is absent is named --
 face         'hwut.config.show --show-ids' prints the register.
 """
 import os
-import shutil
 import sys
 import tempfile
 
 import config                                                    # noqa F401
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper.test_id_db import (    # noqa E402
                                            TestIdDb, TestRunId,
                                            TestIdFault, FILE_NAME,
@@ -157,7 +157,7 @@ def test_allocation():
                  open(os.path.join(directory, "BOOK", BOOK_FILE_NAME))),
          "the register is in the book the moment the first id is born"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     _verdict(ok, "an id is born at first sight, one above its scope's "
                  "mark, from 0.")
 
@@ -200,7 +200,7 @@ def test_healing():
          "two live apps under one name is refused"),
         (len(db) == 2, "no rename ever allocated"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     _verdict(ok, "a rename touches one entry; every id stands.")
 
 
@@ -278,7 +278,7 @@ def test_retire():
         (_raised(lambda: db.remove_app(9)) == "TestIdFault",
          "removing what was never registered is refused"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     _verdict(ok, "removal deletes the name; the number is retired.")
 
 
@@ -311,7 +311,7 @@ def test_tables():
         (back.name_of(TestRunId(9, None)) is None,
          "a number this directory never issued answers None"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     _verdict(ok, "one file, atomically replaced, write-protected.")
 
 
@@ -319,7 +319,7 @@ def test_faults():
     """Every unreadable register, refused by name."""
     directory = _place("test-parse.py", "test-other.py")
     good = _filled(directory).format()
-    shutil.rmtree(directory)
+    remove_tree(directory)
 
     H = "##VUT-TEST-IDS 5\n"
 
@@ -330,7 +330,7 @@ def test_faults():
             fh.write(text)
         try:               TestIdDb(scratch)
         except Exception as fault: return type(fault).__name__
-        finally:           shutil.rmtree(scratch)
+        finally:           remove_tree(scratch)
         return "nothing"
 
     case_list = [
@@ -392,7 +392,7 @@ def test_faults():
     result_list.append((len(empty) == 0,
                         "a MISSING register reads empty; only a "
                         "DAMAGED one refuses"))
-    shutil.rmtree(scratch)
+    remove_tree(scratch)
 
     ok = _check(result_list)
     _verdict(ok, "damage refuses by name; absence is a fresh start.")
@@ -418,7 +418,7 @@ def test_vanished():
         (db.run_id_of("test-other.py") == TestRunId(1, None),
          "the entry STANDS -- healing is a service, never a guess"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     _verdict(ok, "an unofficial disappearance is detected, not healed.")
 
 
@@ -451,8 +451,8 @@ def test_face():
         (any("first accept" in line for line in empty_list),
          "an empty register says how an id is born"),
     ])
-    shutil.rmtree(directory)
-    shutil.rmtree(scratch)
+    remove_tree(directory)
+    remove_tree(scratch)
     _verdict(ok, "the register has a face, and it names what left.")
 
 

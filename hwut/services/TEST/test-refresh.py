@@ -39,11 +39,11 @@ PURPOSE: THE ENGINES OF THE FACES THAT READ A RECORDING -- 'hwut.accept',
 ______________________________________________________________________________
 """
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -180,7 +180,7 @@ def test_engine(engine):
                 compiled = count(os.path.join(test, "compile.log"))
                 ran      = count(os.path.join(test, "run.log"))
             finally:
-                shutil.rmtree(root, ignore_errors=True)
+                remove_tree(root, ignore_errors=True)
             expected = EXPECTED_DB[(circumstance, built_f)]
             right_f  = (compiled, ran) == expected
             ok_f     = ok_f and right_f

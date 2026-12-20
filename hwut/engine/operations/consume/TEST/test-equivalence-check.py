@@ -39,7 +39,6 @@ ______________________________________________________________________________
 """
 import asyncio
 import os
-import shutil
 import sys
 import tempfile
 
@@ -47,6 +46,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.build_action import (BuildConfig,   # noqa E402
@@ -137,7 +137,7 @@ def test_verdict():
          "wrong -- the SHAPE of it is 'hwut.report''s, afterwards, "
          "since comparison aborts before either text is whole"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the verdict follows the comparison, and names itself.")
 
 
@@ -157,7 +157,7 @@ def test_unreadable_nominal_is_a_fault():
         (result.report is E_TestRunResult.NOMINAL_FILE_NOT_FOUND,
          "and the report names the nominal, not the subject"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a missing nominal is a fault, never a pass.")
 
 
@@ -178,7 +178,7 @@ def test_unjudged_subject():
         (result.verdict is True,
          "and its content cannot fail the test"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "what is not held against anything is not judged.")
 
 
@@ -214,7 +214,7 @@ def test_fast_fail_is_deterministic():
         (stopping.verdict is False and exhaustive.verdict is False,
          "both fail -- economy does not change the verdict"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a deterministic fault is reported deterministically.")
 
 
@@ -247,7 +247,7 @@ def test_failed_provision_leaves_no_comparison():
         (result.comparison is None,
          "no comparison happened -- an ABSENCE"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a failed provision is a failed test, "
                  "with no comparison.")
 
@@ -289,7 +289,7 @@ def test_blind_to_provenance():
              and len(replayed.provision.records) == 0,
          "they differ only in the EVIDENCE: one ran a process, one did not"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the check never learns where its subjects came from.")
 
 
@@ -319,7 +319,7 @@ def test_observer_sees_the_arc():
         (line_list[-1] == "end ok",
          "and the derived result closes the arc"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the arc is watchable without changing it.")
 
 
@@ -345,7 +345,7 @@ def test_named_but_not_produced():
         (result.comparison.subject_verdict_db["stdout"] is True,
          "while the subject that WAS produced is judged normally"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "named and absent is a fault; unnamed is not judged.")
 
 
@@ -371,7 +371,7 @@ def test_terminated():
             )).run()
             return result
         finally:
-            shutil.rmtree(directory, ignore_errors=True)
+            remove_tree(directory, ignore_errors=True)
 
     participating = "alpha\nbeta\n<hwut-end>\n"
 
@@ -454,7 +454,7 @@ def test_unexpected_stderr():
                                    BytesNominal("the behaviour\n<hwut-end>\n")},
                 stderr_forbidden_f = True)).run()
         finally:
-            shutil.rmtree(directory, ignore_errors=True)
+            remove_tree(directory, ignore_errors=True)
 
     silent = asyncio.run(judged(""))
     blank  = asyncio.run(judged("\n  \n"))

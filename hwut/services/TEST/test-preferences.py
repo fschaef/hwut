@@ -30,10 +30,10 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 
 from   config import HwutRunner                                  # noqa F401,E402
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services.lib import preferences                     # noqa: E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
@@ -200,4 +200,4 @@ if __name__ == "__main__":
                 "vocabulary": test_vocabulary,
             }).run()
     finally:
-        shutil.rmtree(os.environ["HOME"], ignore_errors=True)
+        remove_tree(os.environ["HOME"], ignore_errors=True)

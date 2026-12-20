@@ -68,6 +68,7 @@ import config                                               # noqa: F401
 HWUT = config.HWUT_DIRECTORY
 BIN  = os.path.join(HWUT, "bin")
 sys.path.insert(0, os.path.dirname(HWUT))
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services.lib.support import core                  # noqa: E402
 from hwut.services._launch import face_argv, face_env       # noqa: E402
 from hwut.auxiliary.shown_path import root_masked           # noqa: E402
@@ -169,7 +170,7 @@ def test_refused():
             for line in done.stderr.splitlines()[:1]:   # talk (o-1)
                 print("    %s" % shown(line, root))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_language(language):
@@ -226,7 +227,7 @@ def test_language(language):
                      if k != "PYTHONPATH"})
             print("   %s" % (check.stdout.strip() or check.stderr.strip()[-300:]))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 choice = sys.argv[1]

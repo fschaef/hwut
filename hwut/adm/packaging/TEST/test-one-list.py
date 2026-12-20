@@ -54,6 +54,7 @@ import sys
 import tempfile
 
 from   config import HwutRunner                                  # noqa F401,E402
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 
 HWUT  = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
                          __file__)), "..", "..", ".."))
@@ -112,7 +113,7 @@ def test_version():
         print("    pyproject.toml      %s" % built)
         print("    the same:           %s" % (stated == built))
     finally:
-        shutil.rmtree(os.path.dirname(stage))
+        remove_tree(os.path.dirname(stage))
 
 
 def test_faces():
@@ -150,7 +151,7 @@ def test_faces():
         print("    bin/ holds a shim:  %s" % any(
             n.startswith("hwut") for n in os.listdir(os.path.join(package, "bin"))))
     finally:
-        shutil.rmtree(os.path.dirname(stage))
+        remove_tree(os.path.dirname(stage))
 
 
 def test_requirements():
@@ -175,7 +176,7 @@ def test_requirements():
         print("    every census module there:  %s"
               % all(s in depends.split(", ") for s in stated))
     finally:
-        shutil.rmtree(os.path.dirname(stage))
+        remove_tree(os.path.dirname(stage))
 
 
 def masked(text):
@@ -219,7 +220,7 @@ def test_help_missing():
         print(masked(done.stdout), end="")
         print("    status %i, stderr %r" % (done.returncode, done.stderr))
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 def test_notice_width():
@@ -292,7 +293,7 @@ def test_deb():
               for m in member_list if m.endswith("/TEST/"))))
         print("    postinst, prerm: %s" % ("postinst" in info and "prerm" in info))
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 if __name__ == "__main__":

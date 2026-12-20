@@ -63,10 +63,10 @@ PURPOSE: WHAT A RUN DOES WITH WHAT THE CONSTRAINTS FOUND (compare C-20),
 ______________________________________________________________________________
 """
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -141,7 +141,7 @@ def test_tightened():
         show_good(test, "b")
         print("-- the book's stain: %s" % stain_db(test))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def put_good(test, choice, text):
@@ -201,7 +201,7 @@ def test_accept():
                                         os.path.join(test, "GOOD"))
                                         if n.endswith(".txt")))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_diff():
@@ -213,7 +213,7 @@ def test_diff():
         for line in said.splitlines():
             if line.startswith(("S ", "N ", " ", "--[")): print("   %s" % line)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_interactive():
@@ -236,7 +236,7 @@ def test_interactive():
                                      refusal(store, Key, text, print)
                                      or "may become the GOOD"))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_good():
@@ -256,7 +256,7 @@ def test_good():
             print("-- GOOD of '%s'" % choice)
             show_good(test, choice)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_output():
@@ -275,7 +275,7 @@ def test_output():
         face(test, "run", "t.py", "b", load="150")
         show_good(test, "b", "OUT")
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_cleared():
@@ -288,7 +288,7 @@ def test_cleared():
             print("   %s" % line)
         print("-- after:  %s" % stain_db(test))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_sanitize():
@@ -322,7 +322,7 @@ def test_sanitize():
             print("-- GOOD of '%s'" % choice)
             show_good(test, choice)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 CHOICE_DB = {"sanitize": test_sanitize, "good": test_good, "output": test_output,

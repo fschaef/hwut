@@ -35,7 +35,6 @@ ______________________________________________________________________________
 """
 import asyncio
 import os
-import shutil
 import sys
 import tempfile
 
@@ -43,6 +42,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.auxiliary.shown_path import marked_path  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
@@ -165,7 +165,7 @@ def test_success():
         (outcome.succeeded is True,
          "and the outcome says it succeeded"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a build runs in its own directory and accounts its targets.")
 
 
@@ -190,7 +190,7 @@ def test_silent_failure_is_caught():
         (outcome.succeeded is False,
          "so the build did not succeed, whatever the exit code said"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a clean exit is not proof that anything was built.")
 
 
@@ -216,7 +216,7 @@ def test_reasons():
         (outcome_tool.missing_target_list == ("app",),
          "the target is still accounted absent -- the evidence remains"),
     ])
-    for d in (absent_tool, failing): shutil.rmtree(d, ignore_errors=True)
+    for d in (absent_tool, failing): remove_tree(d, ignore_errors=True)
     _verdict(ok, "tool reasons outrank target reasons.")
 
 
@@ -240,7 +240,7 @@ def test_contained_build():
         (outcome.succeeded is False,
          "and it did not succeed"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a contained build is distinguished from a failed one.")
 
 

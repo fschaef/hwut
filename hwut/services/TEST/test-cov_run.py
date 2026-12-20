@@ -112,13 +112,13 @@ import io
 import json
 import os
 import re
-import shutil
 import sys
 import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 import config                                                    # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from   config import HwutRunner                                  # noqa F401,E402
 
@@ -402,7 +402,7 @@ def test_run():
         (status == 1,
          "the exit status says a case is without a record"),
     ])
-    shutil.rmtree(root)
+    remove_tree(root)
     verdict(ok, "the tool runs the application; the output directory "
                 "is the whole product.")
 
@@ -427,7 +427,7 @@ def test_door():
         (empty == 3,
          "a wish that asks for nothing is EMPTY, as hwut.run says"),
     ])
-    shutil.rmtree(root)
+    remove_tree(root)
     verdict(ok, "one door for coverage, and it is not the test run's.")
 
 
@@ -488,7 +488,7 @@ def test_real():
         branch_db[choice] = dict(found or ()).get(
             "suite/TEST/test-real.py", {}).get("branch")
         print("    %s: branch points %s" % (choice, branch_db[choice]))
-    shutil.rmtree(root)
+    remove_tree(root)
 
     one, two = covered_db.get("one", set()), covered_db.get("two", set())
     ok = check([
@@ -542,7 +542,7 @@ def test_trace():
     call("hwut.cov.run", ["test-py.py", "b", "--silent"], root)
     second = show_trace(root)
     after  = book_bytes(root)
-    shutil.rmtree(root)
+    remove_tree(root)
 
     ok = check([
         ("test-py.py;a;ok" in first and ";b;no-data-provided" in first
@@ -591,7 +591,7 @@ def test_output():
     refused = call("hwut.cov.run", ["-o", foreign, "--silent"], root)
     nobody  = call("hwut.cov.run", ["--silent"], root, no_output_f=True)
     untouched_f = os.path.isfile(os.path.join(foreign, "notes.txt"))
-    shutil.rmtree(root)
+    remove_tree(root)
 
     ok = check([
         (first == [MARKER_FILE, NO_ENTRY_MARKER_FILE,
@@ -636,7 +636,7 @@ def test_config():
                               'coverage:    "witnes"'))
     status = call("hwut.cov.run", ["-o", "<out>", "--silent"], root)
     after, output = show_output(root)
-    shutil.rmtree(root)
+    remove_tree(root)
     ok = check([
         (status == 2, "REFUSED, exit 2"),
         (after == before and output is not None
@@ -681,7 +681,7 @@ def test_unmeasurable():
         (status == 1,
          "the exit status says cases are without a record"),
     ])
-    shutil.rmtree(root)
+    remove_tree(root)
     verdict(ok, "a test no tool serves costs no measurement beside it.")
 
 
@@ -728,7 +728,7 @@ def test_deviation():
         (status == 1,
          "the exit status is the record's word, not the label's"),
     ])
-    shutil.rmtree(root)
+    remove_tree(root)
     verdict(ok, "the coverage run says where it deviates from the test "
                 "run, and nothing else.")
 
@@ -763,7 +763,7 @@ def test_stage():
         (not (output.run_db if output is not None else {}),
          "nothing was recorded for the case"),
     ])
-    shutil.rmtree(root)
+    remove_tree(root)
     verdict(ok, "a failed stage leaves its cases not measurable, and the "
                 "build hint says what and why.")
 
@@ -844,7 +844,7 @@ def test_gcov():
     second_status = call("hwut.cov.run", ["--dont-ask", "-o", "<out>"],
                          root, no_output_f=True)
     second, second_left = covered(), left()
-    shutil.rmtree(root)
+    remove_tree(root)
 
     ok = check([
         (first_status == 0 and second_status == 0,

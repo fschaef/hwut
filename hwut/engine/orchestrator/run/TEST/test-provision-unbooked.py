@@ -50,11 +50,11 @@
 #              before (bundle 28): 'disk-short' red, unbooked, exit 1.
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
@@ -189,7 +189,7 @@ try:
             "interpreter": test_interpreter,
             "noxbit": test_noxbit, "disk": test_disk}[sys.argv[1]](ROOT)
 finally:
-    shutil.rmtree(ROOT, ignore_errors=True)
+    remove_tree(ROOT, ignore_errors=True)
 print("SUCCESS: the platform's failures leave the book alone; the test's "
       "are booked." if ok_f else "FAILURE")
 print("<hwut-end>")

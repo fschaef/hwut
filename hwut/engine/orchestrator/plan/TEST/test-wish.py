@@ -80,12 +80,12 @@ ______________________________________________________________________________
 """
 import ast
 import os
-import shutil
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper.api import E_TestVerdict
 from hwut.engine.orchestrator.exploration.explorer import explore
 from hwut.engine.orchestrator.exploration.task_list_query import \
@@ -281,7 +281,7 @@ def test_globs():
         banner("a glob matching nothing: legal, empty")
         select(app_set, Wish(glob_tuple=("test-*.pt",)))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_base():
@@ -338,7 +338,7 @@ def test_base():
         except AssertionError as error:
             print("REFUSED: %s" % error)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_take():
@@ -477,7 +477,7 @@ def test_one_reader():
     banner("a planted face that builds its own: named")
     for line in wish_build_list(planted_dir):
         print("    %s" % line)
-    shutil.rmtree(planted_dir)
+    remove_tree(planted_dir)
 
 
 if __name__ == "__main__":

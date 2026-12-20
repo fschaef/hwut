@@ -55,6 +55,7 @@ import sys
 import tempfile
 
 from   config import HwutRunner                                  # noqa F401,E402
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services import _complete                              # noqa: E402
 from hwut.services._complete_setup import text_of                # noqa: E402
 from hwut.services._launch import face_argv, face_env            # noqa: E402
@@ -153,7 +154,7 @@ def in_fixture(function):
         function()
     finally:
         os.chdir(here)
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_static():
@@ -231,7 +232,7 @@ def test_labels():
         ask("hwut.run -l ")
     finally:
         os.chdir(here)
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 def test_targets():
@@ -273,7 +274,7 @@ def test_silent():
         run_main(["bash", "hwut.play /nonexistent/x"])
         run_main(["bash", "hwut.play /nonexistent.sh "])
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 def test_shells():
@@ -319,7 +320,7 @@ def test_entry():
             name = line.rpartition("|")[2].strip()
             if name.split(".")[0] == "hwut": print("    " + name)
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 def test_setup():
@@ -352,7 +353,7 @@ def test_setup():
                               env=face_env())
         print("    status %i, %s" % (done.returncode, done.stderr.strip()))
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 def test_bash():
@@ -382,7 +383,7 @@ def test_bash():
                               capture_output=True, text=True)
         print("    %s, stderr %r" % (done.stdout.strip(), done.stderr))
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 def shell_run(program_name, argv, root):
@@ -422,7 +423,7 @@ def test_zsh():
         banner("sourced after 'compinit': registered; a TAB answered")
         shell_run("zsh", ["zsh", "-f", "-c", program], root)
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 def test_powershell():
@@ -448,7 +449,7 @@ def test_powershell():
         shell_run("pwsh", ["pwsh", "-NoProfile", "-NonInteractive",
                            "-Command", program], root)
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 if __name__ == "__main__":

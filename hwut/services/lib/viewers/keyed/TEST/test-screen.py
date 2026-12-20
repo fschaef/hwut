@@ -32,7 +32,6 @@ PURPOSE: THE SCREEN A PERSON SEES (audit r10, r-11d), not what the driver
 ______________________________________________________________________________
 """
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -41,6 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 VUT  = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 sys.path.insert(0, os.path.dirname(VUT))
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.hwut_vterm import (Terminal,   # noqa: E402
                                                         LibraryMissing)
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
@@ -107,7 +107,7 @@ def session(key_list, observe=None):
         with open(os.path.join(directory, "GOOD", "test-a.sh.txt")) as fh:
             print("-- GOOD: %s" % fh.read().split())
     finally:
-        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
+        remove_tree(os.path.dirname(directory), ignore_errors=True)
 
 
 def shown(terminal):
@@ -140,5 +140,5 @@ if __name__ == "__main__":
     except LibraryMissing as error:
         print("NOT PROBED: %s" % error)
     finally:
-        shutil.rmtree(ENVIRONMENT["HOME"], ignore_errors=True)
+        remove_tree(ENVIRONMENT["HOME"], ignore_errors=True)
     print("<hwut-end>")

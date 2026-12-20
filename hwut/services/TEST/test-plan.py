@@ -55,11 +55,11 @@ help       '--help' answers the full documentation and status 0.
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services.plan import main
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
@@ -140,7 +140,7 @@ def test_plan():
         banner("implication: 'test-b.py' pulls in what it requires")
         call(directory, ["--glob", "test-b.py"])
     finally:
-        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
+        remove_tree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_wish():
@@ -153,7 +153,7 @@ def test_wish():
         banner("a glob matching nothing: an empty plan, reported")
         call(directory, ["--glob", "test-*.pt"])
     finally:
-        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
+        remove_tree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_faults():
@@ -164,7 +164,7 @@ def test_faults():
         banner("the fault prints; the plan of what stands follows")
         call(directory, [])
     finally:
-        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
+        remove_tree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_refused():
@@ -180,7 +180,7 @@ def test_refused():
         banner("an OPTION the face does not take")
         call(directory, ["--sideways"])
     finally:
-        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
+        remove_tree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_short_form():
@@ -198,7 +198,7 @@ def test_short_form():
         banner("a globbed app")
         call(directory, ["test-*.py"])
     finally:
-        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
+        remove_tree(os.path.dirname(directory), ignore_errors=True)
 
 
 def test_help():
@@ -208,7 +208,7 @@ def test_help():
         banner("--help")
         call(directory, ["--help"])
     finally:
-        shutil.rmtree(os.path.dirname(directory), ignore_errors=True)
+        remove_tree(os.path.dirname(directory), ignore_errors=True)
 
 
 PODMAN = """#! %s
@@ -261,7 +261,7 @@ def test_tree():
         finally:
             os.environ["PATH"] = saved
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

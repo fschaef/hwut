@@ -50,7 +50,6 @@ import io
 from   dataclasses import replace
 import json
 import os
-import shutil
 import sys
 import tempfile
 
@@ -58,6 +57,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.auxiliary.shown_path import marked_path, shown_path  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.configuration import (              # noqa E402
@@ -217,7 +217,7 @@ def test_harvested():
         (not bookkeeper.result("demo.py", None),
          "the book holds no entry of the run: nothing was judged"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     _verdict(ok, "one coverage run harvests, seats and stores; the "
                  "record is the whole product.")
 
@@ -238,7 +238,7 @@ def test_nothing_borne():
         (not bookkeeper.coverage_path("demo.py", None).exists(),
          "and NO record is written -- absent, never empty"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     _verdict(ok, "absence is answered with its cause, and stored "
                  "nowhere.")
 
@@ -279,8 +279,8 @@ def test_incomplete():
          "a run that ends by itself WITHOUT '<hwut-end>' did not "
          "testify either -- no nominal is consulted for that"),
     ])
-    shutil.rmtree(directory)
-    shutil.rmtree(directory_2)
+    remove_tree(directory)
+    remove_tree(directory_2)
     _verdict(ok, "coverage rides on testimony; no testimony, no coverage.")
 
 

@@ -31,13 +31,13 @@ ______________________________________________________________________________
 """
 import asyncio
 import os
-import shutil
 import sys
 import tempfile
 import time
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig  # noqa E402
 from hwut.engine.operations.configuration import (              # noqa E402
                                                    TestConfiguration,
@@ -117,7 +117,7 @@ def test_executes():
          "provide() answered Subjects with stdout"),
         (provider.last_provided is subjects, "last_provided remembers"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "nothing recorded: the channel executes.")
 
 
@@ -142,7 +142,7 @@ def test_records():
         (isinstance(loaded, Loaded), "the second provider LOADS"),
         (again is None, "a Loaded provider records nothing"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "record() writes an execution, never a read-back.")
 
 
@@ -174,7 +174,7 @@ def test_loads():
         (run_decision.what is E_Decision.PROVIDE,
          "it RUNS: the recording is what it will replace"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a current recording is read back by a reader; a run runs.")
 
 
@@ -203,7 +203,7 @@ def test_stale():
         (isinstance(forced, Provision), "force_run executes regardless"),
         ("forced" in d_force.because, "and says it was forced"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a changed text re-runs; a forced run runs.")
 
 
@@ -231,7 +231,7 @@ def test_production_false():
         (text.strip() == "one",
          "the stale recording is still delivered"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a face that only reads is never made to run.")
 
 
@@ -257,7 +257,7 @@ def test_bare():
         (subject_provision.record(store, configuration, None, after)
          is None, "and it records nothing"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "without a configuration the channel reads, never runs.")
 
 

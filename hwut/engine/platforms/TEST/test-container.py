@@ -74,11 +74,11 @@ ______________________________________________________________________________
 import ast
 import json
 import os
-import shutil
 import sys
 import tempfile
 import config                                                     # noqa F401
 from   config import HwutRunner                                   # noqa E402
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine import platforms                                 # noqa E402
 from hwut.engine.platforms import container                       # noqa E402
 
@@ -176,7 +176,7 @@ class Fake:
     def close(self):
         """RETURN: None. PATH as it was, the fixture gone."""
         os.environ["PATH"] = self.old_path
-        shutil.rmtree(self.root)
+        remove_tree(self.root)
 
 
 def spec_of(fake, **kw):
@@ -593,7 +593,7 @@ def test_imports():
         fh.write("import os\nfrom ...services.lib import x\n"
                  "from hwut.services import run\nfrom . import local\n")
     seen = foreign_import_list(planted, "hwut.engine.platforms")
-    shutil.rmtree(planted_dir)
+    remove_tree(planted_dir)
     for line in seen: print("  planted, named: %s" % line)
     ok = check([
         (len(module_list) >= 3, "the helper's modules were read"),

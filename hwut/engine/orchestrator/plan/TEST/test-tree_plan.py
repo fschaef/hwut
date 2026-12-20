@@ -28,11 +28,11 @@ refused  a wish asking the base without a Bookkeeper factory: refused
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.tree_explorer import explore_tree
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from hwut.engine.orchestrator.plan.tree import (determine_tree,
@@ -90,7 +90,7 @@ def test_tree():
         print_tree_plan(determine_tree(
             tree, Wish(glob_tuple=("test-a.py",))))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_refused():
@@ -104,7 +104,7 @@ def test_refused():
         except AssertionError as error:
             print("REFUSED: %s" % error)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

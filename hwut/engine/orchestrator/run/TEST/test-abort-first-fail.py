@@ -35,12 +35,12 @@
 # without   the 'waiting' tree with no switch: all three run, exit 1.
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 
@@ -119,7 +119,7 @@ def test_waiting():
         run(root, ["--jobs=1", "--deterministic", "--abort-on-first-fail"])
         book(root)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_running():
@@ -136,7 +136,7 @@ def test_running():
         print("    test-c.sh had started; its process is left: %s"
               % os.path.isdir("/proc/%i" % pid))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_without():
@@ -146,7 +146,7 @@ def test_without():
         run(root, ["--jobs=1", "--deterministic"])
         book(root)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 {"waiting": test_waiting, "running": test_running,

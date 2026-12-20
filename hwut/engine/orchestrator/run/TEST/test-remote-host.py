@@ -50,11 +50,11 @@
 #             Nothing is probed for the host on the near side.
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 PODMAN = """#! %s
@@ -184,8 +184,8 @@ def run(mode=None, probe=None):
                     if line.startswith("test-b.sh")]
         record_list = _record_row_list(os.path.join(root, "b", "TEST"))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
-        shutil.rmtree(bin_dir, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
+        remove_tree(bin_dir, ignore_errors=True)
     if probe is not None: print("tools.rst [[ghdl]] probe: %s" % probe)
     print("$ hwut.run -p local -p linux   [exit %i]" % done.returncode)
     for line in (done.stdout + done.stderr).splitlines():

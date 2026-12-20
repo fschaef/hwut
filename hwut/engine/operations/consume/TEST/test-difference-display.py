@@ -36,7 +36,6 @@ ______________________________________________________________________________
 """
 import asyncio
 import os
-import shutil
 import sys
 import tempfile
 
@@ -44,6 +43,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.configuration import (              # noqa E402
@@ -132,7 +132,7 @@ def test_down_is_compares():
         (result.verdict is False,
          "the verdict is what the comparison found"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "DOWN is compare's; this module carries it.")
 
 
@@ -170,7 +170,7 @@ def test_sequence_is_kept():
          "the failure PROPAGATES: a display that failed is not reported "
          "as a display that happened"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "open, items, close -- close always.")
 
 
@@ -196,7 +196,7 @@ def test_every_subject_is_shown():
         (result.verdict is False,
          "the test still fails"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a difference is shown whole, never truncated.")
 
 
@@ -224,7 +224,7 @@ def test_matching_subject_is_not_shown():
         (matched.verdict is True,
          "and either way the verdict is unchanged"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "only what differs is carried, unless asked otherwise.")
 
 
@@ -279,7 +279,7 @@ def test_display_cannot_change_a_verdict():
         (differing.report is E_TestRunResult.NOT_EQUIVALENT_WITH_NOMINAL,
          "a shown difference still reports the mismatch, not the display"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "showing a difference does not change it.")
 
 
@@ -320,7 +320,7 @@ def test_failed_provision_shows_nothing():
         (adapter.item_list == [] and adapter.opened_list == [],
          "and NOTHING was carried out -- there was nothing to show"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "no provision, no comparison, nothing shown.")
 
 

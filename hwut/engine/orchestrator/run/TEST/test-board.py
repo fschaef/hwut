@@ -76,13 +76,13 @@
 #          passes -- red, booked false, d3 runs, exit 1.
 import os
 import re
-import shutil
 import signal
 import subprocess
 import sys
 import tempfile
 import time
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 HERE     = os.path.dirname(os.path.abspath(__file__))
@@ -194,7 +194,7 @@ def stopped(directory, process):
     process.send_signal(signal.SIGTERM)
     process.wait(timeout=10)
     log = session_list(directory)
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     return log
 
 
@@ -211,7 +211,7 @@ def test_flash():
         run(root, bin_dir, ["--jobs=1", "--deterministic"])
     finally:
         log = stopped(emulator_dir, process)
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("    board sessions: %i, overlapping: %i"
           % (sum(1 for line in log if line.endswith("begin")),
              overlap_n(log)))
@@ -224,7 +224,7 @@ def test_absent():
     try:
         run(root, bin_dir, ["--jobs=1"])
     finally:
-        for path in (root, bin_dir, emulator_dir): shutil.rmtree(path)
+        for path in (root, bin_dir, emulator_dir): remove_tree(path)
 
 
 def test_entry():
@@ -236,8 +236,8 @@ def test_entry():
         try:
             run(root, bin_dir, ["--jobs=1"])
         finally:
-            for path in (root, bin_dir): shutil.rmtree(path)
-    shutil.rmtree(emulator_dir)
+            for path in (root, bin_dir): remove_tree(path)
+    remove_tree(emulator_dir)
 
 
 def test_one_job():
@@ -261,7 +261,7 @@ def test_one_job():
         run(root, bin_dir, ["--jobs=4"], sort_f=True)
     finally:
         log = stopped(emulator_dir, process)
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("    board sessions: %i, overlapping: %i"
           % (sum(1 for line in log if line.endswith("begin")),
              overlap_n(log)))
@@ -277,7 +277,7 @@ def test_tool():
         run(root, bin_dir, ["--jobs=1", "--deterministic"])
     finally:
         stopped(emulator_dir, process)
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
 
 
 def test_scripts():
@@ -304,7 +304,7 @@ def test_scripts():
             print("    steps.log, first seen: %s"
                   % (" ".join(dict.fromkeys(step_list)) or "(none)"))
         finally:
-            shutil.rmtree(root); shutil.rmtree(bin_dir)
+            remove_tree(root); remove_tree(bin_dir)
     stopped(emulator_dir, process)
 
 
@@ -346,7 +346,7 @@ def _three(command_of):
         _booked(root)
     finally:
         stopped(emulator_dir, process)
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
 
 
 def test_lost():

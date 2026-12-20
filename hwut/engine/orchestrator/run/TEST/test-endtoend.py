@@ -93,11 +93,11 @@ import asyncio
 import json
 import re
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.plan.wish import Wish
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from hwut.engine.orchestrator.run.orchestrate import (orchestrate,
@@ -281,7 +281,7 @@ def test_stream():
             if cause: text += "  <= %s" % cause
             print(text)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_frame():
@@ -292,7 +292,7 @@ def test_frame():
         banner("the stream")
         show(event_list)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_nostore():
@@ -315,7 +315,7 @@ def test_nostore():
         run(root, record=False)
         print("    candidates after the run: %d" % candidate_count(root))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
     banner("record default: every subject stored, sidecar beside it")
     root = fixture()
@@ -329,7 +329,7 @@ def test_nostore():
         print("    candidates: %d   freshness sidecars: %d"
               % (n_candidate, n_sidecar))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_book():
@@ -411,7 +411,7 @@ def test_book():
         except DirectoryBusy as error:
             print("    STILL HELD: %s" % error)
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 def test_chunk():
@@ -462,7 +462,7 @@ def test_chunk():
         print("    all distinct: %s"
               % (len(set(map(id, seen))) == len(seen)))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

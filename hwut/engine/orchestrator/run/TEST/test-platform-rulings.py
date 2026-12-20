@@ -50,11 +50,11 @@
 # play       'hwut.play' in xyz/inner/TEST: REFUSED, the same words.
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 LOCAL = '{ name: "local", tools: ["iverilog"] }'
@@ -185,6 +185,6 @@ if __name__ == "__main__":
          "tools": test_tools, "requires": test_requires,
          "play": test_play}[sys.argv[1]](the_root)
     finally:
-        shutil.rmtree(the_root)
+        remove_tree(the_root)
     print("SUCCESS: refused before the run, named; outside the wish silent.")
     print("<hwut-end>")

@@ -72,7 +72,6 @@ ______________________________________________________________________________
 """
 import json
 import os
-import shutil
 import sys
 import tempfile
 
@@ -80,6 +79,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 import config                                                    # noqa F401
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services.lib.cov.conv.to_humans import main as humans_main  # noqa E402
 from hwut.services.lib.cov.conv.to_humans import form_of_bytes          # noqa E402
 from hwut.services.lib.cov.conv.to_lcov import main as lcov_main    # noqa E402
@@ -188,7 +188,7 @@ def test_to_humans():
         (stated.decode() == RECORD_TEXT,
          "text -> text, stated, is the identity"),
     ])
-    shutil.rmtree(directory)
+    remove_tree(directory)
     verdict(ok, "one record, two spellings; the face converts on demand.")
 
 
@@ -249,7 +249,7 @@ def test_lcov():
         call("to_lcov", [], root)
     finally:
         os.chdir(here)
-    shutil.rmtree(root)
+    remove_tree(root)
 
     text = data.decode()
     line_set = set(text.splitlines())
@@ -302,7 +302,7 @@ def test_html():
         page = fh.read()
     with open(os.path.join(html_dir, "index.html"), encoding="utf-8") as fh:
         index = fh.read()
-    shutil.rmtree(root)
+    remove_tree(root)
     ok = check([
         ("5/9" in index and "55.6%" in index,
          "the index says 5 of 9 lines, 55.6%"),
@@ -354,7 +354,7 @@ def _xml_choice(face, sentence, claim_list):
     root, out = lcov_fixture()
     data = call(face, [out], root)
     shown(data, root)
-    shutil.rmtree(root)
+    remove_tree(root)
     text = data.decode("utf-8")
     try:
         minidom.parseString(text); parsed = True
@@ -411,7 +411,7 @@ def test_json():
     root, out = lcov_fixture()
     data = call("to_json", [out], root)
     shown(data, root)
-    shutil.rmtree(root)
+    remove_tree(root)
     document = json.loads(data.decode("utf-8"))
     source   = document["sources"][0]
     ok = check([
@@ -446,7 +446,7 @@ def test_tex():
     with open(target, encoding="utf-8") as fh: styled = fh.read()
     placed = os.path.isfile(os.path.join(root, "hwut-coverage.sty"))
     body   = call("to_tex", [out, "--body-only"], root).decode("utf-8")
-    shutil.rmtree(root)
+    remove_tree(root)
     text = data.decode("utf-8")
     ok = check([
         (text.startswith("\\documentclass{article}")
@@ -488,7 +488,7 @@ def test_pdf():
     kept   = sorted(n for n in (os.listdir(build) if os.path.isdir(build) else ())
                     if n.endswith((".tex", ".sty")))
     print("    kept in the build directory: %s" % ", ".join(kept))
-    shutil.rmtree(root)
+    remove_tree(root)
     engine = _shutil.which("latexmk") or _shutil.which("pdflatex")
     ok = check([
         (engine is not None, "a TeX engine stands on this machine"),
@@ -530,7 +530,7 @@ def test_refused():
                                 ("to_pdf",    ["--bogus"]),
                                 ("formats",   ["extra"])):
         call(face, argument_list, directory)
-    shutil.rmtree(directory)
+    remove_tree(directory)
     verdict(True, "each door refuses by name, with its usage line.")
 
 

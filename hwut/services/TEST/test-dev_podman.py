@@ -38,7 +38,6 @@ ______________________________________________________________________________
 """
 import os
 import re
-import shutil
 import sys
 import tempfile
 
@@ -46,6 +45,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 import config                                                    # noqa F401
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services.lib.dev.podman import build as build_module  # noqa E402
 from hwut.services.lib.dev.podman import enter as enter_module  # noqa E402
 build_main, enter_main = build_module.main, enter_module.main
@@ -140,7 +140,7 @@ def test_build():
         s4 = call("build", [], failing, root)
     finally:
         os.chdir(here)
-    shutil.rmtree(root)
+    remove_tree(root)
     ok = check([
         (s1 == 0 and asked_n == 1,
          "an image that stands is not rebuilt unasked"),
@@ -173,7 +173,7 @@ def test_enter():
         call("enter", [], d, root, tty_f=False)
     finally:
         os.chdir(here)
-    shutil.rmtree(root)
+    remove_tree(root)
     shell, census, dashed, at_root = e.call_list[1], e.call_list[3], \
                                      e.call_list[5], e.call_list[7]
     ok = check([
@@ -218,7 +218,7 @@ def test_refused():
         call("enter", [], Engine(), elsewhere, tty_f=False)
     finally:
         os.chdir(here)
-    shutil.rmtree(root); shutil.rmtree(elsewhere)
+    remove_tree(root); remove_tree(elsewhere)
     verdict(True, "refused by name: the word, the engine, the root.")
 
 

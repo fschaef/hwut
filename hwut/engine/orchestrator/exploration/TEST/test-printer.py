@@ -67,10 +67,10 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration import hwut_parse
 
 
@@ -99,7 +99,7 @@ def show_file(label, file_db, name):
         for fault in fault_list:
             print("FAULT %s" % fault)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def show_directory(label, file_db):
@@ -112,7 +112,7 @@ def show_directory(label, file_db):
         for fault in fault_list:
             print("FAULT %s" % fault)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_file():
@@ -148,7 +148,7 @@ def test_no_default():
         text, _ = hwut_parse.text_of_directory(directory)
         print(text)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
     banner("--no-default: what somebody stated")
     directory = build_directory(file_db)
@@ -157,7 +157,7 @@ def test_no_default():
                                                no_default_f=True)
         print(text)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_origins():
@@ -202,7 +202,7 @@ def test_places():
                 directory, no_default_f=True, **keyword_db)
             print(text)
         finally:
-            shutil.rmtree(directory, ignore_errors=True)
+            remove_tree(directory, ignore_errors=True)
 
 
 def test_directory():
@@ -282,8 +282,8 @@ def test_read_back():
         print("%s: the pasted scope configures compare the same"
               % ("SUCCESS" if same_f else "FAIL"))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
-        if pasted: shutil.rmtree(pasted, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
+        if pasted: remove_tree(pasted, ignore_errors=True)
     _read_back_whole()
 
 
@@ -326,8 +326,8 @@ def _read_back_whole():
         print("%s: the whole tree reads back as printed"
               % ("SUCCESS" if same_f and not fault_list else "FAIL"))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
-        if pasted: shutil.rmtree(pasted, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
+        if pasted: remove_tree(pasted, ignore_errors=True)
 
 
 def test_faults():

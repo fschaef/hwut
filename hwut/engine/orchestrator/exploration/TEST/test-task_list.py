@@ -32,10 +32,10 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration.explorer import explore
 from hwut.engine.orchestrator.exploration.task_list import (CTestTaskListAll,
                                                      CTestTaskListNamed,
@@ -105,7 +105,7 @@ def test_all():
     banner("all")
     app_set, directory = build_app_set()
     try:     show(CTestTaskListAll().get_test_cases(app_set))
-    finally: shutil.rmtree(directory, ignore_errors=True)
+    finally: remove_tree(directory, ignore_errors=True)
 
 
 def test_named():
@@ -117,7 +117,7 @@ def test_named():
                                    "test-c.py": ["y"]})
         show(task.get_test_cases(app_set))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_refused():
@@ -136,7 +136,7 @@ def test_refused():
         except SelectionError as error:
             print("REFUSED: %s" % error)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 if __name__ == "__main__":

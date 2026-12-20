@@ -46,7 +46,6 @@ ______________________________________________________________________________
 import asyncio
 import json
 import os
-import shutil
 import stat
 import sys
 import tempfile
@@ -56,6 +55,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__),
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper.observation import ObservationDb   # noqa E402
 from hwut.engine.bookkeeper.configuration import E_TestVerdict   # noqa E402
 from hwut.engine.bookkeeper.bookkeeper import (    # noqa E402
@@ -216,7 +216,7 @@ def test_record_derives():
          "they are in the LOCAL database instead, under (test, "
          "choice, operation) -- added here, not by the caller"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "an entry is derived; decisions to the book, "
                  "observations to the local database.")
 
@@ -257,7 +257,7 @@ def test_overwrite():
          "with the book versioned beside the nominal (B-25); the "
          "revision's record dates the MEASUREMENT (intend/53 V-8)"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "state now, never a log -- and no entry disturbs "
                  "another.")
 
@@ -290,7 +290,7 @@ def test_protection():
         (leftovers == [],
          "the write is by replacement; no temporary remains"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "protected against careless hands, writable only "
                  "through the adapter.")
 
@@ -323,7 +323,7 @@ def test_damage():
         (after is not None and after["verdict"] is E_TestVerdict.PASS,
          "writing recovers the base"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a lost base never fails a run.")
 
 
@@ -376,7 +376,7 @@ def test_reproduce():
          and not hasattr(fresh, "choice_configuration"),
          "the accessors that read the copy back are gone with it"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the book holds what was DECIDED; what was CONFIGURED "
                  "is git's, beside it.")
 
@@ -418,7 +418,7 @@ def test_divergence():
         (before == after,
          "the answer never edits the book"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the caller declares; the book answers; healing is a "
                  "service.")
 
@@ -573,7 +573,7 @@ def test_one_act():
         (nested_ok,
          "a nested held() yields None: it holds nothing of its own"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     return ok
 
 
@@ -627,7 +627,7 @@ def test_stain():
         (step_list[4][1] == "" and clean is None,
          "the last keyword gone, the choice is clean"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the stain is one cell of keywords.")
 
 
@@ -664,7 +664,7 @@ def test_platform():
     older_result = Bookkeeper(directory).result("demo", "basic")
     Bookkeeper(directory).note_accept("demo", "basic")
     rewritten = row_line()
-    shutil.rmtree(directory)
+    remove_tree(directory)
 
     for title, line in (("recorded", here), ("an older book", older),
                         ("rewritten", rewritten)):

@@ -29,12 +29,12 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import stat
 import tempfile
 
 import config                                            # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper.api import (Bookkeeper, book_path_of,
                                         standing_book_path)
 
@@ -55,7 +55,7 @@ def _removed(directory):
     for base, _, file_list in os.walk(directory):
         for name in file_list:
             os.chmod(os.path.join(base, name), stat.S_IRUSR | stat.S_IWUSR)
-    shutil.rmtree(directory)
+    remove_tree(directory)
 
 def _directory():
     """RETURN: str, a fresh empty TEST directory with an empty GOOD/."""

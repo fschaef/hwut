@@ -44,7 +44,6 @@ import asyncio
 import io
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,6 +52,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.configuration import (              # noqa E402
@@ -159,7 +159,7 @@ def test_the_arc():
         (changed.report is E_TestRunResult.NOT_EQUIVALENT_WITH_NOMINAL,
          "a change of behaviour makes it fail again"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the whole arc, through one callable.")
 
 
@@ -188,7 +188,7 @@ def test_recording_feeds_replay():
         (replayed.recorded_db is None,
          "a Replay records nothing -- it would write back what it read"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "what was judged is what is recorded.")
 
 
@@ -229,7 +229,7 @@ def test_entry_is_booked():
          "book: a run makes them again, so they are observations, and "
          "stand in the local database (E-20, E-22)"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "what happened is booked, and never appended to.")
 
 
@@ -267,7 +267,7 @@ def test_lock_is_released():
         (after_failure is False,
          "and the lock is released even then"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the lock is released however the ceremony ended.")
 
 
@@ -293,7 +293,7 @@ def test_refused_before_anything_runs():
         (store.bookkeeper.book() == {},
          "and nothing was booked"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "refused at the door, before anything happens.")
 
 
@@ -331,7 +331,7 @@ def test_goal_selects():
          "VERDICT and NOMINAL enter the one row; a DISPLAY does not "
          "record (B-7) -- a viewing is not a run of record"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a caller asks for an outcome, not for a class.")
 
 
@@ -386,7 +386,7 @@ def test_recording_sidecars():
         (cadence[1] >= 0.04,
          "and it measured the real gap between them"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "record, raw and cadence -- three files, one untouched pipe.")
 
 
@@ -465,7 +465,7 @@ def test_busy_directory_is_refused():
         (store.bookkeeper.book() == {},
          "nothing was booked on the way out"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "two runs of one test never overlap.")
 
 
@@ -499,7 +499,7 @@ def test_request_is_separate():
         (Request().goal is E_Goal.VERDICT,
          "a request with nothing said asks the commonest thing"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "what the test is, and what is asked of it, stay apart.")
 
 
@@ -546,7 +546,7 @@ def test_the_configuration_says_where():
         (here.records is True and default.records is False,
          "a store is asked whether it records; no StoreConfig, no record"),
     ])
-    for d in (directory, elsewhere): shutil.rmtree(d, ignore_errors=True)
+    for d in (directory, elsewhere): remove_tree(d, ignore_errors=True)
     _verdict(ok, "where artifacts live is said once, by the configuration.")
 
 
@@ -629,7 +629,7 @@ def test_the_compare_setup_is_recorded():
          "EVERY declared member surfaces when chosen -- none is "
          "silently dropped"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "what the verdict meant is recorded beside the verdict.")
 
 

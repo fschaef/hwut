@@ -175,12 +175,12 @@ ______________________________________________________________________________
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
 from   config import HwutRunner                                   # noqa E402
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.orchestrator.exploration import tree_explorer   # noqa E402
 from hwut.engine.orchestrator.plan.wish import parse_wish        # noqa E402
 from hwut.engine.orchestrator.run.orchestrate import orchestrate  # noqa E402
@@ -334,7 +334,7 @@ def test_local():
     try:
         decided(root, ["--exclude-platform", "linux"])
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
     print("SUCCESS: decided, the inner bubble of a bubble not run run here.")
 
 
@@ -344,7 +344,7 @@ def test_refused():
     try:
         decided(root, [])
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
     root = tree()
     try:
         os.makedirs(os.path.join(root, "HWUT"), exist_ok=True)
@@ -353,7 +353,7 @@ def test_refused():
             fh.write("[[iverilog]]\n    Icarus Verilog.\n")
         decided(root, [])
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
     print("SUCCESS: refused at the call, every such conf named.")
 
 
@@ -364,13 +364,13 @@ def test_first():
     try:
         decided(root, ["-p", "local", "-p", "linux"], first_on_path(bin_dir))
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
     root = tree(definitions="%s, %s" % (LINUX, LOCAL))
     try:
         decided(root, ["-p", "local", "-p", "linux"], first_on_path(bin_dir))
         decided(root, ["-p", "local"])
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: the first defined of those specified.")
 
 
@@ -389,7 +389,7 @@ def test_below():
             fh.write('hwut { requires: ["ghdl"] }\n')
         decided(root, ["--exclude-platform", "linux"])
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
     print("SUCCESS: the directory not entered, its sibling run.")
 
 
@@ -456,7 +456,7 @@ def test_header():
         for line in (done.stdout + done.stderr).splitlines():
             print("    %s" % root_masked(line, root, "<root>"))
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: outside the wish silent; an application on another "
           "platform than its directory's runs here with its toolbox.")
 
@@ -492,7 +492,7 @@ def test_excluded():
                 print("    %s" % seconds_cut(re.sub(r"\s*\|\|\d+$", "",
                                                     line)))
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: a platform not available refused before the run; one "
           "whose setup fails leaves its cases skipped, unbooked, the others "
           "run.")
@@ -505,7 +505,7 @@ def test_toolbox():
         decided(root, ["--exclude-local", "-p", "linux"],
                 first_on_path(bin_dir))
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: run here, the applications' tools from linux.")
 
 
@@ -549,7 +549,7 @@ def test_untouched():
                      "" if before == after
                      else "  -- NEW: %s" % sorted(set(after) - set(before))))
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: a bubble not run leaves no trace.")
 
 
@@ -629,7 +629,7 @@ def test_gone():
                 if line.strip() and line.split(";")[0] not in ("", "test"))
         call_list = calls_of(bin_dir)
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("$ hwut.run --deterministic -p linux --exclude-local   [exit %i]"
           % done.returncode)
     for line in done.stdout.splitlines():
@@ -675,7 +675,7 @@ def run_with_events(where, argv, environment):
                           stderr=subprocess.STDOUT, text=True)
     with open(event_path) as fh:
         event_list = [event_of(line) for line in fh if line.strip()]
-    shutil.rmtree(os.path.dirname(event_path))
+    remove_tree(os.path.dirname(event_path))
     results = [line for line in done.stdout.splitlines()
                if line.startswith("RESULTS")]
     return done.returncode, event_list, \
@@ -703,7 +703,7 @@ def test_stream():
         left = [name for name in os.listdir(tempfile.gettempdir())
                 if name.startswith("hwut-linux-")]
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     verdict = verdict_list(event_list)
     print("$ hwut.run --exclude-local -p linux   [exit %i] %s"
           % (code, results))
@@ -764,7 +764,7 @@ def test_sigterm():
         alive_f = running_f(tool_pid)
         call_list = calls_of(bin_dir)
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("run ended by SIGTERM: exit %i" % code)
     print("the container was asked:")
     for line in call_list: print("    %s" % line)
@@ -811,7 +811,7 @@ def test_play():
             if os.path.exists(os.path.join(bin_dir, "calls.txt")):
                 os.remove(os.path.join(bin_dir, "calls.txt"))
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: play decided as the run is.")
 
 
@@ -841,7 +841,7 @@ def test_probe():
         print("--- a stand-in first on PATH")
         decided(root, ["--exclude-platform", "linux"], first_on_path(bin_dir))
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: a declared tool its probe misses skips its cases, named.")
 
 
@@ -875,7 +875,7 @@ def test_label():
             shown_f = shown_f or line.startswith("PLATFORM")
             if shown_f: print("    %s" % root_masked(line, root, "<root>"))
     finally:
-        shutil.rmtree(root); shutil.rmtree(bin_dir)
+        remove_tree(root); remove_tree(bin_dir)
     print("SUCCESS: what the label selects decides what is needed.")
 
 

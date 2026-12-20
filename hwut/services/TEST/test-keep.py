@@ -39,10 +39,10 @@ PURPOSE: 'services/lib/accept/keep.py' (intend 21, 2.7) -- what the merge
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.compare.api import Configuration
 from hwut.services.lib.accept.keep import keep_question
 
@@ -105,7 +105,7 @@ def run(source_text, answer_list, commit_f=True, choice="one", unchanged_f=False
                     for line in file_handle.read().splitlines():
                         print("   %s" % line)
     finally:
-        shutil.rmtree(directory)
+        remove_tree(directory)
 
 
 HEADER_WITH = """#! /bin/sh

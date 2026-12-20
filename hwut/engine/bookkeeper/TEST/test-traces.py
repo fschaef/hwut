@@ -37,11 +37,11 @@ ______________________________________________________________________________
 """
 import os
 import re
-import shutil
 import sys
 import tempfile
 import config                                                     # noqa F401
 from   config import HwutRunner                                   # noqa E402
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper import traces                        # noqa E402
 
 LINUX = "linux-i7-13700k-16c-x86_64"
@@ -136,7 +136,7 @@ def test_table():
         (again[(LINUX, "test-a.py", "two", "Run")]["cpu_time_ms"] == "",
          "what was not measured is empty, never a zero"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "an entry is replaced; a new machine class adds one.")
 
 
@@ -170,7 +170,7 @@ def test_elision():
         (traces.TraceDb(directory).read() == {},
          "a first row with nothing above it reads as EMPTY, not a guess"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the eye reads a group; the reader reads every row.")
 
 
@@ -201,7 +201,7 @@ def test_place():
          and after[(LINUX, "test-old.py", "", "Run")]["duration_ms"] == "77",
          "and carries its rows along"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "one place for every trace, and nothing left beside "
                  "the tests.")
 

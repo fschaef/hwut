@@ -26,11 +26,11 @@ other '##!' line, however it is spelt.
 ______________________________________________________________________________
 """
 import os
-import shutil
 import sys
 import tempfile
 from config import HwutRunner                                # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.bookkeeper.api import (Bookkeeper, E_TestVerdict,  # noqa: E402
                                        carries_unaccepted_f,
                                        carries_unaccepted_text_f)
@@ -89,7 +89,7 @@ def test_lines():
     ok = _check([(ok, "every spelling judged alike by text and by file"),
                  (carries_unaccepted_f(os.path.join(directory, "none"))
                   is False, "an unreadable file carries nothing")]) and ok
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "'##!', blanks, 'unaccepted', and nothing else.")
 
 
@@ -131,7 +131,7 @@ def test_booked():
         (plain.get("verdict") is E_TestVerdict.ASPIRANT,
          "a GOOD carrying '##! unaccepted' is booked aspirant"),
     ])
-    shutil.rmtree(root, ignore_errors=True)
+    remove_tree(root, ignore_errors=True)
     _verdict(ok, "accept books by the bookkeeper's own test.")
 
 

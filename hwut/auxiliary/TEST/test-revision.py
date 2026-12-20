@@ -34,11 +34,11 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 
 import config                                            # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.auxiliary                          import revision
 from hwut.support.test_writing.python      import fixture_root
 
@@ -78,7 +78,7 @@ def _ask(label, conf_text):
             for line in str(error).splitlines():
                 print("    %s" % line)
     finally:
-        shutil.rmtree(root)
+        remove_tree(root)
 
 
 def read():

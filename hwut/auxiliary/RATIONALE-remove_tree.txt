@@ -1,0 +1,33 @@
+==============================================================================
+auxiliary/remove_tree.py -- RATIONALE
+==============================================================================
+
+T-1  A TREE IS REMOVED WITH ITS WRITE-PROTECTED FILES (intend/59 N-19,
+     2026-12-20)
+
+PROBLEM:
+  hwut leaves 'TEST/BOOK/book.csv' and the group table write-protected.
+  Linux and macOS delete such a file where the directory is writable;
+  Windows refuses it, and 'shutil.rmtree' stops with 'PermissionError:
+  [WinError 5] Access is denied'. MEASURED (0eb27e78, windows-latest,
+  label windows): about 20 cases failed in a page's clean-up of a
+  fixture holding a book; 'test-test_id_db.py' stopped before each
+  'SUCCESS'. 'hwut.sanitize' removing 'TMP/' with its book stops the
+  same way.
+
+DECISION:
+  'remove_tree(path, ignore_errors=False)', the face of 'shutil.rmtree':
+  a file that refuses is made writable and asked once more; what refuses
+  then is the refusal 'shutil.rmtree' would have raised. The test pages
+  (78) and 'hwut.sanitize' use it. hwut's own registers stay
+  write-protected; hwut lifts the protection itself before it replaces
+  them (bookkeeper, group table), which works on Windows already.
+
+COST:
+  A new page that cleans up with 'shutil.rmtree' fails on Windows
+  alone, where its fixture holds a book.
+
+GRAVEYARD:
+  - No write protection on Windows: struck -- the register's
+    protection is a promise of hwut's ('write-protected',
+    test-test_id_db), and it would hold on one system only.

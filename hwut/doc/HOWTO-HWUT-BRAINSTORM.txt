@@ -994,3 +994,12 @@ in their trees was refused, "no interpreter for ...", and the pages
 showed it as missing links and missing applications, not as a refusal.
 A page that builds a tree writes its root conf through 'fixture_root';
 a page that names its own 'language-setup' names every language it uses.
+
+A TEST PAGE REMOVES ITS FIXTURE WITH 'remove_tree' (2026-12-20, intend/59
+N-19). hwut writes 'TEST/BOOK/book.csv' write-protected; Windows refuses
+to delete a read-only file, so 'shutil.rmtree' of a fixture that ran
+hwut stops with 'Access is denied' -- about 20 cases on windows-latest,
+green on Linux, where only the directory's permission counts. A page
+cleans up with 'from hwut.auxiliary.remove_tree import remove_tree',
+after 'import config'. A page with 'ignore_errors=True' does not fail
+there: it leaves its scratch behind in 'TMP/', unseen.

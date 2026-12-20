@@ -52,11 +52,11 @@ ______________________________________________________________________________
 """
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
@@ -141,8 +141,8 @@ def console(argv, podman_text=None):
                               env=environment, capture_output=True,
                               text=True)
     finally:
-        shutil.rmtree(root)
-        if bin_dir is not None: shutil.rmtree(bin_dir)
+        remove_tree(root)
+        if bin_dir is not None: remove_tree(bin_dir)
     print("$ hwut.run %s   [exit %i]" % (" ".join(argv) or "(no -p)",
                                          done.returncode))
     line_list, inside_f = done.stdout.splitlines(), False

@@ -44,10 +44,10 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 import config                                                       # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
 from hwut.services.lib.renovate.deprecated_hwut_interview import (specification_of,
                                                         interview)
@@ -160,7 +160,7 @@ def test_procsitter():
                          ", ".join(sorted(k for k in spec.choice_db
                                           if k is not None)) or "none"))
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_memo():
@@ -225,7 +225,7 @@ def test_memo():
         finally:
             hwut_info_interview._procsitter_runner = real
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 def test_relic():
@@ -254,7 +254,7 @@ def test_relic():
             'hwut {\n    title: 17\n}\n', "hwut.conf")
         for fault in fault_list: print("    %s" % fault)
     finally:
-        shutil.rmtree(directory, ignore_errors=True)
+        remove_tree(directory, ignore_errors=True)
 
 
 if __name__ == "__main__":

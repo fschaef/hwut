@@ -32,11 +32,11 @@
 #          missing, the tools are taken as declared (o-50); both run.
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 PODMAN = """#! %s
@@ -141,8 +141,8 @@ def run(noshell_f):
             book_db[where + " record"] = _record_row_list(
                 os.path.join(root, where, "TEST")) or "no row"
     finally:
-        shutil.rmtree(root, ignore_errors=True)
-        shutil.rmtree(bin_dir, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
+        remove_tree(bin_dir, ignore_errors=True)
     print("$ hwut.run -p linux --exclude-local   [exit %i]" % done.returncode)
     for line in (done.stdout + done.stderr).splitlines():
         line = re.sub(r"\s+\|\|\d+$", "", line.replace(root, "<root>"))

@@ -17,7 +17,6 @@ PURPOSE: THE ONE-OFF CONVERSION of a tree's books, before the framework
 ______________________________________________________________________________
 """
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +24,7 @@ import tempfile
 HERE   = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "..", "book_stain.py")
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "..")))
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 OLD_BOOK = ("# vut-register 5 generation:5 apps:1 marks:0=4\n"
@@ -73,7 +73,7 @@ def test_convert():
         for choice in ("one", "two", "three"):
             print("   %-6s stain = %s" % (choice, book.stain("demo.py", choice)))
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
 
 
 test_convert()

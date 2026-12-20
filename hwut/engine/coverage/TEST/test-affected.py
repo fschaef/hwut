@@ -55,10 +55,10 @@ ______________________________________________________________________________
 import io
 import os
 import sys
-import shutil
 import tempfile
 import config                                                   # noqa: F401
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python.hwut_runner import HwutRunner
 from hwut.engine.coverage.database.record import ranges_of, FileCoverage, \
                                          CoverageRecord
@@ -272,7 +272,7 @@ def test_answer():
              "and the LIMIT is printed, always"),
         ])
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
     verdict(ok, "the answer names who executed the change, and what it "
                 "does not mean.")
 
@@ -296,7 +296,7 @@ def test_bare():
              "the note went to stderr -- it did not vanish"),
         ])
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
     verdict(ok, "a pipeline gets names; a reader still gets the caveat.")
 
 
@@ -321,7 +321,7 @@ def test_empty():
              "printing an empty list"),
         ])
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
     verdict(ok, "an empty selection is spoken, not left blank.")
 
 
@@ -355,7 +355,7 @@ def test_refused():
              "stdout"),
         ])
     finally:
-        shutil.rmtree(root, ignore_errors=True)
+        remove_tree(root, ignore_errors=True)
     verdict(ok, "what cannot mean anything is refused at the door.")
 
 

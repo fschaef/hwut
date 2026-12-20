@@ -39,10 +39,10 @@ ______________________________________________________________________________
 """
 import os
 import sys
-import shutil
 import tempfile
 
 from   config import HwutRunner                                  # noqa F401,E402
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.services import plan                                  # noqa: E402
 from hwut.services.lib.report import list as report_list        # noqa: E402
 from hwut.services.lib.face import (record_check, Refused, Fault,  # noqa: E402
@@ -353,4 +353,4 @@ if __name__ == "__main__":
                 "reuse":  test_reuse,
             }).run()
     finally:
-        shutil.rmtree(ROOT, ignore_errors=True)
+        remove_tree(ROOT, ignore_errors=True)

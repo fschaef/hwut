@@ -137,6 +137,14 @@ N-18 What is special on one system stands in a HWUCON variant section
      PowerShell in '@OS.WINDOWS { use }'. A page that shows them tolerates the other
      system's lines by 'eq_pattern' ("that is a case for tolerance!").
      BUILT, cut 13.
+N-19 A tree is removed by 'remove_tree' of 'auxiliary/remove_tree.py',
+     which lifts a file's write protection where the system refuses to
+     delete it. hwut's registers stay write-protected (2026-12-20, "a").
+     The test pages and 'hwut.sanitize' use it. auxiliary
+     RATIONALE-remove_tree T-1. MEASURED before (windows-latest, label
+     windows, 0eb27e78): about 20 cases failed in a page's
+     'shutil.rmtree' of a fixture holding 'TEST/BOOK/book.csv' --
+     'PermissionError: [WinError 5] Access is denied'. BUILT, cut 14.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py

@@ -678,8 +678,8 @@ def _run_pipe_file_inputs():
         for line in result.stderr.splitlines():
             print("    " + root_masked(line, work_dir + os.sep, ""))
     finally:
-        import shutil
-        shutil.rmtree(work_dir, ignore_errors=True)
+        from hwut.auxiliary.remove_tree import remove_tree
+        remove_tree(work_dir, ignore_errors=True)
 
 
 def run_examples():
@@ -1474,8 +1474,8 @@ def run_imports():
             print("%s: exit %d, stdout %r"
                   % (label, result.returncode, result.stdout))
     finally:
-        import shutil
-        shutil.rmtree(work_dir, ignore_errors=True)
+        from hwut.auxiliary.remove_tree import remove_tree
+        remove_tree(work_dir, ignore_errors=True)
 
 
 def run_compat():

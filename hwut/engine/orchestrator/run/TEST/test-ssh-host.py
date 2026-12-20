@@ -48,11 +48,11 @@
 #           back is untrusted (U-32).
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 PARENT = os.path.dirname(config.HWUT_DIRECTORY)
@@ -247,7 +247,7 @@ def case(entry_f=None, hostile=False, more_env=None, twice=False, title=""):
                      '"linux", kind: "ssh", %s, tools: ["ghdl"] } ]\n}\n'
                      % (entry_f or entry_of)(root))
         if more_env and more_env.get("EMPTY_CACHE"):
-            shutil.rmtree(cache); os.makedirs(cache)
+            remove_tree(cache); os.makedirs(cache)
             more_env = {k: v for k, v in more_env.items()
                         if k != "EMPTY_CACHE"}
         run(root, bin_dir, cache, title or "first run", more_env)
@@ -256,7 +256,7 @@ def case(entry_f=None, hostile=False, more_env=None, twice=False, title=""):
             print("    the command ran here: %s" % os.path.exists(mark))
     finally:
         for path in (root, bin_dir, cache):
-            shutil.rmtree(path, ignore_errors=True)
+            remove_tree(path, ignore_errors=True)
 
 
 choice = sys.argv[1]
@@ -272,7 +272,7 @@ elif choice == "nodaemon":
                                                    '"windows-amd64"'),
          more_env={"EMPTY_CACHE": "1", "PIP_NO_INDEX": "1",
                    "PIP_FIND_LINKS": empty})
-    shutil.rmtree(empty)
+    remove_tree(empty)
 elif choice == "setup":
     case(entry_f=lambda root: entry_of(root, setup="echo no revision v9 >&2; exit 3"))
 elif choice == "hostile":

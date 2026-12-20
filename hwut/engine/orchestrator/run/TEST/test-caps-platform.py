@@ -61,11 +61,11 @@
 #         author's machine).
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import config                                                     # noqa F401
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec: 1\n"
@@ -165,7 +165,7 @@ try:
     else:
         face(ROOT, "run", "--plain", "--jobs=1", "--deterministic")
 finally:
-    shutil.rmtree(ROOT, ignore_errors=True)
+    remove_tree(ROOT, ignore_errors=True)
 print("SUCCESS: the caps of a case are its platform's block over the "
       "general part.")
 print("<hwut-end>")

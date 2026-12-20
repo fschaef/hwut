@@ -49,7 +49,6 @@ ______________________________________________________________________________
 """
 import asyncio
 import os
-import shutil
 import sys
 import tempfile
 
@@ -57,6 +56,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..
 
 from   config import HwutRunner                                  # noqa F401,E402
 
+from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine.operations.result import E_TestRunResult  # noqa E402
 from hwut.engine.procsitter.api import ProcsitterConfig # noqa E402
 from hwut.engine.operations.build_action import (BuildConfig,    # noqa E402
@@ -179,7 +179,7 @@ def test_argv():
         (len(b) == len(a) - 1,
          "and carries exactly one argument fewer"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the source kind fixes the argv; the choice selects.")
 
 
@@ -220,7 +220,7 @@ def test_subjects():
         (not os.path.exists(os.path.join(directory, "emitted.txt")),
          "read AND REMOVED: the carrier leaves no residue"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a declared file is a subject; the channels always are.")
 
 
@@ -249,7 +249,7 @@ def test_canonicalisation():
         ("stderr" in can and can["stderr"].open().read() == "",
          "a subject with no canonicaliser is passed through raw"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "what provision hands over is already comparable.")
 
 
@@ -282,7 +282,7 @@ def test_canonicaliser_failure():
          "the attribution carries both calls: the application's and "
          "the canonicaliser's"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "a broken canonicaliser ends provision and blames "
                  "itself, not the code.")
 
@@ -310,7 +310,7 @@ def test_absent_application():
         (provided.names() == [],
          "NO subject is provided"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "an unprovided application is the launch's failure.")
 
 
@@ -343,7 +343,7 @@ def test_loaded():
         (absent.names() == [],
          "and not invented as an empty subject"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "stored data provides subjects; absence says so.")
 
 
@@ -380,7 +380,7 @@ def test_same_shape():
          "and the same bytes"),
 
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "one product, two provenances, indistinguishable above.")
 
 
@@ -440,7 +440,7 @@ def test_source_kinds():
              == "executable ran with basic\n",
          "the EXECUTABLE ran directly, with the choice as its argument"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "all three source kinds launch what they should.")
 
 
@@ -473,7 +473,7 @@ def test_containment_reaches_the_report():
         ("one line" in stalled["stdout"].open().read(),
          "and what the run DID produce is still handed over"),
     ])
-    for d in (directory, directory2): shutil.rmtree(d, ignore_errors=True)
+    for d in (directory, directory2): remove_tree(d, ignore_errors=True)
     _verdict(ok, "a cap that ended the run reaches the report.")
 
 
@@ -514,7 +514,7 @@ def test_stages():
         (all(refused),
          "a missing stage is refused at construction, by name"),
     ])
-    shutil.rmtree(directory, ignore_errors=True)
+    remove_tree(directory, ignore_errors=True)
     _verdict(ok, "the wiring is data, and its law lives at the door.")
 
 
