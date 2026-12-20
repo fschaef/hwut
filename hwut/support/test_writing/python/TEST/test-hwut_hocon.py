@@ -25,6 +25,7 @@
 #         triple    { features: ["test_writing_support.python.hocon_text_of_several_lines"] }
 #         unclosed  { features: ["test_writing_support.python.hocon_faults_are_values"] }
 #         modulators { features: ["test_writing_support.python.hocon_modulators"] }
+#         symbol-tables { features: ["test_writing_support.python.hocon_symbol_tables"] }
 #     }
 #     interactive: true
 # }
@@ -38,7 +39,7 @@ PURPOSE: The HOCON parser against HOCON alone -- no exploration vocabulary
 CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
          comments, operators, refused, triple, template, derived, own-keys,
           paths, named, binding,
-         faults, positions, unclosed, fuzz, modulators;
+         faults, positions, unclosed, fuzz, modulators, symbol-tables;
 
 DESCRIPTION:
 
@@ -156,6 +157,13 @@ fuzz       TYPOS DO NOT HANG AND DO NOT RAISE: valid headers, each edited
            never an exception. Only the counts are recorded. Measured
            before the fix of 'unclosed': 49 of 400 hung.
 
+symbol-tables  THE GIVENS OF ONE TEXT ARE A SYMBOL TABLE FOR ANOTHER
+           (ruled 2026-12-20): 'givens' extracts the outermost 'given { }'
+           of a text, 'symbol_table' makes one of plain values, and
+           'parse(..., given=...)' hands them in -- named as keys stated
+           before the text; the text's own keys stand before them; a
+           name found nowhere says so. README H-75.
+
 modulators THE CALLER READS THE TEXT FOR A SYSTEM (ruled 2026-12-20): an
            object's '@WINDOWS { }' applies under WINDOWS, key by key, where
            the general key stands -- a relation below reads the modulated
@@ -171,6 +179,7 @@ ______________________________________________________________________________
 import sys
 from config import HwutRunner                                # noqa: F401
 
+from hwut.support.test_writing.python import hwut_hocon as _module
 from hwut.support.test_writing.python.hwut_hocon import (parse, SourceLine,
                                                       ScalarNode, ListNode,
                                                       ObjectNode,
@@ -871,6 +880,45 @@ def test_modulators():
             MODULATOR_FAULT_TEXT, modulator=modulator)
 
 
+SHARED_TEXT = (
+    'given { root: "/opt/rig"\n'
+    '        base: 0x4000_0000\n'
+    '        @WINDOWS { root: "C:/rig" } }\n'
+    'title: "shared"\n')
+
+USING_TEXT = (
+    'log:   $"{root}/log"\n'
+    'hsync: !"{base} + 0x10"\n'
+    'run:   $"{test} {choice}"\n'
+    'given { base: 7 }\n'
+    'own:   !"{base}"\n'
+    'lost:  $"{nowhere}"\n')
+
+
+def test_symbol_tables():
+    """RETURN: None. A text's givens extracted and handed to another
+    parse, with a table of plain values; read for no modulator and for
+    WINDOWS; then the same text with nothing handed in."""
+    run("the shared text", SHARED_TEXT)
+    for modulator in (None, "WINDOWS"):
+        shared, _ = parse(lines(SHARED_TEXT), "shared.conf", modulator)
+        table     = _module.givens(shared)
+        banner("its givens, read for %s" % (modulator or "no modulator"))
+        show(table)
+        banner("handed in, with {test, choice}, read for %s"
+               % (modulator or "no modulator"))
+        document, fault_list = parse(
+            lines(USING_TEXT), "f.hocon", modulator,
+            given=[table, _module.symbol_table({"test": "test-a.py",
+                                                "choice": "fast"})])
+        show(document)
+        for fault in fault_list: print("FAULT %s" % fault)
+    run("nothing handed in", USING_TEXT)
+    document, _ = parse(lines("a: 1\n"), "f.hocon")
+    banner("a text without givens")
+    print(_module.givens(document))
+
+
 if __name__ == "__main__":
     HwutRunner(sys.argv, "HOCON parser: subset (A), annotated tree;", {
         "scalars":   test_scalars,
@@ -895,4 +943,5 @@ if __name__ == "__main__":
         "faults":    test_faults,
         "positions": test_positions,
         "modulators": test_modulators,
+        "symbol-tables": test_symbol_tables,
     }).run()

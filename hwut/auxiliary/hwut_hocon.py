@@ -458,7 +458,7 @@ class _Cursor:
         return Position(line.line, line.column_offset + self.i_col + 1)
 
 
-def parse(line_list, file, modulator=None, seen=None):
+def parse(line_list, file, modulator=None, seen=None, given=None):
     """
     RETURN: [0] ObjectNode, the document -- every entry of the outermost
                             level; possibly empty.
@@ -475,6 +475,13 @@ def parse(line_list, file, modulator=None, seen=None):
     disappears unapplied; None, every section disappears. The tree shows
     the result, never a section. 'seen', a set, collects the name of every
     modulator the text holds a section for.
+
+    'given' HANDS IN SYMBOL TABLES (ruled 2026-12-20, README H-75): an
+    ObjectNode -- the givens of another text ('givens'), or one made of
+    plain values ('symbol_table') -- a dict of plain values, or a list of
+    these, the first looked at first. Templates and expressions name their
+    keys as keys stated before the text; a key of the text itself, at any
+    level, stands before them. They are no part of the tree.
     """
     if modulator is not None and modulator not in MODULATOR_TUPLE:
         raise ValueError("'%s' is no modulator; the modulators are %s"
@@ -484,10 +491,19 @@ def parse(line_list, file, modulator=None, seen=None):
         line_list = [SourceLine(first.text[1:], first.line,
                                 first.column_offset)] + list(line_list[1:])
 
+    table_list = [] if given is None else \
+                 [given] if isinstance(given, (ObjectNode, dict)) else list(given)
+    outer      = ()
+    for table in reversed(table_list):
+        if isinstance(table, dict): table = symbol_table(table)
+        outer = (_Handed(table.position, table.entry_list, table.given),
+                 outer)
+
     def read(mod):
         fault_list = []
         cursor     = _Cursor(line_list, mod, seen)
-        document   = _driven(_parse_body(cursor, None, file, fault_list, ()))
+        document   = _driven(_parse_body(cursor, None, file, fault_list,
+                                         outer))
         return document, fault_list
 
     if modulator is None: return read(None)
@@ -500,6 +516,57 @@ def parse(line_list, file, modulator=None, seen=None):
     if not mod.section_db: return result
     mod.apply_f = True
     return read(mod)
+
+
+def givens(document):
+    """
+    RETURN: ObjectNode, the SYMBOL TABLE of the text: the keys of its
+                        outermost 'given { }' block, ready to be handed to
+                        another parse ('parse(..., given=...)').
+            None, the text states no 'given' block at its outermost level.
+    """
+    return document.given
+
+
+def symbol_table(value_db, position=None):
+    """
+    RETURN: ObjectNode, a symbol table of 'value_db' -- a dict of str,
+            int, float, bool, None, list and dict -- for 'parse(...,
+            given=...)'; every node at 'position' (1:1 where None).
+    RAISES: TypeError, a value of another type.
+    """
+    position = Position(1, 1) if position is None else position
+
+    def node_of(value):
+        if isinstance(value, dict):  return symbol_table(value, position)
+        if isinstance(value, (list, tuple)):
+            return ListNode(tuple(node_of(v) for v in value), position)
+        if value is None or isinstance(value, (str, int, float, bool)):
+            return ScalarNode(value, position)
+        raise TypeError("a symbol table holds no %s" % type(value).__name__)
+
+    table = ObjectNode(position)
+    for key, value in value_db.items():
+        table.entry_list.append(Entry(key, position, node_of(value)))
+    return table
+
+
+@dataclass(slots=True)
+class _Handed(ObjectNode):
+    """A symbol table handed in by the caller of 'parse': the outermost
+    scope, below every object of the text."""
+
+
+def _not_found(name, scope):
+    """RETURN: str, the fault for the name 'name' that no key answers,
+    naming the handed-in symbol tables where the parse has any."""
+    handed_f = False
+    while scope:
+        object_node, scope = scope
+        handed_f = isinstance(object_node, _Handed)
+    return "'{%s}': no key '%s' stands above, in this file%s" \
+           % (name, name.key(),
+              ", nor in the symbol tables handed in" if handed_f else "")
 
 
 class _Modulation:
@@ -1450,8 +1517,7 @@ def _parse_template(cursor, position, file, fault_list, scope):
         if node is None:
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, position_of(i),
-                "'{%s}': no key '%s' stands above, in this file"
-                % (name, name.key())))
+                _not_found(name, scope)))
             faulty_f = True
         elif not isinstance(node, ScalarNode) \
              or not isinstance(node.value, str):
@@ -1663,8 +1729,7 @@ class _Derived:
                 return None
             node = _lookup(name, self.scope)
             if node is None:
-                return self._fault(i, "'{%s}': no key '%s' stands above, "
-                                      "in this file" % (name, name.key()))
+                return self._fault(i, _not_found(name, self.scope))
             if not isinstance(node, ScalarNode) \
                or isinstance(node.value, bool) \
                or not isinstance(node.value, int):

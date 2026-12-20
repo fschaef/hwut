@@ -1,0 +1,63 @@
+
+--- the shared text ---
+{ at 1:1
+  key 'title' at 4:1 ->
+    'shared' (str) at 4:8
+}
+
+--- its givens, read for no modulator ---
+{ at 1:1
+  key 'root' at 1:9 ->
+    '/opt/rig' (str) at 1:15
+  key 'base' at 2:9 ->
+    1073741824 (int) at 2:15
+}
+
+--- handed in, with {test, choice}, read for no modulator ---
+{ at 1:1
+  key 'log' at 1:1 ->
+    '/opt/rig/log' (str) at 1:8
+  key 'hsync' at 2:1 ->
+    1073741840 (int) at 2:8
+  key 'run' at 3:1 ->
+    'test-a.py fast' (str) at 3:8
+  key 'own' at 5:1 ->
+    7 (int) at 5:8
+}
+FAULT f.hocon:6:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file, nor in the symbol tables handed in
+
+--- its givens, read for WINDOWS ---
+{ at 1:1
+  key 'root' at 3:20 ->
+    'C:/rig' (str) at 3:26
+  key 'base' at 2:9 ->
+    1073741824 (int) at 2:15
+}
+
+--- handed in, with {test, choice}, read for WINDOWS ---
+{ at 1:1
+  key 'log' at 1:1 ->
+    'C:/rig/log' (str) at 1:8
+  key 'hsync' at 2:1 ->
+    1073741840 (int) at 2:8
+  key 'run' at 3:1 ->
+    'test-a.py fast' (str) at 3:8
+  key 'own' at 5:1 ->
+    7 (int) at 5:8
+}
+FAULT f.hocon:6:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file, nor in the symbol tables handed in
+
+--- nothing handed in ---
+{ at 1:1
+  key 'own' at 5:1 ->
+    7 (int) at 5:8
+}
+FAULT f.hocon:1:10: SYNTAX: '{root}': no key 'root' stands above, in this file
+FAULT f.hocon:2:10: SYNTAX: '{base}': no key 'base' stands above, in this file
+FAULT f.hocon:3:10: SYNTAX: '{test}': no key 'test' stands above, in this file
+FAULT f.hocon:3:17: SYNTAX: '{choice}': no key 'choice' stands above, in this file
+FAULT f.hocon:6:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
+
+--- a text without givens ---
+None
+<hwut-end>

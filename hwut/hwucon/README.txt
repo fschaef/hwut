@@ -417,6 +417,24 @@ H-46 'given' IS THE LANGUAGE'S WORD AT EVERY DEPTH. 'given: 5',
      describes further given keys (H-8). No key can be called 'given'
      unless it is quoted. 'private', the earlier word, is a key like any
      other since 2026-12-20.
+
+H-75 THE GIVENS OF A TEXT ARE ITS SYMBOL TABLE, and a caller may hand
+     symbol tables to a parse (ruled 2026-12-20: "parsers can extract
+     givens and inject according symbol tables"):
+
+         shared, _ = parse(shared_lines, "shared.conf", "WINDOWS")
+         document, fault_list = parse(lines, "x.conf", "WINDOWS",
+             given=[givens(shared), symbol_table({"test": "test-a.py"})])
+
+     'givens(document)' is the outermost 'given { }' block, modulated
+     as the text was read; None, the text states none. A handed-in table
+     is looked at AFTER every object of the text: its keys stand before
+     the text, and a key of the text of the same name stands before
+     them. No table is part of the tree. A name found nowhere says that
+     the tables were looked at too. The text stays cooked: what it is
+     read with is the receiver's act (section 1), as the modulator is.
+     The reference only, for now.
+     shown by: symbol-tables
      shown by: own-keys, paths
 
 
@@ -545,7 +563,8 @@ o-1 .. o-3  RULED 2026-12-19 and built: a comment marker ends a key as it
      (H-22); a key in three quotes and an empty key are faults (H-20).
 
 o-4  MERGING TWO TEXTS is no part of the language (H-3, H-8). Whoever
-     reads two files merges two trees himself. No answer yet. A first
+     reads two files merges two trees himself. SHARING NAMES is built
+     (2026-12-20, H-75): one text's givens handed to another's parse. A first
      thought of Frank-Rene's, 2026-12-19: "a symbol table might be shared
      by AST walkers" -- the texts stay apart, and those who walk them
      share what names mean.

@@ -306,3 +306,24 @@ DECISION  Ruled 2026-12-20: "'private' should be replaced by 'given'". The
           language.
 COST      No file of hwut stated a 'private' block; the test pages and
           three GOOD files moved in the word alone.
+
+
+T-13  SYMBOL TABLES: GIVENS EXTRACTED, TABLES HANDED IN         (2026-12-20)
+PROBLEM   Two texts cannot share names: merging texts is no part of the
+          language (README o-4), and a value both need was stated twice.
+          hwut's run-time names ('HWUT_TEST', 'HWUT_CHOICE') reach command
+          lines through its own '${NAME}' expansion, outside the language.
+DECISION  Ruled 2026-12-20: "Make sure that parsers can extract givens
+          and inject according symbol tables" -- Frank-Rene's thought of
+          o-4, "a symbol table might be shared by AST walkers", built:
+          'givens(document)' is a text's outermost 'given { }' block;
+          'symbol_table(dict)' makes a table of plain values;
+          'parse(..., given=...)' takes one or a list, looked at after
+          every object of the text. The texts stay apart; no table enters
+          a tree.
+COST      One argument and two functions in the reference; a fault names
+          the tables where there are any. The sixteen ports follow with
+          the modulators.
+GRAVEYARD An 'include' of a shared file: refused by name (H-40) -- a text
+          refers to nothing outside it; the caller hands in, the text
+          does not fetch.
