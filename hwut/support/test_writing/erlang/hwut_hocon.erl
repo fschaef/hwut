@@ -122,6 +122,44 @@ skip(N, #cursor{ic = Ic} = C) -> C#cursor{ic = Ic + N}.
 %% RETURN: cursor, at the beginning of the next line.
 skip_line(#cursor{il = I} = C) -> enter(I + 1, C).
 
+%% RETURN: cursor, past what is left of a faulty entry or value: at the
+%%         beginning of the next line -- or, where it stands on this line,
+%%         at the closer of 'CloserSet' that closes what was open before the
+%%         fault, outside a string. A fault in 'a { c++: 1 }' so leaves the
+%%         brace to its object (reported 2026-12-20). An entry stops at '}'
+%%         alone, which a body always takes; a value at ']' too, which its
+%%         list takes.
+skip_entry(CloserSet, #cursor{text = Text, ic = Ic} = C) ->
+    case entry_end(Text, Ic, 0, CloserSet) of
+        none -> skip_line(C);
+        K    -> C#cursor{ic = K}
+    end.
+
+entry_end(Text, K, _, _) when K >= byte_size(Text) -> none;
+entry_end(Text, K, Depth, CloserSet) ->
+    case Text of
+        <<_:K/binary, "#", _/binary>>  -> none;
+        <<_:K/binary, "//", _/binary>> -> none;
+        <<_:K/binary, $", _/binary>>   -> entry_end(Text, string_end(Text, K + 1), Depth, CloserSet);
+        <<_:K/binary, B, _/binary>> when B == ${; B == $[ -> entry_end(Text, K + 1, Depth + 1, CloserSet);
+        <<_:K/binary, B, _/binary>> when B == $}; B == $] ->
+            case Depth == 0 andalso lists:member(B, CloserSet) of
+                true  -> K;
+                false -> entry_end(Text, K + 1, Depth - 1, CloserSet)
+            end;
+        _ -> entry_end(Text, K + 1, Depth, CloserSet)
+    end.
+
+%% RETURN: integer, the byte offset behind the '"' that closes a string
+%%         whose content begins at 'K' -- behind the line's end where none.
+string_end(Text, K) when K >= byte_size(Text) -> K + 1;
+string_end(Text, K) ->
+    case Text of
+        <<_:K/binary, $", _/binary>>  -> K + 1;
+        <<_:K/binary, $\\, _/binary>> -> string_end(Text, K + 2);
+        _                             -> string_end(Text, K + 1)
+    end.
+
 %% RETURN: {Line, Column}, file-relative, of the character at the cursor --
 %%         past the last line's end where no line remains; {1, 1} for no
 %%         text at all.
@@ -173,15 +211,17 @@ body(C0, Terminator, Object, Outer) ->
 
 %% RETURN: cursor, where the entry read from 'C' left 'C1' -- at the next
 %%         line, with a fault, where something stands on the line after it
-%%         that is no ',', comment or 'Terminator'. A BLANK NEVER SEPARATES
+%%         that is no ',', comment or '}'. A BLANK NEVER SEPARATES
 %%         (intend/61 o-10, ruled 2026-12-19).
-after_entry(C, C1, Terminator) ->
+after_entry(C, C1, _Terminator) ->
     case (C1#cursor.ic == 0 andalso C1#cursor.il > C#cursor.il) orelse at_end(C1) of
         true  -> C1;                                      % it left its line already
         false ->
-            case rest_free(C1, Terminator) of
+            %  A '}' BEHIND A VALUE is no separator's business: it closes
+            %  this object, or the body says "unmatched '}'" itself.
+            case rest_free(C1, $}) of
                 none  -> C1;
-                Found -> skip_line(separator_fault(C1, "a value", Found))
+                Found -> skip_entry("}", separator_fault(C1, "a value", Found))
             end
     end.
 
@@ -239,10 +279,10 @@ parse_entry(C0, Object, Outer) ->
     QuotedF     = peek(C0) == $",
     KeyCol      = C0#cursor.ic,
     case parse_key(C0) of
-        {none, C1} -> {Object, skip_line(C1)};
+        {none, C1} -> {Object, skip_entry("}", C1)};
         {<<"include">>, C1} when not QuotedF ->
             %  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
-            {Object, skip_line(fault(refused, KeyPosition,
+            {Object, skip_entry("}", fault(refused, KeyPosition,
                                      "'include' is not supported: a specification refers to "
                                      "nothing outside its file; a key of that name carries "
                                      "quotes: \"include\"", C1))};
@@ -255,7 +295,7 @@ parse_entry(C0, Object, Outer) ->
                 {ok, C3} ->
                     case path_of(Key, QuotedF) of
                         error ->
-                            {Object, skip_line(fault(syntax, KeyPosition,
+                            {Object, skip_entry("}", fault(syntax, KeyPosition,
                                                      ["'", Key, "' is no path: a name is missing beside a dot"], C3))};
                         Path ->
                             entry_path(Path, Object, true, Outer, {Key, KeyPosition, QuotedF}, C3)
@@ -278,25 +318,25 @@ binder(Key, KeyCol, #cursor{text = Text} = C) ->
                     K = blank_end(Text, C2#cursor.ic),
                     case Text of
                         <<_:K/binary, B, _/binary>> when B == $,; B == $}; B == $] -> {stop, C2#cursor{ic = K}};
-                        _ -> {stop, skip_line(C2)}
+                        _ -> {stop, skip_entry("}", C2)}
                     end;
                 false -> {ok, skip_space(C1)}
             end;
         ${ -> {ok, C};                                    % a brace binds without a sign
         $= ->
             %  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
-            {stop, skip_line(fault(refused, position(C), "'=' does not exist here: a key is bound with ':'", C))};
+            {stop, skip_entry("}", fault(refused, position(C), "'=' does not exist here: a key is bound with ':'", C))};
         $+ ->
             case peek(C, 1) of
-                $= -> {stop, skip_line(fault(refused, position(C), "'+=' does not exist here", C))};
-                _  -> {stop, skip_line(stop_fault($+, KeyCol, C))}
+                $= -> {stop, skip_entry("}", fault(refused, position(C), "'+=' does not exist here", C))};
+                _  -> {stop, skip_entry("}", stop_fault($+, KeyCol, C))}
             end;
         B when is_integer(B), B =/= $\n ->
             case lists:member(B, ?KEY_STOP) andalso not lists:member(B, ",}]#") of
-                true  -> {stop, skip_line(stop_fault(B, KeyCol, C))};
-                false -> {stop, skip_line(expected(Key, C))}
+                true  -> {stop, skip_entry("}", stop_fault(B, KeyCol, C))};
+                false -> {stop, skip_entry("}", expected(Key, C))}
             end;
-        _ -> {stop, skip_line(expected(Key, C))}
+        _ -> {stop, skip_entry("}", expected(Key, C))}
     end.
 
 %% RETURN: cursor, with the fault that 'B' stands in a bare key recorded.
@@ -384,7 +424,7 @@ entry_path([Name | Rest], Object, BuildingF, Outer, {Key, KeyPosition, QuotedF} 
                     {Child1, C1} = entry_path(Rest, Child, false, Inner, K, C),
                     {replaced(Name, Child1, Object), C1};
                 #hocon_entry{node = Node} ->
-                    {Object, skip_line(fault(syntax, KeyPosition,
+                    {Object, skip_entry("}", fault(syntax, KeyPosition,
                                              ["'", Name, "' holds ", kind_text(Node), "; '", Key,
                                               "' cannot describe a member of it"], C))}
             end
@@ -467,7 +507,7 @@ parse_value(C0, InListF, Scope) ->
                 _  -> scalar(parse_quoted(C), Position)
             end;
         {$", _}  -> scalar(parse_quoted(C), Position);
-        {$$, ${} -> {none, skip_line(fault(refused, Position, ?SUBSTITUTION_MESSAGE, C))};
+        {$$, ${} -> {none, skip_entry("}]", fault(refused, Position, ?SUBSTITUTION_MESSAGE, C))};
         _        -> parse_bare(C, Position, InListF)
     end.
 
@@ -616,7 +656,7 @@ parse_bare(#cursor{text = Text, ic = Ic} = C, Position, InListF) ->
         no ->
             case Raw0 of
                 <<"${", _/binary>> ->
-                    {none, skip_line(fault(refused, position(C), "substitutions '${...}' do not exist here", C))};
+                    {none, skip_entry("}]", fault(refused, position(C), "substitutions '${...}' do not exist here", C))};
                 _ ->
                     Raw = case binary:match(Raw0, <<"//">>) of
                               {Cut, 2} -> binary:part(Raw0, 0, Cut);

@@ -521,7 +521,16 @@ test_faults() ->
         "b: \"unterminated\n"
         "}\n"
         "c {\n"
-        "    d: 3\n").
+        "    d: 3\n"),
+    run("a fault inside an object on one line: one fault each",
+        "a { c++: 1 }\n"
+        "b { c = 1 }\n"
+        "d { e: 1 f: 2 }\n"
+        "g { h: ${x} }\n"
+        "i { j { k: 1 x } }\n"
+        "l: [1, ${y}, 2]\n"
+        "m: 1 }\n"
+        "n: 2\n").
 
 %% RETURN: ok; a list whose ']' was forgotten ENDS, the fault said once.
 test_unclosed() ->

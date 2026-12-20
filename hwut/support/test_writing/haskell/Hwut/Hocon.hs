@@ -288,6 +288,34 @@ skip n = modify (\s -> s { iCol = iCol s + n })
 skipLine :: P ()
 skipLine = modify (\s -> s { iLine = iLine s + 1, iCol = 0 })
 
+-- | RETURN: P (); what is left of a faulty entry or value stepped over:
+--           to the beginning of the next line -- or, where it stands on
+--           this line, to the closer of 'closerSet' that closes what was
+--           open before the fault, outside a string. A fault in
+--           'a { c++: 1 }' so leaves the brace to its object (reported
+--           2026-12-20). An entry stops at '}' alone, which a body always
+--           takes; a value at ']' too, which its list takes.
+skipEntry :: String -> P ()
+skipEntry closerSet = do
+    t <- currentText
+    i <- gets iCol
+    let n = size t
+        str k | k >= n        = k + 1
+              | t U.! k == '"'  = k + 1
+              | t U.! k == '\\' = str (k + 2)
+              | otherwise     = str (k + 1)
+        go k depth
+            | k >= n = Nothing
+            | c == '"' = go (str (k + 1)) depth
+            | c == '#' || (c == '/' && k + 1 < n && t U.! (k + 1) == '/') = Nothing
+            | c `elem` "{[" = go (k + 1) (depth + 1)
+            | c `elem` "}]" = if depth == (0 :: Int) && c `elem` closerSet then Just k else go (k + 1) (depth - 1)
+            | otherwise = go (k + 1) depth
+          where c = t U.! k
+    case go i 0 of
+        Just k  -> modify (\s -> s { iCol = k })
+        Nothing -> skipLine
+
 -- | RETURN: P Position, file-relative, of the character at the cursor;
 --           beyond the last line, one past the last line's end.
 here :: P Position
@@ -375,8 +403,10 @@ parseBodyInto terminator into = withScope [into] loop >> return into
                         moved <- gets (\s -> iCol s == 0 && iLine s > lineBefore)
                         endF' <- atEnd
                         unless (moved || endF') $ do
-                            found <- restOfLineFree terminator
-                            forM_' found $ \x -> separatorFault "a value" x >> skipLine
+                            --  A '}' BEHIND A VALUE is no separator's business: it
+                            --  closes this object, or the body says "unmatched '}'".
+                            found <- restOfLineFree (Just '}')
+                            forM_' found $ \x -> separatorFault "a value" x >> skipEntry "}"
                         loop
 
 -- | RETURN: P (), 'action' run on the value, where there is one.
@@ -430,11 +460,11 @@ parseEntry into = do
     keyCol  <- gets iCol
     found   <- parseKey
     case found of
-        Nothing -> skipLine
+        Nothing -> skipEntry "}"
         Just "include" | not quotedF -> do
             --  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             fault REFUSED keyAt "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""
-            skipLine
+            skipEntry "}"
         Just k -> do
             --  Blanks only: a comment between a key and its binder leaves
             --  the key without one.
@@ -452,21 +482,21 @@ parseEntry into = do
                         then do
                             --  A BINDER WITH NO VALUE (intend/61 o-10).
                             here >>= \q -> fault SYNTAX q "a value is missing after ':'; nothing is written 'null'"
-                            if j < n && t U.! j `elem` ",}]" then modify (\s -> s { iCol = j }) else skipLine
+                            if j < n && t U.! j `elem` ",}]" then modify (\s -> s { iCol = j }) else skipEntry "}"
                         else skipSpace >> entryPath into k keyAt quotedF
                 Just '{' -> entryPath into k keyAt quotedF
-                Just '+' | c1 == Just '=' -> fault REFUSED p "'+=' does not exist here" >> skipLine
+                Just '+' | c1 == Just '=' -> fault REFUSED p "'+=' does not exist here" >> skipEntry "}"
                 --  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
-                Just '=' -> fault REFUSED p "'=' does not exist here: a key is bound with ':'" >> skipLine
+                Just '=' -> fault REFUSED p "'=' does not exist here: a key is bound with ':'" >> skipEntry "}"
                 Just x | keyStop x && x `notElem` ",}]#" -> do
                     rest <- spanFrom keyCol (const True)
                     let written = strip (takeWhile (`notElem` ":{=") rest)
                     fault SYNTAX p ("'" ++ [x] ++ "' cannot stand in a bare key: a key with it carries quotes: \""
                                     ++ written ++ "\"")
-                    skipLine
+                    skipEntry "}"
                 _ -> do
                     fault SYNTAX p ("expected ':' or '{' after key '" ++ k ++ "'")
-                    skipLine
+                    skipEntry "}"
   where strip = dropWhileEnd pySpace . dropWhile pySpace
 
 -- | RETURN: P (), the member the key states read into 'into' -- A DOT IN A
@@ -476,7 +506,7 @@ entryPath :: Int -> String -> Position -> Bool -> P ()
 entryPath into k keyAt quotedF
     | any null path = do
         fault SYNTAX keyAt ("'" ++ k ++ "' is no path: a name is missing beside a dot")
-        skipLine
+        skipEntry "}"
     | otherwise = walk into path []
   where
     path = if quotedF || '.' `notElem` k then [k] else splitDots k
@@ -485,7 +515,7 @@ entryPath into k keyAt quotedF
         child <- memberObject b name
         case child of
             Just c  -> walk c rest (c : inner)
-            Nothing -> skipLine
+            Nothing -> skipEntry "}"
     walk _ [] _ = return ()
     memberObject b name
         | name == "private" && not quotedF = Just <$> privateOf b keyAt
@@ -595,7 +625,7 @@ parseValue inListF = do
         Just '"' -> fmap (\s -> PScalar (Str s) at) <$> parseQuoted False
         Just '$' | c1 == Just '{' -> do
             fault REFUSED at "substitutions '${...}' do not exist here: a specification refers to nothing outside its file"
-            skipLine
+            skipEntry "}]"
             return Nothing
         _ -> parseBare at inListF
 
@@ -748,7 +778,7 @@ parseBare at inListF = do
             | "${" `isPrefixOf` raw -> do
                 p <- here
                 fault REFUSED p "substitutions '${...}' do not exist here"
-                skipLine
+                skipEntry "}]"
                 return Nothing
             | otherwise -> do
                 let cut = cutComment raw

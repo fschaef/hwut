@@ -235,6 +235,35 @@ impl<'a> Cursor<'a> {
     /// RETURN: nothing; steps 'n' characters WITHIN the current line.
     fn skip(&mut self, n: usize) { self.i_col += n; }
 
+    /// RETURN: nothing. Steps over what is left of a faulty entry or value:
+    /// to the beginning of the next line -- or, where it stands on this line,
+    /// to the closer of 'closer_set' that closes what was open before the
+    /// fault, outside a string. A fault in 'a { c++: 1 }' so leaves the brace
+    /// to its object (reported 2026-12-20). An entry stops at '}' alone,
+    /// which a body always takes; a value at ']' too, which its list takes.
+    fn skip_entry(&mut self, closer_set: &str) {
+        let text = self.text();
+        let n = text.len();
+        let (mut k, mut depth) = (self.i_col, 0i64);
+        while k < n {
+            let c = text[k];
+            if c == '"' {
+                k += 1;
+                while k < n && text[k] != '"' { k += if text[k] == '\\' { 2 } else { 1 }; }
+                k += 1;
+                continue;
+            }
+            if c == '#' || (c == '/' && k + 1 < n && text[k + 1] == '/') { break; }
+            if c == '{' || c == '[' { depth += 1; }
+            else if c == '}' || c == ']' {
+                if depth == 0 && closer_set.contains(c) { self.i_col = k; return; }
+                depth -= 1;
+            }
+            k += 1;
+        }
+        self.skip_line();
+    }
+
     /// RETURN: nothing; steps to the beginning of the next line.
     fn skip_line(&mut self) { self.i_line += 1; self.i_col = 0; }
 
@@ -374,9 +403,11 @@ fn parse_body_into(cursor: &mut Cursor, terminator: Option<char>, p: &mut Parse,
             parse_entry(cursor, into, p);
             if cursor.i_col == 0 && cursor.i_line > line_before { continue; }   // it left its line already
             if cursor.at_end() { continue; }
-            if let Some(found) = rest_of_line_free(cursor, terminator) {
+            // A '}' BEHIND A VALUE is no separator's business: it closes this
+            // object, or the body says "unmatched '}'" itself.
+            if let Some(found) = rest_of_line_free(cursor, Some('}')) {
                 separator_fault(cursor, p, "a value", found);
-                cursor.skip_line();
+                cursor.skip_entry("}");
             }
         }
     }
@@ -445,13 +476,13 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
     let key_col      = cursor.i_col;
     let key = match parse_key(cursor, p) {
         Some(key) => key,
-        None      => { cursor.skip_line(); return; }
+        None      => { cursor.skip_entry("}"); return; }
     };
     if !quoted_f && key == "include" {
         //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         p.fault(EParseFault::Refused, key_position,
                 "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"".to_string());
-        cursor.skip_line();
+        cursor.skip_entry("}");
         return;
     }
     //  Blanks only: a comment between a key and its binder leaves the key
@@ -465,7 +496,7 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
                 p.fault(EParseFault::Syntax, cursor.position(),
                         "a value is missing after ':'; nothing is written 'null'".to_string());
                 let k = blank_end(cursor.text(), cursor.i_col);
-                if k < cursor.text().len() && ",}]".contains(cursor.text()[k]) { cursor.i_col = k; } else { cursor.skip_line(); }
+                if k < cursor.text().len() && ",}]".contains(cursor.text()[k]) { cursor.i_col = k; } else { cursor.skip_entry("}"); }
                 return;
             }
             skip_space(cursor);
@@ -473,13 +504,13 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
         Some('{') => {}                                     // a brace binds without a sign
         Some('+') if cursor.peek(1) == Some('=') => {
             p.fault(EParseFault::Refused, cursor.position(), "'+=' does not exist here".to_string());
-            cursor.skip_line();
+            cursor.skip_entry("}");
             return;
         }
         Some('=') => {
             //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
             p.fault(EParseFault::Refused, cursor.position(), "'=' does not exist here: a key is bound with ':'".to_string());
-            cursor.skip_line();
+            cursor.skip_entry("}");
             return;
         }
         Some(c) if c != '\n' && KEY_STOP.contains(c) && !",}]#".contains(c) => {
@@ -487,12 +518,12 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
             let written = rest.split(|x| x == ':' || x == '{' || x == '=').next().unwrap_or("").trim().to_string();
             p.fault(EParseFault::Syntax, cursor.position(),
                     format!("'{}' cannot stand in a bare key: a key with it carries quotes: \"{}\"", c, written));
-            cursor.skip_line();
+            cursor.skip_entry("}");
             return;
         }
         _ => {
             p.fault(EParseFault::Syntax, cursor.position(), format!("expected ':' or '{{' after key '{}'", key));
-            cursor.skip_line();
+            cursor.skip_entry("}");
             return;
         }
     }
@@ -502,13 +533,13 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
                             else { key.split('.').map(|s| s.to_string()).collect() };
     if path.iter().any(|part| part.is_empty()) {
         p.fault(EParseFault::Syntax, key_position, format!("'{}' is no path: a name is missing beside a dot", key));
-        cursor.skip_line();
+        cursor.skip_entry("}");
         return;
     }
     for part in &path[..path.len() - 1] {
         o = match member_object(p, o, part, quoted_f, &key, &key_position) {
             Some(o) => o,
-            None    => { cursor.skip_line(); return; }
+            None    => { cursor.skip_entry("}"); return; }
         };
         p.scope.push(o);
     }
@@ -601,7 +632,7 @@ fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> Option<IN
             p.fault(EParseFault::Refused, position,
                     "substitutions '${...}' do not exist here: a specification refers to nothing outside its file"
                     .to_string());
-            cursor.skip_line();
+            cursor.skip_entry("}]");
             None
         }
         _ => parse_bare(cursor, position, p, in_list_f),
@@ -760,7 +791,7 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f:
     }
     if raw.starts_with("${") {
         p.fault(EParseFault::Refused, cursor.position(), "substitutions '${...}' do not exist here".to_string());
-        cursor.skip_line();
+        cursor.skip_entry("}]");
         return None;
     }
     if let Some(i) = raw.find("//") { raw.truncate(i); }

@@ -208,6 +208,37 @@ HoconCursor_skip_line(HoconCursor* self)
 }
 
 static void
+HoconCursor_skip_entry(HoconCursor* self, const char* closer_set)
+/* RETURN: nothing; what is left of a faulty entry or value is stepped over:
+ *         to the beginning of the next line -- or, where it stands on this
+ *         line, to the closer of 'closer_set' that closes what was open
+ *         before the fault, outside a string. A fault in 'a { c++: 1 }' so
+ *         leaves the brace to its object (reported 2026-12-20). An entry
+ *         stops at '}' alone, which a body always takes; a value at ']'
+ *         too, which its list takes.                                        */
+{
+    const char* text  = self->text;
+    size_t      n     = self->text_n, k = self->i_col;
+    int         depth = 0;
+    while( k < n ) {
+        char c = text[k];
+        if( c == '"' ) {
+            for(++k; k < n && text[k] != '"'; k += text[k] == '\\' ? 2 : 1) {}
+            ++k;
+            continue;
+        }
+        if( c == '#' || (c == '/' && k + 1 < n && text[k + 1] == '/') ) break;
+        if( c == '{' || c == '[' ) ++depth;
+        else if( c == '}' || c == ']' ) {
+            if( depth == 0 && strchr(closer_set, c) ) { self->i_col = k; return; }
+            --depth;
+        }
+        ++k;
+    }
+    HoconCursor_skip_line(self);
+}
+
+static void
 HoconCursor_skip(HoconCursor* self, size_t n)
 /* RETURN: nothing; 'n' characters WITHIN the line are stepped over.        */
 { self->i_col += n; }
@@ -821,7 +852,7 @@ _parse_bare(HoconCursor* cursor, HoconPosition position, int in_list_f)
     if( ! strncmp(raw, "${", 2) ) {
         _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor),
                "substitutions '${...}' do not exist here");
-        HoconCursor_skip_line(cursor);
+        HoconCursor_skip_entry(cursor, "}]");
         free(raw);
         return NULL;
     }
@@ -1400,7 +1431,7 @@ _parse_value(HoconCursor* cursor, int in_list_f, const HoconScope* scope)
     if( c == '$' && HoconCursor_peek(cursor, 1) == '{' ) {
         _fault(cursor->fault, HOCON_REFUSED, cursor->file, position,
                "substitutions '${...}' do not exist here: a specification refers to nothing outside its file");
-        HoconCursor_skip_line(cursor);
+        HoconCursor_skip_entry(cursor, "}]");
         return NULL;
     }
     return _parse_bare(cursor, position, in_list_f);
@@ -1457,12 +1488,12 @@ _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
     char**        path = NULL;
     size_t        path_n = 0, k;
     int           c;
-    if( ! key ) { HoconCursor_skip_line(cursor); return; }
+    if( ! key ) { HoconCursor_skip_entry(cursor, "}"); return; }
     if( ! quoted_f && ! strcmp(key, "include") ) {
         /* 'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20). */
         _fault(cursor->fault, HOCON_REFUSED, cursor->file, key_position,
                "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"");
-        HoconCursor_skip_line(cursor);
+        HoconCursor_skip_entry(cursor, "}");
         free(key);
         return;
     }
@@ -1480,7 +1511,7 @@ _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
                    "a value is missing after ':'; nothing is written 'null'");
             m = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
             if( m < cursor->text_n && strchr(",}]", cursor->text[m]) ) cursor->i_col = m;  /* its closer stays its owner's */
-            else                                                       HoconCursor_skip_line(cursor);
+            else                                                       HoconCursor_skip_entry(cursor, "}");
             free(key);
             return;
         }
@@ -1489,7 +1520,7 @@ _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
         /* a brace binds without a sign */
     } else if( c == '+' && HoconCursor_peek(cursor, 1) == '=' ) {
         _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor), "'+=' does not exist here");
-        HoconCursor_skip_line(cursor);
+        HoconCursor_skip_entry(cursor, "}");
         free(key);
         return;
     } else if( c == '=' ) {
@@ -1497,7 +1528,7 @@ _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
          * once to what holds; nothing is assigned.                         */
         _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor),
                "'=' does not exist here: a key is bound with ':'");
-        HoconCursor_skip_line(cursor);
+        HoconCursor_skip_entry(cursor, "}");
         free(key);
         return;
     } else if( c && c != '\n' && strchr(HOCON_KEY_STOP, c) && ! strchr(",}]#", c) ) {
@@ -1507,13 +1538,13 @@ _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
         while( w_n > b && _space_f((unsigned char)written[w_n - 1]) ) --w_n;
         _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
                "'%c' cannot stand in a bare key: a key with it carries quotes: \"%.*s\"", c, (int)(w_n - b), written + b);
-        HoconCursor_skip_line(cursor);
+        HoconCursor_skip_entry(cursor, "}");
         free(key);
         return;
     } else {
         _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
                "expected ':' or '{' after key '%s'", key);
-        HoconCursor_skip_line(cursor);
+        HoconCursor_skip_entry(cursor, "}");
         free(key);
         return;
     }
@@ -1534,14 +1565,14 @@ _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
         }
         if( empty_f ) {
             _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position, "'%s' is no path: a name is missing beside a dot", key);
-            HoconCursor_skip_line(cursor);
+            HoconCursor_skip_entry(cursor, "}");
             goto done;
         }
     }
     chain = malloc(path_n * sizeof(HoconScope));
     for(k = 0; k + 1 < path_n; ++k) {
         object = _member_object(cursor, object, path[k], quoted_f, key, key_position);
-        if( ! object ) { HoconCursor_skip_line(cursor); goto done; }
+        if( ! object ) { HoconCursor_skip_entry(cursor, "}"); goto done; }
         chain[k].object = object; chain[k].outer = scope;
         scope = &chain[k];
     }
@@ -1615,9 +1646,11 @@ _parse_body_into(HoconCursor* cursor, int terminator, const HoconScope* outer, H
             _parse_entry(cursor, result, &scope);
             if( cursor->i_col == 0 && cursor->i_line > line_before ) continue;   /* it left its line already */
             if( cursor->i_line >= cursor->line_n ) continue;
-            if( (found = _rest_of_line_free(cursor, terminator, &found_n)) ) {
+            /* A '}' BEHIND A VALUE is no separator's business: it closes this
+             * object, or the body says "unmatched '}'" itself.               */
+            if( (found = _rest_of_line_free(cursor, '}', &found_n)) ) {
                 _separator_fault(cursor, "a value", found, found_n);
-                HoconCursor_skip_line(cursor);
+                HoconCursor_skip_entry(cursor, "}");
             }
         }
     }

@@ -264,6 +264,47 @@ func (self *cursor) peekText() string {
 // RETURN: nothing; 'n' characters WITHIN the current line are stepped over.
 func (self *cursor) skip(n int) { self.iCol += n }
 
+// skipEntry
+//
+// RETURN: nothing. Steps over what is left of a faulty entry or value: to
+// the beginning of the next line -- or, where it stands on this line, to the
+// closer of 'closerSet' that closes what was open before the fault, outside
+// a string. A fault in 'a { c++: 1 }' so leaves the brace to its object
+// (reported 2026-12-20). An entry stops at '}' alone, which a body always
+// takes; a value at ']' too, which its list takes.
+func (self *cursor) skipEntry(closerSet string) {
+	text, n := self.text, len(self.text)
+	k, depth := self.iCol, 0
+	for k < n {
+		ch := text[k]
+		if ch == '"' {
+			for k++; k < n && text[k] != '"'; {
+				if text[k] == '\\' {
+					k += 2
+				} else {
+					k++
+				}
+			}
+			k++
+			continue
+		}
+		if ch == '#' || (ch == '/' && k+1 < n && text[k+1] == '/') {
+			break
+		}
+		if ch == '{' || ch == '[' {
+			depth++
+		} else if ch == '}' || ch == ']' {
+			if depth == 0 && strings.ContainsRune(closerSet, ch) {
+				self.iCol = k
+				return
+			}
+			depth--
+		}
+		k++
+	}
+	self.skipLine()
+}
+
 // skipLine
 //
 // RETURN: nothing; the cursor stands at the beginning of the next line.
@@ -422,9 +463,11 @@ func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode) 
 			if c.atEnd() {
 				continue
 			}
-			if found, ok := restOfLineFree(c, terminator); ok {
+			// A '}' BEHIND A VALUE is no separator's business: it closes this
+			// object, or the body says "unmatched '}'" itself.
+			if found, ok := restOfLineFree(c, '}'); ok {
 				self.separatorFault(c, "a value", found)
-				c.skipLine()
+				c.skipEntry("}")
 			}
 		}
 	}
@@ -503,13 +546,13 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 	keyCol := c.iCol
 	key, found := self.parseKey(c)
 	if !found {
-		c.skipLine()
+		c.skipEntry("}")
 		return
 	}
 	if !quotedF && key == "include" {
 		//  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
 		self.fault(REFUSED, keyPosition, "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"")
-		c.skipLine()
+		c.skipEntry("}")
 		return
 	}
 	//  Blanks only: a comment between a key and its binder leaves the key
@@ -524,7 +567,7 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 			if k := blankEnd(c.text, c.iCol); k < len(c.text) && strings.ContainsRune(",}]", c.text[k]) {
 				c.iCol = k
 			} else {
-				c.skipLine()
+				c.skipEntry("}")
 			}
 			return
 		}
@@ -533,12 +576,12 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 		// a brace binds without a sign
 	case ch == '+' && c.peek(1) == '=':
 		self.fault(REFUSED, c.position(), "'+=' does not exist here")
-		c.skipLine()
+		c.skipEntry("}")
 		return
 	case ch == '=':
 		//  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
 		self.fault(REFUSED, c.position(), "'=' does not exist here: a key is bound with ':'")
-		c.skipLine()
+		c.skipEntry("}")
 		return
 	case ch != endRune && ch != '\n' && strings.ContainsRune(keyStop, ch) && !strings.ContainsRune(",}]#", ch):
 		written := string(c.text[keyCol:])
@@ -547,11 +590,11 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 		}
 		written = pytext.Strip(written)
 		self.fault(SYNTAX, c.position(), fmt.Sprintf("'%c' cannot stand in a bare key: a key with it carries quotes: \"%s\"", ch, written))
-		c.skipLine()
+		c.skipEntry("}")
 		return
 	default:
 		self.fault(SYNTAX, c.position(), fmt.Sprintf("expected ':' or '{' after key '%s'", key))
-		c.skipLine()
+		c.skipEntry("}")
 		return
 	}
 	//  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
@@ -563,13 +606,13 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 	for _, part := range path {
 		if part == "" {
 			self.fault(SYNTAX, keyPosition, fmt.Sprintf("'%s' is no path: a name is missing beside a dot", key))
-			c.skipLine()
+			c.skipEntry("}")
 			return
 		}
 	}
 	for _, part := range path[:len(path)-1] {
 		if objectNode = self.memberObject(objectNode, part, quotedF, key, keyPosition); objectNode == nil {
-			c.skipLine()
+			c.skipEntry("}")
 			return
 		}
 		self.scope = append(self.scope, objectNode)
@@ -681,7 +724,7 @@ func (self *parser) parseValue(c *cursor, inListF bool) Node {
 		return nil
 	case ch == '$' && c.peek(1) == '{':
 		self.fault(REFUSED, position, "substitutions '${...}' do not exist here: a specification refers to nothing outside its file")
-		c.skipLine()
+		c.skipEntry("}]")
 		return nil
 	}
 	if node := self.parseBare(c, position, inListF); node != nil {
@@ -868,7 +911,7 @@ func (self *parser) parseBare(c *cursor, position Position, inListF bool) *Scala
 	}
 	if strings.HasPrefix(raw, "${") {
 		self.fault(REFUSED, c.position(), "substitutions '${...}' do not exist here")
-		c.skipLine()
+		c.skipEntry("}]")
 		return nil
 	}
 	if i := strings.Index(raw, "//"); i != -1 {

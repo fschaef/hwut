@@ -138,7 +138,9 @@ test_triple :-
 
 test_faults :-
     run("faults accumulate",
-        "a: 1\na: 2\nb: \"unterminated\n}\nc {\n    d: 3\n").
+        "a: 1\na: 2\nb: \"unterminated\n}\nc {\n    d: 3\n"),
+    run("a fault inside an object on one line: one fault each",
+        "a { c++: 1 }\nb { c = 1 }\nd { e: 1 f: 2 }\ng { h: ${x} }\ni { j { k: 1 x } }\nl: [1, ${y}, 2]\nm: 1 }\nn: 2\n").
 
 test_unclosed :-
     run("a list closed by the object's brace",

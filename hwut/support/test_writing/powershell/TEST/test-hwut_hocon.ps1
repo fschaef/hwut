@@ -129,6 +129,7 @@ $triple = {
 
 $faults = {
     run 'faults accumulate' (L 'a: 1' 'a: 2' 'b: "unterminated' '}' 'c {' '    d: 3')
+    run 'a fault inside an object on one line: one fault each' (L 'a { c++: 1 }' 'b { c = 1 }' 'd { e: 1 f: 2 }' 'g { h: ${x} }' 'i { j { k: 1 x } }' 'l: [1, ${y}, 2]' 'm: 1 }' 'n: 2')
 }
 
 $unclosed = {

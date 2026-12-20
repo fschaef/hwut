@@ -175,6 +175,39 @@ skip(_) --> [].
 skip_line --> [C], !, ( { C == 0'\n } -> [] ; skip_line ).
 skip_line --> [].
 
+%   skip_entry(+CloserSet)//
+%   RETURN: past what is left of a faulty entry or value: to the beginning
+%           of the next line -- or, where it stands on this line, before the
+%           closer of 'CloserSet' that closes what was open before the
+%           fault, outside a string. A fault in 'a { c++: 1 }' so leaves the
+%           brace to its object (reported 2026-12-20). An entry stops at '}'
+%           alone, which a body always takes; a value at ']' too, which its
+%           list takes.
+skip_entry(Set, S0, S) :- entry_rest(S0, Set, 0, S).
+
+entry_rest([], _, _, []).
+entry_rest([C|T], Set, D, S) :-
+    (   C == 0'\n -> S = T
+    ;   ( C == 0'# ; C == 0'/, T = [0'/|_] ) -> skip_line([C|T], S)
+    ;   C == 0'" -> string_rest(T, T1), entry_rest(T1, Set, D, S)
+    ;   memberchk(C, `{[`) -> D1 is D + 1, entry_rest(T, Set, D1, S)
+    ;   memberchk(C, `}]`)
+    ->  (   D =:= 0, memberchk(C, Set) -> S = [C|T]
+        ;   D1 is D - 1, entry_rest(T, Set, D1, S)
+        )
+    ;   entry_rest(T, Set, D, S)
+    ).
+
+%   string_rest(+Codes, -Rest): behind the '"' that closes a string whose
+%   content begins at 'Codes' -- before the line's end where none does.
+string_rest([], []).
+string_rest([C|T], R) :-
+    (   C == 0'\n -> R = [C|T]
+    ;   C == 0'" -> R = T
+    ;   C == 0'\\, T = [C2|T2], C2 \== 0'\n -> string_rest(T2, R)
+    ;   string_rest(T, R)
+    ).
+
 blank(0' ).
 blank(0'\t).
 
@@ -274,9 +307,11 @@ body_loop(Term, Ctx, Scope, B, F0, F) -->
     ;   here(R0), entry(Ctx, Scope, B, F0, F1), here(R1),
         (   { R1 == [] ; moved_to_next_line(R0, R1) }
         ->  { F1 = F2 }
-        ;   rest_of_line_free(Term, Found),
+        ;   %  A '}' BEHIND A VALUE is no separator's business: it closes
+            %  this object, or the body says "unmatched '}'" itself.
+            rest_of_line_free(0'}, Found),
             (   { Found == none } -> { F1 = F2 }
-            ;   separator_fault(Ctx, "a value", Found, F1, F2), skip_line
+            ;   separator_fault(Ctx, "a value", Found, F1, F2), skip_entry(`}`)
             )
         ),
         body_loop(Term, Ctx, Scope, B, F2, F)
@@ -339,13 +374,13 @@ entry(Ctx, Scope, B, F0, F) -->
     { C0 == 0'" -> Quoted = true ; Quoted = false },
     key(Ctx, Key, F0, F1),
     (   { Key == none }
-    ->  skip_line, { F1 = F }
+    ->  skip_entry(`}`), { F1 = F }
     ;   { Key == "include", Quoted == false }
     ->  %  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         { fault(Ctx, refused, KeyPos,
                 "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"",
                 F1, F) },
-        skip_line
+        skip_entry(`}`)
     ;   %  Blanks only: a comment between a key and its binder leaves the
         %  key without one.
         blanks, peek2(C, C2),
@@ -355,23 +390,23 @@ entry(Ctx, Scope, B, F0, F) -->
             ->  %  A BINDER WITH NO VALUE (intend/61 o-10): nothing is
                 %  written 'null'.
                 fault_at(Ctx, syntax, "a value is missing after ':'; nothing is written 'null'", [], F1, F),
-                ( { Stop == true } -> blanks ; skip_line )
+                ( { Stop == true } -> blanks ; skip_entry(`}`) )
             ;   skip_space, entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F1, F)
             )
         ;   { C == 0'{ }
         ->  entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F1, F)
         ;   { C == 0'+, C2 == 0'= }
-        ->  fault_at(Ctx, refused, "'+=' does not exist here", [], F1, F), skip_line
+        ->  fault_at(Ctx, refused, "'+=' does not exist here", [], F1, F), skip_entry(`}`)
         ;   { C == 0'= }
         ->  %  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
-            fault_at(Ctx, refused, "'=' does not exist here: a key is bound with ':'", [], F1, F), skip_line
+            fault_at(Ctx, refused, "'=' does not exist here: a key is bound with ':'", [], F1, F), skip_entry(`}`)
         ;   { C \== end, key_stop(C), \+ memberchk(C, `,}]#`) }
         ->  { written(KeyR, W) },
             fault_at(Ctx, syntax, "'~c' cannot stand in a bare key: a key with it carries quotes: \"~s\"",
                      [C, W], F1, F),
-            skip_line
+            skip_entry(`}`)
         ;   fault_at(Ctx, syntax, "expected ':' or '{' after key '~w'", [Key], F1, F),
-            skip_line
+            skip_entry(`}`)
         )
     ).
 
@@ -405,7 +440,7 @@ entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) -->
     (   { memberchk("", Path) }
     ->  { format(string(M), "'~w' is no path: a name is missing beside a dot", [Key]),
           fault(Ctx, syntax, KeyPos, M, F0, F) },
-        skip_line
+        skip_entry(`}`)
     ;   walk(Path, Ctx, Scope, B, Key, KeyPos, Quoted, F0, F)
     ).
 
@@ -413,7 +448,7 @@ walk([Name], Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) --> !,
     final_member(Ctx, Scope, B, Name, Key, KeyPos, Quoted, F0, F).
 walk([Name|Rest], Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) -->
     { member_object(Ctx, B, Name, Quoted, Key, KeyPos, Child, F0, F1) },
-    (   { Child == none } -> skip_line, { F1 = F }
+    (   { Child == none } -> skip_entry(`}`), { F1 = F }
     ;   walk(Rest, Ctx, [Child|Scope], Child, Key, KeyPos, Quoted, F1, F)
     ).
 
@@ -509,7 +544,7 @@ value(Ctx, Scope, InList, Node, F0, F) -->
     ->  { fault(Ctx, refused, P,
                 "substitutions '${...}' do not exist here: a specification refers to nothing outside its file",
                 F0, F) },
-        skip_line, { Node = none }
+        skip_entry(`}]`), { Node = none }
     ;   bare(Ctx, P, InList, Node, F0, F)
     ).
 
@@ -657,7 +692,7 @@ bare(Ctx, P, InList, Node, F0, F) -->
         )
     ;   { Raw0 = [0'$, 0'{|_] }
     ->  fault_at(Ctx, refused, "substitutions '${...}' do not exist here", [], F0, F),
-        skip_line, { Node = none }
+        skip_entry(`}]`), { Node = none }
     ;   { ( append(Raw, [0'/, 0'/|_], Raw0) -> true ; Raw = Raw0 ), length(Raw, N) },
         skip(N),
         (   { Raw == [] }

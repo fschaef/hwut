@@ -196,6 +196,33 @@ class HoconCursor {
     <# RETURN: nothing. Steps 'n' code units WITHIN the current line. #>
     [void] Skip([int]$n) { $this.i_col += $n }
 
+    <# RETURN: nothing. Steps over what is left of a faulty entry or value:
+       to the beginning of the next line -- or, where it stands on this line,
+       to the closer of 'closer_set' that closes what was open before the
+       fault, outside a string. A fault in 'a { c++: 1 }' so leaves the brace
+       to its object (reported 2026-12-20). An entry stops at '}' alone,
+       which a body always takes; a value at ']' too, which its list takes. #>
+    [void] SkipEntry([string]$closer_set) {
+        $t = $this.text; $n = $t.Length; $k = $this.i_col; $depth = 0
+        while ($k -lt $n) {
+            $c = $t[$k]
+            if ($c -ceq '"') {
+                $k++
+                while ($k -lt $n -and $t[$k] -cne '"') { if ($t[$k] -ceq '\') { $k += 2 } else { $k++ } }
+                $k++
+                continue
+            }
+            if ($c -ceq '#' -or ($c -ceq '/' -and $k + 1 -lt $n -and $t[$k + 1] -ceq '/')) { break }
+            if ($c -ceq '{' -or $c -ceq '[') { $depth++ }
+            elseif ($c -ceq '}' -or $c -ceq ']') {
+                if ($depth -eq 0 -and $closer_set.IndexOf($c) -ge 0) { $this.i_col = $k; return }
+                $depth--
+            }
+            $k++
+        }
+        $this.SkipLine()
+    }
+
     <# RETURN: nothing. Steps to the beginning of the next line. #>
     [void] SkipLine() {
         $this.i_line++
@@ -319,10 +346,12 @@ class Hocon {
                 [Hocon]::ParseEntry($cursor, $result, $file, $fault_list, $scope)
                 if ($cursor.i_col -eq 0 -and $cursor.i_line -gt $line_before) { continue }   # it left its line already
                 if ($cursor.AtEnd()) { continue }
-                $found = [Hocon]::RestOfLineFree($cursor, $terminator)
+                #  A '}' BEHIND A VALUE is no separator's business: it closes this
+                #  object, or the body says "unmatched '}'" itself.
+                $found = [Hocon]::RestOfLineFree($cursor, '}')
                 if ($null -ne $found) {
                     [Hocon]::SeparatorFault($cursor, $file, $fault_list, 'a value', $found)
-                    $cursor.SkipLine()
+                    $cursor.SkipEntry('}')
                 }
             }
         }
@@ -378,13 +407,13 @@ class Hocon {
         $quoted_f     = $cursor.Peek() -ceq '"'
         $key_col      = $cursor.i_col
         $key          = [Hocon]::ParseKey($cursor, $file, $fault_list)
-        if ($null -eq $key) { $cursor.SkipLine(); return }
+        if ($null -eq $key) { $cursor.SkipEntry('}'); return }
 
         if (-not $quoted_f -and $key -ceq 'include') {
             #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $key_position,
                            "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: `"include`"")
-            $cursor.SkipLine()
+            $cursor.SkipEntry('}')
             return
         }
 
@@ -397,7 +426,7 @@ class Hocon {
                 #  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
                 [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "a value is missing after ':'; nothing is written 'null'")
                 $k = [Hocon]::BlankEnd($cursor.text, $cursor.i_col)
-                if ($k -lt $cursor.text.Length -and ',}]'.IndexOf($cursor.text[$k]) -ge 0) { $cursor.i_col = $k } else { $cursor.SkipLine() }
+                if ($k -lt $cursor.text.Length -and ',}]'.IndexOf($cursor.text[$k]) -ge 0) { $cursor.i_col = $k } else { $cursor.SkipEntry('}') }
                 return
             }
             [Hocon]::SkipSpace($cursor)
@@ -405,21 +434,21 @@ class Hocon {
             #  a brace binds without a sign
         } elseif ($c -ceq '+' -and $cursor.Peek(1) -ceq '=') {
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $cursor.Position(), "'+=' does not exist here")
-            $cursor.SkipLine()
+            $cursor.SkipEntry('}')
             return
         } elseif ($c -ceq '=') {
             #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $cursor.Position(), "'=' does not exist here: a key is bound with ':'")
-            $cursor.SkipLine()
+            $cursor.SkipEntry('}')
             return
         } elseif ($c -and $c -cne "`n" -and $c.Length -eq 1 -and [Hocon]::KEY_STOP.IndexOf($c) -ge 0 -and ',}]#'.IndexOf($c) -lt 0) {
             $written = ($cursor.text.Substring($key_col) -split '[:{=]', 2)[0].Trim()
             [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "'$c' cannot stand in a bare key: a key with it carries quotes: `"$written`"")
-            $cursor.SkipLine()
+            $cursor.SkipEntry('}')
             return
         } else {
             [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "expected ':' or '{' after key '$key'")
-            $cursor.SkipLine()
+            $cursor.SkipEntry('}')
             return
         }
 
@@ -428,14 +457,14 @@ class Hocon {
         foreach ($part in $path) {
             if (-not $part) {
                 [Hocon]::Fault($fault_list, 'SYNTAX', $file, $key_position, "'$key' is no path: a name is missing beside a dot")
-                $cursor.SkipLine()
+                $cursor.SkipEntry('}')
                 return
             }
         }
         $scope = [System.Collections.Generic.List[ObjectNode]]::new($scope)
         for ($k = 0; $k + 1 -lt $path.Length; $k++) {
             $object_node = [Hocon]::MemberObject($object_node, $path[$k], $quoted_f, $key, $key_position, $file, $fault_list)
-            if ($null -eq $object_node) { $cursor.SkipLine(); return }
+            if ($null -eq $object_node) { $cursor.SkipEntry('}'); return }
             $scope.Add($object_node)
         }
         $name = $path[$path.Length - 1]
@@ -524,7 +553,7 @@ class Hocon {
         if ($c -ceq '$' -and $cursor.Peek(1) -ceq '{') {
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $position,
                            "substitutions '`${...}' do not exist here: a specification refers to nothing outside its file")
-            $cursor.SkipLine()
+            $cursor.SkipEntry('}]')
             return $null
         }
         return [Hocon]::ParseBare($cursor, $position, $file, $fault_list, $in_list_f)
@@ -730,7 +759,7 @@ class Hocon {
         }
         if ($raw.StartsWith('${', [System.StringComparison]::Ordinal)) {
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $cursor.Position(), "substitutions '`${...}' do not exist here")
-            $cursor.SkipLine()
+            $cursor.SkipEntry('}]')
             return $null
         }
         $iComment = $raw.IndexOf('//', [System.StringComparison]::Ordinal)

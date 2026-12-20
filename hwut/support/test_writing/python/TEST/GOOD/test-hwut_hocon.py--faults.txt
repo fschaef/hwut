@@ -13,4 +13,45 @@ FAULT f.hocon:2:1: SYNTAX: duplicate key 'a'; the first stands, this one is refu
 FAULT f.hocon:3:4: SYNTAX: unterminated string
 FAULT f.hocon:4:1: SYNTAX: unmatched '}'
 FAULT f.hocon:7:1: SYNTAX: unterminated object: '}' missing
+
+--- a fault inside an object on one line: one fault each ---
+{ at 1:1
+  key 'a' at 1:1 ->
+    { at 1:4
+    }
+  key 'b' at 2:1 ->
+    { at 2:4
+    }
+  key 'd' at 3:1 ->
+    { at 3:4
+      key 'e' at 3:5 ->
+        1 (int) at 3:8
+    }
+  key 'g' at 4:1 ->
+    { at 4:4
+    }
+  key 'i' at 5:1 ->
+    { at 5:4
+      key 'j' at 5:5 ->
+        { at 5:8
+          key 'k' at 5:9 ->
+            1 (int) at 5:12
+        }
+    }
+  key 'l' at 6:1 ->
+    [ at 6:4
+        1 (int) at 6:5
+    ]
+  key 'm' at 7:1 ->
+    1 (int) at 7:4
+  key 'n' at 8:1 ->
+    2 (int) at 8:4
+}
+FAULT f.hocon:1:6: SYNTAX: '+' cannot stand in a bare key: a key with it carries quotes: "c++"
+FAULT f.hocon:2:7: REFUSED: '=' does not exist here: a key is bound with ':'
+FAULT f.hocon:3:10: SYNTAX: after a value stands ',' or the line's end, not 'f'
+FAULT f.hocon:4:8: REFUSED: substitutions '${...}' do not exist here: a specification refers to nothing outside its file
+FAULT f.hocon:5:14: SYNTAX: after a value stands ',' or the line's end, not 'x'
+FAULT f.hocon:6:8: REFUSED: substitutions '${...}' do not exist here: a specification refers to nothing outside its file
+FAULT f.hocon:7:6: SYNTAX: unmatched '}'
 <hwut-end>

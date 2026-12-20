@@ -409,7 +409,9 @@ H-46 'private' IS THE LANGUAGE'S WORD AT EVERY DEPTH. 'private: 5',
 ______________________________________________________________________________
 
 H-47 FAULTS ARE VALUES. The reader collects them, recovers at the next
-     line, and finishes: a text with four mistakes reports four.
+     line, and finishes: a text with four mistakes reports four. Where
+     the line closes an object after the fault, the reader recovers at
+     that brace: 'a { c++: 1 }' is one fault, not two.
      shown by: faults, unclosed
 
 H-48 A FAULT IS: its kind, the file's name, its position (H-7), its

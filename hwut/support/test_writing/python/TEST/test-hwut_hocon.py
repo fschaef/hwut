@@ -644,7 +644,8 @@ def test_derived():
 
 
 def test_faults():
-    """RETURN: None. Faults accumulate; the parse completes."""
+    """RETURN: None. Faults accumulate; the parse completes; a fault
+    inside an object on one line leaves its brace to the object."""
     run("faults accumulate",
         'a: 1\n'
         'a: 2\n'
@@ -652,6 +653,19 @@ def test_faults():
         '}\n'
         'c {\n'
         '    d: 3\n')
+    #  A FAULT IN AN OBJECT ON ONE LINE LEAVES ITS BRACE to the object
+    #  (reported 2026-12-20): MEASURED before, 'a { c++: 1 }' said the
+    #  right fault and then "unterminated object: '}' missing" -- the
+    #  recovery stepped to the next line, the brace with it.
+    run("a fault inside an object on one line: one fault each",
+        'a { c++: 1 }\n'
+        'b { c = 1 }\n'
+        'd { e: 1 f: 2 }\n'
+        'g { h: ${x} }\n'
+        'i { j { k: 1 x } }\n'
+        'l: [1, ${y}, 2]\n'
+        'm: 1 }\n'
+        'n: 2\n')
 
 
 def test_unclosed():

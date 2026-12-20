@@ -250,6 +250,33 @@ class Cursor {
      *         caller has seen that they are there. */
     skip(n) { this.i_col += n; }
 
+    /* RETURN: undefined. Steps over what is left of a faulty entry or value:
+     * to the beginning of the next line -- or, where it stands on this line,
+     * to the closer of 'closer_set' that closes what was open before the
+     * fault, outside a string. A fault in 'a { c++: 1 }' so leaves the brace
+     * to its object (reported 2026-12-20). An entry stops at '}' alone,
+     * which a body always takes; a value at ']' too, which its list takes. */
+    skip_entry(closer_set) {
+        const text = this.text;
+        let k = this.i_col, depth = 0;
+        while (k < text.length) {
+            const c = text[k];
+            if (c === '"') {
+                for (++k; k < text.length && text[k] !== '"'; k += text[k] === '\\' ? 2 : 1) {}
+                ++k;
+                continue;
+            }
+            if (c === '#' || text.startsWith('//', k)) break;
+            if (c === '{' || c === '[') ++depth;
+            else if (c === '}' || c === ']') {
+                if (depth === 0 && closer_set.includes(c)) { this.i_col = k; return; }
+                --depth;
+            }
+            ++k;
+        }
+        this.skip_line();
+    }
+
     /* RETURN: undefined. Steps to the beginning of the next line. */
     skip_line() {
         this.i_line += 1;
@@ -316,10 +343,12 @@ function parseBody(cursor, terminator, file, fault_list, outer, into = null) {
             parseEntry(cursor, result, file, fault_list, scope);
             if (cursor.i_col === 0 && cursor.i_line > lineBefore) continue;   // it left its line already
             if (cursor.i_line >= cursor.line_n) continue;
-            const found = restOfLineFree(cursor, terminator);
+            /* A '}' BEHIND A VALUE is no separator's business: it closes this
+             * object, or the body says "unmatched '}'" itself.            */
+            const found = restOfLineFree(cursor, '}');
             if (found !== null) {
                 separatorFault(cursor, file, fault_list, 'a value', found);
-                cursor.skip_line();
+                cursor.skip_entry('}');
             }
         }
     }
@@ -380,13 +409,13 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
     const quoted_f     = cursor.peek() === '"';
     const keyCol       = cursor.i_col;
     const key          = parseKey(cursor, file, fault_list);
-    if (key === null) { cursor.skip_line(); return; }
+    if (key === null) { cursor.skip_entry('}'); return; }
 
     if (!quoted_f && key === 'include') {
         //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         fault_list.push(new ParseFault(E_ParseFault.REFUSED, file, key_position,
             "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""));
-        cursor.skip_line();
+        cursor.skip_entry('}');
         return;
     }
 
@@ -402,7 +431,7 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
                                            "a value is missing after ':'; nothing is written 'null'"));
             const k = blankEnd(cursor.text, cursor.i_col);
             if (k < cursor.text.length && ',}]'.includes(cursor.text[k])) cursor.i_col = k;
-            else cursor.skip_line();
+            else cursor.skip_entry('}');
             return;
         }
         skipSpace(cursor);
@@ -410,24 +439,24 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
         // a brace binds without a sign
     } else if (c === '+' && cursor.peek(1) === '=') {
         fault_list.push(new ParseFault(E_ParseFault.REFUSED, file, cursor.position(), "'+=' does not exist here"));
-        cursor.skip_line();
+        cursor.skip_entry('}');
         return;
     } else if (c === '=') {
         //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
         fault_list.push(new ParseFault(E_ParseFault.REFUSED, file, cursor.position(),
                                        "'=' does not exist here: a key is bound with ':'"));
-        cursor.skip_line();
+        cursor.skip_entry('}');
         return;
     } else if (c && c !== '\n' && KEY_STOP.includes(c) && !',}]#'.includes(c)) {
         const written = cursor.text.slice(keyCol).split(/[:{=]/)[0].trim();
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
                                        `'${c}' cannot stand in a bare key: a key with it carries quotes: "${written}"`));
-        cursor.skip_line();
+        cursor.skip_entry('}');
         return;
     } else {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
                                        `expected ':' or '{' after key '${key}'`));
-        cursor.skip_line();
+        cursor.skip_entry('}');
         return;
     }
 
@@ -437,12 +466,12 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
     if (!path.every(part => part.length > 0)) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
                                        `'${key}' is no path: a name is missing beside a dot`));
-        cursor.skip_line();
+        cursor.skip_entry('}');
         return;
     }
     for (const part of path.slice(0, -1)) {
         object_node = memberObject(object_node, part, quoted_f, key, key_position, file, fault_list);
-        if (object_node === null) { cursor.skip_line(); return; }
+        if (object_node === null) { cursor.skip_entry('}'); return; }
         scope = [...scope, object_node];
     }
     const name = path[path.length - 1];
@@ -528,7 +557,7 @@ function parseValue(cursor, file, fault_list, in_list_f, scope) {
     if (c === '$' && cursor.peek(1) === '{') {
         fault_list.push(new ParseFault(E_ParseFault.REFUSED, file, position,
             "substitutions '${...}' do not exist here: a specification refers to nothing outside its file"));
-        cursor.skip_line();
+        cursor.skip_entry('}]');
         return null;
     }
     return parseBare(cursor, position, file, fault_list, in_list_f);
@@ -1023,7 +1052,7 @@ function parseBare(cursor, position, file, fault_list, in_list_f) {
     if (raw.startsWith('${')) {
         fault_list.push(new ParseFault(E_ParseFault.REFUSED, file, cursor.position(),
                                        "substitutions '${...}' do not exist here"));
-        cursor.skip_line();
+        cursor.skip_entry('}]');
         return null;
     }
     const iComment = raw.indexOf('//');

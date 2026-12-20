@@ -284,6 +284,37 @@ _hocon_skip_line() {
     [[ $_ht == *[$'\x80'-$'\xff']* ]] && _hwide_f=1 || _hwide_f=0
 }
 
+_hocon_skip_entry() {
+    #  RETURN: 0; what is left of a faulty entry or value is stepped over:
+    #          to the beginning of the next line -- or, where it stands on
+    #          this line, to the closer of '$1' that closes what was open
+    #          before the fault, outside a string. A fault in 'a { c++: 1 }'
+    #          so leaves the brace to its object (reported 2026-12-20). An
+    #          entry stops at '}' alone, which a body always takes; a value
+    #          at ']' too, which its list takes.
+    local k=$_hi_col n=${#_ht} depth=0 c
+    while (( k < n )); do
+        c=${_ht:k:1}
+        if [[ $c == '"' ]]; then
+            for (( ++k; k < n; )); do
+                c=${_ht:k:1}
+                [[ $c == '"' ]] && break
+                [[ $c == '\' ]] && (( k += 2 )) || (( ++k ))
+            done
+            (( ++k )); continue
+        fi
+        [[ $c == '#' || ${_ht:k:2} == '//' ]] && break
+        case $c in
+            '{'|'[') (( ++depth )) ;;
+            '}'|']')
+                if (( depth == 0 )) && [[ $1 == *"$c"* ]]; then _hi_col=$k; return 0; fi
+                (( --depth )) ;;
+        esac
+        (( ++k ))
+    done
+    _hocon_skip_line
+}
+
 _hocon_position() {
     #  RETURN: 0, REPLY = 'line:column', file-relative, of the character at
     #             the cursor -- the column in CHARACTERS (UTF-8).
@@ -388,9 +419,10 @@ _hocon_body() {
             _hocon_entry $id
             if (( _hi_col == 0 && _hi_line > line_before || _hi_line >= _hl_n )); then
                 :                                       # it left its line already
-            elif _hocon_rest_free "$1"; then
+            elif _hocon_rest_free "}"; then        # a '}' BEHIND A VALUE closes this
+                                                    # object, or the body says "unmatched '}'"
                 _hocon_separator_fault "a value" "$REPLY"
-                _hocon_skip_line
+                _hocon_skip_entry '}'
             fi
         fi
         (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
@@ -479,12 +511,12 @@ _hocon_entry_at() {
     local object=$1 key key_position c quoted_f=0 key_col=$_hi_col
     _hocon_position; key_position=$REPLY
     [[ ${_ht:_hi_col:1} == '"' ]] && quoted_f=1
-    if ! _hocon_key; then _hocon_skip_line; return 0; fi
+    if ! _hocon_key; then _hocon_skip_entry '}'; return 0; fi
     key=$REPLY
     if (( ! quoted_f )) && [[ $key == include ]]; then
         #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         _hocon_fault REFUSED "$key_position" "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""
-        _hocon_skip_line; return 0
+        _hocon_skip_entry '}'; return 0
     fi
     #  Blanks only: a comment between a key and its binder leaves the key
     #  without one.
@@ -498,7 +530,7 @@ _hocon_entry_at() {
         if [[ -z ${_ht:k:1} || ${_ht:k:1} == [#,}\]] || ${_ht:k:2} == '//' ]]; then
             #  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
             _hocon_position; _hocon_fault SYNTAX "$REPLY" "a value is missing after ':'; nothing is written 'null'"
-            if [[ ${_ht:k:1} == [,}\]] ]]; then _hi_col=$k; else _hocon_skip_line; fi
+            if [[ ${_ht:k:1} == [,}\]] ]]; then _hi_col=$k; else _hocon_skip_entry '}'; fi
             return 0
         fi
         _hocon_skip_space
@@ -506,20 +538,20 @@ _hocon_entry_at() {
         :                                               # a brace binds without a sign
     elif [[ $c == + && ${_ht:_hi_col+1:1} == = ]]; then
         _hocon_position; _hocon_fault REFUSED "$REPLY" "'+=' does not exist here"
-        _hocon_skip_line; return 0
+        _hocon_skip_entry '}'; return 0
     elif [[ $c == = ]]; then
         #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
         _hocon_position; _hocon_fault REFUSED "$REPLY" "'=' does not exist here: a key is bound with ':'"
-        _hocon_skip_line; return 0
+        _hocon_skip_entry '}'; return 0
     elif [[ -n $c && $_HOCON_KEY_STOP == *"$c"* && $c != [,}\]#] ]]; then
         local written=${_ht:key_col}
         written=${written%%[:{=]*}
         written=${written#"${written%%[![:space:]]*}"}; written=${written%"${written##*[![:space:]]}"}
         _hocon_position; _hocon_fault SYNTAX "$REPLY" "'$c' cannot stand in a bare key: a key with it carries quotes: \"$written\""
-        _hocon_skip_line; return 0
+        _hocon_skip_entry '}'; return 0
     else
         _hocon_position; _hocon_fault SYNTAX "$REPLY" "expected ':' or '{' after key '$key'"
-        _hocon_skip_line; return 0
+        _hocon_skip_entry '}'; return 0
     fi
     #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
     #  quotes is one key, dots and all.
@@ -537,12 +569,12 @@ _hocon_entry_at() {
     for part in "${path[@]}"; do
         if [[ -z $part ]]; then
             _hocon_fault SYNTAX "$key_position" "'$key' is no path: a name is missing beside a dot"
-            _hocon_skip_line; return 0
+            _hocon_skip_entry '}'; return 0
         fi
     done
     local k
     for (( k = 0; k + 1 < ${#path[@]}; ++k )); do
-        _hocon_member_object "$object" "${path[k]}" "$quoted_f" "$key" "$key_position" || { _hocon_skip_line; return 0; }
+        _hocon_member_object "$object" "${path[k]}" "$quoted_f" "$key" "$key_position" || { _hocon_skip_entry '}'; return 0; }
         object=$REPLY
         _hscope+=("$object")
     done
@@ -635,7 +667,7 @@ _hocon_value() {
             if [[ ${_ht:_hi_col+1:1} == '"' ]]; then _hocon_template "$position"; return; fi
             if [[ ${_ht:_hi_col+1:1} == "{" ]]; then
                 _hocon_fault REFUSED "$position" "substitutions '\${...}' do not exist here: a specification refers to nothing outside its file"
-                _hocon_skip_line
+                _hocon_skip_entry '}]'
                 return 1
             fi
             _hocon_bare "$position" "$1" ;;
@@ -1078,7 +1110,7 @@ _hocon_bare() {
     if [[ $raw == '${'* ]]; then
         _hocon_position
         _hocon_fault REFUSED "$REPLY" "substitutions '\${...}' do not exist here"
-        _hocon_skip_line
+        _hocon_skip_entry '}]'
         return 1
     fi
     [[ $raw == *//* ]] && raw=${raw%%//*}

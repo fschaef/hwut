@@ -234,6 +234,14 @@ class Test extends HwutRunner;
             "}\n",
             "c {\n",
             "    d: 3\n"});
+        parsed("a fault inside an object on one line: one fault each", {"a { c++: 1 }\n",
+            "b { c = 1 }\n",
+            "d { e: 1 f: 2 }\n",
+            "g { h: ${x} }\n",
+            "i { j { k: 1 x } }\n",
+            "l: [1, ${y}, 2]\n",
+            "m: 1 }\n",
+            "n: 2\n"});
     endfunction
 
     function void test_unclosed();

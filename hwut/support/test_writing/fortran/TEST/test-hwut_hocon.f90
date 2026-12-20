@@ -256,6 +256,15 @@ contains
             '}' // NL // &
             'c {' // NL // &
             '    d: 3' // NL)
+        call run("a fault inside an object on one line: one fault each", &
+            'a { c++: 1 }' // NL // &
+            'b { c = 1 }' // NL // &
+            'd { e: 1 f: 2 }' // NL // &
+            'g { h: ${x} }' // NL // &
+            'i { j { k: 1 x } }' // NL // &
+            'l: [1, ${y}, 2]' // NL // &
+            'm: 1 }' // NL // &
+            'n: 2' // NL)
     end subroutine
 
     subroutine run_unclosed()

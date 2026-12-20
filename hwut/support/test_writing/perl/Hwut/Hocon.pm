@@ -115,6 +115,33 @@ package Hwut::Hocon::Cursor {
         return $i < length $self->{text} ? substr($self->{text}, $i, 1) : "\n";
     }
     sub skip { $_[0]{i_col} += $_[1] }
+    # RETURN: nothing. Steps over what is left of a faulty entry or value:
+    # to the beginning of the next line -- or, where it stands on this line,
+    # to the closer of 'closer_set' that closes what was open before the
+    # fault, outside a string. A fault in 'a { c++: 1 }' so leaves the brace
+    # to its object (reported 2026-12-20). An entry stops at '}' alone,
+    # which a body always takes; a value at ']' too, which its list takes.
+    sub skip_entry {
+        my ($self, $closer_set) = @_;
+        my ($text, $k, $depth) = ($self->{text}, $self->{i_col}, 0);
+        my $n = length $text;
+        while ($k < $n) {
+            my $c = substr($text, $k, 1);
+            if ($c eq '"') {
+                for (++$k; $k < $n && substr($text, $k, 1) ne '"'; $k += substr($text, $k, 1) eq "\\" ? 2 : 1) {}
+                ++$k;
+                next;
+            }
+            last if $c eq "#" || substr($text, $k, 2) eq "//";
+            if ($c eq "{" || $c eq "[") { ++$depth }
+            elsif ($c eq "}" || $c eq "]") {
+                if ($depth == 0 && index($closer_set, $c) >= 0) { $self->{i_col} = $k; return }
+                --$depth;
+            }
+            ++$k;
+        }
+        $self->skip_line;
+    }
     sub skip_line {
         my ($self) = @_;
         $self->{i_line} += 1;
@@ -261,10 +288,12 @@ sub _parse_body {
             _parse_entry($cursor, $result, $file, $fault, $scope);
             next if $cursor->{i_col} == 0 && $cursor->{i_line} > $line_before;   # it left its line already
             next if $cursor->{i_line} >= $cursor->{line_n};
-            my $found = _rest_of_line_free($cursor, $terminator);
+            # A '}' BEHIND A VALUE is no separator's business: it closes this
+            # object, or the body says "unmatched '}'" itself.
+            my $found = _rest_of_line_free($cursor, "}");
             if (defined $found) {
                 _separator_fault($cursor, $file, $fault, "a value", $found);
-                $cursor->skip_line;
+                $cursor->skip_entry('}');
             }
         }
     }
@@ -330,12 +359,12 @@ sub _parse_entry {
     my $quoted_f     = $cursor->peek eq '"';
     my $key_col      = $cursor->{i_col};
     my $key = _parse_key($cursor, $file, $fault);
-    if (!defined $key) { $cursor->skip_line; return }
+    if (!defined $key) { $cursor->skip_entry('}'); return }
     if (!$quoted_f && $key eq "include") {
         #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         _fault($fault, "REFUSED", $file, $key_position,
                "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"");
-        $cursor->skip_line;
+        $cursor->skip_entry('}');
         return;
     }
     #  Blanks only: a comment between a key and its binder leaves the key
@@ -350,7 +379,7 @@ sub _parse_entry {
                    "a value is missing after ':'; nothing is written 'null'");
             my $k = _blank_end($cursor->{text}, $cursor->{i_col});
             if ($k < length $cursor->{text} && index(",}]", substr($cursor->{text}, $k, 1)) >= 0) { $cursor->{i_col} = $k }
-            else { $cursor->skip_line }
+            else { $cursor->skip_entry('}') }
             return;
         }
         _skip_space($cursor);
@@ -358,13 +387,13 @@ sub _parse_entry {
     elsif ($c eq "{") { }
     elsif ($c eq "+" && $cursor->peek(1) eq "=") {
         _fault($fault, "REFUSED", $file, $cursor->position, "'+=' does not exist here");
-        $cursor->skip_line;
+        $cursor->skip_entry('}');
         return;
     }
     elsif ($c eq "=") {
         #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
         _fault($fault, "REFUSED", $file, $cursor->position, "'=' does not exist here: a key is bound with ':'");
-        $cursor->skip_line;
+        $cursor->skip_entry('}');
         return;
     }
     elsif ($c ne "" && $c ne "\n" && index($KEY_STOP, $c) >= 0 && index(",}]#", $c) < 0) {
@@ -373,12 +402,12 @@ sub _parse_entry {
         $written = _strip($written // "");
         _fault($fault, "SYNTAX", $file, $cursor->position,
                "'$c' cannot stand in a bare key: a key with it carries quotes: \"$written\"");
-        $cursor->skip_line;
+        $cursor->skip_entry('}');
         return;
     }
     else {
         _fault($fault, "SYNTAX", $file, $cursor->position, "expected ':' or '{' after key '$key'");
-        $cursor->skip_line;
+        $cursor->skip_entry('}');
         return;
     }
     #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
@@ -386,13 +415,13 @@ sub _parse_entry {
     my @path = ($quoted_f || index($key, ".") < 0) ? ($key) : split(/\./, $key, -1);
     if (grep { $_ eq "" } @path) {
         _fault($fault, "SYNTAX", $file, $key_position, "'$key' is no path: a name is missing beside a dot");
-        $cursor->skip_line;
+        $cursor->skip_entry('}');
         return;
     }
     $scope = [@$scope];
     for my $k (0 .. $#path - 1) {
         $object = _member_object($object, $path[$k], $quoted_f, $key, $key_position, $file, $fault);
-        if (!defined $object) { $cursor->skip_line; return }
+        if (!defined $object) { $cursor->skip_entry('}'); return }
         push @$scope, $object;
     }
     my $name = $path[-1];
@@ -477,7 +506,7 @@ sub _parse_value {
     if ($c eq '$' && $cursor->peek(1) eq "{") {
         _fault($fault, "REFUSED", $file, $position,
                "substitutions '\${...}' do not exist here: a specification refers to nothing outside its file");
-        $cursor->skip_line;
+        $cursor->skip_entry('}]');
         return undef;
     }
     return _parse_bare($cursor, $position, $file, $fault, $in_list_f);
@@ -941,7 +970,7 @@ sub _parse_bare {
     }
     if (substr($raw, 0, 2) eq '${') {
         _fault($fault, "REFUSED", $file, $cursor->position, "substitutions '\${...}' do not exist here");
-        $cursor->skip_line;
+        $cursor->skip_entry('}]');
         return undef;
     }
     my $i_comment = index($raw, "//");

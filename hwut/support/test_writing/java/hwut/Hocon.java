@@ -224,6 +224,33 @@ public final class Hocon {
         /** RETURN: nothing; 'n' characters skipped WITHIN the current line. */
         void skip(int n) { iCol += n; }
 
+        /** RETURN: nothing. Steps over what is left of a faulty entry or
+         *  value: to the beginning of the next line -- or, where it stands on
+         *  this line, to the closer of 'closerSet' that closes what was open
+         *  before the fault, outside a string. A fault in 'a { c++: 1 }' so
+         *  leaves the brace to its object (reported 2026-12-20). An entry
+         *  stops at '}' alone, which a body always takes; a value at ']'
+         *  too, which its list takes. */
+        void skipEntry(String closerSet) {
+            int k = iCol, depth = 0, n = text.length();
+            while (k < n) {
+                char c = text.charAt(k);
+                if (c == '"') {
+                    for (++k; k < n && text.charAt(k) != '"'; k += text.charAt(k) == '\\' ? 2 : 1) {}
+                    ++k;
+                    continue;
+                }
+                if (c == '#' || text.startsWith("//", k)) break;
+                if (c == '{' || c == '[') ++depth;
+                else if (c == '}' || c == ']') {
+                    if (depth == 0 && closerSet.indexOf(c) >= 0) { iCol = k; return; }
+                    --depth;
+                }
+                ++k;
+            }
+            skipLine();
+        }
+
         /** RETURN: nothing; the cursor stands at the next line's beginning. */
         void skipLine() {
             iLine += 1;
@@ -292,10 +319,12 @@ public final class Hocon {
                 parseEntry(cursor, result, file, faultList, scope);
                 if (cursor.iCol == 0 && cursor.iLine > lineBefore) continue;   // it left its line already
                 if (cursor.iLine >= cursor.lineN) continue;
-                String found = restOfLineFree(cursor, terminator);
+                /* A '}' BEHIND A VALUE is no separator's business: it closes
+                 * this object, or the body says "unmatched '}'" itself.      */
+                String found = restOfLineFree(cursor, "}");
                 if (found != null) {
                     separatorFault(cursor, file, faultList, "a value", found);
-                    cursor.skipLine();
+                    cursor.skipEntry("}");
                 }
             }
         }
@@ -368,14 +397,14 @@ public final class Hocon {
         int      keyCol      = cursor.iCol;
         String   key         = parseKey(cursor, file, faultList);
         if (key == null) {
-            cursor.skipLine();
+            cursor.skipEntry("}");
             return;
         }
         if (!quotedF && key.equals("include")) {
             //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             faultList.add(new ParseFault(FaultKind.REFUSED, file, keyPosition,
                                          "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""));
-            cursor.skipLine();
+            cursor.skipEntry("}");
             return;
         }
         //  Blanks only: a comment between a key and its binder leaves the key
@@ -390,7 +419,7 @@ public final class Hocon {
                                              "a value is missing after ':'; nothing is written 'null'"));
                 int k = blankEnd(cursor.text, cursor.iCol);
                 if (k < cursor.text.length() && ",}]".indexOf(cursor.text.charAt(k)) >= 0) cursor.iCol = k;
-                else cursor.skipLine();
+                else cursor.skipEntry("}");
                 return;
             }
             skipSpace(cursor);
@@ -398,24 +427,24 @@ public final class Hocon {
             // a brace binds without a sign
         } else if (c.equals("+") && cursor.peek(1).equals("=")) {
             faultList.add(new ParseFault(FaultKind.REFUSED, file, cursor.position(), "'+=' does not exist here"));
-            cursor.skipLine();
+            cursor.skipEntry("}");
             return;
         } else if (c.equals("=")) {
             //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
             faultList.add(new ParseFault(FaultKind.REFUSED, file, cursor.position(),
                                          "'=' does not exist here: a key is bound with ':'"));
-            cursor.skipLine();
+            cursor.skipEntry("}");
             return;
         } else if (!c.isEmpty() && !c.equals("\n") && KEY_STOP.contains(c) && !",}]#".contains(c)) {
             String written = cursor.text.substring(keyCol).split("[:{=]", 2)[0].strip();
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
                                          "'" + c + "' cannot stand in a bare key: a key with it carries quotes: \"" + written + "\""));
-            cursor.skipLine();
+            cursor.skipEntry("}");
             return;
         } else {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
                                          "expected ':' or '{' after key '" + key + "'"));
-            cursor.skipLine();
+            cursor.skipEntry("}");
             return;
         }
         //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key
@@ -425,14 +454,14 @@ public final class Hocon {
             if (part.isEmpty()) {
                 faultList.add(new ParseFault(FaultKind.SYNTAX, file, keyPosition,
                                              "'" + key + "' is no path: a name is missing beside a dot"));
-                cursor.skipLine();
+                cursor.skipEntry("}");
                 return;
             }
         }
         scope = new ArrayList<>(scope);
         for (int k = 0; k + 1 < path.length; ++k) {
             objectNode = memberObject(objectNode, path[k], quotedF, key, keyPosition, file, faultList);
-            if (objectNode == null) { cursor.skipLine(); return; }
+            if (objectNode == null) { cursor.skipEntry("}"); return; }
             scope.add(objectNode);
         }
         String name = path[path.length - 1];
@@ -523,7 +552,7 @@ public final class Hocon {
         } else if (c.equals("$") && cursor.peek(1).equals("{")) {
             faultList.add(new ParseFault(FaultKind.REFUSED, file, position,
                                          "substitutions '${...}' do not exist here: a specification refers to nothing outside its file"));
-            cursor.skipLine();
+            cursor.skipEntry("}]");
             return null;
         }
         return parseBare(cursor, position, file, faultList, inListF);
@@ -692,7 +721,7 @@ public final class Hocon {
         }
         if (raw.startsWith("${")) {
             faultList.add(new ParseFault(FaultKind.REFUSED, file, cursor.position(), "substitutions '${...}' do not exist here"));
-            cursor.skipLine();
+            cursor.skipEntry("}]");
             return null;
         }
         int comment = raw.indexOf("//");

@@ -34,7 +34,8 @@ REFUSED BY NAME, each with a fault: 'include' bare, substitutions '${...}'
 and '+='. The first two would let a specification refer outside its file.
 '"include"' in quotes is a key like any other.
 
-The parser accumulates faults and recovers at the next line; it never
+The parser accumulates faults and recovers at the next line -- or at the
+brace that closes, on the fault's line, the object it stands in; it never
 raises. The annotated tree lives between this parser and the validator and
 nowhere else.
 ______________________________________________________________________________
@@ -315,6 +316,35 @@ class _Cursor:
         caller has already seen that they are there."""
         self.i_col += n
 
+    def skip_entry(self, closer_set="}"):
+        """RETURN: None. Steps over what is left of a faulty entry or value:
+        to the beginning of the next line -- or, where it stands on this
+        line, to the closer of 'closer_set' that closes what was open
+        before the fault, outside a string. A fault in 'a { c++: 1 }' so
+        leaves the brace to the object it closes, and no 'unterminated
+        object' follows a fault that is not one (reported 2026-12-20).
+        An entry stops at '}' alone, which a body always takes; a value
+        at ']' too, which its list takes."""
+        text, k, depth = self.text, self.i_col, 0
+        while k < len(text):
+            c = text[k]
+            if c == '"':
+                k += 1
+                while k < len(text) and text[k] != '"':
+                    k += 2 if text[k] == "\\" else 1
+                k += 1
+                continue
+            if c == "#" or text.startswith("//", k): break
+            if c in "{[":
+                depth += 1
+            elif c in "}]":
+                if depth == 0 and c in closer_set:
+                    self.i_col = k
+                    return
+                depth -= 1
+            k += 1
+        self.skip_line()
+
     def skip_line(self):
         """RETURN: None. Steps to the beginning of the next line."""
         self.i_line += 1
@@ -384,7 +414,9 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None):
                 if cursor.i_col == 0 and cursor.i_line > line_before:
                     continue                   # it left its line already
                 if cursor.i_line >= cursor.line_n: continue
-                found = _rest_of_line_free(cursor, terminator)
+                #  A '}' BEHIND A VALUE is no separator's business: it closes
+                #  this object, or the body says "unmatched '}'" itself.
+                found = _rest_of_line_free(cursor, "}")
                 if found is not None:
                     fault_list.append(ParseFault(
                         E_ParseFault.SYNTAX, file, Position(
@@ -394,17 +426,18 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None):
                             - cursor.i_col),
                         "after a value stands ',' or the line's end, not "
                         "%s" % _what_it_is(found)))
-                    cursor.skip_line()
+                    cursor.skip_entry()
 
 
 def _parse_entry(cursor, object_node, file, fault_list, scope):
     """RETURN: None. Parses one 'key: value' pair into 'object_node';
-    faults recover at the next line."""
+    faults recover at the next line, or at the '}' that closes the object
+    on the fault's line ('_Cursor.skip_entry')."""
     key_position = cursor.position()
     quoted_f     = cursor.peek() == '"'
     key          = _parse_key(cursor, file, fault_list)
     if key is None:
-        cursor.skip_line()
+        cursor.skip_entry()
         return
 
     if key == "include" and not quoted_f:
@@ -416,7 +449,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
             "'include' is not supported: a specification refers to nothing "
             "outside its file; a key of that name carries quotes: "
             "\"include\""))
-        cursor.skip_line()
+        cursor.skip_entry()
         return
 
     #  Blanks only: a comment between a key and its binder leaves the
@@ -437,7 +470,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
                 if k < len(cursor.text) and cursor.text[k] in ",}]":
                     cursor.i_col = k             # its closer stays its owner's
                 else:
-                    cursor.skip_line()
+                    cursor.skip_entry()
                 return
             _skip_space(cursor)
         case "{":
@@ -446,7 +479,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
             fault_list.append(ParseFault(
                 E_ParseFault.REFUSED, file, cursor.position(),
                 "'+=' does not exist here"))
-            cursor.skip_line()
+            cursor.skip_entry()
             return
         case "=":
             #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19): a key is
@@ -454,7 +487,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
             fault_list.append(ParseFault(
                 E_ParseFault.REFUSED, file, cursor.position(),
                 "'=' does not exist here: a key is bound with ':'"))
-            cursor.skip_line()
+            cursor.skip_entry()
             return
         case c if c and c in _KEY_STOP_SET and c not in ",}]#":
             written = cursor.text[key_position.column - 1
@@ -465,13 +498,13 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
                 E_ParseFault.SYNTAX, file, cursor.position(),
                 "'%s' cannot stand in a bare key: a key with it carries "
                 "quotes: \"%s\"" % (c, written)))
-            cursor.skip_line()
+            cursor.skip_entry()
             return
         case _:
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, cursor.position(),
                 "expected ':' or '{' after key '%s'" % key))
-            cursor.skip_line()
+            cursor.skip_entry()
             return
 
     #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10, ruled
@@ -482,13 +515,13 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, key_position,
             "'%s' is no path: a name is missing beside a dot" % key))
-        cursor.skip_line()
+        cursor.skip_entry()
         return
     for k, name in enumerate(path[:-1]):
         object_node = _member_object(object_node, name, quoted_f, key,
                                      key_position, file, fault_list)
         if object_node is None:
-            cursor.skip_line()
+            cursor.skip_entry()
             return
         scope = scope + (object_node,)
     name = path[-1]
@@ -684,7 +717,7 @@ def _parse_value(cursor, file, fault_list, scope, in_list_f=False):
                 E_ParseFault.REFUSED, file, position,
                 "substitutions '${...}' do not exist here: a "
                 "specification refers to nothing outside its file"))
-            cursor.skip_line()
+            cursor.skip_entry("}]")
             return None
         case _:
             return _parse_bare(cursor, position, file, fault_list,
@@ -1322,7 +1355,7 @@ def _parse_bare(cursor, position, file, fault_list, in_list_f):
         fault_list.append(ParseFault(
             E_ParseFault.REFUSED, file, cursor.position(),
             "substitutions '${...}' do not exist here"))
-        cursor.skip_line()
+        cursor.skip_entry("}]")
         return None
     i_comment = raw.find("//")
     if i_comment != -1: raw = raw[:i_comment]

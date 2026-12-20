@@ -337,6 +337,52 @@ contains
         end if
     end subroutine
 
+    subroutine skip_entry(p, closer_set)
+        ! RETURN: nothing; what is left of a faulty entry or value is stepped
+        !         over: to the beginning of the next line -- or, where it
+        !         stands on this line, to the closer of 'closer_set' that
+        !         closes what was open before the fault, outside a string. A
+        !         fault in 'a { c++: 1 }' so leaves the brace to its object
+        !         (reported 2026-12-20). An entry stops at '}' alone, which a
+        !         body always takes; a value at ']' too, which its list takes.
+        type(Parser), intent(inout) :: p
+        character(*), intent(in)    :: closer_set
+        integer   :: k, n, depth
+        character :: c
+        n = len(p%text); k = p%i_col; depth = 0
+        do while( k < n )
+            c = p%text(k + 1:k + 1)
+            if( c == '"' ) then
+                k = k + 1
+                do while( k < n )
+                    if( p%text(k + 1:k + 1) == '"' ) exit
+                    if( p%text(k + 1:k + 1) == achar(92) ) then
+                        k = k + 2
+                    else
+                        k = k + 1
+                    end if
+                end do
+                k = k + 1
+                cycle
+            end if
+            if( c == "#" ) exit
+            if( c == "/" .and. k + 1 < n ) then
+                if( p%text(k + 2:k + 2) == "/" ) exit
+            end if
+            if( c == "{" .or. c == "[" ) then
+                depth = depth + 1
+            else if( c == "}" .or. c == "]" ) then
+                if( depth == 0 .and. index(closer_set, c) > 0 ) then
+                    p%i_col = k
+                    return
+                end if
+                depth = depth - 1
+            end if
+            k = k + 1
+        end do
+        call skip_line(p)
+    end subroutine
+
     function here(p) result(at)
         ! RETURN: the file-relative position of the character at the cursor
         !         -- after the last line's end where every line is read.
@@ -958,7 +1004,7 @@ contains
         end if
         if( starts_with(raw, "${") ) then
             call add_fault(p, FAULT_REFUSED, here(p), "substitutions '${...}' do not exist here")
-            call skip_line(p)
+            call skip_entry(p, "}]")
             return
         end if
         cut = index(raw, "//")
@@ -1592,7 +1638,7 @@ contains
         else if( c == "$" .and. peek(p, 1) == "{" ) then
             call add_fault(p, FAULT_REFUSED, at, "substitutions '${...}' do not exist here: a specification " &
                                                  // "refers to nothing outside its file")
-            call skip_line(p)
+            call skip_entry(p, "}]")
         else
             k = parse_bare(p, at, in_list_f)
         end if
@@ -1613,7 +1659,7 @@ contains
         quoted_f     = peek(p, 0) == '"'
         key_col      = p%i_col
         if( .not. parse_key(p, key) ) then
-            call skip_line(p)
+            call skip_entry(p, "}")
             return
         end if
         if( key == "include" .and. len(key) == 7 .and. .not. quoted_f ) then
@@ -1621,7 +1667,7 @@ contains
             call add_fault(p, FAULT_REFUSED, key_position, "'include' is not supported: a specification " &
                            // "refers to nothing outside its file; a key of that name carries quotes: " &
                            // '"include"')
-            call skip_line(p)
+            call skip_entry(p, "}")
             return
         end if
         ! Blanks only: a comment between a key and its binder leaves the key
@@ -1641,7 +1687,7 @@ contains
                         return
                     end if
                 end if
-                call skip_line(p)
+                call skip_entry(p, "}")
                 return
             end if
             call skip_space(p)
@@ -1650,21 +1696,21 @@ contains
             call entry_path(p, object, key, key_position, quoted_f)
         else if( c == "+" .and. peek(p, 1) == "=" ) then
             call add_fault(p, FAULT_REFUSED, at, "'+=' does not exist here")
-            call skip_line(p)
+            call skip_entry(p, "}")
         else if( c == "=" ) then
             ! ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
             call add_fault(p, FAULT_REFUSED, at, "'=' does not exist here: a key is bound with ':'")
-            call skip_line(p)
+            call skip_entry(p, "}")
         else if( key_stop_f(c) .and. index(",}]#", c) == 0 ) then
             written = p%text(key_col + 1:)
             stop_at = scan(written, ":{=")
             if( stop_at > 0 ) written = written(:stop_at - 1)
             call add_fault(p, FAULT_SYNTAX, at, "'" // c // "' cannot stand in a bare key: a key with it carries " &
                                                // 'quotes: "' // strip(written) // '"')
-            call skip_line(p)
+            call skip_entry(p, "}")
         else
             call add_fault(p, FAULT_SYNTAX, at, "expected ':' or '{' after key '" // key // "'")
-            call skip_line(p)
+            call skip_entry(p, "}")
         end if
     end subroutine
 
@@ -1702,7 +1748,7 @@ contains
         do m = 1, size(path)
             if( len(path(m)%s) == 0 ) then
                 call add_fault(p, FAULT_SYNTAX, key_position, "'" // key // "' is no path: a name is missing beside a dot")
-                call skip_line(p)
+                call skip_entry(p, "}")
                 return
             end if
         end do
@@ -1711,7 +1757,7 @@ contains
         do m = 1, size(path) - 1
             child = member_object(p, b, path(m)%s, quoted_f, key, key_position)
             if( child == 0 ) then
-                call skip_line(p)
+                call skip_entry(p, "}")
                 exit
             end if
             p%scope = [p%scope, child]
@@ -1862,10 +1908,12 @@ contains
                 line_before = p%i_line
                 call parse_entry(p, into)
                 if( (p%i_col == 0 .and. p%i_line > line_before) .or. at_end(p) ) cycle
-                found = rest_of_line_free(p, terminator)
+                ! A '}' BEHIND A VALUE is no separator's business: it closes
+                ! this object, or the body says "unmatched '}'" itself.
+                found = rest_of_line_free(p, "}")
                 if( len(found) > 0 ) then
                     call separator_fault(p, "a value", found)
-                    call skip_line(p)
+                    call skip_entry(p, "}")
                 end if
             end if
         end do

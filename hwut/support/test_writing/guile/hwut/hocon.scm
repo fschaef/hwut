@@ -154,6 +154,35 @@ else."
   "RETURN: unspecified. Steps 'n' characters within the current line."
   (set-cursor-i-col! c (+ (cursor-i-col c) n)))
 
+(define (skip-entry! c closer-set)
+  "RETURN: unspecified. Steps over what is left of a faulty entry or value:
+to the beginning of the next line -- or, where it stands on this line, to
+the closer of 'closer-set' that closes what was open before the fault,
+outside a string. A fault in 'a { c++: 1 }' so leaves the brace to its
+object (reported 2026-12-20). An entry stops at '}' alone, which a body
+always takes; a value at ']' too, which its list takes."
+  (let* ((text (cursor-text c)) (n (string-length text)))
+    (let loop ((k (cursor-i-col c)) (depth 0))
+      (if (>= k n)
+          (skip-line! c)
+          (let ((ch (string-ref text k)))
+            (cond
+             ((eqv? ch #\")
+              (let skip-string ((k (+ k 1)))
+                (cond ((>= k n)                          (loop (+ k 1) depth))
+                      ((eqv? (string-ref text k) #\")    (loop (+ k 1) depth))
+                      ((eqv? (string-ref text k) #\\)    (skip-string (+ k 2)))
+                      (else                              (skip-string (+ k 1))))))
+             ((or (eqv? ch #\#)
+                  (and (eqv? ch #\/) (< (+ k 1) n) (eqv? (string-ref text (+ k 1)) #\/)))
+              (skip-line! c))
+             ((memv ch '(#\{ #\[)) (loop (+ k 1) (+ depth 1)))
+             ((memv ch '(#\} #\]))
+              (if (and (= depth 0) (string-index closer-set ch))
+                  (set-cursor-i-col! c k)
+                  (loop (+ k 1) (- depth 1))))
+             (else (loop (+ k 1) depth))))))))
+
 (define (skip-line! c)
   "RETURN: unspecified. Steps to the beginning of the next line."
   (set-cursor-i-line! c (+ (cursor-i-line c) 1))
@@ -297,10 +326,12 @@ one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
           (parse-entry cursor into file fault-box scope)
           (unless (or (and (zero? (cursor-i-col cursor)) (> (cursor-i-line cursor) line-before))
                       (at-end? cursor))
-            (let ((found (rest-of-line-free cursor terminator)))
+            ;;  A '}' BEHIND A VALUE is no separator's business: it closes this
+            ;;  object, or the body says "unmatched '}'" itself.
+            (let ((found (rest-of-line-free cursor #\})))
               (when found
                 (separator-fault! cursor file fault-box "a value" found)
-                (skip-line! cursor))))
+                (skip-entry! cursor "}"))))
           (loop)))))))
 
 (define (rest-of-line-free cursor closer)
@@ -361,14 +392,14 @@ faults recover at the next line."
          (key-col      (cursor-i-col cursor))
          (key          (parse-key cursor file fault-box)))
     (cond
-     ((not key) (skip-line! cursor))
+     ((not key) (skip-entry! cursor "}"))
      ((and (not quoted?) (string=? key "include"))
       ;;  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
       (fault! fault-box 'REFUSED file key-position
               (string-append "'include' is not supported: a specification refers to "
                              "nothing outside its file; a key of that name carries "
                              "quotes: \"include\""))
-      (skip-line! cursor))
+      (skip-entry! cursor "}"))
      (else
       ;;  Blanks only: a comment between a key and its binder leaves the key
       ;;  without one.
@@ -385,17 +416,17 @@ faults recover at the next line."
                 (if (and (< k (string-length (cursor-text cursor)))
                          (memv (string-ref (cursor-text cursor) k) '(#\, #\} #\])))
                     (set-cursor-i-col! cursor k)
-                    (skip-line! cursor)))
+                    (skip-entry! cursor "}")))
               (begin (skip-space! cursor)
                      (entry-path cursor b key key-position quoted? file fault-box scope))))
          ((eqv? c #\{) (entry-path cursor b key key-position quoted? file fault-box scope))
          ((and (eqv? c #\+) (eqv? (peek cursor 1) #\=))
           (fault! fault-box 'REFUSED file (position cursor) "'+=' does not exist here")
-          (skip-line! cursor))
+          (skip-entry! cursor "}"))
          ((eqv? c #\=)
           ;;  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
           (fault! fault-box 'REFUSED file (position cursor) "'=' does not exist here: a key is bound with ':'")
-          (skip-line! cursor))
+          (skip-entry! cursor "}"))
          ((and (key-stop? c) (not (memv c '(#\, #\} #\] #\#))))
           (let* ((rest    (substring (cursor-text cursor) key-col))
                  (cut     (string-index rest (string->char-set ":{=")))
@@ -403,11 +434,11 @@ faults recover at the next line."
             (fault! fault-box 'SYNTAX file (position cursor)
                     (string-append "'" (string c) "' cannot stand in a bare key: a key with it carries quotes: \""
                                    written "\""))
-            (skip-line! cursor)))
+            (skip-entry! cursor "}")))
          (else
           (fault! fault-box 'SYNTAX file (position cursor)
                   (string-append "expected ':' or '{' after key '" key "'"))
-          (skip-line! cursor))))))))
+          (skip-entry! cursor "}"))))))))
 
 (define (entry-path cursor b key key-position quoted? file fault-box scope)
   "RETURN: unspecified. The member the key states read into 'b' -- A DOT IN
@@ -417,13 +448,13 @@ key, dots and all."
     (if (member "" path)
         (begin (fault! fault-box 'SYNTAX file key-position
                        (string-append "'" key "' is no path: a name is missing beside a dot"))
-               (skip-line! cursor))
+               (skip-entry! cursor "}"))
         (let walk ((b b) (path path) (scope scope))
           (if (pair? (cdr path))
               (let ((child (member-object b (car path) quoted? key key-position file fault-box)))
                 (if child
                     (walk child (cdr path) (cons child scope))
-                    (skip-line! cursor)))
+                    (skip-entry! cursor "}")))
               (final-member cursor b (car path) key key-position quoted? file fault-box scope))))))
 
 (define (final-member cursor b name key key-position quoted? file fault-box scope)
@@ -516,7 +547,7 @@ recorded). 'in-list?' makes an empty value a fault rather than null."
       (fault! fault-box 'REFUSED file start
               (string-append "substitutions '${...}' do not exist here: a specification "
                              "refers to nothing outside its file"))
-      (skip-line! cursor)
+      (skip-entry! cursor "}]")
       #f)
      (else (parse-bare cursor start file fault-box in-list?)))))
 
@@ -659,7 +690,7 @@ value holds (fault recorded)."
      (cond
       ((string-prefix? "${" raw)
        (fault! fault-box 'REFUSED file (position cursor) "substitutions '${...}' do not exist here")
-       (skip-line! cursor)
+       (skip-entry! cursor "}]")
        #f)
       (else
        (let ((raw (let ((i (string-contains raw "//"))) (if i (substring raw 0 i) raw))))

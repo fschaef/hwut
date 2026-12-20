@@ -218,6 +218,15 @@ fn test_faults() {
                 "}\n",
                 "c {\n",
                 "    d: 3\n"));
+    run("a fault inside an object on one line: one fault each",
+        concat!("a { c++: 1 }\n",
+                "b { c = 1 }\n",
+                "d { e: 1 f: 2 }\n",
+                "g { h: ${x} }\n",
+                "i { j { k: 1 x } }\n",
+                "l: [1, ${y}, 2]\n",
+                "m: 1 }\n",
+                "n: 2\n"));
 }
 
 fn test_unclosed() {

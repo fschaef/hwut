@@ -250,6 +250,15 @@ architecture test of test_hwut_hocon is
             "}" & LF &
             "c {" & LF &
             "    d: 3" & LF);
+        run("a fault inside an object on one line: one fault each",
+            "a { c++: 1 }" & LF &
+            "b { c = 1 }" & LF &
+            "d { e: 1 f: 2 }" & LF &
+            "g { h: ${x} }" & LF &
+            "i { j { k: 1 x } }" & LF &
+            "l: [1, ${y}, 2]" & LF &
+            "m: 1 }" & LF &
+            "n: 2" & LF);
     end procedure;
 
     procedure run_unclosed is
