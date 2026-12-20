@@ -1,16 +1,16 @@
 -- @hwut {
---     title      = "DeterministicStream RNG and SelectionMarker spread"
---     build      { framework = "make", target = "%.exe" }
+--     title:      "DeterministicStream RNG and SelectionMarker spread"
+--     build      { framework: "make", target: "%.exe" }
 --     choices {
---         gauss      { features = ["test_writing_support.haskell.random"] }
---         primitives { features = ["test_writing_support.haskell.random"] }
---         ranges     { features = ["test_writing_support.haskell.random"] }
---         sample     { features = ["test_writing_support.haskell.random"] }
---         seed_sweep { features = ["test_writing_support.haskell.random"] }
---         select     { features = ["test_writing_support.haskell.random"] }
---         unchosen   { features = ["test_writing_support.haskell.random"] }
+--         gauss      { features: ["test_writing_support.haskell.random"] }
+--         primitives { features: ["test_writing_support.haskell.random"] }
+--         ranges     { features: ["test_writing_support.haskell.random"] }
+--         sample     { features: ["test_writing_support.haskell.random"] }
+--         seed_sweep { features: ["test_writing_support.haskell.random"] }
+--         select     { features: ["test_writing_support.haskell.random"] }
+--         unchosen   { features: ["test_writing_support.haskell.random"] }
 --     }
---     interactive = true
+--     interactive: true
 -- }
 --
 -- SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

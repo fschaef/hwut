@@ -2,18 +2,18 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.config.ignore: the answer to the wallflower NOTE."
+#     title:      "hwut.config.ignore: the answer to the wallflower NOTE."
 #     choices {
-#         paths       { features = ["services.lib.config.ignore_named_paths"] }
-#         wishlist    { features = ["services.lib.config.ignore_from_wishlist"] }
-#         wallflowers { features = ["services.lib.config.settle_wallflowers"] }
-#         reported    { features = ["services.lib.config.report_feeds_ignore"] }
-#         refused     { features = ["services.lib.config.ignore_refusals"] }
-#         refused_too { features = ["services.lib.config.refused_file_is_wallflower"] }
-#         no_default  { features = ["services.lib.config.settle_wallflowers"] }
-#         anchored    { features = ["services.lib.config.settle_wallflowers"] }
-#         selection   { features = ["services.lib.config.settle_wallflowers"] }
-#         pype_named  { features = ["services.lib.config.settle_wallflowers"] }
+#         paths       { features: ["services.lib.config.ignore_named_paths"] }
+#         wishlist    { features: ["services.lib.config.ignore_from_wishlist"] }
+#         wallflowers { features: ["services.lib.config.settle_wallflowers"] }
+#         reported    { features: ["services.lib.config.report_feeds_ignore"] }
+#         refused     { features: ["services.lib.config.ignore_refusals"] }
+#         refused_too { features: ["services.lib.config.refused_file_is_wallflower"] }
+#         no_default  { features: ["services.lib.config.settle_wallflowers"] }
+#         anchored    { features: ["services.lib.config.settle_wallflowers"] }
+#         selection   { features: ["services.lib.config.settle_wallflowers"] }
+#         pype_named  { features: ["services.lib.config.settle_wallflowers"] }
 #     }
 # }
 #
@@ -87,7 +87,7 @@ face() {                # <args...> -- status, stdout, stderr
 fixture() {             # two test directories, one test and two helpers each
     for where in a b; do
         mkdir -p "$where/TEST/GOOD"
-        printf '#!/bin/bash\n# @hwut { title = "T" }\necho x\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "T" }\necho x\necho "<hwut-end>"\n' \
             > "$where/TEST/test-x.sh"
         chmod +x "$where/TEST/test-x.sh"
         printf 'x\n<hwut-end>\n' > "$where/TEST/GOOD/test-x.sh.txt"
@@ -182,7 +182,7 @@ no_default)
 anchored)
     fixture
     for where in a b; do echo d > "$where/TEST/data.csv"; done
-    printf 'hwut {\n    ignore = ["*.log", "b/TEST/data.csv"]\n}\n' \
+    printf 'hwut {\n    ignore: ["*.log", "b/TEST/data.csv"]\n}\n' \
         | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
     $RUN --plain > run.txt 2>&1
     echo "--- a/TEST's list: 'bench.log' ignored by name, 'data.csv' not"
@@ -211,7 +211,7 @@ selection)
     ;;
 pype_named)
     mkdir -p a/TEST/GOOD lib
-    printf '#!/bin/bash\n# @hwut {\n#     title = "T"\n#     choices { one { pype = "sys.pypes" }\n#               two { pype = "python3 -I pype.py --pype-dir ../../lib solo.pype" } }\n# }\necho x\n' \
+    printf '#!/bin/bash\n# @hwut {\n#     title: "T"\n#     choices { one { pype: "sys.pypes" }\n#               two { pype: "python3 -I pype.py --pype-dir ../../lib solo.pype" } }\n# }\necho x\n' \
         > a/TEST/test-x.sh
     chmod +x a/TEST/test-x.sh
     printf -- '--> one.pype\none.pype --> two.pype   # a system of two\n' > a/TEST/sys.pypes

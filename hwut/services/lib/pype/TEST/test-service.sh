@@ -2,11 +2,11 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The pype service called as a shell citizen -- its natural habitat."
+#     title:      "The pype service called as a shell citizen -- its natural habitat."
 #     choices {
-#         absent_script { features = ["test_writing_support.hwut_pype.pype_exit_status"] }
-#         exit_code     { features = ["test_writing_support.hwut_pype.pype_exit_status", "test_writing_support.hwut_pype.script_faults_located"] }
-#         filter        { features = ["test_writing_support.hwut_pype.pipe_filter", "test_writing_support.hwut_pype.file_boundaries"] }
+#         absent_script { features: ["test_writing_support.hwut_pype.pype_exit_status"] }
+#         exit_code     { features: ["test_writing_support.hwut_pype.pype_exit_status", "test_writing_support.hwut_pype.script_faults_located"] }
+#         filter        { features: ["test_writing_support.hwut_pype.pipe_filter", "test_writing_support.hwut_pype.file_boundaries"] }
 #     }
 #     #  THE PLATFORM'S WORDS ARE NOT PYPE'S. After 'pype: ' the line
 #     #  is the operating system's and Python's: the errno number, the
@@ -16,7 +16,7 @@
 #     #  here, '\' on DOS). The pattern tolerates all of it and
 #     #  requires only what IS pype's: it spoke on stderr, with its
 #     #  prefix, and the offending file's NAME appears.
-#     tolerance { eq_pattern = ["SUCCESS.*",
+#     tolerance { eq_pattern: ["SUCCESS.*",
 #                               "stderr   : pype: .*no-such\\.pype.*"] }
 # }
 #

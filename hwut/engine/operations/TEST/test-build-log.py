@@ -2,13 +2,13 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "A failed build says what the compiler said: the hint, the log, play"
+#     title:    "A failed build says what the compiler said: the hint, the log, play"
 #     choices {
-#         run  { features = ["engine.operations.build_log"] }
-#         play { features = ["engine.operations.build_log"] }
-#         ok   { features = ["engine.operations.build_log"] }
+#         run  { features: ["engine.operations.build_log"] }
+#         play { features: ["engine.operations.build_log"] }
+#         ok   { features: ["engine.operations.build_log"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: operations RATIONALE O-38 (B-49, 2026-12-12). A C test built by
@@ -36,8 +36,8 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-SOURCE = ('/* @hwut { title = "t" choices = [ "add" ] build { framework = '
-          '"make" target = "test-list.exe" } } */\n#include <stdio.h>\n'
+SOURCE = ('/* @hwut { title: "t", choices: [ "add" ], build { framework: '
+          '"make", target: "test-list.exe" } } */\n#include <stdio.h>\n'
           'struct item { int node; };\n'
           'int main(int c, char** v) { struct item b; b.%s = 1; '
           'printf("x\\n<hwut-end>\\n"); return 0; }\n')

@@ -7,10 +7,10 @@ choice 'dup':
     (nothing stated)
 choice 'ok':
     (nothing stated)
-FAULT f.py:3:15: TYPE: the 'output' name '../../outside.log' carries '/': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
-FAULT f.py:4:22: TYPE: choice 'a/b' carries '/': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
-FAULT f.py:4:29: TYPE: choice 'z/../../../escape' carries '/': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
-FAULT f.py:4:50: TYPE: choice 'w\x' carries '\': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
-FAULT f.py:4:58: TYPE: choice '.hidden' starts with '.': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
-FAULT f.py:4:76: TYPE: choice 'dup' stands twice
+FAULT f.py:3:14: TYPE: the 'output' name '../../outside.log' carries '/': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
+FAULT f.py:4:21: TYPE: choice 'a/b' carries '/': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
+FAULT f.py:4:28: TYPE: choice 'z/../../../escape' carries '/': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
+FAULT f.py:4:49: TYPE: choice 'w\x' carries '\': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
+FAULT f.py:4:57: TYPE: choice '.hidden' starts with '.': it becomes part of a file name in the test directory => no '/', '\' or NUL, and not '.' first
+FAULT f.py:4:75: TYPE: choice 'dup' stands twice
 <hwut-end>

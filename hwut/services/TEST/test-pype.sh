@@ -2,15 +2,15 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The pype service face: the filter behind one door."
-#     features   = ["services.pype.filter"]
+#     title:      "The pype service face: the filter behind one door."
+#     features:   ["services.pype.filter"]
 #     choices {
-#         help    { features = ["services.face.help_page"] }
+#         help    { features: ["services.face.help_page"] }
 #         filter  { }
-#         shebang { features = ["services.pype.shebang"] }
-#         refused { features = ["services.pype.door", "services.face.refusal_by_name"] }
-#         fault   { features = ["services.pype.door"] }
-#         exit    { features = ["services.pype.exit_passes"] }
+#         shebang { features: ["services.pype.shebang"] }
+#         refused { features: ["services.pype.door", "services.face.refusal_by_name"] }
+#         fault   { features: ["services.pype.door"] }
+#         exit    { features: ["services.pype.exit_passes"] }
 #     }
 # }
 #

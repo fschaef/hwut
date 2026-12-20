@@ -1,20 +1,20 @@
 // @hwut {
-//     title      = "A terminal's screen read by a test: libvterm through DPI-C."
-//     requires   = ["libvterm"]
-//     build      { framework = "make", target = "%.exe"
-//                  caps { platform { linux { memory_mb = 2048 } } } }
+//     title:      "A terminal's screen read by a test: libvterm through DPI-C."
+//     requires:   ["libvterm"]
+//     build      { framework: "make", target: "%.exe"
+//                  caps { platform { linux { memory_mb: 2048 } } } }
 //     choices {
-//         attributes { features = ["test_writing_support.verilog.vterm"] }
-//         colours    { features = ["test_writing_support.verilog.vterm"] }
-//         events     { features = ["test_writing_support.verilog.vterm"] }
-//         keys       { features = ["test_writing_support.verilog.vterm"] }
-//         missing    { features = ["test_writing_support.verilog.vterm"] }
-//         regions    { features = ["test_writing_support.verilog.vterm"] }
-//         screen     { features = ["test_writing_support.verilog.vterm"] }
-//         text       { features = ["test_writing_support.verilog.vterm"] }
-//         unnoticed  { features = ["test_writing_support.verilog.vterm"] }
+//         attributes { features: ["test_writing_support.verilog.vterm"] }
+//         colours    { features: ["test_writing_support.verilog.vterm"] }
+//         events     { features: ["test_writing_support.verilog.vterm"] }
+//         keys       { features: ["test_writing_support.verilog.vterm"] }
+//         missing    { features: ["test_writing_support.verilog.vterm"] }
+//         regions    { features: ["test_writing_support.verilog.vterm"] }
+//         screen     { features: ["test_writing_support.verilog.vterm"] }
+//         text       { features: ["test_writing_support.verilog.vterm"] }
+//         unnoticed  { features: ["test_writing_support.verilog.vterm"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -1,11 +1,11 @@
 /* @hwut {
- *     title      = "space_iterator: every combination of a parameter basis"
- *     build      { framework = "make", target = "%.exe" }
+ *     title:      "space_iterator: every combination of a parameter basis"
+ *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         product { features = ["test_writing_support.java.space"] }
- *         edges   { features = ["test_writing_support.java.space"] }
+ *         product { features: ["test_writing_support.java.space"] }
+ *         edges   { features: ["test_writing_support.java.space"] }
  *     }
- *     interactive = true
+ *     interactive: true
  * }
  *
  * SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

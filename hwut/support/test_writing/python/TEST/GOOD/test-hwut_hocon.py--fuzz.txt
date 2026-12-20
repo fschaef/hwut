@@ -1,7 +1,7 @@
 
 --- 3000 mutated headers ---
-    clean        613
-    with faults  2387
+    clean        729
+    with faults  2271
     hang         0
     exception    0
 <hwut-end>

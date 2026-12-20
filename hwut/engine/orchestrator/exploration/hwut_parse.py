@@ -25,6 +25,7 @@ from .          import finder
 from .          import reader
 from .explorer  import explore
 from .printer   import app_text, value_text
+from ....auxiliary.hwut_hocon import key_text
 
 
 def text_of_file(directory, name, no_default_f=False,
@@ -113,7 +114,7 @@ def text_of_directory(directory,
     if stated:
         #  IN THE SPECIFICATION LANGUAGE, as every application below it
         #  (X-PRINTED): each line pastes into a configuration section.
-        text_list.append("%s {" % finder.CONF_NAME)
+        text_list.append("%s {" % key_text(finder.CONF_NAME))
         for name, value in stated:
             text_list.extend(_directory_line_list(name, value))
         text_list.append("}")
@@ -135,17 +136,17 @@ def text_of_directory(directory,
 def _directory_line_list(name, value):
     """
     RETURN: list[str], a directory key as 'hwut.conf' writes it, indented
-            one level: 'name = value', and 'dependency' as its scope of
+            one level: 'name: value', and 'dependency' as its scope of
             quoted targets. A target prints as it is written ('test-a.py
             one'), values through the one printer of values.
     """
     if isinstance(value, dict):
         line_list = ["    %s {" % name]
         for target, needed in sorted(value.items(), key=str):
-            line_list.append("        %s = %s"
+            line_list.append("        %s: %s"
                              % (value_text(str(target)),
                                 value_text([str(x) for x in needed])))
         return line_list + ["    }"]
     if isinstance(value, tuple):
         value = [str(item) for item in value]
-    return ["    %s = %s" % (name, value_text(value))]
+    return ["    %s: %s" % (name, value_text(value))]

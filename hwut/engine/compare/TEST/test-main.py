@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Line Comparison"
+#     title:      "Line Comparison"
 #     choices {
-#         associate   { features = ["engine.compare.association_for_display"] }
-#         associate-2 { features = ["engine.compare.association_for_display"] }
-#         associate-3 { features = ["engine.compare.association_for_display"] }
-#         compare     { features = ["engine.compare.line_by_line_in_order", "engine.compare.comments_and_blanks_insignificant"] }
-#         compare-2   { features = ["engine.compare.line_by_line_in_order", "engine.compare.region_framing_must_match"] }
-#         compare-3   { features = ["engine.compare.comments_and_blanks_insignificant"] }
-#         numbers     { features = ["engine.compare.numbers_within_ratio", "engine.compare.number_always_number"] }
+#         associate   { features: ["engine.compare.association_for_display"] }
+#         associate-2 { features: ["engine.compare.association_for_display"] }
+#         associate-3 { features: ["engine.compare.association_for_display"] }
+#         compare     { features: ["engine.compare.line_by_line_in_order", "engine.compare.comments_and_blanks_insignificant"] }
+#         compare-2   { features: ["engine.compare.line_by_line_in_order", "engine.compare.region_framing_must_match"] }
+#         compare-3   { features: ["engine.compare.comments_and_blanks_insignificant"] }
+#         numbers     { features: ["engine.compare.numbers_within_ratio", "engine.compare.number_always_number"] }
 #     }
 # }
 #

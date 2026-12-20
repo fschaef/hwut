@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The one test for an 'unaccepted' region (B-26)"
+#     title:      "The one test for an 'unaccepted' region (B-26)"
 #     choices {
-#         lines  { features = ["engine.bookkeeper.unaccepted_region"] }
-#         booked { features = ["engine.bookkeeper.unaccepted_region"] }
+#         lines  { features: ["engine.bookkeeper.unaccepted_region"] }
+#         booked { features: ["engine.bookkeeper.unaccepted_region"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -40,7 +40,7 @@ from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 ROOT_CONF = "hwut {\n}\n"
 SCRIPT = ('#! /usr/bin/env python3\n'
-          '# @hwut { title = "%s" }\n'
+          '# @hwut { title: "%s" }\n'
           'print("""%s""")\n')
 
 

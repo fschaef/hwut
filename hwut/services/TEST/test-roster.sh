@@ -2,18 +2,18 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "test management: the roster, 'HWUT_ROOT/', and what sanitize says of moves"
-#     features   = ["services.roster.records_directories"]
+#     title:      "test management: the roster, 'HWUT_ROOT/', and what sanitize says of moves"
+#     features:   ["services.roster.records_directories"]
 #     choices {
-#         roster       { features = ["services.roster.records_directories", "services.record_directory"] }
-#         gone         { features = ["services.roster.gone_fails"] }
-#         scope        { features = ["services.roster.scope"] }
-#         directories  { features = ["services.sanitize.directories"] }
-#         empty-dir    { features = ["services.sanitize.orphans_empty_directory"] }
-#         rename-noted { features = ["services.sanitize.rename_noted"] }
-#         rubbish-last { features = ["services.sanitize.rubbish_last"] }
-#         pending-move { features = ["services.run.pending_move_noted"] }
-#         old-place    { features = ["services.old_place_refused", "services.renovate.root_files"] }
+#         roster       { features: ["services.roster.records_directories", "services.record_directory"] }
+#         gone         { features: ["services.roster.gone_fails"] }
+#         scope        { features: ["services.roster.scope"] }
+#         directories  { features: ["services.sanitize.directories"] }
+#         empty-dir    { features: ["services.sanitize.orphans_empty_directory"] }
+#         rename-noted { features: ["services.sanitize.rename_noted"] }
+#         rubbish-last { features: ["services.sanitize.rubbish_last"] }
+#         pending-move { features: ["services.run.pending_move_noted"] }
+#         old-place    { features: ["services.old_place_refused", "services.renovate.root_files"] }
 #     }
 # }
 #
@@ -60,7 +60,7 @@ app() {                   #  <path> <choice>...: a test printing its choice
     mkdir -p "$(dirname "$path")"
     {   echo '#! /bin/bash'
         echo '# @hwut {'
-        echo "#     title = \"$(basename "$path")\""
+        echo "#     title: \"$(basename "$path")\""
         echo '#     choices {'
         for c in "$@"; do echo "#         $c { }"; done
         echo '#     }'

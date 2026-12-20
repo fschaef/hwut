@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Line Sequence"
+#     title:      "Line Sequence"
 #     choices {
-#         info  { features = ["engine.compare.engine.line_sequence_association"] }
-#         judge { features = ["engine.compare.engine.line_sequence_verdict"] }
+#         info  { features: ["engine.compare.engine.line_sequence_association"] }
+#         judge { features: ["engine.compare.engine.line_sequence_verdict"] }
 #     }
 # }
 #

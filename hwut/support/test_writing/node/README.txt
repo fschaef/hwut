@@ -30,8 +30,8 @@ A node test is run by 'node' as it stands -- the 'javascript' interpreter of
 its OWN file, so it runs from any working directory:
 
     // @hwut {
-    //     choices = ["plain", "tricky"]
-    //     interactive = true
+    //     choices: ["plain", "tricky"]
+    //     interactive: true
     // }
     'use strict';
     const path = require('path');

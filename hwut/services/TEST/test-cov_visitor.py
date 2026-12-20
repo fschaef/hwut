@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The converters are visitors: every measure accounted for, no name outside the vocabulary"
-#     features   = ["services.cov.measures_accounted"]
-#     choices    = ["accounted", "vocabulary", "walk", "markers"]
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     title:      "The converters are visitors: every measure accounted for, no name outside the vocabulary"
+#     features:   ["services.cov.measures_accounted"]
+#     choices:    ["accounted", "vocabulary", "walk", "markers"]
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

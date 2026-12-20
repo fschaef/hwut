@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.renovate: carry hwut 1.0's words into VUT 2.0's (B-7, initial)"
-#     features   = ["services.renovate.report", "services.renovate.apply", "services.renovate.keeps_stated", "services.renovate.slash"]
-#     choices    = ["apply", "clean", "kept", "report", "slash"]
+#     title:      "hwut.renovate: carry hwut 1.0's words into VUT 2.0's (B-7, initial)"
+#     features:   ["services.renovate.report", "services.renovate.apply", "services.renovate.keeps_stated", "services.renovate.slash"]
+#     choices:    ["apply", "clean", "kept", "report", "slash"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -43,10 +43,10 @@ fixture() {
     mkdir -p suite/TEST
     printf 'The Old Suite\n-------------\ncoverage run --omit x\n--not helper*.py\n--not *.bak\n' \
         > suite/TEST/hwut-info.dat
-    printf '#!/bin/bash\n# @hwut { title = "A"  numeric = 0.01  whitespace_eqv = yes }\necho a\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "A", numeric: 0.01, whitespace_eqv: true }\necho a\necho "<hwut-end>"\n' \
         > suite/TEST/test-a.sh
     chmod +x suite/TEST/test-a.sh
-    printf 'hwut {\n    on_entry = "true"\n    slash_eqv = false\n}\n' > suite/TEST/hwut.conf
+    printf 'hwut {\n    on_entry: "true"\n    slash_eqv: false\n}\n' > suite/TEST/hwut.conf
 }
 show() { echo "--- $1"; sed 's/^/    /' < "$1"; }
 
@@ -70,22 +70,22 @@ apply)
     ;;
 kept)
     fixture
-    printf 'hwut {\n    title = "Already Titled"\n    ignore = ["own.py"]\n}\n' > suite/TEST/hwut.conf
+    printf 'hwut {\n    title: "Already Titled"\n    ignore: ["own.py"]\n}\n' > suite/TEST/hwut.conf
     $FACE; echo "STATUS: $?"
     ;;
 clean)
     mkdir -p suite/TEST
-    printf '#!/bin/bash\n# @hwut { title = "A" }\necho a\necho "<hwut-end>"\n' > suite/TEST/test-a.sh
+    printf '#!/bin/bash\n# @hwut { title: "A" }\necho a\necho "<hwut-end>"\n' > suite/TEST/test-a.sh
     chmod +x suite/TEST/test-a.sh
     $FACE; echo "STATUS: $?"
     ;;
 slash)
     mkdir -p suite/TEST
-    printf '#!/bin/bash\n# @hwut { title = "O"  slash_eqv = yes }\necho o\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "O", slash_eqv: true }\necho o\necho "<hwut-end>"\n' \
         > suite/TEST/test-old.sh
-    printf '#!/bin/bash\n# @hwut {\n#     title = "N"\n#     tolerance {\n#         eq_pattern = ["id=[0-9]+"]\n#         slash      = true\n#     }\n#     choices { one { tolerance { slash = no } } }\n# }\necho n\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut {\n#     title: "N"\n#     tolerance {\n#         eq_pattern: ["id=[0-9]+"]\n#         slash:      true\n#     }\n#     choices { one { tolerance { slash: false } } }\n# }\necho n\necho "<hwut-end>"\n' \
         > suite/TEST/test-new.sh
-    printf 'hwut {\n    app_defaults {\n        tolerance { numeric_ratio = 0.1  slash = false }\n    }\n}\n' \
+    printf 'hwut {\n    app_defaults {\n        tolerance { numeric_ratio: 0.1, slash: false }\n    }\n}\n' \
         > suite/TEST/hwut.conf
     chmod +x suite/TEST/test-old.sh suite/TEST/test-new.sh
     $FACE; echo "STATUS: $?"
@@ -95,7 +95,7 @@ slash)
     echo "--- the exploration reads them:"
     ( cd suite/TEST && for f in test-old.sh test-new.sh; do
           python3 -m hwut.services.lib.config.show $f 2>&1 \
-            | grep -E "^test-|eq_pattern|numeric_ratio|FAULT|slash" | sed 's/^/    /'
+            | grep -E "^\"?test-|eq_pattern|numeric_ratio|FAULT|slash" | sed 's/^/    /'
       done )
     ;;
 *)  echo "no such choice: $1"; exit 1 ;;

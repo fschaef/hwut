@@ -32,9 +32,9 @@ DESCRIPTION
                                              these moves: run it again
                                              after '--apply' for the rest.
 
-           hwut-info.dat, line 1          -> 'title = "..."' in hwut.conf
+           hwut-info.dat, line 1          -> 'title: "..."' in hwut.conf
                                              (X-INFO-DAT)
-           hwut-info.dat, '--not <glob>'  -> 'ignore = [...]' in hwut.conf
+           hwut-info.dat, '--not <glob>'  -> 'ignore: [...]' in hwut.conf
                                              (disc-6 residue, R-73)
            in a header or hwut.conf:
                numeric        = <ratio>   -> tolerance { numeric_ratio }
@@ -351,7 +351,7 @@ def plan_of(directory):
             else:
                 plan.change_list.append(_Step(
                     "hwut.conf: title = %r  (from %s)" % (title, RELIC_NAME),
-                    lambda p=conf_path, t=title: _conf_add(p, "title = %s"
+                    lambda p=conf_path, t=title: _conf_add(p, "title: %s"
                                                            % _quoted(t))))
         if ignore_list:
             if _conf_states(conf_text, "ignore"):
@@ -360,10 +360,10 @@ def plan_of(directory):
                                       "are ignored")
             else:
                 plan.change_list.append(_Step(
-                    "hwut.conf: ignore = [%s]  (from %s '--not')"
+                    "hwut.conf: ignore: [%s]  (from %s '--not')"
                     % (", ".join(_quoted(g) for g in ignore_list), RELIC_NAME),
                     lambda p=conf_path, gs=ignore_list: _conf_add(
-                        p, "ignore = [%s]" % ", ".join(_quoted(g) for g in gs))))
+                        p, "ignore: [%s]" % ", ".join(_quoted(g) for g in gs))))
         for line in unknown_list:
             plan.note_list.append("unknown in %s, left to you: %r"
                                   % (RELIC_NAME, line))
@@ -480,13 +480,13 @@ def _caps_said(text, conf_f, platform):
     part_list = []
     for scope in _caps_scopes(text, conf_f):
         pair_list = amend.scope_pair_list(text, container, scope)
-        general   = ["%s = %s" % (k, v) for k, v in pair_list
+        general   = ["%s: %s" % (k, v) for k, v in pair_list
                      if k != "platform"]
         target    = CAPS_PLATFORM if scope.key == "script_caps" \
                     else (platform or "<platform>")
         part_list.append("%s { %s } -> %s { platform { %s { %s } } }"
-                         % (scope.key, "  ".join(general), scope.key,
-                            target, "  ".join(general)))
+                         % (scope.key, ", ".join(general), scope.key,
+                            target, ", ".join(general)))
     return "; ".join(part_list)
 
 
@@ -508,8 +508,8 @@ def _caps_renovated(text, conf_f, platform):
         own_key   = {k for k, _ in own}
         block_db[target] = own + [(k, v) for k, v in general
                                   if k not in own_key]
-        body = "  ".join("%s { %s }" % (name, "  ".join(
-                             "%s = %s" % pair for pair in pairs))
+        body = ", ".join("%s { %s }" % (name, ", ".join(
+                             "%s: %s" % pair for pair in pairs))
                          for name, pairs in block_db.items())
         text = text[:scope.i_key] \
                + "%s { platform { %s } }" % (scope.key, body) \
@@ -573,13 +573,13 @@ def caps_platform_moved(text, conf_f, old, new):
         own       = block_db.get(new, [])
         own_key   = {k for k, _ in own}
         block_db[new] = own + [(k, v) for k, v in moved if k not in own_key]
-        general   = ["%s = %s" % (k, v) for k, v in pair_list
+        general   = ["%s: %s" % (k, v) for k, v in pair_list
                      if k != "platform"]
-        body = "  ".join("%s { %s }" % (name, "  ".join(
-                             "%s = %s" % pair for pair in pairs))
+        body = ", ".join("%s { %s }" % (name, ", ".join(
+                             "%s: %s" % pair for pair in pairs))
                          for name, pairs in block_db.items())
         text = text[:scope.i_key] \
-               + "%s { %s }" % (scope.key, "  ".join(
+               + "%s { %s }" % (scope.key, ", ".join(
                      general + ["platform { %s }" % body])) \
                + text[scope.i_end:]
     return text
@@ -587,7 +587,7 @@ def caps_platform_moved(text, conf_f, old, new):
 
 def _platform_blocks(value):
     """RETURN: dict, platform name -> [(key, value text)], the blocks of a
-               'platform' region's value text '{ board { a = 1 } }'."""
+               'platform' region's value text '{ board { a: 1 } }'."""
     inner = "hwut " + value
     container = amend.conf_container(inner)
     result = {}
@@ -702,14 +702,14 @@ def _tolerance_said(text, conf_f):
                     if pair is not None]
         home = "app_defaults { tolerance { %s } }" if conf_f else "tolerance { %s }"
         part_list.append("%s -> %s" % (
-            ", ".join("%s = %s" % pair for pair in old_pair_list),
-            home % ", ".join("%s = %s" % pair for pair in new_list)
+            ", ".join("%s: %s" % pair for pair in old_pair_list),
+            home % ", ".join("%s: %s" % pair for pair in new_list)
             if new_list else "nothing: '/' and '\\' differ unless a pattern "
                              "says otherwise"))
     for scope in _slash_scopes(text, container):
         pair_list = amend.scope_pair_list(text, container, scope)
         value = [v for k, v in pair_list if k == "slash"][-1]
-        part_list.append("tolerance { slash = %s } -> %s" % (
+        part_list.append("tolerance { slash: %s } -> %s" % (
             value, "eq_pattern gains %s" % SLASH_PATTERN if _true_f(value)
                    else "removed"))
     return "; ".join(part_list)
@@ -770,7 +770,7 @@ def _write(path, text):
 def _conf_states(conf_text, key):
     """RETURN: bool, True where 'hwut.conf' states 'key' at its root."""
     if conf_text is None: return False
-    return re.search(r"^\s*%s\s*=" % re.escape(key), conf_text, re.M) is not None
+    return re.search(r"^\s*%s\s*[=:]" % re.escape(key), conf_text, re.M) is not None
 
 
 def _conf_add(path, line):

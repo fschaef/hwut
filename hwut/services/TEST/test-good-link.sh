@@ -2,16 +2,16 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "Linked nominals: a '.link' in GOOD/ holds a case against another case's '.txt' (bookkeeper B-32, services E-209)"
+#     title:    "Linked nominals: a '.link' in GOOD/ holds a case against another case's '.txt' (bookkeeper B-32, services E-209)"
 #     choices {
-#         read-through { features = ["services.good.link_read"] }
-#         writers      { features = ["services.good.link_writers"] }
-#         faces        { features = ["services.good.link_faces"] }
-#         isolate      { features = ["services.good.link_isolate"] }
-#         remove       { features = ["services.good.link_remove"] }
-#         move         { features = ["services.good.link_move"] }
-#         sanitize     { features = ["services.good.link_sanitize"] }
-#         inward       { features = ["services.good.link_inward"] }
+#         read-through { features: ["services.good.link_read"] }
+#         writers      { features: ["services.good.link_writers"] }
+#         faces        { features: ["services.good.link_faces"] }
+#         isolate      { features: ["services.good.link_isolate"] }
+#         remove       { features: ["services.good.link_remove"] }
+#         move         { features: ["services.good.link_move"] }
+#         sanitize     { features: ["services.good.link_sanitize"] }
+#         inward       { features: ["services.good.link_inward"] }
 #     }
 # }
 #
@@ -62,7 +62,7 @@ unset NO_COLOR CI COLUMNS
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
-CONF='hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n'
+CONF='hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n'
 mkdir -p HWUT_ROOT
 printf "$CONF" | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 shown() {
@@ -71,7 +71,7 @@ shown() {
 }
 app() {                 # <dir> [word]: 'test-a.sh' in <dir>/TEST, x and y
     mkdir -p "$1/TEST"
-    { echo '#! /bin/bash'; echo '# @hwut { choices = ["x", "y"] }'
+    { echo '#! /bin/bash'; echo '# @hwut { choices: ["x", "y"] }'
       echo "echo \"${2:-hello} \$1\""; echo 'echo "<hwut-end>"'; } > "$1/TEST/test-a.sh"
     chmod +x "$1/TEST/test-a.sh"
 }

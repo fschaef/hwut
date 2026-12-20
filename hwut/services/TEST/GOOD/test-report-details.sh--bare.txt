@@ -9,14 +9,14 @@ REACTION  exit code : 0   stderr : 0 bytes
               status report: run and accepted -- both records stand (stdout)
               provision:     current (A.2) the recording is current
               files:
-                demo.py                                      77 bytes  (source)
+                demo.py                                      75 bytes  (source)
                 GOOD/demo.py--basic.txt                      11 bytes  (good stdout)
                 OUT/demo.py--basic.txt                       11 bytes  (out stdout)
               coverage: none recorded
               cadence: none recorded
               
               ==[ SOURCE: demo.py ]===========================================================
-              # @hwut { title = "Demo"  choices = ["basic"] }
+              # @hwut { title: "Demo", choices: ["basic"] }
               print("alpha")
               print("beta")
               

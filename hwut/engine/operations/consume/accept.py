@@ -183,7 +183,7 @@ class Accept:
         """
         RETURN: E_TestRunResult.UNEXPECTED_STDERR where the run wrote
                 on stderr and the test does not declare it ignored
-                ('tolerance { stderr_ignored = true }');
+                ('tolerance { stderr_ignored: true }');
                 E_TestRunResult.OK otherwise.
 
         AN UNTOLERATED STDERR REFUSES THE ACCEPTANCE (services E-136),

@@ -1,14 +1,14 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title   = "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
-#     pype    = "build.pypes"
-#     same    = true
-#     choices = ["serial", "parallel"]
-#     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+#     title:   "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
+#     pype:    "build.pypes"
+#     same:    true
+#     choices: ["serial", "parallel"]
+#     features: ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
 #                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
 #                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
-#     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
+#     tolerance { constraints: ["compile < 5 s", "breaches == 0"] }
 # }
 #
 #______________________________________________________________________________
@@ -23,7 +23,7 @@
 # REPORTS the build as it happens, as 'make -w' would; the header's 'pype =
 # "build.pypes"' puts a system of two pype scripts between it and the
 # comparison ('normalise.pype' drops a parallel job's tag, 'build.pype'
-# makes the summary -- see their comments). 'same = true': both choices
+# makes the summary -- see their comments). 'same: true': both choices
 # share ONE GOOD, 'GOOD/build.sh.txt'. The laws: the compile times sum to
 # under 5 s, and nothing broke the build's grammar.
 #

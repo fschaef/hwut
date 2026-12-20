@@ -1,19 +1,19 @@
 
 --- --provenance ---
-test-a.py {
-    title = "Tolerances"
+"test-a.py" {
+    title: "Tolerances"
     choices {                                 # app
         two {
             caps {
                 platform {
                     local {
-                        timeout_sec = 30.0    # test-a.py:4
+                        timeout_sec: 30.0     # test-a.py:4
                     }
                 }
             }
             tolerance {
-                numeric_ratio = 0.05          # test-a.py:5
-                whitespace = false            # hwut.conf:3
+                numeric_ratio: 0.05           # test-a.py:5
+                whitespace: false             # hwut.conf:3
             }
         }
     }
@@ -21,20 +21,20 @@ test-a.py {
 
 
 --- --gnu ---
-test-a.py:1:10: test-a.py {
-test-a.py:1:10:     title = "Tolerances"
+test-a.py:1:10: "test-a.py" {
+test-a.py:1:10:     title: "Tolerances"
 test-a.py:1:10:     choices {
 test-a.py:1:10:         two {
 test-a.py:4:33:             caps {
 test-a.py:1:10:                 platform {
 test-a.py:1:10:                     local {
-test-a.py:4:33:                         timeout_sec = 30.0
+test-a.py:4:33:                         timeout_sec: 30.0
 test-a.py:1:10:                     }
 test-a.py:1:10:                 }
 test-a.py:4:33:             }
 test-a.py:5:35:             tolerance {
-test-a.py:5:35:                 numeric_ratio = 0.05
-hwut.conf:3:21:                 whitespace = false
+test-a.py:5:35:                 numeric_ratio: 0.05
+hwut.conf:3:21:                 whitespace: false
 test-a.py:5:35:             }
 test-a.py:1:10:         }
 test-a.py:1:10:     }

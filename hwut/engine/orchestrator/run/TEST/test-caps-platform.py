@@ -1,20 +1,20 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Caps per platform: 'caps { platform { <name> { ... } } }'"
+#     title:      "Caps per platform: 'caps { platform { <name> { ... } } }'"
 #     choices {
-#         root      { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         header    { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         other     { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         nested    { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         show      { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         none      { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         general   { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         unknown   { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         renovate  { features = ["engine.orchestrator.run.caps_per_platform"] }
-#         elsewhere { features = ["engine.orchestrator.run.caps_per_platform"] }
+#         root      { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         header    { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         other     { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         nested    { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         show      { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         none      { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         general   { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         unknown   { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         renovate  { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         elsewhere { features: ["engine.orchestrator.run.caps_per_platform"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: plan/50 PF-5a, ruled 2026-12-09: 'caps' holds a region
@@ -44,7 +44,7 @@
 #         -- NO LIMIT for local: the 2 s test runs to its end, ok;
 #         'hwut.config.show' writes 'none'. MEASURED before (bundle 30):
 #         "'timeout_sec' is bound to nothing", the test refused.
-# general (PF-5c) the header states 'caps { timeout_sec = 5 }': a general
+# general (PF-5c) the header states 'caps { timeout_sec: 5 }': a general
 #         cap outside HWUT_ROOT/setup.conf, refused at its place with the
 #         remedy. MEASURED before (bundle 31): accepted.
 # unknown (PF-5c) setup.conf names a block 'nowhere', which no platform
@@ -68,8 +68,8 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 1\n"
-             "        platform { local { timeout_sec = 10 } } } }\n}\n")
+ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec: 1\n"
+             "        platform { local { timeout_sec: 10 } } } }\n}\n")
 
 
 def tree(header_caps, root_conf=ROOT_CONF):
@@ -82,7 +82,7 @@ def tree(header_caps, root_conf=ROOT_CONF):
         fh.write(root_conf)
     os.makedirs(os.path.join(root, "TEST", "GOOD"))
     with open(os.path.join(root, "TEST", "test-slow.sh"), "w") as fh:
-        fh.write('#!/bin/sh\n# @hwut {\n#   title = "Slow"\n%s# }\n'
+        fh.write('#!/bin/sh\n# @hwut {\n#   title: "Slow"\n%s# }\n'
                  'sleep 2; echo x; echo "<hwut-end>"\n'
                  % ("" if not header_caps else "#   %s\n" % header_caps))
     os.chmod(os.path.join(root, "TEST", "test-slow.sh"), 0o755)
@@ -120,24 +120,24 @@ def face(root, name, *argument_list):
 
 CASE_DB = {
     "root":   None,
-    "header": "caps { platform { local { timeout_sec = 1 } } }",
-    "other":  "caps { platform { board { timeout_sec = 1 } } }",
-    "nested": "caps { platform { local { platform { x { cpu_sec = 1 } } } } }",
-    "show":   "caps { platform { local { timeout_sec = 5 } } }",
+    "header": "caps { platform { local { timeout_sec: 1 } } }",
+    "other":  "caps { platform { board { timeout_sec: 1 } } }",
+    "nested": "caps { platform { local { platform { x { cpu_sec: 1 } } } } }",
+    "show":   "caps { platform { local { timeout_sec: 5 } } }",
     "none":   None,
-    "general": "caps { timeout_sec = 5 }",
+    "general": "caps { timeout_sec: 5 }",
     "unknown": None,
-    "renovate": "caps { timeout_sec = 5 }",
-    "elsewhere": 'requires = ["farcc"]\n#   caps { timeout_sec = 5 }',
+    "renovate": "caps { timeout_sec: 5 }",
+    "elsewhere": 'requires: ["farcc"]\n#   caps { timeout_sec: 5 }',
 }
-ELSEWHERE_ROOT_CONF = ('hwut {\n    platform = [ { name = "local" }\n'
-                       '                 { name = "far", kind = "board", '
-                       'check = "true",\n'
-                       '                   tools = ["farcc"] } ]\n}\n')
-UNKNOWN_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 10\n"
-                     "        platform { nowhere { timeout_sec = 1 } } } }\n}\n")
-NONE_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec = 1\n"
-                  "        platform { local { timeout_sec = none } } } }\n}\n")
+ELSEWHERE_ROOT_CONF = ('hwut {\n    platform: [ { name: "local" }\n'
+                       '                 { name: "far", kind: "board", '
+                       'check: "true",\n'
+                       '                   tools: ["farcc"] } ]\n}\n')
+UNKNOWN_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec: 10\n"
+                     "        platform { nowhere { timeout_sec: 1 } } } }\n}\n")
+NONE_ROOT_CONF = ("hwut {\n    app_defaults { caps { timeout_sec: 1\n"
+                  "        platform { local { timeout_sec: null } } } }\n}\n")
 
 CHOICE = sys.argv[1]
 ROOT = tree(CASE_DB[CHOICE],

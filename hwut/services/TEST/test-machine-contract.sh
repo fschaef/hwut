@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "The machine contract (intend/55): streams, structure, exits, no key"
-#     features = ["services.machine.contract"]
-#     choices  = ["streams", "structure", "words", "query-exit",
+#     title:    "The machine contract (intend/55): streams, structure, exits, no key"
+#     features: ["services.machine.contract"]
+#     choices:  ["streams", "structure", "words", "query-exit",
 #                 "no-terminal", "about", "affected"]
 # }
 #
@@ -66,7 +66,7 @@ fields() {              # python expression over 'd', the JSON on stdin
     python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"
 }
 red_tree() {            # one test, two choices, 'b' failing
-    page test-a.sh 'title = "a" choices = ["a", "b"]' 'a) echo a;; b) cat b.txt;;'
+    page test-a.sh 'title: "a", choices: ["a", "b"]' 'a) echo a;; b) cat b.txt;;'
     echo b > b.txt
     "$BIN/hwut.play" --all test-a.sh > /dev/null 2>&1
     "$BIN/hwut.accept" test-a.sh > /dev/null 2>&1
@@ -105,7 +105,7 @@ case "$1" in
         LINE_N=0 streams hwut.run --plain ;;
     no-terminal)
         red_tree
-        page test-c.sh 'title = "c" choices = ["c"]' 'c) cat b.txt;;'
+        page test-c.sh 'title: "c", choices: ["c"]' 'c) cat b.txt;;'
         "$BIN/hwut.play" test-c.sh > /dev/null 2>&1
         echo c > b.txt; "$BIN/hwut.accept" test-c.sh > /dev/null 2>&1
         echo C > b.txt; "$BIN/hwut.run" --plain > /dev/null 2>&1
@@ -126,7 +126,7 @@ case "$1" in
     affected)
         python3 -m hwut.support.test_writing.python.fixture_root \
                 "$WORK/HWUT_ROOT/setup.conf" < "$BIN/../HWUT_ROOT/setup.conf"
-        printf '%s\n' '#! /usr/bin/env python3' '# @hwut { title = "m" choices { first { }  second { } } }' \
+        printf '%s\n' '#! /usr/bin/env python3' '# @hwut { title: "m", choices { first { }, second { } } }' \
                'import sys' 'def one():' '    print("one")' 'def two():' '    print("two")' \
                'one() if sys.argv[1] == "first" else two()' 'print("<hwut-end>")' > test-m.py
         chmod +x test-m.py

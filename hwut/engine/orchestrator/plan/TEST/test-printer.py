@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Plan printer: the canonical text, one-way"
-#     features   = ["engine.orchestrator.plan.canonical_print"]
-#     choices    = ["bare", "empty", "full"]
-#     interactive = true
+#     title:      "Plan printer: the canonical text, one-way"
+#     features:   ["engine.orchestrator.plan.canonical_print"]
+#     choices:    ["bare", "empty", "full"]
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

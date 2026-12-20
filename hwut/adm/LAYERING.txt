@@ -85,7 +85,7 @@ DOOR engine/bookkeeper/api
 #  them a foundation; the seal is that sentence, made checkable.
 #  Of 'support/test_writing' only 'python/' holds Python modules, so only
 #  the Python port can be imported here; that it may be is its
-#  'home = "hwut"' in 'support/test_writing/LANGUAGES.conf', and that
+#  'home: "hwut"' in 'support/test_writing/LANGUAGES.conf', and that
 #  nothing of hwut names another port is 'adm/support_layout.py' (E-216).
 SEALED auxiliary
 
@@ -105,6 +105,11 @@ support/test_writing -> auxiliary
 adm*                -> support/test_writing
 adm*                -> auxiliary
 adm/packaging       -> adm
+
+#  THE HWUCON CONVERTER (intend/61) reads an old text with the reference
+#  parser of 'auxiliary' and finds a header as the exploration finds it.
+hwucon              -> auxiliary
+hwucon              -> engine/*
 
 #  THE ENGINE rests on the foundation, and its parts rest on one
 #  another in one direction.

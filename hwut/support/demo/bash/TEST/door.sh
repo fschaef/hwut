@@ -1,11 +1,11 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title   = "Demo: a door's state machine, watched by a pype"
-#     pype    = "door.pype"
+#     title:   "Demo: a door's state machine, watched by a pype"
+#     pype:    "door.pype"
 #     choices {
-#         kept   { features = ["$p", "$p.pype.fsm_law_kept"] }
-#         broken { features = ["$p", "$p.pype.fsm_law_broken"] }
+#         kept   { features: ["$p", "$p.pype.fsm_law_kept"] }
+#         broken { features: ["$p", "$p.pype.fsm_law_broken"] }
 #     }
 # }
 #

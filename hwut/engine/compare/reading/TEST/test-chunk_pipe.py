@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "ChunkPipe"
+#     title:      "ChunkPipe"
 #     choices {
-#         comment { features = ["engine.compare.reading.comment_lines"] }
-#         normal  { features = ["engine.compare.reading.chunking"] }
-#         special { features = ["engine.compare.reading.chunking", "engine.compare.reading.framing_refused"] }
+#         comment { features: ["engine.compare.reading.comment_lines"] }
+#         normal  { features: ["engine.compare.reading.chunking"] }
+#         special { features: ["engine.compare.reading.chunking", "engine.compare.reading.framing_refused"] }
 #     }
-#     tolerance { regions = false
+#     tolerance { regions: false
 #                 #  THE REGISTRY IS NOT THIS UNIT'S BEHAVIOUR. The
 #                 #  error names the offending handler and calls it
 #                 #  unknown -- that is what is under test. WHICH
@@ -15,7 +15,7 @@
 #                 #  another module, and it moved once already (the
 #                 #  keyed merge added 'unaccepted'). Tolerated, so
 #                 #  that the name and the clause stay pinned exactly.
-#                 eq_pattern = ["known handlers: [a-z, \\-]+"] }
+#                 eq_pattern: ["known handlers: [a-z, \\-]+"] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

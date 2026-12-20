@@ -167,7 +167,7 @@ BUILD_FRAMEWORK_TUPLE = ("make",)
 
 @dataclass(frozen=True, slots=True)
 class Build(_Scope):
-    """How the test application comes into being. 'build = "make"' is this
+    """How the test application comes into being. 'build: "make"' is this
     record with 'framework' alone; the scope form states the rest.
 
     'caps' here caps the BUILD process; the caps at choice level cap the
@@ -186,7 +186,7 @@ class Build(_Scope):
 @dataclass(frozen=True, slots=True)
 class Deploy(_Scope):
     """How the built image comes where the test reaches it (intend/26
-    o-40, o-41). 'deploy = "<command>"' is this record with 'flash' alone;
+    o-40, o-41). 'deploy: "<command>"' is this record with 'flash' alone;
     the scope form states the rest. The vocabulary is closed and grows:
     'flash' is its first key.
 
@@ -407,7 +407,7 @@ class DirectorySpec:
     groups may not share an alternative name. Two alternatives of ONE
     group named together are refused: they configure one subspace.
 
-    'platform_tuple' holds the PLATFORMS DEFINED, 'platform = [ ... ]'
+    'platform_tuple' holds the PLATFORMS DEFINED, 'platform: [ ... ]'
     as read: one (name, spec) pair per entry, 'spec' the entry's keys,
     its 'tools' a tuple (intend/26 o-50 .. o-53). Only the OUTERMOST
     'HWUT_ROOT/setup.conf' may state it ('plan/bubble.py' refuses it in an
@@ -418,12 +418,12 @@ class DirectorySpec:
     replaces it, nothing being inherited into a root (o-54). None where
     nothing above says one.
 
-    'feature_name_db' holds the FEATURE NAMES of 'features { names = {
-    p = "demo.rust" } }' (spec/46 4.2): '$p' at a link's beginning stands
+    'feature_name_db' holds the FEATURE NAMES of 'features { names {
+    p: "demo.rust" } }' (spec/46 4.2): '$p' at a link's beginning stands
     for the id. Names hold downward; a deeper 'hwut.conf' sets one anew.
     None where nothing above names one.
 
-    'feature_source' is 'features { source = "feature_db.csv" }' of a
+    'feature_source' is 'features { source: "feature_db.csv" }' of a
     'HWUT_ROOT/setup.conf' (spec/47 1.1): the file of feature ids the
     links are checked against, relative to 'HWUT_ROOT/'. The root's
     alone; None where it states none (the default name holds)."""

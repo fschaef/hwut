@@ -13,10 +13,10 @@ is none, 1 else. A fault is:
     - a directory of 'support/test_writing' that LANGUAGES.conf does not
       list, or an entry with no directory;
     - a 'home' other than 'hwut' or 'support'; not exactly one
-      'reference = true', or a reference whose home is not 'hwut';
+      'reference: true', or a reference whose home is not 'hwut';
     - a '.link' of a port reaching beyond the port itself and the
       reference port -- after a split nothing else stands beside it;
-    - a file of hwut outside 'support/' naming a 'home = support' port by
+    - a file of hwut outside 'support/' naming a 'home: support' port by
       its path -- after a split that path is gone. ('support/demo' is the
       ports' company and goes with them.)
 
@@ -81,7 +81,7 @@ def language_db(hwut_dir=HWUT):
 
 def shipped_tuple(hwut_dir=HWUT):
     """
-    RETURN: tuple[str], the ports with 'home = hwut' -- what hwut's package
+    RETURN: tuple[str], the ports with 'home: hwut' -- what hwut's package
             carries of 'support/test_writing'.
     """
     db, _ = language_db(hwut_dir)
@@ -152,7 +152,7 @@ def _naming_fault_list(hwut_dir, departing_list):
             hit = regex.search(text)
             if hit:
                 line = text.count("\n", 0, hit.start()) + 1
-                fault_list.append("'%s':%i names the 'home = support' port "
+                fault_list.append("'%s':%i names the 'home: support' port "
                                   "'%s'" % (relative, line, hit.group(1)))
     return fault_list
 
@@ -178,11 +178,11 @@ def check(hwut_dir=HWUT):
                               % (name, SUPPORT, name))
     reference_list = [name for name, (_, ref_f) in db.items() if ref_f]
     if len(reference_list) != 1:
-        fault_list.append("%i ports say 'reference = true' -- exactly one "
+        fault_list.append("%i ports say 'reference: true' -- exactly one "
                           "does" % len(reference_list))
     for name in reference_list:
         if db[name][0] != "hwut":
-            fault_list.append("the reference '%s' has 'home = %s' -- a "
+            fault_list.append("the reference '%s' has 'home: %s' -- a "
                               "reference stays with hwut" % (name, db[name][0]))
     fault_list += _link_fault_list(hwut_dir, {n: v for n, v in db.items()
                                               if n in present}, reference_list)

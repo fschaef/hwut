@@ -1,33 +1,33 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The readers: three artifact formats, one record"
+#     title:      "The readers: three artifact formats, one record"
 #     choices {
-#         absent    { features = ["engine.coverage.readers.absent_is_not_empty"] }
-#         agreement { features = ["engine.coverage.readers.agree"] }
-#         aliases   { features = ["engine.coverage.readers.tool_aliases"] }
-#         kcov      { features = ["engine.coverage.readers.framework_calls"] }
-#         branches  { features = ["engine.coverage.readers.arms_read_and_merged"] }
-#         calls     { features = ["engine.coverage.readers.framework_calls", "engine.coverage.readers.gcov_late_second_call"] }
-#         cobertura { features = ["engine.coverage.readers.cobertura_read"] }
-#         gather    { features = ["engine.coverage.readers.harvest_globs"] }
-#         gcov      { features = ["engine.coverage.readers.gcov_read"] }
-#         ghdl      { features = ["engine.coverage.readers.gcov_serves_vhdl"] }
-#         go        { features = ["engine.coverage.readers.go_read"] }
-#         jacoco    { features = ["engine.coverage.readers.jacoco_read"] }
-#         lcov      { features = ["engine.coverage.readers.lcov_read"] }
-#         luacov    { features = ["engine.coverage.readers.luacov_read"] }
-#         native    { features = ["engine.coverage.readers.verilator_native_read"] }
-#         psl       { features = ["engine.coverage.readers.psl_read"] }
-#         python    { features = ["engine.coverage.readers.python_json_read"] }
-#         resultset { features = ["engine.coverage.readers.simplecov_read", "engine.coverage.readers.agree"] }
-#         roles     { features = ["engine.coverage.readers.two_roles"] }
-#         ucis      { features = ["engine.coverage.readers.ucis_read"] }
-#         verilator { features = ["engine.coverage.readers.verilator_export_read"] }
-#         witnessed { features = ["engine.coverage.readers.jacoco_read"] }
+#         absent    { features: ["engine.coverage.readers.absent_is_not_empty"] }
+#         agreement { features: ["engine.coverage.readers.agree"] }
+#         aliases   { features: ["engine.coverage.readers.tool_aliases"] }
+#         kcov      { features: ["engine.coverage.readers.framework_calls"] }
+#         branches  { features: ["engine.coverage.readers.arms_read_and_merged"] }
+#         calls     { features: ["engine.coverage.readers.framework_calls", "engine.coverage.readers.gcov_late_second_call"] }
+#         cobertura { features: ["engine.coverage.readers.cobertura_read"] }
+#         gather    { features: ["engine.coverage.readers.harvest_globs"] }
+#         gcov      { features: ["engine.coverage.readers.gcov_read"] }
+#         ghdl      { features: ["engine.coverage.readers.gcov_serves_vhdl"] }
+#         go        { features: ["engine.coverage.readers.go_read"] }
+#         jacoco    { features: ["engine.coverage.readers.jacoco_read"] }
+#         lcov      { features: ["engine.coverage.readers.lcov_read"] }
+#         luacov    { features: ["engine.coverage.readers.luacov_read"] }
+#         native    { features: ["engine.coverage.readers.verilator_native_read"] }
+#         psl       { features: ["engine.coverage.readers.psl_read"] }
+#         python    { features: ["engine.coverage.readers.python_json_read"] }
+#         resultset { features: ["engine.coverage.readers.simplecov_read", "engine.coverage.readers.agree"] }
+#         roles     { features: ["engine.coverage.readers.two_roles"] }
+#         ucis      { features: ["engine.coverage.readers.ucis_read"] }
+#         verilator { features: ["engine.coverage.readers.verilator_export_read"] }
+#         witnessed { features: ["engine.coverage.readers.jacoco_read"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

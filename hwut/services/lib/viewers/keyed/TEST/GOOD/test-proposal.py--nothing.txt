@@ -3,12 +3,12 @@
    GOOD   | x y
    ->
      [nothing]
-       # nothing = ["WARN\\s*"]
+       # nothing: ["WARN\\s*"]
        #     OUTPUT 1: 'WARN' on one side only
    OUTPUT | x y
    GOOD   | x NOTE y
    ->
      [nothing]
-       # nothing = ["NOTE\\s*"]
+       # nothing: ["NOTE\\s*"]
        #     OUTPUT 1: 'NOTE' on one side only
 <hwut-end>

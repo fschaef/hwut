@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Task list: select, or refuse at the door"
-#     features   = ["engine.orchestrator.exploration.cases_selected", "engine.orchestrator.exploration.selection_refused"]
-#     choices    = ["all", "named", "refused"]
-#     interactive = true
+#     title:      "Task list: select, or refuse at the door"
+#     features:   ["engine.orchestrator.exploration.cases_selected", "engine.orchestrator.exploration.selection_refused"]
+#     choices:    ["all", "named", "refused"]
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -68,18 +68,18 @@ def build_app_set():
     directory = tempfile.mkdtemp(prefix="hwut_select_")
     file_db = {
         "hwut.conf": 'hwut {\n'
-                     '    dependency { "test-c.py y" = ["test-z.py"] }\n'
+                     '    dependency { "test-c.py y": ["test-z.py"] }\n'
                      '}\n',
-        "test-a.py": '# @hwut {\n#     title   = "A"\n'
-                     '#     tolerance { numeric_ratio = 0.01 }\n'
-                     '#     caps { platform { local { timeout_sec = 30  network = false } } }\n'
+        "test-a.py": '# @hwut {\n#     title:   "A"\n'
+                     '#     tolerance { numeric_ratio: 0.01 }\n'
+                     '#     caps { platform { local { timeout_sec: 30, network: false } } }\n'
                      '#     choices { one { }\n'
-                     '#               two { tolerance { numeric_ratio = 0.05 }\n'
-                     '#                     caps { platform { local { timeout_sec = 5 } } } } }\n'
+                     '#               two { tolerance { numeric_ratio: 0.05 }\n'
+                     '#                     caps { platform { local { timeout_sec: 5 } } } } }\n'
                      '# }\n',
-        "test-b.sh": '# @hwut { title = "B" }\n',
-        "test-c.py": '# @hwut {\n#     title   = "C"\n'
-                     '#     choices = [\"x\", \"y\"]\n# }\n',
+        "test-b.sh": '# @hwut { title: "B" }\n',
+        "test-c.py": '# @hwut {\n#     title:   "C"\n'
+                     '#     choices: ["x", "y"]\n# }\n',
     }
     for name, content in file_db.items():
         with open(os.path.join(directory, name), "w") as fh:

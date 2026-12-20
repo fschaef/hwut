@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 # @hwut {
-#     title = "hwut.run --abort-on-first-fail: the first [FAIL] ends the run"
+#     title: "hwut.run --abort-on-first-fail: the first [FAIL] ends the run"
 #     choices {
-#         waiting { features = ["engine.orchestrator.run.abort_on_first_fail"] }
-#         running { features = ["engine.orchestrator.run.abort_on_first_fail"] }
-#         without { features = ["engine.orchestrator.run.abort_on_first_fail"] }
+#         waiting { features: ["engine.orchestrator.run.abort_on_first_fail"] }
+#         running { features: ["engine.orchestrator.run.abort_on_first_fail"] }
+#         without { features: ["engine.orchestrator.run.abort_on_first_fail"] }
 #     }
 # }
 #
@@ -59,7 +59,7 @@ def tree(c_body):
         os.makedirs(os.path.join(directory, "GOOD"))
         path = os.path.join(directory, "test-%s.sh" % name)
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title = "%s" }\n%s\n'
+            fh.write('#! /bin/sh\n# @hwut { title: "%s" }\n%s\n'
                      'echo "<hwut-end>"\n' % (name, body))
         os.chmod(path, 0o755)
         with open(os.path.join(directory, "GOOD",

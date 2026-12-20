@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "Extra files by format: a run line and a book row per file"
-#     features = ["services.run.file_lines"]
-#     choices  = ["run", "report", "accept", "fail"]
+#     title:    "Extra files by format: a run line and a book row per file"
+#     features: ["services.run.file_lines"]
+#     choices:  ["run", "report", "accept", "fail"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -41,7 +41,7 @@ shown() {
 page() {                # <json> <csv rows> <bin>
     cat > test-w.sh <<EOT
 #! /bin/sh
-# @hwut { title = "w" choices = ["a"] output = ["stdout", "result.json", "data.csv", "x.bin"] }
+# @hwut { title: "w", choices: ["a"], output: ["stdout", "result.json", "data.csv", "x.bin"] }
 printf '%s' '$1' > result.json
 printf '#: key=0\n$2' > data.csv
 printf '$3' > x.bin

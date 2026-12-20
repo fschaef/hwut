@@ -22,11 +22,11 @@ STDOUT {
 STATUS: 0
     END   :          one ............................................... [OK]  ||0
        tree/messaging/queue/TEST . . . . . . . . . . . . . . .       [OK]      1/1
-    RESULTS: 1 ok, 0 fail, 2 skip, 0.04 [sec] total
+    RESULTS: 1 ok, 0 fail, 2 skip, 0.08 [sec] total
 --- 'hwut.config.show' by a path: the test, from its own directory
 STATUS: 0
-    test-b.sh {
-        title = "B"
+    "test-b.sh" {
+        title: "B"
 --- a glob in the DIRECTORY part is not a path: a wish over the tree below
 STATUS: 0
 STDOUT {

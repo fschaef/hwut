@@ -1,19 +1,19 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Branch and MC/DC: measures registered beside the line axis"
+#     title:      "Branch and MC/DC: measures registered beside the line axis"
 #     choices {
-#         branch       { features = ["engine.coverage.database.branch_arms"] }
-#         faults       { features = ["engine.coverage.database.measure_faults_named"] }
-#         in_record    { features = ["engine.coverage.database.measure_own_line"] }
-#         mcdc         { features = ["engine.coverage.database.mcdc_conditions"] }
-#         named        { features = ["engine.coverage.database.named_points"] }
-#         points       { features = ["engine.coverage.database.points_of_items"] }
-#         registration { features = ["engine.coverage.database.measure_registration"] }
-#         union        { features = ["engine.coverage.database.measure_union"] }
+#         branch       { features: ["engine.coverage.database.branch_arms"] }
+#         faults       { features: ["engine.coverage.database.measure_faults_named"] }
+#         in_record    { features: ["engine.coverage.database.measure_own_line"] }
+#         mcdc         { features: ["engine.coverage.database.mcdc_conditions"] }
+#         named        { features: ["engine.coverage.database.named_points"] }
+#         points       { features: ["engine.coverage.database.points_of_items"] }
+#         registration { features: ["engine.coverage.database.measure_registration"] }
+#         union        { features: ["engine.coverage.database.measure_union"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

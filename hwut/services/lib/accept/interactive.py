@@ -94,7 +94,7 @@ DESCRIPTION
        choice (a test that switches results has no pole), a text
        without the closing token (never COMPLETED, R-70), a choice
        whose stderr spoke and the test's block does not declare it
-       ignored ('tolerance { stderr_ignored = true }').
+       ignored ('tolerance { stderr_ignored: true }').
 
        UI ON STDERR, like every session face; stdout stays clean.
 

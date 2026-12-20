@@ -1,5 +1,5 @@
 DIR  a/TEST                                                                   
-ERROR test-c.py:5:48: REFUSED: constraint 'min > 5': 'min' is a function of the constraint namespace -- a variable cannot carry that name
+ERROR test-c.py:5:47: REFUSED: constraint 'min > 5': 'min' is a function of the constraint namespace -- a variable cannot carry that name
 SKIP  test-c.py ............................................. spec [FAIL]  ||0
 
 ==============================================================================

@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Plan state: admission, supports, exclusion, ordering"
+#     title:      "Plan state: admission, supports, exclusion, ordering"
 #     choices {
-#         admission { features = ["engine.orchestrator.scheduler.readiness_admission", "engine.orchestrator.scheduler.misdep_never_dispatched"] }
-#         chain     { features = ["engine.orchestrator.scheduler.supports_transitive"] }
-#         exclusion { features = ["engine.orchestrator.scheduler.exclusion_set"] }
-#         ordering  { features = ["engine.orchestrator.scheduler.ordering_link"] }
-#         supports  { features = ["engine.orchestrator.scheduler.supports_carry_verdict"] }
+#         admission { features: ["engine.orchestrator.scheduler.readiness_admission", "engine.orchestrator.scheduler.misdep_never_dispatched"] }
+#         chain     { features: ["engine.orchestrator.scheduler.supports_transitive"] }
+#         exclusion { features: ["engine.orchestrator.scheduler.exclusion_set"] }
+#         ordering  { features: ["engine.orchestrator.scheduler.ordering_link"] }
+#         supports  { features: ["engine.orchestrator.scheduler.supports_carry_verdict"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

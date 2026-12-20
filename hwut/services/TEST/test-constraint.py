@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "Constraints as a verdict: the run, the book, the GOOD (E-123)"
-#     features = ["services.run.constraint_verdict"]
+#     title:   "Constraints as a verdict: the run, the book, the GOOD (E-123)"
+#     features: ["services.run.constraint_verdict"]
 #     choices {
-#         accept      { features = ["services.accept.constraint_refused"] }
-#         cleared     { features = ["services.run.constraint_stain_cleared"] }
-#         diff        { features = ["services.diff.constraint_finding"] }
+#         accept      { features: ["services.accept.constraint_refused"] }
+#         cleared     { features: ["services.run.constraint_stain_cleared"] }
+#         diff        { features: ["services.diff.constraint_finding"] }
 #         good        { }
-#         interactive { features = ["services.accept.constraint_refused"] }
+#         interactive { features: ["services.accept.constraint_refused"] }
 #         output      { }
-#         sanitize    { features = ["services.sanitize.constraints"] }
+#         sanitize    { features: ["services.sanitize.constraints"] }
 #         tightened   { }
 #     }
 # }
@@ -76,11 +76,11 @@ sys.path.insert(0, os.path.dirname(ROOT))
 
 APP = ('#! /usr/bin/env python3\n'
        '# @hwut {\n'
-       '#     title = "T"\n'
+       '#     title: "T"\n'
        '#     choices {\n'
        '#         a { }\n'
-       '#         b { tolerance { constraints = ["load <= 100"] } }\n'
-       '#         c { tolerance { constraints = ["twice == 2 * once"] } }\n'
+       '#         b { tolerance { constraints: ["load <= 100"] } }\n'
+       '#         c { tolerance { constraints: ["twice == 2 * once"] } }\n'
        '#     }\n'
        '# }\n'
        'import os, sys\n'

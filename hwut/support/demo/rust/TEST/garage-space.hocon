@@ -7,7 +7,7 @@
 # car, as many as fit, more than fit.
 
 space {
-    capacity = [1, 2, 3]
-    arriving = [0, 1, 2, 3, 4]
-    leaving  = [0, 1, 2, 3]
+    capacity: [1, 2, 3]
+    arriving: [0, 1, 2, 3, 4]
+    leaving:  [0, 1, 2, 3]
 }

@@ -15,7 +15,7 @@ same GOOD files. A C program here prints what the Python program prints.
 
 Every test application is a file whose header ('@hwut { }', in the file's
 first comment) is its whole configuration; 'hwut.conf' is what the directory
-says. A C test's header says 'build { framework = "make", target =
+says. A C test's header says 'build { framework: "make", target:
 "%.exe" }': hwut runs 'make <stem>.exe' HERE, where the 'Makefile' stands
 (services E-210), several tests at once -- the Makefile builds each program
 whole from its source and the C support modules it uses, sharing no object
@@ -53,7 +53,7 @@ door.pype         by the header; a state machine as the door's model; a
 garage.c          CASES GENERATED, NOT WRITTEN, by the C support:
 garage-space.hocon 'SpaceIterator', 'Hocon_parse', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
-                  'HwutRunner' as front end, 'interactive = true'
+                  'HwutRunner' as front end, 'interactive: true'
 
 shop.c            THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -70,11 +70,11 @@ viewer.c          ('viewer.c') on a pseudo-terminal and presses its keys;
                   'whitespace' off. Needs libvterm at run time ('apt install
                   libvterm0'); no header of it to build.
 
-build.c           A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.c           A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 Makefile          how every program here is built; the ONE place that

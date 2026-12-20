@@ -31,7 +31,7 @@ Where the platform reports no process start times, no lock is taken and
 ______________________________________________________________________________
 
     MkdirMutex(directory,
-               lock_directory_name = "TMP/lock",
+               lock_directory_name: "TMP/lock",
                wait_sec            = 0.0,
                poll_sec            = 0.05,
                max_hold_sec        = None)

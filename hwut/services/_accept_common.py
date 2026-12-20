@@ -73,7 +73,7 @@ def read_text(path):
 
 #  THE LINE A TEST STATES TO HAVE ITS STDERR DISREGARDED (E-110, E-136):
 #  one spelling, quoted by every refusal and every mention.
-STDERR_IGNORED_LINE = "tolerance { stderr_ignored = true }"
+STDERR_IGNORED_LINE = "tolerance { stderr_ignored: true }"
 
 
 def stderr_ignored_f_of(configuration, choice):
@@ -129,7 +129,7 @@ def stain_line_list(label, stain, witness_path=None, shown_path=None):
                 STAIN: <label> -- stdout equivalent; stderr SPOKE, untolerated: '<shown_path>'
                     | <the stderr text, STDERR_SHOWN_LINE_N lines at most>
                     : <n> more line(s)
-                    heal: stop the writing, or declare 'tolerance { stderr_ignored = true }'
+                    heal: stop the writing, or declare 'tolerance { stderr_ignored: true }'
 
             one 'STAIN:' line per stain. 'stain' is the book's (a dict,
             or None); 'witness_path' is where an untolerated stderr

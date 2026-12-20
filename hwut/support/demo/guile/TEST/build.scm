@@ -1,14 +1,14 @@
 #!/usr/bin/env -S guile --no-auto-compile -s
 !#
 ;; @hwut {
-;;     title   = "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
-;;     pype    = "build.pypes"
-;;     same    = true
-;;     choices = ["serial", "parallel"]
-;;     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+;;     title:   "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
+;;     pype:    "build.pypes"
+;;     same:    true
+;;     choices: ["serial", "parallel"]
+;;     features: ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
 ;;                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
 ;;                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
-;;     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
+;;     tolerance { constraints: ["compile < 5 s", "breaches == 0"] }
 ;; }
 ;;
 ;; _____________________________________________________________________________
@@ -26,7 +26,7 @@
 ;; makes the summary -- see their own comments, and
 ;; '../../python/TEST/build.py'.
 ;;
-;; 'same = true': BOTH CHOICES SHARE ONE GOOD, 'GOOD/build.scm.txt'. Serial or
+;; 'same: true': BOTH CHOICES SHARE ONE GOOD, 'GOOD/build.scm.txt'. Serial or
 ;; parallel, the summary must be the same. The laws: the compile times sum
 ;; to under 5 s, and nothing in the log broke the build's grammar.
 ;; _____________________________________________________________________________

@@ -150,10 +150,71 @@ DECISION  Ruled 2026-12-18, o-7 "(c)", the name "private": a block
 COST      'private' is reserved at every depth: no key, and no choice
           of a test, can be named so (found: the test's own choice
           'private' vanished from its header; it is 'own-keys'). The
-          tree held no such key. The sixteen ports do not know the
-          block yet.
+          tree held no such key. Ruled o-8 "(a)": built in all
+          sixteen ports, each equal to python TEST 'own-keys'.
 GRAVEYARD 'mine': one person. 'placeholders': names the gap, not the
           value, and is wrong for an expression's operand.
           'parameters': taken (platform parameters). The validator
           admitting helper keys ((b)): every validator would have to
           learn it; the parser does it once.
+
+
+T-6   THE LANGUAGE HAS A PLACE OF ITS OWN: 'hwut/hwucon/'       (2026-12-19)
+PROBLEM   What the language IS stood in three places: the Python port's
+          README, intend/61, and the GOOD files of the Python test. With
+          templates, expressions, 'private' and 64-bit signed integers
+          it is no subset of HOCON any more, and seventeen parsers had
+          no one text to be measured against but another parser.
+DECISION  Ruled 2026-12-19, "(a) is good and may be the basis for all
+          parsers developed": 'hwut/hwucon/grammar.txt' is the one truth
+          about syntax; 'hwut/hwucon/README.txt' states the meaning, one
+          rule per statement (H-n), each naming the test choice that
+          shows it. Both are read off the reference parser and measured
+          on it. They ship with the package. Where the Python port's
+          'README-hwut_hocon.txt' differs, they hold; it stays, because
+          33 files and 13 feature texts point to its sections.
+COST      Two descriptions until the rename (intend/61 o-1, postponed)
+          moves the pointers. Five rules have no test yet (README
+          section 12); three behaviours are open there (o-1 .. o-3).
+GRAVEYARD 'support/hwucon/': would leave with the ports on a split,
+          while hwut reads its own conf in the language.
+          'auxiliary/README-hwucon.txt': no directory to extract later.
+          'support/test_writing/hwucon/': 'adm/support_layout.py' takes
+          every directory there for a port.
+
+
+T-7   BOUND, NOT ASSIGNED: ':' ONLY, ',' SEPARATES, PATHS     (2026-12-19)
+PROBLEM   The language still carried looseness the law of T-4 refuses:
+          '=' reads as assignment; a blank parted two entries ('a = 1
+          b = 2'); five spellings of nothing and 'yes'/'no' (the Norway
+          problem); an empty value meant nothing. A key with a blank
+          could not be named in a template; a dot in a key was a
+          character where HOCON reads a path.
+DECISION  Ruled 2026-12-19 (intend/61 o-10): only ':' binds ('key { }'
+          and 'key: { }' as in HOCON); only ',' and the line's end
+          separate; 'null' alone, 'true'/'false' alone, each retired
+          word refused with its remedy; a ':' without value is a fault;
+          a bare key is HOCON's unquoted text (a blank inside belongs to
+          it; '+' and its kin want quotes); a dot in a bare key is a
+          PATH; a later line DESCRIBES FURTHER MEMBERS of an object that
+          stands, a member stands once ("'merging' ... in our cooked
+          understanding, it is not expanding, but describing other
+          members"); a name in braces is written as its key is written,
+          and the scan knows the braces; a key in three quotes and an
+          empty key are faults; '1//c' is 1 and a comment.
+          '!"..."' stands: A RELATION IS NO OPERATION.
+          THE TREE MOVED IN ONE CUT, by 'hwucon/convert.py', which
+          writes a file only where the rewrite reads back to the same
+          tree and to no new fault: 580 files. hwut's own writers
+          (printer, amend, renovate, tolerance pane, proposals) write the
+          new form through one helper, 'hwut_hocon.key_text'.
+          MEASURED: python TEST 'binding', 'paths', 'named'.
+COST      Every text written before is refused until converted: the
+          book, hwut_showcase, every user's own files. A file name used
+          as a key carries quotes ('"test-gen.c" { }'); bare, it reads as
+          a path, and the validator of 'apps' says so with the remedy.
+          A cap's "no limit" is now written 'null' (was 'none').
+GRAVEYARD '=' beside ':' for a time: two languages meanwhile. A dot as a
+          literal character: diverges from HOCON. A second statement of
+          a member overwriting the first (HOCON): cooking. 'placeholders'
+          for the private block, 'mine': see T-5.

@@ -19,7 +19,7 @@ class ConfigRunner:
         "call per choice"})
     stderr_ignored_f: bool = field(default=False, metadata={"doc":
         "the test writes to stderr on purpose ('tolerance { "
-        "stderr_ignored = true }', services E-136); False: a word there "
+        "stderr_ignored: true }', services E-136); False: a word there "
         "is an error"})
     output:           tuple = field(default=("<stdout>",), metadata={"doc":
         "WHAT THE TEST PRODUCES, the subjects in order (todo-1): "

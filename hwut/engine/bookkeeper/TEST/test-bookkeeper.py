@@ -1,23 +1,23 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The Bookkeeper: the naming, the base, the verdicts"
+#     title:      "The Bookkeeper: the naming, the base, the verdicts"
 #     choices {
-#         damage      { features = ["engine.bookkeeper.protected_base"] }
-#         divergence  { features = ["engine.bookkeeper.divergence_on_call"] }
-#         naming      { features = ["engine.bookkeeper.record_naming"] }
-#         overwrite   { features = ["engine.bookkeeper.one_row_per_choice"] }
-#         protection  { features = ["engine.bookkeeper.protected_base"] }
-#         record      { features = ["engine.bookkeeper.decision_only_book"] }
-#         reproduce   { features = ["engine.bookkeeper.decision_only_book", "engine.bookkeeper.one_row_per_choice"] }
-#         setup_delta { features = [] }
-#         one_act     { features = ["engine.bookkeeper.one_locked_act", "engine.bookkeeper.healed_through_the_door"] }
-#         stain       { features = ["engine.bookkeeper.stain_cell"] }
-#         platform    { features = ["engine.bookkeeper.platform_cell"] }
+#         damage      { features: ["engine.bookkeeper.protected_base"] }
+#         divergence  { features: ["engine.bookkeeper.divergence_on_call"] }
+#         naming      { features: ["engine.bookkeeper.record_naming"] }
+#         overwrite   { features: ["engine.bookkeeper.one_row_per_choice"] }
+#         protection  { features: ["engine.bookkeeper.protected_base"] }
+#         record      { features: ["engine.bookkeeper.decision_only_book"] }
+#         reproduce   { features: ["engine.bookkeeper.decision_only_book", "engine.bookkeeper.one_row_per_choice"] }
+#         setup_delta { features: [] }
+#         one_act     { features: ["engine.bookkeeper.one_locked_act", "engine.bookkeeper.healed_through_the_door"] }
+#         stain       { features: ["engine.bookkeeper.stain_cell"] }
+#         platform    { features: ["engine.bookkeeper.platform_cell"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*",
+#     tolerance { eq_pattern: ["SUCCESS.*",
 #                              "'( and no __dict__ for setting new attributes)?$"] }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

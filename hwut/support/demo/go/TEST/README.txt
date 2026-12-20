@@ -19,8 +19,8 @@ the clock or the scheduler its output differs from run to run, and every
 choice passes anyway. A file's comment says what each of its choices shows;
 the Python file says it at length.
 
-BUILT, NOT INTERPRETED: each header says 'build { framework = "make",
-target = "%.exe" }', and hwut runs 'make <stem>.exe' here, where the
+BUILT, NOT INTERPRETED: each header says 'build { framework: "make",
+target: "%.exe" }', and hwut runs 'make <stem>.exe' here, where the
 'Makefile' stands (services E-210); several tests build at once. The
 programs that are no test -- 'fixture.exe', 'viewer.exe', 'producer.exe',
 and 'shop.exe' for 'delivery.json' -- are built by 'on_entry' ('make
@@ -60,7 +60,7 @@ door.pype         door's events into a state machine; a door that breaks
 garage.go         CASES GENERATED, NOT WRITTEN: 'spaceiterator',
 garage-space.hocon 'hwuthocon', 'deterministicrandom',
                   'deterministictimeline' (races drawn as strings);
-                  'hwutrunner' as front end, 'interactive = true'
+                  'hwutrunner' as front end, 'interactive: true'
 
 shop.go           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -75,11 +75,11 @@ viewer.go         on a pseudo-terminal and presses its keys; the screen is
                   compared as seen -- 'regions', 'comment', 'whitespace'
                   off. Needs libvterm ('apt install libvterm0').
 
-build.go          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.go          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 Makefile, go.mod  the build: this directory is the module 'hwutdemo'; the
@@ -112,8 +112,8 @@ The test then writes, one line per package it uses:
 
 (and '.../deterministicrandom', '.../deterministictimeline',
 '.../spaceiterator', '.../hwutfsm', '.../hwuthocon', '.../hwutvterm',
-'.../pytext'). Its header says 'build { framework = "make", target =
-"%.exe" caps { file_size_mb = 256 } }' -- the cap because Go's runtime
+'.../pytext'). Its header says 'build { framework: "make", target:
+"%.exe" caps { file_size_mb: 256 } }' -- the cap because Go's runtime
 archive exceeds the default 10 MB per file on a cold build cache.
 
 NOT HERE, ON PURPOSE

@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The base questions: --fail, --pass, --since, --until"
-#     features   = ["services.wish.fail_pass", "services.wish.since_until", "services.wish.faster_than"]
-#     choices    = ["asked", "fail", "never_run", "pass", "until"]
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     title:      "The base questions: --fail, --pass, --since, --until"
+#     features:   ["services.wish.fail_pass", "services.wish.since_until", "services.wish.faster_than"]
+#     choices:    ["asked", "fail", "never_run", "pass", "until"]
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -50,8 +50,8 @@ from hwut.services.run import main as run_main                  # noqa E402
 ROOT_CONF = """\
 hwut {
     language-setup {
-        python { extensions  = [".py"]
-                 interpreter = "python3" }
+        python { extensions:  [".py"]
+                 interpreter: "python3" }
     }
 }
 """
@@ -60,7 +60,7 @@ hwut {
 #  nominal but the book has never seen it.
 SCRIPT = '''\
 #! /usr/bin/env python3
-# @hwut { title = "%s" }
+# @hwut { title: "%s" }
 print("%s")
 print("<hwut-end>")
 '''

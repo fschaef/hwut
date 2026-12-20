@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "FrozenAnalogyDb Validation Suite"
+#     title:      "FrozenAnalogyDb Validation Suite"
 #     choices {
-#         consistency      { features = ["engine.compare.engine.analogy_db_consistency"] }
-#         flyweight        { features = ["engine.compare.engine.analogy_db_flyweight"] }
-#         hybrid_masks     { features = ["engine.compare.engine.analogy_db_hybrid"] }
-#         immutability     { features = ["engine.compare.engine.analogy_db_immutable"] }
-#         member_functions { features = ["engine.compare.engine.analogy_db_consistency"] }
+#         consistency      { features: ["engine.compare.engine.analogy_db_consistency"] }
+#         flyweight        { features: ["engine.compare.engine.analogy_db_flyweight"] }
+#         hybrid_masks     { features: ["engine.compare.engine.analogy_db_hybrid"] }
+#         immutability     { features: ["engine.compare.engine.analogy_db_immutable"] }
+#         member_functions { features: ["engine.compare.engine.analogy_db_consistency"] }
 #     }
 # }
 #

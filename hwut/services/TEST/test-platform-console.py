@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The console of a run with bubbles: marker lines, the platform named"
+#     title:      "The console of a run with bubbles: marker lines, the platform named"
 #     choices {
-#         available { features = ["services.console.bubble_not_available"] }
-#         reachable { features = ["services.console.bubble_not_reachable"] }
-#         toolbox   { features = ["services.console.bubble_measured_there"] }
+#         available { features: ["services.console.bubble_not_available"] }
+#         reachable { features: ["services.console.bubble_not_reachable"] }
+#         toolbox   { features: ["services.console.bubble_measured_there"] }
 #     }
 # }
 #
@@ -59,9 +59,9 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-LINUX = ('{ name = "linux", kind = "container", image = "hwut-dev", '
-         'recipe = "Containerfile", tools = ["iverilog", "ghdl"] }')
-LOCAL = '{ name = "local", tools = ["iverilog"] }'
+LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
+         'recipe: "Containerfile", tools: ["iverilog", "ghdl"] }')
+LOCAL = '{ name: "local", tools: ["iverilog"] }'
 
 _HERE_PODMAN = """#! %s
 # A CONTAINER THAT IS THIS MACHINE (plan/50 PF-C): 'image inspect' stands;
@@ -82,10 +82,10 @@ os.execvp(argv[i + 1], argv[i + 1:])
 def tree():
     """RETURN: str, the root of a new tree as the PURPOSE draws it."""
     root = tempfile.mkdtemp(prefix="hwut_console_")
-    conf_db = {"": "platform = [ %s, %s ]" % (LOCAL, LINUX), "none/": "",
-               "linux/": 'requires = ["ghdl"]',
+    conf_db = {"": "platform: [ %s, %s ]" % (LOCAL, LINUX), "none/": "",
+               "linux/": 'requires: ["ghdl"]',
                "linux/inner/": "",
-               "both/": 'requires = ["iverilog"]'}
+               "both/": 'requires: ["iverilog"]'}
     test_db = {"TEST": "test-top.sh", "none/TEST": "test-a.sh",
                "linux/TEST": "test-b.sh", "linux/inner/TEST": "test-c.sh",
                "both/TEST": "test-d.sh"}
@@ -101,7 +101,7 @@ def tree():
         os.makedirs(os.path.join(root, where, "GOOD"))
         path = os.path.join(root, where, name)
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title = "%s" }\necho %s\n'
+            fh.write('#! /bin/sh\n# @hwut { title: "%s" }\necho %s\n'
                      'echo "<hwut-end>"\n' % (name, name))
         os.chmod(path, 0o755)
         with open(os.path.join(root, where, "GOOD", name + ".txt"), "w") as fh:

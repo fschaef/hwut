@@ -1,17 +1,17 @@
 /* @hwut {
- *     title      = "hwut_fsm: a state machine as the test's model of the system"
- *     build      { framework = "make", target = "%.exe" }
+ *     title:      "hwut_fsm: a state machine as the test's model of the system"
+ *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         syntax    { features = ["test_writing_support.c.fsm"] }
- *         refused   { features = ["test_writing_support.c.fsm"] }
- *         dfa       { features = ["test_writing_support.c.fsm"] }
- *         nfa       { features = ["test_writing_support.c.fsm"] }
- *         forbidden { features = ["test_writing_support.c.fsm"] }
- *         model     { features = ["test_writing_support.c.fsm"] }
- *         report    { features = ["test_writing_support.c.fsm"] }
- *         masks     { features = ["test_writing_support.c.fsm"] }
+ *         syntax    { features: ["test_writing_support.c.fsm"] }
+ *         refused   { features: ["test_writing_support.c.fsm"] }
+ *         dfa       { features: ["test_writing_support.c.fsm"] }
+ *         nfa       { features: ["test_writing_support.c.fsm"] }
+ *         forbidden { features: ["test_writing_support.c.fsm"] }
+ *         model     { features: ["test_writing_support.c.fsm"] }
+ *         report    { features: ["test_writing_support.c.fsm"] }
+ *         masks     { features: ["test_writing_support.c.fsm"] }
  *     }
- *     interactive = true
+ *     interactive: true
  * }
  *
  * SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

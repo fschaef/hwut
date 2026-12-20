@@ -1,17 +1,17 @@
 // @hwut {
-//     title    = "Demo: a garage's space counter -- a space, a stream and races, generated"
-//     build    { framework = "make", target = "%.exe"
-//                caps { platform { linux { file_size_mb = 256 } } } }
-//     interactive = true
+//     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
+//     build    { framework: "make", target: "%.exe"
+//                caps { platform { linux { file_size_mb: 256 } } } }
+//     interactive: true
 //     choices {
-//         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-//                       tolerance { constraints = ["mismatches == 0"] } }
-//         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
-//                       tolerance { constraints = ["mismatches == 0"] } }
-//         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-//                       tolerance { constraints = ["overbooked > 0"] } }
-//         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-//                       tolerance { constraints = ["overbooked == 0"] } }
+//         space       { features: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         random      { features: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         race-naive  { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["overbooked > 0"] } }
+//         race-atomic { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["overbooked == 0"] } }
 //     }
 // }
 //
@@ -45,7 +45,7 @@
 //              in ONE step. 'overbooked == 0'.
 //
 // THE FRONT END is 'hwutrunner': the choice map below is the whole command
-// line. 'interactive = true': hwut starts the
+// line. 'interactive: true': hwut starts the
 // application ONCE and asks for the choices one after another; the Go
 // runner starts each choice as a child of its own -- a choice's output
 // equals what it prints when run alone.

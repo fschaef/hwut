@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "book and tree disagree: every page says it alike"
-#     features = ["services.book.discrepancy_said_alike"]
-#     choices  = ["run", "run_fail", "report", "report_fail", "machine"]
+#     title:    "book and tree disagree: every page says it alike"
+#     features: ["services.book.discrepancy_said_alike"]
+#     choices:  ["run", "run_fail", "report", "report_fail", "machine"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -39,10 +39,10 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 for t in a b; do
-    printf '#! /bin/bash\n# @hwut { title = "%s" choices = ["x", "y"] }\necho "$1"; echo "<hwut-end>"\n' \
+    printf '#! /bin/bash\n# @hwut { title: "%s", choices: ["x", "y"] }\necho "$1"; echo "<hwut-end>"\n' \
            $t > TEST/test-$t.sh
 done
 chmod +x TEST/*.sh

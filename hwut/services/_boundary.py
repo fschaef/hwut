@@ -27,7 +27,7 @@ WHAT IS WRITTEN IS NOT AN EMPTY BLOCK (E-25). The file carries the
 whole 'language-setup' table: every language with the coverage tool
 hwut drives for it, if any (coverage D-46), its 'extensions' -- every one owned
 by a single entry -- its 'interpreter' where a launcher takes a source
-file, and 'coverage_target = "%.cov.exe"' for the gcc family.
+file, and 'coverage_target: "%.cov.exe"' for the gcc family.
 'hwut.config.show --root-conf-template' prints the same text.
 ______________________________________________________________________________
 """
@@ -108,127 +108,127 @@ ROOT_CONF_TEXT = """\
 #  --------------------------------------------------------------------------
 hwut {
     language-setup {
-        c             { extensions      = [".c"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        c++           { extensions      = [".cpp", ".cc", ".cxx"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        objective-c   { extensions      = [".m"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        objective-c++ { extensions      = [".mm"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        fortran       { extensions      = [".f", ".for", ".f77", ".f90", ".f95", ".f03", ".f08"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        ada           { extensions      = [".adb", ".ads"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        modula-2      { extensions      = [".mod", ".def"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        cobol         { extensions      = [".cob", ".cbl"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        vala          { extensions      = [".vala"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        nim           { extensions      = [".nim"]
-                        interpreter     = "nim r"
-                        coverage        = "gcov" }
-        assembly      { extensions      = [".s", ".asm"]
-                        coverage        = "gcov"
-                        coverage_target = "%.cov.exe" }
-        python        { extensions      = [".py", ".pyw"]
-                        interpreter     = "python3"
-                        coverage        = "coverage" }
-        cython        { extensions      = [".pyx"]
-                        coverage        = "coverage" }
-        lua           { extensions      = [".lua"]
-                        interpreter     = "luau" }
+        c               { extensions:      [".c"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        "c++"           { extensions:      [".cpp", ".cc", ".cxx"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        objective-c     { extensions:      [".m"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        "objective-c++" { extensions:      [".mm"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        fortran         { extensions:      [".f", ".for", ".f77", ".f90", ".f95", ".f03", ".f08"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        ada             { extensions:      [".adb", ".ads"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        modula-2        { extensions:      [".mod", ".def"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        cobol           { extensions:      [".cob", ".cbl"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        vala            { extensions:      [".vala"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        nim             { extensions:      [".nim"]
+                          interpreter:     "nim r"
+                          coverage:        "gcov" }
+        assembly        { extensions:      [".s", ".asm"]
+                          coverage:        "gcov"
+                          coverage_target: "%.cov.exe" }
+        python          { extensions:      [".py", ".pyw"]
+                          interpreter:     "python3"
+                          coverage:        "coverage" }
+        cython          { extensions:      [".pyx"]
+                          coverage:        "coverage" }
+        lua             { extensions:      [".lua"]
+                          interpreter:     "luau" }
         #  'go run' COMPILES AT EVERY CALL, under the RUN'S caps: on a cold
         #  cache Go writes its runtime archive, above the default 10 MB per
         #  file, and the application ends before it answers ('no-session').
-        #  State 'caps { file_size_mb = 256 }', or build by make with the cap
+        #  State 'caps { file_size_mb: 256 }', or build by make with the cap
         #  in 'build { caps }' (services E-212).
-        go            { extensions      = [".go"]
-                        interpreter     = "go run" }
-        rust          { extensions      = [".rs"] }
-        swift         { extensions      = [".swift"]
-                        interpreter     = "swift" }
-        d             { extensions      = [".d", ".di"]
-                        interpreter     = "rdmd"
-                        coverage        = "gcov" }
-        zig           { extensions      = [".zig"]
-                        interpreter     = "zig run" }
-        crystal       { extensions      = [".cr"]
-                        interpreter     = "crystal run" }
-        julia         { extensions      = [".jl"]
-                        interpreter     = "julia" }
-        r             { extensions      = [".r", ".R"]
-                        interpreter     = "Rscript" }
-        haskell       { extensions      = [".hs", ".lhs"]
-                        interpreter     = "runghc" }
-        erlang        { extensions      = [".erl", ".hrl"]
-                        interpreter     = "escript" }
-        elixir        { extensions      = [".ex", ".exs"]
-                        interpreter     = "elixir" }
-        ocaml         { extensions      = [".ml", ".mli"]
-                        interpreter     = "ocaml" }
-        clojure       { extensions      = [".clj", ".cljs", ".cljc"]
-                        interpreter     = "clojure" }
-        scheme        { extensions      = [".scm", ".ss"]
-                        interpreter     = "guile --no-auto-compile" }
-        common-lisp   { extensions      = [".lisp", ".lsp"]
-                        interpreter     = "sbcl --script" }
-        prolog        { extensions      = [".pro"]
-                        interpreter     = "swipl" }
-        solidity      { extensions      = [".sol"] }
-        dart          { extensions      = [".dart"]
-                        interpreter     = "dart" }
-        flutter       { }
-        java          { extensions      = [".java"]
-                        interpreter     = "java" }
-        kotlin        { extensions      = [".kt", ".kts"]
-                        interpreter     = "kotlinc -script" }
-        scala         { extensions      = [".scala", ".sc"]
-                        interpreter     = "scala" }
-        groovy        { extensions      = [".groovy"]
-                        interpreter     = "groovy" }
-        javascript    { extensions      = [".js", ".mjs", ".cjs", ".jsx"]
-                        interpreter     = "node" }
-        typescript    { extensions      = [".ts", ".tsx"]
-                        interpreter     = "ts-node" }
-        ruby          { extensions      = [".rb"]
-                        interpreter     = "ruby" }
-        php           { extensions      = [".php"]
-                        interpreter     = "php" }
-        perl          { extensions      = [".pl", ".pm", ".t"]
-                        interpreter     = "perl" }
-        shell         { interpreter     = "sh" }
-        bash          { extensions      = [".sh", ".bash"]
-                        interpreter     = "bash"
-                        coverage        = "kcov" }
-        zsh           { extensions      = [".zsh"]
-                        interpreter     = "zsh" }
-        powershell    { extensions      = [".ps1"]
-                        interpreter     = "pwsh" }
-        tcl           { extensions      = [".tcl"]
-                        interpreter     = "tclsh" }
-        csharp        { extensions      = [".cs", ".csx"] }
-        fsharp        { extensions      = [".fs", ".fsx"]
-                        interpreter     = "dotnet fsi" }
-        vbdotnet      { extensions      = [".vb"] }
-        matlab        { }
-        octave        { interpreter     = "octave" }
-        verilog       { extensions      = [".v", ".vh"] }
-        systemverilog { extensions      = [".sv", ".svh"] }
-        vhdl          { extensions      = [".vhd", ".vhdl"]
-                        coverage        = "gcov" }
-        pascal        { extensions      = [".pas", ".pp"] }
-        delphi        { extensions      = [".dpr"] }
+        go              { extensions:      [".go"]
+                          interpreter:     "go run" }
+        rust            { extensions:      [".rs"] }
+        swift           { extensions:      [".swift"]
+                          interpreter:     "swift" }
+        d               { extensions:      [".d", ".di"]
+                          interpreter:     "rdmd"
+                          coverage:        "gcov" }
+        zig             { extensions:      [".zig"]
+                          interpreter:     "zig run" }
+        crystal         { extensions:      [".cr"]
+                          interpreter:     "crystal run" }
+        julia           { extensions:      [".jl"]
+                          interpreter:     "julia" }
+        r               { extensions:      [".r", ".R"]
+                          interpreter:     "Rscript" }
+        haskell         { extensions:      [".hs", ".lhs"]
+                          interpreter:     "runghc" }
+        erlang          { extensions:      [".erl", ".hrl"]
+                          interpreter:     "escript" }
+        elixir          { extensions:      [".ex", ".exs"]
+                          interpreter:     "elixir" }
+        ocaml           { extensions:      [".ml", ".mli"]
+                          interpreter:     "ocaml" }
+        clojure         { extensions:      [".clj", ".cljs", ".cljc"]
+                          interpreter:     "clojure" }
+        scheme          { extensions:      [".scm", ".ss"]
+                          interpreter:     "guile --no-auto-compile" }
+        common-lisp     { extensions:      [".lisp", ".lsp"]
+                          interpreter:     "sbcl --script" }
+        prolog          { extensions:      [".pro"]
+                          interpreter:     "swipl" }
+        solidity        { extensions:      [".sol"] }
+        dart            { extensions:      [".dart"]
+                          interpreter:     "dart" }
+        flutter         { }
+        java            { extensions:      [".java"]
+                          interpreter:     "java" }
+        kotlin          { extensions:      [".kt", ".kts"]
+                          interpreter:     "kotlinc -script" }
+        scala           { extensions:      [".scala", ".sc"]
+                          interpreter:     "scala" }
+        groovy          { extensions:      [".groovy"]
+                          interpreter:     "groovy" }
+        javascript      { extensions:      [".js", ".mjs", ".cjs", ".jsx"]
+                          interpreter:     "node" }
+        typescript      { extensions:      [".ts", ".tsx"]
+                          interpreter:     "ts-node" }
+        ruby            { extensions:      [".rb"]
+                          interpreter:     "ruby" }
+        php             { extensions:      [".php"]
+                          interpreter:     "php" }
+        perl            { extensions:      [".pl", ".pm", ".t"]
+                          interpreter:     "perl" }
+        shell           { interpreter:     "sh" }
+        bash            { extensions:      [".sh", ".bash"]
+                          interpreter:     "bash"
+                          coverage:        "kcov" }
+        zsh             { extensions:      [".zsh"]
+                          interpreter:     "zsh" }
+        powershell      { extensions:      [".ps1"]
+                          interpreter:     "pwsh" }
+        tcl             { extensions:      [".tcl"]
+                          interpreter:     "tclsh" }
+        csharp          { extensions:      [".cs", ".csx"] }
+        fsharp          { extensions:      [".fs", ".fsx"]
+                          interpreter:     "dotnet fsi" }
+        vbdotnet        { extensions:      [".vb"] }
+        matlab          { }
+        octave          { interpreter:     "octave" }
+        verilog         { extensions:      [".v", ".vh"] }
+        systemverilog   { extensions:      [".sv", ".svh"] }
+        vhdl            { extensions:      [".vhd", ".vhdl"]
+                          coverage:        "gcov" }
+        pascal          { extensions:      [".pas", ".pp"] }
+        delphi          { extensions:      [".dpr"] }
     }
 
     #  HOW DIFFERENCES ARE ALIGNED FOR DISPLAY (compare C-16). These shape
@@ -237,10 +237,10 @@ hwut {
     #  'app_defaults'; a test directory's 'hwut.conf' may state its own.
     app_defaults {
         diff_display_parameters {
-            search_budget = 20000   # expansions a section may search
-            margin        = 0.1     # 'clearly the closest' by this much
-            lowest_n      = 4       # else the n cheapest pairs anchor
-            context_k     = 1       # lines either side in a pair's cost
+            search_budget: 20000   # expansions a section may search
+            margin:        0.1     # 'clearly the closest' by this much
+            lowest_n:      4       # else the n cheapest pairs anchor
+            context_k:     1       # lines either side in a pair's cost
         }
     }
 }

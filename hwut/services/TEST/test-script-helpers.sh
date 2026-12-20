@@ -2,15 +2,15 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "the directory's scripts: helpers around each test run, all supervised"
-#     features = ["services.script_helpers_supervised"]
+#     title:    "the directory's scripts: helpers around each test run, all supervised"
+#     features: ["services.script_helpers_supervised"]
 #     choices {
 #         around    { }
-#         play      { features = ["services.script_helpers_supervised", "services.play.runs_handlers"] }
+#         play      { features: ["services.script_helpers_supervised", "services.play.runs_handlers"] }
 #         caps      { }
 #         execute   { }
 #         misplaced { }
-#         string    { features = ["engine.orchestrator.run.handler_runs_its_commands"] }
+#         string    { features: ["engine.orchestrator.run.handler_runs_its_commands"] }
 #     }
 # }
 #
@@ -30,7 +30,7 @@
 # play       'hwut.play' runs the same four around the one case it plays
 #            (E-207), told alike, and says the NOTE in the run's words.
 #            MEASURED 2026-10-28 before: play ran none of them.
-# caps       'script_caps { timeout_sec = 1 }': an 'on_entry' sleeping 5
+# caps       'script_caps { timeout_sec: 1 }': an 'on_entry' sleeping 5
 #            is ended by the supervisor, said 'ended: wall clock
 #            exceeded'; the tests run.
 # execute    'hwut.execute': a target within its caps runs and speaks; one
@@ -55,9 +55,9 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/sub/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
-printf '#! /bin/bash\n# @hwut { title = "a" choices = ["x", "y"] }\necho "$1"; echo "<hwut-end>"\n' \
+printf '#! /bin/bash\n# @hwut { title: "a", choices: ["x", "y"] }\necho "$1"; echo "<hwut-end>"\n' \
        > sub/TEST/test-a.sh
 printf '#!/bin/bash\necho hello from the target\n' > sub/TEST/hello.sh
 printf '#!/bin/bash\nsleep 5\n'                     > sub/TEST/slow.sh
@@ -73,10 +73,10 @@ case "$1" in
     around|play)
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
-    on_entry       = "$(sh -c 'echo entry >> log.txt')"
-    on_before_test = "$(sh -c 'echo before $0 $1 >> log.txt' ${HWUT_TEST} ${HWUT_CHOICE})"
-    on_after_test  = "$(sh -c 'echo after $HWUT_TEST $HWUT_CHOICE >> log.txt') $(sh -c 'test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }')"
-    on_exit        = "$(sh -c 'echo exit >> log.txt')"
+    on_entry:       "$(sh -c 'echo entry >> log.txt')"
+    on_before_test: "$(sh -c 'echo before $0 $1 >> log.txt' ${HWUT_TEST} ${HWUT_CHOICE})"
+    on_after_test:  "$(sh -c 'echo after $HWUT_TEST $HWUT_CHOICE >> log.txt') $(sh -c 'test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }')"
+    on_exit:        "$(sh -c 'echo exit >> log.txt')"
 }
 E
         if [ "$1" = around ]; then
@@ -89,16 +89,16 @@ E
     caps)
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
-    on_entry    = "$(sleep 5)"
-    script_caps { platform { local { timeout_sec = 1 } } }
+    on_entry:    "$(sleep 5)"
+    script_caps { platform { local { timeout_sec: 1 } } }
 }
 E
         $RUN 2>&1 | shown ;;
     execute)
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
-    script_caps { platform { local { timeout_sec = 1 } } }
-    target { hello = "./hello.sh"  slow = "./slow.sh" }
+    script_caps { platform { local { timeout_sec: 1 } } }
+    target { hello: "./hello.sh", slow: "./slow.sh" }
 }
 E
         "$BIN/hwut.execute" hello 2>&1; echo "STATUS: $?"
@@ -106,15 +106,15 @@ E
     string)
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
-    on_entry       = "echo entry >> log.txt"
-    on_before_test = "$(sh -c 'echo before >> log.txt') $(echo x | cat)"
-    on_exit        = "$(echo ${HWUT_NO_SUCH_NAME})"
+    on_entry:       "echo entry >> log.txt"
+    on_before_test: "$(sh -c 'echo before >> log.txt') $(echo x | cat)"
+    on_exit:        "$(echo ${HWUT_NO_SUCH_NAME})"
 }
 E
         $RUN 2>&1 | shown
         [ -e sub/TEST/log.txt ] && echo "a handler ran" || echo "no handler ran" ;;
     misplaced)
-        printf 'hwut {\n    on_before_test = "$(true)"\n}\n' > sub/hwut.conf
+        printf 'hwut {\n    on_before_test: "$(true)"\n}\n' > sub/hwut.conf
         $RUN 2>&1 | grep -E "ERROR|VOCABULARY" | shown ;;
 esac
 echo "<hwut-end>"

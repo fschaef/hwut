@@ -1,21 +1,21 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Validator: plain tree, or refusal by name"
+#     title:      "Validator: plain tree, or refusal by name"
 #     choices {
-#         choiceless  { features = ["engine.orchestrator.exploration.specification_shape"] }
-#         conf        { features = ["engine.orchestrator.exploration.directory_keys"] }
-#         deploy      { features = ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.value_shape_refused"] }
-#         exclusivity { features = ["engine.orchestrator.exploration.conf_root_no_test_parameter"] }
-#         header      { features = ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.record_keeps_chosen"] }
-#         list_form   { features = ["engine.orchestrator.exploration.specification_shape"] }
-#         off         { features = ["engine.orchestrator.exploration.absence_is_not_off"] }
-#         root_only   { features = ["engine.orchestrator.exploration.root_only_parameters"] }
-#         types       { features = ["engine.orchestrator.exploration.value_shape_refused"] }
-#         vocabulary  { features = ["engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.title_stands_in"] }
-#         file_names  { features = ["engine.orchestrator.exploration.value_shape_refused"] }
+#         choiceless  { features: ["engine.orchestrator.exploration.specification_shape"] }
+#         conf        { features: ["engine.orchestrator.exploration.directory_keys"] }
+#         deploy      { features: ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.value_shape_refused"] }
+#         exclusivity { features: ["engine.orchestrator.exploration.conf_root_no_test_parameter"] }
+#         header      { features: ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.record_keeps_chosen"] }
+#         list_form   { features: ["engine.orchestrator.exploration.specification_shape"] }
+#         off         { features: ["engine.orchestrator.exploration.absence_is_not_off"] }
+#         root_only   { features: ["engine.orchestrator.exploration.root_only_parameters"] }
+#         types       { features: ["engine.orchestrator.exploration.value_shape_refused"] }
+#         vocabulary  { features: ["engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.title_stands_in"] }
+#         file_names  { features: ["engine.orchestrator.exploration.value_shape_refused"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -33,7 +33,7 @@ header      a full header: root defaults, per-choice parameters, every
             parameter kind once; the record shows what was CHOSEN and
             nothing else.
 
-list_form   'choices = [\"one\", \"two\"]' means the map with empty bodies.
+list_form   'choices: [\"one\", \"two\"]' means the map with empty bodies.
 
 file_names  a name that becomes part of a file name: a choice holding '/'
             or '\\', a choice starting with '.', a choice standing
@@ -41,7 +41,7 @@ file_names  a name that becomes part of a file name: a choice holding '/'
             refused at its position; 'ok' and 'out.log' stand (B-13,
             ruled 2026-12-11, R-106). MEASURED before (07afff0 + bundle
             46): 'a/b' recorded into 'GOOD/test--a/', 'z/../../../x'
-            written beside the tree, 'output = ["../../x"]' read a file
+            written beside the tree, 'output: ["../../x"]' read a file
             two levels up and removed it; 'dup' twice merged silently.
 
 choiceless  no 'choices': the single entry 'None' -- absence is data.
@@ -149,39 +149,39 @@ def test_header():
     """RETURN: None. Every parameter kind once."""
     header("a full header",
            '@hwut {\n'
-           '    title      = "Parser corner cases"\n'
-           '    language   = "heartfun"\n'
+           '    title:      "Parser corner cases"\n'
+           '    language:   "heartfun"\n'
            '    build {\n'
-           '        framework  = "make"\n'
-           '        target     = "special.exe"\n'
-           '        caps { platform { local { timeout_sec = 300 } } }\n'
+           '        framework:  "make"\n'
+           '        target:     "special.exe"\n'
+           '        caps { platform { local { timeout_sec: 300 } } }\n'
            '    }\n'
            '    caps { platform { local {\n'
-           '        timeout_sec          = 30\n'
-           '        cpu_sec              = 20\n'
-           '        memory_mb            = 512\n'
-           '        file_size_mb         = 64\n'
-           '        child_process_max_n  = 4\n'
-           '        file_handle_max_n    = 64\n'
-           '        network              = false\n'
-           '        write_directory_list = ["tmp", "out"]\n'
+           '        timeout_sec:          30\n'
+           '        cpu_sec:              20\n'
+           '        memory_mb:            512\n'
+           '        file_size_mb:         64\n'
+           '        child_process_max_n:  4\n'
+           '        file_handle_max_n:    64\n'
+           '        network:              false\n'
+           '        write_directory_list: ["tmp", "out"]\n'
            '    } } }\n'
-           '    pype        = \"strip.pype\"\n'
+           '    pype:        "strip.pype"\n'
            '    tolerance {\n'
-           '        numeric_ratio = 0.01\n'
-           '        whitespace  = yes\n'
-           '        eq_pattern  = ["bonjour|hello"]\n'
-           '        nothing     = "_"\n'
-           '        analogy     = ["((", "))"]\n'
-           '        constraints = ["x < y + 2", "abs(sin(z) - x) < eps"]\n'
-           '        comment     = ["##", "##"]\n'
+           '        numeric_ratio: 0.01\n'
+           '        whitespace:  true\n'
+           '        eq_pattern:  ["bonjour|hello"]\n'
+           '        nothing:     "_"\n'
+           '        analogy:     ["((", "))"]\n'
+           '        constraints: ["x < y + 2", "abs(sin(z) - x) < eps"]\n'
+           '        comment:     ["##", "##"]\n'
            '    }\n'
-           '    same        = yes\n'
-           '    interactive = yes\n'
+           '    same:        true\n'
+           '    interactive: true\n'
            '    choices {\n'
            '        one { }\n'
-           '        two { tolerance { numeric_ratio = 0.05 }\n'
-           '              caps { platform { local { timeout_sec = 5 } } } }\n'
+           '        two { tolerance { numeric_ratio: 0.05 }\n'
+           '              caps { platform { local { timeout_sec: 5 } } } }\n'
            '    }\n'
            '}\n')
 
@@ -190,16 +190,16 @@ def test_list_form():
     """RETURN: None. The list form of 'choices'."""
     header("choices as a list of names",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    choices = ["one", "two", "three"]\n'
+           '    title:   "T"\n'
+           '    choices: ["one", "two", "three"]\n'
            '}\n')
 
 def test_choiceless():
     """RETURN: None. No 'choices': the single 'None' entry."""
     header("choice-less: root parameters are the one call's",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    tolerance { numeric_ratio = 0.5 }\n'
+           '    title:   "T"\n'
+           '    tolerance { numeric_ratio: 0.5 }\n'
            '}\n')
 
 
@@ -207,64 +207,64 @@ def test_vocabulary():
     """RETURN: None. Unknown, misspelt, and missing keys."""
     header("unknown and misspelt keys, by name and position",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    numerc  = 0.5\n'
+           '    title:   "T"\n'
+           '    numerc:  0.5\n'
            '    choices {\n'
-           '        one { pyep = \"x.pype\" }\n'
+           '        one { pyep: "x.pype" }\n'
            '    }\n'
            '}\n')
     header("a key bound to nothing, where something is required",
            '@hwut {\n'
-           '    title   = "T"\n'
+           '    title:   "T"\n'
            '    tolerance {\n'
-           '        numeric_ratio =\n'
-           '        comment = null\n'
+           '        numeric_ratio: null\n'
+           '        comment: null\n'
            '    }\n'
            '}\n')
     header("a retired key: 'slash' (compare C-18), refused with its successor",
-           '# @hwut {\n#     title = "T"\n#     tolerance { slash = true }\n# }\n')
+           '# @hwut {\n#     title: "T"\n#     tolerance { slash: true }\n# }\n')
     header("a renamed key: 'executable' (intend/26 o-48), refused, 'target' "
            "named",
-           '# @hwut {\n#     title = "T"\n'
-           '#     build { framework = "make"  executable = "app.exe" }\n# }\n')
+           '# @hwut {\n#     title: "T"\n'
+           '#     build { framework: "make", executable: "app.exe" }\n# }\n')
     header("'title' absent",
            '@hwut {\n'
-           '    tolerance { numeric_ratio = 0.5 }\n'
+           '    tolerance { numeric_ratio: 0.5 }\n'
            '}\n')
     header("a build framework no run can drive, both forms; '%' passes",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    build   = "cmake"\n'
+           '    title:   "T"\n'
+           '    build:   "cmake"\n'
            '    choices {\n'
-           '        one { build { framework = "scons" } }\n'
-           '        two { build { framework = "%-make" } }\n'
+           '        one { build { framework: "scons" } }\n'
+           '        two { build { framework: "%-make" } }\n'
            '    }\n'
            '}\n')
 
 
 def test_deploy():
     """RETURN: None. 'deploy' (intend/26 o-41): the command alone is the
-    short form of the scope 'deploy { flash = "<command>" }'; the scope
+    short form of the scope 'deploy { flash: "<command>" }'; the scope
     takes 'flash' and 'caps'; anything else is refused by name."""
     header("the short form: a command",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    build   = "make"\n'
-           '    deploy  = "python3 -m hwut_remote serial --config-file '
+           '    title:   "T"\n'
+           '    build:   "make"\n'
+           '    deploy:  "python3 -m hwut_remote serial --config-file '
            'max10.conf flash uut.sof --image-id-file TMP/image_id"\n'
            '}\n')
     header("the scope: 'flash' and 'caps'",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    deploy { flash = "./copy.sh"  caps { platform { local { timeout_sec = 600 } } } }\n'
+           '    title:   "T"\n'
+           '    deploy { flash: "./copy.sh", caps { platform { local { timeout_sec: 600 } } } }\n'
            '}\n')
     header("refused: an unknown key, a wrong shape, an empty command",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    deploy { flash = "./copy.sh"  install = "x" }\n'
+           '    title:   "T"\n'
+           '    deploy { flash: "./copy.sh", install: "x" }\n'
            '    choices {\n'
-           '        one { deploy = 5 }\n'
-           '        two { deploy = "  " }\n'
+           '        one { deploy: 5 }\n'
+           '        two { deploy: "  " }\n'
            '    }\n'
            '}\n')
 
@@ -273,13 +273,13 @@ def test_types():
     """RETURN: None. Values of the wrong shape."""
     header("wrong shapes, each named",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    tolerance { numeric_ratio = 1.5  whitespace = "maybe"\n'
-           '                analogy = ["((", "))", "extra"] }\n'
-           '    build   = yes\n'
-           '    caps    { platform { local { timeout_sec = \"fast\"  memory_mb = -1\n'
-           '              bandwidth   = 10 } } }\n'
-           '    choices = [\"one\", { a = 1 }]\n'
+           '    title:   "T"\n'
+           '    tolerance { numeric_ratio: 1.5, whitespace: "maybe"\n'
+           '                analogy: ["((", "))", "extra"] }\n'
+           '    build:   true\n'
+           '    caps    { platform { local { timeout_sec: "fast", memory_mb: -1\n'
+           '              bandwidth:   10 } } }\n'
+           '    choices: ["one", { a: 1 }]\n'
            '}\n')
 
 
@@ -287,9 +287,9 @@ def test_file_names():
     """RETURN: None. Names that become part of a file name."""
     header("names that leave the directory, each refused",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    output  = [\"<stdout>\", \"out.log\", \"../../outside.log\"]\n'
-           '    choices = [\"ok\", \"a/b\", \"z/../../../escape\", '
+           '    title:   "T"\n'
+           '    output:  ["<stdout>", "out.log", "../../outside.log"]\n'
+           '    choices: [\"ok\", \"a/b\", \"z/../../../escape\", '
            '\"w\\\\x\", \".hidden\", \"dup\", \"dup\"]\n'
            '}\n')
 
@@ -299,33 +299,33 @@ def test_off():
     of its spellings."""
     header("build named alone; analogy and constraints switched off",
            '@hwut {\n'
-           '    title       = "T"\n'
-           '    build       = "make"\n'
-           '    tolerance { analogy     = []\n'
-           '                constraints = false }\n'
+           '    title:       "T"\n'
+           '    build:       "make"\n'
+           '    tolerance { analogy:     []\n'
+           '                constraints: false }\n'
            '}\n')
     header("the other spellings of off, and absence beside them",
            '@hwut {\n'
-           '    title       = "T"\n'
-           '    tolerance { analogy     = no\n'
-           '                constraints =\n'
+           '    title:       "T"\n'
+           '    tolerance { analogy:     false\n'
+           '                constraints: null\n'
            '    }\n'
            '}\n')
-    header("'analogy = true' says nothing and is refused",
+    header("'analogy: true' says nothing and is refused",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    tolerance { analogy = true }\n'
+           '    title:   "T"\n'
+           '    tolerance { analogy: true }\n'
            '}\n')
     header("'comment' is a marker pair, and reads alike",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    tolerance { comment = ["/*", "*/"] }\n'
+           '    title:   "T"\n'
+           '    tolerance { comment: ["/*", "*/"] }\n'
            '}\n')
     header("'comment' switched off, and one of three markers",
            '@hwut {\n'
-           '    title   = "T"\n'
-           '    tolerance { comment = [] }\n'
-           '    choices { one { tolerance { comment = ["#", "#", "#"] } } }\n'
+           '    title:   "T"\n'
+           '    tolerance { comment: [] }\n'
+           '    choices { one { tolerance { comment: ["#", "#", "#"] } } }\n'
            '}\n')
 
 
@@ -334,17 +334,17 @@ def test_root_only():
     placed."""
     header("at the root: they reach every choice",
            '@hwut {\n'
-           '    title       = "T"\n'
-           '    same        = yes\n'
-           '    interactive = yes\n'
-           '    choices { one { } two { tolerance { numeric_ratio = 0.05 } } }\n'
+           '    title:       "T"\n'
+           '    same:        true\n'
+           '    interactive: true\n'
+           '    choices { one { }, two { tolerance { numeric_ratio: 0.05 } } }\n'
            '}\n')
     header("inside a choice: refused, by name",
            '@hwut {\n'
-           '    title   = "T"\n'
+           '    title:   "T"\n'
            '    choices {\n'
-           '        one { same        = yes }\n'
-           '        two { interactive = yes }\n'
+           '        one { same:        true }\n'
+           '        two { interactive: true }\n'
            '    }\n'
            '}\n')
 
@@ -353,26 +353,26 @@ def test_conf():
     """RETURN: None. A full hwut.conf."""
     conf("a full hwut.conf",
          'hwut {\n'
-         '    on_entry  = "setup.sh"\n'
-         '    on_exit   = "teardown.sh"\n'
-         '    ignore    = ["*.gen.c", "tmp-*"]\n'
-         '    collision = ["test-a.py", "test-b.py two"]\n'
+         '    on_entry:  "setup.sh"\n'
+         '    on_exit:   "teardown.sh"\n'
+         '    ignore:    ["*.gen.c", "tmp-*"]\n'
+         '    collision: ["test-a.py", "test-b.py two"]\n'
          '    dependency {\n'
-         '        "test-b.py"     = ["test-a.py"]\n'
-         '        "test-c.py two" = ["test-a.py", "test-b.py one"]\n'
+         '        "test-b.py":     ["test-a.py"]\n'
+         '        "test-c.py two": ["test-a.py", "test-b.py one"]\n'
          '    }\n'
          '\n'
          '    language-setup {\n'
-         '        python   { interpreter = "python3.12 -u"\n'
-         '                   coverage    = "coverage" }\n'
-         '        heartfun { interpreter = \"heartfun\" }\n'
+         '        python   { interpreter: "python3.12 -u"\n'
+         '                   coverage:    "coverage" }\n'
+         '        heartfun { interpreter: "heartfun" }\n'
          '    }\n'
          '\n'
          '    apps {\n'
-         '        test-gen.c {\n'
-         '            title   = "generated parser"\n'
-         '            build   = "make"\n'
-         '            choices = [\"one\", \"two\"]\n'
+         '        "test-gen.c" {\n'
+         '            title:   "generated parser"\n'
+         '            build:   "make"\n'
+         '            choices: ["one", "two"]\n'
          '        }\n'
          '    }\n'
          '}\n')
@@ -382,8 +382,8 @@ def test_conf():
     conf("'profiler' in a language: an unknown key",
          'hwut {\n'
          '    language-setup {\n'
-         '        python { interpreter = "python3"\n'
-         '                 profiler    = "cProfile" }\n'
+         '        python { interpreter: "python3"\n'
+         '                 profiler:    "cProfile" }\n'
          '    }\n'
          '}\n')
 
@@ -392,13 +392,13 @@ def test_exclusivity():
     """RETURN: None. A test parameter at the conf root."""
     conf("test parameters do not stand at the conf root",
          'hwut {\n'
-         '    tolerance { numeric_ratio = 0.01 }\n'
-         '    title    = "T"\n'
-         '    on_entry = "setup.sh"\n'
+         '    tolerance { numeric_ratio: 0.01 }\n'
+         '    title:    "T"\n'
+         '    on_entry: "setup.sh"\n'
          '}\n')
     conf("a target of three words",
          'hwut {\n'
-         '    collision = ["test-a.py one two"]\n'
+         '    collision: ["test-a.py one two"]\n'
          '}\n')
 
 

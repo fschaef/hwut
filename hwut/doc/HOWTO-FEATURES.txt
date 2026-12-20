@@ -24,7 +24,7 @@ feature tree ('hwuf.sync'), or a requirements tool's export is written in
 the same columns. Another file is named in 'HWUT_ROOT/setup.conf':
 
     hwut {
-        features { source = "requirements/feature_db.csv" }
+        features { source: "requirements/feature_db.csv" }
     }
 
 A path relative to 'HWUT_ROOT/'; the file is checked in with the tree.
@@ -38,17 +38,17 @@ id or by feature id; '~' before a feature id says it is one, for the
 reader ('~', home: the name hwuf gives):
 
     # @hwut {
-    #     features = ["gateway.forwarding.forward", "SR-4711"]
+    #     features: ["gateway.forwarding.forward", "SR-4711"]
     #     choices {
-    #         order { features = ["gateway.forwarding.keep_order:sender"] }
+    #         order { features: ["gateway.forwarding.keep_order:sender"] }
     #     }
     # }
 
 A choice's list replaces the test's; '[]' links the choice to nothing. A
 'hwut.conf' above may name a prefix, and a link begin with it:
 
-    hwut { features { names = { p = "gateway.forwarding" } } }
-    ...  features = ["$p.forward"]
+    hwut { features { names: { p: "gateway.forwarding" } } }
+    ...  features: ["$p.forward"]
 
 
 2  THE LINK CHECK

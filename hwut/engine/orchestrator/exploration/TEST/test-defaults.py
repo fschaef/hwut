@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Defaults: declared by the owner, related by us"
-#     features   = ["engine.orchestrator.exploration.defaults_related_to_owner", "engine.orchestrator.exploration.unrelated_parameter_refused", "engine.orchestrator.exploration.complete_configuration", "engine.orchestrator.exploration.record_keeps_chosen"]
-#     choices    = ["declared", "instantiate", "merge", "refused",
+#     title:      "Defaults: declared by the owner, related by us"
+#     features:   ["engine.orchestrator.exploration.defaults_related_to_owner", "engine.orchestrator.exploration.unrelated_parameter_refused", "engine.orchestrator.exploration.complete_configuration", "engine.orchestrator.exploration.record_keeps_chosen"]
+#     choices:    ["declared", "instantiate", "merge", "refused",
 #                   "table"]
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

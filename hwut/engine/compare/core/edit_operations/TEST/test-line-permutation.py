@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Lines: Permutation LineElement-types"
-#     features   = ["engine.compare.edit_operations.edit_classes"]
-#     choices    = ["different", "different-2", "different-good-2",
+#     title:      "Lines: Permutation LineElement-types"
+#     features:   ["engine.compare.edit_operations.edit_classes"]
+#     choices:    ["different", "different-2", "different-good-2",
 #                   "different-void-2", "same"]
 # }
 #

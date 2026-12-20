@@ -1,19 +1,19 @@
 ! @hwut {
-!     title      = "A terminal's screen read by a test: libvterm through ISO_C_BINDING."
-!     requires   = ["libvterm"]
-!     build      { framework = "make", target = "%.exe" }
+!     title:      "A terminal's screen read by a test: libvterm through ISO_C_BINDING."
+!     requires:   ["libvterm"]
+!     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         attributes { features = ["test_writing_support.fortran.vterm"] }
-!         colours    { features = ["test_writing_support.fortran.vterm"] }
-!         events     { features = ["test_writing_support.fortran.vterm"] }
-!         keys       { features = ["test_writing_support.fortran.vterm"] }
-!         missing    { features = ["test_writing_support.fortran.vterm"] }
-!         regions    { features = ["test_writing_support.fortran.vterm"] }
-!         screen     { features = ["test_writing_support.fortran.vterm"] }
-!         text       { features = ["test_writing_support.fortran.vterm"] }
-!         unnoticed  { features = ["test_writing_support.fortran.vterm"] }
+!         attributes { features: ["test_writing_support.fortran.vterm"] }
+!         colours    { features: ["test_writing_support.fortran.vterm"] }
+!         events     { features: ["test_writing_support.fortran.vterm"] }
+!         keys       { features: ["test_writing_support.fortran.vterm"] }
+!         missing    { features: ["test_writing_support.fortran.vterm"] }
+!         regions    { features: ["test_writing_support.fortran.vterm"] }
+!         screen     { features: ["test_writing_support.fortran.vterm"] }
+!         text       { features: ["test_writing_support.fortran.vterm"] }
+!         unnoticed  { features: ["test_writing_support.fortran.vterm"] }
 !     }
-!     interactive = true
+!     interactive: true
 ! }
 !
 ! SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

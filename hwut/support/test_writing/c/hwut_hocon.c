@@ -91,6 +91,7 @@ HoconNode_free(HoconNode* self)
     if( self->kind == HOCON_SCALAR && self->value_kind == HOCON_STR ) free(self->value.s);
     for(i = 0; i < self->item_n; ++i) HoconNode_free(self->item[i]);
     for(i = 0; i < self->entry_n; ++i) { free(self->entry[i].key); HoconNode_free(self->entry[i].node); }
+    HoconNode_free(self->private_keys);
     free(self->item); free(self->entry); free(self);
 }
 
@@ -241,6 +242,24 @@ _token_length(const char* text, size_t text_n, size_t i)
 {
     size_t k = i;
     while( k < text_n && ! _space_f((unsigned char)text[k]) && ! strchr("{}[]=,:\"#", text[k]) ) ++k;
+    return k - i;
+}
+
+/* A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
+ * 2026-12-19): none of these characters, no '//', no line end; a blank INSIDE
+ * it is part of the key, a blank at its ends is not.                        */
+static const char HOCON_KEY_STOP[] = "$\"{}[]:=,+#`^?!@*&\\";
+
+static size_t
+_bare_key_length(const char* text, size_t text_n, size_t i)
+/* RETURN: the length of the bare key that begins at 'i' -- up to the first
+ *         character of HOCON_KEY_STOP, a '//' or the line's end, blanks at
+ *         its end dropped; 0 where none begins there.                      */
+{
+    size_t k = i;
+    while( k < text_n && ! strchr(HOCON_KEY_STOP, text[k])
+           && ! (text[k] == '/' && k + 1 < text_n && text[k + 1] == '/') ) ++k;
+    while( k > i && (text[k - 1] == ' ' || text[k - 1] == '\t') ) --k;
     return k - i;
 }
 
@@ -482,14 +501,12 @@ _interpret(const char* raw, HoconPosition position, int* why)
  *         the text is no bare token: an unquoted string, which this
  *         language has none of -- or, '*why' set, a number no value holds. */
 {
-    static const char* null_set[] = { "null", "nil", "none", "nihil", NULL };
-    const char* const* p;
     HoconNode*         node;
     long long          i_value; double f_value;
     HoconValueKind     kind;
-    for(p = null_set; *p; ++p) if( ! strcmp(raw, *p) ) return _scalar(HOCON_NULL, position);
-    if( ! strcmp(raw, "true") || ! strcmp(raw, "yes") ) { node = _scalar(HOCON_BOOL, position); node->value.b = 1; return node; }
-    if( ! strcmp(raw, "false") || ! strcmp(raw, "no") ) { node = _scalar(HOCON_BOOL, position); node->value.b = 0; return node; }
+    if( ! strcmp(raw, "null") ) return _scalar(HOCON_NULL, position);
+    if( ! strcmp(raw, "true") )  { node = _scalar(HOCON_BOOL, position); node->value.b = 1; return node; }
+    if( ! strcmp(raw, "false") ) { node = _scalar(HOCON_BOOL, position); node->value.b = 0; return node; }
     *why = 0;
     kind = _number_why(raw, &i_value, &f_value, why);
     if( kind == HOCON_NOT_A_TOKEN || kind == HOCON_OUT_OF_RANGE ) return NULL;
@@ -589,12 +606,35 @@ _parse_triple_quoted(HoconCursor* cursor)
     return NULL;
 }
 
+static long
+_reference_end(const char* text, size_t n, size_t i)
+/* RETURN: the index of the '}' that closes the '{' at 'i'. Inside the braces
+ *         a double quote opens a KEY in quotes, which runs to its own closing
+ *         quote (an escaped one inside it is no end); -1, the brace, or the
+ *         key in quotes, never closes.                                     */
+{
+    size_t k = i + 1;
+    if( k < n && text[k] == '"' ) {
+        ++k;
+        while( k < n && text[k] != '"' ) k += text[k] == '\\' ? 2 : 1;
+        if( k >= n ) return -1;
+        ++k;
+    }
+    while( k < n && text[k] != '}' ) {
+        if( text[k] == '"' ) return -1;
+        ++k;
+    }
+    return k < n ? (long)k : -1;
+}
+
 static char*
-_parse_quoted(HoconCursor* cursor)
-/* RETURN: a new text, the string's content with escapes resolved; NULL, the
- *         string is unterminated at its line's end, or holds a backslash
- *         that is no escape (fault recorded; the cursor stands behind the
- *         closing quote).                                                 */
+_parse_quoted_reference(HoconCursor* cursor, int reference_f)
+/* RETURN: a new text, the string's content with escapes resolved -- with
+ *         'reference_f' (a template) what stands between '{' and its '}' AS
+ *         WRITTEN: there a double quote opens a key and ends no string
+ *         (intend/61, ruled 2026-12-19); NULL, the string is unterminated at
+ *         its line's end, or holds a backslash that is no escape (fault
+ *         recorded; the cursor stands behind the closing quote).          */
 {
     HoconPosition begin = HoconCursor_position(cursor);
     const char*   text  = cursor->text;
@@ -633,9 +673,31 @@ _parse_quoted(HoconCursor* cursor)
             i += 2;
         } else if( c == '\\' ) {
             i += 1;                                /* at the line's end: unterminated */
+        } else if( c == '{' && reference_f && ! (i + 1 < n && text[i + 1] == '{') ) {
+            long end = _reference_end(text, n, i);
+            if( end == -1 ) {
+                /* NOTHING BEHIND IT CAN BE TOLD from the string any more:
+                 * said once, and the line is left.                         */
+                HoconPosition at;
+                at.line   = cursor->line_list[cursor->i_line].line;
+                at.column = cursor->line_list[cursor->i_line].column_offset + (int)i + 1;
+                _fault(cursor->fault, HOCON_SYNTAX, cursor->file, at, "'{' opens no name: '}' missing; a brace is written '{{'");
+                cursor->i_col = n;
+                free(piece);
+                return NULL;
+            }
+            memcpy(piece + k, text + i, (size_t)end + 1 - i); k += (size_t)end + 1 - i;
+            i = (size_t)end + 1;
+        } else if( c == '{' && reference_f ) {
+            piece[k++] = '{'; piece[k++] = '{'; i += 2;
         } else { piece[k++] = (char)c; i += 1; }
     }
 }
+
+static char*
+_parse_quoted(HoconCursor* cursor)
+/* RETURN: as '_parse_quoted_reference', no template's braces known.        */
+{ return _parse_quoted_reference(cursor, 0); }
 
 /* ----------------------------------------------------------------- values */
 static HoconNode* _parse_body(HoconCursor* cursor, int terminator, const HoconScope* scope);
@@ -668,12 +730,27 @@ _what_it_is(const char* text, size_t n, char* buffer, size_t size)
 
 static char*
 _parse_key(HoconCursor* cursor)
-/* RETURN: a new text, the key; NULL, no key stands here (fault recorded). */
+/* RETURN: a new text, the key; NULL, no key stands here (fault recorded). A
+ *         bare key is HOCON's unquoted text; a key in quotes is one key.  */
 {
     size_t n;
     char*  key;
-    if( HoconCursor_peek(cursor, 0) == '"' ) return _parse_quoted(cursor);
-    n = cursor->i_col < cursor->text_n ? _token_length(cursor->text, cursor->text_n, cursor->i_col) : 0;
+    if( HoconCursor_peek(cursor, 0) == '"' ) {
+        HoconPosition begin = HoconCursor_position(cursor);
+        if( HoconCursor_peek(cursor, 1) == '"' && HoconCursor_peek(cursor, 2) == '"' ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, begin,
+                   "a text of several lines is no key: a key stands in one pair of double quotes");
+            return NULL;
+        }
+        key = _parse_quoted(cursor);
+        if( key && ! *key ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, begin, "a key is not empty");
+            free(key);
+            return NULL;
+        }
+        return key;
+    }
+    n = cursor->i_col < cursor->text_n ? _bare_key_length(cursor->text, cursor->text_n, cursor->i_col) : 0;
     if( ! n ) {
         char found[2], what[64];
         _strip_char(found, HoconCursor_peek(cursor, 0));
@@ -761,6 +838,20 @@ _parse_bare(HoconCursor* cursor, HoconPosition position, int in_list_f)
         return _scalar(HOCON_NULL, position);            /* an empty value is null */
     }
     {
+        /* WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19):
+         * 'yes' and 'no' -- the Norway problem -- and the other spellings of
+         * nothing, each refused with its remedy.                           */
+        static const char* retired[][2] = { { "yes", "true" }, { "no", "false" }, { "nil", "null" },
+                                            { "none", "null" }, { "nihil", "null" } };
+        size_t r;
+        for(r = 0; r < sizeof(retired) / sizeof(retired[0]); ++r) {
+            if( strcmp(raw, retired[r][0]) ) continue;
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "'%s' is no value here: write %s", raw, retired[r][1]);
+            free(raw);
+            return NULL;
+        }
+    }
+    {
         int why = 0;
         if( ! (node = _interpret(raw, position, &why)) ) {
             char message[4200];
@@ -774,16 +865,58 @@ _parse_bare(HoconCursor* cursor, HoconPosition position, int in_list_f)
 }
 
 /* ------------------------------------------- '$"..."' and '!"..."' (intend/61) */
+/* WHAT STANDS BETWEEN THE BRACES OF A REFERENCE: 'shown' as written (quotes
+ * included), 'path' the keys it names, outermost first -- one for a key in
+ * quotes, one per dot-parted name of a bare one.                           */
+typedef struct { char* shown; char** path; size_t path_n; } HoconName;
+
+static void
+HoconName_free(HoconName* self)
+{
+    size_t i;
+    for(i = 0; i < self->path_n; ++i) free(self->path[i]);
+    free(self->path); free(self->shown);
+    self->path = NULL; self->shown = NULL; self->path_n = 0;
+}
+
+static char*
+HoconName_key(const HoconName* self, char* buffer, size_t size)
+/* RETURN: 'buffer', the key the name stands for, as a fault says it: the
+ *         path joined by dots.                                             */
+{
+    size_t i, k = 0;
+    buffer[0] = '\0';
+    for(i = 0; i < self->path_n; ++i)
+        k += (size_t)snprintf(buffer + k, k < size ? size - k : 0, "%s%s", i ? "." : "", self->path[i]);
+    return buffer;
+}
+
+static HoconEntry*
+_member(HoconNode* object, const char* name)
+/* RETURN: the member 'name' of 'object': an entry of it first, then a key of
+ *         its 'private { }' block; NULL, neither.                          */
+{
+    HoconEntry* entry = HoconNode_get(object, name);
+    if( ! entry && object->private_keys ) entry = HoconNode_get(object->private_keys, name);
+    return entry;
+}
+
 static HoconNode*
-_lookup(const char* name, size_t name_n, const HoconScope* scope)
-/* RETURN: the value of the key 'name' stated ABOVE this place, looked up from
- *         the innermost object outwards; NULL, none stands above.          */
+_lookup(const HoconName* name, const HoconScope* scope)
+/* RETURN: the value of the key the name stands for, stated ABOVE this place,
+ *         looked up from the innermost object outwards -- THE FIRST NAME
+ *         decides where the path begins, the rest is followed from there,
+ *         member by member; NULL, none stands above, in this file.         */
 {
     for(; scope; scope = scope->outer) {
-        size_t i;
-        for(i = 0; i < scope->object->entry_n; ++i)
-            if( strlen(scope->object->entry[i].key) == name_n
-                && ! strncmp(scope->object->entry[i].key, name, name_n) ) return scope->object->entry[i].node;
+        HoconEntry* entry = _member(scope->object, name->path[0]);
+        size_t      k;
+        if( ! entry ) continue;
+        for(k = 1; k < name->path_n; ++k) {
+            if( entry->node->kind != HOCON_OBJECT ) return NULL;
+            if( ! (entry = _member(entry->node, name->path[k])) ) return NULL;
+        }
+        return entry->node;
     }
     return NULL;
 }
@@ -815,28 +948,73 @@ _place_of(const HoconPlace* place, size_t i)
     return p;
 }
 
-static int
-_name_at(const char* text, size_t n, size_t i, const HoconPlace* place, size_t* name_n, size_t* next)
-/* RETURN: 1, a key name stands between '{' at 'i' and its '}' -- 'text + i
- *         + 1', '*name_n' long; 0, none does (fault recorded). '*next' is
- *         the index behind the closing '}', or 'n' where it never closes. */
+static char*
+_unescaped(const char* text, size_t n)
+/* RETURN: a new text, 'text' with a string's escapes resolved; NULL, it holds
+ *         a backslash that is no escape, or a double quote not escaped.    */
 {
-    const char* end = memchr(text + i + 1, '}', n - i - 1);
-    size_t      k;
-    if( ! end ) {
+    char*  out = malloc(n + 1);
+    size_t k = 0, j = 0;
+    while( k < n ) {
+        int c = (unsigned char)text[k];
+        if( c == '"' ) { free(out); return NULL; }
+        if( c != '\\' ) { out[j++] = (char)c; ++k; continue; }
+        if( k + 1 >= n || ! strchr("nt\"\\", text[k + 1]) ) { free(out); return NULL; }
+        out[j++] = text[k + 1] == 'n' ? '\n' : text[k + 1] == 't' ? '\t' : text[k + 1];
+        k += 2;
+    }
+    out[j] = '\0';
+    return out;
+}
+
+static int
+_name_at(const char* text, size_t n, size_t i, const HoconPlace* place, HoconName* name, size_t* next)
+/* RETURN: 1, '*name' the key named between '{' at 'i' and its '}'; 0, none
+ *         stands there (fault recorded). '*next' is the index behind the
+ *         closing '}', or 'n' where it never closes. A NAME IS A KEY,
+ *         WRITTEN AS A KEY IS WRITTEN, AND NOTHING ELSE (intend/61, ruled
+ *         2026-12-18 and -19): bare, as a bare key is -- a blank inside it
+ *         belongs to it, a dot parts a path -- or in double quotes, with a
+ *         string's escapes.                                               */
+{
+    long        end = _reference_end(text, n, i);
+    const char* shown;
+    size_t      shown_n;
+    name->shown = NULL; name->path = NULL; name->path_n = 0;
+    if( end == -1 ) {
         _fault(place->cursor->fault, HOCON_SYNTAX, place->cursor->file, _place_of(place, i),
                "'{' opens no name: '}' missing; a brace is written '{{'");
         *next = n;
         return 0;
     }
-    k       = (size_t)(end - text) - i - 1;
-    *next   = (size_t)(end - text) + 1;
-    *name_n = k;
-    if( ! k || _token_length(text, n, i + 1) != k || _operator_run_f(text + i + 1, k) ) {
+    shown   = text + i + 1;
+    shown_n = (size_t)end - i - 1;
+    *next   = (size_t)end + 1;
+    if( shown_n >= 2 && shown[0] == '"' && shown[shown_n - 1] == '"' ) {
+        char* key = _unescaped(shown + 1, shown_n - 2);
+        if( key && *key ) {
+            name->path = malloc(sizeof(char*)); name->path[0] = key; name->path_n = 1;
+        } else free(key);
+    } else if( shown_n && shown[0] != ' ' && shown[0] != '\t'
+               && _bare_key_length(shown, shown_n, 0) == shown_n && ! _operator_run_f(shown, shown_n) ) {
+        size_t from = 0, k, part_n = 1, ok = 1;
+        for(k = 0; k < shown_n; ++k) if( shown[k] == '.' ) ++part_n;
+        name->path = calloc(part_n, sizeof(char*));
+        for(k = 0; k <= shown_n; ++k) {
+            if( k < shown_n && shown[k] != '.' ) continue;
+            if( k == from ) ok = 0;
+            name->path[name->path_n++] = strndup(shown + from, k - from);
+            from = k + 1;
+        }
+        if( ! ok ) { size_t m; for(m = 0; m < name->path_n; ++m) free(name->path[m]); free(name->path); name->path = NULL; name->path_n = 0; }
+    }
+    if( ! name->path_n ) {
         _fault(place->cursor->fault, HOCON_SYNTAX, place->cursor->file, _place_of(place, i),
-               "'{%.*s}' names no key: between the braces stands a key and nothing else", (int)k, text + i + 1);
+               "'{%.*s}' names no key: between the braces stands a key and nothing else", (int)shown_n, shown);
+        free(name->path); name->path = NULL;
         return 0;
     }
+    name->shown = strndup(shown, shown_n);
     return 1;
 }
 
@@ -860,7 +1038,7 @@ _parse_template(HoconCursor* cursor, HoconPosition position, const HoconScope* s
     if( HoconCursor_peek(cursor, 1) == '"' && HoconCursor_peek(cursor, 2) == '"' ) {
         text = _parse_triple_quoted(cursor);
     } else {
-        text = _parse_quoted(cursor);
+        text = _parse_quoted_reference(cursor, 1);
         place.raw_f = text && cursor->fault->n == before && cursor->i_line == begin_line
                       && cursor->i_col - begin_col - 3 == strlen(text);
     }
@@ -878,17 +1056,19 @@ _parse_template(HoconCursor* cursor, HoconPosition position, const HoconScope* s
         }
         if( c != '{' ) { out[k++] = (char)c; i += 1; continue; }
         {
-            size_t           name_n = 0, next = 0;
+            size_t           next = 0;
             const HoconNode* node;
-            if( ! _name_at(text, n, i, &place, &name_n, &next) ) { faulty_f = 1; i = next; continue; }
-            node = _lookup(text + i + 1, name_n, scope);
+            HoconName        name;
+            char             key[4096];
+            if( ! _name_at(text, n, i, &place, &name, &next) ) { faulty_f = 1; i = next; continue; }
+            node = _lookup(&name, scope);
             if( ! node ) {
                 _fault(cursor->fault, HOCON_SYNTAX, cursor->file, _place_of(&place, i),
-                       "'{%.*s}': no key '%.*s' stands above, in this file", (int)name_n, text + i + 1, (int)name_n, text + i + 1);
+                       "'{%s}': no key '%s' stands above, in this file", name.shown, HoconName_key(&name, key, sizeof(key)));
                 faulty_f = 1;
             } else if( node->kind != HOCON_SCALAR || node->value_kind != HOCON_STR ) {
                 _fault(cursor->fault, HOCON_SYNTAX, cursor->file, _place_of(&place, i),
-                       "'{%.*s}' holds %s; a template fills in strings only", (int)name_n, text + i + 1, _kind_text(node));
+                       "'{%s}' holds %s; a template fills in strings only", name.shown, _kind_text(node));
                 faulty_f = 1;
             } else {
                 size_t v = strlen(node->value.s);
@@ -896,6 +1076,7 @@ _parse_template(HoconCursor* cursor, HoconPosition position, const HoconScope* s
                 out = realloc(out, out_capacity);
                 memcpy(out + k, node->value.s, v); k += v;
             }
+            HoconName_free(&name);
             i = next;
         }
     }
@@ -981,17 +1162,25 @@ _derived_factor(HoconDerived* self, long long* value)
         return 1;
     }
     if( c == '{' ) {
-        size_t           name_n = 0, next = 0;
+        size_t           next = 0;
         const HoconNode* node;
-        int              ok = _name_at(self->text, self->n, i, &self->place, &name_n, &next);
+        HoconName        name;
+        char             key[4096];
+        int              ok = _name_at(self->text, self->n, i, &self->place, &name, &next);
         self->i = next;
         if( ! ok ) { self->faulty_f = 1; return 0; }
-        node = _lookup(self->text + i + 1, name_n, self->scope);
-        if( ! node ) return _derived_fault(self, i, "'{%.*s}': no key '%.*s' stands above, in this file",
-                                           (int)name_n, self->text + i + 1, (int)name_n, self->text + i + 1);
-        if( node->kind != HOCON_SCALAR || node->value_kind != HOCON_INT )
-            return _derived_fault(self, i, "'{%.*s}' holds %s; an expression computes with integers only",
-                                  (int)name_n, self->text + i + 1, _kind_text(node));
+        node = _lookup(&name, self->scope);
+        if( ! node ) {
+            _derived_fault(self, i, "'{%s}': no key '%s' stands above, in this file", name.shown, HoconName_key(&name, key, sizeof(key)));
+            HoconName_free(&name);
+            return 0;
+        }
+        if( node->kind != HOCON_SCALAR || node->value_kind != HOCON_INT ) {
+            _derived_fault(self, i, "'{%s}' holds %s; an expression computes with integers only", name.shown, _kind_text(node));
+            HoconName_free(&name);
+            return 0;
+        }
+        HoconName_free(&name);
         *value = node->value.i;
         return 1;
     }
@@ -1071,10 +1260,28 @@ _parse_derived(HoconCursor* cursor, HoconPosition position, const HoconScope* sc
  *         above, 64-bit signed at every step; NULL, faulty (fault
  *         recorded). There is no division.                                 */
 {
-    size_t       begin_col = cursor->i_col;
-    const char*  end       = memchr(cursor->text + begin_col + 2, '"', cursor->text_n - begin_col - 2);
+    size_t       begin_col = cursor->i_col, k = begin_col + 2;
+    const char*  end = NULL;
     HoconDerived self;
     long long    value;
+    /* THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
+     * inside '{ }' opens a key.                                            */
+    while( k < cursor->text_n ) {
+        if( cursor->text[k] == '"' ) { end = cursor->text + k; break; }
+        if( cursor->text[k] == '{' ) {
+            long close = _reference_end(cursor->text, cursor->text_n, k);
+            if( close == -1 ) {
+                HoconPosition at;
+                at.line   = cursor->line_list[cursor->i_line].line;
+                at.column = cursor->line_list[cursor->i_line].column_offset + (int)k + 1;
+                _fault(cursor->fault, HOCON_SYNTAX, cursor->file, at, "'{' opens no name: '}' missing; a brace is written '{{'");
+                cursor->i_col = cursor->text_n;
+                return NULL;
+            }
+            k = (size_t)close;
+        }
+        ++k;
+    }
     if( ! end ) {
         _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "unterminated expression");
         cursor->i_col = cursor->text_n;
@@ -1096,6 +1303,34 @@ _parse_derived(HoconCursor* cursor, HoconPosition position, const HoconScope* sc
         node->value.i = value;
         return node;
     }
+}
+
+static const char*
+_rest_of_line_free(const HoconCursor* cursor, int closer, size_t* found_n)
+/* RETURN: NULL, what follows a value on its line is a ',', the line's end, a
+ *         comment, or 'closer' (0: none); else what stands there, '*found_n'
+ *         its bytes, for the fault. A BLANK NEVER SEPARATES (intend/61 o-10,
+ *         ruled 2026-12-19): two entries, two items, stand apart by ',' or
+ *         the line's end.                                                  */
+{
+    const char* text = cursor->text;
+    size_t      n = cursor->text_n, k = _blank_end(text, n, cursor->i_col);
+    if( k >= n || text[k] == '#' || text[k] == ',' || (text[k] == '/' && k + 1 < n && text[k + 1] == '/') ) return NULL;
+    if( closer && text[k] == closer ) return NULL;
+    *found_n = _utf8_length(text, n, k);
+    return text + k;
+}
+
+static void
+_separator_fault(HoconCursor* cursor, const char* what, const char* found, size_t found_n)
+/* RETURN: nothing; "after <what> stands ',' or the line's end, not ..." is
+ *         recorded where the stray text begins.                            */
+{
+    char          name[64];
+    HoconPosition at = HoconCursor_position(cursor);
+    at.column += (int)(_blank_end(cursor->text, cursor->text_n, cursor->i_col) - cursor->i_col);
+    _fault(cursor->fault, HOCON_SYNTAX, cursor->file, at, "after %s stands ',' or the line's end, not %s",
+           what, _what_it_is(found, found_n, name, sizeof(name)));
 }
 
 static HoconNode*
@@ -1120,11 +1355,19 @@ _parse_list(HoconCursor* cursor, HoconPosition position, const HoconScope* scope
             break;
         }
         {
-            size_t     line = cursor->i_line, column = cursor->i_col;
+            size_t     line = cursor->i_line, column = cursor->i_col, found_n = 0;
             HoconNode* item = _parse_value(cursor, 1, scope);
+            const char* found;
             if( item ) _append_item(list, item);
             /* NO VALUE READ AND NOTHING CONSUMED: step over what was refused. */
-            else if( cursor->i_line == line && cursor->i_col == column ) HoconCursor_skip(cursor, 1);
+            if( ! item && cursor->i_line == line && cursor->i_col == column ) HoconCursor_skip(cursor, 1);
+            else if( item && cursor->i_line < cursor->line_n
+                     && (found = _rest_of_line_free(cursor, ']', &found_n)) && *found != '}' ) {
+                _separator_fault(cursor, "an item", found, found_n);
+                _skip_space(cursor);
+                if( cursor->i_line < cursor->line_n && HoconCursor_peek(cursor, 0) != ']' && HoconCursor_peek(cursor, 0) != '}' )
+                    cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+            }
         }
     }
     return list;
@@ -1163,14 +1406,56 @@ _parse_value(HoconCursor* cursor, int in_list_f, const HoconScope* scope)
     return _parse_bare(cursor, position, in_list_f);
 }
 
+static HoconNode* _parse_body_into(HoconCursor* cursor, int terminator, const HoconScope* outer, HoconNode* into);
+
+static int
+_value_missing(const char* text, size_t n, size_t i)
+/* RETURN: 1, nothing but blanks, a comment, or a ',', '}' or ']' follows 'i'
+ *         on the line: a binder stands without its value; 0 else.          */
+{
+    size_t k = _blank_end(text, n, i);
+    return k >= n || strchr("#,}]", text[k]) || (text[k] == '/' && k + 1 < n && text[k + 1] == '/');
+}
+
+static HoconNode*
+_member_object(HoconCursor* cursor, HoconNode* object, const char* name, int quoted_f, const char* key,
+               HoconPosition key_position)
+/* RETURN: the object the member 'name' of 'object' holds -- made, and empty,
+ *         where no such member stands yet; NULL, the member stands and holds
+ *         no object: the path 'key' cannot describe a member of it (fault
+ *         recorded).                                                       */
+{
+    HoconEntry* standing;
+    if( ! strcmp(name, "private") && ! quoted_f ) {
+        if( ! object->private_keys ) object->private_keys = _node(HOCON_OBJECT, key_position);
+        return object->private_keys;
+    }
+    if( ! (standing = HoconNode_get(object, name)) ) {
+        HoconNode* result = _node(HOCON_OBJECT, key_position);
+        _append_entry(object, strdup(name), key_position, result);
+        return result;
+    }
+    if( standing->node->kind == HOCON_OBJECT ) return standing->node;
+    _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position, "'%s' holds %s; '%s' cannot describe a member of it",
+           name, _kind_text(standing->node), key);
+    return NULL;
+}
+
 static void
 _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
-/* RETURN: nothing; one 'key = value' pair entered 'object', or a fault was
+/* RETURN: nothing; one 'key: value' pair entered 'object', or a fault was
  *         recorded and the parse recovers at the next line.               */
 {
     HoconPosition key_position = HoconCursor_position(cursor);
+    int           quoted_f     = HoconCursor_peek(cursor, 0) == '"';
+    size_t        key_col      = cursor->i_col;
     char*         key          = _parse_key(cursor);
     HoconNode*    node;
+    HoconEntry*   standing;
+    HoconScope*   chain = NULL;
+    const char*   name;
+    char**        path = NULL;
+    size_t        path_n = 0, k;
     int           c;
     if( ! key ) { HoconCursor_skip_line(cursor); return; }
     if( ! strcmp(key, "include") ) {
@@ -1180,39 +1465,133 @@ _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
         free(key);
         return;
     }
-    _skip_space(cursor);
+    /* Blanks only: a comment between a key and its binder leaves the key
+     * without one.                                                         */
+    cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
     c = HoconCursor_peek(cursor, 0);
-    if( c == '=' || c == ':' ) { HoconCursor_skip(cursor, 1); _skip_space(cursor); }
-    else if( c == '{' ) { /* a brace binds without a sign */ }
-    else if( c == '+' && HoconCursor_peek(cursor, 1) == '=' ) {
+    if( c == ':' ) {
+        HoconCursor_skip(cursor, 1);
+        if( _value_missing(cursor->text, cursor->text_n, cursor->i_col) ) {
+            /* A BINDER WITH NO VALUE (intend/61 o-10, ruled 2026-12-19):
+             * nothing is written 'null'.                                   */
+            size_t m;
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+                   "a value is missing after ':'; nothing is written 'null'");
+            m = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+            if( m < cursor->text_n && strchr(",}]", cursor->text[m]) ) cursor->i_col = m;  /* its closer stays its owner's */
+            else                                                       HoconCursor_skip_line(cursor);
+            free(key);
+            return;
+        }
+        _skip_space(cursor);
+    } else if( c == '{' ) {
+        /* a brace binds without a sign */
+    } else if( c == '+' && HoconCursor_peek(cursor, 1) == '=' ) {
         _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor), "'+=' does not exist here");
+        HoconCursor_skip_line(cursor);
+        free(key);
+        return;
+    } else if( c == '=' ) {
+        /* ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19): a key is bound
+         * once to what holds; nothing is assigned.                         */
+        _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor),
+               "'=' does not exist here: a key is bound with ':'");
+        HoconCursor_skip_line(cursor);
+        free(key);
+        return;
+    } else if( c && c != '\n' && strchr(HOCON_KEY_STOP, c) && ! strchr(",}]#", c) ) {
+        const char* written = cursor->text + key_col;
+        size_t      w_n = strcspn(written, ":{="), b = 0;
+        while( b < w_n && _space_f((unsigned char)written[b]) ) ++b;
+        while( w_n > b && _space_f((unsigned char)written[w_n - 1]) ) --w_n;
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+               "'%c' cannot stand in a bare key: a key with it carries quotes: \"%.*s\"", c, (int)(w_n - b), written + b);
         HoconCursor_skip_line(cursor);
         free(key);
         return;
     } else {
         _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
-               "expected '=', ':' or '{' after key '%s'", key);
+               "expected ':' or '{' after key '%s'", key);
         HoconCursor_skip_line(cursor);
         free(key);
         return;
     }
+
+    /* A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10, ruled
+     * 2026-12-19): 'a.b.c: 1' states the member 'c' of 'b' of 'a'. A key in
+     * quotes is one key, dots and all.                                     */
+    if( quoted_f || ! strchr(key, '.') ) {
+        path = malloc(sizeof(char*)); path[0] = strdup(key); path_n = 1;
+    } else {
+        size_t from = 0, n = strlen(key), empty_f = 0;
+        path = malloc((n + 1) * sizeof(char*));
+        for(k = 0; k <= n; ++k) {
+            if( k < n && key[k] != '.' ) continue;
+            if( k == from ) empty_f = 1;
+            path[path_n++] = strndup(key + from, k - from);
+            from = k + 1;
+        }
+        if( empty_f ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position, "'%s' is no path: a name is missing beside a dot", key);
+            HoconCursor_skip_line(cursor);
+            goto done;
+        }
+    }
+    chain = malloc(path_n * sizeof(HoconScope));
+    for(k = 0; k + 1 < path_n; ++k) {
+        object = _member_object(cursor, object, path[k], quoted_f, key, key_position);
+        if( ! object ) { HoconCursor_skip_line(cursor); goto done; }
+        chain[k].object = object; chain[k].outer = scope;
+        scope = &chain[k];
+    }
+    name = path[path_n - 1];
+
+    if( ! strcmp(name, "private") && ! quoted_f ) {
+        /* THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+         * expressions below, part of no result.                            */
+        if( HoconCursor_peek(cursor, 0) != '{' ) {
+            HoconNode_free(_parse_value(cursor, 0, scope));
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position,
+                   "'private' holds the keys that templates and expressions name; it is written 'private { ... }'");
+            goto done;
+        }
+        if( ! object->private_keys ) object->private_keys = _node(HOCON_OBJECT, key_position);
+        HoconCursor_skip(cursor, 1);
+        _parse_body_into(cursor, '}', scope, object->private_keys);
+        goto done;
+    }
+
+    standing = HoconNode_get(object, name);
+    if( HoconCursor_peek(cursor, 0) == '{' && standing && standing->node->kind == HOCON_OBJECT ) {
+        /* FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged; a
+         * member stated twice is refused inside, as any key is.            */
+        HoconCursor_skip(cursor, 1);
+        _parse_body_into(cursor, '}', scope, standing->node);
+        goto done;
+    }
+
     /* The value parser recovers by itself; a second skip would eat a line. */
-    if( ! (node = _parse_value(cursor, 0, scope)) ) { free(key); return; }
-    if( HoconNode_get(object, key) ) {
+    if( ! (node = _parse_value(cursor, 0, scope)) ) goto done;
+    if( standing ) {
         _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position,
                "duplicate key '%s'; the first stands, this one is refused", key);
-        HoconNode_free(node); free(key);
-        return;
+        HoconNode_free(node);
+        goto done;
     }
-    _append_entry(object, key, key_position, node);
+    _append_entry(object, strdup(name), key_position, node);
+done:
+    for(k = 0; k < path_n; ++k) free(path[k]);
+    free(path); free(chain); free(key);
 }
 
 static HoconNode*
-_parse_body(HoconCursor* cursor, int terminator, const HoconScope* outer)
+_parse_body_into(HoconCursor* cursor, int terminator, const HoconScope* outer, HoconNode* into)
 /* RETURN: the object of the entries up to 'terminator' -- '}', or 0 for the
- *         end of the text. 'outer' are the objects around it.             */
+ *         end of the text -- 'into' itself where it is given: the body then
+ *         DESCRIBES FURTHER MEMBERS of an object that stands (intend/61
+ *         o-10, ruled 2026-12-19). 'outer' are the objects around it.     */
 {
-    HoconNode* result = _node(HOCON_OBJECT, HoconCursor_position(cursor));
+    HoconNode* result = into ? into : _node(HOCON_OBJECT, HoconCursor_position(cursor));
     HoconScope scope;
     scope.object = result; scope.outer = outer;
     while( 1 ) {
@@ -1229,9 +1608,24 @@ _parse_body(HoconCursor* cursor, int terminator, const HoconScope* outer)
         if( c == '}' ) {
             _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor), "unmatched '}'");
             HoconCursor_skip(cursor, 1);
-        } else _parse_entry(cursor, result, &scope);
+        } else {
+            size_t      line_before = cursor->i_line, found_n = 0;
+            const char* found;
+            _parse_entry(cursor, result, &scope);
+            if( cursor->i_col == 0 && cursor->i_line > line_before ) continue;   /* it left its line already */
+            if( cursor->i_line >= cursor->line_n ) continue;
+            if( (found = _rest_of_line_free(cursor, terminator, &found_n)) ) {
+                _separator_fault(cursor, "a value", found, found_n);
+                HoconCursor_skip_line(cursor);
+            }
+        }
     }
 }
+
+static HoconNode*
+_parse_body(HoconCursor* cursor, int terminator, const HoconScope* outer)
+/* RETURN: as '_parse_body_into', a new object.                             */
+{ return _parse_body_into(cursor, terminator, outer, NULL); }
 
 HoconNode*
 Hocon_parse(const HoconSourceLine* line, size_t line_n, const char* file, HoconFaultList* fault)

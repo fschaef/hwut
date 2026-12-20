@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Lines"
+#     title:      "Lines"
 #     choices {
-#         analogies       { features = ["engine.compare.edit_operations.required_analogies"] }
-#         basic           { features = ["engine.compare.edit_operations.line_edit_operations"] }
-#         special         { features = ["engine.compare.edit_operations.line_edit_operations"] }
-#         visible-nothing { features = ["engine.compare.edit_operations.visible_nothing_good_skip"] }
+#         analogies       { features: ["engine.compare.edit_operations.required_analogies"] }
+#         basic           { features: ["engine.compare.edit_operations.line_edit_operations"] }
+#         special         { features: ["engine.compare.edit_operations.line_edit_operations"] }
+#         visible-nothing { features: ["engine.compare.edit_operations.visible_nothing_good_skip"] }
 #     }
 # }
 #

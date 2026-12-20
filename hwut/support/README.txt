@@ -4,7 +4,7 @@ support -- WHAT HELPS A USER, BESIDE WHAT HWUT IS
     test_writing/   the test writing support: the Python modules a test
                     imports ('hwut.support.test_writing.python'), and the
                     same in sixteen more languages. 'LANGUAGES.conf' says
-                    which port lives with hwut ('home = "hwut"') and which
+                    which port lives with hwut ('home: "hwut"') and which
                     may leave for a repository of its own ('home =
                     "support"'); 'adm/support_layout.py' checks it.
     remote/         remote execution: a test application drives a board,
@@ -26,5 +26,5 @@ O-69): every status of a test application is behaviour. A test
 application does not judge its platform; a device that may be missing is
 declared as a platform with a 'check'.
 
-Nothing of hwut stands on a 'home = "support"' port; hwut's engine and
+Nothing of hwut stands on a 'home: "support"' port; hwut's engine and
 faces import the Python port alone (services RATIONALE E-216).

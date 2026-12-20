@@ -145,7 +145,7 @@ ______________________________________________________________________________
 A test specification states them as a list of expressions, written as they
 stand:
 
-    constraints = ["x < y + 2", "abs(sin(z) - x) < epsilon"]
+    constraints: ["x < y + 2", "abs(sin(z) - x) < epsilon"]
 
 Compare relates each expression to the variables it mentions
 ('related_variable_to_constraint_expression_db' in 'configuration.py'). The
@@ -164,7 +164,7 @@ ______________________________________________________________________________
 (ruled 2026-11-18, compare C-24, services E-233)
 
     tolerance {
-        constraint_module = "laws.py"
+        constraint_module: "laws.py"
         constraints       = ["in_band(level, 1 V, 5 V)",
                              "hypot(east, north) <= 60 m"]
     }

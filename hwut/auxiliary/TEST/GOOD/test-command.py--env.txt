@@ -6,9 +6,9 @@
     TOOLS /home/x/tools
     BIN   /home/x/tools/bin
 ## no block
-    REFUSED: HWUT_ROOT/setup.conf:2:5: TYPE: 'env' is a block: 'env { path = ["<directory>"] }'
+    REFUSED: HWUT_ROOT/setup.conf:2:5: TYPE: 'env' is a block: 'env { path: ["<directory>"] }'
 ## path no list
-    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.path' is a list of directories: 'path = ["adm/tools"]'
+    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.path' is a list of directories: 'path: ["adm/tools"]'
 ## variable no string
     REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.N' is a string
 ## a name stated nowhere

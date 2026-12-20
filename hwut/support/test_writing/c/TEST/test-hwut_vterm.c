@@ -1,19 +1,19 @@
 /* @hwut {
- *     title      = "A terminal's screen read by a test: libvterm through dlopen."
- *     requires   = ["libvterm"]
- *     build      { framework = "make", target = "%.exe" }
+ *     title:      "A terminal's screen read by a test: libvterm through dlopen."
+ *     requires:   ["libvterm"]
+ *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         attributes { features = ["test_writing_support.c.vterm"] }
- *         colours    { features = ["test_writing_support.c.vterm"] }
- *         events     { features = ["test_writing_support.c.vterm"] }
- *         keys       { features = ["test_writing_support.c.vterm"] }
- *         missing    { features = ["test_writing_support.c.vterm"] }
- *         regions    { features = ["test_writing_support.c.vterm"] }
- *         screen     { features = ["test_writing_support.c.vterm"] }
- *         text       { features = ["test_writing_support.c.vterm"] }
- *         unnoticed  { features = ["test_writing_support.c.vterm"] }
+ *         attributes { features: ["test_writing_support.c.vterm"] }
+ *         colours    { features: ["test_writing_support.c.vterm"] }
+ *         events     { features: ["test_writing_support.c.vterm"] }
+ *         keys       { features: ["test_writing_support.c.vterm"] }
+ *         missing    { features: ["test_writing_support.c.vterm"] }
+ *         regions    { features: ["test_writing_support.c.vterm"] }
+ *         screen     { features: ["test_writing_support.c.vterm"] }
+ *         text       { features: ["test_writing_support.c.vterm"] }
+ *         unnoticed  { features: ["test_writing_support.c.vterm"] }
  *     }
- *     interactive = true
+ *     interactive: true
  * }
  *
  * SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -7,12 +7,14 @@
 // its file-relative position.
 //
 //	document, faultList := hwuthocon.Parse([]hwuthocon.SourceLine{
-//	    {Text: "a = 1", Line: 1}, {Text: `b = "x"`, Line: 2}}, "f.hocon")
+//	    {Text: "a: 1", Line: 1}, {Text: `b: "x"`, Line: 2}}, "f.hocon")
 //	entry := document.Get("a")          // entry.Node.(*hwuthocon.ScalarNode).Value == int64(1)
 //
-// THE SUBSET: nested objects, lists, numbers (every radix, '_' between
-// digits), booleans (true/false/yes/no), the spellings of nothing, '#' and
-// '//' comments, '=' or ':' before a value, a brace directly after a key. A
+// THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
+// (every radix, '_' between digits), 'true'/'false', 'null', '#' and '//'
+// comments, ':' before a value (or a brace directly after a key), ',' or the
+// line's end between two entries. A bare key is HOCON's unquoted text and a
+// dot in it a path; a key in quotes is one key. A
 // STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
 // triple quotes. Refused by name: 'include', '${...}', '+='.
 //
@@ -122,6 +124,9 @@ type Entry struct {
 type ObjectNode struct {
 	Position  Position
 	EntryList []*Entry
+	// private is the object of its 'private { }' block (intend/61 o-7):
+	// keys that templates and expressions name, no entries; nil, none.
+	private *ObjectNode
 }
 
 // NodePosition
@@ -173,10 +178,19 @@ var notAToken = notATokenType{}
 // RETURN: string, how the marker prints where a value carries it.
 func (notATokenType) String() string { return "<object object>" }
 
-var boolDb = map[string]bool{"true": true, "yes": true, "false": false, "no": false}
+var boolDb = map[string]bool{"true": true, "false": false}
 
-// THE SPELLINGS OF NOTHING: a key bound to one carries the NULL value.
-var nullSet = map[string]bool{"null": true, "nil": true, "none": true, "nihil": true}
+// retiredDb holds the WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled
+// 2026-12-19): 'yes' and 'no' -- the Norway problem -- and the other
+// spellings of nothing, each with its remedy.
+var retiredDb = map[string]string{"yes": "true", "no": "false", "nil": "null", "none": "null", "nihil": "null"}
+
+// keyStop: A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10): none of
+// these characters, no '//', no line end; a blank INSIDE it is part of the key.
+const keyStop = "$\"{}[]:=,+#`^?!@*&\\"
+
+// THE SPELLING OF NOTHING: a key bound to 'null' carries the NULL value.
+var nullSet = map[string]bool{"null": true}
 
 var decimalRe = regexp.MustCompile(`^[-+]?(?:[0-9](?:_?[0-9])*(?:\.(?:[0-9](?:_?[0-9])*)?)?|\.[0-9](?:_?[0-9])*)(?:[eE][-+]?[0-9](?:_?[0-9])*)?$`)
 
@@ -294,6 +308,25 @@ func tokenAt(text []rune, i int) []rune {
 	return text[i:j]
 }
 
+// bareKey
+//
+// RETURN: []rune, the bare key that begins at 'i' -- HOCON's unquoted text:
+// up to the first character of keyStop, a '//' or the line's end, blanks at
+// its end dropped; empty where none begins there.
+func bareKey(text []rune, i int) []rune {
+	if i > len(text) {
+		return nil
+	}
+	k := i
+	for k < len(text) && !strings.ContainsRune(keyStop, text[k]) && !hasPrefixAt(text, k, "//") {
+		k++
+	}
+	for k > i && (text[k-1] == ' ' || text[k-1] == '\t') {
+		k--
+	}
+	return text[i:k]
+}
+
 // blankEnd
 //
 // RETURN: int, the index of the first character at or after 'i' of 'text'
@@ -353,7 +386,16 @@ func Parse(lineList []SourceLine, file string) (*ObjectNode, []ParseFault) {
 // RETURN: *ObjectNode, the entries up to 'terminator' ('}', or 0 for the
 // end of the text).
 func (self *parser) parseBody(c *cursor, terminator rune) *ObjectNode {
-	result := &ObjectNode{Position: c.position()}
+	return self.parseBodyInto(c, terminator, &ObjectNode{Position: c.position()})
+}
+
+// parseBodyInto
+//
+// RETURN: *ObjectNode, 'into' holding the entries up to 'terminator' -- a new
+// object, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
+// (intend/61 o-10, ruled 2026-12-19).
+func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode) *ObjectNode {
+	result := into
 	self.scope = append(self.scope, result)
 	defer func() { self.scope = self.scope[:len(self.scope)-1] }()
 	for {
@@ -372,17 +414,93 @@ func (self *parser) parseBody(c *cursor, terminator rune) *ObjectNode {
 			self.fault(SYNTAX, c.position(), "unmatched '}'")
 			c.skip(1)
 		default:
+			lineBefore := c.iLine
 			self.parseEntry(c, result)
+			if c.iCol == 0 && c.iLine > lineBefore {
+				continue // it left its line already
+			}
+			if c.atEnd() {
+				continue
+			}
+			if found, ok := restOfLineFree(c, terminator); ok {
+				self.separatorFault(c, "a value", found)
+				c.skipLine()
+			}
 		}
 	}
 }
 
+// restOfLineFree
+//
+// RETURN: (rune, true), what follows a value on its line where it is no ',',
+// line end, comment or 'closer'; (0, false), else. A BLANK NEVER SEPARATES
+// (intend/61 o-10, ruled 2026-12-19).
+func restOfLineFree(c *cursor, closer rune) (rune, bool) {
+	text := c.text
+	k := blankEnd(text, c.iCol)
+	if k >= len(text) || text[k] == '#' || text[k] == ',' || hasPrefixAt(text, k, "//") {
+		return 0, false
+	}
+	if closer != 0 && text[k] == closer {
+		return 0, false
+	}
+	return text[k], true
+}
+
+// separatorFault
+//
+// RETURN: nothing; "after <what> stands ',' or the line's end, not ..." is
+// recorded where the stray text begins.
+func (self *parser) separatorFault(c *cursor, what string, found rune) {
+	at := c.position()
+	self.fault(SYNTAX, Position{at.Line, at.Column + blankEnd(c.text, c.iCol) - c.iCol},
+		fmt.Sprintf("after %s stands ',' or the line's end, not %s", what, whatItIs(string(found))))
+}
+
+// valueMissing
+//
+// RETURN: bool, nothing but blanks, a comment, or a ',', '}' or ']' follows
+// 'i' on the line: a binder stands without its value.
+func valueMissing(text []rune, i int) bool {
+	k := blankEnd(text, i)
+	return k >= len(text) || strings.ContainsRune("#,}]", text[k]) || hasPrefixAt(text, k, "//")
+}
+
+// memberObject
+//
+// RETURN: *ObjectNode, the object the member 'name' of 'objectNode' holds --
+// made, and empty, where none stands yet; nil, the member stands and holds
+// no object: the path 'key' cannot describe a member of it (fault recorded).
+func (self *parser) memberObject(objectNode *ObjectNode, name string, quotedF bool, key string, keyPosition Position) *ObjectNode {
+	if name == "private" && !quotedF {
+		if objectNode.private == nil {
+			objectNode.private = &ObjectNode{Position: keyPosition}
+		}
+		return objectNode.private
+	}
+	standing := objectNode.Get(name)
+	if standing == nil {
+		result := &ObjectNode{Position: keyPosition}
+		objectNode.EntryList = append(objectNode.EntryList, &Entry{name, keyPosition, result})
+		return result
+	}
+	if o, isObject := standing.Node.(*ObjectNode); isObject {
+		return o
+	}
+	self.fault(SYNTAX, keyPosition, fmt.Sprintf("'%s' holds %s; '%s' cannot describe a member of it", name, kindText(standing.Node), key))
+	return nil
+}
+
 // parseEntry
 //
-// RETURN: nothing; one 'key = value' pair was parsed into 'objectNode';
+// RETURN: nothing; one 'key: value' pair was parsed into 'objectNode';
 // faults recover at the next line.
 func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
+	depth := len(self.scope)
+	defer func() { self.scope = self.scope[:depth] }() // the objects of a path stand no more
 	keyPosition := c.position()
+	quotedF := c.peek(0) == '"'
+	keyCol := c.iCol
 	key, found := self.parseKey(c)
 	if !found {
 		c.skipLine()
@@ -393,10 +511,22 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 		c.skipLine()
 		return
 	}
-	skipSpace(c)
+	//  Blanks only: a comment between a key and its binder leaves the key
+	//  without one.
+	c.iCol = blankEnd(c.text, c.iCol)
 	switch ch := c.peek(0); {
-	case ch == '=' || ch == ':':
+	case ch == ':':
 		c.skip(1)
+		if valueMissing(c.text, c.iCol) {
+			//  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+			self.fault(SYNTAX, c.position(), "a value is missing after ':'; nothing is written 'null'")
+			if k := blankEnd(c.text, c.iCol); k < len(c.text) && strings.ContainsRune(",}]", c.text[k]) {
+				c.iCol = k
+			} else {
+				c.skipLine()
+			}
+			return
+		}
 		skipSpace(c)
 	case ch == '{':
 		// a brace binds without a sign
@@ -404,10 +534,70 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 		self.fault(REFUSED, c.position(), "'+=' does not exist here")
 		c.skipLine()
 		return
-	default:
-		self.fault(SYNTAX, c.position(), fmt.Sprintf("expected '=', ':' or '{' after key '%s'", key))
+	case ch == '=':
+		//  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+		self.fault(REFUSED, c.position(), "'=' does not exist here: a key is bound with ':'")
 		c.skipLine()
 		return
+	case ch != endRune && ch != '\n' && strings.ContainsRune(keyStop, ch) && !strings.ContainsRune(",}]#", ch):
+		written := string(c.text[keyCol:])
+		if k := strings.IndexAny(written, ":{="); k >= 0 {
+			written = written[:k]
+		}
+		written = pytext.Strip(written)
+		self.fault(SYNTAX, c.position(), fmt.Sprintf("'%c' cannot stand in a bare key: a key with it carries quotes: \"%s\"", ch, written))
+		c.skipLine()
+		return
+	default:
+		self.fault(SYNTAX, c.position(), fmt.Sprintf("expected ':' or '{' after key '%s'", key))
+		c.skipLine()
+		return
+	}
+	//  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
+	//  quotes is one key, dots and all.
+	path := []string{key}
+	if !quotedF && strings.Contains(key, ".") {
+		path = strings.Split(key, ".")
+	}
+	for _, part := range path {
+		if part == "" {
+			self.fault(SYNTAX, keyPosition, fmt.Sprintf("'%s' is no path: a name is missing beside a dot", key))
+			c.skipLine()
+			return
+		}
+	}
+	for _, part := range path[:len(path)-1] {
+		if objectNode = self.memberObject(objectNode, part, quotedF, key, keyPosition); objectNode == nil {
+			c.skipLine()
+			return
+		}
+		self.scope = append(self.scope, objectNode)
+	}
+	name := path[len(path)-1]
+	if name == "private" && !quotedF {
+		//  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+		//  expressions below, part of no result.
+		if c.peek(0) != '{' {
+			self.parseValue(c, false)
+			self.fault(SYNTAX, keyPosition,
+				"'private' holds the keys that templates and expressions name; it is written 'private { ... }'")
+			return
+		}
+		if objectNode.private == nil {
+			objectNode.private = &ObjectNode{Position: keyPosition}
+		}
+		c.skip(1)
+		self.parseBodyInto(c, '}', objectNode.private)
+		return
+	}
+	standing := objectNode.Get(name)
+	if standing != nil && c.peek(0) == '{' {
+		if o, isObject := standing.Node.(*ObjectNode); isObject {
+			//  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+			c.skip(1)
+			self.parseBodyInto(c, '}', o)
+			return
+		}
 	}
 	node := self.parseValue(c, false)
 	if node == nil {
@@ -415,11 +605,11 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 		//  at the fault); a second skip here would eat the NEXT line.
 		return
 	}
-	if objectNode.Get(key) != nil {
+	if standing != nil {
 		self.fault(SYNTAX, keyPosition, fmt.Sprintf("duplicate key '%s'; the first stands, this one is refused", key))
 		return
 	}
-	objectNode.EntryList = append(objectNode.EntryList, &Entry{key, keyPosition, node})
+	objectNode.EntryList = append(objectNode.EntryList, &Entry{name, keyPosition, node})
 }
 
 // parseKey
@@ -428,9 +618,19 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 // recorded).
 func (self *parser) parseKey(c *cursor) (string, bool) {
 	if c.peek(0) == '"' {
-		return self.parseQuoted(c)
+		begin := c.position()
+		if c.peek(1) == '"' && c.peek(2) == '"' {
+			self.fault(SYNTAX, begin, "a text of several lines is no key: a key stands in one pair of double quotes")
+			return "", false
+		}
+		key, found := self.parseQuoted(c, false)
+		if found && key == "" {
+			self.fault(SYNTAX, begin, "a key is not empty")
+			return "", false
+		}
+		return key, found
 	}
-	text := tokenAt(c.text, c.iCol)
+	text := bareKey(c.text, c.iCol)
 	if len(text) == 0 || allIn(string(text), operatorSet) || string(text) == "$" {
 		shown := string(text)
 		if shown == "" {
@@ -464,7 +664,7 @@ func (self *parser) parseValue(c *cursor, inListF bool) Node {
 		}
 		return nil
 	case ch == '"':
-		if value, found := self.parseQuoted(c); found {
+		if value, found := self.parseQuoted(c, false); found {
 			return &ScalarNode{value, position}
 		}
 		return nil
@@ -517,6 +717,15 @@ func (self *parser) parseList(c *cursor, position Position) *ListNode {
 		item := self.parseValue(c, true)
 		if item != nil {
 			itemList = append(itemList, item)
+			if !c.atEnd() {
+				if found, ok := restOfLineFree(c, ']'); ok && found != '}' {
+					self.separatorFault(c, "an item", found)
+					skipSpace(c)
+					if !c.atEnd() && c.peek(0) != ']' && c.peek(0) != '}' {
+						c.iCol = blankEnd(c.text, c.iCol)
+					}
+				}
+			}
 		} else if c.iLine == beforeLine && c.iCol == beforeCol {
 			//  NO VALUE READ AND NOTHING CONSUMED: step over the character
 			//  the value refused, or the loop never ends.
@@ -566,13 +775,15 @@ func (self *parser) parseTripleQuoted(c *cursor) (string, bool) {
 // RETURN: (string, true), the string's content, escapes resolved;
 // ("", false), the string is unterminated at its line's end (fault
 // recorded).
-func (self *parser) parseQuoted(c *cursor) (string, bool) {
+func (self *parser) parseQuoted(c *cursor, referenceF bool) (string, bool) {
+	//  With 'referenceF' (a template) what stands between '{' and its '}' is
+	//  taken AS WRITTEN: there a double quote opens a key and ends no string.
 	begin := c.position()
 	text := c.text
 	i := c.iCol + 1 // past the opening quote
 	//  THE COMMON CASE -- no backslash -- is taken in one step.
 	j := i
-	for j < len(text) && text[j] != '"' && text[j] != '\\' && text[j] != '\n' {
+	for j < len(text) && text[j] != '"' && text[j] != '\\' && text[j] != '\n' && !(referenceF && text[j] == '{') {
 		j++
 	}
 	if j < len(text) && text[j] == '"' {
@@ -608,6 +819,22 @@ func (self *parser) parseQuoted(c *cursor) (string, bool) {
 				}
 			}
 			i += 2
+		case '{':
+			if !referenceF {
+				piece.WriteRune(ch)
+				i++
+			} else if i+1 < len(text) && text[i+1] == '{' {
+				piece.WriteString("{{")
+				i += 2
+			} else if end := referenceEnd(text, i); end < 0 {
+				line := c.lineList[c.iLine]
+				self.fault(SYNTAX, Position{line.Line, line.ColumnOffset + i + 1}, "'{' opens no name: '}' missing; a brace is written '{{'")
+				c.iCol = len(text)
+				return "", false
+			} else {
+				piece.WriteString(string(text[i : end+1]))
+				i = end + 1
+			}
 		default:
 			piece.WriteRune(ch)
 			i++
@@ -653,6 +880,10 @@ func (self *parser) parseBare(c *cursor, position Position, inListF bool) *Scala
 			return nil
 		}
 		return &ScalarNode{nil, position} // an empty value is null
+	}
+	if remedy, found := retiredDb[raw]; found {
+		self.fault(SYNTAX, position, fmt.Sprintf("'%s' is no value here: write %s", raw, remedy))
+		return nil
 	}
 	value := interpret(raw)
 	if value == notAToken {
@@ -801,15 +1032,51 @@ func number(raw string) any {
 
 // ------------------------------------------ '$"..."' and '!"..."' (intend/61)
 
+// name is what stands between the braces of a reference: 'shown' as
+// written, 'path' the keys it names, outermost first.
+type name struct {
+	shown string
+	path  []string
+}
+
+// key
+//
+// RETURN: string, the key the name stands for, as a fault says it.
+func (self name) key() string { return strings.Join(self.path, ".") }
+
+// member
+//
+// RETURN: *Entry, the member 'key' of 'objectNode': an entry of it first,
+// then a key of its 'private { }' block; nil, neither.
+func member(objectNode *ObjectNode, key string) *Entry {
+	entry := objectNode.Get(key)
+	if entry == nil && objectNode.private != nil {
+		entry = objectNode.private.Get(key)
+	}
+	return entry
+}
+
 // lookup
 //
-// RETURN: Node, the value of the key 'name' stated ABOVE this place, looked
-// up from the innermost object outwards; nil where none stands above.
-func (self *parser) lookup(name string) Node {
+// RETURN: Node, the value of the key the name stands for, stated ABOVE this
+// place, looked up from the innermost object outwards -- THE FIRST NAME
+// decides where the path begins; nil where none stands above.
+func (self *parser) lookup(n name) Node {
 	for k := len(self.scope) - 1; k >= 0; k-- {
-		if entry := self.scope[k].Get(name); entry != nil {
-			return entry.Node
+		entry := member(self.scope[k], n.path[0])
+		if entry == nil {
+			continue
 		}
+		for _, further := range n.path[1:] {
+			o, isObject := entry.Node.(*ObjectNode)
+			if !isObject {
+				return nil
+			}
+			if entry = member(o, further); entry == nil {
+				return nil
+			}
+		}
+		return entry.Node
 	}
 	return nil
 }
@@ -838,29 +1105,101 @@ func kindText(node Node) string {
 	return "a string"
 }
 
-// nameAt
+// referenceEnd
 //
-// RETURN: (name, true, next), the key between '{' at 'i' and its '}', and
-// the index behind the '}'; ("", false, next), none stands there (fault
-// recorded) -- 'next' the text's end where it never closes.
-func (self *parser) nameAt(text []rune, i int, placeOf func(int) Position) (string, bool, int) {
-	end := -1
-	for k := i + 1; k < len(text); k++ {
-		if text[k] == '}' {
-			end = k
-			break
+// RETURN: int, the index of the '}' that closes the '{' at 'i'; inside the
+// braces a double quote opens a KEY in quotes, which runs to its own
+// closing quote. -1, it never closes.
+func referenceEnd(text []rune, i int) int {
+	k, n := i+1, len(text)
+	if k < n && text[k] == '"' {
+		k++
+		for k < n && text[k] != '"' {
+			if text[k] == '\\' {
+				k += 2
+			} else {
+				k++
+			}
+		}
+		if k >= n {
+			return -1
+		}
+		k++
+	}
+	for k < n && text[k] != '}' {
+		if text[k] == '"' {
+			return -1
+		}
+		k++
+	}
+	if k < n {
+		return k
+	}
+	return -1
+}
+
+// unescaped
+//
+// RETURN: (string, true), 'text' with a string's escapes resolved; ("",
+// false), it holds a backslash that is no escape, or a double quote.
+func unescaped(text []rune) (string, bool) {
+	var out strings.Builder
+	for k := 0; k < len(text); {
+		switch text[k] {
+		case '"':
+			return "", false
+		case '\\':
+			if k+1 >= len(text) {
+				return "", false
+			}
+			resolved, found := escapeDb[text[k+1]]
+			if !found {
+				return "", false
+			}
+			out.WriteRune(resolved)
+			k += 2
+		default:
+			out.WriteRune(text[k])
+			k++
 		}
 	}
+	return out.String(), true
+}
+
+// nameAt
+//
+// RETURN: (name, true, next), the key named between '{' at 'i' and its '}',
+// and the index behind the '}'; (name{}, false, next), none stands there
+// (fault recorded) -- 'next' the text's end where it never closes. A NAME IS
+// A KEY, WRITTEN AS A KEY IS WRITTEN (intend/61, ruled 2026-12-19).
+func (self *parser) nameAt(text []rune, i int, placeOf func(int) Position) (name, bool, int) {
+	end := referenceEnd(text, i)
 	if end < 0 {
 		self.fault(SYNTAX, placeOf(i), "'{' opens no name: '}' missing; a brace is written '{{'")
-		return "", false, len(text)
+		return name{}, false, len(text)
 	}
-	name := string(text[i+1 : end])
-	if name == "" || len(tokenAt(text[i+1:end], 0)) != end-i-1 || allIn(name, operatorSet) {
-		self.fault(SYNTAX, placeOf(i), "'{"+name+"}' names no key: between the braces stands a key and nothing else")
-		return "", false, end + 1
+	shownRunes := text[i+1 : end]
+	shown := string(shownRunes)
+	var path []string
+	if len(shownRunes) >= 2 && shownRunes[0] == '"' && shownRunes[len(shownRunes)-1] == '"' {
+		if key, ok := unescaped(shownRunes[1 : len(shownRunes)-1]); ok && key != "" {
+			path = []string{key}
+		}
+	} else if shown != "" && shownRunes[0] != ' ' && shownRunes[0] != '\t' && string(bareKey(shownRunes, 0)) == shown && !allIn(shown, operatorSet) {
+		parts := strings.Split(shown, ".")
+		ok := true
+		for _, part := range parts {
+			ok = ok && part != ""
+		}
+		if ok {
+			path = parts
+		}
 	}
-	return name, true, end + 1
+	if path == nil {
+		self.fault(SYNTAX, placeOf(i), "'{"+shown+"}' names no key: between the braces stands a key and nothing else")
+		return name{}, false, end + 1
+	}
+	return name{shown, path}, true, end + 1
 }
 
 // parseTemplate
@@ -879,7 +1218,7 @@ func (self *parser) parseTemplate(c *cursor, position Position) *ScalarNode {
 		text, found = self.parseTripleQuoted(c)
 	} else {
 		before := len(self.faultList)
-		text, found = self.parseQuoted(c)
+		text, found = self.parseQuoted(c, true)
 		if found && len(self.faultList) == before && c.iLine == beginLine && c.iCol-beginCol-3 == len([]rune(text)) {
 			placeOf = func(i int) Position { return Position{line.Line, line.ColumnOffset + beginCol + 3 + i} }
 		}
@@ -912,25 +1251,25 @@ func (self *parser) parseTemplate(c *cursor, position Position) *ScalarNode {
 			i++
 			continue
 		}
-		name, ok, next := self.nameAt(chars, i, placeOf)
+		n, ok, next := self.nameAt(chars, i, placeOf)
 		if !ok {
 			faultyF = true
 			i = next
 			continue
 		}
-		node := self.lookup(name)
+		node := self.lookup(n)
 		if node == nil {
-			self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", name, name))
+			self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", n.shown, n.key()))
 			faultyF = true
 		} else if s, isScalar := node.(*ScalarNode); isScalar {
 			if v, isStr := s.Value.(string); isStr {
 				out.WriteString(v)
 			} else {
-				self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}' holds %s; a template fills in strings only", name, kindText(node)))
+				self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}' holds %s; a template fills in strings only", n.shown, kindText(node)))
 				faultyF = true
 			}
 		} else {
-			self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}' holds %s; a template fills in strings only", name, kindText(node)))
+			self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}' holds %s; a template fills in strings only", n.shown, kindText(node)))
 			faultyF = true
 		}
 		i = next
@@ -950,11 +1289,22 @@ func (self *parser) parseTemplate(c *cursor, position Position) *ScalarNode {
 func (self *parser) parseDerived(c *cursor, position Position) *ScalarNode {
 	beginCol := c.iCol
 	line := c.lineList[c.iLine]
+	//  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
+	//  inside '{ }' opens a key.
 	end := -1
 	for k := beginCol + 2; k < len(c.text); k++ {
 		if c.text[k] == '"' {
 			end = k
 			break
+		}
+		if c.text[k] == '{' {
+			close := referenceEnd(c.text, k)
+			if close < 0 {
+				self.fault(SYNTAX, Position{line.Line, line.ColumnOffset + k + 1}, "'{' opens no name: '}' missing; a brace is written '{{'")
+				c.iCol = len(c.text)
+				return nil
+			}
+			k = close
 		}
 	}
 	if end < 0 {
@@ -1125,22 +1475,22 @@ func (self *derived) factor() *big.Int {
 		self.i++
 		return value
 	case ch == '{':
-		name, ok, next := self.p.nameAt(self.text, at, self.placeOf)
+		n, ok, next := self.p.nameAt(self.text, at, self.placeOf)
 		self.i = next
 		if !ok {
 			self.faultyF = true
 			return nil
 		}
-		node := self.p.lookup(name)
+		node := self.p.lookup(n)
 		if node == nil {
-			return self.fault(at, fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", name, name))
+			return self.fault(at, fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", n.shown, n.key()))
 		}
 		if s, isScalar := node.(*ScalarNode); isScalar {
 			if n, isInt := s.Value.(int64); isInt {
 				return big.NewInt(n)
 			}
 		}
-		return self.fault(at, fmt.Sprintf("'{%s}' holds %s; an expression computes with integers only", name, kindText(node)))
+		return self.fault(at, fmt.Sprintf("'{%s}' holds %s; an expression computes with integers only", n.shown, kindText(node)))
 	}
 	end := at
 	for end < len(self.text) && (unicode.IsLetter(self.text[end]) || unicode.IsDigit(self.text[end]) || self.text[end] == '_' || self.text[end] == '.') {

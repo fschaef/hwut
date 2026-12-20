@@ -11,10 +11,12 @@
 //         .map(|(i, l)| SourceLine::new(l, i as i64 + 1, 0)).collect();
 //     let (document, fault_list) = parse(&line_list, "f.hocon");
 //
-// THE SUBSET: nested objects, lists, numbers (every radix, '_' between
-// digits), booleans (true/false/yes/no), the spellings of nothing, '#' and
-// '//' comments, '=' or ':' before a value, a brace directly after a key. A
-// string value is written in double quotes; a text of several lines in
+// THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
+// (every radix, '_' between digits), 'true'/'false', 'null', '#' and '//'
+// comments, ':' before a value (or a brace directly after a key), ',' or the
+// line's end between two entries. A bare key is HOCON's unquoted text and a
+// dot in it a path; a key in quotes is one key. A string value is written in
+// double quotes; a text of several lines in
 // triple quotes, laid out as Python's 'inspect.cleandoc' lays it out.
 // REFUSED BY NAME: 'include', '${...}', '+='.
 //
@@ -97,7 +99,7 @@ impl SourceLine {
 /// One scalar's value, Python's type as the variant.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
-    /// The spellings of nothing, and an empty value: Python's None.
+    /// 'null', and an empty value: Python's None.
     Null,
     Bool(bool),
     /// Every integer is 64-bit signed (intend/61).
@@ -172,7 +174,25 @@ pub enum Node {
 }
 
 const SIGN_SET: [&str; 2] = ["+", "-"];
-const NULL_SET: [&str; 4] = ["null", "nil", "none", "nihil"];
+const NULL_SET: [&str; 1] = ["null"];
+//  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19): 'yes'
+//  and 'no' -- the Norway problem -- and the other spellings of nothing.
+const RETIRED_DB: [(&str, &str); 5] = [("yes", "true"), ("no", "false"), ("nil", "null"),
+                                       ("none", "null"), ("nihil", "null")];
+//  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10): none of these
+//  characters, no '//', no line end; a blank INSIDE it is part of the key.
+const KEY_STOP: &str = "$\"{}[]:=,+#`^?!@*&\\";
+
+/// RETURN: String, the bare key that begins at 'i' -- HOCON's unquoted text:
+///         up to the first character of KEY_STOP, a '//' or the line's end,
+///         blanks at its end dropped; empty where none begins there.
+fn bare_key(text: &[char], i: usize) -> String {
+    let i = i.min(text.len());
+    let mut k = i;
+    while k < text.len() && !KEY_STOP.contains(text[k]) && !(text[k] == '/' && text.get(k + 1) == Some(&'/')) { k += 1; }
+    while k > i && (text[k - 1] == ' ' || text[k - 1] == '\t') { k -= 1; }
+    text[i..k].iter().collect()
+}
 
 /// RETURN: bool, true where 'c' is a blank as Python's regex '\s' says.
 fn py_isspace(c: char) -> bool { c.is_whitespace() || ('\x1c'..='\x1f').contains(&c) }
@@ -249,14 +269,23 @@ fn stripped(c: Option<char>) -> String {
     match c { Some(c) if !py_isspace(c) => c.to_string(), _ => String::new() }
 }
 
+/// THE TREE WHILE IT IS READ: objects stand in an arena, so a later line can
+/// describe further members of an object that stands, a path can reach into
+/// it, and a name looks up what stands above (intend/61 o-10); the public
+/// tree is made from the arena at the end.
+#[derive(Clone, Debug)]
+enum INode { Scalar(ScalarNode), List(Vec<INode>, Position), Object(usize) }
+
+struct IObject { position: Position, entry_list: Vec<(String, Position, INode)>, private: Option<usize> }
+
 /// Collects the faults of one parse.
 struct Parse<'a> {
     file:       &'a str,
     fault_list: Vec<ParseFault>,
-    /// THE OBJECTS AROUND THE PLACE BEING READ, outermost first: the keys
-    /// each has stated so far, with their values -- where a name of '$"..."'
-    /// or '!"..."' is looked up (intend/61).
-    scope:      Vec<Vec<(String, Node)>>,
+    arena:      Vec<IObject>,
+    /// THE OBJECTS AROUND THE PLACE BEING READ, outermost first (arena
+    /// indices): where a name of '$"..."' or '!"..."' is looked up.
+    scope:      Vec<usize>,
 }
 
 impl Parse<'_> {
@@ -264,53 +293,156 @@ impl Parse<'_> {
     fn fault(&mut self, kind: EParseFault, position: Position, message: String) {
         self.fault_list.push(ParseFault { kind, file: self.file.to_string(), position, message });
     }
+
+    /// RETURN: usize, a new, empty object at 'position'.
+    fn object(&mut self, position: Position) -> usize {
+        self.arena.push(IObject { position, entry_list: Vec::new(), private: None });
+        self.arena.len() - 1
+    }
+
+    /// RETURN: Option<INode>, the entry 'name' of object 'o'.
+    fn get(&self, o: usize, name: &str) -> Option<INode> {
+        self.arena[o].entry_list.iter().find(|(k, _, _)| k == name).map(|(_, _, n)| n.clone())
+    }
+
+    /// RETURN: Option<INode>, the member 'name' of object 'o': an entry of it
+    ///         first, then a key of its 'private { }' block.
+    fn member(&self, o: usize, name: &str) -> Option<INode> {
+        self.get(o, name).or_else(|| self.arena[o].private.and_then(|own| self.get(own, name)))
+    }
+
+    /// RETURN: usize, the 'private { }' object of 'o', made where none stands.
+    fn private_of(&mut self, o: usize, position: Position) -> usize {
+        if let Some(own) = self.arena[o].private { return own; }
+        let own = self.object(position);
+        self.arena[o].private = Some(own);
+        own
+    }
+
+    /// RETURN: Node, the public node of 'node'.
+    fn public(&self, node: &INode) -> Node {
+        match node {
+            INode::Scalar(s)              => Node::Scalar(s.clone()),
+            INode::List(item_list, position) => Node::List(ListNode { item_list: item_list.iter().map(|n| self.public(n)).collect(),
+                                                                      position: position.clone() }),
+            INode::Object(o)              => Node::Object(self.public_object(*o)),
+        }
+    }
+
+    /// RETURN: ObjectNode, the public object of arena index 'o'.
+    fn public_object(&self, o: usize) -> ObjectNode {
+        let object = &self.arena[o];
+        ObjectNode { position: object.position.clone(),
+                     entry_list: object.entry_list.iter().map(|(key, key_position, node)|
+                         Entry { key: key.clone(), key_position: key_position.clone(), node: self.public(node) }).collect() }
+    }
 }
 
 /// RETURN: (ObjectNode, Vec<ParseFault>) -- the document, every entry of the
 ///         outermost level, possibly empty; and every fault found, empty on
 ///         a clean parse. 'file' names the file for the faults.
 pub fn parse(line_list: &[SourceLine], file: &str) -> (ObjectNode, Vec<ParseFault>) {
-    let mut p      = Parse { file, fault_list: Vec::new(), scope: Vec::new() };
+    let mut p      = Parse { file, fault_list: Vec::new(), arena: Vec::new(), scope: Vec::new() };
     let mut cursor = Cursor::new(line_list);
-    let document   = parse_body(&mut cursor, None, &mut p);
+    let root       = p.object(cursor.position());
+    parse_body_into(&mut cursor, None, &mut p, root);
+    let document   = p.public_object(root);
     (document, p.fault_list)
 }
 
-/// RETURN: ObjectNode, the entries up to 'terminator' ('}', or None for the
-///         end of the text).
-fn parse_body(cursor: &mut Cursor, terminator: Option<char>, p: &mut Parse) -> ObjectNode {
-    p.scope.push(Vec::new());
-    let result = parse_body_entries(cursor, terminator, p);
-    p.scope.pop();
-    result
-}
-
-/// RETURN: ObjectNode, as 'parse_body', its scope level standing.
-fn parse_body_entries(cursor: &mut Cursor, terminator: Option<char>, p: &mut Parse) -> ObjectNode {
-    let mut result = ObjectNode { position: cursor.position(), entry_list: Vec::new() };
+/// RETURN: nothing; the entries up to 'terminator' ('}', or None for the end
+///         of the text) entered object 'into' -- a new one, or one that
+///         stands: the body then DESCRIBES FURTHER MEMBERS of it (intend/61
+///         o-10, ruled 2026-12-19).
+fn parse_body_into(cursor: &mut Cursor, terminator: Option<char>, p: &mut Parse, into: usize) {
+    p.scope.push(into);
     loop {
         skip_blank(cursor);
         if cursor.at_end() {
             if let Some(t) = terminator {
                 p.fault(EParseFault::Syntax, cursor.position(), format!("unterminated object: '{}' missing", t));
             }
-            return result;
+            break;
         }
         let c = cursor.peek(0);
-        if c.is_some() && c == terminator { cursor.skip(1); return result; }
+        if c.is_some() && c == terminator { cursor.skip(1); break; }
         if c == Some('}') {
             p.fault(EParseFault::Syntax, cursor.position(), "unmatched '}'".to_string());
             cursor.skip(1);
         } else {
-            parse_entry(cursor, &mut result, p);
+            let line_before = cursor.i_line;
+            parse_entry(cursor, into, p);
+            if cursor.i_col == 0 && cursor.i_line > line_before { continue; }   // it left its line already
+            if cursor.at_end() { continue; }
+            if let Some(found) = rest_of_line_free(cursor, terminator) {
+                separator_fault(cursor, p, "a value", found);
+                cursor.skip_line();
+            }
+        }
+    }
+    p.scope.pop();
+}
+
+/// RETURN: None, what follows a value on its line is a ',', the line's end,
+///         a comment, or 'closer'; Some(c), else -- what stands there. A
+///         BLANK NEVER SEPARATES (intend/61 o-10, ruled 2026-12-19).
+fn rest_of_line_free(cursor: &Cursor, closer: Option<char>) -> Option<char> {
+    let text = cursor.text();
+    let k    = blank_end(text, cursor.i_col);
+    if k >= text.len() || text[k] == '#' || text[k] == ',' || (text[k] == '/' && text.get(k + 1) == Some(&'/')) { return None; }
+    if Some(text[k]) == closer { return None; }
+    Some(text[k])
+}
+
+/// RETURN: nothing; "after <what> stands ',' or the line's end, not ..." is
+///         recorded where the stray text begins.
+fn separator_fault(cursor: &Cursor, p: &mut Parse, what: &str, found: char) {
+    let at = cursor.position();
+    let column = at.column + (blank_end(cursor.text(), cursor.i_col) - cursor.i_col) as i64;
+    p.fault(EParseFault::Syntax, Position { line: at.line, column },
+            format!("after {} stands ',' or the line's end, not {}", what, what_it_is(&found.to_string())));
+}
+
+/// RETURN: bool, nothing but blanks, a comment, or a ',', '}' or ']' follows
+///         'i' on the line: a binder stands without its value.
+fn value_missing(text: &[char], i: usize) -> bool {
+    let k = blank_end(text, i);
+    k >= text.len() || "#,}]".contains(text[k]) || (text[k] == '/' && text.get(k + 1) == Some(&'/'))
+}
+
+/// RETURN: Some(usize), the object the member 'name' of object 'o' holds --
+///         made, and empty, where none stands yet; None, the member stands
+///         and holds no object: the path 'key' cannot describe a member of
+///         it (fault recorded).
+fn member_object(p: &mut Parse, o: usize, name: &str, quoted_f: bool, key: &str, key_position: &Position) -> Option<usize> {
+    if name == "private" && !quoted_f { return Some(p.private_of(o, key_position.clone())); }
+    match p.get(o, name) {
+        None => {
+            let result = p.object(key_position.clone());
+            p.arena[o].entry_list.push((name.to_string(), key_position.clone(), INode::Object(result)));
+            Some(result)
+        }
+        Some(INode::Object(standing)) => Some(standing),
+        Some(node) => {
+            p.fault(EParseFault::Syntax, key_position.clone(),
+                    format!("'{}' holds {}; '{}' cannot describe a member of it", name, kind_text(&node), key));
+            None
         }
     }
 }
 
-/// RETURN: nothing; one 'key = value' pair is parsed into 'object_node';
-///         faults recover at the next line.
-fn parse_entry(cursor: &mut Cursor, object_node: &mut ObjectNode, p: &mut Parse) {
+/// RETURN: nothing; one 'key: value' pair is parsed into object 'o'; faults
+///         recover at the next line.
+fn parse_entry(cursor: &mut Cursor, o: usize, p: &mut Parse) {
+    let depth = p.scope.len();
+    parse_entry_at(cursor, o, p);
+    p.scope.truncate(depth);                    // the objects of a path stand no more
+}
+
+fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
     let key_position = cursor.position();
+    let quoted_f     = cursor.peek(0) == Some('"');
+    let key_col      = cursor.i_col;
     let key = match parse_key(cursor, p) {
         Some(key) => key,
         None      => { cursor.skip_line(); return; }
@@ -321,38 +453,115 @@ fn parse_entry(cursor: &mut Cursor, object_node: &mut ObjectNode, p: &mut Parse)
         cursor.skip_line();
         return;
     }
-    skip_space(cursor);
+    //  Blanks only: a comment between a key and its binder leaves the key
+    //  without one.
+    cursor.i_col = blank_end(cursor.text(), cursor.i_col);
     match cursor.peek(0) {
-        Some('=') | Some(':') => { cursor.skip(1); skip_space(cursor); }
+        Some(':') => {
+            cursor.skip(1);
+            if value_missing(cursor.text(), cursor.i_col) {
+                //  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+                p.fault(EParseFault::Syntax, cursor.position(),
+                        "a value is missing after ':'; nothing is written 'null'".to_string());
+                let k = blank_end(cursor.text(), cursor.i_col);
+                if k < cursor.text().len() && ",}]".contains(cursor.text()[k]) { cursor.i_col = k; } else { cursor.skip_line(); }
+                return;
+            }
+            skip_space(cursor);
+        }
         Some('{') => {}                                     // a brace binds without a sign
         Some('+') if cursor.peek(1) == Some('=') => {
             p.fault(EParseFault::Refused, cursor.position(), "'+=' does not exist here".to_string());
             cursor.skip_line();
             return;
         }
-        _ => {
+        Some('=') => {
+            //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+            p.fault(EParseFault::Refused, cursor.position(), "'=' does not exist here: a key is bound with ':'".to_string());
+            cursor.skip_line();
+            return;
+        }
+        Some(c) if c != '\n' && KEY_STOP.contains(c) && !",}]#".contains(c) => {
+            let rest: String = cursor.text()[key_col..].iter().collect();
+            let written = rest.split(|x| x == ':' || x == '{' || x == '=').next().unwrap_or("").trim().to_string();
             p.fault(EParseFault::Syntax, cursor.position(),
-                    format!("expected '=', ':' or '{{' after key '{}'", key));
+                    format!("'{}' cannot stand in a bare key: a key with it carries quotes: \"{}\"", c, written));
+            cursor.skip_line();
+            return;
+        }
+        _ => {
+            p.fault(EParseFault::Syntax, cursor.position(), format!("expected ':' or '{{' after key '{}'", key));
             cursor.skip_line();
             return;
         }
     }
+    //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
+    //  quotes is one key, dots and all.
+    let path: Vec<String> = if quoted_f || !key.contains('.') { vec![key.clone()] }
+                            else { key.split('.').map(|s| s.to_string()).collect() };
+    if path.iter().any(|part| part.is_empty()) {
+        p.fault(EParseFault::Syntax, key_position, format!("'{}' is no path: a name is missing beside a dot", key));
+        cursor.skip_line();
+        return;
+    }
+    for part in &path[..path.len() - 1] {
+        o = match member_object(p, o, part, quoted_f, &key, &key_position) {
+            Some(o) => o,
+            None    => { cursor.skip_line(); return; }
+        };
+        p.scope.push(o);
+    }
+    let name = path[path.len() - 1].clone();
+    if name == "private" && !quoted_f {
+        //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+        //  expressions below, part of no result.
+        if cursor.peek(0) != Some('{') {
+            parse_value(cursor, p, false);
+            p.fault(EParseFault::Syntax, key_position,
+                    "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"
+                    .to_string());
+            return;
+        }
+        let own = p.private_of(o, key_position);
+        cursor.skip(1);
+        parse_body_into(cursor, Some('}'), p, own);
+        return;
+    }
+    let standing = p.get(o, &name);
+    if let (Some('{'), Some(INode::Object(standing_o))) = (cursor.peek(0), &standing) {
+        //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+        cursor.skip(1);
+        parse_body_into(cursor, Some('}'), p, *standing_o);
+        return;
+    }
     //  NO NODE: the value parser has recovered already; a second skip here
     //  would eat the NEXT line.
     let node = match parse_value(cursor, p, false) { Some(node) => node, None => return };
-    if object_node.get(&key).is_some() {
+    if standing.is_some() {
         p.fault(EParseFault::Syntax, key_position,
                 format!("duplicate key '{}'; the first stands, this one is refused", key));
         return;
     }
-    if let Some(level) = p.scope.last_mut() { level.push((key.clone(), node.clone())); }
-    object_node.entry_list.push(Entry { key, key_position, node });
+    p.arena[o].entry_list.push((name, key_position, node));
 }
 
 /// RETURN: Some(key); None where no key stands here (fault recorded).
 fn parse_key(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
-    if cursor.peek(0) == Some('"') { return parse_quoted(cursor, p); }
-    let text = cursor.token_at(cursor.i_col);
+    if cursor.peek(0) == Some('"') {
+        let begin = cursor.position();
+        if cursor.peek(1) == Some('"') && cursor.peek(2) == Some('"') {
+            p.fault(EParseFault::Syntax, begin,
+                    "a text of several lines is no key: a key stands in one pair of double quotes".to_string());
+            return None;
+        }
+        let key = parse_quoted(cursor, p, false);
+        if key.as_deref() == Some("") {
+            p.fault(EParseFault::Syntax, begin, "a key is not empty".to_string());
+            return None;
+        }
+        return key;
+    }
+    let text = bare_key(cursor.text(), cursor.i_col);
     if text.is_empty() || all_in(&text, OPERATOR_SET) || text == "$" {
         let shown = if text.is_empty() { stripped(cursor.peek(0)) } else { text };
         p.fault(EParseFault::Syntax, cursor.position(), format!("expected a key, found {}", what_it_is(&shown)));
@@ -362,26 +571,28 @@ fn parse_key(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
     Some(text)
 }
 
-/// RETURN: Some(Node), the value here; None where nothing usable stands
+/// RETURN: Some(INode), the value here; None where nothing usable stands
 ///         here (fault recorded). 'in_list_f' makes an empty value a fault
 ///         rather than null.
-fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> Option<Node> {
+fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> Option<INode> {
     skip_space(cursor);
     let position = cursor.position();
     match cursor.peek(0) {
         Some('{') => {
             cursor.skip(1);
-            Some(Node::Object(parse_body(cursor, Some('}'), p)))
+            let o = p.object(cursor.position());
+            parse_body_into(cursor, Some('}'), p, o);
+            Some(INode::Object(o))
         }
         Some('[') => {
             cursor.skip(1);
-            Some(Node::List(parse_list(cursor, position, p)))
+            Some(parse_list(cursor, position, p))
         }
         Some('"') if cursor.peek(1) == Some('"') && cursor.peek(2) == Some('"') => {
-            parse_triple_quoted(cursor, p).map(|s| Node::Scalar(ScalarNode { value: Value::Str(s), position }))
+            parse_triple_quoted(cursor, p).map(|s| INode::Scalar(ScalarNode { value: Value::Str(s), position }))
         }
         Some('"') => {
-            parse_quoted(cursor, p).map(|s| Node::Scalar(ScalarNode { value: Value::Str(s), position }))
+            parse_quoted(cursor, p, false).map(|s| INode::Scalar(ScalarNode { value: Value::Str(s), position }))
         }
         Some('$') if cursor.peek(1) == Some('"') => parse_template(cursor, position, p),
         Some('!') if cursor.peek(1) == Some('"') => parse_derived(cursor, position, p),
@@ -396,8 +607,8 @@ fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> Option<No
     }
 }
 
-/// RETURN: ListNode, the items up to ']'.
-fn parse_list(cursor: &mut Cursor, position: Position, p: &mut Parse) -> ListNode {
+/// RETURN: INode, the list of the items up to ']'.
+fn parse_list(cursor: &mut Cursor, position: Position, p: &mut Parse) -> INode {
     let mut item_list = Vec::new();
     loop {
         skip_blank(cursor);
@@ -421,10 +632,21 @@ fn parse_list(cursor: &mut Cursor, position: Position, p: &mut Parse) -> ListNod
                 if let Some(item) = item { item_list.push(item); }
                 //  NO VALUE READ AND NOTHING CONSUMED: step over the character.
                 if none_f && (cursor.i_line, cursor.i_col) == before { cursor.skip(1); }
+                else if !none_f && !cursor.at_end() {
+                    if let Some(found) = rest_of_line_free(cursor, Some(']')) {
+                        if found != '}' {
+                            separator_fault(cursor, p, "an item", found);
+                            skip_space(cursor);
+                            if !cursor.at_end() && cursor.peek(0) != Some(']') && cursor.peek(0) != Some('}') {
+                                cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+                            }
+                        }
+                    }
+                }
             }
         }
     }
-    ListNode { item_list, position }
+    INode::List(item_list, position)
 }
 
 /// RETURN: Some(text) between three double quotes and the next three, over
@@ -456,13 +678,15 @@ fn parse_triple_quoted(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
 ///         ('\n', '\t', '\"', '\\'; any other escaped character stands for
 ///         itself); None where it is unterminated at its line's end (fault
 ///         recorded).
-fn parse_quoted(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
+fn parse_quoted(cursor: &mut Cursor, p: &mut Parse, reference_f: bool) -> Option<String> {
+    //  With 'reference_f' (a template) what stands between '{' and its '}' is
+    //  taken AS WRITTEN: there a double quote opens a key and ends no string.
     let begin = cursor.position();
     let text: Vec<char> = cursor.text().to_vec();
     let mut i = cursor.i_col + 1;                           // past the opening quote
     //  THE COMMON CASE, no backslash: the closing quote is found.
     let mut k = i.min(text.len());
-    while k < text.len() && text[k] != '"' && text[k] != '\\' && text[k] != '\n' { k += 1; }
+    while k < text.len() && text[k] != '"' && text[k] != '\\' && text[k] != '\n' && !(reference_f && text[k] == '{') { k += 1; }
     if k < text.len() && text[k] == '"' {
         cursor.i_col = k + 1;
         return Some(text[i.min(text.len())..k].iter().collect());
@@ -494,6 +718,19 @@ fn parse_quoted(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
                 }
                 i += 2;
             }
+            '{' if reference_f && text.get(i + 1) != Some(&'{') => {
+                match reference_end(&text, i) {
+                    None => {
+                        let line = &cursor.line_list[cursor.i_line];
+                        p.fault(EParseFault::Syntax, Position { line: line.line, column: line.column_offset + i as i64 + 1 },
+                                "'{' opens no name: '}' missing; a brace is written '{{'".to_string());
+                        cursor.i_col = text.len();
+                        return None;
+                    }
+                    Some(end) => { piece.extend(&text[i..=end]); i = end + 1; }
+                }
+            }
+            '{' if reference_f => { piece.push_str("{{"); i += 2; }
             c => { piece.push(c); i += 1; }
         }
     }
@@ -503,7 +740,7 @@ fn parse_quoted(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
 ///         a spelling of nothing, or null for an empty value; None where
 ///         the token is none of those (fault recorded): a string value is
 ///         written in double quotes.
-fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f: bool) -> Option<Node> {
+fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f: bool) -> Option<INode> {
     let mut raw = cursor.token_at(cursor.i_col);
     //  A SIGN STANDING APART from its digits: '- 0.12'.
     if SIGN_SET.contains(&raw.as_str()) {
@@ -514,7 +751,7 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f:
             if let Some(value) = number(&format!("{}{}", raw, after)) {
                 cursor.i_col = start + after.chars().count();
                 return match value {
-                    Ok(value)    => Some(Node::Scalar(ScalarNode { value, position })),
+                    Ok(value)    => Some(INode::Scalar(ScalarNode { value, position })),
                     Err(message) => { p.fault(EParseFault::Syntax, position, message); None }
                 };
             }
@@ -532,10 +769,14 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f:
             p.fault(EParseFault::Syntax, position, format!("expected a value, found '{}'", stripped(cursor.peek(0))));
             return None;
         }
-        return Some(Node::Scalar(ScalarNode { value: Value::Null, position }));   // an empty value is null
+        return Some(INode::Scalar(ScalarNode { value: Value::Null, position }));   // an empty value is null
+    }
+    if let Some((_, remedy)) = RETIRED_DB.iter().find(|(word, _)| *word == raw) {
+        p.fault(EParseFault::Syntax, position, format!("'{}' is no value here: write {}", raw, remedy));
+        return None;
     }
     match interpret(&raw) {
-        Some(Ok(value))    => Some(Node::Scalar(ScalarNode { value, position })),
+        Some(Ok(value))    => Some(INode::Scalar(ScalarNode { value, position })),
         Some(Err(message)) => { p.fault(EParseFault::Syntax, position, message); None }
         None => {
             p.fault(EParseFault::Syntax, position, format!("a string is written in double quotes: \"{}\"", raw));
@@ -544,15 +785,15 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, in_list_f:
     }
 }
 
-/// RETURN: Some(Ok(Value)), what the bare text says -- Null for the
-///         spellings of nothing, a Bool, an Int or a Float; Some(Err(fault
+/// RETURN: Some(Ok(Value)), what the bare text says -- Null for
+///         'null', a Bool, an Int or a Float; Some(Err(fault
 ///         message)), a number no value holds; None where it is no bare
 ///         token at all (an unquoted string, which this language lacks).
 fn interpret(raw: &str) -> Option<Result<Value, String>> {
     if NULL_SET.contains(&raw) { return Some(Ok(Value::Null)); }
     match raw {
-        "true" | "yes" => Some(Ok(Value::Bool(true))),
-        "false" | "no" => Some(Ok(Value::Bool(false))),
+        "true"  => Some(Ok(Value::Bool(true))),
+        "false" => Some(Ok(Value::Bool(false))),
         _              => number(raw),
     }
 }
@@ -631,51 +872,114 @@ fn what_it_is(text: &str) -> String {
 
 // ------------------------------------------- '$"..."' and '!"..."' (intend/61)
 
-/// RETURN: Some(Node), the value of the key 'name' stated ABOVE this place,
-///         looked up from the innermost object outwards; None where none.
-fn lookup(name: &str, p: &Parse) -> Option<Node> {
-    for level in p.scope.iter().rev() {
-        if let Some((_, node)) = level.iter().find(|(key, _)| key == name) { return Some(node.clone()); }
+/// What stands between the braces of a reference: 'shown' as written, 'path'
+/// the keys it names, outermost first.
+struct Name { shown: String, path: Vec<String> }
+
+impl Name {
+    /// RETURN: String, the key the name stands for, as a fault says it.
+    fn key(&self) -> String { self.path.join(".") }
+}
+
+/// RETURN: Some(INode), the value of the key the name stands for, stated
+///         ABOVE this place, looked up from the innermost object outwards --
+///         THE FIRST NAME decides where the path begins; None where none.
+fn lookup(name: &Name, p: &Parse) -> Option<INode> {
+    for &o in p.scope.iter().rev() {
+        let mut node = match p.member(o, &name.path[0]) { Some(node) => node, None => continue };
+        for further in &name.path[1..] {
+            node = match node { INode::Object(inner) => p.member(inner, further)?, _ => return None };
+        }
+        return Some(node);
     }
     None
 }
 
 /// RETURN: &str, what a node holds, as a fault names it.
-fn kind_text(node: &Node) -> &'static str {
+fn kind_text(node: &INode) -> &'static str {
     match node {
-        Node::Object(_) => "an object",
-        Node::List(_)   => "a list",
-        Node::Scalar(s) => match s.value {
+        INode::Object(_)  => "an object",
+        INode::List(_, _) => "a list",
+        INode::Scalar(s)  => match s.value {
             Value::Null => "nothing", Value::Bool(_) => "a boolean", Value::Int(_) => "an integer",
             Value::Float(_) => "a float", Value::Str(_) => "a string",
         },
     }
 }
 
-/// RETURN: (Some(name) | None, next) -- the key between '{' at 'i' and its
-///         '}' (None: none stands there, fault recorded) and the index
-///         behind the '}', the text's end where it never closes.
-fn name_at(text: &[char], i: usize, place_of: &dyn Fn(usize) -> Position, p: &mut Parse) -> (Option<String>, usize) {
-    let end = match (i + 1..text.len()).find(|&k| text[k] == '}') {
+/// RETURN: Some(usize), the index of the '}' that closes the '{' at 'i';
+///         inside the braces a double quote opens a KEY in quotes, which
+///         runs to its own closing quote. None, it never closes.
+fn reference_end(text: &[char], i: usize) -> Option<usize> {
+    let (mut k, n) = (i + 1, text.len());
+    if k < n && text[k] == '"' {
+        k += 1;
+        while k < n && text[k] != '"' { k += if text[k] == '\\' { 2 } else { 1 }; }
+        if k >= n { return None; }
+        k += 1;
+    }
+    while k < n && text[k] != '}' {
+        if text[k] == '"' { return None; }
+        k += 1;
+    }
+    if k < n { Some(k) } else { None }
+}
+
+/// RETURN: Some(String), 'text' with a string's escapes resolved; None, it
+///         holds a backslash that is no escape, or a double quote.
+fn unescaped(text: &[char]) -> Option<String> {
+    let mut out = String::new();
+    let mut k = 0;
+    while k < text.len() {
+        match text[k] {
+            '"'  => return None,
+            '\\' => {
+                out.push(match text.get(k + 1) { Some('n') => '\n', Some('t') => '\t', Some('"') => '"', Some('\\') => '\\', _ => return None });
+                k += 2;
+            }
+            c => { out.push(c); k += 1; }
+        }
+    }
+    Some(out)
+}
+
+/// RETURN: (Some(Name) | None, next) -- the key named between '{' at 'i' and
+///         its '}' (None: none stands there, fault recorded) and the index
+///         behind the '}', the text's end where it never closes. A NAME IS A
+///         KEY, WRITTEN AS A KEY IS WRITTEN (intend/61, ruled 2026-12-19).
+fn name_at(text: &[char], i: usize, place_of: &dyn Fn(usize) -> Position, p: &mut Parse) -> (Option<Name>, usize) {
+    let end = match reference_end(text, i) {
         Some(end) => end,
         None => {
             p.fault(EParseFault::Syntax, place_of(i), "'{' opens no name: '}' missing; a brace is written '{{'".to_string());
             return (None, text.len());
         }
     };
-    let name: String = text[i + 1..end].iter().collect();
-    if name.is_empty() || name.chars().any(ends_token) || all_in(&name, OPERATOR_SET) {
-        p.fault(EParseFault::Syntax, place_of(i),
-                format!("'{{{}}}' names no key: between the braces stands a key and nothing else", name));
-        return (None, end + 1);
+    let shown_chars = &text[i + 1..end];
+    let shown: String = shown_chars.iter().collect();
+    let mut path = None;
+    if shown_chars.len() >= 2 && shown_chars[0] == '"' && shown_chars[shown_chars.len() - 1] == '"' {
+        if let Some(key) = unescaped(&shown_chars[1..shown_chars.len() - 1]) {
+            if !key.is_empty() { path = Some(vec![key]); }
+        }
+    } else if !shown.is_empty() && shown_chars[0] != ' ' && shown_chars[0] != '\t' && bare_key(shown_chars, 0) == shown
+              && !all_in(&shown, OPERATOR_SET) && shown.split('.').all(|part| !part.is_empty()) {
+        path = Some(shown.split('.').map(|s| s.to_string()).collect());
     }
-    (Some(name), end + 1)
+    match path {
+        Some(path) => (Some(Name { shown, path }), end + 1),
+        None => {
+            p.fault(EParseFault::Syntax, place_of(i),
+                    format!("'{{{}}}' names no key: between the braces stands a key and nothing else", shown));
+            (None, end + 1)
+        }
+    }
 }
 
 /// RETURN: Some(Node), the string '$"..."' or '$"""..."""' spells, every
 ///         '{name}' replaced by the STRING the key 'name' holds above; None
 ///         where faulty (fault recorded). '{{' and '}}' are one brace.
-fn parse_template(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Option<Node> {
+fn parse_template(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Option<INode> {
     let (begin_line, begin_col) = (cursor.i_line, cursor.i_col);
     let line = cursor.line_list[begin_line].clone();
     cursor.skip(1);
@@ -684,7 +988,7 @@ fn parse_template(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Opt
         parse_triple_quoted(cursor, p)
     } else {
         let before = p.fault_list.len();
-        let text = parse_quoted(cursor, p);
+        let text = parse_quoted(cursor, p, true);
         raw_f = matches!(&text, Some(t) if p.fault_list.len() == before && cursor.i_line == begin_line
                                            && cursor.i_col - begin_col - 3 == t.chars().count());
         text
@@ -709,31 +1013,50 @@ fn parse_template(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Opt
             None => faulty_f = true,
             Some(name) => match lookup(&name, p) {
                 None => {
-                    p.fault(EParseFault::Syntax, place_of(i), format!("'{{{}}}': no key '{}' stands above, in this file", name, name));
+                    p.fault(EParseFault::Syntax, place_of(i), format!("'{{{}}}': no key '{}' stands above, in this file", name.shown, name.key()));
                     faulty_f = true;
                 }
-                Some(Node::Scalar(ScalarNode { value: Value::Str(s), .. })) => out.push_str(&s),
+                Some(INode::Scalar(ScalarNode { value: Value::Str(s), .. })) => out.push_str(&s),
                 Some(node) => {
                     p.fault(EParseFault::Syntax, place_of(i),
-                            format!("'{{{}}}' holds {}; a template fills in strings only", name, kind_text(&node)));
+                            format!("'{{{}}}' holds {}; a template fills in strings only", name.shown, kind_text(&node)));
                     faulty_f = true;
                 }
             },
         }
         i = next;
     }
-    if faulty_f { None } else { Some(Node::Scalar(ScalarNode { value: Value::Str(out), position })) }
+    if faulty_f { None } else { Some(INode::Scalar(ScalarNode { value: Value::Str(out), position })) }
 }
 
 /// RETURN: Some(Node), the INTEGER '!"..."' computes -- '+', '-', '*' and
 ///         parentheses over integer literals of any radix and '{name}' of
 ///         integer keys above, 64-bit signed at every step; None where
 ///         faulty (fault recorded). There is no division.
-fn parse_derived(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Option<Node> {
+fn parse_derived(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Option<INode> {
     let begin_col = cursor.i_col;
     let line      = cursor.line_list[cursor.i_line].clone();
     let text: Vec<char> = cursor.text().to_vec();
-    let end = match (begin_col + 2..text.len()).find(|&k| text[k] == '"') {
+    //  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
+    //  inside '{ }' opens a key.
+    let mut found = None;
+    let mut k = begin_col + 2;
+    while k < text.len() {
+        if text[k] == '"' { found = Some(k); break; }
+        if text[k] == '{' {
+            match reference_end(&text, k) {
+                Some(close) => k = close,
+                None => {
+                    p.fault(EParseFault::Syntax, Position { line: line.line, column: line.column_offset + k as i64 + 1 },
+                            "'{' opens no name: '}' missing; a brace is written '{{'".to_string());
+                    cursor.i_col = text.len();
+                    return None;
+                }
+            }
+        }
+        k += 1;
+    }
+    let end = match found {
         Some(end) => end,
         None => {
             p.fault(EParseFault::Syntax, position, "unterminated expression".to_string());
@@ -749,7 +1072,7 @@ fn parse_derived(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Opti
     let value = d.expression(&place_of, p)?;
     d.blank();
     if d.i < d.text.len() { d.unexpected(&place_of, p); return None; }
-    Some(Node::Scalar(ScalarNode { value: Value::Int(value as i64), position }))
+    Some(INode::Scalar(ScalarNode { value: Value::Int(value as i64), position }))
 }
 
 /// The expression of '!"..."', read by recursive descent:
@@ -832,10 +1155,10 @@ impl Derived {
             self.i = next;
             let name = match name { Some(name) => name, None => { self.faulty_f = true; return None; } };
             return match lookup(&name, p) {
-                None => { let m = format!("'{{{}}}': no key '{}' stands above, in this file", name, name); self.fault(at, &m, place_of, p) }
-                Some(Node::Scalar(ScalarNode { value: Value::Int(n), .. })) => Some(n as i128),
+                None => { let m = format!("'{{{}}}': no key '{}' stands above, in this file", name.shown, name.key()); self.fault(at, &m, place_of, p) }
+                Some(INode::Scalar(ScalarNode { value: Value::Int(n), .. })) => Some(n as i128),
                 Some(node) => {
-                    let m = format!("'{{{}}}' holds {}; an expression computes with integers only", name, kind_text(&node));
+                    let m = format!("'{{{}}}' holds {}; an expression computes with integers only", name.shown, kind_text(&node));
                     self.fault(at, &m, place_of, p)
                 }
             };

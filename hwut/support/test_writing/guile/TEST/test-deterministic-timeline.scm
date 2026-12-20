@@ -1,17 +1,17 @@
 ;; @hwut {
-;;     title      = "TriggerDispatcher: schedule, priority, and the end of time"
+;;     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 ;;     choices {
-;;         abstract    { features = ["test_writing_support.guile.timeline"] }
-;;         cancel      { features = ["test_writing_support.guile.timeline"] }
-;;         edges       { features = ["test_writing_support.guile.timeline"] }
-;;         priority    { features = ["test_writing_support.guile.timeline"] }
-;;         schedule    { features = ["test_writing_support.guile.timeline"] }
-;;         stable      { features = ["test_writing_support.guile.timeline"] }
-;;         stop        { features = ["test_writing_support.guile.timeline"] }
-;;         termination { features = ["test_writing_support.guile.timeline"] }
-;;         yielding    { features = ["test_writing_support.guile.timeline"] }
+;;         abstract    { features: ["test_writing_support.guile.timeline"] }
+;;         cancel      { features: ["test_writing_support.guile.timeline"] }
+;;         edges       { features: ["test_writing_support.guile.timeline"] }
+;;         priority    { features: ["test_writing_support.guile.timeline"] }
+;;         schedule    { features: ["test_writing_support.guile.timeline"] }
+;;         stable      { features: ["test_writing_support.guile.timeline"] }
+;;         stop        { features: ["test_writing_support.guile.timeline"] }
+;;         termination { features: ["test_writing_support.guile.timeline"] }
+;;         yielding    { features: ["test_writing_support.guile.timeline"] }
 ;;     }
-;;     interactive = true
+;;     interactive: true
 ;; }
 ;;
 ;; SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

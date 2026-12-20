@@ -2,17 +2,17 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "The files of the book against their checksums: hwut.verify"
+#     title:    "The files of the book against their checksums: hwut.verify"
 #     choices {
-#         ok        { features = ["services.verify.checksum", "engine.bookkeeper.checksum"] }
-#         changed   { features = ["services.verify.checksum"] }
-#         crlf      { features = ["services.verify.checksum", "engine.bookkeeper.checksum"] }
-#         copied    { features = ["services.verify.context"] }
-#         moved     { features = ["services.verify.context", "services.verify.checksum"] }
-#         revision  { features = ["services.verify.revision"] }
-#         wishlist  { features = ["services.verify.checksum"] }
-#         struck    { features = ["engine.bookkeeper.checksum"] }
-#         rerun     { features = ["engine.bookkeeper.checksum"] }
+#         ok        { features: ["services.verify.checksum", "engine.bookkeeper.checksum"] }
+#         changed   { features: ["services.verify.checksum"] }
+#         crlf      { features: ["services.verify.checksum", "engine.bookkeeper.checksum"] }
+#         copied    { features: ["services.verify.context"] }
+#         moved     { features: ["services.verify.context", "services.verify.checksum"] }
+#         revision  { features: ["services.verify.revision"] }
+#         wishlist  { features: ["services.verify.checksum"] }
+#         struck    { features: ["engine.bookkeeper.checksum"] }
+#         rerun     { features: ["engine.bookkeeper.checksum"] }
 #     }
 # }
 #
@@ -68,7 +68,7 @@ conf() {                # [<block>] -- the fixture root
         echo '        local_changes_hint:   "commit it"'
         echo '    }'
         [ -n "$1" ] && echo "$1"
-        echo '    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }'
+        echo '    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }'
         echo '}'
     } > HWUT_ROOT/setup.conf
 }
@@ -77,7 +77,7 @@ tree() {                # <directory> -- a TEST directory, two cases, accepted
     mkdir -p "$1"
     cat > "$1/test-a.sh" <<'EOF'
 #! /bin/bash
-# @hwut { title = "a" choices = ["x", "y"] }
+# @hwut { title: "a", choices: ["x", "y"] }
 echo "case $1"
 echo "<hwut-end>"
 EOF
@@ -181,7 +181,7 @@ rerun)
     face $VERIFY
     ;;
 struck)
-    conf '    sign { record: "$(true)"  verify: "$(true)" }'
+    conf '    sign { record: "$(true)", verify: "$(true)" }'
     mkdir -p TEST
     (cd TEST && face $RUN)
     ;;

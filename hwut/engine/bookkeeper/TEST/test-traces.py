@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The traces table: a machine class, and 'the one above'"
+#     title:      "The traces table: a machine class, and 'the one above'"
 #     choices {
-#         key     { features = ["engine.bookkeeper.traces_machine_class"] }
-#         table   { features = ["engine.bookkeeper.traces_table"] }
-#         elision { features = ["engine.bookkeeper.traces_table"] }
-#         place   { features = ["engine.bookkeeper.traces_under_tmp"] }
+#         key     { features: ["engine.bookkeeper.traces_machine_class"] }
+#         table   { features: ["engine.bookkeeper.traces_table"] }
+#         elision { features: ["engine.bookkeeper.traces_table"] }
+#         place   { features: ["engine.bookkeeper.traces_under_tmp"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*", "FAILURE.*",
+#     tolerance { eq_pattern: ["SUCCESS.*", "FAILURE.*",
 #                               "[0-9]{4}-[0-9]{2}-[0-9]{2}"] }
 # }
 #

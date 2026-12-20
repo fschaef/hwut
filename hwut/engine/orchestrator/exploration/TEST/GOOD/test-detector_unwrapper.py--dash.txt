@@ -2,6 +2,6 @@
 --- dash leader ---
 marker at 1:4
 line  1  stripped 4  |hwut {|
-line  2  stripped 3  |    title = "T"|
+line  2  stripped 3  |    title: "T"|
 line  3  stripped 3  |}|
 <hwut-end>

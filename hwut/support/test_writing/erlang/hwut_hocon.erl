@@ -40,6 +40,9 @@
 -define(RANGE_TEXT, "(-9223372036854775808 .. 9223372036854775807)").
 -define(OPERATOR_SET, "+-*/!%&|^~<>=").
 -define(DELIMITER_SET, ",:;[]{}()").
+%% A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled 2026-12-19):
+%% none of these bytes, no '//', no line end; a blank INSIDE it is part of it.
+-define(KEY_STOP, "$\"{}[]:=,+#`^?!@*&\\").
 
 %% RETURN: integer, the UNSIGNED reading of a 64-bit integer -- its two's
 %%         complement pattern, -1 reads 18446744073709551615 (intend/61
@@ -148,7 +151,10 @@ fault(Kind, Position, Message, #cursor{faults = Faults, file = File} = C) ->
 parse_body(C0, Terminator, Outer) ->
     body(C0, Terminator, #hocon_object{position = position(C0)}, Outer).
 
-%% RETURN: {Object, Cursor}, 'Object' with the entries up to 'Terminator'.
+%% RETURN: {Object, Cursor}, 'Object' with the entries up to 'Terminator' --
+%%         'Object' is built with its entries reversed: a new one, or one
+%%         that stands ('unfinished'): the body then DESCRIBES FURTHER
+%%         MEMBERS of it (intend/61 o-10, ruled 2026-12-19).
 body(C0, Terminator, Object, Outer) ->
     C = skip_blank(C0),
     case at_end(C) of
@@ -161,18 +167,77 @@ body(C0, Terminator, Object, Outer) ->
                 Terminator -> {finished(Object), skip(1, C)};
                 $} -> body(skip(1, fault(syntax, position(C), "unmatched '}'", C)), Terminator, Object, Outer);
                 _  -> {Object1, C1} = parse_entry(C, Object, Outer),
-                      body(C1, Terminator, Object1, Outer)
+                      body(after_entry(C, C1, Terminator), Terminator, Object1, Outer)
             end
     end.
+
+%% RETURN: cursor, where the entry read from 'C' left 'C1' -- at the next
+%%         line, with a fault, where something stands on the line after it
+%%         that is no ',', comment or 'Terminator'. A BLANK NEVER SEPARATES
+%%         (intend/61 o-10, ruled 2026-12-19).
+after_entry(C, C1, Terminator) ->
+    case (C1#cursor.ic == 0 andalso C1#cursor.il > C#cursor.il) orelse at_end(C1) of
+        true  -> C1;                                      % it left its line already
+        false ->
+            case rest_free(C1, Terminator) of
+                none  -> C1;
+                Found -> skip_line(separator_fault(C1, "a value", Found))
+            end
+    end.
+
+%% RETURN: cursor, past an item of a list -- with a fault where something
+%%         stands after it that is no ',', comment, ']' or '}'.
+after_item(C1) ->
+    case at_end(C1) of
+        true  -> C1;
+        false ->
+            case rest_free(C1, $]) of
+                none     -> C1;
+                <<"}">>  -> C1;
+                Found    ->
+                    C2 = skip_space(separator_fault(C1, "an item", Found)),
+                    case at_end(C2) orelse peek(C2) == $] orelse peek(C2) == $} of
+                        true  -> C2;
+                        false -> C2#cursor{ic = blank_end(C2#cursor.text, C2#cursor.ic)}
+                    end
+            end
+    end.
+
+%% RETURN: none, what follows the cursor on its line is a ',', the line's
+%%         end, a comment or 'Closer'; else what stands there (binary).
+rest_free(#cursor{text = Text, ic = Ic}, Closer) ->
+    K = blank_end(Text, Ic),
+    case Text of
+        <<_:K/binary>>                 -> none;
+        <<_:K/binary, "#", _/binary>>  -> none;
+        <<_:K/binary, ",", _/binary>>  -> none;
+        <<_:K/binary, "//", _/binary>> -> none;
+        <<_:K/binary, B, _/binary>> when B == Closer -> none;
+        <<_:K/binary, Ch/utf8, _/binary>> -> <<Ch/utf8>>;
+        <<_:K/binary, B, _/binary>>    -> <<B>>
+    end.
+
+%% RETURN: cursor, with "after <What> stands ',' or the line's end, not ..."
+%%         recorded where the stray text begins.
+separator_fault(#cursor{text = Text, ic = Ic} = C, What, Found) ->
+    fault(syntax, position(C#cursor{ic = blank_end(Text, Ic)}),
+          ["after ", What, " stands ',' or the line's end, not ", what_it_is(Found)], C).
 
 %% RETURN: #hocon_object{}, its entries in written order (collected reversed).
 finished(#hocon_object{entry_list = Entries} = Object) ->
     Object#hocon_object{entry_list = lists:reverse(Entries)}.
 
-%% RETURN: {Object, Cursor}, one 'key = value' pair parsed into 'Object';
-%%         a fault recovers at the next line.
-parse_entry(C0, #hocon_object{entry_list = Entries} = Object, Outer) ->
+%% RETURN: #hocon_object{}, an object that stands made ready to be built on:
+%%         its entries reversed, as 'body' collects them.
+unfinished(#hocon_object{entry_list = Entries} = Object) ->
+    Object#hocon_object{entry_list = lists:reverse(Entries)}.
+
+%% RETURN: {Object, Cursor}, one 'key: value' pair parsed into 'Object' (the
+%%         body's, built reversed); a fault recovers at the next line.
+parse_entry(C0, Object, Outer) ->
     KeyPosition = position(C0),
+    QuotedF     = peek(C0) == $",
+    KeyCol      = C0#cursor.ic,
     case parse_key(C0) of
         {none, C1} -> {Object, skip_line(C1)};
         {<<"include">>, C1} ->
@@ -180,50 +245,181 @@ parse_entry(C0, #hocon_object{entry_list = Entries} = Object, Outer) ->
                                      "'include' does not exist here: a specification refers to "
                                      "nothing outside its file", C1))};
         {Key, C1} ->
-            C2 = skip_space(C1),
-            Bound = case peek(C2) of
-                        B when B == $=; B == $: -> {ok, skip_space(skip(1, C2))};
-                        ${ -> {ok, C2};                 % a brace binds without a sign
-                        $+ -> case peek(C2, 1) of
-                                  $= -> {stop, fault(refused, position(C2), "'+=' does not exist here", C2)};
-                                  _  -> {stop, expected(Key, C2)}
-                              end;
-                        _  -> {stop, expected(Key, C2)}
-                    end,
-            case Bound of
-                {stop, C3} -> {Object, skip_line(C3)};
+            %  Blanks only: a comment between a key and its binder leaves the
+            %  key without one.
+            C2 = C1#cursor{ic = blank_end(C1#cursor.text, C1#cursor.ic)},
+            case binder(Key, KeyCol, C2) of
+                {stop, C3} -> {Object, C3};
                 {ok, C3} ->
-                    case parse_value(C3, false, [Object | Outer]) of
-                        %  The value parser has recovered already (line
-                        %  skipped or cursor at the fault); a second skip
-                        %  here would eat the NEXT line.
-                        {none, C4} -> {Object, C4};
-                        {Node, C4} ->
-                            case lists:keymember(Key, #hocon_entry.key, Entries) of
-                                true ->
-                                    {Object, fault(syntax, KeyPosition,
-                                                   ["duplicate key '", Key, "'; the first stands, "
-                                                    "this one is refused"], C4)};
-                                false ->
-                                    Entry = #hocon_entry{key = Key, key_position = KeyPosition, node = Node},
-                                    {Object#hocon_object{entry_list = [Entry | Entries]}, C4}
-                            end
+                    case path_of(Key, QuotedF) of
+                        error ->
+                            {Object, skip_line(fault(syntax, KeyPosition,
+                                                     ["'", Key, "' is no path: a name is missing beside a dot"], C3))};
+                        Path ->
+                            entry_path(Path, Object, true, Outer, {Key, KeyPosition, QuotedF}, C3)
                     end
             end
     end.
 
+%% RETURN: {ok, Cursor} at the value, the key bound by ':' or a brace;
+%%         {stop, Cursor}, no binder (fault recorded; the cursor where the
+%%         parse goes on).
+binder(Key, KeyCol, #cursor{text = Text} = C) ->
+    case peek(C) of
+        $: ->
+            C1 = skip(1, C),
+            case value_missing(Text, C1#cursor.ic) of
+                true ->
+                    %  A BINDER WITH NO VALUE (intend/61 o-10): nothing is
+                    %  written 'null'.
+                    C2 = fault(syntax, position(C1), "a value is missing after ':'; nothing is written 'null'", C1),
+                    K = blank_end(Text, C2#cursor.ic),
+                    case Text of
+                        <<_:K/binary, B, _/binary>> when B == $,; B == $}; B == $] -> {stop, C2#cursor{ic = K}};
+                        _ -> {stop, skip_line(C2)}
+                    end;
+                false -> {ok, skip_space(C1)}
+            end;
+        ${ -> {ok, C};                                    % a brace binds without a sign
+        $= ->
+            %  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+            {stop, skip_line(fault(refused, position(C), "'=' does not exist here: a key is bound with ':'", C))};
+        $+ ->
+            case peek(C, 1) of
+                $= -> {stop, skip_line(fault(refused, position(C), "'+=' does not exist here", C))};
+                _  -> {stop, skip_line(stop_fault($+, KeyCol, C))}
+            end;
+        B when is_integer(B), B =/= $\n ->
+            case lists:member(B, ?KEY_STOP) andalso not lists:member(B, ",}]#") of
+                true  -> {stop, skip_line(stop_fault(B, KeyCol, C))};
+                false -> {stop, skip_line(expected(Key, C))}
+            end;
+        _ -> {stop, skip_line(expected(Key, C))}
+    end.
+
+%% RETURN: cursor, with the fault that 'B' stands in a bare key recorded.
+stop_fault(B, KeyCol, #cursor{text = Text} = C) ->
+    <<_:KeyCol/binary, Rest/binary>> = Text,
+    [Written | _] = binary:split(Rest, [<<":">>, <<"{">>, <<"=">>]),
+    fault(syntax, position(C), ["'", B, "' cannot stand in a bare key: a key with it carries quotes: \"",
+                                trim(Written), "\""], C).
+
+%% RETURN: true, nothing but blanks, a comment, or a ',', '}' or ']' follows
+%%         'I' on the line: a binder stands without its value.
+value_missing(Text, I) ->
+    K = blank_end(Text, I),
+    case Text of
+        <<_:K/binary>>                 -> true;
+        <<_:K/binary, "//", _/binary>> -> true;
+        <<_:K/binary, B, _/binary>>    -> lists:member(B, "#,}]")
+    end.
+
+%% RETURN: [Name], the path a key states -- A DOT IN A BARE KEY IS A PATH, as
+%%         in HOCON (intend/61 o-10); a key in quotes is one key; error, a
+%%         name beside a dot is missing.
+path_of(Key, true) -> [Key];
+path_of(Key, false) ->
+    Path = binary:split(Key, <<".">>, [global]),
+    case lists:member(<<>>, Path) of true -> error; false -> Path end.
+
+%% RETURN: {Object, Cursor}, 'Object' with the member the path 'Path' states
+%%         described. 'BuildingF' says 'Object' is the body's, collected
+%%         reversed; the objects below stand in written order.
+entry_path([Name], Object, BuildingF, Outer, {Key, KeyPosition, QuotedF}, C) ->
+    Scope = [Object | Outer],
+    case Name == <<"private">> andalso not QuotedF of
+        true ->
+            %  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates
+            %  and expressions below, part of no result.
+            case peek(C) of
+                ${ ->
+                    Own = case Object#hocon_object.private of
+                              none -> #hocon_object{position = KeyPosition};
+                              P    -> unfinished(P)
+                          end,
+                    {Own1, C1} = body(skip(1, C), $}, Own, Scope),
+                    {Object#hocon_object{private = Own1}, C1};
+                _ ->
+                    {_, C1} = parse_value(C, false, Scope),
+                    {Object, fault(syntax, KeyPosition, "'private' holds the keys that templates and expressions "
+                                                        "name; it is written 'private { ... }'", C1)}
+            end;
+        false ->
+            Standing = lists:keyfind(Name, #hocon_entry.key, Object#hocon_object.entry_list),
+            case {peek(C), Standing} of
+                {${, #hocon_entry{node = #hocon_object{} = Child}} ->
+                    %  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described,
+                    %  not merged.
+                    {Child1, C1} = body(skip(1, C), $}, unfinished(Child), Scope),
+                    {replaced(Name, Child1, Object), C1};
+                _ ->
+                    case parse_value(C, false, Scope) of
+                        %  The value parser has recovered already (line
+                        %  skipped or cursor at the fault); a second skip
+                        %  here would eat the NEXT line.
+                        {none, C1} -> {Object, C1};
+                        {_, C1} when Standing =/= false ->
+                            {Object, fault(syntax, KeyPosition,
+                                           ["duplicate key '", Key, "'; the first stands, this one is refused"], C1)};
+                        {Node, C1} ->
+                            {added(BuildingF, #hocon_entry{key = Name, key_position = KeyPosition, node = Node}, Object), C1}
+                    end
+            end
+    end;
+entry_path([Name | Rest], Object, BuildingF, Outer, {Key, KeyPosition, QuotedF} = K, C) ->
+    Inner = [Object | Outer],
+    case Name == <<"private">> andalso not QuotedF of
+        true ->
+            Own = case Object#hocon_object.private of none -> #hocon_object{position = KeyPosition}; P -> P end,
+            {Own1, C1} = entry_path(Rest, Own, false, Inner, K, C),
+            {Object#hocon_object{private = Own1}, C1};
+        false ->
+            case lists:keyfind(Name, #hocon_entry.key, Object#hocon_object.entry_list) of
+                false ->
+                    {Child1, C1} = entry_path(Rest, #hocon_object{position = KeyPosition}, false, Inner, K, C),
+                    {added(BuildingF, #hocon_entry{key = Name, key_position = KeyPosition, node = Child1}, Object), C1};
+                #hocon_entry{node = #hocon_object{} = Child} ->
+                    {Child1, C1} = entry_path(Rest, Child, false, Inner, K, C),
+                    {replaced(Name, Child1, Object), C1};
+                #hocon_entry{node = Node} ->
+                    {Object, skip_line(fault(syntax, KeyPosition,
+                                             ["'", Name, "' holds ", kind_text(Node), "; '", Key,
+                                              "' cannot describe a member of it"], C))}
+            end
+    end.
+
+%% RETURN: #hocon_object{}, 'Object' with 'Entry' added -- in front where it
+%%         is built reversed, at the end where it stands in written order.
+added(true, Entry, #hocon_object{entry_list = Entries} = Object)  -> Object#hocon_object{entry_list = [Entry | Entries]};
+added(false, Entry, #hocon_object{entry_list = Entries} = Object) -> Object#hocon_object{entry_list = Entries ++ [Entry]}.
+
+%% RETURN: #hocon_object{}, 'Object' with the entry 'Name' holding 'Node'.
+replaced(Name, Node, #hocon_object{entry_list = Entries} = Object) ->
+    Entry = lists:keyfind(Name, #hocon_entry.key, Entries),
+    Object#hocon_object{entry_list = lists:keyreplace(Name, #hocon_entry.key, Entries, Entry#hocon_entry{node = Node})}.
+
 %% RETURN: cursor, with the fault that no binder follows the key recorded.
 expected(Key, C) ->
-    fault(syntax, position(C), ["expected '=', ':' or '{' after key '", Key, "'"], C).
+    fault(syntax, position(C), ["expected ':' or '{' after key '", Key, "'"], C).
 
 %% RETURN: {Key, Cursor}, the key; {none, Cursor}, no key stands here (fault
-%%         recorded). A key runs to the first character that binds, opens,
-%%         closes or separates.
-parse_key(C) ->
+%%         recorded). A bare key is HOCON's unquoted text; a key in quotes
+%%         is one key.
+parse_key(#cursor{text = Text, ic = Ic} = C) ->
     case peek(C) of
-        $" -> parse_quoted(C);
+        $" ->
+            case Text of
+                <<_:Ic/binary, "\"\"\"", _/binary>> ->
+                    {none, fault(syntax, position(C), "a text of several lines is no key: a key stands in one "
+                                                      "pair of double quotes", C)};
+                _ ->
+                    case parse_quoted(C) of
+                        {<<>>, C1} -> {none, fault(syntax, position(C), "a key is not empty", C1)};
+                        Read       -> Read
+                    end
+            end;
         _  ->
-            case token(C#cursor.text, C#cursor.ic) of
+            case bare_key(Text, Ic) of
                 <<>> -> {none, fault(syntax, position(C), ["expected a key, found ", what_it_is(peek_text(C))], C)};
                 Key  ->
                     case Key == <<"$">> orelse all_in(Key, ?OPERATOR_SET) of
@@ -232,6 +428,24 @@ parse_key(C) ->
                     end
             end
     end.
+
+%% RETURN: binary, the bare key that begins at byte 'I' -- HOCON's unquoted
+%%         text: up to the first byte of ?KEY_STOP, a '//' or the line's
+%%         end, blanks at its end dropped; <<>> where none begins there.
+bare_key(Text, I) when I >= byte_size(Text) -> <<>>;
+bare_key(Text, I) ->
+    <<_:I/binary, Rest/binary>> = Text,
+    Key = binary:part(Rest, 0, bare_key_n(Rest, 0)),
+    string:trim(Key, trailing, " \t").
+
+%% RETURN: integer, the bytes before the first that ends a bare key, plus 'N'.
+bare_key_n(<<"//", _/binary>>, N) -> N;
+bare_key_n(<<B, Rest/binary>>, N) ->
+    case lists:member(B, ?KEY_STOP) of
+        true  -> N;
+        false -> bare_key_n(Rest, N + 1)
+    end;
+bare_key_n(<<>>, N) -> N.
 
 %% RETURN: {Node, Cursor}, the value here -- #hocon_scalar{}, #hocon_list{}
 %%         or #hocon_object{}; {none, Cursor}, nothing usable stands here
@@ -283,7 +497,7 @@ list_items(C0, Position, Items, Scope) ->
                             %  the character refused, or the loop never ends.
                             list_items(skip(1, C1), Position, Items, Scope);
                         {none, C1} -> list_items(C1, Position, Items, Scope);
-                        {Item, C1} -> list_items(C1, Position, [Item | Items], Scope)
+                        {Item, C1} -> list_items(after_item(C1), Position, [Item | Items], Scope)
                     end
             end
     end.
@@ -319,30 +533,36 @@ triple_pieces(C, Begin, Pieces) ->
 %%         {none, Cursor}, it is unterminated at its line's end (fault
 %%         recorded). The common case -- no backslash -- is taken in one
 %%         step: the closing quote is FOUND, not walked to.
-parse_quoted(#cursor{text = Text, ic = Ic} = C) ->
+parse_quoted(C) -> parse_quoted(C, false).
+
+%% RETURN: as 'parse_quoted/1' -- with 'RefF' (a template) what stands
+%%         between '{' and its '}' AS WRITTEN: there a double quote opens a
+%%         key and ends no string (intend/61, ruled 2026-12-19).
+parse_quoted(#cursor{text = Text, ic = Ic} = C, RefF) ->
     Begin = position(C),
-    case plain_end(Text, Ic + 1) of
+    case plain_end(Text, Ic + 1, RefF) of
         {ok, End} -> {binary:part(Text, Ic + 1, End - Ic - 1), C#cursor{ic = End + 1}};
-        slow      -> quoted(Text, Ic + 1, Begin, [], C, false)
+        slow      -> quoted(Text, Ic + 1, Begin, [], C, false, RefF)
     end.
 
 %% RETURN: {ok, Index}, the closing quote's index, no backslash before it;
 %%         slow, the string must be walked.
-plain_end(Text, I) when I >= byte_size(Text) -> slow;
-plain_end(Text, I) ->
+plain_end(Text, I, _) when I >= byte_size(Text) -> slow;
+plain_end(Text, I, RefF) ->
     case binary:at(Text, I) of
         $"  -> {ok, I};
         $\\ -> slow;
         $\n -> slow;
-        _   -> plain_end(Text, I + 1)
+        ${ when RefF -> slow;
+        _   -> plain_end(Text, I + 1, RefF)
     end.
 
 %% RETURN: {Text | none, Cursor}, the string walked from byte 'I' on; none
 %%         where it is unterminated, or held a backslash that is no escape
 %%         ('FaultyF', fault recorded) -- the cursor behind its quote.
-quoted(Text, I, Begin, _Pieces, C, _) when I >= byte_size(Text) ->
+quoted(Text, I, Begin, _Pieces, C, _, _) when I >= byte_size(Text) ->
     {none, fault(syntax, Begin, "unterminated string", C#cursor{ic = I})};
-quoted(Text, I, Begin, Pieces, C, FaultyF) ->
+quoted(Text, I, Begin, Pieces, C, FaultyF, RefF) ->
     case binary:at(Text, I) of
         $" when FaultyF -> {none, C#cursor{ic = I + 1}};
         $" -> {iolist_to_binary(lists:reverse(Pieces)), C#cursor{ic = I + 1}};
@@ -354,19 +574,33 @@ quoted(Text, I, Begin, Pieces, C, FaultyF) ->
                                    <<B, _/binary>>      -> {<<B>>, 1}
                                end,
             case Escaped of
-                <<"n">>  -> quoted(Text, I + 1 + Width, Begin, [<<"\n">> | Pieces], C, FaultyF);
-                <<"t">>  -> quoted(Text, I + 1 + Width, Begin, [<<"\t">> | Pieces], C, FaultyF);
-                <<"\"">> -> quoted(Text, I + 1 + Width, Begin, [Escaped | Pieces], C, FaultyF);
-                <<"\\">> -> quoted(Text, I + 1 + Width, Begin, [Escaped | Pieces], C, FaultyF);
-                <<>>     -> quoted(Text, I + 1 + Width, Begin, Pieces, C, FaultyF);
+                <<"n">>  -> quoted(Text, I + 1 + Width, Begin, [<<"\n">> | Pieces], C, FaultyF, RefF);
+                <<"t">>  -> quoted(Text, I + 1 + Width, Begin, [<<"\t">> | Pieces], C, FaultyF, RefF);
+                <<"\"">> -> quoted(Text, I + 1 + Width, Begin, [Escaped | Pieces], C, FaultyF, RefF);
+                <<"\\">> -> quoted(Text, I + 1 + Width, Begin, [Escaped | Pieces], C, FaultyF, RefF);
+                <<>>     -> quoted(Text, I + 1 + Width, Begin, Pieces, C, FaultyF, RefF);
                 _ ->
                     %  NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
                     C1 = fault(syntax, place_at(C#cursor.il, I, C),
                                ["'\\", Escaped, "' is no escape; a backslash is written '\\\\'"], C),
-                    quoted(Text, I + 1 + Width, Begin, Pieces, C1, true)
+                    quoted(Text, I + 1 + Width, Begin, Pieces, C1, true, RefF)
+            end;
+        ${ when RefF ->
+            case Text of
+                <<_:I/binary, "{{", _/binary>> -> quoted(Text, I + 2, Begin, [<<"{{">> | Pieces], C, FaultyF, RefF);
+                _ ->
+                    case reference_end(Text, I) of
+                        -1 ->
+                            %  NOTHING BEHIND IT CAN BE TOLD from the string
+                            %  any more: said once, and the line is left.
+                            {none, fault(syntax, place_at(C#cursor.il, I, C),
+                                         "'{' opens no name: '}' missing; a brace is written '{{'",
+                                         C#cursor{ic = byte_size(Text)})};
+                        End -> quoted(Text, End + 1, Begin, [binary:part(Text, I, End + 1 - I) | Pieces], C, FaultyF, RefF)
+                    end
             end;
         Byte ->
-            quoted(Text, I + 1, Begin, [Byte | Pieces], C, FaultyF)
+            quoted(Text, I + 1, Begin, [Byte | Pieces], C, FaultyF, RefF)
     end.
 
 %% RETURN: {Scalar, Cursor}, the bare token here -- a boolean, a number, or
@@ -393,6 +627,27 @@ parse_bare(#cursor{text = Text, ic = Ic} = C, Position, InListF) ->
                         <<>> ->
                             {#hocon_scalar{position = Position, value = none}, C1};   % empty: nothing
                         _ ->
+                            case retired(Raw) of
+                                none -> bare_value(Raw, Position, C1);
+                                Remedy ->
+                                    {none, fault(syntax, Position, ["'", Raw, "' is no value here: write ", Remedy], C1)}
+                            end
+                    end
+            end
+    end.
+
+%% RETURN: string, the word to write for a WORD THAT IS NO VALUE ANY MORE
+%%         (intend/61 o-10, ruled 2026-12-19): 'yes' and 'no' -- the Norway
+%%         problem -- and the other spellings of nothing; none, it is none.
+retired(<<"yes">>)   -> "true";
+retired(<<"no">>)    -> "false";
+retired(<<"nil">>)   -> "null";
+retired(<<"none">>)  -> "null";
+retired(<<"nihil">>) -> "null";
+retired(_)           -> none.
+
+%% RETURN: {Scalar | none, Cursor}, what the bare text 'Raw' says.
+bare_value(Raw, Position, C1) ->
                             case interpret(Raw) of
                                 not_a_token ->
                                     {none, fault(syntax, Position,
@@ -401,10 +656,7 @@ parse_bare(#cursor{text = Text, ic = Ic} = C, Position, InListF) ->
                                     {none, fault(syntax, Position, Message, C1)};
                                 Value ->
                                     {#hocon_scalar{position = Position, value = Value}, C1}
-                            end
-                    end
-            end
-    end.
+                            end.
 
 %% RETURN: {ok, Number, Cursor}, a lone sign joined to the number after the
 %%         blanks behind it; no, it is no such sign.
@@ -424,9 +676,9 @@ sign_apart(_, _) -> no.
 %% RETURN: none, true, false or a number -- what the bare text says;
 %%         not_a_token, the text is an unquoted string, which this language
 %%         has none of.
-interpret(Raw) when Raw == <<"null">>; Raw == <<"nil">>; Raw == <<"none">>; Raw == <<"nihil">> -> none;
-interpret(Raw) when Raw == <<"true">>;  Raw == <<"yes">> -> true;
-interpret(Raw) when Raw == <<"false">>; Raw == <<"no">>  -> false;
+interpret(<<"null">>)  -> none;
+interpret(<<"true">>)  -> true;
+interpret(<<"false">>) -> false;
 interpret(Raw) -> number(Raw).
 
 %% RETURN: integer | float, the number the text spells, in whatever radix;
@@ -487,13 +739,35 @@ place_at(Il, I, #cursor{lines = Lines}) ->
     {Line, Offset + pytext:char_n(binary:part(Text, 0, K)) + 1}.
 
 %% ----------------------------------------- '$"..."' and '!"..."' (intend/61)
-%% RETURN: Node, the value of the key 'Name' stated ABOVE this place, looked
-%%         up from the innermost object outwards; none where none stands.
+%% RETURN: Node, the value of the key the path 'Path' names, stated ABOVE
+%%         this place, looked up from the innermost object outwards -- THE
+%%         FIRST NAME decides where the path begins; none where none stands.
 lookup(_, []) -> none;
-lookup(Name, [#hocon_object{entry_list = Entries} | Outer]) ->
+lookup([First | Rest] = Path, [Object | Outer]) ->
+    case member(First, Object) of
+        false                     -> lookup(Path, Outer);
+        #hocon_entry{node = Node} -> follow(Rest, Node)
+    end.
+
+%% RETURN: Node, the member the names 'Path' lead to from 'Node'; none.
+follow([], Node) -> Node;
+follow([Name | Rest], #hocon_object{} = Object) ->
+    case member(Name, Object) of
+        false                     -> none;
+        #hocon_entry{node = Node} -> follow(Rest, Node)
+    end;
+follow(_, _) -> none.
+
+%% RETURN: #hocon_entry{} | false, the member 'Name' of 'Object': an entry
+%%         of it first, then a key of its 'private { }' block.
+member(Name, #hocon_object{entry_list = Entries, private = Private}) ->
     case lists:keyfind(Name, #hocon_entry.key, Entries) of
-        false -> lookup(Name, Outer);
-        Entry -> Entry#hocon_entry.node
+        false ->
+            case Private of
+                none                              -> false;
+                #hocon_object{entry_list = Owned} -> lists:keyfind(Name, #hocon_entry.key, Owned)
+            end;
+        Entry -> Entry
     end.
 
 %% RETURN: string, what a node holds, as a fault names it.
@@ -511,23 +785,95 @@ kind_text(_)                                    -> "a string".
 place_of({at, Position}, _, _)   -> Position;
 place_of({raw, Il, Byte}, I, C) -> place_at(Il, Byte + I, C).
 
-%% RETURN: {ok, Name, Next, C}, the key between '{' at 'I' and its '}', and
-%%         the index behind it; {error, Next, C}, none stands there (fault
-%%         recorded) -- 'Next' the text's end where it never closes.
+%% RETURN: integer, the index of the '}' that closes the '{' at byte 'I';
+%%         inside the braces a double quote opens a KEY in quotes, which
+%%         runs to its own closing quote. -1, it never closes.
+reference_end(Text, I) ->
+    N = byte_size(Text),
+    K = I + 1,
+    case K < N andalso binary:at(Text, K) == $" of
+        true ->
+            case quoted_key_end(Text, K + 1, N) of
+                -1 -> -1;
+                K2 -> brace_end(Text, K2, N)
+            end;
+        false -> brace_end(Text, K, N)
+    end.
+
+quoted_key_end(_, K, N) when K >= N -> -1;
+quoted_key_end(Text, K, N) ->
+    case binary:at(Text, K) of
+        $"  -> K + 1;
+        $\\ -> quoted_key_end(Text, K + 2, N);
+        _   -> quoted_key_end(Text, K + 1, N)
+    end.
+
+brace_end(_, K, N) when K >= N -> -1;
+brace_end(Text, K, N) ->
+    case binary:at(Text, K) of
+        $} -> K;
+        $" -> -1;
+        _  -> brace_end(Text, K + 1, N)
+    end.
+
+%% RETURN: binary, 'Text' with a string's escapes resolved; error, it holds
+%%         a backslash that is no escape, or a double quote.
+unescaped(Text) -> unescaped(Text, []).
+unescaped(<<>>, Out)                -> iolist_to_binary(lists:reverse(Out));
+unescaped(<<"\"", _/binary>>, _)    -> error;
+unescaped(<<"\\n", R/binary>>, Out)  -> unescaped(R, [$\n | Out]);
+unescaped(<<"\\t", R/binary>>, Out)  -> unescaped(R, [$\t | Out]);
+unescaped(<<"\\\"", R/binary>>, Out) -> unescaped(R, [$" | Out]);
+unescaped(<<"\\\\", R/binary>>, Out) -> unescaped(R, [$\\ | Out]);
+unescaped(<<"\\", _/binary>>, _)    -> error;
+unescaped(<<B, R/binary>>, Out)     -> unescaped(R, [B | Out]).
+
+%% RETURN: {ok, Shown, Path, Next, C}, the name between '{' at 'I' and its
+%%         '}' as written, the keys it names, and the index behind it;
+%%         {error, Next, C}, none stands there (fault recorded) -- 'Next'
+%%         the text's end where it never closes. A NAME IS A KEY, WRITTEN AS
+%%         A KEY IS WRITTEN (intend/61, ruled 2026-12-19).
 name_at(Text, I, Place, C) ->
-    case binary:match(Text, <<"}">>, [{scope, {I + 1, byte_size(Text) - I - 1}}]) of
-        nomatch ->
+    case reference_end(Text, I) of
+        -1 ->
             {error, byte_size(Text),
              fault(syntax, place_of(Place, I, C), "'{' opens no name: '}' missing; a brace is written '{{'", C)};
-        {End, 1} ->
-            Name = binary:part(Text, I + 1, End - I - 1),
-            case Name =/= <<>> andalso token(Name, 0) == Name andalso not all_in(Name, ?OPERATOR_SET) of
-                true  -> {ok, Name, End + 1, C};
-                false -> {error, End + 1,
-                          fault(syntax, place_of(Place, I, C),
-                                ["'{", Name, "}' names no key: between the braces stands a key and nothing else"], C)}
+        End ->
+            Shown = binary:part(Text, I + 1, End - I - 1),
+            case name_path(Shown) of
+                none -> {error, End + 1,
+                         fault(syntax, place_of(Place, I, C),
+                               ["'{", Shown, "}' names no key: between the braces stands a key and nothing else"], C)};
+                Path -> {ok, Shown, Path, End + 1, C}
             end
     end.
+
+%% RETURN: [Key], the keys the name 'Shown' states; none, it names no key.
+name_path(Shown) when byte_size(Shown) >= 2 ->
+    case {binary:first(Shown), binary:last(Shown)} of
+        {$", $"} ->
+            case unescaped(binary:part(Shown, 1, byte_size(Shown) - 2)) of
+                error -> none;
+                <<>>  -> none;
+                Key   -> [Key]
+            end;
+        _ -> bare_path(Shown)
+    end;
+name_path(Shown) -> bare_path(Shown).
+
+bare_path(<<>>) -> none;
+bare_path(<<B, _/binary>>) when B == $\s; B == $\t -> none;
+bare_path(Shown) ->
+    case bare_key(Shown, 0) == Shown andalso not all_in(Shown, ?OPERATOR_SET) of
+        true  -> path_or_none(binary:split(Shown, <<".">>, [global]));
+        false -> none
+    end.
+
+path_or_none(Path) ->
+    case lists:member(<<>>, Path) of true -> none; false -> Path end.
+
+%% RETURN: iodata, the key a path names, as a fault says it.
+path_text(Path) -> lists:join(<<".">>, Path).
 
 %% RETURN: {Scalar | none, Cursor}, the string '$"..."' or '$"""..."""'
 %%         spells, every '{name}' replaced by the STRING the key 'name' holds
@@ -537,7 +883,7 @@ parse_template(#cursor{il = Il, ic = Ic, faults = Before} = C0, Position, Scope)
     C1 = skip(1, C0),
     {Read, C2} = case {peek(C1, 1), peek(C1, 2)} of
                      {$", $"} -> parse_triple_quoted(C1);
-                     _        -> parse_quoted(C1)
+                     _        -> parse_quoted(C1, true)
                  end,
     case Read of
         none -> {none, C2};
@@ -565,12 +911,12 @@ fill(Text, I, Place, Scope, Out, FaultyF, C) ->
         <<_:I/binary, "{", _/binary>>  ->
             case name_at(Text, I, Place, C) of
                 {error, Next, C1} -> fill(Text, Next, Place, Scope, Out, true, C1);
-                {ok, Name, Next, C1} ->
-                    case lookup(Name, Scope) of
+                {ok, Name, Path, Next, C1} ->
+                    case lookup(Path, Scope) of
                         none ->
                             fill(Text, Next, Place, Scope, Out, true,
                                  fault(syntax, place_of(Place, I, C1),
-                                       ["'{", Name, "}': no key '", Name, "' stands above, in this file"], C1));
+                                       ["'{", Name, "}': no key '", path_text(Path), "' stands above, in this file"], C1));
                         #hocon_scalar{value = V} when is_binary(V) ->
                             fill(Text, Next, Place, Scope, [V | Out], FaultyF, C1);
                         Node ->
@@ -587,10 +933,13 @@ fill(Text, I, Place, Scope, Out, FaultyF, C) ->
 %%         '{name}' of integer keys above, 64-bit signed at every step; none
 %%         where faulty (fault recorded). There is no division.
 parse_derived(#cursor{text = Line, il = Il, ic = Ic} = C0, Position, Scope) ->
-    case binary:match(Line, <<"\"">>, [{scope, {Ic + 2, byte_size(Line) - Ic - 2}}]) of
+    case expression_end(Line, Ic + 2) of
+        {open, K} ->
+            {none, fault(syntax, place_at(Il, K, C0), "'{' opens no name: '}' missing; a brace is written '{{'",
+                         C0#cursor{ic = byte_size(Line)})};
         nomatch ->
             {none, fault(syntax, Position, "unterminated expression", C0#cursor{ic = byte_size(Line)})};
-        {End, 1} ->
+        End ->
             Text = binary:part(Line, Ic + 2, End - Ic - 2),
             C1 = C0#cursor{ic = End + 1},
             D = {Text, {raw, Il, Ic + 2}, Scope},
@@ -608,6 +957,21 @@ parse_derived(#cursor{text = Line, il = Il, ic = Ic} = C0, Position, Scope) ->
                             end
                     end
             end
+    end.
+
+%% RETURN: integer, the index of the double quote that ends the expression
+%%         from byte 'I' on; nomatch, none ends it; {open, K}, the '{' at
+%%         'K' never closes. THE SCAN KNOWS THE BRACES (intend/61, ruled
+%%         2026-12-19): a double quote inside '{ }' opens a key.
+expression_end(Text, I) when I >= byte_size(Text) -> nomatch;
+expression_end(Text, I) ->
+    case binary:at(Text, I) of
+        $" -> I;
+        ${ -> case reference_end(Text, I) of
+                  -1 -> {open, I};
+                  K  -> expression_end(Text, K + 1)
+              end;
+        _  -> expression_end(Text, I + 1)
     end.
 
 %% RETURN: cursor, with the expression's fault at index 'I' recorded.
@@ -697,9 +1061,9 @@ d_factor({Text, Place, Scope} = D, I0, C) ->
         ${ ->
             case name_at(Text, I, Place, C) of
                 {error, _, C1} -> {error, C1};
-                {ok, Name, Next, C1} ->
-                    case lookup(Name, Scope) of
-                        none -> {error, d_fault(D, I, ["'{", Name, "}': no key '", Name, "' stands above, in this file"], C1)};
+                {ok, Name, Path, Next, C1} ->
+                    case lookup(Path, Scope) of
+                        none -> {error, d_fault(D, I, ["'{", Name, "}': no key '", path_text(Path), "' stands above, in this file"], C1)};
                         #hocon_scalar{value = V} when is_integer(V) -> {ok, V, Next, C1};
                         Node -> {error, d_fault(D, I, ["'{", Name, "}' holds ", kind_text(Node),
                                                        "; an expression computes with integers only"], C1)}

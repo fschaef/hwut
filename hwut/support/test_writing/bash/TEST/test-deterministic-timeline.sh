@@ -1,19 +1,19 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title      = "TriggerDispatcher: schedule, priority, and the end of time"
+#     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 #     choices {
-#         abstract    { features = ["test_writing_support.bash.timeline"] }
-#         cancel      { features = ["test_writing_support.bash.timeline"] }
-#         edges       { features = ["test_writing_support.bash.timeline"] }
-#         priority    { features = ["test_writing_support.bash.timeline"] }
-#         schedule    { features = ["test_writing_support.bash.timeline"] }
-#         stable      { features = ["test_writing_support.bash.timeline"] }
-#         stop        { features = ["test_writing_support.bash.timeline"] }
-#         termination { features = ["test_writing_support.bash.timeline"] }
-#         yielding    { features = ["test_writing_support.bash.timeline"] }
+#         abstract    { features: ["test_writing_support.bash.timeline"] }
+#         cancel      { features: ["test_writing_support.bash.timeline"] }
+#         edges       { features: ["test_writing_support.bash.timeline"] }
+#         priority    { features: ["test_writing_support.bash.timeline"] }
+#         schedule    { features: ["test_writing_support.bash.timeline"] }
+#         stable      { features: ["test_writing_support.bash.timeline"] }
+#         stop        { features: ["test_writing_support.bash.timeline"] }
+#         termination { features: ["test_writing_support.bash.timeline"] }
+#         yielding    { features: ["test_writing_support.bash.timeline"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Platforms: the helper, 'local' and 'container', its engine a fake"
+#     title:      "Platforms: the helper, 'local' and 'container', its engine a fake"
 #     choices {
-#         available { features = ["engine.platforms.platform_availability"] }
-#         build     { features = ["engine.platforms.platform_image_build"] }
-#         argv      { features = ["engine.platforms.platform_container_call"] }
-#         keys      { features = ["engine.platforms.platform_kind_keys"] }
-#         imports   { features = ["engine.platforms.imports_no_face"] }
-#         stages    { features = ["engine.platforms.platform_availability"] }
-#         toolbox   { features = ["engine.platforms.platform_container_call"] }
+#         available { features: ["engine.platforms.platform_availability"] }
+#         build     { features: ["engine.platforms.platform_image_build"] }
+#         argv      { features: ["engine.platforms.platform_container_call"] }
+#         keys      { features: ["engine.platforms.platform_kind_keys"] }
+#         imports   { features: ["engine.platforms.imports_no_face"] }
+#         stages    { features: ["engine.platforms.platform_availability"] }
+#         toolbox   { features: ["engine.platforms.platform_container_call"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -2,10 +2,10 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "A test named by path ENTERS its directory (E-47)."
-#     features   = ["services.path.word_enters", "services.path.word_two_directories_refused"]
-#     choices    = ["enter", "refused"]
-#     tolerance { eq_pattern = ["(\\.( \\.){2,}|\\.{3,}) +",
+#     title:      "A test named by path ENTERS its directory (E-47)."
+#     features:   ["services.path.word_enters", "services.path.word_two_directories_refused"]
+#     choices:    ["enter", "refused"]
+#     tolerance { eq_pattern: ["(\\.( \\.){2,}|\\.{3,}) +",
 #                              ", [0-9]+\\.[0-9]+ \\[sec\\] total"] }
 #     #  the display's dot leader, whose length is the display's layout,
 #     #  not this page's subject. EVERY STATUS IS EXACT: a spelling that
@@ -59,11 +59,11 @@ fixture() {             # three directories, two apps each; 'test-a.sh one'
                         # has its nominal, so a run of it RUNS and passes
     for where in messaging/queue messaging/net storage; do
         mkdir -p "tree/$where/TEST/GOOD"
-        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+        printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
             > "tree/$where/TEST/hwut.conf"
-        printf '#!/bin/bash\n# @hwut { title = "A"  choices = ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "A", choices: ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-a.sh"
-        printf '#!/bin/bash\n# @hwut { title = "B" }\necho "b"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "B" }\necho "b"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-b.sh"
         printf 'line one\n<hwut-end>\n' \
             > "tree/$where/TEST/GOOD/test-a.sh--one.txt"

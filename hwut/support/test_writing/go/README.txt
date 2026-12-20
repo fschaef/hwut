@@ -31,9 +31,9 @@ libvterm).
 A Go test starts:
 
     // @hwut {
-    //     build   { framework = "make", target = "%.exe"
-    //               caps { file_size_mb = 256 } }
-    //     choices = ["plain", "tricky"]
+    //     build   { framework: "make", target: "%.exe"
+    //               caps { file_size_mb: 256 } }
+    //     choices: ["plain", "tricky"]
     // }
 
     package main
@@ -63,11 +63,11 @@ WHY A MAKEFILE AND NOT 'go run' (HWUT_ROOT/setup.conf's interpreter for '.go'):
 works -- but it COMPILES AT EVERY CALL, under the RUN's caps. MEASURED: on a
 cold build cache Go writes its runtime archive, above the default 10 MB per
 file; 'go run' ends before the session answers, and every case fails
-'no-session' (with 'caps { file_size_mb = 256 }' it passes, cold or warm).
+'no-session' (with 'caps { file_size_mb: 256 }' it passes, cold or warm).
 Built by make, the compile is the build step's, under 'build { caps }'
 alone (services E-212), and every run starts the executable.
 
-WHY 'build { caps { file_size_mb = 256 } }': on a cold cache Go writes its
+WHY 'build { caps { file_size_mb: 256 } }': on a cold cache Go writes its
 runtime's archive, larger than the default cap of 10 MB per file ('file too
 large'). The cap stands in the BUILD scope, so it caps the build alone; the
 test's runs keep the default (services E-212).

@@ -11,10 +11,12 @@
 //     const [document, faultList] = parse(lineList, 'f.hocon');
 //     document.get('a').node.value;  String(faultList[0]);  // 'f.hocon:3:5: SYNTAX: ...'
 //
-// THE SUBSET: nested objects, lists, numbers (decimal, 0x, 0b, 0o, roman 0r,
-// '_' between digits), booleans (true/false/yes/no), the spellings of nothing
-// (null/nil/none/nihil, or an empty value), '#' and '//' comments, '=' or ':'
-// before a value, a brace directly after a key. A string value is written in
+// THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
+// (decimal, 0x, 0b, 0o, roman 0r, '_' between digits), 'true'/'false',
+// 'null', '#' and '//' comments, ':' before a value (or a brace directly after
+// a key), ',' or the line's end between two entries. A bare key is HOCON's
+// unquoted text and a dot in it a path; a key in quotes is one key. A string
+// value is written in
 // double quotes; a text of several lines in triple quotes, laid out as a
 // docstring ('inspect.cleandoc'). 'include', '${...}' and '+=' are REFUSED by
 // name. The parser accumulates faults and recovers at the next line; it
@@ -112,7 +114,11 @@ class Entry {
 
 class ObjectNode {
     /* RETURN: ObjectNode at 'position', its entries in written order. */
-    constructor(position, entry_list = []) { this.position = position; this.entry_list = entry_list; }
+    constructor(position, entry_list = []) {
+        this.position   = position;
+        this.entry_list = entry_list;
+        this.private    = null;      // the object of its 'private { }' block, no entry; null, none
+    }
 
     /* RETURN: Entry, the entry named 'key'; null, no such entry. */
     get(key) {
@@ -124,8 +130,14 @@ class ObjectNode {
     keys() { return this.entry_list.map(entry => entry.key); }
 }
 
-const BOOL_DB  = { true: true, yes: true, false: false, no: false };
-const NULL_SET = ['null', 'nil', 'none', 'nihil'];
+const BOOL_DB  = { true: true, false: false };
+const NULL_SET = ['null'];
+//  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19): 'yes'
+//  and 'no' -- the Norway problem -- and the other spellings of nothing.
+const RETIRED_DB = { yes: 'true', no: 'false', nil: 'null', none: 'null', nihil: 'null' };
+//  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10): none of these
+//  characters, no '//', no line end; a blank INSIDE it is part of the key.
+const KEY_STOP = '$"{}[]:=,+#`^?!@*&\\';
 const SIGN_SET = ['+', '-'];
 
 const DECIMAL_RE = new RegExp('^[-+]?'
@@ -192,6 +204,15 @@ function signed(raw, big) {
 function tokenAt(text, i) {
     TOKEN_RE.lastIndex = i;
     return TOKEN_RE.exec(text)[0];
+}
+
+/* RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted text: up
+ *         to the first character of KEY_STOP, a '//' or the line's end,
+ *         blanks at its end dropped; empty where none begins there. */
+function bareKey(text, i) {
+    let k = i;
+    while (k < text.length && !KEY_STOP.includes(text[k]) && !text.startsWith('//', k)) k += 1;
+    return text.slice(i, k).replace(/[ \t]+$/, '');
 }
 
 class Cursor {
@@ -270,10 +291,12 @@ function parse(line_list, file) {
 }
 
 /* RETURN: ObjectNode, the entries up to 'terminator' ('}', or null for the
- *         end of the text). 'outer' are the objects around it, outermost
- *         first: where a name of '$"..."' or '!"..."' is looked up. */
-function parseBody(cursor, terminator, file, fault_list, outer) {
-    const result = new ObjectNode(cursor.position());
+ *         end of the text) -- 'into' itself where it is given: the body then
+ *         DESCRIBES FURTHER MEMBERS of an object that stands (intend/61
+ *         o-10, ruled 2026-12-19). 'outer' are the objects around it,
+ *         outermost first: where a name of '$"..."' or '!"..."' is looked up. */
+function parseBody(cursor, terminator, file, fault_list, outer, into = null) {
+    const result = into !== null ? into : new ObjectNode(cursor.position());
     const scope  = [...outer, result];
     while (true) {
         skipBlank(cursor);
@@ -289,15 +312,73 @@ function parseBody(cursor, terminator, file, fault_list, outer) {
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(), "unmatched '}'"));
             cursor.skip(1);
         } else {
+            const lineBefore = cursor.i_line;
             parseEntry(cursor, result, file, fault_list, scope);
+            if (cursor.i_col === 0 && cursor.i_line > lineBefore) continue;   // it left its line already
+            if (cursor.i_line >= cursor.line_n) continue;
+            const found = restOfLineFree(cursor, terminator);
+            if (found !== null) {
+                separatorFault(cursor, file, fault_list, 'a value', found);
+                cursor.skip_line();
+            }
         }
     }
 }
 
-/* RETURN: undefined. Parses one 'key = value' pair into 'object_node';
+/* RETURN: null, what follows a value on its line is a ',', the line's end, a
+ *         comment, or 'closer'; else what stands there (one code point). A
+ *         BLANK NEVER SEPARATES (intend/61 o-10, ruled 2026-12-19). */
+function restOfLineFree(cursor, closer) {
+    const text = cursor.text;
+    const k    = blankEnd(text, cursor.i_col);
+    if (k >= text.length || text[k] === '#' || text[k] === ',' || text.startsWith('//', k)) return null;
+    if (closer !== null && text[k] === closer) return null;
+    return String.fromCodePoint(text.codePointAt(k));
+}
+
+/* RETURN: undefined. "after <what> stands ',' or the line's end, not ..."
+ *         recorded where the stray text begins. */
+function separatorFault(cursor, file, fault_list, what, found) {
+    const at = cursor.position();
+    fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file,
+        new Position(at.line, at.column + blankEnd(cursor.text, cursor.i_col) - cursor.i_col),
+        `after ${what} stands ',' or the line's end, not ${whatItIs(found)}`));
+}
+
+/* RETURN: boolean, nothing but blanks, a comment, or a ',', '}' or ']'
+ *         follows 'i' on the line: a binder stands without its value. */
+function valueMissing(text, i) {
+    const k = blankEnd(text, i);
+    return k >= text.length || '#,}]'.includes(text[k]) || text.startsWith('//', k);
+}
+
+/* RETURN: ObjectNode, the object the member 'name' of 'object_node' holds --
+ *         made, and empty, where none stands yet; null, the member stands
+ *         and holds no object: the path 'key' cannot describe a member of
+ *         it (fault recorded). */
+function memberObject(object_node, name, quoted_f, key, key_position, file, fault_list) {
+    if (name === 'private' && !quoted_f) {
+        if (object_node.private === null) object_node.private = new ObjectNode(key_position);
+        return object_node.private;
+    }
+    const standing = object_node.get(name);
+    if (standing === null) {
+        const result = new ObjectNode(key_position);
+        object_node.entry_list.push(new Entry(name, key_position, result));
+        return result;
+    }
+    if (standing.node instanceof ObjectNode) return standing.node;
+    fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
+                                   `'${name}' holds ${kindText(standing.node)}; '${key}' cannot describe a member of it`));
+    return null;
+}
+
+/* RETURN: undefined. Parses one 'key: value' pair into 'object_node';
  *         faults recover at the next line. */
 function parseEntry(cursor, object_node, file, fault_list, scope) {
     const key_position = cursor.position();
+    const quoted_f     = cursor.peek() === '"';
+    const keyCol       = cursor.i_col;
     const key          = parseKey(cursor, file, fault_list);
     if (key === null) { cursor.skip_line(); return; }
 
@@ -308,10 +389,21 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
         return;
     }
 
-    skipSpace(cursor);
+    //  Blanks only: a comment between a key and its binder leaves the key
+    //  without one.
+    cursor.i_col = blankEnd(cursor.text, cursor.i_col);
     const c = cursor.peek();
-    if (c === '=' || c === ':') {
+    if (c === ':') {
         cursor.skip(1);
+        if (valueMissing(cursor.text, cursor.i_col)) {
+            //  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                                           "a value is missing after ':'; nothing is written 'null'"));
+            const k = blankEnd(cursor.text, cursor.i_col);
+            if (k < cursor.text.length && ',}]'.includes(cursor.text[k])) cursor.i_col = k;
+            else cursor.skip_line();
+            return;
+        }
         skipSpace(cursor);
     } else if (c === '{') {
         // a brace binds without a sign
@@ -319,28 +411,91 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
         fault_list.push(new ParseFault(E_ParseFault.REFUSED, file, cursor.position(), "'+=' does not exist here"));
         cursor.skip_line();
         return;
+    } else if (c === '=') {
+        //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+        fault_list.push(new ParseFault(E_ParseFault.REFUSED, file, cursor.position(),
+                                       "'=' does not exist here: a key is bound with ':'"));
+        cursor.skip_line();
+        return;
+    } else if (c && c !== '\n' && KEY_STOP.includes(c) && !',}]#'.includes(c)) {
+        const written = cursor.text.slice(keyCol).split(/[:{=]/)[0].trim();
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+                                       `'${c}' cannot stand in a bare key: a key with it carries quotes: "${written}"`));
+        cursor.skip_line();
+        return;
     } else {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
-                                       `expected '=', ':' or '{' after key '${key}'`));
+                                       `expected ':' or '{' after key '${key}'`));
         cursor.skip_line();
+        return;
+    }
+
+    //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
+    //  quotes is one key, dots and all.
+    const path = quoted_f || !key.includes('.') ? [key] : key.split('.');
+    if (!path.every(part => part.length > 0)) {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
+                                       `'${key}' is no path: a name is missing beside a dot`));
+        cursor.skip_line();
+        return;
+    }
+    for (const part of path.slice(0, -1)) {
+        object_node = memberObject(object_node, part, quoted_f, key, key_position, file, fault_list);
+        if (object_node === null) { cursor.skip_line(); return; }
+        scope = [...scope, object_node];
+    }
+    const name = path[path.length - 1];
+
+    if (name === 'private' && !quoted_f) {
+        // THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+        // expressions below, part of no result.
+        if (cursor.peek() !== '{') {
+            parseValue(cursor, file, fault_list, false, scope);
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
+                "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"));
+            return;
+        }
+        if (object_node.private === null) object_node.private = new ObjectNode(key_position);
+        cursor.skip(1);
+        parseBody(cursor, '}', file, fault_list, scope, object_node.private);
+        return;
+    }
+
+    const standing = object_node.get(name);
+    if (cursor.peek() === '{' && standing !== null && standing.node instanceof ObjectNode) {
+        //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+        cursor.skip(1);
+        parseBody(cursor, '}', file, fault_list, scope, standing.node);
         return;
     }
 
     const node = parseValue(cursor, file, fault_list, false, scope);
     if (node === null) return;          // the value parser has recovered already
-
-    if (object_node.get(key) !== null) {
+    if (standing !== null) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
                                        `duplicate key '${key}'; the first stands, this one is refused`));
         return;
     }
-    object_node.entry_list.push(new Entry(key, key_position, node));
+    object_node.entry_list.push(new Entry(name, key_position, node));
 }
 
 /* RETURN: string, the key; null, no key stands here (fault recorded). */
 function parseKey(cursor, file, fault_list) {
-    if (cursor.peek() === '"') return parseQuoted(cursor, file, fault_list);
-    const text = tokenAt(cursor.text, cursor.i_col);
+    if (cursor.peek() === '"') {
+        const begin = cursor.position();
+        if (cursor.text.startsWith(TRIPLE_QUOTE, cursor.i_col)) {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, begin,
+                "a text of several lines is no key: a key stands in one pair of double quotes"));
+            return null;
+        }
+        const key = parseQuoted(cursor, file, fault_list);
+        if (key === '') {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, begin, 'a key is not empty'));
+            return null;
+        }
+        return key;
+    }
+    const text = bareKey(cursor.text, cursor.i_col);
     if (!text || allIn(text, OPERATOR_SET) || text === '$') {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
                                        `expected a key, found ${whatItIs(text || cursor.peek().trim())}`));
@@ -401,8 +556,17 @@ function parseList(cursor, position, file, fault_list, scope) {
         const item = parseValue(cursor, file, fault_list, true, scope);
         if (item !== null) item_list.push(item);
         //  NO VALUE READ AND NOTHING CONSUMED: step over the refused character.
-        if (item === null && cursor.i_line === beforeLine && cursor.i_col === beforeCol)
+        if (item === null && cursor.i_line === beforeLine && cursor.i_col === beforeCol) {
             cursor.skip(cursor.peek().length);
+        } else if (item !== null && cursor.i_line < cursor.line_n) {
+            const found = restOfLineFree(cursor, ']');
+            if (found !== null && found !== '}') {
+                separatorFault(cursor, file, fault_list, 'an item', found);
+                skipSpace(cursor);
+                if (cursor.i_line < cursor.line_n && cursor.peek() !== ']' && cursor.peek() !== '}')
+                    cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+            }
+        }
     }
     return new ListNode(item_list, position);
 }
@@ -466,14 +630,16 @@ function parseTripleQuoted(cursor, file, fault_list) {
  *         '\\'; any other escaped character stands for itself) resolved;
  *         null, the string is unterminated at its line's end (fault
  *         recorded). */
-function parseQuoted(cursor, file, fault_list) {
+function parseQuoted(cursor, file, fault_list, reference_f = false) {
+    //  With 'reference_f' (a template) what stands between '{' and its '}' is
+    //  taken AS WRITTEN: there a double quote opens a key and ends no string.
     const begin = cursor.position();
     const text  = cursor.text;
     let   i     = cursor.i_col + 1;          // past the opening quote
 
     QUOTED_PLAIN_RE.lastIndex = i;
     const match = QUOTED_PLAIN_RE.exec(text);
-    if (match !== null) {
+    if (match !== null && !(reference_f && match[1].includes('{'))) {
         cursor.i_col = QUOTED_PLAIN_RE.lastIndex;
         return match[1];
     }
@@ -500,6 +666,19 @@ function parseQuoted(cursor, file, fault_list) {
             i += 1 + escaped.length;
         } else if (c === '\\') {
             i += 1;                          // at the line's end: unterminated
+        } else if (c === '{' && reference_f && !text.startsWith('{{', i)) {
+            const end = referenceEnd(text, i);
+            if (end === -1) {
+                fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, columnAt(cursor, i),
+                                               "'{' opens no name: '}' missing; a brace is written '{{'"));
+                cursor.i_col = text.length;
+                return null;
+            }
+            piece_list.push(text.slice(i, end + 1));
+            i = end + 1;
+        } else if (c === '{' && reference_f) {
+            piece_list.push('{{');
+            i += 2;
         } else {
             piece_list.push(c);
             i += 1;
@@ -516,12 +695,27 @@ function columnAt(cursor, i) {
 
 /* ------------------------------------------ '$"..."' and '!"..."' (intend/61) */
 
-/* RETURN: node of the key 'name' stated ABOVE this place, looked up from the
- *         innermost object outwards; null where none stands above. */
+/* RETURN: Entry | null, the member 'name' of 'object_node': an entry of it
+ *         first, then a key of its 'private { }' block. */
+function member(object_node, name) {
+    let entry = object_node.get(name);
+    if (entry === null && object_node.private !== null) entry = object_node.private.get(name);
+    return entry;
+}
+
+/* RETURN: node of the key the name ({ shown, path }) stands for, stated ABOVE
+ *         this place, looked up from the innermost object outwards -- THE
+ *         FIRST NAME decides where the path begins; null where none stands. */
 function lookup(name, scope) {
     for (let k = scope.length - 1; k >= 0; --k) {
-        const entry = scope[k].get(name);
-        if (entry !== null) return entry.node;
+        let entry = member(scope[k], name.path[0]);
+        if (entry === null) continue;
+        for (const further of name.path.slice(1)) {
+            if (!(entry.node instanceof ObjectNode)) return null;
+            entry = member(entry.node, further);
+            if (entry === null) return null;
+        }
+        return entry.node;
     }
     return null;
 }
@@ -533,23 +727,65 @@ function kindText(node) {
     return { NoneType: 'nothing', bool: 'a boolean', int: 'an integer', float: 'a float', str: 'a string' }[node.py_type];
 }
 
-/* RETURN: [name | null, next] -- the key between '{' at 'i' and its '}'
- *         (null: none stands there, fault recorded) and the index behind
- *         the '}', the text's end where it never closes. */
+/* RETURN: integer, the index of the '}' that closes the '{' at 'i'; inside
+ *         the braces a double quote opens a KEY in quotes, which runs to its
+ *         own closing quote. -1, it never closes. */
+function referenceEnd(text, i) {
+    let k = i + 1;
+    const n = text.length;
+    if (k < n && text[k] === '"') {
+        k += 1;
+        while (k < n && text[k] !== '"') k += text[k] === '\\' ? 2 : 1;
+        if (k >= n) return -1;
+        k += 1;
+    }
+    while (k < n && text[k] !== '}') {
+        if (text[k] === '"') return -1;
+        k += 1;
+    }
+    return k < n ? k : -1;
+}
+
+/* RETURN: string, 'text' with a string's escapes resolved; null, it holds a
+ *         backslash that is no escape, or a double quote not escaped. */
+function unescaped(text) {
+    let out = '', k = 0;
+    while (k < text.length) {
+        const c = text[k];
+        if (c === '"') return null;
+        if (c !== '\\') { out += c; k += 1; continue; }
+        if (k + 1 >= text.length || !Object.prototype.hasOwnProperty.call(ESCAPE_DB, text[k + 1])) return null;
+        out += ESCAPE_DB[text[k + 1]]; k += 2;
+    }
+    return out;
+}
+
+/* RETURN: [name | null, next] -- the key named between '{' at 'i' and its
+ *         '}', { shown, path } (null: none stands there, fault recorded),
+ *         and the index behind the '}', the text's end where it never
+ *         closes. A NAME IS A KEY, WRITTEN AS A KEY IS WRITTEN. */
 function nameAt(text, i, file, placeOf, fault_list) {
-    const end = text.indexOf('}', i + 1);
+    const end = referenceEnd(text, i);
     if (end < 0) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
                                        "'{' opens no name: '}' missing; a brace is written '{{'"));
         return [null, text.length];
     }
-    const name = text.slice(i + 1, end);
-    if (!name || tokenAt(name, 0) !== name || allIn(name, OPERATOR_SET)) {
+    const shown = text.slice(i + 1, end);
+    let   path  = null;
+    if (shown.length >= 2 && shown[0] === '"' && shown[shown.length - 1] === '"') {
+        const key = unescaped(shown.slice(1, -1));
+        if (key) path = [key];
+    } else if (shown && shown[0] !== ' ' && shown[0] !== '\t' && bareKey(shown, 0) === shown
+               && !allIn(shown, OPERATOR_SET) && shown.split('.').every(part => part.length > 0)) {
+        path = shown.split('.');
+    }
+    if (path === null) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
-                                       `'{${name}}' names no key: between the braces stands a key and nothing else`));
+                                       `'{${shown}}' names no key: between the braces stands a key and nothing else`));
         return [null, end + 1];
     }
-    return [name, end + 1];
+    return [{ shown, path, toString() { return shown; }, key() { return path.join('.'); } }, end + 1];
 }
 
 /* RETURN: ScalarNode, the string '$"..."' or '$"""..."""' spells, every
@@ -564,7 +800,7 @@ function parseTemplate(cursor, position, file, fault_list, scope) {
         text = parseTripleQuoted(cursor, file, fault_list);
     } else {
         const before = fault_list.length;
-        text = parseQuoted(cursor, file, fault_list);
+        text = parseQuoted(cursor, file, fault_list, true);
         if (text !== null && fault_list.length === before && cursor.i_line === beginLine
             && cursor.i_col - beginCol - 3 === text.length)
             placeOf = i => new Position(line.line, line.column_offset
@@ -586,7 +822,7 @@ function parseTemplate(cursor, position, file, fault_list, scope) {
         const node = lookup(name, scope);
         if (node === null) {
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
-                                           `'{${name}}': no key '${name}' stands above, in this file`));
+                                           `'{${name}}': no key '${name.key()}' stands above, in this file`));
             faulty_f = true;
         } else if (!(node instanceof ScalarNode) || node.py_type !== 'str') {
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
@@ -607,7 +843,22 @@ function parseTemplate(cursor, position, file, fault_list, scope) {
 function parseDerived(cursor, position, file, fault_list, scope) {
     const beginCol = cursor.i_col;
     const line     = cursor.line_list[cursor.i_line];
-    const end      = cursor.text.indexOf('"', beginCol + 2);
+    //  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
+    //  inside '{ }' opens a key.
+    let end = -1;
+    for (let k = beginCol + 2; k < cursor.text.length; ++k) {
+        if (cursor.text[k] === '"') { end = k; break; }
+        if (cursor.text[k] === '{') {
+            const close = referenceEnd(cursor.text, k);
+            if (close === -1) {
+                fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, columnAt(cursor, k),
+                                               "'{' opens no name: '}' missing; a brace is written '{{'"));
+                cursor.i_col = cursor.text.length;
+                return null;
+            }
+            k = close;
+        }
+    }
     if (end < 0) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, 'unterminated expression'));
         cursor.i_col = cursor.text.length;
@@ -721,7 +972,7 @@ class Derived {
             this.i = next;
             if (name === null) { this.faulty_f = true; return null; }
             const node = lookup(name, this.scope);
-            if (node === null) return this.fault(i, `'{${name}}': no key '${name}' stands above, in this file`);
+            if (node === null) return this.fault(i, `'{${name}}': no key '${name.key()}' stands above, in this file`);
             if (!(node instanceof ScalarNode) || node.py_type !== 'int')
                 return this.fault(i, `'{${name}}' holds ${kindText(node)}; an expression computes with integers only`);
             return BigInt(node.value);
@@ -746,8 +997,8 @@ function blankEnd(text, i) {
     return i;
 }
 
-/* RETURN: ScalarNode, the bare token here: a boolean, a number, or one of
- *         the spellings of nothing (an empty value outside a list is null);
+/* RETURN: ScalarNode, the bare token here: a boolean, a number, or
+ *         'null' (an empty value outside a list is null);
  *         null, the token is none of those (fault recorded) -- a string is
  *         written in double quotes. */
 function parseBare(cursor, position, file, fault_list, in_list_f) {
@@ -786,6 +1037,11 @@ function parseBare(cursor, position, file, fault_list, in_list_f) {
         }
         return new ScalarNode(null, position, 'NoneType');     // an empty value is null
     }
+    if (Object.prototype.hasOwnProperty.call(RETIRED_DB, raw)) {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
+                                       `'${raw}' is no value here: write ${RETIRED_DB[raw]}`));
+        return null;
+    }
     const value = interpret(raw);
     if (value === NOT_A_TOKEN) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
@@ -807,7 +1063,7 @@ function scalarOf(value, position) {
 }
 
 /* RETURN: null, boolean, or [value, 'int'|'float'] -- what the bare text
- *         says; null for the spellings of nothing; NOT_A_TOKEN where it is
+ *         says; null for 'null'; NOT_A_TOKEN where it is
  *         no bare token at all (an unquoted string). */
 function interpret(raw) {
     if (NULL_SET.includes(raw)) return null;

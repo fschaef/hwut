@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The homogeneous coverage record: intervals, delta coding, merge, election"
+#     title:      "The homogeneous coverage record: intervals, delta coding, merge, election"
 #     choices {
-#         election  { features = ["engine.coverage.database.tool_election"] }
-#         encoding  { features = ["engine.coverage.database.delta_coding"] }
-#         faults    { features = ["engine.coverage.database.record_faults_named"] }
-#         intervals { features = ["engine.coverage.database.interval_algebra"] }
-#         merge     { features = ["engine.coverage.database.record_merge", "engine.coverage.database.record_names_runs"] }
-#         roundtrip { features = ["engine.coverage.database.record_text_roundtrip", "engine.coverage.database.record_names_runs", "engine.coverage.database.absent_and_empty_distinct"] }
+#         election  { features: ["engine.coverage.database.tool_election"] }
+#         encoding  { features: ["engine.coverage.database.delta_coding"] }
+#         faults    { features: ["engine.coverage.database.record_faults_named"] }
+#         intervals { features: ["engine.coverage.database.interval_algebra"] }
+#         merge     { features: ["engine.coverage.database.record_merge", "engine.coverage.database.record_names_runs"] }
+#         roundtrip { features: ["engine.coverage.database.record_text_roundtrip", "engine.coverage.database.record_names_runs", "engine.coverage.database.absent_and_empty_distinct"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -464,7 +464,7 @@ def test_election():
     def faults_of(value):
         """RETURN: list[str], the faults of a root conf whose python entry
         carries 'value'."""
-        text = ('hwut { language-setup { python { extensions = [".py"] %s '
+        text = ('hwut { language-setup { python { extensions: [".py"], %s '
                 '} } }\n' % value)
         return [f.message for f in read_conf(text, "setup.conf")[2]]
 
@@ -498,10 +498,10 @@ def test_election():
                                  on=lambda tool: False))
 
     banner("refused when the conf is read, by name")
-    for value in ('coverage = ["coverage", "slipcover"]',
-                  'coverage = "gcovr"', 'coverage = "nosuch"',
-                  'coverage = "coverage" format = "lcov-tracefile"',
-                  'format = "coverage.py-json"'):
+    for value in ('coverage: ["coverage", "slipcover"]',
+                  'coverage: "gcovr"', 'coverage: "nosuch"',
+                  'coverage: "coverage", format: "lcov-tracefile"',
+                  'format: "coverage.py-json"'):
         print("  %s" % value)
         for message in faults_of(value):
             print("         %s" % message)
@@ -530,13 +530,13 @@ def test_election():
         (raised(lambda: language_of("mystery")) == "CoverageRefused",
          "an underivable language is refused, never guessed"),
         (all(len(faults_of(v)) == 1
-             for v in ('coverage = ["coverage"]', 'coverage = "gcovr"',
-                       'coverage = "nosuch"',
-                       'coverage = "coverage" format = "lcov-tracefile"',
-                       'format = "coverage.py-json"')),
+             for v in ('coverage: ["coverage"]', 'coverage: "gcovr"',
+                       'coverage: "nosuch"',
+                       'coverage: "coverage", format: "lcov-tracefile"',
+                       'format: "coverage.py-json"')),
          "a list, a read-only or unknown tool, a format not offered and "
          "a format without a tool are each one fault"),
-        (not faults_of('coverage = "coverage" format = "coverage.py-json"'),
+        (not faults_of('coverage: "coverage", format: "coverage.py-json"'),
          "and a tool with a format it offers reads clean"),
     ])
     verdict(ok, "the tool is named, never elected, and every refusal "

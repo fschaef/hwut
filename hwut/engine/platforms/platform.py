@@ -24,9 +24,9 @@ A PLATFORM'S PARTICULARITIES ARE SCRIPTS (ruled 2026-12-10; spec/50 D-2):
 every platform, 'local' included (run O-57), takes one command per step in
 its entry, its keys the steps' names:
 
-    platform = [ { name = "win-ci", kind = "ssh", host = "ci@win-ci",
-                   root = "C:/work/proj",
-                   setup = "git fetch -q && git checkout -q -f origin/main" } ]
+    platform: [ { name: "win-ci", kind: "ssh", host: "ci@win-ci",
+                   root: "C:/work/proj",
+                   setup: "git fetch -q && git checkout -q -f origin/main" } ]
 
     check, setup, launch   after the kind's own step, where it passed
     shutdown, teardown     before the kind's own step (undone in reverse)

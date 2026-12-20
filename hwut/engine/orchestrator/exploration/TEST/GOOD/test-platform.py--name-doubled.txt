@@ -1,5 +1,5 @@
-HWUT_ROOT/setup.conf:  hwut { platform = [ "local", "local" ] }
+HWUT_ROOT/setup.conf:  hwut { platform: [ "local", "local" ] }
     TEST         platform_tuple=None
                  runs not: 1 conf fault(s)
-    FAULT HWUT_ROOT/setup.conf:2:27: VOCABULARY: platform 'local' named twice
+    FAULT HWUT_ROOT/setup.conf:2:26: VOCABULARY: platform 'local' named twice
 <hwut-end>

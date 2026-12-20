@@ -1,27 +1,27 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "pype line-matching language"
+#     title:      "pype line-matching language"
 #     choices {
-#         anchors_repeat    { features = ["test_writing_support.hwut_pype.anchors", "test_writing_support.hwut_pype.repeat_groups", "test_writing_support.hwut_pype.mandatory_else"] }
-#         boundaries_stack  { features = ["test_writing_support.hwut_pype.file_boundaries", "test_writing_support.hwut_pype.push_pop", "test_writing_support.hwut_pype.pype_line_information", "test_writing_support.hwut_pype.no_reserved_mode_names", "test_writing_support.hwut_pype.trace", "test_writing_support.hwut_pype.dry_run"] }
-#         compat            { features = ["test_writing_support.hwut_pype.python_version_independence"] }
-#         default_mode      { features = ["test_writing_support.hwut_pype.default_mode"] }
-#         else_flush        { features = ["test_writing_support.hwut_pype.else_handler", "test_writing_support.hwut_pype.flush_and_ignore", "test_writing_support.hwut_pype.else_precedence", "test_writing_support.hwut_pype.inheritance", "test_writing_support.hwut_pype.no_reserved_mode_names"] }
-#         errors            { features = ["test_writing_support.hwut_pype.script_faults_located"] }
-#         examples          { features = ["test_writing_support.hwut_pype.shipped_examples"] }
-#         generate          { features = ["test_writing_support.hwut_pype.example_input"] }
-#         if_cause          { features = ["test_writing_support.hwut_pype.if_cause"] }
-#         imports           { features = ["test_writing_support.hwut_pype.imports", "test_writing_support.hwut_pype.exit_from_block"] }
-#         inheritance       { features = ["test_writing_support.hwut_pype.inheritance", "test_writing_support.hwut_pype.shadowing_forbidden", "test_writing_support.hwut_pype.inheritance_faults", "test_writing_support.hwut_pype.flush_and_ignore"] }
-#         modes             { features = ["test_writing_support.hwut_pype.mode_switch", "test_writing_support.hwut_pype.one_handler_per_line"] }
-#         multi_inheritance { features = ["test_writing_support.hwut_pype.inheritance", "test_writing_support.hwut_pype.shadowing_forbidden"] }
-#         namespace         { features = ["test_writing_support.hwut_pype.shared_namespace"] }
-#         patterns          { features = ["test_writing_support.hwut_pype.pattern_tokens", "test_writing_support.hwut_pype.glob_classes", "test_writing_support.hwut_pype.one_handler_per_line"] }
-#         pipe              { features = ["test_writing_support.hwut_pype.pipe_filter", "test_writing_support.hwut_pype.input_file_arguments", "test_writing_support.hwut_pype.trace"] }
-#         terminal          { features = ["test_writing_support.hwut_pype.terminal_token"] }
+#         anchors_repeat    { features: ["test_writing_support.hwut_pype.anchors", "test_writing_support.hwut_pype.repeat_groups", "test_writing_support.hwut_pype.mandatory_else"] }
+#         boundaries_stack  { features: ["test_writing_support.hwut_pype.file_boundaries", "test_writing_support.hwut_pype.push_pop", "test_writing_support.hwut_pype.pype_line_information", "test_writing_support.hwut_pype.no_reserved_mode_names", "test_writing_support.hwut_pype.trace", "test_writing_support.hwut_pype.dry_run"] }
+#         compat            { features: ["test_writing_support.hwut_pype.python_version_independence"] }
+#         default_mode      { features: ["test_writing_support.hwut_pype.default_mode"] }
+#         else_flush        { features: ["test_writing_support.hwut_pype.else_handler", "test_writing_support.hwut_pype.flush_and_ignore", "test_writing_support.hwut_pype.else_precedence", "test_writing_support.hwut_pype.inheritance", "test_writing_support.hwut_pype.no_reserved_mode_names"] }
+#         errors            { features: ["test_writing_support.hwut_pype.script_faults_located"] }
+#         examples          { features: ["test_writing_support.hwut_pype.shipped_examples"] }
+#         generate          { features: ["test_writing_support.hwut_pype.example_input"] }
+#         if_cause          { features: ["test_writing_support.hwut_pype.if_cause"] }
+#         imports           { features: ["test_writing_support.hwut_pype.imports", "test_writing_support.hwut_pype.exit_from_block"] }
+#         inheritance       { features: ["test_writing_support.hwut_pype.inheritance", "test_writing_support.hwut_pype.shadowing_forbidden", "test_writing_support.hwut_pype.inheritance_faults", "test_writing_support.hwut_pype.flush_and_ignore"] }
+#         modes             { features: ["test_writing_support.hwut_pype.mode_switch", "test_writing_support.hwut_pype.one_handler_per_line"] }
+#         multi_inheritance { features: ["test_writing_support.hwut_pype.inheritance", "test_writing_support.hwut_pype.shadowing_forbidden"] }
+#         namespace         { features: ["test_writing_support.hwut_pype.shared_namespace"] }
+#         patterns          { features: ["test_writing_support.hwut_pype.pattern_tokens", "test_writing_support.hwut_pype.glob_classes", "test_writing_support.hwut_pype.one_handler_per_line"] }
+#         pipe              { features: ["test_writing_support.hwut_pype.pipe_filter", "test_writing_support.hwut_pype.input_file_arguments", "test_writing_support.hwut_pype.trace"] }
+#         terminal          { features: ["test_writing_support.hwut_pype.terminal_token"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

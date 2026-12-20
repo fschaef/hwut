@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.parse: what the framework read"
+#     title:      "hwut.parse: what the framework read"
 #     choices {
-#         directory  { features = ["engine.orchestrator.exploration.configuration_printed"] }
-#         faults     { features = ["engine.orchestrator.exploration.faulty_file_prints_faults"] }
-#         file       { features = ["engine.orchestrator.exploration.configuration_printed"] }
-#         no_default { features = ["engine.orchestrator.exploration.no_default_drops_unstated"] }
-#         origins    { features = ["engine.orchestrator.exploration.provenance_in_comment", "engine.orchestrator.exploration.app_defaults_yield"] }
-#         places     { features = ["engine.orchestrator.exploration.places_named"] }
-#         read_back  { features = ["engine.orchestrator.exploration.configuration_printed"] }
+#         directory  { features: ["engine.orchestrator.exploration.configuration_printed"] }
+#         faults     { features: ["engine.orchestrator.exploration.faulty_file_prints_faults"] }
+#         file       { features: ["engine.orchestrator.exploration.configuration_printed"] }
+#         no_default { features: ["engine.orchestrator.exploration.no_default_drops_unstated"] }
+#         origins    { features: ["engine.orchestrator.exploration.provenance_in_comment", "engine.orchestrator.exploration.app_defaults_yield"] }
+#         places     { features: ["engine.orchestrator.exploration.places_named"] }
+#         read_back  { features: ["engine.orchestrator.exploration.configuration_printed"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -119,13 +119,13 @@ def test_file():
     """RETURN: None. One file, every parameter shown."""
     show_file("a file with two choices",
               {"test-a.py": '# @hwut {\n'
-                            '#     title   = "Tolerances"\n'
-                            '#     tolerance { numeric_ratio = 0.01 }\n'
-                            '#     caps { platform { local { timeout_sec = 30 } } }\n'
+                            '#     title:   "Tolerances"\n'
+                            '#     tolerance { numeric_ratio: 0.01 }\n'
+                            '#     caps { platform { local { timeout_sec: 30 } } }\n'
                             '#     choices {\n'
                             '#         one { }\n'
-                            '#         two { tolerance { numeric_ratio = 0.05 }\n'
-                            '#               caps { platform { local { network = false } } } }\n'
+                            '#         two { tolerance { numeric_ratio: 0.05 }\n'
+                            '#               caps { platform { local { network: false } } } }\n'
                             '#     }\n'
                             '# }\n'},
               "test-a.py")
@@ -134,13 +134,13 @@ def test_file():
 def test_no_default():
     """RETURN: None. With and without the values nobody stated."""
     file_db = {"test-a.py": '# @hwut {\n'
-                            '#     title   = "Tolerances"\n'
-                            '#     tolerance { numeric_ratio = 0.01 }\n'
-                            '#     caps { platform { local { timeout_sec = 30 } } }\n'
-                            '#     choices { two { tolerance { numeric_ratio = 0.05 } } }\n'
+                            '#     title:   "Tolerances"\n'
+                            '#     tolerance { numeric_ratio: 0.01 }\n'
+                            '#     caps { platform { local { timeout_sec: 30 } } }\n'
+                            '#     choices { two { tolerance { numeric_ratio: 0.05 } } }\n'
                             '# }\n',
                "hwut.conf": 'hwut {\n'
-                            '    app_defaults { tolerance { comment = ["//", ""] } }\n'
+                            '    app_defaults { tolerance { comment: ["//", ""] } }\n'
                             '}\n'}
     banner("everything")
     directory = build_directory(file_db)
@@ -165,15 +165,15 @@ def test_origins():
     show_directory("every provenance in one directory",
                    {"legacy.bas": "REM an hwut 1.0 application\n",
                     "test-own.py": '# @hwut {\n'
-                                   '#     title   = "own"\n'
-                                   '#     tolerance { numeric_ratio = 0.01 }\n'
-                                   '#     choices { two { tolerance { numeric_ratio = 0.05 } } }\n'
+                                   '#     title:   "own"\n'
+                                   '#     tolerance { numeric_ratio: 0.01 }\n'
+                                   '#     choices { two { tolerance { numeric_ratio: 0.05 } } }\n'
                                    '# }\n',
                     "hwut.conf":  'hwut {\n'
-                                  '    app_defaults { tolerance { whitespace = no } }\n'
+                                  '    app_defaults { tolerance { whitespace: false } }\n'
                                   '    apps {\n'
-                                  '        gen.c { title = "generated"\n'
-                                  '                tolerance { comment = ["//", "//"] } }\n'
+                                  '        "gen.c" { title: "generated"\n'
+                                  '                tolerance { comment: ["//", "//"] } }\n'
                                   '    }\n'
                                   '}\n',
                     "gen.c":      "int main() { return 0; }\n"})
@@ -182,15 +182,15 @@ def test_origins():
 def test_places():
     """RETURN: None. The two ways of naming a place."""
     file_db = {"test-a.py": '# @hwut {\n'
-                            '#     title   = "Tolerances"\n'
-                            '#     tolerance { numeric_ratio = 0.01 }\n'
-                            '#     caps { platform { local { timeout_sec = 30 } } }\n'
-                            '#     choices { two { tolerance { numeric_ratio = 0.05 } } }\n'
+                            '#     title:   "Tolerances"\n'
+                            '#     tolerance { numeric_ratio: 0.01 }\n'
+                            '#     caps { platform { local { timeout_sec: 30 } } }\n'
+                            '#     choices { two { tolerance { numeric_ratio: 0.05 } } }\n'
                             '# }\n',
                "hwut.conf": 'hwut {\n'
                             '    app_defaults {\n'
-                            '        tolerance { whitespace = no }\n'
-                            '        comment   = ["//", "//"]\n'
+                            '        tolerance { whitespace: false }\n'
+                            '        comment:   ["//", "//"]\n'
                             '    }\n'
                             '}\n'}
     for label, keyword_db in (("--provenance", {"provenance_f": True}),
@@ -208,28 +208,28 @@ def test_places():
 def test_directory():
     """RETURN: None. Directory keys, applications, unreachable cases."""
     show_directory("the whole directory",
-                   {"test-a.py": '# @hwut { title = "A"\n'
-                                 '#        choices = ["one", "two"] }\n',
-                    "test-b.py": '# @hwut { title = "B" }\n',
+                   {"test-a.py": '# @hwut { title: "A"\n'
+                                 '#        choices: ["one", "two"] }\n',
+                    "test-b.py": '# @hwut { title: "B" }\n',
                     "hwut.conf": 'hwut {\n'
-                                 '    on_entry  = "setup.sh"\n'
-                                 '    collision = ["test-b.py"]\n'
+                                 '    on_entry:  "setup.sh"\n'
+                                 '    collision: ["test-b.py"]\n'
                                  '    dependency {\n'
-                                 '        "test-b.py" = ["test-a.py one"]\n'
-                                 '        "test-a.py one" = ["test-b.py"]\n'
+                                 '        "test-b.py": ["test-a.py one"]\n'
+                                 '        "test-a.py one": ["test-b.py"]\n'
                                  '    }\n'
                                  '}\n'})
 
 
 READ_BACK_HEADER = (
     '# @hwut {\n'
-    '#     title = "Read back \\"as written\\""\n'
+    '#     title: "Read back \\"as written\\""\n'
     '#     tolerance {\n'
-    '#         eq_pattern = ["[\\\\\\\\/]+", "id=\\"[a-z]+\\"",\n'
+    '#         eq_pattern: ["[\\\\\\\\/]+", "id=\\"[a-z]+\\"",\n'
     '#                       "(hello|bonjour|hallo|buongiorno|hola|ciao)"]\n'
-    '#         nothing    = ["WARN\\\\s*"]\n'
+    '#         nothing:    ["WARN\\\\s*"]\n'
     '#     }\n'
-    '#     choices = ["one"]\n'
+    '#     choices: ["one"]\n'
     '# }\n')
 
 
@@ -258,9 +258,9 @@ def test_read_back():
         banner("printed, the scope taken")
         print("\n".join(scope))
         pasted = build_directory({"test-a.py":
-                     "# @hwut {\n#     title = \"pasted\"\n"
+                     "# @hwut {\n#     title: \"pasted\"\n"
                      + "".join("#     %s\n" % line for line in scope)
-                     + "#     choices = [\"one\"]\n# }\n"})
+                     + "#     choices: [\"one\"]\n# }\n"})
         first  = explore(directory).app_set.app_db["test-a.py"]
         second = explore(pasted)
         banner("pasted, read back")
@@ -289,12 +289,12 @@ def test_read_back():
 
 WHOLE_HEADER = (
     '# @hwut {\n'
-    '#     title = "The whole tree"\n'
-    '#     same  = yes\n'
-    '#     tolerance { eq_pattern = ["[\\\\\\\\/]+"] }\n'
+    '#     title: "The whole tree"\n'
+    '#     same:  true\n'
+    '#     tolerance { eq_pattern: ["[\\\\\\\\/]+"] }\n'
     '#     choices {\n'
     '#         one { }\n'
-    '#         two { caps { platform { local { timeout_sec = 5 } } } }\n'
+    '#         two { caps { platform { local { timeout_sec: 5 } } } }\n'
     '#     }\n'
     '# }\n')
 
@@ -334,9 +334,9 @@ def test_faults():
     """RETURN: None. A specification that does not parse."""
     show_file("a header with a fault prints no tree",
               {"test-bad.py": '# @hwut {\n'
-                              '#     title   = "Bad"\n'
-                              '#     tolerance { numeric_ratio = 1.5 }\n'
-                              '#     pype    = unquoted\n'
+                              '#     title:   "Bad"\n'
+                              '#     tolerance { numeric_ratio: 1.5 }\n'
+                              '#     pype:    unquoted\n'
                               '# }\n'},
               "test-bad.py")
 

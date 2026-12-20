@@ -1,8 +1,8 @@
 #! /bin/bash
 #
 # @hwut {
-#     title   = "No exit status is reserved: 77 is behaviour"
-#     choices = ["unreachable", "other-status", "meant-77"]
+#     title:   "No exit status is reserved: 77 is behaviour"
+#     choices: ["unreachable", "other-status", "meant-77"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -20,10 +20,10 @@
 #               MEASURED before (5f28917): 'no-device [SKIP]', '1 skip',
 #               NOTE "platform 'local' NOT FUNCTIONAL (provide): a device
 #               not reachable (...)", exit 4.
-# other-status  a test that exits 3 with its rows and states 'exit = 3':
+# other-status  a test that exits 3 with its rows and states 'exit: 3':
 #               compared as ever -- it passes. A status it does not state
 #               fails 'exit-status' (F-11, run O-68).
-# meant-77      the same with 77: 'exit = 77' is a status like any other.
+# meant-77      the same with 77: 'exit: 77' is a status like any other.
 #               MEASURED before (5f28917): refused, "'exit' is a status
 #               0..255, or "any" -- 77 is reserved: the device is not
 #               reachable".
@@ -40,10 +40,10 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
-printf 'hwut { ignore = ["board"] }\n' > hwut.conf
+printf 'hwut { ignore: ["board"] }\n' > hwut.conf
 shown() {
     sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g; s/ +\|\|[0-9]+$//"
 }
@@ -52,7 +52,7 @@ case "$1" in
     unreachable)
         cat > test-b.sh <<'EOF'
 #! /bin/bash
-# @hwut { choices = ["x"] }
+# @hwut { choices: ["x"] }
 echo "## agent: proto 1"
 if [ ! -f "$(dirname "$0")/board" ]; then
     echo "serial: no device /dev/serial/by-id/usb-Altera_USB-Blaster" >&2
@@ -73,7 +73,7 @@ EOF
         grep -E "^END|RESULTS|NOTE: platform|no-device|not reachable" out.txt | shown
         echo "exit: $status" ;;
     other-status)
-        printf '#! /bin/bash\n# @hwut { choices { x { exit = 3 } } }\necho "rows"\necho "<hwut-end>"\nexit 3\n' > test-s.sh
+        printf '#! /bin/bash\n# @hwut { choices { x { exit: 3 } } }\necho "rows"\necho "<hwut-end>"\nexit 3\n' > test-s.sh
         chmod +x test-s.sh
         "$BIN/hwut.play" test-s.sh x --plain > /dev/null 2>&1
         "$BIN/hwut.accept" test-s.sh x > /dev/null 2>&1
@@ -81,7 +81,7 @@ EOF
         grep -E "^END|RESULTS" out.txt | shown
         echo "exit: $status" ;;
     meant-77)
-        printf '#! /bin/bash\n# @hwut { choices { x { exit = 77 } } }\necho "rows"\necho "<hwut-end>"\nexit 77\n' > test-s.sh
+        printf '#! /bin/bash\n# @hwut { choices { x { exit: 77 } } }\necho "rows"\necho "<hwut-end>"\nexit 77\n' > test-s.sh
         chmod +x test-s.sh
         "$BIN/hwut.play" test-s.sh x --plain > /dev/null 2>&1
         "$BIN/hwut.accept" test-s.sh x > /dev/null 2>&1

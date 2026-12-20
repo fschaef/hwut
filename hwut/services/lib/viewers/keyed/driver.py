@@ -194,7 +194,7 @@ class KeyedDisplay(DisplayAdapter):
     def note_stderr(self, spoke_f, ignored_f=False):
         """RETURN: None. What the foot says of the case's stderr (E-136):
         'spoke_f' -- its last run wrote there; 'ignored_f' -- the test's
-        block declares 'tolerance { stderr_ignored = true }'. MEASURED:
+        block declares 'tolerance { stderr_ignored: true }'. MEASURED:
         the engine called this and no viewer defined it, so the foot's
         warning never showed."""
         self.stderr_spoke_f   = bool(spoke_f)
@@ -1192,7 +1192,7 @@ class KeyedDisplay(DisplayAdapter):
         if self.editing is None and not self.stderr_ignored_f:
             if self.stderr_spoke_f and not self.view_only_f:
                 item_list = [("STDERR SPOKE: 's' will be refused -- "
-                              "declare 'stderr_ignored = true' ", None)] \
+                              "declare 'stderr_ignored: true' ", None)] \
                             + item_list
             elif self.stderr_spoke_f:
                 item_list = [("STDERR SPOKE, untolerated ", None)] \

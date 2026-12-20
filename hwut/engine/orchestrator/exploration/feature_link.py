@@ -13,7 +13,7 @@ PURPOSE: THE LINKS OF THE TEST RUNS, JUDGED AGAINST THE FEATURE IDS of
     feature_label_case_set(root, name)  the runs of 'f/<id|glob>'
 
 THE LINKS are the relation's ('feature_relation': the headers'
-'features = [...]', '$<name>' resolved through 'names'), read over the
+'features: [...]', '$<name>' resolved through 'names'), read over the
 project below its root. A link names a FEATURE where it names a row of
 the file; else it is a LINK ERROR -- the nearest ids named, the new id
 where the old spellings ('feature-old-to-new.csv') know it -- the
@@ -120,7 +120,7 @@ def db_or_refused(directory):
         raise LinkRefused(str(fault)) from fault
     if db is None:
         raise LinkRefused("no feature source: '%s' does not stand => "
-                          "'features { source = \"<file>\" }' in "
+                          "'features { source: \"<file>\" }' in "
                           "'HWUT_ROOT/setup.conf', or 'hwuf.sync'"
                           % shown_of(source_of(directory)))
     return db

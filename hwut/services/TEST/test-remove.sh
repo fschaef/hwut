@@ -2,17 +2,17 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The removal faces: a test, or one choice, forgotten."
-#     features   = ["services.remove.test"]
+#     title:      "The removal faces: a test, or one choice, forgotten."
+#     features:   ["services.remove.test"]
 #     choices {
-#         asking    { features = ["services.remove.asks"] }
-#         choice    { features = ["services.remove.choice"] }
-#         labels    { features = ["services.labels.follow"] }
-#         refused   { features = ["services.face.refusal_by_name"] }
-#         stain     { features = ["services.remove.takes_stain"] }
-#         words     { features = ["services.remove.choice"] }
-#         unknown   { features = ["services.remove.unknown_no_error"] }
-#         untouched { features = ["services.remove.author_untouched"] }
+#         asking    { features: ["services.remove.asks"] }
+#         choice    { features: ["services.remove.choice"] }
+#         labels    { features: ["services.labels.follow"] }
+#         refused   { features: ["services.face.refusal_by_name"] }
+#         stain     { features: ["services.remove.takes_stain"] }
+#         words     { features: ["services.remove.choice"] }
+#         unknown   { features: ["services.remove.unknown_no_error"] }
+#         untouched { features: ["services.remove.author_untouched"] }
 #         whole     { }
 #         unbooked  { }
 #     }
@@ -95,7 +95,7 @@ print(Bookkeeper('tree/suite/TEST').tests())")"
 
 fixture() {             # <choice-line...> -- one app, run and accepted
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     { echo '#!/bin/bash'
       printf '%s\n' "$@"
@@ -108,11 +108,11 @@ fixture() {             # <choice-line...> -- one app, run and accepted
     $RUN --directory=tree --timing --silent > /dev/null 2>&1
 }
 
-plain_app() { fixture '# @hwut { title = "Plain" }' \
+plain_app() { fixture '# @hwut { title: "Plain" }' \
                       'echo "steady line"' 'echo "<hwut-end>"'; }
 
 choice_app() {
-    fixture '# @hwut { title = "Two"  choices = ["one", "two"] }' \
+    fixture '# @hwut { title: "Two", choices: ["one", "two"] }' \
             'echo "line for $1"' 'echo "<hwut-end>"'
 }
 
@@ -194,7 +194,7 @@ asking)
 
 stain)
     #  The urgent way out of a stain.
-    fixture '# @hwut { title = "Flip" }' \
+    fixture '# @hwut { title: "Flip" }' \
             'n=0' \
             '[ -f count.txt ] && n=$(cat count.txt)' \
             'echo $((n + 1)) > count.txt' \
@@ -239,7 +239,7 @@ words)
     #  platform allows it), so this choice reads the BOOK's and the
     #  REGISTER's words and the nominals that stand, and never a file
     #  count.
-    fixture '# @hwut { title = "Two"  choices = ["one", "two"] }' \
+    fixture '# @hwut { title: "Two", choices: ["one", "two"] }' \
             'echo "line $1"' 'echo "<hwut-end>"'
     echo "--- two words: the test and ITS CHOICE"
     $REMOVE --directory=tree/suite/TEST test-app.sh one --dont-ask \

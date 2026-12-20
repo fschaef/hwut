@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "'local' is a platform like every other: its entry's step scripts"
+#     title:      "'local' is a platform like every other: its entry's step scripts"
 #     choices {
-#         steps    { features = ["engine.platforms.step_scripts"] }
-#         failing  { features = ["engine.platforms.step_scripts"] }
-#         none     { features = ["engine.platforms.step_scripts"] }
-#         keys     { features = ["engine.platforms.step_scripts"] }
+#         steps    { features: ["engine.platforms.step_scripts"] }
+#         failing  { features: ["engine.platforms.step_scripts"] }
+#         none     { features: ["engine.platforms.step_scripts"] }
+#         keys     { features: ["engine.platforms.step_scripts"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: run RATIONALE O-57 (ruled 2026-12-10: "il ne faut pas
@@ -52,13 +52,13 @@ def tree(entry):
     root = tempfile.mkdtemp(prefix="hwut_local_scripts_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform = [ { name = "local"%s } ]\n}\n'
+        fh.write('hwut {\n    platform: [ { name: "local"%s } ]\n}\n'
                  % (", " + entry if entry else ""))
     test_dir = os.path.join(root, "t", "TEST")
     os.makedirs(os.path.join(test_dir, "GOOD"))
     path = os.path.join(test_dir, "test-t.sh")
     with open(path, "w") as fh:
-        fh.write('#! /bin/sh\n# @hwut { title = "t" }\necho here\n'
+        fh.write('#! /bin/sh\n# @hwut { title: "t" }\necho here\n'
                  'echo "<hwut-end>"\n')
     os.chmod(path, 0o755)
     with open(os.path.join(test_dir, "GOOD", "test-t.sh.txt"), "w") as fh:
@@ -109,13 +109,13 @@ def case(entry, plan_f=False):
 
 choice = sys.argv[1]
 if choice == "steps":
-    case(", ".join('%s = "echo %s >> steps.log"' % (step, step)
+    case(", ".join('%s: "echo %s >> steps.log"' % (step, step)
                    for step in STEP_TUPLE), plan_f=True)
 elif choice == "failing":
-    case('setup = "echo no compiler; exit 2"')
+    case('setup: "echo no compiler; exit 2"')
 elif choice == "none":
     case("", plan_f=True)
 elif choice == "keys":
-    case('kind = "container"')
+    case('kind: "container"')
 print("SUCCESS: 'local' runs its entry's scripts as every platform does.")
 print("<hwut-end>")

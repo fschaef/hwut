@@ -2,17 +2,17 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The hwut.play face: run one test, show the reading"
-#     features   = ["services.play.reading"]
+#     title:      "The hwut.play face: run one test, show the reading"
+#     features:   ["services.play.reading"]
 #     choices {
-#         build   { features = ["services.play.build_failure"] }
-#         pyped   { features = ["services.play.views"] }
+#         build   { features: ["services.play.build_failure"] }
+#         pyped   { features: ["services.play.views"] }
 #         reading { }
-#         refused { features = ["services.face.refusal_by_name", "services.face.choice_roster"] }
-#         silent  { features = ["services.play.empty_explained"] }
-#         solo    { features = ["services.play.one_choice", "services.face.choice_roster"] }
-#         stderr  { features = ["services.play.stderr_view"] }
-#         why     { features = ["services.play.empty_explained"] }
+#         refused { features: ["services.face.refusal_by_name", "services.face.choice_roster"] }
+#         silent  { features: ["services.play.empty_explained"] }
+#         solo    { features: ["services.play.one_choice", "services.face.choice_roster"] }
+#         stderr  { features: ["services.play.stderr_view"] }
+#         why     { features: ["services.play.empty_explained"] }
 #     }
 # }
 #
@@ -95,7 +95,7 @@ standing() {            # what the directory holds -- play writes none of it
 
 fixture() {             # one directory, applications written per choice
     mkdir -p suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > suite/TEST/hwut.conf
 }
 
@@ -111,9 +111,9 @@ case "$1" in
 reading)
     #  THE TEST'S OWN SETUP GOVERNS.
     fixture
-    app test-loose.sh 'title = "L"  tolerance { numeric_ratio = 0.01 }' \
+    app test-loose.sh 'title: "L", tolerance { numeric_ratio: 0.01 }' \
         'echo "value 3.14159 done"'
-    app test-exact.sh 'title = "E"' \
+    app test-exact.sh 'title: "E"' \
         'echo "value 3.14159 done"'
     echo "--- the application declares a tolerance: the number is marked"
     face --directory=suite/TEST test-loose.sh
@@ -129,7 +129,7 @@ pyped)
     #  part of the oracle. An author debugging one must see what it
     #  did to the stream.
     fixture
-    printf '#! /bin/bash\n# @hwut { title = "P"  pype = "./tidy.pype" }\necho "pid 41288 started"\necho "value 7"\necho "<hwut-end>"\n' \
+    printf '#! /bin/bash\n# @hwut { title: "P", pype: "./tidy.pype" }\necho "pid 41288 started"\necho "value 7"\necho "<hwut-end>"\n' \
         > suite/TEST/test-pyped.sh
     chmod +x suite/TEST/test-pyped.sh
     {
@@ -146,14 +146,14 @@ pyped)
     echo "--- all three views of a pyped test"
     face --directory=suite/TEST test-pyped.sh --raw --pyped
     echo "--- and where NO pype stands, the view says so"
-    app test-plainly.sh 'title = "N"' 'echo "nothing filters me"'
+    app test-plainly.sh 'title: "N"' 'echo "nothing filters me"'
     face --directory=suite/TEST test-plainly.sh --pyped
     ;;
 
 solo)
     fixture
-    app test-one.sh   'title = "One"'                  'echo "only"'
-    app test-many.sh  'title = "Many"  choices = ["a", "b"]' \
+    app test-one.sh   'title: "One"'                  'echo "only"'
+    app test-many.sh  'title: "Many", choices: ["a", "b"]' \
                       'echo "choice $1"'
     echo "--- one choice: played unasked"
     face --directory=suite/TEST test-one.sh
@@ -167,7 +167,7 @@ solo)
 
 stderr)
     fixture
-    app test-noisy.sh 'title = "N"' \
+    app test-noisy.sh 'title: "N"' \
         'echo "out"; echo "a warning" >&2'
     echo "--- by default the error stream is not shown"
     face --directory=suite/TEST test-noisy.sh
@@ -177,7 +177,7 @@ stderr)
 
 build)
     fixture
-    printf '#! /bin/bash\n# @hwut { title = "B"  build { framework = "make"  target = "app" } }\necho "never reached"\necho "<hwut-end>"\n' \
+    printf '#! /bin/bash\n# @hwut { title: "B", build { framework: "make", target: "app" } }\necho "never reached"\necho "<hwut-end>"\n' \
         > suite/TEST/test-built.sh
     chmod +x suite/TEST/test-built.sh
     mkdir -p suite/TEST/BUILD/test-built.sh
@@ -188,7 +188,7 @@ build)
 
 silent)
     fixture
-    printf '#! /bin/bash\n# @hwut { title = "S" }\nexit 0\n' \
+    printf '#! /bin/bash\n# @hwut { title: "S" }\nexit 0\n' \
         > suite/TEST/test-mute.sh
     chmod +x suite/TEST/test-mute.sh
     face --directory=suite/TEST test-mute.sh
@@ -196,9 +196,9 @@ silent)
 
 why)
     fixture
-    printf '#! /bin/bash\n# @hwut { title = "W" }\necho "all of it on stderr" >&2\nexit 3\n' \
+    printf '#! /bin/bash\n# @hwut { title: "W" }\necho "all of it on stderr" >&2\nexit 3\n' \
         > suite/TEST/test-wrong.sh
-    printf '# @hwut {\n#     title   = "G"\n#     execute = "no-such-tool-xyz $file"\n# }\necho hi\n' \
+    printf '# @hwut {\n#     title:   "G"\n#     execute: "no-such-tool-xyz $file"\n# }\necho hi\n' \
         > suite/TEST/test-gone.sh
     chmod +x suite/TEST/test-wrong.sh
     face --directory=suite/TEST test-wrong.sh
@@ -207,7 +207,7 @@ why)
 
 refused)
     fixture
-    app test-here.sh 'title = "H"' 'echo "hi"'
+    app test-here.sh 'title: "H"' 'echo "hi"'
     echo "--- no such application"
     face --directory=suite/TEST test-nowhere.sh
     echo "--- no such choice"

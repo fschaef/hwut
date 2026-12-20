@@ -1,8 +1,8 @@
 #! /usr/bin/env python
 #
 # @hwut {
-#     title      = "The HTML generator feeder"
-#     features   = ["engine.compare.feeder.html_report"]
+#     title:      "The HTML generator feeder"
+#     features:   ["engine.compare.feeder.html_report"]
 # }
 #
 import io

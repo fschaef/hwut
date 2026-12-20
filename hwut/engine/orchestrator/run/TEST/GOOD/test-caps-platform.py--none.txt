@@ -3,8 +3,8 @@ $ hwut.run --plain --jobs=1 --deterministic   [exit 0]
     END   test-slow.sh ................................................. [OK]
     RESULTS: 1 ok, 0 fail, <t>
 $ hwut.config.show --no-default test-slow.sh   [exit 0]
-    test-slow.sh {
-        title = "Slow"
+    "test-slow.sh" {
+        title: "Slow"
         choices {                                 # app
             - {
                 caps {
@@ -13,7 +13,7 @@ $ hwut.config.show --no-default test-slow.sh   [exit 0]
                             # the call's total lifetime, from launch to end, in
                             # seconds; bounds a call that is WORKING -- default:
                             # 300.0
-                            timeout_sec = none    # HWUT_ROOT/setup.conf:3
+                            timeout_sec: null     # HWUT_ROOT/setup.conf:3
                         }
                     }
                 }

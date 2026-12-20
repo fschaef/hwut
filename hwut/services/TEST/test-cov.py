@@ -1,23 +1,23 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The faces beside hwut.cov.run: the converters and formats"
-#     features   = ["services.cov.to_xml_json"]
+#     title:      "The faces beside hwut.cov.run: the converters and formats"
+#     features:   ["services.cov.to_xml_json"]
 #     choices {
 #         cobertura { }
-#         formats   { features = ["services.cov.formats"] }
-#         help      { features = ["services.face.help_page"] }
-#         html      { features = ["services.cov.to_html"] }
+#         formats   { features: ["services.cov.formats"] }
+#         help      { features: ["services.face.help_page"] }
+#         html      { features: ["services.cov.to_html"] }
 #         jacoco    { }
 #         json      { }
-#         lcov      { features = ["services.cov.to_lcov"] }
-#         pdf       { features = ["services.cov.to_tex_pdf"] }
-#         refused   { features = ["services.face.refusal_by_name"] }
-#         tex       { features = ["services.cov.to_tex_pdf"] }
-#         to_humans { features = ["services.cov.to_humans"] }
+#         lcov      { features: ["services.cov.to_lcov"] }
+#         pdf       { features: ["services.cov.to_tex_pdf"] }
+#         refused   { features: ["services.face.refusal_by_name"] }
+#         tex       { features: ["services.cov.to_tex_pdf"] }
+#         to_humans { features: ["services.cov.to_humans"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

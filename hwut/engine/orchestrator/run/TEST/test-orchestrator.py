@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Orchestrator: the report stream of a run"
+#     title:      "Orchestrator: the report stream of a run"
 #     choices {
-#         broken { features = ["engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.summary_fold"] }
-#         empty  { features = ["engine.orchestrator.run.empty_wish_run"] }
-#         frame  { features = ["engine.orchestrator.run.frame_per_directory"] }
-#         stream { features = ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.summary_fold"] }
+#         broken { features: ["engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.summary_fold"] }
+#         empty  { features: ["engine.orchestrator.run.empty_wish_run"] }
+#         frame  { features: ["engine.orchestrator.run.frame_per_directory"] }
+#         stream { features: ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.summary_fold"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -174,12 +174,12 @@ def show_summary(event_list):
 
 
 TWO_DIRECTORY_TREE = {
-    "alpha/TEST/hwut.conf": 'hwut { on_entry = "prep.sh"\n'
-                            '       dependency { "test-b.py" = '
+    "alpha/TEST/hwut.conf": 'hwut { on_entry: "prep.sh"\n'
+                            '       dependency { "test-b.py": '
                             '["test-a.py"] } }\n',
-    "alpha/TEST/test-a.py": '# @hwut { title = "A"  build = "make" }\n',
-    "alpha/TEST/test-b.py": '# @hwut { title = "B" }\n',
-    "beta/TEST/test-z.py":  '# @hwut { title = "Z" }\n',
+    "alpha/TEST/test-a.py": '# @hwut { title: "A", build: "make" }\n',
+    "alpha/TEST/test-b.py": '# @hwut { title: "B" }\n',
+    "beta/TEST/test-z.py":  '# @hwut { title: "Z" }\n',
 }
 
 
@@ -200,9 +200,9 @@ def test_broken():
     """RETURN: None. A broken build and an unsatisfiable case."""
     root = tree_of(dict(TWO_DIRECTORY_TREE, **{
         "alpha/TEST/hwut.conf":
-            'hwut { dependency { "test-b.py" = ["test-a.py"]\n'
-            '                    "test-m.py" = ["test-ghost.py"] } }\n',
-        "alpha/TEST/test-m.py": '# @hwut { title = "M" }\n'}))
+            'hwut { dependency { "test-b.py": ["test-a.py"]\n'
+            '                    "test-m.py": ["test-ghost.py"] } }\n',
+        "alpha/TEST/test-m.py": '# @hwut { title: "M" }\n'}))
     try:
         banner("build broken; one case unsatisfiable")
         event_list = run(root, Wish(),

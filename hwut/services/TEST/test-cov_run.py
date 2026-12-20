@@ -1,22 +1,22 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.cov.run end to end"
-#     features   = ["services.cov.run_records"]
+#     title:      "hwut.cov.run end to end"
+#     features:   ["services.cov.run_records"]
 #     choices {
-#         door   { features = ["services.run.no_coverage_option", "services.cov.run_wish", "services.face.empty_said"] }
-#         output { features = ["services.cov.run_output"] }
+#         door   { features: ["services.run.no_coverage_option", "services.cov.run_wish", "services.face.empty_said"] }
+#         output { features: ["services.cov.run_output"] }
 #         real   { }
 #         run    { }
-#         trace  { features = ["services.cov.run_trace", "services.help.explains_coverage"] }
+#         trace  { features: ["services.cov.run_trace", "services.help.explains_coverage"] }
 #         unmeasurable { }
 #         deviation    { }
 #         stage        { }
-#         config       { features = ["services.cov.run_output"] }
-#         gcov         { features = ["services.cov.gcov_per_run"] }
+#         config       { features: ["services.cov.run_output"] }
+#         gcov         { features: ["services.cov.gcov_per_run"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -141,9 +141,9 @@ DEMAND = CoverageConfig()                   # what THIS RUN gathers; the tool
 ROOT_CONF = """\
 hwut {
     language-setup {
-        python { extensions  = [".py"]
-                 interpreter = "python3"
-                 coverage    = "witness" }
+        python { extensions:  [".py"]
+                 interpreter: "python3"
+                 coverage:    "witness" }
     }
 }
 """
@@ -185,7 +185,7 @@ register(WitnessFramework())
 HEAD = '''\
 #! /usr/bin/env python3
 import json, os, sys
-# @hwut { title = "%s" %s }
+# @hwut { title: "%s"%s }
 choice = [a for a in sys.argv[1:] if not a.startswith("--")]
 choice = choice[0] if choice else None
 def witness(lines):
@@ -200,7 +200,7 @@ def witness(lines):
 def script(title, choice_list, body, source):
     """RETURN: str, a fixture test application."""
     quoted = ", ".join('"%s"' % c for c in choice_list)
-    stated = " choices = [%s]" % quoted if choice_list else ""
+    stated = ", choices: [%s]" % quoted if choice_list else ""
     return HEAD % (title, stated, source) + body
 
 
@@ -429,7 +429,7 @@ def test_door():
 
 REAL_APP = '''\
 #! /usr/bin/env python3
-# @hwut { title = "Real" choices = ["one", "two"] }
+# @hwut { title: "Real", choices: ["one", "two"] }
 import sys
 def one():
     print("one")
@@ -628,8 +628,8 @@ def test_config():
     path = os.path.join(root, "HWUT_ROOT", "setup.conf")
     text = open(path).read()
     with open(path, "w") as fh:
-        fh.write(text.replace('coverage    = "witness"',
-                              'coverage    = "witnes"'))
+        fh.write(text.replace('coverage:    "witness"',
+                              'coverage:    "witnes"'))
     status = call("hwut.cov.run", ["-o", "<out>", "--silent"], root)
     after, output = show_output(root)
     shutil.rmtree(root)
@@ -648,11 +648,11 @@ def test_unmeasurable():
     root = fixture()
     tree_boundary(root, ROOT_CONF.replace(
         "    }\n}\n",
-        "        bash   { extensions  = [\".sh\"] }\n    }\n}\n"))
+        "        bash   { extensions:  [\".sh\"] }\n    }\n}\n"))
     test = os.path.join(root, "suite", "TEST")
-    for name, body in (("test-sh.sh", "#! /bin/sh\n# @hwut { choices = "
+    for name, body in (("test-sh.sh", "#! /bin/sh\n# @hwut { choices: "
                                        "[\"s\"] }\n"),
-                       ("test-k.ksh", "#! /bin/sh\n# @hwut { choices = "
+                       ("test-k.ksh", "#! /bin/sh\n# @hwut { choices: "
                                       "[\"k\"] }\n")):
         path = os.path.join(test, name)
         with open(path, "w") as fh:
@@ -730,21 +730,21 @@ def test_stage():
     root = fixture()
     tree_boundary(root, ROOT_CONF.replace(
         "    }\n}\n",
-        "        c      { extensions  = [\".c\"]\n"
-        "                 coverage    = \"gcov\"\n"
-        "                 coverage_target = \"%.cov.exe\" }\n    }\n}\n"))
+        "        c      { extensions:  [\".c\"]\n"
+        "                 coverage:    \"gcov\"\n"
+        "                 coverage_target: \"%.cov.exe\" }\n    }\n}\n"))
     tool = os.path.join(root, "bin", "gcov")        # the machine has it
     with open(tool, "w") as fh: fh.write("#! /bin/sh\nexit 0\n")
     os.chmod(tool, 0o755)
     test = os.path.join(root, "suite", "TEST")
     with open(os.path.join(test, "test-k.c"), "w") as fh:
-        fh.write('/* @hwut { build { framework = "make", target = "%.exe" }\n'
-                 '            choices = ["k"] } */\nint main(void) '
+        fh.write('/* @hwut { build { framework: "make", target: "%.exe" }\n'
+                 '            choices: ["k"] } */\nint main(void) '
                  '{ return 0; }\n')
     with open(os.path.join(test, "Makefile"), "w") as fh:
         fh.write("test-k.exe: test-k.c\n\tcc -o $@ $<\n")
     with open(os.path.join(test, "hwut.conf"), "w") as fh:   # no wallflower
-        fh.write('hwut {\n    ignore = ["Makefile"]\n}\n')
+        fh.write('hwut {\n    ignore: ["Makefile"]\n}\n')
     with open(os.path.join(test, "GOOD", "test-k.c--k.txt"), "w") as fh:
         fh.write("<hwut-end>\n")
     Bookkeeper(test).note_accept("test-k.c", "k")
@@ -761,8 +761,8 @@ def test_stage():
 
 
 GCOV_APP = """\
-/* @hwut { build { framework = "make", target = "%.exe" }
-           choices = ["one", "two"] } */
+/* @hwut { build { framework: "make", target: "%.exe" }
+           choices: ["one", "two"] } */
 #include <stdio.h>
 #include <string.h>
 static void one(void) {
@@ -785,14 +785,14 @@ def test_gcov():
     root = tempfile.mkdtemp(prefix="hwut_cov_gcov_")
     tree_boundary(root, ROOT_CONF.replace(
         "    }\n}\n",
-        "        c      { extensions  = [\".c\"]\n"
-        "                 coverage    = \"gcov\"\n"
-        "                 coverage_target = \"%.cov.exe\" }\n    }\n}\n"))
+        "        c      { extensions:  [\".c\"]\n"
+        "                 coverage:    \"gcov\"\n"
+        "                 coverage_target: \"%.cov.exe\" }\n    }\n}\n"))
     test = os.path.join(root, "suite", "TEST")
     good = os.path.join(test, "GOOD")
     os.makedirs(good)
     for name, content in (
-        ("hwut.conf",  'hwut {\n    ignore = ["Makefile", "*.cov.exe", '
+        ("hwut.conf",  'hwut {\n    ignore: ["Makefile", "*.cov.exe", '
                        '"*.gcno"]\n}\n'),
         ("test-g.c",   GCOV_APP),
         ("Makefile",   "test-g.exe: test-g.c\n\tcc -o $@ $<\n"

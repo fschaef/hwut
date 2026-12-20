@@ -52,7 +52,7 @@ garage.vhd        CASES GENERATED, NOT WRITTEN: 'SpaceIterator' over
 garage-space.hocon 'hwut_hocon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings; a gate
                   a trigger kind); 'HwutRunner' as front end,
-                  'interactive = true'
+                  'interactive: true'
 
 shop.vhd          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -69,11 +69,11 @@ viewer.vhd        'viewer.exe' on a pseudo-terminal and presses its keys;
                   'whitespace' off. Needs libvterm ('apt install
                   libvterm0').
 
-build.vhd         A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.vhd         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 Makefile          the build of every program, and WHERE THE SUPPORT

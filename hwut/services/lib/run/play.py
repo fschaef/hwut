@@ -754,7 +754,7 @@ def _stream_whole_f(subjects, configuration, choice_name):
     WHO TESTIFIES IS R-70's ('consume/terminal.py'): a pype'd
     application must NOT print the token, so its RAW stream never holds
     it; the piped subject is read. MEASURED before (D-71): every test
-    naming 'pype = ...' in its header said NOT RECORDED. A plain stream
+    naming 'pype: ...' in its header said NOT RECORDED. A plain stream
     is read RAW where kept -- the subject may have been canonicalised.
     """
     from ..._accept_common import token_terminated_f

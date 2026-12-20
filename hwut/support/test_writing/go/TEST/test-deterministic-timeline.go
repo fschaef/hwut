@@ -1,19 +1,19 @@
 // @hwut {
-//     title      = "TriggerDispatcher: schedule, priority, and the end of time"
-//     build      { framework = "make", target = "%.exe"
-//                  caps { platform { linux { file_size_mb = 256 } } } }
+//     title:      "TriggerDispatcher: schedule, priority, and the end of time"
+//     build      { framework: "make", target: "%.exe"
+//                  caps { platform { linux { file_size_mb: 256 } } } }
 //     choices {
-//          abstract    { features = ["test_writing_support.go.timeline"] }
-//          cancel      { features = ["test_writing_support.go.timeline"] }
-//          edges       { features = ["test_writing_support.go.timeline"] }
-//          priority    { features = ["test_writing_support.go.timeline"] }
-//          schedule    { features = ["test_writing_support.go.timeline"] }
-//          stable      { features = ["test_writing_support.go.timeline"] }
-//          stop        { features = ["test_writing_support.go.timeline"] }
-//          termination { features = ["test_writing_support.go.timeline"] }
-//          yielding    { features = ["test_writing_support.go.timeline"] }
+//          abstract    { features: ["test_writing_support.go.timeline"] }
+//          cancel      { features: ["test_writing_support.go.timeline"] }
+//          edges       { features: ["test_writing_support.go.timeline"] }
+//          priority    { features: ["test_writing_support.go.timeline"] }
+//          schedule    { features: ["test_writing_support.go.timeline"] }
+//          stable      { features: ["test_writing_support.go.timeline"] }
+//          stop        { features: ["test_writing_support.go.timeline"] }
+//          termination { features: ["test_writing_support.go.timeline"] }
+//          yielding    { features: ["test_writing_support.go.timeline"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

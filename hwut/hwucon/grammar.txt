@@ -1,0 +1,198 @@
+==============================================================================
+HWUCON -- THE GRAMMAR
+==============================================================================
+
+This file is the one truth about what a HWUCON text may look like. Where it
+and 'README.txt' differ on SYNTAX, this file holds. What a form MEANS, what
+is a fault and why, stands in 'README.txt', rule by rule (H-n).
+
+Read off the reference parser ('hwut/auxiliary/hwut_hocon.py') and measured
+on it, with the rulings of 2026-12-19 built (intend/61 o-10). A text written
+before them is rewritten by 'convert.py' beside this file.
+
+NOTATION
+    a b         a, then b
+    a | b       a or b
+    [ a ]       a or nothing
+    { a }       a, any number of times, also none
+    "x"         the characters x, as written
+    <...>       said in words
+    A line that begins with '--' is a remark, no part of the grammar.
+
+
+1  THE TEXT
+______________________________________________________________________________
+
+A text is a sequence of LINES. No form but the text of several lines (4.2)
+reaches over a line's end.
+
+    blank       = " " | <TAB>
+    comment     = ( "#" | "//" ) { <any character but the line's end> }
+    gap         = { blank }
+                  -- within ONE line
+    break       = [ comment ] <line end>
+    separator   = "," | break
+                  -- what stands between two entries, two items; A BLANK
+                  -- NEVER SEPARATES
+    filler      = { blank | separator }
+
+    -- A comment begins where a key, a value, or what follows a value could
+    -- begin. Inside a string, a text, a template or an expression neither
+    -- marker means anything. Inside a bare token it ends the token:
+    -- 'a: 1//c' is the value 1 and a comment.
+
+
+2  DOCUMENT, ENTRY, KEY
+______________________________________________________________________________
+
+    document    = filler  [ entry  { gap separator filler entry } ]  filler
+
+    entry       = key  gap  ":"  gap  value
+                | key  gap  [ ":"  gap ]  object
+                | private-block
+
+                  -- Key, ':' and the FIRST character of the value stand on
+                  -- one line. A ':' with no value behind it is a fault.
+
+    key         = bare-key | quoted-key
+    bare-key    = key-char  { key-char | blank }  key-char  |  key-char
+                  -- HOCON's unquoted text; a blank INSIDE belongs to the
+                  -- key, a blank at its ends does not.
+                  -- not: operator-char { operator-char }
+    key-char    = <any character but a blank, the line's end and
+                   $ " { } [ ] : = , + # ` ^ ? ! @ * & \ >
+                  -- and no "//"
+    operator-char = "+" | "-" | "*" | "/" | "!" | "%" | "&" | "|" | "^"
+                  | "~" | "<" | ">" | "="
+    quoted-key  = string                       -- not empty; not a text (4.2)
+
+    path        = name  { "."  name }          -- a bare key, parted at "."
+    name        = <a bare key holding no ".", not empty>
+
+    -- A BARE KEY WITH A DOT IS A PATH: 'a.b: 1' states the member 'b' of
+    -- 'a'. A quoted key is one key, dots and all.
+
+    private-block = "private"  gap  [ ":"  gap ]  object
+                  | "private."  path  gap  ":"  gap  value
+
+    -- REFUSED BY NAME where an entry stands (README H-40..H-42):
+    --     "include" ...          key "+=" ...          key "=" ...
+    --     "${" ...
+
+
+3  VALUE, OBJECT, LIST
+______________________________________________________________________________
+
+    value       = object | list
+                | string | text
+                | template | text-template
+                | expression
+                | boolean | nothing | number
+
+    object      = "{"  filler  [ entry  { gap separator filler entry } ]
+                  filler  "}"
+    list        = "["  filler  [ value  { gap separator filler value } ]
+                  filler  "]"
+
+    -- What a value is, is decided by its first characters, in this order:
+    --     {        object            $"       template (4.3)
+    --     [        list              !"       expression (6)
+    --     """      text (4.2)        ${       refused
+    --     "        string (4.1)      else     a bare value (5)
+
+
+4  STRINGS
+______________________________________________________________________________
+
+4.1 THE STRING -- one line
+
+    string      = '"'  { plain | escape }  '"'
+    plain       = <any character but '"', '\' and the line's end>
+    escape      = "\n" | "\t" | '\"' | "\\"
+
+4.2 THE TEXT OF SEVERAL LINES
+
+    text        = '"""'  { <any character, line ends included> }  '"""'
+                  -- ends at the NEXT three double quotes; no escape exists
+
+4.3 THE TEMPLATE
+
+    template      = "$"  string
+    text-template = "$"  text
+
+    -- Inside the content (a string's escapes resolved first):
+    content     = { field | "{{" | "}}" | <any character but "{" and "}"> }
+    field       = "{"  ( path | string )  "}"
+                  -- THE SCAN KNOWS THE BRACES: inside them a '"' opens a
+                  -- key and ends neither the template nor the expression.
+
+
+5  BARE VALUES
+______________________________________________________________________________
+
+A bare value is a run of characters up to a blank, the line's end, one of
+{ } [ ] = , : " # , or a "//".
+
+    boolean     = "true" | "false"
+    nothing     = "null"
+                  -- lower case, exactly
+
+    number      = [ sign  { blank } ]  unsigned
+    sign        = "+" | "-"
+    unsigned    = decimal | pattern | roman
+
+    decimal     = digits  [ "."  [ digits ] ]  [ exponent ]
+                | "."  digits  [ exponent ]
+    exponent    = ( "e" | "E" )  [ sign ]  digits
+    digits      = digit  { [ "_" ]  digit }
+    digit       = "0" .. "9"
+                  -- with "." or an exponent: a FLOAT; else an INTEGER
+
+    pattern     = ( "0x" | "0X" )  group(hex-digit)
+                | ( "0b" | "0B" )  group(bin-digit)
+                | ( "0o" | "0O" )  group(oct-digit)
+    group(d)    = d  { [ "_" ]  d }
+    hex-digit   = digit | "a" .. "f" | "A" .. "F"
+    bin-digit   = "0" | "1"
+    oct-digit   = "0" .. "7"
+
+    roman       = ( "0r" | "0R" )  numeral
+    numeral     = thousands  hundreds  tens  ones      -- not empty
+    thousands   = { "M" }                              -- at most three
+    hundreds    = "CM" | "CD" | [ "D" ] { "C" }        -- at most three "C"
+    tens        = "XC" | "XL" | [ "L" ] { "X" }        -- at most three "X"
+    ones        = "IX" | "IV" | [ "V" ] { "I" }        -- at most three "I"
+
+    -- A run that is none of these is a FAULT: a string carries quotes.
+    -- 'yes', 'no', 'nil', 'none', 'nihil' are faults that name their
+    -- remedy.
+
+
+6  THE EXPRESSION
+______________________________________________________________________________
+
+    expression  = '!"'  sum  '"'
+                  -- one line; no escape; the scan knows the braces (4.3)
+
+    sum         = product  { ( "+" | "-" )  product }
+    product     = factor   { "*"  factor }
+    factor      = ( "+" | "-" )  factor
+                | "("  sum  ")"
+                | field                                -- as in 4.3
+                | integer
+    integer     = <a run of letters, digits, "_" and "." that spells an
+                   INTEGER by section 5, without a sign>
+
+    -- Blanks may stand between any two of these. "/" does not exist.
+
+
+7  WHAT THIS GRAMMAR DOES NOT HAVE
+______________________________________________________________________________
+
+    '=' as a binder                    a blank that separates
+    'yes', 'no', 'nil', 'none',        a binder with no value
+    'nihil'
+    the unquoted string                include
+    '${...}'                           '+='
+    units ('30s', '4MB')               division, floats in '!"..."'
+    a member stated twice              a value overwritten

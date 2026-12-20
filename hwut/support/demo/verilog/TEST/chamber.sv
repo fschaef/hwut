@@ -1,15 +1,15 @@
 // @hwut {
-//     title     = "Demo: a climate chamber's step response -- regions, units, a string law"
-//     build     { framework = "make", target = "%.exe"
-//                 caps { platform { linux { memory_mb = 2048  file_size_mb = 256  disk_mb = 1024 } } } }
-//     tolerance { constraints = ["overshoot <= 0.5 K",
+//     title:     "Demo: a climate chamber's step response -- regions, units, a string law"
+//     build     { framework: "make", target: "%.exe"
+//                 caps { platform { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
+//     tolerance { constraints: ["overshoot <= 0.5 K",
 //                                "settle <= 4 min",
 //                                "verdict == 'settled'"] }
 //     choices {
-//         heat { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+//         heat { features: ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
 //                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
 //                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
-//         cool { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+//         cool { features: ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
 //                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
 //                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
 //     }

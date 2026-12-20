@@ -1,7 +1,7 @@
 #! /usr/bin/env python3
 #  @hwut {
-#    title   = "Region framing lines are paired"
-#    choices = ["potpourri", "verbatim", "outer"]
+#    title:   "Region framing lines are paired"
+#    choices: ["potpourri", "verbatim", "outer"]
 #  }
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________

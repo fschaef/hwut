@@ -1092,7 +1092,7 @@ def stderr_decision(spoke_db, ignored_f_of):
             nothing stands in the way.
 
     'ignored_f_of(test, choice)' answers the test's OWN declaration,
-    'tolerance { stderr_ignored = true }' (E-110, E-136). NOTHING HERE
+    'tolerance { stderr_ignored: true }' (E-110, E-136). NOTHING HERE
     DECIDES: no switch of this face tolerates on a wish's say-so, and
     nothing is written. A choice whose stderr spoke undeclared is
     refused BY NAME, with both remedies.

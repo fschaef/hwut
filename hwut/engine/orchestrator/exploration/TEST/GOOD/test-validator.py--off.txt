@@ -14,13 +14,13 @@ root:
 choice -:
     (nothing stated)
 
---- 'analogy = true' says nothing and is refused ---
+--- 'analogy: true' says nothing and is refused ---
 title    'T'  language None  origin HEADER  at 1:8
 root:
     tolerance = Tolerance(numeric_ratio=None, whitespace=None, regions=None, eq_pattern=None, nothing=None, analogy=None, constraints=None, constraint_module=None, comment=None, stderr_ignored=None)
 choice -:
     (nothing stated)
-FAULT f.py:3:27: TYPE: 'analogy = true' says nothing: leave 'analogy' unstated for the analogy markers, or name the pair
+FAULT f.py:3:26: TYPE: 'analogy: true' says nothing: leave 'analogy' unstated for the analogy markers, or name the pair
 
 --- 'comment' is a marker pair, and reads alike ---
 title    'T'  language None  origin HEADER  at 1:8
@@ -35,5 +35,5 @@ root:
     tolerance = Tolerance(numeric_ratio=None, whitespace=None, regions=None, eq_pattern=None, nothing=None, analogy=None, constraints=None, constraint_module=None, comment=(), stderr_ignored=None)
 choice 'one':
     tolerance = Tolerance(numeric_ratio=None, whitespace=None, regions=None, eq_pattern=None, nothing=None, analogy=None, constraints=None, constraint_module=None, comment=None, stderr_ignored=None)
-FAULT f.py:4:43: TYPE: 'comment' names two markers, the opening and the closing; 3 given
+FAULT f.py:4:42: TYPE: 'comment' names two markers, the opening and the closing; 3 given
 <hwut-end>

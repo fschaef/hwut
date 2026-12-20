@@ -6,8 +6,8 @@ PURPOSE: THE BOARD -- hardware in the loop (spec/50 section 8; LISTS 3.1;
          board: the test application runs HERE and talks to the board
          itself, through its hub; the flash is a DEPLOY task, here.
 
-    platform = [ { name = "de10", kind = "board", check = "jtagconfig",
-                   tools = ["quartus"] } ]
+    platform: [ { name: "de10", kind: "board", check: "jtagconfig",
+                   tools: ["quartus"] } ]
 
     step        what                                    fails as
     check       the entry's 'check' command, exit 0     NOT AVAILABLE

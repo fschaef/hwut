@@ -1,18 +1,18 @@
 ;; @hwut {
-;;     title      = "A terminal's screen read by a test: libvterm through (system foreign)."
-;;     requires   = ["libvterm"]
+;;     title:      "A terminal's screen read by a test: libvterm through (system foreign)."
+;;     requires:   ["libvterm"]
 ;;     choices {
-;;         attributes { features = ["test_writing_support.guile.vterm"] }
-;;         colours    { features = ["test_writing_support.guile.vterm"] }
-;;         events     { features = ["test_writing_support.guile.vterm"] }
-;;         keys       { features = ["test_writing_support.guile.vterm"] }
-;;         missing    { features = ["test_writing_support.guile.vterm"] }
-;;         regions    { features = ["test_writing_support.guile.vterm"] }
-;;         screen     { features = ["test_writing_support.guile.vterm"] }
-;;         text       { features = ["test_writing_support.guile.vterm"] }
-;;         unnoticed  { features = ["test_writing_support.guile.vterm"] }
+;;         attributes { features: ["test_writing_support.guile.vterm"] }
+;;         colours    { features: ["test_writing_support.guile.vterm"] }
+;;         events     { features: ["test_writing_support.guile.vterm"] }
+;;         keys       { features: ["test_writing_support.guile.vterm"] }
+;;         missing    { features: ["test_writing_support.guile.vterm"] }
+;;         regions    { features: ["test_writing_support.guile.vterm"] }
+;;         screen     { features: ["test_writing_support.guile.vterm"] }
+;;         text       { features: ["test_writing_support.guile.vterm"] }
+;;         unnoticed  { features: ["test_writing_support.guile.vterm"] }
 ;;     }
-;;     interactive = true
+;;     interactive: true
 ;; }
 ;;
 ;; SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

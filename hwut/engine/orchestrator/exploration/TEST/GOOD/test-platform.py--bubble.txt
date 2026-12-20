@@ -1,4 +1,4 @@
-HWUT_ROOT/setup.conf:  hwut { platform = [ { name = "linux", kind = "container", image = "hwut-dev", recipe = "../adm/container/Containerfile" } ] }
+HWUT_ROOT/setup.conf:  hwut { platform: [ { name: "linux", kind: "container", image: "hwut-dev", recipe: "../adm/container/Containerfile" } ] }
 inner/HWUT_ROOT/setup.conf: hwut {
 }
     TEST         platform_tuple=(('linux', {'name': 'linux', 'kind': 'container', 'image': 'hwut-dev', 'recipe': '../adm/container/Containerfile'}),)

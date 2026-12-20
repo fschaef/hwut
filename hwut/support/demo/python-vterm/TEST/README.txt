@@ -12,7 +12,7 @@ not install it:
 
 and a POSIX pseudo-terminal: on Windows this demonstration does not run.
 Where libvterm is absent, its cases are SKIPPED and a NOTE says why; the
-page states 'requires = ["libvterm"]', and 'HWUT_ROOT/tools.rst', which
+page states 'requires: ["libvterm"]', and 'HWUT_ROOT/tools.rst', which
 'hwut.support python-vterm' writes, probes it.
 
     hwut --plain                    every test here: 2 ok

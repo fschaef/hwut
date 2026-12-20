@@ -1,15 +1,15 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title     = "Demo: a climate chamber's step response -- regions, units, a string law"
-#     tolerance { constraints = ["overshoot <= 0.5 K",
+#     title:     "Demo: a climate chamber's step response -- regions, units, a string law"
+#     tolerance { constraints: ["overshoot <= 0.5 K",
 #                                "settle <= 4 min",
 #                                "verdict == 'settled'"] }
 #     choices {
-#         heat { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+#         heat { features: ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
 #                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
 #                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
-#         cool { features = ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
+#         cool { features: ["$p.region.verbatim", "$p.region.table", "$p.region.point_cloud",
 #                            "$p.region.ignore", "$p.pype.laws_in_units", "$p.compare.string_binding",
 #                            "$p.compare.test_level_tolerance", "$p.conf.annotation_lines"] }
 #     }

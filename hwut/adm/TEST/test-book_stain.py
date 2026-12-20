@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "adm/book_stain.py: the books to one 'stain' column (B-18)"
-#     features = ["adm.stain_conversion"]
-#     choices = ["convert"]
+#     title:   "adm/book_stain.py: the books to one 'stain' column (B-18)"
+#     features: ["adm.stain_conversion"]
+#     choices: ["convert"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

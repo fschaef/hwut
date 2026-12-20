@@ -210,7 +210,7 @@ class PatternFinder:
         self.strip_whitespace_f         = config.strip_whitespace_f
         self.whitespace_f               = config.whitespace_f
         self.numeric_tolerance_ratio    = config.numeric_tolerance_ratio
-        #  COMMENT LINES OFF ('tolerance { comment = false }'): no marker
+        #  COMMENT LINES OFF ('tolerance { comment: false }'): no marker
         #  stands, and no line is ignored for carrying one -- 'None' is
         #  the one spelling every reader of the markers honours.
         if config.ignored_line_f:

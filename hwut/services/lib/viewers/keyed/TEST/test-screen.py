@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The keyed merge screen AS DRAWN: 'hwut.merge' in a terminal."
-#     requires   = ["libvterm"]
+#     title:      "The keyed merge screen AS DRAWN: 'hwut.merge' in a terminal."
+#     requires:   ["libvterm"]
 #     choices {
-#         asking { features = ["services.lib.keyed.leave_asks"] }
-#         open   { features = ["services.lib.keyed.screen_titles", "services.lib.keyed.foot_keys"] }
-#         quit   { features = ["services.lib.keyed.leave_asks"] }
+#         asking { features: ["services.lib.keyed.leave_asks"] }
+#         open   { features: ["services.lib.keyed.screen_titles", "services.lib.keyed.foot_keys"] }
+#         quit   { features: ["services.lib.keyed.leave_asks"] }
 #     }
-#     tolerance { comment = []  analogy = [] }
+#     tolerance { comment: [], analogy: [] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -57,12 +57,12 @@ def tree():
     os.mkdir(directory)
     os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as fh:
-        fh.write('hwut {\n    language-setup { bash { extensions = [".sh"] '
-                 'interpreter = "bash" } }\n}\n')
+        fh.write('hwut {\n    language-setup { bash { extensions: [".sh"], '
+                 'interpreter: "bash" } }\n}\n')
     def page(body):
         path = os.path.join(directory, "test-a.sh")
         with open(path, "w") as fh:
-            fh.write('#! /bin/bash\n# @hwut {\n#     title = "a"\n# }\n'
+            fh.write('#! /bin/bash\n# @hwut {\n#     title: "a"\n# }\n'
                      '%s\necho "<hwut-end>"\n' % body)
         os.chmod(path, 0o755)
     def face(name, *argument_tuple):

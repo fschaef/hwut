@@ -1,23 +1,23 @@
 -- <F5>: the pane as it opens
-     round 1: 2 pair(s) differ, numeric ratio 0
+     round 1: 2 pair(s) differ, numeric ratio 0.0
      -> COMMIT ['head', 'time: 12.00 ms  id=zz7;', 'c', '<hwut-end>', '']
      tolerance changed in memory: False
 
    the text it showed:
      | # PROPOSALS stand, commented, under the key they would replace: uncomment one -- the lower line stands -- then <F5>
      | tolerance {
-     |     numeric_ratio = 0.0                    # default
-     |     # numeric_ratio = 0.047    # OUTPUT 2: 12.51 vs 12.00 -- 4.25% + 10%
-     |     whitespace    = true                   # default
-     |     regions       = true                   # default
-     |     eq_pattern    = []                     # default
-     |     # eq_pattern    = ["id=[0-9abz]{3,4};", "[A-Za-z_][A-Za-z0-9_]*"]    # by class
-     |     # eq_pattern    = ["id=[a-z]{2}[0-9]{1,2};", "[a-z]"]    # by edit operations
+     |     numeric_ratio: 0.0                     # default
+     |     # numeric_ratio: 0.047    # OUTPUT 2: 12.51 vs 12.00 -- 4.25% + 10%
+     |     whitespace:    true                    # default
+     |     regions:       true                    # default
+     |     eq_pattern:    []                      # default
+     |     # eq_pattern:    ["id=[0-9abz]{3,4};", "[A-Za-z_][A-Za-z0-9_]*"]    # by class
+     |     # eq_pattern:    ["id=[a-z]{2}[0-9]{1,2};", "[a-z]"]    # by edit operations
      |     #     OUTPUT 2: 'id=ab12;' vs 'id=zz7;'
      |     #     OUTPUT 3: 'b' vs 'c'
-     |     nothing       = []                     # default
-     |     analogy       = ["((", "))"]           # default
-     |     constraints   = []                     # default
-     |     comment       = ["##", "##"]           # default
+     |     nothing:       []                      # default
+     |     analogy:       ["((", "))"]            # default
+     |     constraints:   []                      # default
+     |     comment:       ["##", "##"]            # default
      | }
 <hwut-end>

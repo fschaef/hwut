@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "CSP Backtracking MRV: Friends Pairing Stress Test"
-#     features   = ["engine.compare.potpourri.solver.consistent_pairing"]
+#     title:      "CSP Backtracking MRV: Friends Pairing Stress Test"
+#     features:   ["engine.compare.potpourri.solver.consistent_pairing"]
 #     #  TWO OF THE FOUR ARE STRESS TESTS AND SAY SO (C-6). Measured
 #     #  UNCONSTRAINED they need 1069 MB, so the 512 MB default kills
 #     #  them; the cap is raised where it is needed and NOWHERE ELSE
@@ -17,8 +17,8 @@
 #     choices {
 #         backtracking { }
 #         lane-trap    { }
-#         massive-pipe { caps { platform { local { memory_mb = 2048 } } } }
-#         soduko       { caps { platform { local { memory_mb = 2048 } } } }
+#         massive-pipe { caps { platform { local { memory_mb: 2048 } } } }
+#         soduko       { caps { platform { local { memory_mb: 2048 } } } }
 #     }
 # }
 #

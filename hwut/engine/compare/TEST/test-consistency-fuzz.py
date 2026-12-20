@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Generative Judge/Lawyer consistency net"
+#     title:      "Generative Judge/Lawyer consistency net"
 #     choices {
-#         consistency { features = ["engine.compare.verdict_and_diff_agree"] }
-#         constraints { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.constraint_binding"] }
-#         metamorphic { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order", "engine.compare.analogy_consistent", "engine.compare.numbers_within_ratio", "engine.compare.visible_nothing"] }
-#         reflexive   { features = ["engine.compare.verdict_and_diff_agree"] }
+#         consistency { features: ["engine.compare.verdict_and_diff_agree"] }
+#         constraints { features: ["engine.compare.verdict_and_diff_agree", "engine.compare.constraint_binding"] }
+#         metamorphic { features: ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order", "engine.compare.analogy_consistent", "engine.compare.numbers_within_ratio", "engine.compare.visible_nothing"] }
+#         reflexive   { features: ["engine.compare.verdict_and_diff_agree"] }
 #     }
 # }
 #

@@ -7,5 +7,5 @@ FAULT hwut.conf:2:5: VOCABULARY: 'tolerance' at the root of hwut.conf: the root 
 --- a target of three words ---
 on_entry None  on_exit None  ignore ()
 collision []
-FAULT hwut.conf:2:17: TYPE: 'collision' takes a target: a file name, or a file name and a choice name; 'test-a.py one two' names 3 words
+FAULT hwut.conf:2:16: TYPE: 'collision' takes a target: a file name, or a file name and a choice name; 'test-a.py one two' names 3 words
 <hwut-end>

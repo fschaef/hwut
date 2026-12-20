@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "DeterministicStream RNG and SelectionMarker spread"
+#     title:      "DeterministicStream RNG and SelectionMarker spread"
 #     choices {
-#         gauss      { features = ["test_writing_support.python.random_gauss"] }
-#         primitives { features = ["test_writing_support.python.random_stream_reproducible"] }
-#         ranges     { features = ["test_writing_support.python.random_stream_reproducible"] }
-#         sample     { features = ["test_writing_support.python.random_sampling"] }
-#         seed_sweep { features = ["test_writing_support.python.random_stream_reproducible"] }
-#         select     { features = ["test_writing_support.python.random_sampling"] }
-#         unchosen   { features = ["test_writing_support.python.random_spread_selection"] }
-#         refused    { features = ["test_writing_support.python.random_stream_reproducible"] }
+#         gauss      { features: ["test_writing_support.python.random_gauss"] }
+#         primitives { features: ["test_writing_support.python.random_stream_reproducible"] }
+#         ranges     { features: ["test_writing_support.python.random_stream_reproducible"] }
+#         sample     { features: ["test_writing_support.python.random_sampling"] }
+#         seed_sweep { features: ["test_writing_support.python.random_stream_reproducible"] }
+#         select     { features: ["test_writing_support.python.random_sampling"] }
+#         unchosen   { features: ["test_writing_support.python.random_spread_selection"] }
+#         refused    { features: ["test_writing_support.python.random_stream_reproducible"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

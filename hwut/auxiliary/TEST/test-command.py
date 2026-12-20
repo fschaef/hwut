@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title    = "A command line hwut runs: no shell, resolved by hwut, 'env { }'"
+#     title:    "A command line hwut runs: no shell, resolved by hwut, 'env { }'"
 #     choices {
-#         words     { features = ["auxiliary.command_without_shell"] }
-#         refused   { features = ["auxiliary.command_without_shell"] }
-#         pieces    { features = ["auxiliary.command_without_shell"] }
-#         resolve   { features = ["auxiliary.command_resolved_by_hwut"] }
-#         env       { features = ["auxiliary.env_block_of_root"] }
-#         systems   { features = ["auxiliary.env_section_per_system"] }
+#         words     { features: ["auxiliary.command_without_shell"] }
+#         refused   { features: ["auxiliary.command_without_shell"] }
+#         pieces    { features: ["auxiliary.command_without_shell"] }
+#         resolve   { features: ["auxiliary.command_resolved_by_hwut"] }
+#         env       { features: ["auxiliary.env_block_of_root"] }
+#         systems   { features: ["auxiliary.env_section_per_system"] }
 #     }
 # }
 #
@@ -150,15 +150,15 @@ def env():
     for label, text in (
         ("no env",        ""),
         ("variables and path",
-         '    env { TOOLS = "${HWUT_TEST_HOME}/tools"\n'
-         '          BIN   = "${TOOLS}/bin"\n'
-         '          path  = ["adm/tools", "${BIN}"] }'),
-        ("no block",      '    env = "x"'),
-        ("path no list",  '    env { path = "adm/tools" }'),
-        ("variable no string", '    env { N = 3 }'),
-        ("a name stated nowhere", '    env { A = "${HWUT_NO_SUCH_NAME}" }'),
+         '    env { TOOLS: "${HWUT_TEST_HOME}/tools"\n'
+         '          BIN:   "${TOOLS}/bin"\n'
+         '          path:  ["adm/tools", "${BIN}"] }'),
+        ("no block",      '    env: "x"'),
+        ("path no list",  '    env { path: "adm/tools" }'),
+        ("variable no string", '    env { N: 3 }'),
+        ("a name stated nowhere", '    env { A: "${HWUT_NO_SUCH_NAME}" }'),
         ("a variable stated below its use",
-         '    env { A = "${B}"\n          B = "x" }')):
+         '    env { A: "${B}"\n          B: "x" }')):
         root = _root(text)
         try:
             print("## %s" % label)
@@ -183,14 +183,14 @@ def systems():
     for platform in ("linux", "win32", "cygwin", "darwin", "freebsd14",
                      "openbsd7", "netbsd", "dragonfly6", "qnx", "sunos5"):
         print("    %-12s %s" % (platform, command.system_name(platform)))
-    text = ('    env { PYTHON = "python3"\n'
-            '          TOOLS  = "tools"\n'
-            '          BIN    = "${TOOLS}/bin"\n'
-            '          path   = ["adm/tools"]\n'
-            '          windows { PYTHON = "python"\n'
-            '                    TOOLS  = "C:/tools"\n'
-            '                    EXE    = ".exe" }\n'
-            '          macos   { path = ["adm/tools", "adm/mac"] } }')
+    text = ('    env { PYTHON: "python3"\n'
+            '          TOOLS:  "tools"\n'
+            '          BIN:    "${TOOLS}/bin"\n'
+            '          path:   ["adm/tools"]\n'
+            '          windows { PYTHON: "python"\n'
+            '                    TOOLS:  "C:/tools"\n'
+            '                    EXE:    ".exe" }\n'
+            '          macos   { path: ["adm/tools", "adm/mac"] } }')
     for system in ("linux", "windows", "macos", "bsd"):
         root = _root(text)
         try:
@@ -205,11 +205,11 @@ def systems():
             shutil.rmtree(root, ignore_errors=True)
     for label, text in (
         ("a block that names no system",
-         '    env { window { PYTHON = "python" } }'),
+         '    env { window { PYTHON: "python" } }'),
         ("a block inside a section",
-         '    env { linux { deep { A = "x" } } }'),
+         '    env { linux { deep { A: "x" } } }'),
         ("a section's own fault is said where the system is another",
-         '    env { windows { N = 3 } }')):
+         '    env { windows { N: 3 } }')):
         root = _root(text)
         try:
             print("## %s" % label)

@@ -30,12 +30,12 @@ HEADER = "@" + '''hwut {
     title       = "Parser corner cases"
     build       { framework = "make"  target = "special.exe" }
     caps        { timeout_sec = 30  network = false  memory_mb = 512 }
-    pype        = "strip.pype"
+    pype:        "strip.pype"
     tolerance {
         numeric_ratio = 0.01  whitespace = yes
         eq_pattern  = ["bonjour|hello", "v[0-9.]+-build[0-9]+"]
         nothing     = ["_"]
-        analogy     = ["((", "))"]
+        analogy:     ["((", "))"]
         constraints = ["x < y + 2", "abs(z) < epsilon"]
         comment     = "##"
     }
@@ -51,7 +51,7 @@ HEADER = "@" + '''hwut {
 
 SHORT = "# @" + '''hwut {
 #     title   = "A modest header"
-#     choices = ["one", "two"]
+#     choices: ["one", "two"]
 # }
 '''
 

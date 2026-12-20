@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "The capability board: what the procsitter can watch, announced before a call"
+#     title:   "The capability board: what the procsitter can watch, announced before a call"
 #     choices {
-#         board      { features = ["engine.procsitter.capability_board"] }
-#         platform   { features = ["engine.procsitter.capability_board"] }
-#         unenforced { features = ["engine.procsitter.unenforced_caps_reported"] }
-#         utility    { features = ["engine.procsitter.capability_board"] }
+#         board      { features: ["engine.procsitter.capability_board"] }
+#         platform   { features: ["engine.procsitter.capability_board"] }
+#         unenforced { features: ["engine.procsitter.unenforced_caps_reported"] }
+#         utility    { features: ["engine.procsitter.capability_board"] }
 #     }
 # }
 #

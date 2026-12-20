@@ -11,12 +11,12 @@ STDOUT {
 }
 a/TEST/hwut.conf {
     hwut {
-        ignore = ["bench.log", "helper.py"]
+        ignore: ["bench.log", "helper.py"]
     }
 }
 b/TEST/hwut.conf {
     hwut {
-        ignore = ["bench.log", "helper.py"]
+        ignore: ["bench.log", "helper.py"]
     }
 }
 --- the lists are gone: 0

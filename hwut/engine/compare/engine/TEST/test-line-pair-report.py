@@ -1,9 +1,9 @@
 #! /usr/bin/env python
 #
 # @hwut {
-#     title      = "LinePair: subject_and_nominal_line_element_lists()"
-#     features   = ["engine.compare.engine.line_pair_element_lists"]
-#     choices    = ["accordion", "exhaustion", "monkey", "visible-nothing"]
+#     title:      "LinePair: subject_and_nominal_line_element_lists()"
+#     features:   ["engine.compare.engine.line_pair_element_lists"]
+#     choices:    ["accordion", "exhaustion", "monkey", "visible-nothing"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

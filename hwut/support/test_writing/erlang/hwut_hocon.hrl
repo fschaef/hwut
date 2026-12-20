@@ -10,7 +10,8 @@
 -record(source_line,  {text          :: binary(),        %% one line as read
                        line          :: pos_integer(),   %% its number in the file
                        column_offset :: non_neg_integer()}). %% removed before 'text'
--record(hocon_object, {position, entry_list = [] :: list()}).
+%% 'private': the #hocon_object{} of its 'private { }' block, no entry; none, none.
+-record(hocon_object, {position, entry_list = [] :: list(), private = none}).
 -record(hocon_list,   {position, item_list  = [] :: list()}).
 -record(hocon_scalar, {position, value}).
 -record(hocon_entry,  {key :: binary(), key_position, node}).

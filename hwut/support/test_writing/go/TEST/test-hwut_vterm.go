@@ -1,20 +1,20 @@
 // @hwut {
-//     title      = "A terminal's screen read by a test: libvterm through cgo."
-//     requires   = ["libvterm"]
-//     build      { framework = "make", target = "%.exe"
-//                  caps { platform { linux { file_size_mb = 256 } } } }
+//     title:      "A terminal's screen read by a test: libvterm through cgo."
+//     requires:   ["libvterm"]
+//     build      { framework: "make", target: "%.exe"
+//                  caps { platform { linux { file_size_mb: 256 } } } }
 //     choices {
-//          attributes { features = ["test_writing_support.go.vterm"] }
-//          colours    { features = ["test_writing_support.go.vterm"] }
-//          events     { features = ["test_writing_support.go.vterm"] }
-//          keys       { features = ["test_writing_support.go.vterm"] }
-//          missing    { features = ["test_writing_support.go.vterm"] }
-//          regions    { features = ["test_writing_support.go.vterm"] }
-//          screen     { features = ["test_writing_support.go.vterm"] }
-//          text       { features = ["test_writing_support.go.vterm"] }
-//          unnoticed  { features = ["test_writing_support.go.vterm"] }
+//          attributes { features: ["test_writing_support.go.vterm"] }
+//          colours    { features: ["test_writing_support.go.vterm"] }
+//          events     { features: ["test_writing_support.go.vterm"] }
+//          keys       { features: ["test_writing_support.go.vterm"] }
+//          missing    { features: ["test_writing_support.go.vterm"] }
+//          regions    { features: ["test_writing_support.go.vterm"] }
+//          screen     { features: ["test_writing_support.go.vterm"] }
+//          text       { features: ["test_writing_support.go.vterm"] }
+//          unnoticed  { features: ["test_writing_support.go.vterm"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

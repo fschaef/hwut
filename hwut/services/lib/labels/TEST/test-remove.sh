@@ -2,12 +2,12 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.labels.remove: take a label off what a wish selects."
+#     title:      "hwut.labels.remove: take a label off what a wish selects."
 #     choices {
-#         comments { features = ["services.lib.labels.comments_travel"] }
-#         delete   { features = ["services.lib.labels.stateless_wish_refused", "services.lib.labels.empty_label_deleted"] }
-#         doors    { features = ["services.lib.labels.stateless_wish_refused", "services.lib.labels.remove_refuses_absent"] }
-#         take     { features = ["services.lib.labels.remove_takes_off"] }
+#         comments { features: ["services.lib.labels.comments_travel"] }
+#         delete   { features: ["services.lib.labels.stateless_wish_refused", "services.lib.labels.empty_label_deleted"] }
+#         doors    { features: ["services.lib.labels.stateless_wish_refused", "services.lib.labels.remove_refuses_absent"] }
+#         take     { features: ["services.lib.labels.remove_takes_off"] }
 #     }
 # }
 #
@@ -59,11 +59,11 @@ the_file() {
 fixture() {
     for where in messaging/queue messaging/net storage; do
         mkdir -p "tree/$where/TEST/GOOD"
-        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+        printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
             > "tree/$where/TEST/hwut.conf"
-        printf '#!/bin/bash\n# @hwut { title = "A"  choices = ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "A", choices: ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-a.sh"
-        printf '#!/bin/bash\n# @hwut { title = "B" }\necho "b"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "B" }\necho "b"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-b.sh"
         chmod +x "tree/$where/TEST/"*.sh
     done

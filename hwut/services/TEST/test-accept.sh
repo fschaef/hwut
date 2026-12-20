@@ -2,25 +2,25 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The hwut.accept face: promotion, and what it refuses."
+#     title:      "The hwut.accept face: promotion, and what it refuses."
 #     choices {
-#         ask         { features = ["services.accept.asks_with_reading"] }
-#         bless       { features = ["services.accept.whole", "services.accept.refresh"] }
-#         first       { features = ["services.accept.whole"] }
-#         labels      { features = ["services.wish.label_silence"] }
-#         merge       { features = ["services.accept.standing_left_alone", "services.accept.whole"] }
-#         onedoor     { features = ["services.accept.standing_left_alone", "services.accept.merge_at_terminal"] }
-#         opening     { features = ["services.interactive.first_nominal", "services.interactive.checklist", "services.interactive.session"] }
-#         refresh     { features = ["services.accept.refresh"] }
-#         stderr      { features = ["services.accept.stderr_refused", "services.accept.refusal_atomic"] }
-#         sugar       { features = ["services.wish.short_form"] }
-#         token       { features = ["services.accept.incomplete_refused", "services.accept.refusal_atomic"] }
-#         interactive { features = ["services.interactive.session", "services.interactive.checklist", "services.accept.book_and_good"] }
-#         unaccepted  { features = ["services.wish.unaccepted", "services.run.unaccepted_fails"] }
+#         ask         { features: ["services.accept.asks_with_reading"] }
+#         bless       { features: ["services.accept.whole", "services.accept.refresh"] }
+#         first       { features: ["services.accept.whole"] }
+#         labels      { features: ["services.wish.label_silence"] }
+#         merge       { features: ["services.accept.standing_left_alone", "services.accept.whole"] }
+#         onedoor     { features: ["services.accept.standing_left_alone", "services.accept.merge_at_terminal"] }
+#         opening     { features: ["services.interactive.first_nominal", "services.interactive.checklist", "services.interactive.session"] }
+#         refresh     { features: ["services.accept.refresh"] }
+#         stderr      { features: ["services.accept.stderr_refused", "services.accept.refusal_atomic"] }
+#         sugar       { features: ["services.wish.short_form"] }
+#         token       { features: ["services.accept.incomplete_refused", "services.accept.refusal_atomic"] }
+#         interactive { features: ["services.interactive.session", "services.interactive.checklist", "services.accept.book_and_good"] }
+#         unaccepted  { features: ["services.wish.unaccepted", "services.run.unaccepted_fails"] }
 #     }
 #     #  the run's TOTAL is wall time since the face began: this machine's,
 #     #  not the page's subject
-#     tolerance { eq_pattern = [", [0-9]+\\.[0-9]+ \\[sec\\] total"] }
+#     tolerance { eq_pattern: [", [0-9]+\\.[0-9]+ \\[sec\\] total"] }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -88,11 +88,11 @@ face() {                # <args...>  -- status, stdout
 fixture() {             # one directory, one plain test, one two-choice
     rm -rf tree
     mkdir -p tree/suite/TEST
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
-    printf '#!/bin/bash\n# @hwut { title = "Ok" }\necho "steady line"\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "Ok" }\necho "steady line"\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-ok.sh
-    printf '#!/bin/bash\n# @hwut { title = "Two"\n#        choices = ["a", "b"] }\necho "choice $1"\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "Two"\n#        choices: ["a", "b"] }\necho "choice $1"\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-two.sh
     chmod +x tree/suite/TEST/*.sh
     $RUN --directory=tree --silent 2> /dev/null
@@ -130,11 +130,11 @@ merge)
 stderr)
     #  STDERR IS NEVER SUBJECT TO TESTING. Where it SPOKE there is no
     #  default: refused by name with both remedies. THE TEST DECLARES
-    #  IT ('tolerance { stderr_ignored = true }'), the retired flag is
+    #  IT ('tolerance { stderr_ignored: true }'), the retired flag is
     #  refused by name, and the re-run is green -- with a clean stain
     #  cell: tolerated stderr is no stain.
     fixture
-    printf '#!/bin/bash\n# @hwut { title = "Ok" }\necho "steady line"\necho "a warning" >&2\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "Ok" }\necho "steady line"\necho "a warning" >&2\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-ok.sh
     chmod +x tree/suite/TEST/test-ok.sh
     $RUN --directory=tree --silent 2> /dev/null
@@ -144,7 +144,7 @@ stderr)
     echo "== --stderr-tol: the flag is gone =="
     face --directory=tree/suite/TEST --force --stderr-tol | head -4
     echo "== the test declares it =="
-    printf '#!/bin/bash\n# @hwut {\n#     title = "Ok"\n#     tolerance { stderr_ignored = true }\n# }\necho "steady line"\necho "a warning" >&2\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut {\n#     title: "Ok"\n#     tolerance { stderr_ignored: true }\n# }\necho "steady line"\necho "a warning" >&2\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-ok.sh
     face --directory=tree/suite/TEST --force \
         | sed "s|'[^']*/test-ok.sh'|'<tree>/test-ok.sh'|"
@@ -204,7 +204,7 @@ token)
     #  first, then cut, then run -- the run's recording is the
     #  incomplete candidate.
     fixture
-    printf '#!/bin/bash\n# @hwut { title = "Cut" }\necho "half a line"\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "Cut" }\necho "half a line"\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-cut.sh
     chmod +x tree/suite/TEST/test-cut.sh
     record

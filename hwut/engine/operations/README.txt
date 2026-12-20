@@ -1263,7 +1263,7 @@ STDERR  (S-1)
 ______________________________________________________________________________
 
 THE TEST DECLARES IT (services E-110, E-136): 'tolerance {
-stderr_ignored = true }' in its own block reaches an operation as
+stderr_ignored: true }' in its own block reaches an operation as
 'TestChoiceConfiguration.stderr_ignored_f'.
 
     declared   whatever happens there: never read, never compared

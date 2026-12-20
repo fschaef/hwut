@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The failure table: one entry per reason a case fails"
+#     title:      "The failure table: one entry per reason a case fails"
 #     choices {
-#         brief   { features = ["engine.display.failure_table"] }
-#         explain { features = ["engine.display.failure_table"] }
-#         total   { features = ["engine.display.failure_table"] }
+#         brief   { features: ["engine.display.failure_table"] }
+#         explain { features: ["engine.display.failure_table"] }
+#         total   { features: ["engine.display.failure_table"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

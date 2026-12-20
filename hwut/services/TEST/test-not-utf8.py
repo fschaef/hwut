@@ -2,15 +2,15 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "stdout is UTF-8 by rule: a foreign byte is marked, never recorded, the case fails"
+#     title:    "stdout is UTF-8 by rule: a foreign byte is marked, never recorded, the case fails"
 #     choices {
-#         play { features = ["services.play.not_utf8"] }
-#         run  { features = ["services.play.not_utf8"] }
-#         fffd { features = ["services.play.not_utf8"] }
-#         file { features = ["services.play.file_bytes"] }
-#         locale { features = ["services.utf8_streams"] }
+#         play { features: ["services.play.not_utf8"] }
+#         run  { features: ["services.play.not_utf8"] }
+#         fffd { features: ["services.play.not_utf8"] }
+#         file { features: ["services.play.file_bytes"] }
+#         locale { features: ["services.utf8_streams"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: B-12 of the book writers' report, ruled 2026-12-08 ("Bei der
@@ -69,7 +69,7 @@ def tree(body):
     os.makedirs(os.path.join(test_dir, "GOOD"))
     path = os.path.join(test_dir, "test-u.sh")
     with open(path, "w") as fh:
-        fh.write('#! /bin/sh\n# @hwut { title = "u" }\necho ok\n'
+        fh.write('#! /bin/sh\n# @hwut { title: "u" }\necho ok\n'
                  'printf "%s\\n"\necho "<hwut-end>"\n' % body)
     os.chmod(path, 0o755)
     return root
@@ -122,8 +122,8 @@ def write_file_test(test_dir, byte_text, number="1.0", txt="one\\r\\ntwo\\r\\n")
     'blob.bin' and 'number' in 'data.dat' (UTF-8, '\\r\\n')."""
     path = os.path.join(test_dir, "test-f.sh")
     with open(path, "w") as fh:
-        fh.write('#! /bin/sh\n# @hwut { title = "f" '
-                 'output = ["stdout", "blob.bin", "text.txt", "data.dat"] }\n'
+        fh.write('#! /bin/sh\n# @hwut { title: "f", '
+                 'output: ["stdout", "blob.bin", "text.txt", "data.dat"] }\n'
                  "printf '%s' > blob.bin\n"
                  "printf '%s' > text.txt\n"
                  "printf 'n %s\\r\\n' > data.dat\n"

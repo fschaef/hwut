@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The coverage provision chain"
+#     title:      "The coverage provision chain"
 #     choices {
-#         harvested     { features = ["engine.operations.coverage_run_harvested"] }
-#         incomplete    { features = ["engine.operations.coverage_absence_answered"] }
-#         no_target     { features = ["engine.operations.coverage_absence_answered"] }
-#         nothing_borne { features = ["engine.operations.coverage_absence_answered"] }
+#         harvested     { features: ["engine.operations.coverage_run_harvested"] }
+#         incomplete    { features: ["engine.operations.coverage_absence_answered"] }
+#         no_target     { features: ["engine.operations.coverage_absence_answered"] }
+#         nothing_borne { features: ["engine.operations.coverage_absence_answered"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -2,13 +2,13 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.help: the subtle failures of the last results, explained"
-#     features   = ["services.help.explains_failures"]
+#     title:      "hwut.help: the subtle failures of the last results, explained"
+#     features:   ["services.help.explains_failures"]
 #     choices {
-#         explain  { features = ["services.help.explains_failures", "services.run.points_to_help", "services.run.stderr_fails"] }
-#         empty    { features = ["services.help.explains_failures", "services.run.points_to_help"] }
-#         nonsense { features = ["services.help.explains_nonsense", "services.run.ignores_features", "services.report.features_nonsense"] }
-#         refused  { features = ["services.face.refusal_by_name"] }
+#         explain  { features: ["services.help.explains_failures", "services.run.points_to_help", "services.run.stderr_fails"] }
+#         empty    { features: ["services.help.explains_failures", "services.run.points_to_help"] }
+#         nonsense { features: ["services.help.explains_nonsense", "services.run.ignores_features", "services.report.features_nonsense"] }
+#         refused  { features: ["services.face.refusal_by_name"] }
 #     }
 # }
 #
@@ -51,7 +51,7 @@ face() {                  #  <face> <argument>...: status and output
 
 app() {                   #  <name> <body line>...: a test, booked by a run
     { echo '#! /bin/bash'
-      echo "# @hwut { title = \"$1\" }"
+      echo "# @hwut { title: \"$1\" }"
       shift
       printf '%s\n' "$@"
     } > "tree/TEST/$name"
@@ -98,7 +98,7 @@ nonsense)
     printf 'what the run says\n<hwut-end>\n' > tree/TEST/GOOD/test-dev.sh.txt
     #  THE DIRECTORY TAKES PART: another of its runs links a feature.
     name=test-proof.sh; app "Proof" 'echo "proven"' 'echo "<hwut-end>"'
-    sed -i 's|title = "Proof"|title = "Proof" features = ["says"]|' \
+    sed -i 's|title: "Proof"|title: "Proof", features: ["says"]|' \
         tree/TEST/test-proof.sh
     printf 'proven\n<hwut-end>\n' > tree/TEST/GOOD/test-proof.sh.txt
     ( cd tree/TEST && $RUN --jobs=1 > ../run.txt 2>&1 )
@@ -106,7 +106,7 @@ nonsense)
     echo "--- hwut.help:"
     face "$HELP" --directory=tree
     echo "--- the test links to the feature:"
-    sed -i 's|title = "Dev"|title = "Dev" features = ["says"]|' \
+    sed -i 's|title: "Dev"|title: "Dev", features: ["says"]|' \
         tree/TEST/test-dev.sh
     face "$HELP" --directory=tree
     ;;

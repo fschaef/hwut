@@ -44,15 +44,15 @@
     nothing to do: rename play.ship.drag play.ship.damping -- no link names 'play.ship.drag'
     exit 0
     [a/TEST/test-ship.sh]
-    | #         coast  { features = ["play.ship.coast"] }
-    | #         thrust { features = ["play.ship.thrust:timestep"] }
-    | #         slip   { features = ["play.ship.cost"] }
-    | #         old    { features = ["play.ship.damping"] }
-    | #         tilde  { features = ["~play.ship.damping"] }
-    | #         byid   { features = ["P-05"] }
-    | #         mark   { features = ["~SR 4711"] }
+    | #         coast  { features: ["play.ship.coast"] }
+    | #         thrust { features: ["play.ship.thrust:timestep"] }
+    | #         slip   { features: ["play.ship.cost"] }
+    | #         old    { features: ["play.ship.damping"] }
+    | #         tilde  { features: ["~play.ship.damping"] }
+    | #         byid   { features: ["P-05"] }
+    | #         mark   { features: ["~SR 4711"] }
     [b/TEST/test-gone.sh]
-    | #     features = []
+    | #     features: []
 --- a sibling renamed far: the run and the proposal name the same 
     run:  -- did you mean 'fields.shield.bend', 'fields.shield.reload' or 'fields.shield.keeps_speed'?
 >>> hwut.sanitize.propose --relations -o p.txt

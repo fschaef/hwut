@@ -14,9 +14,9 @@
 !     document%node(k)%i                             -- its value, an int
 !
 ! THE SUBSET, word for word Python's: nested objects, lists, numbers in every
-! radix (with '_' as a visual helper, and roman '0rIV'), booleans
-! (true/false/yes/no), the spellings of nothing (null/nil/none/nihil), '#'
-! and '//' comments, '=' or ':' before a value, a brace directly after a key.
+! radix (with '_' as a visual helper, and roman '0rIV'), true and false,
+! null, '#' and '//' comments, ':' before a value (or a brace directly after
+! a key; '=' is refused), a dot in a bare key a path.
 ! A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
 ! triple quotes, laid out as 'inspect.cleandoc' lays it out. 'include',
 ! '${...}' and '+=' are refused by name. The fault messages are Python's,
@@ -94,6 +94,8 @@ module hwut_hocon
         real(real64)              :: f          = 0
         character(:), allocatable :: s
         integer, allocatable      :: child(:)               ! a list's items, an object's entries
+        integer                   :: private_keys = 0       ! an object: its 'private { }' block, no
+                                                            ! entry of it (intend/61 o-7); 0, none
     contains
         procedure :: value_repr => node_value_repr
         procedure :: type_name  => node_type_name
@@ -756,16 +758,21 @@ contains
         call add_fault(p, FAULT_SYNTAX, begin, "unterminated triple-quoted string: closing '" // TRIPLE_QUOTE // "' missing")
     end function
 
-    logical function parse_quoted(p, value) result(ok_f)
-        ! RETURN: .true., 'value' is the string's content, escapes resolved;
-        !         .false., the string is unterminated at its line's end
-        !         (fault recorded).
+    logical function parse_quoted(p, value, reference_f) result(ok_f)
+        ! RETURN: .true., 'value' is the string's content, escapes resolved
+        !         -- with 'reference_f' (a template) what stands between '{'
+        !         and its '}' AS WRITTEN: there a double quote opens a key and
+        !         ends no string (intend/61, ruled 2026-12-19); .false., the
+        !         string is unterminated at its line's end (fault recorded).
         type(Parser), intent(inout)            :: p
         character(:), allocatable, intent(out) :: value
+        logical, intent(in), optional          :: reference_f
         type(Position)                         :: begin, at
-        integer                                :: i
+        integer                                :: i, e
         character                              :: c, escaped
-        logical                                :: faulty_f
+        logical                                :: faulty_f, ref_f
+        ref_f = .false.
+        if( present(reference_f) ) ref_f = reference_f
         begin    = here(p)
         value    = ""
         faulty_f = .false.
@@ -778,6 +785,27 @@ contains
                 return
             end if
             c = p%text(i + 1:i + 1)
+            if( ref_f .and. c == "{" ) then
+                if( p%text(i + 1:min(i + 2, len(p%text))) == "{{" ) then
+                    value = value // "{{"
+                    i     = i + 2
+                    cycle
+                end if
+                e = reference_end(p%text, i)
+                if( e < 0 ) then
+                    ! NOTHING BEHIND IT CAN BE TOLD from the string any more:
+                    ! said once, and the line is left.
+                    at%line   = p%line_list(p%i_line)%line
+                    at%column = p%line_list(p%i_line)%column_offset + i + 1
+                    call add_fault(p, FAULT_SYNTAX, at, "'{' opens no name: '}' missing; a brace is written '{{'")
+                    p%i_col = len(p%text)
+                    ok_f    = .false.
+                    return
+                end if
+                value = value // p%text(i + 1:e + 1)
+                i     = e + 1
+                cycle
+            end if
             if( c == '"' ) then
                 p%i_col = i + 1
                 ok_f    = .not. faulty_f
@@ -816,25 +844,69 @@ contains
         p%document%node(k)%value_kind = kind
     end function
 
+    pure logical function key_stop_f(c)
+        ! RETURN: .true., 'c' ends a bare key -- A BARE KEY FOLLOWS HOCON'S
+        !         UNQUOTED TEXT (intend/61 o-10, ruled 2026-12-19); a blank
+        !         INSIDE it is part of the key.
+        character, intent(in) :: c
+        key_stop_f = index('$"{}[]:=,+#`^?!@*&\', c) > 0
+    end function
+
+    pure integer function bare_key_length(text, i) result(n)
+        ! RETURN: the length of the bare key beginning at the 0-based 'i' of
+        !         'text': up to the first stop character, a '//' or the end,
+        !         blanks at its end dropped; 0 where none begins there.
+        character(*), intent(in) :: text
+        integer, intent(in)      :: i
+        integer                  :: k
+        k = i
+        do while( k < len(text) )
+            if( key_stop_f(text(k + 1:k + 1)) ) exit
+            if( k + 1 < len(text) ) then
+                if( text(k + 1:k + 2) == "//" ) exit
+            end if
+            k = k + 1
+        end do
+        do while( k > i )
+            if( text(k:k) /= " " .and. text(k:k) /= TAB ) exit
+            k = k - 1
+        end do
+        n = max(0, k - i)
+    end function
+
     logical function parse_key(p, key) result(ok_f)
-        ! RETURN: .true., 'key' is the key standing here; .false., none
-        !         stands here (fault recorded).
+        ! RETURN: .true., 'key' is the key standing here -- in quotes, or
+        !         HOCON's unquoted text; .false., none stands here (fault
+        !         recorded).
         type(Parser), intent(inout)            :: p
         character(:), allocatable, intent(out) :: key
+        type(Position)                         :: at
         integer                                :: n
+        at = here(p)
         if( peek(p, 0) == '"' ) then
+            if( peek(p, 1) == '"' .and. peek(p, 2) == '"' ) then
+                call add_fault(p, FAULT_SYNTAX, at, "a text of several lines is no key: a key stands in one pair " &
+                                                    // "of double quotes")
+                key  = ""
+                ok_f = .false.
+                return
+            end if
             ok_f = parse_quoted(p, key)
+            if( ok_f .and. len(key) == 0 ) then
+                call add_fault(p, FAULT_SYNTAX, at, "a key is not empty")
+                ok_f = .false.
+            end if
             return
         end if
-        n = token_length(p%text, p%i_col)
+        n = bare_key_length(p%text, p%i_col)
         if( n == 0 ) then
-            call add_fault(p, FAULT_SYNTAX, here(p), "expected a key, found " // what_it_is(shown(peek(p, 0))))
+            call add_fault(p, FAULT_SYNTAX, at, "expected a key, found " // what_it_is(shown(peek(p, 0))))
             ok_f = .false.
             return
         end if
         key  = p%text(p%i_col + 1:p%i_col + n)
         if( all_in(key, OPERATOR_SET) .or. key == "$" ) then
-            call add_fault(p, FAULT_SYNTAX, here(p), "expected a key, found " // what_it_is(key))
+            call add_fault(p, FAULT_SYNTAX, at, "expected a key, found " // what_it_is(key))
             ok_f = .false.
             return
         end if
@@ -902,11 +974,20 @@ contains
             return
         end if
         select case( raw )
-        case( "null", "nil", "none", "nihil" )
+        case( "null" )
             k = scalar(p, VALUE_NULL, at)
-        case( "true", "yes", "false", "no" )
+        case( "true", "false" )
             k = scalar(p, VALUE_BOOL, at)
-            p%document%node(k)%b = raw == "true" .or. raw == "yes"
+            p%document%node(k)%b = raw == "true"
+        ! WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19):
+        ! 'yes' and 'no' -- the Norway problem -- and the other spellings of
+        ! nothing, each refused with its remedy.
+        case( "yes" )
+            call add_fault(p, FAULT_SYNTAX, at, "'yes' is no value here: write true")
+        case( "no" )
+            call add_fault(p, FAULT_SYNTAX, at, "'no' is no value here: write false")
+        case( "nil", "none", "nihil" )
+            call add_fault(p, FAULT_SYNTAX, at, "'" // raw // "' is no value here: write null")
         case default
             kind = number(raw, i_value, f_value, why)
             if( kind == NOT_A_TOKEN ) then
@@ -924,18 +1005,39 @@ contains
     end function
 
     ! ============================================ '$"..."' and '!"..."' (intend/61)
-    integer function lookup(p, name) result(k)
-        ! RETURN: the position of the node of the key 'name' stated ABOVE this
-        !         place, looked up from the innermost object outwards; 0,
-        !         none stands above.
+    integer function member_of(p, object, name) result(k)
+        ! RETURN: the position of the member 'name' of the object 'object':
+        !         an entry first, then a key of its 'private { }'; 0, neither.
         type(Parser), intent(in) :: p
+        integer, intent(in)      :: object
         character(*), intent(in) :: name
-        integer                  :: j
-        do j = size(p%scope), 1, -1
-            k = p%document%get(p%scope(j), name)
-            if( k /= 0 ) return
-        end do
+        k = p%document%get(object, name)
+        if( k /= 0 .or. p%document%node(object)%private_keys == 0 ) return
+        k = p%document%get(p%document%node(object)%private_keys, name)
+    end function
+
+    integer function lookup(p, path) result(k)
+        ! RETURN: the position of the node of the key the names 'path' stand
+        !         for, stated ABOVE this place, looked up from the innermost
+        !         object outwards -- THE FIRST NAME decides where the path
+        !         begins; 0, none stands above.
+        type(Parser), intent(in) :: p
+        type(string), intent(in) :: path(:)
+        integer                  :: j, m
         k = 0
+        do j = size(p%scope), 1, -1
+            k = member_of(p, p%scope(j), path(1)%s)
+            if( k /= 0 ) exit
+        end do
+        if( k == 0 ) return
+        do m = 2, size(path)
+            if( p%document%node(k)%kind /= OBJECT_NODE ) then
+                k = 0
+                return
+            end if
+            k = member_of(p, k, path(m)%s)
+            if( k == 0 ) return
+        end do
     end function
 
     function kind_text(node) result(text)
@@ -971,31 +1073,131 @@ contains
         end if
     end function
 
-    logical function name_at(p, text, i, raw_f, base, at, name, next) result(ok_f)
-        ! RETURN: .true., 'name' is the key between '{' at index 'i' (0-based)
-        !         and its '}', 'next' the index behind it; .false., none
-        !         stands there (fault recorded) -- 'next' the text's end
-        !         where it never closes.
+    pure integer function reference_end(text, i) result(e)
+        ! RETURN: the 0-based index of the '}' that closes the '{' at the
+        !         0-based 'i' of 'text' -- inside the braces a double quote
+        !         opens a KEY in quotes, which runs to its own closing quote;
+        !         -1, it never closes.
+        character(*), intent(in) :: text
+        integer, intent(in)      :: i
+        integer                  :: k, n
+        n = len(text)
+        e = -1
+        k = i + 1
+        if( k < n ) then
+            if( text(k + 1:k + 1) == '"' ) then
+                k = k + 1
+                do
+                    if( k >= n ) return
+                    if( text(k + 1:k + 1) == '"' ) then
+                        k = k + 1
+                        exit
+                    else if( text(k + 1:k + 1) == "\" ) then
+                        k = k + 2
+                    else
+                        k = k + 1
+                    end if
+                end do
+            end if
+        end if
+        do while( k < n )
+            if( text(k + 1:k + 1) == "}" ) then
+                e = k
+                return
+            end if
+            if( text(k + 1:k + 1) == '"' ) return
+            k = k + 1
+        end do
+    end function
+
+    logical function unescaped(text, out) result(ok_f)
+        ! RETURN: .true., 'out' is 'text' with a string's escapes resolved;
+        !         .false., it holds a backslash that is no escape, or a
+        !         double quote.
+        character(*), intent(in)               :: text
+        character(:), allocatable, intent(out) :: out
+        integer                                :: k
+        ok_f = .false.
+        out  = ""
+        k    = 1
+        do while( k <= len(text) )
+            if( text(k:k) == '"' ) return
+            if( text(k:k) /= "\" ) then
+                out = out // text(k:k)
+                k   = k + 1
+                cycle
+            end if
+            if( k == len(text) ) return
+            select case( text(k + 1:k + 1) )
+            case( "n" );      out = out // NL
+            case( "t" );      out = out // TAB
+            case( '"', "\" ); out = out // text(k + 1:k + 1)
+            case default;     return
+            end select
+            k = k + 2
+        end do
+        ok_f = .true.
+    end function
+
+    logical function name_path(shown, path) result(ok_f)
+        ! RETURN: .true., 'path' holds the keys the name 'shown' states;
+        !         .false., it names no key. A NAME IS A KEY, WRITTEN AS A KEY
+        !         IS WRITTEN (intend/61, ruled 2026-12-19): bare -- a blank
+        !         inside belongs to it, a dot parts a path -- or in double
+        !         quotes, with a string's escapes.
+        character(*), intent(in)               :: shown
+        type(string), allocatable, intent(out) :: path(:)
+        character(:), allocatable              :: key
+        integer                                :: m
+        ok_f = .false.
+        allocate(path(0))
+        if( len(shown) >= 2 ) then
+            if( shown(1:1) == '"' .and. shown(len(shown):len(shown)) == '"' ) then
+                if( .not. unescaped(shown(2:len(shown) - 1), key) ) return
+                if( len(key) == 0 ) return
+                call push(path, key)
+                ok_f = .true.
+                return
+            end if
+        end if
+        if( len(shown) == 0 ) return
+        if( shown(1:1) == " " .or. shown(1:1) == TAB ) return
+        if( bare_key_length(shown, 0) /= len(shown) .or. all_in(shown, OPERATOR_SET) ) return
+        path = split_dots(shown)
+        do m = 1, size(path)
+            if( len(path(m)%s) == 0 ) return
+        end do
+        ok_f = .true.
+    end function
+
+    logical function name_at(p, text, i, raw_f, base, at, name, path, next) result(ok_f)
+        ! RETURN: .true., 'name' is the name between '{' at index 'i'
+        !         (0-based) and its '}' as written, 'path' the keys it names,
+        !         'next' the index behind the '}'; .false., none stands there
+        !         (fault recorded) -- 'next' the text's end where it never
+        !         closes.
         type(Parser), intent(inout)            :: p
         character(*), intent(in)               :: text
         integer, intent(in)                    :: i
         logical, intent(in)                    :: raw_f
         type(Position), intent(in)             :: base, at
         character(:), allocatable, intent(out) :: name
+        type(string), allocatable, intent(out) :: path(:)
         integer, intent(out)                   :: next
         integer                                :: e
         ok_f = .false.
         name = ""
-        e    = index(text(i + 2:), "}")
-        if( e == 0 ) then
+        allocate(path(0))
+        e    = reference_end(text, i)
+        if( e < 0 ) then
             call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
                            "'{' opens no name: '}' missing; a brace is written '{{'")
             next = len(text)
             return
         end if
-        name = text(i + 2:i + e)
-        next = i + e + 1
-        if( len(name) == 0 .or. token_length(name, 0) /= len(name) .or. all_in(name, OPERATOR_SET) ) then
+        name = text(i + 2:e)
+        next = e + 1
+        if( .not. name_path(name, path) ) then
             call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
                            "'{" // name // "}' names no key: between the braces stands a key and nothing else")
             return
@@ -1011,6 +1213,7 @@ contains
         type(Parser), intent(inout) :: p
         type(Position), intent(in)  :: at
         character(:), allocatable   :: text, out, name
+        type(string), allocatable   :: path(:)
         integer                     :: begin_line, begin_col, before, i, next, node
         logical                     :: ok_f, raw_f, triple_f, faulty_f
         type(Position)              :: base
@@ -1023,7 +1226,7 @@ contains
         if( triple_f ) then
             ok_f = parse_triple_quoted(p, text)
         else
-            ok_f = parse_quoted(p, text)
+            ok_f = parse_quoted(p, text, .true.)
         end if
         if( .not. ok_f ) return
         raw_f = .not. triple_f .and. p%fault_n == before .and. p%i_line == begin_line &
@@ -1047,13 +1250,13 @@ contains
             if( text(i + 1:i + 1) /= "{" ) then
                 out = out // text(i + 1:i + 1); i = i + 1; cycle
             end if
-            if( .not. name_at(p, text, i, raw_f, base, at, name, next) ) then
+            if( .not. name_at(p, text, i, raw_f, base, at, name, path, next) ) then
                 faulty_f = .true.; i = next; cycle
             end if
-            node = lookup(p, name)
+            node = lookup(p, path)
             if( node == 0 ) then
                 call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
-                               "'{" // name // "}': no key '" // name // "' stands above, in this file")
+                               "'{" // name // "}': no key '" // join(path, ".") // "' stands above, in this file")
                 faulty_f = .true.
             else if( p%document%node(node)%kind /= SCALAR_NODE .or. p%document%node(node)%value_kind /= VALUE_STR ) then
                 call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), "'{" // name // "}' holds " &
@@ -1077,20 +1280,39 @@ contains
         type(Parser), intent(inout) :: p
         type(Position), intent(in)  :: at
         type(Derived)               :: d
-        integer                     :: e
+        type(Position)              :: open_at
+        integer                     :: e, r
         integer(int64)              :: value
         k = 0
-        e = index(p%text(p%i_col + 3:), '"')
-        if( e == 0 ) then
-            call add_fault(p, FAULT_SYNTAX, at, "unterminated expression")
-            p%i_col = len(p%text)
-            return
-        end if
-        d%text        = p%text(p%i_col + 3:p%i_col + 2 + e - 1)
+        ! THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
+        ! quote inside '{ }' opens a key.
+        e = p%i_col + 2
+        do
+            if( e >= len(p%text) ) then
+                call add_fault(p, FAULT_SYNTAX, at, "unterminated expression")
+                p%i_col = len(p%text)
+                return
+            end if
+            if( p%text(e + 1:e + 1) == '"' ) exit
+            if( p%text(e + 1:e + 1) == "{" ) then
+                r = reference_end(p%text, e)
+                if( r < 0 ) then
+                    open_at%line   = p%line_list(p%i_line)%line
+                    open_at%column = p%line_list(p%i_line)%column_offset + e + 1
+                    call add_fault(p, FAULT_SYNTAX, open_at, "'{' opens no name: '}' missing; a brace is written '{{'")
+                    p%i_col = len(p%text)
+                    return
+                end if
+                e = r + 1
+                cycle
+            end if
+            e = e + 1
+        end do
+        d%text        = p%text(p%i_col + 3:e)
         d%base%line   = p%line_list(p%i_line)%line
         d%base%column = p%line_list(p%i_line)%column_offset + p%i_col + 3
         d%at          = at
-        p%i_col       = p%i_col + 2 + e
+        p%i_col       = e + 1
         call d_blank(d)
         if( d%i >= len(d%text) ) then
             call d_fault(p, d, d%i, "an expression is empty")
@@ -1222,6 +1444,7 @@ contains
         type(Parser), intent(inout)  :: p
         type(Derived), intent(inout) :: d
         integer(int64), intent(out)  :: value
+        type(string), allocatable    :: path(:)
         character(:), allocatable    :: name, raw
         character                    :: c
         integer                      :: at, next, node, kind, why, e
@@ -1253,15 +1476,15 @@ contains
                 d%i = d%i + 1
             end if
         else if( c == "{" ) then
-            if( .not. name_at(p, d%text, at, .true., d%base, d%at, name, next) ) then
+            if( .not. name_at(p, d%text, at, .true., d%base, d%at, name, path, next) ) then
                 d%i = next
                 d%faulty_f = .true.
                 return
             end if
             d%i  = next
-            node = lookup(p, name)
+            node = lookup(p, path)
             if( node == 0 ) then
-                call d_fault(p, d, at, "'{" // name // "}': no key '" // name // "' stands above, in this file")
+                call d_fault(p, d, at, "'{" // name // "}': no key '" // join(path, ".") // "' stands above, in this file")
             else if( p%document%node(node)%kind /= SCALAR_NODE .or. p%document%node(node)%value_kind /= VALUE_INT ) then
                 call d_fault(p, d, at, "'{" // name // "}' holds " // kind_text(p%document%node(node)) &
                                        // "; an expression computes with integers only")
@@ -1295,6 +1518,7 @@ contains
         type(Position), intent(in)  :: at
         integer                     :: item, line, column
         character                   :: c
+        character(:), allocatable   :: found
         k = new_node(p, LIST_NODE, at)
         do
             call skip_blank(p)
@@ -1318,6 +1542,13 @@ contains
                 item   = parse_value(p, .true.)
                 if( item > 0 ) then
                     p%document%node(k)%child = [p%document%node(k)%child, item]
+                    if( .not. at_end(p) ) then
+                        found = rest_of_line_free(p, "]")
+                        if( len(found) > 0 .and. found /= "}" ) then
+                            call separator_fault(p, "an item", found)
+                            call skip_space(p)
+                        end if
+                    end if
                 else if( p%i_line == line .and. p%i_col == column ) then
                     call skip(p, 1)           ! NOTHING CONSUMED: step over what was refused
                 end if
@@ -1368,16 +1599,19 @@ contains
     end function
 
     recursive subroutine parse_entry(p, object)
-        ! RETURN: nothing; one 'key = value' pair entered the object at
+        ! RETURN: nothing; one 'key: value' pair read into the object at
         !         position 'object', or a fault was recorded and the parse
         !         recovers at the next line.
         type(Parser), intent(inout) :: p
         integer, intent(in)         :: object
         type(Position)              :: key_position, at
-        character(:), allocatable   :: key
+        character(:), allocatable   :: key, written
         character                   :: c
-        integer                     :: node
+        integer                     :: key_col, j, stop_at
+        logical                     :: quoted_f
         key_position = here(p)
+        quoted_f     = peek(p, 0) == '"'
+        key_col      = p%i_col
         if( .not. parse_key(p, key) ) then
             call skip_line(p)
             return
@@ -1388,67 +1622,281 @@ contains
             call skip_line(p)
             return
         end if
-        call skip_space(p)
-        c = peek(p, 0)
-        if( c == "=" .or. c == ":" ) then
+        ! Blanks only: a comment between a key and its binder leaves the key
+        ! without one.
+        p%i_col = blank_end(p%text, p%i_col)
+        c  = peek(p, 0)
+        at = here(p)
+        if( c == ":" ) then
             call skip(p, 1)
+            j = blank_end(p%text, p%i_col)
+            if( value_missing_f(p%text, p%i_col) ) then
+                ! A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+                call add_fault(p, FAULT_SYNTAX, here(p), "a value is missing after ':'; nothing is written 'null'")
+                if( j < len(p%text) ) then
+                    if( index(",}]", p%text(j + 1:j + 1)) > 0 ) then
+                        p%i_col = j
+                        return
+                    end if
+                end if
+                call skip_line(p)
+                return
+            end if
             call skip_space(p)
+            call entry_path(p, object, key, key_position, quoted_f)
         else if( c == "{" ) then
-            continue                                     ! a brace binds without a sign
+            call entry_path(p, object, key, key_position, quoted_f)
         else if( c == "+" .and. peek(p, 1) == "=" ) then
-            at = here(p)
             call add_fault(p, FAULT_REFUSED, at, "'+=' does not exist here")
             call skip_line(p)
-            return
-        else
-            at = here(p)
-            call add_fault(p, FAULT_SYNTAX, at, "expected '=', ':' or '{' after key '" // key // "'")
+        else if( c == "=" ) then
+            ! ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+            call add_fault(p, FAULT_REFUSED, at, "'=' does not exist here: a key is bound with ':'")
             call skip_line(p)
+        else if( key_stop_f(c) .and. index(",}]#", c) == 0 ) then
+            written = p%text(key_col + 1:)
+            stop_at = scan(written, ":{=")
+            if( stop_at > 0 ) written = written(:stop_at - 1)
+            call add_fault(p, FAULT_SYNTAX, at, "'" // c // "' cannot stand in a bare key: a key with it carries " &
+                                               // 'quotes: "' // strip(written) // '"')
+            call skip_line(p)
+        else
+            call add_fault(p, FAULT_SYNTAX, at, "expected ':' or '{' after key '" // key // "'")
+            call skip_line(p)
+        end if
+    end subroutine
+
+    logical function value_missing_f(text, i)
+        ! RETURN: .true., nothing but blanks, a comment, or a ',', '}' or ']'
+        !         follows the 0-based 'i' of 'text': a binder stands without
+        !         its value; .false. else.
+        character(*), intent(in) :: text
+        integer, intent(in)      :: i
+        integer                  :: k
+        k = blank_end(text, i)
+        value_missing_f = .true.
+        if( k >= len(text) ) return
+        if( index(",}]", text(k + 1:k + 1)) > 0 .or. comment_at(text, k) ) return
+        value_missing_f = .false.
+    end function
+
+    recursive subroutine entry_path(p, object, key, key_position, quoted_f)
+        ! RETURN: nothing; the member the key states was read into the object
+        !         'object' -- A DOT IN A BARE KEY IS A PATH, as in HOCON
+        !         (intend/61 o-10); a key in quotes is one key, dots and all.
+        type(Parser), intent(inout)  :: p
+        integer, intent(in)          :: object
+        character(*), intent(in)     :: key
+        type(Position), intent(in)   :: key_position
+        logical, intent(in)          :: quoted_f
+        type(string), allocatable    :: path(:)
+        integer                      :: b, child, m, pushed
+        if( quoted_f .or. index(key, ".") == 0 ) then
+            allocate(path(1))
+            path(1)%s = key
+        else
+            path = split_dots(key)
+        end if
+        do m = 1, size(path)
+            if( len(path(m)%s) == 0 ) then
+                call add_fault(p, FAULT_SYNTAX, key_position, "'" // key // "' is no path: a name is missing beside a dot")
+                call skip_line(p)
+                return
+            end if
+        end do
+        b      = object
+        pushed = 0
+        do m = 1, size(path) - 1
+            child = member_object(p, b, path(m)%s, quoted_f, key, key_position)
+            if( child == 0 ) then
+                call skip_line(p)
+                exit
+            end if
+            p%scope = [p%scope, child]
+            pushed  = pushed + 1
+            b       = child
+        end do
+        if( m == size(path) ) call final_member(p, b, path(m)%s, key, key_position, quoted_f)
+        p%scope = p%scope(:size(p%scope) - pushed)
+    end subroutine
+
+    pure function split_dots(key) result(path)
+        ! RETURN: the names of 'key', cut at every dot.
+        character(*), intent(in)  :: key
+        type(string), allocatable :: path(:)
+        integer                   :: from, k
+        allocate(path(0))
+        from = 1
+        do k = 1, len(key)
+            if( key(k:k) /= "." ) cycle
+            call push(path, key(from:k - 1))
+            from = k + 1
+        end do
+        call push(path, key(from:))
+    end function
+
+    integer function private_of(p, object, at) result(k)
+        ! RETURN: the position of the 'private { }' block of the object
+        !         'object' -- made where none stands.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: object
+        type(Position), intent(in)  :: at
+        k = p%document%node(object)%private_keys
+        if( k /= 0 ) return
+        k = new_node(p, OBJECT_NODE, at)
+        p%document%node(object)%private_keys = k
+    end function
+
+    integer function member_object(p, object, name, quoted_f, key, key_position) result(k)
+        ! RETURN: the position of the object the member 'name' of 'object'
+        !         holds -- made, and empty, where none stands yet; 0, it
+        !         stands and holds no object: the path 'key' cannot describe
+        !         a member of it (fault recorded).
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: object
+        character(*), intent(in)    :: name, key
+        logical, intent(in)         :: quoted_f
+        type(Position), intent(in)  :: key_position
+        if( name == "private" .and. len(name) == 7 .and. .not. quoted_f ) then
+            k = private_of(p, object, key_position)
             return
+        end if
+        k = p%document%get(object, name)
+        if( k == 0 ) then
+            k = new_node(p, OBJECT_NODE, key_position)
+            p%document%node(k)%key          = name
+            p%document%node(k)%key_position = key_position
+            p%document%node(object)%child   = [p%document%node(object)%child, k]
+        else if( p%document%node(k)%kind /= OBJECT_NODE ) then
+            call add_fault(p, FAULT_SYNTAX, key_position, "'" // name // "' holds " // kind_text(p%document%node(k)) &
+                                                          // "; '" // key // "' cannot describe a member of it")
+            k = 0
+        end if
+    end function
+
+    recursive subroutine final_member(p, object, name, key, key_position, quoted_f)
+        ! RETURN: nothing; the member 'name' of 'object' was read: the private
+        !         block, further members of an object that stands, or the
+        !         value of a new key.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: object
+        character(*), intent(in)    :: name, key
+        type(Position), intent(in)  :: key_position
+        logical, intent(in)         :: quoted_f
+        integer                     :: node, standing, own
+        if( name == "private" .and. len(name) == 7 .and. .not. quoted_f ) then
+            ! THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+            ! expressions below, part of no result.
+            if( peek(p, 0) == "{" ) then
+                own = private_of(p, object, key_position)
+                call skip(p, 1)
+                call parse_body_into(p, "}", own)
+            else
+                node = parse_value(p, .false.)
+                call add_fault(p, FAULT_SYNTAX, key_position, "'private' holds the keys that templates and " &
+                               // "expressions name; it is written 'private { ... }'")
+            end if
+            return
+        end if
+        standing = p%document%get(object, name)
+        if( peek(p, 0) == "{" .and. standing /= 0 ) then
+            if( p%document%node(standing)%kind == OBJECT_NODE ) then
+                ! FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+                call skip(p, 1)
+                call parse_body_into(p, "}", standing)
+                return
+            end if
         end if
         ! The value parser recovers by itself; a second skip would eat a line.
         node = parse_value(p, .false.)
         if( node == 0 ) return
-        if( p%document%get(object, key) /= 0 ) then
+        if( standing /= 0 ) then
             call add_fault(p, FAULT_SYNTAX, key_position, "duplicate key '" // key &
                                                           // "'; the first stands, this one is refused")
             return
         end if
-        p%document%node(node)%key          = key
+        p%document%node(node)%key          = name
         p%document%node(node)%key_position = key_position
         p%document%node(object)%child      = [p%document%node(object)%child, node]
     end subroutine
 
     recursive integer function parse_body(p, terminator) result(k)
-        ! RETURN: the position of the object of the entries up to
+        ! RETURN: the position of a new object of the entries up to
         !         'terminator' -- '}', or NONE for the end of the text.
         type(Parser), intent(inout) :: p
         character, intent(in)       :: terminator
-        character                   :: c
         k = new_node(p, OBJECT_NODE, here(p))
-        p%scope = [p%scope, k]
+        call parse_body_into(p, terminator, k)
+    end function
+
+    recursive subroutine parse_body_into(p, terminator, into)
+        ! RETURN: nothing; the entries up to 'terminator' were read into the
+        !         object 'into' -- a new one, or one that stands: the body
+        !         then DESCRIBES FURTHER MEMBERS of it (intend/61 o-10, ruled
+        !         2026-12-19).
+        type(Parser), intent(inout) :: p
+        character, intent(in)       :: terminator
+        integer, intent(in)         :: into
+        character                   :: c
+        character(:), allocatable   :: found
+        integer                     :: line_before
+        p%scope = [p%scope, into]
         do
             call skip_blank(p)
             if( at_end(p) ) then
                 if( terminator /= NONE ) &
                     call add_fault(p, FAULT_SYNTAX, here(p), "unterminated object: '" // terminator // "' missing")
-                p%scope = p%scope(:size(p%scope) - 1)
-                return
+                exit
             end if
             c = peek(p, 0)
             if( terminator /= NONE .and. c == terminator ) then
                 call skip(p, 1)
-                p%scope = p%scope(:size(p%scope) - 1)
-                return
+                exit
             end if
             if( c == "}" ) then
                 call add_fault(p, FAULT_SYNTAX, here(p), "unmatched '}'")
                 call skip(p, 1)
             else
-                call parse_entry(p, k)
+                line_before = p%i_line
+                call parse_entry(p, into)
+                if( (p%i_col == 0 .and. p%i_line > line_before) .or. at_end(p) ) cycle
+                found = rest_of_line_free(p, terminator)
+                if( len(found) > 0 ) then
+                    call separator_fault(p, "a value", found)
+                    call skip_line(p)
+                end if
             end if
         end do
+        p%scope = p%scope(:size(p%scope) - 1)
+    end subroutine
+
+    function rest_of_line_free(p, closer) result(found)
+        ! RETURN: '', what follows a value on its line is a ',', the line's
+        !         end, a comment, or 'closer'; else the character standing
+        !         there. A BLANK NEVER SEPARATES (intend/61 o-10, ruled
+        !         2026-12-19).
+        type(Parser), intent(in)  :: p
+        character, intent(in)     :: closer
+        character(:), allocatable :: found
+        integer                   :: k
+        found = ""
+        k = blank_end(p%text, p%i_col)
+        if( k >= len(p%text) ) return
+        if( index("#,", p%text(k + 1:k + 1)) > 0 .or. comment_at(p%text, k) ) return
+        if( p%text(k + 1:k + 1) == closer ) return
+        found = p%text(k + 1:k + 1)
     end function
+
+    subroutine separator_fault(p, what, found)
+        ! RETURN: nothing; "after <what> stands ',' or the line's end, not
+        !         ..." recorded where the stray text begins.
+        type(Parser), intent(inout) :: p
+        character(*), intent(in)    :: what, found
+        type(Position)              :: at
+        at        = here(p)
+        at%column = at%column + blank_end(p%text, p%i_col) - p%i_col
+        call add_fault(p, FAULT_SYNTAX, at, "after " // what // " stands ',' or the line's end, not " // what_it_is(found))
+    end subroutine
 
     subroutine parse(line_list, file, document, fault_list, hung)
         ! RETURN: nothing; 'document' holds the tree -- 'document%root' the

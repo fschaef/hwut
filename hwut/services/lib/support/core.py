@@ -301,7 +301,7 @@ def _demo_features_written(language, target):
     conf  = os.path.join(target, "TEST", "hwut.conf")
     block = ("    #  The feature names of the copied demonstration (spec/46 "
              "4.2): its\n    #  headers link '$p.<member>'.\n"
-             "    features {\n        names = { p = \"%s\" }\n    }\n"
+             "    features {\n        names { p: \"%s\" }\n    }\n"
              % demo_id)
     text  = ""
     if os.path.isfile(conf):
@@ -361,7 +361,7 @@ def written(demonstration, target, replacement=None):
 #  'local' platform announces it, 'HWUT_ROOT/tools.rst' probes it -- where
 #  libvterm is absent the screen page is skipped, not red.
 LIBVTERM_PLATFORM_LINE = \
-    '    platform = [ { name = "local", tools = ["libvterm"] } ]\n'
+    '    platform: [ { name: "local", tools: ["libvterm"] } ]\n'
 LIBVTERM_TOOLS_TEXT = """\
 [[libvterm]]
     libvterm -- the terminal 'hwut_vterm' reads a program's screen
@@ -379,7 +379,7 @@ OTHER_TOOL_TEXT = """
     declared.
 """
 
-_REQUIRES_RE = re.compile(r"\brequires\s*=\s*\[([^\]]*)\]")
+_REQUIRES_RE = re.compile(r"\brequires\s*[=:]\s*\[([^\]]*)\]")
 
 
 def _libvterm_required(test_dir):

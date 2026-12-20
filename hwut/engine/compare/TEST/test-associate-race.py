@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Async Racing: associate Stream Flow"
-#     features   = ["engine.compare.streamed_association"]
-#     choices    = ["jittery", "nominal-slow", "subject-slow"]
+#     title:      "Async Racing: associate Stream Flow"
+#     features:   ["engine.compare.streamed_association"]
+#     choices:    ["jittery", "nominal-slow", "subject-slow"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

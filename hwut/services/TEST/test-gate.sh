@@ -2,17 +2,17 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "hwut.gate: may the revision be released?"
+#     title:    "hwut.gate: may the revision be released?"
 #     choices {
-#         go        { features = ["services.gate.answer"] }
-#         fail      { features = ["services.gate.answer"] }
-#         untested  { features = ["services.gate.answer"] }
-#         named     { features = ["services.gate.answer"] }
-#         changed   { features = ["services.gate.records"] }
-#         register  { features = ["services.gate.records"] }
-#         changes   { features = ["services.gate.changes"] }
-#         json      { features = ["services.gate.json"] }
-#         refused   { features = ["services.gate.answer"] }
+#         go        { features: ["services.gate.answer"] }
+#         fail      { features: ["services.gate.answer"] }
+#         untested  { features: ["services.gate.answer"] }
+#         named     { features: ["services.gate.answer"] }
+#         changed   { features: ["services.gate.records"] }
+#         register  { features: ["services.gate.records"] }
+#         changes   { features: ["services.gate.changes"] }
+#         json      { features: ["services.gate.json"] }
+#         refused   { features: ["services.gate.answer"] }
 #     }
 # }
 #
@@ -62,7 +62,7 @@ conf() {                # <revision> [<changes>] -- the root
         echo "        local_changes_detect: \"$2\""
         echo '        local_changes_hint:   "commit it"'
         echo '    }'
-        echo '    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }'
+        echo '    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }'
         echo '}'
     } > HWUT_ROOT/setup.conf
 }
@@ -71,7 +71,7 @@ tree() {                # a TEST directory, two cases, accepted, run
     mkdir -p TEST
     cat > TEST/test-a.sh <<'EOF'
 #! /bin/bash
-# @hwut { title = "a" choices = ["x", "y"] }
+# @hwut { title: "a", choices: ["x", "y"] }
 echo "case $1"
 echo "<hwut-end>"
 EOF

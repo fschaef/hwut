@@ -1,0 +1,526 @@
+==============================================================================
+HWUCON -- THE LANGUAGE
+==============================================================================
+
+HWUCON is a language for stating configuration: keys, values, objects and
+lists, in a text a person writes and reads. It began as a subset of HOCON
+and is no subset any more.
+
+'grammar.txt' says what a text may LOOK like. This file says what it MEANS:
+one rule per statement, numbered H-n, each naming the test that shows it.
+
+THESE TWO FILES ARE THE BASIS OF EVERY PARSER of the language (ruled
+2026-12-19). A parser is right where it agrees with them, and it shows
+that by printing, for every choice named below, the same GOOD file as the
+reference. The parsers themselves stand elsewhere for now:
+
+    hwut/auxiliary/hwut_hocon.py            the reference, in Python
+    hwut/support/test_writing/<language>/   the sixteen others, each with
+                                            'TEST/test-hwut_hocon.*'
+    hwut/support/test_writing/python/TEST/GOOD/test-hwut_hocon.py--*.txt
+                                            the GOOD files
+
+The module is still called 'hwut_hocon'; its rename to 'hwucon' is ruled
+and postponed (adm/WORK/intend/61). The rulings behind the rules:
+'hwut/support/test_writing/RATIONALE.txt' T-3 .. T-6.
+
+    shown by: <choice>      a choice of 'test-hwut_hocon.*'; its GOOD file
+                            is the proof, and every implementation prints
+                            the same file, byte for byte
+    shown by: NONE          measured on the reference parser on the date
+                            given; no test holds it yet (section 14)
+
+State: 2026-12-19, reference parser 'hwut/auxiliary/hwut_hocon.py' at tree
+1b9f08759ee3. Seventeen implementations: Python, C, C++,
+SystemVerilog, VHDL, Perl, node, Java, Rust, Go, bash, PowerShell, Erlang,
+Guile, Haskell, Prolog, Fortran -- every one holds the rules below and
+prints the reference's GOOD file for each of the 21 choices.
+
+
+1  THE LAW: COOKED, NOT COOKING
+______________________________________________________________________________
+
+    +----------------------------------------------------------------------+
+    |  A HWUCON text is COOKED. It states what holds. It does nothing.     |
+    |                                                                      |
+    |  There is     a key bound to a value, and a value that STANDS IN A   |
+    |               RELATION to keys stated above: a template, an          |
+    |               expression.                                            |
+    |  There is no  include, no append ('+='), no operation on values,     |
+    |               no reference to a file, to the environment, to a       |
+    |               command.                                               |
+    |                                                                      |
+    |  A RELATION IS NO OPERATION. '!"{vga_base} + 0x10"' does nothing     |
+    |  to anything: like a template it pulls states together to describe   |
+    |  another state. It is a mathematical relationship -- true before     |
+    |  the text is read, true after, the same whoever reads it. An         |
+    |  operation acts: it changes, appends, fetches. The language has      |
+    |  relations and no operations.                                        |
+    |                                                                      |
+    |  READING ONLY READS. Whatever happens next -- a file named in the    |
+    |  text is opened, an environment variable is looked up, a command     |
+    |  is run -- is an ACT OF WHOEVER RECEIVES THE VALUES, started by      |
+    |  him, in his code, under his control.                                |
+    +----------------------------------------------------------------------+
+
+Ruled by Frank-Rene Schaefer, 2026-12-17 .. 2026-12-19. Every rule below
+follows from this box; a proposal that contradicts it is refused by it.
+
+What follows from it, for whoever uses the language:
+
+    - A text from an unknown hand can be READ without risk. Acting on it
+      is another matter, and it is the receiver's.
+    - A value is the same on every machine, on every day, whoever reads it.
+    - Nobody has to ask where a value came from: it stands in the text.
+    - A file name in a text is a string. So is '${HOME}'. So is a command.
+
+The library MAY offer the receiver a 'parameter pipe': a function he calls
+on a value he has received, with what he chooses to hand in -- for
+instance 'get_with_env_replacements(env, "parameter-name")'. That is an
+action he starts. It is no part of reading, and reading never calls it.
+(Ruled 2026-12-19; not built. In hwut the receiver does this today: the
+'$( )' and '${NAME}' of 'setup.conf' are run and filled by hwut's command
+layer, after the tree is read.)
+
+H-1  COOKED, NOT COOKING. A text states values; it does not compute them.
+     What needs explaining is explained in a comment:
+
+         timeout_sec: 18000             # 5 hours = 5 * 60 * 60 seconds
+
+H-2  READING IS A PURE FUNCTION. A text goes in; a tree and a list of
+     faults come out. Reading opens no file, reads no environment, runs no
+     command, and never raises. A text from an unknown hand can be read
+     without risk.
+     shown by: fuzz (no hang, no exception)
+
+H-3  EVERY VALUE COMES FROM THE TEXT ITSELF. Nothing is inherited, nothing
+     is included, nothing arrives from outside. A file's name may stand in
+     a text as a value like any other; opening it is the act of whoever
+     reads the tree, never of the reader of the text.
+     shown by: refused
+
+H-4  ONE RESULT IN EVERY LANGUAGE. The seventeen implementations give the
+     same tree and the same faults, message and position included.
+     shown by: every choice (each port's GOOD is a link to Python's)
+
+H-5  TWO FORMS TAKE VALUES FROM KEYS STATED ABOVE: the template (section
+     6) fills in strings, the expression (section 8) combines integers.
+     They exist because they show a STRUCTURE a reader would otherwise
+     have to guess: a hundred paths share one root; two addresses are
+     offsets of one base. They are not there to explain a number (H-1).
+
+
+2  THE TREE
+______________________________________________________________________________
+
+H-6  A text reads into one OBJECT, the document. An object holds ENTRIES
+     in the order written; an entry is a key and a value. A value is an
+     object, a list, or a scalar: a string, an integer, a float, a
+     boolean, or NOTHING.
+     shown by: scalars, structure
+
+H-7  EVERY KEY AND EVERY VALUE CARRIES ITS POSITION: the line and column
+     an editor shows, 1-based. Where the text stands inside another file
+     (a comment block), the caller hands over lines that carry their
+     offsets, and every position is that file's.
+     shown by: positions
+
+H-8  A MEMBER STANDS ONCE. Stated twice, the second is a fault and the
+     first stands; nothing is overwritten. A later line may DESCRIBE
+     FURTHER MEMBERS of an object that stands -- by a path or by a second
+     '{ }':
+
+         caps.timeout_sec: 30
+         caps { log: "/var" }           caps holds both
+         caps.log: "/tmp"               a fault: 'log' stands already
+
+     An object and a plain value under one key is a fault.
+     shown by: paths, faults
+
+H-9  A DOT IN A BARE KEY IS A PATH, as in HOCON: 'a.b.c: 1' states the
+     member 'c' of 'b' of 'a'. A key in quotes is one key, dots and all:
+     a FILE NAME AS A KEY CARRIES QUOTES ('"test-gen.c" { ... }').
+     'c..d', '.e', 'f.' are faults.
+     shown by: paths
+
+
+3  SEPARATING
+______________________________________________________________________________
+
+H-10 ',' AND THE LINE'S END SEPARATE; A BLANK NEVER DOES. Two entries,
+     two list items, stand apart by one of them:
+
+         choices: ["one", "two"]         choices: ["one" "two"]   a fault
+         a: 1, b: 2                      a: 1  b: 2               a fault
+     shown by: binding, oneline, structure
+
+H-11 ONLY ':' BINDS. A key is bound once to what holds; nothing is
+     assigned, so '=' does not exist. A brace directly after a key binds
+     without a sign:
+
+         caps { timeout_sec: 30 }       caps: { timeout_sec: 30 }
+     shown by: binding
+
+H-12 KEY, ':' AND THE BEGINNING OF THE VALUE STAND ON ONE LINE. A ':'
+     with no value behind it is a fault: nothing is written 'null'.
+     shown by: binding
+
+H-13 A COMMENT runs from '#' or '//' to the line's end. It may follow a
+     value. Inside a string neither marker means anything.
+     shown by: comments, quoting
+
+
+4  STRINGS
+______________________________________________________________________________
+
+H-14 A STRING CARRIES DOUBLE QUOTES. There is no unquoted string: a bare
+     word that is no boolean, no number and not 'null' is a fault, and the
+     fault shows the remedy:
+
+         a: make        FAULT: a string is written in double quotes: "make"
+
+     What the quotes keep: '#' is content, ':' is content, blanks are
+     content.
+     shown by: quoting
+
+H-15 THE ESCAPES are
+
+         \n   line end        \t   TAB        \"   a quote        \\   a backslash
+
+     and there is no other. A backslash before anything else is a fault,
+     at the backslash, and the string is refused:
+
+         a: "C:\data"  FAULT: '\d' is no escape; a backslash is written '\\'
+
+     A regular expression in a string doubles its backslashes.
+     shown by: escapes
+
+H-16 A TEXT OF SEVERAL LINES stands between three double quotes. It is
+     taken AS WRITTEN -- no escape exists in it, a quote and a comment
+     marker are content -- and then laid out: the indentation common to
+     its lines is removed, blank lines at its beginning and end are
+     dropped. One that never closes is a fault.
+     shown by: triple
+
+
+5  BOOLEANS AND NOTHING
+______________________________________________________________________________
+
+H-17 NOTHING IS SPELT 'null', and in no other way. 'nil', 'none',
+     'nihil' are faults that name the remedy; so is a ':' with no value
+     (H-12). What nothing MEANS is the affair of whoever reads the tree.
+     shown by: scalars, binding
+
+H-18 A BOOLEAN IS 'true' OR 'false'. 'yes' and 'no' are faults that name
+     the remedy -- the Norway problem ('NO') does not arise.
+     shown by: scalars, binding
+
+H-19 THESE WORDS ARE LOWER CASE. 'True', 'NULL' are bare words and
+     faults (H-14).
+     shown by: NONE (measured 2026-12-19)
+
+H-20 A BARE KEY IS HOCON'S UNQUOTED TEXT: a hyphen may stand in it, a
+     blank INSIDE it belongs to it ('a b c: 1' is the key "a b c"); none of
+     $ " { } [ ] : = , + # ` ^ ? ! @ * & \ and no '//' -- a key with one of
+     them carries quotes ('"c++": 1'), and the fault says so. A key is not
+     empty, and a text of several lines is no key.
+     shown by: binding, paths
+
+
+6  TEMPLATES
+______________________________________________________________________________
+
+H-21 A STRING AFTER '$' FILLS IN the strings of keys:
+
+         root_dir: "/opt/rig"
+         log_dir:  $"{root_dir}/log"        reads "/opt/rig/log"
+     shown by: template
+
+H-22 BETWEEN THE BRACES STANDS A KEY, WRITTEN AS THE KEY IS WRITTEN, AND
+     NOTHING ELSE: '{name}', '{a.b}' by path, '{"a key"}' in quotes. THE
+     SCAN KNOWS THE BRACES: a '"' inside them opens the key and ends
+     neither the template nor the expression. An expression, a format, a
+     blank beside the name, an empty '{}' is a fault. '{{' and '}}' are one
+     brace each; a lone '}' and a '{' that never closes are faults.
+     shown by: template, named
+
+H-23 WHERE A NAME IS LOOKED UP: among the keys stated ABOVE the place, in
+     the same text, from the innermost object outwards. A key stated below
+     does not exist yet. So a text reads from top to bottom and no cycle
+     can arise.
+     shown by: template
+
+H-24 THE KEY MUST HOLD A STRING. An integer, a float, a boolean, nothing,
+     an object, a list: a fault that names what it holds.
+
+         n:   3
+         bad: $"{n} files"   FAULT: '{n}' holds an integer; a template
+                                     fills in strings only
+     shown by: template
+
+H-25 '$' BEFORE A TEXT OF SEVERAL LINES is the same. The text is laid out
+     FIRST (H-16), then filled: a filled-in value is never re-indented.
+     shown by: template
+
+H-26 A PLAIN STRING STAYS AS WRITTEN. '{3}' and '$' in '"..."' mean
+     nothing to the language.
+     shown by: template, quoting
+
+
+7  NUMBERS
+______________________________________________________________________________
+
+H-27 THE FORMS:
+
+         decimal      42     -0.12     +7e212     6.02e23     .5
+         hexadecimal  0xDEAD_BEEF      0XFF
+         binary       0b0111_11_01
+         octal        0o3124
+         roman        0rIV   0rMCMLXXXIV   -0rX
+
+     With '.' or an exponent a decimal is a FLOAT (a double); every other
+     form is an INTEGER.
+     shown by: numbers
+
+H-28 '_' IS A VISUAL HELPER between two digits; it enters no value. It
+     does not begin or end the digits, and two in a row are refused.
+     shown by: numbers
+
+H-29 A SIGN MAY STAND APART from its digits, in any form: '- 0.12' is
+     -0.12. Two signs make no number.
+     shown by: numbers
+
+H-30 THE ROMAN FORM IS THE STRICT ONE, 1 to 3999, capital letters:
+     'IIII' and 'VX' are refused.
+     shown by: numbers (strictness); NONE for the upper end
+     (measured 2026-12-19: '0rMMMM' is refused)
+
+H-31 WHAT SPELLS NO NUMBER IS A BARE WORD, and a fault (H-14): '1.2.3',
+     '0x', '0b012'.
+     shown by: numbers
+
+H-32 EVERY INTEGER IS 64-BIT SIGNED. A decimal is a VALUE: outside
+     -9223372036854775808 .. 9223372036854775807 it is a fault.
+     shown by: range
+
+H-33 HEXADECIMAL, BINARY AND OCTAL SPELL A 64-BIT PATTERN, read in two's
+     complement: 0xFFFF_FFFF_FFFF_FFFF is -1, 0x8000_0000_0000_0000 is
+     -9223372036854775808. More than 64 bits is a fault. A sign applies to
+     the pattern's value: '- 0xFFFF_FFFF_FFFF_FFFF' is 1.
+     shown by: range
+
+H-34 THE UNSIGNED READING of an integer is offered by every
+     implementation as a function of its own, defined for every integer:
+     -1 reads 18446744073709551615. It hands back the language's unsigned
+     type where it has one, else the decimal text (Fortran, bash).
+     shown by: range
+
+H-35 A FLOAT BEYOND A DOUBLE IS A FAULT, never Infinity.
+     shown by: range
+
+H-36 THERE IS NO ARITHMETIC ON BARE VALUES. '5 - 1' is the number five
+     and then a '-' where a key should stand:
+
+         a: 5 - 1      FAULT: expected a key, found the operator '-'
+
+     A run of operator signs, or a delimiter, where a key is expected is
+     named as what it is, never as a key.
+     shown by: operators
+
+
+8  EXPRESSIONS
+______________________________________________________________________________
+
+H-37 A STRING AFTER '!' COMPUTES AN INTEGER:
+
+         vga_base:  0x4000_0000
+         adr_hsync: !"{vga_base} + 0x10"
+         adr_vsync: !"{vga_base} + 0x14"
+
+     '+', '-', '*' and parentheses, over integers of any form of section 7
+     and '{name}' of a key stated above (H-23) that holds an INTEGER. It
+     need not name a key.
+     shown by: derived
+
+H-38 NO DIVISION, NO FLOAT. '/' is a fault that says so; a float literal
+     or a key that holds one is a fault.
+     shown by: derived
+
+H-39 EVERY STEP STAYS INSIDE THE 64-BIT SIGNED INTEGERS. A step that
+     leaves them is a fault; nothing wraps, nothing saturates.
+     shown by: derived
+
+
+9  REFUSED BY NAME
+______________________________________________________________________________
+
+Each is refused with a message of its own, which says what does not exist
+rather than what was unexpected.
+
+H-40 'include' does not exist (H-3).
+     shown by: refused
+
+H-41 '${...}' does not exist. It is not the template: a template stands in
+     quotes after '$' and sees keys stated above only (H-21, H-23).
+     shown by: refused
+
+H-42 '+=' does not exist: nothing accumulates.
+     shown by: refused
+
+
+10 PRIVATE KEYS
+______________________________________________________________________________
+
+H-43 'private { ... }' HOLDS KEYS THAT ONLY TEMPLATES AND EXPRESSIONS
+     NAME:
+
+         private {
+             root_dir: "/opt/rig"
+             vga_base: 0x4000_0000
+         }
+         log_dir:   $"{root_dir}/log"
+         adr_hsync: !"{vga_base} + 0x10"
+
+     They are seen from the object that states the block and from every
+     object inside it, below the block (H-23).
+     shown by: own-keys
+
+H-44 THEY ARE NO ENTRIES. The block is no part of the tree: whoever reads
+     the tree never meets it. A reader that refuses unknown keys needs to
+     know none of them.
+     shown by: own-keys
+
+H-45 AN ENTRY OF THE OBJECT STANDS BEFORE A PRIVATE KEY of the same name.
+     shown by: own-keys
+
+H-46 'private' IS THE LANGUAGE'S WORD AT EVERY DEPTH. 'private: 5',
+     without braces, is a fault; a second block, or 'private.x: ...',
+     describes further private keys (H-8). No key can be called 'private'
+     unless it is quoted.
+     shown by: own-keys, paths
+
+
+11 FAULTS
+______________________________________________________________________________
+
+H-47 FAULTS ARE VALUES. The reader collects them, recovers at the next
+     line, and finishes: a text with four mistakes reports four.
+     shown by: faults, unclosed
+
+H-48 A FAULT IS: its kind, the file's name, its position (H-7), its
+     message. The kinds are SYNTAX (the text does not parse) and REFUSED
+     (a form that does not exist here, section 9).
+     shown by: faults, refused
+
+H-49 A VALUE WITH A FAULT IN IT IS NO VALUE: its entry is absent from the
+     tree. Nothing is guessed in its place.
+     shown by: escapes, range, template, derived
+
+H-50 NO TEXT MAKES THE READER HANG OR RAISE.
+     shown by: fuzz (3000 edited texts), unclosed
+
+
+12 USING IT, AND ENFORCING STRUCTURE
+______________________________________________________________________________
+
+USING IT. One call reads a text; the caller then walks the tree. In the
+reference (Python); every other implementation offers the same under its
+own names:
+
+    from hwut.auxiliary.hwut_hocon import parse, SourceLine, as_unsigned64
+
+    line_list:            [SourceLine(text, line, 0)
+                            for line, text in enumerate(lines, start=1)]
+    document, fault_list: parse(line_list, "rig.conf")
+
+    for fault in fault_list: print(fault)        # 'rig.conf:3:10: SYNTAX: ...'
+    entry: document.get("adr_hsync")            # None, the key is absent
+    entry.node.value                             # the value
+    entry.key_position, entry.node.position      # where it stands (H-7)
+    entry.node.form                              # '!"{vga_base} + 0x10"',
+                                                 # None for a plain value
+    as_unsigned64(entry.node.value)              # the unsigned reading (H-34)
+
+    ObjectNode   position, entry_list            get(key) -> Entry | None
+    Entry        key, key_position, node
+    ScalarNode   value, position, form           str | int | float | bool | None
+    ListNode     item_list, position
+
+H-51 THE CALLER DECIDES WHAT A FAULT MEANS FOR HIM. The reader hands back
+     the tree it could read AND the faults (H-47); it refuses nothing by
+     itself. A caller that needs a clean text checks that the list is
+     empty.
+     shown by: faults
+
+ENFORCING STRUCTURE. The language knows no key and no type of a key: every
+text that follows the grammar reads. Which keys may stand where, of which
+kind, is the RECEIVER'S law, and he enforces it on the tree:
+
+    - walk the tree; for each entry, look its key up in his own table of
+      what may stand in this object;
+    - an unknown key, a value of the wrong kind, a missing key: a fault of
+      HIS, at the position the tree carries (H-7), so that his message
+      points into the text as the reader's do;
+    - keys of a 'private' block never reach him (H-44).
+
+hwut does exactly this for its own files ('engine/orchestrator/
+exploration/validator.py': "VOCABULARY: unknown key 'root_dir'").
+
+H-52 NOTHING GENERIC FOR THIS EXISTS YET: no schema text, no checker in
+     the library. Whether structure is stated in a HWUCON text of its own
+     (a schema), and what that text may say, is OPEN (section 14, o-5).
+     shown by: NONE
+
+
+13 BUILT 2026-12-19: WHAT CHANGED, AND THE CONVERTER
+______________________________________________________________________________
+
+Ruled by Frank-Rene on 2026-12-19 and built (intend/61 o-10):
+
+    only ':' binds; '=' is refused                         H-11
+    only ',' and the line's end separate                   H-10
+    'null' alone; 'true' / 'false' alone                   H-17, H-18
+    a ':' with no value is a fault                         H-12
+    a bare key is HOCON's unquoted text                    H-20
+    a dot in a bare key is a path; members are described,
+    never overwritten                                      H-8, H-9
+    a name in braces is written as its key is written      H-22
+    'a: 1//c' is 1 and a comment                           H-13
+
+A TEXT WRITTEN BEFORE is rewritten by
+
+    python3 hwut/hwucon/convert.py [--check] <file or directory> ...
+
+It rewrites '=' to ':', parts entries and items by ',', writes 'null',
+'true' and 'false', and puts a bare key with a dot or a forbidden
+character into quotes. It writes a file only where the rewrite reads back
+to the SAME TREE and to no new fault; else it leaves the file alone and
+names it. Measured on hwut's own tree: 580 files rewritten, one left alone
+(no HWUCON); the texts that hwut's modules write and the examples in its
+documents were brought along by the same rules. Comments and layout stay; values aligned under each other
+stay aligned.
+
+
+14 OPEN -- found while writing this, not ruled
+______________________________________________________________________________
+
+Rules above marked NONE need a test input each: H-19 and the upper end of
+H-30.
+
+o-1 .. o-3  RULED 2026-12-19 and built: a comment marker ends a key as it
+     ends a value (H-13, H-20); a name is written as its key is written
+     (H-22); a key in three quotes and an empty key are faults (H-20).
+
+o-4  MERGING TWO TEXTS is no part of the language (H-3, H-8). Whoever
+     reads two files merges two trees himself. No answer yet. A first
+     thought of Frank-Rene's, 2026-12-19: "a symbol table might be shared
+     by AST walkers" -- the texts stay apart, and those who walk them
+     share what names mean.
+
+o-5  NOT HERE YET, for a life outside hwut: a conformance suite that runs
+     without hwut (texts in, the expected tree and faults out); packages
+     per language; editor colouring; a schema (H-52).
+
+o-6  RULED 2026-12-19: a brace after a key binds with or without ':'
+     (HOCON does both); '!"..."' stands -- A RELATION IS NO OPERATION
+     (section 1); the tree moved in one cut, by the converter.

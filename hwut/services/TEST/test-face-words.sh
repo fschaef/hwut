@@ -2,21 +2,21 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title   = "A word typed at a face: what the ruling says, every face does."
+#     title:   "A word typed at a face: what the ruling says, every face does."
 #     choices {
-#         book             { features = ["services.run.book_as_left"] }
-#         boundary         { features = ["services.tree_boundary_refused", "services.sanitize.root"] }
-#         coverage_serial  { features = ["services.cov.run_serial"] }
-#         glob_silenced    { features = ["services.wish.label_silence"] }
-#         label_unknown    { features = ["services.wish.label_unknown_refused"] }
-#         language_unknown { features = ["services.wish.language_unknown_refused"] }
-#         propose          { features = ["services.accept.propose", "services.accept.apply"] }
-#         pype_call        { features = ["services.run.pype_own_python"] }
-#         query_here       { features = ["services.labels.query_here"] }
-#         shape            { features = ["services.report.difference_shape"] }
-#         strategy         { features = ["services.run.strategy"] }
-#         tiers            { features = ["services.run.display_tiers"] }
-#         yes_gone         { features = ["services.face.retired_word_named"] }
+#         book             { features: ["services.run.book_as_left"] }
+#         boundary         { features: ["services.tree_boundary_refused", "services.sanitize.root"] }
+#         coverage_serial  { features: ["services.cov.run_serial"] }
+#         glob_silenced    { features: ["services.wish.label_silence"] }
+#         label_unknown    { features: ["services.wish.label_unknown_refused"] }
+#         language_unknown { features: ["services.wish.language_unknown_refused"] }
+#         propose          { features: ["services.accept.propose", "services.accept.apply"] }
+#         pype_call        { features: ["services.run.pype_own_python"] }
+#         query_here       { features: ["services.labels.query_here"] }
+#         shape            { features: ["services.report.difference_shape"] }
+#         strategy         { features: ["services.run.strategy"] }
+#         tiers            { features: ["services.run.display_tiers"] }
+#         yes_gone         { features: ["services.face.retired_word_named"] }
 #     }
 # }
 #
@@ -147,7 +147,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/TEST"
 cd "$WORK/TEST"
 mkdir -p ../HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 
 page() {                # <file> <header lines> <body line>
@@ -166,8 +166,8 @@ answered() {            # <launcher name> <argument>...
 }
 
 labelled() {            # two tests accepted; 'test-m.sh' labelled 'meta'
-    page test-a.sh '#     title   = "a"\n#     choices = ["one", "two"]\n' 'echo "a $1"'
-    page test-m.sh '#     title   = "m"\n' 'echo "m"'
+    page test-a.sh '#     title:   "a"\n#     choices: ["one", "two"]\n' 'echo "a $1"'
+    page test-m.sh '#     title:   "m"\n' 'echo "m"'
     face hwut.labels.add meta --glob "test-m.sh" > /dev/null
     face hwut.play --all < /dev/null --plain > /dev/null 2>&1; face hwut.accept --whole --label all < /dev/null > /dev/null 2>&1
     face hwut.run --label all --silent < /dev/null > /dev/null 2>&1
@@ -179,8 +179,8 @@ WISH_FACES="hwut.run hwut.accept hwut.plan hwut.report hwut.report.list
 
 case "$1" in
     book)
-        page 'a:b.sh' '#     title   = "colon"\n#     choices = ["one", "two"]\n' 'echo "c $1"'
-        page t.sh '#     title = "t"\n' 'echo "t"'
+        page 'a:b.sh' '#     title:   "colon"\n#     choices: ["one", "two"]\n' 'echo "c $1"'
+        page t.sh '#     title: "t"\n' 'echo "t"'
         face hwut.play --all < /dev/null --plain > /dev/null 2>&1; face hwut.accept --whole < /dev/null > /dev/null 2>&1
         echo "== the book"
         cat BOOK/book.csv
@@ -202,16 +202,16 @@ case "$1" in
         ls GOOD | grep "csv"
         sed -n '/^test;/,$p' BOOK/book.csv
         echo "== an acceptance refused takes no id"
-        printf '#! /bin/bash\n# @hwut {\n#     title = "no token"\n# }\necho x\n' > u.sh
+        printf '#! /bin/bash\n# @hwut {\n#     title: "no token"\n# }\necho x\n' > u.sh
         chmod +x u.sh
         face hwut.play --all u.sh < /dev/null --plain > /dev/null 2>&1; face hwut.accept u.sh --whole < /dev/null 2>&1 | grep -c "REFUSED" \
             | sed 's/^/    refused: /'
-        page v.sh '#     title = "v"\n' 'echo "v"'
+        page v.sh '#     title: "v"\n' 'echo "v"'
         face hwut.play --all v.sh < /dev/null --plain > /dev/null 2>&1; face hwut.accept v.sh --whole < /dev/null > /dev/null 2>&1
         grep "^[tuv]\.sh" BOOK/book.csv ;;
     tiers)
-        page test-a.sh '#     title   = "a"\n#     choices = ["one", "two"]\n' 'echo "a $1"'
-        page test-b.sh '#     title = "b"\n' 'echo "b"'
+        page test-a.sh '#     title:   "a"\n#     choices: ["one", "two"]\n' 'echo "a $1"'
+        page test-b.sh '#     title: "b"\n' 'echo "b"'
         face hwut.play --all < /dev/null --plain > /dev/null 2>&1; face hwut.accept --whole < /dev/null > /dev/null 2>&1
         printf 'DIFFERENT\n<hwut-end>\n' > GOOD/test-b.sh.txt
         R="--jobs=1 --deterministic --no-colour"
@@ -229,7 +229,7 @@ case "$1" in
         diff ../bare.txt ../plain.txt > /dev/null && echo "bare is '--plain'"
         face hwut.run $R --plain --quiet < /dev/null 2>&1 | grep "REFUSED"
         echo "== a fault under '--silent'"
-        printf 'hwut {\n    oops = 1\n}\n' > hwut.conf
+        printf 'hwut {\n    oops: 1\n}\n' > hwut.conf
         face hwut.run $R --silent < /dev/null > ../out.txt 2> ../err.txt
         echo "stdout $(grep -c . ../out.txt) line(s); stderr: $(cut -c1-60 ../err.txt)" ;;
     strategy)
@@ -239,7 +239,7 @@ case "$1" in
             mkdir -p $name/TEST
             case $name in quick) nap=0.05 ;; slow) nap=0.9 ;; mid) nap=0.4 ;; esac
             ( cd $name/TEST
-              page test-$name.sh "#     title = \"$name\"\n" "sleep $nap; echo $name" )
+              page test-$name.sh "#     title: \"$name\"\n" "sleep $nap; echo $name" )
         done
         for name in quick slow mid; do      # each directory records (E-165)
             ( cd $name/TEST && face hwut.play --all --plain < /dev/null > /dev/null 2>&1 )
@@ -264,13 +264,13 @@ case "$1" in
         done ;;
     coverage_serial)
         mkdir -p ../HWUT_ROOT
-        printf 'hwut {\n    language-setup { python { extensions = [".py"] interpreter = "python3" coverage = "coverage" } }\n}\n' \
+        printf 'hwut {\n    language-setup { python { extensions: [".py"], interpreter: "python3", coverage: "coverage" } }\n}\n' \
                | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
         printf 'def f(x):\n    if x > 0:\n        return "pos"\n    return "neg"\n' > unit.py
         cat > test-a.py <<'PAGE'
 # @hwut {
-#     title   = "a"
-#     choices = ["neg", "pos", "third"]
+#     title:   "a"
+#     choices: ["neg", "pos", "third"]
 # }
 import sys, time, unit
 began = time.time()
@@ -298,7 +298,7 @@ print(sum(1 for a, b in zip(span, span[1:]) if b[0] < a[1]) and 'overlap' or 'on
         rm ../HWUT_ROOT/setup.conf
         mkdir -p ../proj/sub/TEST ../proj/.git
         cd ../proj/sub/TEST
-        page test-a.sh '#     title = "a"\n' 'echo "a"'
+        page test-a.sh '#     title: "a"\n' 'echo "a"'
         for name in hwut.run hwut.accept hwut.plan hwut.report \
                     hwut.report.list hwut.run.stability hwut.labels.list; do
             echo "== $name"
@@ -349,7 +349,7 @@ PYTHON
         face hwut.sanitize.root nosuch 2>&1 | shown
         echo "STATUS: ${PIPESTATUS[0]}" ;;
     query_here)
-        page test-a.sh '#     title   = "a"\n#     choices = ["one", "two"]\n' 'echo "a $1"'
+        page test-a.sh '#     title:   "a"\n#     choices: ["one", "two"]\n' 'echo "a $1"'
         mkdir -p ../other/TEST
         cp test-a.sh ../other/TEST/test-b.sh
         face hwut.play --all --plain < /dev/null > /dev/null 2>&1
@@ -389,7 +389,7 @@ PYTHON
         echo "== a machine format on stdout carries no warning line"
         face hwut.report --glob "test-m*" --glob "test-a.sh one" --format=tap 2>&1 ;;
     yes_gone)
-        page test-a.sh '#     title = "a"\n' 'echo "a"'
+        page test-a.sh '#     title: "a"\n' 'echo "a"'
         PATTERN="REFUSED"
         answered hwut.accept --yes
         answered hwut.diff --yes
@@ -397,7 +397,7 @@ PYTHON
         answered hwut.move test-a.sh test-b.sh --yes
         answered hwut.remove test-a.sh --yes ;;
     pype_call)
-        page test-p.sh '#     title = "pype"\n#     pype  = "keep.pype"\n' \
+        page test-p.sh '#     title: "pype"\n#     pype:  "keep.pype"\n' \
              'echo "l1 x"; echo "l2"; echo "l3 x"'
         printf '#! /usr/bin/env no-such-interpreter\non: "x" => flush;\non: <else> => ignore;\non: <eof> => { print("<hwut-end>") }\n' \
                > keep.pype
@@ -410,7 +410,7 @@ PYTHON
         echo "STATUS: ${PIPESTATUS[0]}" ;;
     shape)
         page test-g.sh \
-             '#     title   = "shapes"\n#     choices = ["diverged", "grew", "same", "shrank"]\n' \
+             '#     title:   "shapes"\n#     choices: ["diverged", "grew", "same", "shrank"]\n' \
              'case $1 in grew) echo a; echo NEW; echo b;; shrank) echo a;; diverged) echo a; echo X;; same) echo a; echo b;; esac'
         mkdir GOOD
         for choice in diverged grew same shrank; do
@@ -426,10 +426,10 @@ PYTHON
         echo "== hwut.report: no word beside a plain difference (display D-31)"
         face hwut.report --plain --width=60 2>&1 | grep "\[OK\]\|\[FAIL\]" | grep -v "^  *[0-9]" ;;
     propose)
-        page test-a.sh '#     title   = "a"\n#     choices = ["one", "two"]\n' \
+        page test-a.sh '#     title:   "a"\n#     choices: ["one", "two"]\n' \
              'echo "first  line"; echo "second $1"; echo "third"'
         face hwut.play --all < /dev/null --plain > /dev/null 2>&1; face hwut.accept --whole < /dev/null > /dev/null 2>&1
-        page test-a.sh '#     title   = "a"\n#     choices = ["one", "two"]\n' \
+        page test-a.sh '#     title:   "a"\n#     choices: ["one", "two"]\n' \
              'echo "first  line"; echo "SECOND  $1"; echo "third"'
         face hwut.run --silent < /dev/null > /dev/null 2>&1
         echo "== hwut.accept.propose 5 -o proposal.txt"

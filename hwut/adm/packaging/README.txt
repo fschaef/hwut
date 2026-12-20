@@ -69,7 +69,7 @@ writing support's 'hwut_vterm' alone -- hwut itself never loads it -- and
     wheel               no library: a wheel carries none
     hwut.help           names libvterm as missing on Linux, macOS, BSD,
                         QNX; on Windows it does not look for it
-    a page using it     'requires = ["libvterm"]': skipped where absent
+    a page using it     'requires: ["libvterm"]': skipped where absent
 
 A packager for another system names the library as that system's
 package does; for Windows there is nothing to bring.

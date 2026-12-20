@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Wish: keywords read, cases selected"
+#     title:      "Wish: keywords read, cases selected"
 #     choices {
-#         anchors { features = ["engine.orchestrator.plan.time_anchors"] }
-#         base    { features = ["engine.orchestrator.plan.cases_by_base", "engine.orchestrator.plan.base_needs_bookkeeper"] }
-#         globs   { features = ["engine.orchestrator.plan.cases_by_glob"] }
-#         parsing { features = ["engine.orchestrator.plan.wish_keywords"] }
-#         refused { features = ["engine.orchestrator.plan.wish_refused"] }
-#         take    { features = ["engine.orchestrator.plan.wish_taken_by_face"] }
-#         one-reader { features = ["engine.orchestrator.plan.wish_one_reader"] }
-#         platform { features = ["engine.orchestrator.plan.wish_platform_words"] }
+#         anchors { features: ["engine.orchestrator.plan.time_anchors"] }
+#         base    { features: ["engine.orchestrator.plan.cases_by_base", "engine.orchestrator.plan.base_needs_bookkeeper"] }
+#         globs   { features: ["engine.orchestrator.plan.cases_by_glob"] }
+#         parsing { features: ["engine.orchestrator.plan.wish_keywords"] }
+#         refused { features: ["engine.orchestrator.plan.wish_refused"] }
+#         take    { features: ["engine.orchestrator.plan.wish_taken_by_face"] }
+#         one-reader { features: ["engine.orchestrator.plan.wish_one_reader"] }
+#         platform { features: ["engine.orchestrator.plan.wish_platform_words"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -155,10 +155,10 @@ def build_directory():
     """
     directory = tempfile.mkdtemp(prefix="hwut_wish_")
     file_db = {
-        "test-a.py":   '# @hwut { title = "A"  choices = ["one", "two"] }\n',
-        "test-b.py":   '# @hwut { title = "B" }\n',
-        "test-net.py": '# @hwut { title = "Net" }\n',
-        "quick-3.py":  '# @hwut { title = "Q"  choices = ["one"] }\n',
+        "test-a.py":   '# @hwut { title: "A", choices: ["one", "two"] }\n',
+        "test-b.py":   '# @hwut { title: "B" }\n',
+        "test-net.py": '# @hwut { title: "Net" }\n',
+        "quick-3.py":  '# @hwut { title: "Q", choices: ["one"] }\n',
     }
     for name, content in file_db.items():
         with open(os.path.join(directory, name), "w") as fh:

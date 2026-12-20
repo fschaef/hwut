@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The build step of provision"
+#     title:      "The build step of provision"
 #     choices {
-#         argv           { features = ["engine.operations.build_without_tool_refused"] }
-#         contained      { features = ["engine.operations.build_report_names_reason"] }
-#         reasons        { features = ["engine.operations.build_report_names_reason"] }
-#         silent_failure { features = ["engine.operations.clean_exit_not_a_built_target"] }
-#         success        { features = ["engine.operations.clean_exit_not_a_built_target"] }
+#         argv           { features: ["engine.operations.build_without_tool_refused"] }
+#         contained      { features: ["engine.operations.build_report_names_reason"] }
+#         reasons        { features: ["engine.operations.build_report_names_reason"] }
+#         silent_failure { features: ["engine.operations.clean_exit_not_a_built_target"] }
+#         success        { features: ["engine.operations.clean_exit_not_a_built_target"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

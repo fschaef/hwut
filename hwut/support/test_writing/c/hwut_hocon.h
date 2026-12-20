@@ -5,7 +5,7 @@
  *          ANNOTATED TREE -- the port of 'python/hwut_hocon.py': every key,
  *          every value and every block carries its file-relative position.
  *
- *     HoconSourceLine line[] = { { "a = 1", 1, 0 }, { "b = \"x\"", 2, 0 } };
+ *     HoconSourceLine line[] = { { "a: 1", 1, 0 }, { "b: \"x\"", 2, 0 } };
  *     HoconFaultList  fault;
  *     HoconNode*      document;
  *     HoconFaultList_init(&fault);
@@ -13,10 +13,12 @@
  *     ... HoconNode_get(document, "a")->node->value.i ...
  *     HoconNode_free(document); HoconFaultList_free(&fault);
  *
- * THE SUBSET, word for word Python's: nested objects, lists, numbers in every
- * radix (with '_' as a visual helper, and roman '0rIV'), booleans
- * (true/false/yes/no), the spellings of nothing (null/nil/none/nihil), '#'
- * and '//' comments, '=' or ':' before a value, a brace directly after a key.
+ * THE LANGUAGE, HWUCON ('hwut/hwucon/'), word for word Python's: nested
+ * objects, lists, numbers in every radix (with '_' as a visual helper, and
+ * roman '0rIV'), 'true'/'false', 'null', '#' and '//' comments, ':' before a
+ * value (or a brace directly after a key), ',' or the line's end between two
+ * entries. A bare key is HOCON's unquoted text and a dot in it a path; a key
+ * in quotes is one key.
  * A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
  * triple quotes, laid out as 'inspect.cleandoc' lays it out. 'include',
  * '${...}' and '+=' are refused by name. Every integer is 64-bit signed;
@@ -71,6 +73,7 @@ typedef struct HoconNode {
     struct HoconNode** item;   size_t item_n, item_capacity;
     /* HOCON_OBJECT */
     HoconEntry*        entry;  size_t entry_n, entry_capacity;
+    struct HoconNode*  private_keys;   /* its 'private { }' block, no entry of it; NULL, none */
 } HoconNode;
 
 void        HoconFaultList_init(HoconFaultList* self);

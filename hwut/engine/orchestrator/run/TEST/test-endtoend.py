@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "End to end: the wire over real processes"
+#     title:      "End to end: the wire over real processes"
 #     choices {
-#         book    { features = ["engine.orchestrator.run.directory_lock"] }
-#         chunk   { features = ["engine.orchestrator.run.real_processes"] }
-#         frame   { features = ["engine.orchestrator.run.frame_per_directory"] }
-#         nostore { features = ["engine.orchestrator.run.store_knob"] }
-#         stream  { features = ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.finer_report_word", "engine.orchestrator.run.summary_fold", "engine.orchestrator.run.parameters_reach_owners", "engine.orchestrator.run.real_processes"] }
+#         book    { features: ["engine.orchestrator.run.directory_lock"] }
+#         chunk   { features: ["engine.orchestrator.run.real_processes"] }
+#         frame   { features: ["engine.orchestrator.run.frame_per_directory"] }
+#         nostore { features: ["engine.orchestrator.run.store_knob"] }
+#         stream  { features: ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.finer_report_word", "engine.orchestrator.run.summary_fold", "engine.orchestrator.run.parameters_reach_owners", "engine.orchestrator.run.real_processes"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -34,10 +34,10 @@ The FIXTURE TREE provokes every verdict the wire knows:
                         pype owns the token (R-70 t-6)
     test-tol.sh         prints a number the GOOD states  -> ok IFF the
                         differently; header states           stated
-                        'numeric = 0.01'                     tolerance
+                        'numeric: 0.01'                     tolerance
                                                              REACHED
                                                              compare
-    test-same.sh        two choices, header 'same = yes' -> ok IFF ONE
+    test-same.sh        two choices, header 'same: true' -> ok IFF ONE
                         -- one blessed nominal for both      nominal
                                                              serves both
     test-mark.sh        emits '<hwut-end>' itself; GOOD  -> ok -- a
@@ -133,27 +133,27 @@ def fixture(entry_command="true"):
 
     put(test, "hwut.conf",
         'hwut {\n'
-        '    ignore   = ["Makefile", "strip_noise.py"]\n'
-        '    on_entry = "$(%s)"\n'
-        '    on_exit  = "$(true)"\n'
-        '    dependency { "test-m.sh" = ["required.dat"] }\n'
+        '    ignore:   ["Makefile", "strip_noise.py"]\n'
+        '    on_entry: "$(%s)"\n'
+        '    on_exit:  "$(true)"\n'
+        '    dependency { "test-m.sh": ["required.dat"] }\n'
         '}\n' % entry_command)
     put(test, "test-ok.sh",
         '#!/bin/bash\n'
-        '# @hwut { title = "Ok" }\n'
+        '# @hwut { title: "Ok" }\n'
         'echo "steady line"\n'
         'echo "<hwut-end>"\n', executable=True)
     put(good, "test-ok.sh.txt",    "steady line\n<hwut-end>\n")
     put(test, "test-diff.sh",
         '#!/bin/bash\n'
-        '# @hwut { title = "Diff" }\n'
+        '# @hwut { title: "Diff" }\n'
         'echo "what the run says"\n'
         'echo "<hwut-end>"\n', executable=True)
     put(good, "test-diff.sh.txt",  "what the GOOD expects\n<hwut-end>\n")
     put(test, "test-built.c",
-        '/* @hwut { title = "Built"\n'
-        '          build { framework = "make"'
-        '                  target = "app" } } */\n')
+        '/* @hwut { title: "Built"\n'
+        '          build { framework: "make",'
+        '                 target: "app" } } */\n')
     put(test, "Makefile",
         'app:\n\tfalse\n')
     #  ACCEPTED (E-41): the gate admits by the nominal; the built and
@@ -162,8 +162,8 @@ def fixture(entry_command="true"):
     put(good, "test-m.sh.txt",    "<hwut-end>\n")
     put(test, "test-noise.sh",
         '#!/bin/bash\n'
-        '# @hwut { title = "Noise"\n'
-        '#        pype  = "python3 strip_noise.py" }\n'
+        '# @hwut { title: "Noise"\n'
+        '#        pype:  "python3 strip_noise.py" }\n'
         'echo "NOISE-1234 kept line"\n', executable=True)
     put(test, "strip_noise.py",
         'import re, sys\n'
@@ -173,8 +173,8 @@ def fixture(entry_command="true"):
     put(good, "test-noise.sh.txt", "kept line\n<hwut-end>\n")
     put(test, "test-app.sh",
         '#!/bin/bash\n'
-        '# @hwut { title = "App"  interactive = yes\n'
-        '#        choices = ["a", "b"] }\n'
+        '# @hwut { title: "App", interactive: true\n'
+        '#        choices: ["a", "b"] }\n'
         'while read cmd token out err; do\n'
         '    [ "$cmd" = run ] || continue\n'
         '    printf "choice %s served\\n<hwut-end>\\n" "$token" > "$out"\n'
@@ -186,40 +186,40 @@ def fixture(entry_command="true"):
     put(good, "test-app.sh--b.txt", "choice b served\n<hwut-end>\n")
     put(test, "test-dead.sh",
         '#!/bin/bash\n'
-        '# @hwut { title = "Dead"  interactive = yes\n'
-        '#        choices = ["x"] }\n'
+        '# @hwut { title: "Dead", interactive: true\n'
+        '#        choices: ["x"] }\n'
         'exit 7\n', executable=True)
     put(good, "test-dead.sh--x.txt", "never\n<hwut-end>\n")
     put(test, "test-m.sh",
         '#!/bin/bash\n'
-        '# @hwut { title = "Misdep" }\n'
+        '# @hwut { title: "Misdep" }\n'
         'echo never\n'
         'echo "<hwut-end>"\n', executable=True)
     put(test, "test-tol.sh",
         '#!/bin/bash\n'
-        '# @hwut { title   = "Tolerance"\n'
-        '#        tolerance { numeric_ratio = 0.01 } }\n'
+        '# @hwut { title:   "Tolerance"\n'
+        '#        tolerance { numeric_ratio: 0.01 } }\n'
         'echo "value 100.4"\n'
         'echo "<hwut-end>"\n', executable=True)
     put(good, "test-tol.sh.txt", "value 100.0\n<hwut-end>\n")
     put(test, "test-same.sh",
         '#!/bin/bash\n'
-        '# @hwut { title   = "Same"\n'
-        '#        same    = yes\n'
-        '#        choices = ["a", "b"] }\n'
+        '# @hwut { title:   "Same"\n'
+        '#        same:    true\n'
+        '#        choices: ["a", "b"] }\n'
         'echo "one behaviour for every choice"\n'
         'echo "<hwut-end>"\n', executable=True)
     put(good, "test-same.sh.txt",
         "one behaviour for every choice\n<hwut-end>\n")
     put(test, "test-mark.sh",
         '#!/bin/bash\n'
-        '# @hwut { title = "Mark" }\n'
+        '# @hwut { title: "Mark" }\n'
         'echo "renovated line"\n'
         'echo "<hwut-end>"\n', executable=True)
     put(good, "test-mark.sh.txt", "renovated line\n<hwut-end>\n")
     put(test, "test-cut.sh",
         '#!/bin/bash\n'
-        '# @hwut { title = "Cut" }\n'
+        '# @hwut { title: "Cut" }\n'
         'echo "renovated line"\n', executable=True)
     put(good, "test-cut.sh.txt",  "renovated line\n<hwut-end>\n")
     return root

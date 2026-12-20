@@ -674,7 +674,7 @@ pint (a requirement of hwut) does the reading.
 THE COMPARISON SPEAKS UNITS TOO. A binding '((t: 2.5 ms))' binds a
 quantity, and a constraint may write a literal with its unit:
 
-    tolerance { constraints = ["t < 50 ms"] }
+    tolerance { constraints: ["t < 50 ms"] }
 
 compares through pint ('40000us' holds, '60 ms' breaks it); a quantity
 of another dimension, or a bare number, breaks it as well. A unit pint

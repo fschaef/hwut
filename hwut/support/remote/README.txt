@@ -65,7 +65,7 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
            |                    puts the image on the target
            v
     the test         max10.conf: link, loader, ...: create_hub's (2)
-    HWUT_ROOT/setup.conf   the project's one root: platform = [ { ..., tools =
+    HWUT_ROOT/setup.conf   the project's one root: platform: [ { ..., tools:
                      [ <tool> ] } ]; below, in hwut.conf: requires =
                      [ <tool> ] (o-51 .. o-53; intend/45 R-1, R-4)
 
@@ -105,7 +105,7 @@ support/remote -- REMOTE EXECUTION: A TEST APPLICATION DRIVES A BOARD
          |              |                |                |               |
          |  ONCE PER TEST                                                 |
          |  copy a prototype: support/remote/<name>/                |
-         |  its root says the tools it needs: requires = [ "<tool>" ]     |
+         |  its root says the tools it needs: requires: [ "<tool>" ]     |
          |  put the UUT beside the agent: verilog -- in the top           |
          |    level; c, python -- write uut_run(stim, report)             |
          |  write the test application: vectors, prints                   |
@@ -408,8 +408,8 @@ KEYS -- closed; an unknown key is refused
 
     THE TEST -- build and deploy, two stages, two meanings (o-41):
 
-        @hwut { build   { framework = "make"  target = "uut.sof" }
-                execute = "python3 test-max10.py"
+        @hwut { build   { framework: "make", target: "uut.sof" }
+                execute: "python3 test-max10.py"
                 deploy  = "python3 -m hwut_remote serial --config-file
                            max10.conf flash uut.sof --image-id-file
                            TMP/image_id" }
@@ -419,7 +419,7 @@ KEYS -- closed; an unknown key is refused
     it. The build runs where the Makefile stands, in the test directory.
 
     'deploy' mirrors 'build': the short form is the scope with its one
-    principal key, deploy { flash = "<command>" }; the scope also takes
+    principal key, deploy { flash: "<command>" }; the scope also takes
     'caps'. Its vocabulary is closed and grows (copy over ssh, an install
     to come). The command runs directly, never through make.
 
@@ -500,8 +500,8 @@ KEYS -- closed; an unknown key is refused
     A BOARD IS A DEVICE THE TEST TALKS TO; it MAY ALSO BE A PLATFORM of
     its own (spec/50 section 8; run O-49). A platform holds the TOOLS a
     subtree needs (quartus, iverilog) and is defined once, in the
-    project's HWUT_ROOT/setup.conf, with 'tools = [ ... ]'; a hwut.conf
-    below says 'requires = [ <tool> ... ]', and every hwut.conf below adds
+    project's HWUT_ROOT/setup.conf, with 'tools: [ ... ]'; a hwut.conf
+    below says 'requires: [ <tool> ... ]', and every hwut.conf below adds
     to it (o-50 .. o-58; intend/45 R-4 -- BUILT): each directory runs on
     the first platform defined that announces all it requires, '-p'
     narrowing; a platform declaring a tool it lacks fails the cases
@@ -510,8 +510,8 @@ KEYS -- closed; an unknown key is refused
 
     A platform of kind 'board' adds what hwut CAN know of a board:
 
-        platform = [ { name = "de10", kind = "board",
-                       check = "jtagconfig", tools = ["quartus"] } ]
+        platform: [ { name: "de10", kind: "board",
+                       check: "jtagconfig", tools: ["quartus"] } ]
 
         check   the command says whether the board is there; NOT
                 AVAILABLE: its cases skipped, not booked, the NOTE,
@@ -617,9 +617,9 @@ KEYS -- closed; an unknown key is refused
 10  THE TEST, AS THE WRITER WRITES IT
 ==============================================================================
 
-    # @hwut { build   { framework = "make"  target = "uut.sof" }
-    #         execute = "python3 test-max10.py"
-    #         collision = [ "test-max10-timing.py" ]
+    # @hwut { build   { framework: "make", target: "uut.sof" }
+    #         execute: "python3 test-max10.py"
+    #         collision: [ "test-max10-timing.py" ]
     #         deploy  = "python3 -m hwut_remote serial --config-file
     #                    max10.conf flash uut.sof --image-id-file
     #                    TMP/image_id" }
@@ -644,7 +644,7 @@ KEYS -- closed; an unknown key is refused
 
     Nothing runs at import: a choice that is not run needs no build and
     no board.
-    The directory's hwut.conf says requires = [ "quartus" ]; the
+    The directory's hwut.conf says requires: [ "quartus" ]; the
     test names its configuration file, never the platform. The hub finds
     the bench reset by 'loader'. The board absent: exit 1 (section 7).
     The writer never sees a token, a CRC, a byte order or a recovery.
@@ -685,7 +685,7 @@ KEYS -- closed; an unknown key is refused
     -------------                       -----------
     build: make uut.sof, deploy: flash  build: make TMP/uut.vvp (iverilog)
     max10.conf: serial, wall            sim.conf: launch, virtual
-    requires = [ "quartus" ]            requires = [ "iverilog" ]
+    requires: [ "quartus" ]             requires: [ "iverilog" ]
               |                                   |
               +---- from vectors import adder ----+   the shared code
 

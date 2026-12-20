@@ -1,19 +1,19 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.config.show: the configuration the framework read"
-#     features   = ["services.config.show_resolved"]
+#     title:      "hwut.config.show: the configuration the framework read"
+#     features:   ["services.config.show_resolved"]
 #     choices {
-#         above     { features = ["services.config.show_provenance"] }
+#         above     { features: ["services.config.show_provenance"] }
 #         directory { }
-#         faults    { features = ["services.config.show_faults"] }
-#         file      { features = ["services.config.show_resolved", "services.config.show_no_default"] }
-#         help      { features = ["services.face.help_page"] }
-#         labels    { features = ["services.config.show_labels"] }
-#         made      { features = ["services.config.show_provenance"] }
-#         refused   { features = ["services.face.refusal_by_name"] }
+#         faults    { features: ["services.config.show_faults"] }
+#         file      { features: ["services.config.show_resolved", "services.config.show_no_default"] }
+#         help      { features: ["services.face.help_page"] }
+#         labels    { features: ["services.config.show_labels"] }
+#         made      { features: ["services.config.show_provenance"] }
+#         refused   { features: ["services.face.refusal_by_name"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -73,11 +73,11 @@ from hwut.services.lib.config.show import main
 
 FILE_DB = {
     "hwut.conf": 'hwut {\n'
-                 '    dependency { "test-b.py" = ["test-a.py one"] }\n'
+                 '    dependency { "test-b.py": ["test-a.py one"] }\n'
                  '}\n',
-    "test-a.py": '# @hwut { title = "A"  tolerance { numeric_ratio = 0.01 }\n'
-                 '#        choices = ["one", "two"] }\n',
-    "test-b.py": '# @hwut { title = "B" }\n',
+    "test-a.py": '# @hwut { title: "A", tolerance { numeric_ratio: 0.01 }\n'
+                 '#        choices: ["one", "two"] }\n',
+    "test-b.py": '# @hwut { title: "B" }\n',
 }
 
 
@@ -120,12 +120,12 @@ def test_made():
     """RETURN: None. A value made from other keys: the final value, and
     with '--provenance' the form as written."""
     directory = build_directory({
-        "test-m.py": '# @hwut { title = "M"\n'
-                     '#   caps { platform { local { memory_mb = 0x100 } } }\n'
+        "test-m.py": '# @hwut { title: "M"\n'
+                     '#   caps { platform { local { memory_mb: 0x100 } } }\n'
                      '#   choices { one {\n'
-                     '#     pype = $"{title}.pype"\n'
+                     '#     pype: $"{title}.pype"\n'
                      '#     caps { platform { local {\n'
-                     '#       cpu_sec = !"2 * 0rXII" } } } } } }\n'})
+                     '#       cpu_sec: !"2 * 0rXII" } } } } } }\n'})
     try:
         banner("the final value")
         call(directory, ["test-m.py", "--no-default"])
@@ -145,7 +145,7 @@ def test_file():
         call(directory, ["test-a.py", "--no-default"])
         banner("a line break and a tab in a string: printed as read")
         with open(os.path.join(directory, "test-c.py"), "w") as fh:
-            fh.write('# @hwut { title = "two\\nlines\\tand a \\"tab\\"" }\n')
+            fh.write('# @hwut { title: "two\\nlines\\tand a \\"tab\\"" }\n')
         call(directory, ["test-c.py", "--no-default"])
     finally:
         shutil.rmtree(directory, ignore_errors=True)
@@ -172,10 +172,10 @@ def test_above():
         directory = os.path.join(ground, "physics", "TEST")
         os.makedirs(directory)
         for path, text in (
-                ("HWUT_ROOT/setup.conf",         conf % "memory_mb = 77"),
-                ("physics/hwut.conf",      local % "timeout_sec = 10"),
-                ("physics/TEST/hwut.conf", local % "cpu_sec = 5"),
-                ("physics/TEST/test-push.py", '# @hwut { title = "Push" }\n')):
+                ("HWUT_ROOT/setup.conf",         conf % "memory_mb: 77"),
+                ("physics/hwut.conf",      local % "timeout_sec: 10"),
+                ("physics/TEST/hwut.conf", local % "cpu_sec: 5"),
+                ("physics/TEST/test-push.py", '# @hwut { title: "Push" }\n')):
             os.makedirs(os.path.dirname(os.path.join(ground, path)),
                         exist_ok=True)
             with open(os.path.join(ground, path), "w") as fh: fh.write(text)
@@ -183,7 +183,7 @@ def test_above():
         call(directory, ["test-push.py", "--no-default"])
         banner("the same, the test directory's own conf stating the value")
         with open(os.path.join(directory, "hwut.conf"), "w") as fh:
-            fh.write(local % "timeout_sec = 5")
+            fh.write(local % "timeout_sec: 5")
         call(directory, ["test-push.py", "--no-default"])
         banner("--provenance")
         os.remove(os.path.join(directory, "hwut.conf"))
@@ -195,7 +195,7 @@ def test_above():
 def test_faults():
     """RETURN: None. A broken header yields faults, no tree."""
     directory = build_directory(
-        {"test-broken.py": '# @hwut { title = "Broken"  tolerance { numeric_ratio = yes } }\n'})
+        {"test-broken.py": '# @hwut { title: "Broken", tolerance { numeric_ratio: true } }\n'})
     try:
         banner("the broken file alone")
         call(directory, ["test-broken.py"])

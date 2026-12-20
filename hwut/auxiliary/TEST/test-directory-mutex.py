@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The directory mutex: one live holder, asked liveness, named refusals"
+#     title:      "The directory mutex: one live holder, asked liveness, named refusals"
 #     choices {
-#         age          { features = ["auxiliary.holder_age"] }
-#         dead         { features = ["auxiliary.dead_holder_broken"] }
-#         foreign      { features = ["auxiliary.foreign_holder_busy", "auxiliary.wait_policy"] }
-#         ground       { features = ["auxiliary.ground_left_as_found"] }
-#         hold_timeout { features = ["auxiliary.hold_allowance"] }
-#         reentry      { features = ["auxiliary.non_recursive"] }
-#         taken        { features = ["auxiliary.one_live_holder"] }
-#         waiting      { features = ["auxiliary.wait_policy"] }
+#         age          { features: ["auxiliary.holder_age"] }
+#         dead         { features: ["auxiliary.dead_holder_broken"] }
+#         foreign      { features: ["auxiliary.foreign_holder_busy", "auxiliary.wait_policy"] }
+#         ground       { features: ["auxiliary.ground_left_as_found"] }
+#         hold_timeout { features: ["auxiliary.hold_allowance"] }
+#         reentry      { features: ["auxiliary.non_recursive"] }
+#         taken        { features: ["auxiliary.one_live_holder"] }
+#         waiting      { features: ["auxiliary.wait_policy"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

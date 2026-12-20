@@ -1,19 +1,19 @@
 -- @hwut {
---     title      = "A terminal's screen read by a test: libvterm through the FFI."
---     requires   = ["libvterm"]
---     build      { framework = "make", target = "%.exe" }
+--     title:      "A terminal's screen read by a test: libvterm through the FFI."
+--     requires:   ["libvterm"]
+--     build      { framework: "make", target: "%.exe" }
 --     choices {
---         attributes { features = ["test_writing_support.haskell.vterm"] }
---         colours    { features = ["test_writing_support.haskell.vterm"] }
---         events     { features = ["test_writing_support.haskell.vterm"] }
---         keys       { features = ["test_writing_support.haskell.vterm"] }
---         missing    { features = ["test_writing_support.haskell.vterm"] }
---         regions    { features = ["test_writing_support.haskell.vterm"] }
---         screen     { features = ["test_writing_support.haskell.vterm"] }
---         text       { features = ["test_writing_support.haskell.vterm"] }
---         unnoticed  { features = ["test_writing_support.haskell.vterm"] }
+--         attributes { features: ["test_writing_support.haskell.vterm"] }
+--         colours    { features: ["test_writing_support.haskell.vterm"] }
+--         events     { features: ["test_writing_support.haskell.vterm"] }
+--         keys       { features: ["test_writing_support.haskell.vterm"] }
+--         missing    { features: ["test_writing_support.haskell.vterm"] }
+--         regions    { features: ["test_writing_support.haskell.vterm"] }
+--         screen     { features: ["test_writing_support.haskell.vterm"] }
+--         text       { features: ["test_writing_support.haskell.vterm"] }
+--         unnoticed  { features: ["test_writing_support.haskell.vterm"] }
 --     }
---     interactive = true
+--     interactive: true
 -- }
 --
 -- SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

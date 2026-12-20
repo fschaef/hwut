@@ -52,7 +52,7 @@ door.pype         by the header; modes inheriting two bases; 'caps'; a
 garage.sv         CASES GENERATED, NOT WRITTEN: 'SpaceIterator',
 garage-space.hocon 'hwut_hocon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
-                  'HwutRunner' as front end, 'interactive = true'
+                  'HwutRunner' as front end, 'interactive: true'
 
 shop.sv           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop_db.sv        'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -68,11 +68,11 @@ viewer.sv         ('viewer.sv') on a pseudo-terminal and presses its keys;
                   the screen is compared as seen -- 'regions', 'comment',
                   'whitespace' off. Needs libvterm ('apt install libvterm0').
 
-build.sv          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.sv          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 Makefile          THE BUILD of every simulation, one directory per target

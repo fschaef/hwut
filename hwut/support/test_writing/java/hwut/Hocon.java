@@ -6,14 +6,16 @@
  *          (README-hwut_hocon.txt): every key, every value and every block
  *          carries its file-relative position.
  *
- *     Hocon.Result r = Hocon.parse(List.of(new Hocon.SourceLine("a = 1", 1, 0)), "f.hocon");
+ *     Hocon.Result r = Hocon.parse(List.of(new Hocon.SourceLine("a: 1", 1, 0)), "f.hocon");
  *     r.document()     the outermost object, entries in written order
  *     r.faultList()    every fault; empty on a clean parse -- it NEVER throws
  *
  * THE SUBSET: nested objects, lists, numbers in every radix ('0x', '0b',
- * '0o', '0r' roman; '_' between digits), booleans (true/false/yes/no), the
- * spellings of nothing (null, nil, none, nihil; an empty value), '#' and '//'
- * comments, '=' or ':' before a value, a brace directly after a key. A STRING
+ * '0o', '0r' roman; '_' between digits), 'true'/'false', 'null', '#' and
+ * '//' comments, ':' before a value (or a brace directly after a key), ',' or
+ * the line's end between two entries -- the language HWUCON ('hwut/hwucon/').
+ * A bare key is HOCON's unquoted text and a dot in it a path; a key in quotes
+ * is one key. A STRING
  * VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in triple quotes,
  * as written, laid out as a docstring ('inspect.cleandoc'). 'include',
  * '${...}' and '+=' are refused by name.
@@ -79,6 +81,8 @@ public final class Hocon {
     public static final class ObjectNode implements Node {
         private final Position    position;
         private final List<Entry> entryList = new ArrayList<>();
+        /** The object of its 'private { }' block, no entry of it; null, none. */
+        private ObjectNode        privateKeys = null;
 
         /** RETURN: ObjectNode at 'position', without entries. */
         public ObjectNode(Position position) { this.position = position; }
@@ -106,8 +110,15 @@ public final class Hocon {
     /** What 'parse' returns: the document and every fault. */
     public record Result(ObjectNode document, List<ParseFault> faultList) {}
 
-    private static final Map<String, Boolean> BOOL_DB  = Map.of("true", true, "yes", true, "false", false, "no", false);
-    private static final Set<String>          NULL_SET = Set.of("null", "nil", "none", "nihil");
+    private static final Map<String, Boolean> BOOL_DB  = Map.of("true", true, "false", false);
+    private static final Set<String>          NULL_SET = Set.of("null");
+    //  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19):
+    //  'yes' and 'no' -- the Norway problem -- and the other spellings of nothing.
+    private static final Map<String, String>  RETIRED_DB = Map.of("yes", "true", "no", "false", "nil", "null",
+                                                                  "none", "null", "nihil", "null");
+    //  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10): none of these
+    //  characters, no '//', no line end; a blank INSIDE it is part of the key.
+    private static final String               KEY_STOP = "$\"{}[]:=,+#`^?!@*&\\";
 
     private static final Pattern DECIMAL_RE = Pattern.compile(
         "[-+]?(?:[0-9](?:_?[0-9])*(?:\\.(?:[0-9](?:_?[0-9])*)?)?|\\.[0-9](?:_?[0-9])*)(?:[eE][-+]?[0-9](?:_?[0-9])*)?");
@@ -248,9 +259,17 @@ public final class Hocon {
      *          the end of the text). */
     private static ObjectNode parseBody(Cursor cursor, String terminator, String file, List<ParseFault> faultList,
                                         List<ObjectNode> outer) {
+        return parseBody(cursor, terminator, file, faultList, outer, null);
+    }
+
+    /** RETURN: ObjectNode, the entries up to 'terminator' -- 'into' itself
+     *          where it is given: the body then DESCRIBES FURTHER MEMBERS of an
+     *          object that stands (intend/61 o-10, ruled 2026-12-19). */
+    private static ObjectNode parseBody(Cursor cursor, String terminator, String file, List<ParseFault> faultList,
+                                        List<ObjectNode> outer, ObjectNode into) {
         //  'outer' are the objects around this one, outermost first: where a
         //  name of '$"..."' or '!"..."' is looked up (intend/61).
-        ObjectNode       result = new ObjectNode(cursor.position());
+        ObjectNode       result = into != null ? into : new ObjectNode(cursor.position());
         List<ObjectNode> scope  = new ArrayList<>(outer);
         scope.add(result);
         while (true) {
@@ -269,16 +288,84 @@ public final class Hocon {
                 faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(), "unmatched '}'"));
                 cursor.skip(1);
             } else {
+                int lineBefore = cursor.iLine;
                 parseEntry(cursor, result, file, faultList, scope);
+                if (cursor.iCol == 0 && cursor.iLine > lineBefore) continue;   // it left its line already
+                if (cursor.iLine >= cursor.lineN) continue;
+                String found = restOfLineFree(cursor, terminator);
+                if (found != null) {
+                    separatorFault(cursor, file, faultList, "a value", found);
+                    cursor.skipLine();
+                }
             }
         }
     }
 
-    /** RETURN: nothing; one 'key = value' pair parsed into 'objectNode';
+    /** RETURN: String, the bare key that begins at 'i' -- HOCON's unquoted
+     *          text: up to the first character of KEY_STOP, a '//' or the
+     *          line's end, blanks at its end dropped; empty where none. */
+    private static String bareKey(String text, int i) {
+        int k = Math.min(i, text.length());
+        while (k < text.length() && KEY_STOP.indexOf(text.charAt(k)) < 0 && !text.startsWith("//", k)) ++k;
+        int e = k;
+        while (e > i && (text.charAt(e - 1) == ' ' || text.charAt(e - 1) == '\t')) --e;
+        return i < e ? text.substring(i, e) : "";
+    }
+
+    /** RETURN: String, null where what follows a value on its line is a ',',
+     *          the line's end, a comment, or 'closer'; else what stands there.
+     *          A BLANK NEVER SEPARATES (intend/61 o-10, ruled 2026-12-19). */
+    private static String restOfLineFree(Cursor cursor, String closer) {
+        String text = cursor.text;
+        int    k    = blankEnd(text, cursor.iCol);
+        if (k >= text.length() || text.charAt(k) == '#' || text.charAt(k) == ',' || text.startsWith("//", k)) return null;
+        String c = new String(Character.toChars(text.codePointAt(k)));
+        if (closer != null && c.equals(closer)) return null;
+        return c;
+    }
+
+    private static void separatorFault(Cursor cursor, String file, List<ParseFault> faultList, String what, String found) {
+        Position at = cursor.position();
+        faultList.add(new ParseFault(FaultKind.SYNTAX, file,
+                                     new Position(at.line(), at.column() + blankEnd(cursor.text, cursor.iCol) - cursor.iCol),
+                                     "after " + what + " stands ',' or the line's end, not " + whatItIs(found)));
+    }
+
+    /** RETURN: boolean, nothing but blanks, a comment, or a ',', '}' or ']'
+     *          follows 'i' on the line: a binder stands without its value. */
+    private static boolean valueMissing(String text, int i) {
+        int k = blankEnd(text, i);
+        return k >= text.length() || "#,}]".indexOf(text.charAt(k)) >= 0 || text.startsWith("//", k);
+    }
+
+    /** RETURN: ObjectNode, the object the member 'name' of 'objectNode'
+     *          holds -- made, and empty, where none stands yet; null, the
+     *          member stands and holds no object (fault recorded). */
+    private static ObjectNode memberObject(ObjectNode objectNode, String name, boolean quotedF, String key,
+                                           Position keyPosition, String file, List<ParseFault> faultList) {
+        if (name.equals("private") && !quotedF) {
+            if (objectNode.privateKeys == null) objectNode.privateKeys = new ObjectNode(keyPosition);
+            return objectNode.privateKeys;
+        }
+        Entry standing = objectNode.get(name);
+        if (standing == null) {
+            ObjectNode result = new ObjectNode(keyPosition);
+            objectNode.entryList.add(new Entry(name, keyPosition, result));
+            return result;
+        }
+        if (standing.node() instanceof ObjectNode o) return o;
+        faultList.add(new ParseFault(FaultKind.SYNTAX, file, keyPosition,
+                                     "'" + name + "' holds " + kindText(standing.node()) + "; '" + key + "' cannot describe a member of it"));
+        return null;
+    }
+
+    /** RETURN: nothing; one 'key: value' pair parsed into 'objectNode';
      *          faults recover at the next line. */
     private static void parseEntry(Cursor cursor, ObjectNode objectNode, String file, List<ParseFault> faultList,
                                    List<ObjectNode> scope) {
         Position keyPosition = cursor.position();
+        boolean  quotedF     = cursor.peek().equals("\"");
+        int      keyCol      = cursor.iCol;
         String   key         = parseKey(cursor, file, faultList);
         if (key == null) {
             cursor.skipLine();
@@ -290,10 +377,21 @@ public final class Hocon {
             cursor.skipLine();
             return;
         }
-        skipSpace(cursor);
+        //  Blanks only: a comment between a key and its binder leaves the key
+        //  without one.
+        cursor.iCol = blankEnd(cursor.text, cursor.iCol);
         String c = cursor.peek();
-        if (c.equals("=") || c.equals(":")) {
+        if (c.equals(":")) {
             cursor.skip(1);
+            if (valueMissing(cursor.text, cursor.iCol)) {
+                //  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+                faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
+                                             "a value is missing after ':'; nothing is written 'null'"));
+                int k = blankEnd(cursor.text, cursor.iCol);
+                if (k < cursor.text.length() && ",}]".indexOf(cursor.text.charAt(k)) >= 0) cursor.iCol = k;
+                else cursor.skipLine();
+                return;
+            }
             skipSpace(cursor);
         } else if (c.equals("{")) {
             // a brace binds without a sign
@@ -301,29 +399,93 @@ public final class Hocon {
             faultList.add(new ParseFault(FaultKind.REFUSED, file, cursor.position(), "'+=' does not exist here"));
             cursor.skipLine();
             return;
+        } else if (c.equals("=")) {
+            //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+            faultList.add(new ParseFault(FaultKind.REFUSED, file, cursor.position(),
+                                         "'=' does not exist here: a key is bound with ':'"));
+            cursor.skipLine();
+            return;
+        } else if (!c.isEmpty() && !c.equals("\n") && KEY_STOP.contains(c) && !",}]#".contains(c)) {
+            String written = cursor.text.substring(keyCol).split("[:{=]", 2)[0].strip();
+            faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
+                                         "'" + c + "' cannot stand in a bare key: a key with it carries quotes: \"" + written + "\""));
+            cursor.skipLine();
+            return;
         } else {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
-                                         "expected '=', ':' or '{' after key '" + key + "'"));
+                                         "expected ':' or '{' after key '" + key + "'"));
             cursor.skipLine();
+            return;
+        }
+        //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key
+        //  in quotes is one key, dots and all.
+        String[] path = quotedF || key.indexOf('.') < 0 ? new String[] { key } : key.split("\\.", -1);
+        for (String part : path) {
+            if (part.isEmpty()) {
+                faultList.add(new ParseFault(FaultKind.SYNTAX, file, keyPosition,
+                                             "'" + key + "' is no path: a name is missing beside a dot"));
+                cursor.skipLine();
+                return;
+            }
+        }
+        scope = new ArrayList<>(scope);
+        for (int k = 0; k + 1 < path.length; ++k) {
+            objectNode = memberObject(objectNode, path[k], quotedF, key, keyPosition, file, faultList);
+            if (objectNode == null) { cursor.skipLine(); return; }
+            scope.add(objectNode);
+        }
+        String name = path[path.length - 1];
+        if (name.equals("private") && !quotedF) {
+            //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+            //  expressions below, part of no result.
+            if (!cursor.peek().equals("{")) {
+                parseValue(cursor, file, faultList, false, scope);
+                faultList.add(new ParseFault(FaultKind.SYNTAX, file, keyPosition,
+                    "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"));
+                return;
+            }
+            if (objectNode.privateKeys == null) objectNode.privateKeys = new ObjectNode(keyPosition);
+            cursor.skip(1);
+            parseBody(cursor, "}", file, faultList, scope, objectNode.privateKeys);
+            return;
+        }
+        Entry standing = objectNode.get(name);
+        if (cursor.peek().equals("{") && standing != null && standing.node() instanceof ObjectNode o) {
+            //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+            cursor.skip(1);
+            parseBody(cursor, "}", file, faultList, scope, o);
             return;
         }
         Node node = parseValue(cursor, file, faultList, false, scope);
         //  The value parser has recovered already (line skipped or cursor at
         //  the fault); a second skip here would eat the NEXT line.
         if (node == null) return;
-        if (objectNode.get(key) != null) {
+        if (standing != null) {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, keyPosition,
                                          "duplicate key '" + key + "'; the first stands, this one is refused"));
             return;
         }
-        objectNode.entryList.add(new Entry(key, keyPosition, node));
+        objectNode.entryList.add(new Entry(name, keyPosition, node));
     }
 
     /** RETURN: String, the key here; null where no key stands here (fault
      *          recorded). */
     private static String parseKey(Cursor cursor, String file, List<ParseFault> faultList) {
-        if (cursor.peek().equals("\"")) return parseQuoted(cursor, file, faultList);
-        String text = token(cursor.text, cursor.iCol);
+        if (cursor.peek().equals("\"")) {
+            Position begin = cursor.position();
+            if (cursor.text.startsWith(TRIPLE_QUOTE, cursor.iCol)) {
+                faultList.add(new ParseFault(FaultKind.SYNTAX, file, begin,
+                                             "a text of several lines is no key: a key stands in one pair of double quotes"));
+                return null;
+            }
+            String key = parseQuoted(cursor, file, faultList);
+            if (key != null && key.isEmpty()) {
+                faultList.add(new ParseFault(FaultKind.SYNTAX, file, begin, "a key is not empty"));
+                return null;
+            }
+            return key;
+        }
+        String text = bareKey(cursor.text, cursor.iCol);
         if (text.isEmpty() || allIn(text, OPERATOR_SET) || text.equals("$")) {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
                                          "expected a key, found " + whatItIs(text.isEmpty() ? cursor.peekCharacter().strip() : text)));
@@ -396,6 +558,15 @@ public final class Hocon {
                 //  NO VALUE READ AND NOTHING CONSUMED: step over the character
                 //  the value refused, or the loop never ends.
                 if (item == null && cursor.iLine == beforeLine && cursor.iCol == beforeCol) cursor.skip(1);
+                else if (item != null && cursor.iLine < cursor.lineN) {
+                    String found = restOfLineFree(cursor, "]");
+                    if (found != null && !found.equals("}")) {
+                        separatorFault(cursor, file, faultList, "an item", found);
+                        skipSpace(cursor);
+                        if (cursor.iLine < cursor.lineN && !cursor.peek().equals("]") && !cursor.peek().equals("}"))
+                            cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+                    }
+                }
             }
         }
         return new ListNode(Collections.unmodifiableList(itemList), position);
@@ -430,12 +601,19 @@ public final class Hocon {
      *          null where it is unterminated at its line's end (fault
      *          recorded, the cursor at the line's end). */
     private static String parseQuoted(Cursor cursor, String file, List<ParseFault> faultList) {
+        return parseQuoted(cursor, file, faultList, false);
+    }
+
+    /** RETURN: as above -- with 'referenceF' (a template) what stands between
+     *          '{' and its '}' AS WRITTEN: there a double quote opens a key
+     *          and ends no string (intend/61, ruled 2026-12-19). */
+    private static String parseQuoted(Cursor cursor, String file, List<ParseFault> faultList, boolean referenceF) {
         Position begin = cursor.position();
         String   text  = cursor.text;
         int      i     = cursor.iCol + 1;                    // past the opening quote
         Matcher  plain = QUOTED_PLAIN_RE.matcher(text);
         plain.region(Math.min(i, text.length()), text.length());
-        if (plain.lookingAt()) {
+        if (plain.lookingAt() && !(referenceF && plain.group(1).indexOf('{') >= 0)) {
             cursor.iCol = plain.end();
             return plain.group(1);
         }
@@ -468,6 +646,19 @@ public final class Hocon {
                 i += 1 + escaped.length();
             } else if (c == '\\') {
                 i += 1;                                  // at the line's end: unterminated
+            } else if (c == '{' && referenceF && !text.startsWith("{{", i)) {
+                int end = referenceEnd(text, i);
+                if (end == -1) {
+                    faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeAt(cursor, cursor.iLine, i),
+                                                 "'{' opens no name: '}' missing; a brace is written '{{'"));
+                    cursor.iCol = text.length();
+                    return null;
+                }
+                piece.append(text, i, end + 1);
+                i = end + 1;
+            } else if (c == '{' && referenceF) {
+                piece.append("{{");
+                i += 2;
             } else {
                 piece.append(c);
                 i += 1;
@@ -513,6 +704,11 @@ public final class Hocon {
                 return null;
             }
             return new ScalarNode(null, position);                 // an empty value is null
+        }
+        if (RETIRED_DB.containsKey(raw)) {
+            faultList.add(new ParseFault(FaultKind.SYNTAX, file, position,
+                                         "'" + raw + "' is no value here: write " + RETIRED_DB.get(raw)));
+            return null;
         }
         Object value = interpret(raw);
         if (value == NOT_A_TOKEN) {
@@ -578,12 +774,34 @@ public final class Hocon {
 
     // ---------------------------------------- '$"..."' and '!"..."' (intend/61)
 
-    /** RETURN: Node, the value of the key 'name' stated ABOVE this place,
-     *          looked up from the innermost object outwards; null where none. */
-    private static Node lookup(String name, List<ObjectNode> scope) {
+    /** What stands between the braces of a reference: 'shown' as written,
+     *  'path' the keys it names, outermost first. */
+    private record Name(String shown, List<String> path) {
+        String key() { return String.join(".", path); }
+        @Override public String toString() { return shown; }
+    }
+
+    /** RETURN: Entry, the member 'name' of 'objectNode' -- an entry of it
+     *          first, then a key of its 'private { }' block; null, neither. */
+    private static Entry member(ObjectNode objectNode, String name) {
+        Entry entry = objectNode.get(name);
+        if (entry == null && objectNode.privateKeys != null) entry = objectNode.privateKeys.get(name);
+        return entry;
+    }
+
+    /** RETURN: Node, the value of the key the name stands for, stated ABOVE
+     *          this place, looked up from the innermost object outwards --
+     *          THE FIRST NAME decides where the path begins; null where none. */
+    private static Node lookup(Name name, List<ObjectNode> scope) {
         for (int k = scope.size() - 1; k >= 0; --k) {
-            Entry entry = scope.get(k).get(name);
-            if (entry != null) return entry.node();
+            Entry entry = member(scope.get(k), name.path().get(0));
+            if (entry == null) continue;
+            for (String further : name.path().subList(1, name.path().size())) {
+                if (!(entry.node() instanceof ObjectNode o)) return null;
+                entry = member(o, further);
+                if (entry == null) return null;
+            }
+            return entry.node();
         }
         return null;
     }
@@ -603,23 +821,73 @@ public final class Hocon {
     /** The place of an index of a template's or expression's text. */
     private interface PlaceOf { Position at(int i); }
 
-    /** RETURN: Object[] { name | null, next } -- the key between '{' at 'i' and
-     *          its '}' (null: none stands there, fault recorded) and the index
-     *          behind the '}', the text's end where it never closes. */
+    /** RETURN: int, the index of the '}' that closes the '{' at 'i'; inside the
+     *          braces a double quote opens a KEY in quotes, which runs to its
+     *          own closing quote. -1, it never closes. */
+    private static int referenceEnd(String text, int i) {
+        int k = i + 1, n = text.length();
+        if (k < n && text.charAt(k) == '"') {
+            ++k;
+            while (k < n && text.charAt(k) != '"') k += text.charAt(k) == '\\' ? 2 : 1;
+            if (k >= n) return -1;
+            ++k;
+        }
+        while (k < n && text.charAt(k) != '}') {
+            if (text.charAt(k) == '"') return -1;
+            ++k;
+        }
+        return k < n ? k : -1;
+    }
+
+    /** RETURN: String, 'text' with a string's escapes resolved; null, it
+     *          holds a backslash that is no escape, or a double quote. */
+    private static String unescaped(String text) {
+        StringBuilder out = new StringBuilder();
+        int k = 0, n = text.length();
+        while (k < n) {
+            char c = text.charAt(k);
+            if (c == '"') return null;
+            if (c != '\\') { out.append(c); ++k; continue; }
+            if (k + 1 >= n) return null;
+            switch (text.charAt(k + 1)) {
+                case 'n'  -> out.append('\n');
+                case 't'  -> out.append('\t');
+                case '"'  -> out.append('"');
+                case '\\' -> out.append('\\');
+                default   -> { return null; }
+            }
+            k += 2;
+        }
+        return out.toString();
+    }
+
+    /** RETURN: Object[] { Name | null, next } -- the key named between '{' at
+     *          'i' and its '}' (null: none stands there, fault recorded) and
+     *          the index behind the '}', the text's end where it never
+     *          closes. A NAME IS A KEY, WRITTEN AS A KEY IS WRITTEN. */
     private static Object[] nameAt(String text, int i, String file, PlaceOf placeOf, List<ParseFault> faultList) {
-        int end = text.indexOf('}', i + 1);
+        int end = referenceEnd(text, i);
         if (end < 0) {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeOf.at(i),
                                          "'{' opens no name: '}' missing; a brace is written '{{'"));
             return new Object[] { null, text.length() };
         }
-        String name = text.substring(i + 1, end);
-        if (name.isEmpty() || !token(name, 0).equals(name) || allIn(name, OPERATOR_SET)) {
+        String       shown = text.substring(i + 1, end);
+        List<String> path  = null;
+        if (shown.length() >= 2 && shown.startsWith("\"") && shown.endsWith("\"")) {
+            String key = unescaped(shown.substring(1, shown.length() - 1));
+            if (key != null && !key.isEmpty()) path = List.of(key);
+        } else if (!shown.isEmpty() && shown.charAt(0) != ' ' && shown.charAt(0) != '\t'
+                   && bareKey(shown, 0).equals(shown) && !allIn(shown, OPERATOR_SET)) {
+            List<String> parts = List.of(shown.split("\\.", -1));
+            if (parts.stream().noneMatch(String::isEmpty)) path = parts;
+        }
+        if (path == null) {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeOf.at(i),
-                                         "'{" + name + "}' names no key: between the braces stands a key and nothing else"));
+                                         "'{" + shown + "}' names no key: between the braces stands a key and nothing else"));
             return new Object[] { null, end + 1 };
         }
-        return new Object[] { name, end + 1 };
+        return new Object[] { new Name(shown, path), end + 1 };
     }
 
     /** RETURN: ScalarNode, the string '$"..."' or '$"""..."""' spells, every
@@ -635,7 +903,7 @@ public final class Hocon {
             text = parseTripleQuoted(cursor, file, faultList);
         } else {
             int before = faultList.size();
-            text = parseQuoted(cursor, file, faultList);
+            text = parseQuoted(cursor, file, faultList, true);
             if (text != null && faultList.size() == before && cursor.iLine == beginLine
                 && cursor.iCol - beginCol - 3 == text.length())
                 placeOf = i -> placeAt(cursor, beginLine, beginCol + 2 + i);
@@ -654,13 +922,13 @@ public final class Hocon {
             }
             if (c != '{') { out.append(c); i += 1; continue; }
             Object[] found = nameAt(text, i, file, placeOf, faultList);
-            String   name  = (String) found[0];
+            Name     name  = (Name) found[0];
             int      next  = (Integer) found[1];
             if (name == null) { faultyF = true; i = next; continue; }
             Node node = lookup(name, scope);
             if (node == null) {
                 faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeOf.at(i),
-                                             "'{" + name + "}': no key '" + name + "' stands above, in this file"));
+                                             "'{" + name + "}': no key '" + name.key() + "' stands above, in this file"));
                 faultyF = true;
             } else if (!(node instanceof ScalarNode s) || !(s.value() instanceof String)) {
                 faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeOf.at(i),
@@ -681,7 +949,22 @@ public final class Hocon {
     private static ScalarNode parseDerived(Cursor cursor, Position position, String file, List<ParseFault> faultList,
                                            List<ObjectNode> scope) {
         int beginLine = cursor.iLine, beginCol = cursor.iCol;
-        int end       = cursor.text.indexOf('"', beginCol + 2);
+        //  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
+        //  quote inside '{ }' opens a key.
+        int end = -1;
+        for (int k = beginCol + 2; k < cursor.text.length(); ++k) {
+            if (cursor.text.charAt(k) == '"') { end = k; break; }
+            if (cursor.text.charAt(k) == '{') {
+                int close = referenceEnd(cursor.text, k);
+                if (close == -1) {
+                    faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeAt(cursor, beginLine, k),
+                                                 "'{' opens no name: '}' missing; a brace is written '{{'"));
+                    cursor.iCol = cursor.text.length();
+                    return null;
+                }
+                k = close;
+            }
+        }
         if (end < 0) {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, position, "unterminated expression"));
             cursor.iCol = cursor.text.length();
@@ -789,11 +1072,11 @@ public final class Hocon {
             }
             if (c == '{') {
                 Object[] found = nameAt(text, at, file, placeOf, faultList);
-                String   name  = (String) found[0];
+                Name     name  = (Name) found[0];
                 i = (Integer) found[1];
                 if (name == null) { faultyF = true; return null; }
                 Node node = lookup(name, scope);
-                if (node == null) return fault(at, "'{" + name + "}': no key '" + name + "' stands above, in this file");
+                if (node == null) return fault(at, "'{" + name + "}': no key '" + name.key() + "' stands above, in this file");
                 if (!(node instanceof ScalarNode s) || !(s.value() instanceof Long l))
                     return fault(at, "'{" + name + "}' holds " + kindText(node) + "; an expression computes with integers only");
                 return BigInteger.valueOf(l);

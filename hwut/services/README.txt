@@ -143,7 +143,7 @@ The faces:
                  left alone unless '--force' says otherwise.
                  STDERR IS NEVER SUBJECT TO TESTING: never promoted;
                  where it spoke, refused unless the test's own block
-                 declares 'tolerance { stderr_ignored = true }'
+                 declares 'tolerance { stderr_ignored: true }'
                  (E-136). A stdout candidate whose last line is
                  not '<hwut-end>' is refused outright: an incomplete
                  stream is never promotable, and no flag bypasses.

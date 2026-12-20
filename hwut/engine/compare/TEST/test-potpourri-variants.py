@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Potpourri Variants: subset, duplicates"
-#     features   = ["engine.compare.potpourri_subset_duplicates"]
-#     choices    = ["combined", "duplicates", "subset"]
+#     title:      "Potpourri Variants: subset, duplicates"
+#     features:   ["engine.compare.potpourri_subset_duplicates"]
+#     choices:    ["combined", "duplicates", "subset"]
 # }
 #
 """Potpourri variants: the 'subset' and 'duplicates' flags.

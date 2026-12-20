@@ -1,14 +1,14 @@
 // @hwut {
-//     title     = "Demo: a terminal program's screen, as a person sees it"
-//     requires  = ["libvterm"]
-//     build     { framework = "make", target = "%.exe"
-//                 caps { platform { linux { timeout_sec = 900 } } } }
-//     tolerance { regions    = false
-//                 comment    = false
-//                 whitespace = false }
+//     title:     "Demo: a terminal program's screen, as a person sees it"
+//     requires:  ["libvterm"]
+//     build     { framework: "make", target: "%.exe"
+//                 caps { platform { linux { timeout_sec: 900 } } } }
+//     tolerance { regions:    false
+//                 comment:    false
+//                 whitespace: false }
 //     choices {
-//         open   { features = ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
-//         scroll { features = ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
+//         open   { features: ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
+//         scroll { features: ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
 //     }
 // }
 //

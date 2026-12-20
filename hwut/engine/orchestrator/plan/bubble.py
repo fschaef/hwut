@@ -7,8 +7,8 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
 
     D      the platforms DEFINED       the ROOT's 'HWUT_ROOT/setup.conf' -- the
                                        one root of the project (R-1) --
-                                       'platform = [...]', in its order;
-                                       each announces 'tools = [...]'
+                                       'platform: [...]', in its order;
+                                       each announces 'tools: [...]'
     R(d)   the tools directory d       'requires' inherited down the
            requires                    hwut.conf files and its own, ADDED
                                        (o-57); said once for a subtree in
@@ -169,7 +169,7 @@ def decision_tuple(top, wish):
         if conf_spec.platform_tuple:
             refusal_list.append(
                 "%s/hwut.conf: 'platform' stands in the root alone (%s); "
-                "here say 'requires = [ <tool> ... ]' (intend/26 o-53)"
+                "here say 'requires: [ <tool> ... ]' (intend/26 o-53)"
                 % (name, shown_path(os.path.join(outermost, ROOT_CONF_NAME))))
         if conf_spec.requires_tuple:
             read_list.append((path, name, conf_spec.requires_tuple))

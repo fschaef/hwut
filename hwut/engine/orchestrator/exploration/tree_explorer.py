@@ -116,7 +116,7 @@ ROOT_CONF_ONLY_REASON_DB = {
     "free_disk_min_mb": "the floor is a property of the DISK, not of a "
                       "directory: every case on it shares one (D-24)",
     "platform_tuple": "the platforms are defined once, in the outermost "
-                      "root; below it a conf says 'requires = [ <tool> ]'"
+                      "root; below it a conf says 'requires: [ <tool> ]'"
                       " (intend/26 o-53)",
     "feature_source": "a project's feature ids stand in ONE file, named "
                       "by its root (spec/47 1.1)",
@@ -408,7 +408,7 @@ def test_directory_f(directory, inherited):
     THE SAME QUESTION THE WALK ASKS ON ITS WAY DOWN, asked of the place
     a face stands in -- so a directory is a test directory from inside
     exactly where it is one from above. MEASURED: asked with the fixed
-    name 'TEST', a 'test_directory = "checks"' tree ran from the root
+    name 'TEST', a 'test_directory: "checks"' tree ran from the root
     and said '(no directory ran)' from inside 'checks'.
     """
     marker = inherited.test_directory or FALLBACK_TEST_DIRECTORY

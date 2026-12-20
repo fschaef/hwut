@@ -38,8 +38,8 @@ is no library to install. Everything is Fortran but 'hwut_vterm', which binds
 A Fortran test starts:
 
     ! @hwut {
-    !     build   { framework = "make", target = "%.exe" }
-    !     choices = ["plain", "tricky"]
+    !     build   { framework: "make", target: "%.exe" }
+    !     choices: ["plain", "tricky"]
     ! }
     module test_x_choices
         use hwut_text

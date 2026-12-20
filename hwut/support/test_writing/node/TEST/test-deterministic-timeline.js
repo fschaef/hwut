@@ -1,17 +1,17 @@
 // @hwut {
-//     title      = "TriggerDispatcher: schedule, priority, and the end of time"
+//     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 //     choices {
-//         abstract    { features = ["test_writing_support.node.timeline"] }
-//         cancel      { features = ["test_writing_support.node.timeline"] }
-//         edges       { features = ["test_writing_support.node.timeline"] }
-//         priority    { features = ["test_writing_support.node.timeline"] }
-//         schedule    { features = ["test_writing_support.node.timeline"] }
-//         stable      { features = ["test_writing_support.node.timeline"] }
-//         stop        { features = ["test_writing_support.node.timeline"] }
-//         termination { features = ["test_writing_support.node.timeline"] }
-//         yielding    { features = ["test_writing_support.node.timeline"] }
+//         abstract    { features: ["test_writing_support.node.timeline"] }
+//         cancel      { features: ["test_writing_support.node.timeline"] }
+//         edges       { features: ["test_writing_support.node.timeline"] }
+//         priority    { features: ["test_writing_support.node.timeline"] }
+//         schedule    { features: ["test_writing_support.node.timeline"] }
+//         stable      { features: ["test_writing_support.node.timeline"] }
+//         stop        { features: ["test_writing_support.node.timeline"] }
+//         termination { features: ["test_writing_support.node.timeline"] }
+//         yielding    { features: ["test_writing_support.node.timeline"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

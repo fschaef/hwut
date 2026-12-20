@@ -258,7 +258,7 @@ def _is_application(path):
 def _choices(path):
     """
     RETURN: list[str], the choices the '@hwut { }' header of the file at
-            'path' declares -- 'choices = [...]' or the names of a
+            'path' declares -- 'choices: [...]' or the names of a
             'choices { name { } ... }' block.
             [], else.
     """

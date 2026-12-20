@@ -1,13 +1,13 @@
 #! /bin/bash
 #
 # @hwut {
-#     title      = "Every supervisor event reaches the HINTS by name"
-#     features = ["engine.procsitter.kill_names_its_cap_on_every_road"]
-#     choices    = ["caps", "multi"]
+#     title:      "Every supervisor event reaches the HINTS by name"
+#     features: ["engine.procsitter.kill_names_its_cap_on_every_road"]
+#     choices:    ["caps", "multi"]
 #     #  THIS TEST STORMS ON PURPOSE (O-21): its 'pids' offender forks
 #     #  40 past an INNER cap of 4. The outer supervisor watches the
 #     #  same process group, so it says what it costs.
-#     caps { platform { local { child_process_max_n = 128 } } }
+#     caps { platform { local { child_process_max_n: 128 } } }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@
 #     caps    one application per cap, each stating a small cap in its
 #             header and blowing it: wall-clock, cpu, memory, file size,
 #             process count.
-#     multi   the same violations under 'interactive = true', where ONE
+#     multi   the same violations under 'interactive: true', where ONE
 #             process serves every choice (multi_execute). The choice
 #             that blew the cap is named with its cap; the choices that
 #             never ran because the process was already gone say THAT,
@@ -80,16 +80,16 @@ time.sleep(5)"'
 offender_plain() {
     local d=tree/suite/TEST
     #  name  cap-word=value  body
-    offender $d wall   "timeout_sec = 1"           "$BLOW_WALL"
-    offender $d cpu    "cpu_sec = 1"               "$BLOW_CPU"
-    offender $d memory "memory_mb = 8"             "$BLOW_MEMORY"
-    offender $d fsize  "file_size_mb = 1"          "$BLOW_FSIZE"
-    offender $d pids   "child_process_max_n = 4"   "$BLOW_PIDS"
+    offender $d wall   "timeout_sec: 1"           "$BLOW_WALL"
+    offender $d cpu    "cpu_sec: 1"               "$BLOW_CPU"
+    offender $d memory "memory_mb: 8"             "$BLOW_MEMORY"
+    offender $d fsize  "file_size_mb: 1"          "$BLOW_FSIZE"
+    offender $d pids   "child_process_max_n: 4"   "$BLOW_PIDS"
 }
 
 offender() {            # $1 dir  $2 name  $3 cap statement  $4 body
     local d=$1 name=$2 cap=$3 body=$4
-    printf '#!/bin/bash\n# @hwut { title = "%s"  caps { platform { local { %s } } } }\n%s\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "%s",  caps { platform { local { %s } } } }\n%s\necho "<hwut-end>"\n' \
         "$name" "$cap" "$body" > $d/test-$name.sh
     chmod +x $d/test-$name.sh
     printf '<hwut-end>\n' > $d/GOOD/test-$name.sh.txt
@@ -108,10 +108,10 @@ offender_multi() {
     #  the protocol.
     cat > $d/test-multi.sh << 'EOF'
 #!/bin/bash
-# @hwut { title = "multi"
-#         choices = ["a_first", "b_blow", "c_after", "d_last"]
-#         interactive = true
-#         caps { platform { local { child_process_max_n = 4  timeout_sec = 20 } } } }
+# @hwut { title: "multi"
+#         choices: ["a_first", "b_blow", "c_after", "d_last"]
+#         interactive: true
+#         caps { platform { local { child_process_max_n: 4, timeout_sec: 20 } } } }
 while read -r verb choice out err; do
     case "$verb" in
         quit) echo "bye"; exit 0 ;;

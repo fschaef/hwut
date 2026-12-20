@@ -17,7 +17,7 @@ what the Python ones were accepted for (bookkeeper B-32). Three are its
 own (../RATIONALE.txt, DEMO-CPP-4).
 
 Every test application is a '.cpp' whose header ('@hwut { }') is its whole
-configuration -- 'build { framework = "make", target = "%.exe" }': hwut
+configuration -- 'build { framework: "make", target: "%.exe" }': hwut
 runs 'make <stem>.exe' HERE, where the 'Makefile' stands, and then the
 '.exe'. 'hwut.conf' is what the directory says. A file's comment says what
 each of its choices shows. Where a run is seeded by the clock or the
@@ -54,7 +54,7 @@ door.pype         by the header; modes inheriting two bases; 'caps'; a
 garage.cpp        CASES GENERATED, NOT WRITTEN: 'hwut::space_iterator',
 garage-space.hocon 'hwut::hocon', 'hwut::DeterministicStream',
                   'hwut::TriggerDispatcher' (races drawn as strings);
-                  'hwut::HwutRunner' as front end, 'interactive = true'
+                  'hwut::HwutRunner' as front end, 'interactive: true'
 
 shop.cpp          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -71,11 +71,11 @@ viewer.cpp        'viewer.exe' on a pseudo-terminal and presses its keys;
                   the screen is compared as seen -- 'regions', 'comment',
                   'whitespace' off. Needs libvterm ('apt install libvterm0').
 
-build.cpp         A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.cpp         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 Makefile          builds every '.exe' here, each WHOLE: hwut builds

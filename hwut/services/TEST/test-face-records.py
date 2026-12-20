@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The face contract: Request, do(), Result (E-101)"
-#     features   = ["services.face.as_library"]
-#     choices    = ["accept", "plain", "refuse", "reuse", "run", "split",
+#     title:      "The face contract: Request, do(), Result (E-101)"
+#     features:   ["services.face.as_library"]
+#     choices:    ["accept", "plain", "refuse", "reuse", "run", "split",
 #                   "stream"]
 # }
 #
@@ -61,11 +61,11 @@ def fixture():
     os.makedirs(os.path.join(ROOT, "HWUT_ROOT"), exist_ok=True)
     with fixture_root.opened(os.path.join(ROOT, "HWUT_ROOT/setup.conf")) as fh:
         fh.write("hwut {\n}\n")
-    for name, extra in (("test-a.sh", ' choices = ["one", "two"]'),
+    for name, extra in (("test-a.sh", ', choices: ["one", "two"]'),
                         ("test-b.sh", "")):
         path = os.path.join(TEST, name)
         with open(path, "w") as fh:
-            fh.write('#!/bin/bash\n# @hwut { title = "%s"%s }\n'
+            fh.write('#!/bin/bash\n# @hwut { title: "%s"%s }\n'
                      'echo "line $1"\necho "<hwut-end>"\n' % (name, extra))
         os.chmod(path, 0o755)
 

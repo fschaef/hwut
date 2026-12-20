@@ -6,12 +6,12 @@ STDOUT {
 }
 a/TEST/hwut.conf {
     hwut {
-        ignore = ["helper.py"]
+        ignore: ["helper.py"]
     }
 }
 b/TEST/hwut.conf {
     hwut {
-        ignore = ["bench.log"]
+        ignore: ["bench.log"]
     }
 }
 --- again, with one name already ignored
@@ -21,7 +21,7 @@ STDOUT {
 }
 a/TEST/hwut.conf {
     hwut {
-        ignore = ["helper.py", "bench.log"]
+        ignore: ["helper.py", "bench.log"]
     }
 }
 <hwut-end>

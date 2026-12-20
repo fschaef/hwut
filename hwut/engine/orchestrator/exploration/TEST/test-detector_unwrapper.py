@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Detector and unwrapper: no comment syntax known"
-#     features   = ["engine.orchestrator.exploration.marker_in_head", "engine.orchestrator.exploration.decoration_any_language", "engine.orchestrator.exploration.region_unwrapped", "engine.orchestrator.exploration.positions_file_relative"]
-#     choices    = ["blank", "dash", "decoration", "detect", "hash", "head",
+#     title:      "Detector and unwrapper: no comment syntax known"
+#     features:   ["engine.orchestrator.exploration.marker_in_head", "engine.orchestrator.exploration.decoration_any_language", "engine.orchestrator.exploration.region_unwrapped", "engine.orchestrator.exploration.positions_file_relative"]
+#     choices:    ["blank", "dash", "decoration", "detect", "hash", "head",
 #                   "offsets", "single", "star"]
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -80,7 +80,7 @@ def show(text):
 def test_detect():
     """RETURN: None. Presence, absence, word-only, brace in string."""
     banner("found, first occurrence")
-    show("code code\n/* @hwut { title = \"T\" } */\nmore code\n")
+    show("code code\n/* @hwut { title: \"T\" } */\nmore code\n")
     banner("absent")
     show("no marker anywhere\n")
     banner("the word alone, no brace")
@@ -91,9 +91,9 @@ def test_detect():
     #  prose, in a README, in a shell line that calls the tool, and
     #  every such occurrence would otherwise make the file a test
     #  application by accident.
-    show('# the config block reads  hwut { title = "T" }\ncode\n')
+    show('# the config block reads  hwut { title: "T" }\ncode\n')
     banner("a brace inside a string does not close the region")
-    show('# @hwut {\n#     title = "closer } inside"\n# }\n')
+    show('# @hwut {\n#     title: "closer } inside"\n# }\n')
 
 
 def test_head():
@@ -105,27 +105,27 @@ def test_head():
     banner("the reported file: a 'script' log quoting a header deep in")
     show("Script started on 2026-09-16 22:39:54+02:00 [COMMAND=\"hwut.accept\"]\n"
          + "\x1b[?1049h screen noise\n" * 6
-         + "    #! /bin/bash\n    # @hwut { title = \"basic\" }\n    echo hi\n"
+         + "    #! /bin/bash\n    # @hwut { title: \"basic\" }\n    echo hi\n"
          + "Script done on 2026-09-16 22:40:49+02:00\n")
     banner("a header in the first lines, but INSIDE prose: not a marker")
-    show("see the header:  @hwut { title = \"q\" }\n")
+    show("see the header:  @hwut { title: \"q\" }\n")
     banner("a header in a string: not a marker")
-    show('print("@hwut { title = 1 }")\n')
+    show('print("@hwut { title: 1 }")\n')
     banner("every lead the tree uses, in the head: a marker")
     for lead in ("#", "//", "--", ";", "*", "/*"):
-        show("%s @hwut { title = \"T\" }\n" % lead)
+        show("%s @hwut { title: \"T\" }\n" % lead)
     banner("the marker after a shebang and a blank comment line")
-    show("#! /usr/bin/env python3\n#\n# @hwut {\n#     title = \"T\"\n# }\n")
+    show("#! /usr/bin/env python3\n#\n# @hwut {\n#     title: \"T\"\n# }\n")
     banner("the marker on line 9: past the head, not a marker")
-    show("# a\n" * 8 + "# @hwut { title = \"late\" }\n")
+    show("# a\n" * 8 + "# @hwut { title: \"late\" }\n")
 
 
 def test_star():
     """RETURN: None. ' * ' leader; '*/' outside the region."""
     banner("star leader")
     show('/* @hwut {\n'
-         ' *     title = "Parser corner cases"\n'
-         ' *     build = "make"\n'
+         ' *     title: "Parser corner cases"\n'
+         ' *     build: "make"\n'
          ' * } */\n'
          'int main() { return 0; }\n')
 
@@ -135,9 +135,9 @@ def test_hash():
     banner("hash leader")
     show('#! /usr/bin/env python3\n'
          '# @hwut {\n'
-         '#     title = "T"\n'
+         '#     title: "T"\n'
          '#     # a comment INSIDE the specification\n'
-         '#     tolerance { numeric_ratio = 0.01 }\n'
+         '#     tolerance { numeric_ratio: 0.01 }\n'
          '# }\n'
          'import sys\n')
 
@@ -146,7 +146,7 @@ def test_dash():
     """RETURN: None. '-- ' leader."""
     banner("dash leader")
     show('-- @hwut {\n'
-         '--     title = "T"\n'
+         '--     title: "T"\n'
          '-- }\n'
          'print("lua")\n')
 
@@ -154,9 +154,9 @@ def test_dash():
 def test_single():
     """RETURN: None. One line; and opener plus lone closer."""
     banner("everything on one line")
-    show('/* @hwut { title = "T" } */\n')
+    show('/* @hwut { title: "T" } */\n')
     banner("lone closer: the leader must not eat the brace")
-    show('/* @hwut { title = "T"\n'
+    show('/* @hwut { title: "T"\n'
          ' * } */\n')
 
 
@@ -164,9 +164,9 @@ def test_blank():
     """RETURN: None. A blank line inside the region."""
     banner("blank line takes no part")
     show('# @hwut {\n'
-         '#     title = "T"\n'
+         '#     title: "T"\n'
          '\n'
-         '#     tolerance { numeric_ratio = 0.5 }\n'
+         '#     tolerance { numeric_ratio: 0.5 }\n'
          '# }\n')
 
 
@@ -198,25 +198,25 @@ def test_decoration():
                languages, and what must stay out."""
     banner("line triggers: the decoration on every line")
     for m in LINE_TRIGGER_LIST:
-        text = ('%s @hwut {\n%s     title = "T"\n%s     choices = ["a"]\n'
+        text = ('%s @hwut {\n%s,     title: "T"\n%s,     choices: ["a"]\n'
                 '%s }\nbody\n' % (m, m, m, m))
         print("  %-8s %s" % (m, _read_f(text)))
     banner("block comments: opener on the marker's line / on the line before")
     for o, c in BLOCK_LIST:
-        same = '%s @hwut {\n    title = "T"\n    choices = ["a"]\n} %s\nbody\n' % (o, c)
-        own  = '%s\n@hwut {\n    title = "T"\n    choices = ["a"]\n}\n%s\nbody\n' % (o, c)
+        same = '%s @hwut {\n    title: "T"\n    choices: ["a"]\n} %s\nbody\n' % (o, c)
+        own  = '%s\n@hwut {\n    title: "T"\n    choices: ["a"]\n}\n%s\nbody\n' % (o, c)
         print("  %-14s %-6s %s" % (o + " " + c, _read_f(same), _read_f(own)))
     banner("a C block with ' * ' lines under a '/**' opener")
-    print("  %s" % _read_f('/** @hwut {\n *   title = "T"\n *   choices = ["a"]\n * }\n */\n'))
+    print("  %s" % _read_f('/** @hwut {\n *   title: "T"\n *   choices: ["a"]\n * }\n */\n'))
     banner("a marker glued to its trigger")
-    print("  %s" % _read_f('#@hwut {\n#  title = "T"\n#  choices = ["a"]\n# }\n'))
+    print("  %s" % _read_f('#@hwut {\n#  title: "T"\n#  choices: ["a"]\n# }\n'))
     banner("what stays out")
     for label, text in (
-        ("a numbered screen log",   '   1 # @hwut {\n   2 #   title = "T"\n   3 # }\n'),
-        ("three words of prose",    'see the header @hwut { title = "T" }\n'),
+        ("a numbered screen log",   '   1 # @hwut {\n   2 #   title: "T"\n   3 # }\n'),
+        ("three words of prose",    'see the header @hwut { title: "T" }\n'),
         ("a quoted marker",         "the block '@hwut { }' declares\n"),
-        ("a token of nine",         'REMARKABLE @hwut { title = "T" }\n'),
-        ("a string in code",        'print("@hwut { title = 1 }")\n')):
+        ("a token of nine",         'REMARKABLE @hwut { title: "T" }\n'),
+        ("a string in code",        'print("@hwut { title: 1 }")\n')):
         region = detect(text)
         print("  %-24s %s" % (label, "stays out" if region is None
                               else "DETECTED at %d:%d" % (region.line, region.column)))
@@ -230,7 +230,7 @@ def test_offsets():
          'line two\n'
          'line three\n'
          '/* @hwut {\n'
-         ' *     title = "T"\n'
+         ' *     title: "T"\n'
          ' * } */\n')
 
 

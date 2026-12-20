@@ -84,7 +84,7 @@ RELATION = {
     "tolerance.constraint_module": (ConfigurationFace, "constraint_module"),
     "tolerance.comment":       (ConfigurationFace, "comment_marker_pair"),
     #  REGION FRAMING, SWITCHABLE LIKE EVERY OTHER LEXICAL FEATURE
-    #  (C-4). 'tolerance.regions = false': '##!' and '####' are
+    #  (C-4). 'tolerance.regions: false': '##!' and '####' are
     #  ordinary content -- what a text that TALKS ABOUT framing needs.
     "tolerance.regions":       (ConfigurationFace, "regions_f"),
     #  THE ONE LEAF THAT IS NOT COMPARE'S (services E-110, E-136): what

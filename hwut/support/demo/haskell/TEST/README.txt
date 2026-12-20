@@ -18,8 +18,8 @@ the scheduler its output differs from run to run, and every choice passes
 anyway. The GOOD files are the Python demonstration's, by '.link', but
 where the output names a Haskell file ('../RATIONALE.txt', DEMO-HASKELL-3).
 
-BUILT, NOT INTERPRETED: each test's header says 'build { framework = "make",
-target = "%.exe" }'; hwut runs 'make demo.exe' HERE, where the
+BUILT, NOT INTERPRETED: each test's header says 'build { framework: "make",
+target: "%.exe" }'; hwut runs 'make demo.exe' HERE, where the
 'Makefile' stands, and runs 'demo.exe <choice>'. 'on_entry' builds the
 helpers no header builds. GHC with its boot packages, make, a C compiler
 (for 'screen.hs'), libsqlite3 and libvterm -- no cabal, no Hackage.
@@ -54,7 +54,7 @@ door.pype         events into the door's state machine (the pype is Python
 garage.hs         CASES GENERATED, NOT WRITTEN: 'Hwut.SpaceIterator',
 garage-space.hocon 'Hwut.Hocon', 'Hwut.DeterministicRandom',
                   'Hwut.DeterministicTimeline' (races drawn as strings);
-                  'Hwut.Runner' as front end, 'interactive = true'
+                  'Hwut.Runner' as front end, 'interactive: true'
 
 shop.hs           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -70,11 +70,11 @@ viewer.hs         on a pseudo-terminal and presses its keys; the screen is
                   compared as seen -- 'regions', 'comment', 'whitespace'
                   off. Needs libvterm ('apt install libvterm0').
 
-build.hs          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.hs          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 ClockRandom.hs    a random generator seeded by the clock, for the tests

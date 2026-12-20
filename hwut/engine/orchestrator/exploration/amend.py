@@ -21,7 +21,7 @@ DESCRIPTION
        SCOPE ('tolerance { ... }') is an entry whose value is an object,
        and scopes are found at any depth.
 
-       WHAT A REWRITTEN SCOPE LOOKS LIKE: one line, 'key { a = 1  b = 2 }',
+       WHAT A REWRITTEN SCOPE LOOKS LIKE: one line, 'key { a: 1, b: 2 }',
        in place of the old one. Comments INSIDE that scope are lost; the
        rest of the file is not touched. A scope left empty is removed,
        its line with it where nothing else stood there.
@@ -54,7 +54,7 @@ class Container:
 
 @dataclass(frozen=True)
 class Entry:
-    """One 'key = value' at one level of a container or scope."""
+    """One 'key: value' at one level of a container or scope."""
     key:     str
     i_key:   int        # where the key begins
     i_value: int        # where the value begins
@@ -272,14 +272,14 @@ def scope_pair_list(text, container, scope):
 
 
 def scope_text(name, pair_list):
-    """RETURN: str, 'name { a = 1  b = 2 }'."""
-    return "%s { %s }" % (name, "  ".join("%s = %s" % pair
+    """RETURN: str, 'name { a: 1, b: 2 }'."""
+    return "%s { %s }" % (name, ", ".join("%s: %s" % pair
                                            for pair in pair_list))
 
 
 def entry_add(text, container, entry_line, first_f=False):
     """
-    RETURN: str, 'text' with 'entry_line' ('key = value') added at the
+    RETURN: str, 'text' with 'entry_line' ('key: value') added at the
             container's top level: on a line of its own, in the
             container's lead, before the closing brace -- or, under
             'first_f', right after the opening one; on a one-line
@@ -287,8 +287,10 @@ def entry_add(text, container, entry_line, first_f=False):
     """
     i_open, i_close = container.i_open, container.i_close
     if "\n" not in text[i_open:i_close]:
-        return text[:i_close].rstrip(" ") + "  " + entry_line + " " \
-               + text[i_close:]
+        #  A BLANK NEVER SEPARATES (intend/61 o-10): ',' does.
+        head = text[:i_close].rstrip(" ")
+        return head + ("" if head.endswith("{") else ",") + " " + entry_line \
+               + " " + text[i_close:]
     if first_f:
         return text[:i_open + 1] + "\n" + container.lead + entry_line \
                + text[i_open + 1:]
@@ -305,15 +307,28 @@ def entry_add(text, container, entry_line, first_f=False):
 
 def entry_remove(text, container, entry):
     """RETURN: str, 'text' without 'entry' -- its line with it where
-               nothing else stood there."""
-    return _cut(text, entry.i_key, entry.i_end, container.decoration)
+               nothing else stood there. ITS SEPARATOR GOES WITH IT
+               (intend/61 o-10: ',' separates, a blank does not): the ','
+               after it, or, where it is the last entry on its line, the
+               ',' before it -- so 'a: 1, b: 2, c: 3' without 'b' reads
+               'a: 1, c: 3', never 'a: 1, , c: 3'."""
+    i_begin, i_end = entry.i_key, entry.i_end
+    k = i_end
+    while k < len(text) and text[k] in " \t": k += 1
+    if k < len(text) and text[k] == ",":
+        i_end = k + 1
+    else:
+        j = i_begin
+        while j > 0 and text[j - 1] in " \t": j -= 1
+        if j > 0 and text[j - 1] == ",": i_begin = j - 1
+    return _cut(text, i_begin, i_end, container.decoration)
 
 
 def list_extend(text, container, key, item_list):
     """
     RETURN: str, 'text' with the quoted strings 'item_list' added to the
             top-level list 'key' where it stands, before its ']'; a new
-            'key = [...]' as the container's FIRST entry where it does
+            'key: [...]' as the container's FIRST entry where it does
             not. Items it holds already are not added twice.
     """
     for entry in entry_list(text, container.i_open, container.i_close,
@@ -325,7 +340,7 @@ def list_extend(text, container, key, item_list):
         close_i = entry.i_end - 1
         return text[:close_i] + "".join(', "%s"' % item for item in fresh) \
                + text[close_i:]
-    return entry_add(text, container, "%s = [%s]"
+    return entry_add(text, container, "%s: [%s]"
                      % (key, ", ".join('"%s"' % item for item in item_list)),
                      first_f=True)
 

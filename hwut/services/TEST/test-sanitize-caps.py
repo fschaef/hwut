@@ -2,16 +2,16 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "Caps for another platform: one line in the run, every file in hwut.help, healed by hwut.sanitize.move_caps"
+#     title:    "Caps for another platform: one line in the run, every file in hwut.help, healed by hwut.sanitize.move_caps"
 #     choices {
-#         grouped  { features = ["services.sanitize.caps"] }
-#         help     { features = ["services.sanitize.caps"] }
-#         propose  { features = ["services.sanitize.caps"] }
-#         apply    { features = ["services.sanitize.caps"] }
-#         several  { features = ["services.sanitize.caps"] }
-#         refused  { features = ["services.sanitize.caps"] }
+#         grouped  { features: ["services.sanitize.caps"] }
+#         help     { features: ["services.sanitize.caps"] }
+#         propose  { features: ["services.sanitize.caps"] }
+#         apply    { features: ["services.sanitize.caps"] }
+#         several  { features: ["services.sanitize.caps"] }
+#         refused  { features: ["services.sanitize.caps"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: run RATIONALE O-58 (ruled 2026-12-11): "that is a case where a
@@ -56,22 +56,22 @@ import config                                                     # noqa F401
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 sys.path.insert(0, os.path.dirname(config.HWUT_DIRECTORY))
 
-ROOT_CONF = ('hwut {\n    platform = [ { name = "local" }\n'
-             '                 { name = "far", kind = "board", '
-             'check = "true",\n                   tools = ["farcc"] } ]\n}\n')
-A_CONF = ('hwut {\n    requires    = ["farcc"]\n'
-          '    script_caps { platform { local { timeout_sec = 20 } } }\n'
-          '    app_defaults { caps { platform { local { timeout_sec = 30 '
+ROOT_CONF = ('hwut {\n    platform: [ { name: "local" }\n'
+             '                 { name: "far", kind: "board", '
+             'check: "true",\n                   tools: ["farcc"] } ]\n}\n')
+A_CONF = ('hwut {\n    requires:    ["farcc"]\n'
+          '    script_caps { platform { local { timeout_sec: 20 } } }\n'
+          '    app_defaults { caps { platform { local { timeout_sec: 30 '
           '} } } }\n}\n')
 B_CONF = ('hwut {\n    app_defaults { caps { platform { board { '
-          'timeout_sec = 30 } } } }\n}\n')
+          'timeout_sec: 30 } } } }\n}\n')
 
 
 def test_file(path, extra=""):
     """RETURN: None. A shell test at 'path' printing 'x', its header
     stating 'extra' beside its title."""
     with open(path, "w") as fh:
-        fh.write('#!/bin/sh\n# @hwut {\n#   title = "T"\n%s# }\n'
+        fh.write('#!/bin/sh\n# @hwut {\n#   title: "T"\n%s# }\n'
                  'echo x; echo "<hwut-end>"\n'
                  % ("#   %s\n" % extra if extra else ""))
     os.chmod(path, 0o755)
@@ -91,12 +91,12 @@ def tree():
             fh.write(conf)
     a = os.path.join(root, "a", "TEST")
     test_file(os.path.join(a, "test-one.sh"),
-              "caps { platform { local { timeout_sec = 5 } } }")
+              "caps { platform { local { timeout_sec: 5 } } }")
     test_file(os.path.join(a, "test-two.sh"),
-              "caps { platform { local { memory_mb = 512 } } }")
+              "caps { platform { local { memory_mb: 512 } } }")
     b = os.path.join(root, "b", "TEST")
     test_file(os.path.join(b, "test-here.sh"))
-    test_file(os.path.join(b, "test-far.sh"), 'requires = ["farcc"]')
+    test_file(os.path.join(b, "test-far.sh"), 'requires: ["farcc"]')
     return root
 
 

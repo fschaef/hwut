@@ -1,23 +1,23 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The front door and its ceremony"
+#     title:      "The front door and its ceremony"
 #     choices {
-#         book      { features = ["engine.operations.outcome_booked_overwriting", "engine.operations.book_entry_holds_no_configuration"] }
-#         busy      { features = ["engine.operations.busy_directory_refused"] }
-#         goal      { features = ["engine.operations.goal_selects_operation"] }
-#         lock      { features = ["engine.operations.lock_released_however_ended"] }
-#         recording { features = ["engine.operations.judged_execution_recorded"] }
-#         refused   { features = ["engine.operations.unservable_configuration_refused"] }
-#         request   { features = ["engine.operations.goal_selects_operation"] }
-#         setup     { features = ["engine.operations.book_entry_holds_no_configuration"] }
-#         sidecars  { features = ["engine.operations.raw_and_cadence_sidecars"] }
-#         target    { features = ["engine.operations.display_target_selects_driver"] }
-#         the_arc   { features = ["engine.operations.goal_selects_operation", "engine.operations.judged_execution_recorded"] }
-#         where     { features = ["engine.operations.store_place_said_once"] }
+#         book      { features: ["engine.operations.outcome_booked_overwriting", "engine.operations.book_entry_holds_no_configuration"] }
+#         busy      { features: ["engine.operations.busy_directory_refused"] }
+#         goal      { features: ["engine.operations.goal_selects_operation"] }
+#         lock      { features: ["engine.operations.lock_released_however_ended"] }
+#         recording { features: ["engine.operations.judged_execution_recorded"] }
+#         refused   { features: ["engine.operations.unservable_configuration_refused"] }
+#         request   { features: ["engine.operations.goal_selects_operation"] }
+#         setup     { features: ["engine.operations.book_entry_holds_no_configuration"] }
+#         sidecars  { features: ["engine.operations.raw_and_cadence_sidecars"] }
+#         target    { features: ["engine.operations.display_target_selects_driver"] }
+#         the_arc   { features: ["engine.operations.goal_selects_operation", "engine.operations.judged_execution_recorded"] }
+#         where     { features: ["engine.operations.store_place_said_once"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

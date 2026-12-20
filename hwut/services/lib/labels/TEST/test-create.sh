@@ -2,12 +2,12 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.labels.create: a NEW label, a snapshot of a wish."
+#     title:      "hwut.labels.create: a NEW label, a snapshot of a wish."
 #     choices {
-#         doors    { features = ["services.lib.labels.create_refuses_standing", "services.lib.labels.reserved_names_refused", "services.lib.labels.stateless_wish_refused", "services.lib.labels.unreadable_command_refused"] }
-#         empty    { features = ["services.lib.labels.empty_selection_no_label"] }
-#         snapshot { features = ["services.lib.labels.create_snapshot", "services.lib.labels.create_refuses_standing"] }
-#         union    { features = ["services.lib.labels.label_in_wish_union"] }
+#         doors    { features: ["services.lib.labels.create_refuses_standing", "services.lib.labels.reserved_names_refused", "services.lib.labels.stateless_wish_refused", "services.lib.labels.unreadable_command_refused"] }
+#         empty    { features: ["services.lib.labels.empty_selection_no_label"] }
+#         snapshot { features: ["services.lib.labels.create_snapshot", "services.lib.labels.create_refuses_standing"] }
+#         union    { features: ["services.lib.labels.label_in_wish_union"] }
 #     }
 # }
 #
@@ -64,11 +64,11 @@ the_file() {
 fixture() {             # three directories, two apps each
     for where in messaging/queue messaging/net storage; do
         mkdir -p "tree/$where/TEST/GOOD"
-        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+        printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
             > "tree/$where/TEST/hwut.conf"
-        printf '#!/bin/bash\n# @hwut { title = "A"  choices = ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "A", choices: ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-a.sh"
-        printf '#!/bin/bash\n# @hwut { title = "B" }\necho "b"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "B" }\necho "b"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-b.sh"
         chmod +x "tree/$where/TEST/"*.sh
     done

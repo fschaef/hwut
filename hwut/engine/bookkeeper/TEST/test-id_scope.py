@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The id scope: one allocation law, and the spellings of an id"
+#     title:      "The id scope: one allocation law, and the spellings of an id"
 #     choices {
-#         allocate  { features = ["engine.bookkeeper.id_allocation"] }
-#         ceiling   { features = ["engine.bookkeeper.id_allocation"] }
-#         give_back { features = ["engine.bookkeeper.id_allocation"] }
-#         mark_line { features = ["engine.bookkeeper.id_spellings"] }
-#         spellings { features = ["engine.bookkeeper.id_spellings"] }
+#         allocate  { features: ["engine.bookkeeper.id_allocation"] }
+#         ceiling   { features: ["engine.bookkeeper.id_allocation"] }
+#         give_back { features: ["engine.bookkeeper.id_allocation"] }
+#         mark_line { features: ["engine.bookkeeper.id_spellings"] }
+#         spellings { features: ["engine.bookkeeper.id_spellings"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

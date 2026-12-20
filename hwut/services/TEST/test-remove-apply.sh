@@ -2,13 +2,13 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.remove.propose and hwut.remove.apply: lost ground, forgotten"
-#     features   = ["services.remove.propose"]
+#     title:      "hwut.remove.propose and hwut.remove.apply: lost ground, forgotten"
+#     features:   ["services.remove.propose"]
 #     choices {
 #         propose { }
-#         apply   { features = ["services.remove.apply"] }
-#         veto    { features = ["services.remove.apply"] }
-#         refused { features = ["services.face.refusal_by_name"] }
+#         apply   { features: ["services.remove.apply"] }
+#         veto    { features: ["services.remove.apply"] }
+#         refused { features: ["services.face.refusal_by_name"] }
 #     }
 # }
 #
@@ -53,10 +53,10 @@ tree() {                  #  two directories; lost ground of three kinds
     mkdir -p HWUT_ROOT
     printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
     for d in suite other; do
-        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+        printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
             > $d/TEST/hwut.conf
     done
-    printf '#!/bin/bash\n# @hwut { title = "A" }\necho a\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "A" }\necho a\necho "<hwut-end>"\n' \
         > suite/TEST/test-new.sh
     chmod +x suite/TEST/test-new.sh
     cp suite/TEST/test-new.sh other/TEST/test-moved.sh
@@ -64,7 +64,7 @@ tree() {                  #  two directories; lost ground of three kinds
     printf 'x\n' > suite/TEST/GOOD/test-gone.sh.txt        # app gone ...
     printf 'x\n' > suite/TEST/GOOD/test-gone.sh--x.txt     # ... two records
     printf 'x\n' > suite/TEST/GOOD/test-new.sh--gone.txt   # choice not offered
-    printf '#!/bin/bash\n# @hwut { title = "B" choices = ["one"] }\necho b\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "B", choices: ["one"] }\necho b\necho "<hwut-end>"\n' \
         > suite/TEST/test-two.sh
     chmod +x suite/TEST/test-two.sh
     printf 'b\n<hwut-end>\n' > suite/TEST/GOOD/test-two.sh--one.txt

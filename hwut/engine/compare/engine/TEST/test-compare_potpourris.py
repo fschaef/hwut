@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Potpourri"
+#     title:      "Potpourri"
 #     choices {
-#         info  { features = ["engine.compare.engine.potpourri_association"] }
-#         judge { features = ["engine.compare.engine.potpourri_verdict"] }
+#         info  { features: ["engine.compare.engine.potpourri_association"] }
+#         judge { features: ["engine.compare.engine.potpourri_verdict"] }
 #     }
 # }
 #

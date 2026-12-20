@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title    = "A path as hwut writes it in its own text: '/' on every system"
+#     title:    "A path as hwut writes it in its own text: '/' on every system"
 #     choices {
-#         windows   { features = ["auxiliary.path_shown_with_slash"] }
-#         posix     { features = ["auxiliary.path_shown_with_slash"] }
+#         windows   { features: ["auxiliary.path_shown_with_slash"] }
+#         posix     { features: ["auxiliary.path_shown_with_slash"] }
 #     }
 # }
 #

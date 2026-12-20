@@ -7,7 +7,7 @@ dependency test-c.py two    <- ['test-a.py', 'test-b.py one']
 language 'heartfun': interpreter 'heartfun' coverage None
 language 'python': interpreter 'python3.12 -u' coverage 'coverage'
 app 'test-gen.c':
-title    'generated parser'  language None  origin CONF  at 18:21
+title    'generated parser'  language None  origin CONF  at 18:23
 root:
     build = Build(framework='make', target=None, caps=None)
 choice 'one':

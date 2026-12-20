@@ -49,7 +49,7 @@ garage-space.hocon '(hwut hocon)', '(hwut space-iterator)',
                   '(hwut deterministic-random)',
                   '(hwut deterministic-timeline)' (races drawn as
                   strings); '(hwut runner)' as front end,
-                  'interactive = true'
+                  'interactive: true'
 
 shop.scm          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop-db.scm       'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -67,11 +67,11 @@ viewer.scm        'viewer.scm' on a pseudo-terminal and presses its keys;
                   'whitespace' off. Needs libvterm ('apt install
                   libvterm0').
 
-build.scm         A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.scm         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 support-path.scm  WHERE THE SUPPORT STANDS, said once (the line marked

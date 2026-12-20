@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "A path the test marks: '((://<path>))' compares by its parts, on every system"
-#     features = ["engine.compare.path_region"]
-#     choices  = ["separators", "exact-around", "off"]
+#     title:    "A path the test marks: '((://<path>))' compares by its parts, on every system"
+#     features: ["engine.compare.path_region"]
+#     choices:  ["separators", "exact-around", "off"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -21,7 +21,7 @@
 #               mixed: equal; another part, a missing part: not.
 # exact-around  only the marked text: 'a\.b' outside the marker stays
 #               itself against 'a/.b'; a '\' in a word outside, too.
-# off           where analogies are off ('analogy = []'), the marker is
+# off           where analogies are off ('analogy: []'), the marker is
 #               plain text and the separators count.
 #
 # ---------------------------------------------------------------------------
@@ -56,7 +56,7 @@ against() {             # <line>...: each as the output, and the verdict
 
 case "$1" in
     separators)
-        page test-p.sh 'title = "p"'
+        page test-p.sh 'title: "p"'
         recorded 'file ((://GOOD/demo.py--basic.txt)) 12 bytes'
         against 'file ((://GOOD\demo.py--basic.txt)) 12 bytes' \
                 'file ((://GOOD//demo.py--basic.txt)) 12 bytes' \
@@ -67,11 +67,11 @@ case "$1" in
         recorded 'root ((://C:\Users\x\TEST))'
         against 'root ((://C:/Users/x/TEST))' 'root ((://C:/Users/y/TEST))' ;;
     exact-around)
-        page test-p.sh 'title = "p"'
+        page test-p.sh 'title: "p"'
         recorded 'regex a\.b at ((://a/b))'
         against 'regex a/.b at ((://a\b))' 'regex a\.b at ((://a\b))' ;;
     off)
-        page test-p.sh 'title = "p" tolerance { analogy = [] }'
+        page test-p.sh 'title: "p", tolerance { analogy: [] }'
         recorded 'file ((://GOOD/demo.py))'
         against 'file ((://GOOD\demo.py))' 'file ((://GOOD/demo.py))' ;;
 esac

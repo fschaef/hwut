@@ -1,28 +1,31 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "HOCON parser: subset (A), annotated tree"
+#     title:      "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features = ["test_writing_support.python.hocon_comments"] }
-#         derived   { features = ["test_writing_support.python.hocon_derived_integers"] }
-#         escapes   { features = ["test_writing_support.python.hocon_strings_quoted"] }
-#         faults    { features = ["test_writing_support.python.hocon_faults_are_values", "test_writing_support.python.hocon_duplicate_key"] }
-#         fuzz      { features = ["test_writing_support.python.hocon_faults_are_values"] }
-#         numbers   { features = ["test_writing_support.python.hocon_numbers"] }
-#         oneline   { features = ["test_writing_support.python.hocon_separators"] }
-#         operators { features = ["test_writing_support.python.hocon_keys"] }
-#         positions { features = ["test_writing_support.python.hocon_positions"] }
-#         own-keys  { features = ["test_writing_support.python.hocon_private_keys"] }
-#         quoting   { features = ["test_writing_support.python.hocon_strings_quoted"] }
-#         range     { features = ["test_writing_support.python.hocon_numbers"] }
-#         refused   { features = ["test_writing_support.python.hocon_refused_by_name"] }
-#         scalars   { features = ["test_writing_support.python.hocon_strings_quoted", "test_writing_support.python.hocon_booleans_and_nothing", "test_writing_support.python.hocon_objects_and_lists"] }
-#         template  { features = ["test_writing_support.python.hocon_templates"] }
-#         structure { features = ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
-#         triple    { features = ["test_writing_support.python.hocon_text_of_several_lines"] }
-#         unclosed  { features = ["test_writing_support.python.hocon_faults_are_values"] }
+#         binding   { features: ["test_writing_support.python.hocon_binding_and_separating"] }
+#         comments  { features: ["test_writing_support.python.hocon_comments"] }
+#         derived   { features: ["test_writing_support.python.hocon_derived_integers"] }
+#         escapes   { features: ["test_writing_support.python.hocon_strings_quoted"] }
+#         faults    { features: ["test_writing_support.python.hocon_faults_are_values", "test_writing_support.python.hocon_duplicate_key"] }
+#         fuzz      { features: ["test_writing_support.python.hocon_faults_are_values"] }
+#         numbers   { features: ["test_writing_support.python.hocon_numbers"] }
+#         oneline   { features: ["test_writing_support.python.hocon_separators"] }
+#         operators { features: ["test_writing_support.python.hocon_keys"] }
+#         paths     { features: ["test_writing_support.python.hocon_paths_and_members"] }
+#         positions { features: ["test_writing_support.python.hocon_positions"] }
+#         named     { features: ["test_writing_support.python.hocon_names_in_quotes"] }
+#         own-keys  { features: ["test_writing_support.python.hocon_private_keys"] }
+#         quoting   { features: ["test_writing_support.python.hocon_strings_quoted"] }
+#         range     { features: ["test_writing_support.python.hocon_numbers"] }
+#         refused   { features: ["test_writing_support.python.hocon_refused_by_name"] }
+#         scalars   { features: ["test_writing_support.python.hocon_strings_quoted", "test_writing_support.python.hocon_booleans_and_nothing", "test_writing_support.python.hocon_objects_and_lists"] }
+#         template  { features: ["test_writing_support.python.hocon_templates"] }
+#         structure { features: ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
+#         triple    { features: ["test_writing_support.python.hocon_text_of_several_lines"] }
+#         unclosed  { features: ["test_writing_support.python.hocon_faults_are_values"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -33,6 +36,7 @@ PURPOSE: The HOCON parser against HOCON alone -- no exploration vocabulary
 
 CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
          comments, operators, refused, triple, template, derived, own-keys,
+          paths, named, binding,
          faults, positions, unclosed, fuzz;
 
 DESCRIPTION:
@@ -95,8 +99,33 @@ private    'private { }' HOLDS THE AUTHOR'S OWN KEYS (intend/61 o-7, ruled
            they name any key above; they are no entries of the object
            -- no consumer meets them. Seen from the object that states
            the block and from every object inside it, never from
-           outside. 'private' without braces, and a second block in one
-           object: each a fault.
+           outside. 'private' without braces is a fault; a second block
+           in one object describes further keys of it (see 'paths').
+
+binding    COOKED, NOT ASSIGNED (intend/61 o-10, ruled 2026-12-19): only
+           ':' binds -- '=' is refused, a brace after a key binds as
+           ever; only ',' and the line's end separate -- a blank never
+           does, between entries or items; nothing is spelt 'null' alone
+           and a boolean 'true' or 'false' -- 'yes', 'no', 'nil', 'none',
+           'nihil' are refused with their remedy; a binder with no value
+           is a fault. A bare key is HOCON's unquoted text: a blank
+           inside it belongs to it, '+' and its kin make it want quotes.
+
+paths      A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10,
+           ruled 2026-12-19): 'a.b: 1' states the member 'b' of 'a'. A
+           later line may DESCRIBE FURTHER MEMBERS of an object that
+           stands -- by a path or by a second '{ }' -- and A MEMBER
+           STANDS ONCE: stated twice it is refused, nothing is
+           overwritten. A key in quotes is one key, dots and all. A path
+           into what holds no object, a name missing beside a dot, a key
+           in three quotes and an empty key: each a fault.
+
+named      A NAME IS WRITTEN AS THE KEY IS WRITTEN (ruled 2026-12-19):
+           '{name}', '{a.b}' by path, '{"a key"}' in quotes -- THE SCAN
+           KNOWS THE BRACES, a double quote inside them opens the key and
+           ends neither the template nor the expression. A key is its
+           text however written. Anything else between the braces is a
+           fault.
 
 template   '$"..."' FILLS IN NAMES (intend/61, ruled 2026-12-18): '{name}'
            is the STRING the key 'name' holds, stated above in the same
@@ -188,90 +217,90 @@ def run(label, text, line_offset=0, column_offset=0):
 def test_scalars():
     """RETURN: None. Every scalar shape."""
     run("scalars",
-        'a = bare\n'
-        'b = "quoted \\"x\\" and \\n"\n'
-        'c = 42\n'
-        'd = -3.14\n'
-        'e = 1e-6\n'
-        'f = true\n'
-        'g = no\n'
-        'h = make %.exe\n'
+        'a: bare\n'
+        'b: "quoted \\"x\\" and \\n"\n'
+        'c: 42\n'
+        'd: -3.14\n'
+        'e: 1e-6\n'
+        'f: true\n'
+        'g: no\n'
+        'h: make %.exe\n'
         'i: "colon-bound"\n'
-        'j = null\n'
-        'k = nihil\n'
-        'l =\n')
+        'j: null\n'
+        'k: nihil\n'
+        'l: \n')
 
 
 def test_numbers():
     """RETURN: None. Every radix, the helper, and the split sign."""
     run("decimal, with sign and exponent",
-        'a = 42\n'
-        'b = -0.12\n'
-        'c = +7e212\n'
-        'd = 6.02e23\n'
-        'e = .5\n')
+        'a: 42\n'
+        'b: -0.12\n'
+        'c: +7e212\n'
+        'd: 6.02e23\n'
+        'e: .5\n')
     run("the visual helper enters no value",
-        'a = 1_000\n'
-        'b = 7_000.5_5\n')
+        'a: 1_000\n'
+        'b: 7_000.5_5\n')
     run("hexadecimal, binary, octal",
-        'a = 0xDEAD_BEEF\n'
-        'b = 0b0111_11_01\n'
-        'c = 0o3124\n'
-        'd = 0XFF\n'
-        'e = -0b1010\n')
+        'a: 0xDEAD_BEEF\n'
+        'b: 0b0111_11_01\n'
+        'c: 0o3124\n'
+        'd: 0XFF\n'
+        'e: -0b1010\n')
     run("roman",
-        'a = 0rIV\n'
-        'b = 0rMCMLXXXIV\n'
-        'c = -0rX\n')
+        'a: 0rIV\n'
+        'b: 0rMCMLXXXIV\n'
+        'c: -0rX\n')
     run("a sign standing apart from its digits",
-        'a = - 0.12\n'
-        'b = + 7\n'
-        'c = - 0xFF\n'
-        'd = - -1.5e3\n')
+        'a: - 0.12\n'
+        'b: + 7\n'
+        'c: - 0xFF\n'
+        'd: - -1.5e3\n')
     run("what spells no number is a string, and carries quotes",
-        'a = 1.2.3\n'
-        'b = 0x\n'
-        'c = 0b012\n'
-        'd = 1__0\n'
-        'e = 0rIIII\n'
-        'f = 0rVX\n')
+        'a: 1.2.3\n'
+        'b: 0x\n'
+        'c: 0b012\n'
+        'd: 1__0\n'
+        'e: 0rIIII\n'
+        'f: 0rVX\n')
     run("no arithmetic: this language computes nothing",
-        'a = 5 - 1\n')
+        'a: 5 - 1\n')
 
 
 def test_range():
     """RETURN: None. The 64-bit integers, patterns, and the float's end;
     then the unsigned reading of each integer read."""
     run("decimal: the ends of 64-bit signed, and one beyond each",
-        'a = 9223372036854775807\n'
-        'b = -9223372036854775808\n'
-        'c = - 9223372036854775808\n'
-        'd = 9223372036854775808\n'
-        'e = -9223372036854775809\n')
+        'a: 9223372036854775807\n'
+        'b: -9223372036854775808\n'
+        'c: - 9223372036854775808\n'
+        'd: 9223372036854775808\n'
+        'e: -9223372036854775809\n')
     run("hexadecimal, binary, octal: a 64-bit pattern, two's complement",
-        'a = 0xFFFF_FFFF_FFFF_FFFF\n'
-        'b = 0x8000_0000_0000_0000\n'
-        'c = 0x7FFF_FFFF_FFFF_FFFF\n'
-        'd = - 0xFFFF_FFFF_FFFF_FFFF\n'
-        'e = 0b%s\n'
-        'f = 0o1777777777777777777777\n'
-        'g = 0x1_0000_0000_0000_0000\n'
-        'h = 0o2000000000000000000000\n'
-        'i = -0x8000_0000_0000_0000\n' % ("1" * 64))
+        'a: 0xFFFF_FFFF_FFFF_FFFF\n'
+        'b: 0x8000_0000_0000_0000\n'
+        'c: 0x7FFF_FFFF_FFFF_FFFF\n'
+        'd: - 0xFFFF_FFFF_FFFF_FFFF\n'
+        'e: 0b%s\n'
+        'f: 0o1777777777777777777777\n'
+        'g: 0x1_0000_0000_0000_0000\n'
+        'h: 0o2000000000000000000000\n'
+        'i: -0x8000_0000_0000_0000\n' % ("1" * 64))
     run("float: beyond a double is a fault, never inf",
-        'a = 1.7976931348623157e308\n'
-        'b = 1e999\n'
-        'c = -1e999\n'
-        'd = 1e-999\n')
+        'a: 1.7976931348623157e308\n'
+        'b: 1e999\n'
+        'c: -1e999\n'
+        'd: 1e-999\n')
     banner("the unsigned reading")
-    document, _ = parse(lines('a = -1\n'
-                              'b = 0x8000_0000_0000_0000\n'
-                              'c = 42\n'
-                              'd = 0\n'
-                              'e = 9223372036854775807\n'
-                              'f = 1.5\n'
-                              'g = true\n'
-                              'h = "7"\n'), "f.hocon")
+    document, _ = parse(lines('a: -1\n'
+                              'b: 0x8000_0000_0000_0000\n'
+                              'c: 42\n'
+                              'd: 0\n'
+                              'e: 9223372036854775807\n'
+                              'f: 1.5\n'
+                              'g: true\n'
+                              'h: "7"\n'), "f.hocon")
     for entry in document.entry_list:
         print("    %s  %r -> %r" % (entry.key, entry.node.value,
                                   as_unsigned64(entry.node.value)))
@@ -281,232 +310,346 @@ def test_escapes():
     """RETURN: None. The four escapes, and a backslash before anything
     else."""
     run("the four escapes",
-        'a = "tab\\there"\n'
-        'b = "line\\nbreak"\n'
-        'c = "say \\"so\\""\n'
-        'd = "back\\\\slash"\n'
-        'e = "C:\\\\temp"\n')
+        'a: "tab\\there"\n'
+        'b: "line\\nbreak"\n'
+        'c: "say \\"so\\""\n'
+        'd: "back\\\\slash"\n'
+        'e: "C:\\\\temp"\n')
     run("no escape: a fault at the backslash, the string refused",
-        'a = "C:\\data"\n'
-        'b = "x\\qy"\n'
-        'c = "\\u00e9"\n'
-        'd = "two \\a and \\b"\n'
-        'e = "survives"\n')
+        'a: "C:\\data"\n'
+        'b: "x\\qy"\n'
+        'c: "\\u00e9"\n'
+        'd: "two \\a and \\b"\n'
+        'e: "survives"\n')
     run("in a key",
-        '"a\\qb" = 1\n'
-        'c = 2\n')
+        '"a\\qb": 1\n'
+        'c: 2\n')
 
 
 def test_operators():
     """RETURN: None. Operator signs and delimiters where a key stands."""
     run("operator signs are no key",
-        'a = 5 - 1\n'
-        'b = 5 - = 1\n'
-        'c = 2 * 3\n'
-        '+ = 1\n'
-        '-- = 1\n'
-        'd = 4\n')
+        'a: 5 - 1\n'
+        'b: 5 - = 1\n'
+        'c: 2 * 3\n'
+        '+: 1\n'
+        '--: 1\n'
+        'd: 4\n')
     run("a delimiter where a key stands",
         ': 1\n'
         '= 2\n'
-        'e = 5\n')
+        'e: 5\n')
     run("a key may hold such signs among others",
-        'a-b = 1\n'
-        'x+ = 2\n'
-        '"-" = 3\n')
+        'a-b: 1\n'
+        '"x+": 2\n'
+        '"-": 3\n')
 
 
 def test_quoting():
     """RETURN: None. The quoted string, and the unquoted word."""
     run("quoted: blanks, comment markers and binders are content",
-        'a = "make %.exe"\n'
-        'b = "not # a comment"\n'
-        'c = "x = y"\n'
-        'd = "yes"\n')
+        'a: "make %.exe"\n'
+        'b: "not # a comment"\n'
+        'c: "x = y"\n'
+        'd: "yes"\n')
     run("unquoted: refused, and shown in the quotes it wants",
-        'a = make\n'
-        'b = strip.pype\n'
-        'c = [one, two]\n'
-        'd = 1\n')
+        'a: make\n'
+        'b: strip.pype\n'
+        'c: [one, two]\n'
+        'd: 1\n')
 
 
 def test_structure():
     """RETURN: None. Objects, lists, nesting."""
     run("nesting and key-brace",
         'outer {\n'
-        '    inner = { deep = 1 }\n'
-        '    braced { x = 2 }\n'
+        '    inner: { deep: 1 }\n'
+        '    braced { x: 2 }\n'
         '}\n')
     run("lists",
-        'commas   = [one, two, three]\n'
-        'newlines = [\n'
+        'commas:   [one, two, three]\n'
+        'newlines: [\n'
         '    1\n'
         '    2\n'
         ']\n'
-        'objects  = [ { a = 1 }, { a = 2 } ]\n'
-        'empty    = []\n')
+        'objects:  [ { a: 1 }, { a: 2 } ]\n'
+        'empty:    []\n')
 
 
 def test_oneline():
     """RETURN: None. Entries sharing a line, without commas."""
     run("two entries, one line, no comma",
-        'caps { timeout_sec = 30  network = false }\n')
+        'caps { timeout_sec: 30, network: false }\n')
     run("a quoted value with blanks, beside a following key",
-        'a { build = "make %.exe"  timeout_sec = 5 }\n')
+        'a { build: "make %.exe", timeout_sec: 5 }\n')
     run("three entries, one line",
-        'x { a = 1  b = "two"  c = { d = 3 } }\n')
+        'x { a: 1, b: "two", c: { d: 3 } }\n')
 
 
 def test_comments():
     """RETURN: None. Both comment forms, whole-line and trailing."""
     run("comments",
         '# whole line\n'
-        'a = 1   # trailing\n'
+        'a: 1   # trailing\n'
         '// slashes too\n'
-        'b = 2   // trailing slashes\n'
-        'c = bare value # comment cut\n')
+        'b: 2   // trailing slashes\n'
+        'c: bare value # comment cut\n')
 
 
 def test_refused():
     """RETURN: None. The three constructs that do not exist here."""
     run("refused, each by name",
         'include "other.conf"\n'
-        'a = ${outside.value}\n'
+        'a: ${outside.value}\n'
         'b += appended\n'
-            'd = survives\n')
+            'd: survives\n')
 
 
 def test_triple():
     """RETURN: None. The text of several lines."""
     q = '"' * 3
     run("several lines: indentation and blank ends go",
-        'doc = %s\n'
+        'doc: %s\n'
         '    First line.\n'
         '\n'
         '      indented more\n'
         '    last line\n'
         '    %s\n'
-        'after = 1\n' % (q, q))
+        'after: 1\n' % (q, q))
     run("on one line; beside another entry; in a list",
-        'a = %sone line%s  b = 2\n'
-        'c = [%sx%s, "y"]\n' % (q, q, q, q))
+        'a: %sone line%s, b: 2\n'
+        'c: [%sx%s, "y"]\n' % (q, q, q, q))
     run("as written: a quote, a backslash-n, a comment marker",
-        'a = %ssays "no" \\n # not a comment%s\n' % (q, q))
+        'a: %ssays "no" \\n # not a comment%s\n' % (q, q))
     run("never closed: a fault, at its beginning",
-        'a = 1\n'
-        'b = %sopen\n'
-        'c = 2\n' % q)
+        'a: 1\n'
+        'b: %sopen\n'
+        'c: 2\n' % q)
 
 
 def test_private():
     """RETURN: None. The private block feeds names and leaves the tree."""
     run("named below; no entry of the object",
         'private {\n'
-        '    root = "/opt/rig"\n'
-        '    base = 0x4000_0000\n'
-        '    log  = $"{root}/log"\n'
+        '    root: "/opt/rig"\n'
+        '    base: 0x4000_0000\n'
+        '    log:  $"{root}/log"\n'
         '}\n'
-        'title = $"{root} probe"\n'
-        'hsync = !"{base} + 0x10"\n'
-        'caps { deep = $"{log}/deep" }\n')
+        'title: $"{root} probe"\n'
+        'hsync: !"{base} + 0x10"\n'
+        'caps { deep: $"{log}/deep" }\n')
     run("an entry of the object stands before its private key",
-        'private { x = "private" }\n'
-        'x = "entry"\n'
-        'y = $"{x}"\n')
+        'private { x: "private" }\n'
+        'x: "entry"\n'
+        'y: $"{x}"\n')
     run("seen from inside the object only; stated above only",
-        'a = $"{later}"\n'
-        'private { later = "now" }\n'
-        'inner { private { own = "mine" } }\n'
-        'b = $"{own}"\n')
-    run("faults: no braces, a second block",
-        'private = 5\n'
-        'private { a = "1" }\n'
-        'private { b = "2" }\n'
-        'c = $"{a}"\n'
-        'd = $"{b}"\n')
+        'a: $"{later}"\n'
+        'private { later: "now" }\n'
+        'inner { private { own: "mine" } }\n'
+        'b: $"{own}"\n')
+    run("no braces: a fault; a second block describes further keys",
+        'private: 5\n'
+        'private { a: "1" }\n'
+        'private { b: "2" }\n'
+        'c: $"{a}"\n'
+        'd: $"{b}"\n')
+
+
+def test_binding():
+    """RETURN: None. ':' binds; ',' and the line's end separate."""
+    run("':' binds, a brace binds; '=' and '+=' are refused",
+        'a: 1\n'
+        'b = 2\n'
+        'c { x: 1 }\n'
+        'd: { y: 2 }\n'
+        'f += 1\n')
+    run("',' and the line's end separate, a blank never does",
+        'a: 1, b: 2\n'
+        'c: 3  d: 4\n'
+        'e { x: 1 } f: 2\n'
+        'l: [1, 2\n'
+        '    3]\n'
+        'm: [1 2]\n'
+        'n: true # comment\n'
+        'o: 1 // comment\n')
+    run("the retired words, a binder without value",
+        'a: yes\n'
+        'b: no\n'
+        'c: nil\n'
+        'd: none\n'
+        'e: nihil\n'
+        'f: null\n'
+        'g: [null, true, false]\n'
+        'h:\n'
+        'i: # comment\n'
+        'j { k: }\n')
+    run("a bare key: blanks inside belong to it; '+' wants quotes",
+        'a b c: "abc"\n'
+        'objective-c: 1\n'
+        'c++: 2\n'
+        '"c++": 3\n'
+        'k: $"{a b c}!"\n')
+
+
+def test_paths():
+    """RETURN: None. Paths, members described later, a member once."""
+    run("a dot parts a path; a key in quotes is one key",
+        'caps.timeout_sec: 30\n'
+        'caps.log: "/var"\n'
+        '"delivery.json": 1\n'
+        'a.b.c: true\n')
+    run("further members: by a path, by a second brace, mixed",
+        'caps { deep.x: 1 }\n'
+        'caps.deep.y: 2\n'
+        'caps { log: "/var" }\n'
+        'caps { deep { z: 3 } }\n')
+    run("a member stands once",
+        'a: 12\n'
+        'a: 13\n'
+        'b.x: 1\n'
+        'b.x: 2\n'
+        'b { x: 3 }\n'
+        'b: 4\n')
+    run("what stands above is seen from a later brace of the object",
+        'a { q: "Q" }\n'
+        'a { y: $"{q}" }\n'
+        'b.r: "R"\n'
+        'b.s: $"{r}"\n')
+    run("private: a second block and a path describe further keys",
+        'private { r: "R" }\n'
+        'private { s: "S" }\n'
+        'private.t: "T"\n'
+        'u: $"{r}{s}{t}"\n')
+    run("faults: no object there, a name missing, three quotes, empty",
+        'a: 12\n'
+        'a.z: 1\n'
+        'c..d: 1\n'
+        '.e: 1\n'
+        'f.: 1\n'
+        '"""k""": 1\n'
+        '"": 2\n'
+        'ok: 3\n')
+
+
+def test_named():
+    """RETURN: None. A name is written as the key is written."""
+    run("in quotes: template, text of several lines, expression",
+        '"shop.sh report": "red"\n'
+        '"base addr": 0x20\n'
+        'base: 0x10\n'
+        'a: $"{"shop.sh report"} failed"\n'
+        'b: !"{"base addr"} + {base}"\n'
+        'c: $"""\n'
+        '    {"shop.sh report"} twice\n'
+        '    """\n')
+    run("a key is its text however written; an escape in the name",
+        'root: "/opt"\n'
+        '"say \\"hi\\"": "hello"\n'
+        'a: $"{"root"}/x"\n'
+        'b: $"{"say \\"hi\\""} there"\n')
+    run("by path",
+        'caps.log: "/var"\n'
+        'caps.deep.n: 3\n'
+        '"caps.log": "one key"\n'
+        'a: $"{caps.log}/x"\n'
+        'b: !"{caps.deep.n} * 2"\n'
+        'c: $"{"caps.log"}"\n')
+    run("faults",
+        'k: "v"\n'
+        'n: 3\n'
+        'a: $"{"nope"}"\n'
+        'b: $"{"n"}"\n'
+        'c: $"{"k" }"\n'
+        'd: $"{""}"\n'
+        'e: $"{"a\\qb"}"\n'
+        'f: $"{k.x}"\n'
+        'g: $"{k..x}"\n'
+        'h: !"{"k"} + 1"\n'
+        'i: $"{"k}"\n'
+        'j: !"{"k} + 1"\n')
 
 
 def test_template():
     """RETURN: None. Names filled in, and every way a template fails."""
     q = '"' * 3
     run("names filled in, from the enclosing object outwards",
-        'root = "/opt/gateway"\n'
+        'root: "/opt/gateway"\n'
         'caps {\n'
-        '    log  = $"{root}/log"\n'
-        '    deep = $"{log}/deep"\n'
+        '    log:  $"{root}/log"\n'
+        '    deep: $"{log}/deep"\n'
         '}\n'
-        'plain = "{root} stays as written"\n'
-        'brace = $"{{root}} and }}"\n'
-        'esc   = $"\\t{root}\\n"\n'
-        'list  = [$"{root}/a", "{root}"]\n')
+        'plain: "{root} stays as written"\n'
+        'brace: $"{{root}} and }}"\n'
+        'esc:   $"\\t{root}\\n"\n'
+        'list:  [$"{root}/a", "{root}"]\n')
     run("several lines: laid out first, then filled in",
-        'two = "x\\ny"\n'
-        'doc = $%s\n'
+        'two: "x\\ny"\n'
+        'doc: $%s\n'
         '    head {two}\n'
         '      tail {{ok}}\n'
         '    %s\n' % (q, q))
     run("faults: each at its place",
-        'port = 8080\n'
-        'a = $"{a}"\n'
-        'b = $"{nowhere}"\n'
-        'c = $"port {port}"\n'
-        'd = $"lone } brace"\n'
-        'e = $"{ root }"\n'
-        'f = $"{open"\n'
-        'g = $"{}"\n'
-        'h = $"{-}"\n'
-        '$"k" = 1\n'
-        'later = "L"\n'
-        'i = $"{caps}"\n'
-        'caps { x = 1 }\n'
-        'j = $"{caps}"\n')
+        'port: 8080\n'
+        'a: $"{a}"\n'
+        'b: $"{nowhere}"\n'
+        'c: $"port {port}"\n'
+        'd: $"lone } brace"\n'
+        'e: $"{ root }"\n'
+        'f: $"{open"\n'
+        'g: $"{}"\n'
+        'h: $"{-}"\n'
+        '$"k": 1\n'
+        'later: "L"\n'
+        'i: $"{caps}"\n'
+        'caps { x: 1 }\n'
+        'j: $"{caps}"\n')
 
 
 def test_derived():
     """RETURN: None. The integer expression, and every way it fails."""
     run("computed from keys above",
-        'vga_base  = 0x4000_1000\n'
-        'adr_hsync = !"{vga_base} + 0x10"\n'
-        'adr_vsync = !"{vga_base} + 0x14"\n'
-        'stride    = !"{vga_base} + 4 * (2 + 1)"\n'
-        'seconds   = !"5 * 60 * 60"\n'
-        'negative  = !"-(1 + 2) * - 0rIII"\n'
-        'pattern   = !"0xFFFF_FFFF_FFFF_FFFF + 2"\n'
-        'list      = [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]\n')
+        'vga_base:  0x4000_1000\n'
+        'adr_hsync: !"{vga_base} + 0x10"\n'
+        'adr_vsync: !"{vga_base} + 0x14"\n'
+        'stride:    !"{vga_base} + 4 * (2 + 1)"\n'
+        'seconds:   !"5 * 60 * 60"\n'
+        'negative:  !"-(1 + 2) * - 0rIII"\n'
+        'pattern:   !"0xFFFF_FFFF_FFFF_FFFF + 2"\n'
+        'list:      [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]\n')
     run("the ends of 64-bit signed: reached, and left",
-        'max  = 9223372036854775807\n'
-        'a = !"{max}"\n'
-        'b = !"{max} + 1"\n'
-        'c = !"- {max} - 1"\n'
-        'd = !"- {max} - 2"\n'
-        'e = !"{max} * 2"\n'
-        'f = !"- 0x8000_0000_0000_0000"\n')
+        'max:  9223372036854775807\n'
+        'a: !"{max}"\n'
+        'b: !"{max} + 1"\n'
+        'c: !"- {max} - 1"\n'
+        'd: !"- {max} - 2"\n'
+        'e: !"{max} * 2"\n'
+        'f: !"- 0x8000_0000_0000_0000"\n')
     run("faults: each at its place",
-        'text = "x"\n'
-        'flag = true\n'
-        'a = !"10 / 2"\n'
-        'b = !"1.5 + 1"\n'
-        'c = !"{text} + 1"\n'
-        'd = !"{flag} + 1"\n'
-        'e = !"{nowhere}"\n'
-        'f = !""\n'
-        'g = !"1 +"\n'
-        'h = !"(1 + 2"\n'
-        'i = !"1 2"\n'
-        'j = !"0x"\n'
-        'k = !"1 + 1\n'
-        'l = 1\n')
+        'text: "x"\n'
+        'flag: true\n'
+        'a: !"10 / 2"\n'
+        'b: !"1.5 + 1"\n'
+        'c: !"{text} + 1"\n'
+        'd: !"{flag} + 1"\n'
+        'e: !"{nowhere}"\n'
+        'f: !""\n'
+        'g: !"1 +"\n'
+        'h: !"(1 + 2"\n'
+        'i: !"1 2"\n'
+        'j: !"0x"\n'
+        'k: !"1 + 1\n'
+        'l: 1\n')
 
 
 def test_faults():
     """RETURN: None. Faults accumulate; the parse completes."""
     run("faults accumulate",
-        'a = 1\n'
-        'a = 2\n'
-        'b = "unterminated\n'
+        'a: 1\n'
+        'a: 2\n'
+        'b: "unterminated\n'
         '}\n'
         'c {\n'
-        '    d = 3\n')
+        '    d: 3\n')
 
 
 def test_unclosed():
@@ -515,24 +658,24 @@ def test_unclosed():
     ever, and a test header with the typo hung every face that read
     it."""
     run("a list closed by the object's brace",
-        '@hwut { title = "B" choices = [ }\n'
-        'after = 1\n')
+        '"@hwut" { title: "B", choices: [ }\n'
+        'after: 1\n')
     run("a stray character in a list",
-        'a = [1, ; 2]\n')
+        'a: [1, ; 2]\n')
 
 
 FUZZ_SEED_TUPLE = (
-    '@hwut {\n'
-    '    title    = "T"\n'
-    '    choices  = ["a", "b"]\n'
-    '    tolerance { eq_pattern = ["x.*"] }\n'
-    '    n        = -1.5e3\n'
-    '    f        = true\n'
+    '"@hwut" {\n'
+    '    title:    "T"\n'
+    '    choices:  ["a", "b"]\n'
+    '    tolerance { eq_pattern: ["x.*"] }\n'
+    '    n:        -1.5e3\n'
+    '    f:        true\n'
     '}\n',
     'hwut {\n'
-    '    target     { clean = "./c.sh" }\n'
-    '    dependency { "a.py" = ["b.py one"] }\n'
-    '    ignore     = ["x"]   // comment\n'
+    '    target     { clean: "./c.sh" }\n'
+    '    dependency { "a.py": ["b.py one"] }\n'
+    '    ignore:     ["x"]   // comment\n'
     '    # comment\n'
     '}\n')
 #  WHAT A TYPO IS MADE OF: the characters HOCON gives meaning to, a few
@@ -599,8 +742,8 @@ def test_fuzz():
 def test_positions():
     """RETURN: None. Offsets carried: the same text reported at its
     place in a larger file, as an unwrapped header would be."""
-    text = ('@hwut {\n'
-            '    title = "T"\n'
+    text = ('hwut {\n'
+            '    title: "T"\n'
             '}')
     run("plain: as its own file", text)
     run("offset: same text, region begins at line 40, 3 columns "
@@ -623,6 +766,9 @@ if __name__ == "__main__":
         "template":  test_template,
         "derived":   test_derived,
         "own-keys":  test_private,
+        "paths":     test_paths,
+        "binding":   test_binding,
+        "named":     test_named,
         "unclosed":  test_unclosed,
         "fuzz":      test_fuzz,
         "faults":    test_faults,

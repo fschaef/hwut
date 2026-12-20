@@ -44,7 +44,7 @@ door.pype         log's events into 'hwut_fsm'; kept (the transitions
 garage.py         CASES GENERATED, NOT WRITTEN: 'space_iterator',
 garage-space.hocon 'hwut_hocon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
-                  'HwutRunner' as front end, 'interactive = true'
+                  'HwutRunner' as front end, 'interactive: true'
 
 shop.py           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -57,11 +57,11 @@ hwut.conf         'collision', 'dependency', 'apps' (a test without a
 A TERMINAL PROGRAM'S SCREEN -- not here: it needs libvterm, which pip does
 not install. 'hwut.support python-vterm <dir>' writes that demonstration.
 
-build.py          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.py          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 NOT HERE, ON PURPOSE

@@ -4,11 +4,12 @@
     PURPOSE: Parse the HOCON subset of the specification language into the
              ANNOTATED TREE -- the port of 'python/hwut_hocon.py' (its README
              explains the subset: objects, lists, numbers in every radix,
-             booleans, the spellings of nothing, strings in double quotes,
-             texts of several lines in triple quotes; 'include', '${...}' and
-             '+=' refused by name). Faults accumulate; the parse never raises.
+             true and false, null, strings in double quotes, texts of
+             several lines in triple quotes, a key bound by ':', a dot in a
+             bare key a path; 'include', '${...}', '+=' and '=' refused by
+             name). Faults accumulate; the parse never raises.
 
-        hocon_lines("a = 1\nb = \"x\"", 0, 0, Lines),
+        hocon_lines("a: 1\nb: \"x\"", 0, 0, Lines),
         hocon_parse(Lines, "f.hocon", Document, Faults)
 
     THE TREE, as terms -- the Python dataclasses, field for field:
@@ -64,7 +65,8 @@ hocon_lines(Text, LineOffset, ColumnOffset, Lines) :-
 %           fails.
 hocon_parse(Lines, File, Document, Faults) :-
     context(Lines, File, Ctx, Codes),
-    phrase(body(none, Ctx, [], Document, Faults, []), Codes, _).
+    phrase(body(none, Ctx, [], Obj, Faults, []), Codes, _),
+    finished(Obj, Document).
 
 %   hocon_as_unsigned64(+Value, -Unsigned) is semidet: the UNSIGNED reading
 %   of a 64-bit integer -- its two's complement pattern, -1 reads
@@ -212,80 +214,275 @@ found_text(T) --> peek(C), { C == end -> T = "" ; code_type(C, space) -> T = "" 
 
 /* -------------------------------------------------------------- the grammar */
 
-%   body(+Terminator, +Ctx, -ObjectNode, F0, F)//
-%   RETURN: the entries up to
-%           'Terminator' ('}', or none for the end of the text).
-%   'Outer' are the entries read so far of the objects around, the
-%   innermost first: where a name of '$"..."' or '!"..."' is looked up.
-body(Term, Ctx, Outer, object_node(P, Entries), F0, F) -->
-    position(Ctx, P), body_loop(Term, Ctx, Outer, [], Entries, F0, F).
+/* THE OBJECT WHILE IT IS READ: obj(Position, Entries, Private) -- Entries
+   newest first, Private 'none' or the obj of its 'private { }' block
+   (intend/61 o-7). It is CHANGED IN PLACE (setarg/3), so that a later line
+   can describe further members of an object that stands and a path can
+   reach into it (intend/61 o-10); 'finished/2' makes the tree of it.    */
 
-body_loop(Term, Ctx, Outer, Acc, Entries, F0, F) -->
+%   finished(+Node, -TreeNode)
+%   RETURN: the node as the tree holds it: every obj an object_node of its
+%           entries in written order.
+finished(obj(P, Es, _), object_node(P, Entries)) :- !,
+    reverse(Es, Written), maplist(finished_entry, Written, Entries).
+finished(list_node(Is, P), list_node(Ms, P)) :- !, maplist(finished, Is, Ms).
+finished(N, N).
+
+finished_entry(entry(K, KP, N), entry(K, KP, M)) :- finished(N, M).
+
+add_entry(B, E) :- arg(2, B, Es), setarg(2, B, [E|Es]).
+
+%   private_of(+B, +Position, -Own): the obj of the 'private { }' block of
+%   'B', made where none stands.
+private_of(B, P, Own) :-
+    arg(3, B, X), ( X == none -> Own = obj(P, [], none), setarg(3, B, Own) ; Own = X ).
+
+%   own_member(+B, +Name, -Node) is semidet: the entry 'Name' of the obj 'B'.
+own_member(B, Name, N) :- arg(2, B, Es), member(entry(K, _, N0), Es), K == Name, !, N = N0.
+
+%   member_of(+B, +Name, -Node) is semidet: the member 'Name' of 'B' -- an
+%   entry first, then a key of its 'private { }'.
+member_of(B, Name, N) :-
+    (   own_member(B, Name, N0) -> N = N0
+    ;   arg(3, B, Own), Own \== none, own_member(Own, Name, N)
+    ).
+
+%   body(+Terminator, +Ctx, +Outer, -Obj, F0, F)//
+%   RETURN: a new obj of the entries up to 'Terminator' ('}', or none for
+%           the end of the text). 'Outer' are the objects around, the
+%           innermost first: where a name of '$"..."' or '!"..."' is looked up.
+body(Term, Ctx, Outer, B, F0, F) -->
+    position(Ctx, P), { B = obj(P, [], none) }, body_into(Term, Ctx, Outer, B, F0, F).
+
+%   body_into(+Terminator, +Ctx, +Outer, +Obj, F0, F)//
+%   RETURN: the entries up to 'Terminator' read into 'Obj' -- a new one, or
+%           one that stands: the body then DESCRIBES FURTHER MEMBERS of it
+%           (intend/61 o-10, ruled 2026-12-19).
+body_into(Term, Ctx, Outer, B, F0, F) --> body_loop(Term, Ctx, [B|Outer], B, F0, F).
+
+body_loop(Term, Ctx, Scope, B, F0, F) -->
     skip_blank, peek(C),
     (   { C == end }
     ->  (   { Term == none } -> { F0 = F }
         ;   fault_at(Ctx, syntax, "unterminated object: '}' missing", [], F0, F)
-        ),
-        { reverse(Acc, Entries) }
+        )
     ;   { C == Term }
-    ->  skip(1), { reverse(Acc, Entries), F0 = F }
+    ->  skip(1), { F0 = F }
     ;   { C == 0'} }
     ->  fault_at(Ctx, syntax, "unmatched '}'", [], F0, F1), skip(1),
-        body_loop(Term, Ctx, Outer, Acc, Entries, F1, F)
-    ;   entry(Ctx, Outer, Acc, Acc1, F0, F1),
-        body_loop(Term, Ctx, Outer, Acc1, Entries, F1, F)
+        body_loop(Term, Ctx, Scope, B, F1, F)
+    ;   here(R0), entry(Ctx, Scope, B, F0, F1), here(R1),
+        (   { R1 == [] ; moved_to_next_line(R0, R1) }
+        ->  { F1 = F2 }
+        ;   rest_of_line_free(Term, Found),
+            (   { Found == none } -> { F1 = F2 }
+            ;   separator_fault(Ctx, "a value", Found, F1, F2), skip_line
+            )
+        ),
+        body_loop(Term, Ctx, Scope, B, F2, F)
     ).
 
-%   entry(+Ctx, +Acc0, -Acc, F0, F)//
-%   RETURN: one 'key = value' pair; faults recover
-%           at the next line.
-entry(Ctx, Outer, Acc0, Acc, F0, F) -->
-    position(Ctx, KeyPos),
+%   moved_to_next_line(+Before, +After) is semidet: the codes read between
+%   'Before' and 'After' end with a line's end.
+moved_to_next_line(R0, R1) :-
+    length(R0, N0), length(R1, N1), K is N0 - N1, K > 0, nth1(K, R0, 0'\n).
+
+%   rest_of_line_free(+Closer, -Found)//
+%   RETURN: none, what follows a value on its line is a ',', the line's
+%           end, a comment, or 'Closer'; else what stands there (a string).
+%           A BLANK NEVER SEPARATES (intend/61 o-10, ruled 2026-12-19).
+%           Consumes nothing.
+rest_of_line_free(Closer, Found) -->
+    here(R),
+    {   phrase(blanks, R, R2),
+        (   R2 = [] -> Found = none
+        ;   R2 = [C|T],
+            (   memberchk(C, `\n#,`) -> Found = none
+            ;   C == 0'/, T = [0'/|_] -> Found = none
+            ;   C == Closer -> Found = none
+            ;   string_codes(Found, [C])
+            )
+        )
+    }.
+
+%   separator_fault(+Ctx, +What, +Found, F0, F)//
+%   RETURN: "after <What> stands ',' or the line's end, not ..." recorded
+%           where the stray text begins; consumes nothing.
+separator_fault(Ctx, What, Found, F0, F) -->
+    here(R),
+    {   phrase(blanks, R, R2), pos(Ctx, R2, P), string_codes(Found, FCs), what_it_is(FCs, W),
+        format(string(M), "after ~w stands ',' or the line's end, not ~w", [What, W]),
+        fault(Ctx, syntax, P, M, F0, F)
+    }.
+
+%   key_stop(+Code) is semidet: 'Code' ends a bare key -- A BARE KEY
+%   FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled 2026-12-19); a
+%   blank INSIDE it is part of the key.
+key_stop(C) :- string_codes("$\"{}[]:=,+#`^?!@*&\\", Stops), memberchk(C, Stops).
+
+%   bare_key(+Codes, -Key) is det: the bare key 'Codes' begin with -- up to
+%   the first stop code, a '//', or the line's end -- blanks at its end
+%   dropped.
+bare_key(Cs, Key) :- bare_run(Cs, Run), reverse(Run, R), drop_blanks(R, R1), reverse(R1, Key).
+
+bare_run([C|Cs], [C|Run]) :- C \== 0'\n, \+ key_stop(C), \+ (C == 0'/, Cs = [0'/|_]), !, bare_run(Cs, Run).
+bare_run(_, []).
+
+drop_blanks([C|Cs], R) :- blank(C), !, drop_blanks(Cs, R).
+drop_blanks(Cs, Cs).
+
+%   entry(+Ctx, +Scope, +Obj, F0, F)//
+%   RETURN: one 'key: value' pair read into 'Obj'; faults recover at the
+%           next line.
+entry(Ctx, Scope, B, F0, F) -->
+    position(Ctx, KeyPos), peek(C0), here(KeyR),
+    { C0 == 0'" -> Quoted = true ; Quoted = false },
     key(Ctx, Key, F0, F1),
     (   { Key == none }
-    ->  skip_line, { Acc = Acc0, F1 = F }
+    ->  skip_line, { F1 = F }
     ;   { Key == "include" }
     ->  { fault(Ctx, refused, KeyPos,
                 "'include' does not exist here: a specification refers to nothing outside its file",
                 F1, F) },
-        skip_line, { Acc = Acc0 }
-    ;   skip_space, peek2(C, C2),
-        (   { C == 0'= ; C == 0': }
-        ->  skip(1), skip_space, binding(Ctx, [Acc0|Outer], Key, KeyPos, Acc0, Acc, F1, F)
+        skip_line
+    ;   %  Blanks only: a comment between a key and its binder leaves the
+        %  key without one.
+        blanks, peek2(C, C2),
+        (   { C == 0': }
+        ->  skip(1), here(R),
+            (   { value_missing(R, Stop) }
+            ->  %  A BINDER WITH NO VALUE (intend/61 o-10): nothing is
+                %  written 'null'.
+                fault_at(Ctx, syntax, "a value is missing after ':'; nothing is written 'null'", [], F1, F),
+                ( { Stop == true } -> blanks ; skip_line )
+            ;   skip_space, entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F1, F)
+            )
         ;   { C == 0'{ }
-        ->  binding(Ctx, [Acc0|Outer], Key, KeyPos, Acc0, Acc, F1, F)
+        ->  entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F1, F)
         ;   { C == 0'+, C2 == 0'= }
-        ->  fault_at(Ctx, refused, "'+=' does not exist here", [], F1, F), skip_line, { Acc = Acc0 }
-        ;   fault_at(Ctx, syntax, "expected '=', ':' or '{' after key '~w'", [Key], F1, F),
-            skip_line, { Acc = Acc0 }
+        ->  fault_at(Ctx, refused, "'+=' does not exist here", [], F1, F), skip_line
+        ;   { C == 0'= }
+        ->  %  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+            fault_at(Ctx, refused, "'=' does not exist here: a key is bound with ':'", [], F1, F), skip_line
+        ;   { C \== end, key_stop(C), \+ memberchk(C, `,}]#`) }
+        ->  { written(KeyR, W) },
+            fault_at(Ctx, syntax, "'~c' cannot stand in a bare key: a key with it carries quotes: \"~s\"",
+                     [C, W], F1, F),
+            skip_line
+        ;   fault_at(Ctx, syntax, "expected ':' or '{' after key '~w'", [Key], F1, F),
+            skip_line
         )
     ).
 
-binding(Ctx, Scope, Key, KeyPos, Acc0, Acc, F0, F) -->
-    value(Ctx, Scope, false, Node, F0, F1),
-    {   Node == none
-    ->  Acc = Acc0, F1 = F              % the value recovered already
-    ;   memberchk(entry(Key, _, _), Acc0)
-    ->  format(string(M), "duplicate key '~w'; the first stands, this one is refused", [Key]),
-        fault(Ctx, syntax, KeyPos, M, F1, F), Acc = Acc0
-    ;   Acc = [entry(Key, KeyPos, Node)|Acc0], F1 = F
-    }.
+%   written(+Rest, -Codes): the key as written from 'Rest' up to its binder
+%   or the line's end, blanks around it dropped.
+written(R, W) :-
+    phrase(written_run(Run), R, _), drop_blanks(Run, R1), reverse(R1, R2), drop_blanks(R2, R3), reverse(R3, W).
+
+written_run([C|Cs]) --> [C], { \+ memberchk(C, `:{=\n`) }, !, written_run(Cs).
+written_run([]) --> [].
+
+%   value_missing(+Rest, -Stop) is semidet: nothing but blanks, a comment, or
+%   a ',', '}' or ']' follows on the line -- Stop true for the latter three.
+value_missing(R, Stop) :-
+    phrase(blanks, R, R2),
+    (   R2 = [] -> Stop = false
+    ;   R2 = [C|T],
+        (   memberchk(C, `,}]`) -> Stop = true
+        ;   ( memberchk(C, `\n#`) ; C == 0'/, T = [0'/|_] ) -> Stop = false
+        )
+    ).
+
+%   entry_path(+Ctx, +Scope, +Obj, +Key, +KeyPos, +Quoted, F0, F)//
+%   RETURN: the member the key states read into 'Obj' -- A DOT IN A BARE
+%           KEY IS A PATH, as in HOCON (intend/61 o-10); a key in quotes is
+%           one key, dots and all.
+entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) -->
+    {   ( Quoted == true ; \+ sub_string(Key, _, _, _, ".") ) -> Path = [Key]
+    ;   split_string(Key, ".", "", Path)
+    },
+    (   { memberchk("", Path) }
+    ->  { format(string(M), "'~w' is no path: a name is missing beside a dot", [Key]),
+          fault(Ctx, syntax, KeyPos, M, F0, F) },
+        skip_line
+    ;   walk(Path, Ctx, Scope, B, Key, KeyPos, Quoted, F0, F)
+    ).
+
+walk([Name], Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) --> !,
+    final_member(Ctx, Scope, B, Name, Key, KeyPos, Quoted, F0, F).
+walk([Name|Rest], Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) -->
+    { member_object(Ctx, B, Name, Quoted, Key, KeyPos, Child, F0, F1) },
+    (   { Child == none } -> skip_line, { F1 = F }
+    ;   walk(Rest, Ctx, [Child|Scope], Child, Key, KeyPos, Quoted, F1, F)
+    ).
+
+%   member_object(+Ctx, +B, +Name, +Quoted, +Key, +KeyPos, -Child, F0, F)
+%   RETURN: the obj the member 'Name' of 'B' holds -- made, and empty,
+%           where none stands yet; none where it stands and holds no object:
+%           the path 'Key' cannot describe a member of it (fault recorded).
+member_object(Ctx, B, Name, Quoted, Key, KeyPos, Child, F0, F) :-
+    (   Name == "private", Quoted == false
+    ->  private_of(B, KeyPos, Child), F0 = F
+    ;   own_member(B, Name, N)
+    ->  (   functor(N, obj, 3) -> Child = N, F0 = F
+        ;   kind_text(N, K),
+            format(string(M), "'~w' holds ~w; '~w' cannot describe a member of it", [Name, K, Key]),
+            fault(Ctx, syntax, KeyPos, M, F0, F), Child = none
+        )
+    ;   Child = obj(KeyPos, [], none), add_entry(B, entry(Name, KeyPos, Child)), F0 = F
+    ).
+
+%   final_member(+Ctx, +Scope, +B, +Name, +Key, +KeyPos, +Quoted, F0, F)//
+%   RETURN: the member 'Name' of 'B' read: the private block, further
+%           members of an object that stands, or the value of a new key.
+final_member(Ctx, Scope, B, Name, Key, KeyPos, Quoted, F0, F) -->
+    peek(C),
+    (   { Name == "private", Quoted == false }
+    ->  %  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+        %  expressions below, part of no result.
+        (   { C == 0'{ }
+        ->  { private_of(B, KeyPos, Own) }, skip(1), body_into(0'}, Ctx, Scope, Own, F0, F)
+        ;   value(Ctx, Scope, false, _, F0, F1),
+            { fault(Ctx, syntax, KeyPos,
+                    "'private' holds the keys that templates and expressions name; it is written 'private { ... }'",
+                    F1, F) }
+        )
+    ;   { own_member(B, Name, Standing) -> true ; Standing = none },
+        (   { C == 0'{, functor(Standing, obj, 3) }
+        ->  %  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+            skip(1), body_into(0'}, Ctx, Scope, Standing, F0, F)
+        ;   value(Ctx, Scope, false, Node, F0, F1),
+            {   Node == none
+            ->  F1 = F              % the value recovered already
+            ;   Standing \== none
+            ->  format(string(M), "duplicate key '~w'; the first stands, this one is refused", [Key]),
+                fault(Ctx, syntax, KeyPos, M, F1, F)
+            ;   add_entry(B, entry(Name, KeyPos, Node)), F1 = F
+            }
+        )
+    ).
 
 %   key(+Ctx, -Key, F0, F)//
-%   RETURN: the key as a string; none where no key stands
-%           here (fault recorded).
+%   RETURN: the key as a string -- in quotes, or HOCON's unquoted text;
+%           none where no key stands here (fault recorded).
 key(Ctx, Key, F0, F) -->
-    peek(C),
-    (   { C == 0'" }
-    ->  quoted(Ctx, Key, F0, F)
-    ;   here(R), token(Cs),
+    position(Ctx, At), peek3(C, C2, C3),
+    (   { C == 0'", C2 == 0'", C3 == 0'" }
+    ->  { fault(Ctx, syntax, At, "a text of several lines is no key: a key stands in one pair of double quotes",
+                F0, F), Key = none }
+    ;   { C == 0'" }
+    ->  quoted(Ctx, K, F0, F1),
+        (   { K == "" } -> { fault(Ctx, syntax, At, "a key is not empty", F1, F), Key = none }
+        ;   { Key = K, F1 = F }
+        )
+    ;   here(R), { bare_key(R, Cs) },
         (   { Cs == [] }
         ->  { phrase(found_text(T), R, _), string_codes(T, TCs), what_it_is(TCs, W) },
             fault_at(Ctx, syntax, "expected a key, found ~w", [W], F0, F), { Key = none }
         ;   { Cs == `$` ; all_in(Cs, `+-*/!%&|^~<>=`) }
         ->  { what_it_is(Cs, W), pos(Ctx, R, P), format(string(M), "expected a key, found ~w", [W]),
               fault(Ctx, syntax, P, M, F0, F), Key = none }
-        ;   { string_codes(Key, Cs), F0 = F }
+        ;   { length(Cs, N), string_codes(Key, Cs), F0 = F }, skip(N)
         )
     ).
 
@@ -338,7 +535,14 @@ list_loop(Ctx, Scope, Acc, Items, F0, F) -->
             %  value refused, or the loop never ends.
             ( { same_length(Before, After) } -> skip(1) ; [] ),
             list_loop(Ctx, Scope, Acc, Items, F1, F)
-        ;   list_loop(Ctx, Scope, [Item|Acc], Items, F1, F)
+        ;   here(R),
+            (   { R == [] } -> { F1 = F2 }
+            ;   rest_of_line_free(0'], Found),
+                (   { Found == none ; Found == "}" } -> { F1 = F2 }
+                ;   separator_fault(Ctx, "an item", Found, F1, F2), skip_space
+                )
+            ),
+            list_loop(Ctx, Scope, [Item|Acc], Items, F2, F)
         )
     ).
 
@@ -375,10 +579,22 @@ line_piece([C|Cs], F) --> [C], line_piece(Cs, F).
 %   quoted(+Ctx, -Value, F0, F)//
 %   RETURN: the string's content, escapes resolved;
 %           none where it is unterminated at its line's end (the cursor stays there).
-quoted(Ctx, V, F0, F) -->
-    position(Ctx, Begin), skip(1), string_body(Cs, Ok, Bad),
+quoted(Ctx, V, F0, F) --> quoted_as(false, Ctx, V, F0, F).
+
+%   quoted_as(+Reference, +Ctx, -Value, F0, F)//
+%   RETURN: as 'quoted' -- with 'Reference' true (a template) what stands
+%           between '{' and its '}' AS WRITTEN: there a double quote opens a
+%           key and ends no string (intend/61, ruled 2026-12-19).
+quoted_as(Ref, Ctx, V, F0, F) -->
+    position(Ctx, Begin), skip(1), string_body(Ref, Cs, Ok, Bad),
+    ( { Ok = unclosed(_) } -> to_line_end ; [] ),
     {   foldl(bad_escape(Ctx), Bad, F0, F1),
-        (   Ok == true, Bad == [] -> string_codes(V, Cs), F1 = F
+        (   Ok = unclosed(At)
+        ->  %  NOTHING BEHIND IT CAN BE TOLD from the string any more: said
+            %  once, and the line is left.
+            pos(Ctx, At, P), V = none,
+            fault(Ctx, syntax, P, "'{' opens no name: '}' missing; a brace is written '{{'", F1, F)
+        ;   Ok == true, Bad == [] -> string_codes(V, Cs), F1 = F
         ;   Ok == true -> V = none, F1 = F
         ;   fault(Ctx, syntax, Begin, "unterminated string", F1, F), V = none
         )
@@ -390,18 +606,31 @@ bad_escape(Ctx, bad(Rest, E), F0, F) :-
     pos(Ctx, Rest, P), format(string(M), "'\\~c' is no escape; a backslash is written '\\\\'", [E]),
     fault(Ctx, syntax, P, M, F0, F).
 
-string_body(Cs, Ok, Bad) -->
-    peek(C),
+%   to_line_end//
+%   RETURN: the cursor at the current line's end (not past it).
+to_line_end --> [C], { C \== 0'\n }, !, to_line_end.
+to_line_end --> [].
+
+string_body(Ref, Cs, Ok, Bad) -->
+    peek(C), here(R),
     (   { C == end ; C == 0'\n } -> { Cs = [], Ok = false, Bad = [] }
+    ;   { Ref == true, C == 0'{ }
+    ->  (   { R = [0'{, 0'{|_] }
+        ->  skip(2), { Cs = [0'{, 0'{|Cs1] }, string_body(Ref, Cs1, Ok, Bad)
+        ;   { ref_end(R, K) }
+        ->  { K1 is K + 1, length(Ref1, K1), append(Ref1, _, R), append(Ref1, Cs1, Cs) },
+            skip(K1), string_body(Ref, Cs1, Ok, Bad)
+        ;   { Cs = [], Ok = unclosed(R), Bad = [] }
+        )
     ;   { C == 0'" } -> skip(1), { Cs = [], Ok = true, Bad = [] }
     ;   { C == 0'\\ }
     ->  here(At), skip(1), peek(E),
         (   { E == end ; E == 0'\n } -> { Cs = [], Ok = false, Bad = [] }
         ;   { escape(E, X) }
-        ->  skip(1), { Cs = [X|Cs1] }, string_body(Cs1, Ok, Bad)
-        ;   skip(1), { Bad = [bad(At, E)|Bad1] }, string_body(Cs, Ok, Bad1)
+        ->  skip(1), { Cs = [X|Cs1] }, string_body(Ref, Cs1, Ok, Bad)
+        ;   skip(1), { Bad = [bad(At, E)|Bad1] }, string_body(Ref, Cs, Ok, Bad1)
         )
-    ;   skip(1), { Cs = [C|Cs1] }, string_body(Cs1, Ok, Bad)
+    ;   skip(1), { Cs = [C|Cs1] }, string_body(Ref, Cs1, Ok, Bad)
     ).
 
 escape(0'n, 0'\n).
@@ -437,6 +666,12 @@ bare(Ctx, P, InList, Node, F0, F) -->
                   fault(Ctx, syntax, P, M, F0, F), Node = none }
             ;   { Node = scalar_node(none, P), F0 = F }
             )
+        ;   { atom_codes(A, Raw), retired(A, Word) }
+        ->  %  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled
+            %  2026-12-19): 'yes' and 'no' -- the Norway problem -- and the
+            %  other spellings of nothing, each refused with its remedy.
+            { format(string(M), "'~s' is no value here: write ~w", [Raw, Word]),
+              fault(Ctx, syntax, P, M, F0, F), Node = none }
         ;   { interpret(Raw, Value) }
         ->  (   { Value = range(M) } -> { fault(Ctx, syntax, P, M, F0, F), Node = none }
             ;   { Node = scalar_node(Value, P), F0 = F }
@@ -450,23 +685,28 @@ bare(Ctx, P, InList, Node, F0, F) -->
 %   RETURN: the cursor moved on to 'Rest'.
 rest_is(R, _, R).
 
-%   interpret(+Raw, -Value) is semidet: none for the spellings of nothing,
+%   interpret(+Raw, -Value) is semidet: none for 'null',
 %   true/false, or the number Raw spells; fails where Raw is no bare token
 %   (an unquoted string, which this language has not).
 interpret(Raw, V) :- atom_codes(A, Raw), ( nothing(A) -> V = none ; boolean(A, V) -> true ; number_value(Raw, V) ).
 
-nothing(null). nothing(nil). nothing(none). nothing(nihil).
-boolean(true, true). boolean(yes, true). boolean(false, false). boolean(no, false).
+nothing(null).
+boolean(true, true). boolean(false, false).
+
+retired(yes, true). retired(no, false). retired(nil, null). retired(none, null). retired(nihil, null).
 
 /* '$"..."' AND '!"..."' (intend/61) ------------------------------------- */
 
-%   lookup(+Name, +Scope, -Node) is semidet: the node of the key 'Name'
-%   stated ABOVE this place, looked up from the innermost object outwards.
-lookup(Name, [Acc|Outer], Node) :-
-    (   member(entry(K, _, N), Acc), K == Name -> Node = N
-    ;   lookup(Name, Outer, Node)
-    ).
+%   lookup(+Path, +Scope, -Node) is semidet: the node of the key the names
+%   'Path' stand for, stated ABOVE this place, looked up from the innermost
+%   object outwards -- THE FIRST NAME decides where the path begins.
+lookup([Name|Rest], Scope, Node) :-
+    member(B, Scope), member_of(B, Name, N), !, follow(N, Rest, Node).
 
+follow(N, [], N).
+follow(N, [K|R], X) :- functor(N, obj, 3), member_of(N, K, N1), follow(N1, R, X).
+
+kind_text(obj(_, _, _), "an object") :- !.
 kind_text(object_node(_, _), "an object") :- !.
 kind_text(list_node(_, _), "a list") :- !.
 kind_text(scalar_node(none, _), "nothing") :- !.
@@ -480,15 +720,49 @@ kind_text(_, "a string").
 place_of(raw(L, C0), I, position(L, C)) :- C is C0 + I.
 place_of(at(P), _, P).
 
-%   name_at(+Codes, +I, -Result): ok(Name, Next) -- the key between '{' at
-%   'I' and its '}', 'Next' the index behind it -- or bad(Next, Message).
+%   ref_end(+Codes, -K) is semidet: 'Codes' begin with '{'; K is the index
+%   of the '}' that closes it -- inside the braces a double quote opens a
+%   KEY in quotes, which runs to its own closing quote; fails where it never
+%   closes on its line.
+ref_end([0'{|T], K) :-
+    ( T = [0'"|T1] -> ref_quoted(T1, 2, I, Rest) ; I = 1, Rest = T ),
+    ref_close(Rest, I, K).
+
+ref_quoted([0'"|T], I, I1, T) :- !, I1 is I + 1.
+ref_quoted([0'\\, C|T], I, J, R) :- C \== 0'\n, !, I2 is I + 2, ref_quoted(T, I2, J, R).
+ref_quoted([C|T], I, J, R) :- C \== 0'\n, C \== 0'\\, I1 is I + 1, ref_quoted(T, I1, J, R).
+
+ref_close([0'}|_], I, I) :- !.
+ref_close([C|T], I, K) :- C \== 0'\n, C \== 0'", I1 is I + 1, ref_close(T, I1, K).
+
+%   unescaped(+Codes, -Key) is semidet: 'Codes' with a string's escapes
+%   resolved; fails where a backslash is no escape or a double quote stands.
+unescaped([], []).
+unescaped([0'\\, E|T], [X|R]) :- !, escape(E, X), unescaped(T, R).
+unescaped([C|T], [C|R]) :- C \== 0'", C \== 0'\\, unescaped(T, R).
+
+%   name_path(+Shown, -Path) is semidet: the keys the name 'Shown' states. A
+%   NAME IS A KEY, WRITTEN AS A KEY IS WRITTEN (intend/61, ruled
+%   2026-12-19): bare -- a blank inside belongs to it, a dot parts a path --
+%   or in double quotes, with a string's escapes.
+name_path(Shown, Path) :-
+    (   Shown = [0'"|T], append(Inner, [0'"], T)
+    ->  unescaped(Inner, K), K \== [], string_codes(S, K), Path = [S]
+    ;   Shown = [C|_], \+ blank(C),
+        bare_key(Shown, Shown), \+ all_in(Shown, `+-*/!%&|^~<>=`),
+        string_codes(S, Shown), split_string(S, ".", "", Path), \+ memberchk("", Path)
+    ).
+
+%   name_at(+Codes, +I, -Result): ok(Shown, Path, Next) -- the name between
+%   '{' at 'I' and its '}' as written, the keys it names, 'Next' the index
+%   behind the '}' -- or bad(Next, Message).
 name_at(Cs, I, R) :-
-    I1 is I + 1, length(Pre, I1), append(Pre, After, Cs),
-    (   append(NameCs, [0'}|_], After), \+ memberchk(0'}, NameCs)
-    ->  length(NameCs, K), Next is I1 + K + 1,
-        (   NameCs \== [], phrase(token(T), NameCs, []), T == NameCs, \+ all_in(NameCs, `+-*/!%&|^~<>=`)
-        ->  string_codes(Name, NameCs), R = ok(Name, Next)
-        ;   format(string(M), "'{~s}' names no key: between the braces stands a key and nothing else", [NameCs]),
+    length(Pre, I), append(Pre, After, Cs),
+    (   ref_end(After, K)
+    ->  Next is I + K + 1, K1 is K - 1, After = [_|A1], length(ShownCs, K1), append(ShownCs, _, A1),
+        (   name_path(ShownCs, Path)
+        ->  string_codes(Shown, ShownCs), R = ok(Shown, Path, Next)
+        ;   format(string(M), "'{~s}' names no key: between the braces stands a key and nothing else", [ShownCs]),
             R = bad(Next, M)
         )
     ;   length(Cs, N), R = bad(N, "'{' opens no name: '}' missing; a brace is written '{{'")
@@ -500,7 +774,7 @@ name_at(Cs, I, R) :-
 template(Ctx, Scope, P, Node, F0, F) -->
     skip(1), here(R0), peek3(_, C2, C3),
     (   { C2 == 0'", C3 == 0'" } -> triple(Ctx, V, F0, F1), { Raw = false }
-    ;   quoted(Ctx, V, F0, F1), here(R1),
+    ;   quoted_as(true, Ctx, V, F0, F1), here(R1),
         { length(R0, N0), length(R1, N1), Used is N0 - N1,
           ( V \== none, F0 == F1, string_length(V, Len), Used =:= Len + 2 -> Raw = true ; Raw = false ) }
     ),
@@ -526,13 +800,14 @@ fill([0'{|_], I, All, Place, Scope, Ctx, Out, Bad, F0, F) :- !,
     name_at(All, I, R), place_of(Place, I, Pos),
     (   R = bad(Next, M)
     ->  fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
-    ;   R = ok(Name, Next),
-        (   \+ lookup(Name, Scope, _)
-        ->  format(string(M), "'{~w}': no key '~w' stands above, in this file", [Name, Name]),
+    ;   R = ok(Name, Path, Next),
+        (   \+ lookup(Path, Scope, _)
+        ->  atomic_list_concat(Path, '.', PathText),
+            format(string(M), "'{~w}': no key '~w' stands above, in this file", [Name, PathText]),
             fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
-        ;   lookup(Name, Scope, scalar_node(S, _)), string(S)
+        ;   lookup(Path, Scope, scalar_node(S, _)), string(S)
         ->  string_codes(S, Piece), F1 = F0, Here = false
-        ;   lookup(Name, Scope, Node), kind_text(Node, K),
+        ;   lookup(Path, Scope, Node), kind_text(Node, K),
             format(string(M), "'{~w}' holds ~w; a template fills in strings only", [Name, K]),
             fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
         )
@@ -550,7 +825,15 @@ fill([C|Rest], I, All, Place, Scope, Ctx, [C|Out], Bad, F0, F) :-
 %   none where faulty (fault recorded). There is no division.
 derived(Ctx, Scope, P, Node, F0, F) -->
     skip(2), here(R0), expression_codes(Cs, Closed),
-    {   Closed == false
+    (   { Closed = open(At) }
+    ->  to_line_end,
+        { pos(Ctx, At, PAt), Node = none,
+          fault(Ctx, syntax, PAt, "'{' opens no name: '}' missing; a brace is written '{{'", F0, F) }
+    ;   []
+    ),
+    {   Closed = open(_)
+    ->  true
+    ;   Closed == false
     ->  fault(Ctx, syntax, P, "unterminated expression", F0, F), Node = none
     ;   pos(Ctx, R0, position(L, C)), Place = raw(L, C),
         catch(( d_result(Cs, Scope, V), Node = scalar_node(V, P), F0 = F ),
@@ -560,6 +843,14 @@ derived(Ctx, Scope, P, Node, F0, F) -->
 
 %   expression_codes(-Codes, -Closed)//: the codes up to the closing quote
 %   (consumed); Closed false where the line ends first.
+%   THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
+%   inside '{ }' opens a key; open(Rest) where a '{' never closes.
+expression_codes(Cs, Closed) --> here(R), { R = [0'{|_] }, !,
+    (   { ref_end(R, K) }
+    ->  { K1 is K + 1, length(Ref, K1), append(Ref, _, R), append(Ref, Cs1, Cs) },
+        skip(K1), expression_codes(Cs1, Closed)
+    ;   { Cs = [], Closed = open(R) }
+    ).
 expression_codes([], true) --> [0'"], !.
 expression_codes([], false), [0'\n] --> [0'\n], !.
 expression_codes([], false) --> at_end, !.
@@ -621,11 +912,12 @@ d_factor(D, I0, V, J) :-
     ;   d_at(D, I, 0'{)
     ->  name_at(Cs, I, R),
         (   R = bad(_, M) -> throw(d_fault(I, M))
-        ;   R = ok(Name, J),
-            (   \+ lookup(Name, Scope, _)
-            ->  format(string(M), "'{~w}': no key '~w' stands above, in this file", [Name, Name]), throw(d_fault(I, M))
-            ;   lookup(Name, Scope, scalar_node(V, _)), integer(V) -> true
-            ;   lookup(Name, Scope, Node), kind_text(Node, K),
+        ;   R = ok(Name, Path, J),
+            (   \+ lookup(Path, Scope, _)
+            ->  atomic_list_concat(Path, '.', PathText),
+                format(string(M), "'{~w}': no key '~w' stands above, in this file", [Name, PathText]), throw(d_fault(I, M))
+            ;   lookup(Path, Scope, scalar_node(V, _)), integer(V) -> true
+            ;   lookup(Path, Scope, Node), kind_text(Node, K),
                 format(string(M), "'{~w}' holds ~w; an expression computes with integers only", [Name, K]),
                 throw(d_fault(I, M))
             )

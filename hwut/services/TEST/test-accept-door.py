@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "'hwut.merge' at a terminal: the merge door (E-88, E-167)"
-#     features   = ["services.accept.merge_at_terminal"]
+#     title:      "'hwut.merge' at a terminal: the merge door (E-88, E-167)"
+#     features:   ["services.accept.merge_at_terminal"]
 #     choices {
 #         ask_no   { }
 #         ask_quit { }
@@ -11,7 +11,7 @@
 #         done     { }
 #         realign  { }
 #         short    { }
-#         unbuilt  { features = ["services.accept.standing_left_alone"] }
+#         unbuilt  { features: ["services.accept.standing_left_alone"] }
 #     }
 # }
 #
@@ -79,7 +79,7 @@ def tree():
     app = os.path.join(directory, "test-v.sh")
     def write_app(word):
         with open(app, "w") as fh:
-            fh.write('#!/bin/bash\n# @hwut { title = "V" }\n'
+            fh.write('#!/bin/bash\n# @hwut { title: "V" }\n'
                      'echo "value %s"\necho "<hwut-end>"\n' % word)
         os.chmod(app, 0o755)
     face = lambda *a: subprocess.run([sys.executable, "-m"] + list(a),

@@ -1,18 +1,18 @@
 #
 # @hwut {
-#     title      = "The test register: ids that survive renames"
+#     title:      "The test register: ids that survive renames"
 #     choices {
-#         allocation  { features = ["engine.bookkeeper.register_allocation"] }
-#         book_format { features = ["engine.bookkeeper.register_in_the_book"] }
-#         face        { features = ["engine.bookkeeper.register_shown"] }
-#         faults      { features = ["engine.bookkeeper.register_in_the_book"] }
-#         healing     { features = ["engine.bookkeeper.id_survives_rename"] }
-#         retire      { features = ["engine.bookkeeper.id_retired", "engine.bookkeeper.aborted_accept_gives_back"] }
-#         tables      { features = ["engine.bookkeeper.register_in_the_book"] }
-#         vanished    { features = ["engine.bookkeeper.vanished_named"] }
+#         allocation  { features: ["engine.bookkeeper.register_allocation"] }
+#         book_format { features: ["engine.bookkeeper.register_in_the_book"] }
+#         face        { features: ["engine.bookkeeper.register_shown"] }
+#         faults      { features: ["engine.bookkeeper.register_in_the_book"] }
+#         healing     { features: ["engine.bookkeeper.id_survives_rename"] }
+#         retire      { features: ["engine.bookkeeper.id_retired", "engine.bookkeeper.aborted_accept_gives_back"] }
+#         tables      { features: ["engine.bookkeeper.register_in_the_book"] }
+#         vanished    { features: ["engine.bookkeeper.vanished_named"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

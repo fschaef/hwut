@@ -1,17 +1,17 @@
 % @hwut {
-%     title      = "TriggerDispatcher: schedule, priority, and the end of time"
+%     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 %     choices {
-%         abstract    { features = ["test_writing_support.prolog.timeline"] }
-%         cancel      { features = ["test_writing_support.prolog.timeline"] }
-%         edges       { features = ["test_writing_support.prolog.timeline"] }
-%         priority    { features = ["test_writing_support.prolog.timeline"] }
-%         schedule    { features = ["test_writing_support.prolog.timeline"] }
-%         stable      { features = ["test_writing_support.prolog.timeline"] }
-%         stop        { features = ["test_writing_support.prolog.timeline"] }
-%         termination { features = ["test_writing_support.prolog.timeline"] }
-%         yielding    { features = ["test_writing_support.prolog.timeline"] }
+%         abstract    { features: ["test_writing_support.prolog.timeline"] }
+%         cancel      { features: ["test_writing_support.prolog.timeline"] }
+%         edges       { features: ["test_writing_support.prolog.timeline"] }
+%         priority    { features: ["test_writing_support.prolog.timeline"] }
+%         schedule    { features: ["test_writing_support.prolog.timeline"] }
+%         stable      { features: ["test_writing_support.prolog.timeline"] }
+%         stop        { features: ["test_writing_support.prolog.timeline"] }
+%         termination { features: ["test_writing_support.prolog.timeline"] }
+%         yielding    { features: ["test_writing_support.prolog.timeline"] }
 %     }
-%     interactive = true
+%     interactive: true
 % }
 %
 % SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

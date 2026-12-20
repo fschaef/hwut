@@ -1,10 +1,10 @@
 -- @hwut {
---     title   = "Demo: a door's state machine, watched by a pype"
---     build   { framework = "make", target = "%.exe" }
---     pype    = "door.pype"
+--     title:   "Demo: a door's state machine, watched by a pype"
+--     build   { framework: "make", target: "%.exe" }
+--     pype:    "door.pype"
 --     choices {
---         kept   { features = ["$p", "$p.pype.fsm_law_kept"] }
---         broken { features = ["$p", "$p.pype.fsm_law_broken"] }
+--         kept   { features: ["$p", "$p.pype.fsm_law_kept"] }
+--         broken { features: ["$p", "$p.pype.fsm_law_broken"] }
 --     }
 -- }
 --

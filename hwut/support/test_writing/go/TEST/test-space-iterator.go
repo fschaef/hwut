@@ -1,12 +1,12 @@
 // @hwut {
-//     title      = "space_iterator: every combination of a parameter basis"
-//     build      { framework = "make", target = "%.exe"
-//                  caps { platform { linux { file_size_mb = 256 } } } }
+//     title:      "space_iterator: every combination of a parameter basis"
+//     build      { framework: "make", target: "%.exe"
+//                  caps { platform { linux { file_size_mb: 256 } } } }
 //     choices {
-//          product { features = ["test_writing_support.go.space"] }
-//          edges   { features = ["test_writing_support.go.space"] }
+//          product { features: ["test_writing_support.go.space"] }
+//          edges   { features: ["test_writing_support.go.space"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

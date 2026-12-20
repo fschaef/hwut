@@ -1,10 +1,10 @@
 #! /usr/bin/env python
 #
 # @hwut {
-#     title      = "FriendsPairingMax: Search anyway"
+#     title:      "FriendsPairingMax: Search anyway"
 #     choices {
-#         basic          { features = ["engine.compare.potpourri.similar_pairing"] }
-#         restricted_cmp { features = ["engine.compare.potpourri.comparison_budget"] }
+#         basic          { features: ["engine.compare.potpourri.similar_pairing"] }
+#         restricted_cmp { features: ["engine.compare.potpourri.comparison_budget"] }
 #     }
 # }
 #

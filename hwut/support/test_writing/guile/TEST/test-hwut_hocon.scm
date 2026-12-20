@@ -1,25 +1,29 @@
 ;; @hwut {
-;;     title      = "HOCON parser: subset (A), annotated tree"
+;;     title:      "HOCON parser: subset (A), annotated tree"
 ;;     choices {
-;;         comments  { features = ["test_writing_support.guile.hocon"] }
-;;         derived   { features = ["test_writing_support.guile.hocon"] }
-;;         escapes   { features = ["test_writing_support.guile.hocon"] }
-;;         operators { features = ["test_writing_support.guile.hocon"] }
-;;         range     { features = ["test_writing_support.guile.hocon"] }
-;;         template  { features = ["test_writing_support.guile.hocon"] }
-;;         faults    { features = ["test_writing_support.guile.hocon"] }
-;;         fuzz      { features = ["test_writing_support.guile.hocon"] }
-;;         numbers   { features = ["test_writing_support.guile.hocon"] }
-;;         oneline   { features = ["test_writing_support.guile.hocon"] }
-;;         positions { features = ["test_writing_support.guile.hocon"] }
-;;         quoting   { features = ["test_writing_support.guile.hocon"] }
-;;         refused   { features = ["test_writing_support.guile.hocon"] }
-;;         scalars   { features = ["test_writing_support.guile.hocon"] }
-;;         structure { features = ["test_writing_support.guile.hocon"] }
-;;         triple    { features = ["test_writing_support.guile.hocon"] }
-;;         unclosed  { features = ["test_writing_support.guile.hocon"] }
+;;         comments  { features: ["test_writing_support.guile.hocon"] }
+;;         own-keys  { features: ["test_writing_support.guile.hocon"] }
+;;         named     { features: ["test_writing_support.guile.hocon"] }
+;;         binding   { features: ["test_writing_support.guile.hocon"] }
+;;         paths     { features: ["test_writing_support.guile.hocon"] }
+;;         derived   { features: ["test_writing_support.guile.hocon"] }
+;;         escapes   { features: ["test_writing_support.guile.hocon"] }
+;;         operators { features: ["test_writing_support.guile.hocon"] }
+;;         range     { features: ["test_writing_support.guile.hocon"] }
+;;         template  { features: ["test_writing_support.guile.hocon"] }
+;;         faults    { features: ["test_writing_support.guile.hocon"] }
+;;         fuzz      { features: ["test_writing_support.guile.hocon"] }
+;;         numbers   { features: ["test_writing_support.guile.hocon"] }
+;;         oneline   { features: ["test_writing_support.guile.hocon"] }
+;;         positions { features: ["test_writing_support.guile.hocon"] }
+;;         quoting   { features: ["test_writing_support.guile.hocon"] }
+;;         refused   { features: ["test_writing_support.guile.hocon"] }
+;;         scalars   { features: ["test_writing_support.guile.hocon"] }
+;;         structure { features: ["test_writing_support.guile.hocon"] }
+;;         triple    { features: ["test_writing_support.guile.hocon"] }
+;;         unclosed  { features: ["test_writing_support.guile.hocon"] }
 ;;     }
-;;     interactive = true
+;;     interactive: true
 ;; }
 ;;
 ;; SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -90,110 +94,161 @@ uniformly."
 (define (test-scalars)
   "RETURN: unspecified. Every scalar shape."
   (run "scalars"
-       (string-append "a = bare\n"
-                      "b = \"quoted \\\"x\\\" and \\n\"\n"
-                      "c = 42\n"
-                      "d = -3.14\n"
-                      "e = 1e-6\n"
-                      "f = true\n"
-                      "g = no\n"
-                      "h = make %.exe\n"
+       (string-append "a: bare\n"
+                      "b: \"quoted \\\"x\\\" and \\n\"\n"
+                      "c: 42\n"
+                      "d: -3.14\n"
+                      "e: 1e-6\n"
+                      "f: true\n"
+                      "g: no\n"
+                      "h: make %.exe\n"
                       "i: \"colon-bound\"\n"
-                      "j = null\n"
-                      "k = nihil\n"
-                      "l =\n")))
+                      "j: null\n"
+                      "k: nihil\n"
+                      "l: \n")))
 
 (define (test-numbers)
   "RETURN: unspecified. Every radix, the helper, and the split sign."
-  (run "decimal, with sign and exponent" "a = 42\nb = -0.12\nc = +7e212\nd = 6.02e23\ne = .5\n")
-  (run "the visual helper enters no value" "a = 1_000\nb = 7_000.5_5\n")
+  (run "decimal, with sign and exponent"
+       (string-append "a: 42\n"
+                      "b: -0.12\n"
+                      "c: +7e212\n"
+                      "d: 6.02e23\n"
+                      "e: .5\n"))
+  (run "the visual helper enters no value"
+       (string-append "a: 1_000\n"
+                      "b: 7_000.5_5\n"))
   (run "hexadecimal, binary, octal"
-       "a = 0xDEAD_BEEF\nb = 0b0111_11_01\nc = 0o3124\nd = 0XFF\ne = -0b1010\n")
-  (run "roman" "a = 0rIV\nb = 0rMCMLXXXIV\nc = -0rX\n")
-  (run "a sign standing apart from its digits" "a = - 0.12\nb = + 7\nc = - 0xFF\nd = - -1.5e3\n")
+       (string-append "a: 0xDEAD_BEEF\n"
+                      "b: 0b0111_11_01\n"
+                      "c: 0o3124\n"
+                      "d: 0XFF\n"
+                      "e: -0b1010\n"))
+  (run "roman"
+       (string-append "a: 0rIV\n"
+                      "b: 0rMCMLXXXIV\n"
+                      "c: -0rX\n"))
+  (run "a sign standing apart from its digits"
+       (string-append "a: - 0.12\n"
+                      "b: + 7\n"
+                      "c: - 0xFF\n"
+                      "d: - -1.5e3\n"))
   (run "what spells no number is a string, and carries quotes"
-       "a = 1.2.3\nb = 0x\nc = 0b012\nd = 1__0\ne = 0rIIII\nf = 0rVX\n")
-  (run "no arithmetic: this language computes nothing" "a = 5 - 1\n"))
+       (string-append "a: 1.2.3\n"
+                      "b: 0x\n"
+                      "c: 0b012\n"
+                      "d: 1__0\n"
+                      "e: 0rIIII\n"
+                      "f: 0rVX\n"))
+  (run "no arithmetic: this language computes nothing"
+       "a: 5 - 1\n"))
 
 (define (test-quoting)
   "RETURN: unspecified. The quoted string, and the unquoted word."
   (run "quoted: blanks, comment markers and binders are content"
-       "a = \"make %.exe\"\nb = \"not # a comment\"\nc = \"x = y\"\nd = \"yes\"\n")
+       (string-append "a: \"make %.exe\"\n"
+                      "b: \"not # a comment\"\n"
+                      "c: \"x = y\"\n"
+                      "d: \"yes\"\n"))
   (run "unquoted: refused, and shown in the quotes it wants"
-       "a = make\nb = strip.pype\nc = [one, two]\nd = 1\n"))
+       (string-append "a: make\n"
+                      "b: strip.pype\n"
+                      "c: [one, two]\n"
+                      "d: 1\n")))
 
 (define (test-structure)
   "RETURN: unspecified. Objects, lists, nesting."
   (run "nesting and key-brace"
-       "outer {\n    inner = { deep = 1 }\n    braced { x = 2 }\n}\n")
+       (string-append "outer {\n"
+                      "    inner: { deep: 1 }\n"
+                      "    braced { x: 2 }\n"
+                      "}\n"))
   (run "lists"
-       (string-append "commas   = [one, two, three]\n"
-                      "newlines = [\n    1\n    2\n]\n"
-                      "objects  = [ { a = 1 }, { a = 2 } ]\n"
-                      "empty    = []\n")))
+       (string-append "commas:   [one, two, three]\n"
+                      "newlines: [\n"
+                      "    1\n"
+                      "    2\n"
+                      "]\n"
+                      "objects:  [ { a: 1 }, { a: 2 } ]\n"
+                      "empty:    []\n")))
 
 (define (test-oneline)
   "RETURN: unspecified. Entries sharing a line, without commas."
-  (run "two entries, one line, no comma" "caps { timeout_sec = 30  network = false }\n")
+  (run "two entries, one line, no comma"
+       "caps { timeout_sec: 30, network: false }\n")
   (run "a quoted value with blanks, beside a following key"
-       "a { build = \"make %.exe\"  timeout_sec = 5 }\n")
-  (run "three entries, one line" "x { a = 1  b = \"two\"  c = { d = 3 } }\n"))
+       "a { build: \"make %.exe\", timeout_sec: 5 }\n")
+  (run "three entries, one line"
+       "x { a: 1, b: \"two\", c: { d: 3 } }\n"))
 
 (define (test-comments)
   "RETURN: unspecified. Both comment forms, whole-line and trailing."
   (run "comments"
        (string-append "# whole line\n"
-                      "a = 1   # trailing\n"
+                      "a: 1   # trailing\n"
                       "// slashes too\n"
-                      "b = 2   // trailing slashes\n"
-                      "c = bare value # comment cut\n")))
+                      "b: 2   // trailing slashes\n"
+                      "c: bare value # comment cut\n")))
 
 (define (test-refused)
   "RETURN: unspecified. The three constructs that do not exist here."
   (run "refused, each by name"
-       "include \"other.conf\"\na = ${outside.value}\nb += appended\nd = survives\n"))
+       (string-append "include \"other.conf\"\n"
+                      "a: ${outside.value}\n"
+                      "b += appended\n"
+                      "d: survives\n")))
 
 (define (test-triple)
   "RETURN: unspecified. The text of several lines."
-  (let ((q "\"\"\""))
-    (run "several lines: indentation and blank ends go"
-         (string-append "doc = " q "\n"
-                        "    First line.\n"
-                        "\n"
-                        "      indented more\n"
-                        "    last line\n"
-                        "    " q "\n"
-                        "after = 1\n"))
-    (run "on one line; beside another entry; in a list"
-         (string-append "a = " q "one line" q "  b = 2\n"
-                        "c = [" q "x" q ", \"y\"]\n"))
-    (run "as written: a quote, a backslash-n, a comment marker"
-         (string-append "a = " q "says \"no\" \\n # not a comment" q "\n"))
-    (run "never closed: a fault, at its beginning"
-         (string-append "a = 1\nb = " q "open\nc = 2\n"))))
+  (run "several lines: indentation and blank ends go"
+       (string-append "doc: \"\"\"\n"
+                      "    First line.\n"
+                      "\n"
+                      "      indented more\n"
+                      "    last line\n"
+                      "    \"\"\"\n"
+                      "after: 1\n"))
+  (run "on one line; beside another entry; in a list"
+       (string-append "a: \"\"\"one line\"\"\", b: 2\n"
+                      "c: [\"\"\"x\"\"\", \"y\"]\n"))
+  (run "as written: a quote, a backslash-n, a comment marker"
+       "a: \"\"\"says \"no\" \\n # not a comment\"\"\"\n")
+  (run "never closed: a fault, at its beginning"
+       (string-append "a: 1\n"
+                      "b: \"\"\"open\n"
+                      "c: 2\n")))
 
 (define (test-faults)
   "RETURN: unspecified. Faults accumulate; the parse completes."
-  (run "faults accumulate" "a = 1\na = 2\nb = \"unterminated\n}\nc {\n    d = 3\n"))
+  (run "faults accumulate"
+       (string-append "a: 1\n"
+                      "a: 2\n"
+                      "b: \"unterminated\n"
+                      "}\n"
+                      "c {\n"
+                      "    d: 3\n")))
 
 (define (test-unclosed)
   "RETURN: unspecified. A list whose ']' was forgotten ENDS."
-  (run "a list closed by the object's brace" "@hwut { title = \"B\" choices = [ }\nafter = 1\n")
-  (run "a stray character in a list" "a = [1, ; 2]\n"))
+  (run "a list closed by the object's brace"
+       (string-append "\"@hwut\" { title: \"B\", choices: [ }\n"
+                      "after: 1\n"))
+  (run "a stray character in a list"
+       "a: [1, ; 2]\n"))
 
 (define FUZZ-SEED-VECTOR
   (vector
-   (string-append "@hwut {\n"
-                  "    title    = \"T\"\n"
-                  "    choices  = [\"a\", \"b\"]\n"
-                  "    tolerance { eq_pattern = [\"x.*\"] }\n"
-                  "    n        = -1.5e3\n"
-                  "    f        = true\n"
+   (string-append "\"@hwut\" {\n"
+                  "    title:    \"T\"\n"
+                  "    choices:  [\"a\", \"b\"]\n"
+                  "    tolerance { eq_pattern: [\"x.*\"] }\n"
+                  "    n:        -1.5e3\n"
+                  "    f:        true\n"
                   "}\n")
    (string-append "hwut {\n"
-                  "    target     { clean = \"./c.sh\" }\n"
-                  "    dependency { \"a.py\" = [\"b.py one\"] }\n"
-                  "    ignore     = [\"x\"]   // comment\n"
+                  "    target     { clean: \"./c.sh\" }\n"
+                  "    dependency { \"a.py\": [\"b.py one\"] }\n"
+                  "    ignore:     [\"x\"]   // comment\n"
                   "    # comment\n"
                   "}\n")))
 ;;  WHAT A TYPO IS MADE OF: the characters HOCON gives meaning to, a few
@@ -266,20 +321,44 @@ parse past FUZZ-BOUND-US is cut by SIGALRM and counted a hang."
 (define (test-positions)
   "RETURN: unspecified. Offsets carried: the same text reported at its place
 in a larger file, as an unwrapped header would be."
-  (let ((text "@hwut {\n    title = \"T\"\n}"))
+  (let ((text (string-append "hwut {\n"
+                            "    title: \"T\"\n"
+                            "}")))
     (run "plain: as its own file" text)
     (run "offset: same text, region begins at line 40, 3 columns stripped" text 39 3)))
 
 (define (test-range)
   "RETURN: unspecified. The choice 'range' of the Python test."
   (run "decimal: the ends of 64-bit signed, and one beyond each"
-       "a = 9223372036854775807\nb = -9223372036854775808\nc = - 9223372036854775808\nd = 9223372036854775808\ne = -9223372036854775809\n")
+       (string-append "a: 9223372036854775807\n"
+                      "b: -9223372036854775808\n"
+                      "c: - 9223372036854775808\n"
+                      "d: 9223372036854775808\n"
+                      "e: -9223372036854775809\n"))
   (run "hexadecimal, binary, octal: a 64-bit pattern, two's complement"
-       "a = 0xFFFF_FFFF_FFFF_FFFF\nb = 0x8000_0000_0000_0000\nc = 0x7FFF_FFFF_FFFF_FFFF\nd = - 0xFFFF_FFFF_FFFF_FFFF\ne = 0b1111111111111111111111111111111111111111111111111111111111111111\nf = 0o1777777777777777777777\ng = 0x1_0000_0000_0000_0000\nh = 0o2000000000000000000000\ni = -0x8000_0000_0000_0000\n")
+       (string-append "a: 0xFFFF_FFFF_FFFF_FFFF\n"
+                      "b: 0x8000_0000_0000_0000\n"
+                      "c: 0x7FFF_FFFF_FFFF_FFFF\n"
+                      "d: - 0xFFFF_FFFF_FFFF_FFFF\n"
+                      "e: 0b1111111111111111111111111111111111111111111111111111111111111111\n"
+                      "f: 0o1777777777777777777777\n"
+                      "g: 0x1_0000_0000_0000_0000\n"
+                      "h: 0o2000000000000000000000\n"
+                      "i: -0x8000_0000_0000_0000\n"))
   (run "float: beyond a double is a fault, never inf"
-       "a = 1.7976931348623157e308\nb = 1e999\nc = -1e999\nd = 1e-999\n")
+       (string-append "a: 1.7976931348623157e308\n"
+                      "b: 1e999\n"
+                      "c: -1e999\n"
+                      "d: 1e-999\n"))
   (banner "the unsigned reading")
-  (call-with-values (lambda () (hocon-parse (lines "a = -1\nb = 0x8000_0000_0000_0000\nc = 42\nd = 0\ne = 9223372036854775807\nf = 1.5\ng = true\nh = \"7\"\n") "f.hocon"))
+  (call-with-values (lambda () (hocon-parse (lines (string-append "a: -1\n"
+                                                 "b: 0x8000_0000_0000_0000\n"
+                                                 "c: 42\n"
+                                                 "d: 0\n"
+                                                 "e: 9223372036854775807\n"
+                                                 "f: 1.5\n"
+                                                 "g: true\n"
+                                                 "h: \"7\"\n")) "f.hocon"))
     (lambda (document fault-list)
       (for-each (lambda (entry)
                   (let* ((value (hocon-scalar-value (hocon-entry-node entry)))
@@ -291,38 +370,246 @@ in a larger file, as an unwrapped header would be."
 (define (test-escapes)
   "RETURN: unspecified. The choice 'escapes' of the Python test."
   (run "the four escapes"
-       "a = \"tab\\there\"\nb = \"line\\nbreak\"\nc = \"say \\\"so\\\"\"\nd = \"back\\\\slash\"\ne = \"C:\\\\temp\"\n")
+       (string-append "a: \"tab\\there\"\n"
+                      "b: \"line\\nbreak\"\n"
+                      "c: \"say \\\"so\\\"\"\n"
+                      "d: \"back\\\\slash\"\n"
+                      "e: \"C:\\\\temp\"\n"))
   (run "no escape: a fault at the backslash, the string refused"
-       "a = \"C:\\data\"\nb = \"x\\qy\"\nc = \"\\u00e9\"\nd = \"two \\a and \\b\"\ne = \"survives\"\n")
+       (string-append "a: \"C:\\data\"\n"
+                      "b: \"x\\qy\"\n"
+                      "c: \"\\u00e9\"\n"
+                      "d: \"two \\a and \\b\"\n"
+                      "e: \"survives\"\n"))
   (run "in a key"
-       "\"a\\qb\" = 1\nc = 2\n"))
+       (string-append "\"a\\qb\": 1\n"
+                      "c: 2\n")))
 
 (define (test-operators)
   "RETURN: unspecified. The choice 'operators' of the Python test."
   (run "operator signs are no key"
-       "a = 5 - 1\nb = 5 - = 1\nc = 2 * 3\n+ = 1\n-- = 1\nd = 4\n")
+       (string-append "a: 5 - 1\n"
+                      "b: 5 - = 1\n"
+                      "c: 2 * 3\n"
+                      "+: 1\n"
+                      "--: 1\n"
+                      "d: 4\n"))
   (run "a delimiter where a key stands"
-       ": 1\n= 2\ne = 5\n")
+       (string-append ": 1\n"
+                      "= 2\n"
+                      "e: 5\n"))
   (run "a key may hold such signs among others"
-       "a-b = 1\nx+ = 2\n\"-\" = 3\n"))
+       (string-append "a-b: 1\n"
+                      "\"x+\": 2\n"
+                      "\"-\": 3\n")))
 
 (define (test-template)
   "RETURN: unspecified. The choice 'template' of the Python test."
   (run "names filled in, from the enclosing object outwards"
-       "root = \"/opt/gateway\"\ncaps {\n    log  = $\"{root}/log\"\n    deep = $\"{log}/deep\"\n}\nplain = \"{root} stays as written\"\nbrace = $\"{{root}} and }}\"\nesc   = $\"\\t{root}\\n\"\nlist  = [$\"{root}/a\", \"{root}\"]\n")
+       (string-append "root: \"/opt/gateway\"\n"
+                      "caps {\n"
+                      "    log:  $\"{root}/log\"\n"
+                      "    deep: $\"{log}/deep\"\n"
+                      "}\n"
+                      "plain: \"{root} stays as written\"\n"
+                      "brace: $\"{{root}} and }}\"\n"
+                      "esc:   $\"\\t{root}\\n\"\n"
+                      "list:  [$\"{root}/a\", \"{root}\"]\n"))
   (run "several lines: laid out first, then filled in"
-       "two = \"x\\ny\"\ndoc = $\"\"\"\n    head {two}\n      tail {{ok}}\n    \"\"\"\n")
+       (string-append "two: \"x\\ny\"\n"
+                      "doc: $\"\"\"\n"
+                      "    head {two}\n"
+                      "      tail {{ok}}\n"
+                      "    \"\"\"\n"))
   (run "faults: each at its place"
-       "port = 8080\na = $\"{a}\"\nb = $\"{nowhere}\"\nc = $\"port {port}\"\nd = $\"lone } brace\"\ne = $\"{ root }\"\nf = $\"{open\"\ng = $\"{}\"\nh = $\"{-}\"\n$\"k\" = 1\nlater = \"L\"\ni = $\"{caps}\"\ncaps { x = 1 }\nj = $\"{caps}\"\n"))
+       (string-append "port: 8080\n"
+                      "a: $\"{a}\"\n"
+                      "b: $\"{nowhere}\"\n"
+                      "c: $\"port {port}\"\n"
+                      "d: $\"lone } brace\"\n"
+                      "e: $\"{ root }\"\n"
+                      "f: $\"{open\"\n"
+                      "g: $\"{}\"\n"
+                      "h: $\"{-}\"\n"
+                      "$\"k\": 1\n"
+                      "later: \"L\"\n"
+                      "i: $\"{caps}\"\n"
+                      "caps { x: 1 }\n"
+                      "j: $\"{caps}\"\n")))
 
 (define (test-derived)
   "RETURN: unspecified. The choice 'derived' of the Python test."
   (run "computed from keys above"
-       "vga_base  = 0x4000_1000\nadr_hsync = !\"{vga_base} + 0x10\"\nadr_vsync = !\"{vga_base} + 0x14\"\nstride    = !\"{vga_base} + 4 * (2 + 1)\"\nseconds   = !\"5 * 60 * 60\"\nnegative  = !\"-(1 + 2) * - 0rIII\"\npattern   = !\"0xFFFF_FFFF_FFFF_FFFF + 2\"\nlist      = [!\"1 + 1\", !\"{adr_vsync} - {adr_hsync}\"]\n")
+       (string-append "vga_base:  0x4000_1000\n"
+                      "adr_hsync: !\"{vga_base} + 0x10\"\n"
+                      "adr_vsync: !\"{vga_base} + 0x14\"\n"
+                      "stride:    !\"{vga_base} + 4 * (2 + 1)\"\n"
+                      "seconds:   !\"5 * 60 * 60\"\n"
+                      "negative:  !\"-(1 + 2) * - 0rIII\"\n"
+                      "pattern:   !\"0xFFFF_FFFF_FFFF_FFFF + 2\"\n"
+                      "list:      [!\"1 + 1\", !\"{adr_vsync} - {adr_hsync}\"]\n"))
   (run "the ends of 64-bit signed: reached, and left"
-       "max  = 9223372036854775807\na = !\"{max}\"\nb = !\"{max} + 1\"\nc = !\"- {max} - 1\"\nd = !\"- {max} - 2\"\ne = !\"{max} * 2\"\nf = !\"- 0x8000_0000_0000_0000\"\n")
+       (string-append "max:  9223372036854775807\n"
+                      "a: !\"{max}\"\n"
+                      "b: !\"{max} + 1\"\n"
+                      "c: !\"- {max} - 1\"\n"
+                      "d: !\"- {max} - 2\"\n"
+                      "e: !\"{max} * 2\"\n"
+                      "f: !\"- 0x8000_0000_0000_0000\"\n"))
   (run "faults: each at its place"
-       "text = \"x\"\nflag = true\na = !\"10 / 2\"\nb = !\"1.5 + 1\"\nc = !\"{text} + 1\"\nd = !\"{flag} + 1\"\ne = !\"{nowhere}\"\nf = !\"\"\ng = !\"1 +\"\nh = !\"(1 + 2\"\ni = !\"1 2\"\nj = !\"0x\"\nk = !\"1 + 1\nl = 1\n"))
+       (string-append "text: \"x\"\n"
+                      "flag: true\n"
+                      "a: !\"10 / 2\"\n"
+                      "b: !\"1.5 + 1\"\n"
+                      "c: !\"{text} + 1\"\n"
+                      "d: !\"{flag} + 1\"\n"
+                      "e: !\"{nowhere}\"\n"
+                      "f: !\"\"\n"
+                      "g: !\"1 +\"\n"
+                      "h: !\"(1 + 2\"\n"
+                      "i: !\"1 2\"\n"
+                      "j: !\"0x\"\n"
+                      "k: !\"1 + 1\n"
+                      "l: 1\n")))
+
+
+(define (test-ownkeys)
+  "RETURN: unspecified. The choice 'ownkeys' of the Python test."
+  (run "named below; no entry of the object"
+       (string-append "private {\n"
+                      "    root: \"/opt/rig\"\n"
+                      "    base: 0x4000_0000\n"
+                      "    log:  $\"{root}/log\"\n"
+                      "}\n"
+                      "title: $\"{root} probe\"\n"
+                      "hsync: !\"{base} + 0x10\"\n"
+                      "caps { deep: $\"{log}/deep\" }\n"))
+  (run "an entry of the object stands before its private key"
+       (string-append "private { x: \"private\" }\n"
+                      "x: \"entry\"\n"
+                      "y: $\"{x}\"\n"))
+  (run "seen from inside the object only; stated above only"
+       (string-append "a: $\"{later}\"\n"
+                      "private { later: \"now\" }\n"
+                      "inner { private { own: \"mine\" } }\n"
+                      "b: $\"{own}\"\n"))
+  (run "no braces: a fault; a second block describes further keys"
+       (string-append "private: 5\n"
+                      "private { a: \"1\" }\n"
+                      "private { b: \"2\" }\n"
+                      "c: $\"{a}\"\n"
+                      "d: $\"{b}\"\n")))
+
+(define (test-named)
+  "RETURN: unspecified. The choice 'named' of the Python test."
+  (run "in quotes: template, text of several lines, expression"
+       (string-append "\"shop.sh report\": \"red\"\n"
+                      "\"base addr\": 0x20\n"
+                      "base: 0x10\n"
+                      "a: $\"{\"shop.sh report\"} failed\"\n"
+                      "b: !\"{\"base addr\"} + {base}\"\n"
+                      "c: $\"\"\"\n"
+                      "    {\"shop.sh report\"} twice\n"
+                      "    \"\"\"\n"))
+  (run "a key is its text however written; an escape in the name"
+       (string-append "root: \"/opt\"\n"
+                      "\"say \\\"hi\\\"\": \"hello\"\n"
+                      "a: $\"{\"root\"}/x\"\n"
+                      "b: $\"{\"say \\\"hi\\\"\"} there\"\n"))
+  (run "by path"
+       (string-append "caps.log: \"/var\"\n"
+                      "caps.deep.n: 3\n"
+                      "\"caps.log\": \"one key\"\n"
+                      "a: $\"{caps.log}/x\"\n"
+                      "b: !\"{caps.deep.n} * 2\"\n"
+                      "c: $\"{\"caps.log\"}\"\n"))
+  (run "faults"
+       (string-append "k: \"v\"\n"
+                      "n: 3\n"
+                      "a: $\"{\"nope\"}\"\n"
+                      "b: $\"{\"n\"}\"\n"
+                      "c: $\"{\"k\" }\"\n"
+                      "d: $\"{\"\"}\"\n"
+                      "e: $\"{\"a\\qb\"}\"\n"
+                      "f: $\"{k.x}\"\n"
+                      "g: $\"{k..x}\"\n"
+                      "h: !\"{\"k\"} + 1\"\n"
+                      "i: $\"{\"k}\"\n"
+                      "j: !\"{\"k} + 1\"\n")))
+
+(define (test-binding)
+  "RETURN: unspecified. The choice 'binding' of the Python test."
+  (run "':' binds, a brace binds; '=' and '+=' are refused"
+       (string-append "a: 1\n"
+                      "b = 2\n"
+                      "c { x: 1 }\n"
+                      "d: { y: 2 }\n"
+                      "f += 1\n"))
+  (run "',' and the line's end separate, a blank never does"
+       (string-append "a: 1, b: 2\n"
+                      "c: 3  d: 4\n"
+                      "e { x: 1 } f: 2\n"
+                      "l: [1, 2\n"
+                      "    3]\n"
+                      "m: [1 2]\n"
+                      "n: true # comment\n"
+                      "o: 1 // comment\n"))
+  (run "the retired words, a binder without value"
+       (string-append "a: yes\n"
+                      "b: no\n"
+                      "c: nil\n"
+                      "d: none\n"
+                      "e: nihil\n"
+                      "f: null\n"
+                      "g: [null, true, false]\n"
+                      "h:\n"
+                      "i: # comment\n"
+                      "j { k: }\n"))
+  (run "a bare key: blanks inside belong to it; '+' wants quotes"
+       (string-append "a b c: \"abc\"\n"
+                      "objective-c: 1\n"
+                      "c++: 2\n"
+                      "\"c++\": 3\n"
+                      "k: $\"{a b c}!\"\n")))
+
+(define (test-paths)
+  "RETURN: unspecified. The choice 'paths' of the Python test."
+  (run "a dot parts a path; a key in quotes is one key"
+       (string-append "caps.timeout_sec: 30\n"
+                      "caps.log: \"/var\"\n"
+                      "\"delivery.json\": 1\n"
+                      "a.b.c: true\n"))
+  (run "further members: by a path, by a second brace, mixed"
+       (string-append "caps { deep.x: 1 }\n"
+                      "caps.deep.y: 2\n"
+                      "caps { log: \"/var\" }\n"
+                      "caps { deep { z: 3 } }\n"))
+  (run "a member stands once"
+       (string-append "a: 12\n"
+                      "a: 13\n"
+                      "b.x: 1\n"
+                      "b.x: 2\n"
+                      "b { x: 3 }\n"
+                      "b: 4\n"))
+  (run "what stands above is seen from a later brace of the object"
+       (string-append "a { q: \"Q\" }\n"
+                      "a { y: $\"{q}\" }\n"
+                      "b.r: \"R\"\n"
+                      "b.s: $\"{r}\"\n"))
+  (run "private: a second block and a path describe further keys"
+       (string-append "private { r: \"R\" }\n"
+                      "private { s: \"S\" }\n"
+                      "private.t: \"T\"\n"
+                      "u: $\"{r}{s}{t}\"\n"))
+  (run "faults: no object there, a name missing, three quotes, empty"
+       (string-append "a: 12\n"
+                      "a.z: 1\n"
+                      "c..d: 1\n"
+                      ".e: 1\n"
+                      "f.: 1\n"
+                      "\"\"\"k\"\"\": 1\n"
+                      "\"\": 2\n"
+                      "ok: 3\n")))
 
 
 (hwut-runner-run
@@ -343,4 +630,8 @@ in a larger file, as an unwrapped header would be."
                      ("escapes"   . ,test-escapes)
                      ("operators" . ,test-operators)
                      ("template"  . ,test-template)
+                     ("own-keys"  . ,test-ownkeys)
+                     ("named"     . ,test-named)
+                     ("binding"   . ,test-binding)
+                     ("paths"     . ,test-paths)
                      ("derived"   . ,test-derived))))

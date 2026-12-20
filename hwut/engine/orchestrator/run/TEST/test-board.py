@@ -1,19 +1,19 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "A board: checked by its command, flashed by a deploy, one job"
+#     title:      "A board: checked by its command, flashed by a deploy, one job"
 #     choices {
-#         flash   { features = ["engine.orchestrator.run.board"] }
-#         absent  { features = ["engine.orchestrator.run.board"] }
-#         entry   { features = ["engine.orchestrator.run.board"] }
-#         one-job { features = ["engine.orchestrator.run.board"] }
-#         tool    { features = ["engine.orchestrator.run.board", "engine.orchestrator.plan.probe_per_system"] }
-#         scripts { features = ["engine.orchestrator.run.board", "engine.platforms.step_scripts"] }
-#         ready   { features = ["engine.orchestrator.run.board"] }
-#         lost    { features = ["engine.orchestrator.run.platform_lost_unbooked"] }
-#         red     { features = ["engine.orchestrator.run.platform_lost_unbooked"] }
+#         flash   { features: ["engine.orchestrator.run.board"] }
+#         absent  { features: ["engine.orchestrator.run.board"] }
+#         entry   { features: ["engine.orchestrator.run.board"] }
+#         one-job { features: ["engine.orchestrator.run.board"] }
+#         tool    { features: ["engine.orchestrator.run.board", "engine.orchestrator.plan.probe_per_system"] }
+#         scripts { features: ["engine.orchestrator.run.board", "engine.platforms.step_scripts"] }
+#         ready   { features: ["engine.orchestrator.run.board"] }
+#         lost    { features: ["engine.orchestrator.run.platform_lost_unbooked"] }
+#         red     { features: ["engine.orchestrator.run.platform_lost_unbooked"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: plan/50 PF-7, spec/50 section 8, LISTS 3.1 (approved
@@ -128,11 +128,11 @@ def tree(emulator_dir, board_entry=None, directory_tuple=("d1",)):
     with open(os.path.join(bin_dir, "hwut-emuflash"), "w") as fh:
         fh.write('#! /bin/sh\nexec %s "FLASH $1"\n' % talk)
     os.chmod(os.path.join(bin_dir, "hwut-emuflash"), 0o755)
-    entry = board_entry or 'check = "test -e %s"' % tty_path
+    entry = board_entry or 'check: "test -e %s"' % tty_path
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
-                 '"emu", kind = "board", %s, tools = ["emuflash"] } ]\n}\n'
+        fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+                 '"emu", kind: "board", %s, tools: ["emuflash"] } ]\n}\n'
                  % entry)
     with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
         fh.write("[[emuflash]]\n    The emulator's flash.\n"
@@ -142,13 +142,13 @@ def tree(emulator_dir, board_entry=None, directory_tuple=("d1",)):
         os.makedirs(os.path.join(test_dir, "GOOD"))
         if name != "a":
             with open(os.path.join(root, name, "hwut.conf"), "w") as fh:
-                fh.write('hwut {\n    requires = ["emuflash"]\n}\n')
-            header = 'title = "%s"  deploy = "hwut-emuflash %s.img"' \
+                fh.write('hwut {\n    requires: ["emuflash"]\n}\n')
+            header = 'title: "%s", deploy: "hwut-emuflash %s.img"' \
                      % (name, name)
             body   = '%s PING "RUN %s"\n' % (talk, name)
             good   = "PONG %s.img\nOUT %s.img:%s\n" % (name, name, name)
         else:
-            header, body, good = 'title = "a"', "echo here\n", "here\n"
+            header, body, good = 'title: "a"', "echo here\n", "here\n"
         path = os.path.join(test_dir, "test-%s.sh" % name)
         with open(path, "w") as fh:
             fh.write('#! /bin/sh\n# @hwut { %s }\n%secho "<hwut-end>"\n'
@@ -231,7 +231,7 @@ def test_entry():
     """RETURN: None. A board without 'check' is refused at its entry."""
     emulator_dir = tempfile.mkdtemp(prefix="hwut_board_emu_")
     for directory_tuple in ((), ("d1",)):
-        root, bin_dir = tree(emulator_dir, board_entry='launch = "true"',
+        root, bin_dir = tree(emulator_dir, board_entry='launch: "true"',
                              directory_tuple=directory_tuple)
         try:
             run(root, bin_dir, ["--jobs=1"])
@@ -285,16 +285,16 @@ def test_scripts():
     root: the order shown; then a teardown that fails, said."""
     emulator_dir, process = board()
     tty_path = os.path.join(emulator_dir, "tty")
-    entry = ", ".join('%s = "echo %s >> steps.log%s"'
+    entry = ", ".join('%s: "echo %s >> steps.log%s"'
                       % (step, step, " && test -e %s" % tty_path
                                      if step == "check" else "")
                       for step in ("check", "setup", "launch", "shutdown",
                                    "teardown"))
     for failing_f in (False, True):
         root, bin_dir = tree(emulator_dir, board_entry=entry if not failing_f
-                             else entry.replace('teardown = "echo teardown '
+                             else entry.replace('teardown: "echo teardown '
                                                 '>> steps.log"',
-                                                'teardown = "echo stuck; '
+                                                'teardown: "echo stuck; '
                                                 'exit 3"'))
         try:
             run(root, bin_dir, ["--jobs=1", "--deterministic"])
@@ -313,8 +313,8 @@ def _red_d2(root, command):
     then ends red -- exit 1, nothing on stderr."""
     path = os.path.join(root, "d2", "TEST", "test-d2.sh")
     with open(path, "w") as fh:
-        fh.write('#! /bin/sh\n# @hwut { title = "d2"  '
-                 'deploy = "hwut-emuflash d2.img" }\n%s\n'
+        fh.write('#! /bin/sh\n# @hwut { title: "d2", '
+                 'deploy: "hwut-emuflash d2.img" }\n%s\n'
                  'echo "<hwut-end>"\nexit 1\n' % command)
 
 

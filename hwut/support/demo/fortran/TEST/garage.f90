@@ -1,16 +1,16 @@
 ! @hwut {
-!     title    = "Demo: a garage's space counter -- a space, a stream and races, generated"
-!     build    { framework = "make", target = "%.exe" }
-!     interactive = true
+!     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
+!     build    { framework: "make", target: "%.exe" }
+!     interactive: true
 !     choices {
-!         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-!                       tolerance { constraints = ["mismatches == 0"] } }
-!         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
-!                       tolerance { constraints = ["mismatches == 0"] } }
-!         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-!                       tolerance { constraints = ["overbooked > 0"] } }
-!         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-!                       tolerance { constraints = ["overbooked == 0"] } }
+!         space       { features: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+!                       tolerance { constraints: ["mismatches == 0"] } }
+!         random      { features: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+!                       tolerance { constraints: ["mismatches == 0"] } }
+!         race-naive  { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+!                       tolerance { constraints: ["overbooked > 0"] } }
+!         race-atomic { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+!                       tolerance { constraints: ["overbooked == 0"] } }
 !     }
 ! }
 !
@@ -44,7 +44,7 @@
 !              step. 'overbooked == 0'.
 !
 ! THE FRONT END is the port's HwutRunner: the choice list below is the whole
-! command line. 'interactive = true': hwut starts the
+! command line. 'interactive: true': hwut starts the
 ! application ONCE and asks for the choices one after another.
 !
 ! A GATE IS A TRIGGER: 'type, extends(Trigger) :: Gate' overrides 'fire'. What

@@ -362,7 +362,7 @@ def project_env(root, system=None):
         answer = NO_ENV
     elif not isinstance(entry.node, hwut_hocon.ObjectNode):
         raise _env_fault(entry.key_position, "TYPE: 'env' is a block: "
-                         "'env { path = [\"<directory>\"] }'")
+                         "'env { path: [\"<directory>\"] }'")
     else:
         variable_db, path_entry = {}, None
         for item in _env_entry_list(entry, system):
@@ -389,7 +389,7 @@ def project_env(root, system=None):
                or any(not isinstance(v, str) for v in value):
                 raise _env_fault(path_entry.key_position,
                                  "TYPE: 'env.path' is a list of "
-                                 "directories: 'path = [\"adm/tools\"]'")
+                                 "directories: 'path: [\"adm/tools\"]'")
             for directory in value:
                 try:
                     directory = expand(directory, CEnv((), variable_db))

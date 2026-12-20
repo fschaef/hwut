@@ -1,0 +1,69 @@
+
+--- in quotes: template, text of several lines, expression ---
+{ at 1:1
+  key 'shop.sh report' at 1:1 ->
+    'red' (str) at 1:19
+  key 'base addr' at 2:1 ->
+    32 (int) at 2:14
+  key 'base' at 3:1 ->
+    16 (int) at 3:7
+  key 'a' at 4:1 ->
+    'red failed' (str) at 4:4
+  key 'b' at 5:1 ->
+    48 (int) at 5:4
+  key 'c' at 6:1 ->
+    'red twice' (str) at 6:4
+}
+
+--- a key is its text however written; an escape in the name ---
+{ at 1:1
+  key 'root' at 1:1 ->
+    '/opt' (str) at 1:7
+  key 'say "hi"' at 2:1 ->
+    'hello' (str) at 2:15
+  key 'a' at 3:1 ->
+    '/opt/x' (str) at 3:4
+  key 'b' at 4:1 ->
+    'hello there' (str) at 4:4
+}
+
+--- by path ---
+{ at 1:1
+  key 'caps' at 1:1 ->
+    { at 1:1
+      key 'log' at 1:1 ->
+        '/var' (str) at 1:11
+      key 'deep' at 2:1 ->
+        { at 2:1
+          key 'n' at 2:1 ->
+            3 (int) at 2:14
+        }
+    }
+  key 'caps.log' at 3:1 ->
+    'one key' (str) at 3:13
+  key 'a' at 4:1 ->
+    '/var/x' (str) at 4:4
+  key 'b' at 5:1 ->
+    6 (int) at 5:4
+  key 'c' at 6:1 ->
+    'one key' (str) at 6:4
+}
+
+--- faults ---
+{ at 1:1
+  key 'k' at 1:1 ->
+    'v' (str) at 1:4
+  key 'n' at 2:1 ->
+    3 (int) at 2:4
+}
+FAULT f.hocon:3:6: SYNTAX: '{"nope"}': no key 'nope' stands above, in this file
+FAULT f.hocon:4:6: SYNTAX: '{"n"}' holds an integer; a template fills in strings only
+FAULT f.hocon:5:6: SYNTAX: '{"k" }' names no key: between the braces stands a key and nothing else
+FAULT f.hocon:6:6: SYNTAX: '{""}' names no key: between the braces stands a key and nothing else
+FAULT f.hocon:7:6: SYNTAX: '{"a\qb"}' names no key: between the braces stands a key and nothing else
+FAULT f.hocon:8:6: SYNTAX: '{k.x}': no key 'k.x' stands above, in this file
+FAULT f.hocon:9:6: SYNTAX: '{k..x}' names no key: between the braces stands a key and nothing else
+FAULT f.hocon:10:6: SYNTAX: '{"k"}' holds a string; an expression computes with integers only
+FAULT f.hocon:11:6: SYNTAX: '{' opens no name: '}' missing; a brace is written '{{'
+FAULT f.hocon:12:6: SYNTAX: '{' opens no name: '}' missing; a brace is written '{{'
+<hwut-end>

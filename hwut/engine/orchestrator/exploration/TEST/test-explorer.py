@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Explorer: carriers, cross-check, resolution"
+#     title:      "Explorer: carriers, cross-check, resolution"
 #     choices {
-#         carriers  { features = ["engine.orchestrator.exploration.one_carrier"] }
-#         defaults  { features = ["engine.orchestrator.exploration.complete_configuration", "engine.orchestrator.exploration.record_keeps_chosen"] }
-#         directory { features = ["engine.orchestrator.exploration.candidate_files", "engine.orchestrator.exploration.one_carrier"] }
-#         faults    { features = ["engine.orchestrator.exploration.faults_collected", "engine.orchestrator.exploration.empty_choices_refused"] }
-#         graph     { features = ["engine.orchestrator.exploration.dependency_graph"] }
-#         resolve   { features = ["engine.orchestrator.exploration.choice_overwrites_root"] }
+#         carriers  { features: ["engine.orchestrator.exploration.one_carrier"] }
+#         defaults  { features: ["engine.orchestrator.exploration.complete_configuration", "engine.orchestrator.exploration.record_keeps_chosen"] }
+#         directory { features: ["engine.orchestrator.exploration.candidate_files", "engine.orchestrator.exploration.one_carrier"] }
+#         faults    { features: ["engine.orchestrator.exploration.faults_collected", "engine.orchestrator.exploration.empty_choices_refused"] }
+#         graph     { features: ["engine.orchestrator.exploration.dependency_graph"] }
+#         resolve   { features: ["engine.orchestrator.exploration.choice_overwrites_root"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -127,17 +127,17 @@ def test_directory():
     """RETURN: None. Both carriers, ignores at work."""
     banner("a directory of both carriers")
     directory = build_directory({
-        "test-parse.py":  '# @hwut {\n#     title = "parses"\n'
-                          '#     choices = [\"one\", \"two\"]\n# }\n',
-        "test-plain.sh":  '# @hwut { title = "plain" }\n',
+        "test-parse.py":  '# @hwut {\n#     title: "parses"\n'
+                          '#     choices: ["one", "two"]\n# }\n',
+        "test-plain.sh":  '# @hwut { title: "plain" }\n',
         "notes.txt":      "a wallflower: no test, not ignored\n",
         "data.json":      "{}\n",
         "test-gen.c":     "int main() { return 0; }\n",
         "skipme.gen":     "configured away\n",
         "hwut.conf":      'hwut {\n'
-                          '    ignore = ["*.gen"]\n'
+                          '    ignore: ["*.gen"]\n'
                           '    apps {\n'
-                          '        test-gen.c { title = "generated" }\n'
+                          '        "test-gen.c" { title: "generated" }\n'
                           '    }\n'
                           '}\n',
     })
@@ -150,14 +150,14 @@ def test_resolve():
     banner("root is the default; a choice overwrites")
     directory = build_directory({
         "test-tol.py": '# @hwut {\n'
-                       '#     title   = "tolerances"\n'
-                       '#     tolerance { numeric_ratio = 0.01 }\n'
-                       '#     pype    = \"strip.pype\"\n'
-                       '#     caps { platform { local { timeout_sec = 30  network = false } } }\n'
+                       '#     title:   "tolerances"\n'
+                       '#     tolerance { numeric_ratio: 0.01 }\n'
+                       '#     pype:    "strip.pype"\n'
+                       '#     caps { platform { local { timeout_sec: 30, network: false } } }\n'
                        '#     choices {\n'
                        '#         one { }\n'
-                       '#         two { tolerance { numeric_ratio = 0.05 }\n'
-                       '#               caps { platform { local { timeout_sec = 5 } } } }\n'
+                       '#         two { tolerance { numeric_ratio: 0.05 }\n'
+                       '#               caps { platform { local { timeout_sec: 5 } } } }\n'
                        '#     }\n'
                        '# }\n',
     })
@@ -167,13 +167,14 @@ def test_resolve():
 
 def test_carriers():
     """RETURN: None. The cross-check: one file, one carrier."""
-    banner("header AND apps; and a ghost entry")
+    banner("header AND apps; a ghost entry; a file name written bare")
     directory = build_directory({
-        "test-both.py": '# @hwut { title = "I have a header" }\n',
+        "test-both.py": '# @hwut { title: "I have a header" }\n',
         "hwut.conf":    'hwut {\n'
                         '    apps {\n'
-                        '        test-both.py  { title = "and an entry" }\n'
-                        '        test-ghost.py { title = "no such file" }\n'
+                        '        "test-both.py"  { title: "and an entry" }\n'
+                        '        "test-ghost.py" { title: "no such file" }\n'
+                        '        test-bare.py      { title: "a bare dot" }\n'
                         '    }\n'
                         '}\n',
     })
@@ -185,9 +186,9 @@ def test_faults():
     """RETURN: None. Faults accumulate; the healthy still explore."""
     banner("a malformed header beside a healthy one")
     directory = build_directory({
-        "test-bad.py":  '# @hwut {\n#     title = "bad"\n'
-                        '#     numerc = 0.5\n# }\n',
-        "test-good.py": '# @hwut { title = "good" }\n',
+        "test-bad.py":  '# @hwut {\n#     title: "bad"\n'
+                        '#     numerc: 0.5\n# }\n',
+        "test-good.py": '# @hwut { title: "good" }\n',
     })
     try:     show(explore(directory))
     finally: shutil.rmtree(directory, ignore_errors=True)
@@ -199,9 +200,9 @@ def test_faults():
     #  refusal belongs.
     banner("an empty 'choices' beside a healthy application")
     directory = build_directory({
-        "test-empty.py": '# @hwut {\n#     title = "empty"\n'
-                         '#     choices = []\n# }\n',
-        "test-good.py":  '# @hwut { title = "good" }\n',
+        "test-empty.py": '# @hwut {\n#     title: "empty"\n'
+                         '#     choices: []\n# }\n',
+        "test-good.py":  '# @hwut { title: "good" }\n',
     })
     try:     show(explore(directory))
     finally: shutil.rmtree(directory, ignore_errors=True)
@@ -211,8 +212,8 @@ def test_defaults():
     """RETURN: None. Effective values; the record keeps its Nones."""
     banner("effective = chosen, or the owner's default")
     directory = build_directory({
-        "test-t.py": '# @hwut { title = "T"\n'
-                     '#        tolerance { numeric_ratio = 0.25 } }\n',
+        "test-t.py": '# @hwut { title: "T"\n'
+                     '#        tolerance { numeric_ratio: 0.25 } }\n',
     })
     try:
         result = explore(directory)
@@ -232,13 +233,13 @@ def test_graph():
     reach of [MISDEP]."""
     banner("targets that exist; nothing unreachable")
     directory = build_directory({
-        "test-a.py":  '# @hwut { title = "A"  choices = [\"one\", \"two\"] }\n',
-        "test-b.py":  '# @hwut { title = "B" }\n',
+        "test-a.py":  '# @hwut { title: "A", choices: ["one", "two"] }\n',
+        "test-b.py":  '# @hwut { title: "B" }\n',
         "hwut.conf":  'hwut {\n'
-                      '    collision  = ["test-b.py", "test-a.py two"]\n'
+                      '    collision:  ["test-b.py", "test-a.py two"]\n'
                       '    dependency {\n'
-                      '        "test-b.py"     = ["test-a.py one"]\n'
-                      '        "test-a.py two" = ["test-a.py one"]\n'
+                      '        "test-b.py":     ["test-a.py one"]\n'
+                      '        "test-a.py two": ["test-a.py one"]\n'
                       '    }\n'
                       '}\n',
     })
@@ -247,11 +248,11 @@ def test_graph():
 
     banner("a target the directory does not offer")
     directory = build_directory({
-        "test-a.py":  '# @hwut { title = "A"  choices = [\"one\", \"two\"] }\n',
+        "test-a.py":  '# @hwut { title: "A", choices: ["one", "two"] }\n',
         "hwut.conf":  'hwut {\n'
-                      '    collision  = ["test-ghost.py"]\n'
+                      '    collision:  ["test-ghost.py"]\n'
                       '    dependency {\n'
-                      '        "test-a.py one" = ["test-a.py three"]\n'
+                      '        "test-a.py one": ["test-a.py three"]\n'
                       '    }\n'
                       '}\n',
     })
@@ -260,18 +261,18 @@ def test_graph():
 
     banner("a cycle, and what hangs off it")
     directory = build_directory({
-        "test-a.py":  '# @hwut { title = "A" }\n',
-        "test-b.py":  '# @hwut { title = "B" }\n',
-        "test-c.py":  '# @hwut { title = "C" }\n',
-        "test-d.py":  '# @hwut { title = "D" }\n',
-        "test-e.py":  '# @hwut { title = "E" }\n',
+        "test-a.py":  '# @hwut { title: "A" }\n',
+        "test-b.py":  '# @hwut { title: "B" }\n',
+        "test-c.py":  '# @hwut { title: "C" }\n',
+        "test-d.py":  '# @hwut { title: "D" }\n',
+        "test-e.py":  '# @hwut { title: "E" }\n',
         "hwut.conf":  'hwut {\n'
                       '    dependency {\n'
-                      '        "test-a.py" = ["test-c.py"]\n'
-                      '        "test-b.py" = ["test-a.py"]\n'
-                      '        "test-c.py" = ["test-b.py"]\n'
-                      '        "test-d.py" = ["test-a.py"]\n'
-                      '        "test-e.py" = ["test-d.py"]\n'
+                      '        "test-a.py": ["test-c.py"]\n'
+                      '        "test-b.py": ["test-a.py"]\n'
+                      '        "test-c.py": ["test-b.py"]\n'
+                      '        "test-d.py": ["test-a.py"]\n'
+                      '        "test-e.py": ["test-d.py"]\n'
                       '    }\n'
                       '}\n',
     })

@@ -1,18 +1,18 @@
 % @hwut {
-%     title      = "A terminal's screen read by a test: libvterm through the C port, a foreign library."
-%     requires   = ["libvterm"]
+%     title:      "A terminal's screen read by a test: libvterm through the C port, a foreign library."
+%     requires:   ["libvterm"]
 %     choices {
-%         attributes { features = ["test_writing_support.prolog.vterm"] }
-%         colours    { features = ["test_writing_support.prolog.vterm"] }
-%         events     { features = ["test_writing_support.prolog.vterm"] }
-%         keys       { features = ["test_writing_support.prolog.vterm"] }
-%         missing    { features = ["test_writing_support.prolog.vterm"] }
-%         regions    { features = ["test_writing_support.prolog.vterm"] }
-%         screen     { features = ["test_writing_support.prolog.vterm"] }
-%         text       { features = ["test_writing_support.prolog.vterm"] }
-%         unnoticed  { features = ["test_writing_support.prolog.vterm"] }
+%         attributes { features: ["test_writing_support.prolog.vterm"] }
+%         colours    { features: ["test_writing_support.prolog.vterm"] }
+%         events     { features: ["test_writing_support.prolog.vterm"] }
+%         keys       { features: ["test_writing_support.prolog.vterm"] }
+%         missing    { features: ["test_writing_support.prolog.vterm"] }
+%         regions    { features: ["test_writing_support.prolog.vterm"] }
+%         screen     { features: ["test_writing_support.prolog.vterm"] }
+%         text       { features: ["test_writing_support.prolog.vterm"] }
+%         unnoticed  { features: ["test_writing_support.prolog.vterm"] }
 %     }
-%     interactive = true
+%     interactive: true
 % }
 %
 % SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

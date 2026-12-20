@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "The book writers' requirements and defects of 2026-10-24 (RQ-1 onwards, D-58 onwards)"
-#     features = ["services.book.defects_round_2"]
-#     choices  = ["compare-crash", "region-refused", "quoted-rule",
+#     title:    "The book writers' requirements and defects of 2026-10-24 (RQ-1 onwards, D-58 onwards)"
+#     features: ["services.book.defects_round_2"]
+#     choices:  ["compare-crash", "region-refused", "quoted-rule",
 #                 "help-coverage", "numeral", "nested-root", "quantity",
 #                 "units-list", "sub-root", "tick", "pype-system",
 #                 "system-draw", "quantity-compare", "coverage-arms",
@@ -83,7 +83,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
@@ -107,7 +107,7 @@ pype() {                # <script text> <input text>: run, show output and statu
 
 case "$1" in
     compare-crash)
-        page test-cloud.sh 'title = "cloud"' \
+        page test-cloud.sh 'title: "cloud"' \
              'echo "##! point-cloud limit=0.05"' 'echo "${P:-0.1} 0.2"' 'echo "####"'
         record
         "$BIN/hwut.accept" --whole > /dev/null 2>&1
@@ -118,7 +118,7 @@ case "$1" in
         echo "exit $?"
         grep -E "^END|compare|comparison failed|^RESULTS" out.txt | grep -v Traceback | shown ;;
     region-refused)
-        page test-pc.sh 'title = "pc"' \
+        page test-pc.sh 'title: "pc"' \
              'echo "##! point-cloud constraint={speed > 0}"' 'echo "0.1 0.2"' 'echo "####"'
         record
         echo "== accept"
@@ -131,7 +131,7 @@ case "$1" in
             > GOOD/test-pc.sh.txt
         "$BIN/hwut.run" --plain 2>&1 | grep -E "test-pc.sh  " | sed 's/ (allowed:.*//' ;;
     quoted-rule)
-        page test-q.sh 'title = "q"  tolerance { constraints = ["m == \"run\""] }' \
+        page test-q.sh 'title: "q", tolerance { constraints: ["m == \"run\""] }' \
              'echo "m = ((m: \"walk\"))"'
         record
         "$BIN/hwut.accept" --whole test-q.sh 2>&1 | grep -E "REFUSED|constraint" ;;
@@ -158,11 +158,11 @@ case "$1" in
         W="$WORK/world"
         mkdir -p "$W/TEST"
         mkdir -p "$W/HWUT_ROOT"
-        sed 's/^hwut {/hwut {\n    app_defaults { caps { timeout_sec = 1 } }/' \
+        sed 's/^hwut {/hwut {\n    app_defaults { caps { timeout_sec: 1 } }/' \
             "$WORK/HWUT_ROOT/setup.conf" | python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf"
-        page "$W/TEST/test-slow.sh" 'title = "slow"' \
+        page "$W/TEST/test-slow.sh" 'title: "slow"' \
              '[ -f "$(dirname "$0")/slow" ] && sleep 2' 'echo "done"'
-        page test-top.sh 'title = "top"' 'echo "top"'
+        page test-top.sh 'title: "top"' 'echo "top"'
         record
         "$BIN/hwut.accept" --whole > /dev/null 2>&1
         ( cd "$W/TEST" && record && "$BIN/hwut.accept" --whole > /dev/null 2>&1 )
@@ -233,7 +233,7 @@ case "$1" in
             done
         fi ;;
     quantity-compare)
-        page test-q.sh 'title = "q"  tolerance { constraints = ["t < 50 ms"] }' \
+        page test-q.sh 'title: "q", tolerance { constraints: ["t < 50 ms"] }' \
              'echo "took ((t: ${T:-2.5 ms}))"'
         record
         "$BIN/hwut.accept" --whole test-q.sh 2>&1 | grep -E "REFUSED|blessed"
@@ -286,8 +286,8 @@ PYEOF2
         mkdir -p "$W/TEST"
         mkdir -p "$W/HWUT_ROOT"
         python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf" < "$WORK/HWUT_ROOT/setup.conf"
-        page "$W/TEST/test-w.sh" 'choices = ["x", "y"]' 'echo "world $1"'
-        page test-top.sh 'choices = ["x", "y"]' 'echo "top $1"'
+        page "$W/TEST/test-w.sh" 'choices: ["x", "y"]' 'echo "world $1"'
+        page test-top.sh 'choices: ["x", "y"]' 'echo "top $1"'
         record; "$BIN/hwut.accept" --whole > /dev/null 2>&1
         ( cd "$W/TEST" && record && "$BIN/hwut.accept" --whole > /dev/null 2>&1 )
         cd "$WORK"
@@ -314,18 +314,18 @@ PYEOF2
             #  showcase's case, ruled 2026-11-08): its own feature_db.csv.
             printf 'reqif_id ; (feature)\nflows ;\nflows.flow ;\n' \
                 > "$W/HWUT_ROOT/feature_db.csv"
-            sed -i 's/choices = \["x", "y"\]/features = ["flows.flow"] choices = ["x", "y"]/' "$W/TEST/test-w.sh"
+            sed -i 's/choices: \["x", "y"\]/features: ["flows.flow"], choices: ["x", "y"]/' "$W/TEST/test-w.sh"
             ( cd world && "$BIN/hwut.run" --plain > /dev/null 2>&1 )
             #  A FEATURE IS THE LABEL 'f/<feature>' (intend/three-worlds).
             ran inside --label f/flows.flow
             ran above  --label f/flows.flow ;;
         bubble-fault)
             mkdir -p "$W/HWUT_ROOT"
-            printf 'hwut {\n    no_such_key = 1\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf"
+            printf 'hwut {\n    no_such_key: 1\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf"
             ran above
             mkdir -p "$W/HWUT_ROOT"
             python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf" < HWUT_ROOT/setup.conf
-            sed -i 's/^hwut {/hwut {\n    no_such_key = 1/' HWUT_ROOT/setup.conf
+            sed -i 's/^hwut {/hwut {\n    no_such_key: 1/' HWUT_ROOT/setup.conf
             ran inside
             ran above ;;
         esac ;;
@@ -338,7 +338,7 @@ PYEOF2
         #  '!a/vendor/' selected nothing, silently.
         for d in a/TEST a/vendor/TEST a/vendor/keep/TEST world/TEST; do
             mkdir -p "$WORK/$d"
-            page "$WORK/$d/test-t.sh" 'choices = ["x", "y"]' 'echo "$1"'
+            page "$WORK/$d/test-t.sh" 'choices: ["x", "y"]' 'echo "$1"'
         done
         mkdir -p "$WORK/world/HWUT_ROOT"
         python3 -m hwut.support.test_writing.python.fixture_root "$WORK/world/HWUT_ROOT/setup.conf" < "$WORK/HWUT_ROOT/setup.conf"
@@ -374,7 +374,7 @@ PYEOF2
         #  name, and '--label' stands alone, beside no wishlist.
         for d in a/TEST a/b/TEST a/b/c/TEST; do
             mkdir -p "$WORK/$d"
-            page "$WORK/$d/test-t.sh" 'choices = ["x", "y"]' 'echo "$1"'
+            page "$WORK/$d/test-t.sh" 'choices: ["x", "y"]' 'echo "$1"'
         done
         cd "$WORK"
         listed() {      # <title> <args...>: what 'hwut.report.list' selects

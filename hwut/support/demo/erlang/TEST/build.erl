@@ -1,12 +1,12 @@
 %% @hwut {
-%%     title   = "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
-%%     pype    = "build.pypes"
-%%     same    = true
-%%     choices = ["serial", "parallel"]
-%%     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+%%     title:   "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
+%%     pype:    "build.pypes"
+%%     same:    true
+%%     choices: ["serial", "parallel"]
+%%     features: ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
 %%                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
 %%                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
-%%     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
+%%     tolerance { constraints: ["compile < 5 s", "breaches == 0"] }
 %% }
 %%
 %%_____________________________________________________________________________
@@ -34,7 +34,7 @@
 %%                       imported from 'compiler.pype', a repeat group over
 %%                       the parts of a link, durations read as quantities
 %%
-%% 'same = true': BOTH CHOICES SHARE ONE GOOD, 'GOOD/build.erl.txt'. Serial or
+%% 'same: true': BOTH CHOICES SHARE ONE GOOD, 'GOOD/build.erl.txt'. Serial or
 %% parallel, the summary must be the same -- that is the requirement, and
 %% the header says it once. 'choices' is a list: no choice states anything
 %% of its own.

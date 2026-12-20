@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The output directory carries every measure"
+#     title:      "The output directory carries every measure"
 #     choices {
-#         carry   { features = ["engine.coverage.measures_carried"] }
-#         refused { features = ["engine.coverage.gather_refused"] }
-#         rebased { features = ["engine.coverage.source_rebased"] }
+#         carry   { features: ["engine.coverage.measures_carried"] }
+#         refused { features: ["engine.coverage.gather_refused"] }
+#         rebased { features: ["engine.coverage.source_rebased"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

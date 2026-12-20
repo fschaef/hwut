@@ -12,7 +12,7 @@ directory can say, each thing shown once
 The Python demonstration ('../../python/TEST'), choice for choice, in
 Fortran 2018 (gfortran 13), with the Fortran port of the test support.
 Every test application is a '.f90' whose header ('! @hwut { }') is its
-whole configuration -- 'build { framework = "make" }' among it: hwut runs
+whole configuration -- 'build { framework: "make" }' among it: hwut runs
 the 'Makefile' here, which builds '<stem>.exe' from the source and the
 support modules it uses. 'hwut.conf' is what the directory says. A file's
 comment says what each of its choices shows. Where a run is seeded by the
@@ -54,7 +54,7 @@ door.pype         the header's 'door.pype', which fires every 'door:'
 garage.f90        CASES GENERATED, NOT WRITTEN: 'space_iterator',
 garage-space.hocon 'hwut_hocon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
-                  'HwutRunner' as front end, 'interactive = true'
+                  'HwutRunner' as front end, 'interactive: true'
 
 shop.f90          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop_db.f90       'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -70,11 +70,11 @@ viewer.f90        on a pseudo-terminal and presses its keys; the screen is
                   compared as seen -- 'regions', 'comment', 'whitespace'
                   off. Needs libvterm ('apt install libvterm0').
 
-build.f90         A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.f90         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 Makefile          THE BUILD: one rule for every program, each target's

@@ -1,26 +1,30 @@
 ! @hwut {
-!     title      = "HOCON parser: subset (A), annotated tree"
-!     build      { framework = "make", target = "%.exe" }
+!     title:      "HOCON parser: subset (A), annotated tree"
+!     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         comments  { features = ["test_writing_support.fortran.hocon"] }
-!         derived   { features = ["test_writing_support.fortran.hocon"] }
-!         escapes   { features = ["test_writing_support.fortran.hocon"] }
-!         operators { features = ["test_writing_support.fortran.hocon"] }
-!         range     { features = ["test_writing_support.fortran.hocon"] }
-!         template  { features = ["test_writing_support.fortran.hocon"] }
-!         faults    { features = ["test_writing_support.fortran.hocon"] }
-!         fuzz      { features = ["test_writing_support.fortran.hocon"] }
-!         numbers   { features = ["test_writing_support.fortran.hocon"] }
-!         oneline   { features = ["test_writing_support.fortran.hocon"] }
-!         positions { features = ["test_writing_support.fortran.hocon"] }
-!         quoting   { features = ["test_writing_support.fortran.hocon"] }
-!         refused   { features = ["test_writing_support.fortran.hocon"] }
-!         scalars   { features = ["test_writing_support.fortran.hocon"] }
-!         structure { features = ["test_writing_support.fortran.hocon"] }
-!         triple    { features = ["test_writing_support.fortran.hocon"] }
-!         unclosed  { features = ["test_writing_support.fortran.hocon"] }
+!         comments  { features: ["test_writing_support.fortran.hocon"] }
+!         own-keys  { features: ["test_writing_support.fortran.hocon"] }
+!         named     { features: ["test_writing_support.fortran.hocon"] }
+!         binding   { features: ["test_writing_support.fortran.hocon"] }
+!         paths     { features: ["test_writing_support.fortran.hocon"] }
+!         derived   { features: ["test_writing_support.fortran.hocon"] }
+!         escapes   { features: ["test_writing_support.fortran.hocon"] }
+!         operators { features: ["test_writing_support.fortran.hocon"] }
+!         range     { features: ["test_writing_support.fortran.hocon"] }
+!         template  { features: ["test_writing_support.fortran.hocon"] }
+!         faults    { features: ["test_writing_support.fortran.hocon"] }
+!         fuzz      { features: ["test_writing_support.fortran.hocon"] }
+!         numbers   { features: ["test_writing_support.fortran.hocon"] }
+!         oneline   { features: ["test_writing_support.fortran.hocon"] }
+!         positions { features: ["test_writing_support.fortran.hocon"] }
+!         quoting   { features: ["test_writing_support.fortran.hocon"] }
+!         refused   { features: ["test_writing_support.fortran.hocon"] }
+!         scalars   { features: ["test_writing_support.fortran.hocon"] }
+!         structure { features: ["test_writing_support.fortran.hocon"] }
+!         triple    { features: ["test_writing_support.fortran.hocon"] }
+!         unclosed  { features: ["test_writing_support.fortran.hocon"] }
 !     }
-!     interactive = true
+!     interactive: true
 ! }
 !
 ! SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -118,97 +122,153 @@ contains
 
     subroutine run_scalars()
         call run("scalars", &
-            'a = bare' // NL // &
-            'b = "quoted \"x\" and \n"' // NL // &
-            'c = 42' // NL // &
-            'd = -3.14' // NL // &
-            'e = 1e-6' // NL // &
-            'f = true' // NL // &
-            'g = no' // NL // &
-            'h = make %.exe' // NL // &
+            'a: bare' // NL // &
+            'b: "quoted \"x\" and \n"' // NL // &
+            'c: 42' // NL // &
+            'd: -3.14' // NL // &
+            'e: 1e-6' // NL // &
+            'f: true' // NL // &
+            'g: no' // NL // &
+            'h: make %.exe' // NL // &
             'i: "colon-bound"' // NL // &
-            'j = null' // NL // &
-            'k = nihil' // NL // &
-            'l =' // NL)
+            'j: null' // NL // &
+            'k: nihil' // NL // &
+            'l: ' // NL)
     end subroutine
 
     subroutine run_numbers()
         call run("decimal, with sign and exponent", &
-            'a = 42' // NL // 'b = -0.12' // NL // 'c = +7e212' // NL // 'd = 6.02e23' // NL // 'e = .5' // NL)
+            'a: 42' // NL // &
+            'b: -0.12' // NL // &
+            'c: +7e212' // NL // &
+            'd: 6.02e23' // NL // &
+            'e: .5' // NL)
         call run("the visual helper enters no value", &
-            'a = 1_000' // NL // 'b = 7_000.5_5' // NL)
+            'a: 1_000' // NL // &
+            'b: 7_000.5_5' // NL)
         call run("hexadecimal, binary, octal", &
-            'a = 0xDEAD_BEEF' // NL // 'b = 0b0111_11_01' // NL // 'c = 0o3124' // NL // 'd = 0XFF' // NL &
-            // 'e = -0b1010' // NL)
+            'a: 0xDEAD_BEEF' // NL // &
+            'b: 0b0111_11_01' // NL // &
+            'c: 0o3124' // NL // &
+            'd: 0XFF' // NL // &
+            'e: -0b1010' // NL)
         call run("roman", &
-            'a = 0rIV' // NL // 'b = 0rMCMLXXXIV' // NL // 'c = -0rX' // NL)
+            'a: 0rIV' // NL // &
+            'b: 0rMCMLXXXIV' // NL // &
+            'c: -0rX' // NL)
         call run("a sign standing apart from its digits", &
-            'a = - 0.12' // NL // 'b = + 7' // NL // 'c = - 0xFF' // NL // 'd = - -1.5e3' // NL)
+            'a: - 0.12' // NL // &
+            'b: + 7' // NL // &
+            'c: - 0xFF' // NL // &
+            'd: - -1.5e3' // NL)
         call run("what spells no number is a string, and carries quotes", &
-            'a = 1.2.3' // NL // 'b = 0x' // NL // 'c = 0b012' // NL // 'd = 1__0' // NL // 'e = 0rIIII' // NL &
-            // 'f = 0rVX' // NL)
+            'a: 1.2.3' // NL // &
+            'b: 0x' // NL // &
+            'c: 0b012' // NL // &
+            'd: 1__0' // NL // &
+            'e: 0rIIII' // NL // &
+            'f: 0rVX' // NL)
         call run("no arithmetic: this language computes nothing", &
-            'a = 5 - 1' // NL)
+            'a: 5 - 1' // NL)
     end subroutine
 
     subroutine run_quoting()
         call run("quoted: blanks, comment markers and binders are content", &
-            'a = "make %.exe"' // NL // 'b = "not # a comment"' // NL // 'c = "x = y"' // NL // 'd = "yes"' // NL)
+            'a: "make %.exe"' // NL // &
+            'b: "not # a comment"' // NL // &
+            'c: "x = y"' // NL // &
+            'd: "yes"' // NL)
         call run("unquoted: refused, and shown in the quotes it wants", &
-            'a = make' // NL // 'b = strip.pype' // NL // 'c = [one, two]' // NL // 'd = 1' // NL)
+            'a: make' // NL // &
+            'b: strip.pype' // NL // &
+            'c: [one, two]' // NL // &
+            'd: 1' // NL)
     end subroutine
 
     subroutine run_structure()
         call run("nesting and key-brace", &
-            'outer {' // NL // '    inner = { deep = 1 }' // NL // '    braced { x = 2 }' // NL // '}' // NL)
+            'outer {' // NL // &
+            '    inner: { deep: 1 }' // NL // &
+            '    braced { x: 2 }' // NL // &
+            '}' // NL)
         call run("lists", &
-            'commas   = [one, two, three]' // NL // &
-            'newlines = [' // NL // '    1' // NL // '    2' // NL // ']' // NL // &
-            'objects  = [ { a = 1 }, { a = 2 } ]' // NL // &
-            'empty    = []' // NL)
+            'commas:   [one, two, three]' // NL // &
+            'newlines: [' // NL // &
+            '    1' // NL // &
+            '    2' // NL // &
+            ']' // NL // &
+            'objects:  [ { a: 1 }, { a: 2 } ]' // NL // &
+            'empty:    []' // NL)
     end subroutine
 
     subroutine run_oneline()
-        call run("two entries, one line, no comma", 'caps { timeout_sec = 30  network = false }' // NL)
-        call run("a quoted value with blanks, beside a following key", 'a { build = "make %.exe"  timeout_sec = 5 }' // NL)
-        call run("three entries, one line", 'x { a = 1  b = "two"  c = { d = 3 } }' // NL)
+        call run("two entries, one line, no comma", &
+            'caps { timeout_sec: 30, network: false }' // NL)
+        call run("a quoted value with blanks, beside a following key", &
+            'a { build: "make %.exe", timeout_sec: 5 }' // NL)
+        call run("three entries, one line", &
+            'x { a: 1, b: "two", c: { d: 3 } }' // NL)
     end subroutine
 
     subroutine run_comments()
         call run("comments", &
-            '# whole line' // NL // 'a = 1   # trailing' // NL // '// slashes too' // NL &
-            // 'b = 2   // trailing slashes' // NL // 'c = bare value # comment cut' // NL)
+            '# whole line' // NL // &
+            'a: 1   # trailing' // NL // &
+            '// slashes too' // NL // &
+            'b: 2   // trailing slashes' // NL // &
+            'c: bare value # comment cut' // NL)
     end subroutine
 
     subroutine run_refused()
         call run("refused, each by name", &
-            'include "other.conf"' // NL // 'a = ${outside.value}' // NL // 'b += appended' // NL // 'd = survives' // NL)
+            'include "other.conf"' // NL // &
+            'a: ${outside.value}' // NL // &
+            'b += appended' // NL // &
+            'd: survives' // NL)
     end subroutine
 
     subroutine run_triple()
         call run("several lines: indentation and blank ends go", &
-            'doc = ' // Q3 // NL // '    First line.' // NL // NL // '      indented more' // NL &
-            // '    last line' // NL // '    ' // Q3 // NL // 'after = 1' // NL)
+            'doc: """' // NL // &
+            '    First line.' // NL // &
+            NL // &
+            '      indented more' // NL // &
+            '    last line' // NL // &
+            '    """' // NL // &
+            'after: 1' // NL)
         call run("on one line; beside another entry; in a list", &
-            'a = ' // Q3 // 'one line' // Q3 // '  b = 2' // NL // 'c = [' // Q3 // 'x' // Q3 // ', "y"]' // NL)
+            'a: """one line""", b: 2' // NL // &
+            'c: ["""x""", "y"]' // NL)
         call run("as written: a quote, a backslash-n, a comment marker", &
-            'a = ' // Q3 // 'says "no" \n # not a comment' // Q3 // NL)
+            'a: """says "no" \n # not a comment"""' // NL)
         call run("never closed: a fault, at its beginning", &
-            'a = 1' // NL // 'b = ' // Q3 // 'open' // NL // 'c = 2' // NL)
+            'a: 1' // NL // &
+            'b: """open' // NL // &
+            'c: 2' // NL)
     end subroutine
 
     subroutine run_faults()
         call run("faults accumulate", &
-            'a = 1' // NL // 'a = 2' // NL // 'b = "unterminated' // NL // '}' // NL // 'c {' // NL // '    d = 3' // NL)
+            'a: 1' // NL // &
+            'a: 2' // NL // &
+            'b: "unterminated' // NL // &
+            '}' // NL // &
+            'c {' // NL // &
+            '    d: 3' // NL)
     end subroutine
 
     subroutine run_unclosed()
-        call run("a list closed by the object's brace", '@hwut { title = "B" choices = [ }' // NL // 'after = 1' // NL)
-        call run("a stray character in a list", 'a = [1, ; 2]' // NL)
+        call run("a list closed by the object's brace", &
+            '"@hwut" { title: "B", choices: [ }' // NL // &
+            'after: 1' // NL)
+        call run("a stray character in a list", &
+            'a: [1, ; 2]' // NL)
     end subroutine
 
     subroutine run_positions()
-        character(*), parameter :: TEXT = '@hwut {' // NL // '    title = "T"' // NL // '}'
+        character(*), parameter :: TEXT = 'hwut {' // NL // &
+            '    title: "T"' // NL // &
+            '}'
         call run("plain: as its own file", TEXT)
         call run("offset: same text, region begins at line 40, 3 columns stripped", TEXT, 39, 3)
     end subroutine
@@ -253,12 +313,19 @@ contains
         character(12)                 :: label
         integer                       :: n, k, clean, with_faults, hang
         logical                       :: hung
-        seed(1)%s = '@hwut {' // NL // '    title    = "T"' // NL // '    choices  = ["a", "b"]' // NL &
-                    // '    tolerance { eq_pattern = ["x.*"] }' // NL // '    n        = -1.5e3' // NL &
-                    // '    f        = true' // NL // '}' // NL
-        seed(2)%s = 'hwut {' // NL // '    target     { clean = "./c.sh" }' // NL &
-                    // '    dependency { "a.py" = ["b.py one"] }' // NL // '    ignore     = ["x"]   // comment' // NL &
-                    // '    # comment' // NL // '}' // NL
+        seed(1)%s = '"@hwut" {' // NL // &
+                    '    title:    "T"' // NL // &
+                    '    choices:  ["a", "b"]' // NL // &
+                    '    tolerance { eq_pattern: ["x.*"] }' // NL // &
+                    '    n:        -1.5e3' // NL // &
+                    '    f:        true' // NL // &
+                    '}' // NL
+        seed(2)%s = 'hwut {' // NL // &
+                    '    target     { clean: "./c.sh" }' // NL // &
+                    '    dependency { "a.py": ["b.py one"] }' // NL // &
+                    '    ignore:     ["x"]   // comment' // NL // &
+                    '    # comment' // NL // &
+                    '}' // NL
         ! WHAT A TYPO IS MADE OF: the characters HOCON gives meaning to, a few
         ! that it refuses by name, and some ordinary ones.
         alphabet = [string("{"), string("}"), string("["), string("]"), string('"'), string(","), &
@@ -296,35 +363,35 @@ contains
         type(ParseFault), allocatable :: fault(:)
         integer                       :: i, k
         call run("decimal: the ends of 64-bit signed, and one beyond each", &
-            'a = 9223372036854775807' // NL // &
-            'b = -9223372036854775808' // NL // &
-            'c = - 9223372036854775808' // NL // &
-            'd = 9223372036854775808' // NL // &
-            'e = -9223372036854775809' // NL)
+            'a: 9223372036854775807' // NL // &
+            'b: -9223372036854775808' // NL // &
+            'c: - 9223372036854775808' // NL // &
+            'd: 9223372036854775808' // NL // &
+            'e: -9223372036854775809' // NL)
         call run("hexadecimal, binary, octal: a 64-bit pattern, two's complement", &
-            'a = 0xFFFF_FFFF_FFFF_FFFF' // NL // &
-            'b = 0x8000_0000_0000_0000' // NL // &
-            'c = 0x7FFF_FFFF_FFFF_FFFF' // NL // &
-            'd = - 0xFFFF_FFFF_FFFF_FFFF' // NL // &
-            'e = 0b1111111111111111111111111111111111111111111111111111111111111111' // NL // &
-            'f = 0o1777777777777777777777' // NL // &
-            'g = 0x1_0000_0000_0000_0000' // NL // &
-            'h = 0o2000000000000000000000' // NL // &
-            'i = -0x8000_0000_0000_0000' // NL)
+            'a: 0xFFFF_FFFF_FFFF_FFFF' // NL // &
+            'b: 0x8000_0000_0000_0000' // NL // &
+            'c: 0x7FFF_FFFF_FFFF_FFFF' // NL // &
+            'd: - 0xFFFF_FFFF_FFFF_FFFF' // NL // &
+            'e: 0b1111111111111111111111111111111111111111111111111111111111111111' // NL // &
+            'f: 0o1777777777777777777777' // NL // &
+            'g: 0x1_0000_0000_0000_0000' // NL // &
+            'h: 0o2000000000000000000000' // NL // &
+            'i: -0x8000_0000_0000_0000' // NL)
         call run("float: beyond a double is a fault, never inf", &
-            'a = 1.7976931348623157e308' // NL // &
-            'b = 1e999' // NL // &
-            'c = -1e999' // NL // &
-            'd = 1e-999' // NL)
+            'a: 1.7976931348623157e308' // NL // &
+            'b: 1e999' // NL // &
+            'c: -1e999' // NL // &
+            'd: 1e-999' // NL)
         call banner("the unsigned reading")
-        call parse(lines('a = -1' // NL // &
-                    'b = 0x8000_0000_0000_0000' // NL // &
-                    'c = 42' // NL // &
-                    'd = 0' // NL // &
-                    'e = 9223372036854775807' // NL // &
-                    'f = 1.5' // NL // &
-                    'g = true' // NL // &
-                    'h = "7"' // NL), "f.hocon", document, fault)
+        call parse(lines('a: -1' // NL // &
+                    'b: 0x8000_0000_0000_0000' // NL // &
+                    'c: 42' // NL // &
+                    'd: 0' // NL // &
+                    'e: 9223372036854775807' // NL // &
+                    'f: 1.5' // NL // &
+                    'g: true' // NL // &
+                    'h: "7"' // NL), "f.hocon", document, fault)
         do i = 1, size(document%node(document%root)%child)
             k = document%node(document%root)%child(i)
             if( document%node(k)%value_kind == VALUE_INT ) then
@@ -338,107 +405,245 @@ contains
 
     subroutine run_escapes()
         call run("the four escapes", &
-            'a = "tab\there"' // NL // &
-            'b = "line\nbreak"' // NL // &
-            'c = "say \"so\""' // NL // &
-            'd = "back\\slash"' // NL // &
-            'e = "C:\\temp"' // NL)
+            'a: "tab\there"' // NL // &
+            'b: "line\nbreak"' // NL // &
+            'c: "say \"so\""' // NL // &
+            'd: "back\\slash"' // NL // &
+            'e: "C:\\temp"' // NL)
         call run("no escape: a fault at the backslash, the string refused", &
-            'a = "C:\data"' // NL // &
-            'b = "x\qy"' // NL // &
-            'c = "\u00e9"' // NL // &
-            'd = "two \a and \b"' // NL // &
-            'e = "survives"' // NL)
+            'a: "C:\data"' // NL // &
+            'b: "x\qy"' // NL // &
+            'c: "\u00e9"' // NL // &
+            'd: "two \a and \b"' // NL // &
+            'e: "survives"' // NL)
         call run("in a key", &
-            '"a\qb" = 1' // NL // &
-            'c = 2' // NL)
+            '"a\qb": 1' // NL // &
+            'c: 2' // NL)
     end subroutine
 
     subroutine run_operators()
         call run("operator signs are no key", &
-            'a = 5 - 1' // NL // &
-            'b = 5 - = 1' // NL // &
-            'c = 2 * 3' // NL // &
-            '+ = 1' // NL // &
-            '-- = 1' // NL // &
-            'd = 4' // NL)
+            'a: 5 - 1' // NL // &
+            'b: 5 - = 1' // NL // &
+            'c: 2 * 3' // NL // &
+            '+: 1' // NL // &
+            '--: 1' // NL // &
+            'd: 4' // NL)
         call run("a delimiter where a key stands", &
             ': 1' // NL // &
             '= 2' // NL // &
-            'e = 5' // NL)
+            'e: 5' // NL)
         call run("a key may hold such signs among others", &
-            'a-b = 1' // NL // &
-            'x+ = 2' // NL // &
-            '"-" = 3' // NL)
+            'a-b: 1' // NL // &
+            '"x+": 2' // NL // &
+            '"-": 3' // NL)
     end subroutine
 
     subroutine run_template()
         call run("names filled in, from the enclosing object outwards", &
-            'root = "/opt/gateway"' // NL // &
+            'root: "/opt/gateway"' // NL // &
             'caps {' // NL // &
-            '    log  = $"{root}/log"' // NL // &
-            '    deep = $"{log}/deep"' // NL // &
+            '    log:  $"{root}/log"' // NL // &
+            '    deep: $"{log}/deep"' // NL // &
             '}' // NL // &
-            'plain = "{root} stays as written"' // NL // &
-            'brace = $"{{root}} and }}"' // NL // &
-            'esc   = $"\t{root}\n"' // NL // &
-            'list  = [$"{root}/a", "{root}"]' // NL)
+            'plain: "{root} stays as written"' // NL // &
+            'brace: $"{{root}} and }}"' // NL // &
+            'esc:   $"\t{root}\n"' // NL // &
+            'list:  [$"{root}/a", "{root}"]' // NL)
         call run("several lines: laid out first, then filled in", &
-            'two = "x\ny"' // NL // &
-            'doc = $"""' // NL // &
+            'two: "x\ny"' // NL // &
+            'doc: $"""' // NL // &
             '    head {two}' // NL // &
             '      tail {{ok}}' // NL // &
             '    """' // NL)
         call run("faults: each at its place", &
-            'port = 8080' // NL // &
-            'a = $"{a}"' // NL // &
-            'b = $"{nowhere}"' // NL // &
-            'c = $"port {port}"' // NL // &
-            'd = $"lone } brace"' // NL // &
-            'e = $"{ root }"' // NL // &
-            'f = $"{open"' // NL // &
-            'g = $"{}"' // NL // &
-            'h = $"{-}"' // NL // &
-            '$"k" = 1' // NL // &
-            'later = "L"' // NL // &
-            'i = $"{caps}"' // NL // &
-            'caps { x = 1 }' // NL // &
-            'j = $"{caps}"' // NL)
+            'port: 8080' // NL // &
+            'a: $"{a}"' // NL // &
+            'b: $"{nowhere}"' // NL // &
+            'c: $"port {port}"' // NL // &
+            'd: $"lone } brace"' // NL // &
+            'e: $"{ root }"' // NL // &
+            'f: $"{open"' // NL // &
+            'g: $"{}"' // NL // &
+            'h: $"{-}"' // NL // &
+            '$"k": 1' // NL // &
+            'later: "L"' // NL // &
+            'i: $"{caps}"' // NL // &
+            'caps { x: 1 }' // NL // &
+            'j: $"{caps}"' // NL)
     end subroutine
 
     subroutine run_derived()
         call run("computed from keys above", &
-            'vga_base  = 0x4000_1000' // NL // &
-            'adr_hsync = !"{vga_base} + 0x10"' // NL // &
-            'adr_vsync = !"{vga_base} + 0x14"' // NL // &
-            'stride    = !"{vga_base} + 4 * (2 + 1)"' // NL // &
-            'seconds   = !"5 * 60 * 60"' // NL // &
-            'negative  = !"-(1 + 2) * - 0rIII"' // NL // &
-            'pattern   = !"0xFFFF_FFFF_FFFF_FFFF + 2"' // NL // &
-            'list      = [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]' // NL)
+            'vga_base:  0x4000_1000' // NL // &
+            'adr_hsync: !"{vga_base} + 0x10"' // NL // &
+            'adr_vsync: !"{vga_base} + 0x14"' // NL // &
+            'stride:    !"{vga_base} + 4 * (2 + 1)"' // NL // &
+            'seconds:   !"5 * 60 * 60"' // NL // &
+            'negative:  !"-(1 + 2) * - 0rIII"' // NL // &
+            'pattern:   !"0xFFFF_FFFF_FFFF_FFFF + 2"' // NL // &
+            'list:      [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]' // NL)
         call run("the ends of 64-bit signed: reached, and left", &
-            'max  = 9223372036854775807' // NL // &
-            'a = !"{max}"' // NL // &
-            'b = !"{max} + 1"' // NL // &
-            'c = !"- {max} - 1"' // NL // &
-            'd = !"- {max} - 2"' // NL // &
-            'e = !"{max} * 2"' // NL // &
-            'f = !"- 0x8000_0000_0000_0000"' // NL)
+            'max:  9223372036854775807' // NL // &
+            'a: !"{max}"' // NL // &
+            'b: !"{max} + 1"' // NL // &
+            'c: !"- {max} - 1"' // NL // &
+            'd: !"- {max} - 2"' // NL // &
+            'e: !"{max} * 2"' // NL // &
+            'f: !"- 0x8000_0000_0000_0000"' // NL)
         call run("faults: each at its place", &
-            'text = "x"' // NL // &
-            'flag = true' // NL // &
-            'a = !"10 / 2"' // NL // &
-            'b = !"1.5 + 1"' // NL // &
-            'c = !"{text} + 1"' // NL // &
-            'd = !"{flag} + 1"' // NL // &
-            'e = !"{nowhere}"' // NL // &
-            'f = !""' // NL // &
-            'g = !"1 +"' // NL // &
-            'h = !"(1 + 2"' // NL // &
-            'i = !"1 2"' // NL // &
-            'j = !"0x"' // NL // &
-            'k = !"1 + 1' // NL // &
-            'l = 1' // NL)
+            'text: "x"' // NL // &
+            'flag: true' // NL // &
+            'a: !"10 / 2"' // NL // &
+            'b: !"1.5 + 1"' // NL // &
+            'c: !"{text} + 1"' // NL // &
+            'd: !"{flag} + 1"' // NL // &
+            'e: !"{nowhere}"' // NL // &
+            'f: !""' // NL // &
+            'g: !"1 +"' // NL // &
+            'h: !"(1 + 2"' // NL // &
+            'i: !"1 2"' // NL // &
+            'j: !"0x"' // NL // &
+            'k: !"1 + 1' // NL // &
+            'l: 1' // NL)
+    end subroutine
+
+    subroutine run_ownkeys()
+        call run("named below; no entry of the object", &
+            'private {' // NL // &
+            '    root: "/opt/rig"' // NL // &
+            '    base: 0x4000_0000' // NL // &
+            '    log:  $"{root}/log"' // NL // &
+            '}' // NL // &
+            'title: $"{root} probe"' // NL // &
+            'hsync: !"{base} + 0x10"' // NL // &
+            'caps { deep: $"{log}/deep" }' // NL)
+        call run("an entry of the object stands before its private key", &
+            'private { x: "private" }' // NL // &
+            'x: "entry"' // NL // &
+            'y: $"{x}"' // NL)
+        call run("seen from inside the object only; stated above only", &
+            'a: $"{later}"' // NL // &
+            'private { later: "now" }' // NL // &
+            'inner { private { own: "mine" } }' // NL // &
+            'b: $"{own}"' // NL)
+        call run("no braces: a fault; a second block describes further keys", &
+            'private: 5' // NL // &
+            'private { a: "1" }' // NL // &
+            'private { b: "2" }' // NL // &
+            'c: $"{a}"' // NL // &
+            'd: $"{b}"' // NL)
+    end subroutine
+
+    subroutine run_named()
+        call run("in quotes: template, text of several lines, expression", &
+            '"shop.sh report": "red"' // NL // &
+            '"base addr": 0x20' // NL // &
+            'base: 0x10' // NL // &
+            'a: $"{"shop.sh report"} failed"' // NL // &
+            'b: !"{"base addr"} + {base}"' // NL // &
+            'c: $"""' // NL // &
+            '    {"shop.sh report"} twice' // NL // &
+            '    """' // NL)
+        call run("a key is its text however written; an escape in the name", &
+            'root: "/opt"' // NL // &
+            '"say \"hi\"": "hello"' // NL // &
+            'a: $"{"root"}/x"' // NL // &
+            'b: $"{"say \"hi\""} there"' // NL)
+        call run("by path", &
+            'caps.log: "/var"' // NL // &
+            'caps.deep.n: 3' // NL // &
+            '"caps.log": "one key"' // NL // &
+            'a: $"{caps.log}/x"' // NL // &
+            'b: !"{caps.deep.n} * 2"' // NL // &
+            'c: $"{"caps.log"}"' // NL)
+        call run("faults", &
+            'k: "v"' // NL // &
+            'n: 3' // NL // &
+            'a: $"{"nope"}"' // NL // &
+            'b: $"{"n"}"' // NL // &
+            'c: $"{"k" }"' // NL // &
+            'd: $"{""}"' // NL // &
+            'e: $"{"a\qb"}"' // NL // &
+            'f: $"{k.x}"' // NL // &
+            'g: $"{k..x}"' // NL // &
+            'h: !"{"k"} + 1"' // NL // &
+            'i: $"{"k}"' // NL // &
+            'j: !"{"k} + 1"' // NL)
+    end subroutine
+
+    subroutine run_binding()
+        call run("':' binds, a brace binds; '=' and '+=' are refused", &
+            'a: 1' // NL // &
+            'b = 2' // NL // &
+            'c { x: 1 }' // NL // &
+            'd: { y: 2 }' // NL // &
+            'f += 1' // NL)
+        call run("',' and the line's end separate, a blank never does", &
+            'a: 1, b: 2' // NL // &
+            'c: 3  d: 4' // NL // &
+            'e { x: 1 } f: 2' // NL // &
+            'l: [1, 2' // NL // &
+            '    3]' // NL // &
+            'm: [1 2]' // NL // &
+            'n: true # comment' // NL // &
+            'o: 1 // comment' // NL)
+        call run("the retired words, a binder without value", &
+            'a: yes' // NL // &
+            'b: no' // NL // &
+            'c: nil' // NL // &
+            'd: none' // NL // &
+            'e: nihil' // NL // &
+            'f: null' // NL // &
+            'g: [null, true, false]' // NL // &
+            'h:' // NL // &
+            'i: # comment' // NL // &
+            'j { k: }' // NL)
+        call run("a bare key: blanks inside belong to it; '+' wants quotes", &
+            'a b c: "abc"' // NL // &
+            'objective-c: 1' // NL // &
+            'c++: 2' // NL // &
+            '"c++": 3' // NL // &
+            'k: $"{a b c}!"' // NL)
+    end subroutine
+
+    subroutine run_paths()
+        call run("a dot parts a path; a key in quotes is one key", &
+            'caps.timeout_sec: 30' // NL // &
+            'caps.log: "/var"' // NL // &
+            '"delivery.json": 1' // NL // &
+            'a.b.c: true' // NL)
+        call run("further members: by a path, by a second brace, mixed", &
+            'caps { deep.x: 1 }' // NL // &
+            'caps.deep.y: 2' // NL // &
+            'caps { log: "/var" }' // NL // &
+            'caps { deep { z: 3 } }' // NL)
+        call run("a member stands once", &
+            'a: 12' // NL // &
+            'a: 13' // NL // &
+            'b.x: 1' // NL // &
+            'b.x: 2' // NL // &
+            'b { x: 3 }' // NL // &
+            'b: 4' // NL)
+        call run("what stands above is seen from a later brace of the object", &
+            'a { q: "Q" }' // NL // &
+            'a { y: $"{q}" }' // NL // &
+            'b.r: "R"' // NL // &
+            'b.s: $"{r}"' // NL)
+        call run("private: a second block and a path describe further keys", &
+            'private { r: "R" }' // NL // &
+            'private { s: "S" }' // NL // &
+            'private.t: "T"' // NL // &
+            'u: $"{r}{s}{t}"' // NL)
+        call run("faults: no object there, a name missing, three quotes, empty", &
+            'a: 12' // NL // &
+            'a.z: 1' // NL // &
+            'c..d: 1' // NL // &
+            '.e: 1' // NL // &
+            'f.: 1' // NL // &
+            '"""k""": 1' // NL // &
+            '"": 2' // NL // &
+            'ok: 3' // NL)
     end subroutine
 
 end module test_hwut_hocon_choices
@@ -459,6 +664,10 @@ program test_hwut_hocon
                  HwutChoice("faults", run_faults), HwutChoice("positions", run_positions), &
                  HwutChoice("range", run_range), HwutChoice("escapes", run_escapes), &
                  HwutChoice("operators", run_operators), HwutChoice("template", run_template), &
-                 HwutChoice("derived", run_derived)])
+                 HwutChoice("derived", run_derived), &
+                 HwutChoice("own-keys", run_ownkeys), &
+                 HwutChoice("paths", run_paths), &
+                 HwutChoice("binding", run_binding), &
+                 HwutChoice("named", run_named)])
     call runner%run()
 end program test_hwut_hocon

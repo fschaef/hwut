@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The tolerance proposals: discrepancies in, proposal out."
+#     title:      "The tolerance proposals: discrepancies in, proposal out."
 #     choices {
-#         applied  { features = ["services.lib.keyed.proposals_reach"] }
-#         blanks   { features = ["services.lib.keyed.propose_whitespace"] }
-#         classes  { features = ["services.lib.keyed.propose_eq_pattern"] }
-#         edit     { features = ["services.lib.keyed.propose_eq_pattern"] }
-#         example  { features = ["services.lib.keyed.propose_numeric_ratio", "services.lib.keyed.propose_eq_pattern"] }
-#         in-force { features = ["services.lib.keyed.proposals_only_news"] }
-#         none     { features = ["services.lib.keyed.proposals_only_news"] }
-#         nothing  { features = ["services.lib.keyed.propose_nothing_pattern"] }
-#         numeric  { features = ["services.lib.keyed.propose_numeric_ratio"] }
+#         applied  { features: ["services.lib.keyed.proposals_reach"] }
+#         blanks   { features: ["services.lib.keyed.propose_whitespace"] }
+#         classes  { features: ["services.lib.keyed.propose_eq_pattern"] }
+#         edit     { features: ["services.lib.keyed.propose_eq_pattern"] }
+#         example  { features: ["services.lib.keyed.propose_numeric_ratio", "services.lib.keyed.propose_eq_pattern"] }
+#         in-force { features: ["services.lib.keyed.proposals_only_news"] }
+#         none     { features: ["services.lib.keyed.proposals_only_news"] }
+#         nothing  { features: ["services.lib.keyed.propose_nothing_pattern"] }
+#         numeric  { features: ["services.lib.keyed.propose_numeric_ratio"] }
 #     }
 # }
 #
@@ -26,7 +26,7 @@ PURPOSE: THE PROPOSAL GENERATOR (intend 21, section 4), fed with what the
     classes    one word per class, and a built class
     numeric    the largest deviation + 10%; beyond 1 a pattern takes it;
                a nominal 0 proposes nothing
-    blanks     'whitespace = true' only where whitespace is off
+    blanks     'whitespace: true' only where whitespace is off
     nothing    a word on one side only
     in-force   what stands is not proposed again, and is kept in the line
     none       nothing differs: nothing is proposed
@@ -148,7 +148,7 @@ def test_applied():
         configuration = Configuration()
         finder = configuration.pattern_finder
         for line in [each for key in db for each in db[key]]:
-            match = re.match(r"# (numeric_ratio|eq_pattern|nothing) *= (\S+|\[.*\])(?:    # (.*))?$",
+            match = re.match(r"# (numeric_ratio|eq_pattern|nothing): +(\S+|\[.*\])(?:    # (.*))?$",
                              line)
             if match is None: continue
             key, value, note = match.groups()

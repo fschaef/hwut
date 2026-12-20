@@ -1,20 +1,20 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title      = "A terminal's screen read by a test: libvterm through the C port, a coprocess."
-#     requires   = ["libvterm"]
+#     title:      "A terminal's screen read by a test: libvterm through the C port, a coprocess."
+#     requires:   ["libvterm"]
 #     choices {
-#         attributes { features = ["test_writing_support.bash.vterm"] }
-#         colours    { features = ["test_writing_support.bash.vterm"] }
-#         events     { features = ["test_writing_support.bash.vterm"] }
-#         keys       { features = ["test_writing_support.bash.vterm"] }
-#         missing    { features = ["test_writing_support.bash.vterm"] }
-#         regions    { features = ["test_writing_support.bash.vterm"] }
-#         screen     { features = ["test_writing_support.bash.vterm"] }
-#         text       { features = ["test_writing_support.bash.vterm"] }
-#         unnoticed  { features = ["test_writing_support.bash.vterm"] }
+#         attributes { features: ["test_writing_support.bash.vterm"] }
+#         colours    { features: ["test_writing_support.bash.vterm"] }
+#         events     { features: ["test_writing_support.bash.vterm"] }
+#         keys       { features: ["test_writing_support.bash.vterm"] }
+#         missing    { features: ["test_writing_support.bash.vterm"] }
+#         regions    { features: ["test_writing_support.bash.vterm"] }
+#         screen     { features: ["test_writing_support.bash.vterm"] }
+#         text       { features: ["test_writing_support.bash.vterm"] }
+#         unnoticed  { features: ["test_writing_support.bash.vterm"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

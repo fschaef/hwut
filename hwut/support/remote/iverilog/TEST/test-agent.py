@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "The Verilog agent under iverilog"
-#     choices = [ "session", "oracle", "duplicate", "refusals", "noise",
+#     title:   "The Verilog agent under iverilog"
+#     choices: [ "session", "oracle", "duplicate", "refusals", "noise",
 #                 "timeout", "wait", "outcome02", "uart", "kill" ]
 # }
 #

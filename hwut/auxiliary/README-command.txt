@@ -4,14 +4,14 @@ command -- A COMMAND LINE hwut RUNS, WITHOUT A SHELL
 
     hwut {
         env { TOOLS  = "${HOME}/tools"
-              PYTHON = "python3"
+              PYTHON: "python3"
               path   = ["adm/tools", "${TOOLS}/bin"]
-              windows { PYTHON = "python" } }
+              windows { PYTHON: "python" } }
         get_data { revision: "$(${PYTHON} adm/revision.py)" ... }
     }
 
     on_entry       = "$(make -s fixture.exe) $(./fixture.exe open)"
-    on_before_test = "$(./check.sh ${HWUT_TEST} ${HWUT_CHOICE})"
+    on_before_test: "$(./check.sh ${HWUT_TEST} ${HWUT_CHOICE})"
 
 
 1  WHAT RUNS
@@ -68,7 +68,7 @@ ______________________________________________________________________________
 
 Stands in 'HWUT_ROOT/setup.conf' alone.
 
-    path = [ "<directory>", ... ]   searched before PATH, in order; a
+    path: [ "<directory>", ... ]   searched before PATH, in order; a
                                     relative entry counts from the
                                     directory holding 'HWUT_ROOT/'
     <NAME> = "<text>"               a variable; it may name the ones
@@ -86,8 +86,8 @@ WHAT IS GENERAL STANDS IN 'env { }' ITSELF and holds on every system. A
 line then reads the same everywhere, and what differs stands at one
 place:
 
-    env { PYTHON = "python3"            get_data { revision:
-          windows { PYTHON = "python" } }   "$(${PYTHON} adm/rev.py)" ... }
+    env { PYTHON: "python3"            get_data { revision:
+          windows { PYTHON: "python" } }   "$(${PYTHON} adm/rev.py)" ... }
 
 'macos' is Darwin, 'bsd' every BSD. A block in 'env { }' that names
 none of the five is refused -- a misspelt section would otherwise hold

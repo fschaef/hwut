@@ -51,12 +51,12 @@ def _entry_text(name_list):
               'hwut.conf' that holds none -- the names in the order
               given, one statement, nothing else.
     """
-    return ("hwut {\n    ignore = [%s]\n}\n"
+    return ("hwut {\n    ignore: [%s]\n}\n"
             % ", ".join('"%s"' % name for name in name_list))
 
 
 def _ignored_set_of(text):
-    """RETURN: set, the names an existing 'ignore = [...]' already holds;
+    """RETURN: set, the names an existing 'ignore: [...]' already holds;
               empty where the file states none.
 
     Read as text, not as a parse tree: this face must put a name back

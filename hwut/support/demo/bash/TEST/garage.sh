@@ -1,17 +1,17 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title    = "Demo: a garage's space counter -- a space, a stream and races, generated"
-#     interactive = true
+#     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
+#     interactive: true
 #     choices {
-#         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-#                       tolerance { constraints = ["mismatches == 0"] } }
-#         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
-#                       tolerance { constraints = ["mismatches == 0"] } }
-#         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-#                       tolerance { constraints = ["overbooked > 0"] } }
-#         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-#                       tolerance { constraints = ["overbooked == 0"] } }
+#         space       { features: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         random      { features: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["mismatches == 0"] } }
+#         race-naive  { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["overbooked > 0"] } }
+#         race-atomic { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+#                       tolerance { constraints: ["overbooked == 0"] } }
 #     }
 # }
 #
@@ -40,7 +40,7 @@
 #              'overbooked == 0'.
 #
 # THE FRONT END is 'hwut_runner.sh': the choice map below is the whole
-# command line; 'interactive = true' starts the
+# command line; 'interactive: true' starts the
 # application once and asks for the choices one after another.
 #______________________________________________________________________________
 source "$(dirname "${BASH_SOURCE[0]}")/support.sh"

@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "The author's run of 2026-11-04: what '--dir' did, and what a silent run wrote"
-#     features = ["services.book.defects_round_3"]
-#     choices  = ["dir-slash", "dir-walked", "silent-events"]
+#     title:    "The author's run of 2026-11-04: what '--dir' did, and what a silent run wrote"
+#     features: ["services.book.defects_round_3"]
+#     choices:  ["dir-slash", "dir-walked", "silent-events"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -54,7 +54,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 shown() {
     sed -E "s|$WORK|\$WORK|g; s/[0-9]+\.[0-9]+ \[sec\]/<t> [sec]/g;
@@ -70,7 +70,7 @@ tree() {                # 'a/TEST' and 'b/TEST', each one green case
     local d
     for d in a b; do
         mkdir -p "$WORK/$d/TEST"
-        page "$WORK/$d/TEST/test-t.sh" 'choices = ["x"]' 'echo "$1"'
+        page "$WORK/$d/TEST/test-t.sh" 'choices: ["x"]' 'echo "$1"'
     done
     ( cd "$WORK/a/TEST" && "$BIN/hwut.play" --all --plain > /dev/null 2>&1 \
                         && "$BIN/hwut.accept" > /dev/null 2>&1 )
@@ -100,7 +100,7 @@ case "$1" in
         tree
         #  'b/hwut.conf' CANNOT BE READ (E-190): it fails 'b/TEST' where
         #  the walk reads it, and is never read where the wish does not ask.
-        printf 'hwut {\n    caps { timeout_sec = }\n}\n' > "$WORK/b/hwut.conf"
+        printf 'hwut {\n    caps { timeout_sec: null }\n}\n' > "$WORK/b/hwut.conf"
         cd "$WORK"
         said() {        # <title> <args...>: what the run says of either
             local title=$1; shift
@@ -118,7 +118,7 @@ case "$1" in
         said "--dir nowhere/TEST, the conf mended: EMPTY" --dir nowhere/TEST ;;
     silent-events)
         mkdir -p "$WORK/a/TEST"
-        page "$WORK/a/TEST/test-t.sh" 'choices = ["x"] features = ["one"]' 'echo "$1"'
+        page "$WORK/a/TEST/test-t.sh" 'choices: ["x"], features: ["one"]' 'echo "$1"'
         ( cd "$WORK/a/TEST" && "$BIN/hwut.play" --all --plain > /dev/null 2>&1 \
                             && "$BIN/hwut.accept" > /dev/null 2>&1 )
         cd "$WORK"

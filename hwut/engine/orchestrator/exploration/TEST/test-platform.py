@@ -1,28 +1,28 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The conf key 'platform': read, or refused by name"
+#     title:      "The conf key 'platform': read, or refused by name"
 #     choices {
-#         reads           { features = ["engine.orchestrator.exploration.platform_list_read"] }
-#         bubble          { features = ["engine.orchestrator.exploration.platform_bubble_decides_alone"] }
-#         root-only       { features = ["engine.orchestrator.exploration.platform_root_only"] }
-#         not-list        { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         empty           { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         bare-name       { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         name-missing    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         name-doubled    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         local-keys      { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         kind-missing    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         kind-unknown    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         key-unknown     { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         image-missing   { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         engine-unknown  { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         value-no-string { features = ["engine.orchestrator.exploration.platform_faults_named"] }
-#         tools           { features = ["engine.orchestrator.exploration.platform_list_read"] }
-#         requires        { features = ["engine.orchestrator.exploration.platform_list_read"] }
-#         tools-faults    { features = ["engine.orchestrator.exploration.platform_faults_named"] }
+#         reads           { features: ["engine.orchestrator.exploration.platform_list_read"] }
+#         bubble          { features: ["engine.orchestrator.exploration.platform_bubble_decides_alone"] }
+#         root-only       { features: ["engine.orchestrator.exploration.platform_root_only"] }
+#         not-list        { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         empty           { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         bare-name       { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         name-missing    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         name-doubled    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         local-keys      { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         kind-missing    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         kind-unknown    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         key-unknown     { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         image-missing   { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         engine-unknown  { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         value-no-string { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         tools           { features: ["engine.orchestrator.exploration.platform_list_read"] }
+#         requires        { features: ["engine.orchestrator.exploration.platform_list_read"] }
+#         tools-faults    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -66,8 +66,8 @@ from config import HwutRunner                                # noqa: F401
 from hwut.engine.orchestrator.exploration.tree_explorer import explore_tree
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 
-LINUX = ('{ name = "linux", kind = "container", image = "hwut-dev", '
-         'recipe = "../adm/container/Containerfile" }')
+LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
+         'recipe: "../adm/container/Containerfile" }')
 
 
 def walked(root_text, file_db=None):
@@ -81,7 +81,7 @@ def walked(root_text, file_db=None):
     root = tempfile.mkdtemp(prefix="hwut_platform_")
     try:
         tree_boundary(root, "hwut {\n    %s\n}\n" % root_text)
-        file_db = dict({"TEST/test-a.py": '# @hwut { title = "A" }\n'},
+        file_db = dict({"TEST/test-a.py": '# @hwut { title: "A" }\n'},
                        **(file_db or {}))
         for relative, content in file_db.items():
             path = os.path.join(root, relative)
@@ -111,70 +111,70 @@ def walked(root_text, file_db=None):
 
 def test_reads():
     """RETURN: None. A list that reads, and where it reaches."""
-    walked('platform = [ "local", %s ]' % LINUX)
+    walked('platform: [ "local", %s ]' % LINUX)
 
 
 def test_bubble():
     """RETURN: None. An inner root: a project of its own, not walked."""
-    walked("platform = [ %s ]" % LINUX,
+    walked("platform: [ %s ]" % LINUX,
            {"inner/HWUT_ROOT/setup.conf":     "hwut {\n}\n",
-            "inner/TEST/test-b.py":     '# @hwut { title = "B" }\n'})
+            "inner/TEST/test-b.py":     '# @hwut { title: "B" }\n'})
 
 
 def test_root_only():
     """RETURN: None. 'platform' below the root: refused, both places."""
     walked("", {"sub/hwut.conf":
-                    'hwut { platform = [ "local" ] }\n',
+                    'hwut { platform: [ "local" ] }\n',
                 "sub/TEST/test-b.py":
-                    '# @hwut { title = "B" }\n',
+                    '# @hwut { title: "B" }\n',
                 "TEST/hwut.conf":
-                    'hwut { platform = [ "local" ] }\n'})
+                    'hwut { platform: [ "local" ] }\n'})
 
 
 def test_tools():
     """RETURN: None. 'tools' read, 'local' carrying them."""
-    walked('platform = [ { name = "local", tools = ["iverilog"] }, '
-           '{ name = "linux", kind = "container", image = "hwut-dev", '
-           'tools = ["iverilog", "ghdl"] } ]')
+    walked('platform: [ { name: "local", tools: ["iverilog"] }, '
+           '{ name: "linux", kind: "container", image: "hwut-dev", '
+           'tools: ["iverilog", "ghdl"] } ]')
 
 
 def test_requires():
     """RETURN: None. 'requires' added down; an inner root not walked."""
-    walked('requires = ["iverilog"]',
-           {"sub/hwut.conf":          'hwut { requires = ["ghdl"] }\n',
-            "sub/TEST/test-b.py":     '# @hwut { title = "B" }\n',
-            "sub/TEST/hwut.conf":     'hwut { requires = ["ghdl", "gcc"] }\n',
-            "inner/HWUT_ROOT/setup.conf":   'hwut { requires = ["gcc"] }\n',
-            "inner/TEST/test-c.py":   '# @hwut { title = "C" }\n',
+    walked('requires: ["iverilog"]',
+           {"sub/hwut.conf":          'hwut { requires: ["ghdl"] }\n',
+            "sub/TEST/test-b.py":     '# @hwut { title: "B" }\n',
+            "sub/TEST/hwut.conf":     'hwut { requires: ["ghdl", "gcc"] }\n',
+            "inner/HWUT_ROOT/setup.conf":   'hwut { requires: ["gcc"] }\n',
+            "inner/TEST/test-c.py":   '# @hwut { title: "C" }\n',
             "bare/HWUT_ROOT/setup.conf":    'hwut {\n}\n',
-            "bare/TEST/test-d.py":    '# @hwut { title = "D" }\n'})
+            "bare/TEST/test-d.py":    '# @hwut { title: "D" }\n'})
 
 
 def test_tools_faults():
     """RETURN: None. 'tools' and 'requires' that do not read."""
-    walked('platform = [ { name = "linux", kind = "container", '
-           'image = "x", tools = [7] }, '
-           '{ name = "lab", kind = "container", image = "y", tools = [""] } ]'
-           '\n    requires = ["", "gcc"]')
+    walked('platform: [ { name: "linux", kind: "container", '
+           'image: "x", tools: [7] }, '
+           '{ name: "lab", kind: "container", image: "y", tools: [""] } ]'
+           '\n    requires: ["", "gcc"]')
 
 
 _FAULT_DB = {
-    "not-list":        'platform = "local"',
-    "empty":           'platform = []',
-    "bare-name":       'platform = [ "linux" ]',
-    "name-missing":    'platform = [ { kind = "container", image = "x" } ]',
-    "name-doubled":    'platform = [ "local", "local" ]',
-    "local-keys":      'platform = [ { name = "local", kind = "container" } ]',
-    "kind-missing":    'platform = [ { name = "linux", image = "x" } ]',
-    "kind-unknown":    'platform = [ { name = "lab-3", kind = "host", '
-                       'ssh = "lab-pc-3" } ]',
-    "key-unknown":     'platform = [ { name = "linux", kind = "container", '
-                       'imgae = "hwut-dev" } ]',
-    "image-missing":   'platform = [ { name = "linux", kind = "container" } ]',
-    "engine-unknown":  'platform = [ { name = "linux", kind = "container", '
-                       'image = "x", engine = "lxc" } ]',
-    "value-no-string": 'platform = [ { name = "linux", kind = "container", '
-                       'image = 7 } ]',
+    "not-list":        'platform: "local"',
+    "empty":           'platform: []',
+    "bare-name":       'platform: [ "linux" ]',
+    "name-missing":    'platform: [ { kind: "container", image: "x" } ]',
+    "name-doubled":    'platform: [ "local", "local" ]',
+    "local-keys":      'platform: [ { name: "local", kind: "container" } ]',
+    "kind-missing":    'platform: [ { name: "linux", image: "x" } ]',
+    "kind-unknown":    'platform: [ { name: "lab-3", kind: "host", '
+                       'ssh: "lab-pc-3" } ]',
+    "key-unknown":     'platform: [ { name: "linux", kind: "container", '
+                       'imgae: "hwut-dev" } ]',
+    "image-missing":   'platform: [ { name: "linux", kind: "container" } ]',
+    "engine-unknown":  'platform: [ { name: "linux", kind: "container", '
+                       'image: "x", engine: "lxc" } ]',
+    "value-no-string": 'platform: [ { name: "linux", kind: "container", '
+                       'image: 7 } ]',
 }
 
 

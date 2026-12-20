@@ -37,9 +37,9 @@ HOCON, libvterm and the pseudo-terminal -- it calls by VHPIDIRECT in
 A VHDL test starts:
 
     -- @hwut {
-    --     build   { framework = "make", target = "%.exe" }
-    --     choices = ["plain", "tricky"]
-    --     interactive = true
+    --     build   { framework: "make", target: "%.exe" }
+    --     choices: ["plain", "tricky"]
+    --     interactive: true
     -- }
     use work.hwut_runner.all;
     entity test_x is

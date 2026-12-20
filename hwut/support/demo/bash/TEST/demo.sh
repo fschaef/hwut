@@ -1,28 +1,28 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title   = "Demo: what hwut tolerates, and where it is said"
+#     title:   "Demo: what hwut tolerates, and where it is said"
 #     choices {
-#         plain       { features = ["$p", "$p.compare.exact_comparison"] }
-#         tolerance   { features = ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]
+#         plain       { features: ["$p", "$p.compare.exact_comparison"] }
+#         tolerance   { features: ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]
 #                       tolerance {
-#                           eq_pattern    = ["(hello|bonjour|hallo|buongiorno|hola|ahoj)"]
-#                           numeric_ratio = 0.01
+#                           eq_pattern:    ["(hello|bonjour|hallo|buongiorno|hola|ahoj)"]
+#                           numeric_ratio: 0.01
 #                       } }
-#         constraints { features = ["$p", "$p.compare.constraints"]
+#         constraints { features: ["$p", "$p.compare.constraints"]
 #                       tolerance {
-#                           constraints = ["load >= 0 and load <= 100",
+#                           constraints: ["load >= 0 and load <= 100",
 #                                          "even % 2 == 0",
 #                                          "twice == 2 * once"]
 #                       } }
-#         analogies   { features = ["$p", "$p.compare.analogies"] }
-#         race        { features = ["$p", "$p.region.order_free_block"] }
-#         pool        { features = ["$p", "$p.region.potpourri_subset_duplicates"] }
-#         progress    { features = ["$p", "$p.compare.visible_nothing"]
-#                       tolerance { nothing = ["[.]+"] } }
-#         lisp        { features = ["$p", "$p.compare.analogy_markers"]
-#                       tolerance { analogy = ["{", "}"] } }
-#         clusters    { features = ["$p", "$p.region.point_cloud_pair_distance"] }
+#         analogies   { features: ["$p", "$p.compare.analogies"] }
+#         race        { features: ["$p", "$p.region.order_free_block"] }
+#         pool        { features: ["$p", "$p.region.potpourri_subset_duplicates"] }
+#         progress    { features: ["$p", "$p.compare.visible_nothing"]
+#                       tolerance { nothing: ["[.]+"] } }
+#         lisp        { features: ["$p", "$p.compare.analogy_markers"]
+#                       tolerance { analogy: ["{", "}"] } }
+#         clusters    { features: ["$p", "$p.region.point_cloud_pair_distance"] }
 #     }
 # }
 #
@@ -59,7 +59,7 @@
 #     pool         '##! potpourri subset duplicates': four workers take
 #                  twelve jobs from one queue (a counter under 'flock')
 #     progress     'nothing': lines that count as none
-#     lisp         'analogy = ["{", "}"]': markers of one's own
+#     lisp         'analogy: ["{", "}"]': markers of one's own
 #     clusters     '##! point-cloud ... pair dist=Linf' -- the clustering in
 #                  awk: bash has no float
 #______________________________________________________________________________

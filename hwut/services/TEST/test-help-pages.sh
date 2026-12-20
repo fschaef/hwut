@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title   = "'--help' of every face: one manual page shape, examples that run."
-#     features = ["services.face.help_page"]
-#     choices = ["examples", "shape"]
+#     title:   "'--help' of every face: one manual page shape, examples that run."
+#     features: ["services.face.help_page"]
+#     choices: ["examples", "shape"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -39,13 +39,13 @@ app() {     #  <name> <header line> <body line>: one test application
 tree() {    #  a fresh tree, run and accepted; the shell stands in its TEST
     rm -rf "$WORK/tree"; mkdir -p "$WORK/tree/TEST"; cd "$WORK/tree/TEST"
     mkdir -p ../HWUT_ROOT
-    printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+    printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
         | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
-    app test-parse.sh 'title = "parse"' 'echo parsed'
-    app test-old.sh   'title = "old"'   'echo old'
-    app test-gone.sh  'title = "gone"'  'echo gone'
-    app test-net1.sh  'title = "net"'   'echo net'
-    app test-io.sh    'title = "io"  choices = ["big", "small"]' 'echo "$1"'
+    app test-parse.sh 'title: "parse"' 'echo parsed'
+    app test-old.sh   'title: "old"'   'echo old'
+    app test-gone.sh  'title: "gone"'  'echo gone'
+    app test-net1.sh  'title: "net"'   'echo net'
+    app test-io.sh    'title: "io", choices: ["big", "small"]' 'echo "$1"'
     "$VUT/bin/hwut.run" --silent                 > /dev/null 2>&1 < /dev/null
     "$VUT/bin/hwut.play" --all --plain            > /dev/null 2>&1 < /dev/null
     "$VUT/bin/hwut.accept" --force    > /dev/null 2>&1 < /dev/null

@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The feature ids of feature_db.csv: read, reported, renamed in the links"
+#     title:      "The feature ids of feature_db.csv: read, reported, renamed in the links"
 #     choices {
-#         db       { features = ["services.lib.features.db_read"] }
-#         report   { features = ["services.lib.features.report_flat"] }
-#         links    { features = ["services.lib.features.run_hints_registration"] }
-#         label    { features = ["services.lib.features.label_glob"] }
-#         rename   { features = ["services.lib.features.rename_rewrites"] }
-#         sanitize { features = ["services.lib.features.sanitize_links"] }
+#         db       { features: ["services.lib.features.db_read"] }
+#         report   { features: ["services.lib.features.report_flat"] }
+#         links    { features: ["services.lib.features.run_hints_registration"] }
+#         label    { features: ["services.lib.features.label_glob"] }
+#         rename   { features: ["services.lib.features.rename_rewrites"] }
+#         sanitize { features: ["services.lib.features.sanitize_links"] }
 #     }
 # }
 #
@@ -30,7 +30,7 @@ db        the file read: its rows 'reqif_id ; (feature)', a link naming a
           id with '"' or a leading '~', a definition, an id twice in its
           column, one text in both columns, two ids differing by case
           only -- and then the file is not used;
-          'features { source = "..." }' names another file; an absolute
+          'features { source: "..." }' names another file; an absolute
           path is a fault of the root conf; no file: None.
           'hwut.config.show --get features.source' prints the file's
           absolute path; another key is refused naming the one it takes.
@@ -115,19 +115,19 @@ IDS = ["play.ship", "play.ship.coast", "play.ship.damping",
        "play.ship.thrust", "play.ship.thrust:timestep", "play.sea",
        ("SR 4711", "")]
 TESTS = {
-    "a/TEST/test-ship.sh": ['title = "ship"',
+    "a/TEST/test-ship.sh": ['title: "ship"',
                             'choices {',
-                            '    coast  { features = ["play.ship.coast"] }',
-                            '    thrust { features = ["play.ship.thrust:timestep"] }',
-                            '    slip   { features = ["play.ship.cost"] }',
-                            '    old    { features = ["play.ship.drag"] }',
-                            '    tilde  { features = ["~play.ship.damping"] }',
-                            '    byid   { features = ["P-05"] }',
-                            '    mark   { features = ["~SR 4711"] }',
+                            '    coast  { features: ["play.ship.coast"] }',
+                            '    thrust { features: ["play.ship.thrust:timestep"] }',
+                            '    slip   { features: ["play.ship.cost"] }',
+                            '    old    { features: ["play.ship.drag"] }',
+                            '    tilde  { features: ["~play.ship.damping"] }',
+                            '    byid   { features: ["P-05"] }',
+                            '    mark   { features: ["~SR 4711"] }',
                             '    none   { }',
                             '}'],
-    "b/TEST/test-sea.sh":  ['title = "sea"',
-                            'features = ["play.sea", "SR 4711"]'],
+    "b/TEST/test-sea.sh":  ['title: "sea"',
+                            'features: ["play.sea", "SR 4711"]'],
 }
 OLD_TABLE = "play.ship.drag ; play.ship.damping\n"
 
@@ -170,7 +170,7 @@ def run_db():
     fx.banner("'features { source }' names another file")
     root = project(None, extra_db={
         "HWUT_ROOT/setup.conf": fixture_root.text_of(
-            'hwut {\n    features { source = "ids/req.csv" }\n}\n'),
+            'hwut {\n    features { source: "ids/req.csv" }\n}\n'),
         "HWUT_ROOT/ids/req.csv": db_text([("DOORS.1", ""), ("DOORS.2", "")])})
     db = feature_db.feature_db_of(root)
     print("    %s: %s" % (fx.masked(db.path), ", ".join(db.id_tuple)))
@@ -184,7 +184,7 @@ def run_db():
     fx.banner("an absolute 'source' is a fault of the root conf")
     from hwut.engine.orchestrator.exploration import reader
     _, _, fault_list = reader.read_conf(
-        'hwut {\n    features { source = "/etc/ids.csv" }\n}\n',
+        'hwut {\n    features { source: "/etc/ids.csv" }\n}\n',
         "HWUT_ROOT/setup.conf")
     for each in fault_list: print("    %s" % each.message)
 
@@ -298,11 +298,11 @@ def run_rename():
     ids = IDS + ["play.boat", "play.boat.coast", "play.ocean",
                  "play.raft.coast"]
     test_db = dict(TESTS)
-    test_db["c/TEST/test-p.sh"] = ['title = "p"',
-                                   'features = ["$p.coast", "$p.thrust", "play.sea"]']
+    test_db["c/TEST/test-p.sh"] = ['title: "p"',
+                                   'features: ["$p.coast", "$p.thrust", "play.sea"]']
     extra_db = {"c/TEST/hwut.conf":
-                'hwut {\n    features { names = { p = "play.ship" } }\n'
-                '    apps { test-q.sh { features = ["play.ship.coast"] } }\n}\n'}
+                'hwut {\n    features { names: { p: "play.ship" } }\n'
+                '    apps { "test-q.sh" { features: ["play.ship.coast"] } }\n}\n'}
     root = project(ids, test_db, extra_db)
     fx.call("hwut.features.rename play.ship.coast play.boat.coast --dry-run",
             rename, ["play.ship.coast", "play.boat.coast", "--dry-run"], root)
@@ -318,7 +318,7 @@ def run_rename():
              "rename play.boat.coast play.raft.coast\n"
              "rename play.ship.thrust:timestep play.raft.coast\n")
     fx.write(root, "c/TEST/test-m.sh", "#! /bin/sh\n# @hwut {\n"
-             '#     features = ["play.boat.coast", "play.ship.thrust:timestep"]\n'
+             '#     features: ["play.boat.coast", "play.ship.thrust:timestep"]\n'
              "# }\necho x\n")
     fx.call("hwut.features.rename --list swap.txt", rename,
             ["--list", "swap.txt"], root)
@@ -357,7 +357,7 @@ def run_sanitize():
     import subprocess
     root = project(IDS, TESTS, {"HWUT_ROOT/feature-old-to-new.csv": OLD_TABLE,
                                 "b/TEST/test-gone.sh": ""})
-    fx.test(root, "b/TEST/test-gone.sh", ['features = ["retired.long.ago"]'])
+    fx.test(root, "b/TEST/test-gone.sh", ['features: ["retired.long.ago"]'])
     env = dict(os.environ, PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY))
     bin_dir = os.path.join(config.HWUT_DIRECTORY, "bin")
 
@@ -385,9 +385,9 @@ def run_sanitize():
     fx.banner("a sibling renamed far: the run and the proposal name the same")
     root = project(["fields.shield", "fields.shield.bend",
                     "fields.shield.reload", "fields.shield.keeps_speed"],
-                   {"p/TEST/test-field.sh": ['title = "field"',
+                   {"p/TEST/test-field.sh": ['title: "field"',
                                              'choices {',
-                                             '    speed { features = '
+                                             '    speed { features: '
                                              '["fields.shield.speed"] }',
                                              '}']})
     print("    run: %s" % fx.masked(feature_db.nearest_text(

@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "A container used as a remote host: its daemon does the part"
+#     title:      "A container used as a remote host: its daemon does the part"
 #     choices {
-#         host        { features = ["engine.orchestrator.run.remote_host"] }
-#         foreign     { features = ["engine.orchestrator.run.remote_host"] }
-#         silent      { features = ["engine.orchestrator.run.remote_host"] }
-#         unavailable { features = ["engine.orchestrator.run.remote_host"] }
-#         probe       { features = ["engine.orchestrator.run.remote_host", "engine.orchestrator.plan.probe_per_system"] }
+#         host        { features: ["engine.orchestrator.run.remote_host"] }
+#         foreign     { features: ["engine.orchestrator.run.remote_host"] }
+#         silent      { features: ["engine.orchestrator.run.remote_host"] }
+#         unavailable { features: ["engine.orchestrator.run.remote_host"] }
+#         probe       { features: ["engine.orchestrator.run.remote_host", "engine.orchestrator.plan.probe_per_system"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: plan/50 PF-6, spec/50 section 9 (U-58 .. U-65, U-60), specified
@@ -141,18 +141,18 @@ def tree(probe=None):
         with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
             fh.write("[[ghdl]]\n    GHDL.\n    probe: %s\n" % probe)
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
-                 '"linux", kind = "container", image = "hwut-dev", role = '
-                 '"host", tools = ["ghdl"] } ]\n}\n')
+        fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+                 '"linux", kind: "container", image: "hwut-dev", role: '
+                 '"host", tools: ["ghdl"] } ]\n}\n')
     os.makedirs(os.path.join(root, "b"))
     with open(os.path.join(root, "b", "hwut.conf"), "w") as fh:
-        fh.write('hwut {\n    requires = ["ghdl"]\n}\n')
+        fh.write('hwut {\n    requires: ["ghdl"]\n}\n')
     for where, name, tool in (("a", "test-a.sh", ""),
                               ("b", "test-b.sh", "ghdl\n")):
         os.makedirs(os.path.join(root, where, "TEST", "GOOD"))
         path = os.path.join(root, where, "TEST", name)
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title = "%s" }\necho %s\n%s'
+            fh.write('#! /bin/sh\n# @hwut { title: "%s" }\necho %s\n%s'
                      'echo "<hwut-end>"\n' % (name, name, tool))
         os.chmod(path, 0o755)
         with open(os.path.join(root, where, "TEST", "GOOD", name + ".txt"),

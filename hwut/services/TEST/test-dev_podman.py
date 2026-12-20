@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.dev.podman.build / enter: the development container"
-#     features   = ["services.dev.container_build"]
+#     title:      "hwut.dev.podman.build / enter: the development container"
+#     features:   ["services.dev.container_build"]
 #     choices {
 #         build   { }
-#         enter   { features = ["services.dev.container_enter"] }
-#         help    { features = ["services.face.help_page"] }
-#         refused { features = ["services.face.refusal_by_name"] }
+#         enter   { features: ["services.dev.container_enter"] }
+#         help    { features: ["services.face.help_page"] }
+#         refused { features: ["services.face.refusal_by_name"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

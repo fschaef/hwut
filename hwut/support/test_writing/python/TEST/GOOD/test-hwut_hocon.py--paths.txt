@@ -1,0 +1,93 @@
+
+--- a dot parts a path; a key in quotes is one key ---
+{ at 1:1
+  key 'caps' at 1:1 ->
+    { at 1:1
+      key 'timeout_sec' at 1:1 ->
+        30 (int) at 1:19
+      key 'log' at 2:1 ->
+        '/var' (str) at 2:11
+    }
+  key 'delivery.json' at 3:1 ->
+    1 (int) at 3:18
+  key 'a' at 4:1 ->
+    { at 4:1
+      key 'b' at 4:1 ->
+        { at 4:1
+          key 'c' at 4:1 ->
+            True (bool) at 4:8
+        }
+    }
+}
+
+--- further members: by a path, by a second brace, mixed ---
+{ at 1:1
+  key 'caps' at 1:1 ->
+    { at 1:7
+      key 'deep' at 1:8 ->
+        { at 1:8
+          key 'x' at 1:8 ->
+            1 (int) at 1:16
+          key 'y' at 2:1 ->
+            2 (int) at 2:14
+          key 'z' at 4:15 ->
+            3 (int) at 4:18
+        }
+      key 'log' at 3:8 ->
+        '/var' (str) at 3:13
+    }
+}
+
+--- a member stands once ---
+{ at 1:1
+  key 'a' at 1:1 ->
+    12 (int) at 1:4
+  key 'b' at 3:1 ->
+    { at 3:1
+      key 'x' at 3:1 ->
+        1 (int) at 3:6
+    }
+}
+FAULT f.hocon:2:1: SYNTAX: duplicate key 'a'; the first stands, this one is refused
+FAULT f.hocon:4:1: SYNTAX: duplicate key 'b.x'; the first stands, this one is refused
+FAULT f.hocon:5:5: SYNTAX: duplicate key 'x'; the first stands, this one is refused
+FAULT f.hocon:6:1: SYNTAX: duplicate key 'b'; the first stands, this one is refused
+
+--- what stands above is seen from a later brace of the object ---
+{ at 1:1
+  key 'a' at 1:1 ->
+    { at 1:4
+      key 'q' at 1:5 ->
+        'Q' (str) at 1:8
+      key 'y' at 2:5 ->
+        'Q' (str) at 2:8
+    }
+  key 'b' at 3:1 ->
+    { at 3:1
+      key 'r' at 3:1 ->
+        'R' (str) at 3:6
+      key 's' at 4:1 ->
+        'R' (str) at 4:6
+    }
+}
+
+--- private: a second block and a path describe further keys ---
+{ at 1:1
+  key 'u' at 4:1 ->
+    'RST' (str) at 4:4
+}
+
+--- faults: no object there, a name missing, three quotes, empty ---
+{ at 1:1
+  key 'a' at 1:1 ->
+    12 (int) at 1:4
+  key 'ok' at 8:1 ->
+    3 (int) at 8:5
+}
+FAULT f.hocon:2:1: SYNTAX: 'a' holds an integer; 'a.z' cannot describe a member of it
+FAULT f.hocon:3:1: SYNTAX: 'c..d' is no path: a name is missing beside a dot
+FAULT f.hocon:4:1: SYNTAX: '.e' is no path: a name is missing beside a dot
+FAULT f.hocon:5:1: SYNTAX: 'f.' is no path: a name is missing beside a dot
+FAULT f.hocon:6:1: SYNTAX: a text of several lines is no key: a key stands in one pair of double quotes
+FAULT f.hocon:7:1: SYNTAX: a key is not empty
+<hwut-end>

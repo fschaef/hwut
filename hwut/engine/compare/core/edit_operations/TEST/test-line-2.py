@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Lines: Transposition and Visible Nothing"
+#     title:      "Lines: Transposition and Visible Nothing"
 #     choices {
-#         transpose       { features = ["engine.compare.edit_operations.no_transposition_in_line"] }
-#         visible-nothing { features = ["engine.compare.edit_operations.visible_nothing_good_skip"] }
+#         transpose       { features: ["engine.compare.edit_operations.no_transposition_in_line"] }
+#         visible-nothing { features: ["engine.compare.edit_operations.visible_nothing_good_skip"] }
 #     }
 # }
 #

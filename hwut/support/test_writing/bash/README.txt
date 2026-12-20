@@ -31,7 +31,7 @@ server ('hwut_vterm_server.c', section 3).
 A bash test starts:
 
     #! /usr/bin/env bash
-    # @hwut { choices = ["plain", "tricky"]  interactive = true }
+    # @hwut { choices: ["plain", "tricky"], interactive: true }
     source "$(dirname "$0")/../hwut_runner.sh"     # the path to this directory
     plain()  { ...; }
     tricky() { ...; }

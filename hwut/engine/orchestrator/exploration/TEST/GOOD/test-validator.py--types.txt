@@ -6,12 +6,12 @@ root:
     tolerance = Tolerance(numeric_ratio=None, whitespace=None, regions=None, eq_pattern=None, nothing=None, analogy=None, constraints=None, constraint_module=None, comment=None, stderr_ignored=None)
 choice 'one':
     (nothing stated)
-FAULT f.py:3:33: TYPE: 'numeric_ratio' is a relative ratio in [0..1]
-FAULT f.py:3:51: TYPE: 'whitespace' must be a boolean
-FAULT f.py:4:27: TYPE: 'analogy' names two markers, the opening and the closing; 3 given
-FAULT f.py:5:15: TYPE: 'build' is a framework name or a scope of 'framework', 'target' and 'caps'
-FAULT f.py:6:48: TYPE: 'timeout_sec' must be a number
-FAULT f.py:6:68: TYPE: 'memory_mb' must be greater than zero
+FAULT f.py:3:32: TYPE: 'numeric_ratio' is a relative ratio in [0..1]
+FAULT f.py:3:49: TYPE: 'whitespace' must be a boolean
+FAULT f.py:4:26: TYPE: 'analogy' names two markers, the opening and the closing; 3 given
+FAULT f.py:5:14: TYPE: 'build' is a framework name or a scope of 'framework', 'target' and 'caps'
+FAULT f.py:6:47: TYPE: 'timeout_sec' must be a number
+FAULT f.py:6:66: TYPE: 'memory_mb' must be greater than zero
 FAULT f.py:7:15: VOCABULARY: unknown cap 'bandwidth'
-FAULT f.py:8:24: TYPE: the list form of 'choices' carries names only
+FAULT f.py:8:23: TYPE: the list form of 'choices' carries names only
 <hwut-end>

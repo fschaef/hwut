@@ -37,9 +37,9 @@ from   dataclasses import dataclass, field
 from .feature_db       import feature_db_of, root_of, FeatureDbFault, \
                               source_of, shown_of, FEATURE_MARK
 
-_LINK_LIST_RE = re.compile(r"\bfeatures\s*=\s*\[[^\]]*\]", re.DOTALL)
+_LINK_LIST_RE = re.compile(r"\bfeatures\s*:\s*\[[^\]]*\]", re.DOTALL)
 _QUOTED_RE    = re.compile(r'"([^"]*)"')
-_NAMES_RE     = re.compile(r"\bnames\s*=\s*\{[^}]*\}", re.DOTALL)
+_NAMES_RE     = re.compile(r"\bnames\s*:?\s*\{[^}]*\}", re.DOTALL)
 _NAME_RE      = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
 
 #  A LINE OF A '--list' FILE: the word, then the old and the new id. An id
@@ -145,7 +145,7 @@ def _write_planned(plan, full, after):
 
 
 def _deduplicated(list_text):
-    """RETURN: str, a 'features = [...]' text with an id quoted twice kept
+    """RETURN: str, a 'features: [...]' text with an id quoted twice kept
     once (the first), the commas with it."""
     seen = set()
 
@@ -309,7 +309,7 @@ def plan_written(plan):
 
 def link_removed(text, link):
     """RETURN: str, the source 'text' with the quoted 'link' taken out of
-    every 'features = [...]' of its header, the comma with it; 'text'
+    every 'features: [...]' of its header, the comma with it; 'text'
     itself where it names none."""
     from . import amend
     container = amend.header_container(text)

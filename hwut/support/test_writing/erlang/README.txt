@@ -34,7 +34,7 @@ explains a module ('../python/README-hwut_fsm.txt', '-hwut_hocon',
 
 AN ERLANG TEST IS AN ESCRIPT -- HWUT_ROOT/setup.conf runs '.erl' with 'escript':
 
-    %% @hwut { choices = ["plain", "tricky"]  interactive = true }
+    %% @hwut { choices: ["plain", "tricky"], interactive: true }
     -mode(compile).
     -include("../hwut_boot.hrl").
     main(Argv) ->

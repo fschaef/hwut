@@ -1,18 +1,18 @@
 -- @hwut {
---     title      = "TriggerDispatcher: schedule, priority, and the end of time"
---     build      { framework = "make", target = "%.exe" }
+--     title:      "TriggerDispatcher: schedule, priority, and the end of time"
+--     build      { framework: "make", target: "%.exe" }
 --     choices {
---         abstract    { features = ["test_writing_support.haskell.timeline"] }
---         cancel      { features = ["test_writing_support.haskell.timeline"] }
---         edges       { features = ["test_writing_support.haskell.timeline"] }
---         priority    { features = ["test_writing_support.haskell.timeline"] }
---         schedule    { features = ["test_writing_support.haskell.timeline"] }
---         stable      { features = ["test_writing_support.haskell.timeline"] }
---         stop        { features = ["test_writing_support.haskell.timeline"] }
---         termination { features = ["test_writing_support.haskell.timeline"] }
---         yielding    { features = ["test_writing_support.haskell.timeline"] }
+--         abstract    { features: ["test_writing_support.haskell.timeline"] }
+--         cancel      { features: ["test_writing_support.haskell.timeline"] }
+--         edges       { features: ["test_writing_support.haskell.timeline"] }
+--         priority    { features: ["test_writing_support.haskell.timeline"] }
+--         schedule    { features: ["test_writing_support.haskell.timeline"] }
+--         stable      { features: ["test_writing_support.haskell.timeline"] }
+--         stop        { features: ["test_writing_support.haskell.timeline"] }
+--         termination { features: ["test_writing_support.haskell.timeline"] }
+--         yielding    { features: ["test_writing_support.haskell.timeline"] }
 --     }
---     interactive = true
+--     interactive: true
 -- }
 --
 -- SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

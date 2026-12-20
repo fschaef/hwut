@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The feature relation: the link, the TEST directories of a tree"
+#     title:      "The feature relation: the link, the TEST directories of a tree"
 #     choices {
-#         block { features = ["engine.orchestrator.exploration.features_linked_in_block"] }
-#         tree  { features = ["engine.orchestrator.exploration.links_read"] }
-#         names { features = ["engine.orchestrator.exploration.links_read"] }
+#         block { features: ["engine.orchestrator.exploration.features_linked_in_block"] }
+#         tree  { features: ["engine.orchestrator.exploration.links_read"] }
+#         names { features: ["engine.orchestrator.exploration.links_read"] }
 #     }
 # }
 #
@@ -58,7 +58,7 @@ def banner(label):
 def _block(body):
     """RETURN: None. Prints what the header reader makes of a test whose
     block holds 'body': the features of each choice, or the faults."""
-    text = "# @hwut {\n#     title = \"T\"\n%s\n# }\n" \
+    text = "# @hwut {\n#     title: \"T\"\n%s\n# }\n" \
            % "\n".join("#     " + line for line in body)
     spec, fault_list = reader.read_header(text, "test-x.sh")
     for line in body: print("    %s" % line)
@@ -73,23 +73,23 @@ def _block(body):
 def test_block():
     """RETURN: None. Prints 'features' as a test's block states it."""
     banner("for the whole test")
-    _block(['features = ["line-pairing", "missing-side"]'])
+    _block(['features: ["line-pairing", "missing-side"]'])
     banner("one name, written without the list")
-    _block(['features = "line-pairing"'])
+    _block(['features: "line-pairing"'])
     banner("no word of features")
-    _block(['choices = ["a", "b"]'])
+    _block(['choices: ["a", "b"]'])
     banner("for one choice: the choice's list replaces the root's")
-    _block(['features = ["line-pairing"]',
+    _block(['features: ["line-pairing"]',
             'choices {',
             '    plain { }',
-            '    gap   { features = ["missing-side"] }',
-            '    none  { features = [] }',
+            '    gap   { features: ["missing-side"] }',
+            '    none  { features: [] }',
             '}'])
     banner("refused")
-    _block(['features = ["a", "a"]'])
-    _block(['features = ["a", ""]'])
-    _block(['features = 3'])
-    _block(['features = ["a", 3]'])
+    _block(['features: ["a", "a"]'])
+    _block(['features: ["a", ""]'])
+    _block(['features: 3'])
+    _block(['features: ["a", 3]'])
 
 
 def _write(root, path, text):
@@ -116,17 +116,17 @@ def _tree(root):
     _write(root, "engine/compare/core/TEST/hwut-features.conf",
            'features {\n  childs { line-pairing { } }\n}\n')
     _test(root, "engine/compare/core/TEST/test-pair.sh",
-          ['title    = "Pairing"', 'features = ["line-pairing"]',
+          ['title:    "Pairing"', 'features: ["line-pairing"]',
            'choices {', '    plain { }',
-           '    gap   { features = ["line-pairing", "missing-side"] }',
-           '    odd   { features = [] }', '}'])
+           '    gap   { features: ["line-pairing", "missing-side"] }',
+           '    odd   { features: [] }', '}'])
     _test(root, "engine/compare/core/TEST/test-stray.sh",
-          ['title    = "Stray"', 'features = ["no-such", "untested"]'])
+          ['title:    "Stray"', 'features: ["no-such", "untested"]'])
     _test(root, "engine/compare/TEST/test-pages.sh",
-          ['title    = "Pages"', 'features = ["whole-page", "line-pairing"]',
-           'choices = ["small", "large"]'])
+          ['title:    "Pages"', 'features: ["whole-page", "line-pairing"]',
+           'choices: ["small", "large"]'])
     _test(root, "engine/compare/patterns/TEST/test-pat.sh",
-          ['title    = "Patterns"'])
+          ['title:    "Patterns"'])
 
     core = Bookkeeper(os.path.join(root, "engine/compare/core/TEST"))
     core.note_accept("test-pair.sh", "plain")
@@ -173,13 +173,13 @@ def test_names():
     try:
         _write(root, "HWUT_ROOT/setup.conf", "hwut {\n}\n")
         _write(root, "demo/hwut.conf",
-               'hwut {\n    features { names = { p = "demo.rust"  '
-               'q = "game" } }\n}\n')
+               'hwut {\n    features { names: { p: "demo.rust", '
+               'q: "game" } }\n}\n')
         _write(root, "demo/deep/hwut.conf",
-               'hwut {\n    features { names = { p = "demo.go" } }\n}\n')
+               'hwut {\n    features { names: { p: "demo.go" } }\n}\n')
         for path in ("demo/TEST/test-a.sh", "demo/deep/TEST/test-a.sh",
                      "other/TEST/test-a.sh"):
-            _test(root, path, ['features = ["$p.compare.exact", "$q", '
+            _test(root, path, ['features: ["$p.compare.exact", "$q", '
                                '"plain.id", "$r.x"]'])
         relation = relation_of_tree(root)
         for path in sorted(relation.test_directory_db):
@@ -190,10 +190,10 @@ def test_names():
             for test, choice, link in each.name_fault_tuple:
                 print("    name fault  %s '%s'" % (test, link))
         banner("a faulty 'names' entry")
-        for text in ('hwut { features { names = { p = "demo-rust" } } }',
-                     'hwut { features { names = { "1p" = "a" } } }',
-                     'hwut { features { nombres = { } } }',
-                     'hwut { features = 3 }'):
+        for text in ('hwut { features { names: { p: "demo-rust" } } }',
+                     'hwut { features { names: { "1p": "a" } } }',
+                     'hwut { features { nombres: { } } }',
+                     'hwut { features: 3 }'):
             spec, _, fault_list = reader.read_conf(text, "hwut.conf")
             print("%-52s %s" % (text, "; ".join(str(f) for f in fault_list)
                                 or spec.feature_name_db))

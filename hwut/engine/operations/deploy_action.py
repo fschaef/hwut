@@ -9,7 +9,7 @@ PURPOSE
 DESCRIPTION
        ONE SUPERVISED CALL of the command the header states,
 
-           deploy = "<command>"   =   deploy { flash = "<command>" }
+           deploy: "<command>"   =   deploy { flash: "<command>" }
 
        run DIRECTLY -- never through make -- in the
        directory where the build ran (its image stands there), in the test

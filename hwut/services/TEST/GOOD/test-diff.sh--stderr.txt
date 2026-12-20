@@ -5,7 +5,7 @@ STIMULUS  stderr tolerated, stdout changed: hwut.diff
 
 STIMULUS  the tolerance withdrawn, run: hwut.diff
           exit code : 0
-          NOTE: test-noisy.sh -- STAIN: stderr SPOKE and nothing tolerates it; an accept is refused ('tolerance { stderr_ignored = true }' declares it)
+          NOTE: test-noisy.sh -- STAIN: stderr SPOKE and nothing tolerates it; an accept is refused ('tolerance { stderr_ignored: true }' declares it)
 STIMULUS  the same case: hwut.merge --console --all
           the book's stain: 'stderr-untolerated'
 

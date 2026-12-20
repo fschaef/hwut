@@ -49,7 +49,7 @@ door.pype         log's events into a state machine; a known-broken door
 garage.sh         CASES GENERATED, NOT WRITTEN: 'space_iterator.sh',
 garage-space.hocon 'hwut_hocon.sh', 'dr_stream' (deterministic_random.sh),
                   'deterministic_timeline.sh' (races drawn as strings);
-                  'hwut_runner.sh' as front end, 'interactive = true'
+                  'hwut_runner.sh' as front end, 'interactive: true'
 
 shop.sh           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -65,11 +65,11 @@ viewer.sh         'viewer.sh' on a pseudo-terminal and presses its keys;
                   'whitespace' off. Needs libvterm ('apt install
                   libvterm0'), cc and make (the port builds its server).
 
-build.sh          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.sh          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 support.sh        WHERE THE BASH SUPPORT STANDS, for every test here: the

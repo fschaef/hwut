@@ -147,7 +147,7 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
         build_caps     = (_caps_of(root.build, caps, platform)
                           if build is not None and root.build is not None
                              and root.build.caps is not None else None),
-        #  'deploy = "<command>"' IS 'deploy { flash = "<command>" }'
+        #  'deploy: "<command>"' IS 'deploy { flash: "<command>" }'
         #  (intend/26 o-41): the command split as a shell would, run
         #  directly; its caps folded onto the application's.
         deploy         = (tuple(shlex.split(root.deploy.flash))
@@ -347,7 +347,7 @@ def tolerance_applied(options, tolerance, directory=None):
     screen's tolerance pane (intend 21), which applies the author's text
     onto the configuration the session holds.
 
-    'constraints = []' IS THE DEFAULT, not an off: it leaves compare as
+    'constraints: []' IS THE DEFAULT, not an off: it leaves compare as
     it stands, so the printed default reads back as one. THE EXPRESSIONS
     ARE COMPILED, NOT ONLY STORED (O-34): 'face_applied' derives
     'constraint_db', which compare checks.

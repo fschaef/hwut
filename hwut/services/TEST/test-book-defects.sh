@@ -2,20 +2,20 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title   = "Defects found by a reader: each one, on the road the reader took."
+#     title:   "Defects found by a reader: each one, on the road the reader took."
 #     choices {
-#         affected          { features = ["services.affected_runs"] }
-#         "constraint-name" { features = ["services.spec.word_fault"] }
-#         "cov-eof"         { features = ["services.cov.run_output"] }
-#         "cov-outside"     { features = ["services.cov.run_output"] }
+#         affected          { features: ["services.affected_runs"] }
+#         "constraint-name" { features: ["services.spec.word_fault"] }
+#         "cov-eof"         { features: ["services.cov.run_output"] }
+#         "cov-outside"     { features: ["services.cov.run_output"] }
 #         "jobs-help"       { }
 #         "refused-remedy"  { }
 #         "help-outside"    { }
-#         "coverage-ground" { features = ["services.walk_no_entry"] }
-#         "frame-side"      { features = ["services.diff.fault_side"] }
-#         "refused-band"    { features = ["services.run.backup_refused"] }
-#         "table-sep"       { features = ["services.run.table_separator"] }
-#         "test-directory"  { features = ["services.run.test_directory_name"] }
+#         "coverage-ground" { features: ["services.walk_no_entry"] }
+#         "frame-side"      { features: ["services.diff.fault_side"] }
+#         "refused-band"    { features: ["services.run.backup_refused"] }
+#         "table-sep"       { features: ["services.run.table_separator"] }
+#         "test-directory"  { features: ["services.run.test_directory_name"] }
 #     }
 # }
 #
@@ -36,7 +36,7 @@
 # table-sep        'sep=' of a table is the GOOD file's: an output that
 #                  opens '##! table' with no 'sep', or another one, is
 #                  split by the nominal's.
-# test-directory   'test_directory = "checks"': the same result standing
+# test-directory   'test_directory: "checks"': the same result standing
 #                  above the directory and standing in it.
 # refused-band     a backup-shaped file beside the tests is IGNORED
 #                  (services E-159): it stands under no band at all.
@@ -85,7 +85,7 @@ printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root 
 
 page() {            # <path> <choices block> ; body on stdin
     mkdir -p "$(dirname "$1")"
-    { printf '#! /usr/bin/env python3\n#\n# @hwut {\n#     title   = "t"\n'
+    { printf '#! /usr/bin/env python3\n#\n# @hwut {\n#     title:   "t"\n'
       printf '#     choices { %s }\n# }\n#\n' "$2"
       cat; printf 'print("<hwut-end>")\n'; } > "$1"
     chmod +x "$1"
@@ -128,7 +128,7 @@ EOF
 
 constraint-name)
     page a/TEST/test-c.py \
-         'fn { tolerance { constraints = ["min > 5"] } }  var { tolerance { constraints = ["k > 5"] } }' <<'EOF'
+         'fn { tolerance { constraints: ["min > 5"] } }, var { tolerance { constraints: ["k > 5"] } }' <<'EOF'
 import sys
 print("v ((%s: 1))" % ("min" if sys.argv[1] == "fn" else "k"))
 EOF
@@ -197,7 +197,7 @@ EOF
 
 test-directory)
     mkdir -p lib
-    printf 'hwut {\n    test_directory = "checks"\n}\n' > lib/hwut.conf
+    printf 'hwut {\n    test_directory: "checks"\n}\n' > lib/hwut.conf
     page lib/alpha/checks/test-x.py 'one { }' <<'EOF'
 print("hello")
 EOF
@@ -244,7 +244,7 @@ EOF
     mkdir -p a/TEST/TMP/left/TEST a/TEST/OUT/left/TEST
     cp a/TEST/test-m.py a/TEST/TMP/left/TEST/
     cp a/TEST/test-m.py a/TEST/OUT/left/TEST/
-    printf 'hwut {\n    target { say = "./say.sh" }\n}\n' > a/TEST/hwut.conf
+    printf 'hwut {\n    target { say: "./say.sh" }\n}\n' > a/TEST/hwut.conf
     printf '#! /bin/sh\necho "said here"\n' > a/TEST/say.sh; chmod +x a/TEST/say.sh
     for d in a/TEST/TMP/left/TEST a/TEST/OUT/left/TEST; do
         cp a/TEST/hwut.conf a/TEST/say.sh $d/
@@ -279,7 +279,7 @@ EOF
     #  THE TREE'S OWN ROOT CONF: it names the coverage tool of python.
     mkdir -p HWUT_ROOT
     python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf < "$BIN/../HWUT_ROOT/setup.conf"
-    page a/TEST/test-m.py 'first { }  second { }' < a_TEST_body
+    page a/TEST/test-m.py 'first { }, second { }' < a_TEST_body
     rm a_TEST_body
     cd a/TEST
     hwut.play --all test-m.py first --plain > /dev/null 2>&1; hwut.accept --force test-m.py first  > /dev/null 2>&1

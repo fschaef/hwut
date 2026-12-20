@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "The factory: registry, configuration file, plugins"
-#     choices = [ "used", "taken", "keys", "file", "refused", "absent" ]
+#     title:   "The factory: registry, configuration file, plugins"
+#     choices: [ "used", "taken", "keys", "file", "refused", "absent" ]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The zip beside an 'unaccepted' region (C-10)"
-#     features   = ["engine.compare.unaccepted_zip"]
-#     choices    = ["posttake", "token", "virgin"]
-#     tolerance { regions = false }
+#     title:      "The zip beside an 'unaccepted' region (C-10)"
+#     features:   ["engine.compare.unaccepted_zip"]
+#     choices:    ["posttake", "token", "virgin"]
+#     tolerance { regions: false }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

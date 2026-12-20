@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Region framing: switchable, and its fault is caught"
+#     title:      "Region framing: switchable, and its fault is caught"
 #     choices {
-#         caught   { features = ["engine.compare.framing_fault_caught"] }
-#         content  { features = ["engine.compare.regions_switchable"] }
-#         declared { features = ["engine.compare.regions_switchable", "engine.compare.configuration_declared"] }
-#         off      { features = ["engine.compare.regions_switchable", "engine.compare.comment_marker_configurable"] }
-#         on       { features = ["engine.compare.regions_switchable", "engine.compare.region_faults_loud"] }
+#         caught   { features: ["engine.compare.framing_fault_caught"] }
+#         content  { features: ["engine.compare.regions_switchable"] }
+#         declared { features: ["engine.compare.regions_switchable", "engine.compare.configuration_declared"] }
+#         off      { features: ["engine.compare.regions_switchable", "engine.compare.comment_marker_configurable"] }
+#         on       { features: ["engine.compare.regions_switchable", "engine.compare.region_faults_loud"] }
 #     }
-#     interactive = true
-#     tolerance { regions = false  eq_pattern = ["SUCCESS.*"] }
+#     interactive: true
+#     tolerance { regions: false, eq_pattern: ["SUCCESS.*"] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -38,7 +38,7 @@ like the rest it has a switch: 'regions_f', the hwut word
                READING road (C-5): 'reading_view' answers False and
                names the line, rather than raising into the face.
 
-THIS FILE STATES 'tolerance { regions = false }' ITSELF: its own
+THIS FILE STATES 'tolerance { regions: false }' ITSELF: its own
 output quotes framing markers, which is the very predicament the
 switch exists for.
 ______________________________________________________________________________

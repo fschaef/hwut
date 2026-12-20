@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Async Racing: is_equivalent Early Abort"
-#     features   = ["engine.compare.early_abort"]
-#     choices    = ["jittery", "nominal-slow", "subject-slow"]
+#     title:      "Async Racing: is_equivalent Early Abort"
+#     features:   ["engine.compare.early_abort"]
+#     choices:    ["jittery", "nominal-slow", "subject-slow"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

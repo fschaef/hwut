@@ -1,18 +1,18 @@
 ! @hwut {
-!     title      = "TriggerDispatcher: schedule, priority, and the end of time"
-!     build      { framework = "make", target = "%.exe" }
+!     title:      "TriggerDispatcher: schedule, priority, and the end of time"
+!     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         abstract    { features = ["test_writing_support.fortran.timeline"] }
-!         cancel      { features = ["test_writing_support.fortran.timeline"] }
-!         edges       { features = ["test_writing_support.fortran.timeline"] }
-!         priority    { features = ["test_writing_support.fortran.timeline"] }
-!         schedule    { features = ["test_writing_support.fortran.timeline"] }
-!         stable      { features = ["test_writing_support.fortran.timeline"] }
-!         stop        { features = ["test_writing_support.fortran.timeline"] }
-!         termination { features = ["test_writing_support.fortran.timeline"] }
-!         yielding    { features = ["test_writing_support.fortran.timeline"] }
+!         abstract    { features: ["test_writing_support.fortran.timeline"] }
+!         cancel      { features: ["test_writing_support.fortran.timeline"] }
+!         edges       { features: ["test_writing_support.fortran.timeline"] }
+!         priority    { features: ["test_writing_support.fortran.timeline"] }
+!         schedule    { features: ["test_writing_support.fortran.timeline"] }
+!         stable      { features: ["test_writing_support.fortran.timeline"] }
+!         stop        { features: ["test_writing_support.fortran.timeline"] }
+!         termination { features: ["test_writing_support.fortran.timeline"] }
+!         yielding    { features: ["test_writing_support.fortran.timeline"] }
 !     }
-!     interactive = true
+!     interactive: true
 ! }
 !
 ! SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Edit Distance: Line list alignment"
-#     features   = ["engine.compare.edit_operations.line_sequence_alignment"]
-#     choices    = ["nominal", "special", "subject"]
+#     title:      "Edit Distance: Line list alignment"
+#     features:   ["engine.compare.edit_operations.line_sequence_alignment"]
+#     choices:    ["nominal", "special", "subject"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

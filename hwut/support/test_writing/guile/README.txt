@@ -35,8 +35,8 @@ A Scheme test starts (hwut runs it by the 'scheme' interpreter of
 'HWUT_ROOT/setup.conf', 'guile --no-auto-compile <test> <choice>'):
 
     ;; @hwut {
-    ;;     choices = ["plain", "tricky"]
-    ;;     interactive = true
+    ;;     choices: ["plain", "tricky"]
+    ;;     interactive: true
     ;; }
     (add-to-load-path (string-append (dirname (canonicalize-path (current-filename)))
                                      "/.."))        ; where 'hwut/' stands

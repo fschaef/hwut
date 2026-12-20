@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Amending an author's header or conf: one implementation, any language"
-#     features   = ["engine.orchestrator.exploration.header_amended"]
-#     choices    = ["languages", "replace", "conf", "remove"]
-#     tolerance { comment = []  analogy = [] }
+#     title:      "Amending an author's header or conf: one implementation, any language"
+#     features:   ["engine.orchestrator.exploration.header_amended"]
+#     choices:    ["languages", "replace", "conf", "remove"]
+#     tolerance { comment: [], analogy: [] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -38,35 +38,35 @@ PAIR_LIST = [("numeric_ratio", "0.047"), ("eq_pattern", '["id=[0-9]+"]')]
 #  (style, languages, the header) -- one of each comment style.
 LANGUAGE_LIST = (
     ("#",        "sh, Python, Perl, Ruby, R, Make",
-     '#!/bin/sh\n# @hwut {\n#     title   = "T"\n#     choices = ["a"]\n# }\necho\n'),
+     '#!/bin/sh\n# @hwut {\n#     title:   "T"\n#     choices: ["a"]\n# }\necho\n'),
     ("//",       "C++, Java, C#, Go, Rust, JavaScript",
-     '// @hwut {\n//     title   = "T"\n//     choices = ["a"]\n// }\nint main() {}\n'),
+     '// @hwut {\n//     title:   "T"\n//     choices: ["a"]\n// }\nint main() {}\n'),
     ("--",       "SQL, Lua, Haskell, Ada, VHDL",
-     '-- @hwut {\n--   title   = "T"\n--   choices = ["a"]\n-- }\nprint(1)\n'),
+     '-- @hwut {\n--   title:   "T"\n--   choices: ["a"]\n-- }\nprint(1)\n'),
     (";",        "Lisp, Scheme, NASM, INI",
-     '; @hwut {\n;   title   = "T"\n;   choices = ["a"]\n; }\n(print 1)\n'),
+     '; @hwut {\n;   title:   "T"\n;   choices: ["a"]\n; }\n(print 1)\n'),
     ("%",        "TeX/LaTeX, MATLAB, Erlang, Prolog",
-     '% @hwut {\n%   title   = "T"\n%   choices = ["a"]\n% }\n\\documentclass{article}\n'),
+     '% @hwut {\n%   title:   "T"\n%   choices: ["a"]\n% }\n\\documentclass{article}\n'),
     ("'",        "Visual Basic, VBA, VBScript",
-     "' @hwut {\n'   title   = \"T\"\n'   choices = [\"a\"]\n' }\nMsgBox 1\n"),
+     "' @hwut {\n'   title:   \"T\"\n'   choices: [\"a\"]\n' }\nMsgBox 1\n"),
     ("REM",      "BASIC, Windows batch",
-     'REM @hwut {\nREM   title   = "T"\nREM   choices = ["a"]\nREM }\necho 1\n'),
+     'REM @hwut {\nREM   title:   "T"\nREM   choices: ["a"]\nREM }\necho 1\n'),
     ("!",        "Fortran 90+",
-     '! @hwut {\n!   title   = "T"\n!   choices = ["a"]\n! }\nprogram p\n'),
+     '! @hwut {\n!   title:   "T"\n!   choices: ["a"]\n! }\nprogram p\n'),
     ('"',        "Vim script",
-     '" @hwut {\n"   title   = "T"\n"   choices = ["a"]\n" }\necho 1\n'),
+     '" @hwut {\n",   title:   "T"\n",   choices: ["a"]\n" }\necho 1\n'),
     ("-- |",     "Haskell (Haddock)",
-     '-- | @hwut {\n-- |   title   = "T"\n-- |   choices = ["a"]\n-- | }\nmain = pure ()\n'),
+     '-- | @hwut {\n-- |   title:   "T"\n-- |   choices: ["a"]\n-- | }\nmain = pure ()\n'),
     ("/* * */",  "C, CSS, block style with ' * ' lines",
-     '/* @hwut {\n *   title   = "T"\n *   choices = ["a"]\n * }\n */\nint x;\n'),
+     '/* @hwut {\n *   title:   "T"\n *   choices: ["a"]\n * }\n */\nint x;\n'),
     ("(* *)",    "OCaml, Pascal, Mathematica: opener on the marker's line",
-     '(* @hwut {\n     title   = "T"\n     choices = ["a"]\n   } *)\nlet () = ()\n'),
+     '(* @hwut {\n     title:   "T"\n     choices: ["a"]\n   } *)\nlet () = ()\n'),
     ("<!-- -->", "XML, HTML, Markdown: opener on the line before",
-     '<!--\n@hwut {\n    title   = "T"\n    choices = ["a"]\n}\n-->\n<a/>\n'),
+     '<!--\n@hwut {\n    title:   "T"\n    choices: ["a"]\n}\n-->\n<a/>\n'),
     ("=begin",   "Ruby: a block of words on lines of their own",
-     '=begin\n@hwut {\n  title   = "T"\n  choices = ["a"]\n}\n=end\nputs 1\n'),
+     '=begin\n@hwut {\n  title:   "T"\n  choices: ["a"]\n}\n=end\nputs 1\n'),
     ("one line", "any: the header on one line",
-     '# @hwut { title = "T"  choices = ["a"] }\necho\n'),
+     '# @hwut { title: "T",  choices: ["a"] }\necho\n'),
 )
 
 
@@ -102,13 +102,13 @@ def test_languages():
 
 def test_replace():
     text = ('# @hwut {\n'
-            '#     title   = "T"\n'
+            '#     title:   "T"\n'
             '#     tolerance {\n'
-            '#         regions    = false   # about the regions\n'
-            '#         eq_pattern = ["x",\n'
+            '#         regions:    false   # about the regions\n'
+            '#         eq_pattern: ["x",\n'
             '#                       "y"]\n'
             '#     }\n'
-            '#     choices = ["a"]\n'
+            '#     choices: ["a"]\n'
             '# }\n')
     container = amend.header_container(text)
     scope = amend.scope_list(text, container, "tolerance")[0]
@@ -127,29 +127,29 @@ def test_replace():
 
 def test_conf():
     text = ('hwut {\n'
-            '    ignore = ["a.py"]   # helpers\n'
+            '    ignore: ["a.py"]   # helpers\n'
             '    app_defaults {\n'
-            '        tolerance { numeric_ratio = 0.1 }\n'
+            '        tolerance { numeric_ratio: 0.1 }\n'
             '    }\n'
             '    apps {\n'
-            '        gen.c { tolerance { whitespace = false } }\n'
+            '        "gen.c" { tolerance { whitespace: false } }\n'
             '    }\n'
             '}\n')
     container = amend.conf_container(text)
     print("--- the list extended where it stands; a name it holds not twice")
     show(amend.list_extend(text, container, "ignore", ["b.py", "a.py"]))
     print("--- a key added as the first entry")
-    show(amend.entry_add(text, container, 'title = "T"', first_f=True))
+    show(amend.entry_add(text, container, 'title: "T"', first_f=True))
     print("--- every 'tolerance' at any depth")
     for scope in amend.scope_list(text, container, "tolerance"):
         print("    %s" % text[scope.i_key:scope.i_end])
     print("--- a conf without the list gains it first")
-    bare = 'hwut {\n    title = "T"\n}\n'
+    bare = 'hwut {\n    title: "T"\n}\n'
     show(amend.list_extend(bare, amend.conf_container(bare), "ignore", ["x.py"]))
 
 
 def test_remove():
-    text = '# @hwut { title = "A"  numeric = 0.01  whitespace_eqv = yes }\n'
+    text = '# @hwut { title: "A", numeric: 0.01, whitespace_eqv: true }\n'
     container = amend.header_container(text)
     entry = [e for e in amend.entry_list(text, container.i_open,
                                          container.i_close,
@@ -157,7 +157,7 @@ def test_remove():
              if e.key == "numeric"][0]
     print("--- from a shared line")
     show(amend.entry_remove(text, container, entry))
-    text = 'hwut {\n    on_entry  = "true"\n    slash_eqv = false\n}\n'
+    text = 'hwut {\n    on_entry:  "true"\n    slash_eqv: false\n}\n'
     container = amend.conf_container(text)
     entry = [e for e in amend.entry_list(text, container.i_open,
                                          container.i_close)

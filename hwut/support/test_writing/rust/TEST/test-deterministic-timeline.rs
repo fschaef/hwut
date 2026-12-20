@@ -1,18 +1,18 @@
 // @hwut {
-//     title      = "TriggerDispatcher: schedule, priority, and the end of time"
-//     build      { framework = "make", target = "%.exe" }
+//     title:      "TriggerDispatcher: schedule, priority, and the end of time"
+//     build      { framework: "make", target: "%.exe" }
 //     choices {
-//         abstract    { features = ["test_writing_support.rust.timeline"] }
-//         cancel      { features = ["test_writing_support.rust.timeline"] }
-//         edges       { features = ["test_writing_support.rust.timeline"] }
-//         priority    { features = ["test_writing_support.rust.timeline"] }
-//         schedule    { features = ["test_writing_support.rust.timeline"] }
-//         stable      { features = ["test_writing_support.rust.timeline"] }
-//         stop        { features = ["test_writing_support.rust.timeline"] }
-//         termination { features = ["test_writing_support.rust.timeline"] }
-//         yielding    { features = ["test_writing_support.rust.timeline"] }
+//         abstract    { features: ["test_writing_support.rust.timeline"] }
+//         cancel      { features: ["test_writing_support.rust.timeline"] }
+//         edges       { features: ["test_writing_support.rust.timeline"] }
+//         priority    { features: ["test_writing_support.rust.timeline"] }
+//         schedule    { features: ["test_writing_support.rust.timeline"] }
+//         stable      { features: ["test_writing_support.rust.timeline"] }
+//         stop        { features: ["test_writing_support.rust.timeline"] }
+//         termination { features: ["test_writing_support.rust.timeline"] }
+//         yielding    { features: ["test_writing_support.rust.timeline"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

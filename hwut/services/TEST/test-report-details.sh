@@ -2,18 +2,18 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The report service face: one command packs one test whole."
-#     features   = ["services.report.details_pack"]
+#     title:      "The report service face: one command packs one test whole."
+#     features:   ["services.report.details_pack"]
 #     choices {
 #         bare     { }
-#         coverage { features = ["services.report.details_coverage"] }
+#         coverage { features: ["services.report.details_coverage"] }
 #         err      { }
-#         flags    { features = ["services.report.details_raw", "services.report.details_coverage"] }
+#         flags    { features: ["services.report.details_raw", "services.report.details_coverage"] }
 #         pack     { }
-#         raw      { features = ["services.report.details_raw"] }
-#         wish     { features = ["services.report.details_wish", "services.path.word_enters"] }
+#         raw      { features: ["services.report.details_raw"] }
+#         wish     { features: ["services.report.details_wish", "services.path.word_enters"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -73,7 +73,7 @@ build_fixture() {       # [bare]  -- 'bare' omits the sidecars
     mkdir -p GOOD OUT TMP/store
     #  A TEST APPLICATION, as the exploration knows one: the '@hwut'
     #  block declares it and its choice (E-52: the words are the wish's).
-    printf '# @hwut { title = "Demo"  choices = ["basic"] }\nprint("alpha")\nprint("beta")\n' > demo.py
+    printf '# @hwut { title: "Demo", choices: ["basic"] }\nprint("alpha")\nprint("beta")\n' > demo.py
     printf 'alpha\nbeta\n'                   > GOOD/demo.py--basic.txt
     printf 'alpha\nBETA\n'                   > OUT/demo.py--basic.txt
     if [ "$1" != "bare" ]; then
@@ -220,7 +220,7 @@ wish)
     #  THE WORDS ARE THE WISH'S (E-52): no word packs every case;
     #  '--glob' narrows; a path word enters the directory.
     build_fixture bare
-    printf '# @hwut { title = "Demo"  choices = ["basic", "extra"] }\nprint("alpha")\nprint("beta")\n' > demo.py
+    printf '# @hwut { title: "Demo", choices: ["basic", "extra"] }\nprint("alpha")\nprint("beta")\n' > demo.py
     printf 'gamma\n' > GOOD/demo.py--extra.txt
     printf 'gamma\n' > OUT/demo.py--extra.txt
     echo "STIMULUS  hwut.report.details                      (no word: every case, one pack each)"

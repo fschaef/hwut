@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "Static analysis: what this tree tolerates"
-#     features = ["adm.static_analysis_report"]
-#     tolerance { eq_pattern = ["ruff [0-9]+\\.[0-9]+\\.[0-9]+",
+#     title:      "Static analysis: what this tree tolerates"
+#     features: ["adm.static_analysis_report"]
+#     tolerance { eq_pattern: ["ruff [0-9]+\\.[0-9]+\\.[0-9]+",
 #                               "total tolerated: [0-9]+"] }
 # }
 #

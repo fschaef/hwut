@@ -12,7 +12,7 @@ STDOUT {
 }
 a/TEST/hwut.conf {
     hwut {
-        ignore = ["bench.log", "helper.py"]
+        ignore: ["bench.log", "helper.py"]
     }
 }
 --- none left

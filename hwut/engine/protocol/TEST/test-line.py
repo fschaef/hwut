@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The event line: one grammar, every kind, round trip"
+#     title:      "The event line: one grammar, every kind, round trip"
 #     choices {
-#         roundtrip { features = ["engine.protocol.line_round_trip"] }
-#         quoting   { features = ["engine.protocol.content_forms"] }
-#         refused   { features = ["engine.protocol.malformed_line_refused"] }
+#         roundtrip { features: ["engine.protocol.line_round_trip"] }
+#         quoting   { features: ["engine.protocol.content_forms"] }
+#         refused   { features: ["engine.protocol.malformed_line_refused"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

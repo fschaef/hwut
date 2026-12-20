@@ -1,128 +1,128 @@
 
 --- the whole directory ---
-hwut.conf {
-    on_entry = "setup.sh"
-    collision = ["test-b.py"]
+"hwut.conf" {
+    on_entry: "setup.sh"
+    collision: ["test-b.py"]
     dependency {
-        "test-a.py one" = ["test-b.py"]
-        "test-b.py" = ["test-a.py one"]
+        "test-a.py one": ["test-b.py"]
+        "test-b.py": ["test-a.py one"]
     }
 }
 
-test-a.py {
-    title = "A"
-    same = false                              # default
-    interactive = false                       # default
+"test-a.py" {
+    title: "A"
+    same: false                               # default
+    interactive: false                        # default
     choices {                                 # app
         one {
             caps {
                 platform {
                     local {
-                        timeout_sec = 300.0   # default
-                        cpu_sec = 300         # default
-                        memory_mb = 512       # default
-                        file_size_mb = 10     # default
-                        child_process_max_n = 32  # default
-                        disk_mb = 100         # default
-                        network = true        # default
+                        timeout_sec: 300.0    # default
+                        cpu_sec: 300          # default
+                        memory_mb: 512        # default
+                        file_size_mb: 10      # default
+                        child_process_max_n: 32  # default
+                        disk_mb: 100          # default
+                        network: true         # default
                     }
                 }
             }
             tolerance {
-                numeric_ratio = 0.0           # default
-                whitespace = true             # default
-                eq_pattern = []               # default
-                nothing = []                  # default
-                analogy = ["((", "))"]        # default
-                constraints = []              # default
-                comment = ["##", "##"]        # default
-                regions = true                # default
-                stderr_ignored = false        # default
+                numeric_ratio: 0.0            # default
+                whitespace: true              # default
+                eq_pattern: []                # default
+                nothing: []                   # default
+                analogy: ["((", "))"]         # default
+                constraints: []               # default
+                comment: ["##", "##"]         # default
+                regions: true                 # default
+                stderr_ignored: false         # default
             }
             diff_display_parameters {
-                search_budget = 20000         # default
-                margin = 0.1                  # default
-                lowest_n = 4                  # default
-                context_k = 1                 # default
+                search_budget: 20000          # default
+                margin: 0.1                   # default
+                lowest_n: 4                   # default
+                context_k: 1                  # default
             }
-            output = ["<stdout>"]             # default
-            exit = 0                          # default
+            output: ["<stdout>"]              # default
+            exit: 0                           # default
         }
         two {
             caps {
                 platform {
                     local {
-                        timeout_sec = 300.0   # default
-                        cpu_sec = 300         # default
-                        memory_mb = 512       # default
-                        file_size_mb = 10     # default
-                        child_process_max_n = 32  # default
-                        disk_mb = 100         # default
-                        network = true        # default
+                        timeout_sec: 300.0    # default
+                        cpu_sec: 300          # default
+                        memory_mb: 512        # default
+                        file_size_mb: 10      # default
+                        child_process_max_n: 32  # default
+                        disk_mb: 100          # default
+                        network: true         # default
                     }
                 }
             }
             tolerance {
-                numeric_ratio = 0.0           # default
-                whitespace = true             # default
-                eq_pattern = []               # default
-                nothing = []                  # default
-                analogy = ["((", "))"]        # default
-                constraints = []              # default
-                comment = ["##", "##"]        # default
-                regions = true                # default
-                stderr_ignored = false        # default
+                numeric_ratio: 0.0            # default
+                whitespace: true              # default
+                eq_pattern: []                # default
+                nothing: []                   # default
+                analogy: ["((", "))"]         # default
+                constraints: []               # default
+                comment: ["##", "##"]         # default
+                regions: true                 # default
+                stderr_ignored: false         # default
             }
             diff_display_parameters {
-                search_budget = 20000         # default
-                margin = 0.1                  # default
-                lowest_n = 4                  # default
-                context_k = 1                 # default
+                search_budget: 20000          # default
+                margin: 0.1                   # default
+                lowest_n: 4                   # default
+                context_k: 1                  # default
             }
-            output = ["<stdout>"]             # default
-            exit = 0                          # default
+            output: ["<stdout>"]              # default
+            exit: 0                           # default
         }
     }
 }
 
-test-b.py {
-    title = "B"
-    same = false                              # default
-    interactive = false                       # default
+"test-b.py" {
+    title: "B"
+    same: false                               # default
+    interactive: false                        # default
     choices {                                 # app
         - {
             caps {
                 platform {
                     local {
-                        timeout_sec = 300.0   # default
-                        cpu_sec = 300         # default
-                        memory_mb = 512       # default
-                        file_size_mb = 10     # default
-                        child_process_max_n = 32  # default
-                        disk_mb = 100         # default
-                        network = true        # default
+                        timeout_sec: 300.0    # default
+                        cpu_sec: 300          # default
+                        memory_mb: 512        # default
+                        file_size_mb: 10      # default
+                        child_process_max_n: 32  # default
+                        disk_mb: 100          # default
+                        network: true         # default
                     }
                 }
             }
             tolerance {
-                numeric_ratio = 0.0           # default
-                whitespace = true             # default
-                eq_pattern = []               # default
-                nothing = []                  # default
-                analogy = ["((", "))"]        # default
-                constraints = []              # default
-                comment = ["##", "##"]        # default
-                regions = true                # default
-                stderr_ignored = false        # default
+                numeric_ratio: 0.0            # default
+                whitespace: true              # default
+                eq_pattern: []                # default
+                nothing: []                   # default
+                analogy: ["((", "))"]         # default
+                constraints: []               # default
+                comment: ["##", "##"]         # default
+                regions: true                 # default
+                stderr_ignored: false         # default
             }
             diff_display_parameters {
-                search_budget = 20000         # default
-                margin = 0.1                  # default
-                lowest_n = 4                  # default
-                context_k = 1                 # default
+                search_budget: 20000          # default
+                margin: 0.1                   # default
+                lowest_n: 4                   # default
+                context_k: 1                  # default
             }
-            output = ["<stdout>"]             # default
-            exit = 0                          # default
+            output: ["<stdout>"]              # default
+            exit: 0                           # default
         }
     }
 }

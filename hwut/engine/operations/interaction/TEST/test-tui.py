@@ -1,19 +1,19 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The TUI tier"
+#     title:      "The TUI tier"
 #     choices {
-#         display_only     { features = ["engine.operations.interaction.display_only_driver"] }
-#         editor_loop      { features = ["engine.operations.interaction.tui_edit_through_editor", "engine.operations.interaction.edit_is_realigned"] }
-#         elements         { features = [] }
-#         reading          { features = ["engine.operations.interaction.tui_reading_view"] }
-#         regions          { features = ["engine.operations.interaction.tui_renders_down"] }
-#         rendering        { features = ["engine.operations.interaction.tui_renders_down"] }
-#         target_wiring    { features = ["engine.operations.interaction.target_builds_driver"] }
-#         undecided_author { features = ["engine.operations.interaction.tui_unchanged_edit_reprompted"] }
+#         display_only     { features: ["engine.operations.interaction.display_only_driver"] }
+#         editor_loop      { features: ["engine.operations.interaction.tui_edit_through_editor", "engine.operations.interaction.edit_is_realigned"] }
+#         elements         { features: [] }
+#         reading          { features: ["engine.operations.interaction.tui_reading_view"] }
+#         regions          { features: ["engine.operations.interaction.tui_renders_down"] }
+#         rendering        { features: ["engine.operations.interaction.tui_renders_down"] }
+#         target_wiring    { features: ["engine.operations.interaction.target_builds_driver"] }
+#         undecided_author { features: ["engine.operations.interaction.tui_unchanged_edit_reprompted"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

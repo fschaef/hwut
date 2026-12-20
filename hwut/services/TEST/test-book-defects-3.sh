@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "Defects of the book writers' round 2 and the agent swarm (D-34 onwards)"
-#     features = ["services.book.defects_round_2"]
-#     choices  = ["plus-sign", "entry-goto", "refusal-exit",
+#     title:    "Defects of the book writers' round 2 and the agent swarm (D-34 onwards)"
+#     features: ["services.book.defects_round_2"]
+#     choices:  ["plus-sign", "entry-goto", "refusal-exit",
 #                 "propose-too-large", "not-executable",
 #                 "stability-names", "record-bless",
 #                 "accept-asks-nothing", "digest", "pype-eof",
@@ -118,7 +118,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
@@ -136,8 +136,8 @@ page() {                # <file> <header> <body lines...>
 
 case "$1" in
     plus-sign)
-        page test-s.sh 'choices = ["pos", "plus", "neg"]
-#   tolerance { constraints = ["w > 0"] }' \
+        page test-s.sh 'choices: ["pos", "plus", "neg"]
+#   tolerance { constraints: ["w > 0"] }' \
              'case "$1" in pos) V=4.2;; plus) V=+4.2;; neg) V=-4.2;; esac' \
              'echo "w = ((w: $V))"'
         record
@@ -186,10 +186,10 @@ PYPE
         printf 'go\n' | timeout 10 "$BIN/hwut.pype" circle.pype 2>&1
         echo "exit $?" ;;
     refusal-exit)
-        page test-r.sh 'choices = ["x"]  tolerance { constraints = ["w > 0"] }' \
+        page test-r.sh 'choices: ["x"], tolerance { constraints: ["w > 0"] }' \
              'echo "w = ((w: -1))"'
-        page test-o.sh 'choices = ["x"]' 'echo "plain"'
-        page test-f.sh 'choices = ["x"]' \
+        page test-o.sh 'choices: ["x"]' 'echo "plain"'
+        page test-f.sh 'choices: ["x"]' \
              'N=$(cat "$(dirname "$0")/n" 2>/dev/null || echo 0)' \
              'echo $((N + 1)) > "$(dirname "$0")/n"' \
              'echo "v $((N % 2))"'
@@ -206,7 +206,7 @@ PYPE
     propose-too-large)
         #  EVERY LINE CHANGED: an alignment (D-42b) still finds six
         #  replacements, beyond the bound of four.
-        page test-p.sh 'choices = ["x"]' \
+        page test-p.sh 'choices: ["x"]' \
              'for i in 0 1 2 3 4 5; do echo "${ALT:+row}${ALT:-line} $i"; done'
         record
         "$BIN/hwut.accept" --whole test-p.sh > /dev/null 2>&1
@@ -216,7 +216,7 @@ PYPE
         echo "== the file"
         cat p.txt ;;
     not-executable)
-        printf '#! /usr/bin/env python3\n# @hwut { choices = ["x"] }\nprint("hi")\nprint("<hwut-end>")\n' \
+        printf '#! /usr/bin/env python3\n# @hwut { choices: ["x"] }\nprint("hi")\nprint("<hwut-end>")\n' \
             > test-n.py
         chmod +x test-n.py
         record
@@ -227,7 +227,7 @@ PYPE
         echo "== hwut.play"
         "$BIN/hwut.play" test-n.py x --plain 2>&1 | grep "RESOLVED" | shown ;;
     stability-names)
-        page test-f.sh 'choices = ["x"]' \
+        page test-f.sh 'choices: ["x"]' \
              'N=$(cat "$(dirname "$0")/n" 2>/dev/null || echo 0)' \
              '[ -f "$(dirname "$0")/steady" ] || echo $((N + 1)) > "$(dirname "$0")/n"' \
              'echo "v $((N % 2))"'
@@ -238,9 +238,9 @@ PYPE
         touch steady
         "$BIN/hwut.run.stability" test-f.sh --repeat=4 2>&1 | grep "CLEARED" ;;
     record-bless)
-        printf '#! /bin/bash\n# @hwut { choices = ["a"] }\ncat "$(dirname "$0")/data.txt"\necho "<hwut-end>"\n' > test-d.sh
+        printf '#! /bin/bash\n# @hwut { choices: ["a"] }\ncat "$(dirname "$0")/data.txt"\necho "<hwut-end>"\n' > test-d.sh
         chmod +x test-d.sh
-        printf 'hwut { ignore = ["data.txt"] }\n' > hwut.conf
+        printf 'hwut { ignore: ["data.txt"] }\n' > hwut.conf
         echo one > data.txt
         when() { sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}/<when>/'; }
         echo "== a new case: hwut.run, then hwut.accept"
@@ -267,7 +267,7 @@ PYPE
         "$BIN/hwut.accept" test-d.sh a --force > /dev/null 2>&1
         echo "GOOD: $(head -1 GOOD/test-d.sh--a.txt)" ;;
     accept-asks-nothing)
-        page test-a.sh 'choices = ["x", "y"]' 'echo "$1 ${ALT:-one}"'
+        page test-a.sh 'choices: ["x", "y"]' 'echo "$1 ${ALT:-one}"'
         record
         echo "== the answers on stdin are never read"
         printf 'n\nn\n' | "$BIN/hwut.accept" --whole test-a.sh 2>&1 \
@@ -279,7 +279,7 @@ PYPE
         echo "== --dont-ask"
         "$BIN/hwut.accept" --dont-ask 2>&1; echo "exit $?" ;;
     digest)
-        page test-d.sh 'choices = ["x", "y"]' 'echo "$1"'
+        page test-d.sh 'choices: ["x", "y"]' 'echo "$1"'
         tag() { "$BIN/hwut.play" test-d.sh $1 --plain 2>&1 \
                 | sed -n 's/^RECORDED: .* (digest: \(.*\))$/\1/p'; }
         X=$(tag x); Y=$(tag y)
@@ -326,8 +326,8 @@ PYPE
             "$BIN/hwut.pype" --dry-run $order.pype 2>&1 | sed 's/([^)]*:\([0-9]*\))/(line \1)/g'
         done ;;
     diff-broken)
-        page test-c.sh 'choices = ["only", "other"]
-#   tolerance { constraints = ["ms < 50"] }' \
+        page test-c.sh 'choices: ["only", "other"]
+#   tolerance { constraints: ["ms < 50"] }' \
              'echo "ms = ((ms: ${MS:-10}))"' \
              '[ "$1" = other ] && [ -n "$MS" ] && echo "line b" || echo "line a"'
         record
@@ -338,7 +338,7 @@ PYPE
             "$BIN/hwut.diff" test-c.sh $c --plain 2>&1 | grep -E '^(S|N| ) |\| '
         done ;;
     propose-aligned)
-        page test-q.sh 'choices = ["x"]' \
+        page test-q.sh 'choices: ["x"]' \
              '[ -n "$ALT" ] && echo "inserted"' \
              'for i in 0 1 2 3 4 5; do echo "line $i"; done' \
              '[ -n "$ALT" ] && echo "line X" || echo "line 6"'
@@ -359,8 +359,8 @@ PYPE
         "$BIN/hwut.cov.run" --cov-dir 2>&1 | head -1 ;;
     labels-derived)
         cd "$WORK"
-        page TEST/test-l.sh 'choices = ["x", "y"]' 'echo "$1"'
-        page TEST/test-m.sh 'choices = ["x"]' 'echo "$1"'
+        page TEST/test-l.sh 'choices: ["x", "y"]' 'echo "$1"'
+        page TEST/test-m.sh 'choices: ["x"]' 'echo "$1"'
         cd TEST
         "$BIN/hwut.labels.create" needs-pwsh --glob "test-l.sh x" > /dev/null
         "$BIN/hwut.labels.create" slow --glob "test-m.sh" > /dev/null
@@ -380,15 +380,15 @@ PYPE
         echo "a = b" >> ../HWUT_ROOT/labels.txt; echo "b = a" >> ../HWUT_ROOT/labels.txt
         "$BIN/hwut.labels.list" 2>&1 | shown; echo "exit ${PIPESTATUS[0]}" ;;
     play-choices)
-        page test-two.sh 'choices = ["a", "b"]' 'echo "$1"'
-        printf '#! /bin/bash\n# @hwut { title = "one run" }\necho "single"\necho "<hwut-end>"\n' > test-one.sh
+        page test-two.sh 'choices: ["a", "b"]' 'echo "$1"'
+        printf '#! /bin/bash\n# @hwut { title: "one run" }\necho "single"\necho "<hwut-end>"\n' > test-one.sh
         chmod +x test-one.sh
         "$BIN/hwut.play" test-two.sh --plain 2>&1 | grep REFUSED
         "$BIN/hwut.play" test-one.sh --plain 2>&1 | grep RECORDED \
             | sed 's/(digest: [^)]*)/(digest: <tag>)/' ;;
     book-vanished)
-        page test-k.sh 'choices = ["x"]' 'echo "kept"'
-        page test-v.sh 'choices = ["x"]' 'echo "vanishing"'
+        page test-k.sh 'choices: ["x"]' 'echo "kept"'
+        page test-v.sh 'choices: ["x"]' 'echo "vanishing"'
         record
         "$BIN/hwut.accept" --whole > /dev/null 2>&1
         "$BIN/hwut.run" > /dev/null 2>&1

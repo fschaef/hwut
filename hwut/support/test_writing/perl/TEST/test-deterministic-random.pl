@@ -1,17 +1,17 @@
 #! /usr/bin/env perl
 #
 # @hwut {
-#     title      = "DeterministicStream RNG and SelectionMarker spread"
+#     title:      "DeterministicStream RNG and SelectionMarker spread"
 #     choices {
-#         gauss      { features = ["test_writing_support.perl.random"] }
-#         primitives { features = ["test_writing_support.perl.random"] }
-#         ranges     { features = ["test_writing_support.perl.random"] }
-#         sample     { features = ["test_writing_support.perl.random"] }
-#         seed_sweep { features = ["test_writing_support.perl.random"] }
-#         select     { features = ["test_writing_support.perl.random"] }
-#         unchosen   { features = ["test_writing_support.perl.random"] }
+#         gauss      { features: ["test_writing_support.perl.random"] }
+#         primitives { features: ["test_writing_support.perl.random"] }
+#         ranges     { features: ["test_writing_support.perl.random"] }
+#         sample     { features: ["test_writing_support.perl.random"] }
+#         seed_sweep { features: ["test_writing_support.perl.random"] }
+#         select     { features: ["test_writing_support.perl.random"] }
+#         unchosen   { features: ["test_writing_support.perl.random"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

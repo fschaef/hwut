@@ -2,27 +2,24 @@
 --- scalars ---
 { at 1:1
   key 'b' at 2:1 ->
-    'quoted "x" and \n' (str) at 2:5
+    'quoted "x" and \n' (str) at 2:4
   key 'c' at 3:1 ->
-    42 (int) at 3:5
+    42 (int) at 3:4
   key 'd' at 4:1 ->
-    -3.14 (float) at 4:5
+    -3.14 (float) at 4:4
   key 'e' at 5:1 ->
-    1e-06 (float) at 5:5
+    1e-06 (float) at 5:4
   key 'f' at 6:1 ->
-    True (bool) at 6:5
-  key 'g' at 7:1 ->
-    False (bool) at 7:5
+    True (bool) at 6:4
   key 'i' at 9:1 ->
     'colon-bound' (str) at 9:4
   key 'j' at 10:1 ->
-    None (NoneType) at 10:5
-  key 'k' at 11:1 ->
-    None (NoneType) at 11:5
-  key 'l' at 12:1 ->
-    None (NoneType) at 12:4
+    None (NoneType) at 10:4
 }
-FAULT f.hocon:1:5: SYNTAX: a string is written in double quotes: "bare"
-FAULT f.hocon:8:5: SYNTAX: a string is written in double quotes: "make"
-FAULT f.hocon:8:15: SYNTAX: expected '=', ':' or '{' after key '%.exe'
+FAULT f.hocon:1:4: SYNTAX: a string is written in double quotes: "bare"
+FAULT f.hocon:7:4: SYNTAX: 'no' is no value here: write false
+FAULT f.hocon:8:4: SYNTAX: a string is written in double quotes: "make"
+FAULT f.hocon:8:9: SYNTAX: after a value stands ',' or the line's end, not the operator '%'
+FAULT f.hocon:11:4: SYNTAX: 'nihil' is no value here: write null
+FAULT f.hocon:12:3: SYNTAX: a value is missing after ':'; nothing is written 'null'
 <hwut-end>

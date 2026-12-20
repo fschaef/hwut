@@ -2,12 +2,12 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "adm/bundle.sh --self: a bundle that lands in a standing tree"
+#     title:      "adm/bundle.sh --self: a bundle that lands in a standing tree"
 #     choices {
-#         self    { features = ["adm.bundle_self_applying", "adm.bundle_classifies"] }
-#         refused { features = ["adm.bundle_manifest_proved", "adm.bundle_wrong_root_refused", "adm.bundle_self_limits"] }
-#         base    { features = ["adm.bundle_names_its_cut"] }
-#         branch  { features = ["adm.bundle_refuses_another_branch"] }
+#         self    { features: ["adm.bundle_self_applying", "adm.bundle_classifies"] }
+#         refused { features: ["adm.bundle_manifest_proved", "adm.bundle_wrong_root_refused", "adm.bundle_self_limits"] }
+#         base    { features: ["adm.bundle_names_its_cut"] }
+#         branch  { features: ["adm.bundle_refuses_another_branch"] }
 #     }
 # }
 #

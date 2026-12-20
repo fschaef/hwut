@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title = "The configuration namespace: which key is read where."
-#     features = ["engine.orchestrator.exploration.key_places_enforced"]
+#     title: "The configuration namespace: which key is read where."
+#     features: ["engine.orchestrator.exploration.key_places_enforced"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -46,34 +46,34 @@ from hwut.support.test_writing.python import fixture_root   # noqa: E402
 #  EVERY KEY THE FRAMEWORK KNOWS, with a minimal well-formed value.
 VALUE_DB = {
     #  test parameters
-    "build":                   'build { framework = "make"  target = "app" }',
-    "caps":                    "caps { platform { local { timeout_sec = 5 } } }",
-    "deploy":                  'deploy = "./flash.sh"',
-    "requires":                'requires = ["iverilog"]',
-    "pype":                    'pype = "cat"',
-    "tolerance":               "tolerance { whitespace = false }",
-    "diff_display_parameters": "diff_display_parameters { margin = 0.2 }",
-    "same":                    "same = true",
-    "interactive":             "interactive = true",
-    "execute":                 'execute = "./$file"',
-    "output":                  'output = ["<stdout>"]',
-    "features":                'features = ["f"]',
-    "exit":                    "exit = 3",
+    "build":                   'build { framework: "make", target: "app" }',
+    "caps":                    "caps { platform { local { timeout_sec: 5 } } }",
+    "deploy":                  'deploy: "./flash.sh"',
+    "requires":                'requires: ["iverilog"]',
+    "pype":                    'pype: "cat"',
+    "tolerance":               "tolerance { whitespace: false }",
+    "diff_display_parameters": "diff_display_parameters { margin: 0.2 }",
+    "same":                    "same: true",
+    "interactive":             "interactive: true",
+    "execute":                 'execute: "./$file"',
+    "output":                  'output: ["<stdout>"]',
+    "features":                'features: ["f"]',
+    "exit":                    "exit: 3",
     #  a specification's structure
-    "title":                   'title = "T"',
-    "language":                'language = "bash"',
-    "choices":                 'choices = ["c"]',
+    "title":                   'title: "T"',
+    "language":                'language: "bash"',
+    "choices":                 'choices: ["c"]',
     #  directory keys
-    "on_entry":                'on_entry = "true"',
-    "on_exit":                 'on_exit = "true"',
-    "test_directory":          'test_directory = "TEST"',
-    "ignore":                  'ignore = ["x.log"]',
-    "collision":               'collision = ["test-x.sh"]',
-    "dependency":              'dependency { "test-x.sh" = [] }',
-    "target":                  'target { t = "./t.sh" }',
+    "on_entry":                'on_entry: "true"',
+    "on_exit":                 'on_exit: "true"',
+    "test_directory":          'test_directory: "TEST"',
+    "ignore":                  'ignore: ["x.log"]',
+    "collision":               'collision: ["test-x.sh"]',
+    "dependency":              'dependency { "test-x.sh": [] }',
+    "target":                  'target { t: "./t.sh" }',
     "app_defaults":             "app_defaults { }",
-    "apps":                    'apps { "test-y.sh" { title = "Y" } }',
-    "language-setup":          'language-setup { bash { extensions = [".sh"] } }',
+    "apps":                    'apps { "test-y.sh" { title: "Y" } }',
+    "language-setup":          'language-setup { bash { extensions: [".sh"] } }',
     "variant_group":           'variant_group { g { a { } } }',
     #  a person's preference, not a project's
     "colors":                  "colors { }",
@@ -88,7 +88,7 @@ def tree_of(place, line):
     """RETURN: (str, str|None, str), the root conf, the directory conf and
     the header with 'line' written into 'place'."""
     root, directory = "hwut {\n%s\n}\n", None
-    header = '@hwut {\n    title = "T"\n%s\n}'
+    header = '@hwut {\n    title: "T"\n%s\n}'
     rl = dl = hl = ""
     if   place == "root":     rl = line
     elif place == "root.def": rl = "app_defaults { %s }" % line
@@ -96,7 +96,7 @@ def tree_of(place, line):
     elif place == "dir.def":  dl = "app_defaults { %s }" % line
     elif place == "dir.app":
         dl = 'apps { "test-y.sh" { %s\n %s } }' % ("" if line.startswith("title")
-                                                  else 'title = "Y"', line)
+                                                  else 'title: "Y"', line)
     elif place == "header":   hl = line
     elif place == "choice":   hl = 'choices { c { %s } }' % line
     directory = ("hwut {\n%s\n}\n" % dl) if dl else None
@@ -115,7 +115,7 @@ def _verdict_in(work, place, key):
     caller removes."""
     os.makedirs(os.path.join(work, "t", "TEST"))
     root, directory, header = tree_of(place, VALUE_DB[key])
-    if place == "header" and key == "title": header = '@hwut {\n    title = "T"\n}'
+    if place == "header" and key == "title": header = '@hwut {\n    title: "T"\n}'
     os.makedirs(os.path.join(work, "HWUT_ROOT"), exist_ok=True)
     fixture_root.write(os.path.join(work, "HWUT_ROOT/setup.conf"), root)
     if directory is not None:

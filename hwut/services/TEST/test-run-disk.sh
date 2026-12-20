@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "hwut.run: a case starts where its disk has room for it"
-#     features = ["services.run.disk_room"]
-#     choices  = ["short", "wait", "local"]
+#     title:    "hwut.run: a case starts where its disk has room for it"
+#     features: ["services.run.disk_room"]
+#     choices:  ["short", "wait", "local"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -19,7 +19,7 @@
 #         no book row, '2 skip', the NOTE with the numbers, exit 4.
 #         MEASURED before (bundle 28): 'no-disk [FAIL]', numbers in
 #         HINTS, exit 1.
-# wait    two cases of 'disk_mb = 1000' with room for one: run with two
+# wait    two cases of 'disk_mb: 1000' with room for one: run with two
 #         workers, the second starts after the first ended. The floor is
 #         set 3000 MB below what stands free now (the page needs that
 #         much), so the margin outlasts what else writes meanwhile.
@@ -48,7 +48,7 @@ cd "$WORK/TEST"
 
 conf() {                # <line of the root conf's own>
     mkdir -p ../HWUT_ROOT
-    printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n%s}\n' \
+    printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n%s}\n' \
            "$1" | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 }
 shown() {               # stdin -> stdout: no machine-chosen word
@@ -59,7 +59,7 @@ shown() {               # stdin -> stdout: no machine-chosen word
 
 cat > test-a.sh <<'PAGE'
 #! /bin/bash
-# @hwut { title = "first"  caps { platform { local { disk_mb = 1000 } } } }
+# @hwut { title: "first", caps { platform { local { disk_mb: 1000 } } } }
 sleep 1
 touch a.done
 echo "a"
@@ -67,7 +67,7 @@ echo "<hwut-end>"
 PAGE
 cat > test-b.sh <<'PAGE'
 #! /bin/bash
-# @hwut { title = "second"  caps { platform { local { disk_mb = 1000 } } } }
+# @hwut { title: "second", caps { platform { local { disk_mb: 1000 } } } }
 if [ -f a.done ]; then echo "a had ended: yes"; else echo "a had ended: no"; fi
 echo "<hwut-end>"
 PAGE
@@ -81,12 +81,12 @@ rm -f a.done
 
 case "$1" in
     short)
-        conf "    free_disk_min_mb = 1000000000
+        conf "    free_disk_min_mb: 1000000000
 "
         $RUN --deterministic --jobs=1 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
     wait)
         FREE=$(python3 -c "import shutil; print(int(shutil.disk_usage('.').free / 1048576))")
-        conf "    free_disk_min_mb = $((FREE - 3000))
+        conf "    free_disk_min_mb: $((FREE - 3000))
 "
         #  TWO AT ONCE, so 'big-chunk-first': 'linear' is one task at a
         #  time whatever '--jobs' says (spec/49, U-56). The tree is made
@@ -94,7 +94,7 @@ case "$1" in
         $RUN --jobs=2 --strategy=big-chunk-first 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
     local)
         conf ""
-        printf 'hwut {\n    free_disk_min_mb = 512\n}\n' > hwut.conf
+        printf 'hwut {\n    free_disk_min_mb: 512\n}\n' > hwut.conf
         $RUN --deterministic --jobs=1 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
 esac
 echo "<hwut-end>"

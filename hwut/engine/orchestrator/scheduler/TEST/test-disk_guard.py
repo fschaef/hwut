@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Disk guard: room before a start, a wait, a refusal"
+#     title:      "Disk guard: room before a start, a wait, a refusal"
 #     choices {
-#         room    { features = ["engine.orchestrator.scheduler.disk_room_before_start"] }
-#         wait    { features = ["engine.orchestrator.scheduler.disk_room_before_start"] }
-#         refused { features = ["engine.orchestrator.scheduler.disk_room_before_start"] }
+#         room    { features: ["engine.orchestrator.scheduler.disk_room_before_start"] }
+#         wait    { features: ["engine.orchestrator.scheduler.disk_room_before_start"] }
+#         refused { features: ["engine.orchestrator.scheduler.disk_room_before_start"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

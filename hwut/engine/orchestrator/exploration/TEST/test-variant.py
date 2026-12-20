@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Variant groups: dimensions of configuration"
-#     features   = ["engine.orchestrator.exploration.variant_groups_declared", "engine.orchestrator.exploration.variant_selected"]
-#     choices    = ["declared", "refused", "selected", "vocabulary"]
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     title:      "Variant groups: dimensions of configuration"
+#     features:   ["engine.orchestrator.exploration.variant_groups_declared", "engine.orchestrator.exploration.variant_selected"]
+#     choices:    ["declared", "refused", "selected", "vocabulary"]
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -53,14 +53,14 @@ CONF = '''\
 hwut {
     variant_group {
         cov  {
-            gcov { build { target = "cov-app.exe" }
-                   caps  { memory_mb = 2048 } }
-            llvm { build { target = "app-prof.exe" }
-                   caps  { memory_mb = 4096 } }
+            gcov { build { target: "cov-app.exe" }
+                   caps  { memory_mb: 2048 } }
+            llvm { build { target: "app-prof.exe" }
+                   caps  { memory_mb: 4096 } }
         }
         load {
-            fast { caps { timeout_sec = 30 } }
-            slow { caps { timeout_sec = 600 } }
+            fast { caps { timeout_sec: 30 } }
+            slow { caps { timeout_sec: 600 } }
         }
     }
 }
@@ -233,17 +233,17 @@ def test_vocabulary():
     """A declaration that cannot be read."""
     case_list = [
         ("'variant_group' that is no scope",
-         'hwut { variant_group = "gcov" }'),
+         'hwut { variant_group: "gcov" }'),
         ("a group that is no scope",
-         'hwut { variant_group { cov = "gcov" } }'),
+         'hwut { variant_group { cov: "gcov" } }'),
         ("an alternative that is no scope",
-         'hwut { variant_group { cov { gcov = "yes" } } }'),
+         'hwut { variant_group { cov { gcov: "yes" } } }'),
         ("an unknown key inside an alternative",
-         'hwut { variant_group { cov { gcov { bogus = 1 } } } }'),
+         'hwut { variant_group { cov { gcov { bogus: 1 } } } }'),
         ("ONE NAME IN TWO GROUPS",
          'hwut { variant_group {\n'
-         '    cov  { gcov { caps { timeout_sec = 30 } } }\n'
-         '    load { gcov { caps { timeout_sec = 60 } } } } }'),
+         '    cov  { gcov { caps { timeout_sec: 30 } } }\n'
+         '    load { gcov { caps { timeout_sec: 60 } } } } }'),
     ]
     banner("declarations that are refused")
     result_list = []

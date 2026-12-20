@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Refresh: the faces that read a recording execute no step (E-165)"
-#     features   = ["services.accept.refresh"]
-#     choices    = ["accept", "diff", "interactive"]
+#     title:      "Refresh: the faces that read a recording execute no step (E-165)"
+#     features:   ["services.accept.refresh"]
+#     choices:    ["accept", "diff", "interactive"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -51,12 +51,12 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 ENV  = dict(os.environ, PYTHONPATH=os.path.dirname(ROOT))
 
 SCRIPT = ('#!/bin/bash\n'
-          '# @hwut { title = "I"  choices = ["c"] }\n'
+          '# @hwut { title: "I", choices: ["c"] }\n'
           'echo run >> "$(dirname "$0")/run.log"\n'
           'echo "interpreted $1"\n'
           'echo "<hwut-end>"\n')
-PROGRAM = ('/* @hwut { title = "B"  choices = ["c"]\n'
-           '           build { framework = "make"  target = "app" } } */\n'
+PROGRAM = ('/* @hwut { title: "B", choices: ["c"]\n'
+           '           build { framework: "make", target: "app" } } */\n'
            '#include <stdio.h>\n'
            '#include <string.h>\n'
            'int main(int argc, char** argv) {\n'
@@ -99,7 +99,7 @@ def tree_of(built_f):
     put(os.path.join(root, "HWUT_ROOT/setup.conf"),
         fixture_root.text_of("hwut {\n}\n"))
     put(os.path.join(test, "hwut.conf"),
-        'hwut {\n    ignore = ["run.log", "compile.log"]\n}\n')
+        'hwut {\n    ignore: ["run.log", "compile.log"]\n}\n')
     if built_f:
         name = "test-b.c"
         put(os.path.join(test, name), PROGRAM)

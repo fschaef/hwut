@@ -1,19 +1,19 @@
 // @hwut {
-//     title      = "TriggerDispatcher: schedule, priority, and the end of time"
-//     build      { framework = "make", target = "%.exe"
-//                  caps { platform { linux { memory_mb = 2048 } } } }
+//     title:      "TriggerDispatcher: schedule, priority, and the end of time"
+//     build      { framework: "make", target: "%.exe"
+//                  caps { platform { linux { memory_mb: 2048 } } } }
 //     choices {
-//         abstract    { features = ["test_writing_support.verilog.timeline"] }
-//         cancel      { features = ["test_writing_support.verilog.timeline"] }
-//         edges       { features = ["test_writing_support.verilog.timeline"] }
-//         priority    { features = ["test_writing_support.verilog.timeline"] }
-//         schedule    { features = ["test_writing_support.verilog.timeline"] }
-//         stable      { features = ["test_writing_support.verilog.timeline"] }
-//         stop        { features = ["test_writing_support.verilog.timeline"] }
-//         termination { features = ["test_writing_support.verilog.timeline"] }
-//         yielding    { features = ["test_writing_support.verilog.timeline"] }
+//         abstract    { features: ["test_writing_support.verilog.timeline"] }
+//         cancel      { features: ["test_writing_support.verilog.timeline"] }
+//         edges       { features: ["test_writing_support.verilog.timeline"] }
+//         priority    { features: ["test_writing_support.verilog.timeline"] }
+//         schedule    { features: ["test_writing_support.verilog.timeline"] }
+//         stable      { features: ["test_writing_support.verilog.timeline"] }
+//         stop        { features: ["test_writing_support.verilog.timeline"] }
+//         termination { features: ["test_writing_support.verilog.timeline"] }
+//         yielding    { features: ["test_writing_support.verilog.timeline"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

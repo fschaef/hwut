@@ -11,7 +11,7 @@ directory can say, each thing shown once
 
 The same demonstration as '../../python/TEST', choice for choice, in Rust.
 Every test application is a file whose header ('@hwut { }') is its whole
-configuration -- here with 'build { framework = "make", target =
+configuration -- here with 'build { framework: "make", target:
 "%.exe" }': hwut runs the 'Makefile' beside it, which makes 'x.exe' of
 'x.rs' with rustc alone (no cargo, no crate from outside). 'hwut.conf' is
 what the directory says. A file's comment says what each of its choices
@@ -53,7 +53,7 @@ garage.rs         CASES GENERATED, NOT WRITTEN, by the Rust support crate
 garage-space.hocon 'hwut': 'space_iterator', 'hwut_hocon',
                   'DeterministicStream', 'deterministic_timeline' (races
                   drawn as strings); 'HwutRunner' as front end,
-                  'interactive = true'
+                  'interactive: true'
 
 shop.rs           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 shop_db.rs        'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -70,11 +70,11 @@ viewer.rs         runs 'viewer.exe' on a pseudo-terminal and presses its
                   'comment', 'whitespace' off. Needs libvterm ('apt install
                   libvterm0').
 
-build.rs          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.rs          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 Makefile          the programs; 'make helpers' (run by 'on_entry') builds

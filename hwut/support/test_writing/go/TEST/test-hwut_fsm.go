@@ -1,18 +1,18 @@
 // @hwut {
-//     title      = "hwut_fsm: a state machine as the test's model of the system"
-//     build      { framework = "make", target = "%.exe"
-//                  caps { platform { linux { file_size_mb = 256 } } } }
+//     title:      "hwut_fsm: a state machine as the test's model of the system"
+//     build      { framework: "make", target: "%.exe"
+//                  caps { platform { linux { file_size_mb: 256 } } } }
 //     choices {
-//          syntax    { features = ["test_writing_support.go.fsm"] }
-//          refused   { features = ["test_writing_support.go.fsm"] }
-//          dfa       { features = ["test_writing_support.go.fsm"] }
-//          nfa       { features = ["test_writing_support.go.fsm"] }
-//          forbidden { features = ["test_writing_support.go.fsm"] }
-//          model     { features = ["test_writing_support.go.fsm"] }
-//          report    { features = ["test_writing_support.go.fsm"] }
-//          masks     { features = ["test_writing_support.go.fsm"] }
+//          syntax    { features: ["test_writing_support.go.fsm"] }
+//          refused   { features: ["test_writing_support.go.fsm"] }
+//          dfa       { features: ["test_writing_support.go.fsm"] }
+//          nfa       { features: ["test_writing_support.go.fsm"] }
+//          forbidden { features: ["test_writing_support.go.fsm"] }
+//          model     { features: ["test_writing_support.go.fsm"] }
+//          report    { features: ["test_writing_support.go.fsm"] }
+//          masks     { features: ["test_writing_support.go.fsm"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

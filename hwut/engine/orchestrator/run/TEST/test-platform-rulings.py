@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "A tool no platform offers: a configuration error, refused before the run"
+#     title:      "A tool no platform offers: a configuration error, refused before the run"
 #     choices {
-#         directory { features = ["engine.orchestrator.run.bubble_refused"] }
-#         header    { features = ["engine.orchestrator.run.bubble_refused"] }
-#         tools     { features = ["engine.orchestrator.run.bubble_refused"] }
-#         requires  { features = ["engine.orchestrator.run.bubble_decided"] }
-#         play      { features = ["engine.orchestrator.run.bubble_play_decided"] }
+#         directory { features: ["engine.orchestrator.run.bubble_refused"] }
+#         header    { features: ["engine.orchestrator.run.bubble_refused"] }
+#         tools     { features: ["engine.orchestrator.run.bubble_refused"] }
+#         requires  { features: ["engine.orchestrator.run.bubble_decided"] }
+#         play      { features: ["engine.orchestrator.run.bubble_play_decided"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: the platform rulings of 2026-12-01 (platforms P-1..P-8,
@@ -57,19 +57,19 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-LOCAL = '{ name = "local", tools = ["iverilog"] }'
-LINUX = ('{ name = "linux", kind = "container", image = "hwut-dev", '
-         'recipe = "Containerfile", tools = ["iverilog", "ghdl"] }')
+LOCAL = '{ name: "local", tools: ["iverilog"] }'
+LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
+         'recipe: "Containerfile", tools: ["iverilog", "ghdl"] }')
 NO_LINUX = ["--exclude-platform", "linux"]
 
 
 def tree():
     """RETURN: str, the root of a new tree as the PURPOSE draws it."""
     root = tempfile.mkdtemp(prefix="hwut_rulings_")
-    conf_db = {"": "platform = [ %s, %s ]" % (LOCAL, LINUX),
-               "none/": "", "both/": 'requires = ["iverilog"]',
-               "linux/": 'requires = ["ghdl"]',
-               "xyz/": 'requires = ["xyz"]', "xyz/inner/": ""}
+    conf_db = {"": "platform: [ %s, %s ]" % (LOCAL, LINUX),
+               "none/": "", "both/": 'requires: ["iverilog"]',
+               "linux/": 'requires: ["ghdl"]',
+               "xyz/": 'requires: ["xyz"]', "xyz/inner/": ""}
     test_db = {"none/TEST": "test-a.sh", "both/TEST": "test-d.sh",
                "linux/TEST": "test-b.sh", "xyz/inner/TEST": "test-x.sh"}
     for where, text in conf_db.items():
@@ -80,7 +80,7 @@ def tree():
         with open(path, "w") as fh:
             fh.write(fixture_root.text_of(body) if where == "" else body)
     for where, name in test_db.items():
-        test(root, where, name, 'title = "%s"' % name)
+        test(root, where, name, 'title: "%s"' % name)
     return root
 
 
@@ -144,9 +144,9 @@ def test_directory(root):
 def test_header(root):
     """RETURN: None. Two applications' headers requiring a tool no
     platform offers."""
-    test(root, "none/TEST", "test-h.sh", 'title = "H"  requires = ["xyz"]')
+    test(root, "none/TEST", "test-h.sh", 'title: "H", requires: ["xyz"]')
     test(root, "none/TEST", "test-k.sh",
-         'title = "K"  requires = ["qwe"]  choices = ["one", "two"]',
+         'title: "K", requires: ["qwe"], choices: ["one", "two"]',
          ("one", "two"))
     run(root, NO_LINUX + ["--exclude-dir", "xyz"])
     written(root)
@@ -159,7 +159,7 @@ def test_tools(root):
     with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
         fh.write("[[iverilog]]\n    the simulator\n[[ghdl]]\n    VHDL\n"
                  "[[xyz]]\n    offered by none\n")
-    test(root, "none/TEST", "test-v.sh", 'title = "V"  requires = ["vcs"]')
+    test(root, "none/TEST", "test-v.sh", 'title: "V", requires: ["vcs"]')
     run(root, NO_LINUX + ["--exclude-dir", "xyz"])
 
 

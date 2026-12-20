@@ -1,11 +1,11 @@
 // @hwut {
-//     title   = "Demo: a door's state machine, watched by a pype"
-//     build   { framework = "make", target = "%.exe"
-//               caps { platform { linux { memory_mb = 2048  file_size_mb = 256  disk_mb = 1024 } } } }
-//     pype    = "door.pype"
+//     title:   "Demo: a door's state machine, watched by a pype"
+//     build   { framework: "make", target: "%.exe"
+//               caps { platform { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
+//     pype:    "door.pype"
 //     choices {
-//         kept   { features = ["$p", "$p.pype.fsm_law_kept"] }
-//         broken { features = ["$p", "$p.pype.fsm_law_broken"] }
+//         kept   { features: ["$p", "$p.pype.fsm_law_kept"] }
+//         broken { features: ["$p", "$p.pype.fsm_law_broken"] }
 //     }
 // }
 //

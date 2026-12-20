@@ -2,16 +2,16 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The hwut.run.stability face: what did not stay the same."
-#     features   = ["services.stability.verdict"]
+#     title:      "The hwut.run.stability face: what did not stay the same."
+#     features:   ["services.stability.verdict"]
 #     choices {
-#         bytes   { features = ["services.stability.bytes"] }
-#         cadence { features = ["services.stability.cadence", "services.run.timing"] }
-#         length  { features = ["services.stability.length", "services.run.timing"] }
-#         refused { features = ["services.face.refusal_by_name"] }
-#         stain   { features = ["services.stability.stain", "services.run.stained_not_run", "services.accept.stained_refused"] }
+#         bytes   { features: ["services.stability.bytes"] }
+#         cadence { features: ["services.stability.cadence", "services.run.timing"] }
+#         length  { features: ["services.stability.length", "services.run.timing"] }
+#         refused { features: ["services.face.refusal_by_name"] }
+#         stain   { features: ["services.stability.stain", "services.run.stained_not_run", "services.accept.stained_refused"] }
 #         steady  { }
-#         verbose { features = ["services.stability.counts_not_numbers"] }
+#         verbose { features: ["services.stability.counts_not_numbers"] }
 #         verdict { }
 #     }
 # }
@@ -93,8 +93,8 @@ masked() {              # <args...> -- as 'face', every number the
 conf() {                # <extra-lines...>
     mkdir -p tree/suite/TEST/GOOD
     { echo 'hwut {'
-      echo '    on_entry = "$(true)"'
-      echo '    on_exit  = "$(true)"'
+      echo '    on_entry: "$(true)"'
+      echo '    on_exit:  "$(true)"'
       printf '%s\n' "$@"
       echo '}'
     } > tree/suite/TEST/hwut.conf
@@ -102,7 +102,7 @@ conf() {                # <extra-lines...>
 
 app() {                 # <name> <body...>: its stream ends in the token (R-70)
     { echo '#!/bin/bash'
-      echo "# @hwut { title = \"$1\" }"
+      echo "# @hwut { title: \"$1\" }"
       shift
       printf '%s\n' "$@"
       echo 'echo "<hwut-end>"'
@@ -165,7 +165,7 @@ bytes)
 length)
     #  Lines a 'nothing' pattern swallows, a differing NUMBER of them
     #  each run: the verdict holds, the cadence cannot be aligned.
-    conf '    app_defaults { tolerance { nothing = ["noise.*"] } }'
+    conf '    app_defaults { tolerance { nothing: ["noise.*"] } }'
     app "Length" \
         'n=0' \
         '[ -f count.txt ] && n=$(cat count.txt)' \

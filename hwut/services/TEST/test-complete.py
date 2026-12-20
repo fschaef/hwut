@@ -1,21 +1,21 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "TAB completion -- the completer, its setup, the bash script (E-151)"
-#     features   = ["services.complete.static"]
+#     title:      "TAB completion -- the completer, its setup, the bash script (E-151)"
+#     features:   ["services.complete.static"]
 #     choices {
-#         static   { features = ["services.complete.static"] }
-#         values   { features = ["services.complete.static", "services.complete.cheap"] }
-#         apps     { features = ["services.complete.cheap"] }
-#         labels   { features = ["services.complete.dear"] }
-#         targets  { features = ["services.complete.dear"] }
-#         silent   { features = ["services.complete.silent"] }
-#         shells   { features = ["services.complete.shells"] }
-#         entry    { features = ["services.complete.tab_fast", "services.complete.silent"] }
-#         setup    { features = ["services.complete.setup"] }
-#         bash     { features = ["services.complete.bash_script"] }
-#         zsh      { features = ["services.complete.zsh_script"] }
-#         powershell { features = ["services.complete.powershell_script"] }
+#         static   { features: ["services.complete.static"] }
+#         values   { features: ["services.complete.static", "services.complete.cheap"] }
+#         apps     { features: ["services.complete.cheap"] }
+#         labels   { features: ["services.complete.dear"] }
+#         targets  { features: ["services.complete.dear"] }
+#         silent   { features: ["services.complete.silent"] }
+#         shells   { features: ["services.complete.shells"] }
+#         entry    { features: ["services.complete.tab_fast", "services.complete.silent"] }
+#         setup    { features: ["services.complete.setup"] }
+#         bash     { features: ["services.complete.bash_script"] }
+#         zsh      { features: ["services.complete.zsh_script"] }
+#         powershell { features: ["services.complete.powershell_script"] }
 #     }
 # }
 #
@@ -79,15 +79,15 @@ TABLE_DB = {
 
 APP_A = """#! /bin/sh
 # @hwut {
-#     title   = "a"
-#     choices = ["one", "two", "three"]
+#     title:   "a"
+#     choices: ["one", "two", "three"]
 # }
 echo a
 """
 APP_B = """#! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "b"
+#     title:   "b"
 #     choices {
 #         alpha { features = ["x"] }
 #         beta  { }
@@ -133,8 +133,8 @@ def fixture_tree():
         "TEST/test-b.py":   APP_B,
         "TEST/notes.txt":   NOT_APP,
         "TEST/hwut.conf":   "hwut {\n    target {\n"
-                            "        clean = \"./clean.sh\"   # the OUT\n"
-                            "        check { script = \"./c.sh\" }\n"
+                            "        clean: \"./clean.sh\"   # the OUT\n"
+                            "        check { script: \"./c.sh\" }\n"
                             "    }\n}\n",
     }
     for name, text in files.items():

@@ -7,7 +7,7 @@
 ;;;          the parser collects faults, recovers, and never raises.
 ;;;
 ;;;     (call-with-values
-;;;         (lambda () (hocon-parse (list (make-source-line "a = 1" 1 0)) "f.hocon"))
+;;;         (lambda () (hocon-parse (list (make-source-line "a: 1" 1 0)) "f.hocon"))
 ;;;       (lambda (document fault-list) ...))
 ;;;
 ;;; THE TREE IS AN S-EXPRESSION -- HOCON is a tree of data, and so is a list:
@@ -196,6 +196,11 @@ none stands there."
           (loop (+ j 1))
           (substring text (min i n) (max (min i n) j))))))
 
+;;  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
+;;  2026-12-19): none of these characters, no '//', no line end; a blank
+;;  INSIDE it is part of the key.
+(define key-stop-text "$\"{}[]:=,+#`^?!@*&\\")
+
 (define (blank-end text i)
   "RETURN: exact integer, the index of the first character at or after 'i'
 that is no blank (' ' or tab)."
@@ -216,83 +221,265 @@ the order found, '() for a clean parse. 'line-list' are source lines,
   (let* ((cursor    (make-cursor line-list))
          (fault-box (list '()))
          (document  (parse-body cursor #f file fault-box '())))
-    (values document (reverse (car fault-box)))))
+    (values (finished document) (reverse (car fault-box)))))
+
+;;  THE OBJECT WHILE IT IS READ: a builder, so that a later line can describe
+;;  further members of an object that stands and a path can reach into it
+;;  (intend/61 o-10); the s-expression is made from it at the end. Its
+;;  entries stand newest first, as (entry key key-position node).
+(define-record-type <builder>
+  (make-builder position entries private)
+  builder?
+  (position builder-position)
+  (entries  builder-entries set-builder-entries!)
+  (private  builder-private set-builder-private!))
+
+(define (finished node)
+  "RETURN: node, 'node' as the tree holds it: a builder made an object node
+of its entries in written order, a list's items made so too."
+  (cond ((builder? node)
+         `(object ,(builder-position node)
+                  ,@(map (lambda (e) (list 'entry (cadr e) (caddr e) (finished (cadddr e))))
+                         (reverse (builder-entries node)))))
+        ((hocon-list? node) `(list ,(cadr node) ,@(map finished (cddr node))))
+        (else node)))
+
+(define (builder-get b key)
+  "RETURN: entry, the entry of the builder 'b' named 'key'; #f, none."
+  (find (lambda (e) (string=? (cadr e) key)) (builder-entries b)))
+
+(define (builder-add! b entry)
+  "RETURN: unspecified. 'entry' is the newest entry of 'b'."
+  (set-builder-entries! b (cons entry (builder-entries b))))
+
+(define (member-of b key)
+  "RETURN: entry, the member 'key' of the builder 'b': an entry of it
+first, then a key of its 'private { }' block; #f, neither."
+  (or (builder-get b key)
+      (and (builder-private b) (builder-get (builder-private b) key))))
+
+(define (private-of! b position)
+  "RETURN: builder, the 'private { }' block of 'b', made where none stands."
+  (or (builder-private b)
+      (let ((own (make-builder position '() #f)))
+        (set-builder-private! b own)
+        own)))
 
 (define (parse-body cursor terminator file fault-box outer)
-  "RETURN: object node, the entries up to 'terminator' (#\\} or #f for the
-end of the text). 'outer' are the boxes of the objects around it, the
-innermost first -- each holds the entries read so far: where a name of
-'$\"...\"' or '!\"...\"' is looked up (intend/61)."
-  (let* ((start (position cursor))
-         (box   (list '()))
-         (scope (cons box outer)))
-    (let loop ((entries '()))
-      (set-car! box entries)
+  "RETURN: builder, the entries up to 'terminator' (#\\} or #f for the end of
+the text). 'outer' are the builders around it, the innermost first: where a
+name of '$\"...\"' or '!\"...\"' is looked up (intend/61)."
+  (parse-body-into cursor terminator file fault-box outer
+                   (make-builder (position cursor) '() #f)))
+
+(define (parse-body-into cursor terminator file fault-box outer into)
+  "RETURN: builder 'into', holding the entries up to 'terminator' -- a new
+one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
+(intend/61 o-10, ruled 2026-12-19)."
+  (let ((scope (cons into outer)))
+    (let loop ()
       (skip-blank! cursor)
       (cond
        ((at-end? cursor)
         (when terminator
           (fault! fault-box 'SYNTAX file (position cursor)
                   (string-append "unterminated object: '" (string terminator) "' missing")))
-        `(object ,start ,@(reverse entries)))
+        into)
        ((and terminator (eqv? (peek cursor) terminator))
         (skip! cursor 1)
-        `(object ,start ,@(reverse entries)))
+        into)
        ((eqv? (peek cursor) #\})
         (fault! fault-box 'SYNTAX file (position cursor) "unmatched '}'")
         (skip! cursor 1)
-        (loop entries))
-       (else (loop (parse-entry cursor entries file fault-box scope)))))))
+        (loop))
+       (else
+        (let ((line-before (cursor-i-line cursor)))
+          (parse-entry cursor into file fault-box scope)
+          (unless (or (and (zero? (cursor-i-col cursor)) (> (cursor-i-line cursor) line-before))
+                      (at-end? cursor))
+            (let ((found (rest-of-line-free cursor terminator)))
+              (when found
+                (separator-fault! cursor file fault-box "a value" found)
+                (skip-line! cursor))))
+          (loop)))))))
 
-(define (parse-entry cursor entries file fault-box scope)
-  "RETURN: list, 'entries' (newest first) with the one 'key = value' pair
-read here, where it was read and its key is new; 'entries' as it was else
--- faults recover at the next line."
+(define (rest-of-line-free cursor closer)
+  "RETURN: #f, what follows a value on its line is a ',', the line's end, a
+comment, or 'closer'; else what stands there (a string). A BLANK NEVER
+SEPARATES (intend/61 o-10, ruled 2026-12-19)."
+  (let* ((text (cursor-text cursor))
+         (k    (blank-end text (cursor-i-col cursor))))
+    (cond ((>= k (string-length text)) #f)
+          ((memv (string-ref text k) '(#\# #\,)) #f)
+          ((string-prefix? "//" text 0 2 k) #f)
+          ((and closer (char=? (string-ref text k) closer)) #f)
+          (else (string (string-ref text k))))))
+
+(define (separator-fault! cursor file fault-box what found)
+  "RETURN: unspecified. \"after <what> stands ',' or the line's end, not
+...\" recorded where the stray text begins."
+  (let ((at (position cursor)))
+    (fault! fault-box 'SYNTAX file
+            (cons (car at) (+ (cdr at) (- (blank-end (cursor-text cursor) (cursor-i-col cursor)) (cursor-i-col cursor))))
+            (string-append "after " what " stands ',' or the line's end, not " (what-it-is found)))))
+
+(define (value-missing? text i)
+  "RETURN: #t, nothing but blanks, a comment, or a ',', '}' or ']' follows
+'i' on the line: a binder stands without its value."
+  (let ((k (blank-end text i)))
+    (or (>= k (string-length text))
+        (memv (string-ref text k) '(#\# #\, #\} #\]))
+        (string-prefix? "//" text 0 2 k))))
+
+(define (member-object b name quoted? key key-position file fault-box)
+  "RETURN: builder, the object the member 'name' of 'b' holds -- made, and
+empty, where none stands yet; #f, the member stands and holds no object:
+the path 'key' cannot describe a member of it (fault recorded)."
+  (if (and (string=? name "private") (not quoted?))
+      (private-of! b key-position)
+      (let ((standing (builder-get b name)))
+        (cond ((not standing)
+               (let ((child (make-builder key-position '() #f)))
+                 (builder-add! b (list 'entry name key-position child))
+                 child))
+              ((builder? (cadddr standing)) (cadddr standing))
+              (else
+               (fault! fault-box 'SYNTAX file key-position
+                       (string-append "'" name "' holds " (kind-text (cadddr standing))
+                                      "; '" key "' cannot describe a member of it"))
+               #f)))))
+
+(define (key-stop? c)
+  "RETURN: #t, 'c' ends a bare key."
+  (and (char? c) (string-index key-stop-text c) #t))
+
+(define (parse-entry cursor b file fault-box scope)
+  "RETURN: unspecified. One 'key: value' pair is read into the builder 'b';
+faults recover at the next line."
   (let* ((key-position (position cursor))
+         (quoted?      (eqv? (peek cursor) #\"))
+         (key-col      (cursor-i-col cursor))
          (key          (parse-key cursor file fault-box)))
     (cond
-     ((not key) (skip-line! cursor) entries)
+     ((not key) (skip-line! cursor))
      ((string=? key "include")
       (fault! fault-box 'REFUSED file key-position
               (string-append "'include' does not exist here: a specification refers to "
                              "nothing outside its file"))
-      (skip-line! cursor)
-      entries)
+      (skip-line! cursor))
      (else
-      (skip-space! cursor)
+      ;;  Blanks only: a comment between a key and its binder leaves the key
+      ;;  without one.
+      (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
       (let ((c (peek cursor)))
         (cond
-         ((memv c '(#\= #\:)) (skip! cursor 1) (skip-space! cursor) (value-of cursor key key-position entries file fault-box scope))
-         ((eqv? c #\{)        (value-of cursor key key-position entries file fault-box scope))
+         ((eqv? c #\:)
+          (skip! cursor 1)
+          (if (value-missing? (cursor-text cursor) (cursor-i-col cursor))
+              ;;  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+              (let ((k (blank-end (cursor-text cursor) (cursor-i-col cursor))))
+                (fault! fault-box 'SYNTAX file (position cursor)
+                        "a value is missing after ':'; nothing is written 'null'")
+                (if (and (< k (string-length (cursor-text cursor)))
+                         (memv (string-ref (cursor-text cursor) k) '(#\, #\} #\])))
+                    (set-cursor-i-col! cursor k)
+                    (skip-line! cursor)))
+              (begin (skip-space! cursor)
+                     (entry-path cursor b key key-position quoted? file fault-box scope))))
+         ((eqv? c #\{) (entry-path cursor b key key-position quoted? file fault-box scope))
          ((and (eqv? c #\+) (eqv? (peek cursor 1) #\=))
           (fault! fault-box 'REFUSED file (position cursor) "'+=' does not exist here")
-          (skip-line! cursor)
-          entries)
+          (skip-line! cursor))
+         ((eqv? c #\=)
+          ;;  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+          (fault! fault-box 'REFUSED file (position cursor) "'=' does not exist here: a key is bound with ':'")
+          (skip-line! cursor))
+         ((and (key-stop? c) (not (memv c '(#\, #\} #\] #\#))))
+          (let* ((rest    (substring (cursor-text cursor) key-col))
+                 (cut     (string-index rest (string->char-set ":{=")))
+                 (written (string-trim-both (if cut (substring rest 0 cut) rest) space-set)))
+            (fault! fault-box 'SYNTAX file (position cursor)
+                    (string-append "'" (string c) "' cannot stand in a bare key: a key with it carries quotes: \""
+                                   written "\""))
+            (skip-line! cursor)))
          (else
           (fault! fault-box 'SYNTAX file (position cursor)
-                  (string-append "expected '=', ':' or '{' after key '" key "'"))
-          (skip-line! cursor)
-          entries)))))))
+                  (string-append "expected ':' or '{' after key '" key "'"))
+          (skip-line! cursor))))))))
 
-(define (value-of cursor key key-position entries file fault-box scope)
-  "RETURN: list, 'entries' with (entry key key-position value) where a value
-is read here and 'key' is new; 'entries' else (a duplicate is a fault)."
-  (let ((node (parse-value cursor file fault-box #f scope)))
-    (cond
-     ;;  The value parser has recovered already; a second skip would eat
-     ;;  the NEXT line.
-     ((not node) entries)
-     ((find (lambda (e) (string=? (hocon-entry-key e) key)) entries)
-      (fault! fault-box 'SYNTAX file key-position
-              (string-append "duplicate key '" key "'; the first stands, this one is refused"))
-      entries)
-     (else (cons (list 'entry key key-position node) entries)))))
+(define (entry-path cursor b key key-position quoted? file fault-box scope)
+  "RETURN: unspecified. The member the key states read into 'b' -- A DOT IN
+A BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in quotes is one
+key, dots and all."
+  (let ((path (if (or quoted? (not (string-index key #\.))) (list key) (string-split key #\.))))
+    (if (member "" path)
+        (begin (fault! fault-box 'SYNTAX file key-position
+                       (string-append "'" key "' is no path: a name is missing beside a dot"))
+               (skip-line! cursor))
+        (let walk ((b b) (path path) (scope scope))
+          (if (pair? (cdr path))
+              (let ((child (member-object b (car path) quoted? key key-position file fault-box)))
+                (if child
+                    (walk child (cdr path) (cons child scope))
+                    (skip-line! cursor)))
+              (final-member cursor b (car path) key key-position quoted? file fault-box scope))))))
+
+(define (final-member cursor b name key key-position quoted? file fault-box scope)
+  "RETURN: unspecified. The member 'name' of 'b' read: the private block,
+further members of an object that stands, or a value of a new key."
+  (cond
+   ((and (string=? name "private") (not quoted?))
+    ;;  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+    ;;  expressions below, part of no result.
+    (if (eqv? (peek cursor) #\{)
+        (let ((own (private-of! b key-position)))
+          (skip! cursor 1)
+          (parse-body-into cursor #\} file fault-box scope own))
+        (begin
+          (parse-value cursor file fault-box #f scope)
+          (fault! fault-box 'SYNTAX file key-position
+                  (string-append "'private' holds the keys that templates and expressions name; "
+                                 "it is written 'private { ... }'")))))
+   (else
+    (let ((standing (builder-get b name)))
+      (if (and (eqv? (peek cursor) #\{) standing (builder? (cadddr standing)))
+          ;;  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+          (begin (skip! cursor 1)
+                 (parse-body-into cursor #\} file fault-box scope (cadddr standing)))
+          (let ((node (parse-value cursor file fault-box #f scope)))
+            ;;  The value parser has recovered already; a second skip would
+            ;;  eat the NEXT line.
+            (cond
+             ((not node) #f)
+             (standing
+              (fault! fault-box 'SYNTAX file key-position
+                      (string-append "duplicate key '" key "'; the first stands, this one is refused")))
+             (else (builder-add! b (list 'entry name key-position node))))))))))
+
+(define (bare-key text i)
+  "RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted text:
+up to the first character of the stop set, a '//' or the line's end, blanks
+at its end dropped; '' where none begins there."
+  (let* ((n (string-length text)) (i (min i n)))
+    (let loop ((k i))
+      (if (and (< k n) (not (key-stop? (string-ref text k))) (not (string-prefix? "//" text 0 2 k)))
+          (loop (+ k 1))
+          (string-trim-right (substring text i k) (char-set #\space #\tab))))))
 
 (define (parse-key cursor file fault-box)
-  "RETURN: string, the key here; #f, where no key stands (fault recorded)."
+  "RETURN: string, the key here; #f, where no key stands (fault recorded).
+A bare key is HOCON's unquoted text; a key in quotes is one key."
   (if (eqv? (peek cursor) #\")
-      (parse-quoted cursor file fault-box)
-      (let ((text (token-at (cursor-text cursor) (cursor-i-col cursor))))
+      (let ((at (position cursor)))
+        (if (and (eqv? (peek cursor 1) #\") (eqv? (peek cursor 2) #\"))
+            (begin (fault! fault-box 'SYNTAX file at
+                           "a text of several lines is no key: a key stands in one pair of double quotes")
+                   #f)
+            (let ((key (parse-quoted cursor file fault-box)))
+              (if (and key (string-null? key))
+                  (begin (fault! fault-box 'SYNTAX file at "a key is not empty") #f)
+                  key))))
+      (let ((text (bare-key (cursor-text cursor) (cursor-i-col cursor))))
         (if (or (string-null? text) (string=? text "$") (all-in? text operator-set))
             (begin
               (fault! fault-box 'SYNTAX file (position cursor)
@@ -355,6 +542,13 @@ recorded). 'in-list?' makes an empty value a fault rather than null."
         (when (and (not item)
                    (equal? before (cons (cursor-i-line cursor) (cursor-i-col cursor))))
           (skip! cursor 1))
+        (when (and item (not (at-end? cursor)))
+          (let ((found (rest-of-line-free cursor #\])))
+            (when (and found (not (string=? found "}")))
+              (separator-fault! cursor file fault-box "an item" found)
+              (skip-space! cursor)
+              (unless (or (at-end? cursor) (memv (peek cursor) '(#\] #\})))
+                (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))))))
         (loop (if item (cons item items) items)))))))
 
 (define (string-find text pattern start)
@@ -385,10 +579,12 @@ three quotes stand before the text's end (fault recorded)."
                   (skip-line! cursor)
                   (loop (cons piece pieces)))))))))
 
-(define (parse-quoted cursor file fault-box)
+(define* (parse-quoted cursor file fault-box #:optional reference?)
   "RETURN: string, the quoted string's content, escapes ('\\n', '\\t', '\\\"',
-'\\\\'; any other character stands for itself) resolved; #f, where it is
-unterminated at its line's end (fault recorded)."
+'\\\\') resolved -- with 'reference?' (a template) what stands between '{'
+and its '}' AS WRITTEN: there a double quote opens a key and ends no string
+(intend/61, ruled 2026-12-19); #f, where it is unterminated at its line's end
+(fault recorded)."
   (let* ((start (position cursor))
          (text  (cursor-text cursor))
          (n     (string-length text))
@@ -416,6 +612,20 @@ unterminated at its line's end (fault recorded)."
                          (string-append "'\\" (string e) "' is no escape; a backslash is written '\\\\'"))
                  (loop (+ i 2) pieces #t))))
             (loop (+ i 2) pieces faulty?)))
+       ((and reference? (char=? (string-ref text i) #\{))
+        (cond
+         ((and (< (+ i 1) n) (char=? (string-ref text (+ i 1)) #\{))
+          (loop (+ i 2) (cons #\{ (cons #\{ pieces)) faulty?))
+         ((reference-end text i)
+          => (lambda (end) (loop (+ end 1) (append (reverse (string->list (substring text i (+ end 1)))) pieces) faulty?)))
+         (else
+          ;;  NOTHING BEHIND IT CAN BE TOLD from the string any more: said
+          ;;  once, and the line is left.
+          (fault! fault-box 'SYNTAX file
+                  (cons (source-line-line line) (+ (source-line-column-offset line) i 1))
+                  "'{' opens no name: '}' missing; a brace is written '{{'")
+          (set-cursor-i-col! cursor n)
+          #f)))
        (else (loop (+ i 1) (cons (string-ref text i) pieces) faulty?))))))
 
 (define (parse-bare cursor start file fault-box in-list?)
@@ -462,6 +672,14 @@ value holds (fault recorded)."
                                         "'"))
                  #f)
                `(scalar ,start null)))            ; an empty value is null
+          ((assoc raw '(("yes" . "true") ("no" . "false") ("nil" . "null") ("none" . "null") ("nihil" . "null")))
+           ;;  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled
+           ;;  2026-12-19): 'yes' and 'no' -- the Norway problem -- and the
+           ;;  other spellings of nothing, each refused with its remedy.
+           => (lambda (word)
+                (fault! fault-box 'SYNTAX file start
+                        (string-append "'" raw "' is no value here: write " (cdr word)))
+                #f))
           ((interpret raw)
            => (lambda (value)
                 (if (out-of-range? value)
@@ -473,16 +691,24 @@ value holds (fault recorded)."
            #f))))))))
 
 ;;  ----------------------------------- '$"..."' and '!"..."' (intend/61)
-(define (lookup name scope)
-  "RETURN: node, the value of the key 'name' stated ABOVE this place, looked
-up from the innermost object outwards; #f where none stands above."
+(define (lookup path scope)
+  "RETURN: node, the value of the key the list of names 'path' stands for,
+stated ABOVE this place, looked up from the innermost object outwards --
+THE FIRST NAME decides where the path begins; #f where none stands above."
   (and (pair? scope)
-       (let ((entry (find (lambda (e) (string=? (hocon-entry-key e) name)) (car (car scope)))))
-         (if entry (hocon-entry-node entry) (lookup name (cdr scope))))))
+       (let ((entry (member-of (car scope) (car path))))
+         (if (not entry)
+             (lookup path (cdr scope))
+             (let follow ((node (cadddr entry)) (rest (cdr path)))
+               (cond ((null? rest) node)
+                     ((not (builder? node)) #f)
+                     (else (let ((e (member-of node (car rest))))
+                             (and e (follow (cadddr e) (cdr rest)))))))))))
 
 (define (kind-text node)
   "RETURN: string, what a node holds, as a fault names it."
-  (cond ((hocon-object? node) "an object")
+  (cond ((builder? node)      "an object")
+        ((hocon-object? node) "an object")
         ((hocon-list? node)   "a list")
         (else (let ((v (hocon-scalar-value node)))
                 (cond ((eq? v 'null)       "nothing")
@@ -491,21 +717,81 @@ up from the innermost object outwards; #f where none stands above."
                       ((number? v)         "a float")
                       (else                "a string"))))))
 
+(define (scalar-node? node)
+  "RETURN: #t, 'node' is a scalar."
+  (and (pair? node) (hocon-scalar? node)))
+
+(define (reference-end text i)
+  "RETURN: exact integer, the index of the '}' that closes the '{' at 'i' --
+inside the braces a double quote opens a KEY in quotes, which runs to its
+own closing quote; #f, it never closes."
+  (let* ((n (string-length text))
+         (k (+ i 1))
+         (k (if (and (< k n) (char=? (string-ref text k) #\"))
+                (let loop ((k (+ k 1)))
+                  (cond ((>= k n) #f)
+                        ((char=? (string-ref text k) #\") (+ k 1))
+                        ((char=? (string-ref text k) #\\) (loop (+ k 2)))
+                        (else (loop (+ k 1)))))
+                k)))
+    (and k
+         (let loop ((k k))
+           (cond ((>= k n) #f)
+                 ((char=? (string-ref text k) #\}) k)
+                 ((char=? (string-ref text k) #\") #f)
+                 (else (loop (+ k 1))))))))
+
+(define (unescaped text)
+  "RETURN: string, 'text' with a string's escapes resolved; #f, it holds a
+backslash that is no escape, or a double quote."
+  (let ((n (string-length text)))
+    (let loop ((k 0) (out '()))
+      (cond ((>= k n) (list->string (reverse out)))
+            ((char=? (string-ref text k) #\") #f)
+            ((not (char=? (string-ref text k) #\\)) (loop (+ k 1) (cons (string-ref text k) out)))
+            ((>= (+ k 1) n) #f)
+            (else (case (string-ref text (+ k 1))
+                    ((#\n) (loop (+ k 2) (cons #\newline out)))
+                    ((#\t) (loop (+ k 2) (cons #\tab out)))
+                    ((#\" #\\) (loop (+ k 2) (cons (string-ref text (+ k 1)) out)))
+                    (else #f)))))))
+
+(define (name-path shown)
+  "RETURN: list of strings, the keys the name 'shown' states; #f, it names
+no key. A NAME IS A KEY, WRITTEN AS A KEY IS WRITTEN (intend/61, ruled
+2026-12-19): bare -- a blank inside belongs to it, a dot parts a path -- or
+in double quotes, with a string's escapes."
+  (let ((n (string-length shown)))
+    (cond ((and (>= n 2) (char=? (string-ref shown 0) #\") (char=? (string-ref shown (- n 1)) #\"))
+           (let ((key (unescaped (substring shown 1 (- n 1)))))
+             (and key (not (string-null? key)) (list key))))
+          ((or (zero? n) (memv (string-ref shown 0) '(#\space #\tab))) #f)
+          ((and (string=? (bare-key shown 0) shown) (not (all-in? shown operator-set)))
+           (let ((path (string-split shown #\.)))
+             (and (not (member "" path)) path)))
+          (else #f))))
+
 (define (name-at text i place-of fault-box file)
-  "RETURN: (values name next): the key between '{' at 'i' and its '}' and
-the index behind the '}'; name #f where none stands there (fault
-recorded), 'next' the text's end where it never closes."
-  (let ((end (string-index text #\} (+ i 1))))
+  "RETURN: (values shown path next): the name between '{' at 'i' and its '}'
+as written, the keys it names, and the index behind the '}'; shown #f where
+none stands there (fault recorded), 'next' the text's end where it never
+closes."
+  (let ((end (reference-end text i)))
     (if (not end)
         (begin (fault! fault-box 'SYNTAX file (place-of i)
                        "'{' opens no name: '}' missing; a brace is written '{{'")
-               (values #f (string-length text)))
-        (let ((name (substring text (+ i 1) end)))
-          (if (or (string-null? name) (not (string=? (token-at name 0) name)) (all-in? name operator-set))
+               (values #f #f (string-length text)))
+        (let* ((shown (substring text (+ i 1) end))
+               (path  (name-path shown)))
+          (if (not path)
               (begin (fault! fault-box 'SYNTAX file (place-of i)
-                             (string-append "'{" name "}' names no key: between the braces stands a key and nothing else"))
-                     (values #f (+ end 1)))
-              (values name (+ end 1)))))))
+                             (string-append "'{" shown "}' names no key: between the braces stands a key and nothing else"))
+                     (values #f #f (+ end 1)))
+              (values shown path (+ end 1)))))))
+
+(define (path-text path)
+  "RETURN: string, the key a path names, as a fault says it."
+  (string-join path "."))
 
 (define (parse-template cursor start file fault-box scope)
   "RETURN: scalar node, the string '$\"...\"' or '$\"\"\"...\"\"\"' spells,
@@ -517,7 +803,7 @@ faulty (fault recorded). '{{' and '}}' are one brace."
          (before     (length (car fault-box))))
     (skip! cursor 1)
     (let* ((triple? (and (eqv? (peek cursor 1) #\") (eqv? (peek cursor 2) #\")))
-           (text    (if triple? (parse-triple-quoted cursor file fault-box) (parse-quoted cursor file fault-box)))
+           (text    (if triple? (parse-triple-quoted cursor file fault-box) (parse-quoted cursor file fault-box #t)))
            (raw?    (and text (not triple?) (= (length (car fault-box)) before)
                          (= (cursor-i-line cursor) begin-line)
                          (= (- (cursor-i-col cursor) begin-col 3) (string-length text))))
@@ -539,16 +825,16 @@ faulty (fault recorded). '{{' and '}}' are one brace."
                (loop (+ i 1) (cons (string (string-ref text i)) out) faulty?))
               (else
                (call-with-values (lambda () (name-at text i place-of fault-box file))
-                 (lambda (name next)
+                 (lambda (name path next)
                    (if (not name)
                        (loop next out #t)
-                       (let ((node (lookup name scope)))
+                       (let ((node (lookup path scope)))
                          (cond
                           ((not node)
                            (fault! fault-box 'SYNTAX file (place-of i)
-                                   (string-append "'{" name "}': no key '" name "' stands above, in this file"))
+                                   (string-append "'{" name "}': no key '" (path-text path) "' stands above, in this file"))
                            (loop next out #t))
-                          ((and (hocon-scalar? node) (string? (hocon-scalar-value node)))
+                          ((and (scalar-node? node) (string? (hocon-scalar-value node)))
                            (loop next (cons (hocon-scalar-value node) out) faulty?))
                           (else
                            (fault! fault-box 'SYNTAX file (place-of i)
@@ -563,7 +849,21 @@ There is no division."
   (let* ((line-text (cursor-text cursor))
          (begin-col (cursor-i-col cursor))
          (line      (vector-ref (cursor-line-vector cursor) (cursor-i-line cursor)))
-         (end       (string-index line-text #\" (+ begin-col 2))))
+         ;;  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
+         ;;  quote inside '{ }' opens a key.
+         (end       (let scan ((k (+ begin-col 2)))
+                      (cond ((>= k (string-length line-text)) #f)
+                            ((char=? (string-ref line-text k) #\") k)
+                            ((char=? (string-ref line-text k) #\{)
+                             (let ((close (reference-end line-text k)))
+                               (if close (scan (+ close 1)) (cons 'open k))))
+                            (else (scan (+ k 1)))))))
+    (if (pair? end)
+        (begin (fault! fault-box 'SYNTAX file
+                       (cons (source-line-line line) (+ (source-line-column-offset line) (cdr end) 1))
+                       "'{' opens no name: '}' missing; a brace is written '{{'")
+               (set-cursor-i-col! cursor (string-length line-text))
+               #f)
     (if (not end)
         (begin (fault! fault-box 'SYNTAX file start "unterminated expression")
                (set-cursor-i-col! cursor (string-length line-text))
@@ -605,13 +905,13 @@ There is no division."
                     value))
                  ((char=? c #\{)
                   (call-with-values (lambda () (name-at text at place-of fault-box file))
-                    (lambda (name next)
+                    (lambda (name path next)
                       (set! i next)
                       (unless name (fail #f))
-                      (let ((node (lookup name scope)))
+                      (let ((node (lookup path scope)))
                         (cond
-                         ((not node) (fault-at! at (string-append "'{" name "}': no key '" name "' stands above, in this file")))
-                         ((and (hocon-scalar? node) (exact-integer? (hocon-scalar-value node))) (hocon-scalar-value node))
+                         ((not node) (fault-at! at (string-append "'{" name "}': no key '" (path-text path) "' stands above, in this file")))
+                         ((and (scalar-node? node) (exact-integer? (hocon-scalar-value node))) (hocon-scalar-value node))
                          (else (fault-at! at (string-append "'{" name "}' holds " (kind-text node)
                                                             "; an expression computes with integers only"))))))))
                  (else
@@ -648,16 +948,17 @@ There is no division."
             (let ((value (expression)))
               (blank!)
               (when (< i n) (unexpected!))
-              `(scalar ,start ,value))))))))
+              `(scalar ,start ,value)))))))))
 
 ;;  -------------------------------------------------------------- the values
+
 (define (interpret raw)
   "RETURN: (value), a one-element list of what the bare text says: 'null for
-the spellings of nothing, #t/#f, a number; #f, where the text is no bare
+'null', #t/#f, a number; #f, where the text is no bare
 token -- an unquoted string, which this language has not."
-  (cond ((member raw '("null" "nil" "none" "nihil")) (list 'null))
-        ((member raw '("true" "yes"))               (list #t))
-        ((member raw '("false" "no"))               (list #f))
+  (cond ((string=? raw "null")  (list 'null))
+        ((string=? raw "true")  (list #t))
+        ((string=? raw "false") (list #f))
         (else (number-of raw))))
 
 (define (number-of raw)

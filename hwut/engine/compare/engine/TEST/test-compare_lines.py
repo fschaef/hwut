@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Line Comparison"
+#     title:      "Line Comparison"
 #     choices {
-#         info  { features = ["engine.compare.engine.line_edit_info"] }
-#         judge { features = ["engine.compare.engine.line_verdict"] }
+#         info  { features: ["engine.compare.engine.line_edit_info"] }
+#         judge { features: ["engine.compare.engine.line_verdict"] }
 #     }
 # }
 #

@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The configuration of one test application"
+#     title:      "The configuration of one test application"
 #     choices {
-#         aggregation { features = ["engine.operations.configuration_aggregates_verbatim"] }
-#         choices     { features = ["engine.operations.none_choice"] }
-#         frozen      { features = ["engine.operations.configuration_frozen"] }
-#         interpreted { features = ["engine.operations.unservable_configuration_refused"] }
-#         places      { features = ["engine.operations.three_places_derived"] }
-#         refusal     { features = ["engine.operations.unservable_configuration_refused"] }
-#         env_laid    { features = ["engine.operations.configuration_aggregates_verbatim"] }
+#         aggregation { features: ["engine.operations.configuration_aggregates_verbatim"] }
+#         choices     { features: ["engine.operations.none_choice"] }
+#         frozen      { features: ["engine.operations.configuration_frozen"] }
+#         interpreted { features: ["engine.operations.unservable_configuration_refused"] }
+#         places      { features: ["engine.operations.three_places_derived"] }
+#         refusal     { features: ["engine.operations.unservable_configuration_refused"] }
+#         env_laid    { features: ["engine.operations.configuration_aggregates_verbatim"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.affected: the runs that executed a change"
+#     title:      "hwut.affected: the runs that executed a change"
 #     choices {
-#         answer  { features = ["engine.coverage.affected_answer", "engine.coverage.affected_rebase", "engine.coverage.affected_limit_stated", "engine.coverage.affected_exit_status"] }
-#         bare    { features = ["engine.coverage.affected_bare"] }
-#         diff    { features = ["engine.coverage.diff_read", "engine.coverage.diff_strip"] }
-#         empty   { features = ["engine.coverage.affected_exit_status", "engine.coverage.affected_limit_stated"] }
-#         help    { features = ["engine.coverage.affected_help"] }
-#         refused { features = ["engine.coverage.affected_exit_status"] }
+#         answer  { features: ["engine.coverage.affected_answer", "engine.coverage.affected_rebase", "engine.coverage.affected_limit_stated", "engine.coverage.affected_exit_status"] }
+#         bare    { features: ["engine.coverage.affected_bare"] }
+#         diff    { features: ["engine.coverage.diff_read", "engine.coverage.diff_strip"] }
+#         empty   { features: ["engine.coverage.affected_exit_status", "engine.coverage.affected_limit_stated"] }
+#         help    { features: ["engine.coverage.affected_help"] }
+#         refused { features: ["engine.coverage.affected_exit_status"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

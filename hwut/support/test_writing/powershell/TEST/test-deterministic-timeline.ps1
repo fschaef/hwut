@@ -1,18 +1,18 @@
 # @hwut {
-#     title      = "TriggerDispatcher: schedule, priority, and the end of time"
+#     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 #     choices {
-#         abstract    { features = ["test_writing_support.powershell.timeline"] }
-#         cancel      { features = ["test_writing_support.powershell.timeline"] }
-#         edges       { features = ["test_writing_support.powershell.timeline"] }
-#         priority    { features = ["test_writing_support.powershell.timeline"] }
-#         schedule    { features = ["test_writing_support.powershell.timeline"] }
-#         stable      { features = ["test_writing_support.powershell.timeline"] }
-#         stop        { features = ["test_writing_support.powershell.timeline"] }
-#         termination { features = ["test_writing_support.powershell.timeline"] }
-#         yielding    { features = ["test_writing_support.powershell.timeline"] }
+#         abstract    { features: ["test_writing_support.powershell.timeline"] }
+#         cancel      { features: ["test_writing_support.powershell.timeline"] }
+#         edges       { features: ["test_writing_support.powershell.timeline"] }
+#         priority    { features: ["test_writing_support.powershell.timeline"] }
+#         schedule    { features: ["test_writing_support.powershell.timeline"] }
+#         stable      { features: ["test_writing_support.powershell.timeline"] }
+#         stop        { features: ["test_writing_support.powershell.timeline"] }
+#         termination { features: ["test_writing_support.powershell.timeline"] }
+#         yielding    { features: ["test_writing_support.powershell.timeline"] }
 #     }
-#     caps { platform { linux { file_size_mb = 2097152 } } }
-#     interactive = true
+#     caps { platform { linux { file_size_mb: 2097152 } } }
+#     interactive: true
 # }
 #
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

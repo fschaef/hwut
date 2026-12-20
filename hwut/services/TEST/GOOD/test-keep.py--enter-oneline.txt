@@ -14,6 +14,6 @@
 
    == test.sh
    #! /bin/sh
-   # @hwut { title = "T"  choices = ["one"]  tolerance { numeric_ratio = 0.047  eq_pattern = ["id=[0-9abz]{3,4};", "a\\.b"] } }
+   # @hwut { title: "T", choices: ["one"], tolerance { numeric_ratio: 0.047, eq_pattern: ["id=[0-9abz]{3,4};", "a\\.b"] } }
    echo hello
 <hwut-end>

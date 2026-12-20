@@ -3,7 +3,7 @@
 BOOK
 test-a.sh
 == the moved test links
-# @hwut { features = ["same_seed"] choices = ["x"] }
+# @hwut { features: ["same_seed"], choices: ["x"] }
 == hwut.features.report
 same_seed   implemented untested
     [NO VERDICT] formation/TEST/test-a.sh [x]

@@ -1,24 +1,24 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Which bubble runs where: S, Q(B), F(B) decided before the first event"
+#     title:      "Which bubble runs where: S, Q(B), F(B) decided before the first event"
 #     choices {
-#         local     { features = ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_inner_decided_alone"] }
-#         refused   { features = ["engine.orchestrator.run.bubble_refused"] }
-#         first     { features = ["engine.orchestrator.run.bubble_decided"] }
-#         below     { features = ["engine.orchestrator.run.bubble_decided"] }
-#         header    { features = ["engine.orchestrator.run.bubble_decided"] }
-#         excluded  { features = ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_not_run_untouched"] }
-#         toolbox   { features = ["engine.orchestrator.run.bubble_decided"] }
-#         gone      { features = ["engine.orchestrator.run.bubble_decided"] }
-#         untouched { features = ["engine.orchestrator.run.bubble_not_run_untouched"] }
-#         stream    { features = ["engine.orchestrator.run.bubble_handed_run_there"] }
-#         sigterm   { features = ["engine.orchestrator.run.bubble_handed_ended"] }
-#         play      { features = ["engine.orchestrator.run.bubble_play_decided"] }
-#         probe     { features = ["engine.orchestrator.run.bubble_local_probed"] }
-#         label     { features = ["engine.orchestrator.run.bubble_decided"] }
+#         local     { features: ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_inner_decided_alone"] }
+#         refused   { features: ["engine.orchestrator.run.bubble_refused"] }
+#         first     { features: ["engine.orchestrator.run.bubble_decided"] }
+#         below     { features: ["engine.orchestrator.run.bubble_decided"] }
+#         header    { features: ["engine.orchestrator.run.bubble_decided"] }
+#         excluded  { features: ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_not_run_untouched"] }
+#         toolbox   { features: ["engine.orchestrator.run.bubble_decided"] }
+#         gone      { features: ["engine.orchestrator.run.bubble_decided"] }
+#         untouched { features: ["engine.orchestrator.run.bubble_not_run_untouched"] }
+#         stream    { features: ["engine.orchestrator.run.bubble_handed_run_there"] }
+#         sigterm   { features: ["engine.orchestrator.run.bubble_handed_ended"] }
+#         play      { features: ["engine.orchestrator.run.bubble_play_decided"] }
+#         probe     { features: ["engine.orchestrator.run.bubble_local_probed"] }
+#         label     { features: ["engine.orchestrator.run.bubble_decided"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -188,8 +188,8 @@ from hwut.engine.orchestrator.exploration.task_list import \
                                               SelectionError      # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
-LINUX = ('{ name = "linux", kind = "container", image = "hwut-dev", '
-         'recipe = "Containerfile", tools = ["iverilog", "ghdl"] }')
+LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
+         'recipe: "Containerfile", tools: ["iverilog", "ghdl"] }')
 BIN   = os.path.join(config.HWUT_DIRECTORY, "bin")
 
 
@@ -199,7 +199,7 @@ def seconds_cut(line):
     return re.sub(r", [0-9.]+ \[sec\].*$", "", line)
 
 
-LOCAL = '{ name = "local", tools = ["iverilog"] }'
+LOCAL = '{ name: "local", tools: ["iverilog"] }'
 
 
 def tree(definitions=None, none_text=""):
@@ -207,12 +207,12 @@ def tree(definitions=None, none_text=""):
     'definitions' the root's 'platform' list where given, 'none_text'
     what none/'s root conf says."""
     root = tempfile.mkdtemp(prefix="hwut_bubble_")
-    conf_db = {"": "platform = [ %s ]"
+    conf_db = {"": "platform: [ %s ]"
                    % (definitions or "%s, %s" % (LOCAL, LINUX)),
                "none/": none_text,
-               "linux/": 'requires = ["ghdl"]',
+               "linux/": 'requires: ["ghdl"]',
                "linux/inner/": "",
-               "both/": 'requires = ["iverilog"]'}
+               "both/": 'requires: ["iverilog"]'}
     test_db = {"TEST": "test-top.sh", "none/TEST": "test-a.sh",
                "linux/TEST": "test-b.sh", "linux/inner/TEST": "test-c.sh",
                "both/TEST": "test-d.sh"}
@@ -230,7 +230,7 @@ def tree(definitions=None, none_text=""):
         #  test-b.sh CALLS A TOOL ONLY ITS PLATFORM HOLDS (plan/50 PF-C).
         tool = "ghdl\n" if name == "test-b.sh" else ""
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title = "%s" }\necho %s\n%s'
+            fh.write('#! /bin/sh\n# @hwut { title: "%s" }\necho %s\n%s'
                      'echo "<hwut-end>"\n' % (name, name, tool))
         os.chmod(path, 0o755)
         said = "ghdl in TEST\n" if tool else ""
@@ -339,7 +339,7 @@ def test_local():
 
 def test_refused():
     """RETURN: None. Confs refused at the start."""
-    root = tree(none_text="platform = [ %s ]" % LOCAL)
+    root = tree(none_text="platform: [ %s ]" % LOCAL)
     try:
         decided(root, [])
     finally:
@@ -381,11 +381,11 @@ def test_below():
             os.makedirs(os.path.join(root, where, "TEST", "GOOD"))
             path = os.path.join(root, where, "TEST", "test-e.sh")
             with open(path, "w") as fh:
-                fh.write('#! /bin/sh\n# @hwut { title = "E" }\n'
+                fh.write('#! /bin/sh\n# @hwut { title: "E" }\n'
                          'echo e\necho "<hwut-end>"\n')
             os.chmod(path, 0o755)
         with open(os.path.join(root, "none/deep/hwut.conf"), "w") as fh:
-            fh.write('hwut { requires = ["ghdl"] }\n')
+            fh.write('hwut { requires: ["ghdl"] }\n')
         decided(root, ["--exclude-platform", "linux"])
     finally:
         shutil.rmtree(root)
@@ -400,10 +400,10 @@ def test_header():
     try:
         where = os.path.join(root, "none", "TEST")
         for name, header, good in (
-                ("test-g.sh", 'title = "G"  requires = ["ghdl"]',
+                ("test-g.sh", 'title: "G", requires: ["ghdl"]',
                  "g\nghdl in TEST"),
-                ("test-h.sh", 'title = "H"  requires = ["iverilog"]  '
-                              'choices = ["one", "two"]',
+                ("test-h.sh", 'title: "H", requires: ["iverilog"], '
+                              'choices: ["one", "two"]',
                  None)):
             path = os.path.join(where, name)
             #  test-g.sh CALLS its tool: on 'linux', from the toolbox.
@@ -827,11 +827,11 @@ def test_probe():
         os.makedirs(os.path.join(root, "none", "deep", "TEST", "GOOD"))
         path = os.path.join(root, "none", "deep", "TEST", "test-e.sh")
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title = "E" }\n'
+            fh.write('#! /bin/sh\n# @hwut { title: "E" }\n'
                      'echo e\necho "<hwut-end>"\n')
         os.chmod(path, 0o755)
         with open(os.path.join(root, "none", "deep", "hwut.conf"), "w") as fh:
-            fh.write('hwut { requires = ["iverilog"] }\n')
+            fh.write('hwut { requires: ["iverilog"] }\n')
         print("--- the probe's program not on PATH")
         decided(root, ["--exclude-platform", "linux"])
         with open(os.path.join(bin_dir, "hwut-bubble-probe"), "w") as fh:

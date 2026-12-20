@@ -1,18 +1,18 @@
 %% @hwut {
-%%     title      = "A terminal's screen read by a test: libvterm through an Erlang port."
-%%     requires   = ["libvterm"]
+%%     title:      "A terminal's screen read by a test: libvterm through an Erlang port."
+%%     requires:   ["libvterm"]
 %%     choices {
-%%         attributes { features = ["test_writing_support.erlang.vterm"] }
-%%         colours    { features = ["test_writing_support.erlang.vterm"] }
-%%         events     { features = ["test_writing_support.erlang.vterm"] }
-%%         keys       { features = ["test_writing_support.erlang.vterm"] }
-%%         missing    { features = ["test_writing_support.erlang.vterm"] }
-%%         regions    { features = ["test_writing_support.erlang.vterm"] }
-%%         screen     { features = ["test_writing_support.erlang.vterm"] }
-%%         text       { features = ["test_writing_support.erlang.vterm"] }
-%%         unnoticed  { features = ["test_writing_support.erlang.vterm"] }
+%%         attributes { features: ["test_writing_support.erlang.vterm"] }
+%%         colours    { features: ["test_writing_support.erlang.vterm"] }
+%%         events     { features: ["test_writing_support.erlang.vterm"] }
+%%         keys       { features: ["test_writing_support.erlang.vterm"] }
+%%         missing    { features: ["test_writing_support.erlang.vterm"] }
+%%         regions    { features: ["test_writing_support.erlang.vterm"] }
+%%         screen     { features: ["test_writing_support.erlang.vterm"] }
+%%         text       { features: ["test_writing_support.erlang.vterm"] }
+%%         unnoticed  { features: ["test_writing_support.erlang.vterm"] }
 %%     }
-%%     interactive = true
+%%     interactive: true
 %% }
 %%
 %% SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

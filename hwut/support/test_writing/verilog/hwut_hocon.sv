@@ -10,7 +10,7 @@
 //     SourceLine line_list[$] = {};
 //     Fault      fault_list[$] = {};
 //     ObjectNode document;
-//     line_list.push_back(SourceLine::make("a = 1", 1, 0));
+//     line_list.push_back(SourceLine::make("a: 1", 1, 0));
 //     document = parse(line_list, "f.hocon", fault_list);
 //     ... ScalarNode'(document.get("a")).i ...
 //

@@ -1,4 +1,4 @@
-# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2324
+# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2328
 reqif_id ; (feature)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2317,3 +2317,7 @@ HWUT-2320 ; engine.orchestrator.plan.probe_library
 HWUT-2321 ; adm.requirement_per_system
 HWUT-2322 ; services.utf8_streams
 HWUT-2323 ; engine.bookkeeper.checksum
+HWUT-2324 ; test_writing_support.python.hocon_private_keys
+HWUT-2325 ; test_writing_support.python.hocon_paths_and_members
+HWUT-2326 ; test_writing_support.python.hocon_names_in_quotes
+HWUT-2327 ; test_writing_support.python.hocon_binding_and_separating

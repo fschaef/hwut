@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "Defects found re-measuring the book's chapters 1-5 (D-27 to D-31)"
-#     features = ["services.book.defects_ch1_5"]
-#     choices  = ["play-no-colour", "apply-names", "region-analogy",
+#     title:    "Defects found re-measuring the book's chapters 1-5 (D-27 to D-31)"
+#     features: ["services.book.defects_ch1_5"]
+#     choices:  ["play-no-colour", "apply-names", "region-analogy",
 #                 "output-constraint", "diff-head", "conflict-named",
 #                 "details-judgement"]
 # }
@@ -53,7 +53,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
@@ -68,7 +68,7 @@ page() {                # <file> <header> <body lines...>
 
 case "$1" in
     play-no-colour)
-        page test-n.sh 'title = "n"' 'echo "ball: 1.0 kg, friction 0.5"'
+        page test-n.sh 'title: "n"' 'echo "ball: 1.0 kg, friction 0.5"'
         python3 - "$BIN/hwut.play" <<'PYEOF'
 import os, pty, re, sys
 pid, fd = pty.fork()
@@ -89,13 +89,13 @@ for line in text.split("\n"):
 PYEOF
         ;;
     apply-names)
-        page test-a.sh 'title = "a"' 'echo "value ${V:-1}"'
+        page test-a.sh 'title: "a"' 'echo "value ${V:-1}"'
         "$BIN/hwut.play" --all --plain > /dev/null 2>&1; "$BIN/hwut.accept" --whole > /dev/null 2>&1
         V=2 "$BIN/hwut.run" > /dev/null 2>&1
         "$BIN/hwut.accept.propose" -o acc.txt test-a.sh > /dev/null 2>&1
         "$BIN/hwut.accept.apply" acc.txt 2>&1 | shown ;;
     region-analogy)
-        page test-t.sh 'title = "t"' "echo '##! potpourri'" \
+        page test-t.sh 'title: "t"' "echo '##! potpourri'" \
              'echo "ball ((0x${A:-1a}))"' 'echo "cube ((0x${B:-2b}))"' \
              "echo '####'" 'echo "ball meets ((0x${C:-1a}))"' \
              'echo "tail ${D:-x}"'
@@ -107,12 +107,12 @@ PYEOF
         A=9a B=8b C=7c D=y "$BIN/hwut.diff" test-t.sh 2>&1 \
             | grep -A1 "ball\|cube" ;;
     output-constraint)
-        page test-c.sh 'title = "c"  tolerance { constraints = ["ms < 50"] }' \
+        page test-c.sh 'title: "c", tolerance { constraints: ["ms < 50"] }' \
              'echo "took ((ms: ${MS:-10}))"'
         "$BIN/hwut.play" --all --plain > /dev/null 2>&1; "$BIN/hwut.accept" --whole > /dev/null 2>&1
         MS=100 "$BIN/hwut.run" --no-colour 2>&1 | sed -n '/^HINTS/,/^HINT:/p' | shown ;;
     diff-head)
-        page test-d.sh 'title = "d"' \
+        page test-d.sh 'title: "d"' \
              'for i in $(seq 1 400); do echo "row $i ${X:-a}"; done'
         "$BIN/hwut.play" --all --plain > /dev/null 2>&1; "$BIN/hwut.accept" --whole > /dev/null 2>&1
         X=b "$BIN/hwut.run" > /dev/null 2>&1
@@ -120,7 +120,7 @@ PYEOF
         echo "stderr lines beyond the NOTE: $(grep -vc '^NOTE' err.txt)"
         grep -c "Traceback" err.txt | sed 's/^/tracebacks: /' ;;
     conflict-named)
-        page test-k.sh 'title = "k"' "echo '##! potpourri'" \
+        page test-k.sh 'title: "k"' "echo '##! potpourri'" \
              'echo "ball ((0x${A:-1a}))"' 'echo "cube ((0x${B:-2b}))"' \
              "echo '####'" 'echo "ball meets ((0x${C:-1a}))"' \
              'echo "cube meets ((0x${D:-2b}))"'
@@ -129,7 +129,7 @@ PYEOF
         A=9a B=8b C=7c D=7c "$BIN/hwut.diff" test-k.sh 2>&1 \
             | sed -n '/LINE_SEQUENCE/,/CLOSING/p' ;;
     details-judgement)
-        page test-j.sh 'title = "j"' 'echo "thing ((0x${H:-1a}))"' \
+        page test-j.sh 'title: "j"' 'echo "thing ((0x${H:-1a}))"' \
              'echo "tail ${T:-x}"'
         "$BIN/hwut.play" --all --plain > /dev/null 2>&1; "$BIN/hwut.accept" --whole > /dev/null 2>&1
         for env in "H=9z T=x" "H=9z T=y"; do

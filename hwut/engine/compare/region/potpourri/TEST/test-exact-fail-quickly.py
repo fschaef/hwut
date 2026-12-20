@@ -1,9 +1,9 @@
 #! /usr/bin/env python
 #
 # @hwut {
-#     title      = "FriendsPairing: fail quickly"
-#     features   = ["engine.compare.potpourri.fail_quickly"]
-#     choices    = ["analogy", "basic", "border", "wild"]
+#     title:      "FriendsPairing: fail quickly"
+#     features:   ["engine.compare.potpourri.fail_quickly"]
+#     choices:    ["analogy", "basic", "border", "wild"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

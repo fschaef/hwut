@@ -4,7 +4,7 @@ ______________________________________________________________________________
 PURPOSE: THE LINKS OF THE TEST RUNS TO THE FEATURES -- per TEST directory,
          knowing no feature tree above it (spec/46 section 4):
 
-    a test's '@hwut { }' block       'features = [...]': the
+    a test's '@hwut { }' block       'features: [...]': the
                                      implementation ids the test run
                                      proves, '$<name>' resolved through
                                      the 'hwut.conf' names above

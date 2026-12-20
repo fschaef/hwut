@@ -1,7 +1,7 @@
 #! /bin/bash
 # @hwut {
-#     title   = "A TEST directory without a test says why; RESULTS always stands"
-#     choices = ["conf-broken", "conf-broken-empty", "wallflowers", "empty",
+#     title:   "A TEST directory without a test says why; RESULTS always stands"
+#     choices: ["conf-broken", "conf-broken-empty", "wallflowers", "empty",
 #                "apps-survive", "mixed"]
 # }
 # ---------------------------------------------------------------------------
@@ -35,7 +35,7 @@ unset NO_COLOR CI COLUMNS
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT"
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
 
 shown() {               # stdin -> stdout: no machine-chosen word
@@ -46,7 +46,7 @@ headerless() {          # <dir>: a test file nobody configures
     printf '#! /bin/bash\necho x\n' > "$1/test-x.sh"; chmod +x "$1/test-x.sh"
 }
 broken_conf() {         # <dir>: a conf that does not read
-    printf 'hwut {\n    caps { timeout_sek = 1 }\n}\n' > "$1/hwut.conf"
+    printf 'hwut {\n    caps { timeout_sek: 1 }\n}\n' > "$1/hwut.conf"
 }
 in_test() {             # <dir>: run there, the tail and the status
     (cd "$1" && $RUN 2>&1 | shown | sed -n '/^=====/,$p'
@@ -62,7 +62,7 @@ case "$1" in
     empty)              in_test "$T" ;;
     apps-survive)
         headerless "$T"
-        printf 'hwut {\n    apps { "test-x.sh" { choices = ["a"] } }\n    caps { timeout_sek = 1 }\n}\n' \
+        printf 'hwut {\n    apps { "test-x.sh" { choices: ["a"] } }\n    caps { timeout_sek: 1 }\n}\n' \
                > "$T/hwut.conf"
         in_test "$T" ;;
     mixed)

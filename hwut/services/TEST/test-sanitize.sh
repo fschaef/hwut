@@ -2,24 +2,24 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.sanitize: propose, edit, apply -- what a tree accumulates"
-#     features   = ["services.sanitize.command"]
+#     title:      "hwut.sanitize: propose, edit, apply -- what a tree accumulates"
+#     features:   ["services.sanitize.command"]
 #     choices {
-#         propose     { features = ["services.sanitize.propose_acts_on_nothing"] }
-#         session     { features = ["services.sanitize.session"] }
-#         lock        { features = ["services.sanitize.lock"] }
-#         nameless    { features = ["services.sanitize.lock"] }
-#         out         { features = ["services.sanitize.out"] }
-#         orphans     { features = ["services.sanitize.orphans", "services.sanitize.rerun_trigger"] }
-#         unreachable { features = ["services.sanitize.orphans"] }
-#         nominals    { features = ["services.sanitize.orphans"] }
-#         apply       { features = ["services.sanitize.apply", "services.sanitize.rerun_trigger"] }
-#         target      { features = ["services.sanitize.target"] }
-#         refused     { features = ["services.face.refusal_by_name"] }
-#         transient   { features = ["services.sanitize.transient", "services.sanitize.notes_on_stderr"] }
-#         command     { features = ["services.sanitize.command", "services.sanitize.rerun_trigger"] }
-#         veto        { features = ["services.sanitize.apply"] }
-#         rejudge     { features = ["services.sanitize.judges_again"] }
+#         propose     { features: ["services.sanitize.propose_acts_on_nothing"] }
+#         session     { features: ["services.sanitize.session"] }
+#         lock        { features: ["services.sanitize.lock"] }
+#         nameless    { features: ["services.sanitize.lock"] }
+#         out         { features: ["services.sanitize.out"] }
+#         orphans     { features: ["services.sanitize.orphans", "services.sanitize.rerun_trigger"] }
+#         unreachable { features: ["services.sanitize.orphans"] }
+#         nominals    { features: ["services.sanitize.orphans"] }
+#         apply       { features: ["services.sanitize.apply", "services.sanitize.rerun_trigger"] }
+#         target      { features: ["services.sanitize.target"] }
+#         refused     { features: ["services.face.refusal_by_name"] }
+#         transient   { features: ["services.sanitize.transient", "services.sanitize.notes_on_stderr"] }
+#         command     { features: ["services.sanitize.command", "services.sanitize.rerun_trigger"] }
+#         veto        { features: ["services.sanitize.apply"] }
+#         rejudge     { features: ["services.sanitize.judges_again"] }
 #     }
 # }
 #
@@ -108,9 +108,9 @@ json.dump({'pid': os.getppid(),
 
 tree() {                  #  one directory, one application, one choice
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
-    printf '#! /bin/bash\n# @hwut { title = "A" }\necho "line"\necho "<hwut-end>"\n' \
+    printf '#! /bin/bash\n# @hwut { title: "A" }\necho "line"\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-app.sh
     chmod +x tree/suite/TEST/test-app.sh
     printf 'line\n<hwut-end>\n' > tree/suite/TEST/GOOD/test-app.sh.txt
@@ -225,9 +225,9 @@ orphans)
 
 nominals)
     tree
-    printf '#! /bin/bash\n# @hwut {\n#     same    = true\n#     choices = ["a", "b"]\n# }\necho "x"\n' \
+    printf '#! /bin/bash\n# @hwut {\n#     same:    true\n#     choices: ["a", "b"]\n# }\necho "x"\n' \
         > tree/suite/TEST/test-same.sh
-    printf '#! /bin/bash\n# @hwut {\n#     choices { report { output = ["<stdout>", "stock.csv"] } }\n# }\necho "x"\n' \
+    printf '#! /bin/bash\n# @hwut {\n#     choices { report { output: ["<stdout>", "stock.csv"] } }\n# }\necho "x"\n' \
         > tree/suite/TEST/test-out.sh
     chmod +x tree/suite/TEST/test-same.sh tree/suite/TEST/test-out.sh
     printf 'x\n' > tree/suite/TEST/GOOD/test-same.sh.txt
@@ -244,7 +244,7 @@ unreachable)
     printf '#! /bin/bash\necho "hi"\n' > tree/suite/TEST/test-hidden.sh
     chmod +x tree/suite/TEST/test-hidden.sh
     printf 'hi\n' > tree/suite/TEST/GOOD/test-hidden.sh.txt
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    ignore = ["test-hidden.sh"]\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n    ignore: ["test-hidden.sh"]\n}\n' \
         > tree/suite/TEST/hwut.conf
     commands --directory=tree --orphans
     face "$SANITIZE.forget" tree/suite/TEST/test-hidden.sh
@@ -266,7 +266,7 @@ target)
     echo "--- a target NO directory binds:"
     commands --directory=tree --target clean
     echo "--- a target one directory binds:"
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    target { clean = "./clean.sh" }\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n    target { clean: "./clean.sh" }\n}\n' \
         > tree/suite/TEST/hwut.conf
     printf '#! /bin/bash\necho "the project cleaned itself"\n' \
         > tree/suite/TEST/clean.sh

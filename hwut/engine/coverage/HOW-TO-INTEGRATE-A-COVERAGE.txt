@@ -105,7 +105,7 @@ DEFAULTS -- 'not on the command line', 'no second call', 'cannot
 check'. A tool that runs the application states its call as a scheme
 (RATIONALE D-39):
 
-        call_scheme = "foo run --omit={omit} -- {test} {choice}"
+        call_scheme: "foo run --omit={omit} -- {test} {choice}"
  State one only
 where the tool genuinely does that thing; where it does not, say WHY
 in the class docstring rather than writing the default out. 'instru-

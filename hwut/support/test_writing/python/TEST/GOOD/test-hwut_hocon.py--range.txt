@@ -2,43 +2,43 @@
 --- decimal: the ends of 64-bit signed, and one beyond each ---
 { at 1:1
   key 'a' at 1:1 ->
-    9223372036854775807 (int) at 1:5
+    9223372036854775807 (int) at 1:4
   key 'b' at 2:1 ->
-    -9223372036854775808 (int) at 2:5
+    -9223372036854775808 (int) at 2:4
   key 'c' at 3:1 ->
-    -9223372036854775808 (int) at 3:5
+    -9223372036854775808 (int) at 3:4
 }
-FAULT f.hocon:4:5: SYNTAX: '9223372036854775808' lies beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
-FAULT f.hocon:5:5: SYNTAX: '-9223372036854775809' lies beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+FAULT f.hocon:4:4: SYNTAX: '9223372036854775808' lies beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+FAULT f.hocon:5:4: SYNTAX: '-9223372036854775809' lies beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
 
 --- hexadecimal, binary, octal: a 64-bit pattern, two's complement ---
 { at 1:1
   key 'a' at 1:1 ->
-    -1 (int) at 1:5
+    -1 (int) at 1:4
   key 'b' at 2:1 ->
-    -9223372036854775808 (int) at 2:5
+    -9223372036854775808 (int) at 2:4
   key 'c' at 3:1 ->
-    9223372036854775807 (int) at 3:5
+    9223372036854775807 (int) at 3:4
   key 'd' at 4:1 ->
-    1 (int) at 4:5
+    1 (int) at 4:4
   key 'e' at 5:1 ->
-    -1 (int) at 5:5
+    -1 (int) at 5:4
   key 'f' at 6:1 ->
-    -1 (int) at 6:5
+    -1 (int) at 6:4
 }
-FAULT f.hocon:7:5: SYNTAX: '0x1_0000_0000_0000_0000' has more than 64 bits
-FAULT f.hocon:8:5: SYNTAX: '0o2000000000000000000000' has more than 64 bits
-FAULT f.hocon:9:5: SYNTAX: '-0x8000_0000_0000_0000' lies beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+FAULT f.hocon:7:4: SYNTAX: '0x1_0000_0000_0000_0000' has more than 64 bits
+FAULT f.hocon:8:4: SYNTAX: '0o2000000000000000000000' has more than 64 bits
+FAULT f.hocon:9:4: SYNTAX: '-0x8000_0000_0000_0000' lies beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
 
 --- float: beyond a double is a fault, never inf ---
 { at 1:1
   key 'a' at 1:1 ->
-    1.7976931348623157e+308 (float) at 1:5
+    1.7976931348623157e+308 (float) at 1:4
   key 'd' at 4:1 ->
-    0.0 (float) at 4:5
+    0.0 (float) at 4:4
 }
-FAULT f.hocon:2:5: SYNTAX: '1e999' lies beyond the range of a float
-FAULT f.hocon:3:5: SYNTAX: '-1e999' lies beyond the range of a float
+FAULT f.hocon:2:4: SYNTAX: '1e999' lies beyond the range of a float
+FAULT f.hocon:3:4: SYNTAX: '-1e999' lies beyond the range of a float
 
 --- the unsigned reading ---
     a  -1 -> 18446744073709551615

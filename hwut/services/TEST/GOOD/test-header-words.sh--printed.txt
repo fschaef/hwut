@@ -1,11 +1,11 @@
 == hwut.config.show test-p.sh
-test-p.sh:4:14: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec = ... } } }' ('hwut.renovate' rewrites it)
+test-p.sh:4:14: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec: ... } } }' ('hwut.renovate' rewrites it)
 == hwut.config.show test-p.sh --no-default
-test-p.sh:4:14: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec = ... } } }' ('hwut.renovate' rewrites it)
+test-p.sh:4:14: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec: ... } } }' ('hwut.renovate' rewrites it)
 == hwut.config.show test-p.sh --no-default --provenance
-test-p.sh:4:14: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec = ... } } }' ('hwut.renovate' rewrites it)
+test-p.sh:4:14: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec: ... } } }' ('hwut.renovate' rewrites it)
 == hwut.config.show test-p.sh --no-default --gnu
-test-p.sh:4:14: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec = ... } } }' ('hwut.renovate' rewrites it)
+test-p.sh:4:14: VOCABULARY: 'timeout_sec' for every platform stands in 'HWUT_ROOT/setup.conf' alone => say it for a platform: 'caps { platform { local { timeout_sec: ... } } }' ('hwut.renovate' rewrites it)
 == what was printed, written as a header, reads back
 DIFFERS
 <hwut-end>

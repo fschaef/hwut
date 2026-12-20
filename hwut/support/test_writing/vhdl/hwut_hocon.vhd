@@ -9,7 +9,7 @@
 --
 --     variable document : HoconNodeAccess;
 --     variable faults   : HoconFaultVectorAccess;
---     parse("a = 1" & LF & "b = ""x""" & LF, "f.hocon", document, faults);
+--     parse("a: 1" & LF & "b: ""x""" & LF, "f.hocon", document, faults);
 --     document.entry(0).key.all                  -- "a"
 --     document.entry(0).node.value.all           -- "1"
 --     for i in faults'range loop print(faults(i).text.all); end loop;
@@ -20,9 +20,9 @@
 -- -- Python's list of SourceLine, the offsets applied uniformly.
 --
 -- THE SUBSET, word for word Python's: nested objects, lists, numbers in every
--- radix (with '_' as a visual helper, and roman '0rIV'), booleans
--- (true/false/yes/no), the spellings of nothing (null/nil/none/nihil), '#'
--- and '//' comments, '=' or ':' before a value, a brace directly after a key.
+-- radix (with '_' as a visual helper, and roman '0rIV'), true and false,
+-- null, '#' and '//' comments, ':' before a value (or a brace directly after
+-- a key; '=' is refused), a dot in a bare key a path.
 -- A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
 -- triple quotes. 'include', '${...}' and '+=' are refused by name. The parser
 -- accumulates faults and recovers at the next line; it never fails.

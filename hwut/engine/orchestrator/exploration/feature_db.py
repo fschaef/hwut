@@ -10,7 +10,7 @@ PURPOSE: THE FEATURE IDS A PROJECT'S LINKS ARE CHECKED AGAINST --
     feature_db_of(directory)   -> CFeatureDb   read, or None (no file)
 
 WHERE (1.1): the NEAREST 'HWUT_ROOT/setup.conf' bounds the project
-(intend/45 R-2); its 'features { source = "<file>" }' names the file,
+(intend/45 R-2); its 'features { source: "<file>" }' names the file,
 relative to 'HWUT_ROOT/', "feature_db.csv" where it names none. A root
 above the nearest one is beyond the radar.
 

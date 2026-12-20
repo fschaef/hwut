@@ -54,7 +54,7 @@ garage.pro        CASES GENERATED, NOT WRITTEN: 'space_point',
 garage-space.hocon 'hwut_hocon', 'dr_stream_new' (the deterministic
                   stream), 'deterministic_timeline' (races drawn as
                   strings); 'hwut_runner_run' as front end,
-                  'interactive = true'
+                  'interactive: true'
 
 shop.pro          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -72,11 +72,11 @@ viewer.pro        on a pseudo-terminal and presses its keys; the screen is
                   compared as seen -- 'regions', 'comment', 'whitespace'
                   off. Needs libvterm ('apt install libvterm0').
 
-build.pro         A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.pro         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 support_path.pro  WHERE THE SUPPORT STANDS, named once (below)

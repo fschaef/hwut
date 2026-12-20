@@ -8,10 +8,10 @@ $ apply heal.txt   [exit 0]
     ==============================================================================
     Done 3/3
     TOUCHED (the re-run trigger): 2 test application(s)
-    a/TEST/hwut.conf: script_caps { platform { local { timeout_sec = 20 } } }
-    a/TEST/hwut.conf: app_defaults { caps { platform { far { timeout_sec = 30 } } } }
-    a/TEST/test-one.sh: #   caps { platform { far { timeout_sec = 5 } } }
-    a/TEST/test-two.sh: #   caps { platform { far { memory_mb = 512 } } }
+    a/TEST/hwut.conf: script_caps { platform { local { timeout_sec: 20 } } }
+    a/TEST/hwut.conf: app_defaults { caps { platform { far { timeout_sec: 30 } } } }
+    a/TEST/test-one.sh: #   caps { platform { far { timeout_sec: 5 } } }
+    a/TEST/test-two.sh: #   caps { platform { far { memory_mb: 512 } } }
 $ propose --caps   [exit 3]
     # hwut.sanitize.propose -- in '.': caps
     #

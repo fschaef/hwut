@@ -2,11 +2,11 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title   = "Demo: an order law, stated as scopes (a pype)"
-#     features = ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
+#     title:   "Demo: an order law, stated as scopes (a pype)"
+#     features: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     choices { clean  { }
-#               broken { features = ["$p.pype.law_breach_verdict"] }
-#               slow   { features = ["$p.pype.tick", "$p.pype.time_guard"] } }
+#               broken { features: ["$p.pype.law_breach_verdict"] }
+#               slow   { features: ["$p.pype.tick", "$p.pype.time_guard"] } }
 # }
 #
 # 'protocol.sh' of the Python demonstration; its producer is Go

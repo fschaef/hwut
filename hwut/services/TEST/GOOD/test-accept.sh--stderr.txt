@@ -3,7 +3,7 @@ STATUS: 1
 STDOUT {
     stderr is for ERROR REPORTING and is never subject to
     testing. Either declare it in the test's own block,
-    'tolerance { stderr_ignored = true }', or -- where the
+    'tolerance { stderr_ignored: true }', or -- where the
     reporting is itself under test -- flush it to a FILE and
     name that file in 'output'.
     RECORDING: test-two.sh a .stdout -- by hwut.play, <when>

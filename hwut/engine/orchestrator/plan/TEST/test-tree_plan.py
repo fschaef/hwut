@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Tree plan: one plan per directory, walk order"
+#     title:      "Tree plan: one plan per directory, walk order"
 #     choices {
-#         refused { features = ["engine.orchestrator.plan.base_needs_bookkeeper"] }
-#         tree    { features = ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.empty_selection_reported"] }
+#         refused { features: ["engine.orchestrator.plan.base_needs_bookkeeper"] }
+#         tree    { features: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.empty_selection_reported"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -60,12 +60,12 @@ def tree_of():
     #  is refused, so a fixture states its own.
     tree_boundary(root)
     file_db = {
-        "alpha/TEST/hwut.conf":  'hwut { dependency { "test-b.py" = '
+        "alpha/TEST/hwut.conf":  'hwut { dependency { "test-b.py": '
                                  '["test-a.py"] } }\n',
-        "alpha/TEST/test-a.py":  '# @hwut { title = "A"  build = '
+        "alpha/TEST/test-a.py":  '# @hwut { title: "A",  build: '
                                  '"make" }\n',
-        "alpha/TEST/test-b.py":  '# @hwut { title = "B" }\n',
-        "beta/TEST/test-z.py":   '# @hwut { title = "Z" }\n',
+        "alpha/TEST/test-b.py":  '# @hwut { title: "B" }\n',
+        "beta/TEST/test-z.py":   '# @hwut { title: "Z" }\n',
         #  ACCEPTED (E-41): a nominal per test, or the gate refuses it.
         "alpha/TEST/GOOD/test-a.py.txt": "",
         "alpha/TEST/GOOD/test-b.py.txt": "",

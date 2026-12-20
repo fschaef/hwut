@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Strings"
-#     features   = ["engine.compare.edit_operations.string_edit_distance"]
-#     choices    = ["basic", "long"]
+#     title:      "Strings"
+#     features:   ["engine.compare.edit_operations.string_edit_distance"]
+#     choices:    ["basic", "long"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

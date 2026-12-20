@@ -2,12 +2,12 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title   = "hwut.about: the version, and where this installation stands."
-#     features = ["services.about.page"]
+#     title:   "hwut.about: the version, and where this installation stands."
+#     features: ["services.about.page"]
 #     choices {
 #         page    { }
-#         refused { features = ["services.face.refusal_by_name"] }
-#         version { features = ["services.about.version"] }
+#         refused { features: ["services.face.refusal_by_name"] }
+#         version { features: ["services.about.version"] }
 #     }
 # }
 #

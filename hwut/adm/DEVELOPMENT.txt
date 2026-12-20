@@ -152,7 +152,7 @@ never be empty is a set people learn to ignore.
 
 THE RUFF VERSION IS PRINTED, AND IT IS A HAPPY PATTERN
 
-    eq-pattern = ["ruff [0-9]+\\.[0-9]+\\.[0-9]+"]
+    eq-pattern: ["ruff [0-9]+\\.[0-9]+\\.[0-9]+"]
 
 so two runs under different ruffs are EQUIVALENT on that line. THIS IS
 WHAT HAPPY PATTERNS ARE FOR: the version is not the fact this suite is
@@ -288,7 +288,7 @@ TWO WAYS TO NARROW, and the fixture chooses which:
     '\') are equally the platform's, not the code's, and a pattern
     that stops at the first one found is still too narrow:
 
-        tolerance { eq_pattern = ["stderr   : pype: .*no-such\\.pype.*"] }
+        tolerance { eq_pattern: ["stderr   : pype: .*no-such\\.pype.*"] }
 
     requires only that pype spoke on stderr and named the offending
     file -- the two things pype actually decided.

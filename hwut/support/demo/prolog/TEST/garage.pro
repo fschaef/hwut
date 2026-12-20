@@ -1,15 +1,15 @@
 % @hwut {
-%     title    = "Demo: a garage's space counter -- a space, a stream and races, generated"
-%     interactive = true
+%     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
+%     interactive: true
 %     choices {
-%         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-%                       tolerance { constraints = ["mismatches == 0"] } }
-%         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
-%                       tolerance { constraints = ["mismatches == 0"] } }
-%         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-%                       tolerance { constraints = ["overbooked > 0"] } }
-%         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-%                       tolerance { constraints = ["overbooked == 0"] } }
+%         space       { features: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+%                       tolerance { constraints: ["mismatches == 0"] } }
+%         random      { features: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+%                       tolerance { constraints: ["mismatches == 0"] } }
+%         race-naive  { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+%                       tolerance { constraints: ["overbooked > 0"] } }
+%         race-atomic { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+%                       tolerance { constraints: ["overbooked == 0"] } }
 %     }
 % }
 %
@@ -55,7 +55,7 @@ race-atomic  the same six interleavings, the gate checking and admitting
 
 THE FRONT END is hwut's runner, 'hwut_runner_run': the choice map below is
 the whole command line. The header says
-'interactive = true': hwut starts the application ONCE and asks for the
+'interactive: true': hwut starts the application ONCE and asks for the
 choices one after another in that one process -- an accelerator only: a
 choice's output equals what it prints when run alone (the runner forks a
 child per choice).

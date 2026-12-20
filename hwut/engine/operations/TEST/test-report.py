@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Products, the derived result, and the progress seam"
+#     title:      "Products, the derived result, and the progress seam"
 #     choices {
-#         console          { features = ["engine.operations.console_observer"] }
-#         empty_comparison { features = ["engine.operations.empty_comparison_not_a_pass"] }
-#         failed_build     { features = ["engine.operations.failed_build_is_failed_test"] }
-#         observer         { features = ["engine.operations.observer_never_reaches_verdict"] }
-#         precedence       { features = ["engine.operations.first_reason_by_precedence"] }
-#         products         { features = ["engine.operations.products_kept_apart"] }
+#         console          { features: ["engine.operations.console_observer"] }
+#         empty_comparison { features: ["engine.operations.empty_comparison_not_a_pass"] }
+#         failed_build     { features: ["engine.operations.failed_build_is_failed_test"] }
+#         observer         { features: ["engine.operations.observer_never_reaches_verdict"] }
+#         precedence       { features: ["engine.operations.first_reason_by_precedence"] }
+#         products         { features: ["engine.operations.products_kept_apart"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

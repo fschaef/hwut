@@ -95,7 +95,7 @@ def exit_detail_of(choice, exit_code):
     expected = 0 if choice is None else choice.exit_status
     if expected == "any" or exit_code == expected: return None
     return "exit %s where %s is meant; a status the test means is " \
-           "stated: 'exit = %s', or 'exit = \"any\"'" \
+           "stated: 'exit: %s', or 'exit: \"any\"'" \
            % (exit_code, expected, exit_code)
 
 

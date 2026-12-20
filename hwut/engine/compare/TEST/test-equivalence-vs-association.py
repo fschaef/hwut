@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Orthogonal Space Consistency Check"
+#     title:      "Orthogonal Space Consistency Check"
 #     choices {
-#         analogy   { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.analogy_consistent"] }
-#         leakage   { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.analogy_region_private"] }
-#         numeric   { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.numbers_within_ratio"] }
-#         potpourri { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order"] }
-#         sudoku    { features = ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order"] }
+#         analogy   { features: ["engine.compare.verdict_and_diff_agree", "engine.compare.analogy_consistent"] }
+#         leakage   { features: ["engine.compare.verdict_and_diff_agree", "engine.compare.analogy_region_private"] }
+#         numeric   { features: ["engine.compare.verdict_and_diff_agree", "engine.compare.numbers_within_ratio"] }
+#         potpourri { features: ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order"] }
+#         sudoku    { features: ["engine.compare.verdict_and_diff_agree", "engine.compare.potpourri_any_order"] }
 #     }
-#     interactive = true
-#     tolerance { regions = false  eq_pattern = ["Consistency:         OK"] }
+#     interactive: true
+#     tolerance { regions: false, eq_pattern: ["Consistency:         OK"] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

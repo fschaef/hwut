@@ -9,5 +9,5 @@
    GOOD   | a b
    ->
      [whitespace]
-       # whitespace = true    # OUTPUT 1: blanks only
+       # whitespace: true    # OUTPUT 1: blanks only
 <hwut-end>

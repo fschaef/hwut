@@ -2,6 +2,13 @@
 hwut_hocon -- THE SPECIFICATION LANGUAGE
 ==============================================================================
 
+THE LANGUAGE IS STATED IN 'hwut/hwucon/': 'grammar.txt' for what a text
+looks like, 'README.txt' for what it means, rule by rule (H-n), each rule
+with the test that shows it. Where this file and those two differ, THEY
+HOLD (ruled 2026-12-19). This file stays as the page of the Python parser
+and of hwut's own use of the language; its section numbers are what the
+feature texts point to.
+
 A HWUT specification is written in a subset of HOCON. This file states the
 subset: what it admits, what it refuses, and what each form means. It is
 support for WRITING TESTS, given to every language HWUT supports. The Python
@@ -12,7 +19,7 @@ in 'TEST/' are the description the other ports are measured against.
 A specification is COOKED, NOT COOKING: it states values, it does not
 compute them. What needs explaining is explained in a comment:
 
-    timeout_sec = 18000             # 5 hours = 5 * 60 * 60 seconds
+    timeout_sec: 18000             # 5 hours: 5 * 60 * 60 seconds
 
 Two forms take values from keys stated above -- a template fills in strings
 (section 2.2), an expression combines integers (section 3.1) -- because they
@@ -28,56 +35,61 @@ raises.
 1  THE GRAMMAR
 ______________________________________________________________________________
 
-    document    = entry*
-    entry       = key ( "=" | ":" ) value
-                | key object
-    key         = bare-token | string
-    value       = object | list | string | number | boolean | nothing
+    document:    entry*
+    entry:       key ":" value
+                | key ":"? object
+    key:         path | string
+    path:        bare-key ( "." bare-key )*
+    value:       object | list | string | number | boolean | nothing
                 | template | expression
 
-    object      = "{" entry* "}"
-    list        = "[" value* "]"
+    object:      "{" ( entry ( separator entry )* )? "}"
+    list:        "[" ( value ( separator value )* )? "]"
+    separator:   "," | line break
 
-Blanks, newlines and commas separate; none of them means anything more. A
-comma is admitted wherever a blank is, and is required nowhere:
+ONLY ':' BINDS: a binding states, it does not assign; '=' is refused. A
+comma and the line's end separate; a blank never does:
 
-    choices = ["one", "two"]        choices = ["one" "two"]
-    a = 1  b = 2                    a = 1, b = 2
+    choices: ["one", "two"]        a: 1, b: 2
+    choices: ["one" "two"]         <- refused: after an item stands ','
 
-A brace directly after a key binds without a sign:
+A brace directly after a key binds without a sign, as in HOCON:
 
-    caps { timeout_sec = 30 }       caps = { timeout_sec = 30 }
+    caps { timeout_sec: 30 }       caps: { timeout_sec: 30 }
 
-A dot inside a key is a literal character, never a path: 'test-gen.c' is one
-key, and there is no key called 'test' with a member called 'gen'.
+A DOT IN A BARE KEY IS A PATH (HOCON): 'caps.timeout_sec: 30' states the
+member 'timeout_sec' of 'caps'. A later line describes FURTHER members of
+an object that stands; a member stands once ('a: 12' then 'a: 13' is a
+fault). A file name as a key carries quotes: '"test-gen.c" { }'. The full
+grammar: 'hwut/hwucon/grammar.txt'.
 
 
 2  STRINGS CARRY QUOTES
 ______________________________________________________________________________
 
-    build   = "make"                choices = ["one", "two"]
-    pype    = "strip.pype"          app     = "sub/dir/test.py"
+    build:   "make"                choices: ["one", "two"]
+    pype:    "strip.pype"          app:     "sub/dir/test.py"
 
 Real HOCON admits the unquoted string and pays for it: an unquoted value
 runs to the end of the line, so a comment marker ends a value, two entries
 cannot share a line without ambiguity, and 'yes' is a boolean while 'yes
 please' is a string. Here a bare token is a boolean, a number, or a spelling
-of nothing -- and it ends at a blank. Anything else is a string and carries
-quotes.
+of nothing ('null') -- and it ends at a blank. Anything else is a string
+and carries quotes.
 
 What quotes preserve, that nothing else can:
 
-    a = "not # a comment"           the marker is content
-    a = "x = y"                     the binder is content
-    a = "make %.exe"                the blanks are content
+    a: "not # a comment"           the marker is content
+    a: "x = y"                     the binder is content
+    a: "make %.exe"                the blanks are content
 
-Inside a string, '\\n', '\\t', '\\"' and '\\\\' are the escapes, and there is
-no other: '\\q' is a fault, and so is the backslash of '"C:\\data"'. A
-backslash is written '\\\\'.
+Inside a string, '\n', '\t', '\"' and '\\' are the escapes, and there is
+no other: '\q' is a fault, and so is the backslash of '"C:\data"'. A
+backslash is written '\\'.
 
 A TEXT OF SEVERAL LINES stands between three double quotes:
 
-    doc = """
+    doc: """
         Routes a burst of frames and prints them in the order they
         leave.
         """
@@ -92,9 +104,9 @@ is a fault.
 
 A string after '$' FILLS IN the strings of keys stated above:
 
-    root_dir = "/opt/rig"
-    log_dir  = $"{root_dir}/log"            reads "/opt/rig/log"
-    doc      = $"""
+    root_dir: "/opt/rig"
+    log_dir:  $"{root_dir}/log"            reads "/opt/rig/log"
+    doc:      $"""
         Logs go to {log_dir}.
         """
 
@@ -116,11 +128,11 @@ A key that exists only to be named by templates and expressions stands in
 a 'private' block:
 
     private {
-        root_dir = "/opt/rig"
-        vga_base = 0x4000_0000
+        root_dir: "/opt/rig"
+        vga_base: 0x4000_0000
     }
-    log_dir   = $"{root_dir}/log"
-    adr_hsync = !"{vga_base} + 0x10"
+    log_dir:   $"{root_dir}/log"
+    adr_hsync: !"{vga_base} + 0x10"
 
 The keys of the block are seen from the object that states it and from
 every object inside that one, below the block -- as any key above is. They
@@ -129,14 +141,17 @@ no consumer has to know them. An entry of the object stands before a
 private key of the same name.
 
 'private' is the dialect's word at every depth: no key and no choice of a
-test can carry that name. 'private = 5', without braces, is a fault; so is
-a second block in one object.
+test can carry that name. 'private: 5', without braces, is a fault; a
+second block, or 'private.x', describes further private keys.
 
-A KEY may stand bare -- a key is not a value. A key carrying a blank
-carries quotes:
+A KEY may stand bare -- a key is not a value. A bare key follows HOCON's
+unquoted text: a blank inside belongs to it; '$ " { } [ ] : = , + # ` ^ ?
+! @ * & \' and '//' end it. A key holding one of those, or a dot that is
+no path, carries quotes:
 
-    test-gen.c    = 1               bare
-    "test-a.py two" = 1             a target naming a choice
+    timeout_sec:     1             bare
+    "test-gen.c":    1             a file name
+    "test-a.py two": 1             a target naming a choice
 
 
 3  NUMBERS
@@ -153,7 +168,7 @@ no value. It may not begin or end the digits, and two in a row are refused.
 
 A SIGN MAY STAND APART from its digits, in any radix:
 
-    timeout_sec = - 0.12            reads as -0.12
+    timeout_sec: - 0.12            reads as -0.12
 
 The roman form is the strict one: 'IIII' and 'VX' are refused, 'IV' and
 'MCMLXXXIV' are read.
@@ -177,9 +192,9 @@ text). A float beyond the range of a double is a fault, never Infinity.
 
 A string after '!' COMPUTES an integer:
 
-    vga_base  = 0x4000_0000
-    adr_hsync = !"{vga_base} + 0x10"
-    adr_vsync = !"{vga_base} + 0x14"
+    vga_base:  0x4000_0000
+    adr_hsync: !"{vga_base} + 0x10"
+    adr_vsync: !"{vga_base} + 0x14"
 
 '+', '-', '*' and parentheses, over integer literals of any radix and keys
 of integers stated above (looked up as a template's are). There is NO
@@ -190,14 +205,13 @@ one that leaves them is a fault.
 4  BOOLEANS AND NOTHING
 ______________________________________________________________________________
 
-    true    yes                     false   no
-    null    nil     none    nihil   and a value left empty
+    true    false    null
 
-The four spellings of nothing mean one thing, and an empty value means the
-same:
+One spelling each. 'yes', 'no', 'nil', 'none' and 'nihil' are refused with
+the word to write (a 'NO' that means Norway is a string, in quotes). A ':'
+with no value is refused: nothing is written 'null'.
 
-    analogy =                       analogy = null
-    analogy = nihil                 analogy = none
+    analogy: null                  analogy: nihil   <- refused: write null
 
 What NOTHING means is each key's own affair, and the parser decides none of
 it. In a HWUT specification, a key bound to nothing switches a feature off
@@ -218,7 +232,7 @@ marker means anything.
 ______________________________________________________________________________
 
     include "other.conf"        a specification refers to nothing
-    a = ${outside.value}        outside its own file
+    a: ${outside.value}        outside its own file
     a += "appended"             no accumulation
 
 '${...}' is not the template: a template fills in only keys stated above,
@@ -229,7 +243,7 @@ than what was unexpected. The first two are refused for one reason: a
 specification is read from the file it stands in, and from nowhere else.
 
 Real HOCON's object merging, value concatenation, path expressions
-('a.b.c = 1'), duration and size units ('30s', '4MB') are not here either.
+('a.b.c: 1'), duration and size units ('30s', '4MB') are not here either.
 A duplicate key is a fault: the first stands, the second is refused.
 
 

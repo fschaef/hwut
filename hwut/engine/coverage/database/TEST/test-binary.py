@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The binary spelling of the coverage record"
+#     title:      "The binary spelling of the coverage record"
 #     choices {
-#         faults    { features = ["engine.coverage.database.binary_faults_named"] }
-#         large     { features = ["engine.coverage.database.binary_same_record"] }
-#         measures  { features = ["engine.coverage.database.binary_same_record"] }
-#         witnessed { features = ["engine.coverage.database.binary_same_record"] }
+#         faults    { features: ["engine.coverage.database.binary_faults_named"] }
+#         large     { features: ["engine.coverage.database.binary_same_record"] }
+#         measures  { features: ["engine.coverage.database.binary_same_record"] }
+#         witnessed { features: ["engine.coverage.database.binary_same_record"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

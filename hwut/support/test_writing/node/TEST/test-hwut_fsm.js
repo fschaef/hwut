@@ -1,16 +1,16 @@
 // @hwut {
-//     title      = "hwut_fsm: a state machine as the test's model of the system"
+//     title:      "hwut_fsm: a state machine as the test's model of the system"
 //     choices {
-//         dfa       { features = ["test_writing_support.node.fsm"] }
-//         forbidden { features = ["test_writing_support.node.fsm"] }
-//         masks     { features = ["test_writing_support.node.fsm"] }
-//         model     { features = ["test_writing_support.node.fsm"] }
-//         nfa       { features = ["test_writing_support.node.fsm"] }
-//         refused   { features = ["test_writing_support.node.fsm"] }
-//         report    { features = ["test_writing_support.node.fsm"] }
-//         syntax    { features = ["test_writing_support.node.fsm"] }
+//         dfa       { features: ["test_writing_support.node.fsm"] }
+//         forbidden { features: ["test_writing_support.node.fsm"] }
+//         masks     { features: ["test_writing_support.node.fsm"] }
+//         model     { features: ["test_writing_support.node.fsm"] }
+//         nfa       { features: ["test_writing_support.node.fsm"] }
+//         refused   { features: ["test_writing_support.node.fsm"] }
+//         report    { features: ["test_writing_support.node.fsm"] }
+//         syntax    { features: ["test_writing_support.node.fsm"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

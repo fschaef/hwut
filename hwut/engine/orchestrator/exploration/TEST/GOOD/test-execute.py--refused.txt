@@ -1,6 +1,6 @@
 
 --- an unknown '$word' ---
-    test-a.py:2:20: TYPE: 'execute' knows '$file', '$choice' and '$filestem'; not: '$version'
+    test-a.py:2:19: TYPE: 'execute' knows '$file', '$choice' and '$filestem'; not: '$version'
     applications: 0
 
 --- 'execute' beside 'interactive' ---

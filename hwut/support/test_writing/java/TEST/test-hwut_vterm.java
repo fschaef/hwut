@@ -1,19 +1,19 @@
 /* @hwut {
- *     title      = "A terminal's screen read by a test: libvterm through the Foreign Function & Memory API."
- *     requires   = ["libvterm"]
- *     build      { framework = "make", target = "%.exe" }
+ *     title:      "A terminal's screen read by a test: libvterm through the Foreign Function & Memory API."
+ *     requires:   ["libvterm"]
+ *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         attributes { features = ["test_writing_support.java.vterm"] }
- *         colours    { features = ["test_writing_support.java.vterm"] }
- *         events     { features = ["test_writing_support.java.vterm"] }
- *         keys       { features = ["test_writing_support.java.vterm"] }
- *         missing    { features = ["test_writing_support.java.vterm"] }
- *         regions    { features = ["test_writing_support.java.vterm"] }
- *         screen     { features = ["test_writing_support.java.vterm"] }
- *         text       { features = ["test_writing_support.java.vterm"] }
- *         unnoticed  { features = ["test_writing_support.java.vterm"] }
+ *         attributes { features: ["test_writing_support.java.vterm"] }
+ *         colours    { features: ["test_writing_support.java.vterm"] }
+ *         events     { features: ["test_writing_support.java.vterm"] }
+ *         keys       { features: ["test_writing_support.java.vterm"] }
+ *         missing    { features: ["test_writing_support.java.vterm"] }
+ *         regions    { features: ["test_writing_support.java.vterm"] }
+ *         screen     { features: ["test_writing_support.java.vterm"] }
+ *         text       { features: ["test_writing_support.java.vterm"] }
+ *         unnoticed  { features: ["test_writing_support.java.vterm"] }
  *     }
- *     interactive = true
+ *     interactive: true
  * }
  *
  * SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

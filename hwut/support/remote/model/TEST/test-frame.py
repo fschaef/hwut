@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "LinkHub against a fake link: the session and its ladder"
-#     choices = [ "session", "corrupt", "lost_command", "lost_reply", "late", "echoed",
+#     title:   "LinkHub against a fake link: the session and its ladder"
+#     choices: [ "session", "corrupt", "lost_command", "lost_reply", "late", "echoed",
 #                 "stale", "restarted", "busy", "silent", "duplicate", "p",
 #                 "killed" ]
 # }

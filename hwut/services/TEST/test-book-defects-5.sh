@@ -2,10 +2,10 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "The book writers' D-63 onwards and the defect list on a52f2a3 (R1, ND-, Q2, S8)"
-#     features = ["services.book.defects_round_2"]
-#     caps { platform { local { file_size_mb = 64 } } }    # 'build-caps' nests a build that writes 12 MB
-#     choices  = ["header-once", "pipe-quiet", "units-written", "exponent-law",
+#     title:    "The book writers' D-63 onwards and the defect list on a52f2a3 (R1, ND-, Q2, S8)"
+#     features: ["services.book.defects_round_2"]
+#     caps { platform { local { file_size_mb: 64 } } }    # 'build-caps' nests a build that writes 12 MB
+#     choices:  ["header-once", "pipe-quiet", "units-written", "exponent-law",
 #                 "zero-law", "play-neighbour", "play-cut-short",
 #                 "play-no-launch", "propose-ignore", "runner-words",
 #                 "demo-documents", "play-menu", "accept-first",
@@ -146,7 +146,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
@@ -166,7 +166,7 @@ page() {                # <file> <header> <body lines...>
     chmod +x $file
 }
 law() {                 # <law> <value printed>: accept says blessed or refused
-    page test-law.sh "tolerance { constraints = [\"$1\"] }" "echo \"v = ((x: $2))\""
+    page test-law.sh "tolerance { constraints: [\"$1\"] }" "echo \"v = ((x: $2))\""
     rm -rf GOOD OUT
     "$BIN/hwut.play" test-law.sh --plain > /dev/null 2>&1
     printf '%-14s over %-8s : ' "$1" "$2"
@@ -176,10 +176,10 @@ law() {                 # <law> <value printed>: accept says blessed or refused
 
 case "$1" in
     header-once)
-        page test-h.sh 'choices = ["x"]' 'echo "hello"'
+        page test-h.sh 'choices: ["x"]' 'echo "hello"'
         record
         "$BIN/hwut.accept" --whole > /dev/null 2>&1
-        sed -i 's/choices = \["x"\]/choices = ["x"/' test-h.sh
+        sed -i 's/choices: \["x"\]/choices: ["x"/' test-h.sh
         echo "== the header no longer parses"
         "$BIN/hwut.run" --plain 2>&1 | grep -E "FAIL\]|header|BOOK|no such|^RESULTS" | shown
         echo "== hwut.report --fail"
@@ -240,8 +240,8 @@ EOF
         law "x >= 0"   "0"
         law "x < 5"    "3" ;;
     play-neighbour)
-        page test-bad.sh 'choices = ["x" }'
-        page test-ok.sh  'choices = ["x"]' 'echo "hi"'
+        page test-bad.sh 'choices: ["x" }'
+        page test-ok.sh  'choices: ["x"]' 'echo "hi"'
         echo "== hwut.play test-ok.sh x"
         "$BIN/hwut.play" test-ok.sh x --plain > o.txt 2>&1; echo "exit $?"
         grep -E "^FAULT|^NOT PLAYED|^RECORDED|^nothing" o.txt | shown
@@ -253,8 +253,8 @@ EOF
         "$BIN/hwut.play" test-bad.sh x --plain > o.txt 2>&1; echo "exit $?"
         grep -E "^FAULT|^NOT PLAYED|^RECORDED|^nothing" o.txt | shown ;;
     play-cut-short)
-        { echo '#! /bin/bash'; echo '# @hwut { choices = ["x"] }'; echo 'echo "half"'; } > test-cut.sh
-        page test-slow.sh 'choices = ["x"] caps { platform { local { timeout_sec = 1 } } }' 'echo "before"' 'sleep 5'
+        { echo '#! /bin/bash'; echo '# @hwut { choices: ["x"] }'; echo 'echo "half"'; } > test-cut.sh
+        page test-slow.sh 'choices: ["x"], caps { platform { local { timeout_sec: 1 } } }' 'echo "before"' 'sleep 5'
         chmod +x test-cut.sh
         for t in test-cut.sh test-slow.sh; do
             echo "== hwut.play $t x"
@@ -263,11 +263,11 @@ EOF
         done
         ls OUT 2>/dev/null || echo "OUT: nothing recorded" ;;
     play-no-launch)
-        page test-n.sh 'choices = ["x"] execute = "/no/such/program"'
+        page test-n.sh 'choices: ["x"], execute: "/no/such/program"'
         "$BIN/hwut.play" test-n.sh x --plain > o.txt 2>&1; echo "exit $?"
         grep -E "^FAULT|^EMPTY|REPORT|RECORDED" o.txt | shown ;;
     propose-ignore)
-        page test-i.sh 'choices = ["x"]' 'echo "a"' 'echo "##! ignore"' \
+        page test-i.sh 'choices: ["x"]' 'echo "a"' 'echo "##! ignore"' \
              'echo "noise ${N:-1}"' 'echo "####"' 'echo "b ${B:-1}"'
         record
         "$BIN/hwut.accept" --whole > /dev/null 2>&1
@@ -293,7 +293,7 @@ EOF
             echo "exit ${PIPESTATUS[0]}"
         done ;;
     play-menu)
-        page test-two.sh 'choices = ["a", "b"]' 'echo "I am $1"'
+        page test-two.sh 'choices: ["a", "b"]' 'echo "I am $1"'
         #  A TERMINAL IS WHAT THE MENU NEEDS: a pseudo-terminal runs the
         #  face, and the answer is typed once the prompt stands.
         cat > "$WORK/console.py" <<'PY'
@@ -324,7 +324,7 @@ PY
         "$BIN/hwut.play" test-two.sh --plain < /dev/null 2>&1 | grep REFUSED
         echo "exit ${PIPESTATUS[0]}" ;;
     accept-first)
-        page test-f.sh 'choices = ["c"]' 'echo "hello"'
+        page test-f.sh 'choices: ["c"]' 'echo "hello"'
         "$BIN/hwut.play" test-f.sh c --plain 2>&1 | grep "^RECORDED" | shown
         "$BIN/hwut.accept" test-f.sh c 2>&1 | grep -E "ACCEPTED|blessed|undecided"
         echo "exit ${PIPESTATUS[0]}"
@@ -344,7 +344,7 @@ PY
         ( cd "$WORK/demo/TEST" && "$BIN/hwut" --plain 2>&1 | grep -c "^LINK ERROR" \
             | sed 's/$/ link error(s) in the run/' ) ;;
     laws-all)
-        page test-two.sh 'choices = ["x"] tolerance { constraints = ["n < 5", "m < 5"] }' \
+        page test-two.sh 'choices: ["x"], tolerance { constraints: ["n < 5", "m < 5"] }' \
              'echo "head ${H:-a}"' 'echo "n = ((n: ${N:-3}))"' 'echo "m = ((m: ${M:-3}))"'
         record
         "$BIN/hwut.accept" test-two.sh x > /dev/null 2>&1
@@ -358,9 +358,9 @@ PY
         echo "exit ${PIPESTATUS[0]}" ;;
     conf-unread)
         mkdir -p "$WORK/a/TEST" "$WORK/z/TEST"
-        cd "$WORK/a/TEST"; page test-c.sh 'choices = ["x", "y"]' 'echo "c $1"'
+        cd "$WORK/a/TEST"; page test-c.sh 'choices: ["x", "y"]' 'echo "c $1"'
         record; "$BIN/hwut.accept" > /dev/null 2>&1
-        cd "$WORK/z/TEST"; page test-c.sh 'choices = ["x", "y"]' 'echo "c $1"'
+        cd "$WORK/z/TEST"; page test-c.sh 'choices: ["x", "y"]' 'echo "c $1"'
         record; "$BIN/hwut.accept" > /dev/null 2>&1
         cd "$WORK"
         probe() {
@@ -381,16 +381,16 @@ PY
             "$BIN/hwut.accept" --directory=a/TEST 2>&1 | grep -E "^FAULT|^REFUSED" | shown
             echo "exit ${PIPESTATUS[0]}"
         }
-        unknown='hwut {\n    no_such_key = 1\n}\n'
+        unknown='hwut {\n    no_such_key: 1\n}\n'
         echo "######## a/hwut.conf: unknown key"
         printf "$unknown" > a/hwut.conf; probe; rm a/hwut.conf
         echo "######## a/TEST/hwut.conf: unknown key"
         printf "$unknown" > a/TEST/hwut.conf; probe; rm a/TEST/hwut.conf
         echo "######## HWUT_ROOT/setup.conf: 'caps' at the root"
-        sed -i 's/^}$/    caps { timeout_sec = 1 }\n}/' HWUT_ROOT/setup.conf; probe ;;
+        sed -i 's/^}$/    caps { timeout_sec: 1 }\n}/' HWUT_ROOT/setup.conf; probe ;;
     unit-algebra)
         judged() {      # <law> <line printed>: blessed, or the refusal's reason
-            page test-u.sh "tolerance { constraints = [\"$1\"] }" "echo \"$2\""
+            page test-u.sh "tolerance { constraints: [\"$1\"] }" "echo \"$2\""
             rm -rf GOOD OUT
             "$BIN/hwut.play" test-u.sh --plain > /dev/null 2>&1
             printf '%-24s over %-34s : ' "$1" "$2"
@@ -421,7 +421,7 @@ PY
         printf '20 degC\n5 delta_degC\n300 K\n3 MB\n90 degree\n' | "$BIN/hwut.pype" q.pype ;;
     law-names)
         judged() {      # <law> <line printed>: blessed, or the refusal's reason
-            page test-u.sh "tolerance { constraints = [\"$1\"] }" "echo \"$2\""
+            page test-u.sh "tolerance { constraints: [\"$1\"] }" "echo \"$2\""
             rm -rf GOOD OUT
             "$BIN/hwut.play" test-u.sh --plain > p.txt 2>&1
             printf '%-22s over %-34s : ' "$1" "$2"
@@ -445,7 +445,7 @@ PY
         judged "x < 10 m"               "((x: 3 kg))" ;;
     genomics)
         judged() {      # <law> <line printed>: blessed, or the refusal's reason
-            page test-g.sh "tolerance { constraints = [\"$1\"] }" "echo \"$2\""
+            page test-g.sh "tolerance { constraints: [\"$1\"] }" "echo \"$2\""
             rm -rf GOOD OUT
             "$BIN/hwut.play" test-g.sh --plain > /dev/null 2>&1
             printf '%-12s over %-28s : ' "$1" "$2"
@@ -470,7 +470,7 @@ PY
         echo "== --units genetic_distance"; "$BIN/hwut.pype" --units genetic_distance ;;
     link-bits)
         judged() {      # <law> <line printed>: blessed, or the refusal's reason
-            page test-b.sh "tolerance { constraints = [\"$1\"] }" "echo \"$2\""
+            page test-b.sh "tolerance { constraints: [\"$1\"] }" "echo \"$2\""
             rm -rf GOOD OUT
             "$BIN/hwut.play" test-b.sh --plain > /dev/null 2>&1
             printf '%-14s over %-28s : ' "$1" "$2"
@@ -492,7 +492,7 @@ PY
         #  RQ-7 (rest), services E-198: 'pood' and 'ppb', one reading each.
         #  MEASURED before (pint 0.26.2): both undefined.
         judged() {      # <law> <line printed>: blessed, or the refusal's reason
-            page test-s.sh "tolerance { constraints = [\"$1\"] }" "echo \"$2\""
+            page test-s.sh "tolerance { constraints: [\"$1\"] }" "echo \"$2\""
             rm -rf GOOD OUT
             "$BIN/hwut.play" test-s.sh --plain > /dev/null 2>&1
             printf '%-14s over %-24s : ' "$1" "$2"
@@ -520,7 +520,7 @@ PY
         printf '%s\n' 'on: <else> => { print("seen:", pype.line()) }' \
                'on: <eof> => ignore;' > mute.pype
         for script in ends mute; do
-            { echo '#! /bin/bash'; echo "# @hwut { pype = \"$script.pype\" }"
+            { echo '#! /bin/bash'; echo "# @hwut { pype: \"$script.pype\" }"
               echo 'for w in request grant grant; do echo "$w"; done'; } > test-$script.sh
             chmod +x test-$script.sh
             echo "== hwut.play test-$script.sh   (script $script.pype)"
@@ -533,7 +533,7 @@ PY
         #  Book D-72 (services E-199): a law whose only name is a constant.
         #  MEASURED before: "names no variable -- it constrains nothing".
         for law in "e > 1 J" "pi > 3" "2 > 1"; do
-            page test-k.sh "tolerance { constraints = [\"$law\"] }" 'echo "energy ((e: 30 J))"'
+            page test-k.sh "tolerance { constraints: [\"$law\"] }" 'echo "energy ((e: 30 J))"'
             "$BIN/hwut.play" test-k.sh --plain 2>&1 | grep -o "REFUSED: .*"
         done ;;
     cov-remedy)
@@ -550,13 +550,13 @@ PY
             chmod +x "$WORK/nocov/$p"
         done
         mkdir -p "$WORK/HWUT_ROOT"
-        printf '#! /usr/bin/env python3\n# @hwut { choices = ["x"] }\nprint("hi")\nprint("<hwut-end>")\n' > test-a.py
+        printf '#! /usr/bin/env python3\n# @hwut { choices: ["x"] }\nprint("hi")\nprint("<hwut-end>")\n' > test-a.py
         chmod +x test-a.py
         printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
         "$BIN/hwut.play" test-a.py x --plain > /dev/null 2>&1   # a nominal:
         "$BIN/hwut.accept" test-a.py x > /dev/null 2>&1        # the case runs
         for tool in '"coverage"' '["coverage", "slipcover"]' '"gcovr"' '"nosuch"'; do
-            printf 'hwut {\n    language-setup { python { extensions = [".py"] interpreter = "python3"\n        coverage = %s } }\n}\n' "$tool" | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
+            printf 'hwut {\n    language-setup { python { extensions: [".py"], interpreter: "python3"\n        coverage: %s } }\n}\n' "$tool" | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
             echo "== coverage = $tool, no tool on PATH"
             PATH="$WORK/nocov" "$BIN/hwut.cov.run" --plain --dont-ask 2>&1 \
                 | grep -E "^ERROR|NOT MEASURABLE|not measurable \[" \
@@ -581,8 +581,8 @@ PY
         mkdir -p "$WORK/editor/TEST"
         mkdir -p "$WORK/editor/HWUT_ROOT"
         python3 -m hwut.support.test_writing.python.fixture_root "$WORK/editor/HWUT_ROOT/setup.conf" < "$WORK/HWUT_ROOT/setup.conf"
-        page "$WORK/editor/TEST/test-e.sh" 'features = ["empty"] choices = ["x"]' 'echo "$1"'
-        page test-t.sh 'choices = ["x"]' 'echo "$1"'
+        page "$WORK/editor/TEST/test-e.sh" 'features: ["empty"], choices: ["x"]' 'echo "$1"'
+        page test-t.sh 'choices: ["x"]' 'echo "$1"'
         cd "$WORK"
         printf 'reqif_id ; (feature)\nempty ;\n' > HWUT_ROOT/feature_db.csv
         echo "== hwut.features.report";     "$BIN/hwut.features.report" 2>&1 | shown
@@ -602,7 +602,7 @@ PY
         #  moved test links the same id, wherever it stands.
         mkdir -p "$WORK/world/TEST" "$WORK/formation/TEST"
         for t in a b; do
-            page "$WORK/world/TEST/test-$t.sh" 'features = ["same_seed"] choices = ["x"]' 'echo "$1"'
+            page "$WORK/world/TEST/test-$t.sh" 'features: ["same_seed"], choices: ["x"]' 'echo "$1"'
         done
         cd "$WORK"
         printf 'reqif_id ; (feature)\nsame_seed ;\n' > HWUT_ROOT/feature_db.csv
@@ -634,13 +634,13 @@ PY
         #  MEASURED before: "make: *** No rule to make target
         #  'test-thrust.exe'" -- make called in an empty 'BUILD/test-thrust.c/'.
         cat > test-thrust.c <<'END'
-/* @hwut { choices = ["short"]
-           build { framework = "make", target = "%.exe" } } */
+/* @hwut { choices: ["short"]
+           build { framework: "make", target: "%.exe" } } */
 #include <stdio.h>
 int main(int argc, char** argv) { printf("thrust %s\n<hwut-end>\n", argv[1]); return 0; }
 END
         printf 'test-thrust.exe: test-thrust.c\n\tcc -o test-thrust.exe test-thrust.c\n' > Makefile
-        printf 'hwut {\n    ignore = ["Makefile", "test-thrust.exe"]\n}\n' > hwut.conf
+        printf 'hwut {\n    ignore: ["Makefile", "test-thrust.exe"]\n}\n' > hwut.conf
         echo "== the Makefile in the test directory"
         "$BIN/hwut.play" test-thrust.c short --plain 2>&1 | grep -E "^ *[0-9]+ \||RECORDED|FAULT" | shown
         echo "== built where it stands: test-thrust.exe $(test -x test-thrust.exe && echo here || echo absent)"
@@ -658,23 +658,23 @@ END
         #  a file above the default 10 MB cap (Go's runtime archive on a cold
         #  cache) failed 'file too large' whatever the build scope said.
         printf 'test-big.exe: test-big.c\n\thead -c 12000000 /dev/zero > big.bin\n\tcc -o test-big.exe test-big.c\n' > Makefile
-        printf 'hwut {\n    ignore = ["Makefile", "test-big.exe", "big.bin"]\n}\n' > hwut.conf
+        printf 'hwut {\n    ignore: ["Makefile", "test-big.exe", "big.bin"]\n}\n' > hwut.conf
         big() {         # <build scope>: the header, then what 'hwut.play' says
-            printf '/* @hwut { choices = ["short"]\n           build { framework = "make", target = "%%.exe" %s } } */\n' "$1" > test-big.c
+            printf '/* @hwut { choices: ["short"]\n           build { framework: "make", target: "%%.exe"%s } } */\n' "$1" > test-big.c
             printf '#include <stdio.h>\nint main(int argc, char** argv) { printf("big %%s\\n<hwut-end>\\n", argv[1]); return 0; }\n' >> test-big.c
             rm -rf BUILD OUT TMP test-big.exe big.bin
             "$BIN/hwut.play" test-big.c short --plain 2>&1 | grep -E "^ *[0-9]+ \||RECORDED|FAULT" | shown
         }
         echo "== a build writing 12 MB, the default caps (10 MB per file)"
         big ""
-        echo "== the same, 'build { caps { file_size_mb = 20 } }'"
-        big "caps { platform { local { file_size_mb = 20 } } }" ;;
+        echo "== the same, 'build { caps { file_size_mb: 20 } }'"
+        big ", caps { platform { local { file_size_mb: 20 } } }" ;;
     currencies)
         #  E-206 (RQ-7, ruled 2026-10-29): EUR, USD, GBP, CHF, JPY, each a
         #  dimension of its own, no conversion. MEASURED before: all five
         #  undefined -- '((p: 9.99 EUR))' bound no quantity.
         judged() {      # <law> <line printed>: blessed, or the refusal's reason
-            page test-c.sh "tolerance { constraints = [\"$1\"] }" "echo \"$2\""
+            page test-c.sh "tolerance { constraints: [\"$1\"] }" "echo \"$2\""
             rm -rf GOOD OUT
             "$BIN/hwut.play" test-c.sh --plain > /dev/null 2>&1
             printf '%-16s over %-24s : ' "$1" "$2"

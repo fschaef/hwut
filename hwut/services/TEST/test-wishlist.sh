@@ -2,20 +2,20 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The hwut.report.list face: the list, printed and spent."
-#     features   = ["services.report.list_print"]
+#     title:      "The hwut.report.list face: the list, printed and spent."
+#     features:   ["services.report.list_print"]
 #     choices {
-#         dirs         { features = ["services.wish.dir_rules"] }
-#         elided       { features = ["services.wish.wishlist_elided"] }
-#         empty        { features = ["services.face.empty_said"] }
-#         labels       { features = ["services.wish.label_silence"] }
+#         dirs         { features: ["services.wish.dir_rules"] }
+#         elided       { features: ["services.wish.wishlist_elided"] }
+#         empty        { features: ["services.face.empty_said"] }
+#         labels       { features: ["services.wish.label_silence"] }
 #         print        { }
-#         refused      { features = ["services.face.refusal_by_name"] }
-#         roundtrip    { features = ["services.wish.wishlist_file"] }
-#         select       { features = ["services.wish.glob"] }
-#         "short-form" { features = ["services.wish.short_form"] }
-#         spent        { features = ["services.wish.wishlist_file"] }
-#         travels      { features = ["services.wish.wishlist_file"] }
+#         refused      { features: ["services.face.refusal_by_name"] }
+#         roundtrip    { features: ["services.wish.wishlist_file"] }
+#         select       { features: ["services.wish.glob"] }
+#         "short-form" { features: ["services.wish.short_form"] }
+#         spent        { features: ["services.wish.wishlist_file"] }
+#         travels      { features: ["services.wish.wishlist_file"] }
 #     }
 # }
 #
@@ -82,11 +82,11 @@ face() {                # <args...> -- status and stdout
 fixture() {             # three directories, two apps each
     for where in messaging/queue messaging/net storage; do
         mkdir -p "tree/$where/TEST/GOOD"
-        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+        printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
             > "tree/$where/TEST/hwut.conf"
-        printf '#!/bin/bash\n# @hwut { title = "A"  choices = ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "A", choices: ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-a.sh"
-        printf '#!/bin/bash\n# @hwut { title = "B" }\necho "b"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "B" }\necho "b"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-b.sh"
         chmod +x "tree/$where/TEST/"*.sh
     done
@@ -268,7 +268,7 @@ dirs)
     printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
     for where in a a/keep b; do
         mkdir -p "tree/$where/TEST"
-        printf '#!/bin/bash\n# @hwut { title = "T" }\necho x\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "T" }\necho x\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-x.sh"
         chmod +x "tree/$where/TEST/test-x.sh"
     done

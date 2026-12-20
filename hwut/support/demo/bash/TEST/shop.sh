@@ -1,13 +1,13 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title     = "Demo: a shop's stock -- what the directory's hwut.conf arranges"
-#     tolerance { stderr_ignored = true }
+#     title:     "Demo: a shop's stock -- what the directory's hwut.conf arranges"
+#     tolerance { stderr_ignored: true }
 #     choices {
-#         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
-#         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+#         sell   { features: ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+#         report { features: ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
 #                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
-#                  output   = ["<stdout>", "stock.csv"] }
+#                  output:   ["<stdout>", "stock.csv"] }
 #     }
 # }
 #
@@ -31,7 +31,7 @@
 # longer than 10 s fails with 'database is locked', as SQLite's.
 #
 # STDERR  every statement on the database is logged on stderr, as a server
-# would; the header says 'stderr_ignored = true'.
+# would; the header says 'stderr_ignored: true'.
 #
 # CHOICES
 #

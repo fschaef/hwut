@@ -1,9 +1,9 @@
 suite/TEST
     unknown in hwut-info.dat, left to you: 'coverage run --omit x'
     hwut.conf: title = 'The Old Suite'  (from hwut-info.dat)
-    hwut.conf: ignore = ["helper*.py", "*.bak"]  (from hwut-info.dat '--not')
-    hwut.conf: slash_eqv = false -> nothing: '/' and '\' differ unless a pattern says otherwise
-    test-a.sh: numeric = 0.01, whitespace_eqv = yes -> tolerance { numeric_ratio = 0.01, whitespace = yes }
+    hwut.conf: ignore: ["helper*.py", "*.bak"]  (from hwut-info.dat '--not')
+    hwut.conf: slash_eqv: false -> nothing: '/' and '\' differ unless a pattern says otherwise
+    test-a.sh: numeric: 0.01, whitespace_eqv: true -> tolerance { numeric_ratio: 0.01, whitespace: true }
 
 4 change(s) reported, none written: '--apply' writes them.
 STATUS: 0

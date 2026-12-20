@@ -2,14 +2,14 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The rename face: the boundary records follow the name."
-#     features   = ["services.rename.follows_name"]
+#     title:      "The rename face: the boundary records follow the name."
+#     features:   ["services.rename.follows_name"]
 #     choices {
-#         labels { features = ["services.labels.follow", "services.rename.follows_name", "services.rename.collision_refused"] }
-#         across { features = ["services.rename.across_directories", "services.labels.follow", "services.move_is_rename"] }
-#         notes  { features = ["services.rename.says_never_edits"] }
+#         labels { features: ["services.labels.follow", "services.rename.follows_name", "services.rename.collision_refused"] }
+#         across { features: ["services.rename.across_directories", "services.labels.follow", "services.move_is_rename"] }
+#         notes  { features: ["services.rename.says_never_edits"] }
 #     }
-#     tolerance { eq_pattern = ["-- [0-9]+ file\\(s\\)"] }
+#     tolerance { eq_pattern: ["-- [0-9]+ file\\(s\\)"] }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -89,10 +89,10 @@ the_file() {
 
 fixture() {             # one app with two choices, run and accepted
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     { echo '#!/bin/bash'
-      echo '# @hwut { title = "Two"  choices = ["one", "two"] }'
+      echo '# @hwut { title: "Two", choices: ["one", "two"] }'
       echo 'echo "line for $1"'
       echo 'echo "<hwut-end>"'
     } > tree/suite/TEST/test-app.sh
@@ -185,7 +185,7 @@ across)
 
 notes)
     fixture
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    apps {\n        "test-app.sh" { title = "T"  choices = ["one", "two"] }\n    }\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n    apps {\n        "test-app.sh" { title: "T", choices: ["one", "two"] }\n    }\n}\n' \
         > tree/suite/TEST/hwut.conf
     echo "--- the application under the OLD name, a conf section naming it"
     ( cd tree/suite/TEST && $RENAME test-app.sh -to test-fresh.sh --dont-ask ) \

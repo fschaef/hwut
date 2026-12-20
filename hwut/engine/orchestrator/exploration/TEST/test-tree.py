@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Tree walk: markers found, configuration folded down"
+#     title:      "Tree walk: markers found, configuration folded down"
 #     choices {
-#         inherit { features = ["engine.orchestrator.exploration.configuration_inherited"] }
-#         locals  { features = ["engine.orchestrator.exploration.local_keys_do_not_flow"] }
-#         marker  { features = ["engine.orchestrator.exploration.marker_name_inherited"] }
-#         root    { features = ["engine.orchestrator.exploration.tree_walked"] }
-#         stream  { features = ["engine.orchestrator.exploration.tree_walked"] }
-#         walk    { features = ["engine.orchestrator.exploration.tree_walked"] }
+#         inherit { features: ["engine.orchestrator.exploration.configuration_inherited"] }
+#         locals  { features: ["engine.orchestrator.exploration.local_keys_do_not_flow"] }
+#         marker  { features: ["engine.orchestrator.exploration.marker_name_inherited"] }
+#         root    { features: ["engine.orchestrator.exploration.tree_walked"] }
+#         stream  { features: ["engine.orchestrator.exploration.tree_walked"] }
+#         walk    { features: ["engine.orchestrator.exploration.tree_walked"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -99,9 +99,9 @@ def show(tree, detail=None):
 def test_walk():
     """RETURN: None. Order, and no descent into a test directory."""
     tree, root = tree_of({
-        "alpha/TEST/test-a.py":        '# @hwut { title = "A" }\n',
+        "alpha/TEST/test-a.py":        '# @hwut { title: "A" }\n',
         "alpha/TEST/deeper/unrelated": 'not walked\n',
-        "beta/gamma/TEST/test-b.py":   '# @hwut { title = "B" }\n',
+        "beta/gamma/TEST/test-b.py":   '# @hwut { title: "B" }\n',
         "beta/plain/readme.txt":       'no tests here\n',
     })
     try:
@@ -114,15 +114,15 @@ def test_walk():
 def test_inherit():
     """RETURN: None. The configuration tree, three levels deep."""
     tree, root = tree_of({
-        "hwut.conf":            'hwut { app_defaults { tolerance { numeric_ratio = 0.5 }\n'
-                                '                     pype = "root.pype" '
+        "hwut.conf":            'hwut { app_defaults { tolerance { numeric_ratio: 0.5 }\n'
+                                '                     pype: "root.pype" '
                                 '} }\n',
-        "sub/hwut.conf":        'hwut { app_defaults { tolerance { numeric_ratio = 0.1 } } '
+        "sub/hwut.conf":        'hwut { app_defaults { tolerance { numeric_ratio: 0.1 } } '
                                 '}\n',
-        "sub/TEST/test-a.py":   '# @hwut { title = "A" }\n',
-        "sub/TEST/hwut.conf":   'hwut { app_defaults { pype = '
+        "sub/TEST/test-a.py":   '# @hwut { title: "A" }\n',
+        "sub/TEST/hwut.conf":   'hwut { app_defaults { pype: '
                                 '"own.pype" } }\n',
-        "other/TEST/test-b.py": '# @hwut { title = "B" }\n',
+        "other/TEST/test-b.py": '# @hwut { title: "B" }\n',
     })
     try:
         banner("parameter by parameter: the nearer word wins")
@@ -136,14 +136,14 @@ def test_inherit():
     #  not undo its parent's. MEASURED 2026-10-19: 'sub/TEST' read
     #  ignore ('test-own*',) only, and 'test-old.py' was an application.
     tree, root = tree_of({
-        "hwut.conf":             'hwut { ignore = ["test-old*"] '
-                                 'admit = ["test-a.py~"] }\n',
-        "sub/TEST/hwut.conf":    'hwut { ignore = ["test-own*"] }\n',
-        "sub/TEST/test-a.py":    '# @hwut { title = "A" }\n',
-        "sub/TEST/test-old.py":  '# @hwut { title = "OLD" }\n',
-        "sub/TEST/test-own.py":  '# @hwut { title = "OWN" }\n',
-        "other/TEST/test-b.py":  '# @hwut { title = "B" }\n',
-        "other/TEST/test-old.py": '# @hwut { title = "OLD" }\n',
+        "hwut.conf":             'hwut { ignore: ["test-old*"], '
+                                 'admit: ["test-a.py~"] }\n',
+        "sub/TEST/hwut.conf":    'hwut { ignore: ["test-own*"] }\n',
+        "sub/TEST/test-a.py":    '# @hwut { title: "A" }\n',
+        "sub/TEST/test-old.py":  '# @hwut { title: "OLD" }\n',
+        "sub/TEST/test-own.py":  '# @hwut { title: "OWN" }\n',
+        "other/TEST/test-b.py":  '# @hwut { title: "B" }\n',
+        "other/TEST/test-old.py": '# @hwut { title: "OLD" }\n',
     })
     try:
         banner("'ignore' and 'admit' add up, the parent's first, each once")
@@ -159,9 +159,9 @@ def test_inherit():
 def test_marker():
     """RETURN: None. 'test_directory' renames the marker below."""
     tree, root = tree_of({
-        "hwut.conf":              'hwut { test_directory = "checks" }\n',
-        "one/checks/test-a.py":   '# @hwut { title = "A" }\n',
-        "one/TEST/not-found.py":  '# @hwut { title = "Ghost" }\n',
+        "hwut.conf":              'hwut { test_directory: "checks" }\n',
+        "one/checks/test-a.py":   '# @hwut { title: "A" }\n',
+        "one/TEST/not-found.py":  '# @hwut { title: "Ghost" }\n',
     })
     try:
         banner("the marker is 'checks'; 'TEST' is an ordinary name")
@@ -173,9 +173,9 @@ def test_marker():
 def test_locals():
     """RETURN: None. A local key at a tree level."""
     tree, root = tree_of({
-        "hwut.conf":          'hwut { on_entry  = "prepare.sh"\n'
-                              '       collision = ["test-a.py"] }\n',
-        "TEST/test-a.py":     '# @hwut { title = "A" }\n',
+        "hwut.conf":          'hwut { on_entry:  "prepare.sh"\n'
+                              '       collision: ["test-a.py"] }\n',
+        "TEST/test-a.py":     '# @hwut { title: "A" }\n',
     })
     try:
         banner("named, faulted, and not flowed")
@@ -197,9 +197,9 @@ def test_root():
     named 'TEST' looked everywhere except where it already stood.
     """
     file_db = {
-        "TEST/hwut.conf": 'hwut {\n    on_entry = "$(true)"\n}\n',
-        "TEST/test-a.py": '# @hwut { title = "A"  choices = ["one","two"] }\n',
-        "TEST/test-b.py": '# @hwut { title = "B" }\n',
+        "TEST/hwut.conf": 'hwut {\n    on_entry: "$(true)"\n}\n',
+        "TEST/test-a.py": '# @hwut { title: "A", choices: ["one","two"] }\n',
+        "TEST/test-b.py": '# @hwut { title: "B" }\n',
     }
 
     banner("started ABOVE the test directory")
@@ -244,11 +244,11 @@ def test_stream():
                                                                of_tree_stream)
     from hwut.engine.orchestrator.plan.wish import Wish
     tree, root = tree_of({
-        "zeta/TEST/test-z.py":         '# @hwut { title = "Z" }\n',
-        "alpha/TEST/test-a.py":        '# @hwut { title = "A" choices = ["x","y"] }\n',
-        "alpha/beta/TEST/test-b.py":   '# @hwut { title = "B" }\n',
-        "mid/hwut.conf":               'hwut { on_entry = "prepare.sh" }\n',
-        "mid/TEST/test-m.py":          '# @hwut { title = "M" }\n',
+        "zeta/TEST/test-z.py":         '# @hwut { title: "Z" }\n',
+        "alpha/TEST/test-a.py":        '# @hwut { title: "A", choices: ["x","y"] }\n',
+        "alpha/beta/TEST/test-b.py":   '# @hwut { title: "B" }\n',
+        "mid/hwut.conf":               'hwut { on_entry: "prepare.sh" }\n',
+        "mid/TEST/test-m.py":          '# @hwut { title: "M" }\n',
     })
     try:
         banner("explore_tree_stream against explore_tree")

@@ -35,7 +35,7 @@ A Prolog test starts:
 
     % @hwut {
     %     choices     = ["plain", "tricky"]
-    %     interactive = true
+    %     interactive: true
     % }
     :- use_module('../hwut_runner.pro').
     :- initialization(main, main).

@@ -6,10 +6,10 @@ PURPOSE: A REMOTE HOST OVER SSH (spec/50 section 9; LISTS 4.1; U-32, U-58;
          daemon sent to it -- Python inside, nothing to install there --,
          the code to test brought by the entry's 'setup' script.
 
-    platform = [ { name = "win-ci", kind = "ssh", host = "ci@win-ci",
-                   root = "C:/work/proj",
-                   setup = "git fetch -q && git checkout -q -f origin/main",
-                   tools = ["msvc"] } ]
+    platform: [ { name: "win-ci", kind: "ssh", host: "ci@win-ci",
+                   root: "C:/work/proj",
+                   setup: "git fetch -q && git checkout -q -f origin/main",
+                   tools: ["msvc"] } ]
 
     keys     host      'user@machine' (required)
              root      where the tree stands on the host (required)

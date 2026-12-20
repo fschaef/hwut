@@ -2,21 +2,21 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The diff service face: the diff convention, on stdout."
-#     features   = ["services.diff.two_files"]
+#     title:      "The diff service face: the diff convention, on stdout."
+#     features:   ["services.diff.two_files"]
 #     choices {
-#         differing      { features = ["services.diff.two_files", "services.diff.side_by_side"] }
-#         reading        { features = ["services.diff.reading_view"] }
-#         tolerated      { features = ["services.diff.two_files", "services.diff.setup_options"] }
-#         "side-by-side" { features = ["services.diff.side_by_side"] }
-#         stderr         { features = ["services.diff.stains_said"] }
-#         "stderr-alone" { features = ["services.diff.stains_said"] }
-#         stains         { features = ["services.diff.stains_said"] }
-#         regions        { features = ["services.diff.two_files", "services.diff.side_by_side"] }
-#         store          { features = ["services.diff.store_form", "services.interactive.checklist", "services.path.word_enters"] }
-#         named          { features = ["services.diff.named_shown", "services.diff.subject_file"] }
+#         differing      { features: ["services.diff.two_files", "services.diff.side_by_side"] }
+#         reading        { features: ["services.diff.reading_view"] }
+#         tolerated      { features: ["services.diff.two_files", "services.diff.setup_options"] }
+#         "side-by-side" { features: ["services.diff.side_by_side"] }
+#         stderr         { features: ["services.diff.stains_said"] }
+#         "stderr-alone" { features: ["services.diff.stains_said"] }
+#         stains         { features: ["services.diff.stains_said"] }
+#         regions        { features: ["services.diff.two_files", "services.diff.side_by_side"] }
+#         store          { features: ["services.diff.store_form", "services.interactive.checklist", "services.path.word_enters"] }
+#         named          { features: ["services.diff.named_shown", "services.diff.subject_file"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -60,9 +60,9 @@ printf 'alpha\nvalue 3.141\n' > nominal.txt
 
 store_fixture() {       # a suite: two-choice app, run, accepted; then changed and re-run
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' > tree/suite/TEST/hwut.conf
-    printf '#!/bin/bash\n# @hwut { title = "Two"  choices = ["one", "two"] }\necho "line for $1"\necho "<hwut-end>"\n' > tree/suite/TEST/test-app.sh
-    printf '#!/bin/bash\n# @hwut { title = "Steady" }\necho "steady"\necho "<hwut-end>"\n' > tree/suite/TEST/test-b.sh
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' > tree/suite/TEST/hwut.conf
+    printf '#!/bin/bash\n# @hwut { title: "Two", choices: ["one", "two"] }\necho "line for $1"\necho "<hwut-end>"\n' > tree/suite/TEST/test-app.sh
+    printf '#!/bin/bash\n# @hwut { title: "Steady" }\necho "steady"\necho "<hwut-end>"\n' > tree/suite/TEST/test-b.sh
     chmod +x tree/suite/TEST/*.sh
     python3 -m hwut.services.run --directory=tree --silent
     ( cd tree/suite/TEST && python3 -m hwut.services.lib.run.play --all --plain > /dev/null 2>&1; python3 -m hwut.services.accept --force > /dev/null 2>&1 )
@@ -254,11 +254,11 @@ stderr)
     #  said and the cell is clean.
     mkdir -p tree/suite/TEST/GOOD
     noisy() {           # <stdout line> <tolerance line or ''>
-        printf '#!/bin/bash\n# @hwut {\n#     title = "Noisy"\n%b# }\necho "%s"\necho "a diagnostic" >&2\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut {\n#     title: "Noisy"\n%b# }\necho "%s"\necho "a diagnostic" >&2\necho "<hwut-end>"\n' \
                "$2" "$1" > tree/suite/TEST/test-noisy.sh
         chmod +x tree/suite/TEST/test-noisy.sh
     }
-    DECLARED='#     tolerance { stderr_ignored = true }\n'
+    DECLARED='#     tolerance { stderr_ignored: true }\n'
     noisy "first line" "$DECLARED"
     ( cd tree/suite/TEST && python3 -m hwut.services.lib.run.play --all --plain > /dev/null 2>&1; python3 -m hwut.services.accept --force > /dev/null 2>&1 )
     noisy "changed line" "$DECLARED"
@@ -297,11 +297,11 @@ stderr-alone)
     #  text and the file, and do not answer 'nothing differs'.
     mkdir -p tree/suite/TEST/GOOD
     noisy() {           # <tolerance line or ''> <lines on stderr>
-        printf '#!/bin/bash\n# @hwut {\n#     title = "Noisy"\n%b# }\necho "steady"\nfor i in $(seq %s); do echo "diagnostic $i" >&2; done\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut {\n#     title: "Noisy"\n%b# }\necho "steady"\nfor i in $(seq %s); do echo "diagnostic $i" >&2; done\necho "<hwut-end>"\n' \
                "$1" "$2" > tree/suite/TEST/test-noisy.sh
         chmod +x tree/suite/TEST/test-noisy.sh
     }
-    DECLARED='#     tolerance { stderr_ignored = true }\n'
+    DECLARED='#     tolerance { stderr_ignored: true }\n'
     said() { sed 's/^/          /' err.txt; }
     noisy "$DECLARED" 2
     ( cd tree/suite/TEST && python3 -m hwut.services.lib.run.play --all --plain > /dev/null 2>&1; python3 -m hwut.services.accept --force > /dev/null 2>&1 )

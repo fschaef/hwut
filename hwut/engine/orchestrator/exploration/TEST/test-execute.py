@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "'execute': the call itself, stated verbatim"
-#     features   = ["engine.orchestrator.exploration.execute_stated"]
-#     choices    = ["refused", "stated"]
-#     interactive = true
+#     title:      "'execute': the call itself, stated verbatim"
+#     features:   ["engine.orchestrator.exploration.execute_stated"]
+#     choices:    ["refused", "stated"]
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -58,10 +58,10 @@ def test_stated():
     """RETURN: None. The parameter, root and per-choice."""
     result = explored({
         "test-awk.py": '# @hwut {\n'
-                       '#     title   = "Awk"\n'
-                       '#     execute = "awk -f $file -v c=$choice"\n'
+                       '#     title:   "Awk"\n'
+                       '#     execute: "awk -f $file -v c=$choice"\n'
                        '#     choices { one { }\n'
-                       '#               two { execute = '
+                       '#               two { execute: '
                        '"awk -f $filestem.aux" } }\n'
                        '# }\n'})
     banner("root word holds; the choice's own word wins")
@@ -77,17 +77,17 @@ def test_refused():
     """RETURN: None. The two refusals, by name."""
     banner("an unknown '$word'")
     result = explored({
-        "test-a.py": '# @hwut { title = "A"\n'
-                     '#        execute = "run $file --tag=$version" }\n'})
+        "test-a.py": '# @hwut { title: "A"\n'
+                     '#        execute: "run $file --tag=$version" }\n'})
     for fault in result.fault_list:
         print("    %s" % fault)
     print("    applications: %d" % len(result.app_set.app_db))
 
     banner("'execute' beside 'interactive'")
     result = explored({
-        "test-i.py": '# @hwut { title = "I"  interactive = yes\n'
-                     '#        execute = "awk -f $file"\n'
-                     '#        choices = ["x"] }\n'})
+        "test-i.py": '# @hwut { title: "I", interactive: true\n'
+                     '#        execute: "awk -f $file"\n'
+                     '#        choices: ["x"] }\n'})
     for fault in result.fault_list:
         print("    %s" % fault)
     print("    applications: %d" % len(result.app_set.app_db))

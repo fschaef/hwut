@@ -1,28 +1,28 @@
 // @hwut {
-//     title   = "Demo: what hwut tolerates, and where it is said"
-//     build   { framework = "make", target = "%.exe"
-//               caps { platform { linux { memory_mb = 2048  file_size_mb = 256  disk_mb = 1024 } } } }
+//     title:   "Demo: what hwut tolerates, and where it is said"
+//     build   { framework: "make", target: "%.exe"
+//               caps { platform { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
 //     choices {
-//         plain       { features = ["$p", "$p.compare.exact_comparison"] }
-//         tolerance   { features = ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]
+//         plain       { features: ["$p", "$p.compare.exact_comparison"] }
+//         tolerance   { features: ["$p", "$p.compare.equivalence_pattern", "$p.compare.numeric_ratio"]
 //                       tolerance {
-//                           eq_pattern    = ["(hello|bonjour|hallo|buongiorno|hola|ahoj)"]
-//                           numeric_ratio = 0.01
+//                           eq_pattern:    ["(hello|bonjour|hallo|buongiorno|hola|ahoj)"]
+//                           numeric_ratio: 0.01
 //                       } }
-//         constraints { features = ["$p", "$p.compare.constraints"]
+//         constraints { features: ["$p", "$p.compare.constraints"]
 //                       tolerance {
-//                           constraints = ["load >= 0 and load <= 100",
+//                           constraints: ["load >= 0 and load <= 100",
 //                                          "even % 2 == 0",
 //                                          "twice == 2 * once"]
 //                       } }
-//         analogies   { features = ["$p", "$p.compare.analogies"] }
-//         race        { features = ["$p", "$p.region.order_free_block"] }
-//         pool        { features = ["$p", "$p.region.potpourri_subset_duplicates"] }
-//         progress    { features = ["$p", "$p.compare.visible_nothing"]
-//                       tolerance { nothing = ["[.]+"] } }
-//         lisp        { features = ["$p", "$p.compare.analogy_markers"]
-//                       tolerance { analogy = ["{", "}"] } }
-//         clusters    { features = ["$p", "$p.region.point_cloud_pair_distance"] }
+//         analogies   { features: ["$p", "$p.compare.analogies"] }
+//         race        { features: ["$p", "$p.region.order_free_block"] }
+//         pool        { features: ["$p", "$p.region.potpourri_subset_duplicates"] }
+//         progress    { features: ["$p", "$p.compare.visible_nothing"]
+//                       tolerance { nothing: ["[.]+"] } }
+//         lisp        { features: ["$p", "$p.compare.analogy_markers"]
+//                       tolerance { analogy: ["{", "}"] } }
+//         clusters    { features: ["$p", "$p.region.point_cloud_pair_distance"] }
 //     }
 // }
 //

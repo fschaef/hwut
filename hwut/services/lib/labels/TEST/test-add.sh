@@ -2,11 +2,11 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.labels.add: grow a STANDING label."
+#     title:      "hwut.labels.add: grow a STANDING label."
 #     choices {
-#         doors    { features = ["services.lib.labels.reserved_names_refused", "services.lib.labels.stateless_wish_refused", "services.lib.labels.add_refuses_absent"] }
-#         grow     { features = ["services.lib.labels.add_grows"] }
-#         standard { features = ["services.lib.labels.standard_meta_stands", "services.lib.labels.accumulate"] }
+#         doors    { features: ["services.lib.labels.reserved_names_refused", "services.lib.labels.stateless_wish_refused", "services.lib.labels.add_refuses_absent"] }
+#         grow     { features: ["services.lib.labels.add_grows"] }
+#         standard { features: ["services.lib.labels.standard_meta_stands", "services.lib.labels.accumulate"] }
 #     }
 # }
 #
@@ -58,11 +58,11 @@ the_file() {
 fixture() {
     for where in messaging/queue messaging/net storage; do
         mkdir -p "tree/$where/TEST/GOOD"
-        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+        printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
             > "tree/$where/TEST/hwut.conf"
-        printf '#!/bin/bash\n# @hwut { title = "A"  choices = ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "A", choices: ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-a.sh"
-        printf '#!/bin/bash\n# @hwut { title = "B" }\necho "b"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "B" }\necho "b"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-b.sh"
         chmod +x "tree/$where/TEST/"*.sh
     done

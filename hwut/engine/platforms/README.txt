@@ -34,7 +34,7 @@ Layer:   ENGINE, beside the orchestrator. Imports only the engine and the
     ssh.py          Ssh: a remote host over ssh -- daemon sent, the
                     entry's scripts run there, part run there, booked
                     here (run O-50, O-56)
-    host.py         Host: a container with 'role = "host"' as a REMOTE
+    host.py,        Host: a container with 'role: "host"' as a REMOTE
                     HOST -- a daemon inside runs the cases bound to it
                     (spec/50 section 9; run O-48)
     identity.py     identity(): version and the sha256 over

@@ -69,6 +69,38 @@ class FormedPosition(Position):
     form: str = ""
 
 
+def path_written(entry):
+    """
+    RETURN: str,  the path a bare key with a dot was written as, where
+                  'entry' and the first member of the object it holds were
+                  made by one such key ('test-gen.c { }' reads the member
+                  'c' of 'test-gen'): 'test-gen.c'. A receiver that
+                  expected ONE key there says so with it.
+            None, the entry was written as itself.
+    """
+    node = entry.node
+    if not isinstance(node, ObjectNode) or not node.entry_list: return None
+    first = node.entry_list[0]
+    if first.key_position != entry.key_position: return None
+    return "%s.%s" % (entry.key, path_written(first) or first.key)
+
+
+def key_text(key):
+    """
+    RETURN: str, 'key' as a text writes it to read back as that one key:
+            bare where HOCON's unquoted text holds it and no dot parts it
+            into a path, else in double quotes with a string's escapes.
+            'title' -> title, 'test-a.py' -> "test-a.py", 'c++' -> "c++".
+    """
+    if key and key == _bare_key(key, 0) and key[0] not in " \t" \
+       and "." not in key \
+       and not all(c in _OPERATOR_CHARACTER_SET for c in key) \
+       and key not in ("include", "private"):
+        return key
+    return '"%s"' % (key.replace("\\", "\\\\").replace('"', '\\"')
+                        .replace("\n", "\\n").replace("\t", "\\t"))
+
+
 def key_place(entry):
     """
     RETURN: FormedPosition, the key's place with the form as written,
@@ -106,13 +138,19 @@ class SourceLine:
     line:          int
     column_offset: int
 
-_BOOL_DB  = {"true": True, "yes": True, "false": False, "no": False}
+_BOOL_DB  = {"true": True, "false": False}
+
+#  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19):
+#  'yes' and 'no' -- the Norway problem -- and the other spellings of
+#  nothing. Each is refused with its remedy.
+_RETIRED_DB = {"yes": "true", "no": "false",
+               "nil": "null", "none": "null", "nihil": "null"}
 
 #  The spellings of NOTHING. A key bound to one of these carries the NULL
 #  value -- a ScalarNode whose value is 'None'. An empty value ('a =' and
 #  the line's end) is the same thing. What null MEANS is each key's own
 #  affair; the validator decides, not the parser.
-_NULL_SET = ("null", "nil", "none", "nihil")
+_NULL_SET = ("null",)
 
 #  THE NUMBER, in every radix, with '_' admitted anywhere between digits
 #  as a visual helper and carried by none of them into the value.
@@ -152,6 +190,12 @@ _NOT_A_TOKEN = object()
 #  (R-49). Matching the whole run in one step is what makes the scan
 #  cheap.
 _TOKEN_RE = re.compile(r'[^\s{}\[\]=,:"#]*')
+
+#  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
+#  2026-12-19): none of these characters, no '//', no line end; a blank
+#  INSIDE it is part of the key ('a b c: 1' is the key "a b c"), a blank
+#  at its ends is not.
+_KEY_STOP_SET = frozenset('$"{}[]:=,+#`^?!@*&\\')
 
 #  A string with no backslash in it -- the common case -- is taken whole.
 _QUOTED_PLAIN_RE = re.compile(r'([^"\\\n]*)"')
@@ -303,15 +347,17 @@ def parse(line_list, file):
     return document, fault_list
 
 
-def _parse_body(cursor, terminator, file, fault_list, scope):
+def _parse_body(cursor, terminator, file, fault_list, scope, into=None):
     """
     RETURN: ObjectNode, the entries up to 'terminator' ('}' or None for
-            the end of the text).
+            the end of the text) -- 'into' itself where it is given: the
+            body then DESCRIBES FURTHER MEMBERS of an object that stands
+            (intend/61 o-10, ruled 2026-12-19).
 
     'scope' are the objects around this one, outermost first: where a
     name in '$"{...}"' or '!"{...}"' is looked up (intend/61 2.2).
     """
-    result = ObjectNode(cursor.position())
+    result = ObjectNode(cursor.position()) if into is None else into
     scope  = scope + (result,)
     while True:
         _skip_blank(cursor)
@@ -332,13 +378,29 @@ def _parse_body(cursor, terminator, file, fault_list, scope):
                     "unmatched '}'"))
                 cursor.skip(1)
             case _:
+                line_before = cursor.i_line
                 _parse_entry(cursor, result, file, fault_list, scope)
+                if cursor.i_col == 0 and cursor.i_line > line_before:
+                    continue                   # it left its line already
+                if cursor.i_line >= cursor.line_n: continue
+                found = _rest_of_line_free(cursor, terminator)
+                if found is not None:
+                    fault_list.append(ParseFault(
+                        E_ParseFault.SYNTAX, file, Position(
+                            cursor.position().line,
+                            cursor.position().column
+                            + _blank_end(cursor.text, cursor.i_col)
+                            - cursor.i_col),
+                        "after a value stands ',' or the line's end, not "
+                        "%s" % _what_it_is(found)))
+                    cursor.skip_line()
 
 
 def _parse_entry(cursor, object_node, file, fault_list, scope):
-    """RETURN: None. Parses one 'key = value' pair into 'object_node';
+    """RETURN: None. Parses one 'key: value' pair into 'object_node';
     faults recover at the next line."""
     key_position = cursor.position()
+    quoted_f     = cursor.peek() == '"'
     key          = _parse_key(cursor, file, fault_list)
     if key is None:
         cursor.skip_line()
@@ -352,11 +414,26 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
         cursor.skip_line()
         return
 
-    _skip_space(cursor)
+    #  Blanks only: a comment between a key and its binder leaves the
+    #  key without one.
+    cursor.i_col = _blank_end(cursor.text, cursor.i_col)
 
     match cursor.peek():
-        case "=" | ":":
+        case ":":
             cursor.skip(1)
+            if _value_missing(cursor.text, cursor.i_col):
+                #  A BINDER WITH NO VALUE (intend/61 o-10, ruled
+                #  2026-12-19): nothing is written 'null'.
+                fault_list.append(ParseFault(
+                    E_ParseFault.SYNTAX, file, cursor.position(),
+                    "a value is missing after ':'; nothing is written "
+                    "'null'"))
+                k = _blank_end(cursor.text, cursor.i_col)
+                if k < len(cursor.text) and cursor.text[k] in ",}]":
+                    cursor.i_col = k             # its closer stays its owner's
+                else:
+                    cursor.skip_line()
+                return
             _skip_space(cursor)
         case "{":
             pass                          # a brace binds without a sign
@@ -366,12 +443,76 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
                 "'+=' does not exist here"))
             cursor.skip_line()
             return
+        case "=":
+            #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19): a key is
+            #  bound once to what holds; nothing is assigned.
+            fault_list.append(ParseFault(
+                E_ParseFault.REFUSED, file, cursor.position(),
+                "'=' does not exist here: a key is bound with ':'"))
+            cursor.skip_line()
+            return
+        case c if c and c in _KEY_STOP_SET and c not in ",}]#":
+            written = cursor.text[key_position.column - 1
+                                  - cursor.line_list[cursor.i_line]
+                                      .column_offset:]
+            written = re.split(r"[:{=]", written, maxsplit=1)[0].strip()
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "'%s' cannot stand in a bare key: a key with it carries "
+                "quotes: \"%s\"" % (c, written)))
+            cursor.skip_line()
+            return
         case _:
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, cursor.position(),
-                "expected '=', ':' or '{' after key '%s'" % key))
+                "expected ':' or '{' after key '%s'" % key))
             cursor.skip_line()
             return
+
+    #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10, ruled
+    #  2026-12-19): 'a.b.c: 1' states the member 'c' of 'b' of 'a'. A key in
+    #  quotes is one key, dots and all.
+    path = (key,) if quoted_f or "." not in key else tuple(key.split("."))
+    if not all(path):
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, key_position,
+            "'%s' is no path: a name is missing beside a dot" % key))
+        cursor.skip_line()
+        return
+    for k, name in enumerate(path[:-1]):
+        object_node = _member_object(object_node, name, quoted_f, key,
+                                     key_position, file, fault_list)
+        if object_node is None:
+            cursor.skip_line()
+            return
+        scope = scope + (object_node,)
+    name = path[-1]
+
+    if name == "private" and not quoted_f:
+        #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+        #  expressions below, part of no result.
+        if cursor.peek() != "{":
+            _parse_value(cursor, file, fault_list, scope)
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, key_position,
+                "'private' holds the keys that templates and expressions "
+                "name; it is written 'private { ... }'"))
+            return
+        if object_node.private is None:
+            object_node.private = ObjectNode(key_position)
+        cursor.skip(1)
+        _parse_body(cursor, "}", file, fault_list, scope,
+                    into=object_node.private)
+        return
+
+    standing = object_node.get(name)
+    if cursor.peek() == "{" and standing is not None \
+       and isinstance(standing.node, ObjectNode):
+        #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged;
+        #  a member stated twice is refused inside, as any key is.
+        cursor.skip(1)
+        _parse_body(cursor, "}", file, fault_list, scope, into=standing.node)
+        return
 
     node = _parse_value(cursor, file, fault_list, scope)
     if node is None:
@@ -379,30 +520,62 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
         #  at the fault); a second skip here would eat the NEXT line.
         return
 
-    if key == "private":
-        #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
-        #  expressions below, part of no result.
-        if not isinstance(node, ObjectNode):
-            fault_list.append(ParseFault(
-                E_ParseFault.SYNTAX, file, key_position,
-                "'private' holds the keys that templates and expressions "
-                "name; it is written 'private { ... }'"))
-        elif object_node.private is not None:
-            fault_list.append(ParseFault(
-                E_ParseFault.SYNTAX, file, key_position,
-                "duplicate key 'private'; the first stands, this one is "
-                "refused"))
-        else:
-            object_node.private = node
-        return
-
-    if object_node.get(key) is not None:
+    if standing is not None:
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, key_position,
             "duplicate key '%s'; the first stands, this one is refused"
             % key))
         return
-    object_node.entry_list.append(Entry(key, key_position, node))
+    object_node.entry_list.append(Entry(name, key_position, node))
+
+
+def _value_missing(text, i):
+    """RETURN: bool, nothing but blanks, a comment, or a ',', '}' or ']'
+    follows 'i' on the line: a binder stands without its value."""
+    k = _blank_end(text, i)
+    return k >= len(text) or text[k] in "#,}]" or text.startswith("//", k)
+
+
+def _rest_of_line_free(cursor, closer):
+    """
+    RETURN: None, what follows a value on its line is a ',', the line's
+                  end, a comment, or 'closer'.
+            str,  else: what stands there, for the fault.
+    A BLANK NEVER SEPARATES (intend/61 o-10, ruled 2026-12-19): two
+    entries, two items, stand apart by ',' or the line's end.
+    """
+    text = cursor.text
+    k    = _blank_end(text, cursor.i_col)
+    if k >= len(text) or text[k] in "#," or text.startswith("//", k):
+        return None
+    if closer is not None and text[k] == closer: return None
+    return text[k:k + 1]
+
+
+def _member_object(object_node, name, quoted_f, key, key_position, file,
+                   fault_list):
+    """
+    RETURN: ObjectNode, the object the member 'name' of 'object_node'
+                        holds -- made, and empty, where no such member
+                        stands yet.
+            None, the member stands and holds no object: the path 'key'
+                  cannot describe a member of it (fault recorded).
+    """
+    if name == "private" and not quoted_f:
+        if object_node.private is None:
+            object_node.private = ObjectNode(key_position)
+        return object_node.private
+    standing = object_node.get(name)
+    if standing is None:
+        result = ObjectNode(key_position)
+        object_node.entry_list.append(Entry(name, key_position, result))
+        return result
+    if isinstance(standing.node, ObjectNode): return standing.node
+    fault_list.append(ParseFault(
+        E_ParseFault.SYNTAX, file, key_position,
+        "'%s' holds %s; '%s' cannot describe a member of it"
+        % (name, _kind_text(standing.node), key)))
+    return None
 
 
 def _parse_key(cursor, file, fault_list):
@@ -414,9 +587,21 @@ def _parse_key(cursor, file, fault_list):
     separates -- matched in one step rather than one character at a time.
     """
     if cursor.peek() == '"':
-        return _parse_quoted(cursor, file, fault_list)
+        begin = cursor.position()
+        if cursor.text.startswith(_TRIPLE_QUOTE, cursor.i_col):
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, begin,
+                "a text of several lines is no key: a key stands in one "
+                "pair of double quotes"))
+            return None
+        key = _parse_quoted(cursor, file, fault_list)
+        if key == "":
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, begin, "a key is not empty"))
+            return None
+        return key
 
-    text = _TOKEN_RE.match(cursor.text, cursor.i_col).group()
+    text = _bare_key(cursor.text, cursor.i_col)
     if not text:
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, cursor.position(),
@@ -429,6 +614,20 @@ def _parse_key(cursor, file, fault_list):
         return None
     cursor.skip(len(text))
     return text
+
+
+def _bare_key(text, i):
+    """
+    RETURN: str, the bare key that begins at 'i' -- HOCON's unquoted text:
+                 up to the first character of '_KEY_STOP_SET', a '//' or
+                 the line's end, blanks at its end dropped. Empty where none
+                 begins there.
+    """
+    k, n = i, len(text)
+    while k < n and text[k] not in _KEY_STOP_SET \
+          and not text.startswith("//", k):
+        k += 1
+    return text[i:k].rstrip(" \t")
 
 
 def _what_it_is(text):
@@ -521,6 +720,22 @@ def _parse_list(cursor, position, file, fault_list, scope):
                 #  character the value refused, or the loop never ends.
                 if item is None and (cursor.i_line, cursor.i_col) == before:
                     cursor.skip(1)
+                elif item is not None and cursor.i_line < cursor.line_n:
+                    found = _rest_of_line_free(cursor, "]")
+                    if found is not None and found != "}":
+                        fault_list.append(ParseFault(
+                            E_ParseFault.SYNTAX, file, Position(
+                                cursor.position().line,
+                                cursor.position().column
+                                + _blank_end(cursor.text, cursor.i_col)
+                                - cursor.i_col),
+                            "after an item stands ',' or the line's end, "
+                            "not %s" % _what_it_is(found)))
+                        _skip_space(cursor)
+                        if cursor.i_line < cursor.line_n \
+                           and cursor.peek() not in ("]", "}"):
+                            cursor.i_col = _blank_end(cursor.text,
+                                                      cursor.i_col)
     return ListNode(tuple(item_list), position)
 
 
@@ -553,9 +768,12 @@ def _parse_triple_quoted(cursor, file, fault_list):
     return None
 
 
-def _parse_quoted(cursor, file, fault_list):
+def _parse_quoted(cursor, file, fault_list, reference_f=False):
     """
-    RETURN: str,  the string's content, escapes resolved.
+    RETURN: str,  the string's content, escapes resolved -- with
+                  'reference_f' (a template) what stands between '{' and
+                  its '}' AS WRITTEN: there a double quote opens a key and
+                  ends no string (intend/61, ruled 2026-12-19).
             None, the string is unterminated at its line's end, or holds a
                   backslash that is no escape (fault recorded; the
                   cursor stands behind the closing quote).
@@ -568,7 +786,7 @@ def _parse_quoted(cursor, file, fault_list):
     i     = cursor.i_col + 1                       # past the opening quote
 
     match = _QUOTED_PLAIN_RE.match(text, i)
-    if match is not None:
+    if match is not None and not (reference_f and "{" in match.group(1)):
         cursor.i_col = match.end()
         return match.group(1)
 
@@ -602,6 +820,25 @@ def _parse_quoted(cursor, file, fault_list):
                 i += 2
             case "\\":
                 i += 1                     # at the line's end: unterminated
+            case "{" if reference_f and not text.startswith("{{", i):
+                end = _reference_end(text, i)
+                if end == -1:
+                    #  NOTHING BEHIND IT CAN BE TOLD from the string any
+                    #  more: said once, and the line is left.
+                    line = cursor.line_list[cursor.i_line]
+                    fault_list.append(ParseFault(
+                        E_ParseFault.SYNTAX, file,
+                        Position(line.line, line.column_offset + i + 1),
+                        "'{' opens no name: '}' missing; a brace is "
+                        "written '{{'"))
+                    cursor.i_col = len(text)
+                    return None
+                else:
+                    piece_list.append(text[i:end + 1])
+                    i = end + 1
+            case "{" if reference_f:
+                piece_list.append("{{")
+                i += 2
             case _:
                 piece_list.append(c)
                 i += 1
@@ -609,17 +846,49 @@ def _parse_quoted(cursor, file, fault_list):
 
 def _lookup(name, scope):
     """
-    RETURN: ScalarNode | ListNode | ObjectNode, the value of the key 'name'
-            stated ABOVE this place, looked up from the innermost object
-            outwards.
+    RETURN: ScalarNode | ListNode | ObjectNode, the value of the key the
+            '_Name' 'name' stands for, stated ABOVE this place, looked up
+            from the innermost object outwards.
             None, no key of that name stands above, in this file.
     """
+    path = name.path
     for object_node in reversed(scope):
-        entry = object_node.get(name)
-        if entry is None and object_node.private is not None:
-            entry = object_node.private.get(name)
-        if entry is not None: return entry.node
+        entry = _member(object_node, path[0])
+        if entry is None: continue
+        #  THE FIRST NAME decides where the path begins; the rest is
+        #  followed from there, member by member.
+        for further in path[1:]:
+            if not isinstance(entry.node, ObjectNode): return None
+            entry = _member(entry.node, further)
+            if entry is None: return None
+        return entry.node
     return None
+
+
+def _member(object_node, name):
+    """RETURN: Entry | None, the member 'name' of 'object_node': an entry
+    of it first, then a key of its 'private { }' block."""
+    entry = object_node.get(name)
+    if entry is None and object_node.private is not None:
+        entry = object_node.private.get(name)
+    return entry
+
+
+@dataclass(frozen=True, slots=True)
+class _Name:
+    """What stands between the braces of a reference: 'shown' as written
+    (quotes included), 'path' the keys it names, outermost first -- one
+    for a key in quotes, one per dot-parted name of a bare one."""
+    shown: str
+    path:  tuple
+
+    def key(self):
+        """RETURN: str, the key the name stands for, as a fault says it."""
+        return ".".join(self.path)
+
+    def __str__(self):
+        """RETURN: str, the name as written."""
+        return self.shown
 
 
 def _kind_text(node):
@@ -638,30 +907,79 @@ def _kind_text(node):
 
 def _name_at(text, i, file, position_of, fault_list):
     """
-    RETURN: [0] str | None, the key name between '{' at 'i' and its '}';
-                None where none stands there (fault recorded).
+    RETURN: [0] _Name | None, the key named between '{' at 'i' and its
+                '}'; None where none stands there (fault recorded).
             [1] int, the index behind the closing '}' -- or behind the
                 text where it never closes.
 
-    A NAME IS A KEY AND NOTHING ELSE (intend/61, ruled 2026-12-18): no
-    blank, no expression, no format. 'position_of(i)' gives the place of
-    index 'i' for a fault.
+    A NAME IS A KEY, WRITTEN AS A KEY IS WRITTEN, AND NOTHING ELSE
+    (intend/61, ruled 2026-12-18 and -19): bare, as a bare key is -- a
+    blank inside it belongs to it, a dot parts a path -- or in double
+    quotes, with a string's escapes. No blank beside it, no expression,
+    no format. 'position_of(i)' gives the place of index 'i'
+    for a fault.
     """
-    end = text.find("}", i + 1)
+    end = _reference_end(text, i)
     if end == -1:
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, position_of(i),
             "'{' opens no name: '}' missing; a brace is written '{{'"))
         return None, len(text)
-    name = text[i + 1:end]
-    if not name or _TOKEN_RE.match(name).end() != len(name) \
-       or all(c in _OPERATOR_CHARACTER_SET for c in name):
+    shown = text[i + 1:end]
+    path  = None
+    if len(shown) >= 2 and shown[0] == '"' and shown[-1] == '"':
+        key = _unescaped(shown[1:-1])
+        if key: path = (key,)
+    elif shown and shown[0] not in " \t" and _bare_key(shown, 0) == shown \
+         and not all(c in _OPERATOR_CHARACTER_SET for c in shown) \
+         and all(shown.split(".")):
+        path = tuple(shown.split("."))
+    if path is None:
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, position_of(i),
             "'{%s}' names no key: between the braces stands a key and "
-            "nothing else" % name))
+            "nothing else" % shown))
         return None, end + 1
-    return name, end + 1
+    return _Name(shown, path), end + 1
+
+
+def _reference_end(text, i):
+    """
+    RETURN: int, the index of the '}' that closes the '{' at 'i'. Inside
+                 the braces a double quote opens a KEY in quotes, which
+                 runs to its own closing quote (an escaped one inside it
+                 is no end).
+            -1,  the brace, or the key in quotes, never closes.
+    """
+    k, n = i + 1, len(text)
+    if k < n and text[k] == '"':
+        k += 1
+        while k < n and text[k] != '"':
+            k += 2 if text[k] == "\\" else 1
+        if k >= n: return -1
+        k += 1
+    while k < n and text[k] != "}":
+        if text[k] == '"': return -1
+        k += 1
+    return k if k < n else -1
+
+
+def _unescaped(text):
+    """
+    RETURN: str,  'text' with a string's escapes resolved.
+            None, it holds a backslash that is no escape, or a double
+                  quote that is not escaped.
+    """
+    piece_list = []
+    k, n = 0, len(text)
+    while k < n:
+        c = text[k]
+        if c == '"': return None
+        if c != "\\":
+            piece_list.append(c); k += 1; continue
+        if k + 1 >= n or text[k + 1] not in _ESCAPE_DB: return None
+        piece_list.append(_ESCAPE_DB[text[k + 1]]); k += 2
+    return "".join(piece_list)
 
 
 def _parse_template(cursor, position, file, fault_list, scope):
@@ -688,7 +1006,7 @@ def _parse_template(cursor, position, file, fault_list, scope):
         position_of = lambda i: position
     else:
         before = len(fault_list)
-        text   = _parse_quoted(cursor, file, fault_list)
+        text   = _parse_quoted(cursor, file, fault_list, reference_f=True)
         #  WHERE A CHARACTER OF THE TEXT STANDS: the text holds no escape
         #  where it is placed by index (a template with an escape places
         #  its faults at its beginning).
@@ -725,7 +1043,8 @@ def _parse_template(cursor, position, file, fault_list, scope):
         if node is None:
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, position_of(i),
-                "'{%s}': no key '%s' stands above, in this file" % (name, name)))
+                "'{%s}': no key '%s' stands above, in this file"
+                % (name, name.key())))
             faulty_f = True
         elif not isinstance(node, ScalarNode) \
              or not isinstance(node.value, str):
@@ -754,6 +1073,26 @@ def _form_text(cursor, begin_line, begin_col):
     return "\n".join(piece_list)
 
 
+def _expression_end(text, i):
+    """
+    RETURN: [0] int, the index of the double quote that ends the
+                     expression beginning at 'i'; -1, none ends it. THE
+                     SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19):
+                     a double quote inside '{ }' opens a key.
+            [1] int | None, the index of a '{' whose '}' is missing --
+                     nothing behind it can be told from the expression.
+    """
+    n = len(text)
+    while i < n:
+        if text[i] == '"': return i, None
+        if text[i] == "{":
+            end = _reference_end(text, i)
+            if end == -1: return -1, i
+            i = end
+        i += 1
+    return -1, None
+
+
 def _parse_derived(cursor, position, file, fault_list, scope):
     """
     RETURN: ScalarNode, the INTEGER '!"..."' computes: '+', '-', '*' and
@@ -768,7 +1107,14 @@ def _parse_derived(cursor, position, file, fault_list, scope):
     begin_col = cursor.i_col
     line      = cursor.line_list[cursor.i_line]
     text      = cursor.text
-    end       = text.find('"', begin_col + 2)
+    end, open_i = _expression_end(text, begin_col + 2)
+    if open_i is not None:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file,
+            Position(line.line, line.column_offset + open_i + 1),
+            "'{' opens no name: '}' missing; a brace is written '{{'"))
+        cursor.i_col = len(text)
+        return None
     if end == -1:
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, position, "unterminated expression"))
@@ -908,7 +1254,7 @@ class _Derived:
             node = _lookup(name, self.scope)
             if node is None:
                 return self._fault(i, "'{%s}': no key '%s' stands above, "
-                                      "in this file" % (name, name))
+                                      "in this file" % (name, name.key()))
             if not isinstance(node, ScalarNode) \
                or isinstance(node.value, bool) \
                or not isinstance(node.value, int):
@@ -985,6 +1331,11 @@ def _parse_bare(cursor, position, file, fault_list, in_list_f):
             return None
         return ScalarNode(None, position)          # an empty value is null
 
+    if raw in _RETIRED_DB:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position,
+            "'%s' is no value here: write %s" % (raw, _RETIRED_DB[raw])))
+        return None
     value = _interpret(raw)
     if value is _NOT_A_TOKEN:
         fault_list.append(ParseFault(

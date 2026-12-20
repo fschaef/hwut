@@ -57,7 +57,7 @@ door.pype         by the header; a state machine the pype fires the log's
 garage.js         CASES GENERATED, NOT WRITTEN: 'space_iterator',
 garage-space.hocon 'hwut_hocon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
-                  'HwutRunner' as front end, 'interactive = true'
+                  'HwutRunner' as front end, 'interactive: true'
 
 shop.js           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -75,11 +75,11 @@ viewer.js         on a pseudo-terminal and presses its keys; the screen is
                   off. Needs libvterm ('apt install libvterm0') and koffi
                   ('npm install' in the support's directory).
 
-build.js          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.js          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 hwut_support.js   no test: WHERE THE NODE SUPPORT STANDS, named on its one

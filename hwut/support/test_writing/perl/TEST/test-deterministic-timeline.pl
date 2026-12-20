@@ -1,19 +1,19 @@
 #! /usr/bin/env perl
 #
 # @hwut {
-#     title      = "TriggerDispatcher: schedule, priority, and the end of time"
+#     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 #     choices {
-#         abstract    { features = ["test_writing_support.perl.timeline"] }
-#         cancel      { features = ["test_writing_support.perl.timeline"] }
-#         edges       { features = ["test_writing_support.perl.timeline"] }
-#         priority    { features = ["test_writing_support.perl.timeline"] }
-#         schedule    { features = ["test_writing_support.perl.timeline"] }
-#         stable      { features = ["test_writing_support.perl.timeline"] }
-#         stop        { features = ["test_writing_support.perl.timeline"] }
-#         termination { features = ["test_writing_support.perl.timeline"] }
-#         yielding    { features = ["test_writing_support.perl.timeline"] }
+#         abstract    { features: ["test_writing_support.perl.timeline"] }
+#         cancel      { features: ["test_writing_support.perl.timeline"] }
+#         edges       { features: ["test_writing_support.perl.timeline"] }
+#         priority    { features: ["test_writing_support.perl.timeline"] }
+#         schedule    { features: ["test_writing_support.perl.timeline"] }
+#         stable      { features: ["test_writing_support.perl.timeline"] }
+#         stop        { features: ["test_writing_support.perl.timeline"] }
+#         termination { features: ["test_writing_support.perl.timeline"] }
+#         yielding    { features: ["test_writing_support.perl.timeline"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

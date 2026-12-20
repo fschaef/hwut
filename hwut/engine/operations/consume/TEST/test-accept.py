@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Accept: write the nominal"
+#     title:      "Accept: write the nominal"
 #     choices {
-#         all_or_nothing { features = ["engine.operations.consume.accept_all_or_nothing"] }
-#         initiate       { features = ["engine.operations.consume.initiate_stores_session_stream"] }
-#         ledger         { features = ["engine.operations.consume.acceptance_booked_undated"] }
-#         pulls_run      { features = ["engine.operations.consume.accept_pulls_provision"] }
-#         stderr         { features = ["engine.operations.consume.accept_refuses_undeclared_stderr", "engine.operations.consume.stderr_stain_cleared"] }
-#         take_dump      { features = ["engine.operations.consume.dump_replaces_nominal"] }
-#         the_loop       { features = ["engine.operations.consume.dump_replaces_nominal", "engine.operations.consume.verdict_from_comparison"] }
+#         all_or_nothing { features: ["engine.operations.consume.accept_all_or_nothing"] }
+#         initiate       { features: ["engine.operations.consume.initiate_stores_session_stream"] }
+#         ledger         { features: ["engine.operations.consume.acceptance_booked_undated"] }
+#         pulls_run      { features: ["engine.operations.consume.accept_pulls_provision"] }
+#         stderr         { features: ["engine.operations.consume.accept_refuses_undeclared_stderr", "engine.operations.consume.stderr_stain_cleared"] }
+#         take_dump      { features: ["engine.operations.consume.dump_replaces_nominal"] }
+#         the_loop       { features: ["engine.operations.consume.dump_replaces_nominal", "engine.operations.consume.verdict_from_comparison"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

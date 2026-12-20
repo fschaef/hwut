@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Keeping a tried tolerance: the question, TMP, the header."
-#     features   = ["services.interactive.keep_tolerance"]
-#     choices    = ["unchanged", "store", "enter-replace", "enter-add",
+#     title:      "Keeping a tried tolerance: the question, TMP, the header."
+#     features:   ["services.interactive.keep_tolerance"]
+#     choices:    ["unchanged", "store", "enter-replace", "enter-add",
 #                   "enter-oneline", "refuse-apps", "refuse-choice",
 #                   "cancel", "omit", "nobody"]
-#     tolerance { comment = []  analogy = [] }
+#     tolerance { comment: [], analogy: [] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -16,7 +16,7 @@ PURPOSE: 'services/lib/accept/keep.py' (intend 21, 2.7) -- what the merge
          asks when it ends with the tolerance in memory changed, and what
          each answer writes. A scratch directory stands for the test's;
          its files are printed as they are left. The test's own tolerance
-         is made up here as the header would give it ('regions = false'
+         is made up here as the header would give it ('regions: false'
          where the header says so).
 
          'comment' and 'analogy' are OFF for this page: the files printed
@@ -110,30 +110,30 @@ def run(source_text, answer_list, commit_f=True, choice="one", unchanged_f=False
 
 HEADER_WITH = """#! /bin/sh
 # @hwut {
-#     title   = "T"
-#     choices = ["one", "two"]
+#     title:   "T"
+#     choices: ["one", "two"]
 #     tolerance {
-#         regions = false
+#         regions: false
 #     }
 # }
 echo hello
 """
 HEADER_WITHOUT = """#! /bin/sh
 # @hwut {
-#     title   = "T"
-#     choices = ["one", "two"]
+#     title:   "T"
+#     choices: ["one", "two"]
 # }
 echo hello
 """
 HEADER_ONELINE = """#! /bin/sh
-# @hwut { title = "T"  choices = ["one"] }
+# @hwut { title: "T", choices: ["one"] }
 echo hello
 """
 HEADER_CHOICE = """#! /bin/sh
 # @hwut {
-#     title   = "T"
+#     title:   "T"
 #     choices {
-#         one { tolerance { whitespace = false } }
+#         one { tolerance { whitespace: false } }
 #     }
 # }
 echo hello

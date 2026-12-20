@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.run admits by the nominal (E-41)"
-#     features   = ["services.run.gate_nominal"]
+#     title:      "hwut.run admits by the nominal (E-41)"
+#     features:   ["services.run.gate_nominal"]
 #     choices {
-#         backup_shaped { features = ["services.run.backup_refused"] }
+#         backup_shaped { features: ["services.run.backup_refused"] }
 #         new_choice    { }
 #         not_accepted  { }
-#         plan_agrees   { features = ["services.plan.agrees_with_run"] }
+#         plan_agrees   { features: ["services.plan.agrees_with_run"] }
 #         registered    { }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -26,7 +26,7 @@ THE GATE IS ON THE NOMINAL (services E-41). One fixture tree holds:
 
     backup_shaped   the copy is IGNORED (services E-159): silent -- not
                     in the flow, no REFUSED block, no wallflower -- not
-                    run, no book entry. With 'admit = ["*.backup"]' in
+                    run, no book entry. With 'admit: ["*.backup"]' in
                     'hwut.conf' it is a candidate again and stands in the
                     flow.
     not_accepted    the new test is NOT RUN, and FAILS: 'no GOOD file
@@ -58,22 +58,22 @@ from hwut.engine.bookkeeper.api import Bookkeeper, E_TestVerdict  # noqa E402
 ROOT_CONF = """\
 hwut {
     language-setup {
-        python { extensions  = [".py"]
-                 interpreter = "python3" }
+        python { extensions:  [".py"]
+                 interpreter: "python3" }
     }
 }
 """
 
 SCRIPT = '''\
 #! /usr/bin/env python3
-# @hwut { title = "%s" }
+# @hwut { title: "%s" }
 print("%s")
 print("<hwut-end>")
 '''
 
 TWO = '''\
 #! /usr/bin/env python3
-# @hwut { title = "Two" choices = ["a", "b"] }
+# @hwut { title: "Two", choices: ["a", "b"] }
 import sys
 print("two " + sys.argv[1])
 print("<hwut-end>")
@@ -238,7 +238,7 @@ def test_backup_shaped():
          "the book has no entry for it"),
     ])
     with open(os.path.join(test, "hwut.conf"), "w") as fh:
-        fh.write('hwut { admit = ["*.backup"] }\n')
+        fh.write('hwut { admit: ["*.backup"] }\n')
     status, line_list, _ = _run(root)
     seen = [l for l in _expanded(line_list) if "test-old.py.backup" in l
             and "[" in l]

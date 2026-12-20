@@ -2,24 +2,24 @@
 --- operator signs are no key ---
 { at 1:1
   key 'a' at 1:1 ->
-    5 (int) at 1:5
+    5 (int) at 1:4
   key 'b' at 2:1 ->
-    5 (int) at 2:5
+    5 (int) at 2:4
   key 'c' at 3:1 ->
-    2 (int) at 3:5
+    2 (int) at 3:4
   key 'd' at 6:1 ->
-    4 (int) at 6:5
+    4 (int) at 6:4
 }
-FAULT f.hocon:1:7: SYNTAX: expected a key, found the operator '-'
-FAULT f.hocon:2:7: SYNTAX: expected a key, found the operator '-'
-FAULT f.hocon:3:7: SYNTAX: expected a key, found the operator '*'
+FAULT f.hocon:1:6: SYNTAX: after a value stands ',' or the line's end, not the operator '-'
+FAULT f.hocon:2:6: SYNTAX: after a value stands ',' or the line's end, not the operator '-'
+FAULT f.hocon:3:6: SYNTAX: after a value stands ',' or the line's end, not the operator '*'
 FAULT f.hocon:4:1: SYNTAX: expected a key, found the operator '+'
 FAULT f.hocon:5:1: SYNTAX: expected a key, found the operator '--'
 
 --- a delimiter where a key stands ---
 { at 1:1
   key 'e' at 3:1 ->
-    5 (int) at 3:5
+    5 (int) at 3:4
 }
 FAULT f.hocon:1:1: SYNTAX: expected a key, found the delimiter ':'
 FAULT f.hocon:2:1: SYNTAX: expected a key, found the operator '='
@@ -27,10 +27,10 @@ FAULT f.hocon:2:1: SYNTAX: expected a key, found the operator '='
 --- a key may hold such signs among others ---
 { at 1:1
   key 'a-b' at 1:1 ->
-    1 (int) at 1:7
+    1 (int) at 1:6
   key 'x+' at 2:1 ->
-    2 (int) at 2:6
+    2 (int) at 2:7
   key '-' at 3:1 ->
-    3 (int) at 3:7
+    3 (int) at 3:6
 }
 <hwut-end>

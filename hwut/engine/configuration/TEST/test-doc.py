@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "Every field of every configuration class carries its 'doc'"
-#     choices = ["every", "fault"]
+#     title:   "Every field of every configuration class carries its 'doc'"
+#     choices: ["every", "fault"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

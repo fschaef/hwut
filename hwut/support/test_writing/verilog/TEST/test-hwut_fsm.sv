@@ -1,18 +1,18 @@
 // @hwut {
-//     title      = "hwut_fsm: a state machine as the test's model of the system"
-//     build      { framework = "make", target = "%.exe"
-//                  caps { platform { linux { memory_mb = 2048 } } } }
+//     title:      "hwut_fsm: a state machine as the test's model of the system"
+//     build      { framework: "make", target: "%.exe"
+//                  caps { platform { linux { memory_mb: 2048 } } } }
 //     choices {
-//         syntax    { features = ["test_writing_support.verilog.fsm"] }
-//         refused   { features = ["test_writing_support.verilog.fsm"] }
-//         dfa       { features = ["test_writing_support.verilog.fsm"] }
-//         nfa       { features = ["test_writing_support.verilog.fsm"] }
-//         forbidden { features = ["test_writing_support.verilog.fsm"] }
-//         model     { features = ["test_writing_support.verilog.fsm"] }
-//         report    { features = ["test_writing_support.verilog.fsm"] }
-//         masks     { features = ["test_writing_support.verilog.fsm"] }
+//         syntax    { features: ["test_writing_support.verilog.fsm"] }
+//         refused   { features: ["test_writing_support.verilog.fsm"] }
+//         dfa       { features: ["test_writing_support.verilog.fsm"] }
+//         nfa       { features: ["test_writing_support.verilog.fsm"] }
+//         forbidden { features: ["test_writing_support.verilog.fsm"] }
+//         model     { features: ["test_writing_support.verilog.fsm"] }
+//         report    { features: ["test_writing_support.verilog.fsm"] }
+//         masks     { features: ["test_writing_support.verilog.fsm"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

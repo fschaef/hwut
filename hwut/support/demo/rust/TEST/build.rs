@@ -1,14 +1,14 @@
 // @hwut {
-//     title   = "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
-//     build   { framework = "make", target = "%.exe"
-//               caps { platform { linux { timeout_sec = 900 } } } }
-//     pype    = "build.pypes"
-//     same    = true
-//     choices = ["serial", "parallel"]
-//     features = ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
+//     title:   "Demo: a recursive build, serial and parallel -- one summary, by a pype system"
+//     build   { framework: "make", target: "%.exe"
+//               caps { platform { linux { timeout_sec: 900 } } } }
+//     pype:    "build.pypes"
+//     same:    true
+//     choices: ["serial", "parallel"]
+//     features: ["$p.pype.in_header", "$p.pype.system", "$p.compare.same_nominal", "$p.conf.choices_as_list",
 //                 "$p.pype.push_pop", "$p.pype.entry_exit", "$p.pype.import", "$p.pype.repeat_group",
 //                 "$p.pype.quantity", "$p.pype.anchors_globs_flush"]
-//     tolerance { constraints = ["compile < 5 s", "breaches == 0"] }
+//     tolerance { constraints: ["compile < 5 s", "breaches == 0"] }
 // }
 //
 //______________________________________________________________________________
@@ -25,7 +25,7 @@
 // '<hwut-end>'): 'normalise.pype' drops a parallel job's tag, 'build.pype'
 // writes the summary, sorted -- see their own comments.
 //
-// 'same = true': BOTH CHOICES SHARE ONE GOOD, 'GOOD/build.rs.txt' -- a link
+// 'same: true': BOTH CHOICES SHARE ONE GOOD, 'GOOD/build.rs.txt' -- a link
 // to the Python demonstration's 'build.py.txt'. 'choices' is a list: no
 // choice states anything of its own. The laws: the compile times sum to
 // under 5 s, and nothing broke the build's grammar ('((breaches: 0))').

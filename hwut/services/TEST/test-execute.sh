@@ -2,22 +2,22 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.execute: a target over the tree, or shell commands in every test directory."
-#     features   = ["services.execute.target"]
+#     title:      "hwut.execute: a target over the tree, or shell commands in every test directory."
+#     features:   ["services.execute.target"]
 #     choices {
-#         run               { features = ["services.execute.target", "services.execute.exit_codes_inform"] }
-#         absence           { features = ["services.execute.phase_one"] }
-#         default           { features = ["services.execute.phase_one"] }
-#         reasons           { features = ["services.execute.phase_one"] }
-#         lock              { features = ["services.execute.locked_directory"] }
+#         run               { features: ["services.execute.target", "services.execute.exit_codes_inform"] }
+#         absence           { features: ["services.execute.phase_one"] }
+#         default           { features: ["services.execute.phase_one"] }
+#         reasons           { features: ["services.execute.phase_one"] }
+#         lock              { features: ["services.execute.locked_directory"] }
 #         passthrough       { }
-#         quiet             { features = ["services.execute.quiet"] }
-#         vocabulary        { features = ["services.execute.standard_target_refused"] }
-#         refused           { features = ["services.face.refusal_by_name", "services.execute.nothing_bound"] }
-#         help              { features = ["services.face.help_page"] }
-#         command           { features = ["services.execute.command", "services.execute.exit_codes_inform"] }
-#         "command-refused" { features = ["services.execute.command", "services.face.refusal_by_name"] }
-#         boundary          { features = ["services.face.refusal_by_name"] }
+#         quiet             { features: ["services.execute.quiet"] }
+#         vocabulary        { features: ["services.execute.standard_target_refused"] }
+#         refused           { features: ["services.face.refusal_by_name", "services.execute.nothing_bound"] }
+#         help              { features: ["services.face.help_page"] }
+#         command           { features: ["services.execute.command", "services.execute.exit_codes_inform"] }
+#         "command-refused" { features: ["services.execute.command", "services.face.refusal_by_name"] }
+#         boundary          { features: ["services.face.refusal_by_name"] }
 #     }
 # }
 #
@@ -79,8 +79,8 @@ conf()    {             # <dir> <binding lines> -- a hwut.conf binding targets
     printf 'hwut {\n    target {\n%b    }\n}\n' "$2" > "$1/hwut.conf"
 }
 target_tree() {         # tree/alpha and tree/beta/TEST, both binding 'clean'
-    conf tree/alpha      '        clean = "./clean.sh"\n'
-    conf tree/beta/TEST  '        clean = "./tidy.sh"\n        fix   = "./fix.sh"\n'
+    conf tree/alpha      '        clean: "./clean.sh"\n'
+    conf tree/beta/TEST  '        clean: "./tidy.sh"\n        fix:   "./fix.sh"\n'
     script tree/alpha/clean.sh     'echo "alpha cleaned: $*"; exit 3'
     script tree/beta/TEST/tidy.sh  'echo "beta tidied"; echo "beta grumbles" >&2'
     script tree/alpha/spare.sh     'echo "spare ran in alpha"'
@@ -92,7 +92,7 @@ test_tree() {           # a root, two test directories, one without tests
     printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
     for where in a b/c; do
         mkdir -p "tree/$where/TEST"
-        printf '#!/bin/bash\n# @hwut { title = "T" }\necho x\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "T" }\necho x\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-x.sh"
         chmod +x "tree/$where/TEST/test-x.sh"
     done
@@ -125,7 +125,7 @@ reasons)
     face --directory=tree/beta fix
     section "'+x' sets the bit; the run stands"
     face --directory=tree/beta +x fix
-    conf odd '        bad  = "./bad.sh"\n        gone = "./gone.sh"\n'
+    conf odd '        bad:  "./bad.sh"\n        gone: "./gone.sh"\n'
     printf '#!/no/such/interpreter\n' > odd/bad.sh; chmod +x odd/bad.sh
     cd odd
     section "reason 3, shebang interpreter not executable: refused"
@@ -147,7 +147,7 @@ open('held', 'w').close(); time.sleep(60)" &
     kill $holder 2>/dev/null; wait $holder 2>/dev/null; rm -f held
     ;;
 passthrough)
-    conf pass '        show = "./args.sh"\n'
+    conf pass '        show: "./args.sh"\n'
     script pass/args.sh 'IFS="|"; echo "argv: $*"'
     cd pass
     section "everything after the target name reaches the script, untouched"
@@ -160,7 +160,7 @@ quiet)
     ;;
 vocabulary)
     mkdir -p vocab
-    printf 'hwut {\n    target {\n        on_entry = "./x.sh"\n    }\n}\n' > vocab/hwut.conf
+    printf 'hwut {\n    target {\n        on_entry: "./x.sh"\n    }\n}\n' > vocab/hwut.conf
     cd vocab
     section "a standard target inside 'target { }': refused by name"
     face on_entry

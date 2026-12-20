@@ -1,17 +1,17 @@
 #!/usr/bin/env -S guile --no-auto-compile -s
 !#
 ;; @hwut {
-;;     title    = "Demo: a garage's space counter -- a space, a stream and races, generated"
-;;     interactive = true
+;;     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
+;;     interactive: true
 ;;     choices {
-;;         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-;;                       tolerance { constraints = ["mismatches == 0"] } }
-;;         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
-;;                       tolerance { constraints = ["mismatches == 0"] } }
-;;         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-;;                       tolerance { constraints = ["overbooked > 0"] } }
-;;         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-;;                       tolerance { constraints = ["overbooked == 0"] } }
+;;         space       { features: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+;;                       tolerance { constraints: ["mismatches == 0"] } }
+;;         random      { features: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+;;                       tolerance { constraints: ["mismatches == 0"] } }
+;;         race-naive  { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+;;                       tolerance { constraints: ["overbooked > 0"] } }
+;;         race-atomic { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+;;                       tolerance { constraints: ["overbooked == 0"] } }
 ;;     }
 ;; }
 ;;
@@ -39,7 +39,7 @@
 ;; race-atomic  the same, the gate checking and admitting in ONE step.
 ;;
 ;; THE FRONT END is '(hwut runner)': the choice map below is the whole
-;; command line; 'interactive = true' runs every
+;; command line; 'interactive: true' runs every
 ;; choice in one Guile process. '../../python/TEST/garage.py' says more.
 ;; _____________________________________________________________________________
 (load "support-path.scm")

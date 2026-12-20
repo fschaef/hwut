@@ -1,10 +1,10 @@
 % @hwut {
-%     title      = "space_iterator: every combination of a parameter basis"
+%     title:      "space_iterator: every combination of a parameter basis"
 %     choices {
-%         product { features = ["test_writing_support.prolog.space"] }
-%         edges   { features = ["test_writing_support.prolog.space"] }
+%         product { features: ["test_writing_support.prolog.space"] }
+%         edges   { features: ["test_writing_support.prolog.space"] }
 %     }
-%     interactive = true
+%     interactive: true
 % }
 %
 % SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -1,20 +1,20 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Tier 1, the plain console report, over scripted streams"
+#     title:      "Tier 1, the plain console report, over scripted streams"
 #     choices {
-#         allgreen { features = ["engine.display.flow_line", "engine.display.directories_roll_call"] }
-#         badge    { features = ["engine.display.parallel_badge", "engine.display.two_modes"] }
-#         empty    { features = ["engine.display.empty_selection_noted"] }
-#         fault    { features = ["engine.display.faults_shown"] }
-#         frames   { features = ["engine.display.tiers"] }
-#         mixed    { features = ["engine.display.flow_line", "engine.display.flow_elision", "engine.display.two_modes", "engine.display.reason_word", "engine.display.directories_roll_call", "engine.display.hints_by_category"] }
-#         tiers    { features = ["engine.display.tiers"] }
-#         unknown  { features = ["engine.display.stream_stability"] }
-#         width    { features = ["engine.display.report_width"] }
-#         words    { features = ["engine.display.phrase_table", "engine.display.reason_word", "engine.display.no_good_file_fails", "engine.display.stream_stability"] }
+#         allgreen { features: ["engine.display.flow_line", "engine.display.directories_roll_call"] }
+#         badge    { features: ["engine.display.parallel_badge", "engine.display.two_modes"] }
+#         empty    { features: ["engine.display.empty_selection_noted"] }
+#         fault    { features: ["engine.display.faults_shown"] }
+#         frames   { features: ["engine.display.tiers"] }
+#         mixed    { features: ["engine.display.flow_line", "engine.display.flow_elision", "engine.display.two_modes", "engine.display.reason_word", "engine.display.directories_roll_call", "engine.display.hints_by_category"] }
+#         tiers    { features: ["engine.display.tiers"] }
+#         unknown  { features: ["engine.display.stream_stability"] }
+#         width    { features: ["engine.display.report_width"] }
+#         words    { features: ["engine.display.phrase_table", "engine.display.reason_word", "engine.display.no_good_file_fails", "engine.display.stream_stability"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

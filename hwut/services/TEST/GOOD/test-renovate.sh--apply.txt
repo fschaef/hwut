@@ -2,21 +2,21 @@ suite/TEST
     unknown in hwut-info.dat, left to you: 'coverage run --omit x'
     hwut.conf: title = 'The Old Suite'  (from hwut-info.dat)
         applied
-    hwut.conf: ignore = ["helper*.py", "*.bak"]  (from hwut-info.dat '--not')
+    hwut.conf: ignore: ["helper*.py", "*.bak"]  (from hwut-info.dat '--not')
         applied
-    hwut.conf: slash_eqv = false -> nothing: '/' and '\' differ unless a pattern says otherwise
+    hwut.conf: slash_eqv: false -> nothing: '/' and '\' differ unless a pattern says otherwise
         applied
-    test-a.sh: numeric = 0.01, whitespace_eqv = yes -> tolerance { numeric_ratio = 0.01, whitespace = yes }
+    test-a.sh: numeric: 0.01, whitespace_eqv: true -> tolerance { numeric_ratio: 0.01, whitespace: true }
         applied
 STATUS: 0
 --- suite/TEST/hwut.conf
     hwut {
-        ignore = ["helper*.py", "*.bak"]
-        title = "The Old Suite"
-        on_entry = "true"
+        ignore: ["helper*.py", "*.bak"]
+        title: "The Old Suite"
+        on_entry: "true"
     }
 --- test-a.sh, line 2
-# @hwut { title = "A"  tolerance { numeric_ratio = 0.01  whitespace = yes } }
+# @hwut { title: "A", tolerance { numeric_ratio: 0.01, whitespace: true } }
 --- the relic stays until the person deletes it:
 suite/TEST/hwut-info.dat
 --- a second run:

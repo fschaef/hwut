@@ -1,7 +1,7 @@
 --- from a shared line
-    |# @hwut { title = "A"  whitespace_eqv = yes }
+    |# @hwut { title: "A", whitespace_eqv: true }
 --- from a line of its own: the line goes
     |hwut {
-    |    on_entry  = "true"
+    |    on_entry:  "true"
     |}
 <hwut-end>

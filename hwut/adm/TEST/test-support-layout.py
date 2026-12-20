@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "adm/support_layout.py: the 'home' flag of support/test_writing (E-216)"
+#     title:   "adm/support_layout.py: the 'home' flag of support/test_writing (E-216)"
 #     choices {
-#         this-tree { features = ["adm.support_layout_holds"] }
-#         bites     { features = ["adm.support_layout_bites"] }
+#         this-tree { features: ["adm.support_layout_holds"] }
+#         bites     { features: ["adm.support_layout_bites"] }
 #     }
 # }
 #
@@ -13,7 +13,7 @@ ______________________________________________________________________________
 
 PURPOSE: THE PORTS OF THE TEST WRITING SUPPORT, AND WHERE EACH LIVES.
          'this-tree' -- the layout holds on this tree: every port listed,
-         Python the one reference with 'home = "hwut"'.
+         Python the one reference with 'home: "hwut"'.
          'bites' -- a made-up tree with one of each fault, and the records
          and the feature files, which name a departing port without
          a fault.
@@ -29,13 +29,13 @@ HERE   = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "..", "support_layout.py")
 
 #  A DEPARTING PORT'S PATH, built and not written: this file is hwut's own,
-#  and a hwut file naming a 'home = "support"' port is what the check finds.
+#  and a hwut file naming a 'home: "support"' port is what the check finds.
 PERL_PATH = "/".join(("support", "test_writing", "perl"))
 
-LANGUAGES = '''python { home = "hwut", reference = true }
-perl   { home = "support" }
-cobol  { home = "support" }
-lisp   { home = "elsewhere" }
+LANGUAGES = '''python { home: "hwut", reference: true }
+perl   { home: "support" }
+cobol  { home: "support" }
+lisp   { home: "elsewhere" }
 '''
 
 
@@ -80,9 +80,9 @@ def test_bites():
         call(root)
         print("-- two references")
         put(os.path.join(tw, "LANGUAGES.conf"),
-            'python { home = "hwut", reference = true }\n'
-            'perl   { home = "support", reference = true }\n'
-            'fortran { home = "support" }\n')
+            'python { home: "hwut", reference: true }\n'
+            'perl   { home: "support", reference: true }\n'
+            'fortran { home: "support" }\n')
         os.remove(os.path.join(root, "engine", "x.py"))
         os.remove(os.path.join(tw, "perl", "TEST", "GOOD", "t--b.link"))
         call(root)

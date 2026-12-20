@@ -4,14 +4,14 @@
   key 'outer' at 1:1 ->
     { at 1:8
       key 'inner' at 2:5 ->
-        { at 2:14
-          key 'deep' at 2:15 ->
-            1 (int) at 2:22
+        { at 2:13
+          key 'deep' at 2:14 ->
+            1 (int) at 2:20
         }
       key 'braced' at 3:5 ->
         { at 3:13
           key 'x' at 3:14 ->
-            2 (int) at 3:18
+            2 (int) at 3:17
         }
     }
 }
@@ -19,29 +19,29 @@
 --- lists ---
 { at 1:1
   key 'commas' at 1:1 ->
-    [ at 1:12
+    [ at 1:11
     ]
   key 'newlines' at 2:1 ->
-    [ at 2:12
+    [ at 2:11
         1 (int) at 3:5
         2 (int) at 4:5
     ]
   key 'objects' at 6:1 ->
-    [ at 6:12
-        { at 6:15
-          key 'a' at 6:16 ->
-            1 (int) at 6:20
+    [ at 6:11
+        { at 6:14
+          key 'a' at 6:15 ->
+            1 (int) at 6:18
         }
-        { at 6:26
-          key 'a' at 6:27 ->
-            2 (int) at 6:31
+        { at 6:24
+          key 'a' at 6:25 ->
+            2 (int) at 6:28
         }
     ]
   key 'empty' at 7:1 ->
-    [ at 7:12
+    [ at 7:11
     ]
 }
-FAULT f.hocon:1:13: SYNTAX: a string is written in double quotes: "one"
-FAULT f.hocon:1:18: SYNTAX: a string is written in double quotes: "two"
-FAULT f.hocon:1:23: SYNTAX: a string is written in double quotes: "three"
+FAULT f.hocon:1:12: SYNTAX: a string is written in double quotes: "one"
+FAULT f.hocon:1:17: SYNTAX: a string is written in double quotes: "two"
+FAULT f.hocon:1:22: SYNTAX: a string is written in double quotes: "three"
 <hwut-end>

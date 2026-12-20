@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Configuration: declarations, slots, constraint relation"
+#     title:      "Configuration: declarations, slots, constraint relation"
 #     choices {
-#         constraint_db { features = ["engine.compare.constraint_relation"] }
-#         declared      { features = ["engine.compare.configuration_declared"] }
-#         edges         { features = ["engine.compare.constraint_relation", "engine.compare.constraint_reserved_names"] }
-#         namespace     { features = ["engine.compare.constraint_expression_language", "engine.compare.constraint_glob", "engine.compare.constraint_reserved_names", "engine.compare.constraint_space_per_run"] }
-#         slots         { features = ["engine.compare.misspelt_field_refused"] }
+#         constraint_db { features: ["engine.compare.constraint_relation"] }
+#         declared      { features: ["engine.compare.configuration_declared"] }
+#         edges         { features: ["engine.compare.constraint_relation", "engine.compare.constraint_reserved_names"] }
+#         namespace     { features: ["engine.compare.constraint_expression_language", "engine.compare.constraint_glob", "engine.compare.constraint_reserved_names", "engine.compare.constraint_space_per_run"] }
+#         slots         { features: ["engine.compare.misspelt_field_refused"] }
 #     }
-#     tolerance { eq_pattern = ["'( and no __dict__ for setting new attributes)?$"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["'( and no __dict__ for setting new attributes)?$"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

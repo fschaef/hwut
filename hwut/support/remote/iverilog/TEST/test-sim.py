@@ -1,10 +1,10 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "Adder in simulation"
-#     choices = [ "adder" ]
-#     build   { framework = "make"  target = "TMP/uut.vvp" }
-#     execute = "python3 test-sim.py"
+#     title:   "Adder in simulation"
+#     choices: [ "adder" ]
+#     build   { framework: "make", target: "TMP/uut.vvp" }
+#     execute: "python3 test-sim.py"
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

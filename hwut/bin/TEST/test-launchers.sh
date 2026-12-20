@@ -2,10 +2,10 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The launcher roof: every shim answers with its face's voice."
+#     title:      "The launcher roof: every shim answers with its face's voice."
 #     choices {
-#         answer { features = ["bin.launcher_per_face", "bin.bare_hwut_is_run"] }
-#         path   { features = ["bin.path_forms_agree", "bin.pype_shebang"] }
+#         answer { features: ["bin.launcher_per_face", "bin.bare_hwut_is_run"] }
+#         path   { features: ["bin.path_forms_agree", "bin.pype_shebang"] }
 #     }
 # }
 #

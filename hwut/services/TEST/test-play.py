@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.play: shows and records"
-#     features   = ["services.play.save"]
+#     title:      "hwut.play: shows and records"
+#     features:   ["services.play.save"]
 #     choices {
-#         accept_hints { features = ["services.accept.names_recording"] }
-#         look_hints  { features = ["services.look_hints_stale_recording"] }
-#         entrance    { features = ["services.play.save", "services.accept.whole"] }
-#         records     { features = ["services.play.reading", "services.play.save"] }
+#         accept_hints { features: ["services.accept.names_recording"] }
+#         look_hints  { features: ["services.look_hints_stale_recording"] }
+#         entrance    { features: ["services.play.save", "services.accept.whole"] }
+#         records     { features: ["services.play.reading", "services.play.save"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -59,15 +59,15 @@ from hwut.engine.bookkeeper.api import Bookkeeper, Store         # noqa E402
 ROOT_CONF = """\
 hwut {
     language-setup {
-        python { extensions  = [".py"]
-                 interpreter = "python3" }
+        python { extensions:  [".py"]
+                 interpreter: "python3" }
     }
 }
 """
 
 SCRIPT = '''\
 #! /usr/bin/env python3
-# @hwut { title = "New" }
+# @hwut { title: "New" }
 print("hello from new")
 print("<hwut-end>")
 '''

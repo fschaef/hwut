@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Tolerance: LineElement-s"
+#     title:      "Tolerance: LineElement-s"
 #     choices {
-#         LineElementAnalogy            { features = ["engine.compare.reading.element_comparison"] }
-#         LineElementEquivalencePattern { features = ["engine.compare.reading.element_comparison", "engine.compare.reading.equivalence_words"] }
-#         LineElementNumber             { features = ["engine.compare.reading.element_comparison", "engine.compare.reading.number_band"] }
-#         LineElementString             { features = ["engine.compare.reading.element_comparison"] }
-#         NumberBand                    { features = ["engine.compare.reading.number_band"] }
+#         LineElementAnalogy            { features: ["engine.compare.reading.element_comparison"] }
+#         LineElementEquivalencePattern { features: ["engine.compare.reading.element_comparison", "engine.compare.reading.equivalence_words"] }
+#         LineElementNumber             { features: ["engine.compare.reading.element_comparison", "engine.compare.reading.number_band"] }
+#         LineElementString             { features: ["engine.compare.reading.element_comparison"] }
+#         NumberBand                    { features: ["engine.compare.reading.number_band"] }
 #     }
 # }
 #

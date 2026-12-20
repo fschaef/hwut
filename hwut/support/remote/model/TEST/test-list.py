@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "list: what is attached, which file names it"
-#     choices = [ "given", "directory", "nothing" ]
+#     title:   "list: what is attached, which file names it"
+#     choices: [ "given", "directory", "nothing" ]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

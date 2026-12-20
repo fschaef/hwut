@@ -21,9 +21,11 @@
 #     Position, Fault            stringify as 'line:column' and
 #                                'file:line:column: KIND: message'
 #
-# THE SUBSET: nested objects, lists, numbers in every radix, booleans
-# (true/false/yes/no), the spellings of nothing, '#' and '//' comments, '='
-# or ':' before a value, a brace directly after a key. A string value is
+# THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers in
+# every radix, 'true'/'false', 'null', '#' and '//' comments, ':' before a
+# value (or a brace directly after a key), ',' or the line's end between two
+# entries. A bare key is HOCON's unquoted text and a dot in it a path; a key
+# in quotes is one key. A string value is
 # written in double quotes; a text of several lines in three. Refused by
 # name: 'include', '${...}', '+='. The parser accumulates faults and recovers
 # at the next line; it never dies. Every integer is 64-bit signed; hexadecimal,
@@ -135,8 +137,14 @@ package Hwut::Hocon::Cursor {
 
 package Hwut::Hocon;
 
-my %BOOL      = (true => 1, yes => 1, false => 0, no => 0);
-my %NULL      = map { $_ => 1 } qw(null nil none nihil);
+my %BOOL      = (true => 1, false => 0);
+my %NULL      = (null => 1);
+#  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19): 'yes'
+#  and 'no' -- the Norway problem -- and the other spellings of nothing.
+my %RETIRED   = (yes => "true", no => "false", nil => "null", none => "null", nihil => "null");
+#  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10): none of these
+#  characters, no '//', no line end; a blank INSIDE it is part of the key.
+my $KEY_STOP  = '$"{}[]:=,+#`^?!@*&\\';
 my $DECIMAL_RE = qr/^[-+]?(?:[0-9](?:_?[0-9])*(?:\.(?:[0-9](?:_?[0-9])*)?)?|\.[0-9](?:_?[0-9])*)(?:[eE][-+]?[0-9](?:_?[0-9])*)?$/;
 my %RADIX     = ("0x" => 16, "0X" => 16, "0b" => 2, "0B" => 2, "0o" => 8, "0O" => 8);
 my %RADIX_DIGIT = (16 => "0123456789abcdefABCDEF", 2 => "01", 8 => "01234567");
@@ -203,6 +211,18 @@ sub _token_at {
 
 sub _strip { my ($s) = @_; $s =~ s/^\s+|\s+$//g; return $s }
 
+sub _bare_key {
+    # RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted
+    #         text: up to the first character of $KEY_STOP, a '//' or the
+    #         line's end, blanks at its end dropped; empty where none begins.
+    my ($text, $i) = @_;
+    my ($k, $n) = ($i, length $text);
+    $k++ while $k < $n && index($KEY_STOP, substr($text, $k, 1)) < 0 && substr($text, $k, 2) ne "//";
+    my $key = substr($text, $i, $k - $i);
+    $key =~ s/[ \t]+$//;
+    return $key;
+}
+
 sub parse {
     # RETURN: (Hwut::Hocon::Object, array ref of Hwut::Hocon::Fault) -- the
     #         document, every entry of the outermost level, possibly empty;
@@ -217,9 +237,11 @@ sub parse {
 
 sub _parse_body {
     #  'scope' are the objects around this one, outermost first: where a name
-    #  of '$"..."' or '!"..."' is looked up (intend/61).
-    my ($cursor, $terminator, $file, $fault, $outer) = @_;
-    my $result = Hwut::Hocon::Object->new($cursor->position);
+    #  of '$"..."' or '!"..."' is looked up (intend/61). 'into', where given,
+    #  is the object that stands: the body DESCRIBES FURTHER MEMBERS of it
+    #  (intend/61 o-10, ruled 2026-12-19).
+    my ($cursor, $terminator, $file, $fault, $outer, $into) = @_;
+    my $result = $into // Hwut::Hocon::Object->new($cursor->position);
     my $scope  = [@$outer, $result];
     while (1) {
         _skip_blank($cursor);
@@ -234,13 +256,79 @@ sub _parse_body {
             _fault($fault, "SYNTAX", $file, $cursor->position, "unmatched '}'");
             $cursor->skip(1);
         }
-        else { _parse_entry($cursor, $result, $file, $fault, $scope) }
+        else {
+            my $line_before = $cursor->{i_line};
+            _parse_entry($cursor, $result, $file, $fault, $scope);
+            next if $cursor->{i_col} == 0 && $cursor->{i_line} > $line_before;   # it left its line already
+            next if $cursor->{i_line} >= $cursor->{line_n};
+            my $found = _rest_of_line_free($cursor, $terminator);
+            if (defined $found) {
+                _separator_fault($cursor, $file, $fault, "a value", $found);
+                $cursor->skip_line;
+            }
+        }
     }
+}
+
+sub _rest_of_line_free {
+    # RETURN: undef, what follows a value on its line is a ',', the line's
+    #         end, a comment, or 'closer'; else what stands there. A BLANK
+    #         NEVER SEPARATES (intend/61 o-10, ruled 2026-12-19).
+    my ($cursor, $closer) = @_;
+    my $text = $cursor->{text};
+    my $k    = _blank_end($text, $cursor->{i_col});
+    return undef if $k >= length $text;
+    my $c = substr($text, $k, 1);
+    return undef if $c eq "#" || $c eq "," || substr($text, $k, 2) eq "//";
+    return undef if defined $closer && $c eq $closer;
+    return $c;
+}
+
+sub _separator_fault {
+    my ($cursor, $file, $fault, $what, $found) = @_;
+    my $at = $cursor->position;
+    _fault($fault, "SYNTAX", $file,
+           Hwut::Hocon::Position->new($at->{line}, $at->{column} + _blank_end($cursor->{text}, $cursor->{i_col}) - $cursor->{i_col}),
+           "after $what stands ',' or the line's end, not " . _what_it_is($found));
+}
+
+sub _value_missing {
+    # RETURN: 1, nothing but blanks, a comment, or a ',', '}' or ']' follows
+    #         'i' on the line: a binder stands without its value.
+    my ($text, $i) = @_;
+    my $k = _blank_end($text, $i);
+    return 1 if $k >= length $text;
+    return 1 if index("#,}]", substr($text, $k, 1)) >= 0 || substr($text, $k, 2) eq "//";
+    return 0;
+}
+
+sub _member_object {
+    # RETURN: Object, the object the member 'name' of 'object' holds -- made,
+    #         and empty, where none stands yet; undef, the member stands and
+    #         holds no object: the path 'key' cannot describe a member of it
+    #         (fault recorded).
+    my ($object, $name, $quoted_f, $key, $key_position, $file, $fault) = @_;
+    if ($name eq "private" && !$quoted_f) {
+        $object->{private} //= Hwut::Hocon::Object->new($key_position);
+        return $object->{private};
+    }
+    my $standing = $object->get($name);
+    if (!defined $standing) {
+        my $result = Hwut::Hocon::Object->new($key_position);
+        push @{$object->{entry_list}}, Hwut::Hocon::Entry->new($name, $key_position, $result);
+        return $result;
+    }
+    return $standing->node if ref $standing->node eq "Hwut::Hocon::Object";
+    _fault($fault, "SYNTAX", $file, $key_position,
+           "'$name' holds " . _kind_text($standing->node) . "; '$key' cannot describe a member of it");
+    return undef;
 }
 
 sub _parse_entry {
     my ($cursor, $object, $file, $fault, $scope) = @_;
     my $key_position = $cursor->position;
+    my $quoted_f     = $cursor->peek eq '"';
+    my $key_col      = $cursor->{i_col};
     my $key = _parse_key($cursor, $file, $fault);
     if (!defined $key) { $cursor->skip_line; return }
     if ($key eq "include") {
@@ -249,35 +337,112 @@ sub _parse_entry {
         $cursor->skip_line;
         return;
     }
-    _skip_space($cursor);
+    #  Blanks only: a comment between a key and its binder leaves the key
+    #  without one.
+    $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
     my $c = $cursor->peek;
-    if ($c eq "=" || $c eq ":") { $cursor->skip(1); _skip_space($cursor) }
+    if ($c eq ":") {
+        $cursor->skip(1);
+        if (_value_missing($cursor->{text}, $cursor->{i_col})) {
+            #  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+            _fault($fault, "SYNTAX", $file, $cursor->position,
+                   "a value is missing after ':'; nothing is written 'null'");
+            my $k = _blank_end($cursor->{text}, $cursor->{i_col});
+            if ($k < length $cursor->{text} && index(",}]", substr($cursor->{text}, $k, 1)) >= 0) { $cursor->{i_col} = $k }
+            else { $cursor->skip_line }
+            return;
+        }
+        _skip_space($cursor);
+    }
     elsif ($c eq "{") { }
     elsif ($c eq "+" && $cursor->peek(1) eq "=") {
         _fault($fault, "REFUSED", $file, $cursor->position, "'+=' does not exist here");
         $cursor->skip_line;
         return;
     }
-    else {
-        _fault($fault, "SYNTAX", $file, $cursor->position,
-               "expected '=', ':' or '{' after key '$key'");
+    elsif ($c eq "=") {
+        #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+        _fault($fault, "REFUSED", $file, $cursor->position, "'=' does not exist here: a key is bound with ':'");
         $cursor->skip_line;
+        return;
+    }
+    elsif ($c ne "" && $c ne "\n" && index($KEY_STOP, $c) >= 0 && index(",}]#", $c) < 0) {
+        my $written = substr($cursor->{text}, $key_col);
+        ($written) = split /[:{=]/, $written, 2;
+        $written = _strip($written // "");
+        _fault($fault, "SYNTAX", $file, $cursor->position,
+               "'$c' cannot stand in a bare key: a key with it carries quotes: \"$written\"");
+        $cursor->skip_line;
+        return;
+    }
+    else {
+        _fault($fault, "SYNTAX", $file, $cursor->position, "expected ':' or '{' after key '$key'");
+        $cursor->skip_line;
+        return;
+    }
+    #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
+    #  quotes is one key, dots and all.
+    my @path = ($quoted_f || index($key, ".") < 0) ? ($key) : split(/\./, $key, -1);
+    if (grep { $_ eq "" } @path) {
+        _fault($fault, "SYNTAX", $file, $key_position, "'$key' is no path: a name is missing beside a dot");
+        $cursor->skip_line;
+        return;
+    }
+    $scope = [@$scope];
+    for my $k (0 .. $#path - 1) {
+        $object = _member_object($object, $path[$k], $quoted_f, $key, $key_position, $file, $fault);
+        if (!defined $object) { $cursor->skip_line; return }
+        push @$scope, $object;
+    }
+    my $name = $path[-1];
+    if ($name eq "private" && !$quoted_f) {
+        # THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+        # expressions below, part of no result.
+        if ($cursor->peek ne "{") {
+            _parse_value($cursor, $file, $fault, 0, $scope);
+            _fault($fault, "SYNTAX", $file, $key_position,
+                   "'private' holds the keys that templates and expressions name; it is written 'private { ... }'");
+            return;
+        }
+        $object->{private} //= Hwut::Hocon::Object->new($key_position);
+        $cursor->skip(1);
+        _parse_body($cursor, "}", $file, $fault, $scope, $object->{private});
+        return;
+    }
+    my $standing = $object->get($name);
+    if ($cursor->peek eq "{" && defined $standing && ref $standing->node eq "Hwut::Hocon::Object") {
+        #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+        $cursor->skip(1);
+        _parse_body($cursor, "}", $file, $fault, $scope, $standing->node);
         return;
     }
     my $node = _parse_value($cursor, $file, $fault, 0, $scope);
     return unless defined $node;
-    if (defined $object->get($key)) {
+    if (defined $standing) {
         _fault($fault, "SYNTAX", $file, $key_position,
                "duplicate key '$key'; the first stands, this one is refused");
         return;
     }
-    push @{$object->{entry_list}}, Hwut::Hocon::Entry->new($key, $key_position, $node);
+    push @{$object->{entry_list}}, Hwut::Hocon::Entry->new($name, $key_position, $node);
 }
 
 sub _parse_key {
     my ($cursor, $file, $fault) = @_;
-    return _parse_quoted($cursor, $file, $fault) if $cursor->peek eq '"';
-    my $text = _token_at($cursor->{text}, $cursor->{i_col});
+    if ($cursor->peek eq '"') {
+        my $begin = $cursor->position;
+        if (substr($cursor->{text}, $cursor->{i_col}, 3) eq $TRIPLE) {
+            _fault($fault, "SYNTAX", $file, $begin,
+                   "a text of several lines is no key: a key stands in one pair of double quotes");
+            return undef;
+        }
+        my $key = _parse_quoted($cursor, $file, $fault);
+        if (defined $key && $key eq "") {
+            _fault($fault, "SYNTAX", $file, $begin, "a key is not empty");
+            return undef;
+        }
+        return $key;
+    }
+    my $text = _bare_key($cursor->{text}, $cursor->{i_col});
     if ($text eq "") {
         _fault($fault, "SYNTAX", $file, $cursor->position,
                "expected a key, found " . _what_it_is(_strip($cursor->peek)));
@@ -338,19 +503,49 @@ sub _parse_list {
             my @before = @$cursor{qw(i_line i_col)};
             my $item = _parse_value($cursor, $file, $fault, 1, $scope);
             push @item, $item if defined $item;
-            $cursor->skip(1) if !defined $item
-                             && $cursor->{i_line} == $before[0] && $cursor->{i_col} == $before[1];
+            if (!defined $item && $cursor->{i_line} == $before[0] && $cursor->{i_col} == $before[1]) {
+                $cursor->skip(1);
+            } elsif (defined $item && $cursor->{i_line} < $cursor->{line_n}) {
+                my $found = _rest_of_line_free($cursor, "]");
+                if (defined $found && $found ne "}") {
+                    _separator_fault($cursor, $file, $fault, "an item", $found);
+                    _skip_space($cursor);
+                    $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col})
+                        if $cursor->{i_line} < $cursor->{line_n} && $cursor->peek ne "]" && $cursor->peek ne "}";
+                }
+            }
         }
     }
     return Hwut::Hocon::List->new(\@item, $position);
 }
 
 # --------------------------------------------- '$"..."' and '!"..."' (intend/61)
+sub _member {
+    # RETURN: Entry | undef, the member 'name' of 'object': an entry of it
+    #         first, then a key of its 'private { }' block.
+    my ($object, $name) = @_;
+    my $e = $object->get($name);
+    $e = $object->{private}->get($name) if !defined $e && defined $object->{private};
+    return $e;
+}
+
 sub _lookup {
-    # RETURN: the node of the key 'name' stated ABOVE this place, looked up
-    #         from the innermost object outwards; undef where none is.
+    # RETURN: the node of the key the name (a hash: 'shown', 'path') stands
+    #         for, stated ABOVE this place, looked up from the innermost
+    #         object outwards -- THE FIRST NAME decides where the path begins;
+    #         undef where none is.
     my ($name, $scope) = @_;
-    for my $object (reverse @$scope) { my $e = $object->get($name); return $e->node if defined $e }
+    my @path = @{$name->{path}};
+    for my $object (reverse @$scope) {
+        my $e = _member($object, $path[0]);
+        next unless defined $e;
+        for my $further (@path[1 .. $#path]) {
+            return undef if ref $e->node ne "Hwut::Hocon::Object";
+            $e = _member($e->node, $further);
+            return undef unless defined $e;
+        }
+        return $e->node;
+    }
     return undef;
 }
 
@@ -363,23 +558,67 @@ sub _kind_text {
     return $text{$node->kind};
 }
 
+sub _reference_end {
+    # RETURN: integer, the index of the '}' that closes the '{' at 'i'; inside
+    #         the braces a double quote opens a KEY in quotes, which runs to
+    #         its own closing quote. -1, it never closes.
+    my ($text, $i) = @_;
+    my ($k, $n) = ($i + 1, length $text);
+    if ($k < $n && substr($text, $k, 1) eq '"') {
+        $k++;
+        $k += substr($text, $k, 1) eq "\\" ? 2 : 1 while $k < $n && substr($text, $k, 1) ne '"';
+        return -1 if $k >= $n;
+        $k++;
+    }
+    while ($k < $n && substr($text, $k, 1) ne "}") {
+        return -1 if substr($text, $k, 1) eq '"';
+        $k++;
+    }
+    return $k < $n ? $k : -1;
+}
+
+sub _unescaped {
+    # RETURN: string, 'text' with a string's escapes resolved; undef, it holds
+    #         a backslash that is no escape, or a double quote not escaped.
+    my ($text) = @_;
+    my ($out, $k, $n) = ("", 0, length $text);
+    while ($k < $n) {
+        my $c = substr($text, $k, 1);
+        return undef if $c eq '"';
+        if ($c ne "\\") { $out .= $c; $k++; next }
+        my $e = substr($text, $k + 1, 1);
+        return undef if $k + 1 >= $n || !exists $ESCAPE{$e};
+        $out .= $ESCAPE{$e}; $k += 2;
+    }
+    return $out;
+}
+
 sub _name_at {
-    # RETURN: (name | undef, next) -- the key between '{' at 'i' and its '}'
-    #         (undef: none stands there, fault recorded), and the index behind
-    #         the '}' -- the text's end where it never closes.
+    # RETURN: (name | undef, next) -- the key named between '{' at 'i' and its
+    #         '}', a hash { shown, path } (undef: none stands there, fault
+    #         recorded), and the index behind the '}' -- the text's end where
+    #         it never closes. A NAME IS A KEY, WRITTEN AS A KEY IS WRITTEN.
     my ($text, $i, $file, $place_of, $fault) = @_;
-    my $end = index($text, "}", $i + 1);
+    my $end = _reference_end($text, $i);
     if ($end < 0) {
         _fault($fault, "SYNTAX", $file, $place_of->($i), "'{' opens no name: '}' missing; a brace is written '{{'");
         return (undef, length $text);
     }
-    my $name = substr($text, $i + 1, $end - $i - 1);
-    if ($name eq "" || _token_at($name, 0) ne $name || _all_in($name, $OPERATOR_SET)) {
+    my $shown = substr($text, $i + 1, $end - $i - 1);
+    my $path;
+    if (length $shown >= 2 && substr($shown, 0, 1) eq '"' && substr($shown, -1) eq '"') {
+        my $key = _unescaped(substr($shown, 1, length($shown) - 2));
+        $path = [$key] if defined $key && $key ne "";
+    } elsif ($shown ne "" && $shown !~ /^[ \t]/ && _bare_key($shown, 0) eq $shown
+             && !_all_in($shown, $OPERATOR_SET) && !grep { $_ eq "" } split(/\./, $shown, -1)) {
+        $path = [split /\./, $shown, -1];
+    }
+    if (!defined $path) {
         _fault($fault, "SYNTAX", $file, $place_of->($i),
-               "'{$name}' names no key: between the braces stands a key and nothing else");
+               "'{$shown}' names no key: between the braces stands a key and nothing else");
         return (undef, $end + 1);
     }
-    return ($name, $end + 1);
+    return ({ shown => $shown, path => $path }, $end + 1);
 }
 
 sub _parse_template {
@@ -396,7 +635,7 @@ sub _parse_template {
         $place_of = sub { $position };
     } else {
         my $before = @$fault;
-        $text = _parse_quoted($cursor, $file, $fault);
+        $text = _parse_quoted($cursor, $file, $fault, 1);
         my $raw_f = defined $text && @$fault == $before && $cursor->{i_line} == $begin_line
                     && $cursor->{i_col} - $begin_col - 3 == length $text;
         $place_of = $raw_f ? sub { Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $begin_col + 3 + $_[0]) }
@@ -417,11 +656,12 @@ sub _parse_template {
         if (!defined $name) { $faulty_f = 1; $i = $next; next }
         my $node = _lookup($name, $scope);
         if (!defined $node) {
-            _fault($fault, "SYNTAX", $file, $place_of->($i), "'{$name}': no key '$name' stands above, in this file");
+            _fault($fault, "SYNTAX", $file, $place_of->($i),
+                   "'{$name->{shown}}': no key '" . join(".", @{$name->{path}}) . "' stands above, in this file");
             $faulty_f = 1;
         } elsif (ref $node ne "Hwut::Hocon::Scalar" || $node->kind ne "str") {
             _fault($fault, "SYNTAX", $file, $place_of->($i),
-                   "'{$name}' holds " . _kind_text($node) . "; a template fills in strings only");
+                   "'{$name->{shown}}' holds " . _kind_text($node) . "; a template fills in strings only");
             $faulty_f = 1;
         } else { $out .= $node->value }
         $i = $next;
@@ -439,7 +679,24 @@ sub _parse_derived {
     my $begin_col = $cursor->{i_col};
     my $line      = $cursor->{line_list}[$cursor->{i_line}];
     my $text      = $cursor->{text};
-    my $end       = index($text, '"', $begin_col + 2);
+    #  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
+    #  quote inside '{ }' opens a key.
+    my ($end, $k) = (-1, $begin_col + 2);
+    while ($k < length $text) {
+        my $c = substr($text, $k, 1);
+        if ($c eq '"') { $end = $k; last }
+        if ($c eq "{") {
+            my $close = _reference_end($text, $k);
+            if ($close < 0) {
+                _fault($fault, "SYNTAX", $file, Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $k + 1),
+                       "'{' opens no name: '}' missing; a brace is written '{{'");
+                $cursor->{i_col} = length $text;
+                return undef;
+            }
+            $k = $close;
+        }
+        $k++;
+    }
     if ($end < 0) {
         _fault($fault, "SYNTAX", $file, $position, "unterminated expression");
         $cursor->{i_col} = length $text;
@@ -537,8 +794,8 @@ sub _d_factor {
         $self->{i} = $next;
         if (!defined $name) { $self->{faulty_f} = 1; return undef }
         my $node = _lookup($name, $self->{scope});
-        return _d_fault($self, $i, "'{$name}': no key '$name' stands above, in this file") unless defined $node;
-        return _d_fault($self, $i, "'{$name}' holds " . _kind_text($node) . "; an expression computes with integers only")
+        return _d_fault($self, $i, "'{$name->{shown}}': no key '" . join(".", @{$name->{path}}) . "' stands above, in this file") unless defined $node;
+        return _d_fault($self, $i, "'{$name->{shown}}' holds " . _kind_text($node) . "; an expression computes with integers only")
             if ref $node ne "Hwut::Hocon::Scalar" || $node->kind ne "int";
         return Math::BigInt->new($node->value);
     }
@@ -609,12 +866,14 @@ sub _parse_triple_quoted {
 }
 
 sub _parse_quoted {
-    my ($cursor, $file, $fault) = @_;
+    #  With 'reference_f' (a template) what stands between '{' and its '}' is
+    #  taken AS WRITTEN: there a double quote opens a key and ends no string.
+    my ($cursor, $file, $fault, $reference_f) = @_;
     my $begin = $cursor->position;
     my $text  = $cursor->{text};
     my $i     = $cursor->{i_col} + 1;
     pos($text) = $i;
-    if ($text =~ /$QUOTED_PLAIN_RE/gc) {
+    if ($text =~ /$QUOTED_PLAIN_RE/gc && !($reference_f && index($1, "{") >= 0)) {
         $cursor->{i_col} = $+[0];
         return $1;
     }
@@ -642,6 +901,19 @@ sub _parse_quoted {
             $i += 2;
         }
         elsif ($c eq "\\") { $i += 1 }                 # at the line's end: unterminated
+        elsif ($c eq "{" && $reference_f && substr($text, $i, 2) ne "{{") {
+            my $end = _reference_end($text, $i);
+            if ($end < 0) {
+                my $line = $cursor->{line_list}[$cursor->{i_line}];
+                _fault($fault, "SYNTAX", $file, Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $i + 1),
+                       "'{' opens no name: '}' missing; a brace is written '{{'");
+                $cursor->{i_col} = length $text;
+                return undef;
+            }
+            $piece .= substr($text, $i, $end + 1 - $i);
+            $i = $end + 1;
+        }
+        elsif ($c eq "{" && $reference_f) { $piece .= "{{"; $i += 2 }
         else { $piece .= $c; $i += 1 }
     }
 }
@@ -682,6 +954,10 @@ sub _parse_bare {
         }
         return Hwut::Hocon::Scalar->new(undef, "null", $position);
     }
+    if (exists $RETIRED{$raw}) {
+        _fault($fault, "SYNTAX", $file, $position, "'$raw' is no value here: write $RETIRED{$raw}");
+        return undef;
+    }
     my @value = _interpret($raw);
     if (_is_not_token($value[0])) {
         _fault($fault, "SYNTAX", $file, $position, "a string is written in double quotes: \"$raw\"");
@@ -698,7 +974,7 @@ sub _is_not_token { my ($v) = @_; return ref $v eq "SCALAR" && $v == $NOT_A_TOKE
 
 sub _interpret {
     # RETURN: (value, kind) -- what the bare text says: (undef, 'null') for
-    #         the spellings of nothing, (1|0, 'bool'), or a number; or
+    #         'null', (1|0, 'bool'), or a number; or
     #         ($NOT_A_TOKEN) where it is an unquoted string.
     my ($raw) = @_;
     return (undef, "null")       if $NULL{$raw};

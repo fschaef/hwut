@@ -14,7 +14,7 @@ PURPOSE: AN UNENFORCEABLE CAP REFUSES THE TEST (exploration R-48, ruled
 WHAT A CASE REQUIRES. The five caps that carry a default are in force
 for EVERY case, stated or not: the default is a cap. The three the
 procsitter has no field for are required only where they are stated to
-confine -- 'network = false', a 'file_handle_max_n', a
+confine -- 'network: false', a 'file_handle_max_n', a
 'write_directory_list'.
 
 THE TOLERANCE is the user's alone, per run: '--ignore=<cap>' on a face

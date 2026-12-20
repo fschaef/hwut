@@ -1,8 +1,8 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "The line: CRC-16, encoding, noise"
-#     choices = [ "crc", "encode", "noise", "bytes" ]
+#     title:   "The line: CRC-16, encoding, noise"
+#     choices: [ "crc", "encode", "noise", "bytes" ]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

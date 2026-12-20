@@ -24,15 +24,15 @@ INSPECT: python -> coverage / coverage.py-json
          REFUSED: coverage tool 'coverage' of language 'python' is not on this machine => install it; no other tool is tried
 
 --- refused when the conf is read, by name ---
-  coverage = ["coverage", "slipcover"]
+  coverage: ["coverage", "slipcover"]
          'coverage' of language 'python' names ONE tool, not a list (coverage D-46)
-  coverage = "gcovr"
+  coverage: "gcovr"
          coverage tool 'gcovr' of language 'python' is read only; tools hwut drives: 'coverage', 'gcov', 'kcov'
-  coverage = "nosuch"
+  coverage: "nosuch"
          coverage tool 'nosuch' of language 'python' is unknown; tools hwut drives: 'coverage', 'gcov', 'kcov'
-  coverage = "coverage" format = "lcov-tracefile"
+  coverage: "coverage", format: "lcov-tracefile"
          coverage tool 'coverage' offers no format 'lcov-tracefile'; it offers 'coverage.py-json'
-  format = "coverage.py-json"
+  format: "coverage.py-json"
          language 'python' names a coverage 'format' and no 'coverage' tool
   OK  : '.py' derives python
   OK  : '.cpp' derives c++

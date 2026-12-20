@@ -50,7 +50,7 @@ door.pype         'door.pype' into a state machine; a known-broken story
 garage.pl         CASES GENERATED, NOT WRITTEN: 'Hwut::SpaceIterator',
 garage-space.hocon 'Hwut::Hocon', 'Hwut::DeterministicStream',
                   'Hwut::TriggerDispatcher' (races drawn as strings);
-                  'Hwut::Runner' as front end, 'interactive = true'
+                  'Hwut::Runner' as front end, 'interactive: true'
 
 shop.pl           THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -67,11 +67,11 @@ viewer.pl         on a pseudo-terminal and presses its keys; the screen is
                   off. Needs libvterm and FFI::Platypus ('apt install
                   libvterm0 libffi-platypus-perl').
 
-build.pl          A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.pl          A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 SupportPath.pm    WHERE THE PERL SUPPORT STANDS, named once (the line

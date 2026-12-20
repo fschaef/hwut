@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "A run that raises still ends: its error said, its stream closed"
+#     title:      "A run that raises still ends: its error said, its stream closed"
 #     choices {
-#         raises { features = ["engine.orchestrator.run.run_raises_ends"] }
+#         raises { features: ["engine.orchestrator.run.run_raises_ends"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: plan/50 P-6 (met in PF-3, run O-39); run RATIONALE O-52. The
@@ -55,7 +55,7 @@ def tree():
     os.makedirs(os.path.join(root, "t", "TEST", "GOOD"))
     path = os.path.join(root, "t", "TEST", "test-t.sh")
     with open(path, "w") as fh:
-        fh.write('#! /bin/sh\n# @hwut { title = "t" }\necho x\n'
+        fh.write('#! /bin/sh\n# @hwut { title: "t" }\necho x\n'
                  'echo "<hwut-end>"\n')
     os.chmod(path, 0o755)
     with open(os.path.join(root, "t", "TEST", "GOOD", "test-t.sh.txt"),

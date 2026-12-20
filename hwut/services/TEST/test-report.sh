@@ -2,22 +2,22 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The hwut.report face: the databases, rendered."
-#     features   = ["services.report.traditional_page"]
+#     title:      "The hwut.report face: the databases, rendered."
+#     features:   ["services.report.traditional_page"]
 #     choices {
-#         color         { features = ["services.report.colour"] }
-#         json          { features = ["services.report.machine_formats"] }
-#         junit         { features = ["services.report.machine_formats"] }
-#         never_run     { features = ["services.report.no_good_file"] }
-#         not_in_book   { features = ["services.report.not_in_book"] }
-#         refused       { features = ["services.face.refusal_by_name"] }
-#         stain         { features = ["services.report.stain_fails"] }
-#         stain_last_ok { features = ["services.report.stain_fails"] }
-#         tap           { features = ["services.report.machine_formats"] }
+#         color         { features: ["services.report.colour"] }
+#         json          { features: ["services.report.machine_formats"] }
+#         junit         { features: ["services.report.machine_formats"] }
+#         never_run     { features: ["services.report.no_good_file"] }
+#         not_in_book   { features: ["services.report.not_in_book"] }
+#         refused       { features: ["services.face.refusal_by_name"] }
+#         stain         { features: ["services.report.stain_fails"] }
+#         stain_last_ok { features: ["services.report.stain_fails"] }
+#         tap           { features: ["services.report.machine_formats"] }
 #         traditional   { }
-#         width         { features = ["services.report.width"] }
-#         run_agrees    { features = ["services.report.agrees_with_run"] }
-#         run_width     { features = ["services.report.width"] }
+#         width         { features: ["services.report.width"] }
+#         run_agrees    { features: ["services.report.agrees_with_run"] }
+#         run_width     { features: ["services.report.width"] }
 #     }
 # }
 #
@@ -107,19 +107,19 @@ masked() {
 
 fixture() {         # <body...> -- one directory, one app, run
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     { echo '#!/bin/bash'; printf '%s\n' "$@"; } > tree/suite/TEST/test-app.sh
     chmod +x tree/suite/TEST/test-app.sh
 }
 
-good_app() { fixture '# @hwut { title = "The steady one" }' \
+good_app() { fixture '# @hwut { title: "The steady one" }' \
                      'echo "steady line"' 'echo "<hwut-end>"'; }
 
 mixed() {           # one standing, one differing
     good_app
     printf 'steady line\n<hwut-end>\n' > tree/suite/TEST/GOOD/test-app.sh.txt
-    printf '#!/bin/bash\n# @hwut { title = "The differing one" }\necho "what the run says"\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "The differing one" }\necho "what the run says"\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-diff.sh
     chmod +x tree/suite/TEST/test-diff.sh
     printf 'what the GOOD expects\n<hwut-end>\n' \
@@ -128,7 +128,7 @@ mixed() {           # one standing, one differing
 }
 
 flipping() {
-    fixture '# @hwut { title = "The flip" }' \
+    fixture '# @hwut { title: "The flip" }' \
             'n=0' '[ -f ../count.txt ] && n=$(cat ../count.txt)' \
             'echo $((n + 1)) > ../count.txt' \
             'if [ $((n % 2)) -eq 0 ]; then echo "steady line";' \
@@ -245,7 +245,7 @@ color)
     mixed
     #  X-INFO-DAT: the title is a key of 'hwut.conf'; the relic is no
     #  longer read, and the fixture states it where the page looks.
-    printf 'hwut {\n    title = "A fixture title"\n}\n' \
+    printf 'hwut {\n    title: "A fixture title"\n}\n' \
         > tree/suite/TEST/hwut.conf
     $FACE --directory=tree --width=70 --color 2>&1 \
         | sed -e 's/\x1b/ESC/g' | mask | sed 's/^/    /'
@@ -291,13 +291,13 @@ run_agrees)
     T=tree/suite/TEST
     mkdir -p $T/GOOD
     app() {     # <file> <header words> -- prints its first argument
-        printf '#!/bin/bash\n# @hwut { title = "%s" %s }\necho "$1"\necho "<hwut-end>"\n' \
-            "$1" "$2" > $T/$1
+        printf '#!/bin/bash\n# @hwut { title: "%s"%s }\necho "$1"\necho "<hwut-end>"\n' \
+            "$1" "${2:+, $2}" > $T/$1
         chmod +x $T/$1
     }
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' > $T/hwut.conf
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' > $T/hwut.conf
     app test-ok.sh   ''
-    app test-ch.sh   'choices = ["one", "two"]'
+    app test-ch.sh   'choices: ["one", "two"]'
     app test-gone.sh ''
     app test-dep.sh  ''
     app test-diff.sh ''
@@ -310,10 +310,10 @@ run_agrees)
     sed -i 's/"one", "two"/"one"/' $T/test-ch.sh          # a choice vanished
     rm $T/GOOD/test-ch.sh--two.txt
     rm $T/test-gone.sh                                    # a test vanished
-    printf '#!/bin/bash\n# @hwut { title = "B" frobnicate = 1 }\necho b\n' \
+    printf '#!/bin/bash\n# @hwut { title: "B", frobnicate: 1 }\necho b\n' \
         > $T/test-broken.sh                               # a broken header
     chmod +x $T/test-broken.sh
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    dependency { "test-dep.sh" = ["test-ghost.sh"] }\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n    dependency { "test-dep.sh": ["test-ghost.sh"] }\n}\n' \
         > $T/hwut.conf                                    # a dependency lost
     printf 'other\n<hwut-end>\n' > $T/GOOD/test-diff.sh.txt # a difference
     $RUN --directory=tree --plain > run.txt 2>&1

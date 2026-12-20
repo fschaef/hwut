@@ -6,7 +6,7 @@
 #          '../python/README-hwut_hocon.txt'): every key, every value and
 #          every block carries its file-relative position.
 #
-#     hocon_source_lines src $'a = 1\nb = "x"'      # line offset, column offset
+#     hocon_source_lines src $'a: 1\nb: "x"'        # line offset, column offset
 #     hocon_parse doc src f.hocon
 #     hocon_get doc "${doc[root]}" a && echo "${doc_value[REPLY]}"     # 1
 #     for (( i = 0; i < ${#doc_fault_message[@]}; ++i )); do
@@ -37,9 +37,14 @@
 _HWUT_HOCON_SH=1
 source "${BASH_SOURCE[0]%/*}/hwut_pytext.sh"
 
-#  A TOKEN -- a key, or a bare value -- runs to the first character that
+#  A TOKEN -- a bare value -- runs to the first character that
 #  binds, opens, closes or separates; a blank ends it too (R-49).
 _HOCON_TOKEN_RE='^[^][:space:]{}=,:"#[]*'
+#  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
+#  2026-12-19): none of these characters, no '//', no line end; a blank
+#  INSIDE it is part of the key, a blank at its ends is not.
+_HOCON_KEY_RE='^[^][$"{}:=,+#`^?!@*&\\]*'
+_HOCON_KEY_STOP='$"{}[]:=,+#`^?!@*&\\'
 _HOCON_DECIMAL_RE='^[-+]?([0-9](_?[0-9])*(\.([0-9](_?[0-9])*)?)?|\.[0-9](_?[0-9])*)([eE][-+]?[0-9](_?[0-9])*)?$'
 _HOCON_ROMAN_RE='^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$'
 _HOCON_QUOTED_PLAIN_RE='^([^"\\]*)"'
@@ -82,6 +87,39 @@ _hocon_what_it_is() {
     elif _hocon_all_in "$1" "$_HOCON_DELIMITER_SET"; then REPLY="the delimiter '$1'"
     else                                                    REPLY="'$1'"
     fi
+}
+
+_hocon_bare_key() {
+    #  RETURN: 0, REPLY = the bare key that begins at byte '$2' of the text
+    #             '$1' -- up to the first character of the stop set, a '//'
+    #             or the line's end, blanks at its end dropped; empty where
+    #             none begins there.
+    [[ ${1:$2} =~ $_HOCON_KEY_RE ]]
+    REPLY=${BASH_REMATCH[0]}
+    [[ $REPLY == *//* ]] && REPLY=${REPLY%%//*}
+    REPLY=${REPLY%"${REPLY##*[!$' \t']}"}
+}
+
+_hocon_reference_end() {
+    #  RETURN: 0, REPLY = the index of the '}' that closes the '{' at index
+    #             '$2' of the text '$1' -- inside the braces a double quote
+    #             opens a KEY in quotes, which runs to its own closing quote;
+    #          1, it never closes (REPLY -1).
+    local text=$1 k=$(( $2 + 1 )) n=${#1}
+    if [[ ${text:k:1} == '"' ]]; then
+        (( ++k ))
+        while (( k < n )) && [[ ${text:k:1} != '"' ]]; do
+            [[ ${text:k:1} == \\ ]] && (( k += 2 )) || (( ++k ))
+        done
+        (( k >= n )) && { REPLY=-1; return 1; }
+        (( ++k ))
+    fi
+    while (( k < n )) && [[ ${text:k:1} != "}" ]]; do
+        [[ ${text:k:1} == '"' ]] && { REPLY=-1; return 1; }
+        (( ++k ))
+    done
+    (( k < n )) || { REPLY=-1; return 1; }
+    REPLY=$k
 }
 
 _hocon_place_at() {
@@ -135,6 +173,7 @@ hocon_parse() {
     #  THE CURSOR: line, column (a byte index into the line), the line's text.
     local _hl_n=${#_hlt[@]} _hi_line=-1 _hi_col=0 _ht="" _hn=0 _hfile=$file _hwide_f=0
     local -A _hkeys=()                                  # object|key -> 1
+    local -A _hprivate=()                               # object -> the node of its 'private { }' block
     local -a _hscope=()                                 # the objects around, outermost first
     local _hdeadline=0 _hhang_f=0 _hocon_kind=""
     if [[ -n $bound_s ]]; then
@@ -321,9 +360,14 @@ _hocon_skip_blank() {
 # ---------------------------------------------------------------- the parse
 _hocon_body() {
     #  RETURN: 0, REPLY = the object node of the entries up to the
-    #             terminator '$1' ('}', or '' for the end of the text).
-    local c id
-    _hocon_position; _hocon_node object "" "$REPLY"; id=$REPLY
+    #             terminator '$1' ('}', or '' for the end of the text) --
+    #             the node '$2' where it is given: the body then DESCRIBES
+    #             FURTHER MEMBERS of an object that stands (intend/61 o-10,
+    #             ruled 2026-12-19).
+    local c id line_before
+    if [[ -n ${2-} ]]; then id=$2
+    else _hocon_position; _hocon_node object "" "$REPLY"; id=$REPLY
+    fi
     _hscope+=("$id")
     while true; do
         _hocon_skip_blank
@@ -340,7 +384,14 @@ _hocon_body() {
             _hocon_position; _hocon_fault SYNTAX "$REPLY" "unmatched '}'"
             (( ++_hi_col ))
         else
+            line_before=$_hi_line
             _hocon_entry $id
+            if (( _hi_col == 0 && _hi_line > line_before || _hi_line >= _hl_n )); then
+                :                                       # it left its line already
+            elif _hocon_rest_free "$1"; then
+                _hocon_separator_fault "a value" "$REPLY"
+                _hocon_skip_line
+            fi
         fi
         (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
     done
@@ -348,49 +399,204 @@ _hocon_body() {
     REPLY=$id
 }
 
+_hocon_rest_free() {
+    #  RETURN: 0, REPLY = what follows a value on its line where it is no
+    #             ',', line end, comment or the closer '$1';
+    #          1, else. A BLANK NEVER SEPARATES (intend/61 o-10).
+    local rest=${_ht:_hi_col} blank k c
+    blank=${rest%%[!$' \t']*}
+    k=$(( _hi_col + ${#blank} ))
+    c=${_ht:k:1}
+    [[ -z $c || $c == '#' || $c == ',' || ${_ht:k:2} == '//' ]] && return 1
+    [[ -n $1 && $c == "$1" ]] && return 1
+    _hocon_char_at "$_ht" "$k"
+    return 0
+}
+
+_hocon_separator_fault() {
+    #  RETURN: 0; "after $1 stands ',' or the line's end, not $2" is recorded
+    #          where the stray text begins.
+    local found=$2 rest=${_ht:_hi_col} blank
+    blank=${rest%%[!$' \t']*}
+    _hocon_place_at "$_hi_line" $(( _hi_col + ${#blank} ))
+    local at=$REPLY
+    _hocon_what_it_is "$found"
+    _hocon_fault SYNTAX "$at" "after $1 stands ',' or the line's end, not $REPLY"
+}
+
+_hocon_get() {
+    #  RETURN: 0, REPLY = the node of the entry named '$2' of the object
+    #             node '$1'; 1, none.
+    local child
+    for child in ${_hc[$1]}; do
+        [[ ${_hkey[child]} == "$2" ]] && { REPLY=$child; return 0; }
+    done
+    return 1
+}
+
+_hocon_member() {
+    #  RETURN: 0, REPLY = the member '$2' of the object node '$1': an entry
+    #             of it first, then a key of its 'private { }' block; 1, none.
+    _hocon_get "$1" "$2" && return 0
+    [[ -n ${_hprivate[$1]+x} ]] || return 1
+    _hocon_get "${_hprivate[$1]}" "$2"
+}
+
+_hocon_private_of() {
+    #  RETURN: 0, REPLY = the 'private { }' node of the object '$1', made at
+    #             the position '$2' where none stands.
+    if [[ -z ${_hprivate[$1]+x} ]]; then _hocon_node object "" "$2"; _hprivate[$1]=$REPLY; fi
+    REPLY=${_hprivate[$1]}
+}
+
+_hocon_member_object() {
+    #  RETURN: 0, REPLY = the object the member '$2' of the object '$1' holds
+    #             -- made, and empty, where none stands yet ('$3' 1: the key
+    #             is in quotes; '$4' the key as written, '$5' its position);
+    #          1, the member stands and holds no object (fault recorded).
+    if [[ $2 == private && $3 == 0 ]]; then _hocon_private_of "$1" "$5"; return 0; fi
+    if _hocon_get "$1" "$2"; then
+        [[ ${_hk[REPLY]} == object ]] && return 0
+        _hocon_kind_text "$REPLY"
+        _hocon_fault SYNTAX "$5" "'$2' holds $REPLY; '$4' cannot describe a member of it"
+        return 1
+    fi
+    _hocon_node object "" "$5"
+    _hkeys[$1|$2]=1; _hkey[REPLY]=$2; _hkp[REPLY]=$5
+    _hc[$1]+="${_hc[$1]:+ }$REPLY"
+}
+
 _hocon_entry() {
-    #  RETURN: 0; one 'key = value' pair is parsed into the object node '$1';
+    #  RETURN: 0; one 'key: value' pair is parsed into the object node '$1';
     #          a fault recovers at the next line.
-    local object=$1 key key_position c
+    local depth=${#_hscope[@]}
+    _hocon_entry_at "$1"
+    _hscope=("${_hscope[@]:0:depth}")                  # the objects of a path stand no more
+    return 0
+}
+
+_hocon_entry_at() {
+    local object=$1 key key_position c quoted_f=0 key_col=$_hi_col
     _hocon_position; key_position=$REPLY
+    [[ ${_ht:_hi_col:1} == '"' ]] && quoted_f=1
     if ! _hocon_key; then _hocon_skip_line; return 0; fi
     key=$REPLY
     if [[ $key == include ]]; then
         _hocon_fault REFUSED "$key_position" "'include' does not exist here: a specification refers to nothing outside its file"
         _hocon_skip_line; return 0
     fi
-    _hocon_skip_space
+    #  Blanks only: a comment between a key and its binder leaves the key
+    #  without one.
+    local rest=${_ht:_hi_col} blank
+    blank=${rest%%[!$' \t']*}; (( _hi_col += ${#blank} ))
     c=${_ht:_hi_col:1}
-    case $c in
-        =|:) (( ++_hi_col )); _hocon_skip_space ;;
-        "{") ;;                                         # a brace binds without a sign
-        *)
-            if [[ $c == + && ${_ht:_hi_col+1:1} == = ]]; then
-                _hocon_position; _hocon_fault REFUSED "$REPLY" "'+=' does not exist here"
-            else
-                _hocon_position; _hocon_fault SYNTAX "$REPLY" "expected '=', ':' or '{' after key '$key'"
-            fi
-            _hocon_skip_line; return 0 ;;
-    esac
+    if [[ $c == : ]]; then
+        (( ++_hi_col ))
+        rest=${_ht:_hi_col}; blank=${rest%%[!$' \t']*}
+        local k=$(( _hi_col + ${#blank} ))
+        if [[ -z ${_ht:k:1} || ${_ht:k:1} == [#,}\]] || ${_ht:k:2} == '//' ]]; then
+            #  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+            _hocon_position; _hocon_fault SYNTAX "$REPLY" "a value is missing after ':'; nothing is written 'null'"
+            if [[ ${_ht:k:1} == [,}\]] ]]; then _hi_col=$k; else _hocon_skip_line; fi
+            return 0
+        fi
+        _hocon_skip_space
+    elif [[ $c == "{" ]]; then
+        :                                               # a brace binds without a sign
+    elif [[ $c == + && ${_ht:_hi_col+1:1} == = ]]; then
+        _hocon_position; _hocon_fault REFUSED "$REPLY" "'+=' does not exist here"
+        _hocon_skip_line; return 0
+    elif [[ $c == = ]]; then
+        #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+        _hocon_position; _hocon_fault REFUSED "$REPLY" "'=' does not exist here: a key is bound with ':'"
+        _hocon_skip_line; return 0
+    elif [[ -n $c && $_HOCON_KEY_STOP == *"$c"* && $c != [,}\]#] ]]; then
+        local written=${_ht:key_col}
+        written=${written%%[:{=]*}
+        written=${written#"${written%%[![:space:]]*}"}; written=${written%"${written##*[![:space:]]}"}
+        _hocon_position; _hocon_fault SYNTAX "$REPLY" "'$c' cannot stand in a bare key: a key with it carries quotes: \"$written\""
+        _hocon_skip_line; return 0
+    else
+        _hocon_position; _hocon_fault SYNTAX "$REPLY" "expected ':' or '{' after key '$key'"
+        _hocon_skip_line; return 0
+    fi
+    #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
+    #  quotes is one key, dots and all.
+    local -a path=()
+    if (( quoted_f )) || [[ $key != *.* ]]; then path=("$key")
+    else
+        local part_rest=$key
+        while true; do
+            path+=("${part_rest%%.*}")
+            [[ $part_rest == *.* ]] || break
+            part_rest=${part_rest#*.}
+        done
+    fi
+    local part
+    for part in "${path[@]}"; do
+        if [[ -z $part ]]; then
+            _hocon_fault SYNTAX "$key_position" "'$key' is no path: a name is missing beside a dot"
+            _hocon_skip_line; return 0
+        fi
+    done
+    local k
+    for (( k = 0; k + 1 < ${#path[@]}; ++k )); do
+        _hocon_member_object "$object" "${path[k]}" "$quoted_f" "$key" "$key_position" || { _hocon_skip_line; return 0; }
+        object=$REPLY
+        _hscope+=("$object")
+    done
+    local name=${path[-1]}
+    if [[ $name == private && $quoted_f == 0 ]]; then
+        #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+        #  expressions below, part of no result.
+        if [[ ${_ht:_hi_col:1} != "{" ]]; then
+            _hocon_value 0
+            _hocon_fault SYNTAX "$key_position" \
+                "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"
+            return 0
+        fi
+        _hocon_private_of "$object" "$key_position"
+        (( ++_hi_col ))
+        _hocon_body "}" "$REPLY"
+        return 0
+    fi
+    local standing=""
+    _hocon_get "$object" "$name" && standing=$REPLY
+    if [[ -n $standing && ${_ht:_hi_col:1} == "{" && ${_hk[standing]} == object ]]; then
+        #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+        (( ++_hi_col ))
+        _hocon_body "}" "$standing"
+        return 0
+    fi
     #  NO NODE: the value parser has recovered already; a second skip here
     #  would eat the NEXT line.
     _hocon_value 0 || return 0
     local node=$REPLY
-    if [[ -n ${_hkeys[$object|$key]+x} ]]; then
+    if [[ -n $standing ]]; then
         _hocon_fault SYNTAX "$key_position" "duplicate key '$key'; the first stands, this one is refused"
         return 0
     fi
-    _hkeys[$object|$key]=1
-    _hkey[node]=$key; _hkp[node]=$key_position
+    _hkeys[$object|$name]=1
+    _hkey[node]=$name; _hkp[node]=$key_position
     _hc[object]+="${_hc[object]:+ }$node"
 }
 
 _hocon_key() {
     #  RETURN: 0, REPLY = the key at the cursor;
     #          1, no key stands here (fault recorded).
-    if [[ ${_ht:_hi_col:1} == '"' ]]; then _hocon_quoted; return; fi
-    [[ ${_ht:_hi_col} =~ $_HOCON_TOKEN_RE ]]
-    local text=${BASH_REMATCH[0]}
+    if [[ ${_ht:_hi_col:1} == '"' ]]; then
+        local begin
+        _hocon_position; begin=$REPLY
+        if [[ ${_ht:_hi_col:3} == "$_HOCON_TRIPLE" ]]; then
+            _hocon_fault SYNTAX "$begin" "a text of several lines is no key: a key stands in one pair of double quotes"
+            return 1
+        fi
+        _hocon_quoted || return 1
+        if [[ -z $REPLY ]]; then _hocon_fault SYNTAX "$begin" "a key is not empty"; return 1; fi
+        return 0
+    fi
+    _hocon_bare_key "$_ht" "$_hi_col"
+    local text=$REPLY
     if [[ -z $text || $text == '$' ]] || _hocon_all_in "$text" "$_HOCON_OPERATOR_SET"; then
         if [[ -z $text ]]; then
             text=${_ht:_hi_col:1}
@@ -401,7 +607,7 @@ _hocon_key() {
         _hocon_fault SYNTAX "$REPLY" "expected a key, found $what"
         return 1
     fi
-    REPLY=${BASH_REMATCH[0]}
+    REPLY=$text
     (( _hi_col += ${#REPLY} ))
 }
 
@@ -459,6 +665,14 @@ _hocon_list() {
                 item_line=$_hi_line item_col=$_hi_col
                 if _hocon_value 1; then
                     _hc[id]+="${_hc[id]:+ }$REPLY"
+                    if (( _hi_line < _hl_n )) && _hocon_rest_free "]" && [[ $REPLY != "}" ]]; then
+                        _hocon_separator_fault "an item" "$REPLY"
+                        _hocon_skip_space
+                        if (( _hi_line < _hl_n )) && [[ ${_ht:_hi_col:1} != [\]}] ]]; then
+                            local item_rest=${_ht:_hi_col} item_blank
+                            item_blank=${item_rest%%[!$' \t']*}; (( _hi_col += ${#item_blank} ))
+                        fi
+                    fi
                 elif (( item_line == _hi_line && item_col == _hi_col )); then
                     #  NO VALUE READ AND NOTHING CONSUMED: step over the
                     #  character the value refused, or the loop never ends.
@@ -496,11 +710,13 @@ _hocon_triple_quoted() {
 
 _hocon_quoted() {
     #  RETURN: 0, REPLY = the string's content at the cursor, escapes
-    #             resolved;
+    #             resolved -- with '$1' 1 (a template) what stands between
+    #             '{' and its '}' AS WRITTEN: there a double quote opens a key
+    #             and ends no string (intend/61, ruled 2026-12-19);
     #          1, the string is unterminated at its line's end (fault
     #             recorded).
-    local begin i=$(( _hi_col + 1 )) out="" c escaped faulty_f=0
-    if [[ ${_ht:i} =~ $_HOCON_QUOTED_PLAIN_RE ]]; then
+    local begin i=$(( _hi_col + 1 )) out="" c escaped faulty_f=0 reference_f=${1:-0}
+    if [[ ${_ht:i} =~ $_HOCON_QUOTED_PLAIN_RE ]] && { (( ! reference_f )) || [[ ${BASH_REMATCH[1]} != *"{"* ]]; }; then
         _hi_col=$(( i + ${#BASH_REMATCH[0]} ))
         REPLY=${BASH_REMATCH[1]}
         return 0
@@ -529,6 +745,16 @@ _hocon_quoted() {
                                 (( i += ${#escaped} - 1 )) ;;
                   esac
                   (( i += 2 )) ;;
+            "{")  if (( ! reference_f )); then out+=$c; (( ++i ))
+                  elif [[ ${_ht:i+1:1} == "{" ]]; then out+="{{"; (( i += 2 ))
+                  elif _hocon_reference_end "$_ht" "$i"; then
+                      out+=${_ht:i:REPLY+1-i}; i=$(( REPLY + 1 ))
+                  else
+                      _hocon_place_at "$_hi_line" "$i"
+                      _hocon_fault SYNTAX "$REPLY" "'{' opens no name: '}' missing; a brace is written '{{'"
+                      _hi_col=${#_ht}
+                      return 1
+                  fi ;;
             *)    out+=$c; (( ++i )) ;;
         esac
     done
@@ -536,14 +762,20 @@ _hocon_quoted() {
 
 # ------------------------------------------ '$"..."' and '!"..."' (intend/61)
 _hocon_lookup() {
-    #  RETURN: 0, REPLY = the node of the key '$1' stated ABOVE this place,
-    #             looked up from the innermost object outwards;
+    #  RETURN: 0, REPLY = the node of the key the name in '_hname_path'
+    #             stands for, stated ABOVE this place, looked up from the
+    #             innermost object outwards -- THE FIRST NAME decides where
+    #             the path begins;
     #          1, none stands above.
-    local k child
+    local k j node
     for (( k = ${#_hscope[@]} - 1; k >= 0; --k )); do
-        for child in ${_hc[_hscope[k]]}; do
-            [[ ${_hkey[child]} == "$1" ]] && { REPLY=$child; return 0; }
+        _hocon_member "${_hscope[k]}" "${_hname_path[0]}" || continue
+        for (( j = 1; j < ${#_hname_path[@]}; ++j )); do
+            node=$REPLY
+            [[ ${_hk[node]} == object ]] || return 1
+            _hocon_member "$node" "${_hname_path[j]}" || return 1
         done
+        return 0
     done
     return 1
 }
@@ -568,25 +800,53 @@ _hocon_place() {
 }
 
 _hocon_name_at() {
-    #  RETURN: 0, REPLY = the key between '{' at index '$2' of the text '$1'
-    #             and its '}'; '_hnext' the index behind the '}';
+    #  RETURN: 0, REPLY = the name between '{' at index '$2' of the text '$1'
+    #             and its '}', as written; '_hname_path' the keys it names,
+    #             '_hname_key' them joined by dots; '_hnext' the index behind
+    #             the '}';
     #          1, none stands there (fault recorded) -- '_hnext' the text's
-    #             end where it never closes.
-    local rest=${1:$2+1} name
-    if [[ $rest != *"}"* ]]; then
+    #             end where it never closes. A NAME IS A KEY, WRITTEN AS A
+    #             KEY IS WRITTEN (intend/61, ruled 2026-12-19).
+    local shown
+    if ! _hocon_reference_end "$1" "$2"; then
         _hocon_place "$2"
         _hocon_fault SYNTAX "$REPLY" "'{' opens no name: '}' missing; a brace is written '{{'"
         _hnext=${#1}; return 1
     fi
-    name=${rest%%"}"*}
-    _hnext=$(( $2 + 1 + ${#name} + 1 ))
-    [[ $name =~ $_HOCON_TOKEN_RE ]]
-    if [[ -z $name || ${BASH_REMATCH[0]} != "$name" ]] || _hocon_all_in "$name" "$_HOCON_OPERATOR_SET"; then
+    shown=${1:$2+1:REPLY-$2-1}
+    _hnext=$(( REPLY + 1 ))
+    _hname_path=()
+    if (( ${#shown} >= 2 )) && [[ $shown == '"'*'"' ]]; then
+        local inner=${shown:1:${#shown}-2} key="" k=0 e
+        while (( k < ${#inner} )); do
+            e=${inner:k:1}
+            if [[ $e == '"' ]]; then key=""; break; fi
+            if [[ $e != \\ ]]; then key+=$e; (( ++k )); continue; fi
+            case ${inner:k+1:1} in
+                n) key+=$'\n' ;; t) key+=$'\t' ;; '"'|\\) key+=${inner:k+1:1} ;;
+                *) key=""; break ;;
+            esac
+            (( k += 2 ))
+        done
+        (( k >= ${#inner} )) && [[ -n $key ]] && _hname_path=("$key")
+    elif [[ -n $shown && $shown != [$' \t']* ]] && _hocon_bare_key "$shown" 0 && [[ $REPLY == "$shown" ]] \
+         && ! _hocon_all_in "$shown" "$_HOCON_OPERATOR_SET" \
+         && [[ $shown != .* && $shown != *. && $shown != *..* ]]; then
+        local part_rest=$shown
+        while true; do
+            _hname_path+=("${part_rest%%.*}")
+            [[ $part_rest == *.* ]] || break
+            part_rest=${part_rest#*.}
+        done
+    fi
+    if (( ! ${#_hname_path[@]} )); then
         _hocon_place "$2"
-        _hocon_fault SYNTAX "$REPLY" "'{$name}' names no key: between the braces stands a key and nothing else"
+        _hocon_fault SYNTAX "$REPLY" "'{$shown}' names no key: between the braces stands a key and nothing else"
         return 1
     fi
-    REPLY=$name
+    local IFS=.
+    _hname_key="${_hname_path[*]}"
+    REPLY=$shown
 }
 
 _hocon_template() {
@@ -595,13 +855,14 @@ _hocon_template() {
     #             key 'name' holds above; '{{' and '}}' are one brace;
     #          1, faulty (fault recorded).
     local begin_line=$_hi_line begin_col=$_hi_col before=${#_hfk[@]} text out="" faulty_f=0 i=0 c name node
-    local _hpl_raw=0 _hpl_line=$_hi_line _hpl_col=$(( _hi_col + 2 )) _hpl_begin=$1 _hnext
+    local _hpl_raw=0 _hpl_line=$_hi_line _hpl_col=$(( _hi_col + 2 )) _hpl_begin=$1 _hnext _hname_key
+    local -a _hname_path
     (( ++_hi_col ))
     if [[ ${_ht:_hi_col:3} == "$_HOCON_TRIPLE" ]]; then
         _hocon_triple_quoted || return 1
         text=$REPLY
     else
-        _hocon_quoted || return 1
+        _hocon_quoted 1 || return 1
         text=$REPLY
         (( ${#_hfk[@]} == before && _hi_line == begin_line && _hi_col - begin_col - 3 == ${#text} )) && _hpl_raw=1
     fi
@@ -617,7 +878,7 @@ _hocon_template() {
         if ! _hocon_name_at "$text" "$i"; then faulty_f=1; i=$_hnext; continue; fi
         name=$REPLY
         if ! _hocon_lookup "$name"; then
-            _hocon_place "$i"; _hocon_fault SYNTAX "$REPLY" "'{$name}': no key '$name' stands above, in this file"
+            _hocon_place "$i"; _hocon_fault SYNTAX "$REPLY" "'{$name}': no key '$_hname_key' stands above, in this file"
             faulty_f=1
         elif [[ ${_hk[REPLY]} != str ]]; then
             node=$REPLY; _hocon_kind_text "$node"; local what=$REPLY
@@ -638,12 +899,27 @@ _hocon_derived() {
     #             literals of any radix and '{name}' of integer keys above,
     #             64-bit signed at every step;
     #          1, faulty (fault recorded). There is no division.
-    local rest=${_ht:_hi_col+2}
-    if [[ $rest != *'"'* ]]; then
+    #  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
+    #  inside '{ }' opens a key.
+    local k=$(( _hi_col + 2 )) end=-1
+    while (( k < ${#_ht} )); do
+        if [[ ${_ht:k:1} == '"' ]]; then end=$k; break; fi
+        if [[ ${_ht:k:1} == "{" ]]; then
+            if ! _hocon_reference_end "$_ht" "$k"; then
+                _hocon_place_at "$_hi_line" "$k"
+                _hocon_fault SYNTAX "$REPLY" "'{' opens no name: '}' missing; a brace is written '{{'"
+                _hi_col=${#_ht}; return 1
+            fi
+            k=$REPLY
+        fi
+        (( ++k ))
+    done
+    if (( end < 0 )); then
         _hocon_fault SYNTAX "$1" "unterminated expression"
         _hi_col=${#_ht}; return 1
     fi
-    local _hdx=${rest%%'"'*} _hdi=0 _hdfault=0
+    local _hdx=${_ht:_hi_col+2:end-_hi_col-2} _hdi=0 _hdfault=0 _hname_key
+    local -a _hname_path
     local _hpl_raw=1 _hpl_line=$_hi_line _hpl_col=$(( _hi_col + 2 )) _hpl_begin=$1 _hnext
     (( _hi_col += 2 + ${#_hdx} + 1 ))
     _hocon_d_blank
@@ -750,7 +1026,7 @@ _hocon_d_factor() {
             _hdi=$_hnext
             local name=$REPLY
             if ! _hocon_lookup "$name"; then
-                _hocon_d_fault "$at" "'{$name}': no key '$name' stands above, in this file"; return 1
+                _hocon_d_fault "$at" "'{$name}': no key '$_hname_key' stands above, in this file"; return 1
             fi
             if [[ ${_hk[REPLY]} != int ]]; then
                 _hocon_kind_text "$REPLY"
@@ -817,9 +1093,15 @@ _hocon_bare() {
         return 0
     fi
     case $raw in
-        null|nil|none|nihil) _hocon_node NoneType "" "$position"; return 0 ;;
-        true|yes)            _hocon_node bool True "$position";   return 0 ;;
-        false|no)            _hocon_node bool False "$position";  return 0 ;;
+        null)  _hocon_node NoneType "" "$position"; return 0 ;;
+        true)  _hocon_node bool True "$position";   return 0 ;;
+        false) _hocon_node bool False "$position";  return 0 ;;
+        #  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19):
+        #  'yes' and 'no' -- the Norway problem -- and the other spellings of
+        #  nothing, each refused with its remedy.
+        yes)   _hocon_fault SYNTAX "$position" "'yes' is no value here: write true"; return 1 ;;
+        no)    _hocon_fault SYNTAX "$position" "'no' is no value here: write false"; return 1 ;;
+        nil|none|nihil) _hocon_fault SYNTAX "$position" "'$raw' is no value here: write null"; return 1 ;;
     esac
     if ! _hocon_number "$raw"; then
         if [[ $_hocon_kind == range ]]; then _hocon_fault SYNTAX "$position" "$REPLY"

@@ -13,7 +13,7 @@
 ## a key standing
     #  c
     hwut {
-        title = "t"
+        title: "t"
         get_data { revision:             "fixture"
                    local_changes_detect: ""
                    local_changes_hint:   "commit" }

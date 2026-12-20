@@ -1,18 +1,18 @@
 #! /usr/bin/env perl
 #
 # @hwut {
-#     title      = "A terminal's screen read by a test: libvterm through FFI::Platypus."
-#     requires   = ["libvterm"]
+#     title:      "A terminal's screen read by a test: libvterm through FFI::Platypus."
+#     requires:   ["libvterm"]
 #     choices {
-#         attributes { features = ["test_writing_support.perl.vterm"] }
-#         colours    { features = ["test_writing_support.perl.vterm"] }
-#         events     { features = ["test_writing_support.perl.vterm"] }
-#         keys       { features = ["test_writing_support.perl.vterm"] }
-#         missing    { features = ["test_writing_support.perl.vterm"] }
-#         regions    { features = ["test_writing_support.perl.vterm"] }
-#         screen     { features = ["test_writing_support.perl.vterm"] }
-#         text       { features = ["test_writing_support.perl.vterm"] }
-#         unnoticed  { features = ["test_writing_support.perl.vterm"] }
+#         attributes { features: ["test_writing_support.perl.vterm"] }
+#         colours    { features: ["test_writing_support.perl.vterm"] }
+#         events     { features: ["test_writing_support.perl.vterm"] }
+#         keys       { features: ["test_writing_support.perl.vterm"] }
+#         missing    { features: ["test_writing_support.perl.vterm"] }
+#         regions    { features: ["test_writing_support.perl.vterm"] }
+#         screen     { features: ["test_writing_support.perl.vterm"] }
+#         text       { features: ["test_writing_support.perl.vterm"] }
+#         unnoticed  { features: ["test_writing_support.perl.vterm"] }
 #     }
 # }
 #

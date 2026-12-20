@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The person's preferences: two files, one colour vocabulary"
-#     features   = ["services.preferences.person_overlay", "services.preferences.not_project"]
-#     choices    = ["defaults", "faults", "overlay", "project", "vocabulary"]
+#     title:      "The person's preferences: two files, one colour vocabulary"
+#     features:   ["services.preferences.person_overlay", "services.preferences.not_project"]
+#     choices:    ["defaults", "faults", "overlay", "project", "vocabulary"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -118,8 +118,8 @@ def test_overlay():
     prefs, note_list = loaded(
         'hwut {\n'
         '    colors {\n'
-        '        element { numeric = "bold bright-cyan"  string = "white" }\n'
-        '        keyed   { spent = "none" }\n'
+        '        element { numeric: "bold bright-cyan", string: "white" }\n'
+        '        keyed   { spent: "none" }\n'
         '    }\n'
         '}\n')
     print("    notes: %s" % (note_list or "none"))
@@ -137,17 +137,17 @@ def test_faults():
     """RETURN: None. What is ignored, and what is said about it."""
     for label, text in (
         ("an unknown role",
-         'hwut { colors { element { numerc = "red" } } }\n'),
+         'hwut { colors { element { numerc: "red" } } }\n'),
         ("an unknown colour word",
-         'hwut { colors { verdict { subject = "purple" } } }\n'),
+         'hwut { colors { verdict { subject: "purple" } } }\n'),
         ("a colour that is not a string",
-         'hwut { colors { verdict { subject = 31 } } }\n'),
+         'hwut { colors { verdict { subject: 31 } } }\n'),
         ("an operational key",
-         'hwut { tolerance { numeric_ratio = 0.1 } }\n'),
+         'hwut { tolerance { numeric_ratio: 0.1 } }\n'),
         ("a block that is not 'hwut'",
-         'colors { verdict { subject = "red" } }\n'),
+         'colors { verdict { subject: "red" } }\n'),
         ("a file that does not parse",
-         'hwut { colors { verdict { subject = "red" }\n'),
+         'hwut { colors { verdict { subject: "red" }\n'),
     ):
         banner(label)
         prefs, note_list = loaded(text)
@@ -179,10 +179,10 @@ def test_project():
     """RETURN: None. A project file refuses a preference by name."""
     from hwut.engine.orchestrator.exploration import reader
     _, _, fault_list = reader.read_conf(
-        'hwut {\n    colors { element { numeric = "red" } }\n}\n', "hwut.conf")
+        'hwut {\n    colors { element { numeric: "red" } }\n}\n', "hwut.conf")
     for fault in fault_list: print("    %s" % fault)
     _, fault_list = reader.read_header(
-        '# @hwut {\n#     title = "t"\n#     colors { }\n# }\n', "test-x.py")
+        '# @hwut {\n#     title: "t"\n#     colors { }\n# }\n', "test-x.py")
     for fault in fault_list: print("    %s" % fault)
 
 

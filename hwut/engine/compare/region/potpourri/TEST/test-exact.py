@@ -1,9 +1,9 @@
 #! /usr/bin/env python
 #
 # @hwut {
-#     title      = "FriendsPairing: Search anyway"
-#     features   = ["engine.compare.potpourri.exact_pairing"]
-#     choices    = ["analogy", "basic", "border", "special", "wild",
+#     title:      "FriendsPairing: Search anyway"
+#     features:   ["engine.compare.potpourri.exact_pairing"]
+#     choices:    ["analogy", "basic", "border", "special", "wild",
 #                   "wild-2"]
 # }
 #

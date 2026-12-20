@@ -2,41 +2,41 @@
 STATUS: 0
 STDOUT {
     ===== CONFIGURATION ==========================================
-        test-noisy.sh - {
+        "test-noisy.sh -" {
             caps {
                 platform {
                     local {
-                        timeout_sec = 300.0           # default
-                        cpu_sec = 300                 # default
-                        memory_mb = 512               # default
-                        file_size_mb = 10             # default
-                        child_process_max_n = 32      # default
-                        disk_mb = 100                 # default
-                        network = true                # default
+                        timeout_sec: 300.0            # default
+                        cpu_sec: 300                  # default
+                        memory_mb: 512                # default
+                        file_size_mb: 10              # default
+                        child_process_max_n: 32       # default
+                        disk_mb: 100                  # default
+                        network: true                 # default
                     }
                 }
             }
             tolerance {
-                numeric_ratio = 0.0                   # default
-                whitespace = true                     # default
-                eq_pattern = []                       # default
-                nothing = []                          # default
-                analogy = ["((", "))"]                # default
-                constraints = []                      # default
-                comment = ["##", "##"]                # default
-                regions = true                        # default
-                stderr_ignored = false                # default
+                numeric_ratio: 0.0                    # default
+                whitespace: true                      # default
+                eq_pattern: []                        # default
+                nothing: []                           # default
+                analogy: ["((", "))"]                 # default
+                constraints: []                       # default
+                comment: ["##", "##"]                 # default
+                regions: true                         # default
+                stderr_ignored: false                 # default
             }
             diff_display_parameters {
-                search_budget = 20000                 # default
-                margin = 0.1                          # default
-                lowest_n = 4                          # default
-                context_k = 1                         # default
+                search_budget: 20000                  # default
+                margin: 0.1                           # default
+                lowest_n: 4                           # default
+                context_k: 1                          # default
             }
-            same = false                              # default
-            interactive = false                       # default
-            output = ["<stdout>"]                     # default
-            exit = 0                                  # default
+            same: false                               # default
+            interactive: false                        # default
+            output: ["<stdout>"]                      # default
+            exit: 0                                   # default
         }
     
     ===== OUTPUT =================================================
@@ -56,41 +56,41 @@ STDOUT {
 STATUS: 0
 STDOUT {
     ===== CONFIGURATION ==========================================
-        test-noisy.sh - {
+        "test-noisy.sh -" {
             caps {
                 platform {
                     local {
-                        timeout_sec = 300.0           # default
-                        cpu_sec = 300                 # default
-                        memory_mb = 512               # default
-                        file_size_mb = 10             # default
-                        child_process_max_n = 32      # default
-                        disk_mb = 100                 # default
-                        network = true                # default
+                        timeout_sec: 300.0            # default
+                        cpu_sec: 300                  # default
+                        memory_mb: 512                # default
+                        file_size_mb: 10              # default
+                        child_process_max_n: 32       # default
+                        disk_mb: 100                  # default
+                        network: true                 # default
                     }
                 }
             }
             tolerance {
-                numeric_ratio = 0.0                   # default
-                whitespace = true                     # default
-                eq_pattern = []                       # default
-                nothing = []                          # default
-                analogy = ["((", "))"]                # default
-                constraints = []                      # default
-                comment = ["##", "##"]                # default
-                regions = true                        # default
-                stderr_ignored = false                # default
+                numeric_ratio: 0.0                    # default
+                whitespace: true                      # default
+                eq_pattern: []                        # default
+                nothing: []                           # default
+                analogy: ["((", "))"]                 # default
+                constraints: []                       # default
+                comment: ["##", "##"]                 # default
+                regions: true                         # default
+                stderr_ignored: false                 # default
             }
             diff_display_parameters {
-                search_budget = 20000                 # default
-                margin = 0.1                          # default
-                lowest_n = 4                          # default
-                context_k = 1                         # default
+                search_budget: 20000                  # default
+                margin: 0.1                           # default
+                lowest_n: 4                           # default
+                context_k: 1                          # default
             }
-            same = false                              # default
-            interactive = false                       # default
-            output = ["<stdout>"]                     # default
-            exit = 0                                  # default
+            same: false                               # default
+            interactive: false                        # default
+            output: ["<stdout>"]                      # default
+            exit: 0                                   # default
         }
     
     ===== OUTPUT =================================================

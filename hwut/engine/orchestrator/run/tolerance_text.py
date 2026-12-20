@@ -86,7 +86,7 @@ def text_of(options, proposal_db=None):
     """
     RETURN: str, the pane: 'tolerance { ... }' with every key and its
             value, '# default' beside each that is compare's own, and
-            under a key the PROPOSALS for it -- comments, '# key = value'
+            under a key the PROPOSALS for it -- comments, '# key: value'
             aligned as the key's own line is -- so a person comments the
             old, uncomments the new, and sees both in one place.
 
@@ -98,14 +98,14 @@ def text_of(options, proposal_db=None):
     line_list   = [PROPOSAL_HEAD] if proposal_db else []
     line_list.append("tolerance {")
     for leaf, value in leaf_db_of(options).items():
-        line = "%s%-*s = %s" % (_INDENT, _KEY_WIDTH, leaf, value_text(value))
+        line = "%s%-*s %s" % (_INDENT, _KEY_WIDTH + 1, leaf + ":", value_text(value))
         if value == default_db[leaf]:
             line = "%-*s # default" % (_VALUE_COLUMN, line)
         line_list.append(line)
         for proposal in proposal_db.get(leaf, ()):
-            match = re.match(r"#\s*%s\s*=\s*(.*)$" % re.escape(leaf), proposal)
+            match = re.match(r"#\s*%s\s*[=:]\s*(.*)$" % re.escape(leaf), proposal)
             if match is not None:
-                proposal = "# %-*s = %s" % (_KEY_WIDTH, leaf, match.group(1))
+                proposal = "# %-*s %s" % (_KEY_WIDTH + 1, leaf + ":", match.group(1))
             line_list.append(_INDENT + proposal)
     line_list.append("}")
     return "\n".join(line_list) + "\n"
@@ -113,18 +113,18 @@ def text_of(options, proposal_db=None):
 
 def stated_text_of(options):
     """
-    RETURN: str, one line 'tolerance { key = value  ... }' holding every
+    RETURN: str, one line 'tolerance { key: value, ... }' holding every
             key whose value is NOT compare's default -- what a header
             must state to make compare read as 'options' does.
             None, where every value is the default.
     """
     from ...compare.api import Configuration
     default_db = leaf_db_of(Configuration())
-    pair_list  = ["%s = %s" % (leaf, value_text(value))
+    pair_list  = ["%s: %s" % (leaf, value_text(value))
                   for leaf, value in leaf_db_of(options).items()
                   if value != default_db[leaf]]
     if not pair_list: return None
-    return "tolerance { %s }" % "  ".join(pair_list)
+    return "tolerance { %s }" % ", ".join(pair_list)
 
 
 def configuration_of(text, base):
@@ -156,7 +156,7 @@ def configuration_of(text, base):
     return tolerance_applied(base, tolerance), None
 
 
-_KEY_LINE_RE = re.compile(r"^\s*([A-Za-z_]+)\s*=")
+_KEY_LINE_RE = re.compile(r"^\s*([A-Za-z_]+)\s*:")
 
 
 def _lower_line_stands(line_list):

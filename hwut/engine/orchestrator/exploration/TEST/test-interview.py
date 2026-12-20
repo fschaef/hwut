@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut 1.0's answer: read for renovate, never by a walk"
+#     title:      "hwut 1.0's answer: read for renovate, never by a walk"
 #     choices {
-#         block      { features = ["engine.orchestrator.exploration.interview_read"] }
-#         memo       { features = ["engine.orchestrator.exploration.untriggered_file_silent"] }
-#         procsitter { features = ["engine.orchestrator.exploration.interview_read"] }
-#         relic      { features = ["engine.orchestrator.exploration.info_dat_not_read"] }
-#         silence    { features = ["engine.orchestrator.exploration.interview_read"] }
+#         block      { features: ["engine.orchestrator.exploration.interview_read"] }
+#         memo       { features: ["engine.orchestrator.exploration.untriggered_file_silent"] }
+#         procsitter { features: ["engine.orchestrator.exploration.interview_read"] }
+#         relic      { features: ["engine.orchestrator.exploration.info_dat_not_read"] }
+#         silence    { features: ["engine.orchestrator.exploration.interview_read"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -244,14 +244,14 @@ def test_relic():
         put("hwut-info.dat", "The Old Title\n-------------\nand notes\n")
         print("    title: %r" % directory_title(directory))
         print("  'title' in 'hwut.conf' -- what renovate writes:")
-        put("hwut.conf", 'hwut {\n    title = "The Comparison Engine"\n}\n')
+        put("hwut.conf", 'hwut {\n    title: "The Comparison Engine"\n}\n')
         print("    title: %r" % directory_title(directory))
         print("  a conf without a title:")
         put("hwut.conf", 'hwut {\n}\n')
         print("    title: %r" % directory_title(directory))
         print("  the key is validated like any other:")
         spec, _, fault_list = reader.read_conf(
-            'hwut {\n    title = 17\n}\n', "hwut.conf")
+            'hwut {\n    title: 17\n}\n', "hwut.conf")
         for fault in fault_list: print("    %s" % fault)
     finally:
         shutil.rmtree(directory, ignore_errors=True)

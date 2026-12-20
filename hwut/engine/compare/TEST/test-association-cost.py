@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Association cost: how the search grows with the input"
-#     features   = ["engine.compare.search_budget_counted"]
-#     choices    = ["fixture", "lines", "long_lines", "profile", "tokens",
+#     title:      "Association cost: how the search grows with the input"
+#     features:   ["engine.compare.search_budget_counted"]
+#     choices:    ["fixture", "lines", "long_lines", "profile", "tokens",
 #                   "unrelated"]
-#     tolerance { regions = false  eq_pattern = ["SUCCESS.*", "BUDGET.*"] }
+#     tolerance { regions: false, eq_pattern: ["SUCCESS.*", "BUDGET.*"] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The provider seam: one interface per role, refused at the door"
+#     title:      "The provider seam: one interface per role, refused at the door"
 #     choices {
-#         cadence { features = ["engine.operations.run.cadence_in_delivery"] }
-#         door    { features = ["engine.operations.run.wrong_slot_refused"] }
-#         foreign { features = ["engine.operations.run.local_and_proxy_alike"] }
-#         live    { features = ["engine.operations.run.raw_stream_live"] }
-#         roles   { features = ["engine.operations.run.wrong_slot_refused"] }
-#         scheme  { features = ["engine.operations.run.local_and_proxy_alike"] }
+#         cadence { features: ["engine.operations.run.cadence_in_delivery"] }
+#         door    { features: ["engine.operations.run.wrong_slot_refused"] }
+#         foreign { features: ["engine.operations.run.local_and_proxy_alike"] }
+#         live    { features: ["engine.operations.run.raw_stream_live"] }
+#         roles   { features: ["engine.operations.run.wrong_slot_refused"] }
+#         scheme  { features: ["engine.operations.run.local_and_proxy_alike"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

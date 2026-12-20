@@ -6,15 +6,16 @@
 //          over '../c/hwut_hocon.c': every key, every value and every block
 //          carries its file-relative position.
 //
-//     std::vector<hwut::hocon::SourceLine> lines = { { "a = 1", 1, 0 }, { "b = \"x\"", 2, 0 } };
+//     std::vector<hwut::hocon::SourceLine> lines = { { "a: 1", 1, 0 }, { "b: \"x\"", 2, 0 } };
 //     auto [document, faults] = hwut::hocon::parse(lines, "f.hocon");
 //     document.get("a")->node.as_int();             -- 1
 //     for(const auto& f : faults) std::puts(f.to_string().c_str());
 //
 // THE SUBSET, word for word Python's ('../python/README-hwut_hocon.txt'):
-// nested objects, lists, numbers in every radix, booleans, the spellings of
-// nothing, '#' and '//' comments, double-quoted and triple-quoted strings;
-// 'include', '${...}' and '+=' refused by name. The parser accumulates
+// nested objects, lists, numbers in every radix, true and false, null, '#'
+// and '//' comments, double-quoted and triple-quoted strings, a key bound by
+// ':' (or a brace), a dot in a bare key a path; 'include', '${...}', '+=' and
+// '=' refused by name. The parser accumulates
 // faults and recovers at the next line; it never throws for a text.
 //
 // A Node is a VIEW into the parsed tree; every Node and Entry of one parse

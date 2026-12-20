@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "space_iterator: every combination of a parameter basis"
+#     title:      "space_iterator: every combination of a parameter basis"
 #     choices {
-#         product { features = ["test_writing_support.python.space_product"] }
-#         edges   { features = ["test_writing_support.python.space_edges"] }
+#         product { features: ["test_writing_support.python.space_product"] }
+#         edges   { features: ["test_writing_support.python.space_edges"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

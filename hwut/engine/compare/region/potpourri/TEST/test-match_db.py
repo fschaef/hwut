@@ -1,11 +1,11 @@
 #! /usr/bin/env python
 #
 # @hwut {
-#     title      = "MatchDb"
+#     title:      "MatchDb"
 #     choices {
-#         analogy_interferences { features = ["engine.compare.potpourri.analogy_interference"] }
-#         extract_ultimates     { features = ["engine.compare.potpourri.forced_matches"] }
-#         pairing               { features = ["engine.compare.potpourri.match_db_pairing"] }
+#         analogy_interferences { features: ["engine.compare.potpourri.analogy_interference"] }
+#         extract_ultimates     { features: ["engine.compare.potpourri.forced_matches"] }
+#         pairing               { features: ["engine.compare.potpourri.match_db_pairing"] }
 #     }
 # }
 #

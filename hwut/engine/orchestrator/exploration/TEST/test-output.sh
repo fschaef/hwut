@@ -2,10 +2,10 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The 'output' parameter: declared subjects, files included."
-#     features   = ["engine.orchestrator.exploration.output_subjects", "engine.orchestrator.exploration.output_file_missing", "engine.orchestrator.exploration.stderr_never_subject"]
-#     choices    = ["cycle", "declare", "forgotten", "refuse"]
-#     tolerance { eq_pattern = ["(\\.( \\.){2,}|\\.{3,}) +"] }
+#     title:      "The 'output' parameter: declared subjects, files included."
+#     features:   ["engine.orchestrator.exploration.output_subjects", "engine.orchestrator.exploration.output_file_missing", "engine.orchestrator.exploration.stderr_never_subject"]
+#     choices:    ["cycle", "declare", "forgotten", "refuse"]
+#     tolerance { eq_pattern: ["(\\.( \\.){2,}|\\.{3,}) +"] }
 #     #  the second: the display's dot leader, whose length is the
 #     #  display's layout, not this page's subject
 # }
@@ -52,9 +52,9 @@ mask() { sed -E -e 's/[0-9]{2}:[0-9]{2}:[0-9]{2}/hh:mm:ss/g' \
 fixture() {             # the app writes stdout AND result.csv
     rm -rf tree
     mkdir -p tree/suite/TEST
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
-    printf '#!/bin/bash\n# @hwut { title = "File subject"\n#        output = ["<stdout>", "result.csv"] }\necho "on the channel"\nprintf "a,b\\\\n1,2\\\\n" > result.csv\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "File subject"\n#        output: ["<stdout>", "result.csv"] }\necho "on the channel"\nprintf "a,b\\\\n1,2\\\\n" > result.csv\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-file.sh
     chmod +x tree/suite/TEST/test-file.sh
 }
@@ -78,10 +78,10 @@ PYEOF
 refuse)
     #  '<stderr>' and every other malformation, refused by name.
     mkdir -p bad
-    printf '#!/bin/bash\n# @hwut { title = "A"\n#        output = ["<stdout>", "<stderr>"] }\necho x\n' > bad/test-a.sh
-    printf '#!/bin/bash\n# @hwut { title = "B"\n#        output = ["<stdin>"] }\necho x\n'  > bad/test-b.sh
-    printf '#!/bin/bash\n# @hwut { title = "C"\n#        output = ["a.log", "a.log"] }\necho x\n' > bad/test-c.sh
-    printf '#!/bin/bash\n# @hwut { title = "D"\n#        output = ["-dash.log"] }\necho x\n'      > bad/test-d.sh
+    printf '#!/bin/bash\n# @hwut { title: "A"\n#        output: ["<stdout>", "<stderr>"] }\necho x\n' > bad/test-a.sh
+    printf '#!/bin/bash\n# @hwut { title: "B"\n#        output: ["<stdin>"] }\necho x\n'  > bad/test-b.sh
+    printf '#!/bin/bash\n# @hwut { title: "C"\n#        output: ["a.log", "a.log"] }\necho x\n' > bad/test-c.sh
+    printf '#!/bin/bash\n# @hwut { title: "D"\n#        output: ["-dash.log"] }\necho x\n'      > bad/test-d.sh
     chmod +x bad/*.sh
     python3 - <<'PYEOF'
 from hwut.engine.orchestrator.exploration.explorer import explore
@@ -116,7 +116,7 @@ forgotten)
     fixture
     $PLAY test-file.sh --directory=tree/suite/TEST > /dev/null 2>&1
     $ACCEPT --directory=tree/suite/TEST --force > /dev/null 2>&1
-    printf '#!/bin/bash\n# @hwut { title = "File subject"\n#        output = ["<stdout>", "result.csv"] }\necho "on the channel"\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "File subject"\n#        output: ["<stdout>", "result.csv"] }\necho "on the channel"\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-file.sh
     chmod +x tree/suite/TEST/test-file.sh
     $RUN --directory=tree --quiet > run.txt 2> /dev/null

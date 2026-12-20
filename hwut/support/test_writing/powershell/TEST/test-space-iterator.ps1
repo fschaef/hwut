@@ -1,11 +1,11 @@
 # @hwut {
-#     title      = "space_iterator: every combination of a parameter basis"
+#     title:      "space_iterator: every combination of a parameter basis"
 #     choices {
-#         edges   { features = ["test_writing_support.powershell.space"] }
-#         product { features = ["test_writing_support.powershell.space"] }
+#         edges   { features: ["test_writing_support.powershell.space"] }
+#         product { features: ["test_writing_support.powershell.space"] }
 #     }
-#     caps { platform { linux { file_size_mb = 2097152 } } }
-#     interactive = true
+#     caps { platform { linux { file_size_mb: 2097152 } } }
+#     interactive: true
 # }
 #
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

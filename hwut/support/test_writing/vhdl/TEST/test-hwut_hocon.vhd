@@ -1,26 +1,30 @@
 -- @hwut {
---     title      = "HOCON parser: subset (A), annotated tree"
---     build      { framework = "make", target = "%.exe" }
+--     title:      "HOCON parser: subset (A), annotated tree"
+--     build      { framework: "make", target: "%.exe" }
 --     choices {
---         comments  { features = ["test_writing_support.vhdl.hocon"] }
---         derived   { features = ["test_writing_support.vhdl.hocon"] }
---         escapes   { features = ["test_writing_support.vhdl.hocon"] }
---         operators { features = ["test_writing_support.vhdl.hocon"] }
---         range     { features = ["test_writing_support.vhdl.hocon"] }
---         template  { features = ["test_writing_support.vhdl.hocon"] }
---         faults    { features = ["test_writing_support.vhdl.hocon"] }
---         fuzz      { features = ["test_writing_support.vhdl.hocon"] }
---         numbers   { features = ["test_writing_support.vhdl.hocon"] }
---         oneline   { features = ["test_writing_support.vhdl.hocon"] }
---         positions { features = ["test_writing_support.vhdl.hocon"] }
---         quoting   { features = ["test_writing_support.vhdl.hocon"] }
---         refused   { features = ["test_writing_support.vhdl.hocon"] }
---         scalars   { features = ["test_writing_support.vhdl.hocon"] }
---         structure { features = ["test_writing_support.vhdl.hocon"] }
---         triple    { features = ["test_writing_support.vhdl.hocon"] }
---         unclosed  { features = ["test_writing_support.vhdl.hocon"] }
+--         comments  { features: ["test_writing_support.vhdl.hocon"] }
+--         own-keys  { features: ["test_writing_support.vhdl.hocon"] }
+--         named     { features: ["test_writing_support.vhdl.hocon"] }
+--         binding   { features: ["test_writing_support.vhdl.hocon"] }
+--         paths     { features: ["test_writing_support.vhdl.hocon"] }
+--         derived   { features: ["test_writing_support.vhdl.hocon"] }
+--         escapes   { features: ["test_writing_support.vhdl.hocon"] }
+--         operators { features: ["test_writing_support.vhdl.hocon"] }
+--         range     { features: ["test_writing_support.vhdl.hocon"] }
+--         template  { features: ["test_writing_support.vhdl.hocon"] }
+--         faults    { features: ["test_writing_support.vhdl.hocon"] }
+--         fuzz      { features: ["test_writing_support.vhdl.hocon"] }
+--         numbers   { features: ["test_writing_support.vhdl.hocon"] }
+--         oneline   { features: ["test_writing_support.vhdl.hocon"] }
+--         positions { features: ["test_writing_support.vhdl.hocon"] }
+--         quoting   { features: ["test_writing_support.vhdl.hocon"] }
+--         refused   { features: ["test_writing_support.vhdl.hocon"] }
+--         scalars   { features: ["test_writing_support.vhdl.hocon"] }
+--         structure { features: ["test_writing_support.vhdl.hocon"] }
+--         triple    { features: ["test_writing_support.vhdl.hocon"] }
+--         unclosed  { features: ["test_writing_support.vhdl.hocon"] }
 --     }
---     interactive = true
+--     interactive: true
 -- }
 --
 -- SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -84,110 +88,182 @@ architecture test of test_hwut_hocon is
     end procedure;
 
     procedure run_scalars is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
         run("scalars",
-            "a = bare" & LF &
-            "b = " & Q & "quoted \" & Q & "x\" & Q & " and \n" & Q & LF &
-            "c = 42" & LF &
-            "d = -3.14" & LF &
-            "e = 1e-6" & LF &
-            "f = true" & LF &
-            "g = no" & LF &
-            "h = make %.exe" & LF &
+            "a: bare" & LF &
+            "b: " & Q & "quoted \" & Q & "x\" & Q & " and \n" & Q & LF &
+            "c: 42" & LF &
+            "d: -3.14" & LF &
+            "e: 1e-6" & LF &
+            "f: true" & LF &
+            "g: no" & LF &
+            "h: make %.exe" & LF &
             "i: " & Q & "colon-bound" & Q & LF &
-            "j = null" & LF &
-            "k = nihil" & LF &
-            "l =" & LF);
+            "j: null" & LF &
+            "k: nihil" & LF &
+            "l: " & LF);
     end procedure;
 
     procedure run_numbers is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
         run("decimal, with sign and exponent",
-            "a = 42" & LF & "b = -0.12" & LF & "c = +7e212" & LF & "d = 6.02e23" & LF & "e = .5" & LF);
+            "a: 42" & LF &
+            "b: -0.12" & LF &
+            "c: +7e212" & LF &
+            "d: 6.02e23" & LF &
+            "e: .5" & LF);
         run("the visual helper enters no value",
-            "a = 1_000" & LF & "b = 7_000.5_5" & LF);
+            "a: 1_000" & LF &
+            "b: 7_000.5_5" & LF);
         run("hexadecimal, binary, octal",
-            "a = 0xDEAD_BEEF" & LF & "b = 0b0111_11_01" & LF & "c = 0o3124" & LF & "d = 0XFF" & LF & "e = -0b1010" & LF);
+            "a: 0xDEAD_BEEF" & LF &
+            "b: 0b0111_11_01" & LF &
+            "c: 0o3124" & LF &
+            "d: 0XFF" & LF &
+            "e: -0b1010" & LF);
         run("roman",
-            "a = 0rIV" & LF & "b = 0rMCMLXXXIV" & LF & "c = -0rX" & LF);
+            "a: 0rIV" & LF &
+            "b: 0rMCMLXXXIV" & LF &
+            "c: -0rX" & LF);
         run("a sign standing apart from its digits",
-            "a = - 0.12" & LF & "b = + 7" & LF & "c = - 0xFF" & LF & "d = - -1.5e3" & LF);
+            "a: - 0.12" & LF &
+            "b: + 7" & LF &
+            "c: - 0xFF" & LF &
+            "d: - -1.5e3" & LF);
         run("what spells no number is a string, and carries quotes",
-            "a = 1.2.3" & LF & "b = 0x" & LF & "c = 0b012" & LF & "d = 1__0" & LF & "e = 0rIIII" & LF & "f = 0rVX" & LF);
+            "a: 1.2.3" & LF &
+            "b: 0x" & LF &
+            "c: 0b012" & LF &
+            "d: 1__0" & LF &
+            "e: 0rIIII" & LF &
+            "f: 0rVX" & LF);
         run("no arithmetic: this language computes nothing",
-            "a = 5 - 1" & LF);
+            "a: 5 - 1" & LF);
     end procedure;
 
     procedure run_quoting is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
         run("quoted: blanks, comment markers and binders are content",
-            "a = " & Q & "make %.exe" & Q & LF & "b = " & Q & "not # a comment" & Q & LF
-            & "c = " & Q & "x = y" & Q & LF & "d = " & Q & "yes" & Q & LF);
+            "a: " & Q & "make %.exe" & Q & LF &
+            "b: " & Q & "not # a comment" & Q & LF &
+            "c: " & Q & "x = y" & Q & LF &
+            "d: " & Q & "yes" & Q & LF);
         run("unquoted: refused, and shown in the quotes it wants",
-            "a = make" & LF & "b = strip.pype" & LF & "c = [one, two]" & LF & "d = 1" & LF);
+            "a: make" & LF &
+            "b: strip.pype" & LF &
+            "c: [one, two]" & LF &
+            "d: 1" & LF);
     end procedure;
 
     procedure run_structure is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
         run("nesting and key-brace",
-            "outer {" & LF & "    inner = { deep = 1 }" & LF & "    braced { x = 2 }" & LF & "}" & LF);
+            "outer {" & LF &
+            "    inner: { deep: 1 }" & LF &
+            "    braced { x: 2 }" & LF &
+            "}" & LF);
         run("lists",
-            "commas   = [one, two, three]" & LF &
-            "newlines = [" & LF & "    1" & LF & "    2" & LF & "]" & LF &
-            "objects  = [ { a = 1 }, { a = 2 } ]" & LF &
-            "empty    = []" & LF);
+            "commas:   [one, two, three]" & LF &
+            "newlines: [" & LF &
+            "    1" & LF &
+            "    2" & LF &
+            "]" & LF &
+            "objects:  [ { a: 1 }, { a: 2 } ]" & LF &
+            "empty:    []" & LF);
     end procedure;
 
     procedure run_oneline is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
-        run("two entries, one line, no comma", "caps { timeout_sec = 30  network = false }" & LF);
+        run("two entries, one line, no comma",
+            "caps { timeout_sec: 30, network: false }" & LF);
         run("a quoted value with blanks, beside a following key",
-            "a { build = " & Q & "make %.exe" & Q & "  timeout_sec = 5 }" & LF);
-        run("three entries, one line", "x { a = 1  b = " & Q & "two" & Q & "  c = { d = 3 } }" & LF);
+            "a { build: " & Q & "make %.exe" & Q & ", timeout_sec: 5 }" & LF);
+        run("three entries, one line",
+            "x { a: 1, b: " & Q & "two" & Q & ", c: { d: 3 } }" & LF);
     end procedure;
 
     procedure run_comments is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
         run("comments",
-            "# whole line" & LF & "a = 1   # trailing" & LF & "// slashes too" & LF
-            & "b = 2   // trailing slashes" & LF & "c = bare value # comment cut" & LF);
+            "# whole line" & LF &
+            "a: 1   # trailing" & LF &
+            "// slashes too" & LF &
+            "b: 2   // trailing slashes" & LF &
+            "c: bare value # comment cut" & LF);
     end procedure;
 
     procedure run_refused is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
         run("refused, each by name",
-            "include " & Q & "other.conf" & Q & LF & "a = ${outside.value}" & LF & "b += appended" & LF
-            & "d = survives" & LF);
+            "include " & Q & "other.conf" & Q & LF &
+            "a: ${outside.value}" & LF &
+            "b += appended" & LF &
+            "d: survives" & LF);
     end procedure;
 
     procedure run_triple is
-        constant QQQ : string := Q & Q & Q;
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
         run("several lines: indentation and blank ends go",
-            "doc = " & QQQ & LF & "    First line." & LF & LF & "      indented more" & LF & "    last line" & LF
-            & "    " & QQQ & LF & "after = 1" & LF);
+            "doc: " & Q & Q & Q & LF &
+            "    First line." & LF &
+            "" & LF &
+            "      indented more" & LF &
+            "    last line" & LF &
+            "    " & Q & Q & Q & LF &
+            "after: 1" & LF);
         run("on one line; beside another entry; in a list",
-            "a = " & QQQ & "one line" & QQQ & "  b = 2" & LF & "c = [" & QQQ & "x" & QQQ & ", " & Q & "y" & Q & "]" & LF);
+            "a: " & Q & Q & Q & "one line" & Q & Q & Q & ", b: 2" & LF &
+            "c: [" & Q & Q & Q & "x" & Q & Q & Q & ", " & Q & "y" & Q & "]" & LF);
         run("as written: a quote, a backslash-n, a comment marker",
-            "a = " & QQQ & "says " & Q & "no" & Q & " \n # not a comment" & QQQ & LF);
+            "a: " & Q & Q & Q & "says " & Q & "no" & Q & " \n # not a comment" & Q & Q & Q & LF);
         run("never closed: a fault, at its beginning",
-            "a = 1" & LF & "b = " & QQQ & "open" & LF & "c = 2" & LF);
+            "a: 1" & LF &
+            "b: " & Q & Q & Q & "open" & LF &
+            "c: 2" & LF);
     end procedure;
 
     procedure run_faults is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
         run("faults accumulate",
-            "a = 1" & LF & "a = 2" & LF & "b = " & Q & "unterminated" & LF & "}" & LF & "c {" & LF & "    d = 3" & LF);
+            "a: 1" & LF &
+            "a: 2" & LF &
+            "b: " & Q & "unterminated" & LF &
+            "}" & LF &
+            "c {" & LF &
+            "    d: 3" & LF);
     end procedure;
 
     procedure run_unclosed is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
     begin
-        run("a list closed by the object's brace", "@hwut { title = " & Q & "B" & Q & " choices = [ }" & LF & "after = 1" & LF);
-        run("a stray character in a list", "a = [1, ; 2]" & LF);
+        run("a list closed by the object's brace",
+            Q & "@hwut" & Q & " { title: " & Q & "B" & Q & ", choices: [ }" & LF &
+            "after: 1" & LF);
+        run("a stray character in a list",
+            "a: [1, ; 2]" & LF);
     end procedure;
 
     procedure run_positions is
-        constant text : string := "@hwut {" & LF & "    title = " & Q & "T" & Q & LF & "}";
+        constant text : string := "hwut {" & LF & "    title: " & Q & "T" & Q & LF & "}";
     begin
         run("plain: as its own file", text);
         run("offset: same text, region begins at line 40, 3 columns stripped", text, 39, 3);
@@ -195,18 +271,18 @@ architecture test of test_hwut_hocon is
 
     -- -------------------------------------------------------------------- fuzz
     constant FUZZ_SEED_0 : string :=
-        "@hwut {" & LF &
-        "    title    = " & Q & "T" & Q & LF &
-        "    choices  = [" & Q & "a" & Q & ", " & Q & "b" & Q & "]" & LF &
-        "    tolerance { eq_pattern = [" & Q & "x.*" & Q & "] }" & LF &
-        "    n        = -1.5e3" & LF &
-        "    f        = true" & LF &
+        Q & "@hwut" & Q & " {" & LF &
+        "    title:    " & Q & "T" & Q & LF &
+        "    choices:  [" & Q & "a" & Q & ", " & Q & "b" & Q & "]" & LF &
+        "    tolerance { eq_pattern: [" & Q & "x.*" & Q & "] }" & LF &
+        "    n:        -1.5e3" & LF &
+        "    f:        true" & LF &
         "}" & LF;
     constant FUZZ_SEED_1 : string :=
         "hwut {" & LF &
-        "    target     { clean = " & Q & "./c.sh" & Q & " }" & LF &
-        "    dependency { " & Q & "a.py" & Q & " = [" & Q & "b.py one" & Q & "] }" & LF &
-        "    ignore     = [" & Q & "x" & Q & "]   // comment" & LF &
+        "    target     { clean: " & Q & "./c.sh" & Q & " }" & LF &
+        "    dependency { " & Q & "a.py" & Q & ": [" & Q & "b.py one" & Q & "] }" & LF &
+        "    ignore:     [" & Q & "x" & Q & "]   // comment" & LF &
         "    # comment" & LF &
         "}" & LF;
     constant FUZZ_INPUT_N  : positive := 3000;
@@ -263,35 +339,35 @@ architecture test of test_hwut_hocon is
         variable faults   : HoconFaultVectorAccess;
     begin
         run("decimal: the ends of 64-bit signed, and one beyond each",
-            "a = 9223372036854775807" & LF &
-            "b = -9223372036854775808" & LF &
-            "c = - 9223372036854775808" & LF &
-            "d = 9223372036854775808" & LF &
-            "e = -9223372036854775809" & LF);
+            "a: 9223372036854775807" & LF &
+            "b: -9223372036854775808" & LF &
+            "c: - 9223372036854775808" & LF &
+            "d: 9223372036854775808" & LF &
+            "e: -9223372036854775809" & LF);
         run("hexadecimal, binary, octal: a 64-bit pattern, two's complement",
-            "a = 0xFFFF_FFFF_FFFF_FFFF" & LF &
-            "b = 0x8000_0000_0000_0000" & LF &
-            "c = 0x7FFF_FFFF_FFFF_FFFF" & LF &
-            "d = - 0xFFFF_FFFF_FFFF_FFFF" & LF &
-            "e = 0b1111111111111111111111111111111111111111111111111111111111111111" & LF &
-            "f = 0o1777777777777777777777" & LF &
-            "g = 0x1_0000_0000_0000_0000" & LF &
-            "h = 0o2000000000000000000000" & LF &
-            "i = -0x8000_0000_0000_0000" & LF);
+            "a: 0xFFFF_FFFF_FFFF_FFFF" & LF &
+            "b: 0x8000_0000_0000_0000" & LF &
+            "c: 0x7FFF_FFFF_FFFF_FFFF" & LF &
+            "d: - 0xFFFF_FFFF_FFFF_FFFF" & LF &
+            "e: 0b1111111111111111111111111111111111111111111111111111111111111111" & LF &
+            "f: 0o1777777777777777777777" & LF &
+            "g: 0x1_0000_0000_0000_0000" & LF &
+            "h: 0o2000000000000000000000" & LF &
+            "i: -0x8000_0000_0000_0000" & LF);
         run("float: beyond a double is a fault, never inf",
-            "a = 1.7976931348623157e308" & LF &
-            "b = 1e999" & LF &
-            "c = -1e999" & LF &
-            "d = 1e-999" & LF);
+            "a: 1.7976931348623157e308" & LF &
+            "b: 1e999" & LF &
+            "c: -1e999" & LF &
+            "d: 1e-999" & LF);
         banner("the unsigned reading");
-        parse("a = -1" & LF &
-              "b = 0x8000_0000_0000_0000" & LF &
-              "c = 42" & LF &
-              "d = 0" & LF &
-              "e = 9223372036854775807" & LF &
-              "f = 1.5" & LF &
-              "g = true" & LF &
-              "h = " & Q & "7" & Q & LF & LF, "f.hocon", document, faults);
+        parse("a: -1" & LF &
+              "b: 0x8000_0000_0000_0000" & LF &
+              "c: 42" & LF &
+              "d: 0" & LF &
+              "e: 9223372036854775807" & LF &
+              "f: 1.5" & LF &
+              "g: true" & LF &
+              "h: " & Q & "7" & Q & LF & LF, "f.hocon", document, faults);
         for i in document.entry'range loop
             if document.entry(i).node.type_name.all = "int" then
                 print("    " & document.entry(i).key.all & "  " & document.entry(i).node.value_repr.all & " -> "
@@ -308,20 +384,20 @@ architecture test of test_hwut_hocon is
         variable faults   : HoconFaultVectorAccess;
     begin
         run("the four escapes",
-            "a = " & Q & "tab\there" & Q & LF &
-            "b = " & Q & "line\nbreak" & Q & LF &
-            "c = " & Q & "say \" & Q & "so\" & Q & Q & LF &
-            "d = " & Q & "back\\slash" & Q & LF &
-            "e = " & Q & "C:\\temp" & Q & LF);
+            "a: " & Q & "tab\there" & Q & LF &
+            "b: " & Q & "line\nbreak" & Q & LF &
+            "c: " & Q & "say \" & Q & "so\" & Q & Q & LF &
+            "d: " & Q & "back\\slash" & Q & LF &
+            "e: " & Q & "C:\\temp" & Q & LF);
         run("no escape: a fault at the backslash, the string refused",
-            "a = " & Q & "C:\data" & Q & LF &
-            "b = " & Q & "x\qy" & Q & LF &
-            "c = " & Q & "\u00e9" & Q & LF &
-            "d = " & Q & "two \a and \b" & Q & LF &
-            "e = " & Q & "survives" & Q & LF);
+            "a: " & Q & "C:\data" & Q & LF &
+            "b: " & Q & "x\qy" & Q & LF &
+            "c: " & Q & "\u00e9" & Q & LF &
+            "d: " & Q & "two \a and \b" & Q & LF &
+            "e: " & Q & "survives" & Q & LF);
         run("in a key",
-            Q & "a\qb" & Q & " = 1" & LF &
-            "c = 2" & LF);
+            Q & "a\qb" & Q & ": 1" & LF &
+            "c: 2" & LF);
     end procedure;
 
     procedure run_operators is
@@ -329,20 +405,20 @@ architecture test of test_hwut_hocon is
         variable faults   : HoconFaultVectorAccess;
     begin
         run("operator signs are no key",
-            "a = 5 - 1" & LF &
-            "b = 5 - = 1" & LF &
-            "c = 2 * 3" & LF &
-            "+ = 1" & LF &
-            "-- = 1" & LF &
-            "d = 4" & LF);
+            "a: 5 - 1" & LF &
+            "b: 5 - = 1" & LF &
+            "c: 2 * 3" & LF &
+            "+: 1" & LF &
+            "--: 1" & LF &
+            "d: 4" & LF);
         run("a delimiter where a key stands",
             ": 1" & LF &
             "= 2" & LF &
-            "e = 5" & LF);
+            "e: 5" & LF);
         run("a key may hold such signs among others",
-            "a-b = 1" & LF &
-            "x+ = 2" & LF &
-            Q & "-" & Q & " = 3" & LF);
+            "a-b: 1" & LF &
+            Q & "x+" & Q & ": 2" & LF &
+            Q & "-" & Q & ": 3" & LF);
     end procedure;
 
     procedure run_template is
@@ -350,36 +426,36 @@ architecture test of test_hwut_hocon is
         variable faults   : HoconFaultVectorAccess;
     begin
         run("names filled in, from the enclosing object outwards",
-            "root = " & Q & "/opt/gateway" & Q & LF &
+            "root: " & Q & "/opt/gateway" & Q & LF &
             "caps {" & LF &
-            "    log  = $" & Q & "{root}/log" & Q & LF &
-            "    deep = $" & Q & "{log}/deep" & Q & LF &
+            "    log:  $" & Q & "{root}/log" & Q & LF &
+            "    deep: $" & Q & "{log}/deep" & Q & LF &
             "}" & LF &
-            "plain = " & Q & "{root} stays as written" & Q & LF &
-            "brace = $" & Q & "{{root}} and }}" & Q & LF &
-            "esc   = $" & Q & "\t{root}\n" & Q & LF &
-            "list  = [$" & Q & "{root}/a" & Q & ", " & Q & "{root}" & Q & "]" & LF);
+            "plain: " & Q & "{root} stays as written" & Q & LF &
+            "brace: $" & Q & "{{root}} and }}" & Q & LF &
+            "esc:   $" & Q & "\t{root}\n" & Q & LF &
+            "list:  [$" & Q & "{root}/a" & Q & ", " & Q & "{root}" & Q & "]" & LF);
         run("several lines: laid out first, then filled in",
-            "two = " & Q & "x\ny" & Q & LF &
-            "doc = $" & Q & Q & Q & LF &
+            "two: " & Q & "x\ny" & Q & LF &
+            "doc: $" & Q & Q & Q & LF &
             "    head {two}" & LF &
             "      tail {{ok}}" & LF &
             "    " & Q & Q & Q & LF);
         run("faults: each at its place",
-            "port = 8080" & LF &
-            "a = $" & Q & "{a}" & Q & LF &
-            "b = $" & Q & "{nowhere}" & Q & LF &
-            "c = $" & Q & "port {port}" & Q & LF &
-            "d = $" & Q & "lone } brace" & Q & LF &
-            "e = $" & Q & "{ root }" & Q & LF &
-            "f = $" & Q & "{open" & Q & LF &
-            "g = $" & Q & "{}" & Q & LF &
-            "h = $" & Q & "{-}" & Q & LF &
-            "$" & Q & "k" & Q & " = 1" & LF &
-            "later = " & Q & "L" & Q & LF &
-            "i = $" & Q & "{caps}" & Q & LF &
-            "caps { x = 1 }" & LF &
-            "j = $" & Q & "{caps}" & Q & LF);
+            "port: 8080" & LF &
+            "a: $" & Q & "{a}" & Q & LF &
+            "b: $" & Q & "{nowhere}" & Q & LF &
+            "c: $" & Q & "port {port}" & Q & LF &
+            "d: $" & Q & "lone } brace" & Q & LF &
+            "e: $" & Q & "{ root }" & Q & LF &
+            "f: $" & Q & "{open" & Q & LF &
+            "g: $" & Q & "{}" & Q & LF &
+            "h: $" & Q & "{-}" & Q & LF &
+            "$" & Q & "k" & Q & ": 1" & LF &
+            "later: " & Q & "L" & Q & LF &
+            "i: $" & Q & "{caps}" & Q & LF &
+            "caps { x: 1 }" & LF &
+            "j: $" & Q & "{caps}" & Q & LF);
     end procedure;
 
     procedure run_derived is
@@ -387,37 +463,37 @@ architecture test of test_hwut_hocon is
         variable faults   : HoconFaultVectorAccess;
     begin
         run("computed from keys above",
-            "vga_base  = 0x4000_1000" & LF &
-            "adr_hsync = !" & Q & "{vga_base} + 0x10" & Q & LF &
-            "adr_vsync = !" & Q & "{vga_base} + 0x14" & Q & LF &
-            "stride    = !" & Q & "{vga_base} + 4 * (2 + 1)" & Q & LF &
-            "seconds   = !" & Q & "5 * 60 * 60" & Q & LF &
-            "negative  = !" & Q & "-(1 + 2) * - 0rIII" & Q & LF &
-            "pattern   = !" & Q & "0xFFFF_FFFF_FFFF_FFFF + 2" & Q & LF &
-            "list      = [!" & Q & "1 + 1" & Q & ", !" & Q & "{adr_vsync} - {adr_hsync}" & Q & "]" & LF);
+            "vga_base:  0x4000_1000" & LF &
+            "adr_hsync: !" & Q & "{vga_base} + 0x10" & Q & LF &
+            "adr_vsync: !" & Q & "{vga_base} + 0x14" & Q & LF &
+            "stride:    !" & Q & "{vga_base} + 4 * (2 + 1)" & Q & LF &
+            "seconds:   !" & Q & "5 * 60 * 60" & Q & LF &
+            "negative:  !" & Q & "-(1 + 2) * - 0rIII" & Q & LF &
+            "pattern:   !" & Q & "0xFFFF_FFFF_FFFF_FFFF + 2" & Q & LF &
+            "list:      [!" & Q & "1 + 1" & Q & ", !" & Q & "{adr_vsync} - {adr_hsync}" & Q & "]" & LF);
         run("the ends of 64-bit signed: reached, and left",
-            "max  = 9223372036854775807" & LF &
-            "a = !" & Q & "{max}" & Q & LF &
-            "b = !" & Q & "{max} + 1" & Q & LF &
-            "c = !" & Q & "- {max} - 1" & Q & LF &
-            "d = !" & Q & "- {max} - 2" & Q & LF &
-            "e = !" & Q & "{max} * 2" & Q & LF &
-            "f = !" & Q & "- 0x8000_0000_0000_0000" & Q & LF);
+            "max:  9223372036854775807" & LF &
+            "a: !" & Q & "{max}" & Q & LF &
+            "b: !" & Q & "{max} + 1" & Q & LF &
+            "c: !" & Q & "- {max} - 1" & Q & LF &
+            "d: !" & Q & "- {max} - 2" & Q & LF &
+            "e: !" & Q & "{max} * 2" & Q & LF &
+            "f: !" & Q & "- 0x8000_0000_0000_0000" & Q & LF);
         run("faults: each at its place",
-            "text = " & Q & "x" & Q & LF &
-            "flag = true" & LF &
-            "a = !" & Q & "10 / 2" & Q & LF &
-            "b = !" & Q & "1.5 + 1" & Q & LF &
-            "c = !" & Q & "{text} + 1" & Q & LF &
-            "d = !" & Q & "{flag} + 1" & Q & LF &
-            "e = !" & Q & "{nowhere}" & Q & LF &
-            "f = !" & Q & Q & LF &
-            "g = !" & Q & "1 +" & Q & LF &
-            "h = !" & Q & "(1 + 2" & Q & LF &
-            "i = !" & Q & "1 2" & Q & LF &
-            "j = !" & Q & "0x" & Q & LF &
-            "k = !" & Q & "1 + 1" & LF &
-            "l = 1" & LF);
+            "text: " & Q & "x" & Q & LF &
+            "flag: true" & LF &
+            "a: !" & Q & "10 / 2" & Q & LF &
+            "b: !" & Q & "1.5 + 1" & Q & LF &
+            "c: !" & Q & "{text} + 1" & Q & LF &
+            "d: !" & Q & "{flag} + 1" & Q & LF &
+            "e: !" & Q & "{nowhere}" & Q & LF &
+            "f: !" & Q & Q & LF &
+            "g: !" & Q & "1 +" & Q & LF &
+            "h: !" & Q & "(1 + 2" & Q & LF &
+            "i: !" & Q & "1 2" & Q & LF &
+            "j: !" & Q & "0x" & Q & LF &
+            "k: !" & Q & "1 + 1" & LF &
+            "l: 1" & LF);
     end procedure;
 
     procedure run_fuzz is
@@ -449,6 +525,157 @@ architecture test of test_hwut_hocon is
         print("    " & ljust("exception", 12)   & " " & integer'image(exception));   -- VHDL raises nothing: always 0
         if first_hang /= null then print("FIRST HANG:" & LF & first_hang.all); end if;
     end procedure;
+    procedure run_ownkeys is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("named below; no entry of the object",
+            "private {" & LF &
+            "    root: " & Q & "/opt/rig" & Q & LF &
+            "    base: 0x4000_0000" & LF &
+            "    log:  $" & Q & "{root}/log" & Q & LF &
+            "}" & LF &
+            "title: $" & Q & "{root} probe" & Q & LF &
+            "hsync: !" & Q & "{base} + 0x10" & Q & LF &
+            "caps { deep: $" & Q & "{log}/deep" & Q & " }" & LF);
+        run("an entry of the object stands before its private key",
+            "private { x: " & Q & "private" & Q & " }" & LF &
+            "x: " & Q & "entry" & Q & LF &
+            "y: $" & Q & "{x}" & Q & LF);
+        run("seen from inside the object only; stated above only",
+            "a: $" & Q & "{later}" & Q & LF &
+            "private { later: " & Q & "now" & Q & " }" & LF &
+            "inner { private { own: " & Q & "mine" & Q & " } }" & LF &
+            "b: $" & Q & "{own}" & Q & LF);
+        run("no braces: a fault; a second block describes further keys",
+            "private: 5" & LF &
+            "private { a: " & Q & "1" & Q & " }" & LF &
+            "private { b: " & Q & "2" & Q & " }" & LF &
+            "c: $" & Q & "{a}" & Q & LF &
+            "d: $" & Q & "{b}" & Q & LF);
+    end procedure;
+
+    procedure run_named is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("in quotes: template, text of several lines, expression",
+            Q & "shop.sh report" & Q & ": " & Q & "red" & Q & LF &
+            Q & "base addr" & Q & ": 0x20" & LF &
+            "base: 0x10" & LF &
+            "a: $" & Q & "{" & Q & "shop.sh report" & Q & "} failed" & Q & LF &
+            "b: !" & Q & "{" & Q & "base addr" & Q & "} + {base}" & Q & LF &
+            "c: $" & Q & Q & Q & LF &
+            "    {" & Q & "shop.sh report" & Q & "} twice" & LF &
+            "    " & Q & Q & Q & LF);
+        run("a key is its text however written; an escape in the name",
+            "root: " & Q & "/opt" & Q & LF &
+            Q & "say \" & Q & "hi\" & Q & Q & ": " & Q & "hello" & Q & LF &
+            "a: $" & Q & "{" & Q & "root" & Q & "}/x" & Q & LF &
+            "b: $" & Q & "{" & Q & "say \" & Q & "hi\" & Q & Q & "} there" & Q & LF);
+        run("by path",
+            "caps.log: " & Q & "/var" & Q & LF &
+            "caps.deep.n: 3" & LF &
+            Q & "caps.log" & Q & ": " & Q & "one key" & Q & LF &
+            "a: $" & Q & "{caps.log}/x" & Q & LF &
+            "b: !" & Q & "{caps.deep.n} * 2" & Q & LF &
+            "c: $" & Q & "{" & Q & "caps.log" & Q & "}" & Q & LF);
+        run("faults",
+            "k: " & Q & "v" & Q & LF &
+            "n: 3" & LF &
+            "a: $" & Q & "{" & Q & "nope" & Q & "}" & Q & LF &
+            "b: $" & Q & "{" & Q & "n" & Q & "}" & Q & LF &
+            "c: $" & Q & "{" & Q & "k" & Q & " }" & Q & LF &
+            "d: $" & Q & "{" & Q & Q & "}" & Q & LF &
+            "e: $" & Q & "{" & Q & "a\qb" & Q & "}" & Q & LF &
+            "f: $" & Q & "{k.x}" & Q & LF &
+            "g: $" & Q & "{k..x}" & Q & LF &
+            "h: !" & Q & "{" & Q & "k" & Q & "} + 1" & Q & LF &
+            "i: $" & Q & "{" & Q & "k}" & Q & LF &
+            "j: !" & Q & "{" & Q & "k} + 1" & Q & LF);
+    end procedure;
+
+    procedure run_binding is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("':' binds, a brace binds; '=' and '+=' are refused",
+            "a: 1" & LF &
+            "b = 2" & LF &
+            "c { x: 1 }" & LF &
+            "d: { y: 2 }" & LF &
+            "f += 1" & LF);
+        run("',' and the line's end separate, a blank never does",
+            "a: 1, b: 2" & LF &
+            "c: 3  d: 4" & LF &
+            "e { x: 1 } f: 2" & LF &
+            "l: [1, 2" & LF &
+            "    3]" & LF &
+            "m: [1 2]" & LF &
+            "n: true # comment" & LF &
+            "o: 1 // comment" & LF);
+        run("the retired words, a binder without value",
+            "a: yes" & LF &
+            "b: no" & LF &
+            "c: nil" & LF &
+            "d: none" & LF &
+            "e: nihil" & LF &
+            "f: null" & LF &
+            "g: [null, true, false]" & LF &
+            "h:" & LF &
+            "i: # comment" & LF &
+            "j { k: }" & LF);
+        run("a bare key: blanks inside belong to it; '+' wants quotes",
+            "a b c: " & Q & "abc" & Q & LF &
+            "objective-c: 1" & LF &
+            "c++: 2" & LF &
+            Q & "c++" & Q & ": 3" & LF &
+            "k: $" & Q & "{a b c}!" & Q & LF);
+    end procedure;
+
+    procedure run_paths is
+        variable document : HoconNodeAccess;
+        variable faults   : HoconFaultVectorAccess;
+    begin
+        run("a dot parts a path; a key in quotes is one key",
+            "caps.timeout_sec: 30" & LF &
+            "caps.log: " & Q & "/var" & Q & LF &
+            Q & "delivery.json" & Q & ": 1" & LF &
+            "a.b.c: true" & LF);
+        run("further members: by a path, by a second brace, mixed",
+            "caps { deep.x: 1 }" & LF &
+            "caps.deep.y: 2" & LF &
+            "caps { log: " & Q & "/var" & Q & " }" & LF &
+            "caps { deep { z: 3 } }" & LF);
+        run("a member stands once",
+            "a: 12" & LF &
+            "a: 13" & LF &
+            "b.x: 1" & LF &
+            "b.x: 2" & LF &
+            "b { x: 3 }" & LF &
+            "b: 4" & LF);
+        run("what stands above is seen from a later brace of the object",
+            "a { q: " & Q & "Q" & Q & " }" & LF &
+            "a { y: $" & Q & "{q}" & Q & " }" & LF &
+            "b.r: " & Q & "R" & Q & LF &
+            "b.s: $" & Q & "{r}" & Q & LF);
+        run("private: a second block and a path describe further keys",
+            "private { r: " & Q & "R" & Q & " }" & LF &
+            "private { s: " & Q & "S" & Q & " }" & LF &
+            "private.t: " & Q & "T" & Q & LF &
+            "u: $" & Q & "{r}{s}{t}" & Q & LF);
+        run("faults: no object there, a name missing, three quotes, empty",
+            "a: 12" & LF &
+            "a.z: 1" & LF &
+            "c..d: 1" & LF &
+            ".e: 1" & LF &
+            "f.: 1" & LF &
+            Q & Q & Q & "k" & Q & Q & Q & ": 1" & LF &
+            Q & Q & ": 2" & LF &
+            "ok: 3" & LF);
+    end procedure;
+
+
 begin
     main : process
         variable runner : HwutRunner;
@@ -458,7 +685,7 @@ begin
         runner.add("oneline"); runner.add("comments"); runner.add("refused"); runner.add("triple");
         runner.add("unclosed"); runner.add("fuzz"); runner.add("faults"); runner.add("positions");
         runner.add("range"); runner.add("escapes"); runner.add("operators"); runner.add("template");
-        runner.add("derived");
+        runner.add("derived"); runner.add("own-keys"); runner.add("named"); runner.add("binding"); runner.add("paths");
         while runner.dispatch loop
             if    runner.choice = "scalars"   then run_scalars;
             elsif runner.choice = "numbers"   then run_numbers;
@@ -477,6 +704,10 @@ begin
             elsif runner.choice = "operators" then run_operators;
             elsif runner.choice = "template"  then run_template;
             elsif runner.choice = "derived"   then run_derived;
+            elsif runner.choice = "own-keys"  then run_ownkeys;
+            elsif runner.choice = "named"     then run_named;
+            elsif runner.choice = "binding"   then run_binding;
+            elsif runner.choice = "paths"     then run_paths;
             end if;
             runner.choice_done;
         end loop;

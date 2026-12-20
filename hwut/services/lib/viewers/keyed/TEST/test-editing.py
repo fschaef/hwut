@@ -1,25 +1,25 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The keyed merge's editing panes: GOOD typed into, the tolerance tried."
+#     title:      "The keyed merge's editing panes: GOOD typed into, the tolerance tried."
 #     choices {
-#         discard        { features = ["services.lib.keyed.pane_discard"] }
-#         f6             { features = ["services.lib.keyed.good_edited_in_place", "services.lib.keyed.tolerance_pane"] }
-#         fault          { features = ["services.lib.keyed.pane_fault_kept_open"] }
-#         foot           { features = ["services.lib.keyed.foot_keys"] }
-#         from-report    { features = ["services.lib.keyed.tolerance_pane"] }
-#         good-cc        { features = ["services.lib.keyed.good_edited_in_place"] }
-#         good-editor    { features = ["services.lib.keyed.good_edited_in_place"] }
-#         good-type      { features = ["services.lib.keyed.good_edited_in_place"] }
-#         good-unchanged { features = ["services.lib.keyed.realign_on_change_only"] }
-#         good-undo      { features = ["services.lib.keyed.edit_undo_apart"] }
-#         leave          { features = ["services.lib.keyed.leave_asks"] }
-#         main-keys      { features = ["services.lib.keyed.undo_redo_reset"] }
-#         pane           { features = ["services.lib.keyed.tolerance_pane"] }
-#         try            { features = ["services.lib.keyed.tolerance_pane", "services.lib.keyed.pane_lower_line_stands"] }
-#         view           { features = ["services.lib.keyed.viewing_screen"] }
+#         discard        { features: ["services.lib.keyed.pane_discard"] }
+#         f6             { features: ["services.lib.keyed.good_edited_in_place", "services.lib.keyed.tolerance_pane"] }
+#         fault          { features: ["services.lib.keyed.pane_fault_kept_open"] }
+#         foot           { features: ["services.lib.keyed.foot_keys"] }
+#         from-report    { features: ["services.lib.keyed.tolerance_pane"] }
+#         good-cc        { features: ["services.lib.keyed.good_edited_in_place"] }
+#         good-editor    { features: ["services.lib.keyed.good_edited_in_place"] }
+#         good-type      { features: ["services.lib.keyed.good_edited_in_place"] }
+#         good-unchanged { features: ["services.lib.keyed.realign_on_change_only"] }
+#         good-undo      { features: ["services.lib.keyed.edit_undo_apart"] }
+#         leave          { features: ["services.lib.keyed.leave_asks"] }
+#         main-keys      { features: ["services.lib.keyed.undo_redo_reset"] }
+#         pane           { features: ["services.lib.keyed.tolerance_pane"] }
+#         try            { features: ["services.lib.keyed.tolerance_pane", "services.lib.keyed.pane_lower_line_stands"] }
+#         view           { features: ["services.lib.keyed.viewing_screen"] }
 #     }
-#     tolerance { comment = []  analogy = [] }
+#     tolerance { comment: [], analogy: [] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -164,13 +164,13 @@ def test_pane():
 def test_try():
     print("-- <F5>, 'c-e' uncommenting the numeric proposal, 'S'")
     display = session([F5, C_E, "S"], editor_argv=[
-                          "sed", "-i", "s/# numeric_ratio = /numeric_ratio = /"])
+                          "sed", "-i", "s/# numeric_ratio: /numeric_ratio: /"])
     print("     in memory: numeric ratio %s"
           % display.tolerance_options.pattern_finder.numeric_tolerance_ratio)
     print("\n-- <F5>, 'c-e' uncommenting every proposal, 'S'")
     display = session([F5, C_E, "S"], editor_argv=[
                           "sed", "-i", "-E",
-                          "s/# (numeric_ratio|eq_pattern) *= /\\1 = /"])
+                          "s/# (numeric_ratio|eq_pattern): /\\1: /"])
     print("     in memory: numeric ratio %s"
           % display.tolerance_options.pattern_finder.numeric_tolerance_ratio)
 
@@ -179,7 +179,7 @@ def test_fault():
     print("-- <F5>, 'c-e' writing an unknown key, 'c-e' taking it out, 'S'")
     editor = ["sh", "-c",
               "if grep -q bogus \"$0\"; then sed -i '/bogus/d' \"$0\"; "
-              "else sed -i 's/^tolerance {/tolerance {\\n    bogus = 1/' \"$0\"; fi"]
+              "else sed -i 's/^tolerance {/tolerance {\\n    bogus: 1/' \"$0\"; fi"]
     session([F5, C_E, C_E, "S"], editor_argv=editor)
 
 
@@ -239,7 +239,7 @@ def test_f6():
     session([F6, "S"], editor_argv=["sed", "-i", "s/^c$/b/"])
     print("-- <F5>, <F6> on the pane: the numeric proposal uncommented, 'S'")
     display = session([F5, F6, "S"], editor_argv=[
-                          "sed", "-i", "s/# numeric_ratio = /numeric_ratio = /"])
+                          "sed", "-i", "s/# numeric_ratio: /numeric_ratio: /"])
     print("     in memory: numeric ratio %s"
           % display.tolerance_options.pattern_finder.numeric_tolerance_ratio)
 

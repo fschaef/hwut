@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.sanitize.propose --books: the records of acceptance"
-#     features   = ["services.sanitize.books"]
-#     choices    = ["agree", "apply_books", "disagree"]
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     title:      "hwut.sanitize.propose --books: the records of acceptance"
+#     features:   ["services.sanitize.books"]
+#     choices:    ["agree", "apply_books", "disagree"]
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -57,15 +57,15 @@ from hwut.engine.bookkeeper.api import (Bookkeeper,              # noqa E402
 ROOT_CONF = """\
 hwut {
     language-setup {
-        python { extensions  = [".py"]
-                 interpreter = "python3" }
+        python { extensions:  [".py"]
+                 interpreter: "python3" }
     }
 }
 """
 
 SCRIPT = '''\
 #! /usr/bin/env python3
-# @hwut { title = "%s" }
+# @hwut { title: "%s" }
 print("%s")
 print("<hwut-end>")
 '''

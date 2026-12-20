@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "A 'probe:' names its programs per system and may offer alternatives"
+#     title:      "A 'probe:' names its programs per system and may offer alternatives"
 #     choices {
-#         system       { features = ["engine.orchestrator.plan.probe_per_system"] }
-#         alternatives { features = ["engine.orchestrator.plan.probe_per_system"] }
-#         fault        { features = ["engine.orchestrator.plan.probe_per_system"] }
-#         library      { features = ["engine.orchestrator.plan.probe_library"] }
+#         system       { features: ["engine.orchestrator.plan.probe_per_system"] }
+#         alternatives { features: ["engine.orchestrator.plan.probe_per_system"] }
+#         fault        { features: ["engine.orchestrator.plan.probe_per_system"] }
+#         library      { features: ["engine.orchestrator.plan.probe_library"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: spec/50 D-12, plan/50 PF-6b (approved 2026-12-09: "Both pf are
@@ -64,16 +64,16 @@ def tree(probe):
     root = tempfile.mkdtemp(prefix="hwut_probe_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform = [ { name = "local", tools = '
+        fh.write('hwut {\n    platform: [ { name: "local", tools: '
                  '["pwsh"] } ]\n}\n')
     with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
         fh.write("[[pwsh]]\n    PowerShell.\n    probe: %s\n" % probe)
     os.makedirs(os.path.join(root, "t", "TEST", "GOOD"))
     with open(os.path.join(root, "t", "hwut.conf"), "w") as fh:
-        fh.write('hwut {\n    requires = ["pwsh"]\n}\n')
+        fh.write('hwut {\n    requires: ["pwsh"]\n}\n')
     path = os.path.join(root, "t", "TEST", "test-t.sh")
     with open(path, "w") as fh:
-        fh.write('#! /bin/sh\n# @hwut { title = "t" }\necho t\n'
+        fh.write('#! /bin/sh\n# @hwut { title: "t" }\necho t\n'
                  'echo "<hwut-end>"\n')
     os.chmod(path, 0o755)
     with open(os.path.join(root, "t", "TEST", "GOOD", "test-t.sh.txt"),

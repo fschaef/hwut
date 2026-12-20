@@ -78,7 +78,7 @@ library  vterm           census@linux,macos,bsd,qnx  libvterm0  testing terminal
 #        read by 'support/test_writing/python/hwut_vterm.py'; red without it:
 #        'test-hwut_vterm.py', 'keyed/TEST/test-screen.py'. Not on Windows:
 #        'hwut_vterm' needs a POSIX pseudo-terminal, which Windows has not;
-#        a page using it states 'requires = ["libvterm"]' (HWUT_ROOT/tools.rst).
+#        a page using it states 'requires: ["libvterm"]' (HWUT_ROOT/tools.rst).
 #        For a USER it is optional, as 'coverage' is (intend/59 N-13):
 #        'hwut.help' names both as OPTIONAL, the Debian package recommends
 #        libvterm0 ('requirements.OPTIONAL_TUPLE').

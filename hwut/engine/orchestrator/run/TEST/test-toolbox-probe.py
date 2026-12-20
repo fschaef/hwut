@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "A toolbox probes its tools in its image at launch"
+#     title:      "A toolbox probes its tools in its image at launch"
 #     choices {
-#         lacking { features = ["engine.orchestrator.run.toolbox_probed"] }
-#         noshell { features = ["engine.orchestrator.run.toolbox_probed"] }
+#         lacking { features: ["engine.orchestrator.run.toolbox_probed"] }
+#         noshell { features: ["engine.orchestrator.run.toolbox_probed"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: plan/50 P-5; U-43 (LISTS 2.1: "THE TOOL PROBES RUN HERE, in the
@@ -97,8 +97,8 @@ def tree():
     root = tempfile.mkdtemp(prefix="hwut_probe_tree_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
-                 '"linux", kind = "container", image = "hwut-dev", tools = '
+        fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+                 '"linux", kind: "container", image: "hwut-dev", tools: '
                  '["ghdl", "iverilog"] } ]\n}\n')
     with open(os.path.join(root, "HWUT_ROOT", "tools.rst"), "w") as fh:
         fh.write("[[ghdl]]\n    GHDL.\n    probe: ghdl\n"
@@ -106,10 +106,10 @@ def tree():
     for where, tool in (("g", "ghdl"), ("i", "iverilog")):
         os.makedirs(os.path.join(root, where, "TEST", "GOOD"))
         with open(os.path.join(root, where, "hwut.conf"), "w") as fh:
-            fh.write('hwut {\n    requires = ["%s"]\n}\n' % tool)
+            fh.write('hwut {\n    requires: ["%s"]\n}\n' % tool)
         path = os.path.join(root, where, "TEST", "test-%s.sh" % where)
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title = "%s" }\n%s\n'
+            fh.write('#! /bin/sh\n# @hwut { title: "%s" }\n%s\n'
                      'echo "<hwut-end>"\n' % (where, tool))
         os.chmod(path, 0o755)
         with open(os.path.join(root, where, "TEST", "GOOD",

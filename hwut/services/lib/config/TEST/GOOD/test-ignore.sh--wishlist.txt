@@ -22,7 +22,7 @@ STDOUT {
 }
 a/TEST/hwut.conf {
     hwut {
-        ignore = ["bench.log", "helper.py"]
+        ignore: ["bench.log", "helper.py"]
     }
 }
 --- read from the root: './' is the list's own directory
@@ -32,7 +32,7 @@ STDOUT {
 }
 b/TEST/hwut.conf {
     hwut {
-        ignore = ["bench.log", "helper.py"]
+        ignore: ["bench.log", "helper.py"]
     }
 }
 <hwut-end>

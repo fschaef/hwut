@@ -2,14 +2,14 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The exit status law: one enum, every face relates."
-#     features   = ["services.face.exit_status_law", "services.face.signal_ends_quietly",
+#     title:      "The exit status law: one enum, every face relates."
+#     features:   ["services.face.exit_status_law", "services.face.signal_ends_quietly",
 #                   "services.face.teardown_noise_to_file"]
-#     choices    = ["law", "signal", "unraisable"]
+#     choices:    ["law", "signal", "unraisable"]
 # }
 #
 # NO TOLERANCE ON NUMBERS: the numbers are the subject. (Measured
-# 2026-10-10: 'eq_pattern = ["[0-9]+"]' stood here, any status equalled
+# 2026-10-10: 'eq_pattern: ["[0-9]+"]' stood here, any status equalled
 # any other, and the page's GOOD recorded 'hwut.run 1 1 2 1' under a
 # law that says 0 1 2 3 -- three stale stimuli, hidden for weeks.)
 #
@@ -52,7 +52,7 @@ PYEOF
 
 #  The stimuli, one directory each. ---------------------------------------
 mkdir -p ok_dir/GOOD
-printf '#!/bin/bash\n# @hwut { title = "Ok" }\necho "steady line"\necho "<hwut-end>"\n' \
+printf '#!/bin/bash\n# @hwut { title: "Ok" }\necho "steady line"\necho "<hwut-end>"\n' \
     > ok_dir/test-ok.sh
 chmod +x ok_dir/test-ok.sh
 printf 'steady line\n<hwut-end>\n' > ok_dir/GOOD/test-ok.sh.txt
@@ -63,10 +63,10 @@ printf 'steady line\n<hwut-end>\n' > ok_dir/GOOD/test-ok.sh.txt
 #  '1' that column showed came from an ImportError in the interview,
 #  not from a fault: a GOOD recorded over a crash.)
 mkdir -p fault_dir
-printf 'hwut {\n    on_entry = "$(true)"\n    on_exit = "$(true)"\n    dependency { "test-a.sh" = ["test-b.sh"]  "test-b.sh" = ["test-a.sh"] }\n}\n' \
+printf 'hwut {\n    on_entry: "$(true)"\n    on_exit: "$(true)"\n    dependency { "test-a.sh": ["test-b.sh"], "test-b.sh": ["test-a.sh"] }\n}\n' \
     > fault_dir/hwut.conf
 for name in a b; do
-    printf '#!/bin/bash\n# @hwut { title = "T" }\necho x\n' \
+    printf '#!/bin/bash\n# @hwut { title: "T" }\necho x\n' \
         > "fault_dir/test-$name.sh"
     chmod +x "fault_dir/test-$name.sh"
 done
@@ -74,7 +74,7 @@ done
 mkdir -p run_ok/suite/TEST run_fault/suite/TEST
 cp -r ok_dir/.    run_ok/suite/TEST/
 cp -r fault_dir/. run_fault/suite/TEST/
-printf 'hwut {\n    on_entry = "$(true)"\n    on_exit = "$(true)"\n}\n' \
+printf 'hwut {\n    on_entry: "$(true)"\n    on_exit: "$(true)"\n}\n' \
     > run_ok/suite/TEST/hwut.conf
 
 status() { "$@" > /dev/null 2>&1; echo -n "$?"; }
@@ -131,9 +131,9 @@ signal)
     mkdir -p tree/suite/TEST/GOOD
     mkdir -p tree/HWUT_ROOT
     printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root tree/HWUT_ROOT/setup.conf
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
-    printf '#!/bin/bash\n# @hwut { title = "Slow" }\nsleep 30\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "Slow" }\nsleep 30\necho "<hwut-end>"\n' \
         > tree/suite/TEST/test-slow.sh
     chmod +x tree/suite/TEST/test-slow.sh
     printf 'x\n' > tree/suite/TEST/GOOD/test-slow.sh.txt

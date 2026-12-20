@@ -18,10 +18,10 @@
    == test.sh
    #! /bin/sh
    # @hwut {
-   #     title   = "T"
-   #     choices = ["one", "two"]
+   #     title:   "T"
+   #     choices: ["one", "two"]
    #     tolerance {
-   #         regions = false
+   #         regions: false
    #     }
    # }
    echo hello

@@ -1,18 +1,18 @@
 #! /usr/bin/env bash
 #
 # @hwut {
-#     title      = "hwut_fsm: a state machine as the test's model of the system"
+#     title:      "hwut_fsm: a state machine as the test's model of the system"
 #     choices {
-#         syntax    { features = ["test_writing_support.bash.fsm"] }
-#         refused   { features = ["test_writing_support.bash.fsm"] }
-#         dfa       { features = ["test_writing_support.bash.fsm"] }
-#         nfa       { features = ["test_writing_support.bash.fsm"] }
-#         forbidden { features = ["test_writing_support.bash.fsm"] }
-#         model     { features = ["test_writing_support.bash.fsm"] }
-#         report    { features = ["test_writing_support.bash.fsm"] }
-#         masks     { features = ["test_writing_support.bash.fsm"] }
+#         syntax    { features: ["test_writing_support.bash.fsm"] }
+#         refused   { features: ["test_writing_support.bash.fsm"] }
+#         dfa       { features: ["test_writing_support.bash.fsm"] }
+#         nfa       { features: ["test_writing_support.bash.fsm"] }
+#         forbidden { features: ["test_writing_support.bash.fsm"] }
+#         model     { features: ["test_writing_support.bash.fsm"] }
+#         report    { features: ["test_writing_support.bash.fsm"] }
+#         masks     { features: ["test_writing_support.bash.fsm"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

@@ -1,17 +1,17 @@
 // @hwut {
-//     title      = "DeterministicStream RNG and SelectionMarker spread"
-//     build      { framework = "make", target = "%.exe"
-//                  caps { platform { linux { memory_mb = 2048 } } } }
+//     title:      "DeterministicStream RNG and SelectionMarker spread"
+//     build      { framework: "make", target: "%.exe"
+//                  caps { platform { linux { memory_mb: 2048 } } } }
 //     choices {
-//         gauss      { features = ["test_writing_support.verilog.random"] }
-//         primitives { features = ["test_writing_support.verilog.random"] }
-//         ranges     { features = ["test_writing_support.verilog.random"] }
-//         sample     { features = ["test_writing_support.verilog.random"] }
-//         seed_sweep { features = ["test_writing_support.verilog.random"] }
-//         select     { features = ["test_writing_support.verilog.random"] }
-//         unchosen   { features = ["test_writing_support.verilog.random"] }
+//         gauss      { features: ["test_writing_support.verilog.random"] }
+//         primitives { features: ["test_writing_support.verilog.random"] }
+//         ranges     { features: ["test_writing_support.verilog.random"] }
+//         sample     { features: ["test_writing_support.verilog.random"] }
+//         seed_sweep { features: ["test_writing_support.verilog.random"] }
+//         select     { features: ["test_writing_support.verilog.random"] }
+//         unchosen   { features: ["test_writing_support.verilog.random"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

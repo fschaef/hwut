@@ -232,7 +232,7 @@ PLATFORM_USAGE_TOKEN_TUPLE = ("[-p <platform>]...",
                               "[--exclude-local]", "[--ignore=<cap>]...")
 PLATFORM_HELP = """PLATFORM -- where the selected runs run
     EVERY PLATFORM DEFINED is specified: 'local', this machine, and each
-    one 'HWUT_ROOT/setup.conf' names in 'platform = [...]'. A directory
+    one 'HWUT_ROOT/setup.conf' names in 'platform: [...]'. A directory
     runs on the first defined platform, among those specified, that
     announces every tool it requires. A platform that cannot be had --
     its check fails -- is the machine's state, not the author's fault:
@@ -247,7 +247,7 @@ PLATFORM_HELP = """PLATFORM -- where the selected runs run
                         several times
     --exclude-local     '--exclude-platform local'
     --ignore=<cap>      runs the cases stating a cap the supervisor cannot
-                        enforce on this platform ('network = false', a
+                        enforce on this platform ('network: false', a
                         'file_handle_max_n', ...) WITHOUT it: the host
                         takes the risk, knowingly. Without it such a case
                         is refused, and the run names the cap at its

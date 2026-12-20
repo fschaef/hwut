@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title   = "Confinement: an unenforceable cap refuses the case, unless tolerated"
+#     title:   "Confinement: an unenforceable cap refuses the case, unless tolerated"
 #     choices {
-#         tolerated    { features = ["engine.orchestrator.plan.cap_lack_acknowledged"] }
-#         gate         { features = ["engine.orchestrator.plan.unenforceable_cap_refused", "engine.orchestrator.plan.cap_lack_acknowledged"] }
-#         reason       { features = ["engine.orchestrator.plan.unenforceable_cap_refused"] }
-#         required     { features = ["engine.orchestrator.plan.required_caps"] }
+#         tolerated    { features: ["engine.orchestrator.plan.cap_lack_acknowledged"] }
+#         gate         { features: ["engine.orchestrator.plan.unenforceable_cap_refused", "engine.orchestrator.plan.cap_lack_acknowledged"] }
+#         reason       { features: ["engine.orchestrator.plan.unenforceable_cap_refused"] }
+#         required     { features: ["engine.orchestrator.plan.required_caps"] }
 #     }
 # }
 #
@@ -102,7 +102,7 @@ def test_tolerated():
 
 def _page(directory, name, body):
     with open(os.path.join(directory, name), "w") as handle:
-        handle.write("#! /bin/sh\n# @hwut {\n#     title = \"%s\"\n%s# }\n"
+        handle.write("#! /bin/sh\n# @hwut {\n#     title: \"%s\"\n%s# }\n"
                      % (name, body))
 
 
@@ -113,18 +113,18 @@ def test_gate():
         os.mkdir(directory)
         _page(directory, "test-free.sh", "")
         _page(directory, "test-net.sh",
-              "#     choices = [\"a\", \"b\"]\n"
-              "#     caps { platform { local { network = false } } }\n")
+              "#     choices: [\"a\", \"b\"]\n"
+              "#     caps { platform { local { network: false } } }\n")
         _page(directory, "test-one.sh",
               "#     choices {\n"
               "#         open {}\n"
-              "#         shut { caps { platform { local { network = false } } } }\n"
+              "#         shut { caps { platform { local { network: false } } } }\n"
               "#     }\n")
         for label, conf, tolerated in (
             ("nothing tolerated", "", ()),
             ("--ignore=network", "", ("network",)),
             ("the root's 'procsitter { }': struck",
-             "    procsitter { linux { network = false } }\n", ())):
+             "    procsitter { linux { network: false } }\n", ())):
             os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
             with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as handle:
                 handle.write("hwut {\n%s}\n" % conf)

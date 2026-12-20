@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "The book writers' report of 2026-12-06/08: the small fixes (B-8 to B-41, F-13, F-14)"
-#     features = ["services.book.defects_round_5"]
-#     choices  = ["accept-clean", "accept-again", "eq-pattern",
+#     title:    "The book writers' report of 2026-12-06/08: the small fixes (B-8 to B-41, F-13, F-14)"
+#     features: ["services.book.defects_round_5"]
+#     choices:  ["accept-clean", "accept-again", "eq-pattern",
 #                 "output-missing", "signal", "exclude-typo", "pype-door",
 #                 "ask-eof", "label-words", "orphan", "good-latin1",
 #                 "platform-caps", "cov-faces", "since-date", "busy-pid",
@@ -82,7 +82,7 @@
 #                 set, the bell rung, the colours taken.
 # exit-status     F-11 (a) (ruled 2026-12-13): a status after
 #                 '<hwut-end>' the test does not mean fails 'exit-status';
-#                 'exit = 3', 'exit = "any"' say it is meant; a number
+#                 'exit: 3', 'exit: "any"' say it is meant; a number
 #                 outside 0..255 is refused (none inside is reserved,
 #                 intend/56). MEASURED before: '[OK]' for exit 1 and 3.
 # exact-text      B-14 (ruled 2026-12-08): '((=01234))' is compared
@@ -129,29 +129,29 @@ said() {                # <face> <args...>: its lines and its exit
 
 case "$1" in
     accept-clean)
-        page test-s.sh 'title = "s" choices = ["a", "b"]' \
+        page test-s.sh 'title: "s", choices: ["a", "b"]' \
              'a) echo a;; b) echo b; echo err >&2;;'
         "$BIN/hwut.play" --all test-s.sh > /dev/null 2>&1
         said hwut.accept test-s.sh | grep -E "^\\\$|REFUSED|^    (test|blessed)|ACCEPTED"
         ls GOOD | grep -v book.csv ;;
     accept-again)
-        page test-s.sh 'title = "s" choices = ["a"]' 'a) echo a;;'
+        page test-s.sh 'title: "s", choices: ["a"]' 'a) echo a;;'
         "$BIN/hwut.play" --all test-s.sh > /dev/null 2>&1
         "$BIN/hwut.accept" test-s.sh > /dev/null 2>&1
         said hwut.accept test-s.sh a | grep -E "^\\\$|ACCEPTED|^    " ;;
     eq-pattern)
-        page test-p.sh 'title = "p" choices { a { tolerance { eq_pattern = ["("] } } b { } }' \
+        page test-p.sh 'title: "p", choices { a { tolerance { eq_pattern: ["("] } }, b { } }' \
              'a) echo a;; b) echo b;;'
         said hwut.play --all test-p.sh --plain | grep -E "^\\\$|FAULT|NOT PLAYED|Trace"
         said hwut.run --plain | grep -E "^\\\$|ERROR" ;;
     output-missing)
-        page test-o.sh 'title = "o" output = ["stdout", "missing.log"]' '*) echo o;;'
+        page test-o.sh 'title: "o", output: ["stdout", "missing.log"]' '*) echo o;;'
         said hwut.play test-o.sh --plain | grep -E "^\\\$|RECORDED" ;;
     signal)
-        page test-g.sh 'title = "g"' '*) echo before; kill -SEGV $$;;'
+        page test-g.sh 'title: "g"' '*) echo before; kill -SEGV $$;;'
         said hwut.play test-g.sh --plain | grep -E "^\\\$|call\[0\]|RECORDED" ;;
     exclude-typo)
-        page test-a.sh 'title = "a"' '*) echo a;;'
+        page test-a.sh 'title: "a"' '*) echo a;;'
         said hwut.run --plain --exclude-platform nosuch | grep -E "^\\\$|NOTE" ;;
     pype-door)
         printf 'on: <else> => { print(repr(pype.line())) }\non: <eof> => ignore;\n' > r.pype
@@ -161,37 +161,37 @@ case "$1" in
         echo "\$ hwut.pype r.pype < in.txt"
         "$BIN/hwut.pype" r.pype < in.txt ;;
     ask-eof)
-        page test-e.sh 'title = "e"' '*) echo e;;'
+        page test-e.sh 'title: "e"' '*) echo e;;'
         "$BIN/hwut.play" test-e.sh > /dev/null 2>&1
         "$BIN/hwut.accept" test-e.sh > /dev/null 2>&1
         said hwut.rename test-e.sh -to test-f.sh | grep -E "^\\\$|REFUSED|NOTE"
         said hwut.remove test-e.sh | grep -E "^\\\$|REFUSED|NOTE"
         ls GOOD | grep -v book.csv ;;
     label-words)
-        page test-a.sh 'title = "a"' '*) echo a;;'
+        page test-a.sh 'title: "a"' '*) echo a;;'
         said hwut.run --plain -l "not ok-1" | grep -E "^\\\$|REFUSED"
         said hwut.run --plain -l "a and b" | grep -E "^\\\$|REFUSED"
         said hwut.labels.create "ü" --pass | grep -E "^\\\$|REFUSED" ;;
     orphan)
-        page test-n.sh 'title = "n" choices = ["n", "m"]' 'n) echo n;; m) echo m;;'
-        page test-f.sh 'title = "f"' '*) echo f;;'
+        page test-n.sh 'title: "n", choices: ["n", "m"]' 'n) echo n;; m) echo m;;'
+        page test-f.sh 'title: "f"' '*) echo f;;'
         "$BIN/hwut.play" --all test-n.sh > /dev/null 2>&1
         "$BIN/hwut.play" test-f.sh > /dev/null 2>&1
         "$BIN/hwut.accept" > /dev/null 2>&1
         "$BIN/hwut.run" --plain > /dev/null 2>&1
-        page test-n.sh 'title = "n" choices = ["n"]' 'n) echo n;; m) echo m;;'
+        page test-n.sh 'title: "n", choices: ["n"]' 'n) echo n;; m) echo m;;'
         said hwut.run --plain test-f.sh | grep -E "^\\\$|NOTE|FAIL\]|RESULTS"
         said hwut.run --plain test-n.sh | grep -E "^\\\$|NOTE|FAIL\]|RESULTS" ;;
     good-latin1)
-        page test-e.sh 'title = "e" choices = ["x", "y"]' 'x) echo abc;; y) echo y;;'
+        page test-e.sh 'title: "e", choices: ["x", "y"]' 'x) echo abc;; y) echo y;;'
         mkdir -p GOOD
         printf 'ab\377\n<hwut-end>\n' > GOOD/test-e.sh--x.txt
         printf 'y\n<hwut-end>\n'      > GOOD/test-e.sh--y.txt
         said hwut.run --plain | grep -E "^\\\$|END|test-e.sh  x|RESULTS" ;;
     platform-caps)
-        page test-a.sh 'title = "a"' '*) echo a;;'
-        for v in 'caps { cpu_sec = 100 }' 'caps = ["timeout_sec"]' 'image = ["x"]'; do
-            printf 'hwut {\n  platform = [ { name = "local" %s } ]\n}\n' "$v" \
+        page test-a.sh 'title: "a"' '*) echo a;;'
+        for v in 'caps { cpu_sec: 100 }' 'caps: ["timeout_sec"]' 'image: ["x"]'; do
+            printf 'hwut {\n  platform: [ { name: "local", %s } ]\n}\n' "$v" \
                    | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
             said hwut.run --plain | grep -E "^\\\$|ERROR"
         done ;;
@@ -202,7 +202,7 @@ case "$1" in
         said hwut.cov.conv.to_humans no-such.cover
         said hwut.cov.conv.to_humans calc.py ;;
     since-date)
-        page test-a.sh 'title = "a"' '*) echo a;;'
+        page test-a.sh 'title: "a"' '*) echo a;;'
         "$BIN/hwut.play" test-a.sh > /dev/null 2>&1
         "$BIN/hwut.accept" test-a.sh > /dev/null 2>&1
         "$BIN/hwut.run" --plain > /dev/null 2>&1
@@ -210,7 +210,7 @@ case "$1" in
         said hwut.report --plain --since=2999-01-01 | grep -E "^\\\$|REFUSED|EMPTY|test-a"
         said hwut.report --plain --since=2026-13-01 | grep -E "^\\\$|REFUSED" ;;
     busy-pid)
-        page test-w.sh 'title = "w"' '*) sleep 5; echo w;;'
+        page test-w.sh 'title: "w"' '*) sleep 5; echo w;;'
         mkdir -p GOOD; printf 'w\n<hwut-end>\n' > GOOD/test-w.sh.txt
         "$BIN/hwut.run" --plain > "$WORK/first.txt" 2>&1 &
         first=$!
@@ -222,7 +222,7 @@ case "$1" in
         cd "$WORK/odd dir/TEST"
         cat > test-live.py <<EOT
 #! /usr/bin/env python3
-# @hwut { title = "live" interactive = true choices = ["after", "chdir", "where"] }
+# @hwut { title: "live", interactive: true, choices: ["after", "chdir", "where"] }
 import os, sys
 sys.path.insert(0, "$ROOT/hwut/support/test_writing/python")
 from hwut_runner import HwutRunner
@@ -237,12 +237,12 @@ EOT
         "$BIN/hwut.accept" test-live.py > /dev/null 2>&1
         said hwut.run --plain --jobs=1 --deterministic | grep -E "^\\\$|END|RESULTS" ;;
     blank-name)
-        printf '#! /bin/sh\n# @hwut { title = "b" }\necho b\necho "<hwut-end>"\n' \
+        printf '#! /bin/sh\n# @hwut { title: "b" }\necho b\necho "<hwut-end>"\n' \
                > "test-a b.sh"
         chmod +x "test-a b.sh"
         said hwut.run --plain | grep -E "^\\\$|ERROR|SKIP" ;;
     control-shown)
-        page test-c.sh 'title = "c"' '*) cat ctl.txt;;'
+        page test-c.sh 'title: "c"' '*) cat ctl.txt;;'
         printf 'title\033]0;X\007 red \033[31mR\033[0m bell\a\ttab\n' > ctl.txt
         said hwut.play test-c.sh --plain | grep -E "^\\\$| \| title"
         "$BIN/hwut.accept" test-c.sh > /dev/null 2>&1
@@ -257,7 +257,7 @@ EOT
         #  (right-to-left override) turned the rest of the line backwards
         #  on the terminal; a U+200B (zero width space) was not seen.
         #  MEASURED before (261c812 + bundle 72): both printed raw.
-        page test-v.sh 'title = "v"' '*) cat inv.txt;;'
+        page test-v.sh 'title: "v"' '*) cat inv.txt;;'
         printf 'pay \342\200\256001 $\342\200\254 to\342\200\213me\n' > inv.txt
         said hwut.play test-v.sh --plain | grep -E "^\\\$| \| pay"
         "$BIN/hwut.accept" test-v.sh > /dev/null 2>&1
@@ -267,7 +267,7 @@ EOT
         "$BIN/hwut.run" --plain > /dev/null 2>&1
         said hwut.diff test-v.sh --plain | grep -E "^\\\$|^[SN] " ;;
     exit-status)
-        page test-e.sh 'title = "e" choices { a { } b { exit = 3 } c { exit = "any" } }' \
+        page test-e.sh 'title: "e", choices { a { }, b { exit: 3 }, c { exit: "any" } }' \
              'a) echo a; echo "<hwut-end>"; exit $(cat code);;
 b) echo b; echo "<hwut-end>"; exit 3;;
 c) echo c; echo "<hwut-end>"; exit 5;;'
@@ -277,10 +277,10 @@ c) echo c; echo "<hwut-end>"; exit 5;;'
         echo 1 > code
         said hwut.run --plain --jobs=1 --deterministic | grep -E "^\\\$|END|exit|RESULTS"
         said hwut.play test-e.sh a --plain | grep -E "^\\\$|RECORDED"
-        page test-f.sh 'title = "f" exit = 256' '*) echo f;;'
+        page test-f.sh 'title: "f", exit: 256' '*) echo f;;'
         said hwut.run --plain test-f.sh | grep -E "^\\\$|ERROR" ;;
     exact-text)
-        page test-x.sh 'title = "x"' '*) cat data;;'
+        page test-x.sh 'title: "x"' '*) cat data;;'
         printf 'zip ((=01234)) id 100\n' > data
         "$BIN/hwut.play" test-x.sh > /dev/null 2>&1
         "$BIN/hwut.accept" test-x.sh > /dev/null 2>&1
@@ -291,7 +291,7 @@ c) echo c; echo "<hwut-end>"; exit 5;;'
             "$BIN/hwut.run" --plain 2>&1 | grep -E "^END" | shown
         done ;;
     orphan-lock)
-        page test-s.sh 'title = "s"' '*) sleep $(cat t); echo s;;'
+        page test-s.sh 'title: "s"' '*) sleep $(cat t); echo s;;'
         echo 0 > t
         "$BIN/hwut.play" test-s.sh > /dev/null 2>&1
         "$BIN/hwut.accept" test-s.sh > /dev/null 2>&1

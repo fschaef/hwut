@@ -1,6 +1,6 @@
 $ hwut.play --all test-p.sh --plain [exit 3]
-FAULT: test-p.sh:2:62: TYPE: 'eq_pattern' "(" is no regular expression: missing ) at position 1
+FAULT: test-p.sh:2:61: TYPE: 'eq_pattern' "(" is no regular expression: missing ) at position 1
 NOT PLAYED: test-p.sh -- it cannot be read
 $ hwut.run --plain [exit 1]
-ERROR test-p.sh:2:62: TYPE: 'eq_pattern' "(" is no regular expression: missing ) at position 1
+ERROR test-p.sh:2:61: TYPE: 'eq_pattern' "(" is no regular expression: missing ) at position 1
 <hwut-end>

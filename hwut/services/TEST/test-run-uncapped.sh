@@ -2,23 +2,23 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title   = "hwut.run: a cap that cannot be enforced fails the test, not run."
-#     features = ["services.run.cap_refused"]
+#     title:   "hwut.run: a cap that cannot be enforced fails the test, not run."
+#     features: ["services.run.cap_refused"]
 #     choices {
 #         ignored      { }
-#         doors        { features = ["services.run.cap_refused_every_door"] }
+#         doors        { features: ["services.run.cap_refused_every_door"] }
 #         struck       { }
-#         help         { features = ["services.help.explains_cap_refusal"] }
+#         help         { features: ["services.help.explains_cap_refusal"] }
 #         misspelt     { }
-#         plan         { features = ["services.run.cap_refused_every_door", "services.plan.agrees_with_run"] }
+#         plan         { features: ["services.run.cap_refused_every_door", "services.plan.agrees_with_run"] }
 #         refused      { }
-#         utility      { features = ["services.run.cap_refused", "services.help.explains_cap_refusal"] }
+#         utility      { features: ["services.run.cap_refused", "services.help.explains_cap_refusal"] }
 #     }
 # }
 #
 # ---------------------------------------------------------------------------
 #
-# A page stating 'caps { network = false }' FAILS, not run, where the
+# A page stating 'caps { network: false }' FAILS, not run, where the
 # procsitter cannot deny the network (exploration R-48, ruled again
 # 2026-12-01; services E-159): a NOTE at the run's start names the cap and
 # the ways out -- delete the cap, or '--ignore=<cap>' --, 'uncapped [FAIL]'
@@ -73,7 +73,7 @@ cd "$WORK/TEST"
 
 conf() {                # <line of the root conf's own>
     mkdir -p ../HWUT_ROOT
-    printf 'hwut {\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n%s}\n' \
+    printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n%s}\n' \
            "$1" | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 }
 shown() {               # stdin -> stdout: no machine-chosen word
@@ -84,16 +84,16 @@ shown() {               # stdin -> stdout: no machine-chosen word
 cat > test-net.sh <<'PAGE'
 #! /bin/bash
 # @hwut {
-#     title   = "network denied"
-#     choices = ["a", "b"]
-#     caps { platform { local { network = false } } }
+#     title:   "network denied"
+#     choices: ["a", "b"]
+#     caps { platform { local { network: false } } }
 # }
 echo "choice $1"
 echo "<hwut-end>"
 PAGE
 cat > test-free.sh <<'PAGE'
 #! /bin/bash
-# @hwut { title = "no cap stated" }
+# @hwut { title: "no cap stated" }
 echo "free"
 echo "<hwut-end>"
 PAGE
@@ -115,7 +115,7 @@ case "$1" in
         echo "--- --ignore=memory_mb, enforced here"
         $RUN --ignore=network --ignore=memory_mb 2>&1 | grep "^NOTE" | shown ;;
     struck)
-        conf "    procsitter { $PLATFORM { network = false } }
+        conf "    procsitter { $PLATFORM { network: false } }
 "
         $RUN 2>&1 | shown; echo "STATUS: ${PIPESTATUS[0]}" ;;
     misspelt)

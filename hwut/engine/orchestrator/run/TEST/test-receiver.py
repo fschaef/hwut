@@ -1,14 +1,14 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Vocabulary and receiver: format, dispatch, misfit"
+#     title:      "Vocabulary and receiver: format, dispatch, misfit"
 #     choices {
-#         dispatch { features = ["engine.orchestrator.run.receiver_dispatch"] }
-#         emitter  { features = ["engine.orchestrator.run.emitter_refuses"] }
-#         format   { features = ["engine.orchestrator.run.vocabulary_format"] }
-#         misfit   { features = ["engine.orchestrator.run.receiver_misfit"] }
+#         dispatch { features: ["engine.orchestrator.run.receiver_dispatch"] }
+#         emitter  { features: ["engine.orchestrator.run.emitter_refuses"] }
+#         format   { features: ["engine.orchestrator.run.vocabulary_format"] }
+#         misfit   { features: ["engine.orchestrator.run.receiver_misfit"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

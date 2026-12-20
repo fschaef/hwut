@@ -1,17 +1,17 @@
 // @hwut {
-//     title    = "Demo: a garage's space counter -- a space, a stream and races, generated"
-//     build    { framework = "make", target = "%.exe"
-//                caps { platform { linux { memory_mb = 2048  file_size_mb = 256  disk_mb = 1024 } } } }
-//     interactive = true
+//     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
+//     build    { framework: "make", target: "%.exe"
+//                caps { platform { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
+//     interactive: true
 //     choices {
-//         space       { features = ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-//                       tolerance { constraints = ["mismatches == 0"] } }
-//         random      { features = ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
-//                       tolerance { constraints = ["mismatches == 0"] } }
-//         race-naive  { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-//                       tolerance { constraints = ["overbooked > 0"] } }
-//         race-atomic { features = ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
-//                       tolerance { constraints = ["overbooked == 0"] } }
+//         space       { features: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         random      { features: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["mismatches == 0"] } }
+//         race-naive  { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["overbooked > 0"] } }
+//         race-atomic { features: ["$p.pype.deterministic_timeline", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//                       tolerance { constraints: ["overbooked == 0"] } }
 //     }
 // }
 //
@@ -58,7 +58,7 @@
 //
 // THE FRONT END is hwut's HwutRunner: the test derives it, and its 'play'
 // is the whole choice map. The header says
-// 'interactive = true': hwut starts the simulation ONCE and asks for the
+// 'interactive: true': hwut starts the simulation ONCE and asks for the
 // choices one after another (each in a child of its own) -- an accelerator
 // only: a choice's output equals what it prints when run alone.
 // _____________________________________________________________________________

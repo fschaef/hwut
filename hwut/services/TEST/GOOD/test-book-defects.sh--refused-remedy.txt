@@ -2,7 +2,7 @@
 no feature source: 'HWUT_ROOT/feature_db.csv' does not stand -- no link is checked
 exit 0
 --- the same, asked of 'hwut.run -l f/shot'
-REFUSED: 'f/shot' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source = "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
+REFUSED: 'f/shot' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source: "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
 exit 2
 --- a misspelt option: the usage names the spelling
 REFUSED: 'hwut.features.report' does not take '--test-to-featre'

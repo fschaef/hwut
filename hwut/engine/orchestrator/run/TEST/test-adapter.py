@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The translation: stated parameters reach their owners"
+#     title:      "The translation: stated parameters reach their owners"
 #     choices {
-#         caps         { features = ["engine.orchestrator.run.caps_inherited"] }
-#         caps_inherit { features = ["engine.orchestrator.run.caps_inherited"] }
-#         compare      { features = ["engine.orchestrator.run.parameters_reach_owners"] }
-#         constraints  { features = ["engine.orchestrator.run.constraints_enforced"] }
-#         naming       { features = ["engine.orchestrator.run.parameters_reach_owners"] }
-#         refused      { features = ["engine.orchestrator.run.translation_refused"] }
-#         sweep        { features = ["engine.orchestrator.run.parameters_reach_owners"] }
+#         caps         { features: ["engine.orchestrator.run.caps_inherited"] }
+#         caps_inherit { features: ["engine.orchestrator.run.caps_inherited"] }
+#         compare      { features: ["engine.orchestrator.run.parameters_reach_owners"] }
+#         constraints  { features: ["engine.orchestrator.run.constraints_enforced"] }
+#         naming       { features: ["engine.orchestrator.run.parameters_reach_owners"] }
+#         refused      { features: ["engine.orchestrator.run.translation_refused"] }
+#         sweep        { features: ["engine.orchestrator.run.parameters_reach_owners"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

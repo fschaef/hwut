@@ -11,10 +11,12 @@
 #     $document, $faultList = [Hocon]::Parse($lineList, 'f.hocon')
 #     $document.Get('a').node.value;  "$($faultList[0])"   # 'f.hocon:3:5: SYNTAX: ...'
 #
-# THE SUBSET: nested objects, lists, numbers (decimal, 0x, 0b, 0o, roman 0r,
-# '_' between digits), booleans (true/false/yes/no), the spellings of nothing
-# (null/nil/none/nihil, or an empty value), '#' and '//' comments, '=' or ':'
-# before a value, a brace directly after a key. A string value is written in
+# THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
+# (decimal, 0x, 0b, 0o, roman 0r, '_' between digits), 'true'/'false',
+# 'null', '#' and '//' comments, ':' before a value (or a brace directly after
+# a key), ',' or the line's end between two entries. A bare key is HOCON's
+# unquoted text and a dot in it a path; a key in quotes is one key. A string
+# value is written in
 # double quotes; a text of several lines in triple quotes, laid out as a
 # docstring ('inspect.cleandoc'). 'include', '${...}' and '+=' are REFUSED by
 # name. The parser accumulates faults and recovers at the next line; it
@@ -138,6 +140,9 @@ class Entry {
 class ObjectNode {
     [Position] $position
     [System.Collections.Generic.List[Entry]] $entry_list
+    # The object of its 'private { }' block (intend/61 o-7): keys that
+    # templates and expressions name, no entries; $null, none.
+    [ObjectNode] $private_keys
 
     <# RETURN: ObjectNode at 'position', no entries yet. #>
     ObjectNode([Position]$position) { $this.position = $position; $this.entry_list = [System.Collections.Generic.List[Entry]]::new() }
@@ -218,6 +223,10 @@ class Hocon {
     static hidden [regex] $ROMAN_RE        = [regex]::new('^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$', 'Compiled')
     static hidden [object] $NOT_A_TOKEN    = [object]::new()     # a bare token that is none: an unquoted string
     static hidden [string] $OPERATOR_SET   = '+-*/!%&|^~<>='
+    #  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
+    #  2026-12-19): none of these characters, no '//', no line end; a blank
+    #  INSIDE it is part of the key.
+    static hidden [string] $KEY_STOP       = '$"{}[]:=,+#`^?!@*&\'
     static hidden [string] $DELIMITER_SET  = ',:;[]{}()'
     static hidden [string] $RANGE_TEXT     = "($([long]::MinValue) .. $([long]::MaxValue))"
 
@@ -248,6 +257,15 @@ class Hocon {
         return $n
     }
 
+    <# RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted text: up to the first character of KEY_STOP, a '//' or the line's end, blanks at its end dropped; empty where none begins there. #>
+    static hidden [string] BareKey([string]$text, [int]$i) {
+        $i = [Math]::Min($i, $text.Length)
+        $k = $i
+        while ($k -lt $text.Length -and [Hocon]::KEY_STOP.IndexOf($text[$k]) -lt 0 -and -not ($text[$k] -ceq '/' -and $k + 1 -lt $text.Length -and $text[$k + 1] -ceq '/')) { $k++ }
+        while ($k -gt $i -and ($text[$k - 1] -ceq ' ' -or $text[$k - 1] -ceq "`t")) { $k-- }
+        return $text.Substring($i, $k - $i)
+    }
+
     <# RETURN: string, the run of token characters in 'text' from index 'i' on (possibly empty). #>
     static hidden [string] TokenAt([string]$text, [int]$i) { return [Hocon]::TOKEN_RE.Match($text, $i).Value }
 
@@ -274,7 +292,13 @@ class Hocon {
     <# RETURN: ObjectNode, the entries up to 'terminator' ('}', or $null for the end of the text). 'outer' are the objects around it, outermost first: where a name of '$"..."' or '!"..."' is looked up (intend/61). #>
     static hidden [ObjectNode] ParseBody([HoconCursor]$cursor, [object]$terminator, [string]$file,
                                          [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$outer) {
-        $result = [ObjectNode]::new($cursor.Position())
+        return [Hocon]::ParseBodyInto($cursor, $terminator, $file, $fault_list, $outer, [ObjectNode]::new($cursor.Position()))
+    }
+
+    <# RETURN: ObjectNode, 'into' holding the entries up to 'terminator' -- a new object, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it (intend/61 o-10, ruled 2026-12-19). #>
+    static hidden [ObjectNode] ParseBodyInto([HoconCursor]$cursor, [object]$terminator, [string]$file,
+                                             [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$outer, [ObjectNode]$into) {
+        $result = $into
         $scope  = [System.Collections.Generic.List[ObjectNode]]::new($outer)
         $scope.Add($result)
         while ($true) {
@@ -291,16 +315,68 @@ class Hocon {
                 [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "unmatched '}'")
                 $cursor.Skip(1)
             } else {
+                $line_before = $cursor.i_line
                 [Hocon]::ParseEntry($cursor, $result, $file, $fault_list, $scope)
+                if ($cursor.i_col -eq 0 -and $cursor.i_line -gt $line_before) { continue }   # it left its line already
+                if ($cursor.AtEnd()) { continue }
+                $found = [Hocon]::RestOfLineFree($cursor, $terminator)
+                if ($null -ne $found) {
+                    [Hocon]::SeparatorFault($cursor, $file, $fault_list, 'a value', $found)
+                    $cursor.SkipLine()
+                }
             }
         }
         return $result
     }
 
-    <# RETURN: nothing. Parses one 'key = value' pair into 'object_node'; faults recover at the next line. #>
+    <# RETURN: string, what follows a value on its line where it is no ',', line end, comment or 'closer'; $null, else. A BLANK NEVER SEPARATES (intend/61 o-10, ruled 2026-12-19). #>
+    static hidden [object] RestOfLineFree([HoconCursor]$cursor, [object]$closer) {
+        $t = $cursor.text
+        $k = [Hocon]::BlankEnd($t, $cursor.i_col)
+        if ($k -ge $t.Length -or $t[$k] -ceq '#' -or $t[$k] -ceq ',' -or ($t[$k] -ceq '/' -and $k + 1 -lt $t.Length -and $t[$k + 1] -ceq '/')) { return $null }
+        $c = if ([char]::IsHighSurrogate($t[$k]) -and $k + 1 -lt $t.Length) { $t.Substring($k, 2) } else { [string]$t[$k] }
+        if ($null -ne $closer -and $c -ceq $closer) { return $null }
+        return $c
+    }
+
+    <# RETURN: nothing; "after <what> stands ',' or the line's end, not ..." recorded where the stray text begins. #>
+    static hidden [void] SeparatorFault([HoconCursor]$cursor, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list, [string]$what, [string]$found) {
+        $at = $cursor.Position()
+        [Hocon]::Fault($fault_list, 'SYNTAX', $file,
+                       [Position]::new($at.line, $at.column + [Hocon]::BlankEnd($cursor.text, $cursor.i_col) - $cursor.i_col),
+                       "after $what stands ',' or the line's end, not $([Hocon]::WhatItIs($found))")
+    }
+
+    <# RETURN: bool, nothing but blanks, a comment, or a ',', '}' or ']' follows 'i' on the line: a binder stands without its value. #>
+    static hidden [bool] ValueMissing([string]$t, [int]$i) {
+        $k = [Hocon]::BlankEnd($t, $i)
+        return $k -ge $t.Length -or '#,}]'.IndexOf($t[$k]) -ge 0 -or ($t[$k] -ceq '/' -and $k + 1 -lt $t.Length -and $t[$k + 1] -ceq '/')
+    }
+
+    <# RETURN: ObjectNode, the object the member 'name' of 'object_node' holds -- made, and empty, where none stands yet; $null, the member stands and holds no object (fault recorded). #>
+    static hidden [object] MemberObject([ObjectNode]$object_node, [string]$name, [bool]$quoted_f, [string]$key,
+                                        [Position]$key_position, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
+        if ($name -ceq 'private' -and -not $quoted_f) {
+            if ($null -eq $object_node.private_keys) { $object_node.private_keys = [ObjectNode]::new($key_position) }
+            return $object_node.private_keys
+        }
+        $standing = $object_node.Get($name)
+        if ($null -eq $standing) {
+            $result = [ObjectNode]::new($key_position)
+            $object_node.entry_list.Add([Entry]::new($name, $key_position, $result))
+            return $result
+        }
+        if ($standing.node -is [ObjectNode]) { return $standing.node }
+        [Hocon]::Fault($fault_list, 'SYNTAX', $file, $key_position, "'$name' holds $([Hocon]::KindText($standing.node)); '$key' cannot describe a member of it")
+        return $null
+    }
+
+    <# RETURN: nothing. Parses one 'key: value' pair into 'object_node'; faults recover at the next line. #>
     static hidden [void] ParseEntry([HoconCursor]$cursor, [ObjectNode]$object_node, [string]$file,
                                     [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
         $key_position = $cursor.Position()
+        $quoted_f     = $cursor.Peek() -ceq '"'
+        $key_col      = $cursor.i_col
         $key          = [Hocon]::ParseKey($cursor, $file, $fault_list)
         if ($null -eq $key) { $cursor.SkipLine(); return }
 
@@ -311,10 +387,18 @@ class Hocon {
             return
         }
 
-        [Hocon]::SkipSpace($cursor)
+        #  Blanks only: a comment between a key and its binder leaves the key without one.
+        $cursor.i_col = [Hocon]::BlankEnd($cursor.text, $cursor.i_col)
         $c = $cursor.Peek()
-        if ($c -ceq '=' -or $c -ceq ':') {
+        if ($c -ceq ':') {
             $cursor.Skip(1)
+            if ([Hocon]::ValueMissing($cursor.text, $cursor.i_col)) {
+                #  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
+                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "a value is missing after ':'; nothing is written 'null'")
+                $k = [Hocon]::BlankEnd($cursor.text, $cursor.i_col)
+                if ($k -lt $cursor.text.Length -and ',}]'.IndexOf($cursor.text[$k]) -ge 0) { $cursor.i_col = $k } else { $cursor.SkipLine() }
+                return
+            }
             [Hocon]::SkipSpace($cursor)
         } elseif ($c -ceq '{') {
             #  a brace binds without a sign
@@ -322,26 +406,86 @@ class Hocon {
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $cursor.Position(), "'+=' does not exist here")
             $cursor.SkipLine()
             return
-        } else {
-            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "expected '=', ':' or '{' after key '$key'")
+        } elseif ($c -ceq '=') {
+            #  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+            [Hocon]::Fault($fault_list, 'REFUSED', $file, $cursor.Position(), "'=' does not exist here: a key is bound with ':'")
             $cursor.SkipLine()
+            return
+        } elseif ($c -and $c -cne "`n" -and $c.Length -eq 1 -and [Hocon]::KEY_STOP.IndexOf($c) -ge 0 -and ',}]#'.IndexOf($c) -lt 0) {
+            $written = ($cursor.text.Substring($key_col) -split '[:{=]', 2)[0].Trim()
+            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "'$c' cannot stand in a bare key: a key with it carries quotes: `"$written`"")
+            $cursor.SkipLine()
+            return
+        } else {
+            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "expected ':' or '{' after key '$key'")
+            $cursor.SkipLine()
+            return
+        }
+
+        #  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in quotes is one key, dots and all.
+        [string[]]$path = if ($quoted_f -or $key.IndexOf('.') -lt 0) { ,$key } else { $key.Split('.') }
+        foreach ($part in $path) {
+            if (-not $part) {
+                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $key_position, "'$key' is no path: a name is missing beside a dot")
+                $cursor.SkipLine()
+                return
+            }
+        }
+        $scope = [System.Collections.Generic.List[ObjectNode]]::new($scope)
+        for ($k = 0; $k + 1 -lt $path.Length; $k++) {
+            $object_node = [Hocon]::MemberObject($object_node, $path[$k], $quoted_f, $key, $key_position, $file, $fault_list)
+            if ($null -eq $object_node) { $cursor.SkipLine(); return }
+            $scope.Add($object_node)
+        }
+        $name = $path[$path.Length - 1]
+
+        if ($name -ceq 'private' -and -not $quoted_f) {
+            # THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+            # expressions below, part of no result.
+            if ($cursor.Peek() -cne '{') {
+                [void][Hocon]::ParseValue($cursor, $file, $fault_list, $false, $scope)
+                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $key_position, "'private' holds the keys that templates and expressions name; it is written 'private { ... }'")
+                return
+            }
+            if ($null -eq $object_node.private_keys) { $object_node.private_keys = [ObjectNode]::new($key_position) }
+            $cursor.Skip(1)
+            [void][Hocon]::ParseBodyInto($cursor, '}', $file, $fault_list, $scope, $object_node.private_keys)
+            return
+        }
+
+        $standing = $object_node.Get($name)
+        if ($cursor.Peek() -ceq '{' -and $null -ne $standing -and $standing.node -is [ObjectNode]) {
+            #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+            $cursor.Skip(1)
+            [void][Hocon]::ParseBodyInto($cursor, '}', $file, $fault_list, $scope, $standing.node)
             return
         }
 
         $node = [Hocon]::ParseValue($cursor, $file, $fault_list, $false, $scope)
         if ($null -eq $node) { return }          # the value parser has recovered already
-
-        if ($null -ne $object_node.Get($key)) {
+        if ($null -ne $standing) {
             [Hocon]::Fault($fault_list, 'SYNTAX', $file, $key_position, "duplicate key '$key'; the first stands, this one is refused")
             return
         }
-        $object_node.entry_list.Add([Entry]::new($key, $key_position, $node))
+        $object_node.entry_list.Add([Entry]::new($name, $key_position, $node))
     }
 
     <# RETURN: string, the key; $null, no key stands here (fault recorded). #>
     static hidden [object] ParseKey([HoconCursor]$cursor, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
-        if ($cursor.Peek() -ceq '"') { return [Hocon]::ParseQuoted($cursor, $file, $fault_list) }
-        $t = [Hocon]::TokenAt($cursor.text, $cursor.i_col)
+        if ($cursor.Peek() -ceq '"') {
+            $begin = $cursor.Position()
+            if ($cursor.Peek(1) -ceq '"' -and $cursor.Peek(2) -ceq '"') {
+                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $begin, "a text of several lines is no key: a key stands in one pair of double quotes")
+                return $null
+            }
+            $key = [Hocon]::ParseQuoted($cursor, $file, $fault_list)
+            if ($null -ne $key -and $key.Length -eq 0) {
+                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $begin, 'a key is not empty')
+                return $null
+            }
+            return $key
+        }
+        $t = [Hocon]::BareKey($cursor.text, $cursor.i_col)
         if (-not $t -or $t -ceq '$' -or [Hocon]::AllIn($t, [Hocon]::OPERATOR_SET)) {
             $shown = if ($t) { $t } else { $cursor.Peek().Trim() }
             [Hocon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "expected a key, found $([Hocon]::WhatItIs($shown))")
@@ -409,6 +553,15 @@ class Hocon {
             #  NO VALUE READ AND NOTHING CONSUMED: step over the refused character.
             if ($null -eq $item -and $cursor.i_line -eq $beforeLine -and $cursor.i_col -eq $beforeCol) {
                 $cursor.Skip($cursor.Peek().Length)
+            } elseif ($null -ne $item -and -not $cursor.AtEnd()) {
+                $found = [Hocon]::RestOfLineFree($cursor, ']')
+                if ($null -ne $found -and $found -cne '}') {
+                    [Hocon]::SeparatorFault($cursor, $file, $fault_list, 'an item', $found)
+                    [Hocon]::SkipSpace($cursor)
+                    if (-not $cursor.AtEnd() -and $cursor.Peek() -cne ']' -and $cursor.Peek() -cne '}') {
+                        $cursor.i_col = [Hocon]::BlankEnd($cursor.text, $cursor.i_col)
+                    }
+                }
             }
         }
         return [ListNode]::new($item_list.ToArray(), $position)
@@ -486,11 +639,16 @@ class Hocon {
             recorded).
     #>
     static hidden [object] ParseQuoted([HoconCursor]$cursor, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
+        return [Hocon]::ParseQuotedReference($cursor, $file, $fault_list, $false)
+    }
+
+    <# RETURN: as 'ParseQuoted' -- with 'reference_f' (a template) what stands between '{' and its '}' AS WRITTEN: there a double quote opens a key and ends no string (intend/61, ruled 2026-12-19). #>
+    static hidden [object] ParseQuotedReference([HoconCursor]$cursor, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list, [bool]$reference_f) {
         $begin = $cursor.Position()
         $t     = $cursor.text
         $i     = $cursor.i_col + 1               # past the opening quote
         $match = [Hocon]::QUOTED_PLAIN_RE.Match($t, $i)
-        if ($match.Success) {
+        if ($match.Success -and -not ($reference_f -and $match.Groups[1].Value.IndexOf('{') -ge 0)) {
             $cursor.i_col = $match.Index + $match.Length
             return $match.Groups[1].Value
         }
@@ -521,6 +679,18 @@ class Hocon {
                 $i += 1 + $escaped.Length
             } elseif ($c -ceq '\') {
                 $i++                                     # at the line's end: unterminated
+            } elseif ($c -ceq '{' -and $reference_f -and -not ($i + 1 -lt $t.Length -and $t[$i + 1] -ceq '{')) {
+                $end = [Hocon]::ReferenceEnd($t, $i)
+                if ($end -lt 0) {
+                    [Hocon]::Fault($fault_list, 'SYNTAX', $file, [Hocon]::PlaceAt($cursor.line_list[$cursor.i_line], $i), "'{' opens no name: '}' missing; a brace is written '{{'")
+                    $cursor.i_col = $t.Length
+                    return $null
+                }
+                [void]$sb.Append($t.Substring($i, $end + 1 - $i))
+                $i = $end + 1
+            } elseif ($c -ceq '{' -and $reference_f) {
+                [void]$sb.Append('{{')
+                $i += 2
             } else {
                 [void]$sb.Append($c)
                 $i++
@@ -536,8 +706,8 @@ class Hocon {
     }
 
     <#
-    RETURN: ScalarNode, the bare token here: a boolean, a number, or one of
-            the spellings of nothing (an empty value outside a list is null);
+    RETURN: ScalarNode, the bare token here: a boolean, a number, or
+            'null' (an empty value outside a list is null);
             $null, the token is none of those (fault recorded) -- a string is
             written in double quotes.
     #>
@@ -575,13 +745,15 @@ class Hocon {
         }
         switch -CaseSensitive ($raw) {
             'null'  { return [ScalarNode]::new($null, $position, 'NoneType') }
-            'nil'   { return [ScalarNode]::new($null, $position, 'NoneType') }
-            'none'  { return [ScalarNode]::new($null, $position, 'NoneType') }
-            'nihil' { return [ScalarNode]::new($null, $position, 'NoneType') }
             'true'  { return [ScalarNode]::new($true, $position, 'bool') }
-            'yes'   { return [ScalarNode]::new($true, $position, 'bool') }
             'false' { return [ScalarNode]::new($false, $position, 'bool') }
-            'no'    { return [ScalarNode]::new($false, $position, 'bool') }
+            #  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10, ruled 2026-12-19):
+            #  'yes' and 'no' -- the Norway problem -- and the other spellings of nothing.
+            'yes'   { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'yes' is no value here: write true"); return $null }
+            'no'    { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'no' is no value here: write false"); return $null }
+            'nil'   { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'nil' is no value here: write null"); return $null }
+            'none'  { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'none' is no value here: write null"); return $null }
+            'nihil' { [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "'nihil' is no value here: write null"); return $null }
         }
         $number = [Hocon]::Number($raw)
         if ($null -eq $number) {
@@ -644,11 +816,24 @@ class Hocon {
 
     # ----------------------------------- '$"..."' and '!"..."' (intend/61)
 
-    <# RETURN: object, the node of the key 'name' stated ABOVE this place, looked up from the innermost object outwards; $null where none. #>
-    static hidden [object] Lookup([string]$name, [System.Collections.Generic.List[ObjectNode]]$scope) {
+    <# RETURN: Entry, the member 'name' of 'object_node': an entry of it first, then a key of its 'private { }' block; $null, neither. #>
+    static hidden [object] Member([ObjectNode]$object_node, [string]$name) {
+        $entry = $object_node.Get($name)
+        if ($null -eq $entry -and $null -ne $object_node.private_keys) { $entry = $object_node.private_keys.Get($name) }
+        return $entry
+    }
+
+    <# RETURN: object, the node of the key the path names, stated ABOVE this place, looked up from the innermost object outwards -- THE FIRST NAME decides where the path begins; $null where none. #>
+    static hidden [object] Lookup([string[]]$path, [System.Collections.Generic.List[ObjectNode]]$scope) {
         for ($k = $scope.Count - 1; $k -ge 0; $k--) {
-            $entry = $scope[$k].Get($name)
-            if ($null -ne $entry) { return $entry.node }
+            $entry = [Hocon]::Member($scope[$k], $path[0])
+            if ($null -eq $entry) { continue }
+            for ($j = 1; $j -lt $path.Length; $j++) {
+                if ($entry.node -isnot [ObjectNode]) { return $null }
+                $entry = [Hocon]::Member($entry.node, $path[$j])
+                if ($null -eq $entry) { return $null }
+            }
+            return $entry.node
         }
         return $null
     }
@@ -664,19 +849,67 @@ class Hocon {
         return 'a string'
     }
 
-    <# RETURN: object[], @(name or $null, next) -- the key between '{' at 'i' and its '}' ($null: none stands there, fault recorded) and the index behind the '}', the text's end where it never closes. #>
+    <# RETURN: int, the index of the '}' that closes the '{' at 'i'; inside the braces a double quote opens a KEY in quotes, which runs to its own closing quote. -1, it never closes. #>
+    static hidden [int] ReferenceEnd([string]$text, [int]$i) {
+        $k = $i + 1; $n = $text.Length
+        if ($k -lt $n -and $text[$k] -ceq '"') {
+            $k++
+            while ($k -lt $n -and $text[$k] -cne '"') { if ($text[$k] -ceq '\') { $k += 2 } else { $k++ } }
+            if ($k -ge $n) { return -1 }
+            $k++
+        }
+        while ($k -lt $n -and $text[$k] -cne '}') {
+            if ($text[$k] -ceq '"') { return -1 }
+            $k++
+        }
+        if ($k -lt $n) { return $k }
+        return -1
+    }
+
+    <# RETURN: string, 'text' with a string's escapes resolved; $null, it holds a backslash that is no escape, or a double quote. #>
+    static hidden [object] Unescaped([string]$text) {
+        $sb = [System.Text.StringBuilder]::new()
+        $k = 0
+        while ($k -lt $text.Length) {
+            $c = [string]$text[$k]
+            if ($c -ceq '"') { return $null }
+            if ($c -cne '\') { [void]$sb.Append($c); $k++; continue }
+            if ($k + 1 -ge $text.Length) { return $null }
+            switch -CaseSensitive ([string]$text[$k + 1]) {
+                'n'     { [void]$sb.Append("`n") }
+                't'     { [void]$sb.Append("`t") }
+                '"'     { [void]$sb.Append('"') }
+                '\'     { [void]$sb.Append('\') }
+                default { return $null }
+            }
+            $k += 2
+        }
+        return $sb.ToString()
+    }
+
+    <# RETURN: object[], @(shown or $null, next, path) -- the name between '{' at 'i' and its '}' as written ($null: none stands there, fault recorded), the index behind the '}' (the text's end where it never closes), and the keys it names. A NAME IS A KEY, WRITTEN AS A KEY IS WRITTEN (intend/61, ruled 2026-12-19). #>
     static hidden [object[]] NameAt([string]$text, [int]$i, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list, [scriptblock]$place_of) {
-        $end = $text.IndexOf('}', $i + 1)
+        $end = [Hocon]::ReferenceEnd($text, $i)
         if ($end -lt 0) {
             [Hocon]::Fault($fault_list, 'SYNTAX', $file, (& $place_of $i), "'{' opens no name: '}' missing; a brace is written '{{'")
-            return @($null, $text.Length)
+            return @($null, $text.Length, $null)
         }
-        $name = $text.Substring($i + 1, $end - $i - 1)
-        if (-not $name -or [Hocon]::TokenAt($name, 0) -cne $name -or [Hocon]::AllIn($name, [Hocon]::OPERATOR_SET)) {
-            [Hocon]::Fault($fault_list, 'SYNTAX', $file, (& $place_of $i), "'{$name}' names no key: between the braces stands a key and nothing else")
-            return @($null, ($end + 1))
+        $shown = $text.Substring($i + 1, $end - $i - 1)
+        $path = $null
+        if ($shown.Length -ge 2 -and $shown.StartsWith('"') -and $shown.EndsWith('"')) {
+            $key = [Hocon]::Unescaped($shown.Substring(1, $shown.Length - 2))
+            if ($key) { $path = [string[]]@($key) }
+        } elseif ($shown -and $shown[0] -cne ' ' -and $shown[0] -cne "`t" -and [Hocon]::BareKey($shown, 0) -ceq $shown -and -not [Hocon]::AllIn($shown, [Hocon]::OPERATOR_SET)) {
+            $parts = [string[]]$shown.Split('.')
+            $empty_f = $false
+            foreach ($part in $parts) { if (-not $part) { $empty_f = $true } }
+            if (-not $empty_f) { $path = $parts }
         }
-        return @($name, ($end + 1))
+        if ($null -eq $path) {
+            [Hocon]::Fault($fault_list, 'SYNTAX', $file, (& $place_of $i), "'{$shown}' names no key: between the braces stands a key and nothing else")
+            return @($null, ($end + 1), $null)
+        }
+        return @($shown, ($end + 1), $path)
     }
 
     <# RETURN: ScalarNode, the string '$"..."' or '$"""..."""' spells, every '{name}' replaced by the STRING the key 'name' holds above; $null where faulty (fault recorded). '{{' and '}}' are one brace. #>
@@ -689,7 +922,7 @@ class Hocon {
             $text = [Hocon]::ParseTripleQuoted($cursor, $file, $fault_list)
         } else {
             $before = $fault_list.Count
-            $text = [Hocon]::ParseQuoted($cursor, $file, $fault_list)
+            $text = [Hocon]::ParseQuotedReference($cursor, $file, $fault_list, $true)
             if ($null -ne $text -and $fault_list.Count -eq $before -and $cursor.i_line -eq $begin_line `
                 -and $cursor.i_col - $begin_col - 3 -eq $text.Length) {
                 $place_of = { param($i) [Hocon]::PlaceAt($line, $begin_col + 2 + $i) }.GetNewClosure()
@@ -712,9 +945,9 @@ class Hocon {
             $found = [Hocon]::NameAt($text, $i, $file, $fault_list, $place_of)
             $name = $found[0]; $next = $found[1]
             if ($null -eq $name) { $faulty_f = $true; $i = $next; continue }
-            $node = [Hocon]::Lookup($name, $scope)
+            $node = [Hocon]::Lookup([string[]]$found[2], $scope)
             if ($null -eq $node) {
-                [Hocon]::Fault($fault_list, 'SYNTAX', $file, (& $place_of $i), "'{$name}': no key '$name' stands above, in this file")
+                [Hocon]::Fault($fault_list, 'SYNTAX', $file, (& $place_of $i), "'{$name}': no key '$($found[2] -join '.')' stands above, in this file")
                 $faulty_f = $true
             } elseif ($node -isnot [ScalarNode] -or $node.py_type -cne 'str') {
                 [Hocon]::Fault($fault_list, 'SYNTAX', $file, (& $place_of $i), "'{$name}' holds $([Hocon]::KindText($node)); a template fills in strings only")
@@ -732,7 +965,20 @@ class Hocon {
     static hidden [object] ParseDerived([HoconCursor]$cursor, [Position]$position, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
         $begin_col = $cursor.i_col
         $line = $cursor.line_list[$cursor.i_line]
-        $end = $cursor.text.IndexOf('"', $begin_col + 2)
+        #  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote inside '{ }' opens a key.
+        $end = -1
+        for ($k = $begin_col + 2; $k -lt $cursor.text.Length; $k++) {
+            if ($cursor.text[$k] -ceq '"') { $end = $k; break }
+            if ($cursor.text[$k] -ceq '{') {
+                $close = [Hocon]::ReferenceEnd($cursor.text, $k)
+                if ($close -lt 0) {
+                    [Hocon]::Fault($fault_list, 'SYNTAX', $file, [Hocon]::PlaceAt($line, $k), "'{' opens no name: '}' missing; a brace is written '{{'")
+                    $cursor.i_col = $cursor.text.Length
+                    return $null
+                }
+                $k = $close
+            }
+        }
         if ($end -lt 0) {
             [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, 'unterminated expression')
             $cursor.i_col = $cursor.text.Length
@@ -911,8 +1157,8 @@ class HoconDerived {
             $this.i = $found[1]
             if ($null -eq $found[0]) { $this.faulty_f = $true; return $null }
             $name = $found[0]
-            $node = [Hocon]::Lookup($name, $this.scope)
-            if ($null -eq $node) { return $this.Fault($at, "'{$name}': no key '$name' stands above, in this file") }
+            $node = [Hocon]::Lookup([string[]]$found[2], $this.scope)
+            if ($null -eq $node) { return $this.Fault($at, "'{$name}': no key '$($found[2] -join '.')' stands above, in this file") }
             if ($node -isnot [ScalarNode] -or $node.py_type -cne 'int') {
                 return $this.Fault($at, "'{$name}' holds $([Hocon]::KindText($node)); an expression computes with integers only")
             }

@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Member state: the states, the events, the guards"
+#     title:      "Member state: the states, the events, the guards"
 #     choices {
-#         transitions { features = ["engine.bookkeeper.test_run_info.member_states", "engine.bookkeeper.test_run_info.aspirant_playable_not_runnable", "engine.bookkeeper.test_run_info.no_output_moves_nothing"] }
-#         sealed      { features = ["engine.bookkeeper.test_run_info.state_sealed", "engine.bookkeeper.test_run_info.run_judges_members_only"] }
-#         evidence    { features = ["engine.bookkeeper.test_run_info.state_of_evidence"] }
-#         consistency { features = ["engine.bookkeeper.test_run_info.book_against_files"] }
+#         transitions { features: ["engine.bookkeeper.test_run_info.member_states", "engine.bookkeeper.test_run_info.aspirant_playable_not_runnable", "engine.bookkeeper.test_run_info.no_output_moves_nothing"] }
+#         sealed      { features: ["engine.bookkeeper.test_run_info.state_sealed", "engine.bookkeeper.test_run_info.run_judges_members_only"] }
+#         evidence    { features: ["engine.bookkeeper.test_run_info.state_of_evidence"] }
+#         consistency { features: ["engine.bookkeeper.test_run_info.book_against_files"] }
 #     }
 # }
 #

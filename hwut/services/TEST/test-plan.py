@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "hwut.plan: the test plan the framework intends"
-#     features   = ["services.plan.page"]
+#     title:      "hwut.plan: the test plan the framework intends"
+#     features:   ["services.plan.page"]
 #     choices {
-#         faults       { features = ["services.face.fault_keeps_output"] }
-#         help         { features = ["services.face.help_page"] }
+#         faults       { features: ["services.face.fault_keeps_output"] }
+#         help         { features: ["services.face.help_page"] }
 #         plan         { }
-#         refused      { features = ["services.face.refusal_by_name", "services.wish.fail_beside_pass_refused"] }
-#         "short-form" { features = ["services.wish.short_form"] }
-#         wish         { features = ["services.plan.wish_narrows", "services.wish.glob", "services.face.empty_said"] }
-#         tree         { features = ["services.plan.drawn_tree"] }
+#         refused      { features: ["services.face.refusal_by_name", "services.wish.fail_beside_pass_refused"] }
+#         "short-form" { features: ["services.wish.short_form"] }
+#         wish         { features: ["services.plan.wish_narrows", "services.wish.glob", "services.face.empty_said"] }
+#         tree         { features: ["services.plan.drawn_tree"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -67,13 +67,13 @@ from hwut.support.test_writing.python import fixture_root   # noqa: E402
 
 FILE_DB = {
     "hwut.conf":   'hwut {\n'
-                   '    collision  = ["test-net.py", "test-a.py two"]\n'
-                   '    dependency { "test-b.py" = ["test-a.py one"] }\n'
+                   '    collision:  ["test-net.py", "test-a.py two"]\n'
+                   '    dependency { "test-b.py": ["test-a.py one"] }\n'
                    '}\n',
-    "test-a.py":   '# @hwut { title = "A"  build = "make"\n'
-                   '#        choices = ["one", "two"] }\n',
-    "test-b.py":   '# @hwut { title = "B" }\n',
-    "test-net.py": '# @hwut { title = "Net" }\n',
+    "test-a.py":   '# @hwut { title: "A", build: "make"\n'
+                   '#        choices: ["one", "two"] }\n',
+    "test-b.py":   '# @hwut { title: "B" }\n',
+    "test-net.py": '# @hwut { title: "Net" }\n',
 }
 
 
@@ -159,7 +159,7 @@ def test_wish():
 def test_faults():
     """RETURN: None. A broken header beside sound ones."""
     directory = build_directory(
-        {"test-broken.py": '# @hwut { title = "Broken"  numeric = yes }\n'})
+        {"test-broken.py": '# @hwut { title: "Broken", numeric: true }\n'})
     try:
         banner("the fault prints; the plan of what stands follows")
         call(directory, [])
@@ -229,19 +229,19 @@ def test_tree():
         os.chmod(os.path.join(bin_dir, "podman"), 0o755)
         os.makedirs(os.path.join(root, "HWUT_ROOT"))
         with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-            fh.write('hwut {\n    platform = [ { name = "local" }, { name '
-                     '= "linux", kind = "container", image = "hwut-dev", '
-                     'tools = ["ghdl"] } ]\n}\n')
+            fh.write('hwut {\n    platform: [ { name: "local" }, { name'
+                     ': "linux", kind: "container", image: "hwut-dev", '
+                     'tools: ["ghdl"] } ]\n}\n')
         page_db = {
-            "a/TEST/hwut.conf": 'hwut {\n    on_entry = "$(true)"\n}\n',
-            "a/TEST/test-a.sh": '#! /bin/sh\n# @hwut { title = "a"  build '
-                                '= "make"  choices { one {} two {} } }\n',
+            "a/TEST/hwut.conf": 'hwut {\n    on_entry: "$(true)"\n}\n',
+            "a/TEST/test-a.sh": '#! /bin/sh\n# @hwut { title: "a", build'
+                                ': "make", choices { one {}, two {} } }\n',
             "a/TEST/Makefile":  "test-a:\n\ttrue\n",
-            "a/TEST/test-s.sh": '#! /bin/sh\n# @hwut { title = "s"  '
-                                'interactive = true  choices { x {} y {} } '
+            "a/TEST/test-s.sh": '#! /bin/sh\n# @hwut { title: "s", '
+                                'interactive: true, choices { x {}, y {} } '
                                 '}\n',
-            "b/hwut.conf":      'hwut {\n    requires = ["ghdl"]\n}\n',
-            "b/TEST/test-b.sh": '#! /bin/sh\n# @hwut { title = "b" }\n'}
+            "b/hwut.conf":      'hwut {\n    requires: ["ghdl"]\n}\n',
+            "b/TEST/test-b.sh": '#! /bin/sh\n# @hwut { title: "b" }\n'}
         for name, text in page_db.items():
             path = os.path.join(root, name)
             os.makedirs(os.path.dirname(path), exist_ok=True)

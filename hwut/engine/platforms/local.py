@@ -7,8 +7,8 @@ PURPOSE: 'local' -- the machine this hwut runs on (ruling 16). A platform
          takes ('platform.py') -- run here, in the project's root. Empty,
          as by default, every step passes and nothing is planned for it.
 
-    platform = [ { name = "local", setup = "make -C tools",
-                   tools = ["gcc"] } ]
+    platform: [ { name: "local", setup: "make -C tools",
+                   tools: ["gcc"] } ]
 ______________________________________________________________________________
 """
 from .platform import Platform, STEP_KEY_TUPLE

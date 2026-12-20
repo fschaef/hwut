@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "A remote host over ssh: the packed daemon sent, the code fetched, booked here"
+#     title:      "A remote host over ssh: the packed daemon sent, the code fetched, booked here"
 #     choices {
-#         ssh       { features = ["engine.orchestrator.run.ssh_host"] }
-#         resend    { features = ["engine.orchestrator.run.ssh_host"] }
-#         absent    { features = ["engine.orchestrator.run.ssh_host"] }
-#         nodaemon  { features = ["engine.orchestrator.run.ssh_host"] }
-#         setup     { features = ["engine.orchestrator.run.ssh_host"] }
-#         hostile   { features = ["engine.orchestrator.run.ssh_host"] }
+#         ssh       { features: ["engine.orchestrator.run.ssh_host"] }
+#         resend    { features: ["engine.orchestrator.run.ssh_host"] }
+#         absent    { features: ["engine.orchestrator.run.ssh_host"] }
+#         nodaemon  { features: ["engine.orchestrator.run.ssh_host"] }
+#         setup     { features: ["engine.orchestrator.run.ssh_host"] }
+#         hostile   { features: ["engine.orchestrator.run.ssh_host"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: plan/50 PF-6c (ruled 2026-12-10: the packed daemon from a cache
@@ -159,18 +159,18 @@ def tree(entry):
     root = tempfile.mkdtemp(prefix="hwut_ssh_")
     os.makedirs(os.path.join(root, "HWUT_ROOT"))
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-        fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
-                 '"linux", kind = "ssh", %s, tools = ["ghdl"] } ]\n}\n'
+        fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+                 '"linux", kind: "ssh", %s, tools: ["ghdl"] } ]\n}\n'
                  % entry)
     os.makedirs(os.path.join(root, "b"))
     with open(os.path.join(root, "b", "hwut.conf"), "w") as fh:
-        fh.write('hwut {\n    requires = ["ghdl"]\n}\n')
+        fh.write('hwut {\n    requires: ["ghdl"]\n}\n')
     for where, name, tool in (("a", "test-a.sh", ""),
                               ("b", "test-b.sh", "ghdl\n")):
         os.makedirs(os.path.join(root, where, "TEST", "GOOD"))
         path = os.path.join(root, where, "TEST", name)
         with open(path, "w") as fh:
-            fh.write('#! /bin/sh\n# @hwut { title = "%s" }\necho %s\n%s'
+            fh.write('#! /bin/sh\n# @hwut { title: "%s" }\necho %s\n%s'
                      'echo "<hwut-end>"\n' % (name, name, tool))
         os.chmod(path, 0o755)
         with open(os.path.join(root, where, "TEST", "GOOD", name + ".txt"),
@@ -184,7 +184,7 @@ def entry_of(root, host="ci@linux", setup=None, extra=""):
     """RETURN: str, the ssh entry's keys: 'host', 'root' 'work' in the
     host's home, the 'setup' script copying the tree there (as git
     would) unless another is given."""
-    return 'host = "%s", root = "work", setup = "%s"%s' \
+    return 'host: "%s", root: "work", setup: "%s"%s' \
            % (host, setup or "rm -rf ./* && cp -r %s/. ." % root, extra)
 
 
@@ -243,8 +243,8 @@ def case(entry_f=None, hostile=False, more_env=None, twice=False, title=""):
     root    = tree("")
     try:
         with fixture_root.opened(os.path.join(root, "HWUT_ROOT", "setup.conf")) as fh:
-            fh.write('hwut {\n    platform = [ { name = "local" }, { name = '
-                     '"linux", kind = "ssh", %s, tools = ["ghdl"] } ]\n}\n'
+            fh.write('hwut {\n    platform: [ { name: "local" }, { name: '
+                     '"linux", kind: "ssh", %s, tools: ["ghdl"] } ]\n}\n'
                      % (entry_f or entry_of)(root))
         if more_env and more_env.get("EMPTY_CACHE"):
             shutil.rmtree(cache); os.makedirs(cache)
@@ -268,7 +268,7 @@ elif choice == "absent":
     case(entry_f=lambda root: entry_of(root, host="ci@unknown"))
 elif choice == "nodaemon":
     empty = tempfile.mkdtemp(prefix="hwut_ssh_index_")
-    case(entry_f=lambda root: entry_of(root, extra=', system = '
+    case(entry_f=lambda root: entry_of(root, extra=', system: '
                                                    '"windows-amd64"'),
          more_env={"EMPTY_CACHE": "1", "PIP_NO_INDEX": "1",
                    "PIP_FIND_LINKS": empty})

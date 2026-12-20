@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "DifferenceDisplay and the feed session"
+#     title:      "DifferenceDisplay and the feed session"
 #     choices {
-#         down_stream    { features = ["engine.operations.consume.down_is_compares_stream"] }
-#         every_subject  { features = ["engine.operations.consume.every_named_subject_shown"] }
-#         no_provision   { features = ["engine.operations.consume.failed_provision_no_comparison"] }
-#         only_differing { features = ["engine.operations.consume.only_differing_carried"] }
-#         sequence       { features = ["engine.operations.consume.feed_session_order"] }
-#         signature      { features = ["engine.operations.consume.foreign_signature_refused"] }
-#         verdict_safe   { features = ["engine.operations.consume.watching_changes_nothing"] }
+#         down_stream    { features: ["engine.operations.consume.down_is_compares_stream"] }
+#         every_subject  { features: ["engine.operations.consume.every_named_subject_shown"] }
+#         no_provision   { features: ["engine.operations.consume.failed_provision_no_comparison"] }
+#         only_differing { features: ["engine.operations.consume.only_differing_carried"] }
+#         sequence       { features: ["engine.operations.consume.feed_session_order"] }
+#         signature      { features: ["engine.operations.consume.foreign_signature_refused"] }
+#         verdict_safe   { features: ["engine.operations.consume.watching_changes_nothing"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

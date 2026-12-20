@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #  @hwut {
-#    title   = "VUT Edit Operations Debugger"
-#    features = ["engine.compare.cheapest_line_alignment"]
-#    choices = ["amnesia", "pruning_analogy", "pruning_trans"]
-#    tolerance { numeric_ratio = 0.012 }
+#    title:   "VUT Edit Operations Debugger"
+#    features: ["engine.compare.cheapest_line_alignment"]
+#    choices: ["amnesia", "pruning_analogy", "pruning_trans"]
+#    tolerance { numeric_ratio: 0.012 }
 #  }
 """
 Regression Test Suite: A* Search Bugs in VUT Edit Operations.

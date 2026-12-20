@@ -1,19 +1,19 @@
 // @hwut {
-//     title      = "A terminal's screen read by a test: libvterm through dlopen."
-//     requires   = ["libvterm"]
-//     build      { framework = "make", target = "%.exe" }
+//     title:      "A terminal's screen read by a test: libvterm through dlopen."
+//     requires:   ["libvterm"]
+//     build      { framework: "make", target: "%.exe" }
 //     choices {
-//         attributes { features = ["test_writing_support.rust.vterm"] }
-//         colours    { features = ["test_writing_support.rust.vterm"] }
-//         events     { features = ["test_writing_support.rust.vterm"] }
-//         keys       { features = ["test_writing_support.rust.vterm"] }
-//         missing    { features = ["test_writing_support.rust.vterm"] }
-//         regions    { features = ["test_writing_support.rust.vterm"] }
-//         screen     { features = ["test_writing_support.rust.vterm"] }
-//         text       { features = ["test_writing_support.rust.vterm"] }
-//         unnoticed  { features = ["test_writing_support.rust.vterm"] }
+//         attributes { features: ["test_writing_support.rust.vterm"] }
+//         colours    { features: ["test_writing_support.rust.vterm"] }
+//         events     { features: ["test_writing_support.rust.vterm"] }
+//         keys       { features: ["test_writing_support.rust.vterm"] }
+//         missing    { features: ["test_writing_support.rust.vterm"] }
+//         regions    { features: ["test_writing_support.rust.vterm"] }
+//         screen     { features: ["test_writing_support.rust.vterm"] }
+//         text       { features: ["test_writing_support.rust.vterm"] }
+//         unnoticed  { features: ["test_writing_support.rust.vterm"] }
 //     }
-//     interactive = true
+//     interactive: true
 // }
 //
 // SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

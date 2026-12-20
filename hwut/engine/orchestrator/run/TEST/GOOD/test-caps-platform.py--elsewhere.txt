@@ -1,7 +1,7 @@
 $ hwut.renovate --apply   [exit 0]
     .
-        test-slow.sh: caps { timeout_sec = 5 } -> caps { platform { far { timeout_sec = 5 } } }
+        test-slow.sh: caps { timeout_sec: 5 } -> caps { platform { far { timeout_sec: 5 } } }
             applied
-    test-slow.sh, line 5: #   caps { platform { far { timeout_sec = 5 } } }
+    test-slow.sh, line 5: #   caps { platform { far { timeout_sec: 5 } } }
 SUCCESS: the caps of a case are its platform's block over the general part.
 <hwut-end>

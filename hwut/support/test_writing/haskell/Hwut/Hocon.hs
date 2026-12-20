@@ -8,11 +8,12 @@
 --
 --     import Hwut.Hocon
 --
---     let (document, faultList) = parse [SourceLine "a = 1" 1 0] "f.hocon"
+--     let (document, faultList) = parse [SourceLine "a: 1" 1 0] "f.hocon"
 --
 -- THE SUBSET: nested objects, lists, numbers in every radix ('_' between
--- digits a visual helper), true/false/yes/no, the spellings of nothing, '#'
--- and '//' comments, '=' or ':' before a value, a brace directly after a key.
+-- digits a visual helper), true and false, null, '#' and '//' comments, ':'
+-- before a value (or a brace directly after a key; '=' is refused), a dot in
+-- a bare key a path.
 -- A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
 -- triple quotes, laid out as Python's 'inspect.cleandoc' lays it out.
 -- 'include', '${...}' and '+=' are refused by name.
@@ -49,7 +50,7 @@ import           Data.Array          (Array, listArray, (!))
 import           Data.Array.Unboxed  (UArray, bounds)
 import qualified Data.Array.Unboxed  as U
 import           Data.Char           (isSpace, digitToInt, isAlphaNum)
-import           Data.List           (find, isInfixOf, isPrefixOf, foldl')
+import           Data.List           (find, isInfixOf, isPrefixOf, foldl', dropWhileEnd, intercalate)
 import qualified Data.Map.Strict     as Map
 import           Data.Ratio          ((%))
 
@@ -173,11 +174,82 @@ data PState = PState
     , iCol      :: Int
     , faultsR   :: [ParseFault]     -- reversed
     , fileName  :: String
-    , scopeR    :: [[Entry]]        -- the objects around, innermost first:
+    , arena     :: Map.Map Int Builder
+                                    -- every object WHILE IT IS READ, by id:
+                                    -- a later line describes further members
+                                    -- of one that stands (intend/61 o-10)
+    , nextId    :: Int
+    , scopeR    :: [Int]            -- the objects around, innermost first:
                                     -- where '$"..."' and '!"..."' look up
     }
 
 type P = State PState
+
+-- | A node while it is read: an object stands in the arena, by id.
+data PNode = PScalar Value Position | PList [PNode] Position | PObj Int
+
+-- | An object while it is read: its entries newest first, and the id of its
+--   'private { }' block (intend/61 o-7): named below, no entries of it.
+data Builder = Builder
+    { bPosition :: Position
+    , bEntries  :: [(String, Position, PNode)]
+    , bPrivate  :: Maybe Int
+    }
+
+-- | RETURN: Node, 'n' as the tree holds it: every object of the arena made
+--           an ObjectNode of its entries in written order.
+finished :: Map.Map Int Builder -> PNode -> Node
+finished _ (PScalar v at)  = ScalarNode v at
+finished a (PList xs at)   = ListNode (map (finished a) xs) at
+finished a (PObj i)        = let b = a Map.! i
+                             in ObjectNode [ Entry k kAt (finished a n) | (k, kAt, n) <- reverse (bEntries b) ] (bPosition b)
+
+-- | RETURN: P Int, the id of a new, empty object at 'at'.
+newObject :: Position -> P Int
+newObject at = do
+    i <- gets nextId
+    modify (\s -> s { nextId = i + 1, arena = Map.insert i (Builder at [] Nothing) (arena s) })
+    return i
+
+-- | RETURN: P Builder, the object 'i'.
+builder :: Int -> P Builder
+builder i = gets ((Map.! i) . arena)
+
+-- | RETURN: P (); the entry the newest of the object 'i'.
+addEntry :: Int -> (String, Position, PNode) -> P ()
+addEntry i e = modify (\s -> s { arena = Map.adjust (\b -> b { bEntries = e : bEntries b }) i (arena s) })
+
+-- | RETURN: Maybe PNode, the member 'k' of the object 'b' in the arena 'a':
+--           an entry first, then a key of its 'private { }'; Nothing,
+--           neither.
+memberOf :: Map.Map Int Builder -> Int -> String -> Maybe PNode
+memberOf a i k = case own i of
+    Just n  -> Just n
+    Nothing -> bPrivate (a Map.! i) >>= own
+  where own j = case [ n | (k', _, n) <- bEntries (a Map.! j), k' == k ] of
+                    (n : _) -> Just n
+                    []      -> Nothing
+
+-- | RETURN: P Int, the id of the 'private { }' block of the object 'i',
+--           made where none stands.
+privateOf :: Int -> Position -> P Int
+privateOf i at = do
+    b <- builder i
+    case bPrivate b of
+        Just j  -> return j
+        Nothing -> do
+            j <- newObject at
+            modify (\s -> s { arena = Map.adjust (\b' -> b' { bPrivate = Just j }) i (arena s) })
+            return j
+
+-- | RETURN: P a, 'action' run with the objects 'ids' (innermost first) in
+--           front of the scope.
+withScope :: [Int] -> P a -> P a
+withScope ids action = do
+    modify (\s -> s { scopeR = ids ++ scopeR s })
+    r <- action
+    modify (\s -> s { scopeR = drop (length ids) (scopeR s) })
+    return r
 
 -- | RETURN: P (UArray Int Char), the current line's text; empty beyond the
 --           last line.
@@ -259,105 +331,243 @@ tokenAt i = spanFrom i tokenChar
 --           found, in order; [] on a clean parse. 'name' names the file in
 --           the faults.
 parse :: [SourceLine] -> String -> (Node, [ParseFault])
-parse sourceLines name = (document, reverse (faultsR final))
+parse sourceLines name = (finished (arena final) (PObj document), reverse (faultsR final))
   where
     n     = length sourceLines
     start = PState
         { lineArray = listArray (0, n - 1) [ U.listArray (0, length (text l) - 1) (text l) | l <- sourceLines ]
         , infoArray = listArray (0, n - 1) sourceLines
-        , lineN = n, iLine = 0, iCol = 0, faultsR = [], fileName = name, scopeR = [] }
+        , lineN = n, iLine = 0, iCol = 0, faultsR = [], fileName = name
+        , arena = Map.empty, nextId = 0, scopeR = [] }
     (document, final) = runState (parseBody Nothing) start
 
--- | RETURN: P Node, the ObjectNode of the entries up to 'terminator' ('}',
---           or Nothing for the end of the text); its position is where its
---           first entry may begin.
-parseBody :: Maybe Char -> P Node
-parseBody terminator = do
-    at <- here
-    modify (\s -> s { scopeR = [] : scopeR s })
-    entries <- loop []
-    modify (\s -> s { scopeR = drop 1 (scopeR s) })
-    return (ObjectNode (reverse entries) at)
+-- | RETURN: P Int, the id of a new object of the entries up to 'terminator'
+--           ('}', or Nothing for the end of the text); its position is where
+--           its first entry may begin.
+parseBody :: Maybe Char -> P Int
+parseBody terminator = here >>= newObject >>= parseBodyInto terminator
+
+-- | RETURN: P Int, 'into', holding the entries up to 'terminator' -- a new
+--           object, or one that stands: the body then DESCRIBES FURTHER
+--           MEMBERS of it (intend/61 o-10, ruled 2026-12-19).
+parseBodyInto :: Maybe Char -> Int -> P Int
+parseBodyInto terminator into = withScope [into] loop >> return into
   where
-    loop entries = do
-        modify (\s -> s { scopeR = entries : drop 1 (scopeR s) })
+    loop = do
         skipBlank
         endF <- atEnd
         if endF
-            then do
-                forM_' terminator $ \t -> do
-                    p <- here
-                    fault SYNTAX p ("unterminated object: '" ++ [t] ++ "' missing")
-                return entries
+            then forM_' terminator $ \t -> do
+                p <- here
+                fault SYNTAX p ("unterminated object: '" ++ [t] ++ "' missing")
             else do
                 c <- peek 0
                 case c of
-                    Just x | Just x == terminator -> skip 1 >> return entries
+                    Just x | Just x == terminator -> skip 1
                     Just '}' -> do
                         p <- here
                         fault SYNTAX p "unmatched '}'"
                         skip 1
-                        loop entries
-                    _ -> parseEntry entries >>= loop
+                        loop
+                    _ -> do
+                        lineBefore <- gets iLine
+                        parseEntry into
+                        moved <- gets (\s -> iCol s == 0 && iLine s > lineBefore)
+                        endF' <- atEnd
+                        unless (moved || endF') $ do
+                            found <- restOfLineFree terminator
+                            forM_' found $ \x -> separatorFault "a value" x >> skipLine
+                        loop
 
 -- | RETURN: P (), 'action' run on the value, where there is one.
 forM_' :: Maybe a -> (a -> P ()) -> P ()
 forM_' Nothing  _      = return ()
 forM_' (Just x) action = action x
 
--- | RETURN: P [Entry], 'entries' (reversed) with the 'key = value' pair here
---           before them, where it parses and its key is new; a fault
---           recovers at the next line.
-parseEntry :: [Entry] -> P [Entry]
-parseEntry entries = do
-    keyAt <- here
-    found <- parseKey
+-- | RETURN: P (Maybe String), Nothing where what follows a value on its line
+--           is a ',', the line's end, a comment, or 'closer'; else what
+--           stands there. A BLANK NEVER SEPARATES (intend/61 o-10, ruled
+--           2026-12-19).
+restOfLineFree :: Maybe Char -> P (Maybe String)
+restOfLineFree closer = do
+    t <- currentText
+    k <- gets iCol >>= blankEnd
+    let n = size t
+    return $ if k >= n || t U.! k `elem` "#," || (t U.! k == '/' && k + 1 < n && t U.! (k + 1) == '/')
+                    || Just (t U.! k) == closer
+             then Nothing else Just [t U.! k]
+
+-- | RETURN: P (); "after <what> stands ',' or the line's end, not ..."
+--           recorded where the stray text begins.
+separatorFault :: String -> String -> P ()
+separatorFault what found = do
+    p <- here
+    i <- gets iCol
+    k <- blankEnd i
+    fault SYNTAX p { column = column p + k - i }
+          ("after " ++ what ++ " stands ',' or the line's end, not " ++ whatItIs found)
+
+-- | RETURN: Bool, True for a character that ends a bare key -- A BARE KEY
+--           FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
+--           2026-12-19); a blank INSIDE it is part of the key.
+keyStop :: Char -> Bool
+keyStop c = c `elem` "$\"{}[]:=,+#`^?!@*&\\"
+
+-- | RETURN: String, the bare key 'cs' begins with: up to the first stop
+--           character, a '//' or the end, blanks at its end dropped.
+bareKey :: String -> String
+bareKey = dropWhileEnd (`elem` " \t") . go
+  where go ('/' : '/' : _)          = []
+        go (c : r) | not (keyStop c) = c : go r
+        go _                        = []
+
+-- | RETURN: P (), one 'key: value' pair read into the object 'into'; a
+--           fault recovers at the next line.
+parseEntry :: Int -> P ()
+parseEntry into = do
+    keyAt   <- here
+    quotedF <- (== Just '"') <$> peek 0
+    keyCol  <- gets iCol
+    found   <- parseKey
     case found of
-        Nothing -> skipLine >> return entries
+        Nothing -> skipLine
         Just "include" -> do
             fault REFUSED keyAt "'include' does not exist here: a specification refers to nothing outside its file"
             skipLine
-            return entries
         Just k -> do
-            skipSpace
+            --  Blanks only: a comment between a key and its binder leaves
+            --  the key without one.
+            gets iCol >>= blankEnd >>= \j -> modify (\s -> s { iCol = j })
             c  <- peek 0
             c1 <- peek 1
-            bound <- case c of
-                Just x | x == '=' || x == ':' -> skip 1 >> skipSpace >> return True
-                Just '{' -> return True
-                Just '+' | c1 == Just '=' -> do
-                    p <- here
-                    fault REFUSED p "'+=' does not exist here"
+            p  <- here
+            case c of
+                Just ':' -> do
+                    skip 1
+                    t <- currentText
+                    j <- gets iCol >>= blankEnd
+                    let n = size t
+                    if j >= n || t U.! j `elem` "#,}]" || (t U.! j == '/' && j + 1 < n && t U.! (j + 1) == '/')
+                        then do
+                            --  A BINDER WITH NO VALUE (intend/61 o-10).
+                            here >>= \q -> fault SYNTAX q "a value is missing after ':'; nothing is written 'null'"
+                            if j < n && t U.! j `elem` ",}]" then modify (\s -> s { iCol = j }) else skipLine
+                        else skipSpace >> entryPath into k keyAt quotedF
+                Just '{' -> entryPath into k keyAt quotedF
+                Just '+' | c1 == Just '=' -> fault REFUSED p "'+=' does not exist here" >> skipLine
+                --  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
+                Just '=' -> fault REFUSED p "'=' does not exist here: a key is bound with ':'" >> skipLine
+                Just x | keyStop x && x `notElem` ",}]#" -> do
+                    rest <- spanFrom keyCol (const True)
+                    let written = strip (takeWhile (`notElem` ":{=") rest)
+                    fault SYNTAX p ("'" ++ [x] ++ "' cannot stand in a bare key: a key with it carries quotes: \""
+                                    ++ written ++ "\"")
                     skipLine
-                    return False
                 _ -> do
-                    p <- here
-                    fault SYNTAX p ("expected '=', ':' or '{' after key '" ++ k ++ "'")
+                    fault SYNTAX p ("expected ':' or '{' after key '" ++ k ++ "'")
                     skipLine
-                    return False
-            if not bound then return entries else do
+  where strip = dropWhileEnd pySpace . dropWhile pySpace
+
+-- | RETURN: P (), the member the key states read into 'into' -- A DOT IN A
+--           BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in
+--           quotes is one key, dots and all.
+entryPath :: Int -> String -> Position -> Bool -> P ()
+entryPath into k keyAt quotedF
+    | any null path = do
+        fault SYNTAX keyAt ("'" ++ k ++ "' is no path: a name is missing beside a dot")
+        skipLine
+    | otherwise = walk into path []
+  where
+    path = if quotedF || '.' `notElem` k then [k] else splitDots k
+    walk b [name] inner = withScope inner (finalMember b name k keyAt quotedF)
+    walk b (name : rest) inner = do
+        child <- memberObject b name
+        case child of
+            Just c  -> walk c rest (c : inner)
+            Nothing -> skipLine
+    walk _ [] _ = return ()
+    memberObject b name
+        | name == "private" && not quotedF = Just <$> privateOf b keyAt
+        | otherwise = do
+            entries <- bEntries <$> builder b
+            case [ n | (k', _, n) <- entries, k' == name ] of
+                [] -> do
+                    c <- newObject keyAt
+                    addEntry b (name, keyAt, PObj c)
+                    return (Just c)
+                (PObj c : _) -> return (Just c)
+                (n : _) -> do
+                    a <- gets arena
+                    fault SYNTAX keyAt ("'" ++ name ++ "' holds " ++ kindText a n ++ "; '" ++ k
+                                        ++ "' cannot describe a member of it")
+                    return Nothing
+
+-- | RETURN: [String], 'k' cut at every dot.
+splitDots :: String -> [String]
+splitDots k = case break (== '.') k of
+    (a, [])      -> [a]
+    (a, _ : r)   -> a : splitDots r
+
+-- | RETURN: P (), the member 'name' of the object 'b' read: the private
+--           block, further members of an object that stands, or the value
+--           of a new key.
+finalMember :: Int -> String -> String -> Position -> Bool -> P ()
+finalMember b name k keyAt quotedF
+    | name == "private" && not quotedF = do
+        --  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+        --  expressions below, part of no result.
+        c <- peek 0
+        if c == Just '{'
+            then do
+                own <- privateOf b keyAt
+                skip 1
+                _ <- parseBodyInto (Just '}') own
+                return ()
+            else do
+                _ <- parseValue False
+                fault SYNTAX keyAt ("'private' holds the keys that templates and expressions "
+                                    ++ "name; it is written 'private { ... }'")
+    | otherwise = do
+        entries <- bEntries <$> builder b
+        c <- peek 0
+        let standing = [ n | (k', _, n) <- entries, k' == name ]
+        case (c, standing) of
+            --  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+            (Just '{', PObj o : _) -> skip 1 >> parseBodyInto (Just '}') o >> return ()
+            _ -> do
                 parsed <- parseValue False
                 case parsed of
-                    Nothing -> return entries
+                    Nothing -> return ()
                     Just v
-                        | any ((== k) . key) entries -> do
+                        | not (null standing) ->
                             fault SYNTAX keyAt ("duplicate key '" ++ k ++ "'; the first stands, this one is refused")
-                            return entries
-                        | otherwise -> return (Entry k keyAt v : entries)
+                        | otherwise -> addEntry b (name, keyAt, v)
 
--- | RETURN: P (Maybe String), the key here -- quoted, or a token; Nothing
---           where none stands (fault recorded).
+-- | RETURN: P (Maybe String), the key here -- quoted, or HOCON's unquoted
+--           text; Nothing where none stands (fault recorded).
 parseKey :: P (Maybe String)
 parseKey = do
-    c <- peek 0
-    if c == Just '"' then parseQuoted else do
-        token <- gets iCol >>= tokenAt
-        if null token || token == "$" || allIn token operatorSet
+    c  <- peek 0
+    c1 <- peek 1
+    c2 <- peek 2
+    at <- here
+    if c == Just '"'
+        then if c1 == Just '"' && c2 == Just '"'
             then do
-                p <- here
-                fault SYNTAX p ("expected a key, found " ++ whatItIs (if null token then stripped c else token))
+                fault SYNTAX at "a text of several lines is no key: a key stands in one pair of double quotes"
                 return Nothing
-            else skip (length token) >> return (Just token)
+            else do
+                k <- parseQuoted False
+                case k of
+                    Just "" -> fault SYNTAX at "a key is not empty" >> return Nothing
+                    _       -> return k
+        else do
+            token <- bareKey <$> (gets iCol >>= \i -> spanFrom i (const True))
+            if null token || token == "$" || allIn token operatorSet
+                then do
+                    fault SYNTAX at ("expected a key, found " ++ whatItIs (if null token then stripped c else token))
+                    return Nothing
+                else skip (length token) >> return (Just token)
 
 -- | RETURN: String, the peeked character as Python's 'peek().strip()': ''
 --           for a blank, the line's end, or the end of the text.
@@ -365,10 +575,10 @@ stripped :: Maybe Char -> String
 stripped (Just c) | not (pySpace c) = [c]
 stripped _                          = ""
 
--- | RETURN: P (Maybe Node), the value here; Nothing where nothing usable
+-- | RETURN: P (Maybe PNode), the value here; Nothing where nothing usable
 --           stands (fault recorded). 'inListF': an empty value is a fault,
 --           not null -- inside a list there is no key it could belong to.
-parseValue :: Bool -> P (Maybe Node)
+parseValue :: Bool -> P (Maybe PNode)
 parseValue inListF = do
     skipSpace
     at <- here
@@ -376,21 +586,21 @@ parseValue inListF = do
     c1 <- peek 1
     c2 <- peek 2
     case c of
-        Just '{' -> skip 1 >> Just <$> parseBody (Just '}')
+        Just '{' -> skip 1 >> Just . PObj <$> parseBody (Just '}')
         Just '[' -> skip 1 >> Just <$> parseList at
         Just '$' | c1 == Just '"' -> parseTemplate at
         Just '!' | c1 == Just '"' -> parseDerived at
-        Just '"' | c1 == Just '"' && c2 == Just '"' -> fmap (\s -> ScalarNode (Str s) at) <$> parseTripleQuoted
-        Just '"' -> fmap (\s -> ScalarNode (Str s) at) <$> parseQuoted
+        Just '"' | c1 == Just '"' && c2 == Just '"' -> fmap (\s -> PScalar (Str s) at) <$> parseTripleQuoted
+        Just '"' -> fmap (\s -> PScalar (Str s) at) <$> parseQuoted False
         Just '$' | c1 == Just '{' -> do
             fault REFUSED at "substitutions '${...}' do not exist here: a specification refers to nothing outside its file"
             skipLine
             return Nothing
         _ -> parseBare at inListF
 
--- | RETURN: P Node, the ListNode of the items up to ']'; a '}' ends it too,
+-- | RETURN: P PNode, the list of the items up to ']'; a '}' ends it too,
 --           the ']' said missing, the brace left to its object.
-parseList :: Position -> P Node
+parseList :: Position -> P PNode
 parseList at = loop []
   where
     loop items = do
@@ -417,9 +627,16 @@ parseList at = loop []
                         --  NO VALUE AND NOTHING CONSUMED: step over it, or the
                         --  loop never ends.
                         case item of
-                            Just x  -> loop (x : items)
+                            Just x  -> do
+                                endF' <- atEnd
+                                unless endF' $ do
+                                    found <- restOfLineFree (Just ']')
+                                    case found of
+                                        Just f | f /= "}" -> separatorFault "an item" f >> skipSpace
+                                        _                 -> return ()
+                                loop (x : items)
                             Nothing -> when (before == after) (skip 1) >> loop items
-    done items = return (ListNode (reverse items) at)
+    done items = return (PList (reverse items) at)
 
 -- | RETURN: P (Maybe String), the text from three double quotes to the next
 --           three, over as many lines as it takes, AS WRITTEN, laid out by
@@ -457,8 +674,8 @@ parseTripleQuoted = do
 --           ('\n' '\t' '\"' '\\'; any other escaped character stands for
 --           itself); Nothing where it is unterminated at its line's end
 --           (fault recorded at its opening quote).
-parseQuoted :: P (Maybe String)
-parseQuoted = do
+parseQuoted :: Bool -> P (Maybe String)
+parseQuoted referenceF = do
     begin <- here
     t <- currentText
     i0 <- gets ((+ 1) . iCol)
@@ -467,6 +684,11 @@ parseQuoted = do
         at j = t U.! j
         go i acc bad
             | i >= n = Left (i, bad)
+            | referenceF && at i == '{' = if i + 1 < n && at (i + 1) == '{'
+                then go (i + 2) ('{' : '{' : acc) bad
+                else case referenceEnd at n i of
+                    Just end -> go (end + 1) (reverse [ at j | j <- [i .. end] ] ++ acc) bad
+                    Nothing  -> Left (-1 - i, bad)
             | otherwise = case at i of
                 '"'  -> Right (i + 1, reverse acc, bad)
                 '\\' | i + 1 >= n -> go (i + 2) acc bad
@@ -485,17 +707,26 @@ parseQuoted = do
             report bad
             modify (\st -> st { iCol = end })
             return (if null bad then Just s else Nothing)
-        Left (end, bad) -> do
-            report bad
-            fault SYNTAX begin "unterminated string"
-            modify (\st -> st { iCol = end })
-            return Nothing
+        Left (end, bad)
+            | end < 0 -> do
+                --  NOTHING BEHIND IT CAN BE TOLD from the string any more:
+                --  said once, and the line is left.
+                report bad
+                fault SYNTAX (Position (lineNumber lineAt) (columnOffset lineAt + (-1 - end) + 1))
+                      "'{' opens no name: '}' missing; a brace is written '{{'"
+                modify (\st -> st { iCol = n })
+                return Nothing
+            | otherwise -> do
+                report bad
+                fault SYNTAX begin "unterminated string"
+                modify (\st -> st { iCol = end })
+                return Nothing
 
--- | RETURN: P (Maybe Node), the bare token here as a ScalarNode -- a
+-- | RETURN: P (Maybe PNode), the bare token here as a scalar -- a
 --           boolean, a number, a spelling of nothing, or null where the
 --           value is empty (a fault inside a list); Nothing where it is none
 --           of those (fault recorded): a string carries quotes.
-parseBare :: Position -> Bool -> P (Maybe Node)
+parseBare :: Position -> Bool -> P (Maybe PNode)
 parseBare at inListF = do
     i   <- gets iCol
     raw <- tokenAt i
@@ -511,7 +742,7 @@ parseBare at inListF = do
             _ -> return Nothing
     case joined of
         Just (Left m)  -> fault SYNTAX at m >> return Nothing
-        Just (Right x) -> return (Just (ScalarNode x at))
+        Just (Right x) -> return (Just (PScalar x at))
         Nothing
             | "${" `isPrefixOf` raw -> do
                 p <- here
@@ -525,14 +756,21 @@ parseBare at inListF = do
                 if null cut
                     then if inListF
                         then fault SYNTAX at ("expected a value, found '" ++ stripped c ++ "'") >> return Nothing
-                        else return (Just (ScalarNode Null at))
-                    else case interpret cut of
-                        Just (Right x) -> return (Just (ScalarNode x at))
-                        Just (Left m)  -> fault SYNTAX at m >> return Nothing
-                        Nothing -> do
+                        else return (Just (PScalar Null at))
+                    else case (lookup cut retired, interpret cut) of
+                        --  WORDS THAT ARE NO VALUE ANY MORE (intend/61 o-10,
+                        --  ruled 2026-12-19): 'yes' and 'no' -- the Norway
+                        --  problem -- and the other spellings of nothing.
+                        (Just w, _) -> do
+                            fault SYNTAX at ("'" ++ cut ++ "' is no value here: write " ++ w)
+                            return Nothing
+                        (_, Just (Right x)) -> return (Just (PScalar x at))
+                        (_, Just (Left m))  -> fault SYNTAX at m >> return Nothing
+                        (_, Nothing) -> do
                             fault SYNTAX at ("a string is written in double quotes: \"" ++ cut ++ "\"")
                             return Nothing
   where
+    retired = [("yes", "true"), ("no", "false"), ("nil", "null"), ("none", "null"), ("nihil", "null")]
     cutComment s = case findSub "//" s of
         Just k  -> take k s
         Nothing -> s
@@ -581,9 +819,9 @@ skipBlank = do
 --           string, which this language has not.
 interpret :: String -> Maybe (Either String Value)
 interpret raw
-    | raw `elem` ["null", "nil", "none", "nihil"] = Just (Right Null)
-    | raw `elem` ["true", "yes"]                  = Just (Right (Bool True))
-    | raw `elem` ["false", "no"]                  = Just (Right (Bool False))
+    | raw == "null"  = Just (Right Null)
+    | raw == "true"  = Just (Right (Bool True))
+    | raw == "false" = Just (Right (Bool False))
     | otherwise                                   = number raw
 
 -- | RETURN: Maybe (Either String Value), Right the Int or Float the text
@@ -691,42 +929,103 @@ decimal t
 
 -- ----------------------------------------- '$"..."' and '!"..."' (intend/61)
 
--- | RETURN: P (Maybe Node), the value of the key 'name' stated ABOVE this
---           place, looked up from the innermost object outwards.
-lookupP :: P (String -> Maybe Node)
+-- | RETURN: P ([String] -> Maybe PNode), the value of the key the names
+--           'path' stand for, stated ABOVE this place, looked up from the
+--           innermost object outwards -- THE FIRST NAME decides where the
+--           path begins.
+lookupP :: P ([String] -> Maybe PNode)
 lookupP = do
+    a     <- gets arena
     scope <- gets scopeR
-    return (\name -> case [ node e | entries <- scope, e <- entries, key e == name ] of
-                         (n : _) -> Just n
-                         []      -> Nothing)
+    let follow n []             = Just n
+        follow (PObj i) (k : r) = memberOf a i k >>= \n -> follow n r
+        follow _ _              = Nothing
+        look []      = Nothing
+        look (k : r) = case [ n | i <- scope, Just n <- [memberOf a i k] ] of
+                           (n : _) -> follow n r
+                           []      -> Nothing
+    return look
 
 -- | RETURN: String, what a node holds, as a fault names it.
-kindText :: Node -> String
-kindText (ObjectNode _ _)       = "an object"
-kindText (ListNode _ _)         = "a list"
-kindText (ScalarNode Null _)    = "nothing"
-kindText (ScalarNode (Bool _) _) = "a boolean"
-kindText (ScalarNode (Int _) _)  = "an integer"
-kindText (ScalarNode (Float _) _) = "a float"
-kindText _                      = "a string"
+kindText :: Map.Map Int Builder -> PNode -> String
+kindText _ (PObj _)               = "an object"
+kindText _ (PList _ _)            = "a list"
+kindText _ (PScalar Null _)       = "nothing"
+kindText _ (PScalar (Bool _) _)   = "a boolean"
+kindText _ (PScalar (Int _) _)    = "an integer"
+kindText _ (PScalar (Float _) _)  = "a float"
+kindText _ _                      = "a string"
 
--- | RETURN: Either (Int, String) (String, Int), Right the key between '{' at
---           'i' and its '}' with the index behind it; Left (index behind,
---           fault) where none stands there -- the text's end where it never
---           closes.
-nameAt :: String -> Int -> Either (Int, String) (String, Int)
-nameAt t i = case break (== '}') (drop (i + 1) t) of
-    (_, [])  -> Left (length t, "'{' opens no name: '}' missing; a brace is written '{{'")
-    (name, _)
-        | null name || not (all tokenChar name) || allIn name operatorSet ->
-            Left (i + 2 + length name, "'{" ++ name ++ "}' names no key: between the braces stands a key and nothing else")
-        | otherwise -> Right (name, i + 2 + length name)
+-- | RETURN: Maybe Int, the index of the '}' that closes the '{' at 'i' of
+--           the 'n' characters 'at' gives -- inside the braces a double
+--           quote opens a KEY in quotes, which runs to its own closing
+--           quote; Nothing, it never closes.
+referenceEnd :: (Int -> Char) -> Int -> Int -> Maybe Int
+referenceEnd at n i = start (i + 1) >>= close
+  where
+    start k | k < n && at k == '"' = quoted (k + 1)
+            | otherwise            = Just k
+    quoted k | k >= n       = Nothing
+             | at k == '"'  = Just (k + 1)
+             | at k == '\\' = quoted (k + 2)
+             | otherwise    = quoted (k + 1)
+    close k | k >= n       = Nothing
+            | at k == '}'  = Just k
+            | at k == '"'  = Nothing
+            | otherwise    = close (k + 1)
 
--- | RETURN: P (Maybe Node), the string '$"..."' or '$"""..."""' spells,
+-- | RETURN: Maybe String, 't' with a string's escapes resolved; Nothing, it
+--           holds a backslash that is no escape, or a double quote.
+unescaped :: String -> Maybe String
+unescaped []              = Just []
+unescaped ('"' : _)       = Nothing
+unescaped ('\\' : e : r)  = case e of
+    'n'  -> ('\n' :) <$> unescaped r
+    't'  -> ('\t' :) <$> unescaped r
+    '"'  -> ('"' :)  <$> unescaped r
+    '\\' -> ('\\' :) <$> unescaped r
+    _    -> Nothing
+unescaped ['\\']          = Nothing
+unescaped (c : r)         = (c :) <$> unescaped r
+
+-- | RETURN: Maybe [String], the keys the name 'shown' states; Nothing, it
+--           names no key. A NAME IS A KEY, WRITTEN AS A KEY IS WRITTEN
+--           (intend/61, ruled 2026-12-19): bare -- a blank inside belongs to
+--           it, a dot parts a path -- or in double quotes, with a string's
+--           escapes.
+namePath :: String -> Maybe [String]
+namePath shown
+    | length shown >= 2 && head shown == '"' && last shown == '"' =
+        case unescaped (init (tail shown)) of
+            Just k | not (null k) -> Just [k]
+            _                     -> Nothing
+    | null shown || head shown `elem` " \t" = Nothing
+    | bareKey shown == shown && not (allIn shown operatorSet) =
+        let path = splitDots shown in if any null path then Nothing else Just path
+    | otherwise = Nothing
+
+-- | RETURN: Either (Int, String) (String, [String], Int), Right the name
+--           between '{' at 'i' and its '}' as written, the keys it names,
+--           and the index behind the '}'; Left (index behind, fault) where
+--           none stands there -- the text's end where it never closes.
+nameAt :: String -> Int -> Either (Int, String) (String, [String], Int)
+nameAt t i = case referenceEnd (t !!) (length t) i of
+    Nothing -> Left (length t, "'{' opens no name: '}' missing; a brace is written '{{'")
+    Just end ->
+        let shown = take (end - i - 1) (drop (i + 1) t)
+        in case namePath shown of
+            Nothing   -> Left (end + 1, "'{" ++ shown ++ "}' names no key: between the braces stands a key and nothing else")
+            Just path -> Right (shown, path, end + 1)
+
+-- | RETURN: String, the key a path names, as a fault says it.
+pathText :: [String] -> String
+pathText = intercalate "."
+
+-- | RETURN: P (Maybe PNode), the string '$"..."' or '$"""..."""' spells,
 --           every '{name}' replaced by the STRING the key 'name' holds
 --           above; Nothing where faulty (fault recorded). '{{' and '}}'
 --           are one brace.
-parseTemplate :: Position -> P (Maybe Node)
+parseTemplate :: Position -> P (Maybe PNode)
 parseTemplate at = do
     beginLine <- gets iLine
     beginCol  <- gets iCol
@@ -736,13 +1035,14 @@ parseTemplate at = do
     c1 <- peek 1
     c2 <- peek 2
     let tripleF = c1 == Just '"' && c2 == Just '"'
-    read' <- if tripleF then parseTripleQuoted else parseQuoted
+    read' <- if tripleF then parseTripleQuoted else parseQuoted True
     case read' of
         Nothing -> return Nothing
         Just t -> do
             after  <- gets (length . faultsR)
             sameF  <- gets (\s -> iLine s == beginLine && iCol s - beginCol - 3 == length t)
             look   <- lookupP
+            a      <- gets arena
             let rawF = not tripleF && after == before && sameF
                 placeOf i = if rawF then Position (lineNumber lineAt) (columnOffset lineAt + beginCol + 3 + i) else at
                 go i acc bad
@@ -753,36 +1053,53 @@ parseTemplate at = do
                     | head rest /= '{' = go (i + 1) (head rest : acc) bad
                     | otherwise = case nameAt t i of
                         Left (next, m) -> go next acc ((i, m) : bad)
-                        Right (name, next) -> case look name of
-                            Nothing -> go next acc ((i, "'{" ++ name ++ "}': no key '" ++ name ++ "' stands above, in this file") : bad)
-                            Just (ScalarNode (Str s) _) -> go next (reverse s ++ acc) bad
-                            Just other -> go next acc ((i, "'{" ++ name ++ "}' holds " ++ kindText other ++ "; a template fills in strings only") : bad)
+                        Right (name, path, next) -> case look path of
+                            Nothing -> go next acc ((i, "'{" ++ name ++ "}': no key '" ++ pathText path ++ "' stands above, in this file") : bad)
+                            Just (PScalar (Str s) _) -> go next (reverse s ++ acc) bad
+                            Just other -> go next acc ((i, "'{" ++ name ++ "}' holds " ++ kindText a other ++ "; a template fills in strings only") : bad)
                   where rest = drop i t
                 (out, bad) = go 0 [] []
             mapM_ (\(i, m) -> fault SYNTAX (placeOf i) m) bad
-            return (if null bad then Just (ScalarNode (Str out) at) else Nothing)
+            return (if null bad then Just (PScalar (Str out) at) else Nothing)
 
--- | RETURN: P (Maybe Node), the INTEGER '!"..."' computes -- '+', '-', '*'
+-- | RETURN: P (Maybe PNode), the INTEGER '!"..."' computes -- '+', '-', '*'
 --           and parentheses over integer literals of any radix and '{name}'
 --           of integer keys above, 64-bit signed at every step; Nothing
 --           where faulty (fault recorded). There is no division.
-parseDerived :: Position -> P (Maybe Node)
+parseDerived :: Position -> P (Maybe PNode)
 parseDerived at = do
     beginCol <- gets iCol
     lineAt   <- gets (\s -> infoArray s ! iLine s)
     rest     <- spanFrom (beginCol + 2) (const True)
-    case break (== '"') rest of
-        (_, []) -> do
+    let n = length rest
+        --  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
+        --  quote inside '{ }' opens a key.
+        scan k | k >= n          = Nothing
+               | rest !! k == '"' = Just (Right k)
+               | rest !! k == '{' = case referenceEnd (rest !!) n k of
+                                        Just close -> scan (close + 1)
+                                        Nothing    -> Just (Left k)
+               | otherwise       = scan (k + 1)
+    case scan 0 of
+        Just (Left k) -> do
+            fault SYNTAX (Position (lineNumber lineAt) (columnOffset lineAt + beginCol + 2 + k + 1))
+                  "'{' opens no name: '}' missing; a brace is written '{{'"
+            t <- currentText
+            modify (\s -> s { iCol = size t })
+            return Nothing
+        Nothing -> do
             fault SYNTAX at "unterminated expression"
             t <- currentText
             modify (\s -> s { iCol = size t })
             return Nothing
-        (t, _) -> do
+        Just (Right end) -> do
+            let t = take end rest
             skip (2 + length t + 1)
             look <- lookupP
+            a    <- gets arena
             let placeOf i = Position (lineNumber lineAt) (columnOffset lineAt + beginCol + 3 + i)
-            case evalDerived look t of
-                Right v       -> return (Just (ScalarNode (Int v) at))
+            case evalDerived look (kindText a) t of
+                Right v       -> return (Just (PScalar (Int v) at))
                 Left (i, m)   -> fault SYNTAX (placeOf i) m >> return Nothing
 
 -- | RETURN: Either (Int, String) Integer, the value of the expression text,
@@ -791,8 +1108,8 @@ parseDerived at = do
 --     expression = term   { ("+" | "-") term }
 --     term       = factor { "*" factor }
 --     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
-evalDerived :: (String -> Maybe Node) -> String -> Either (Int, String) Integer
-evalDerived look t = do
+evalDerived :: ([String] -> Maybe PNode) -> (PNode -> String) -> String -> Either (Int, String) Integer
+evalDerived look kindOf t = do
     let i0 = blank 0
     when (i0 >= n) (Left (i0, "an expression is empty"))
     (v, i1) <- expression i0
@@ -835,10 +1152,10 @@ evalDerived look t = do
             if i2 < n && at i2 == ')' then Right (v, i2 + 1) else Left (i2, "'(' is not closed: ')' missing")
         | at i == '{' = case nameAt t i of
             Left (_, m) -> Left (i, m)
-            Right (name, next) -> case look name of
-                Nothing -> Left (i, "'{" ++ name ++ "}': no key '" ++ name ++ "' stands above, in this file")
-                Just (ScalarNode (Int v) _) -> Right (v, next)
-                Just other -> Left (i, "'{" ++ name ++ "}' holds " ++ kindText other ++ "; an expression computes with integers only")
+            Right (name, path, next) -> case look path of
+                Nothing -> Left (i, "'{" ++ name ++ "}': no key '" ++ pathText path ++ "' stands above, in this file")
+                Just (PScalar (Int v) _) -> Right (v, next)
+                Just other -> Left (i, "'{" ++ name ++ "}' holds " ++ kindOf other ++ "; an expression computes with integers only")
         | otherwise =
             let raw = takeWhile (\c -> isAlphaNum c || c `elem` "_.") (drop i t)
             in if null raw then Left (unexpected i) else case number raw of

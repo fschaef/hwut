@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "What the platform cannot provide: skipped, never booked"
+#     title:      "What the platform cannot provide: skipped, never booked"
 #     choices {
-#         device      { features = ["engine.orchestrator.run.no_exit_status_reserved"] }
-#         meant       { features = ["engine.orchestrator.run.no_exit_status_reserved"] }
-#         interpreter { features = ["engine.orchestrator.run.provision_unbooked"] }
-#         noxbit      { features = ["engine.orchestrator.run.failures_as_verdicts"] }
-#         disk        { features = ["engine.orchestrator.run.provision_unbooked"] }
+#         device      { features: ["engine.orchestrator.run.no_exit_status_reserved"] }
+#         meant       { features: ["engine.orchestrator.run.no_exit_status_reserved"] }
+#         interpreter { features: ["engine.orchestrator.run.provision_unbooked"] }
+#         noxbit      { features: ["engine.orchestrator.run.failures_as_verdicts"] }
+#         disk        { features: ["engine.orchestrator.run.provision_unbooked"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }
 #
 # PURPOSE: ruled 2026-12-08 (run RATIONALE O-43): an interpreter or
@@ -28,7 +28,7 @@
 # 'test-app-launch-failed', red, booked false, exit 1.
 # MEASURED BEFORE (5f28917): exit 77 was 'no-device [SKIP]', the row left
 # 'true ok', NOTE "platform 'local' NOT FUNCTIONAL (provide): a device
-# not reachable", exit 4; 'exit = 77' in a choice was refused "77 is
+# not reachable", exit 4; 'exit: 77' in a choice was refused "77 is
 # reserved".
 #
 # CHOICES: device, meant, interpreter, noxbit, disk;
@@ -36,7 +36,7 @@
 # device       test-dev.sh, green and booked; then it writes to stderr
 #              and exits 77 on 'local': behaviour -- red, booked false,
 #              exit 1 (intend/56 K-2).
-# meant        test-m77.sh states 'exit = 77' and exits 77: green, booked.
+# meant        test-m77.sh states 'exit: 77' and exits 77: green, booked.
 # interpreter  test-shb.sh's '#!' names '/no/such/interpreter': the same,
 #              the NOTE names the interpreter; no row is written.
 # noxbit       test-nox.sh has no x bit and no language calls it: red,
@@ -71,7 +71,7 @@ def test(root, name, shebang, body, mode=0o755):
     """RETURN: None. The test 'name' with its '@hwut' header and GOOD."""
     path = os.path.join(root, "TEST", name)
     with open(path, "w") as fh:
-        fh.write('%s# @hwut { title = "%s" }\n%s' % (shebang, name, body))
+        fh.write('%s# @hwut { title: "%s" }\n%s' % (shebang, name, body))
     os.chmod(path, mode)
     with open(os.path.join(root, "TEST", "GOOD", name + ".txt"), "w") as fh:
         fh.write("x\n<hwut-end>\n")
@@ -125,10 +125,10 @@ def test_device(root):
 
 
 def test_meant(root):
-    """RETURN: bool. 'exit = 77' stated and met: green, booked."""
+    """RETURN: bool. 'exit: 77' stated and met: green, booked."""
     path = os.path.join(root, "TEST", "test-m77.sh")
     with open(path, "w") as fh:
-        fh.write('#! /bin/sh\n# @hwut { title = "m77"  exit = 77 }\n'
+        fh.write('#! /bin/sh\n# @hwut { title: "m77", exit: 77 }\n'
                  'echo x\necho "<hwut-end>"\nexit 77\n')
     os.chmod(path, 0o755)
     with open(os.path.join(root, "TEST", "GOOD", "test-m77.sh.txt"),
@@ -163,7 +163,7 @@ def test_disk(root):
 
 
 ROOT = tree() if sys.argv[1] != "disk" \
-       else tree("hwut {\n    free_disk_min_mb = 999999999\n}\n")
+       else tree("hwut {\n    free_disk_min_mb: 999999999\n}\n")
 try:
     ok_f = {"device": test_device, "meant": test_meant,
             "interpreter": test_interpreter,

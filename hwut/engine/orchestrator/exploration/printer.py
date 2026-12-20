@@ -45,6 +45,7 @@ this choice's own word (see provenance.py).
                     them.
 ______________________________________________________________________________
 """
+from ....auxiliary.hwut_hocon import key_text
 from .relation      import RELATION, default_of, doc_of
 from .configuration_tree import E_Origin, NO_LIMIT
 from .configuration_tree import KEY_TO_FIELD, ROOT_ONLY_KEY_SET
@@ -81,7 +82,7 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
     #  has none nearer to hand.
     app_place = _gnu_place(app.source_file, app.position) if gnu_f else None
 
-    pair_list = [(app_place, "%s {" % app.source_file),
+    pair_list = [(app_place, "%s {" % key_text(app.source_file)),
                  _line("title", app.title, None, 1, provenance_f, gnu_f)]
     if getattr(app, "doc", None) is not None:
         pair_list.append(_line("doc", app.doc, None, 1, provenance_f, gnu_f))
@@ -137,8 +138,9 @@ def case_text(case, origin_db=None, no_default_f=False,
     RETURN: str, one test case in the specification language -- the same
             shape as 'app_text', for a single choice.
     """
-    head = "%s %s {" % (case.source_file,
-                        "-" if case.choice is None else case.choice)
+    head = "%s {" % key_text("%s %s" % (case.source_file,
+                                     "-" if case.choice is None
+                                     else case.choice))
     if case.misdep_f: head += "   # [MISDEP]"
     case_place = _gnu_place(case.source_file, case.position) if gnu_f \
                  else None
@@ -359,7 +361,7 @@ def _line(name, value, origin, depth, provenance_f=False, gnu_f=False):
     Without a flag, a value the author wrote HERE carries no comment: he
     is reading his own file.
     """
-    text = "%s%s = %s" % (_INDENT * depth, name, value_text(value))
+    text = "%s%s: %s" % (_INDENT * depth, key_text(name), value_text(value))
     if origin is None: return (None, text)
 
     if gnu_f:
@@ -405,7 +407,7 @@ def value_text(value):
     tolerance all print through here.
     """
     #  A CAP'S NO LIMIT (plan/50 PF-5b) reads back as written.
-    if value is NO_LIMIT: return "none"
+    if value is NO_LIMIT: return "null"
     match value:
         case None:   return "null"
         case True:   return "true"

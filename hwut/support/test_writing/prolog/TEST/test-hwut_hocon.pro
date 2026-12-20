@@ -1,25 +1,29 @@
 % @hwut {
-%     title      = "HOCON parser: subset (A), annotated tree"
+%     title:      "HOCON parser: subset (A), annotated tree"
 %     choices {
-%         comments  { features = ["test_writing_support.prolog.hocon"] }
-%         derived   { features = ["test_writing_support.prolog.hocon"] }
-%         escapes   { features = ["test_writing_support.prolog.hocon"] }
-%         operators { features = ["test_writing_support.prolog.hocon"] }
-%         range     { features = ["test_writing_support.prolog.hocon"] }
-%         template  { features = ["test_writing_support.prolog.hocon"] }
-%         faults    { features = ["test_writing_support.prolog.hocon"] }
-%         fuzz      { features = ["test_writing_support.prolog.hocon"] }
-%         numbers   { features = ["test_writing_support.prolog.hocon"] }
-%         oneline   { features = ["test_writing_support.prolog.hocon"] }
-%         positions { features = ["test_writing_support.prolog.hocon"] }
-%         quoting   { features = ["test_writing_support.prolog.hocon"] }
-%         refused   { features = ["test_writing_support.prolog.hocon"] }
-%         scalars   { features = ["test_writing_support.prolog.hocon"] }
-%         structure { features = ["test_writing_support.prolog.hocon"] }
-%         triple    { features = ["test_writing_support.prolog.hocon"] }
-%         unclosed  { features = ["test_writing_support.prolog.hocon"] }
+%         comments  { features: ["test_writing_support.prolog.hocon"] }
+%         own-keys  { features: ["test_writing_support.prolog.hocon"] }
+%         named     { features: ["test_writing_support.prolog.hocon"] }
+%         binding   { features: ["test_writing_support.prolog.hocon"] }
+%         paths     { features: ["test_writing_support.prolog.hocon"] }
+%         derived   { features: ["test_writing_support.prolog.hocon"] }
+%         escapes   { features: ["test_writing_support.prolog.hocon"] }
+%         operators { features: ["test_writing_support.prolog.hocon"] }
+%         range     { features: ["test_writing_support.prolog.hocon"] }
+%         template  { features: ["test_writing_support.prolog.hocon"] }
+%         faults    { features: ["test_writing_support.prolog.hocon"] }
+%         fuzz      { features: ["test_writing_support.prolog.hocon"] }
+%         numbers   { features: ["test_writing_support.prolog.hocon"] }
+%         oneline   { features: ["test_writing_support.prolog.hocon"] }
+%         positions { features: ["test_writing_support.prolog.hocon"] }
+%         quoting   { features: ["test_writing_support.prolog.hocon"] }
+%         refused   { features: ["test_writing_support.prolog.hocon"] }
+%         scalars   { features: ["test_writing_support.prolog.hocon"] }
+%         structure { features: ["test_writing_support.prolog.hocon"] }
+%         triple    { features: ["test_writing_support.prolog.hocon"] }
+%         unclosed  { features: ["test_writing_support.prolog.hocon"] }
 %     }
-%     interactive = true
+%     interactive: true
 % }
 %
 % SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -76,72 +80,86 @@ run(Label, Text, LO, CO) :-
 
 test_scalars :-
     run("scalars",
-        "a = bare\nb = \"quoted \\\"x\\\" and \\n\"\nc = 42\nd = -3.14\ne = 1e-6\nf = true\ng = no\nh = make %.exe\ni: \"colon-bound\"\nj = null\nk = nihil\nl =\n").
+        "a: bare\nb: \"quoted \\\"x\\\" and \\n\"\nc: 42\nd: -3.14\ne: 1e-6\nf: true\ng: no\nh: make %.exe\ni: \"colon-bound\"\nj: null\nk: nihil\nl: \n").
 
 test_numbers :-
-    run("decimal, with sign and exponent", "a = 42\nb = -0.12\nc = +7e212\nd = 6.02e23\ne = .5\n"),
-    run("the visual helper enters no value", "a = 1_000\nb = 7_000.5_5\n"),
-    run("hexadecimal, binary, octal", "a = 0xDEAD_BEEF\nb = 0b0111_11_01\nc = 0o3124\nd = 0XFF\ne = -0b1010\n"),
-    run("roman", "a = 0rIV\nb = 0rMCMLXXXIV\nc = -0rX\n"),
-    run("a sign standing apart from its digits", "a = - 0.12\nb = + 7\nc = - 0xFF\nd = - -1.5e3\n"),
+    run("decimal, with sign and exponent",
+        "a: 42\nb: -0.12\nc: +7e212\nd: 6.02e23\ne: .5\n"),
+    run("the visual helper enters no value",
+        "a: 1_000\nb: 7_000.5_5\n"),
+    run("hexadecimal, binary, octal",
+        "a: 0xDEAD_BEEF\nb: 0b0111_11_01\nc: 0o3124\nd: 0XFF\ne: -0b1010\n"),
+    run("roman",
+        "a: 0rIV\nb: 0rMCMLXXXIV\nc: -0rX\n"),
+    run("a sign standing apart from its digits",
+        "a: - 0.12\nb: + 7\nc: - 0xFF\nd: - -1.5e3\n"),
     run("what spells no number is a string, and carries quotes",
-        "a = 1.2.3\nb = 0x\nc = 0b012\nd = 1__0\ne = 0rIIII\nf = 0rVX\n"),
-    run("no arithmetic: this language computes nothing", "a = 5 - 1\n").
+        "a: 1.2.3\nb: 0x\nc: 0b012\nd: 1__0\ne: 0rIIII\nf: 0rVX\n"),
+    run("no arithmetic: this language computes nothing",
+        "a: 5 - 1\n").
 
 test_quoting :-
     run("quoted: blanks, comment markers and binders are content",
-        "a = \"make %.exe\"\nb = \"not # a comment\"\nc = \"x = y\"\nd = \"yes\"\n"),
+        "a: \"make %.exe\"\nb: \"not # a comment\"\nc: \"x = y\"\nd: \"yes\"\n"),
     run("unquoted: refused, and shown in the quotes it wants",
-        "a = make\nb = strip.pype\nc = [one, two]\nd = 1\n").
+        "a: make\nb: strip.pype\nc: [one, two]\nd: 1\n").
 
 test_structure :-
-    run("nesting and key-brace", "outer {\n    inner = { deep = 1 }\n    braced { x = 2 }\n}\n"),
+    run("nesting and key-brace",
+        "outer {\n    inner: { deep: 1 }\n    braced { x: 2 }\n}\n"),
     run("lists",
-        "commas   = [one, two, three]\nnewlines = [\n    1\n    2\n]\nobjects  = [ { a = 1 }, { a = 2 } ]\nempty    = []\n").
+        "commas:   [one, two, three]\nnewlines: [\n    1\n    2\n]\nobjects:  [ { a: 1 }, { a: 2 } ]\nempty:    []\n").
 
 test_oneline :-
-    run("two entries, one line, no comma", "caps { timeout_sec = 30  network = false }\n"),
-    run("a quoted value with blanks, beside a following key", "a { build = \"make %.exe\"  timeout_sec = 5 }\n"),
-    run("three entries, one line", "x { a = 1  b = \"two\"  c = { d = 3 } }\n").
+    run("two entries, one line, no comma",
+        "caps { timeout_sec: 30, network: false }\n"),
+    run("a quoted value with blanks, beside a following key",
+        "a { build: \"make %.exe\", timeout_sec: 5 }\n"),
+    run("three entries, one line",
+        "x { a: 1, b: \"two\", c: { d: 3 } }\n").
 
 test_comments :-
-    run("comments", "# whole line\na = 1   # trailing\n// slashes too\nb = 2   // trailing slashes\nc = bare value # comment cut\n").
+    run("comments",
+        "# whole line\na: 1   # trailing\n// slashes too\nb: 2   // trailing slashes\nc: bare value # comment cut\n").
 
 test_refused :-
-    run("refused, each by name", "include \"other.conf\"\na = ${outside.value}\nb += appended\nd = survives\n").
+    run("refused, each by name",
+        "include \"other.conf\"\na: ${outside.value}\nb += appended\nd: survives\n").
 
 test_triple :-
-    Q = "\"\"\"",
-    format(string(T1), "doc = ~w\n    First line.\n\n      indented more\n    last line\n    ~w\nafter = 1\n", [Q, Q]),
-    run("several lines: indentation and blank ends go", T1),
-    format(string(T2), "a = ~wone line~w  b = 2\nc = [~wx~w, \"y\"]\n", [Q, Q, Q, Q]),
-    run("on one line; beside another entry; in a list", T2),
-    format(string(T3), "a = ~wsays \"no\" \\n # not a comment~w\n", [Q, Q]),
-    run("as written: a quote, a backslash-n, a comment marker", T3),
-    format(string(T4), "a = 1\nb = ~wopen\nc = 2\n", [Q]),
-    run("never closed: a fault, at its beginning", T4).
+    run("several lines: indentation and blank ends go",
+        "doc: \"\"\"\n    First line.\n\n      indented more\n    last line\n    \"\"\"\nafter: 1\n"),
+    run("on one line; beside another entry; in a list",
+        "a: \"\"\"one line\"\"\", b: 2\nc: [\"\"\"x\"\"\", \"y\"]\n"),
+    run("as written: a quote, a backslash-n, a comment marker",
+        "a: \"\"\"says \"no\" \\n # not a comment\"\"\"\n"),
+    run("never closed: a fault, at its beginning",
+        "a: 1\nb: \"\"\"open\nc: 2\n").
 
 test_faults :-
-    run("faults accumulate", "a = 1\na = 2\nb = \"unterminated\n}\nc {\n    d = 3\n").
+    run("faults accumulate",
+        "a: 1\na: 2\nb: \"unterminated\n}\nc {\n    d: 3\n").
 
 test_unclosed :-
-    run("a list closed by the object's brace", "@hwut { title = \"B\" choices = [ }\nafter = 1\n"),
-    run("a stray character in a list", "a = [1, ; 2]\n").
+    run("a list closed by the object's brace",
+        "\"@hwut\" { title: \"B\", choices: [ }\nafter: 1\n"),
+    run("a stray character in a list",
+        "a: [1, ; 2]\n").
 
 test_positions :-
-    Text = "@hwut {\n    title = \"T\"\n}",
+    Text = "hwut {\n    title: \"T\"\n}",
     run("plain: as its own file", Text),
     run("offset: same text, region begins at line 40, 3 columns stripped", Text, 39, 3).
 
 test_range :-
     run("decimal: the ends of 64-bit signed, and one beyond each",
-        "a = 9223372036854775807\nb = -9223372036854775808\nc = - 9223372036854775808\nd = 9223372036854775808\ne = -9223372036854775809\n"),
+        "a: 9223372036854775807\nb: -9223372036854775808\nc: - 9223372036854775808\nd: 9223372036854775808\ne: -9223372036854775809\n"),
     run("hexadecimal, binary, octal: a 64-bit pattern, two's complement",
-        "a = 0xFFFF_FFFF_FFFF_FFFF\nb = 0x8000_0000_0000_0000\nc = 0x7FFF_FFFF_FFFF_FFFF\nd = - 0xFFFF_FFFF_FFFF_FFFF\ne = 0b1111111111111111111111111111111111111111111111111111111111111111\nf = 0o1777777777777777777777\ng = 0x1_0000_0000_0000_0000\nh = 0o2000000000000000000000\ni = -0x8000_0000_0000_0000\n"),
+        "a: 0xFFFF_FFFF_FFFF_FFFF\nb: 0x8000_0000_0000_0000\nc: 0x7FFF_FFFF_FFFF_FFFF\nd: - 0xFFFF_FFFF_FFFF_FFFF\ne: 0b1111111111111111111111111111111111111111111111111111111111111111\nf: 0o1777777777777777777777\ng: 0x1_0000_0000_0000_0000\nh: 0o2000000000000000000000\ni: -0x8000_0000_0000_0000\n"),
     run("float: beyond a double is a fault, never inf",
-        "a = 1.7976931348623157e308\nb = 1e999\nc = -1e999\nd = 1e-999\n"),
+        "a: 1.7976931348623157e308\nb: 1e999\nc: -1e999\nd: 1e-999\n"),
     banner("the unsigned reading"),
-    hocon_lines("a = -1\nb = 0x8000_0000_0000_0000\nc = 42\nd = 0\ne = 9223372036854775807\nf = 1.5\ng = true\nh = \"7\"\n", 0, 0, Lines),
+    hocon_lines("a: -1\nb: 0x8000_0000_0000_0000\nc: 42\nd: 0\ne: 9223372036854775807\nf: 1.5\ng: true\nh: \"7\"\n", 0, 0, Lines),
     hocon_parse(Lines, "f.hocon", object_node(_, Entries), _),
     forall(member(entry(K, _, scalar_node(V, _)), Entries),
            (   py_repr(V, R),
@@ -151,41 +169,41 @@ test_range :-
 
 test_escapes :-
     run("the four escapes",
-        "a = \"tab\\there\"\nb = \"line\\nbreak\"\nc = \"say \\\"so\\\"\"\nd = \"back\\\\slash\"\ne = \"C:\\\\temp\"\n"),
+        "a: \"tab\\there\"\nb: \"line\\nbreak\"\nc: \"say \\\"so\\\"\"\nd: \"back\\\\slash\"\ne: \"C:\\\\temp\"\n"),
     run("no escape: a fault at the backslash, the string refused",
-        "a = \"C:\\data\"\nb = \"x\\qy\"\nc = \"\\u00e9\"\nd = \"two \\a and \\b\"\ne = \"survives\"\n"),
+        "a: \"C:\\data\"\nb: \"x\\qy\"\nc: \"\\u00e9\"\nd: \"two \\a and \\b\"\ne: \"survives\"\n"),
     run("in a key",
-        "\"a\\qb\" = 1\nc = 2\n").
+        "\"a\\qb\": 1\nc: 2\n").
 
 test_operators :-
     run("operator signs are no key",
-        "a = 5 - 1\nb = 5 - = 1\nc = 2 * 3\n+ = 1\n-- = 1\nd = 4\n"),
+        "a: 5 - 1\nb: 5 - = 1\nc: 2 * 3\n+: 1\n--: 1\nd: 4\n"),
     run("a delimiter where a key stands",
-        ": 1\n= 2\ne = 5\n"),
+        ": 1\n= 2\ne: 5\n"),
     run("a key may hold such signs among others",
-        "a-b = 1\nx+ = 2\n\"-\" = 3\n").
+        "a-b: 1\n\"x+\": 2\n\"-\": 3\n").
 
 test_template :-
     run("names filled in, from the enclosing object outwards",
-        "root = \"/opt/gateway\"\ncaps {\n    log  = $\"{root}/log\"\n    deep = $\"{log}/deep\"\n}\nplain = \"{root} stays as written\"\nbrace = $\"{{root}} and }}\"\nesc   = $\"\\t{root}\\n\"\nlist  = [$\"{root}/a\", \"{root}\"]\n"),
+        "root: \"/opt/gateway\"\ncaps {\n    log:  $\"{root}/log\"\n    deep: $\"{log}/deep\"\n}\nplain: \"{root} stays as written\"\nbrace: $\"{{root}} and }}\"\nesc:   $\"\\t{root}\\n\"\nlist:  [$\"{root}/a\", \"{root}\"]\n"),
     run("several lines: laid out first, then filled in",
-        "two = \"x\\ny\"\ndoc = $\"\"\"\n    head {two}\n      tail {{ok}}\n    \"\"\"\n"),
+        "two: \"x\\ny\"\ndoc: $\"\"\"\n    head {two}\n      tail {{ok}}\n    \"\"\"\n"),
     run("faults: each at its place",
-        "port = 8080\na = $\"{a}\"\nb = $\"{nowhere}\"\nc = $\"port {port}\"\nd = $\"lone } brace\"\ne = $\"{ root }\"\nf = $\"{open\"\ng = $\"{}\"\nh = $\"{-}\"\n$\"k\" = 1\nlater = \"L\"\ni = $\"{caps}\"\ncaps { x = 1 }\nj = $\"{caps}\"\n").
+        "port: 8080\na: $\"{a}\"\nb: $\"{nowhere}\"\nc: $\"port {port}\"\nd: $\"lone } brace\"\ne: $\"{ root }\"\nf: $\"{open\"\ng: $\"{}\"\nh: $\"{-}\"\n$\"k\": 1\nlater: \"L\"\ni: $\"{caps}\"\ncaps { x: 1 }\nj: $\"{caps}\"\n").
 
 test_derived :-
     run("computed from keys above",
-        "vga_base  = 0x4000_1000\nadr_hsync = !\"{vga_base} + 0x10\"\nadr_vsync = !\"{vga_base} + 0x14\"\nstride    = !\"{vga_base} + 4 * (2 + 1)\"\nseconds   = !\"5 * 60 * 60\"\nnegative  = !\"-(1 + 2) * - 0rIII\"\npattern   = !\"0xFFFF_FFFF_FFFF_FFFF + 2\"\nlist      = [!\"1 + 1\", !\"{adr_vsync} - {adr_hsync}\"]\n"),
+        "vga_base:  0x4000_1000\nadr_hsync: !\"{vga_base} + 0x10\"\nadr_vsync: !\"{vga_base} + 0x14\"\nstride:    !\"{vga_base} + 4 * (2 + 1)\"\nseconds:   !\"5 * 60 * 60\"\nnegative:  !\"-(1 + 2) * - 0rIII\"\npattern:   !\"0xFFFF_FFFF_FFFF_FFFF + 2\"\nlist:      [!\"1 + 1\", !\"{adr_vsync} - {adr_hsync}\"]\n"),
     run("the ends of 64-bit signed: reached, and left",
-        "max  = 9223372036854775807\na = !\"{max}\"\nb = !\"{max} + 1\"\nc = !\"- {max} - 1\"\nd = !\"- {max} - 2\"\ne = !\"{max} * 2\"\nf = !\"- 0x8000_0000_0000_0000\"\n"),
+        "max:  9223372036854775807\na: !\"{max}\"\nb: !\"{max} + 1\"\nc: !\"- {max} - 1\"\nd: !\"- {max} - 2\"\ne: !\"{max} * 2\"\nf: !\"- 0x8000_0000_0000_0000\"\n"),
     run("faults: each at its place",
-        "text = \"x\"\nflag = true\na = !\"10 / 2\"\nb = !\"1.5 + 1\"\nc = !\"{text} + 1\"\nd = !\"{flag} + 1\"\ne = !\"{nowhere}\"\nf = !\"\"\ng = !\"1 +\"\nh = !\"(1 + 2\"\ni = !\"1 2\"\nj = !\"0x\"\nk = !\"1 + 1\nl = 1\n").
+        "text: \"x\"\nflag: true\na: !\"10 / 2\"\nb: !\"1.5 + 1\"\nc: !\"{text} + 1\"\nd: !\"{flag} + 1\"\ne: !\"{nowhere}\"\nf: !\"\"\ng: !\"1 +\"\nh: !\"(1 + 2\"\ni: !\"1 2\"\nj: !\"0x\"\nk: !\"1 + 1\nl: 1\n").
 
 
 /* ---------------------------------------------------------------- the fuzz */
 
-fuzz_seed(["@hwut {\n    title    = \"T\"\n    choices  = [\"a\", \"b\"]\n    tolerance { eq_pattern = [\"x.*\"] }\n    n        = -1.5e3\n    f        = true\n}\n",
-           "hwut {\n    target     { clean = \"./c.sh\" }\n    dependency { \"a.py\" = [\"b.py one\"] }\n    ignore     = [\"x\"]   // comment\n    # comment\n}\n"]).
+fuzz_seed(["\"@hwut\" {\n    title:    \"T\"\n    choices:  [\"a\", \"b\"]\n    tolerance { eq_pattern: [\"x.*\"] }\n    n:        -1.5e3\n    f:        true\n}\n",
+           "hwut {\n    target     { clean: \"./c.sh\" }\n    dependency { \"a.py\": [\"b.py one\"] }\n    ignore:     [\"x\"]   // comment\n    # comment\n}\n"]).
 
 %  WHAT A TYPO IS MADE OF: the characters HOCON gives meaning to, a few that
 %  it refuses by name, and some ordinary ones.
@@ -256,6 +274,51 @@ test_fuzz :-
     forall(member(K-Text, Examples),
            ( upcase_atom(K, U), format("FIRST ~w:~n~w~n", [U, Text]) )).
 
+test_ownkeys :-
+    run("named below; no entry of the object",
+        "private {\n    root: \"/opt/rig\"\n    base: 0x4000_0000\n    log:  $\"{root}/log\"\n}\ntitle: $\"{root} probe\"\nhsync: !\"{base} + 0x10\"\ncaps { deep: $\"{log}/deep\" }\n"),
+    run("an entry of the object stands before its private key",
+        "private { x: \"private\" }\nx: \"entry\"\ny: $\"{x}\"\n"),
+    run("seen from inside the object only; stated above only",
+        "a: $\"{later}\"\nprivate { later: \"now\" }\ninner { private { own: \"mine\" } }\nb: $\"{own}\"\n"),
+    run("no braces: a fault; a second block describes further keys",
+        "private: 5\nprivate { a: \"1\" }\nprivate { b: \"2\" }\nc: $\"{a}\"\nd: $\"{b}\"\n").
+
+test_named :-
+    run("in quotes: template, text of several lines, expression",
+        "\"shop.sh report\": \"red\"\n\"base addr\": 0x20\nbase: 0x10\na: $\"{\"shop.sh report\"} failed\"\nb: !\"{\"base addr\"} + {base}\"\nc: $\"\"\"\n    {\"shop.sh report\"} twice\n    \"\"\"\n"),
+    run("a key is its text however written; an escape in the name",
+        "root: \"/opt\"\n\"say \\\"hi\\\"\": \"hello\"\na: $\"{\"root\"}/x\"\nb: $\"{\"say \\\"hi\\\"\"} there\"\n"),
+    run("by path",
+        "caps.log: \"/var\"\ncaps.deep.n: 3\n\"caps.log\": \"one key\"\na: $\"{caps.log}/x\"\nb: !\"{caps.deep.n} * 2\"\nc: $\"{\"caps.log\"}\"\n"),
+    run("faults",
+        "k: \"v\"\nn: 3\na: $\"{\"nope\"}\"\nb: $\"{\"n\"}\"\nc: $\"{\"k\" }\"\nd: $\"{\"\"}\"\ne: $\"{\"a\\qb\"}\"\nf: $\"{k.x}\"\ng: $\"{k..x}\"\nh: !\"{\"k\"} + 1\"\ni: $\"{\"k}\"\nj: !\"{\"k} + 1\"\n").
+
+test_binding :-
+    run("':' binds, a brace binds; '=' and '+=' are refused",
+        "a: 1\nb = 2\nc { x: 1 }\nd: { y: 2 }\nf += 1\n"),
+    run("',' and the line's end separate, a blank never does",
+        "a: 1, b: 2\nc: 3  d: 4\ne { x: 1 } f: 2\nl: [1, 2\n    3]\nm: [1 2]\nn: true # comment\no: 1 // comment\n"),
+    run("the retired words, a binder without value",
+        "a: yes\nb: no\nc: nil\nd: none\ne: nihil\nf: null\ng: [null, true, false]\nh:\ni: # comment\nj { k: }\n"),
+    run("a bare key: blanks inside belong to it; '+' wants quotes",
+        "a b c: \"abc\"\nobjective-c: 1\nc++: 2\n\"c++\": 3\nk: $\"{a b c}!\"\n").
+
+test_paths :-
+    run("a dot parts a path; a key in quotes is one key",
+        "caps.timeout_sec: 30\ncaps.log: \"/var\"\n\"delivery.json\": 1\na.b.c: true\n"),
+    run("further members: by a path, by a second brace, mixed",
+        "caps { deep.x: 1 }\ncaps.deep.y: 2\ncaps { log: \"/var\" }\ncaps { deep { z: 3 } }\n"),
+    run("a member stands once",
+        "a: 12\na: 13\nb.x: 1\nb.x: 2\nb { x: 3 }\nb: 4\n"),
+    run("what stands above is seen from a later brace of the object",
+        "a { q: \"Q\" }\na { y: $\"{q}\" }\nb.r: \"R\"\nb.s: $\"{r}\"\n"),
+    run("private: a second block and a path describe further keys",
+        "private { r: \"R\" }\nprivate { s: \"S\" }\nprivate.t: \"T\"\nu: $\"{r}{s}{t}\"\n"),
+    run("faults: no object there, a name missing, three quotes, empty",
+        "a: 12\na.z: 1\nc..d: 1\n.e: 1\nf.: 1\n\"\"\"k\"\"\": 1\n\"\": 2\nok: 3\n").
+
+
 main :-
     hwut_runner_run("HOCON parser: subset (A), annotated tree;",
                     [ scalars-test_scalars,
@@ -274,5 +337,9 @@ main :-
                       escapes-test_escapes,
                       operators-test_operators,
                       template-test_template,
+                      'own-keys'-test_ownkeys,
+                      named-test_named,
+                      binding-test_binding,
+                      paths-test_paths,
                       derived-test_derived ],
                     []).

@@ -1,7 +1,7 @@
 
 --- the fault prints; the plan of what stands follows ---
 $ hwut.plan
-    test-broken.py:1:29: VOCABULARY: unknown key 'numeric'
+    test-broken.py:1:28: VOCABULARY: unknown key 'numeric'
     WISH: (all)
     RUN PLAN: 5 task(s) in 1 directory; strategy big-chunk-first
         .

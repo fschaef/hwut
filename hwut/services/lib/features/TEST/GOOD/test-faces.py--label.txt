@@ -12,5 +12,5 @@
     f/"SR 4711   'f/"SR 4711': a quote stands open -- an id with a blank, '*' or '?' is quoted whole: f/"SR 4*"
     f/+G.m       'f/+G.m': a definition names no implementation -- a link names one, and so does 'f/'
     f/           'f/': no id behind 'f/'
-    no file:  'f/play.sea' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source = "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
+    no file:  'f/play.sea' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source: "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
 <hwut-end>

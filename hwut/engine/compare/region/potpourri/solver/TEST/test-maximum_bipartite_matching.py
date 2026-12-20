@@ -1,11 +1,11 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Bipartite Matching: Augmenting Path Algorithm"
+#     title:      "Bipartite Matching: Augmenting Path Algorithm"
 #     choices {
-#         basic  { features = ["engine.compare.potpourri.solver.maximum_matching"] }
-#         chain  { features = ["engine.compare.potpourri.solver.maximum_matching", "engine.compare.potpourri.solver.long_augmenting_paths"] }
-#         stress { features = ["engine.compare.potpourri.solver.maximum_matching"] }
+#         basic  { features: ["engine.compare.potpourri.solver.maximum_matching"] }
+#         chain  { features: ["engine.compare.potpourri.solver.maximum_matching", "engine.compare.potpourri.solver.long_augmenting_paths"] }
+#         stress { features: ["engine.compare.potpourri.solver.maximum_matching"] }
 #     }
 # }
 #

@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title    = "The revision a face works on: 'get_data' asked, failing closed"
+#     title:    "The revision a face works on: 'get_data' asked, failing closed"
 #     choices {
-#         read      { features = ["auxiliary.revision_from_get_data"] }
-#         refused   { features = ["auxiliary.revision_fails_closed"] }
-#         changes   { features = ["auxiliary.local_changes_detected"] }
-#         fixture   { features = ["test_writing_support.python.fixture_root"] }
+#         read      { features: ["auxiliary.revision_from_get_data"] }
+#         refused   { features: ["auxiliary.revision_fails_closed"] }
+#         changes   { features: ["auxiliary.local_changes_detected"] }
+#         fixture   { features: ["test_writing_support.python.fixture_root"] }
 #     }
 # }
 #
@@ -115,7 +115,7 @@ def changes():
 def fixture():
     for label, text in (("empty block",      "hwut {\n}\n"),
                         ("one line",         "hwut { }\n"),
-                        ("a key standing",   "#  c\nhwut {\n    title = \"t\"\n}\n"),
+                        ("a key standing",   "#  c\nhwut {\n    title: \"t\"\n}\n"),
                         ("a copied get_data", _get_data("$(git rev-parse HEAD)",
                                                         "$(git status)")),
                         ("no hwut block",    "nothing = 1\n")):

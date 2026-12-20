@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.sanitize.propose: every scenario it reports, once"
-#     features   = ["services.sanitize.session", "services.sanitize.lock", "services.sanitize.out", "services.sanitize.transient", "services.sanitize.orphans", "services.sanitize.move", "services.sanitize.books", "services.sanitize.constraints", "services.sanitize.target", "services.sanitize.notes_on_stderr"]
-#     choices    = ["catalogue"]
+#     title:      "hwut.sanitize.propose: every scenario it reports, once"
+#     features:   ["services.sanitize.session", "services.sanitize.lock", "services.sanitize.out", "services.sanitize.transient", "services.sanitize.orphans", "services.sanitize.move", "services.sanitize.books", "services.sanitize.constraints", "services.sanitize.target", "services.sanitize.notes_on_stderr"]
+#     choices:    ["catalogue"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -105,9 +105,9 @@ json.dump({'pid': os.getppid(),
 
 app() {                   #  <dir> [<hwut.conf body>]: one application
     mkdir -p "tree/$1/TEST/GOOD"
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n%b}\n' "$2" \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n%b}\n' "$2" \
         > "tree/$1/TEST/hwut.conf"
-    printf '#! /bin/bash\n# @hwut { title = "A" }\necho "line"\necho "<hwut-end>"\n' \
+    printf '#! /bin/bash\n# @hwut { title: "A" }\necho "line"\necho "<hwut-end>"\n' \
         > "tree/$1/TEST/test-app.sh"
     chmod +x "tree/$1/TEST/test-app.sh"
     printf 'line\n<hwut-end>\n' > "tree/$1/TEST/GOOD/test-app.sh.txt"
@@ -119,11 +119,11 @@ booked() {                #  <dir>: the application's nominal entered in the boo
 
 CONSTRAINED='#! /bin/bash
 # @hwut {
-#     title = "C"
+#     title: "C"
 #     choices {
 #         a { }
-#         b { tolerance { constraints = ["load <= 100"] } }
-#         c { tolerance { constraints = ["twice == 2 * once"] } }
+#         b { tolerance { constraints: ["load <= 100"] } }
+#         c { tolerance { constraints: ["twice == 2 * once"] } }
 #     }
 # }
 echo "x"
@@ -162,7 +162,7 @@ catalogue)
         > tree/s07-orphan-choice/TEST/GOOD/test-app.sh--nochoice.txt
 
     far() {               #  <dir> <name>: the application, standing there
-        printf '#! /bin/bash\n# @hwut { title = "F" }\necho "far"\necho "<hwut-end>"\n' \
+        printf '#! /bin/bash\n# @hwut { title: "F" }\necho "far"\necho "<hwut-end>"\n' \
             > "tree/$1/TEST/$2"
         chmod +x "tree/$1/TEST/$2"
     }
@@ -189,12 +189,12 @@ Bookkeeper('tree/s09-book-stale/TEST').run_id_of('test-app.sh', allocate_f=True)
 
     constrained s10-constraint
 
-    app s12-target '    target { clean = "./clean.sh" }\n'
+    app s12-target '    target { clean: "./clean.sh" }\n'
     booked s12-target
     printf '#! /bin/bash\necho "cleaned"\n' > tree/s12-target/TEST/clean.sh
     chmod +x tree/s12-target/TEST/clean.sh
 
-    printf '#! /bin/bash\n# @hwut { title = "B" choices = ["x"] }\necho "b"\necho "<hwut-end>"\n' \
+    printf '#! /bin/bash\n# @hwut { title: "B", choices: ["x"] }\necho "b"\necho "<hwut-end>"\n' \
         > tree/n02-choiceless/TEST/test-b.sh
     chmod +x tree/n02-choiceless/TEST/test-b.sh
     printf 'b\n<hwut-end>\n' > tree/n02-choiceless/TEST/GOOD/test-b.sh--x.txt
@@ -202,12 +202,12 @@ Bookkeeper('tree/s09-book-stale/TEST').run_id_of('test-app.sh', allocate_f=True)
     printf 'b\n<hwut-end>\n' > tree/n02-choiceless/TEST/GOOD/test-b.sh.txt
 
     #  A LIST THAT MEETS '}' ENDS WITH A FAULT (hwut_hocon).
-    app n03-fault '    ignore = [\n'
+    app n03-fault '    ignore: [\n'
 
     #  IDS STAND IN THE ROWS, AND NO '# vut-register' BLOCK BOUNDS THEM.
     sed -i '/^# vut-register/d' tree/n05-register/TEST/BOOK/book.csv
 
-    printf '#! /bin/bash\n# @hwut { title = "N" }\necho "n"\necho "<hwut-end>"\n' \
+    printf '#! /bin/bash\n# @hwut { title: "N" }\necho "n"\necho "<hwut-end>"\n' \
         > tree/c01-aspirant/TEST/test-new.sh
     chmod +x tree/c01-aspirant/TEST/test-new.sh
     python_do "
@@ -222,7 +222,7 @@ Bookkeeper('tree/c01-aspirant/TEST').run_id_of('test-new.sh', allocate_f=True)"
     $SANITIZE.remark tree/c04-remarked/TEST/test-c.sh b > /dev/null 2>&1
     $SANITIZE.remark tree/c04-remarked/TEST/test-c.sh c > /dev/null 2>&1
 
-    app c05-unreachable '    ignore = ["test-hidden.sh"]\n'
+    app c05-unreachable '    ignore: ["test-hidden.sh"]\n'
     booked c05-unreachable
     printf '#! /bin/bash\necho "hi"\n' > tree/c05-unreachable/TEST/test-hidden.sh
     chmod +x tree/c05-unreachable/TEST/test-hidden.sh

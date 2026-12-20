@@ -1,26 +1,30 @@
 # @hwut {
-#     title      = "HOCON parser: subset (A), annotated tree"
+#     title:      "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features = ["test_writing_support.powershell.hocon"] }
-#         derived   { features = ["test_writing_support.powershell.hocon"] }
-#         escapes   { features = ["test_writing_support.powershell.hocon"] }
-#         operators { features = ["test_writing_support.powershell.hocon"] }
-#         range     { features = ["test_writing_support.powershell.hocon"] }
-#         template  { features = ["test_writing_support.powershell.hocon"] }
-#         faults    { features = ["test_writing_support.powershell.hocon"] }
-#         fuzz      { features = ["test_writing_support.powershell.hocon"] }
-#         numbers   { features = ["test_writing_support.powershell.hocon"] }
-#         oneline   { features = ["test_writing_support.powershell.hocon"] }
-#         positions { features = ["test_writing_support.powershell.hocon"] }
-#         quoting   { features = ["test_writing_support.powershell.hocon"] }
-#         refused   { features = ["test_writing_support.powershell.hocon"] }
-#         scalars   { features = ["test_writing_support.powershell.hocon"] }
-#         structure { features = ["test_writing_support.powershell.hocon"] }
-#         triple    { features = ["test_writing_support.powershell.hocon"] }
-#         unclosed  { features = ["test_writing_support.powershell.hocon"] }
+#         comments  { features: ["test_writing_support.powershell.hocon"] }
+#         own-keys  { features: ["test_writing_support.powershell.hocon"] }
+#         named     { features: ["test_writing_support.powershell.hocon"] }
+#         binding   { features: ["test_writing_support.powershell.hocon"] }
+#         paths     { features: ["test_writing_support.powershell.hocon"] }
+#         derived   { features: ["test_writing_support.powershell.hocon"] }
+#         escapes   { features: ["test_writing_support.powershell.hocon"] }
+#         operators { features: ["test_writing_support.powershell.hocon"] }
+#         range     { features: ["test_writing_support.powershell.hocon"] }
+#         template  { features: ["test_writing_support.powershell.hocon"] }
+#         faults    { features: ["test_writing_support.powershell.hocon"] }
+#         fuzz      { features: ["test_writing_support.powershell.hocon"] }
+#         numbers   { features: ["test_writing_support.powershell.hocon"] }
+#         oneline   { features: ["test_writing_support.powershell.hocon"] }
+#         positions { features: ["test_writing_support.powershell.hocon"] }
+#         quoting   { features: ["test_writing_support.powershell.hocon"] }
+#         refused   { features: ["test_writing_support.powershell.hocon"] }
+#         scalars   { features: ["test_writing_support.powershell.hocon"] }
+#         structure { features: ["test_writing_support.powershell.hocon"] }
+#         triple    { features: ["test_writing_support.powershell.hocon"] }
+#         unclosed  { features: ["test_writing_support.powershell.hocon"] }
 #     }
-#     caps { platform { linux { file_size_mb = 2097152 } } }
-#     interactive = true
+#     caps { platform { linux { file_size_mb: 2097152 } } }
+#     interactive: true
 # }
 #
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -79,64 +83,62 @@ function run([string]$label, [string]$text, [int]$lineOffset = 0, [int]$columnOf
 }
 
 $scalars = {
-    run 'scalars' (L 'a = bare' 'b = "quoted \"x\" and \n"' 'c = 42' 'd = -3.14' 'e = 1e-6' 'f = true' 'g = no' `
-                     'h = make %.exe' 'i: "colon-bound"' 'j = null' 'k = nihil' 'l =')
+    run 'scalars' (L 'a: bare' 'b: "quoted \"x\" and \n"' 'c: 42' 'd: -3.14' 'e: 1e-6' 'f: true' 'g: no' 'h: make %.exe' 'i: "colon-bound"' 'j: null' 'k: nihil' 'l: ')
 }
 
 $numbers = {
-    run 'decimal, with sign and exponent' (L 'a = 42' 'b = -0.12' 'c = +7e212' 'd = 6.02e23' 'e = .5')
-    run 'the visual helper enters no value' (L 'a = 1_000' 'b = 7_000.5_5')
-    run 'hexadecimal, binary, octal' (L 'a = 0xDEAD_BEEF' 'b = 0b0111_11_01' 'c = 0o3124' 'd = 0XFF' 'e = -0b1010')
-    run 'roman' (L 'a = 0rIV' 'b = 0rMCMLXXXIV' 'c = -0rX')
-    run 'a sign standing apart from its digits' (L 'a = - 0.12' 'b = + 7' 'c = - 0xFF' 'd = - -1.5e3')
-    run 'what spells no number is a string, and carries quotes' (L 'a = 1.2.3' 'b = 0x' 'c = 0b012' 'd = 1__0' 'e = 0rIIII' 'f = 0rVX')
-    run 'no arithmetic: this language computes nothing' (L 'a = 5 - 1')
+    run 'decimal, with sign and exponent' (L 'a: 42' 'b: -0.12' 'c: +7e212' 'd: 6.02e23' 'e: .5')
+    run 'the visual helper enters no value' (L 'a: 1_000' 'b: 7_000.5_5')
+    run 'hexadecimal, binary, octal' (L 'a: 0xDEAD_BEEF' 'b: 0b0111_11_01' 'c: 0o3124' 'd: 0XFF' 'e: -0b1010')
+    run 'roman' (L 'a: 0rIV' 'b: 0rMCMLXXXIV' 'c: -0rX')
+    run 'a sign standing apart from its digits' (L 'a: - 0.12' 'b: + 7' 'c: - 0xFF' 'd: - -1.5e3')
+    run 'what spells no number is a string, and carries quotes' (L 'a: 1.2.3' 'b: 0x' 'c: 0b012' 'd: 1__0' 'e: 0rIIII' 'f: 0rVX')
+    run 'no arithmetic: this language computes nothing' (L 'a: 5 - 1')
 }
 
 $quoting = {
-    run 'quoted: blanks, comment markers and binders are content' (L 'a = "make %.exe"' 'b = "not # a comment"' 'c = "x = y"' 'd = "yes"')
-    run 'unquoted: refused, and shown in the quotes it wants' (L 'a = make' 'b = strip.pype' 'c = [one, two]' 'd = 1')
+    run 'quoted: blanks, comment markers and binders are content' (L 'a: "make %.exe"' 'b: "not # a comment"' 'c: "x = y"' 'd: "yes"')
+    run 'unquoted: refused, and shown in the quotes it wants' (L 'a: make' 'b: strip.pype' 'c: [one, two]' 'd: 1')
 }
 
 $structure = {
-    run 'nesting and key-brace' (L 'outer {' '    inner = { deep = 1 }' '    braced { x = 2 }' '}')
-    run 'lists' (L 'commas   = [one, two, three]' 'newlines = [' '    1' '    2' ']' 'objects  = [ { a = 1 }, { a = 2 } ]' 'empty    = []')
+    run 'nesting and key-brace' (L 'outer {' '    inner: { deep: 1 }' '    braced { x: 2 }' '}')
+    run 'lists' (L 'commas:   [one, two, three]' 'newlines: [' '    1' '    2' ']' 'objects:  [ { a: 1 }, { a: 2 } ]' 'empty:    []')
 }
 
 $oneline = {
-    run 'two entries, one line, no comma' (L 'caps { timeout_sec = 30  network = false }')
-    run 'a quoted value with blanks, beside a following key' (L 'a { build = "make %.exe"  timeout_sec = 5 }')
-    run 'three entries, one line' (L 'x { a = 1  b = "two"  c = { d = 3 } }')
+    run 'two entries, one line, no comma' (L 'caps { timeout_sec: 30, network: false }')
+    run 'a quoted value with blanks, beside a following key' (L 'a { build: "make %.exe", timeout_sec: 5 }')
+    run 'three entries, one line' (L 'x { a: 1, b: "two", c: { d: 3 } }')
 }
 
 $comments = {
-    run 'comments' (L '# whole line' 'a = 1   # trailing' '// slashes too' 'b = 2   // trailing slashes' 'c = bare value # comment cut')
+    run 'comments' (L '# whole line' 'a: 1   # trailing' '// slashes too' 'b: 2   // trailing slashes' 'c: bare value # comment cut')
 }
 
 $refused = {
-    run 'refused, each by name' (L 'include "other.conf"' 'a = ${outside.value}' 'b += appended' 'd = survives')
+    run 'refused, each by name' (L 'include "other.conf"' 'a: ${outside.value}' 'b += appended' 'd: survives')
 }
 
 $triple = {
-    $q = '"""'
-    run 'several lines: indentation and blank ends go' (L "doc = $q" '    First line.' '' '      indented more' '    last line' "    $q" 'after = 1')
-    run 'on one line; beside another entry; in a list' (L "a = ${q}one line$q  b = 2" "c = [${q}x$q, `"y`"]")
-    run 'as written: a quote, a backslash-n, a comment marker' (L "a = ${q}says `"no`" \n # not a comment$q")
-    run 'never closed: a fault, at its beginning' (L 'a = 1' "b = ${q}open" 'c = 2')
+    run 'several lines: indentation and blank ends go' (L 'doc: """' '    First line.' '' '      indented more' '    last line' '    """' 'after: 1')
+    run 'on one line; beside another entry; in a list' (L 'a: """one line""", b: 2' 'c: ["""x""", "y"]')
+    run 'as written: a quote, a backslash-n, a comment marker' (L 'a: """says "no" \n # not a comment"""')
+    run 'never closed: a fault, at its beginning' (L 'a: 1' 'b: """open' 'c: 2')
 }
 
 $faults = {
-    run 'faults accumulate' (L 'a = 1' 'a = 2' 'b = "unterminated' '}' 'c {' '    d = 3')
+    run 'faults accumulate' (L 'a: 1' 'a: 2' 'b: "unterminated' '}' 'c {' '    d: 3')
 }
 
 $unclosed = {
-    run "a list closed by the object's brace" (L '@hwut { title = "B" choices = [ }' 'after = 1')
-    run 'a stray character in a list' (L 'a = [1, ; 2]')
+    run 'a list closed by the object''s brace' (L '"@hwut" { title: "B", choices: [ }' 'after: 1')
+    run 'a stray character in a list' (L 'a: [1, ; 2]')
 }
 
 $FUZZ_SEED_TUPLE = @(
-    (L '@hwut {' '    title    = "T"' '    choices  = ["a", "b"]' '    tolerance { eq_pattern = ["x.*"] }' '    n        = -1.5e3' '    f        = true' '}'),
-    (L 'hwut {' '    target     { clean = "./c.sh" }' '    dependency { "a.py" = ["b.py one"] }' '    ignore     = ["x"]   // comment' '    # comment' '}'))
+    (L '"@hwut" {' '    title:    "T"' '    choices:  ["a", "b"]' '    tolerance { eq_pattern: ["x.*"] }' '    n:        -1.5e3' '    f:        true' '}'),
+    (L 'hwut {' '    target     { clean: "./c.sh" }' '    dependency { "a.py": ["b.py one"] }' '    ignore:     ["x"]   // comment' '    # comment' '}'))
 #  WHAT A TYPO IS MADE OF: the characters HOCON gives meaning to, a few
 #  that it refuses by name, and some ordinary ones.
 $FUZZ_ALPHABET = [string[]]@(foreach ($c in "{}[]`",=:#/\$ `n`t-+.eE0a".ToCharArray()) { [string]$c }) + @('"""', '${', '//', '+=')
@@ -224,17 +226,17 @@ $fuzz = {
 }
 
 $positions = {
-    $text = "@hwut {`n    title = `"T`"`n}"
+    $text = "hwut {`n    title: `"T`"`n}"
     run 'plain: as its own file' $text
     run 'offset: same text, region begins at line 40, 3 columns stripped' $text 39 3
 }
 
 $range = {
-    run 'decimal: the ends of 64-bit signed, and one beyond each' (L 'a = 9223372036854775807' 'b = -9223372036854775808' 'c = - 9223372036854775808' 'd = 9223372036854775808' 'e = -9223372036854775809')
-    run 'hexadecimal, binary, octal: a 64-bit pattern, two''s complement' (L 'a = 0xFFFF_FFFF_FFFF_FFFF' 'b = 0x8000_0000_0000_0000' 'c = 0x7FFF_FFFF_FFFF_FFFF' 'd = - 0xFFFF_FFFF_FFFF_FFFF' 'e = 0b1111111111111111111111111111111111111111111111111111111111111111' 'f = 0o1777777777777777777777' 'g = 0x1_0000_0000_0000_0000' 'h = 0o2000000000000000000000' 'i = -0x8000_0000_0000_0000')
-    run 'float: beyond a double is a fault, never inf' (L 'a = 1.7976931348623157e308' 'b = 1e999' 'c = -1e999' 'd = 1e-999')
+    run 'decimal: the ends of 64-bit signed, and one beyond each' (L 'a: 9223372036854775807' 'b: -9223372036854775808' 'c: - 9223372036854775808' 'd: 9223372036854775808' 'e: -9223372036854775809')
+    run 'hexadecimal, binary, octal: a 64-bit pattern, two''s complement' (L 'a: 0xFFFF_FFFF_FFFF_FFFF' 'b: 0x8000_0000_0000_0000' 'c: 0x7FFF_FFFF_FFFF_FFFF' 'd: - 0xFFFF_FFFF_FFFF_FFFF' 'e: 0b1111111111111111111111111111111111111111111111111111111111111111' 'f: 0o1777777777777777777777' 'g: 0x1_0000_0000_0000_0000' 'h: 0o2000000000000000000000' 'i: -0x8000_0000_0000_0000')
+    run 'float: beyond a double is a fault, never inf' (L 'a: 1.7976931348623157e308' 'b: 1e999' 'c: -1e999' 'd: 1e-999')
     banner 'the unsigned reading'
-    $document, $faultList = [Hocon]::Parse((lines (L 'a = -1' 'b = 0x8000_0000_0000_0000' 'c = 42' 'd = 0' 'e = 9223372036854775807' 'f = 1.5' 'g = true' 'h = "7"')), 'f.hocon')
+    $document, $faultList = [Hocon]::Parse((lines (L 'a: -1' 'b: 0x8000_0000_0000_0000' 'c: 42' 'd: 0' 'e: 9223372036854775807' 'f: 1.5' 'g: true' 'h: "7"')), 'f.hocon')
     foreach ($entry in $document.entry_list) {
         $u = $entry.node.AsUnsigned64()
         $shown = if ($null -eq $u) { 'None' } else { $u.ToString() }
@@ -243,27 +245,58 @@ $range = {
 }
 
 $escapes = {
-    run 'the four escapes' (L 'a = "tab\there"' 'b = "line\nbreak"' 'c = "say \"so\""' 'd = "back\\slash"' 'e = "C:\\temp"')
-    run 'no escape: a fault at the backslash, the string refused' (L 'a = "C:\data"' 'b = "x\qy"' 'c = "\u00e9"' 'd = "two \a and \b"' 'e = "survives"')
-    run 'in a key' (L '"a\qb" = 1' 'c = 2')
+    run 'the four escapes' (L 'a: "tab\there"' 'b: "line\nbreak"' 'c: "say \"so\""' 'd: "back\\slash"' 'e: "C:\\temp"')
+    run 'no escape: a fault at the backslash, the string refused' (L 'a: "C:\data"' 'b: "x\qy"' 'c: "\u00e9"' 'd: "two \a and \b"' 'e: "survives"')
+    run 'in a key' (L '"a\qb": 1' 'c: 2')
 }
 
 $operators = {
-    run 'operator signs are no key' (L 'a = 5 - 1' 'b = 5 - = 1' 'c = 2 * 3' '+ = 1' '-- = 1' 'd = 4')
-    run 'a delimiter where a key stands' (L ': 1' '= 2' 'e = 5')
-    run 'a key may hold such signs among others' (L 'a-b = 1' 'x+ = 2' '"-" = 3')
+    run 'operator signs are no key' (L 'a: 5 - 1' 'b: 5 - = 1' 'c: 2 * 3' '+: 1' '--: 1' 'd: 4')
+    run 'a delimiter where a key stands' (L ': 1' '= 2' 'e: 5')
+    run 'a key may hold such signs among others' (L 'a-b: 1' '"x+": 2' '"-": 3')
 }
 
 $template = {
-    run 'names filled in, from the enclosing object outwards' (L 'root = "/opt/gateway"' 'caps {' '    log  = $"{root}/log"' '    deep = $"{log}/deep"' '}' 'plain = "{root} stays as written"' 'brace = $"{{root}} and }}"' 'esc   = $"\t{root}\n"' 'list  = [$"{root}/a", "{root}"]')
-    run 'several lines: laid out first, then filled in' (L 'two = "x\ny"' 'doc = $"""' '    head {two}' '      tail {{ok}}' '    """')
-    run 'faults: each at its place' (L 'port = 8080' 'a = $"{a}"' 'b = $"{nowhere}"' 'c = $"port {port}"' 'd = $"lone } brace"' 'e = $"{ root }"' 'f = $"{open"' 'g = $"{}"' 'h = $"{-}"' '$"k" = 1' 'later = "L"' 'i = $"{caps}"' 'caps { x = 1 }' 'j = $"{caps}"')
+    run 'names filled in, from the enclosing object outwards' (L 'root: "/opt/gateway"' 'caps {' '    log:  $"{root}/log"' '    deep: $"{log}/deep"' '}' 'plain: "{root} stays as written"' 'brace: $"{{root}} and }}"' 'esc:   $"\t{root}\n"' 'list:  [$"{root}/a", "{root}"]')
+    run 'several lines: laid out first, then filled in' (L 'two: "x\ny"' 'doc: $"""' '    head {two}' '      tail {{ok}}' '    """')
+    run 'faults: each at its place' (L 'port: 8080' 'a: $"{a}"' 'b: $"{nowhere}"' 'c: $"port {port}"' 'd: $"lone } brace"' 'e: $"{ root }"' 'f: $"{open"' 'g: $"{}"' 'h: $"{-}"' '$"k": 1' 'later: "L"' 'i: $"{caps}"' 'caps { x: 1 }' 'j: $"{caps}"')
 }
 
 $derived = {
-    run 'computed from keys above' (L 'vga_base  = 0x4000_1000' 'adr_hsync = !"{vga_base} + 0x10"' 'adr_vsync = !"{vga_base} + 0x14"' 'stride    = !"{vga_base} + 4 * (2 + 1)"' 'seconds   = !"5 * 60 * 60"' 'negative  = !"-(1 + 2) * - 0rIII"' 'pattern   = !"0xFFFF_FFFF_FFFF_FFFF + 2"' 'list      = [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]')
-    run 'the ends of 64-bit signed: reached, and left' (L 'max  = 9223372036854775807' 'a = !"{max}"' 'b = !"{max} + 1"' 'c = !"- {max} - 1"' 'd = !"- {max} - 2"' 'e = !"{max} * 2"' 'f = !"- 0x8000_0000_0000_0000"')
-    run 'faults: each at its place' (L 'text = "x"' 'flag = true' 'a = !"10 / 2"' 'b = !"1.5 + 1"' 'c = !"{text} + 1"' 'd = !"{flag} + 1"' 'e = !"{nowhere}"' 'f = !""' 'g = !"1 +"' 'h = !"(1 + 2"' 'i = !"1 2"' 'j = !"0x"' 'k = !"1 + 1' 'l = 1')
+    run 'computed from keys above' (L 'vga_base:  0x4000_1000' 'adr_hsync: !"{vga_base} + 0x10"' 'adr_vsync: !"{vga_base} + 0x14"' 'stride:    !"{vga_base} + 4 * (2 + 1)"' 'seconds:   !"5 * 60 * 60"' 'negative:  !"-(1 + 2) * - 0rIII"' 'pattern:   !"0xFFFF_FFFF_FFFF_FFFF + 2"' 'list:      [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]')
+    run 'the ends of 64-bit signed: reached, and left' (L 'max:  9223372036854775807' 'a: !"{max}"' 'b: !"{max} + 1"' 'c: !"- {max} - 1"' 'd: !"- {max} - 2"' 'e: !"{max} * 2"' 'f: !"- 0x8000_0000_0000_0000"')
+    run 'faults: each at its place' (L 'text: "x"' 'flag: true' 'a: !"10 / 2"' 'b: !"1.5 + 1"' 'c: !"{text} + 1"' 'd: !"{flag} + 1"' 'e: !"{nowhere}"' 'f: !""' 'g: !"1 +"' 'h: !"(1 + 2"' 'i: !"1 2"' 'j: !"0x"' 'k: !"1 + 1' 'l: 1')
+}
+
+
+$ownkeys = {
+    run 'named below; no entry of the object' (L 'private {' '    root: "/opt/rig"' '    base: 0x4000_0000' '    log:  $"{root}/log"' '}' 'title: $"{root} probe"' 'hsync: !"{base} + 0x10"' 'caps { deep: $"{log}/deep" }')
+    run 'an entry of the object stands before its private key' (L 'private { x: "private" }' 'x: "entry"' 'y: $"{x}"')
+    run 'seen from inside the object only; stated above only' (L 'a: $"{later}"' 'private { later: "now" }' 'inner { private { own: "mine" } }' 'b: $"{own}"')
+    run 'no braces: a fault; a second block describes further keys' (L 'private: 5' 'private { a: "1" }' 'private { b: "2" }' 'c: $"{a}"' 'd: $"{b}"')
+}
+
+$named = {
+    run 'in quotes: template, text of several lines, expression' (L '"shop.sh report": "red"' '"base addr": 0x20' 'base: 0x10' 'a: $"{"shop.sh report"} failed"' 'b: !"{"base addr"} + {base}"' 'c: $"""' '    {"shop.sh report"} twice' '    """')
+    run 'a key is its text however written; an escape in the name' (L 'root: "/opt"' '"say \"hi\"": "hello"' 'a: $"{"root"}/x"' 'b: $"{"say \"hi\""} there"')
+    run 'by path' (L 'caps.log: "/var"' 'caps.deep.n: 3' '"caps.log": "one key"' 'a: $"{caps.log}/x"' 'b: !"{caps.deep.n} * 2"' 'c: $"{"caps.log"}"')
+    run 'faults' (L 'k: "v"' 'n: 3' 'a: $"{"nope"}"' 'b: $"{"n"}"' 'c: $"{"k" }"' 'd: $"{""}"' 'e: $"{"a\qb"}"' 'f: $"{k.x}"' 'g: $"{k..x}"' 'h: !"{"k"} + 1"' 'i: $"{"k}"' 'j: !"{"k} + 1"')
+}
+
+$binding = {
+    run ''':'' binds, a brace binds; ''='' and ''+='' are refused' (L 'a: 1' 'b = 2' 'c { x: 1 }' 'd: { y: 2 }' 'f += 1')
+    run ''','' and the line''s end separate, a blank never does' (L 'a: 1, b: 2' 'c: 3  d: 4' 'e { x: 1 } f: 2' 'l: [1, 2' '    3]' 'm: [1 2]' 'n: true # comment' 'o: 1 // comment')
+    run 'the retired words, a binder without value' (L 'a: yes' 'b: no' 'c: nil' 'd: none' 'e: nihil' 'f: null' 'g: [null, true, false]' 'h:' 'i: # comment' 'j { k: }')
+    run 'a bare key: blanks inside belong to it; ''+'' wants quotes' (L 'a b c: "abc"' 'objective-c: 1' 'c++: 2' '"c++": 3' 'k: $"{a b c}!"')
+}
+
+$paths = {
+    run 'a dot parts a path; a key in quotes is one key' (L 'caps.timeout_sec: 30' 'caps.log: "/var"' '"delivery.json": 1' 'a.b.c: true')
+    run 'further members: by a path, by a second brace, mixed' (L 'caps { deep.x: 1 }' 'caps.deep.y: 2' 'caps { log: "/var" }' 'caps { deep { z: 3 } }')
+    run 'a member stands once' (L 'a: 12' 'a: 13' 'b.x: 1' 'b.x: 2' 'b { x: 3 }' 'b: 4')
+    run 'what stands above is seen from a later brace of the object' (L 'a { q: "Q" }' 'a { y: $"{q}" }' 'b.r: "R"' 'b.s: $"{r}"')
+    run 'private: a second block and a path describe further keys' (L 'private { r: "R" }' 'private { s: "S" }' 'private.t: "T"' 'u: $"{r}{s}{t}"')
+    run 'faults: no object there, a name missing, three quotes, empty' (L 'a: 12' 'a.z: 1' 'c..d: 1' '.e: 1' 'f.: 1' '"""k""": 1' '"": 2' 'ok: 3')
 }
 
 
@@ -288,5 +321,9 @@ $derived = {
         operators= $operators
         template = $template
         derived  = $derived
+        'own-keys' = $ownkeys
+        named      = $named
+        binding    = $binding
+        paths      = $paths
     }
 }).Run()

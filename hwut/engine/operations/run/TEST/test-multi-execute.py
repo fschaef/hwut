@@ -1,17 +1,17 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The multi-executor: one application call, many choices"
+#     title:      "The multi-executor: one application call, many choices"
 #     choices {
-#         files   { features = ["engine.operations.run.session_file_subjects"] }
-#         held    { features = ["engine.operations.run.session_clock_at_first_choice"] }
-#         plugged { features = ["engine.operations.run.one_call_many_choices", "engine.operations.run.cadence_in_delivery"] }
-#         refused { features = ["engine.operations.run.session_needs_registered_capability"] }
-#         session { features = ["engine.operations.run.one_call_many_choices", "engine.operations.run.session_record_on_every_choice"] }
-#         status  { features = ["engine.operations.run.non_zero_status_delivered"] }
-#         unknown { features = ["engine.operations.run.unknown_choice_survived", "engine.operations.run.session_record_on_every_choice"] }
+#         files   { features: ["engine.operations.run.session_file_subjects"] }
+#         held    { features: ["engine.operations.run.session_clock_at_first_choice"] }
+#         plugged { features: ["engine.operations.run.one_call_many_choices", "engine.operations.run.cadence_in_delivery"] }
+#         refused { features: ["engine.operations.run.session_needs_registered_capability"] }
+#         session { features: ["engine.operations.run.one_call_many_choices", "engine.operations.run.session_record_on_every_choice"] }
+#         status  { features: ["engine.operations.run.non_zero_status_delivered"] }
+#         unknown { features: ["engine.operations.run.unknown_choice_survived", "engine.operations.run.session_record_on_every_choice"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

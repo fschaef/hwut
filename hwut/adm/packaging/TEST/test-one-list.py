@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The packages are read off the tree: one version, one list, one set of faces"
-#     features   = ["delivery.one_version"]
+#     title:      "The packages are read off the tree: one version, one list, one set of faces"
+#     features:   ["delivery.one_version"]
 #     choices {
-#         version      { features = ["delivery.one_version"] }
-#         faces        { features = ["delivery.one_version"] }
-#         requirements { features = ["delivery.one_requirement_list"] }
-#         help-missing { features = ["delivery.help_names_missing"] }
-#         notice-width { features = ["delivery.help_names_missing"] }
-#         deb          { features = ["delivery.one_version", "delivery.one_requirement_list"] }
+#         version      { features: ["delivery.one_version"] }
+#         faces        { features: ["delivery.one_version"] }
+#         requirements { features: ["delivery.one_requirement_list"] }
+#         help-missing { features: ["delivery.help_names_missing"] }
+#         notice-width { features: ["delivery.help_names_missing"] }
+#         deb          { features: ["delivery.one_version", "delivery.one_requirement_list"] }
 #     }
 # }
 #
@@ -142,7 +142,9 @@ def test_faces():
         print("    completion table:  %i" % table_n)
         for relative in ("adm/version.py", "adm/requirement-list.txt",
                          "bin/.hwut.conf", "services/_launch_db.py",
-                         "services/shell/hwut.bash", "doc/HOWTO-COMPLETION.txt"):
+                         "services/shell/hwut.bash", "doc/HOWTO-COMPLETION.txt",
+                         "hwucon/README.txt", "hwucon/grammar.txt",
+                         "hwucon/convert.py"):
             print("    %-26s %s" % (relative, os.path.isfile(
                                          os.path.join(package, relative))))
         print("    bin/ holds a shim:  %s" % any(

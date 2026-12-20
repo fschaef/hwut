@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The bank of formats: an extra file compared as its format"
-#     features   = ["engine.compare.formats"]
-#     choices    = ["bank", "json", "csv", "csv-head", "ini", "xml", "program"]
+#     title:      "The bank of formats: an extra file compared as its format"
+#     features:   ["engine.compare.formats"]
+#     choices:    ["bank", "json", "csv", "csv-head", "ini", "xml", "program"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

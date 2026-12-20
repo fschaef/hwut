@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #  @hwut {
-#    title   = "VUT Potpourri Regression Suite"
+#    title:   "VUT Potpourri Regression Suite"
 #    choices {
-#        bool            { features = ["engine.compare.potpourri_any_order"] }
-#        csp             { features = [] }
-#        edit-merge      { features = [] }
-#        visible-nothing { features = ["engine.compare.visible_nothing"] }
+#        bool            { features: ["engine.compare.potpourri_any_order"] }
+#        csp             { features: [] }
+#        edit-merge      { features: [] }
+#        visible-nothing { features: ["engine.compare.visible_nothing"] }
 #    }
-#    tolerance { eq_pattern = ["VERDICT: PASS"] }
+#    tolerance { eq_pattern: ["VERDICT: PASS"] }
 #  }
 """
 Regression Test Suite 2: Potpourri Engine Bugs.

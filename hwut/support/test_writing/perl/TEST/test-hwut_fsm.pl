@@ -1,16 +1,16 @@
 #! /usr/bin/env perl
 #
 # @hwut {
-#     title      = "hwut_fsm: a state machine as the test's model of the system"
+#     title:      "hwut_fsm: a state machine as the test's model of the system"
 #     choices {
-#         syntax    { features = ["test_writing_support.perl.fsm"] }
-#         refused   { features = ["test_writing_support.perl.fsm"] }
-#         dfa       { features = ["test_writing_support.perl.fsm"] }
-#         nfa       { features = ["test_writing_support.perl.fsm"] }
-#         forbidden { features = ["test_writing_support.perl.fsm"] }
-#         model     { features = ["test_writing_support.perl.fsm"] }
-#         report    { features = ["test_writing_support.perl.fsm"] }
-#         masks     { features = ["test_writing_support.perl.fsm"] }
+#         syntax    { features: ["test_writing_support.perl.fsm"] }
+#         refused   { features: ["test_writing_support.perl.fsm"] }
+#         dfa       { features: ["test_writing_support.perl.fsm"] }
+#         nfa       { features: ["test_writing_support.perl.fsm"] }
+#         forbidden { features: ["test_writing_support.perl.fsm"] }
+#         model     { features: ["test_writing_support.perl.fsm"] }
+#         report    { features: ["test_writing_support.perl.fsm"] }
+#         masks     { features: ["test_writing_support.perl.fsm"] }
 #     }
 # }
 #

@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # @hwut {
-#     title = "UI protocol signature: produced, announced, used, recorded"
+#     title: "UI protocol signature: produced, announced, used, recorded"
 # }
 #
 # The four places the UI protocol's signature stands must agree: what

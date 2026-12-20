@@ -287,7 +287,7 @@ def _failure(failure_id, description, what, heal, sanitize=None):
 _DEVIATION_WHAT = "The output differs from GOOD -- the ordinary business of a test."
 _DEVIATION_HEAL = ("Read 'hwut.diff <test> [<choice>]'; mend the code, or "
                    "accept the new output with 'hwut.accept'.")
-_CAP_RAISE = ("raise the cap in the header's 'caps { %s = ... }' only for a "
+_CAP_RAISE = ("raise the cap in the header's 'caps { %s: ... }' only for a "
               "test that needs it by nature.")
 _CAP_HEAL  = "Look for the cause first; " + _CAP_RAISE
 
@@ -493,13 +493,13 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "The application wrote to stderr, and the choice does not "
              "tolerate it (E-5).",
              "Stop the writing; or declare it in the header: "
-             "'tolerance { stderr_ignored = true }'."),
+             "'tolerance { stderr_ignored: true }'."),
     _failure(_F.STDERR_UNDECIDED, "stderr undecided",
              "The application wrote to stderr and nobody has decided what "
              "that means for this choice.",
              "A result of an earlier hwut: run the case again. Where "
              "it writes on purpose, declare it in the header: "
-             "'tolerance { stderr_ignored = true }'."),
+             "'tolerance { stderr_ignored: true }'."),
     _failure(_F.TERMINATED_WITHOUT_END, "output cut short; no <hwut-end>",
              "GOOD ends in '<hwut-end>' and the output does not: the "
              "application stopped before its end -- a crash, an early "
@@ -529,10 +529,10 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "the test does not mean (F-11): a sanitizer, an 'atexit' "
              "handler or a destructor at shutdown reports there.",
              "Find what ended it so; where the status is meant, state "
-             "it: 'exit = <status>', or 'exit = \"any\"'."),
+             "it: 'exit: <status>', or 'exit: \"any\"'."),
     _failure(_F.OUTPUT_FILE_NOT_FOUND, "output file missing",
              "The header names an output file the run never wrote (R-71).",
-             "Write it, or remove it from 'output = [...]'."),
+             "Write it, or remove it from 'output: [...]'."),
     _failure(_F.TEST_APP_CONTAINED, "killed by supervisor",
              "The supervisor killed the application: a cap was hit; the "
              "HINTS line names which.",
@@ -568,7 +568,7 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "the case was not started, or was ended, so the operating "
              "system stays operable -- whoever filled the disk (D-24).",
              "Free space on that disk, or lower the floor in "
-             "'HWUT_ROOT/setup.conf': 'hwut { free_disk_min_mb = ... }'."),
+             "'HWUT_ROOT/setup.conf': 'hwut { free_disk_min_mb: ... }'."),
     _failure(_F.TEST_APP_SESSION_GONE, "not run; process already dead",
              "An interactive application serves several choices; it died "
              "on an earlier one, so this one never ran (O-21).",
@@ -577,10 +577,10 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
     _failure(_F.PYPE_INTERPRETER_NOT_FOUND, "pype interpreter missing",
              "The interpreter the pype names is not installed or not on "
              "PATH.",
-             "Install it, or name the right one in 'pype = \"...\"'."),
+             "Install it, or name the right one in 'pype: \"...\"'."),
     _failure(_F.PYPE_FILE_NOT_FOUND, "pype script missing",
              "The pype script the header names is not there.",
-             "Restore it, or mend the name in 'pype = \"...\"'."),
+             "Restore it, or mend the name in 'pype: \"...\"'."),
     _failure(_F.PYPE_FILE_SYNTAX_ERROR, "pype script syntax error",
              "The pype script does not parse; the HINTS line names the "
              "place.",
@@ -624,7 +624,7 @@ failure_db = MappingProxyType({f.failure_id: f for f in (
              "running on that disk would make room by ending: it is not "
              "started, and fails (D-24).",
              "Free space on that disk; or lower the case's 'caps { "
-             "disk_mb = ... }', or the floor in 'HWUT_ROOT/setup.conf'."),
+             "disk_mb: ... }', or the floor in 'HWUT_ROOT/setup.conf'."),
     _failure(_F.UNSUPPORTED, "supporter failed; not run",
              "A case this one depends on ended badly, so this one was not "
              "run (P-5).",

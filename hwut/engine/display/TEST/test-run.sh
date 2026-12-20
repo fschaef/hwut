@@ -2,31 +2,31 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The hwut.run face: the tree run, rendered live."
+#     title:      "The hwut.run face: the tree run, rendered live."
 #     choices {
-#         busy             { features = ["engine.display.busy_directory_fault"] }
-#         colour           { features = ["engine.display.colour_decision"] }
-#         empty            { features = ["engine.display.exit_status"] }
-#         fail             { features = ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
-#         green            { features = ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
-#         tree-ink         { features = ["engine.display.tree_ink"] }
-#         jobs-budget      { features = ["engine.display.jobs_budget"] }
-#         linear-raw       { features = ["engine.display.deterministic_flow"] }
-#         nostore          { features = ["engine.display.store_and_timing_knobs"] }
-#         refused          { features = ["engine.display.rendering_refused", "engine.display.exit_status"] }
-#         short-form       { features = ["engine.display.short_form"] }
-#         strategy-refused { features = ["engine.display.strategy_refused"] }
-#         tiers            { features = ["engine.display.tiers"] }
-#         timing           { features = ["engine.display.store_and_timing_knobs"] }
-#         tree-fail        { features = ["engine.display.strategy_homogeneity"] }
-#         tree-green       { features = ["engine.display.strategy_homogeneity"] }
-#         labels { features = ["engine.display.label_silence"]
-#                  tolerance { eq_pattern = [
+#         busy             { features: ["engine.display.busy_directory_fault"] }
+#         colour           { features: ["engine.display.colour_decision"] }
+#         empty            { features: ["engine.display.exit_status"] }
+#         fail             { features: ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
+#         green            { features: ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
+#         tree-ink         { features: ["engine.display.tree_ink"] }
+#         jobs-budget      { features: ["engine.display.jobs_budget"] }
+#         linear-raw       { features: ["engine.display.deterministic_flow"] }
+#         nostore          { features: ["engine.display.store_and_timing_knobs"] }
+#         refused          { features: ["engine.display.rendering_refused", "engine.display.exit_status"] }
+#         short-form       { features: ["engine.display.short_form"] }
+#         strategy-refused { features: ["engine.display.strategy_refused"] }
+#         tiers            { features: ["engine.display.tiers"] }
+#         timing           { features: ["engine.display.store_and_timing_knobs"] }
+#         tree-fail        { features: ["engine.display.strategy_homogeneity"] }
+#         tree-green       { features: ["engine.display.strategy_homogeneity"] }
+#         labels { features: ["engine.display.label_silence"]
+#                  tolerance { eq_pattern: [
 #             ", [0-9]+\\.[0-9]+ \\[sec\\]",
 #             "(\\.( \\.){2,}|\\.{3,}) +", "RESULTS: .*", "\\|[ a-z|]*\\|",
 #             "hwut-root\\.labels:[0-9]+:"] } }
 #     }
-#     tolerance { eq_pattern = [", [0-9]+\\.[0-9]+ \\[sec\\]"] }
+#     tolerance { eq_pattern: [", [0-9]+\\.[0-9]+ \\[sec\\]"] }
 # }
 #
 # ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ app() {                 # <dir> <name> <title> <prints> [<nominal>]
                         # once, changed since. '\n' in a text is a line
                         # break, so a text may carry '<hwut-end>'.
     local dir=$1 name=$2 title=$3 prints=$4 nominal=${5:-$4}
-    printf '#!/bin/bash\n# @hwut { title = "%s" }\nprintf "%%b\\n" "%s"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "%s" }\nprintf "%%b\\n" "%s"\n' \
         "$title" "$nominal" > "$dir/$name"
     chmod +x "$dir/$name"
     python3 -m hwut.services.lib.run.play --all --plain --directory="$dir" \
@@ -140,7 +140,7 @@ app() {                 # <dir> <name> <title> <prints> [<nominal>]
     $ACCEPT --whole --directory="$dir" "$name" > /dev/null 2>&1 \
         || { echo "FAULT: the fixture's nominal of '$name' was not recorded"; exit 1; }
     [ "$nominal" = "$prints" ] \
-        || printf '#!/bin/bash\n# @hwut { title = "%s" }\nprintf "%%b\\n" "%s"\n' \
+        || printf '#!/bin/bash\n# @hwut { title: "%s" }\nprintf "%%b\\n" "%s"\n' \
                "$title" "$prints" > "$dir/$name"
     #  THE CANDIDATE accept provisioned is NOT the fixture's: the run
     #  under test must RUN, not replay a recording -- a rewrite within
@@ -199,7 +199,7 @@ fixture_tree() {        # [<beta-two-nominal>] -- three directories,
     local d t
     for d in alpha beta gamma; do
         mkdir -p tree/$d/TEST/GOOD
-        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+        printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
             > tree/$d/TEST/hwut.conf
         for t in one two; do
             if [ "$d/$t" = "beta/two" ] && [ -n "$1" ]; then
@@ -214,13 +214,13 @@ fixture_tree() {        # [<beta-two-nominal>] -- three directories,
 fixture_tree_fail() {   # the tree; one test of beta differs, gamma's
                         # entry fails and its tests never run
     fixture_tree "what the GOOD expects\n<hwut-end>"
-    printf 'hwut {\n    on_entry = "$(false)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(false)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/gamma/TEST/hwut.conf
 }
 
 fixture_green() {       # one directory, one passing test
     mkdir -p tree/suite/TEST/GOOD
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
         > tree/suite/TEST/hwut.conf
     app tree/suite/TEST test-ok.sh Ok "steady line\n<hwut-end>"
 }
@@ -233,7 +233,7 @@ fixture_fail() {        # the green one, one differing test beside it
 
 fixture_fault() {       # a dependency the directory does not offer
     fixture_green
-    printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n    dependency { "test-ok.sh" = ["required.dat"] }\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n    dependency { "test-ok.sh": ["required.dat"] }\n}\n' \
         > tree/suite/TEST/hwut.conf
 }
 

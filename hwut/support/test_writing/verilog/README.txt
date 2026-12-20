@@ -38,10 +38,10 @@ work, so there is one implementation of each, held by the same GOODs.
 A SystemVerilog test starts:
 
     // @hwut {
-    //     build   { framework = "make", target = "%.exe"
-    //               caps { memory_mb = 2048 } }
-    //     choices = ["plain", "tricky"]
-    //     interactive = true
+    //     build   { framework: "make", target: "%.exe"
+    //               caps { memory_mb: 2048 } }
+    //     choices: ["plain", "tricky"]
+    //     interactive: true
     // }
     import hwut_runner::*;
     class Test extends HwutRunner;
@@ -150,7 +150,7 @@ them; Icarus 12 has little of the class system and DPI-C (only VPI).
 
 A BUILD WANTS MEMORY: measured, 435 MB at its peak (Verilator, then g++ on
 the generated C++, '-j 2') -- the default cap is 512. Every test states
-'build { ... caps { memory_mb = 2048 } }': the build alone (services E-212);
+'build { ... caps { memory_mb: 2048 } }': the build alone (services E-212);
 the runs keep the default. A build takes some 10 s; the files it writes
 stay below 1 MB.
 

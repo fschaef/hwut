@@ -35,8 +35,8 @@ from any working directory:
 
     # @hwut {
     #     choices     = ["plain", "tricky"]
-    #     caps        { file_size_mb = 2097152 }      # see section 3
-    #     interactive = true
+    #     caps        { file_size_mb: 2097152 }      # see section 3
+    #     interactive: true
     # }
     using module ../hwut_runner.psm1
     $plain  = { 'one line'; Out-Py 'another' }
@@ -118,7 +118,7 @@ WHERE POWERSHELL DIFFERS FROM PYTHON, and how the port meets it:
                        ends that choice alone with status n (a nested
                        pipeline catches it). What a NATIVE child writes on an
                        inherited fd 1 or 2 is not redirected -- it lands in
-                       the session's stray sink. 'parallel = "process"' runs
+                       the session's stray sink. 'parallel: "process"' runs
                        each choice in a child pwsh whose writers are the sinks.
     no ctypes          'hwut_vterm_native.cs' declares libvterm's and libc's
                        functions for P/Invoke, compiled by Add-Type on the
@@ -159,7 +159,7 @@ THE FILE CAP. .NET's W^X double mapping sizes a memory file to 2 TiB when the
 runtime starts ('ftruncate' of a memfd; sparse, never written). Under hwut's
 default cap of 10 MB per file (RLIMIT_FSIZE) pwsh dies of SIGXFSZ before it
 reads the script -- under any cap below 2 TiB. Every test here therefore
-states 'caps { file_size_mb = 2097152 }'; 'DOTNET_EnableWriteXorExecute=0' in
+states 'caps { file_size_mb: 2097152 }'; 'DOTNET_EnableWriteXorExecute=0' in
 the caller's environment avoids the mapping instead, but a test cannot set
 its own interpreter's environment.
 

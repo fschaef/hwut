@@ -114,11 +114,11 @@ subject "95.0" but not "80.0". This is how you tolerate run-times,
 measured quantities, and last-digit rounding.
 
 EQUIVALENCE PATTERNS. A regular expression in the test's
-'tolerance { eq_pattern = [...] }' names text that varies in a bounded
+'tolerance { eq_pattern: [...] }' names text that varies in a bounded
 way: any two matches of one pattern compare equal. Paths printed with
 '\' on one platform and '/' on another are one pattern:
 
-    tolerance { eq_pattern = ["[\\\\/]+"] }
+    tolerance { eq_pattern: ["[\\\\/]+"] }
 
 (There is no slash switch any more: it was this pattern under a name of
 its own, RATIONALE C-18. 'hwut.renovate --apply' rewrites an old
@@ -405,7 +405,7 @@ value (a number or a quoted string):
 The rules stand in the test's header, a list of expressions; a rule
 belongs to every variable it names:
 
-    tolerance { constraints = ["y >= x", "t > 0 and t < 100"] }
+    tolerance { constraints: ["y >= x", "t > 0 and t < 100"] }
 
 THE MOMENT a variable enters -- the line carrying its binding is reached --
 all constraints defined for it are checked. Constraints may refer to other
@@ -448,7 +448,7 @@ Expressions are ordinary Python-style conditions: arithmetic, comparisons,
 'and'/'or'/'not', math functions (sqrt, sin, abs, min, max, ...), and
 string methods for quoted-string values:
 
-    tolerance { constraints = ["mode.startswith('run-') and len(mode) < 12"] }
+    tolerance { constraints: ["mode.startswith('run-') and len(mode) < 12"] }
 
 Rules may relate variables in any direction: "a > b" beside "b > a" is
 two laws over the same pair, not a circle.

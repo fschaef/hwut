@@ -2,11 +2,11 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.labels.list: every label, with a count beside it."
+#     title:      "hwut.labels.list: every label, with a count beside it."
 #     choices {
-#         counts  { features = ["services.lib.labels.list_counts"] }
-#         empty   { features = ["services.lib.labels.list_counts"] }
-#         refused { features = ["services.lib.labels.unreadable_command_refused"] }
+#         counts  { features: ["services.lib.labels.list_counts"] }
+#         empty   { features: ["services.lib.labels.list_counts"] }
+#         refused { features: ["services.lib.labels.unreadable_command_refused"] }
 #     }
 # }
 #
@@ -51,11 +51,11 @@ face() {
 fixture() {
     for where in messaging/queue messaging/net storage; do
         mkdir -p "tree/$where/TEST/GOOD"
-        printf 'hwut {\n    on_entry = "$(true)"\n    on_exit  = "$(true)"\n}\n' \
+        printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n}\n' \
             > "tree/$where/TEST/hwut.conf"
-        printf '#!/bin/bash\n# @hwut { title = "A"  choices = ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "A", choices: ["one", "two"] }\necho "line $1"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-a.sh"
-        printf '#!/bin/bash\n# @hwut { title = "B" }\necho "b"\necho "<hwut-end>"\n' \
+        printf '#!/bin/bash\n# @hwut { title: "B" }\necho "b"\necho "<hwut-end>"\n' \
             > "tree/$where/TEST/test-b.sh"
         chmod +x "tree/$where/TEST/"*.sh
     done

@@ -83,8 +83,8 @@ carries a header means adding it to the header.
 1  THE SPECIFICATION LANGUAGE
 ______________________________________________________________________________
 
-Specifications are written in hwut's subset of HOCON, stated in
-'hwut/support/test_writing/python/README-hwut_hocon.txt'. All keys are
+Specifications are written in HWUCON, the language stated in
+'hwut/hwucon/' ('grammar.txt', 'README.txt'). All keys are
 lowercase. 'hwut' is the
 marker: a region opened by it and closed by its matching brace is a
 specification. THE MARKER makes a file a test application; 'title' names it,
@@ -92,7 +92,7 @@ and stands in where it is absent (section 0).
 
     @hwut {
         title    = "..."
-        language = "..."
+        language: "..."
 
         <test parameters, general>
 
@@ -111,7 +111,7 @@ parameters and do not participate.
 Where no choice needs parameters of its own, 'choices' is written as a list
 of names:
 
-    choices = [one, two, three]
+    choices: [one, two, three]
 
 which means the same as a map whose bodies are all empty. Where 'choices' is
 absent altogether, the specification describes the single choice-less test
@@ -119,13 +119,15 @@ application, and its general parameters are that one call's parameters.
 
 A STRING VALUE IS WRITTEN IN DOUBLE QUOTES:
 
-    build   = "make"            choices = ["one", "two"]
-    numeric = 0.01              regions = yes
+    build:   "make",           choices: ["one", "two"]
+    numeric: 0.01,             regions: true
 
-A bare token is a boolean ('true', 'yes', 'false', 'no'), a number, or a
-spelling of nothing ('null', 'nil', 'none', 'nihil', or an empty value), and
-it ends at a blank. An unquoted word that is none of those is refused, and
-the message shows the word in the quotes it wants.
+A bare token is a boolean ('true', 'false'), a number, or nothing
+('null'). An unquoted word that is none of those is refused, and the
+message shows the word in the quotes it wants; 'yes', 'no', 'nil', 'none'
+and 'nihil' are refused with the word to write instead. A key is bound
+with ':' (or stands before its '{'); ',' and the line's end separate
+entries, a blank never does. The language is HWUCON: 'hwut/hwucon/'.
 
 Keys may stand bare; they are not values. A key carrying a blank -- a target
 naming a choice -- carries quotes.
@@ -141,7 +143,7 @@ cannot make.
     BUILD
         build       the build framework, named alone:
 
-                        build = "make"
+                        build: "make"
 
                     or the scope:
 
@@ -178,14 +180,14 @@ cannot make.
                     reaches it -- a flash onto a board, a copy onto a
                     target -- named alone:
 
-                        deploy = "python3 -m hwut_remote serial
+                        deploy: "python3 -m hwut_remote serial
                                   --config-file max10.conf flash uut.sof
                                   --image-id-file TMP/image_id"
 
                     or the scope (intend/26 o-41):
 
                         deploy {
-                            flash = "<command>"
+                            flash: "<command>"
                             caps { ... }
                         }
 
@@ -212,7 +214,7 @@ cannot make.
     WHAT THE TEST PRODUCES
         output      the subjects, in order. Absent: '<stdout>' alone.
 
-                        output = ["<stdout>", "result.csv"]
+                        output: ["<stdout>", "result.csv"]
 
                     '<stdout>' is the ONE channel name; every other
                     entry is a FILE NAME. Three laws govern here:
@@ -242,7 +244,7 @@ cannot make.
                     "any". Another status after '<hwut-end>' fails
                     the case 'exit-status'.
 
-                        exit = 3
+                        exit: 3
 
     TOLERANCE -- the T
         numeric     relative numeric tolerance, ratio in [0..1]
@@ -250,15 +252,15 @@ cannot make.
                     them are equivalent
         nothing     visible-nothing patterns; a matching element reads
                     as nothing
-        analogy     the marker pair:  analogy = ["((", "))"]. An '='
+        analogy     the marker pair:  analogy: ["((", "))"]. An '='
                     after the opening marker makes EXACT TEXT,
                     '((=01234))': compared character by character,
                     nothing in it read as a number (compare C-27).
         constraints the constraint expressions:
-                        constraints = ["x < y + 2",
+                        constraints: ["x < y + 2",
                                        "abs(sin(z) - x) < epsilon"]
         comment     the marker PAIR of an ignored line, read like
-                    'analogy':  comment = ["##", "##"]
+                    'analogy':  comment: ["##", "##"]
         stderr_ignored  true: the test writes to stderr on purpose; a
                     word there is no error. Unstated or false: it fails
                     the run 'unexpected stderr' and refuses an accept.
@@ -282,7 +284,7 @@ cannot make.
         caps        the caps of the RUN -- procsitter's scope:
 
                         caps {
-                            timeout_sec = 30
+                            timeout_sec: 30
                             network     = false
                         }
 
@@ -319,23 +321,22 @@ ABSENCE IS NOT OFF. A key that is not written takes the default of the
 component that owns it (section 9). 'analogy' unstated means compare's own
 marker pair; 'analogy' switched off is written:
 
-    analogy = []            analogy = false            analogy =
-    analogy = no            analogy = null
+    analogy: [],           analogy: false,           analogy: null
 
-The same five spellings switch 'comment' and 'constraints' off. A marker
+The same three spellings switch 'comment' and 'constraints' off. A marker
 pair set to 'true' is refused: it states no markers and leaves nothing to
 read.
 
-A key bound to nothing where a value is required -- 'numeric =' --  is
+A key bound to nothing where a value is required -- 'numeric: null' -- is
 refused with the sentence that names the alternative: leave it unstated for
 the default, or name a value.
 
 A SCOPE MERGES FIELD BY FIELD, at every depth. The root is the default and
 the choice's own value overwrites -- one level down and every level down:
 
-    root:   caps { timeout_sec = 30   network = false }
-    choice: caps { timeout_sec = 5 }
-    yields: caps { timeout_sec = 5    network = false }
+    root:   caps { timeout_sec: 30,  network: false }
+    choice: caps { timeout_sec: 5 }
+    yields: caps { timeout_sec: 5,   network: false }
 
 
 3  THE TWO CARRIERS
@@ -369,11 +370,11 @@ The region stands inside a comment of the file's own language; no
 compiler or interpreter reads it.
 
     /* @hwut {                              @hwut {
-     *     title = "Parser corner cases"       title = "Parser corner cases"
-     *     build = "make"                      build = "make"
+     *     title: "Parser corner cases"        title: "Parser corner cases"
+     *     build: "make"                       build: "make"
      *     choices {                           choices {
      *         one { }                             one { }
-     *         two { tolerance { numeric_ratio = 0.05 } }              two { tolerance { numeric_ratio = 0.05 } }
+     *         two { tolerance { numeric_ratio: 0.05 } }               two { tolerance { numeric_ratio: 0.05 } }
      *     }                                   }
      * } */                              }
 
@@ -388,7 +389,7 @@ decoration is stripped from every following header line. So a header is
 written in any language's own comment:
 
     # @hwut {          % @hwut {          REM @hwut {        -- | @hwut {
-    #   title = "T"    %   title = "T"    REM   title = "T"  -- |   title = "T"
+    #   title: "T"    %   title: "T"    REM   title: "T"  -- |   title: "T"
     # }                % }                REM }              -- | }
 
 and inside any block comment, its opener on the marker's line or on the
@@ -425,7 +426,7 @@ ______________________________________________________________________________
         on_exit   = "$(./teardown.sh)"
         ignore    = ["*.gen.c"]
 
-        collision = ["test-net.py", "test-port.py two"]
+        collision: ["test-net.py", "test-port.py two"]
 
         dependency {
             "test-b.py"     = ["test-a.py"]
@@ -434,9 +435,9 @@ ______________________________________________________________________________
 
         apps {
             test-gen.c {
-                title = "generated parser"
-                build = "make"
-                choices = ["one", "two"]
+                title: "generated parser"
+                build: "make"
+                choices: ["one", "two"]
             }
         }
     }
@@ -451,7 +452,7 @@ told which by 'HWUT_TEST' and 'HWUT_CHOICE' -- they expand in the
 command line as '${NAME}', and stand in the command's environment:
 
     on_entry       = "$(make -s fixture.exe) $(./fixture.exe open)"
-    on_before_test = "$(./check.sh before ${HWUT_TEST} ${HWUT_CHOICE})"
+    on_before_test: "$(./check.sh before ${HWUT_TEST} ${HWUT_CHOICE})"
 
 A HANDLER IS A STRING, and what runs is each '$( <command line> )' in
 it, in order, in the directory; the first that does not exit 0 ends it.
@@ -491,7 +492,7 @@ names, local, never inherited:
 
     hwut {
         target {
-            clean = "./clean.sh"
+            clean: "./clean.sh"
         }
     }
 
@@ -510,8 +511,8 @@ an application states itself stands.
 
     hwut {
         app_defaults {
-            tolerance { comment = ["/*", "*/"] }
-            caps      { timeout_sec = 5 }
+            tolerance { comment: ["/*", "*/"] }
+            caps      { timeout_sec: 5 }
         }
     }
 
@@ -527,10 +528,10 @@ ______________________________________________________________________________
 configuration; each of its alternatives is a point on that dimension.
 
     variant_group {
-        opt  { o0   { build { target = "%-O0.exe" } }
-               o3   { build { target = "%-O3.exe" } } }
-        load { fast { caps { timeout_sec = 30 } }
-               slow { caps { timeout_sec = 600 } } }
+        opt  { o0   { build { target: "%-O0.exe" } }
+               o3   { build { target: "%-O3.exe" } } }
+        load { fast { caps { timeout_sec: 30 } }
+               slow { caps { timeout_sec: 600 } } }
     }
 
 '--variant=gcov,slow' merges what those alternatives state over the
@@ -620,7 +621,7 @@ tolerate it for that run: '--ignore=<cap>'. 'procsitter { <platform> {
 <cap> = false } }' in the root conf (R-80) is struck since 2026-12-01 and
 refused by name.
 
-'free_disk_min_mb = <n>' is the FLOOR of free space on every disk a case
+'free_disk_min_mb: <n>' is the FLOOR of free space on every disk a case
 runs on (procsitter's default: 128). No case starts where its disk would
 fall below it with room for twice the case's 'disk_mb'; a case waits
 while another on that disk may make room, and is 'disk-short' where none
@@ -652,12 +653,12 @@ everything HWUT does with the file follows from that entry:
     hwut {
         language-setup {
             python   { extensions  = [".py", ".pyw"]
-                       interpreter = "python3"
+                       interpreter: "python3"
                        coverage    = "coverage" }
             c        { extensions  = [".c"]
                        coverage    = "gcov"
-                       coverage_target = "%.cov.exe" }
-            dep4711_c { interpreter = "dep4711-run" }
+                       coverage_target: "%.cov.exe" }
+            dep4711_c { interpreter: "dep4711-run" }
         }
     }
 
@@ -678,7 +679,7 @@ Any other key, 'profiler' among them (R-73, 2026-12-01), is refused as an
 unknown key of the language.
 
 The entry's NAME is the language, and the name is free: 'dep4711_c' is
-a language. A file selects it with 'language = "dep4711_c"'.
+a language. A file selects it with 'language: "dep4711_c"'.
 
 HOW A FILE'S LANGUAGE IS FOUND, in this order:
 
@@ -688,7 +689,7 @@ HOW A FILE'S LANGUAGE IS FOUND, in this order:
     3  none: the file is EXECUTABLE, and its she-bang decides
 
 A language with no 'language-setup' entry is called by its own name
-(R-10): 'language = "heartfun"' calls 'heartfun test-app.hf'.
+(R-10): 'language: "heartfun"' calls 'heartfun test-app.hf'.
 
 'language-setup' STANDS IN 'HWUT_ROOT/setup.conf' AND NOWHERE ELSE. The
 framework ships no table: the boundary face writes one when it places
@@ -707,15 +708,15 @@ LANGUAGE: what is printed can be read back, and the shape an author writes
 is the shape he is shown.
 
     test-a.py {
-        title = "Tolerances"
+        title: "Tolerances"
         choices {
             two {
                 caps {
-                    timeout_sec = 30.0            # app
+                    timeout_sec: 30.0            # app
                     network     = true            # default
                 }
-                tolerance { numeric_ratio = 0.05 }
-                comment = "//"                    # hwut.conf:3
+                tolerance { numeric_ratio: 0.05 }
+                comment: "//"                    # hwut.conf:3
             }
         }
     }
@@ -739,11 +740,11 @@ word -- 'test-a.py:5' -- the author's own file included.
 where an editor's error parser looks for it:
 
     test-a.py:4:17:             caps {
-    test-a.py:4:17:                 timeout_sec = 30.0
-    test-a.py:1:9:                  network = true
+    test-a.py:4:17:                 timeout_sec: 30.0
+    test-a.py:1:9:                  network: true
     test-a.py:4:17:             }
-    test-a.py:5:23:             tolerance { numeric_ratio = 0.05 }
-    hwut.conf:2:19:             tolerance { whitespace = false }
+    test-a.py:5:23:             tolerance { numeric_ratio: 0.05 }
+    hwut.conf:2:19:             tolerance { whitespace: false }
 
 The places stand in a column of their own, padded to the longest of them,
 and the specification's own indentation stands underneath.
@@ -1027,12 +1028,12 @@ from its tree, a requirements tool's export -- hwut reads it:
                                        obligatory, the feature id not;
                                        a link names either, '~' the
                                        feature column alone
-                                       ('features { source = "<file>" }'
+                                       ('features { source: "<file>" }'
                                        of the root conf names another)
     <top>/HWUT_ROOT/feature-old-to-new.csv
                                        old spelling ; new id
-    a test's '@hwut { }' block         features = ["<id>", "$p.<id>"]
-    a 'hwut.conf'                      features { names = { p = "..." } }
+    a test's '@hwut { }' block,        features: ["<id>", "$p.<id>"]
+    a 'hwut.conf'                      features { names: { p: "..." } }
 
 '<top>' is the nearest 'HWUT_ROOT/setup.conf' (intend/45 R-2): one
 project, one file of ids; a project of its own below is not walked

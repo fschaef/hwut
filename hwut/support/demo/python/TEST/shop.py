@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title     = "Demo: a shop's stock -- what the directory's hwut.conf arranges"
-#     tolerance { stderr_ignored = true }
+#     title:     "Demo: a shop's stock -- what the directory's hwut.conf arranges"
+#     tolerance { stderr_ignored: true }
 #     choices {
-#         sell   { features = ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
-#         report { features = ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+#         sell   { features: ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+#         report { features: ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
 #                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
-#                  output   = ["<stdout>", "stock.csv"] }
+#                  output:   ["<stdout>", "stock.csv"] }
 #     }
 # }
 #
@@ -41,7 +41,7 @@ this file, read it first. hwut, when it enters this directory:
 
 STDERR  Every SQL statement is logged on stderr, as a server would. A
 word on stderr fails a run ('unexpected stderr') unless the header says
-'stderr_ignored = true': the words there are on purpose, and no error.
+'stderr_ignored: true': the words there are on purpose, and no error.
 
 CHOICES
 

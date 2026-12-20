@@ -1,9 +1,9 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "ChunkPair.description()"
-#     features   = ["engine.compare.chunk_pair_description"]
-#     choices    = ["line-sequence", "potpourri"]
+#     title:      "ChunkPair.description()"
+#     features:   ["engine.compare.chunk_pair_description"]
+#     choices:    ["line-sequence", "potpourri"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

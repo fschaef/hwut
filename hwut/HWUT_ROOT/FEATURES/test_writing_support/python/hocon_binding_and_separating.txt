@@ -1,0 +1,2 @@
+Only ':' binds ('=' and '+=' are refused, a brace after a key binds); only ',' and the line's end separate entries and items, a blank never does; nothing is spelt 'null' alone and a boolean 'true' or 'false' -- 'yes', 'no', 'nil', 'none', 'nihil' are refused with their remedy; a binder with no value is a fault; a bare key is HOCON's unquoted text.
+hwucon/README.txt; intend/61 o-10.

@@ -2,10 +2,10 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "The platform words '-p' and '--exclude-local': who takes them"
+#     title:      "The platform words '-p' and '--exclude-local': who takes them"
 #     choices {
-#         takes   { features = ["services.platform.words_taken"] }
-#         refused { features = ["services.platform.words_refused"] }
+#         takes   { features: ["services.platform.words_taken"] }
+#         refused { features: ["services.platform.words_refused"] }
 #     }
 # }
 #
@@ -47,7 +47,7 @@ cd "$WORK"
 mkdir -p HWUT_ROOT
 printf 'hwut {\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 mkdir -p TEST/GOOD
-printf '#! /bin/sh\n# @hwut { title = "A" }\necho hello\necho "<hwut-end>"\n' \
+printf '#! /bin/sh\n# @hwut { title: "A" }\necho hello\necho "<hwut-end>"\n' \
        > TEST/test-a.sh
 chmod +x TEST/test-a.sh
 printf 'hello\n<hwut-end>\n' > TEST/GOOD/test-a.sh.txt

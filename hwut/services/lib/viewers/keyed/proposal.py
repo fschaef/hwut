@@ -31,7 +31,7 @@ DESCRIPTION
                   'v12' against 'v13' is 'v' and a number, not 'v1' and
                   a digit.
        BLANKS     a line pair equal but for blanks, where 'whitespace' is
-                  off, proposes 'whitespace = true'.
+                  off, proposes 'whitespace: true'.
        NOTHING    a word on one side only proposes itself, with the
                   blanks after it, for 'nothing' -- MEASURED: 'WARN'
                   alone left the separator after it standing against
@@ -131,11 +131,11 @@ def proposal_db(pair_list, numeric_ratio=0.0, pattern_list=(),
         result["eq_pattern"] = _pattern_proposal(origin_list, pattern_list)
         if not result["eq_pattern"]: del result["eq_pattern"]
     if blank_list:
-        result["whitespace"] = ["# whitespace = true    # OUTPUT %s: blanks only"
+        result["whitespace"] = ["# whitespace: true    # OUTPUT %s: blanks only"
                                 % ", ".join(str(n) for n in blank_list)]
     new_list = [p for p in nothing_db if p not in nothing_list]
     if new_list:
-        result["nothing"] = ["# nothing = %s"
+        result["nothing"] = ["# nothing: %s"
                              % _hocon_list(list(nothing_list) + new_list)] \
                             + ["#     OUTPUT %i: '%s' on one side only"
                                % (line_n, word)
@@ -162,14 +162,14 @@ def _pattern_proposal(origin_list, pattern_list):
     by_edit  = [p for p in by_edit  if p not in pattern_list]
     result = []
     if by_class and by_class == by_edit:
-        result.append("# eq_pattern = %s    # by class and by edit operations"
+        result.append("# eq_pattern: %s    # by class and by edit operations"
                       % _hocon_list(list(pattern_list) + by_class))
     else:
         if by_class:
-            result.append("# eq_pattern = %s    # by class"
+            result.append("# eq_pattern: %s    # by class"
                           % _hocon_list(list(pattern_list) + by_class))
         if by_edit:
-            result.append("# eq_pattern = %s    # by edit operations"
+            result.append("# eq_pattern: %s    # by edit operations"
                           % _hocon_list(list(pattern_list) + by_edit))
     if not result: return []
     for line_n, word_s, word_n, _, _ in origin_list:
@@ -354,7 +354,7 @@ def _numeric_proposal(numeric_list, numeric_ratio):
     deviation, s, n, line_n = max(numeric_list)
     ratio = min(1.0, math.ceil(deviation * MARGIN * 1000) / 1000)
     if ratio <= numeric_ratio: return None
-    return ["# numeric_ratio = %s    # OUTPUT %i: %s vs %s -- %s%% + 10%%"
+    return ["# numeric_ratio: %s    # OUTPUT %i: %s vs %s -- %s%% + 10%%"
             % (_short(ratio), line_n, s, n, _short(deviation * 100))]
 
 

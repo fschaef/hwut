@@ -36,9 +36,9 @@ too.
 A Haskell test starts:
 
     -- @hwut {
-    --     build   { framework = "make", target = "%.exe" }
-    --     choices = ["plain", "tricky"]
-    --     interactive = true
+    --     build   { framework: "make", target: "%.exe" }
+    --     choices: ["plain", "tricky"]
+    --     interactive: true
     -- }
     module Main (main) where
     import Hwut.Runner

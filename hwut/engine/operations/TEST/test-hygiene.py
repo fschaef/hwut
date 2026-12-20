@@ -1,16 +1,16 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The component's hygiene, checked rather than remembered"
+#     title:      "The component's hygiene, checked rather than remembered"
 #     choices {
-#         good_files   { features = [] }
-#         no_crash     { features = [] }
-#         no_orphans   { features = [] }
-#         return_first { features = [] }
-#         token_ranks  { features = ["engine.operations.first_reason_by_precedence"] }
+#         good_files   { features: [] }
+#         no_crash     { features: [] }
+#         no_orphans   { features: [] }
+#         return_first { features: [] }
+#         token_ranks  { features: ["engine.operations.first_reason_by_precedence"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

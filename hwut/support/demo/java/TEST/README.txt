@@ -23,7 +23,7 @@ Where a run is seeded by the clock or the scheduler its output differs
 from run to run, and every choice passes anyway.
 
 A JAVA TEST IS BUILT, then run: its header says 'build { framework =
-"make", target = "%.exe" }', and hwut runs 'make x.exe' here, by the
+"make", target: "%.exe" }', and hwut runs 'make x.exe' here, by the
 'Makefile' beside it. 'make x.exe' compiles 'x.java' and the support
 classes it uses into 'x.classes/' -- each its own directory, so tests
 build at once -- and writes the launcher 'x.exe'. JDK 21; libvterm for
@@ -58,7 +58,7 @@ door.pype         door's events into a state machine; a known-broken
 garage.java       CASES GENERATED, NOT WRITTEN: 'SpaceIterator',
 garage-space.hocon 'Hocon', 'DeterministicStream', 'TriggerDispatcher'
                   (races drawn as strings); 'HwutRunner' as front end,
-                  'interactive = true'
+                  'interactive: true'
 
 shop.java         THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -75,11 +75,11 @@ viewer.java       'viewer.exe' on a pseudo-terminal and presses its keys;
                   'whitespace' off. Needs libvterm ('apt install
                   libvterm0').
 
-build.java        A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.java        A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 Makefile          the builds -- and the ONE line that says where the

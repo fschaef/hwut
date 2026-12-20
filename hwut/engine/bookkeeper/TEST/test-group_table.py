@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "The group table: a set of runs is a number, issued once"
+#     title:      "The group table: a set of runs is a number, issued once"
 #     choices {
-#         faults    { features = ["engine.bookkeeper.group_table_file"] }
-#         groups    { features = ["engine.bookkeeper.run_set_group"] }
-#         persisted { features = ["engine.bookkeeper.group_table_file"] }
-#         tables    { features = ["engine.bookkeeper.group_table_file"] }
+#         faults    { features: ["engine.bookkeeper.group_table_file"] }
+#         groups    { features: ["engine.bookkeeper.run_set_group"] }
+#         persisted { features: ["engine.bookkeeper.group_table_file"] }
+#         tables    { features: ["engine.bookkeeper.group_table_file"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

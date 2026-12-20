@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Diagnosis: every silent failure names itself"
+#     title:      "Diagnosis: every silent failure names itself"
 #     choices {
-#         channel_hint { features = ["engine.operations.wrong_channel_hint"] }
-#         empty_answer { features = ["engine.operations.empty_answer_explained"] }
-#         never_judges { features = ["engine.operations.observer_never_reaches_verdict"] }
-#         nothing      { features = ["engine.operations.empty_answer_explained"] }
-#         one_source   { features = ["engine.operations.empty_answer_explained"] }
-#         record       { features = ["engine.operations.empty_answer_explained"] }
-#         resolution   { features = ["engine.operations.resolution_chain_shown"] }
+#         channel_hint { features: ["engine.operations.wrong_channel_hint"] }
+#         empty_answer { features: ["engine.operations.empty_answer_explained"] }
+#         never_judges { features: ["engine.operations.observer_never_reaches_verdict"] }
+#         nothing      { features: ["engine.operations.empty_answer_explained"] }
+#         one_source   { features: ["engine.operations.empty_answer_explained"] }
+#         record       { features: ["engine.operations.empty_answer_explained"] }
+#         resolution   { features: ["engine.operations.resolution_chain_shown"] }
 #     }
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

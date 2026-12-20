@@ -1,7 +1,7 @@
 == app_defaults, and who said what
-bare.sh {
-    title = "conf only"
-    language = "bash"                         # derived: extension -> 'language-setup'
+"bare.sh" {
+    title: "conf only"
+    language: "bash"                          # derived: extension -> 'language-setup'
     choices {                                 # hwut.conf
         - {
             caps {
@@ -10,19 +10,19 @@ bare.sh {
                         # the call's total lifetime, from launch to end, in
                         # seconds; bounds a call that is WORKING -- default:
                         # 300.0
-                        timeout_sec = 11.0    # hwut.conf:3
+                        timeout_sec: 11.0     # hwut.conf:3
                         # resident set size of the whole process group in MB,
                         # watched; exceeding it ends the call -- default: 512
-                        memory_mb = 99        # hwut.conf:3
+                        memory_mb: 99         # hwut.conf:3
                     }
                 }
             }
         }
     }
 }
-test-a.sh {
-    title = "a"
-    language = "bash"                         # derived: extension -> 'language-setup'
+"test-a.sh" {
+    title: "a"
+    language: "bash"                          # derived: extension -> 'language-setup'
     choices {                                 # app
         - {
             caps {
@@ -31,19 +31,19 @@ test-a.sh {
                         # the call's total lifetime, from launch to end, in
                         # seconds; bounds a call that is WORKING -- default:
                         # 300.0
-                        timeout_sec = 3.0     # test-a.sh:4
+                        timeout_sec: 3.0      # test-a.sh:4
                         # resident set size of the whole process group in MB,
                         # watched; exceeding it ends the call -- default: 512
-                        memory_mb = 99        # hwut.conf:3
+                        memory_mb: 99         # hwut.conf:3
                     }
                 }
             }
         }
     }
 }
-test-b.sh {
-    title = "b"
-    language = "bash"                         # derived: extension -> 'language-setup'
+"test-b.sh" {
+    title: "b"
+    language: "bash"                          # derived: extension -> 'language-setup'
     choices {                                 # app
         - {
             caps {
@@ -52,10 +52,10 @@ test-b.sh {
                         # the call's total lifetime, from launch to end, in
                         # seconds; bounds a call that is WORKING -- default:
                         # 300.0
-                        timeout_sec = 11.0    # hwut.conf:3
+                        timeout_sec: 11.0     # hwut.conf:3
                         # resident set size of the whole process group in MB,
                         # watched; exceeding it ends the call -- default: 512
-                        memory_mb = 99        # hwut.conf:3
+                        memory_mb: 99         # hwut.conf:3
                     }
                 }
             }

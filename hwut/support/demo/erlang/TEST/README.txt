@@ -52,7 +52,7 @@ door.pype         door's events into a state machine (a pype script is
 garage.erl        CASES GENERATED, NOT WRITTEN: 'space_iterator',
 garage-space.hocon 'hwut_hocon', 'deterministic_random',
                   'deterministic_timeline' (races drawn as strings);
-                  'hwut_runner' as front end, 'interactive = true'
+                  'hwut_runner' as front end, 'interactive: true'
 
 shop.erl          THE DIRECTORY'S WORD -- read 'hwut.conf' with it:
 delivery.json     'on_entry'/'on_exit', 'on_before_test'/'on_after_test',
@@ -68,11 +68,11 @@ viewer.erl        on a pseudo-terminal and presses its keys; the screen is
                   off. Needs libvterm ('apt install libvterm0') and a C
                   compiler (the support's port program).
 
-build.erl         A PYPE NAMED IN THE HEADER, 'pype = "build.pypes"': a
+build.erl         A PYPE NAMED IN THE HEADER, 'pype: "build.pypes"': a
 build.pypes       system of two scripts; push/pop over nested
 normalise.pype    directories, '<exit>', 'import:', a repeat group,
 build.pype        'quantity(s)', '<bol>'/'<eol>', globs, 'flush';
-compiler.pype     'same = true' -- serial and parallel share one GOOD;
+compiler.pype     'same: true' -- serial and parallel share one GOOD;
                   'choices' as a list
 
 hwut_support.hrl  WHERE THE SUPPORT STANDS, the one line that says it

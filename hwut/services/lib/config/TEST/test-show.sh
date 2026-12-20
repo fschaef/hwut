@@ -2,11 +2,11 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title      = "hwut.config.show: what a conf states, where it states it."
+#     title:      "hwut.config.show: what a conf states, where it states it."
 #     choices {
-#         app_defaults { features = ["services.lib.config.show_defaults_merged"] }
-#         provenance   { features = ["services.lib.config.show_provenance"] }
-#         stray        { features = ["services.lib.config.stray_parameter_refused"] }
+#         app_defaults { features: ["services.lib.config.show_defaults_merged"] }
+#         provenance   { features: ["services.lib.config.show_provenance"] }
+#         stray        { features: ["services.lib.config.stray_parameter_refused"] }
 #     }
 # }
 #
@@ -35,14 +35,14 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    app_defaults {\n        tolerance { numeric_ratio = 0.2 }\n    }\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
+printf 'hwut {\n    app_defaults {\n        tolerance { numeric_ratio: 0.2 }\n    }\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 for where in a b; do
     mkdir -p "$where/TEST"
-    printf '#!/bin/bash\n# @hwut { title = "T" }\necho x\necho "<hwut-end>"\n' \
+    printf '#!/bin/bash\n# @hwut { title: "T" }\necho x\necho "<hwut-end>"\n' \
         > "$where/TEST/test-x.sh"
     chmod +x "$where/TEST/test-x.sh"
 done
-printf 'hwut {\n    app_defaults {\n        tolerance { whitespace = false }\n    }\n}\n' > b/TEST/hwut.conf
+printf 'hwut {\n    app_defaults {\n        tolerance { whitespace: false }\n    }\n}\n' > b/TEST/hwut.conf
 
 leaves() {              # <file> <option...> -- the two tolerances, and status
     $SHOW "$@" > out.txt 2>&1; status=$?
@@ -61,12 +61,12 @@ provenance)
     leaves b/TEST/test-x.sh --provenance
     ;;
 stray)
-    printf 'hwut {\n    tolerance { whitespace = false }\n}\n' > a/TEST/hwut.conf
+    printf 'hwut {\n    tolerance { whitespace: false }\n}\n' > a/TEST/hwut.conf
     echo "--- a test parameter directly under 'hwut { }' in a conf"
     $SHOW a/TEST/test-x.sh > out.txt 2>&1; echo "STATUS: $?"
     grep -vE "^ " out.txt | sed "s|$WORK|\$WORK|g"
     mkdir -p HWUT_ROOT
-    printf 'hwut {\n    tolerance { whitespace = false }\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
+    printf 'hwut {\n    tolerance { whitespace: false }\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
     rm a/TEST/hwut.conf
     echo "--- the same in the root conf"
     $SHOW a/TEST/test-x.sh > out.txt 2>&1; echo "STATUS: $?"

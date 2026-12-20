@@ -302,7 +302,7 @@ only: each case's LABEL says whether the run under the tool deviates
 from the book's last verdict (D-48) -- '[ ]' it does not, or the book
 has no word; '[DEV]' it does. 'hwut.run' measures no coverage.
 
-    build    'build { coverage_target = "cov-parse.exe" }' is built IN
+    build    'build { coverage_target: "cov-parse.exe" }' is built IN
              PLACE OF the executable and run in its place. The name is
              the whole communication with the author's build system.
              REQUIRED under coverage for a compiled test; absent, the

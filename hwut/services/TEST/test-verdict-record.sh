@@ -2,15 +2,15 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "Verdicts by revision: the record, [UNTESTED], --untested, --revision"
+#     title:    "Verdicts by revision: the record, [UNTESTED], --untested, --revision"
 #     choices {
-#         record    { features = ["engine.bookkeeper.verdicts_by_revision"] }
-#         changes   { features = ["engine.bookkeeper.verdicts_by_revision",
+#         record    { features: ["engine.bookkeeper.verdicts_by_revision"] }
+#         changes   { features: ["engine.bookkeeper.verdicts_by_revision",
 #                                 "services.run.revision_note"] }
-#         untested  { features = ["services.report.untested"] }
-#         revision  { features = ["services.wish.revision"] }
-#         select    { features = ["services.wish.untested"] }
-#         tool      { features = ["engine.bookkeeper.verdicts_by_revision"] }
+#         untested  { features: ["services.report.untested"] }
+#         revision  { features: ["services.wish.revision"] }
+#         select    { features: ["services.wish.untested"] }
+#         tool      { features: ["engine.bookkeeper.verdicts_by_revision"] }
 #     }
 # }
 #
@@ -53,7 +53,7 @@ cd "$WORK"
 
 conf() {                # <detect> -- the fixture root, 'get_data' stated
     mkdir -p HWUT_ROOT
-    printf 'hwut {\n    get_data {\n        revision             = "r1"\n        local_changes_detect = "%s"\n        local_changes_hint   = "commit it"\n    }\n    language-setup { bash { extensions = [".sh"] interpreter = "bash" } }\n}\n' \
+    printf 'hwut {\n    get_data {\n        revision:             "r1"\n        local_changes_detect: "%s"\n        local_changes_hint:   "commit it"\n    }\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
            "$1" > HWUT_ROOT/setup.conf
 }
 
@@ -61,7 +61,7 @@ tree() {                # a TEST directory, two cases, both accepted
     mkdir -p TEST
     cat > TEST/test-a.sh <<'EOF'
 #! /bin/bash
-# @hwut { title = "a" choices = ["x", "y"] }
+# @hwut { title: "a", choices: ["x", "y"] }
 echo "case $1"
 echo "<hwut-end>"
 EOF

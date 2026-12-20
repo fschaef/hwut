@@ -1,15 +1,15 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "'did you mean' -- the one suggester (E-73)"
-#     features   = ["services.face.did_you_mean"]
+#     title:      "'did you mean' -- the one suggester (E-73)"
+#     features:   ["services.face.did_you_mean"]
 #     choices {
 #         case       { }
-#         completion { features = ["services.face.completion_table"] }
-#         faces      { features = ["services.face.completion_table"] }
+#         completion { features: ["services.face.completion_table"] }
+#         faces      { features: ["services.face.completion_table"] }
 #         listed     { }
 #         parser     { }
-#         phantom    { features = [] }
+#         phantom    { features: [] }
 #         prefix     { }
 #         threshold  { }
 #     }

@@ -1,18 +1,18 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Determination: a wish and a directory become a plan"
+#     title:      "Determination: a wish and a directory become a plan"
 #     choices {
-#         closure       { features = ["engine.orchestrator.plan.dependency_closure"] }
-#         deploy        { features = ["engine.orchestrator.plan.deploy_node"] }
-#         deterministic { features = ["engine.orchestrator.plan.deterministic_plan"] }
-#         empty         { features = ["engine.orchestrator.plan.empty_selection_reported"] }
-#         misdep        { features = ["engine.orchestrator.plan.misdep_marked"] }
-#         pruned        { features = ["engine.orchestrator.plan.lone_exclusion_dropped"] }
-#         whole         { features = ["engine.orchestrator.plan.determined"] }
-#         platform      { features = ["engine.orchestrator.plan.determined"] }
+#         closure       { features: ["engine.orchestrator.plan.dependency_closure"] }
+#         deploy        { features: ["engine.orchestrator.plan.deploy_node"] }
+#         deterministic { features: ["engine.orchestrator.plan.deterministic_plan"] }
+#         empty         { features: ["engine.orchestrator.plan.empty_selection_reported"] }
+#         misdep        { features: ["engine.orchestrator.plan.misdep_marked"] }
+#         pruned        { features: ["engine.orchestrator.plan.lone_exclusion_dropped"] }
+#         whole         { features: ["engine.orchestrator.plan.determined"] }
+#         platform      { features: ["engine.orchestrator.plan.determined"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -70,25 +70,25 @@ from hwut.engine.orchestrator.plan.wish import Wish
 
 
 CONF = ('hwut {\n'
-        '    collision  = ["test-net.py", "test-port.py two"]\n'
-        '    dependency { "test-b.py"     = ["test-a.py one"]\n'
-        '                 "test-c.py"     = ["test-b.py"]\n'
-        '                 "test-lost.py"  = ["test-ghost.py"]\n'
-        '                 "test-heir.py"  = ["test-lost.py"] }\n'
+        '    collision:  ["test-net.py", "test-port.py two"]\n'
+        '    dependency { "test-b.py":     ["test-a.py one"]\n'
+        '                 "test-c.py":     ["test-b.py"]\n'
+        '                 "test-lost.py":  ["test-ghost.py"]\n'
+        '                 "test-heir.py":  ["test-lost.py"] }\n'
         '}\n')
 
 FILE_DB = {
     "hwut.conf":     CONF,
-    "test-a.py":     '# @hwut { title = "A"  build = "make"\n'
-                     '#        choices = ["one", "two"] }\n',
-    "test-b.py":     '# @hwut { title = "B" }\n',
-    "test-c.py":     '# @hwut { title = "C" }\n',
-    "test-i.py":     '# @hwut { title = "I"  interactive = yes\n'
-                     '#        choices = ["x", "y"] }\n',
-    "test-net.py":   '# @hwut { title = "Net" }\n',
-    "test-port.py":  '# @hwut { title = "Port"  choices = ["one", "two"] }\n',
-    "test-lost.py":  '# @hwut { title = "Lost" }\n',
-    "test-heir.py":  '# @hwut { title = "Heir" }\n',
+    "test-a.py":     '# @hwut { title: "A", build: "make"\n'
+                     '#        choices: ["one", "two"] }\n',
+    "test-b.py":     '# @hwut { title: "B" }\n',
+    "test-c.py":     '# @hwut { title: "C" }\n',
+    "test-i.py":     '# @hwut { title: "I", interactive: true\n'
+                     '#        choices: ["x", "y"] }\n',
+    "test-net.py":   '# @hwut { title: "Net" }\n',
+    "test-port.py":  '# @hwut { title: "Port", choices: ["one", "two"] }\n',
+    "test-lost.py":  '# @hwut { title: "Lost" }\n',
+    "test-heir.py":  '# @hwut { title: "Heir" }\n',
 }
 
 
@@ -205,13 +205,13 @@ def test_misdep():
 
 
 DEPLOY_FILE_DB = {
-    "hwut.conf":     'hwut { collision = ["test-board.py", "test-other.py"] }\n',
-    "test-board.py": '# @hwut { title = "Board"  build = "make"\n'
-                     '#        deploy = "python3 flash.py uut.img"\n'
-                     '#        choices = ["one", "two"] }\n',
-    "test-copy.py":  '# @hwut { title = "Copy"\n'
-                     '#        deploy { flash = "cp app /tmp/x" } }\n',
-    "test-other.py": '# @hwut { title = "Other" }\n',
+    "hwut.conf":     'hwut { collision: ["test-board.py", "test-other.py"] }\n',
+    "test-board.py": '# @hwut { title: "Board", build: "make"\n'
+                     '#        deploy: "python3 flash.py uut.img"\n'
+                     '#        choices: ["one", "two"] }\n',
+    "test-copy.py":  '# @hwut { title: "Copy"\n'
+                     '#        deploy { flash: "cp app /tmp/x" } }\n',
+    "test-other.py": '# @hwut { title: "Other" }\n',
 }
 
 

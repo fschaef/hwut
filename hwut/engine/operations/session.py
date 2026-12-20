@@ -293,7 +293,7 @@ async def run_test_held(configuration, request=None, store=None,
     if provision is not None: groundwork = provision
     else:
         #  THE DECLARED SUBJECTS ARE WHAT A LOADED PROVIDER READS BACK:
-        #  a declared file ('output = ["<stdout>", "result.csv"]') is a
+        #  a declared file ('output: ["<stdout>", "result.csv"]') is a
         #  recorded candidate like stdout, and a read-back of the
         #  standard pair alone would report it missing (E-41, found).
         groundwork, _ = subject_provision.provider_of(

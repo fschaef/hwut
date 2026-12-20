@@ -2,13 +2,13 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "adm/requirement-check.sh: ok, MISSING, OLD; exit 1 for the census and the test writing support"
-#     features = ["adm.requirement_check"]
+#     title:    "adm/requirement-check.sh: ok, MISSING, OLD; exit 1 for the census and the test writing support"
+#     features: ["adm.requirement_check"]
 #     choices {
-#         census  { features = ["adm.requirement_check"] }
-#         road    { features = ["adm.requirement_check"] }
-#         support { features = ["adm.requirement_check"] }
-#         system  { features = ["adm.requirement_per_system"] }
+#         census  { features: ["adm.requirement_check"] }
+#         road    { features: ["adm.requirement_check"] }
+#         support { features: ["adm.requirement_check"] }
+#         system  { features: ["adm.requirement_per_system"] }
 #     }
 # }
 #

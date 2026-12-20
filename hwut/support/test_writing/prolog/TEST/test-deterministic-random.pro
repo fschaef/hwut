@@ -1,15 +1,15 @@
 % @hwut {
-%     title      = "DeterministicStream RNG and SelectionMarker spread"
+%     title:      "DeterministicStream RNG and SelectionMarker spread"
 %     choices {
-%         gauss      { features = ["test_writing_support.prolog.random"] }
-%         primitives { features = ["test_writing_support.prolog.random"] }
-%         ranges     { features = ["test_writing_support.prolog.random"] }
-%         sample     { features = ["test_writing_support.prolog.random"] }
-%         seed_sweep { features = ["test_writing_support.prolog.random"] }
-%         select     { features = ["test_writing_support.prolog.random"] }
-%         unchosen   { features = ["test_writing_support.prolog.random"] }
+%         gauss      { features: ["test_writing_support.prolog.random"] }
+%         primitives { features: ["test_writing_support.prolog.random"] }
+%         ranges     { features: ["test_writing_support.prolog.random"] }
+%         sample     { features: ["test_writing_support.prolog.random"] }
+%         seed_sweep { features: ["test_writing_support.prolog.random"] }
+%         select     { features: ["test_writing_support.prolog.random"] }
+%         unchosen   { features: ["test_writing_support.prolog.random"] }
 %     }
-%     interactive = true
+%     interactive: true
 % }
 %
 % SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

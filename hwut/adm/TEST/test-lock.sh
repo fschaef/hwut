@@ -2,9 +2,9 @@
 # SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 #
 # @hwut {
-#     title    = "adm/requirements.lock: the reference environment, in one place"
+#     title:    "adm/requirements.lock: the reference environment, in one place"
 #     choices {
-#         agree { features = ["adm.requirements_locked"] }
+#         agree { features: ["adm.requirements_locked"] }
 #     }
 # }
 #

@@ -1,12 +1,12 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "Subject provision: the one channel"
-#     features = ["engine.operations.subject_channel_decides"]
-#     choices    = ["bare", "executes", "loads", "production_false",
+#     title:      "Subject provision: the one channel"
+#     features: ["engine.operations.subject_channel_decides"]
+#     choices:    ["bare", "executes", "loads", "production_false",
 #                   "records", "stale"]
-#     tolerance { eq_pattern = ["SUCCESS.*"] }
-#     interactive = true
+#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

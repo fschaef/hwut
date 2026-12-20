@@ -27,7 +27,7 @@ test author here, under the same name and with the same behaviour:
 A Perl test starts:
 
     #! /usr/bin/env perl
-    # @hwut { choices = ["plain", "tricky"] }
+    # @hwut { choices: ["plain", "tricky"] }
     use FindBin;  use lib "$FindBin::Bin/<path to support/test_writing/perl>";
     use Hwut::Runner;
     Hwut::Runner->new(argv => \@ARGV, title => "...",

@@ -1,13 +1,13 @@
 #! /usr/bin/env python3
 #
 # @hwut {
-#     title      = "UI Feeder Protocol (Comprehensive)"
+#     title:      "UI Feeder Protocol (Comprehensive)"
 #     choices {
-#         potpourri { features = ["engine.compare.feeder.ui_potpourri_structure"] }
-#         structure { features = ["engine.compare.feeder.ui_sequence_structure"] }
-#         types     { features = ["engine.compare.feeder.ui_element_status"] }
+#         potpourri { features: ["engine.compare.feeder.ui_potpourri_structure"] }
+#         structure { features: ["engine.compare.feeder.ui_sequence_structure"] }
+#         types     { features: ["engine.compare.feeder.ui_element_status"] }
 #     }
-#     interactive = true
+#     interactive: true
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

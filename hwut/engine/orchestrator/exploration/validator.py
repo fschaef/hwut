@@ -24,7 +24,7 @@ from .fault         import Fault, E_FaultKind
 from ....auxiliary.hwut_hocon import (ScalarNode,
                                                       ListNode,
                                                       ObjectNode,
-                                                      key_place)
+                                                      key_place, path_written)
 from ...bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
 from ...compare.api import constraint_fault_of
 from ...              import platforms
@@ -96,7 +96,7 @@ def _book_name_fault(name, what, file, position, fault_list):
 #  'output' file ('<test>--<choice>--<name>', read in the test directory
 #  and removed after the run). MEASURED before (07afff0 + bundle 46):
 #  'a/b' recorded into a directory 'GOOD/test--a/' the run never finds;
-#  'z/../../../escape' written beside the tree; 'output = ["../../x"]'
+#  'z/../../../escape' written beside the tree; 'output: ["../../x"]'
 #  read a file two levels up -- and removed it.
 FILE_NAME_FORBIDDEN = ("/", "\\", "\0")
 
@@ -393,8 +393,8 @@ def _env(entry, file, fault_list):
     'auxiliary/command.project_env''s, asked at the door.
     """
     from ....auxiliary.command import SYSTEM_TUPLE
-    usage = "'env { TOOLS = \"${HOME}/tools\"  path = [\"adm/tools\", " \
-            "\"${TOOLS}/bin\"]  windows { TOOLS = \"C:/tools\" } }'"
+    usage = "'env { TOOLS: \"${HOME}/tools\", path: [\"adm/tools\", " \
+            "\"${TOOLS}/bin\"], windows { TOOLS: \"C:/tools\" } }'"
     if not isinstance(entry.node, ObjectNode):
         fault_list.append(Fault(E_FaultKind.TYPE, file,
                                 _position_of(entry.node, entry), usage))
@@ -462,12 +462,12 @@ def _feature_names(entry, file, fault_list):
     RETURN: [0] dict, name -> implementation id, what 'features { names =
                 { <name> = "<id>" ... } }' states (spec/46 4.2); empty
                 where it names none or the entry is faulty
-            [1] str, what 'features { source = "<file>" }' states (spec/47
+            [1] str, what 'features { source: "<file>" }' states (spec/47
                 1.1), a path relative to 'HWUT_ROOT/'; None where it
                 states none or a fault is recorded -- an absolute path
                 is one: the file is checked in with the tree.
     """
-    usage = ("'features { names = { p = \"demo.rust\" }  source = "
+    usage = ("'features { names { p: \"demo.rust\" }, source: "
              "\"feature_db.csv\" }': names, then the ids they stand for; "
              "the file of feature ids, beside 'HWUT_ROOT/setup.conf'")
     if not isinstance(entry.node, ObjectNode):
@@ -709,7 +709,7 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
         fault_list.append(Fault(
             E_FaultKind.VOCABULARY, file, entry.key_position,
             "'%s' moved into 'tolerance'; write "
-            "tolerance { %s = ... }"
+            "tolerance { %s: ... }"
             % (key, MOVED_INTO_TOLERANCE_DB[key])))
 
 
@@ -766,7 +766,7 @@ def _features(entry, value, parameter_db, file, fault_list):
     """RETURN: None. The feature names into 'parameter_db', or a fault
     by name: an empty name, or a name standing twice.
 
-    AN EMPTY LIST IS AN ANSWER: a choice that states 'features = []'
+    AN EMPTY LIST IS AN ANSWER: a choice that states 'features: []'
     proves none of the features its application's root names.
 
     Whether the TEST directory DEFINES a name is not asked here: a test
@@ -833,8 +833,8 @@ def _build(entry, file, fault_list):
             #  -- and what the build makes is its 'target'.
             fault_list.append(Fault(
                 E_FaultKind.VOCABULARY, file, inner.key_position,
-                "'executable' is now 'target': build { framework = ...  "
-                "target = ... } (o-48)"))
+                "'executable' is now 'target': build { framework: ..., "
+                "target: ... } (o-48)"))
         elif inner.key in ("framework", "target"):
             value = _string(inner, file, fault_list)
             if value is None: continue
@@ -857,7 +857,7 @@ def _build(entry, file, fault_list):
 def _deploy(entry, file, fault_list):
     """
     RETURN: Deploy, from the command named alone -- the short form of
-            'deploy { flash = "<command>" }' (intend/26 o-41) -- or from
+            'deploy { flash: "<command>" }' (intend/26 o-41) -- or from
             the scope of 'flash' and 'caps'.
             None, the value is neither (fault recorded).
     """
@@ -969,7 +969,7 @@ def _tolerance(entry, file, fault_list):
             fault_list.append(Fault(
                 E_FaultKind.VOCABULARY, file, inner.key_position,
                 "'slash' is retired: '/' and '\\' are equivalent by "
-                "eq_pattern = [\"[\\\\\\\\/]+\"]; 'hwut.renovate --apply' "
+                "eq_pattern: [\"[\\\\\\\\/]+\"]; 'hwut.renovate --apply' "
                 "rewrites it"))
         elif inner.key == "stderr":
             #  E-110's first spelling, and the word the HINTS advised
@@ -977,7 +977,7 @@ def _tolerance(entry, file, fault_list):
             fault_list.append(Fault(
                 E_FaultKind.VOCABULARY, file, inner.key_position,
                 "'stderr' is not a tolerance: write "
-                "'stderr_ignored = true'"))
+                "'stderr_ignored: true'"))
         elif inner.key in ("whitespace", "regions", "stderr_ignored"):
             value = _bool(inner, file, fault_list)
             if value is not None: field_db[inner.key] = value
@@ -1155,7 +1155,7 @@ def _caps(entry, file, fault_list, platform_f=False):
                     E_FaultKind.VOCABULARY, file, inner.key_position,
                     "'%s' for every platform stands in 'HWUT_ROOT/"
                     "setup.conf' alone => say it for a platform: 'caps { "
-                    "platform { local { %s = ... } } }' ('hwut.renovate' "
+                    "platform { local { %s: ... } } }' ('hwut.renovate' "
                     "rewrites it)" % (inner.key, inner.key)))
                 break
     return Caps(**field_db)
@@ -1178,7 +1178,7 @@ def _caps_platform(entry, file, fault_list):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, _position_of(node, entry),
             "'platform' in 'caps' is a scope: one block per platform "
-            "name, 'platform { board { timeout_sec = 900 } }'"))
+            "name, 'platform { board { timeout_sec: 900 } }'"))
         return None
     platform_db = {}
     for inner in node.entry_list:
@@ -1216,7 +1216,7 @@ def _marker_pair(entry, parameter_db, file, fault_list):
     if isinstance(node, ScalarNode) and node.value is True:
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, node.position,
-            "'%s = true' says nothing: leave '%s' unstated for %s, or "
+            "'%s: true' says nothing: leave '%s' unstated for %s, or "
             "name the pair" % (key, key, what)))
         return
 
@@ -1417,7 +1417,7 @@ _CAP_NAME_SET = tuple(sorted(tuple(_CAP_POSITIVE_SET)
 
 def _platform(entry, file, fault_list):
     """
-    RETURN: tuple of (str, dict), the platforms of 'platform = [ ... ]'
+    RETURN: tuple of (str, dict), the platforms of 'platform: [ ... ]'
             in their order -- (name, spec) per entry, 'spec' the entry's
             keys as written ('{}' for the bare "local"), its 'tools' a
             tuple of str -- if the list reads (spec/42 section 1).
@@ -1431,7 +1431,7 @@ def _platform(entry, file, fault_list):
     if not isinstance(entry.node, ListNode):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, _position_of(entry.node, entry),
-            "'platform' is a list: [ { name = ... kind = ... tools = [...] } ]"))
+            "'platform' is a list: [ { name: ..., kind: ..., tools: [...] } ]"))
         return None
     if not entry.node.item_list:
         fault_list.append(Fault(
@@ -1466,12 +1466,12 @@ def _platform_entry(item, file, fault_list):
         fault_list.append(Fault(
             E_FaultKind.VOCABULARY, file, item.position,
             "platform '%s': a bare name is \"local\" alone -- any other "
-            "platform is { name = ... kind = ... }" % item.value))
+            "platform is { name: ..., kind: ... }" % item.value))
         return None
     if not isinstance(item, ObjectNode):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, item.position,
-            "a 'platform' entry is \"local\" or { name = ... kind = ... }"))
+            "a 'platform' entry is \"local\" or { name: ..., kind: ... }"))
         return None
     spec, position_db, ok_f = {}, {}, True
     for inner in item.entry_list:
@@ -1671,6 +1671,16 @@ def _apps(entry, file, fault_list):
             fault_list.append(Fault(
                 E_FaultKind.TYPE, file, app.key_position,
                 "'apps' entry '%s' must carry an object" % app.key))
+            continue
+        written = path_written(app)
+        if written is not None:
+            #  A FILE NAME WRITTEN BARE: its dot parted a path (intend/61
+            #  o-10, ruled 2026-12-19). Said as what it is, with the
+            #  remedy, instead of 'unknown key' and 'does not exist'.
+            fault_list.append(Fault(
+                E_FaultKind.SYNTAX, file, app.key_position,
+                "'%s' is read as a path: its dot parts two keys. A file "
+                "name as a key carries quotes: \"%s\"" % (written, written)))
             continue
         spec, app_fault_list = validate_header(app.node, file,
                                                origin=E_Origin.CONF,

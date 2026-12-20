@@ -16,7 +16,7 @@ STDOUT {
 }
 a/TEST/hwut.conf {
     hwut {
-        ignore = ["bench.log", "helper.py", "test-x.sh.bak"]
+        ignore: ["bench.log", "helper.py", "test-x.sh.bak"]
     }
 }
 --- run again: 0 REFUSED or NOTE line(s)
