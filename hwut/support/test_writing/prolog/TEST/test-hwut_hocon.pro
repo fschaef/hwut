@@ -124,7 +124,7 @@ test_comments :-
 
 test_refused :-
     run("refused, each by name",
-        "include \"other.conf\"\na: ${outside.value}\nb += appended\nd: survives\n").
+        "include \"other.conf\"\n\"include\": \"a.conf\"\na: ${outside.value}\nb += appended\nd: survives\n").
 
 test_triple :-
     run("several lines: indentation and blank ends go",

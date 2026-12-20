@@ -397,9 +397,11 @@ def test_comments():
 
 
 def test_refused():
-    """RETURN: None. The three constructs that do not exist here."""
+    """RETURN: None. The three constructs that do not exist here; the
+    key "include" in quotes, which is a key like any other."""
     run("refused, each by name",
         'include "other.conf"\n'
+        '"include": "a.conf"\n'
         'a: ${outside.value}\n'
         'b += appended\n'
             'd: survives\n')

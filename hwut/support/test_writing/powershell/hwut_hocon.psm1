@@ -380,9 +380,10 @@ class Hocon {
         $key          = [Hocon]::ParseKey($cursor, $file, $fault_list)
         if ($null -eq $key) { $cursor.SkipLine(); return }
 
-        if ($key -ceq 'include') {
+        if (-not $quoted_f -and $key -ceq 'include') {
+            #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             [Hocon]::Fault($fault_list, 'REFUSED', $file, $key_position,
-                           "'include' does not exist here: a specification refers to nothing outside its file")
+                           "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: `"include`"")
             $cursor.SkipLine()
             return
         }

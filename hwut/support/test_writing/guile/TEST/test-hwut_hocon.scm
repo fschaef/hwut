@@ -194,6 +194,7 @@ uniformly."
   "RETURN: unspecified. The three constructs that do not exist here."
   (run "refused, each by name"
        (string-append "include \"other.conf\"\n"
+                      "\"include\": \"a.conf\"\n"
                       "a: ${outside.value}\n"
                       "b += appended\n"
                       "d: survives\n")))

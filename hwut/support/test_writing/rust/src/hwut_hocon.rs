@@ -447,9 +447,10 @@ fn parse_entry_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse) {
         Some(key) => key,
         None      => { cursor.skip_line(); return; }
     };
-    if key == "include" {
+    if !quoted_f && key == "include" {
+        //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         p.fault(EParseFault::Refused, key_position,
-                "'include' does not exist here: a specification refers to nothing outside its file".to_string());
+                "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"".to_string());
         cursor.skip_line();
         return;
     }

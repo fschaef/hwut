@@ -240,10 +240,12 @@ parse_entry(C0, Object, Outer) ->
     KeyCol      = C0#cursor.ic,
     case parse_key(C0) of
         {none, C1} -> {Object, skip_line(C1)};
-        {<<"include">>, C1} ->
+        {<<"include">>, C1} when not QuotedF ->
+            %  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             {Object, skip_line(fault(refused, KeyPosition,
-                                     "'include' does not exist here: a specification refers to "
-                                     "nothing outside its file", C1))};
+                                     "'include' is not supported: a specification refers to "
+                                     "nothing outside its file; a key of that name carries "
+                                     "quotes: \"include\"", C1))};
         {Key, C1} ->
             %  Blanks only: a comment between a key and its binder leaves the
             %  key without one.

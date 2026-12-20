@@ -1,6 +1,6 @@
 $ hwucon.to.json --null=omit rig.conf    [exit 2]
 $ hwucon.from.hocon --substitution=cook app.hocon    [exit 2]
-$ hwucon.from.json --key include=include rig.conf    [exit 2]
+$ hwucon.from.json --key a= rig.conf    [exit 2]
 $ hwucon.to.json --help    [exit 0]
 $ hwucon.to.json no-such-file.conf
     stderr: error: no-such-file.conf: the file cannot be read

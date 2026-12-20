@@ -1,21 +1,17 @@
 $ hwucon.from.json k.json
-    stderr: error: k.json: include: no HWUCON text states the key 'include'
-    stderr:        => '--key include=<name>' writes it under another name
-    [exit 1]
-$ hwucon.from.json --key include=inc k.json
-    stderr: error: k.json: "": no HWUCON text states the key ''
+    stderr: error: k.json: "": no HWUCON text states the empty key
     stderr:        => '--key =<name>' writes it under another name
     [exit 1]
-$ hwucon.from.json --key include=inc --key =none k.json
-    inc: 1
+$ hwucon.from.json --key =none k.json
+    "include": 1
     none: 2
     "private": 3
     "a b": 4
     "c.d": 5
     true: 6
     [exit 0]
-$ hwucon.from.json --key include=inc --key =inc k.json
-    stderr: error: k.json: "": the key inc is stated twice after renaming
+$ hwucon.from.json --key =include k.json
+    stderr: error: k.json: "": the key "include" is stated twice after renaming
     stderr:        => '--key =<name>' writes it under another name
     [exit 1]
 $ hwucon.from.json ctl.json

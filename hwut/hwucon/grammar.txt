@@ -76,7 +76,7 @@ ______________________________________________________________________________
                   | "private."  path  gap  ":"  gap  value
 
     -- REFUSED BY NAME where an entry stands (README H-40..H-42):
-    --     "include" ...          key "+=" ...          key "=" ...
+    --     include ... (bare)     key "+=" ...          key "=" ...
     --     "${" ...
 
 
@@ -192,7 +192,8 @@ ______________________________________________________________________________
     '=' as a binder                    a blank that separates
     'yes', 'no', 'nil', 'none',        a binder with no value
     'nihil'
-    the unquoted string                include
+    the unquoted string                include (bare; "include" is
+                                       a key)
     '${...}'                           '+='
     units ('30s', '4MB')               division, floats in '!"..."'
     a member stated twice              a value overwritten

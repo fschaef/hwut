@@ -28,7 +28,8 @@
 #                 keys named as HWUCON finds them; what has no relation
 # hocon-value     '--substitution=value' and the other cooking options
 # round           to <name>, from <name>: the same cooked tree, four times
-# keys            the keys no HWUCON text states, '--key'; control characters
+# keys            the empty key, which no HWUCON text states, '--key';
+#                 "include" written in quotes (H-40); control characters
 # usage           the command line not understood: exit 2
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -143,6 +144,7 @@ motd = """one
 two"""
 path = "C:\\data\u00e9"
 server { retries = 3 }
+"include" = "a key, in quotes"
 empty = {}
 # the end
 TEXT
@@ -182,9 +184,8 @@ PY
 keys)
     printf '{"include": 1, "": 2, "private": 3, "a b": 4, "c.d": 5, "true": 6}\n' > k.json
     run hwucon.from.json k.json
-    run hwucon.from.json --key include=inc k.json
-    run hwucon.from.json --key include=inc --key =none k.json
-    run hwucon.from.json --key include=inc --key =inc k.json
+    run hwucon.from.json --key =none k.json
+    run hwucon.from.json --key =include k.json
     printf '{"s": "a\\rb\\u0001c"}\n' > ctl.json
     run hwucon.from.json ctl.json
     run hwucon.from.json --control=drop ctl.json
@@ -195,7 +196,7 @@ usage)
     #  the status is what is held.
     for call in "hwucon.to.json --null=omit rig.conf" \
                 "hwucon.from.hocon --substitution=cook app.hocon" \
-                "hwucon.from.json --key include=include rig.conf" \
+                "hwucon.from.json --key a= rig.conf" \
                 "hwucon.to.json --help"; do
         "$BIN"/$call > /dev/null 2>&1
         echo "\$ $call    [exit $?]"

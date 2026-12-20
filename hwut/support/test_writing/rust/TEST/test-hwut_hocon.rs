@@ -184,6 +184,7 @@ fn test_comments() {
 fn test_refused() {
     run("refused, each by name",
         concat!("include \"other.conf\"\n",
+                "\"include\": \"a.conf\"\n",
                 "a: ${outside.value}\n",
                 "b += appended\n",
                 "d: survives\n"));

@@ -382,9 +382,10 @@ function parseEntry(cursor, object_node, file, fault_list, scope) {
     const key          = parseKey(cursor, file, fault_list);
     if (key === null) { cursor.skip_line(); return; }
 
-    if (key === 'include') {
+    if (!quoted_f && key === 'include') {
+        //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         fault_list.push(new ParseFault(E_ParseFault.REFUSED, file, key_position,
-            "'include' does not exist here: a specification refers to nothing outside its file"));
+            "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""));
         cursor.skip_line();
         return;
     }

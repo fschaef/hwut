@@ -1616,9 +1616,11 @@ contains
             call skip_line(p)
             return
         end if
-        if( key == "include" .and. len(key) == 7 ) then
-            call add_fault(p, FAULT_REFUSED, key_position, "'include' does not exist here: a specification " &
-                                                           // "refers to nothing outside its file")
+        if( key == "include" .and. len(key) == 7 .and. .not. quoted_f ) then
+            ! 'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
+            call add_fault(p, FAULT_REFUSED, key_position, "'include' is not supported: a specification " &
+                           // "refers to nothing outside its file; a key of that name carries quotes: " &
+                           // '"include"')
             call skip_line(p)
             return
         end if

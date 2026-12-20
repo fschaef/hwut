@@ -1458,9 +1458,10 @@ _parse_entry(HoconCursor* cursor, HoconNode* object, const HoconScope* scope)
     size_t        path_n = 0, k;
     int           c;
     if( ! key ) { HoconCursor_skip_line(cursor); return; }
-    if( ! strcmp(key, "include") ) {
+    if( ! quoted_f && ! strcmp(key, "include") ) {
+        /* 'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20). */
         _fault(cursor->fault, HOCON_REFUSED, cursor->file, key_position,
-               "'include' does not exist here: a specification refers to nothing outside its file");
+               "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"");
         HoconCursor_skip_line(cursor);
         free(key);
         return;

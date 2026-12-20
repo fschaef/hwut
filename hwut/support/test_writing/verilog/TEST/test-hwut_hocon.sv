@@ -203,6 +203,7 @@ class Test extends HwutRunner;
     function void test_refused();
         // RETURN: nothing; the choice 'refused' of the Python test.
         parsed("refused, each by name", {"include \"other.conf\"\n",
+            "\"include\": \"a.conf\"\n",
             "a: ${outside.value}\n",
             "b += appended\n",
             "d: survives\n"});

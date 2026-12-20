@@ -152,7 +152,7 @@ testComments = do
 testRefused :: IO ()
 testRefused = do
     run "refused, each by name"
-        "include \"other.conf\"\na: ${outside.value}\nb += appended\nd: survives\n"
+        "include \"other.conf\"\n\"include\": \"a.conf\"\na: ${outside.value}\nb += appended\nd: survives\n"
 
 -- | RETURN: IO (); the text of several lines parsed and printed.
 testTriple :: IO ()

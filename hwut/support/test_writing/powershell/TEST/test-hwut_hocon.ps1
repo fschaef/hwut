@@ -117,7 +117,7 @@ $comments = {
 }
 
 $refused = {
-    run 'refused, each by name' (L 'include "other.conf"' 'a: ${outside.value}' 'b += appended' 'd: survives')
+    run 'refused, each by name' (L 'include "other.conf"' '"include": "a.conf"' 'a: ${outside.value}' 'b += appended' 'd: survives')
 }
 
 $triple = {

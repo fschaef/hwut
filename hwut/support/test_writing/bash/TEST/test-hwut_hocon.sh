@@ -131,7 +131,7 @@ $'# whole line\na: 1   # trailing\n// slashes too\nb: 2   // trailing slashes\nc
 
 test_refused() {
     run "refused, each by name" \
-$'include "other.conf"\na: ${outside.value}\nb += appended\nd: survives\n'
+$'include "other.conf"\n"include": "a.conf"\na: ${outside.value}\nb += appended\nd: survives\n'
 }
 
 test_triple() {

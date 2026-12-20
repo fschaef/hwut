@@ -31,9 +31,8 @@ RANGE_TEXT           = "(%i .. %i)" % (INT64_MIN, INT64_MAX)
 #  A KEY THAT IS WRITTEN BARE: everything else is written in quotes --
 #  fewer than the language admits bare (README H-20), and never wrong.
 _BARE_KEY_RE         = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*\Z")
-#  THE KEYS NO HWUCON TEXT CAN STATE: the empty key (H-20) and 'include',
-#  refused by name even in quotes.
-UNWRITABLE_KEY_SET   = frozenset(("", "include"))
+#  THE KEY NO HWUCON TEXT CAN STATE: the empty key (H-20).
+UNWRITABLE_KEY_SET   = frozenset(("",))
 LINE_WIDTH           = 79
 
 
@@ -155,8 +154,7 @@ def checked(tree, option, path=()):
                     "%s: %s" % (path_text(path + (key,)),
                                 "the key %s is stated twice after renaming"
                                 % key_text(new_key) if new_key in result else
-                                "no HWUCON text states the key %s"
-                                % ("''" if key == "" else "'include'")),
+                                "no HWUCON text states the empty key"),
                     "'--key %s=<name>' writes it under another name" % key)
             result[new_key] = checked(value, option, path + (key,))
             if isinstance(tree, Obj) and key in tree.note_db:
@@ -189,9 +187,10 @@ def _control_f(c):
 
 def key_text(key):
     """RETURN: str, the key as a HWUCON text states it: bare where it is a
-    plain name, else in double quotes ('private' in quotes is a key like
-    any other)."""
-    if _BARE_KEY_RE.match(key) and key != "private": return key
+    plain name, else in double quotes ('private' and 'include' in quotes
+    are keys like any other)."""
+    if _BARE_KEY_RE.match(key) and key not in ("private", "include"):
+        return key
     return string_text(key)
 
 

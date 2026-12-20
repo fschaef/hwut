@@ -235,6 +235,8 @@ ______________________________________________________________________________
     a: ${outside.value}        outside its own file
     a += "appended"             no accumulation
 
+'include' bare is refused; '"include"' in quotes is a key like any other.
+
 '${...}' is not the template: a template fills in only keys stated above,
 in quotes, after '$' (section 2.2).
 

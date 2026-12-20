@@ -506,8 +506,9 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 		c.skipLine()
 		return
 	}
-	if key == "include" {
-		self.fault(REFUSED, keyPosition, "'include' does not exist here: a specification refers to nothing outside its file")
+	if !quotedF && key == "include" {
+		//  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
+		self.fault(REFUSED, keyPosition, "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"")
 		c.skipLine()
 		return
 	}

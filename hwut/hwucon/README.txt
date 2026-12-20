@@ -359,7 +359,10 @@ ______________________________________________________________________________
 Each is refused with a message of its own, which says what does not exist
 rather than what was unexpected.
 
-H-40 'include' does not exist (H-3).
+H-40 'include' does not exist (H-3). The bare word is refused with a
+     message that names the quotes; '"include": "a.conf"' in quotes is a
+     key like any other (ruled 2026-12-20), so that no reader who knows
+     HOCON takes the key for the statement.
      shown by: refused
 
 H-41 '${...}' does not exist. It is not the template: a template stands in
@@ -538,10 +541,10 @@ o-8  RULED 2026-12-20 and built (section 15): 'hwucon.to.<name>' and
      what a format does not cover is an error naming the command line
      option that helps. They stand in this directory alone.
 
-o-9  FOUND while building section 15, not ruled: the key 'include' is
-     refused even in quotes ('"include": 1'), so one key of a JSON or TOML
-     document has no HWUCON spelling and needs '--key include=<name>'. A
-     key in quotes could be a key like any other, as '"private"' is.
+o-9  RULED 2026-12-20 and built (H-40): 'include' bare is refused, with a
+     message naming the quotes; '"include"' in quotes is a key like any
+     other, as HOCON has it. A JSON or TOML key 'include' needs no option
+     any more.
 
 
 15 TO OTHER FORMATS AND BACK
@@ -596,8 +599,8 @@ H-62 WHAT IS NOT COVERED IS REFUSED, NAMING THE OPTION THAT HELPS. No
                  --append=value                 'key += item'
                  --duplicate=last               a key stated again
                  --root, --big-integer, --non-finite as from.json
-     every from  --key <old>=<new>              a key no text states: ''
-                                                and 'include' (o-9)
+     every from  --key <old>=<new>              a key no text states: the
+                                                empty key (H-20)
                  --control=drop|keep            a control character in a
                                                 string: no escape spells it
      shown by: formats 'to-refused', 'from-json', 'from-toml',

@@ -222,6 +222,7 @@ contains
     subroutine run_refused()
         call run("refused, each by name", &
             'include "other.conf"' // NL // &
+            '"include": "a.conf"' // NL // &
             'a: ${outside.value}' // NL // &
             'b += appended' // NL // &
             'd: survives' // NL)

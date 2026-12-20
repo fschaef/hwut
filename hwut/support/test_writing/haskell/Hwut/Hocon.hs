@@ -431,8 +431,9 @@ parseEntry into = do
     found   <- parseKey
     case found of
         Nothing -> skipLine
-        Just "include" -> do
-            fault REFUSED keyAt "'include' does not exist here: a specification refers to nothing outside its file"
+        Just "include" | not quotedF -> do
+            --  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
+            fault REFUSED keyAt "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""
             skipLine
         Just k -> do
             --  Blanks only: a comment between a key and its binder leaves

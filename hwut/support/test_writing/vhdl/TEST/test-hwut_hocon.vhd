@@ -210,6 +210,7 @@ architecture test of test_hwut_hocon is
     begin
         run("refused, each by name",
             "include " & Q & "other.conf" & Q & LF &
+            Q & "include" & Q & ": " & Q & "a.conf" & Q & LF &
             "a: ${outside.value}" & LF &
             "b += appended" & LF &
             "d: survives" & LF);

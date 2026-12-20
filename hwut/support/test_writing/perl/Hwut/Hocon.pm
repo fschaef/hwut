@@ -331,9 +331,10 @@ sub _parse_entry {
     my $key_col      = $cursor->{i_col};
     my $key = _parse_key($cursor, $file, $fault);
     if (!defined $key) { $cursor->skip_line; return }
-    if ($key eq "include") {
+    if (!$quoted_f && $key eq "include") {
+        #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
         _fault($fault, "REFUSED", $file, $key_position,
-               "'include' does not exist here: a specification refers to nothing outside its file");
+               "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"");
         $cursor->skip_line;
         return;
     }

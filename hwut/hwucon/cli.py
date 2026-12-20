@@ -78,7 +78,7 @@ _OPTION_LIST = [
      "a control character in a string: left out, or written as it is"),
     ("from", ("json", "toml", "xml", "hocon"),
      "--key", None,
-     "<old>=<new>: a key HWUCON cannot state ('' or 'include') written under another name; may be given more than once"),
+     "<old>=<new>: the empty key, which HWUCON cannot state, written under another name; may be given more than once"),
 ]
 
 

@@ -371,9 +371,10 @@ public final class Hocon {
             cursor.skipLine();
             return;
         }
-        if (key.equals("include")) {
+        if (!quotedF && key.equals("include")) {
+            //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             faultList.add(new ParseFault(FaultKind.REFUSED, file, keyPosition,
-                                         "'include' does not exist here: a specification refers to nothing outside its file"));
+                                         "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""));
             cursor.skipLine();
             return;
         }

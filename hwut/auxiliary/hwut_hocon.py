@@ -30,8 +30,9 @@ A TEXT OF SEVERAL LINES IS WRITTEN IN TRIPLE QUOTES (ruled, Frank-Rene,
 escape is resolved -- and laid out as a docstring is: the common
 indentation removed, blank lines at its beginning and end dropped.
 
-REFUSED BY NAME, each with a fault: 'include', substitutions '${...}' and
-'+='. The first two would let a specification refer outside its file.
+REFUSED BY NAME, each with a fault: 'include' bare, substitutions '${...}'
+and '+='. The first two would let a specification refer outside its file.
+'"include"' in quotes is a key like any other.
 
 The parser accumulates faults and recovers at the next line; it never
 raises. The annotated tree lives between this parser and the validator and
@@ -406,11 +407,15 @@ def _parse_entry(cursor, object_node, file, fault_list, scope):
         cursor.skip_line()
         return
 
-    if key == "include":
+    if key == "include" and not quoted_f:
+        #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (ruled
+        #  2026-12-20): HOCON reads the bare word as a statement, and a
+        #  reader of both must never wonder which it is.
         fault_list.append(ParseFault(
             E_ParseFault.REFUSED, file, key_position,
-            "'include' does not exist here: a specification refers to "
-            "nothing outside its file"))
+            "'include' is not supported: a specification refers to nothing "
+            "outside its file; a key of that name carries quotes: "
+            "\"include\""))
         cursor.skip_line()
         return
 

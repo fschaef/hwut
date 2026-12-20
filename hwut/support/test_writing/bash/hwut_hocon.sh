@@ -481,8 +481,9 @@ _hocon_entry_at() {
     [[ ${_ht:_hi_col:1} == '"' ]] && quoted_f=1
     if ! _hocon_key; then _hocon_skip_line; return 0; fi
     key=$REPLY
-    if [[ $key == include ]]; then
-        _hocon_fault REFUSED "$key_position" "'include' does not exist here: a specification refers to nothing outside its file"
+    if (( ! quoted_f )) && [[ $key == include ]]; then
+        #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
+        _hocon_fault REFUSED "$key_position" "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""
         _hocon_skip_line; return 0
     fi
     #  Blanks only: a comment between a key and its binder leaves the key

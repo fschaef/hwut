@@ -362,10 +362,12 @@ faults recover at the next line."
          (key          (parse-key cursor file fault-box)))
     (cond
      ((not key) (skip-line! cursor))
-     ((string=? key "include")
+     ((and (not quoted?) (string=? key "include"))
+      ;;  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
       (fault! fault-box 'REFUSED file key-position
-              (string-append "'include' does not exist here: a specification refers to "
-                             "nothing outside its file"))
+              (string-append "'include' is not supported: a specification refers to "
+                             "nothing outside its file; a key of that name carries "
+                             "quotes: \"include\""))
       (skip-line! cursor))
      (else
       ;;  Blanks only: a comment between a key and its binder leaves the key

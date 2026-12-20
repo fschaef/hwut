@@ -11,6 +11,7 @@ $ hwucon.from.hocon plain.hocon
     // a text of several lines
     motd: "one\ntwo"
     path: "C:\\dataé"
+    "include": "a key, in quotes"
     empty {}
     # the end
     [exit 0]
