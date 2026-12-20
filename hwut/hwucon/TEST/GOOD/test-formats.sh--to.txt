@@ -1,0 +1,90 @@
+$ hwucon.to.json rig.conf
+    {
+      "title": "/opt/rig probe",
+      "hsync": 1073741840,
+      "test-a.py": {
+        "choices": [
+          "a",
+          "b"
+        ],
+        "ratio": 0.5,
+        "on": true
+      },
+      "caps": {
+        "platform": {
+          "local": {
+            "timeout_sec": 30
+          }
+        }
+      },
+      "list": [
+        {
+          "x": 1
+        },
+        [
+          1,
+          2
+        ],
+        "tab\there",
+        "a < b & c"
+      ]
+    }
+    [exit 0]
+$ hwucon.to.toml rig.conf
+    title = "/opt/rig probe"
+    hsync = 1073741840
+    list = [{x = 1}, [1, 2], "tab\there", "a < b & c"]
+
+    ["test-a.py"]
+    choices = ["a", "b"]
+    ratio = 0.5
+    on = true
+
+    [caps.platform.local]
+    timeout_sec = 30
+    [exit 0]
+$ hwucon.to.xml rig.conf
+    <?xml version="1.0" encoding="UTF-8"?>
+    <hwucon>
+      <entry key="title"><string>/opt/rig probe</string></entry>
+      <entry key="hsync"><integer>1073741840</integer></entry>
+      <entry key="test-a.py"><object>
+        <entry key="choices"><list>
+          <string>a</string>
+          <string>b</string>
+        </list></entry>
+        <entry key="ratio"><float>0.5</float></entry>
+        <entry key="on"><boolean>true</boolean></entry>
+      </object></entry>
+      <entry key="caps"><object>
+        <entry key="platform"><object>
+          <entry key="local"><object>
+            <entry key="timeout_sec"><integer>30</integer></entry>
+          </object></entry>
+        </object></entry>
+      </object></entry>
+      <entry key="list"><list>
+        <object>
+          <entry key="x"><integer>1</integer></entry>
+        </object>
+        <list>
+          <integer>1</integer>
+          <integer>2</integer>
+        </list>
+        <string>tab	here</string>
+        <string>a &lt; b &amp; c</string>
+      </list></entry>
+    </hwucon>
+    [exit 0]
+$ hwucon.to.hocon rig.conf
+    title: "/opt/rig probe"
+    hsync: 1073741840
+    "test-a.py" { choices: ["a", "b"], ratio: 0.5, on: true }
+    caps {
+        platform {
+            local { timeout_sec: 30 }
+        }
+    }
+    list: [{ x: 1 }, [1, 2], "tab\there", "a < b & c"]
+    [exit 0]
+<hwut-end>

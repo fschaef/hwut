@@ -1,0 +1,23 @@
+$ hwucon.from.hocon --include=comment --substitution=value --unresolved=omit --append=value --duplicate=last app.hocon
+    // an application
+    # include "base.conf"
+    app {
+        name: "demo"    # an unquoted string
+        home: "/opt/demo"
+        log: "/opt/demo/log"
+        port: 9090
+        next: 9090
+        path: ["/bin", "/usr/bin", "/opt/bin"]
+    }
+
+    # the flags
+    flags: [9090, true]
+    [exit 0]
+$ hwucon.from.hocon --substitution=value join.hocon
+    path: "/bin:/usr/bin"
+    base { a: 1 }
+    more { a: 1, b: 2 }
+    l: [1, 2]
+    n: [1, 2, 3]
+    [exit 0]
+<hwut-end>

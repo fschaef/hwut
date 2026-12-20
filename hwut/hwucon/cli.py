@@ -1,0 +1,208 @@
+"""SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
+______________________________________________________________________________
+
+PURPOSE: THE COMMAND LINE of 'hwucon.to.<name>' and 'hwucon.from.<name>',
+         <name> one of json, toml, xml, hocon (README section 15).
+
+    hwucon.to.<name>   [options] [<file>] [-o <file>]   HWUCON -> <name>
+    hwucon.from.<name> [options] [<file>] [-o <file>]   <name> -> HWUCON
+
+The text is read from <file>, or from the standard input; the result is
+written to the standard output, or to the file '-o' names.
+
+    exit 0   converted
+    exit 1   NOT converted, and NOTHING written: every reason stands on
+             the standard error, 'error: <where>: <what>', and below it
+             '=> <the option that helps>' where one does
+    exit 2   the command line is not understood
+    exit 3   'hwucon.from.<name>' wrote a text that does not read back to
+             the tree it was given: a defect of the converter, said so
+
+'to' WRITES THE COOKED VALUES: templates filled, expressions computed,
+'private' gone. 'from' writes values, and under 'hwucon.from.hocon
+--substitution=relation' templates and expressions; what it writes reads
+back, through the parser, to the same tree -- checked on every run.
+______________________________________________________________________________
+"""
+import argparse
+import sys
+
+from .       import plain
+from .to     import WRITER_DB
+from .from_  import READER_DB
+from .hocon  import hocon_tree
+
+NAME_TUPLE = ("json", "toml", "xml", "hocon")
+
+#  THE OPTIONS, each where the construct it answers can occur:
+#  (direction, names) -> (flag, choices | None, help)
+_OPTION_LIST = [
+    ("to",   ("json",),
+     "--big-integer", ("number", "string"),
+     "an integer beyond +-2**53: written as the number it is, or as a string"),
+    ("to",   ("toml",),
+     "--null", ("omit", "string"),
+     "a null: its entry left out, or written \"null\""),
+    ("to",   ("xml",),
+     "--unwritable", ("drop", "mark"),
+     "a character XML 1.0 does not admit: left out, or written U+FFFD"),
+    ("from", ("json", "hocon"),
+     "--big-integer", ("float", "string"),
+     "an integer beyond 64 bits: written as a float, or as a string"),
+    ("from", ("json", "toml", "xml", "hocon"),
+     "--non-finite", ("null", "string"),
+     "inf, -inf, nan: written null, or as a string"),
+    ("from", ("json", "hocon"),
+     "--duplicate", None,
+     "a key stated twice: which statement holds"),
+    ("from", ("json", "hocon"),
+     "--root", None,
+     "a document that is no object: the key it is written under"),
+    ("from", ("toml",),
+     "--date", ("string",),
+     "a date or time: written as a string in ISO 8601"),
+    ("from", ("hocon",),
+     "--include", ("key", "comment"),
+     "'include <file>': written as 'include_<n>: \"<file>\"', or kept as a comment"),
+    ("from", ("hocon",),
+     "--substitution", ("relation", "value"),
+     "'${path}': written as a template or expression naming the key, or as the value it has"),
+    ("from", ("hocon",),
+     "--unresolved", ("string", "omit"),
+     "'${path}' of no key in the text: written as the string \"${path}\", or ('${?path}' only) left out"),
+    ("from", ("hocon",),
+     "--append", ("value",),
+     "'key += item': the list written as it ends up"),
+    ("from", ("json", "toml", "xml", "hocon"),
+     "--control", ("drop", "keep"),
+     "a control character in a string: left out, or written as it is"),
+    ("from", ("json", "toml", "xml", "hocon"),
+     "--key", None,
+     "<old>=<new>: a key HWUCON cannot state ('' or 'include') written under another name; may be given more than once"),
+]
+
+
+def parser_of(direction, name):
+    """RETURN: argparse.ArgumentParser of 'hwucon.<direction>.<name>',
+    with the options of that format alone."""
+    other  = "HWUCON text -> %s" if direction == "to" else "%s -> HWUCON text"
+    parser = argparse.ArgumentParser(
+        prog="hwucon.%s.%s" % (direction, name),
+        description=other % name.upper() + ". Reads <file> or the standard "
+        "input, writes the standard output or '-o <file>'. Exit 1 and no "
+        "output where the text does not convert: each reason names the "
+        "option that helps.")
+    parser.add_argument("file", nargs="?", help="the text to read (default: the standard input)")
+    parser.add_argument("-o", "--output", metavar="<file>", help="where the result is written (default: the standard output)")
+    for d, name_tuple, flag, choice_tuple, help_text in _OPTION_LIST:
+        if d != direction or name not in name_tuple: continue
+        if flag == "--key":
+            parser.add_argument(flag, action="append", default=[], metavar="<old>=<new>", help=help_text)
+        elif flag == "--duplicate":
+            parser.add_argument(flag, help=help_text, choices=("last",) if name == "hocon" else ("first", "last"))
+        elif choice_tuple is None:
+            parser.add_argument(flag, metavar="<key>", help=help_text)
+        else:
+            parser.add_argument(flag, choices=choice_tuple, help=help_text)
+    return parser
+
+
+def option_of(direction, name, argument_list):
+    """RETURN: argparse.Namespace, the command line read: every option of
+    '_OPTION_LIST' an attribute (None where not given or not this
+    format's), 'key_db' the renamings of '--key'.
+    RAISES: SystemExit(2), the command line is not understood."""
+    parser = parser_of(direction, name)
+    option = parser.parse_args(argument_list)
+    for _, _, flag, _, _ in _OPTION_LIST:
+        attribute = flag[2:].replace("-", "_")
+        if not hasattr(option, attribute): setattr(option, attribute, None)
+    option.key_db = {}
+    for pair in option.key or []:
+        old, sign, new = pair.partition("=")
+        if not sign or new in plain.UNWRITABLE_KEY_SET:
+            parser.error("'--key %s': <old>=<new>, <new> a key HWUCON can state" % pair)
+        option.key_db[old] = new
+    return option
+
+
+def reported(refused_list, write):
+    """RETURN: int, 1. Every refusal written: 'error: <what>', and below it
+    '=> <the option that helps>' where it names one."""
+    for refused in refused_list:
+        write("error: %s\n" % refused.message)
+        if refused.hint: write("       => %s\n" % refused.hint)
+    return 1
+
+
+def to_text(name, text, file, option):
+    """RETURN: [0] str, the HWUCON 'text' cooked and written as <name>;
+    None where it was refused. [1] list[Refused]."""
+    tree, fault_list = plain.cooked(text, file)
+    if fault_list:
+        return None, [plain.Refused(fault) for fault in fault_list]
+    try:
+        return WRITER_DB[name](tree, option), []
+    except plain.Refused as refused:
+        return None, [plain.Refused("%s: %s" % (file, refused.message), refused.hint)]
+
+
+def from_text(name, text, file, option):
+    """
+    RETURN: [0] str, the <name> document 'text' written as HWUCON; None
+                where it was refused.
+            [1] list[Refused].
+    RAISES: AssertionError, the HWUCON written does not read back to the
+            tree it states -- a defect of this converter.
+    """
+    reader = hocon_tree if name == "hocon" else READER_DB[name]
+    tree, refused_list = reader(text, file, option)
+    if refused_list: return None, refused_list
+    try:
+        tree = plain.checked(tree, option)
+    except plain.Refused as refused:
+        return None, [plain.Refused("%s: %s" % (file, refused.message), refused.hint)]
+    result = plain.written(tree)
+    back, fault_list = plain.cooked(result, "<the HWUCON written>")
+    if fault_list: raise AssertionError(fault_list[0])
+    if not plain.same(back, plain.value_of(tree)):
+        raise AssertionError("it reads back to another tree")
+    return result, []
+
+
+def main(argv=None, stdin=None, stdout=None, stderr=None):
+    """RETURN: int, the exit status the module's head lists. 'argv' is
+    [<direction>, <name>, options...], as the launchers call it."""
+    argv   = sys.argv[1:] if argv is None else argv
+    stdin, stdout, stderr = stdin or sys.stdin, stdout or sys.stdout, stderr or sys.stderr
+    if len(argv) < 2 or argv[0] not in ("to", "from") or argv[1] not in NAME_TUPLE:
+        stderr.write("usage: python3 -m hwut.hwucon.cli to|from %s [options] [<file>] [-o <file>]\n"
+                     % "|".join(NAME_TUPLE))
+        return 2
+    direction, name = argv[0], argv[1]
+    option = option_of(direction, name, argv[2:])
+    try:
+        if option.file is None: text = stdin.read()
+        else:
+            with open(option.file, encoding="utf-8", newline="") as fh: text = fh.read()
+    except (OSError, UnicodeDecodeError) as error:
+        stderr.write("error: %s: %s\n" % (option.file, "no UTF-8 text" if isinstance(
+            error, UnicodeDecodeError) else "the file cannot be read"))
+        return 1
+    file = option.file or "<stdin>"
+    try:
+        result, refused_list = (to_text if direction == "to" else from_text)(name, text, file, option)
+    except AssertionError as error:
+        stderr.write("error: %s: the HWUCON written does not read back to the "
+                     "tree it states (%s) -- a defect of hwucon.from.%s, not "
+                     "of the text; nothing is written\n" % (file, error, name))
+        return 3
+    if refused_list: return reported(refused_list, stderr.write)
+    if option.output is None: stdout.write(result)
+    else:
+        with open(option.output, "w", encoding="utf-8", newline="") as fh: fh.write(result)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

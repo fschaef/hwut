@@ -31,6 +31,7 @@
 ./engine/platforms/TEST
 ./engine/procsitter/TEST
 ./engine/protocol/TEST
+./hwucon/TEST
 ./services/TEST
 ./services/lib/config/TEST
 ./services/lib/features/TEST

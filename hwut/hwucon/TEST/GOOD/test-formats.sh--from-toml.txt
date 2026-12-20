@@ -1,0 +1,23 @@
+$ hwucon.from.toml a.toml
+    title: "T"
+    ports: [8001, 8002]
+    owner { name: "x y" }
+    servers {
+        alpha { ip: "10.0.0.1" }
+    }
+    fruit: [{ name: "apple" }, { name: "pear" }]
+    [exit 0]
+$ hwucon.from.toml b.toml
+    stderr: error: b.toml: born holds the date or time 1979-05-27T07:32:00+00:00: HWUCON has strings, numbers, booleans and null
+    stderr:        => '--date=string' writes "1979-05-27T07:32:00+00:00"
+    stderr: error: b.toml: x holds inf: HWUCON has no float that is no number
+    stderr:        => '--non-finite=null' writes null, '--non-finite=string' writes "inf"
+    [exit 1]
+$ hwucon.from.toml --date=string --non-finite=string b.toml
+    born: "1979-05-27T07:32:00+00:00"
+    x: "inf"
+    [exit 0]
+$ hwucon.from.toml c.toml
+    stderr: error: c.toml: no TOML: Invalid value (at line 1, column 5)
+    [exit 1]
+<hwut-end>

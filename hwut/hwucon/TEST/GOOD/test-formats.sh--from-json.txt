@@ -1,0 +1,45 @@
+$ hwucon.from.json a.json
+    title: "T"
+    n: [1, 2.5, true, null]
+    caps {
+        platform {
+            local { timeout_sec: 30 }
+        }
+    }
+    "test-a.py" { k: "a\"b" }
+    e {}
+    l: []
+    [exit 0]
+$ hwucon.from.json b.json
+    stderr: error: b.json: the key "a" is stated twice in one object: JSON does not say which holds, a HWUCON member stands once
+    stderr:        => '--duplicate=last' keeps the last, '--duplicate=first' the first
+    stderr: error: b.json: big holds 18446744073709551616: beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
+    stderr:        => '--big-integer=float' writes 1.8446744073709552e+19, '--big-integer=string' writes "18446744073709551616"
+    stderr: error: b.json: f holds inf: HWUCON has no float that is no number
+    stderr:        => '--non-finite=null' writes null, '--non-finite=string' writes "inf"
+    stderr: error: b.json: x holds nan: HWUCON has no float that is no number
+    stderr:        => '--non-finite=null' writes null, '--non-finite=string' writes "nan"
+    [exit 1]
+$ hwucon.from.json --duplicate=last --big-integer=string --non-finite=null b.json
+    a: 2
+    big: "18446744073709551616"
+    f: null
+    x: null
+    [exit 0]
+$ hwucon.from.json --duplicate=first --big-integer=float --non-finite=string b.json
+    a: 1
+    big: 1.8446744073709552e+19
+    f: "inf"
+    x: "nan"
+    [exit 0]
+$ hwucon.from.json c.json
+    stderr: error: c.json: the document is a list, not an object: a HWUCON text is a set of keys
+    stderr:        => '--root=<key>' writes it under that key
+    [exit 1]
+$ hwucon.from.json --root=items c.json
+    items: [1, 2]
+    [exit 0]
+$ hwucon.from.json d.json
+    stderr: error: d.json:2:1: no JSON: Expecting value
+    [exit 1]
+<hwut-end>

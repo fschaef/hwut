@@ -1,0 +1,23 @@
+$ hwucon.from.xml rig.xml
+    title: "/opt/rig probe"
+    hsync: 1073741840
+    "test-a.py" { choices: ["a", "b"], ratio: 0.5, on: true }
+    caps {
+        platform {
+            local { timeout_sec: 30 }
+        }
+    }
+    list: [{ x: 1 }, [1, 2], "tab\there", "a < b & c"]
+    [exit 0]
+$ hwucon.from.xml other.xml
+    stderr: error: other.xml: the document's element is <config>: 'hwucon.from.xml' reads the document 'hwucon.to.xml' writes, <hwucon> of <entry key=...> -- an XML document of another shape has no one tree
+    [exit 1]
+$ hwucon.from.xml bad.xml
+    stderr: error: bad.xml: a: <number> is no value; the values are <string>, <integer>, <float>, <boolean>, <null/>, <object>, <list>
+    stderr: error: bad.xml: b: 'x' is no integer
+    stderr: error: bad.xml: (the whole text): <item> where an object holds <entry key="..."> with one value each
+    [exit 1]
+$ hwucon.from.xml broken.xml
+    stderr: error: broken.xml:2:1: no XML: no element found
+    [exit 1]
+<hwut-end>

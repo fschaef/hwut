@@ -1,0 +1,39 @@
+$ hwucon.from.hocon --include=key --substitution=relation --unresolved=string --append=value --duplicate=last app.hocon
+    // an application
+    include_1: "base.conf"
+    app {
+        name: "demo"    # an unquoted string
+        home: $"/opt/{name}"
+        log: $"{home}/log"
+        port: 9090
+        next: !"{port}"
+        path: ["/bin", "/usr/bin", "/opt/bin"]
+        user: "${?USER}"
+    }
+
+    # the flags
+    flags: [!"{app.port}", true]
+    [exit 0]
+$ hwucon.from.hocon --substitution=relation kind.hocon
+    stderr: error: kind.hocon:2:5: '${l}' holds a list: a HWUCON template fills in strings, an expression computes with one integer key alone
+    stderr:        => '--substitution=value' writes the value it has
+    stderr: error: kind.hocon:4:5: '${f}' holds a float: a HWUCON template fills in strings, an expression computes with one integer key alone
+    stderr:        => '--substitution=value' writes the value it has
+    stderr: error: kind.hocon:6:10: '${t}' holds a boolean: a HWUCON template fills in strings, an expression computes with one integer key alone
+    stderr:        => '--substitution=value' writes the value it has
+    [exit 1]
+$ hwucon.from.hocon --substitution=relation place.hocon
+    stderr: error: place.hocon:1:5: '${b}' names a key that stands below, or that a nearer key of the same name hides: a HWUCON relation names keys stated above
+    stderr:        => '--substitution=value' writes the value it has
+    stderr: error: place.hocon:4:23: '${x}' names a key that stands below, or that a nearer key of the same name hides: a HWUCON relation names keys stated above
+    stderr:        => '--substitution=value' writes the value it has
+    [exit 1]
+$ hwucon.from.hocon --substitution=value place.hocon
+    a: "below"
+    b: "below"
+    x: "outer"
+    o { x: "nearer", y: "outer" }
+    "k 1": "q"
+    h: "q/z"
+    [exit 0]
+<hwut-end>

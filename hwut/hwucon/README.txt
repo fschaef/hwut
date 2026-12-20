@@ -27,6 +27,8 @@ and postponed (adm/WORK/intend/61). The rulings behind the rules:
     shown by: <choice>      a choice of 'test-hwut_hocon.*'; its GOOD file
                             is the proof, and every implementation prints
                             the same file, byte for byte
+    shown by: formats '<c>' a choice of 'TEST/test-formats.sh' in this
+                            directory (section 15)
     shown by: NONE          measured on the reference parser on the date
                             given; no test holds it yet (section 14)
 
@@ -524,3 +526,125 @@ o-5  NOT HERE YET, for a life outside hwut: a conformance suite that runs
 o-6  RULED 2026-12-19: a brace after a key binds with or without ':'
      (HOCON does both); '!"..."' stands -- A RELATION IS NO OPERATION
      (section 1); the tree moved in one cut, by the converter.
+
+o-7  RULED 2026-12-20: 'hwut.renovate' does not call the converter.
+     "hwut 1.0 hat mit hwucon nichts zu tun": renovate carries hwut 1.0's
+     words into hwut 2.0's; the converter carries a text of the earlier
+     spelling into HWUCON's. Two jobs, two tools.
+
+o-8  RULED 2026-12-20 and built (section 15): 'hwucon.to.<name>' and
+     'hwucon.from.<name>', <name> one of json, toml, xml, hocon. 'to'
+     writes the cooked value; a text that does not convert writes nothing;
+     what a format does not cover is an error naming the command line
+     option that helps. They stand in this directory alone.
+
+o-9  FOUND while building section 15, not ruled: the key 'include' is
+     refused even in quotes ('"include": 1'), so one key of a JSON or TOML
+     document has no HWUCON spelling and needs '--key include=<name>'. A
+     key in quotes could be a key like any other, as '"private"' is.
+
+
+15 TO OTHER FORMATS AND BACK
+______________________________________________________________________________
+
+    bin/hwucon.to.<name>   [options] [<file>] [-o <file>]   HWUCON -> <name>
+    bin/hwucon.from.<name> [options] [<file>] [-o <file>]   <name> -> HWUCON
+
+    <name>: json, toml, xml, hocon. The text comes from <file> or the
+    standard input; the result goes to the standard output or to '-o'.
+
+H-60 'to' WRITES THE COOKED VALUES (H-1): every template filled, every
+     expression computed, the 'private' blocks gone, comments gone. It is
+     the way a HWUCON text reaches a tool that does not know the language.
+     shown by: formats 'to'
+
+H-61 ALL OR NOTHING. A text with a fault, or holding one thing the other
+     format does not cover, writes NOTHING: exit 1, and on the standard
+     error one 'error: <where>: <what>' per reason, below it '=> <option>'.
+     Exit 2: the command line is not understood. No half tree ever
+     reaches a pipeline.
+     shown by: formats 'to-refused', 'usage'
+
+H-62 WHAT IS NOT COVERED IS REFUSED, NAMING THE OPTION THAT HELPS. No
+     converter guesses. The options, each offered only by the face whose
+     format has the construct:
+
+     to.json     --big-integer=number|string    an integer beyond +-2**53,
+                                                which readers holding
+                                                doubles round
+     to.toml     --null=omit|string             TOML has no null
+     to.xml      --unwritable=drop|mark         a character XML 1.0 admits
+                                                nowhere
+     to.hocon    (none: a cooked text is HOCON)
+
+     from.json   --duplicate=first|last         a key twice in one object
+                 --root=<key>                   a document that is a list
+                                                or one value
+                 --big-integer=float|string     an integer beyond 64 bits
+                 --non-finite=null|string       inf, nan
+     from.toml   --date=string                  a date or time
+                 --non-finite=null|string
+     from.xml    --non-finite=null|string
+     from.hocon  --include=key|comment          'include "f"': written
+                                                'include_1: "f"', or kept
+                                                as a comment
+                 --substitution=relation|value  '${path}' (H-64)
+                 --unresolved=string|omit       '${path}' of no key in the
+                                                text: HOCON asks the
+                                                environment, here the
+                                                receiver's act (section 1)
+                 --append=value                 'key += item'
+                 --duplicate=last               a key stated again
+                 --root, --big-integer, --non-finite as from.json
+     every from  --key <old>=<new>              a key no text states: ''
+                                                and 'include' (o-9)
+                 --control=drop|keep            a control character in a
+                                                string: no escape spells it
+     shown by: formats 'to-refused', 'from-json', 'from-toml',
+               'hocon-refused', 'keys'
+
+H-63 'from' WRITES WHAT READS BACK. Every 'hwucon.from.<name>' parses the
+     HWUCON it wrote and compares the tree with the one it was given; a
+     difference is exit 3, said as a defect of the converter, and nothing
+     is written.
+     shown by: formats 'round' (to <name>, from <name>: the same values)
+
+H-64 HOCON's '${path}' AS A RELATION. '--substitution=relation' writes
+     '$"...{name}..."' where every key named holds a string, '!"{name}"'
+     where the value is one integer key alone -- the name the shortest
+     that finds the key by H-23. A key below, a key hidden by a nearer one,
+     a list, an object, a float or a boolean has no relation: refused,
+     naming '--substitution=value', which writes the value it has.
+     shown by: formats 'hocon-relation', 'hocon-value'
+
+H-65 WHAT 'from.hocon' CARRIES WITHOUT A WORD: '=' reads ':'; an unquoted
+     string gets its quotes ('10 seconds' is "10 seconds"); values side by
+     side are joined; '\uXXXX' is its character; a text in three quotes
+     is the string it holds; the braces around the document go; a later
+     block of an object describes further members (H-8). COMMENTS STAY
+     with their entries, a blank line before an entry stays one; comments
+     inside a list and the columns of the text do not.
+     shown by: formats 'from-hocon'
+
+H-66 THE XML DOCUMENT is this directory's own, since XML has neither
+     objects nor lists nor types: '<hwucon>' of '<entry key="...">', each
+     holding one of <string> <integer> <float> <boolean> <null/> <object>
+     <list>. 'hwucon.from.xml' reads this document and no other: an XML
+     document of another shape has no one tree.
+     shown by: formats 'from-xml'
+
+TOML WRITES of every object its values first and its tables after: the
+same values come back, in TOML's order ('round'). JSON, TOML and XML carry
+no comments here: 'to' cooks them away, and the readers of JSON and TOML
+at hand give none.
+
+'convert.py' (section 13) is not 'hwucon.from.hocon': it rewrites, in
+place and with every column kept, texts of hwut's EARLIER SPELLING --
+which took 'yes' for true and two entries on a line without ',' --
+inside hwut's own files and headers. 'hwucon.from.hocon' reads HOCON as
+HOCON defines it, where 'yes' is a string.
+
+NOT DONE HERE, because it lies outside this directory: the faces are not
+on hwut's PATH ('hwut/bin'), not in the package ('adm/packaging/build.py'
+lists 'hwucon/' file by file), and this directory's tests link no feature
+of 'HWUT_ROOT/FEATURES'.

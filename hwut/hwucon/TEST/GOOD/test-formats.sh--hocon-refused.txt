@@ -1,0 +1,32 @@
+$ hwucon.from.hocon app.hocon
+    stderr: error: app.hocon:3:3: 'include "base.conf"': HWUCON refers to nothing outside its text; who receives the values loads the file
+    stderr:        => '--include=key' writes 'include_1: "base.conf"' in its place, '--include=comment' keeps the line as a comment
+    stderr: error: app.hocon:6:19: '${app.name}' takes its value from another key: HWUCON states values, and relates strings and integers to keys above
+    stderr:        => '--substitution=relation' writes a template or an expression naming 'app.name', '--substitution=value' writes the value it has
+    stderr: error: app.hocon:7:12: '${app.home}' takes its value from another key: HWUCON states values, and relates strings and integers to keys above
+    stderr:        => '--substitution=relation' writes a template or an expression naming 'app.home', '--substitution=value' writes the value it has
+    stderr: error: app.hocon:9:12: '${app.port}' takes its value from another key: HWUCON states values, and relates strings and integers to keys above
+    stderr:        => '--substitution=relation' writes a template or an expression naming 'app.port', '--substitution=value' writes the value it has
+    stderr: error: app.hocon:11:5: 'app.path +=' appends to what stands: HWUCON states a list whole, once
+    stderr:        => '--append=value' writes the list as it ends up, where 'app.path' is first stated
+    stderr: error: app.hocon:12:12: '${?USER}' names no key of this text: HOCON would ask the environment, which in HWUCON is the receiver's to do
+    stderr:        => '--unresolved=string' writes "${?USER}" for the receiver to fill; '--unresolved=omit' leaves it out, as HOCON does
+    stderr: error: app.hocon:14:3: 'app.port' is stated again: in HOCON the later statement replaces the earlier, a HWUCON member stands once
+    stderr:        => '--duplicate=last' writes the last statement alone
+    stderr: error: app.hocon:17:13: '${app.port}' takes its value from another key: HWUCON states values, and relates strings and integers to keys above
+    stderr:        => '--substitution=relation' writes a template or an expression naming 'app.port', '--substitution=value' writes the value it has
+    [exit 1]
+$ hwucon.from.hocon syntax.hocon
+    stderr: error: syntax.hocon:1:6: no HOCON: '+' cannot stand in an unquoted value: a string with it carries quotes
+    [exit 1]
+$ hwucon.from.hocon list.hocon
+    stderr: error: list.hocon:1:1: the document is a list, not an object: a HWUCON text is a set of keys
+    stderr:        => '--root=<key>' writes it under that key
+    [exit 1]
+$ hwucon.from.hocon --root=items list.hocon
+    items: [1, 2]
+    [exit 0]
+$ hwucon.from.hocon --substitution=value circle.hocon
+    stderr: error: circle.hocon:1:5: the substitutions go in a circle
+    [exit 1]
+<hwut-end>

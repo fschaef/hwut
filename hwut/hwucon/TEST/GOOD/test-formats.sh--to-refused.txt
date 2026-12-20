@@ -1,0 +1,56 @@
+$ hwucon.to.json faulty.conf
+    stderr: error: faulty.conf:1:3: REFUSED: '=' does not exist here: a key is bound with ':'
+    stderr: error: faulty.conf:2:4: SYNTAX: 'yes' is no value here: write true
+    [exit 1]
+$ hwucon.to.json big.conf
+    stderr: error: big.conf: big holds 9223372036854775807: JSON writes it exactly, but a reader that keeps numbers as doubles (JavaScript, jq) rounds beyond +-9007199254740992
+    stderr:        => '--big-integer=number' writes 9223372036854775807, '--big-integer=string' writes "9223372036854775807"
+    [exit 1]
+$ hwucon.to.json --big-integer=number big.conf
+    {
+      "big": 9223372036854775807,
+      "small": 9007199254740992
+    }
+    [exit 0]
+$ hwucon.to.json --big-integer=string big.conf
+    {
+      "big": "9223372036854775807",
+      "small": 9007199254740992
+    }
+    [exit 0]
+$ hwucon.to.toml null.conf
+    stderr: error: null.conf: a holds null: TOML has no value for nothing
+    stderr:        => '--null=omit' leaves the entry out, '--null=string' writes "null"
+    [exit 1]
+$ hwucon.to.toml --null=omit null.conf
+    list = [1, 2]
+
+    [b]
+    [exit 0]
+$ hwucon.to.toml --null=string null.conf
+    a = "null"
+    list = [1, "null", 2]
+
+    [b]
+    c = "null"
+    [exit 0]
+$ hwucon.to.xml bell.conf
+    stderr: error: bell.conf: bell holds the character U+0007, which XML 1.0 admits nowhere, not even as a reference
+    stderr:        => '--unwritable=drop' leaves it out, '--unwritable=mark' writes U+FFFD in its place
+    [exit 1]
+$ hwucon.to.xml --unwritable=drop bell.conf
+    <?xml version="1.0" encoding="UTF-8"?>
+    <hwucon>
+      <entry key="bell"><string></string></entry>
+    </hwucon>
+    [exit 0]
+$ hwucon.to.xml --unwritable=mark bell.conf
+    <?xml version="1.0" encoding="UTF-8"?>
+    <hwucon>
+      <entry key="bell"><string>�</string></entry>
+    </hwucon>
+    [exit 0]
+$ hwucon.to.hocon bell.conf
+    bell: "\u0007"
+    [exit 0]
+<hwut-end>

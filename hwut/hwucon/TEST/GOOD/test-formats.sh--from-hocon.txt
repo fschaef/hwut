@@ -1,0 +1,17 @@
+$ hwucon.from.hocon plain.hocon
+    # what both languages share
+    server {
+        host: "localhost"    # unquoted: a string
+        port: 8080
+        timeout: "10 seconds"
+        "log.dir": "/var/log"
+        tls { enabled: true, ciphers: ["a", "b"] }
+        retries: 3
+    }
+    // a text of several lines
+    motd: "one\ntwo"
+    path: "C:\\dataé"
+    empty {}
+    # the end
+    [exit 0]
+<hwut-end>
