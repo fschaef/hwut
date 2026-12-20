@@ -5,10 +5,11 @@ $ hwucon.from.json k.json
 $ hwucon.from.json --key =none k.json
     "include": 1
     none: 2
-    "private": 3
+    "given": 3
     "a b": 4
     "c.d": 5
     true: 6
+    private: 7
     [exit 0]
 $ hwucon.from.json --key =include k.json
     stderr: error: k.json: "": the key "include" is stated twice after renaming

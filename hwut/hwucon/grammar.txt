@@ -54,7 +54,7 @@ ______________________________________________________________________________
 
     entry       = key  gap  ":"  gap  value
                 | key  gap  [ ":"  gap ]  object
-                | private-block
+                | given-block
                 | modulator-block
 
                   -- Key, ':' and the FIRST character of the value stand on
@@ -78,8 +78,8 @@ ______________________________________________________________________________
     -- A BARE KEY WITH A DOT IS A PATH: 'a.b: 1' states the member 'b' of
     -- 'a'. A quoted key is one key, dots and all.
 
-    private-block = "private"  gap  [ ":"  gap ]  object
-                  | "private."  path  gap  ":"  gap  value
+    given-block = "given"  gap  [ ":"  gap ]  object
+                  | "given."  path  gap  ":"  gap  value
 
     modulator-block = "@"  modulator  gap  object
     modulator   = "WINDOWS" | "LINUX" | "MACOS" | "BSD" | "QNX"
@@ -88,7 +88,7 @@ ______________________________________________________________________________
     -- no key-char: no key begins with it, and the bare key 'WINDOWS' is a
     -- key like any other. Inside a section's object, an entry is
     -- key ":" value or key object, the key one name: no path, no
-    -- private-block, no modulator-block -- at any depth.
+    -- given-block, no modulator-block -- at any depth.
     -- REFUSED BY NAME where an entry stands (README H-40..H-42):
     --     include ... (bare)     key "+=" ...          key "=" ...
     --     "${" ...

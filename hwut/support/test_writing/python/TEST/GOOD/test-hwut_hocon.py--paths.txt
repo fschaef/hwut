@@ -71,7 +71,7 @@ FAULT f.hocon:6:1: SYNTAX: duplicate key 'b'; the first stands, this one is refu
     }
 }
 
---- private: a second block and a path describe further keys ---
+--- given: a second block and a path describe further keys ---
 { at 1:1
   key 'u' at 4:1 ->
     'RST' (str) at 4:4

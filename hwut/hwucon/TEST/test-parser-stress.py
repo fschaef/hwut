@@ -145,7 +145,7 @@ def test_deep():
         ("lists never closed",
          "a: " + "[" * n),
         ("a name 100 000 levels down",
-         "private {\n" + "a {\n" * n + 'x: "found"\n' + "}\n" * n
+         "given {\n" + "a {\n" * n + 'x: "found"\n' + "}\n" * n
          + "}\nz: $\"{" + ".".join(["a"] * n) + '.x}"'),
     ]
     for label, text in case_list:
@@ -160,11 +160,11 @@ def test_deep():
 
 # ---------------------------------------------------------- round trip
 KEY_TUPLE = (
-    "a", "b c", "a.b", "-x", "x-", "true", "null", "private", "include",
+    "a", "b c", "a.b", "-x", "x-", "true", "null", "given", "private", "include",
     "1", "\u00e4", "\U0001f600", "a/b", "a//b", "a#b", "a:b", "a=b", 'a"b',
     "a\\b", " a", "a ", "a\tb", "{", "[x]", "+", "-", "--", "$x", "!x",
     "x" * 300, "a,b", "a;b", "a$b", "a\u2003b", "\u2003", "a\x1bb",
-    "include.x", "private.x")
+    "include.x", "given.x")
 STRING_TUPLE = (
     "", "x", '"', "\\", '"""', "\\n", "{", "}", "{x}", "$", "#", "//",
     "a\tb", "a\nb", "\u2028", "\U0001f600", "\r", "\x00", " ", "  lead",

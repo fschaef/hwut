@@ -273,7 +273,7 @@ found_text(T) --> peek(C), { C == end -> T = "" ; code_type(C, space) -> T = "" 
 /* -------------------------------------------------------------- the grammar */
 
 /* THE OBJECT WHILE IT IS READ: obj(Position, Entries, Private) -- Entries
-   newest first, Private 'none' or the obj of its 'private { }' block
+   newest first, Private 'none' or the obj of its 'given { }' block
    (intend/61 o-7). It is CHANGED IN PLACE (setarg/3), so that a later line
    can describe further members of an object that stands and a path can
    reach into it (intend/61 o-10); 'finished/2' makes the tree of it.    */
@@ -290,7 +290,7 @@ finished_entry(entry(K, KP, N), entry(K, KP, M)) :- finished(N, M).
 
 add_entry(B, E) :- arg(2, B, Es), setarg(2, B, [E|Es]).
 
-%   private_of(+B, +Position, -Own): the obj of the 'private { }' block of
+%   private_of(+B, +Position, -Own): the obj of the 'given { }' block of
 %   'B', made where none stands.
 private_of(B, P, Own) :-
     arg(3, B, X), ( X == none -> Own = obj(P, [], none), setarg(3, B, Own) ; Own = X ).
@@ -299,7 +299,7 @@ private_of(B, P, Own) :-
 own_member(B, Name, N) :- arg(2, B, Es), member(entry(K, _, N0), Es), K == Name, !, N = N0.
 
 %   member_of(+B, +Name, -Node) is semidet: the member 'Name' of 'B' -- an
-%   entry first, then a key of its 'private { }'.
+%   entry first, then a key of its 'given { }'.
 member_of(B, Name, N) :-
     (   own_member(B, Name, N0) -> N = N0
     ;   arg(3, B, Own), Own \== none, own_member(Own, Name, N)
@@ -482,7 +482,7 @@ walk([Name|Rest], Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) -->
 %           where none stands yet; none where it stands and holds no object:
 %           the path 'Key' cannot describe a member of it (fault recorded).
 member_object(Ctx, B, Name, Quoted, Key, KeyPos, Child, F0, F) :-
-    (   Name == "private", Quoted == false
+    (   Name == "given", Quoted == false
     ->  private_of(B, KeyPos, Child), F0 = F
     ;   own_member(B, Name, N)
     ->  (   functor(N, obj, 3) -> Child = N, F0 = F
@@ -498,14 +498,14 @@ member_object(Ctx, B, Name, Quoted, Key, KeyPos, Child, F0, F) :-
 %           members of an object that stands, or the value of a new key.
 final_member(Ctx, Scope, B, Name, Key, KeyPos, Quoted, F0, F) -->
     peek(C),
-    (   { Name == "private", Quoted == false }
+    (   { Name == "given", Quoted == false }
     ->  %  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         %  expressions below, part of no result.
         (   { C == 0'{ }
         ->  { private_of(B, KeyPos, Own) }, skip(1), body_into(0'}, Ctx, Scope, Own, F0, F)
         ;   value(Ctx, Scope, false, _, F0, F1),
             { fault(Ctx, syntax, KeyPos,
-                    "'private' holds the keys that templates and expressions name; it is written 'private { ... }'",
+                    "'given' holds the keys that templates and expressions name; it is written 'given { ... }'",
                     F1, F) }
         )
     ;   { own_member(B, Name, Standing) -> true ; Standing = none },

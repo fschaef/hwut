@@ -374,7 +374,7 @@ sub _member_object {
     #         holds no object: the path 'key' cannot describe a member of it
     #         (fault recorded).
     my ($object, $name, $quoted_f, $key, $key_position, $file, $fault) = @_;
-    if ($name eq "private" && !$quoted_f) {
+    if ($name eq "given" && !$quoted_f) {
         $object->{private} //= Hwut::Hocon::Object->new($key_position);
         return $object->{private};
     }
@@ -461,13 +461,13 @@ sub _parse_entry {
         $scope = [$object, $scope];
     }
     my $name = $path[-1];
-    if ($name eq "private" && !$quoted_f) {
+    if ($name eq "given" && !$quoted_f) {
         # THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         # expressions below, part of no result.
         if ($cursor->peek ne "{") {
             _parse_value($cursor, $file, $fault, 0, $scope);
             _fault($fault, "SYNTAX", $file, $key_position,
-                   "'private' holds the keys that templates and expressions name; it is written 'private { ... }'");
+                   "'given' holds the keys that templates and expressions name; it is written 'given { ... }'");
             return;
         }
         $object->{private} //= Hwut::Hocon::Object->new($key_position);
@@ -589,7 +589,7 @@ sub _parse_list {
 # --------------------------------------------- '$"..."' and '!"..."' (intend/61)
 sub _member {
     # RETURN: Entry | undef, the member 'name' of 'object': an entry of it
-    #         first, then a key of its 'private { }' block.
+    #         first, then a key of its 'given { }' block.
     my ($object, $name) = @_;
     my $e = $object->get($name);
     $e = $object->{private}->get($name) if !defined $e && defined $object->{private};

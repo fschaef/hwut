@@ -12,7 +12,7 @@
     }
 }
 
---- an entry of the object stands before its private key ---
+--- an entry of the object stands before its given key ---
 { at 1:1
   key 'x' at 2:1 ->
     'entry' (str) at 2:4
@@ -36,5 +36,5 @@ FAULT f.hocon:4:6: SYNTAX: '{own}': no key 'own' stands above, in this file
   key 'd' at 5:1 ->
     '2' (str) at 5:4
 }
-FAULT f.hocon:1:1: SYNTAX: 'private' holds the keys that templates and expressions name; it is written 'private { ... }'
+FAULT f.hocon:1:1: SYNTAX: 'given' holds the keys that templates and expressions name; it is written 'given { ... }'
 <hwut-end>

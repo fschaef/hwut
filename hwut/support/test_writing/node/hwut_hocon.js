@@ -117,7 +117,7 @@ class ObjectNode {
     constructor(position, entry_list = []) {
         this.position   = position;
         this.entry_list = entry_list;
-        this.private    = null;      // the object of its 'private { }' block, no entry; null, none
+        this.private    = null;      // the object of its 'given { }' block, no entry; null, none
     }
 
     /* RETURN: Entry, the entry named 'key'; null, no such entry. */
@@ -441,7 +441,7 @@ function valueMissing(text, i) {
  *         and holds no object: the path 'key' cannot describe a member of
  *         it (fault recorded). */
 function memberObject(object_node, name, quoted_f, key, key_position, file, fault_list) {
-    if (name === 'private' && !quoted_f) {
+    if (name === 'given' && !quoted_f) {
         if (object_node.private === null) object_node.private = new ObjectNode(key_position);
         return object_node.private;
     }
@@ -531,13 +531,13 @@ function* parseEntry(cursor, object_node, file, fault_list, scope) {
     }
     const name = path[path.length - 1];
 
-    if (name === 'private' && !quoted_f) {
+    if (name === 'given' && !quoted_f) {
         // THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         // expressions below, part of no result.
         if (cursor.peek() !== '{') {
             yield parseValue(cursor, file, fault_list, false, scope);
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
-                "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"));
+                "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"));
             return;
         }
         if (object_node.private === null) object_node.private = new ObjectNode(key_position);
@@ -782,7 +782,7 @@ function columnAt(cursor, i) {
 /* ------------------------------------------ '$"..."' and '!"..."' (intend/61) */
 
 /* RETURN: Entry | null, the member 'name' of 'object_node': an entry of it
- *         first, then a key of its 'private { }' block. */
+ *         first, then a key of its 'given { }' block. */
 function member(object_node, name) {
     let entry = object_node.get(name);
     if (entry === null && object_node.private !== null) entry = object_node.private.get(name);

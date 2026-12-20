@@ -105,7 +105,7 @@ def key_text(key):
     if key and key == _bare_key(key, 0) and key[0] not in " \t" \
        and "." not in key \
        and not all(c in _OPERATOR_CHARACTER_SET for c in key) \
-       and key not in ("include", "private"):
+       and key not in ("include", "given"):
         return key
     return '"%s"' % (key.replace("\\", "\\\\").replace('"', '\\"')
                         .replace("\n", "\\n").replace("\t", "\\t"))
@@ -211,7 +211,7 @@ _TOKEN_RE = re.compile(r'[^ \t{}\[\]=,:"#]*')
 #  that applies where the caller reads for that system (README H-70).
 MODULATOR_TUPLE    = ("WINDOWS", "LINUX", "MACOS", "BSD", "QNX")
 _MODULATOR_NAME_RE = re.compile(r"[A-Za-z0-9_]*")
-_PRIVATE           = object()   # in a path: the object's 'private' block
+_GIVEN           = object()   # in a path: the object's 'given' block
 
 _KEY_STOP_SET = frozenset('$"{}[]:=,+#`^?!@*&\\')
 
@@ -269,12 +269,12 @@ class Entry:
 @dataclass(slots=True)
 class ObjectNode:
     """One object: ordered entries, duplicate keys refused at parse.
-    'private' is the object of its 'private { }' block (intend/61 o-7):
+    'given' is the object of its 'given { }' block (intend/61 o-7):
     keys that templates and expressions below may name, and that are
     no entries -- no consumer meets them. None, the object states none."""
     position:   Position
     entry_list: list = field(default_factory=list)
-    private:    object = None
+    given:      object = None
     #  THE INDEX OF 'entry_list', key -> first position, brought up to date
     #  on every 'get': the parse asks for every key it reads, and a scan
     #  of the list made the parse quadratic -- 10 000 entries 1.5 s,
@@ -345,7 +345,7 @@ class _Cursor:
 
     def child(self, path, name):
         """RETURN: int, the path of member 'name' (a key, a list index or
-        '_PRIVATE') of the object at 'path'."""
+        '_GIVEN') of the object at 'path'."""
         path_db = self.path_db
         return path_db.setdefault((path, name), len(path_db) + 1)
 
@@ -505,7 +505,7 @@ def parse(line_list, file, modulator=None, seen=None):
 class _Modulation:
     """What a parse under one modulator knows: where its sections' entries
     stand, and which keys every object states generally. Objects are named
-    by their PATH from the document -- keys, list indices, '_PRIVATE' --
+    by their PATH from the document -- keys, list indices, '_GIVEN' --
     held as a number ('_Cursor.child')."""
     __slots__ = ("name", "apply_f", "section_db", "general_db",
                  "applied_db", "stated_db", "path_db")
@@ -760,12 +760,12 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
         cursor.skip_entry()
         return
     if section_f and (len(key_path) > 1
-                      or (key == "private" and not quoted_f)):
+                      or (key == "given" and not quoted_f)):
         #  A SECTION'S ENTRY REPLACES ONE ENTRY OF ITS OBJECT, key by key:
         #  a member deeper down is overridden in that member's own object.
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, key_position,
-            "'private' stands in no modulator section"
+            "'given' stands in no modulator section"
             if len(key_path) == 1 else
             "a modulator section states keys of its own object, not '%s': "
             "'%s { @<MODULATOR> { %s: ... } }'"
@@ -780,8 +780,8 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
                and not cursor.discard and not cursor.in_section
     last     = len(key_path) - 1
     for k, name in enumerate(key_path):
-        private_f = name == "private" and not quoted_f
-        if not private_f:
+        given_f = name == "given" and not quoted_f
+        if not given_f:
             if record_f:
                 mod.general_db.setdefault(path, set()).add(name)
             if apply_f and name in mod.section_db.get(path, ()):
@@ -795,24 +795,24 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
             cursor.skip_entry()
             return
         scope = (object_node, scope)
-        path  = cursor.child(path, _PRIVATE if private_f else name)
+        path  = cursor.child(path, _GIVEN if given_f else name)
     name = key_path[-1]
 
-    if name == "private" and not quoted_f:
+    if name == "given" and not quoted_f:
         #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         #  expressions below, part of no result.
         if cursor.peek() != "{":
             yield _parse_value(cursor, file, fault_list, scope)
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, key_position,
-                "'private' holds the keys that templates and expressions "
-                "name; it is written 'private { ... }'"))
+                "'given' holds the keys that templates and expressions "
+                "name; it is written 'given { ... }'"))
             return
-        if object_node.private is None:
-            object_node.private = ObjectNode(key_position)
+        if object_node.given is None:
+            object_node.given = ObjectNode(key_position)
         cursor.skip(1)
         yield _parse_body(cursor, "}", file, fault_list, scope,
-                          into=object_node.private, path=cursor.child(path, _PRIVATE))
+                          into=object_node.given, path=cursor.child(path, _GIVEN))
         return
 
     standing = object_node.get(name)
@@ -963,10 +963,10 @@ def _member_object(object_node, name, quoted_f, key, key_position, file,
             None, the member stands and holds no object: the path 'key'
                   cannot describe a member of it (fault recorded).
     """
-    if name == "private" and not quoted_f:
-        if object_node.private is None:
-            object_node.private = ObjectNode(key_position)
-        return object_node.private
+    if name == "given" and not quoted_f:
+        if object_node.given is None:
+            object_node.given = ObjectNode(key_position)
+        return object_node.given
     standing = object_node.get(name)
     if standing is None:
         result = ObjectNode(key_position)
@@ -1274,10 +1274,10 @@ def _lookup(name, scope):
 
 def _member(object_node, name):
     """RETURN: Entry | None, the member 'name' of 'object_node': an entry
-    of it first, then a key of its 'private { }' block."""
+    of it first, then a key of its 'given { }' block."""
     entry = object_node.get(name)
-    if entry is None and object_node.private is not None:
-        entry = object_node.private.get(name)
+    if entry is None and object_node.given is not None:
+        entry = object_node.given.get(name)
     return entry
 
 

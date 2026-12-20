@@ -324,12 +324,12 @@ of its entries in written order, a list's items made so too."
 
 (define (member-of b key)
   "RETURN: entry, the member 'key' of the builder 'b': an entry of it
-first, then a key of its 'private { }' block; #f, neither."
+first, then a key of its 'given { }' block; #f, neither."
   (or (builder-get b key)
       (and (builder-private b) (builder-get (builder-private b) key))))
 
 (define (private-of! b position)
-  "RETURN: builder, the 'private { }' block of 'b', made where none stands."
+  "RETURN: builder, the 'given { }' block of 'b', made where none stands."
   (or (builder-private b)
       (let ((own (make-builder position '() #f)))
         (set-builder-private! b own)
@@ -407,7 +407,7 @@ SEPARATES (intend/61 o-10, ruled 2026-12-19)."
   "RETURN: builder, the object the member 'name' of 'b' holds -- made, and
 empty, where none stands yet; #f, the member stands and holds no object:
 the path 'key' cannot describe a member of it (fault recorded)."
-  (if (and (string=? name "private") (not quoted?))
+  (if (and (string=? name "given") (not quoted?))
       (private-of! b key-position)
       (let ((standing (builder-get b name)))
         (cond ((not standing)
@@ -502,7 +502,7 @@ key, dots and all."
   "RETURN: unspecified. The member 'name' of 'b' read: the private block,
 further members of an object that stands, or a value of a new key."
   (cond
-   ((and (string=? name "private") (not quoted?))
+   ((and (string=? name "given") (not quoted?))
     ;;  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
     ;;  expressions below, part of no result.
     (if (eqv? (peek cursor) #\{)
@@ -512,8 +512,8 @@ further members of an object that stands, or a value of a new key."
         (begin
           (parse-value cursor file fault-box #f scope)
           (fault! fault-box 'SYNTAX file key-position
-                  (string-append "'private' holds the keys that templates and expressions name; "
-                                 "it is written 'private { ... }'")))))
+                  (string-append "'given' holds the keys that templates and expressions name; "
+                                 "it is written 'given { ... }'")))))
    (else
     (let ((standing (builder-get b name)))
       (if (and (eqv? (peek cursor) #\{) standing (builder? (cadddr standing)))

@@ -289,3 +289,20 @@ COST      A text holding sections of the modulator is read twice. Paths
 GRAVEYARD Resolving relations after the whole parse: every fault would
           move to the end, and 'above' (H-23) would need positions
           compared. Merging sections into nested objects: m-1, open.
+
+
+T-12  'given' REPLACES 'private'                              (2026-12-20)
+PROBLEM   'private { }' holds what the text is given to describe the rest:
+          keys that templates and expressions name and no consumer meets.
+          'private' named who may see them, not what they are.
+DECISION  Ruled 2026-12-20: "'private' should be replaced by 'given'". The
+          word is 'given' in all seventeen parsers, the grammar
+          ('given-block'), the README (section 10) and the faults
+          ("'given' holds the keys that templates and expressions name").
+          'private' is a key like any other; 'given' as a key carries
+          quotes, and the converters write it so. The reference's field is
+          'ObjectNode.given'. Inside the ports, names of variables and
+          fields that say 'private' stay: they are no part of the
+          language.
+COST      No file of hwut stated a 'private' block; the test pages and
+          three GOOD files moved in the word alone.

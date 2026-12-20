@@ -81,7 +81,7 @@ public final class Hocon {
     public static final class ObjectNode implements Node {
         private final Position    position;
         private final List<Entry> entryList = new ArrayList<>();
-        /** The object of its 'private { }' block, no entry of it; null, none. */
+        /** The object of its 'given { }' block, no entry of it; null, none. */
         private ObjectNode        privateKeys = null;
 
         /** RETURN: ObjectNode at 'position', without entries. */
@@ -489,7 +489,7 @@ public final class Hocon {
      *          member stands and holds no object (fault recorded). */
     private static ObjectNode memberObject(ObjectNode objectNode, String name, boolean quotedF, String key,
                                            Position keyPosition, String file, List<ParseFault> faultList) {
-        if (name.equals("private") && !quotedF) {
+        if (name.equals("given") && !quotedF) {
             if (objectNode.privateKeys == null) objectNode.privateKeys = new ObjectNode(keyPosition);
             return objectNode.privateKeys;
         }
@@ -506,7 +506,7 @@ public final class Hocon {
     }
 
     /** What an entry waits for: its value, a body read into an object that
-     *  stands, or the value 'private' must not have. */
+     *  stands, or the value 'given' must not have. */
     private static final int ENTRY_VALUE = 0, ENTRY_INTO = 1, ENTRY_PRIVATE_VALUE = 2;
 
     /** AN ENTRY WAITING FOR WHAT ITS VALUE OR BODY READS. */
@@ -518,7 +518,7 @@ public final class Hocon {
     private static void entryEnd(EntryWait e, Node node, String file, List<ParseFault> faultList) {
         if (e.step == ENTRY_PRIVATE_VALUE) {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, e.keyPosition,
-                "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"));
+                "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"));
         } else if (e.step == ENTRY_VALUE && node != null) {
             if (e.standingF)
                 faultList.add(new ParseFault(FaultKind.SYNTAX, file, e.keyPosition,
@@ -605,7 +605,7 @@ public final class Hocon {
             scope = new Scope(objectNode, scope);
         }
         String name = path[path.length - 1];
-        if (name.equals("private") && !quotedF) {
+        if (name.equals("given") && !quotedF) {
             //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
             //  expressions below, part of no result.
             if (!cursor.peek().equals("{"))
@@ -928,7 +928,7 @@ public final class Hocon {
     }
 
     /** RETURN: Entry, the member 'name' of 'objectNode' -- an entry of it
-     *          first, then a key of its 'private { }' block; null, neither. */
+     *          first, then a key of its 'given { }' block; null, neither. */
     private static Entry member(ObjectNode objectNode, String name) {
         Entry entry = objectNode.get(name);
         if (entry == null && objectNode.privateKeys != null) entry = objectNode.privateKeys.get(name);

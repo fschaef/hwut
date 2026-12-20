@@ -13,7 +13,7 @@ PURPOSE: THE COOKED TREE of a HWUCON text as plain data, and HWUCON written
     text             = written(tree)                 plain data -> HWUCON
 
 COOKED means: every template filled, every expression computed, the
-'private' blocks gone -- the values a receiver gets (README H-1).
+'given' blocks gone -- the values a receiver gets (README H-1).
 
 An Obj may carry what a reader found AROUND its entries: 'note_db' maps a
 key to a Note -- the comment lines before the entry, the comment behind it
@@ -96,7 +96,7 @@ def cooked(text, file, modulator=None, seen=None):
 
 
 def _plain(node):
-    """RETURN: object, the node as plain data; a 'private' block is no part
+    """RETURN: object, the node as plain data; a 'given' block is no part
     of it."""
     if isinstance(node, hwut_hocon.ObjectNode):
         return Obj((entry.key, _plain(entry.node)) for entry in node.entry_list)
@@ -196,9 +196,9 @@ def _control_f(c):
 
 def key_text(key):
     """RETURN: str, the key as a HWUCON text states it: bare where it is a
-    plain name, else in double quotes ('private' and 'include' in quotes
+    plain name, else in double quotes ('given' and 'include' in quotes
     are keys like any other)."""
-    if _BARE_KEY_RE.match(key) and key not in ("private", "include"):
+    if _BARE_KEY_RE.match(key) and key not in ("given", "include"):
         return key
     return string_text(key)
 

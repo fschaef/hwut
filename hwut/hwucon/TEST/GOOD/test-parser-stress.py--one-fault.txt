@@ -1,31 +1,31 @@
-'+' in a key                      686 of  686 say one fault
-'+=' binds                        483 of  483 say one fault
-':' alone                         679 of  679 say one fault
-':' twice                         475 of  475 say one fault
-'=' before the value              499 of  499 say one fault
-'=' binds                         468 of  468 say one fault
-'include' bare                    685 of  685 say one fault
-'yes'                             485 of  485 say one fault
-a bare word after the value       489 of  489 say one fault
-a bare word before the value      521 of  521 say one fault
-a key alone                       656 of  656 say one fault
-a name that stands nowhere        448 of  448 say one fault
-a stray ']'                       503 of  503 say one fault
-a substitution                    467 of  467 say one fault
-an empty name                     642 of  642 say one fault
-an escape that is none            459 of  459 say one fault
-an integer beyond 64 bits         452 of  452 say one fault
-an item: ':' after                 16 of   16 say one fault
+'+' in a key                      679 of  679 say one fault
+'+=' binds                        506 of  506 say one fault
+':' alone                         677 of  677 say one fault
+':' twice                         527 of  527 say one fault
+'=' before the value              507 of  507 say one fault
+'=' binds                         490 of  490 say one fault
+'include' bare                    640 of  640 say one fault
+'yes'                             488 of  488 say one fault
+a bare word after the value       488 of  488 say one fault
+a bare word before the value      489 of  489 say one fault
+a key alone                       611 of  611 say one fault
+a name that stands nowhere        483 of  483 say one fault
+a stray ']'                       497 of  497 say one fault
+a substitution                    461 of  461 say one fault
+an empty name                     611 of  611 say one fault
+an escape that is none            478 of  478 say one fault
+an integer beyond 64 bits         475 of  475 say one fault
+an item: ':' after                 23 of   23 say one fault
 an item: '=' before                23 of   23 say one fault
-an item: 'yes'                     16 of   16 say one fault
-an item: a bare word               22 of   22 say one fault
-an item: a bare word after         16 of   16 say one fault
-an item: a phrase                  17 of   17 say one fault
-an item: a substitution            13 of   13 say one fault
-an item: an entry                  26 of   26 say one fault
-an item: two values                 9 of    9 say one fault
-an unquoted phrase                517 of  517 say one fault
-an unterminated string            498 of  498 say one fault
-no value                          445 of  445 say one fault
-two values                        506 of  506 say one fault
+an item: 'yes'                     15 of   15 say one fault
+an item: a bare word               10 of   10 say one fault
+an item: a bare word after         15 of   15 say one fault
+an item: a phrase                  21 of   21 say one fault
+an item: a substitution            18 of   18 say one fault
+an item: an entry                  19 of   19 say one fault
+an item: two values                14 of   14 say one fault
+an unquoted phrase                521 of  521 say one fault
+an unterminated string            492 of  492 say one fault
+no value                          476 of  476 say one fault
+two values                        495 of  495 say one fault
 <hwut-end>

@@ -95,12 +95,12 @@ triple     a text of several lines between three double quotes: taken as
            with a quote and a comment marker inside; and one that never
            closes, which is a fault.
 
-private    'private { }' HOLDS THE AUTHOR'S OWN KEYS (intend/61 o-7, ruled
+given    'given { }' HOLDS THE AUTHOR'S OWN KEYS (intend/61 o-7, ruled
            2026-12-18): templates and expressions below name them as
            they name any key above; they are no entries of the object
            -- no consumer meets them. Seen from the object that states
            the block and from every object inside it, never from
-           outside. 'private' without braces is a fault; a second block
+           outside. 'given' without braces is a fault; a second block
            in one object describes further keys of it (see 'paths').
 
 binding    COOKED, NOT ASSIGNED (intend/61 o-10, ruled 2026-12-19): only
@@ -385,18 +385,18 @@ def test_structure():
     #  NESTING AS DEEP AS MEMORY ALLOWS (ruled 2026-12-20: "a 'stack'
     #  instead of recursion ... so that I would not rely on the python call
     #  stack size"). MEASURED before: some 330 levels raised RecursionError.
-    #  The levels stand in 'private', which the tree does not show: the
+    #  The levels stand in 'given', which the tree does not show: the
     #  result is one line, the depth any. One level a line: a port reads a
     #  line of 90 000 characters as slowly as it may, and what is measured
     #  here is the nesting.
     run("%d nested objects and lists, %d brackets" % (DEEP_N, DEEP_EXPRESSION_N),
-        "private {\n" + "o {\n" * DEEP_N + "}\n" * DEEP_N + "}\n"
-        "private {\nl: " + "[\n" * DEEP_N + "]\n" * DEEP_N + "}\n"
-        "private {\nm: [\n" + "{ m: [\n" * DEEP_N + "1\n" + "] }\n" * DEEP_N + "]\n}\n"
+        "given {\n" + "o {\n" * DEEP_N + "}\n" * DEEP_N + "}\n"
+        "given {\nl: " + "[\n" * DEEP_N + "]\n" * DEEP_N + "}\n"
+        "given {\nm: [\n" + "{ m: [\n" * DEEP_N + "1\n" + "] }\n" * DEEP_N + "]\n}\n"
         'e: !"' + "(" * DEEP_EXPRESSION_N + "1" + ")" * DEEP_EXPRESSION_N + '"\n'
         'f: !"' + "-" * DEEP_EXPRESSION_N + "1" + '"\n')
     run("a fault %d levels deep: one fault, the rest read" % DEEP_N,
-        "private {\n" + "o {\n" * DEEP_N + "x: yes\n" + "}\n" * DEEP_N + "}\n"
+        "given {\n" + "o {\n" * DEEP_N + "x: yes\n" + "}\n" * DEEP_N + "}\n"
         "after: 1\n")
     #  A BYTE ORDER MARK before the text is no part of the first key
     #  (ruled 2026-12-20). MEASURED before: the key read '\ufeffbom'.
@@ -458,9 +458,9 @@ def test_triple():
 
 
 def test_private():
-    """RETURN: None. The private block feeds names and leaves the tree."""
+    """RETURN: None. The given block feeds names and leaves the tree."""
     run("named below; no entry of the object",
-        'private {\n'
+        'given {\n'
         '    root: "/opt/rig"\n'
         '    base: 0x4000_0000\n'
         '    log:  $"{root}/log"\n'
@@ -468,19 +468,19 @@ def test_private():
         'title: $"{root} probe"\n'
         'hsync: !"{base} + 0x10"\n'
         'caps { deep: $"{log}/deep" }\n')
-    run("an entry of the object stands before its private key",
-        'private { x: "private" }\n'
+    run("an entry of the object stands before its given key",
+        'given { x: "given" }\n'
         'x: "entry"\n'
         'y: $"{x}"\n')
     run("seen from inside the object only; stated above only",
         'a: $"{later}"\n'
-        'private { later: "now" }\n'
-        'inner { private { own: "mine" } }\n'
+        'given { later: "now" }\n'
+        'inner { given { own: "mine" } }\n'
         'b: $"{own}"\n')
     run("no braces: a fault; a second block describes further keys",
-        'private: 5\n'
-        'private { a: "1" }\n'
-        'private { b: "2" }\n'
+        'given: 5\n'
+        'given { a: "1" }\n'
+        'given { b: "2" }\n'
         'c: $"{a}"\n'
         'd: $"{b}"\n')
 
@@ -545,10 +545,10 @@ def test_paths():
         'a { y: $"{q}" }\n'
         'b.r: "R"\n'
         'b.s: $"{r}"\n')
-    run("private: a second block and a path describe further keys",
-        'private { r: "R" }\n'
-        'private { s: "S" }\n'
-        'private.t: "T"\n'
+    run("given: a second block and a path describe further keys",
+        'given { r: "R" }\n'
+        'given { s: "S" }\n'
+        'given.t: "T"\n'
         'u: $"{r}{s}{t}"\n')
     run("faults: no object there, a name missing, three quotes, empty",
         'a: 12\n'
@@ -834,9 +834,9 @@ MODULATED_TEXT = (
     '@LINUX { tmp: "/var/tmp" }\n'
     'tmp: "/tmp"\n'
     'log: $"{tmp}/hwut.log"\n'
-    '# an object in a list; a private block\n'
+    '# an object in a list; a given block\n'
     'step: [ { run: "make", @WINDOWS { run: "nmake" } }, { run: "test" } ]\n'
-    'private { root: "/opt"\n'
+    'given { root: "/opt"\n'
     '          @WINDOWS { root: "C:/hwut" } }\n'
     'bin: $"{root}/bin"\n'
     'size: !"{level} * 2"\n'
@@ -853,7 +853,7 @@ MODULATOR_FAULT_TEXT = (
     '@WINDOWS {\n'
     '  @LINUX { a: 3 }\n'
     '  b.c: 1\n'
-    '  private { p: 1 }\n'
+    '  given { p: 1 }\n'
     '  a: 4\n'
     '  a: 5\n'
     '}\n'

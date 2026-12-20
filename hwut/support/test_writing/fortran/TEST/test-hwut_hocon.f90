@@ -200,7 +200,7 @@ contains
             'objects:  [ { a: 1 }, { a: 2 } ]' // NL // &
             'empty:    []' // NL)
         call run("1000 nested objects and lists, 1000 brackets", &
-            'private {' // NL // &
+            'given {' // NL // &
             'o {' // NL // &
             'o {' // NL // &
             'o {' // NL // &
@@ -2202,7 +2202,7 @@ contains
             '}' // NL // &
             '}' // NL // &
             '}' // NL // &
-            'private {' // NL // &
+            'given {' // NL // &
             'l: [' // NL // &
             '[' // NL // &
             '[' // NL // &
@@ -4204,7 +4204,7 @@ contains
             ']' // NL // &
             ']' // NL // &
             '}' // NL // &
-            'private {' // NL // &
+            'given {' // NL // &
             'm: [' // NL // &
             '{ m: [' // NL // &
             '{ m: [' // NL // &
@@ -6249,7 +6249,7 @@ contains
             '--------------------------------------------------------------------------------' // &
             '---------------------------------------------1"' // NL)
         call run("a fault 1000 levels deep: one fault, the rest read", &
-            'private {' // NL // &
+            'given {' // NL // &
             'o {' // NL // &
             'o {' // NL // &
             'o {' // NL // &
@@ -8587,7 +8587,7 @@ contains
 
     subroutine run_ownkeys()
         call run("named below; no entry of the object", &
-            'private {' // NL // &
+            'given {' // NL // &
             '    root: "/opt/rig"' // NL // &
             '    base: 0x4000_0000' // NL // &
             '    log:  $"{root}/log"' // NL // &
@@ -8595,19 +8595,19 @@ contains
             'title: $"{root} probe"' // NL // &
             'hsync: !"{base} + 0x10"' // NL // &
             'caps { deep: $"{log}/deep" }' // NL)
-        call run("an entry of the object stands before its private key", &
-            'private { x: "private" }' // NL // &
+        call run("an entry of the object stands before its given key", &
+            'given { x: "given" }' // NL // &
             'x: "entry"' // NL // &
             'y: $"{x}"' // NL)
         call run("seen from inside the object only; stated above only", &
             'a: $"{later}"' // NL // &
-            'private { later: "now" }' // NL // &
-            'inner { private { own: "mine" } }' // NL // &
+            'given { later: "now" }' // NL // &
+            'inner { given { own: "mine" } }' // NL // &
             'b: $"{own}"' // NL)
         call run("no braces: a fault; a second block describes further keys", &
-            'private: 5' // NL // &
-            'private { a: "1" }' // NL // &
-            'private { b: "2" }' // NL // &
+            'given: 5' // NL // &
+            'given { a: "1" }' // NL // &
+            'given { b: "2" }' // NL // &
             'c: $"{a}"' // NL // &
             'd: $"{b}"' // NL)
     end subroutine
@@ -8707,10 +8707,10 @@ contains
             'a { y: $"{q}" }' // NL // &
             'b.r: "R"' // NL // &
             'b.s: $"{r}"' // NL)
-        call run("private: a second block and a path describe further keys", &
-            'private { r: "R" }' // NL // &
-            'private { s: "S" }' // NL // &
-            'private.t: "T"' // NL // &
+        call run("given: a second block and a path describe further keys", &
+            'given { r: "R" }' // NL // &
+            'given { s: "S" }' // NL // &
+            'given.t: "T"' // NL // &
             'u: $"{r}{s}{t}"' // NL)
         call run("faults: no object there, a name missing, three quotes, empty", &
             'a: 12' // NL // &

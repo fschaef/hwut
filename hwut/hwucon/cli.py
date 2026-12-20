@@ -19,7 +19,7 @@ written to the standard output, or to the file '-o' names.
              the tree it was given: a defect of the converter, said so
 
 'to' WRITES THE COOKED VALUES: templates filled, expressions computed,
-'private' gone. 'from' writes values, and under 'hwucon.from.hocon
+'given' gone. 'from' writes values, and under 'hwucon.from.hocon
 --substitution=relation' templates and expressions; what it writes reads
 back, through the parser, to the same tree -- checked on every run.
 ______________________________________________________________________________

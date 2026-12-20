@@ -139,7 +139,7 @@ FAULT f.hocon:4:1: SYNTAX: '@' alone is no modulator; the modulators are @WINDOW
 FAULT f.hocon:5:10: SYNTAX: a modulator section is written '@WINDOWS { ... }'
 FAULT f.hocon:7:3: SYNTAX: '@LINUX' stands inside a modulator section: a section holds no section
 FAULT f.hocon:8:3: SYNTAX: a modulator section states keys of its own object, not 'b.c': 'b { @<MODULATOR> { c: ... } }'
-FAULT f.hocon:9:3: SYNTAX: 'private' stands in no modulator section
+FAULT f.hocon:9:3: SYNTAX: 'given' stands in no modulator section
 FAULT f.hocon:11:3: SYNTAX: duplicate key 'a'; the first stands, this one is refused
 FAULT f.hocon:13:12: SYNTAX: duplicate key 'a'; the first stands, this one is refused
 
@@ -154,7 +154,7 @@ FAULT f.hocon:4:1: SYNTAX: '@' alone is no modulator; the modulators are @WINDOW
 FAULT f.hocon:5:10: SYNTAX: a modulator section is written '@WINDOWS { ... }'
 FAULT f.hocon:7:3: SYNTAX: '@LINUX' stands inside a modulator section: a section holds no section
 FAULT f.hocon:8:3: SYNTAX: a modulator section states keys of its own object, not 'b.c': 'b { @<MODULATOR> { c: ... } }'
-FAULT f.hocon:9:3: SYNTAX: 'private' stands in no modulator section
+FAULT f.hocon:9:3: SYNTAX: 'given' stands in no modulator section
 FAULT f.hocon:11:3: SYNTAX: duplicate key 'a'; the first stands, this one is refused
 FAULT f.hocon:13:12: SYNTAX: duplicate key 'a'; the first stands, this one is refused
 <hwut-end>

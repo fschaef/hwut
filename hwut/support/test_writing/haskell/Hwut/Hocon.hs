@@ -189,7 +189,7 @@ type P = State PState
 data PNode = PScalar Value Position | PList [PNode] Position | PObj Int
 
 -- | An object while it is read: its entries newest first, and the id of its
---   'private { }' block (intend/61 o-7): named below, no entries of it.
+--   'given { }' block (intend/61 o-7): named below, no entries of it.
 data Builder = Builder
     { bPosition :: Position
     , bEntries  :: [(String, Position, PNode)]
@@ -220,7 +220,7 @@ addEntry :: Int -> (String, Position, PNode) -> P ()
 addEntry i e = modify (\s -> s { arena = Map.adjust (\b -> b { bEntries = e : bEntries b }) i (arena s) })
 
 -- | RETURN: Maybe PNode, the member 'k' of the object 'b' in the arena 'a':
---           an entry first, then a key of its 'private { }'; Nothing,
+--           an entry first, then a key of its 'given { }'; Nothing,
 --           neither.
 memberOf :: Map.Map Int Builder -> Int -> String -> Maybe PNode
 memberOf a i k = case own i of
@@ -230,7 +230,7 @@ memberOf a i k = case own i of
                     (n : _) -> Just n
                     []      -> Nothing
 
--- | RETURN: P Int, the id of the 'private { }' block of the object 'i',
+-- | RETURN: P Int, the id of the 'given { }' block of the object 'i',
 --           made where none stands.
 privateOf :: Int -> Position -> P Int
 privateOf i at = do
@@ -547,7 +547,7 @@ entryPath into k keyAt quotedF
             Nothing -> skipEntry "}"
     walk _ [] _ = return ()
     memberObject b name
-        | name == "private" && not quotedF = Just <$> privateOf b keyAt
+        | name == "given" && not quotedF = Just <$> privateOf b keyAt
         | otherwise = do
             entries <- bEntries <$> builder b
             case [ n | (k', _, n) <- entries, k' == name ] of
@@ -573,7 +573,7 @@ splitDots k = case break (== '.') k of
 --           of a new key.
 finalMember :: Int -> String -> String -> Position -> Bool -> P ()
 finalMember b name k keyAt quotedF
-    | name == "private" && not quotedF = do
+    | name == "given" && not quotedF = do
         --  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         --  expressions below, part of no result.
         c <- peek 0
@@ -585,8 +585,8 @@ finalMember b name k keyAt quotedF
                 return ()
             else do
                 _ <- parseValue False
-                fault SYNTAX keyAt ("'private' holds the keys that templates and expressions "
-                                    ++ "name; it is written 'private { ... }'")
+                fault SYNTAX keyAt ("'given' holds the keys that templates and expressions "
+                                    ++ "name; it is written 'given { ... }'")
     | otherwise = do
         entries <- bEntries <$> builder b
         c <- peek 0

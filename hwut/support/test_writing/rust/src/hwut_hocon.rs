@@ -394,12 +394,12 @@ impl Parse<'_> {
     }
 
     /// RETURN: Option<INode>, the member 'name' of object 'o': an entry of it
-    ///         first, then a key of its 'private { }' block.
+    ///         first, then a key of its 'given { }' block.
     fn member(&self, o: usize, name: &str) -> Option<INode> {
         self.get(o, name).or_else(|| self.arena[o].private.and_then(|own| self.get(own, name)))
     }
 
-    /// RETURN: usize, the 'private { }' object of 'o', made where none stands.
+    /// RETURN: usize, the 'given { }' object of 'o', made where none stands.
     fn private_of(&mut self, o: usize, position: Position) -> usize {
         if let Some(own) = self.arena[o].private { return own; }
         let own = self.object(position);
@@ -632,7 +632,7 @@ fn value_missing(text: &[char], i: usize) -> bool {
 ///         and holds no object: the path 'key' cannot describe a member of
 ///         it (fault recorded).
 fn member_object(p: &mut Parse, o: usize, name: &str, quoted_f: bool, key: &str, key_position: &Position) -> Option<usize> {
-    if name == "private" && !quoted_f { return Some(p.private_of(o, key_position.clone())); }
+    if name == "given" && !quoted_f { return Some(p.private_of(o, key_position.clone())); }
     match p.get(o, name) {
         None => {
             let result = p.object(key_position.clone());
@@ -649,7 +649,7 @@ fn member_object(p: &mut Parse, o: usize, name: &str, quoted_f: bool, key: &str,
 }
 
 /// What an entry waits for: its value, a body read into an object that
-/// stands, or the value 'private' must not have.
+/// stands, or the value 'given' must not have.
 enum EntryStep { Value, Into(usize), PrivateValue }
 
 /// AN ENTRY WAITING FOR WHAT ITS VALUE OR BODY READS.
@@ -662,7 +662,7 @@ struct EntryWait { step: EntryStep, key: String, key_position: Position, o: usiz
 fn entry_end(p: &mut Parse, e: EntryWait, node: Option<INode>) {
     match e.step {
         EntryStep::PrivateValue => p.fault(EParseFault::Syntax, e.key_position,
-            "'private' holds the keys that templates and expressions name; it is written 'private { ... }'".to_string()),
+            "'given' holds the keys that templates and expressions name; it is written 'given { ... }'".to_string()),
         EntryStep::Value => if let Some(node) = node {
             if e.standing_f {
                 p.fault(EParseFault::Syntax, e.key_position,
@@ -760,7 +760,7 @@ fn entry_begin_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse, depth: usize
         p.scope.push(o);
     }
     let name = path[path.len() - 1].clone();
-    if name == "private" && !quoted_f {
+    if name == "given" && !quoted_f {
         //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         //  expressions below, part of no result.
         if cursor.peek(0) != Some('{') {

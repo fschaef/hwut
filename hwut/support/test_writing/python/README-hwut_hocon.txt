@@ -122,12 +122,12 @@ the template's, never the filled-in values'.
 The value is the filled-in string. Where the specification is shown,
 'hwut.config.show' prints it, and '--provenance' adds the form as written.
 
-2.3  PRIVATE KEYS
+2.3  GIVEN KEYS
 
 A key that exists only to be named by templates and expressions stands in
-a 'private' block:
+a 'given' block:
 
-    private {
+    given {
         root_dir: "/opt/rig"
         vga_base: 0x4000_0000
     }
@@ -138,11 +138,12 @@ The keys of the block are seen from the object that states it and from
 every object inside that one, below the block -- as any key above is. They
 are NO ENTRIES of the object: whoever reads the tree never meets them, so
 no consumer has to know them. An entry of the object stands before a
-private key of the same name.
+given key of the same name.
 
-'private' is the dialect's word at every depth: no key and no choice of a
-test can carry that name. 'private: 5', without braces, is a fault; a
-second block, or 'private.x', describes further private keys.
+'given' is the dialect's word at every depth (before 2026-12-20:
+'private'): no key and no choice of a test can carry that name. 'given:
+5', without braces, is a fault; a second block, or 'given.x', describes
+further given keys.
 
 A KEY may stand bare -- a key is not a value. A bare key follows HOCON's
 unquoted text: a blank inside belongs to it; '$ " { } [ ] : = , + # ` ^ ?

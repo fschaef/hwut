@@ -124,7 +124,7 @@ type Entry struct {
 type ObjectNode struct {
 	Position  Position
 	EntryList []*Entry
-	// private is the object of its 'private { }' block (intend/61 o-7):
+	// private is the object of its 'given { }' block (intend/61 o-7):
 	// keys that templates and expressions name, no entries; nil, none.
 	private *ObjectNode
 }
@@ -566,7 +566,7 @@ func valueMissing(text []rune, i int) bool {
 // made, and empty, where none stands yet; nil, the member stands and holds
 // no object: the path 'key' cannot describe a member of it (fault recorded).
 func (self *parser) memberObject(objectNode *ObjectNode, name string, quotedF bool, key string, keyPosition Position) *ObjectNode {
-	if name == "private" && !quotedF {
+	if name == "given" && !quotedF {
 		if objectNode.private == nil {
 			objectNode.private = &ObjectNode{Position: keyPosition}
 		}
@@ -669,13 +669,13 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 		self.scope = append(self.scope, objectNode)
 	}
 	name := path[len(path)-1]
-	if name == "private" && !quotedF {
+	if name == "given" && !quotedF {
 		//  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
 		//  expressions below, part of no result.
 		if c.peek(0) != '{' {
 			self.parseValue(c, false)
 			self.fault(SYNTAX, keyPosition,
-				"'private' holds the keys that templates and expressions name; it is written 'private { ... }'")
+				"'given' holds the keys that templates and expressions name; it is written 'given { ... }'")
 			return
 		}
 		if objectNode.private == nil {
@@ -1148,7 +1148,7 @@ func (self name) key() string { return strings.Join(self.path, ".") }
 // member
 //
 // RETURN: *Entry, the member 'key' of 'objectNode': an entry of it first,
-// then a key of its 'private { }' block; nil, neither.
+// then a key of its 'given { }' block; nil, neither.
 func member(objectNode *ObjectNode, key string) *Entry {
 	entry := objectNode.Get(key)
 	if entry == nil && objectNode.private != nil {

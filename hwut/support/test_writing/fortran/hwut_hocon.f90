@@ -94,7 +94,7 @@ module hwut_hocon
         real(real64)              :: f          = 0
         character(:), allocatable :: s
         integer, allocatable      :: child(:)               ! a list's items, an object's entries
-        integer                   :: private_keys = 0       ! an object: its 'private { }' block, no
+        integer                   :: private_keys = 0       ! an object: its 'given { }' block, no
                                                             ! entry of it (intend/61 o-7); 0, none
     contains
         procedure :: value_repr => node_value_repr
@@ -1127,7 +1127,7 @@ contains
     ! ============================================ '$"..."' and '!"..."' (intend/61)
     integer function member_of(p, object, name) result(k)
         ! RETURN: the position of the member 'name' of the object 'object':
-        !         an entry first, then a key of its 'private { }'; 0, neither.
+        !         an entry first, then a key of its 'given { }'; 0, neither.
         type(Parser), intent(in) :: p
         integer, intent(in)      :: object
         character(*), intent(in) :: name
@@ -1907,7 +1907,7 @@ contains
         w%object       = b
         w%standing     = 0
         w%into         = 0
-        if( w%name == "private" .and. len(w%name) == 7 .and. .not. quoted_f ) then
+        if( w%name == "given" .and. len(w%name) == 5 .and. .not. quoted_f ) then
             ! THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
             ! expressions below, part of no result.
             if( peek(p, 0) == "{" ) then
@@ -1941,8 +1941,8 @@ contains
         integer, intent(in)           :: step, node
         type(EntryWait), intent(in)   :: w
         if( step == ENTRY_PRIVATE_VALUE ) then
-            call add_fault(p, FAULT_SYNTAX, w%key_position, "'private' holds the keys that templates and " &
-                           // "expressions name; it is written 'private { ... }'")
+            call add_fault(p, FAULT_SYNTAX, w%key_position, "'given' holds the keys that templates and " &
+                           // "expressions name; it is written 'given { ... }'")
         else if( step == ENTRY_VALUE .and. node /= 0 ) then
             if( w%standing /= 0 ) then
                 call add_fault(p, FAULT_SYNTAX, w%key_position, "duplicate key '" // w%key &
@@ -2143,7 +2143,7 @@ contains
     end function
 
     integer function private_of(p, object, at) result(k)
-        ! RETURN: the position of the 'private { }' block of the object
+        ! RETURN: the position of the 'given { }' block of the object
         !         'object' -- made where none stands.
         type(Parser), intent(inout) :: p
         integer, intent(in)         :: object
@@ -2164,7 +2164,7 @@ contains
         character(*), intent(in)    :: name, key
         logical, intent(in)         :: quoted_f
         type(Position), intent(in)  :: key_position
-        if( name == "private" .and. len(name) == 7 .and. .not. quoted_f ) then
+        if( name == "given" .and. len(name) == 5 .and. .not. quoted_f ) then
             k = private_of(p, object, key_position)
             return
         end if

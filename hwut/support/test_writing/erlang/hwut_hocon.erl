@@ -396,7 +396,7 @@ path_of(Key, false) ->
 %%         reversed; the objects below stand in written order.
 entry_path([Name], Object, BuildingF, Outer, {Key, KeyPosition, QuotedF}, C) ->
     Scope = [Object | Outer],
-    case Name == <<"private">> andalso not QuotedF of
+    case Name == <<"given">> andalso not QuotedF of
         true ->
             %  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates
             %  and expressions below, part of no result.
@@ -410,8 +410,8 @@ entry_path([Name], Object, BuildingF, Outer, {Key, KeyPosition, QuotedF}, C) ->
                     {Object#hocon_object{private = Own1}, C1};
                 _ ->
                     {_, C1} = parse_value(C, false, Scope),
-                    {Object, fault(syntax, KeyPosition, "'private' holds the keys that templates and expressions "
-                                                        "name; it is written 'private { ... }'", C1)}
+                    {Object, fault(syntax, KeyPosition, "'given' holds the keys that templates and expressions "
+                                                        "name; it is written 'given { ... }'", C1)}
             end;
         false ->
             Standing = lists:keyfind(Name, #hocon_entry.key, Object#hocon_object.entry_list),
@@ -437,7 +437,7 @@ entry_path([Name], Object, BuildingF, Outer, {Key, KeyPosition, QuotedF}, C) ->
     end;
 entry_path([Name | Rest], Object, BuildingF, Outer, {Key, KeyPosition, QuotedF} = K, C) ->
     Inner = [Object | Outer],
-    case Name == <<"private">> andalso not QuotedF of
+    case Name == <<"given">> andalso not QuotedF of
         true ->
             Own = case Object#hocon_object.private of none -> #hocon_object{position = KeyPosition}; P -> P end,
             {Own1, C1} = entry_path(Rest, Own, false, Inner, K, C),
@@ -836,7 +836,7 @@ follow([Name | Rest], #hocon_object{} = Object) ->
 follow(_, _) -> none.
 
 %% RETURN: #hocon_entry{} | false, the member 'Name' of 'Object': an entry
-%%         of it first, then a key of its 'private { }' block.
+%%         of it first, then a key of its 'given { }' block.
 member(Name, #hocon_object{entry_list = Entries, private = Private}) ->
     case lists:keyfind(Name, #hocon_entry.key, Entries) of
         false ->

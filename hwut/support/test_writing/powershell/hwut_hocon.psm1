@@ -140,7 +140,7 @@ class Entry {
 class ObjectNode {
     [Position] $position
     [System.Collections.Generic.List[Entry]] $entry_list
-    # The object of its 'private { }' block (intend/61 o-7): keys that
+    # The object of its 'given { }' block (intend/61 o-7): keys that
     # templates and expressions name, no entries; $null, none.
     [ObjectNode] $private_keys
 
@@ -492,7 +492,7 @@ class Hocon {
     static hidden [void] EntryEnd([hashtable]$w, [object]$node, [string]$file,
                                   [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
         if ($w.step -ceq 'private') {
-            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $w.key_position, "'private' holds the keys that templates and expressions name; it is written 'private { ... }'")
+            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $w.key_position, "'given' holds the keys that templates and expressions name; it is written 'given { ... }'")
         } elseif ($w.step -ceq 'value' -and $null -ne $node) {
             if ($null -ne $w.standing) {
                 [Hocon]::Fault($fault_list, 'SYNTAX', $file, $w.key_position, "duplicate key '$($w.key)'; the first stands, this one is refused")
@@ -530,7 +530,7 @@ class Hocon {
     <# RETURN: ObjectNode, the object the member 'name' of 'object_node' holds -- made, and empty, where none stands yet; $null, the member stands and holds no object (fault recorded). #>
     static hidden [object] MemberObject([ObjectNode]$object_node, [string]$name, [bool]$quoted_f, [string]$key,
                                         [Position]$key_position, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
-        if ($name -ceq 'private' -and -not $quoted_f) {
+        if ($name -ceq 'given' -and -not $quoted_f) {
             if ($null -eq $object_node.private_keys) { $object_node.private_keys = [ObjectNode]::new($key_position) }
             return $object_node.private_keys
         }
@@ -618,7 +618,7 @@ class Hocon {
         }
         $name = $path[$path.Length - 1]
 
-        if ($name -ceq 'private' -and -not $quoted_f) {
+        if ($name -ceq 'given' -and -not $quoted_f) {
             # THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
             # expressions below, part of no result.
             if ($cursor.Peek() -cne '{') {
@@ -951,7 +951,7 @@ class Hocon {
 
     # ----------------------------------- '$"..."' and '!"..."' (intend/61)
 
-    <# RETURN: Entry, the member 'name' of 'object_node': an entry of it first, then a key of its 'private { }' block; $null, neither. #>
+    <# RETURN: Entry, the member 'name' of 'object_node': an entry of it first, then a key of its 'given { }' block; $null, neither. #>
     static hidden [object] Member([ObjectNode]$object_node, [string]$name) {
         $entry = $object_node.Get($name)
         if ($null -eq $entry -and $null -ne $object_node.private_keys) { $entry = $object_node.private_keys.Get($name) }

@@ -386,13 +386,14 @@ H-42 '+=' does not exist: nothing accumulates.
      shown by: refused
 
 
-10 PRIVATE KEYS
+10 GIVEN KEYS
 ______________________________________________________________________________
 
-H-43 'private { ... }' HOLDS KEYS THAT ONLY TEMPLATES AND EXPRESSIONS
-     NAME:
+H-43 'given { ... }' HOLDS KEYS THAT ONLY TEMPLATES AND EXPRESSIONS
+     NAME -- what the text is GIVEN to describe the rest (ruled 2026-12-20,
+     before: 'private'):
 
-         private {
+         given {
              root_dir: "/opt/rig"
              vga_base: 0x4000_0000
          }
@@ -408,13 +409,14 @@ H-44 THEY ARE NO ENTRIES. The block is no part of the tree: whoever reads
      know none of them.
      shown by: own-keys
 
-H-45 AN ENTRY OF THE OBJECT STANDS BEFORE A PRIVATE KEY of the same name.
+H-45 AN ENTRY OF THE OBJECT STANDS BEFORE A GIVEN KEY of the same name.
      shown by: own-keys
 
-H-46 'private' IS THE LANGUAGE'S WORD AT EVERY DEPTH. 'private: 5',
-     without braces, is a fault; a second block, or 'private.x: ...',
-     describes further private keys (H-8). No key can be called 'private'
-     unless it is quoted.
+H-46 'given' IS THE LANGUAGE'S WORD AT EVERY DEPTH. 'given: 5',
+     without braces, is a fault; a second block, or 'given.x: ...',
+     describes further given keys (H-8). No key can be called 'given'
+     unless it is quoted. 'private', the earlier word, is a key like any
+     other since 2026-12-20.
      shown by: own-keys, paths
 
 
@@ -492,7 +494,7 @@ kind, is the RECEIVER'S law, and he enforces it on the tree:
     - an unknown key, a value of the wrong kind, a missing key: a fault of
       HIS, at the position the tree carries (H-7), so that his message
       points into the text as the reader's do;
-    - keys of a 'private' block never reach him (H-44).
+    - keys of a 'given' block never reach him (H-44).
 
 hwut does exactly this for its own files ('engine/orchestrator/
 exploration/validator.py': "VOCABULARY: unknown key 'root_dir'").
@@ -599,7 +601,7 @@ ______________________________________________________________________________
     standard input; the result goes to the standard output or to '-o'.
 
 H-60 'to' WRITES THE COOKED VALUES (H-1): every template filled, every
-     expression computed, the 'private' blocks gone, comments gone. It is
+     expression computed, the 'given' blocks gone, comments gone. It is
      the way a HWUCON text reaches a tool that does not know the language.
      shown by: formats 'to'
 
@@ -724,8 +726,8 @@ H-70 '@' AND A MODULATOR OPEN A SECTION: '@WINDOWS', '@LINUX', '@MACOS',
      shown by: modulators
 
 H-71 ANY OBJECT MAY HOLD SECTIONS, at any depth: an object in a list, a
-     'private { }' block. A section states keys OF ITS OWN OBJECT, each one
-     name: a path ('a.b'), 'private' and a section inside a section are
+     'given { }' block. A section states keys OF ITS OWN OBJECT, each one
+     name: a path ('a.b'), 'given' and a section inside a section are
      faults.
      shown by: modulators
 

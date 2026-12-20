@@ -52,7 +52,7 @@ run() {         # <face> <args...>: the call, what it says, its exit status
 
 cat > rig.conf <<'TEXT'
 # the rig
-private { root: "/opt/rig", base: 0x4000_0000 }
+given { root: "/opt/rig", base: 0x4000_0000 }
 title: $"{root} probe"          # a template, filled
 hsync: !"{base} + 0x10"
 "test-a.py" { choices: ["a", "b"], ratio: 0.5, on: true }
@@ -184,7 +184,7 @@ print("%-5s the same values: %s; the same order: %s"
 PY
     done ;;
 keys)
-    printf '{"include": 1, "": 2, "private": 3, "a b": 4, "c.d": 5, "true": 6}\n' > k.json
+    printf '{"include": 1, "": 2, "given": 3, "a b": 4, "c.d": 5, "true": 6, "private": 7}\n' > k.json
     run hwucon.from.json k.json
     run hwucon.from.json --key =none k.json
     run hwucon.from.json --key =include k.json

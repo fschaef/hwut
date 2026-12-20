@@ -974,7 +974,7 @@ HoconName_key(const HoconName* self, char* buffer, size_t size)
 static HoconEntry*
 _member(HoconNode* object, const char* name)
 /* RETURN: the member 'name' of 'object': an entry of it first, then a key of
- *         its 'private { }' block; NULL, neither.                          */
+ *         its 'given { }' block; NULL, neither.                          */
 {
     HoconEntry* entry = HoconNode_get(object, name);
     if( ! entry && object->private_keys ) entry = HoconNode_get(object->private_keys, name);
@@ -1536,7 +1536,7 @@ _member_object(HoconCursor* cursor, HoconNode* object, const char* name, int quo
  *         recorded).                                                       */
 {
     HoconEntry* standing;
-    if( ! strcmp(name, "private") && ! quoted_f ) {
+    if( ! strcmp(name, "given") && ! quoted_f ) {
         if( ! object->private_keys ) object->private_keys = _node(HOCON_OBJECT, key_position);
         return object->private_keys;
     }
@@ -1552,7 +1552,7 @@ _member_object(HoconCursor* cursor, HoconNode* object, const char* name, int quo
 }
 
 /* WHAT AN ENTRY ASKS OF THE STACK: nothing (it is done), its value, a body
- * read into an object that stands ('into'), or the value 'private' must
+ * read into an object that stands ('into'), or the value 'given' must
  * not have.                                                               */
 typedef enum { HOCON_ENTRY_DONE, HOCON_ENTRY_VALUE, HOCON_ENTRY_INTO, HOCON_ENTRY_PRIVATE_VALUE } HoconEntryStep;
 
@@ -1690,7 +1690,7 @@ _entry_begin(HoconCursor* cursor, HoconNode* object, const HoconScope* scope, Ho
     }
     name = path[path_n - 1];
 
-    if( ! strcmp(name, "private") && ! quoted_f ) {
+    if( ! strcmp(name, "given") && ! quoted_f ) {
         /* THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
          * expressions below, part of no result.                            */
         if( HoconCursor_peek(cursor, 0) != '{' ) { step = HOCON_ENTRY_PRIVATE_VALUE; goto waits; }
@@ -1734,7 +1734,7 @@ _entry_end(HoconCursor* cursor, HoconEntryStep step, HoconEntryState* e, HoconNo
     if( step == HOCON_ENTRY_PRIVATE_VALUE ) {
         HoconNode_free(node);
         _fault(cursor->fault, HOCON_SYNTAX, cursor->file, e->key_position,
-               "'private' holds the keys that templates and expressions name; it is written 'private { ... }'");
+               "'given' holds the keys that templates and expressions name; it is written 'given { ... }'");
     } else if( step == HOCON_ENTRY_VALUE && node ) {
         if( e->standing_f ) {
             _fault(cursor->fault, HOCON_SYNTAX, cursor->file, e->key_position,

@@ -173,7 +173,7 @@ hocon_parse() {
     #  THE CURSOR: line, column (a byte index into the line), the line's text.
     local _hl_n=${#_hlt[@]} _hi_line=-1 _hi_col=0 _ht="" _hn=0 _hfile=$file _hwide_f=0
     local -A _hkeys=()                                  # object|key -> 1
-    local -A _hprivate=()                               # object -> the node of its 'private { }' block
+    local -A _hprivate=()                               # object -> the node of its 'given { }' block
     local -a _hscope=()                                 # the objects around, outermost first
     local _hdeadline=0 _hhang_f=0 _hocon_kind=""
     if [[ -n $bound_s ]]; then
@@ -457,14 +457,14 @@ _hocon_get() {
 
 _hocon_member() {
     #  RETURN: 0, REPLY = the member '$2' of the object node '$1': an entry
-    #             of it first, then a key of its 'private { }' block; 1, none.
+    #             of it first, then a key of its 'given { }' block; 1, none.
     _hocon_get "$1" "$2" && return 0
     [[ -n ${_hprivate[$1]+x} ]] || return 1
     _hocon_get "${_hprivate[$1]}" "$2"
 }
 
 _hocon_private_of() {
-    #  RETURN: 0, REPLY = the 'private { }' node of the object '$1', made at
+    #  RETURN: 0, REPLY = the 'given { }' node of the object '$1', made at
     #             the position '$2' where none stands.
     if [[ -z ${_hprivate[$1]+x} ]]; then _hocon_node object "" "$2"; _hprivate[$1]=$REPLY; fi
     REPLY=${_hprivate[$1]}
@@ -475,7 +475,7 @@ _hocon_member_object() {
     #             -- made, and empty, where none stands yet ('$3' 1: the key
     #             is in quotes; '$4' the key as written, '$5' its position);
     #          1, the member stands and holds no object (fault recorded).
-    if [[ $2 == private && $3 == 0 ]]; then _hocon_private_of "$1" "$5"; return 0; fi
+    if [[ $2 == given && $3 == 0 ]]; then _hocon_private_of "$1" "$5"; return 0; fi
     if _hocon_get "$1" "$2"; then
         [[ ${_hk[REPLY]} == object ]] && return 0
         _hocon_kind_text "$REPLY"
@@ -660,7 +660,7 @@ _hocon_entry_end() {
     #          scope.
     if [[ $1 == private ]]; then
         _hocon_fault SYNTAX "$3" \
-            "'private' holds the keys that templates and expressions name; it is written 'private { ... }'"
+            "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"
     elif [[ $1 == value ]] && (( $8 == 0 )); then
         if [[ -n $6 ]]; then
             _hocon_fault SYNTAX "$3" "duplicate key '$2'; the first stands, this one is refused"
@@ -760,7 +760,7 @@ _hocon_entry_head() {
     done
     local name=${path[-1]}
     _he_key=$key _he_kp=$key_position _he_object=$object _he_name=$name _he_standing="" _he_into=""
-    if [[ $name == private && $quoted_f == 0 ]]; then
+    if [[ $name == given && $quoted_f == 0 ]]; then
         #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         #  expressions below, part of no result.
         if [[ ${_ht:_hi_col:1} != "{" ]]; then _he_step=private; return 0; fi

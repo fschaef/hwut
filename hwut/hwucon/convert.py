@@ -306,12 +306,12 @@ def hwucon_lines(path, text):
 
 def tree(node):
     """RETURN: object, 'node' as plain data -- positions left out, a
-    'private' block as an entry of its own -- for comparing two parses."""
+    'given' block as an entry of its own -- for comparing two parses."""
     if hasattr(node, "entry_list"):
         pair_list = [(entry.key, tree(entry.node))
                      for entry in node.entry_list]
-        if getattr(node, "private", None) is not None:
-            pair_list.append(("<private>", tree(node.private)))
+        if getattr(node, "given", None) is not None:
+            pair_list.append(("<given>", tree(node.given)))
         return ("{", tuple(pair_list))
     if hasattr(node, "item_list"):
         return ("[", tuple(tree(item) for item in node.item_list))
