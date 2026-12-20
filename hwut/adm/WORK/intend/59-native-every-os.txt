@@ -127,13 +127,14 @@ N-17 A test page that starts a face names its interpreter: 'face_argv(face)'
      2026-12-20, o-8). The shims in 'bin/' stay, for a person in a clone.
      BUILT, cut 12: services RATIONALE E-259. MEASURED before
      (windows-latest, cf6ab4b): 24 cases 'WinError 193' in four pages.
-N-18 What is special on one system stands in a HWUCON modulator section
-     '@WINDOWS { }' (capitals, '@'), in any object; hwut reads every
-     configuration under its system's modulator (2026-12-20: "OS-names,
-     become capitals", "'@' is perfect"). C-4 AMENDED by auxiliary
-     RATIONALE-command C-5. 'hwut.support' says the MAKE IT IMPORTABLE
-     lines of its system: LANGUAGES.conf states them for PowerShell in
-     '@WINDOWS { use }'. A page that shows them tolerates the other
+N-18 What is special on one system stands in a HWUCON variant section
+     '@OS.WINDOWS { }' (capitals, '@'), in any object; hwut declares the
+     systems itself and reads every configuration for its system's
+     variant (2026-12-20: "OS-names, become capitals", "'@' is perfect",
+     "variants ist viel besser"). C-4 AMENDED by auxiliary
+     RATIONALE-command C-5 and C-6. 'hwut.support' says the MAKE IT
+     IMPORTABLE lines of its system: LANGUAGES.conf states them for
+     PowerShell in '@OS.WINDOWS { use }'. A page that shows them tolerates the other
      system's lines by 'eq_pattern' ("that is a case for tolerance!").
      BUILT, cut 13.
 

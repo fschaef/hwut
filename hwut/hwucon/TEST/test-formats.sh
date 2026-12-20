@@ -5,7 +5,7 @@
 #     title:   "hwucon.to.<name>, hwucon.from.<name>: json, toml, xml, hocon"
 #     choices: ["to", "to-refused", "from-json", "from-toml", "from-xml",
 #               "from-hocon", "hocon-refused", "hocon-relation",
-#               "hocon-value", "round", "keys", "modulators", "usage"]
+#               "hocon-value", "round", "keys", "variants", "usage"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -30,8 +30,10 @@
 # round           to <name>, from <name>: the same cooked tree, four times
 # keys            the empty key, which no HWUCON text states, '--key';
 #                 "include" written in quotes (H-40); control characters
-# modulators      a text with '@WINDOWS { }' sections: refused without
-#                 '--modulator' (H-74), then read for WINDOWS, LINUX, none
+# variants        a text with '@OS.WINDOWS { }' sections: refused without
+#                 '--variant' (H-74), then read for OS.WINDOWS, for OS.LINUX
+#                 (which no section answers: a warning), for none; two of
+#                 one namespace and an undeclared one refused
 # usage           the command line not understood: exit 2
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -196,17 +198,20 @@ keys)
     run hwucon.from.json ctl2.json
     "$BIN/hwucon.from.json" --control=keep ctl2.json \
         | python3 -c 'import sys; print("    --control=keep writes", repr(sys.stdin.read()))' ;;
-modulators)
+variants)
     cat > os.conf <<'TEXT'
+variants [ @OS [ WINDOWS, LINUX, MACOS ] ]
 env { PYTHON: "python3"
       command: $"{PYTHON} -m hwut"
-      @WINDOWS { PYTHON: "python" }
-      @LINUX   { shell: "bash" } }
+      @OS.WINDOWS { PYTHON: "python" }
+      @OS.MACOS   { shell: "zsh" } }
 TEXT
     run hwucon.to.json os.conf
-    run hwucon.to.json --modulator=WINDOWS os.conf
-    run hwucon.to.toml --modulator=LINUX os.conf
-    run hwucon.to.hocon --modulator=none os.conf ;;
+    run hwucon.to.json --variant=OS.WINDOWS os.conf
+    run hwucon.to.toml --variant=OS.LINUX os.conf
+    run hwucon.to.hocon --variant=none os.conf
+    run hwucon.to.json --variant=OS.WINDOWS --variant=OS.LINUX os.conf
+    run hwucon.to.json --variant=OS.BSD os.conf ;;
 usage)
     #  argparse words these itself, differently from version to version:
     #  the status is what is held.

@@ -396,7 +396,7 @@ def _get_data(entry, file, fault_list):
 
 def _env(entry, file, fault_list):
     """
-    RETURN: dict, what 'env { }' states under this system's modulator:
+    RETURN: dict, what 'env { }' states for this system's variant:
                 'path' -> the tuple of directories searched before PATH,
                 every other key -> its string, a variable of the
                 project, if success;
@@ -405,11 +405,12 @@ def _env(entry, file, fault_list):
                 block in it.
     WHAT THE VALUES STAND FOR -- their '${NAME}' expanded, 'path' made
     absolute -- is 'auxiliary/command.project_env''s, asked at the door.
-    The section '@WINDOWS { }' etc. is applied by the parser (C-5).
+    The section '@OS.WINDOWS { }' etc. is applied by the parser (C-5,
+    C-6).
     """
-    from ....auxiliary.hwut_hocon import MODULATOR_TUPLE
+    from ....auxiliary.command import system_table
     usage = "'env { TOOLS: \"${HOME}/tools\", path: [\"adm/tools\", " \
-            "\"${TOOLS}/bin\"], @WINDOWS { TOOLS: \"C:/tools\" } }'"
+            "\"${TOOLS}/bin\"], @OS.WINDOWS { TOOLS: \"C:/tools\" } }'"
     if not isinstance(entry.node, ObjectNode):
         fault_list.append(Fault(E_FaultKind.TYPE, file,
                                 _position_of(entry.node, entry), usage))
@@ -417,15 +418,15 @@ def _env(entry, file, fault_list):
 
     def read(node):
         """RETURN: dict, the entries of 'env' -- the parser has applied
-        this system's '@<SYSTEM>' section already (auxiliary
+        this system's '@OS.<SYSTEM>' section already (auxiliary
         RATIONALE-command C-5); None, a fault recorded."""
         prefix = "env"
         value_db, faulty_f = {}, False
         for item in node.entry_list:
             if isinstance(item.node, ObjectNode):
                 hint = ("what is special on one system is written "
-                        "'@%s { }'" % item.key.upper()) \
-                       if item.key.upper() in MODULATOR_TUPLE \
+                        "'@OS.%s { }'" % item.key.upper()) \
+                       if "OS." + item.key.upper() in system_table().variants \
                        else "'env' holds 'path' and variables"
                 fault_list.append(Fault(
                     E_FaultKind.TYPE, file, item.key_position,

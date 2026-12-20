@@ -1,0 +1,2 @@
+'variants [ @OS [ WINDOWS, LINUX ] ]' declares the variants of a text; '@OS.WINDOWS { ... }' in any object applies where the caller names 'OS.WINDOWS', member by member, where the general key stands; a section inside a section applies where both are named; no section reaches the tree; the parse says which named variants applied. An undeclared variant, two namespaces or one name twice at a level, a section that can never apply, a path or 'given' in a section are faults; two variants of one namespace, or an undeclared one, are refused at the call.
+Section 16; ruled 2026-12-20.

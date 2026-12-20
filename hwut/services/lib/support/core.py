@@ -148,14 +148,14 @@ def language_db(root):
             ports it stands on); {} where the file is absent.
     """
     from ....auxiliary import hwut_hocon
-    from ....auxiliary.command import system_modulator
+    from ....auxiliary.command import system_reading
     path = os.path.join(root, LANGUAGE_FILE)
     if not os.path.isfile(path): return {}
     with open(path, encoding="utf-8") as fh:
         line_list = [hwut_hocon.SourceLine(text, i + 1, 0)
                      for i, text in enumerate(fh.read().split("\n"))]
     document, _ = hwut_hocon.parse(line_list, path,
-                                   modulator=system_modulator())
+                                   **system_reading())
     result = {}
     for entry in document.entry_list:
         node = entry.node

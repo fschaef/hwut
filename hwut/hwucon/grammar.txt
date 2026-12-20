@@ -55,7 +55,8 @@ ______________________________________________________________________________
     entry       = key  gap  ":"  gap  value
                 | key  gap  [ ":"  gap ]  object
                 | given-block
-                | modulator-block
+                | variant-section
+                | declaration
 
                   -- Key, ':' and the FIRST character of the value stand on
                   -- one line. A ':' with no value behind it is a fault.
@@ -81,14 +82,23 @@ ______________________________________________________________________________
     given-block = "given"  gap  [ ":"  gap ]  object
                   | "given."  path  gap  ":"  gap  value
 
-    modulator-block = "@"  modulator  gap  object
-    modulator   = "WINDOWS" | "LINUX" | "MACOS" | "BSD" | "QNX"
+    variant-section = "@"  variant-path  gap  object
+    variant-path    = variant-name  "."  variant-name  { "."  variant-name }
+    variant-name    = <capitals, digits, "_">  { <capitals, digits, "_"> }
 
-    -- An entry may be a MODULATOR SECTION (README H-70 .. H-74). '@' is
-    -- no key-char: no key begins with it, and the bare key 'WINDOWS' is a
-    -- key like any other. Inside a section's object, an entry is
-    -- key ":" value or key object, the key one name: no path, no
-    -- given-block, no modulator-block -- at any depth.
+    declaration     = "variants"  gap  [ ":"  gap ]  "["  filler
+                      namespace  { separator filler namespace }  filler  "]"
+    namespace       = "@"  variant-name  gap  members
+    members         = "["  filler  member  { separator filler member }
+                      filler  "]"
+    member          = variant-name  [ gap  members ]
+
+    -- An entry may be a VARIANT SECTION (README H-70 .. H-74). '@' is no
+    -- key-char: no key begins with it. Inside a section's object, an
+    -- entry is key ":" value, key object, or a variant-section, the key
+    -- one name: no path, no given-block. The declaration stands once, at
+    -- the document's outermost level; 'variants' is no bare key at any
+    -- level (a key of that name carries quotes).
     -- REFUSED BY NAME where an entry stands (README H-40..H-42):
     --     include ... (bare)     key "+=" ...          key "=" ...
     --     "${" ...

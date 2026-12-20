@@ -1,13 +1,13 @@
 ## the name of each system
-    linux        linux    LINUX
-    win32        windows  WINDOWS
-    cygwin       windows  WINDOWS
-    darwin       macos    MACOS
-    freebsd14    bsd      BSD
-    openbsd7     bsd      BSD
-    netbsd       bsd      BSD
-    dragonfly6   bsd      BSD
-    qnx          qnx      QNX
+    linux        linux    OS.LINUX
+    win32        windows  OS.WINDOWS
+    cygwin       windows  OS.WINDOWS
+    darwin       macos    OS.MACOS
+    freebsd14    bsd      OS.BSD
+    openbsd7     bsd      OS.BSD
+    netbsd       bsd      OS.BSD
+    dragonfly6   bsd      OS.BSD
+    qnx          qnx      OS.QNX
     sunos5       sunos    None
 ## on LINUX
     path   adm/tools
@@ -34,7 +34,7 @@
 ## a block in 'env'
     REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.tools' is a block; 'env' holds 'path' and variables
 ## a section written as before 2026-12-20, lower case
-    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.linux' is a block; what is special on one system is written '@LINUX { }'
+    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.linux' is a block; what is special on one system is written '@OS.LINUX { }'
 ## a block inside this system's section
-    REFUSED: HWUT_ROOT/setup.conf:2:20: TYPE: 'env.deep' is a block; 'env' holds 'path' and variables
+    REFUSED: HWUT_ROOT/setup.conf:2:23: TYPE: 'env.deep' is a block; 'env' holds 'path' and variables
 <hwut-end>

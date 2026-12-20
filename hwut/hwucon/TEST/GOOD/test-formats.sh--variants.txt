@@ -1,0 +1,30 @@
+$ hwucon.to.json os.conf
+    stderr: error: os.conf: the text holds variant sections (@OS.MACOS, @OS.WINDOWS)
+    stderr:        => '--variant=OS.MACOS' reads it for that variant, '--variant=none' for none
+    [exit 1]
+$ hwucon.to.json --variant=OS.WINDOWS os.conf
+    {
+      "env": {
+        "PYTHON": "python",
+        "command": "python -m hwut"
+      }
+    }
+    [exit 0]
+$ hwucon.to.toml --variant=OS.LINUX os.conf
+    [env]
+    PYTHON = "python3"
+    command = "python3 -m hwut"
+    stderr: warning: os.conf: variant 'OS.LINUX': no section of this text applies
+    [exit 0]
+$ hwucon.to.hocon --variant=none os.conf
+    env { PYTHON: "python3", command: "python3 -m hwut" }
+    [exit 0]
+$ hwucon.to.json --variant=OS.WINDOWS --variant=OS.LINUX os.conf
+    stderr: error: os.conf: 'OS.LINUX' and 'OS.WINDOWS' lie in one namespace, 'OS': a reading selects one variant of a namespace
+    stderr:        => '--variant=<NAMESPACE>.<NAME>', one per namespace, as the text declares
+    [exit 1]
+$ hwucon.to.json --variant=OS.BSD os.conf
+    stderr: error: os.conf: 'OS.BSD' is not declared by the text or a symbol table handed in; declared: @OS.WINDOWS, @OS.LINUX, @OS.MACOS
+    stderr:        => '--variant=<NAMESPACE>.<NAME>', one per namespace, as the text declares
+    [exit 1]
+<hwut-end>

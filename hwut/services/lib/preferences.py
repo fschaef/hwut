@@ -46,7 +46,7 @@ import os
 import sys
 
 from ...auxiliary import hwut_hocon
-from ...auxiliary.command import system_modulator
+from ...auxiliary.command import system_reading
 from ...engine.display.colour import (word_list_valid, sgr, paint,   # noqa: F401
                                        toolkit_style, ELEMENT_ROLE_DB)
 
@@ -114,7 +114,7 @@ def _read(path, known_set):
         text = fh.read()
     from ...engine.orchestrator.exploration import unwrapper
     document, fault_list = hwut_hocon.parse(unwrapper.plain_lines(text), path,
-                                            modulator=system_modulator())
+                                            **system_reading())
     if fault_list:
         fault = fault_list[0]
         return {}, ["NOTE: %s:%i: preferences ignored -- %s"

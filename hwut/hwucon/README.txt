@@ -417,25 +417,28 @@ H-46 'given' IS THE LANGUAGE'S WORD AT EVERY DEPTH. 'given: 5',
      describes further given keys (H-8). No key can be called 'given'
      unless it is quoted. 'private', the earlier word, is a key like any
      other since 2026-12-20.
+     shown by: own-keys, paths
 
 H-75 THE GIVENS OF A TEXT ARE ITS SYMBOL TABLE, and a caller may hand
      symbol tables to a parse (ruled 2026-12-20: "parsers can extract
      givens and inject according symbol tables"):
 
-         shared, _ = parse(shared_lines, "shared.conf", "WINDOWS")
-         document, fault_list = parse(lines, "x.conf", "WINDOWS",
+         shared, _ = parse(shared_lines, "shared.conf", {"OS.WINDOWS"})
+         document, fault_list = parse(lines, "x.conf", {"OS.WINDOWS"},
              given=[givens(shared), symbol_table({"test": "test-a.py"})])
 
-     'givens(document)' is the outermost 'given { }' block, modulated
-     as the text was read; None, the text states none. A handed-in table
+     'givens(document)' is the outermost 'given { }' block, read for the
+     variants the text was read for, and THE VARIANTS IT DECLARES (H-70):
+     a text that hands its givens on hands its declaration on, so that
+     'setup.conf' declares once for every text read with its givens.
+     None, the text states no block and declares nothing. A handed-in table
      is looked at AFTER every object of the text: its keys stand before
      the text, and a key of the text of the same name stands before
      them. No table is part of the tree. A name found nowhere says that
      the tables were looked at too. The text stays cooked: what it is
-     read with is the receiver's act (section 1), as the modulator is.
+     read with is the receiver's act (section 1), as the variants are.
      The reference only, for now.
      shown by: symbol-tables
-     shown by: own-keys, paths
 
 
 11 FAULTS
@@ -594,20 +597,14 @@ o-9  RULED 2026-12-20 and built (H-40): 'include' bare is refused, with a
      any more.
 
 
-o-10 MODULATORS, BUILT 2026-12-20 (section 16): four points the request
-     left open were built the narrowest way, each one widened later
-     without a text changing its meaning. For a ruling:
-       m-1  key by key: a section's entry replaces the WHOLE entry of its
-            object ('@WINDOWS { a { b: 1 } }' replaces 'a'); a member
-            deeper down is overridden in its own object (H-73). The
-            other branch: merged into nested objects.
-       m-2  ONE modulator per parse (H-72). The other: a set, with an order
-            for two sections that set one key.
-       m-3  a section inside a section is a fault (H-71). The other: it
-            applies where both modulators are set -- needs m-2's set.
-       m-4  the five names, fixed by the language (H-70). The other: names
-            the caller declares (an architecture).
-     m-5 and m-6 as the request proposed: H-74.
+o-10 RULED 2026-12-20 and built (section 16): 'modulators' became
+     VARIANTS ("variants ist viel besser, das ist das was ich aus der SW
+     entwicklung kenne"); the text declares them in namespaces, the
+     caller names a set, one per namespace; a section inside a section
+     refines; a section replaces member by member (m-1 as built); a bare
+     '@WINDOWS' is no section (the base namespace is mandatory, o-1 (a) of
+     the request); the parse says which named variants applied, the
+     caller warns ("das triggered").
 
 
 15 TO OTHER FORMATS AND BACK
@@ -642,8 +639,9 @@ H-62 WHAT IS NOT COVERED IS REFUSED, NAMING THE OPTION THAT HELPS. No
      to.xml      --unwritable=drop|mark         a character XML 1.0 admits
                                                 nowhere
      to.hocon    (none: a cooked text is HOCON)
-     every to    --modulator=<M>|none           a modulator section: read
-                                                for M, or for none (H-74)
+     every to    --variant=<NAMESPACE>.<NAME>   a variant section: read
+                 --variant=none                 for the variants named, or
+                                                for none (H-74)
 
      from.json   --duplicate=first|last         a key twice in one object
                  --root=<key>                   a document that is a list
@@ -721,61 +719,106 @@ lists 'hwucon/' file by file), and this directory's tests link no feature
 of 'HWUT_ROOT/FEATURES'.
 
 
-16 MODULATORS
+16 VARIANTS
 ______________________________________________________________________________
 
-Ruled by Frank-Rene Schaefer, 2026-12-20: "attributes to be used by hwut
-remain lowercase; attributes that open sections for modulation, i.e.
-OS-names, become capitals"; "every section is free to apply modulators
-... The caller of the hwucon-parser may set a modulator ... the modulator
-does not appear in the AST, but the modified AST appears as modulated by
-the modulator"; "'@' is perfect".
+Ruled by Frank-Rene Schaefer, 2026-12-20: "attributes that open sections
+... become capitals"; "The caller of the hwucon-parser may set a [variant]
+... [it] does not appear in the AST, but the modified AST appears as
+modulated"; "'@' is perfect"; the declaration 'variants [ ... ]' beside
+'given { }', so that "typos can be caught"; a base namespace for every
+variant, "relative mutuality"; "a namespace may be used on several
+levels"; "variants ist viel besser"; the parse reports what "triggered".
 
+    variants [ @OS [ WINDOWS, LINUX, MACOS ] ]
     env { PYTHON:  "python3"
           command: $"{PYTHON} -m hwut"
-          @WINDOWS { PYTHON: "python" } }
+          @OS.WINDOWS { PYTHON: "python" } }
 
-          read for WINDOWS:  env { PYTHON: "python", command: "python -m hwut" }
-          read for LINUX:    env { PYTHON: "python3", command: "python3 -m hwut" }
+          read for OS.WINDOWS:   env { PYTHON: "python",  command: "python -m hwut" }
+          read for OS.LINUX:     env { PYTHON: "python3", command: "python3 -m hwut" }
+          read for no variant:   the same
 
-H-70 '@' AND A MODULATOR OPEN A SECTION: '@WINDOWS', '@LINUX', '@MACOS',
-     '@BSD', '@QNX' -- capitals, the language's fixed set. Any other word
-     after '@', '@windows' too, is a fault naming the five. No key name is
-     reserved: a key 'WINDOWS' is a key.
-     shown by: modulators
+H-70 A TEXT DECLARES ITS VARIANTS, once, at its outermost level, before
+     the sections that name them:
 
-H-71 ANY OBJECT MAY HOLD SECTIONS, at any depth: an object in a list, a
-     'given { }' block. A section states keys OF ITS OWN OBJECT, each one
-     name: a path ('a.b'), 'given' and a section inside a section are
-     faults.
-     shown by: modulators
+         variants [
+             @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 ], LINUX ]
+             @TRANSPORT [ TCP, UDP, CAN ]
+         ]
 
-H-72 THE CALLER NAMES THE MODULATOR the text is read for, one or none
-     ('parse(line_list, file, modulator="WINDOWS")'). The reader never
-     looks at the system it runs on: the text stays COOKED (section 1).
-     shown by: modulators
+     A tree of names: '@' before each NAMESPACE, its members bare, each
+     optionally followed by the list of its own. A name is capitals,
+     digits and '_' -- '10' is a name, not a number. 'variants' is a word
+     of the language at every level, as 'given' is: it never reaches the
+     tree; a key of that name carries quotes. A declaration handed in with
+     the givens of another text counts as the text's own (H-75).
+     Faults: a name in lower case, a namespace without '@' or without
+     members, a member with '@', a name declared twice, 'variants'
+     twice, below the outermost level, or without '[ ]'.
+     shown by: variant-faults
 
-H-73 THE TREE SHOWS THE RESULT, NEVER THE SECTION. Read for M, an object's
-     '@M { }' sections apply to it KEY BY KEY: the section's entry STANDS
-     WHERE THE GENERAL ENTRY STANDS -- first stated -- and every general
-     statement of that key goes, further members (H-8) included. Every
-     relation below that place reads the section's value; a relation
-     above it is a fault as before (H-23). A key that only a section
-     states stands where the section stands. Every other section
-     disappears unapplied; read for none, every section does.
-     The reference reads a text with sections of M twice: the first
-     reading finds them, the second puts each where it applies.
-     shown by: modulators
+H-71 A SECTION NAMES A DECLARED VARIANT WITH ITS NAMESPACE:
+     '@OS.WINDOWS { ... }', '@OS.WINDOWS.10.SERVER { ... }'. Its namespace
+     is its path without the last name. Any object may hold sections, at
+     any depth -- an object in a list, a 'given' block -- and A NAMESPACE
+     MAY SERVE ON ANY NUMBER OF LEVELS. AT ONE LEVEL (one '{ }') ALL
+     SECTIONS SELECT WITHIN ONE NAMESPACE, each named once: at most one of
+     them applies, and no order between siblings exists. A section states
+     keys of its own object, each one name: a path ('a.b') and 'given'
+     are faults. Faults also: an undeclared variant ('@OS.WINDOWS.12'
+     names the declared siblings), a bare '@WINDOWS' (it names
+     '@OS.WINDOWS' where that is declared), two namespaces or one name
+     twice at a level.
+     shown by: variants, variant-faults
 
-H-74 THE FAULTS OF A TEXT ARE THE SAME UNDER EVERY MODULATOR: a section
-     not applied is read for its faults; a key stated twice in the
-     sections of one modulator of one object is a fault whichever
-     modulator the text is read for.
-     'hwucon.to.<name> --modulator=<M>|none' reads the text for M, or for
-     none; without the option a text holding a section is REFUSED, naming
-     the option -- a section is never written as data. 'hwucon.from.*'
-     writes a key '@WINDOWS' of another format in quotes: a key.
-     shown by: modulators; formats 'modulators'
+H-72 A SECTION INSIDE A SECTION REFINES: it applies where both are named
+     -- a conjunction. Inside '@OS.WINDOWS', the next level selects within
+     'OS.WINDOWS' ('@OS.WINDOWS.10') or within another namespace
+     ('@TRANSPORT.TCP'). A section of the same base whose path does not
+     continue the one around it can never apply and is a fault:
+     '@OS.LINUX { @OS.WINDOWS.10 { } }'.
+     shown by: variants, variant-faults
 
-NOT YET in the sixteen other parsers: each reads '@' as no key, a fault.
-'modulators' is the reference's choice alone until they follow.
+H-73 THE CALLER NAMES THE VARIANTS the text is read for -- a set, AT MOST
+     ONE PER NAMESPACE ("relative mutuality"): 'OS.WINDOWS' and 'OS.LINUX'
+     together are refused at the call; 'OS.WINDOWS', 'OS.WINDOWS.10' and
+     'TRANSPORT.TCP' lie in three namespaces. A name opens itself only:
+     who wants the general and the special setting names both. A name
+     the text (or a table handed in) does not declare is refused. A text
+     that declares nothing reads as it stands, whatever is named.
+
+         parse(line_list, file, {"OS.WINDOWS", "TRANSPORT.TCP"},
+               triggered=triggered)
+
+     The reader never looks at the system it runs on: the text stays
+     COOKED (section 1).
+     THE TREE SHOWS THE RESULT, NEVER A SECTION. Of every key, the entry
+     of the DEEPEST section that applies stands WHERE THE GENERAL ENTRY
+     STANDS -- first stated -- and every general statement of that key
+     goes, further members (H-8) included: a section replaces MEMBER BY
+     MEMBER. Every relation below that place reads the variant's value;
+     a relation above it is a fault as before (H-23). A key only sections
+     state stands where the deepest section stating it stands. The
+     reference reads a text with a section that applies twice: the first
+     reading finds the sections, the second puts each where it applies.
+     'triggered', a set, receives every named variant whose section
+     applied somewhere: WHAT A VARIANT THAT APPLIED NOWHERE MEANS IS THE
+     CALLER'S (H-51) -- hwut reads every file for its system, and most
+     have no section.
+     shown by: variants, symbol-tables
+
+H-74 THE FAULTS OF A TEXT ARE THE SAME FOR EVERY READING: a section that
+     does not apply is read for its faults.
+     'hwucon.to.<name> --variant=<NAMESPACE>.<NAME>' (once per variant)
+     or '--variant=none' reads the text for those variants, or for none;
+     without the option a text holding a section is REFUSED, naming the
+     option -- a section is never written as data. A named variant that
+     applied nowhere is a WARNING on the standard error; the exit status
+     stays 0. 'hwucon.from.*' writes a key '@OS' of another format in
+     quotes: a key.
+     shown by: variant-faults; formats 'variants'
+
+NOT YET in the sixteen other parsers: each reads '@' and 'variants' as a
+key would be read, a fault. 'variants' and 'variant-faults' are the
+reference's choices alone until they follow.

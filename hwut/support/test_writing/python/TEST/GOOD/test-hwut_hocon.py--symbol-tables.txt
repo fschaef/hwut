@@ -1,19 +1,20 @@
 
 --- the shared text ---
 { at 1:1
-  key 'title' at 4:1 ->
-    'shared' (str) at 4:8
+  key 'title' at 5:1 ->
+    'shared' (str) at 5:8
 }
 
---- its givens, read for no modulator ---
-{ at 1:1
-  key 'root' at 1:9 ->
-    '/opt/rig' (str) at 1:15
-  key 'base' at 2:9 ->
-    1073741824 (int) at 2:15
+--- its givens, read for no variant ---
+{ at 2:1
+  key 'root' at 2:9 ->
+    '/opt/rig' (str) at 2:15
+  key 'base' at 3:9 ->
+    1073741824 (int) at 3:15
 }
+variants declared: OS, OS.WINDOWS, OS.LINUX
 
---- handed in, with {test, choice}, read for no modulator ---
+--- handed in, with {test, choice}, read for no variant ---
 { at 1:1
   key 'log' at 1:1 ->
     '/opt/rig/log' (str) at 1:8
@@ -23,18 +24,21 @@
     'test-a.py fast' (str) at 3:8
   key 'own' at 5:1 ->
     7 (int) at 5:8
+  key 'shell' at 6:1 ->
+    'sh' (str) at 6:8
 }
-FAULT f.hocon:6:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file, nor in the symbol tables handed in
+FAULT f.hocon:8:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file, nor in the symbol tables handed in
 
---- its givens, read for WINDOWS ---
-{ at 1:1
-  key 'root' at 3:20 ->
-    'C:/rig' (str) at 3:26
-  key 'base' at 2:9 ->
-    1073741824 (int) at 2:15
+--- its givens, read for OS.WINDOWS ---
+{ at 2:1
+  key 'root' at 4:23 ->
+    'C:/rig' (str) at 4:29
+  key 'base' at 3:9 ->
+    1073741824 (int) at 3:15
 }
+variants declared: OS, OS.WINDOWS, OS.LINUX
 
---- handed in, with {test, choice}, read for WINDOWS ---
+--- handed in, with {test, choice}, read for OS.WINDOWS ---
 { at 1:1
   key 'log' at 1:1 ->
     'C:/rig/log' (str) at 1:8
@@ -44,19 +48,24 @@ FAULT f.hocon:6:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this 
     'test-a.py fast' (str) at 3:8
   key 'own' at 5:1 ->
     7 (int) at 5:8
+  key 'shell' at 7:15 ->
+    'pwsh' (str) at 7:22
 }
-FAULT f.hocon:6:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file, nor in the symbol tables handed in
+FAULT f.hocon:8:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file, nor in the symbol tables handed in
 
 --- nothing handed in ---
 { at 1:1
   key 'own' at 5:1 ->
     7 (int) at 5:8
+  key 'shell' at 6:1 ->
+    'sh' (str) at 6:8
 }
 FAULT f.hocon:1:10: SYNTAX: '{root}': no key 'root' stands above, in this file
 FAULT f.hocon:2:10: SYNTAX: '{base}': no key 'base' stands above, in this file
 FAULT f.hocon:3:10: SYNTAX: '{test}': no key 'test' stands above, in this file
 FAULT f.hocon:3:17: SYNTAX: '{choice}': no key 'choice' stands above, in this file
-FAULT f.hocon:6:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
+FAULT f.hocon:7:1: SYNTAX: '@OS.WINDOWS' is not declared: 'variants [ ... ]' above declares no namespace 'OS'
+FAULT f.hocon:8:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
 
 --- a text without givens ---
 None

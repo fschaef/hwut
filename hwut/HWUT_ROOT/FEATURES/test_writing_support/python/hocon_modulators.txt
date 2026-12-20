@@ -1,2 +1,0 @@
-'@WINDOWS { ... }' (and '@LINUX', '@MACOS', '@BSD', '@QNX') in any object: the caller of the parse names the modulator; that modulator's sections apply, key by key, and every section disappears from the tree; a relation reads the modulated value; an unknown name, a section inside a section, a path or 'given' in a section are faults.
-Section 16; ruled 2026-12-20.

@@ -24,7 +24,8 @@
 #         structure { features: ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
 #         triple    { features: ["test_writing_support.python.hocon_text_of_several_lines"] }
 #         unclosed  { features: ["test_writing_support.python.hocon_faults_are_values"] }
-#         modulators { features: ["test_writing_support.python.hocon_modulators"] }
+#         "variants" { features: ["test_writing_support.python.hocon_variants"] }
+#         variant-faults { features: ["test_writing_support.python.hocon_variants", "test_writing_support.python.hocon_faults_are_values"] }
 #         symbol-tables { features: ["test_writing_support.python.hocon_symbol_tables"] }
 #     }
 #     interactive: true
@@ -39,7 +40,8 @@ PURPOSE: The HOCON parser against HOCON alone -- no exploration vocabulary
 CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
          comments, operators, refused, triple, template, derived, own-keys,
           paths, named, binding,
-         faults, positions, unclosed, fuzz, modulators, symbol-tables;
+         faults, positions, unclosed, fuzz, variants, variant-faults,
+         symbol-tables;
 
 DESCRIPTION:
 
@@ -164,11 +166,20 @@ symbol-tables  THE GIVENS OF ONE TEXT ARE A SYMBOL TABLE FOR ANOTHER
            before the text; the text's own keys stand before them; a
            name found nowhere says so. README H-75.
 
-modulators THE CALLER READS THE TEXT FOR A SYSTEM (ruled 2026-12-20): an
-           object's '@WINDOWS { }' applies under WINDOWS, key by key, where
-           the general key stands -- a relation below reads the modulated
-           value; every section disappears from the tree. The faults are
-           the same under every modulator. README H-70 .. H-74.
+variants   THE TEXT DECLARES ITS VARIANTS, THE CALLER NAMES THE ONES HE
+           READS FOR (ruled 2026-12-20): 'variants [ @OS [ WINDOWS [ 10 [
+           SERVER, DESKTOP ] ], ... ], @TRANSPORT [ ... ] ]'; an object's
+           '@OS.WINDOWS { }' applies where 'OS.WINDOWS' is named, member by
+           member, where the general key stands -- a relation below reads
+           the variant's value; a section inside a section applies where
+           both are named; the tree never shows a section. Read for none,
+           for OS.WINDOWS, for OS.WINDOWS + .10 + .10.SERVER, for OS.BSD +
+           TRANSPORT.UDP; which variants applied ('triggered'). README
+           section 16.
+
+variant-faults  every fault of a declaration and of a section, the same
+           for every reading; a set of two variants of one namespace, or
+           of one the text does not declare, refused at the call.
 
 unclosed   a list whose ']' was forgotten before the object's '}', and
            a stray character in a list: the parse ENDS and says so once.
@@ -220,12 +231,12 @@ def show(node, indent=0):
                  node.position))
 
 
-def run(label, text, line_offset=0, column_offset=0, modulator=None):
-    """RETURN: None. Parses 'text' -- for 'modulator', where one is
+def run(label, text, line_offset=0, column_offset=0, variant_set=None):
+    """RETURN: None. Parses 'text' -- for 'variant_set', where one is
     given -- and prints tree and faults."""
     banner(label)
     document, fault_list = parse(
-        lines(text, line_offset, column_offset), "f.hocon", modulator)
+        lines(text, line_offset, column_offset), "f.hocon", variant_set)
     show(document)
     for fault in fault_list:
         print("FAULT %s" % fault)
@@ -830,60 +841,98 @@ def test_positions():
         "stripped", text, line_offset=39, column_offset=3)
 
 
-MODULATED_TEXT = (
-    '# general first, the sections of each object at its end\n'
-    'env { PYTHON: "python3"\n'
-    '      path: ["adm/tools"]\n'
+VARIANT_TEXT = (
+    'variants [\n'
+    '    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n'
+    '                 LINUX, MACOS, BSD, QNX ]\n'
+    '    @TRANSPORT [ TCP, UDP, CAN, MOST ]\n'
+    ']\n'
+    '# general first, the sections of an object at its end\n'
+    'env { PYTHON:  "python3"\n'
     '      command: $"{PYTHON} -m hwut"\n'
-    '      @WINDOWS { PYTHON: "python" }\n'
-    '      @LINUX   { path: ["adm/tools", "/usr/local/bin"] } }\n'
-    'python { use: ["export PYTHONPATH=<dir>"]\n'
-    '         @WINDOWS { use: ["$env:PYTHONPATH = <dir>"], shell: "pwsh" } }\n'
-    '# a section above the key it overrides\n'
-    '@LINUX { tmp: "/var/tmp" }\n'
+    '      @OS.WINDOWS { PYTHON: "python"\n'
+    '                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: "py -3.9" }\n'
+    '                                     @OS.WINDOWS.10.DESKTOP { PYTHON: "py" } } }\n'
+    '      @OS.LINUX   { path: ["/usr/local/bin"] } }\n'
+    '# a section above the key it overrides; a key only a section states\n'
+    '@OS.BSD { tmp: "/var/tmp" }\n'
     'tmp: "/tmp"\n'
     'log: $"{tmp}/hwut.log"\n'
+    'link { port: 5000\n'
+    '       @OS.BSD { @TRANSPORT.TCP { port: 7000 }\n'
+    '                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }\n'
     '# an object in a list; a given block\n'
-    'step: [ { run: "make", @WINDOWS { run: "nmake" } }, { run: "test" } ]\n'
+    'step: [ { run: "make", @OS.WINDOWS { run: "nmake" } }, { run: "test" } ]\n'
     'given { root: "/opt"\n'
-    '          @WINDOWS { root: "C:/hwut" } }\n'
-    'bin: $"{root}/bin"\n'
-    'size: !"{level} * 2"\n'
-    '@WINDOWS { level: 3 }\n'
-    '@LINUX { level: 5 }\n'
-    'level: 1\n')
+    '        @OS.WINDOWS { root: "C:/hwut" } }\n'
+    'bin: $"{root}/bin"\n')
 
-MODULATOR_FAULT_TEXT = (
+VARIANT_FAULT_TEXT = (
+    'variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]\n'
     'a: 1\n'
-    '@windows { a: 2 }\n'
-    '@WINDWOS { a: 2 }\n'
-    '@ { a: 2 }\n'
-    '@WINDOWS a: 2\n'
-    '@WINDOWS {\n'
-    '  @LINUX { a: 3 }\n'
-    '  b.c: 1\n'
-    '  given { p: 1 }\n'
-    '  a: 4\n'
-    '  a: 5\n'
-    '}\n'
-    '@WINDOWS { a: 6 }\n')
+    '@OS.WINDOWS.12 { a: 2 }\n'
+    '@WINDOWS { a: 2 }\n'
+    '@OS.WINDOWS a: 2\n'
+    'b { @TRANSPORT.TCP { x: 1 }\n'
+    '    @OS.WINDOWS    { x: 2 } }\n'
+    'c { @OS.LINUX { x: 1 }\n'
+    '    @OS.LINUX { x: 2 } }\n'
+    'd { @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }\n'
+    'e { @OS.WINDOWS { b.c: 1 }\n'
+    '    @OS.LINUX { given { p: 1 } } }\n'
+    'variants [ @X [ Y ] ]\n'
+    'f { variants [ @X [ Y ] ] }\n'
+    'variants: 5\n')
+
+DECLARATION_FAULT_TEXT = (
+    'variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]\n')
 
 
-def test_modulators():
-    """RETURN: None. The same text read for no modulator, for WINDOWS and
-    for LINUX; the faults, the same under every modulator."""
-    for modulator in (None, "WINDOWS", "LINUX"):
-        run("read for %s" % (modulator or "no modulator"), MODULATED_TEXT,
-            modulator=modulator)
-    for modulator in (None, "WINDOWS"):
-        run("faults, read for %s" % (modulator or "no modulator"),
-            MODULATOR_FAULT_TEXT, modulator=modulator)
+def test_variants():
+    """RETURN: None. One text read for no variant and three sets, with the
+    variants each reading triggered."""
+    for name_set in (set(), {"OS.WINDOWS"},
+                     {"OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER"},
+                     {"OS.BSD", "TRANSPORT.UDP"}):
+        triggered = set()
+        document, fault_list = parse(lines(VARIANT_TEXT), "f.hocon",
+                                     name_set, triggered=triggered)
+        banner("read for %s" % (", ".join(sorted(name_set)) or "no variant"))
+        show(document)
+        for fault in fault_list: print("FAULT %s" % fault)
+        print("triggered: %s" % (", ".join(sorted(triggered)) or "none"))
+
+
+def test_variant_faults():
+    """RETURN: None. The faults of sections and declarations, read for no
+    variant and for one: the same; then the sets refused at the call."""
+    for name_set in (set(), {"OS.LINUX"}):
+        run("faults, read for %s" % (", ".join(sorted(name_set))
+                                     or "no variant"),
+            VARIANT_FAULT_TEXT, variant_set=name_set)
+    run("faults of a declaration", DECLARATION_FAULT_TEXT)
+    for name_set in ({"OS.WINDOWS", "OS.LINUX"}, {"OS.WINDOWS.12"},
+                     {"WINDOWS"}):
+        banner("handed in: %s" % ", ".join(sorted(name_set)))
+        try:
+            parse(lines(VARIANT_FAULT_TEXT), "f.hocon", name_set)
+            print("read")
+        except ValueError as error:
+            print("ValueError: %s" % error)
+    banner("a text that declares nothing, read for OS.WINDOWS")
+    triggered = set()
+    document, fault_list = parse(lines("a: 1\n"), "f.hocon", {"OS.WINDOWS"},
+                                 triggered=triggered)
+    show(document)
+    print("faults: %d; triggered: %s" % (len(fault_list),
+                                         ", ".join(sorted(triggered)) or "none"))
 
 
 SHARED_TEXT = (
+    'variants [ @OS [ WINDOWS, LINUX ] ]\n'
     'given { root: "/opt/rig"\n'
     '        base: 0x4000_0000\n'
-    '        @WINDOWS { root: "C:/rig" } }\n'
+    '        @OS.WINDOWS { root: "C:/rig" } }\n'
     'title: "shared"\n')
 
 USING_TEXT = (
@@ -892,23 +941,27 @@ USING_TEXT = (
     'run:   $"{test} {choice}"\n'
     'given { base: 7 }\n'
     'own:   !"{base}"\n'
+    'shell: "sh"\n'
+    '@OS.WINDOWS { shell: "pwsh" }\n'
     'lost:  $"{nowhere}"\n')
 
 
 def test_symbol_tables():
-    """RETURN: None. A text's givens extracted and handed to another
-    parse, with a table of plain values; read for no modulator and for
-    WINDOWS; then the same text with nothing handed in."""
+    """RETURN: None. A text's givens -- and its declared variants --
+    extracted and handed to another parse, with a table of plain values;
+    read for no variant and for OS.WINDOWS; then the same text with
+    nothing handed in."""
     run("the shared text", SHARED_TEXT)
-    for modulator in (None, "WINDOWS"):
-        shared, _ = parse(lines(SHARED_TEXT), "shared.conf", modulator)
+    for name_set in (set(), {"OS.WINDOWS"}):
+        label     = ", ".join(sorted(name_set)) or "no variant"
+        shared, _ = parse(lines(SHARED_TEXT), "shared.conf", name_set)
         table     = _module.givens(shared)
-        banner("its givens, read for %s" % (modulator or "no modulator"))
+        banner("its givens, read for %s" % label)
         show(table)
-        banner("handed in, with {test, choice}, read for %s"
-               % (modulator or "no modulator"))
+        print("variants declared: %s" % ", ".join(table.variants))
+        banner("handed in, with {test, choice}, read for %s" % label)
         document, fault_list = parse(
-            lines(USING_TEXT), "f.hocon", modulator,
+            lines(USING_TEXT), "f.hocon", name_set,
             given=[table, _module.symbol_table({"test": "test-a.py",
                                                 "choice": "fast"})])
         show(document)
@@ -942,6 +995,7 @@ if __name__ == "__main__":
         "fuzz":      test_fuzz,
         "faults":    test_faults,
         "positions": test_positions,
-        "modulators": test_modulators,
+        "variants":  test_variants,
+        "variant-faults": test_variant_faults,
         "symbol-tables": test_symbol_tables,
     }).run()

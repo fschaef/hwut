@@ -39,8 +39,8 @@ NAME_TUPLE = ("json", "toml", "xml", "hocon")
 #  (direction, names) -> (flag, choices | None, help)
 _OPTION_LIST = [
     ("to",   ("json", "toml", "xml", "hocon"),
-     "--modulator", hwut_hocon.MODULATOR_TUPLE + ("none",),
-     "the system the text is read for: its '@<MODULATOR> { }' sections apply, every other disappears; 'none', all disappear"),
+     "--variant", None,
+     "<NAMESPACE>.<NAME>: a variant the text is read for, one per namespace, given once per variant -- its '@<NAMESPACE>.<NAME> { }' sections apply, every other disappears; 'none': every section disappears"),
     ("to",   ("json",),
      "--big-integer", ("number", "string"),
      "an integer beyond +-2**53: written as the number it is, or as a string"),
@@ -102,6 +102,8 @@ def parser_of(direction, name):
         if d != direction or name not in name_tuple: continue
         if flag == "--key":
             parser.add_argument(flag, action="append", default=[], metavar="<old>=<new>", help=help_text)
+        elif flag == "--variant":
+            parser.add_argument(flag, action="append", default=None, metavar="<NAMESPACE>.<NAME>|none", help=help_text)
         elif flag == "--duplicate":
             parser.add_argument(flag, help=help_text, choices=("last",) if name == "hocon" else ("first", "last"))
         elif choice_tuple is None:
@@ -142,21 +144,36 @@ def reported(refused_list, write):
 def to_text(name, text, file, option):
     """RETURN: [0] str, the HWUCON 'text' cooked and written as <name>;
     None where it was refused. [1] list[Refused]."""
-    modulator = getattr(option, "modulator", None)
-    seen      = set()
-    tree, fault_list = plain.cooked(
-        text, file, None if modulator in (None, "none") else modulator, seen)
+    given_list = getattr(option, "variant", None)
+    name_set   = set() if given_list is None else \
+                 {v for v in given_list if v != "none"}
+    if given_list is not None and "none" in given_list and name_set:
+        return None, [plain.Refused(
+            "'--variant=none' and '--variant=%s' together" % sorted(name_set)[0],
+            "'none' reads the text for no variant: given alone")]
+    seen, triggered = set(), set()
+    try:
+        tree, fault_list = plain.cooked(text, file, name_set, seen, triggered)
+    except ValueError as error:
+        return None, [plain.Refused("%s: %s" % (file, error),
+                                    "'--variant=<NAMESPACE>.<NAME>', one per "
+                                    "namespace, as the text declares")]
     if fault_list:
         return None, [plain.Refused(fault) for fault in fault_list]
-    if seen and modulator is None:
+    if seen and given_list is None:
         #  A SECTION IS NEVER WRITTEN AS DATA (README H-74): what the
-        #  other format gets is the text read for one system, or for none.
-        name_list = [m for m in hwut_hocon.MODULATOR_TUPLE if m in seen]
+        #  other format gets is the text read for its variants, or none.
+        name_list = sorted(seen)
         return None, [plain.Refused(
-            "%s: the text holds modulator sections (%s)"
-            % (file, ", ".join("@" + m for m in name_list)),
-            "'--modulator=%s' reads it for that system, '--modulator=none' "
+            "%s: the text holds variant sections (%s)"
+            % (file, ", ".join("@" + v for v in name_list)),
+            "'--variant=%s' reads it for that variant, '--variant=none' "
             "for none" % name_list[0])]
+    #  A VARIANT NO SECTION ANSWERED (ruled 2026-12-20): the parse says
+    #  which applied; saying so is this face's business, not the parser's.
+    option.warning_list = ["%s: variant '%s': no section of this text "
+                           "applies" % (file, v)
+                           for v in sorted(name_set - triggered)]
     try:
         return WRITER_DB[name](tree, option), []
     except plain.Refused as refused:
@@ -216,6 +233,8 @@ def main(argv=None, stdin=None, stdout=None, stderr=None):
                      "of the text; nothing is written\n" % (file, error, name))
         return 3
     if refused_list: return reported(refused_list, stderr.write)
+    for warning in getattr(option, "warning_list", ()):
+        stderr.write("warning: %s\n" % warning)
     if option.output is None: stdout.write(result)
     else:
         with open(option.output, "w", encoding="utf-8", newline="") as fh: fh.write(result)

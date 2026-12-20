@@ -1,0 +1,92 @@
+
+--- faults, read for no variant ---
+{ at 1:1
+  key 'a' at 2:1 ->
+    1 (int) at 2:4
+  key 'b' at 6:1 ->
+    { at 6:4
+    }
+  key 'c' at 8:1 ->
+    { at 8:4
+    }
+  key 'd' at 10:1 ->
+    { at 10:4
+    }
+  key 'e' at 11:1 ->
+    { at 11:4
+    }
+  key 'f' at 14:1 ->
+    { at 14:4
+    }
+}
+FAULT f.hocon:3:1: SYNTAX: '@OS.WINDOWS.12' is not declared; 'OS.WINDOWS' has @OS.WINDOWS.10, @OS.WINDOWS.11
+FAULT f.hocon:4:1: SYNTAX: '@WINDOWS' names no variant: a section names a variant with its namespace, '@OS.WINDOWS'
+FAULT f.hocon:5:13: SYNTAX: a variant section is written '@OS.WINDOWS { ... }'
+FAULT f.hocon:7:5: SYNTAX: '@OS.WINDOWS' stands beside '@TRANSPORT.TCP': the sections of one level select within one namespace
+FAULT f.hocon:9:5: SYNTAX: '@OS.LINUX' stands twice at this level
+FAULT f.hocon:10:17: SYNTAX: '@OS.WINDOWS.10' inside '@OS.LINUX' can never apply
+FAULT f.hocon:11:19: SYNTAX: a variant section states keys of its own object, not 'b.c': 'b { @<NAMESPACE>.<VARIANT> { c: ... } }'
+FAULT f.hocon:12:17: SYNTAX: 'given' stands in no variant section
+FAULT f.hocon:13:1: SYNTAX: 'variants' is declared once in a text
+FAULT f.hocon:14:5: SYNTAX: 'variants' is declared at the outermost level of a text
+FAULT f.hocon:15:1: SYNTAX: 'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'
+
+--- faults, read for OS.LINUX ---
+{ at 1:1
+  key 'a' at 2:1 ->
+    1 (int) at 2:4
+  key 'b' at 6:1 ->
+    { at 6:4
+    }
+  key 'c' at 8:1 ->
+    { at 8:4
+      key 'x' at 8:17 ->
+        1 (int) at 8:20
+    }
+  key 'd' at 10:1 ->
+    { at 10:4
+    }
+  key 'e' at 11:1 ->
+    { at 11:4
+    }
+  key 'f' at 14:1 ->
+    { at 14:4
+    }
+}
+FAULT f.hocon:3:1: SYNTAX: '@OS.WINDOWS.12' is not declared; 'OS.WINDOWS' has @OS.WINDOWS.10, @OS.WINDOWS.11
+FAULT f.hocon:4:1: SYNTAX: '@WINDOWS' names no variant: a section names a variant with its namespace, '@OS.WINDOWS'
+FAULT f.hocon:5:13: SYNTAX: a variant section is written '@OS.WINDOWS { ... }'
+FAULT f.hocon:7:5: SYNTAX: '@OS.WINDOWS' stands beside '@TRANSPORT.TCP': the sections of one level select within one namespace
+FAULT f.hocon:9:5: SYNTAX: '@OS.LINUX' stands twice at this level
+FAULT f.hocon:10:17: SYNTAX: '@OS.WINDOWS.10' inside '@OS.LINUX' can never apply
+FAULT f.hocon:11:19: SYNTAX: a variant section states keys of its own object, not 'b.c': 'b { @<NAMESPACE>.<VARIANT> { c: ... } }'
+FAULT f.hocon:12:17: SYNTAX: 'given' stands in no variant section
+FAULT f.hocon:13:1: SYNTAX: 'variants' is declared once in a text
+FAULT f.hocon:14:5: SYNTAX: 'variants' is declared at the outermost level of a text
+FAULT f.hocon:15:1: SYNTAX: 'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'
+
+--- faults of a declaration ---
+{ at 1:1
+}
+FAULT f.hocon:1:12: SYNTAX: 'os': a variant is written in capitals, digits and '_'
+FAULT f.hocon:1:29: SYNTAX: 'OS': a namespace is written '@OS'
+FAULT f.hocon:1:39: SYNTAX: '@B' declares no variant: '@B [ <NAME>, ... ]'
+FAULT f.hocon:1:51: SYNTAX: '@C.D' is declared twice
+FAULT f.hocon:1:54: SYNTAX: '@E': a member is written without '@'
+
+--- handed in: OS.LINUX, OS.WINDOWS ---
+ValueError: 'OS.LINUX' and 'OS.WINDOWS' lie in one namespace, 'OS': a reading selects one variant of a namespace
+
+--- handed in: OS.WINDOWS.12 ---
+ValueError: 'OS.WINDOWS.12' is not declared by the text or a symbol table handed in; declared: @OS.WINDOWS, @OS.WINDOWS.10, @OS.WINDOWS.11, @OS.LINUX, @TRANSPORT.TCP, @TRANSPORT.UDP
+
+--- handed in: WINDOWS ---
+ValueError: 'WINDOWS' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'
+
+--- a text that declares nothing, read for OS.WINDOWS ---
+{ at 1:1
+  key 'a' at 1:1 ->
+    1 (int) at 1:4
+}
+faults: 0; triggered: none
+<hwut-end>

@@ -39,7 +39,7 @@ HWUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
 sys.path.insert(0, os.path.dirname(HWUT))
 from hwut.auxiliary import hwut_hocon      # noqa: E402
 from hwut.auxiliary.shown_path import shown_path
-from hwut.auxiliary.command import system_modulator
+from hwut.auxiliary.command import system_reading
 
 SUPPORT       = os.path.join("support", "test_writing")
 LANGUAGE_FILE = os.path.join(SUPPORT, "LANGUAGES.conf")
@@ -62,7 +62,7 @@ def language_db(hwut_dir=HWUT):
         line_list = [hwut_hocon.SourceLine(text, i + 1, 0)
                      for i, text in enumerate(fh.read().split("\n"))]
     document, parse_fault_list = hwut_hocon.parse(line_list, path,
-                                                  modulator=system_modulator())
+                                                  **system_reading())
     fault_list = ["%s:%i: %s" % (shown_path(LANGUAGE_FILE), f.position.line,
                                  f.message)
                   for f in parse_fault_list]

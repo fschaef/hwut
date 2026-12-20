@@ -80,17 +80,19 @@ def source_lines(text):
     return hwut_hocon.source_lines(text)
 
 
-def cooked(text, file, modulator=None, seen=None):
+def cooked(text, file, variant_set=None, seen=None, triggered=None):
     """
     RETURN: [0] Obj, the cooked tree of the HWUCON 'text'; None where the
                 text has a fault.
             [1] list[str], every fault, 'file:line:column: KIND: message';
                 empty on a clean text.
 
-    'modulator' and 'seen' as 'hwut_hocon.parse'.
+    'variant_set', 'seen' and 'triggered' as 'hwut_hocon.parse'.
+    RAISES: ValueError, as 'hwut_hocon.parse'.
     """
     document, fault_list = hwut_hocon.parse(source_lines(text), file,
-                                            modulator, seen)
+                                            variant_set, seen,
+                                            triggered=triggered)
     if fault_list: return None, [str(fault) for fault in fault_list]
     return _plain(document), []
 
@@ -196,9 +198,9 @@ def _control_f(c):
 
 def key_text(key):
     """RETURN: str, the key as a HWUCON text states it: bare where it is a
-    plain name, else in double quotes ('given' and 'include' in quotes
+    plain name, else in double quotes ('given', 'include' and 'variants' in quotes
     are keys like any other)."""
-    if _BARE_KEY_RE.match(key) and key not in ("given", "include"):
+    if _BARE_KEY_RE.match(key) and key not in ("given", "include", "variants"):
         return key
     return string_text(key)
 

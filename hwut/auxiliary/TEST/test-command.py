@@ -35,12 +35,12 @@ env       'env { }' of a root: variables naming each other and the
           environment, 'path' made absolute; its faults, by position.
 systems   a section per operating system in 'env { }' (C-4, 2026-12-17;
           C-5, 2026-12-20): the general values hold everywhere, a
-          section '@WINDOWS', '@LINUX', '@MACOS', '@BSD', '@QNX' states
-          what is special there and wins, key by key -- applied by the
-          HWUCON parser under the system's modulator; another system's
-          section is left aside; a block in 'env', a lower-case
-          'windows { }' among them: refused, naming '@WINDOWS'. The name
-          and the modulator hwut gives each system.
+          section '@OS.WINDOWS', '@OS.LINUX', '@OS.MACOS', '@OS.BSD',
+          '@OS.QNX' states what is special there and wins, key by key --
+          applied by the HWUCON parser for the system's variant (C-6);
+          another system's section is left aside; a block in 'env', a
+          lower-case 'windows { }' among them: refused, naming
+          '@OS.WINDOWS'. The name and the variant hwut gives each system.
 ______________________________________________________________________________
 """
 import os
@@ -185,15 +185,15 @@ def systems():
     for platform in ("linux", "win32", "cygwin", "darwin", "freebsd14",
                      "openbsd7", "netbsd", "dragonfly6", "qnx", "sunos5"):
         print("    %-12s %-8s %s" % (platform, command.system_name(platform),
-                                     command.system_modulator(platform)))
+                                     command.system_variant(platform)))
     text = ('    env { PYTHON: "python3"\n'
             '          TOOLS:  "tools"\n'
             '          BIN:    "${TOOLS}/bin"\n'
             '          path:   ["adm/tools"]\n'
-            '          @WINDOWS { PYTHON: "python"\n'
+            '          @OS.WINDOWS { PYTHON: "python"\n'
             '                     TOOLS:  "C:/tools"\n'
             '                     EXE:    ".exe" }\n'
-            '          @MACOS   { path: ["adm/tools", "adm/mac"] } }')
+            '          @OS.MACOS   { path: ["adm/tools", "adm/mac"] } }')
     for system in ("LINUX", "WINDOWS", "MACOS", "BSD"):
         root = _root(text)
         try:
@@ -212,7 +212,7 @@ def systems():
         ("a section written as before 2026-12-20, lower case",
          '    env { linux { PYTHON: "python3" } }'),
         ("a block inside this system's section",
-         '    env { @LINUX { deep { A: "x" } } }')):
+         '    env { @OS.LINUX { deep { A: "x" } } }')):
         root = _root(text)
         try:
             print("## %s" % label)

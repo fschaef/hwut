@@ -1,0 +1,139 @@
+
+--- read for no variant ---
+{ at 1:1
+  key 'env' at 7:1 ->
+    { at 7:6
+      key 'PYTHON' at 7:7 ->
+        'python3' (str) at 7:16
+      key 'command' at 8:7 ->
+        'python3 -m hwut' (str) at 8:16
+    }
+  key 'tmp' at 15:1 ->
+    '/tmp' (str) at 15:6
+  key 'log' at 16:1 ->
+    '/tmp/hwut.log' (str) at 16:6
+  key 'link' at 17:1 ->
+    { at 17:7
+      key 'port' at 17:8 ->
+        5000 (int) at 17:14
+    }
+  key 'step' at 21:1 ->
+    [ at 21:7
+        { at 21:10
+          key 'run' at 21:11 ->
+            'make' (str) at 21:16
+        }
+        { at 21:57
+          key 'run' at 21:58 ->
+            'test' (str) at 21:63
+        }
+    ]
+  key 'bin' at 24:1 ->
+    '/opt/bin' (str) at 24:6
+}
+triggered: none
+
+--- read for OS.WINDOWS ---
+{ at 1:1
+  key 'env' at 7:1 ->
+    { at 7:6
+      key 'PYTHON' at 9:21 ->
+        'python' (str) at 9:29
+      key 'command' at 8:7 ->
+        'python -m hwut' (str) at 8:16
+    }
+  key 'tmp' at 15:1 ->
+    '/tmp' (str) at 15:6
+  key 'log' at 16:1 ->
+    '/tmp/hwut.log' (str) at 16:6
+  key 'link' at 17:1 ->
+    { at 17:7
+      key 'port' at 17:8 ->
+        5000 (int) at 17:14
+    }
+  key 'step' at 21:1 ->
+    [ at 21:7
+        { at 21:10
+          key 'run' at 21:38 ->
+            'nmake' (str) at 21:43
+        }
+        { at 21:57
+          key 'run' at 21:58 ->
+            'test' (str) at 21:63
+        }
+    ]
+  key 'bin' at 24:1 ->
+    'C:/hwut/bin' (str) at 24:6
+}
+triggered: OS.WINDOWS
+
+--- read for OS.WINDOWS, OS.WINDOWS.10, OS.WINDOWS.10.SERVER ---
+{ at 1:1
+  key 'env' at 7:1 ->
+    { at 7:6
+      key 'PYTHON' at 10:63 ->
+        'py -3.9' (str) at 10:71
+      key 'command' at 8:7 ->
+        'py -3.9 -m hwut' (str) at 8:16
+    }
+  key 'tmp' at 15:1 ->
+    '/tmp' (str) at 15:6
+  key 'log' at 16:1 ->
+    '/tmp/hwut.log' (str) at 16:6
+  key 'link' at 17:1 ->
+    { at 17:7
+      key 'port' at 17:8 ->
+        5000 (int) at 17:14
+    }
+  key 'step' at 21:1 ->
+    [ at 21:7
+        { at 21:10
+          key 'run' at 21:38 ->
+            'nmake' (str) at 21:43
+        }
+        { at 21:57
+          key 'run' at 21:58 ->
+            'test' (str) at 21:63
+        }
+    ]
+  key 'bin' at 24:1 ->
+    'C:/hwut/bin' (str) at 24:6
+}
+triggered: OS.WINDOWS, OS.WINDOWS.10, OS.WINDOWS.10.SERVER
+
+--- read for OS.BSD, TRANSPORT.UDP ---
+{ at 1:1
+  key 'env' at 7:1 ->
+    { at 7:6
+      key 'PYTHON' at 7:7 ->
+        'python3' (str) at 7:16
+      key 'command' at 8:7 ->
+        'python3 -m hwut' (str) at 8:16
+    }
+  key 'tmp' at 14:11 ->
+    '/var/tmp' (str) at 14:16
+  key 'log' at 16:1 ->
+    '/var/tmp/hwut.log' (str) at 16:6
+  key 'link' at 17:1 ->
+    { at 17:7
+      key 'port' at 19:35 ->
+        7001 (int) at 19:41
+      key 'retries' at 19:47 ->
+        3 (int) at 19:56
+    }
+  key 'step' at 21:1 ->
+    [ at 21:7
+        { at 21:10
+          key 'run' at 21:11 ->
+            'make' (str) at 21:16
+        }
+        { at 21:57
+          key 'run' at 21:58 ->
+            'test' (str) at 21:63
+        }
+    ]
+  key 'bin' at 24:1 ->
+    '/opt/bin' (str) at 24:6
+}
+triggered: OS.BSD, TRANSPORT.UDP
+<hwut-end>

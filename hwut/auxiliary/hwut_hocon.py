@@ -42,10 +42,11 @@ brace that closes, on the fault's line, the object it stands in; it never
 raises. It KEEPS ITS OWN STACK (ruled 2026-12-20): nesting is bounded by
 memory, not by Python's recursion limit ('_driven'). Every line end is
 one, a byte order mark is no part of the text, a file is read as its mark
-says ('source_lines', 'decoded', 'read_text'). The caller may name a
-MODULATOR: an object's '@WINDOWS { }' then applies to it, and no section
-reaches the tree ('parse', README section 16). The annotated tree lives between this parser and the validator and
-nowhere else.
+says ('source_lines', 'decoded', 'read_text'). A text declares its
+VARIANTS ('variants [ @OS [ WINDOWS, LINUX ] ]'); the caller names the
+variants it reads for, and an object's '@OS.WINDOWS { }' then applies to it
+-- no section reaches the tree ('parse', README section 16). The annotated
+tree lives between this parser and the validator and nowhere else.
 ______________________________________________________________________________
 """
 import re
@@ -207,12 +208,6 @@ _TOKEN_RE = re.compile(r'[^ \t{}\[\]=,:"#]*')
 #  2026-12-19): none of these characters, no '//', no line end; a blank
 #  INSIDE it is part of the key ('a b c: 1' is the key "a b c"), a blank
 #  at its ends is not.
-#  THE MODULATORS (ruled 2026-12-20): '@' and one of these opens a section
-#  that applies where the caller reads for that system (README H-70).
-MODULATOR_TUPLE    = ("WINDOWS", "LINUX", "MACOS", "BSD", "QNX")
-_MODULATOR_NAME_RE = re.compile(r"[A-Za-z0-9_]*")
-_GIVEN           = object()   # in a path: the object's 'given' block
-
 _KEY_STOP_SET = frozenset('$"{}[]:=,+#`^?!@*&\\')
 
 #  A string with no backslash in it -- the common case -- is taken whole.
@@ -233,6 +228,17 @@ _UINT64_TOP = 1 << 64
 #  delimiter where a key stands. Named as what it is, not as a key.
 _OPERATOR_CHARACTER_SET = frozenset("+-*/!%&|^~<>=")
 _DELIMITER_CHARACTER_SET = frozenset(",:;[]{}()")
+
+#  VARIANTS (ruled 2026-12-20, README section 16): '@' and a path of
+#  names opens a section -- '@OS.WINDOWS' -- which applies where the caller
+#  reads for that variant. A name of a declaration is capitals, digits and
+#  '_' ('10' is a name, not a number).
+_SECTION_PATH_RE   = re.compile(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*")
+_VARIANT_NAME_RE   = re.compile(r"[A-Za-z0-9_]+")
+_VARIANT_WRITTEN_RE = re.compile(r"[A-Z0-9_]+")
+_HANDED_NAME_RE    = re.compile(r"[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+")
+_GIVEN             = object()   # in a path: the object's 'given' block
+_FAULTY            = object()   # a declared name refused: its '[' too
 _TRIPLE_QUOTE = '"' * 3
 _BYTE_ORDER_MARK = "\ufeff"
 _LINE_END_RE     = re.compile(r"\r\n|\r|\n")
@@ -275,6 +281,10 @@ class ObjectNode:
     position:   Position
     entry_list: list = field(default_factory=list)
     given:      object = None
+    #  THE VARIANTS DECLARED, the document's alone and handed on by
+    #  'givens': a tuple of paths without '@' -- 'OS', 'OS.WINDOWS' --
+    #  in the order declared; None, none.
+    variants:   object = None
     #  THE INDEX OF 'entry_list', key -> first position, brought up to date
     #  on every 'get': the parse asks for every key it reads, and a scan
     #  of the list made the parse quadratic -- 10 000 entries 1.5 s,
@@ -317,31 +327,37 @@ class _Cursor:
     index the line list and the dataclass to reach the same string.
     """
     __slots__ = ("line_list", "line_n", "i_line", "i_col", "text",
-                 "mod", "seen", "in_section", "discard", "section_db",
-                 "path_db")
+                 "var", "seen", "triggered", "discard", "declared",
+                 "declared_f", "own_declared", "section_stack", "path_db")
 
-    def __init__(self, line_list, mod=None, seen=None):
-        """RETURN: _Cursor at the first character. 'mod' is the
-        '_Modulation' of the parse, None where no modulator is set; 'seen'
-        a set that collects the modulators the text holds sections for,
-        or None."""
-        self.line_list  = line_list
-        self.line_n     = len(line_list)
-        self.i_line     = 0
-        self.i_col      = 0
-        self.text       = line_list[0].text if line_list else ""
-        self.mod        = mod
-        self.seen       = seen
-        self.in_section = 0      # > 0: inside a modulator section
-        self.discard    = 0      # > 0: a statement read into nothing
-        #  (path, modulator) -> ObjectNode: every section of one modulator
-        #  in one object read into one object, so that a key stated in two
-        #  of them is a fault under EVERY modulator, not only under its own.
-        self.section_db = {}
+    def __init__(self, line_list, var=None, seen=None, triggered=None,
+                 declared=None):
+        """RETURN: _Cursor at the first character. 'var' is the
+        '_Variation' of the parse, None where no variant is handed in;
+        'seen' and 'triggered' sets that collect the variants the text
+        holds sections for, and those of 'var' that applied, or None;
+        'declared' the variants declared by the symbol tables handed in."""
+        self.line_list     = line_list
+        self.line_n        = len(line_list)
+        self.i_line        = 0
+        self.i_col         = 0
+        self.text          = line_list[0].text if line_list else ""
+        self.var           = var
+        self.seen          = seen
+        self.triggered     = triggered
+        self.discard       = 0      # > 0: a statement read into nothing
+        #  variant path -> None, in the order declared: by the tables
+        #  handed in, then by the text's own 'variants [ ... ]'.
+        self.declared      = dict.fromkeys(declared or ())
+        self.declared_f    = False  # the text declared its own
+        self.own_declared  = set()  # what the text's own declaration names
+        #  THE SECTIONS AROUND THE PLACE READ, outermost first: (path,
+        #  applies) -- a section applies where all around it apply.
+        self.section_stack = []
         #  (parent path, name) -> path: AN OBJECT'S PATH IS A NUMBER, given
-        #  on its first meeting and kept by the modulation for the second
+        #  on its first meeting and kept by the variation for the second
         #  reading. A tuple per path made depth quadratic.
-        self.path_db    = {} if mod is None else mod.path_db
+        self.path_db       = {} if var is None else var.path_db
 
     def child(self, path, name):
         """RETURN: int, the path of member 'name' (a key, a list index or
@@ -458,34 +474,51 @@ class _Cursor:
         return Position(line.line, line.column_offset + self.i_col + 1)
 
 
-def parse(line_list, file, modulator=None, seen=None, given=None):
+def parse(line_list, file, variant_set=None, seen=None, given=None,
+          triggered=None):
     """
     RETURN: [0] ObjectNode, the document -- every entry of the outermost
                             level; possibly empty.
             [1] list[Fault], every fault found; empty on a clean parse.
-    RAISES: ValueError, 'modulator' is none of 'MODULATOR_TUPLE'.
+    RAISES: ValueError, 'variant_set' names no variant, two of one
+                        namespace, or one that neither the text nor a
+                        symbol table handed in declares.
 
     'line_list' are SourceLines; 'file' names the file for faults. A
     BYTE ORDER MARK before the first line's text is no part of it (ruled
     2026-12-20): the first key is the key as written.
 
-    'modulator' is the name, without '@', of the MODULATOR the caller
-    reads the text for (ruled 2026-12-20): every object's section
-    '@<modulator> { ... }' applies to that object; every other section
-    disappears unapplied; None, every section disappears. The tree shows
-    the result, never a section. 'seen', a set, collects the name of every
-    modulator the text holds a section for.
+    'variant_set' names the VARIANTS the caller reads the text for (ruled
+    2026-12-20, README section 16): paths without '@', at most one per
+    namespace -- {"OS.WINDOWS", "TRANSPORT.TCP"}. A section applies where
+    its variant is named and every section around it applies; the tree
+    shows the result, never a section. None or empty: no section applies.
+    A text that declares nothing reads as it stands, whatever is named.
+    'seen', a set, collects every variant the text holds a section for;
+    'triggered', a set, every variant of 'variant_set' whose section
+    applied somewhere -- the caller warns about the rest, where that means
+    something to him.
 
     'given' HANDS IN SYMBOL TABLES (ruled 2026-12-20, README H-75): an
-    ObjectNode -- the givens of another text ('givens'), or one made of
-    plain values ('symbol_table') -- a dict of plain values, or a list of
-    these, the first looked at first. Templates and expressions name their
-    keys as keys stated before the text; a key of the text itself, at any
-    level, stands before them. They are no part of the tree.
+    ObjectNode -- the givens of another text ('givens'), which carry its
+    declaration of variants, or one made of plain values ('symbol_table')
+    -- a dict of plain values, or a list of these, the first looked at
+    first. Templates and expressions name their keys as keys stated
+    before the text; a key of the text itself, at any level, stands
+    before them. They are no part of the tree.
     """
-    if modulator is not None and modulator not in MODULATOR_TUPLE:
-        raise ValueError("'%s' is no modulator; the modulators are %s"
-                         % (modulator, ", ".join(MODULATOR_TUPLE)))
+    name_list = sorted(variant_set or ())
+    namespace_db = {}
+    for name in name_list:
+        if not _HANDED_NAME_RE.fullmatch(name):
+            raise ValueError("'%s' names no variant: a variant is "
+                             "'<NAMESPACE>.<NAME>', without '@'" % name)
+        namespace = name.rsplit(".", 1)[0]
+        if namespace in namespace_db:
+            raise ValueError("'%s' and '%s' lie in one namespace, '%s': a "
+                             "reading selects one variant of a namespace"
+                             % (namespace_db[namespace], name, namespace))
+        namespace_db[namespace] = name
     if line_list and line_list[0].text.startswith(_BYTE_ORDER_MARK):
         first     = line_list[0]
         line_list = [SourceLine(first.text[1:], first.line,
@@ -493,39 +526,59 @@ def parse(line_list, file, modulator=None, seen=None, given=None):
 
     table_list = [] if given is None else \
                  [given] if isinstance(given, (ObjectNode, dict)) else list(given)
-    outer      = ()
+    outer, handed_declared = (), {}
     for table in reversed(table_list):
         if isinstance(table, dict): table = symbol_table(table)
+        if not table.entry_list and table.given is None:
+            continue                  # a declaration of variants alone
         outer = (_Handed(table.position, table.entry_list, table.given),
                  outer)
+    for table in table_list:
+        if isinstance(table, ObjectNode) and table.variants:
+            handed_declared.update(dict.fromkeys(table.variants))
 
-    def read(mod):
+    def read(var):
         fault_list = []
-        cursor     = _Cursor(line_list, mod, seen)
+        cursor     = _Cursor(line_list, var, seen, triggered, handed_declared)
         document   = _driven(_parse_body(cursor, None, file, fault_list,
                                          outer))
-        return document, fault_list
+        document.variants = tuple(cursor.declared) or None
+        return document, fault_list, cursor
 
-    if modulator is None: return read(None)
-    #  TWO READINGS (README H-73): the first, unmodulated, finds where the
-    #  sections of 'modulator' stand; where there are none, it is the
-    #  answer. The second puts each section's entry where the general one
-    #  stood, so that every relation below it reads the modulated value.
-    mod    = _Modulation(modulator)
-    result = read(mod)
-    if not mod.section_db: return result
-    mod.apply_f = True
-    return read(mod)
+    if not name_list:
+        return read(None)[:2]
+    #  TWO READINGS (README H-73): the first, for no variant, finds where
+    #  the sections that apply stand; where none does, it is the answer.
+    #  The second puts each section's entry where the general one stands,
+    #  so that every relation below it reads the variant's value.
+    var = _Variation(frozenset(name_list))
+    document, fault_list, cursor = read(var)
+    if cursor.declared:
+        lacking = [name for name in name_list if name not in cursor.declared]
+        if lacking:
+            raise ValueError(
+                "'%s' is not declared by the text or a symbol table handed "
+                "in; declared: %s" % (lacking[0], ", ".join(
+                    "@" + v for v in cursor.declared if "." in v)))
+    if not var.section_db: return document, fault_list
+    var.apply_f = True
+    return read(var)[:2]
 
 
 def givens(document):
     """
     RETURN: ObjectNode, the SYMBOL TABLE of the text: the keys of its
-                        outermost 'given { }' block, ready to be handed to
-                        another parse ('parse(..., given=...)').
-            None, the text states no 'given' block at its outermost level.
+                        outermost 'given { }' block, and the variants it
+                        declares ('ObjectNode.variants'), ready to be
+                        handed to another parse ('parse(..., given=...)').
+            None, the text states no 'given' block and declares no
+                        variant.
     """
-    return document.given
+    block = document.given
+    if block is None and document.variants is None: return None
+    if block is None: block = ObjectNode(document.position)
+    return ObjectNode(block.position, list(block.entry_list), block.given,
+                      document.variants)
 
 
 def symbol_table(value_db, position=None):
@@ -569,23 +622,48 @@ def _not_found(name, scope):
               ", nor in the symbol tables handed in" if handed_f else "")
 
 
-class _Modulation:
-    """What a parse under one modulator knows: where its sections' entries
-    stand, and which keys every object states generally. Objects are named
-    by their PATH from the document -- keys, list indices, '_GIVEN' --
-    held as a number ('_Cursor.child')."""
-    __slots__ = ("name", "apply_f", "section_db", "general_db",
-                 "applied_db", "stated_db", "path_db")
+class _Variation:
+    """What a parse for a set of variants knows: for every object the entry
+    of each key that the deepest section applying states, and which keys
+    the object states generally. Objects are named by their PATH from the
+    document -- keys, list indices, '_GIVEN', ('@', variant) for a
+    section's body -- held as a number ('_Cursor.child')."""
+    __slots__ = ("name_set", "apply_f", "section_db", "general_db",
+                 "applied_db", "path_db")
 
-    def __init__(self, name):
-        """RETURN: _Modulation for the modulator 'name', recording."""
-        self.name       = name
+    def __init__(self, name_set):
+        """RETURN: _Variation for the variants 'name_set', recording."""
+        self.name_set   = name_set
         self.apply_f    = False
-        self.section_db = {}    # path -> {key: (line index, column index)}
-        self.general_db = {}    # path -> set of keys stated generally
-        self.applied_db = {}    # path -> set of keys whose section entry stands
-        self.stated_db  = {}    # path -> set of overriding keys met in sections
+        self.section_db = {}    # owner path -> {key: _Pick}
+        self.general_db = {}    # owner path -> set of keys stated generally
+        self.applied_db = {}    # owner path -> keys whose section entry stands
         self.path_db    = {}    # (parent path, name) -> path, both readings
+
+
+@dataclass(frozen=True, slots=True)
+class _Pick:
+    """Where the entry of a section that applies stands: its place in the
+    text, the path of the section's body, how many sections stand around
+    it, and those sections, outermost first."""
+    place:     tuple
+    body_path: int
+    depth:     int
+    context:   tuple
+
+
+@dataclass(slots=True)
+class _Section:
+    """A section being read: the object its entries belong to, the body
+    they are read into, and whether -- and in which reading -- it applies."""
+    owner:      object
+    owner_path: int
+    body:       object
+    body_path:  int
+    depth:      int
+    context:    tuple
+    record_f:   bool
+    apply_f:    bool
 
 
 def source_lines(text, line_offset=0, column_offset=0):
@@ -644,19 +722,16 @@ def _driven(generator):
 
 
 def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
-                path=0, section_f=False, record=None, applied_to=None):
+                path=0, owner=None, section=None):
     """
     RETURN: ObjectNode, the entries up to 'terminator' ('}' or None for
             the end of the text) -- 'into' itself where it is given: the
             body then DESCRIBES FURTHER MEMBERS of an object that stands
             (intend/61 o-10, ruled 2026-12-19).
 
-    'path' names the object, from the document. 'section_f': the body is
-    a modulator section's. 'record', a dict, receives every entry's key
-    and where it begins (the first reading). 'applied_to', the path of
-    the object a section of the parse's modulator applies to (the second
-    reading): an entry that overrides a general one is read where the
-    general one stands, here into nothing.
+    'path' names the body, from the document. 'owner', (object, path):
+    the object whose sections stand here -- the body's own, where None.
+    'section', a '_Section': the body is that section's.
 
     'scope' are the objects around this one, a chain '(innermost, outer)'
     ending in '()': where a name in '$"{...}"' or '!"{...}"' is looked up
@@ -666,6 +741,10 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
     #  A GENERATOR: every nested parse is yielded to '_driven'.
     result = ObjectNode(cursor.position()) if into is None else into
     scope  = (result, scope)
+    if owner is None: owner = (result, path)
+    #  THE SECTIONS OF THIS LEVEL: their namespace, the first of them, and
+    #  every one named (README H-71).
+    level  = {"namespace": None, "first": None, "names": set()}
     while True:
         _skip_blank(cursor)
         if cursor.at_end():
@@ -686,30 +765,12 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
                 cursor.skip(1)
             case _:
                 line_before = cursor.i_line
-                begin       = (cursor.i_line, cursor.i_col)
-                n_before    = len(result.entry_list)
-                target, faults = result, fault_list
-                if applied_to is not None:
-                    key = _peeked_key(cursor)
-                    mod = cursor.mod
-                    if key is not None \
-                       and key in mod.section_db.get(applied_to, ()) \
-                       and key in mod.general_db.get(applied_to, ()):
-                        #  IT OVERRIDES: it stands where the general entry
-                        #  stands, read there; read here into nothing.
-                        stated = mod.stated_db.setdefault(applied_to, set())
-                        if key in stated:
-                            fault_list.append(ParseFault(
-                                E_ParseFault.SYNTAX, file, cursor.position(),
-                                "duplicate key '%s'; the first stands, this "
-                                "one is refused" % key))
-                        stated.add(key)
-                        target = ObjectNode(cursor.position())
-                        faults = []
-                yield _parse_entry(cursor, target, file, faults, scope, path,
-                                   section_f)
-                if record is not None and len(result.entry_list) > n_before:
-                    record.setdefault(result.entry_list[-1].key, begin)
+                if section is None:
+                    yield _parse_entry(cursor, result, file, fault_list,
+                                       scope, path, False, owner, level)
+                else:
+                    yield _section_entry(cursor, section, file, fault_list,
+                                         scope, path, owner, level)
                 if cursor.i_col == 0 and cursor.i_line > line_before:
                     continue                   # it left its line already
                 if cursor.i_line >= cursor.line_n: continue
@@ -728,19 +789,64 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
                     cursor.skip_entry()
 
 
+def _section_entry(cursor, section, file, fault_list, scope, path, owner,
+                   level):
+    """RETURN: None. Reads one entry of the section 'section' into its body
+    -- the faults of every section are said in every reading. In the
+    second reading, the entry a key of the owner takes is moved there: a
+    key the owner states generally is read where that stands ('_overridden'),
+    here into nothing; a key only sections state stands here. A generator,
+    run by '_driven'."""
+    var   = cursor.var
+    begin = (cursor.i_line, cursor.i_col)
+    body  = section.body
+    if section.apply_f:
+        key  = _peeked_key(cursor)
+        pick = var.section_db.get(section.owner_path, {}).get(key)
+        if pick is not None and pick.place == begin:
+            if key in var.general_db.get(section.owner_path, ()):
+                spare = ObjectNode(cursor.position())
+                yield _parse_entry(cursor, spare, file, [], scope, path,
+                                   True, owner, level)
+                body.entry_list.extend(spare.entry_list)
+                return
+            n = len(body.entry_list)
+            yield _parse_entry(cursor, body, file, fault_list, scope, path,
+                               True, owner, level)
+            if len(body.entry_list) > n:
+                section.owner.entry_list.append(body.entry_list[-1])
+            return
+    n = len(body.entry_list)
+    yield _parse_entry(cursor, body, file, fault_list, scope, path, True,
+                       owner, level)
+    if section.record_f and len(body.entry_list) > n:
+        key       = body.entry_list[-1].key
+        pick_db   = var.section_db.setdefault(section.owner_path, {})
+        standing  = pick_db.get(key)
+        if standing is None or standing.depth < section.depth:
+            pick_db[key] = _Pick(begin, section.body_path, section.depth,
+                                 section.context)
+
+
 def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
-                 section_f=False):
-    """RETURN: None. Parses one 'key: value' pair -- or a modulator
-    section -- into 'object_node', whose path is 'path'; faults recover at
-    the next line, or at the '}' that closes the object on the fault's
-    line ('_Cursor.skip_entry'). 'section_f': the entry stands directly in
-    a modulator section. A generator, run by '_driven'."""
+                 section_f=False, owner=None, level=None):
+    """RETURN: None. Parses one 'key: value' pair -- or a variant section,
+    or the declaration 'variants [ ... ]' -- into 'object_node', whose
+    path is 'path'; faults recover at the next line, or at the '}' that
+    closes the object on the fault's line ('_Cursor.skip_entry').
+    'section_f': the entry stands directly in a variant section. 'owner',
+    (object, path): whose sections stand here; 'level', the sections of
+    this level ('_parse_body'). A generator, run by '_driven'."""
+    if owner is None: owner = (object_node, path)
+    if level is None: level = {"namespace": None, "first": None,
+                               "names": set()}
     if cursor.peek() == "@":
-        yield _parse_modulator(cursor, object_node, file, fault_list, scope,
-                               path)
+        yield _parse_section(cursor, owner, path, level, file, fault_list,
+                             scope)
         return
     begin        = cursor.saved()
     entry_scope  = scope
+    entry_path   = path
     key_position = cursor.position()
     quoted_f     = cursor.peek() == '"'
     key          = _parse_key(cursor, file, fault_list)
@@ -763,6 +869,12 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
     #  Blanks only: a comment between a key and its binder leaves the
     #  key without one.
     cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+
+    if key == "variants" and not quoted_f:
+        _declaration(cursor, key_position, path == 0 and not section_f
+                     and not cursor.section_stack and not cursor.discard,
+                     file, fault_list)
+        return
 
     match cursor.peek():
         case ":":
@@ -828,32 +940,33 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
         return
     if section_f and (len(key_path) > 1
                       or (key == "given" and not quoted_f)):
-        #  A SECTION'S ENTRY REPLACES ONE ENTRY OF ITS OBJECT, key by key:
-        #  a member deeper down is overridden in that member's own object.
+        #  A SECTION'S ENTRY REPLACES ONE ENTRY OF ITS OBJECT, member by
+        #  member: a member deeper down is overridden in its own object.
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, key_position,
-            "'given' stands in no modulator section"
+            "'given' stands in no variant section"
             if len(key_path) == 1 else
-            "a modulator section states keys of its own object, not '%s': "
-            "'%s { @<MODULATOR> { %s: ... } }'"
+            "a variant section states keys of its own object, not '%s': "
+            "'%s { @<NAMESPACE>.<VARIANT> { %s: ... } }'"
             % (key, ".".join(key_path[:-1]), key_path[-1])))
         cursor.skip_entry()
         return
 
-    mod      = cursor.mod
-    record_f = mod is not None and not mod.apply_f \
-               and not cursor.discard and not cursor.in_section
-    apply_f  = mod is not None and mod.apply_f \
-               and not cursor.discard and not cursor.in_section
+    var      = cursor.var
+    record_f = var is not None and not var.apply_f \
+               and not cursor.discard and not section_f
+    apply_f  = var is not None and var.apply_f \
+               and not cursor.discard and not section_f
     last     = len(key_path) - 1
     for k, name in enumerate(key_path):
         given_f = name == "given" and not quoted_f
         if not given_f:
             if record_f:
-                mod.general_db.setdefault(path, set()).add(name)
-            if apply_f and name in mod.section_db.get(path, ()):
-                yield _overridden(cursor, begin, entry_scope, object_node,
-                                  path, name, file, fault_list, scope)
+                var.general_db.setdefault(path, set()).add(name)
+            if apply_f and name in var.section_db.get(path, ()):
+                yield _overridden(cursor, begin, entry_scope, entry_path,
+                                  object_node, path, name, file, fault_list,
+                                  scope)
                 return
         if k == last: break
         object_node = _member_object(object_node, name, quoted_f, key,
@@ -908,29 +1021,32 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
     object_node.entry_list.append(Entry(name, key_position, node))
 
 
-def _overridden(cursor, begin, entry_scope, object_node, path, name, file,
-                fault_list, scope):
+def _overridden(cursor, begin, entry_scope, entry_path, object_node, path,
+                name, file, fault_list, scope):
     """RETURN: None. The entry beginning at 'begin' states 'name' of the
-    object at 'path', and a section of the modulator overrides it: the
+    object at 'path', and a section that applies overrides it: the
     statement is read into nothing -- its faults remain faults -- and,
-    where 'name' is stated the first time, the SECTION'S ENTRY IS READ
-    HERE, with the scope of this place: every relation below sees the
-    modulated value (README H-73). A generator, run by '_driven'."""
-    mod = cursor.mod
+    where 'name' is stated the first time, THE ENTRY OF THE DEEPEST SECTION
+    THAT APPLIES IS READ HERE, with the scope of this place: every relation
+    below sees the variant's value (README H-73). A generator, run by
+    '_driven'."""
+    var = cursor.var
     cursor.restore(begin)
     cursor.discard += 1
     yield _parse_entry(cursor, ObjectNode(cursor.position()), file,
-                       fault_list, entry_scope, path)
+                       fault_list, entry_scope, entry_path)
     cursor.discard -= 1
-    applied = mod.applied_db.setdefault(path, set())
+    applied = var.applied_db.setdefault(path, set())
     if name in applied: return
     applied.add(name)
+    pick  = var.section_db[path][name]
     after = cursor.saved()
-    cursor.restore(mod.section_db[path][name])
-    cursor.in_section += 1
-    yield _parse_entry(cursor, object_node, file, fault_list, scope, path,
-                       True)
-    cursor.in_section -= 1
+    stack = cursor.section_stack
+    cursor.restore(pick.place)
+    cursor.section_stack = list(pick.context)
+    yield _parse_entry(cursor, object_node, file, fault_list, scope,
+                       pick.body_path, True, (object_node, path))
+    cursor.section_stack = stack
     cursor.restore(after)
 
 
@@ -944,58 +1060,191 @@ def _peeked_key(cursor):
     return key
 
 
-def _parse_modulator(cursor, object_node, file, fault_list, scope, path):
-    """RETURN: None. Reads the modulator section '@NAME { ... }' at the
-    cursor, a member of 'object_node' at 'path'. Under the parse's
-    modulator its entries apply to 'object_node'; every other section is
-    read for its faults alone and disappears (README H-70 .. H-73). A
-    generator, run by '_driven'."""
+def _parse_section(cursor, owner, path, level, file, fault_list, scope):
+    """RETURN: None. Reads the variant section '@NAMESPACE.NAME { ... }' at
+    the cursor, at the level 'level' of the body 'path'; its entries belong
+    to 'owner', (object, path). It applies where its variant is handed in
+    and every section around it applies; every section is read for its
+    faults in every reading (README H-70 .. H-74). A generator, run by
+    '_driven'."""
     position = cursor.position()
     cursor.skip(1)
-    word = _MODULATOR_NAME_RE.match(cursor.text, cursor.i_col).group(0)
-    known_f = word in MODULATOR_TUPLE
-    if not known_f:
-        fault_list.append(ParseFault(
-            E_ParseFault.SYNTAX, file, position,
-            "%s is no modulator; the modulators are %s"
-            % ("'@%s'" % word if word else "'@' alone",
-               ", ".join("@" + m for m in MODULATOR_TUPLE))))
+    match = _SECTION_PATH_RE.match(cursor.text, cursor.i_col)
+    word  = match.group(0) if match else ""
     cursor.skip(len(word))
     cursor.i_col = _blank_end(cursor.text, cursor.i_col)
     if cursor.peek() != "{":
-        if known_f:
-            fault_list.append(ParseFault(
-                E_ParseFault.SYNTAX, file, cursor.position(),
-                "a modulator section is written '@%s { ... }'" % word))
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, cursor.position(),
+            "a variant section is written '@%s { ... }'"
+            % (word or "<NAMESPACE>.<VARIANT>")))
         cursor.skip_entry()
         return
     cursor.skip(1)
-    if known_f and cursor.in_section:
-        fault_list.append(ParseFault(
-            E_ParseFault.SYNTAX, file, position,
-            "'@%s' stands inside a modulator section: a section holds no "
-            "section" % word))
-        known_f = False
-    if known_f and cursor.seen is not None: cursor.seen.add(word)
 
-    mod   = cursor.mod
-    own_f = known_f and mod is not None and word == mod.name \
-            and not cursor.discard
-    cursor.in_section += 1
-    if own_f and mod.apply_f:
-        yield _parse_body(cursor, "}", file, fault_list, scope,
-                          into=object_node, path=path, section_f=True,
-                          applied_to=path)
+    fault   = None
+    part_list = word.split(".") if word else []
+    namespace = word.rsplit(".", 1)[0] if len(part_list) > 1 else None
+    if not word:
+        fault = "'@' alone names no variant: a section is " \
+                "'@<NAMESPACE>.<VARIANT> { ... }'"
+    elif namespace is None:
+        full_list = [v for v in cursor.declared
+                     if v.endswith("." + word)]
+        fault = "'@%s' names no variant: a section names a variant with " \
+                "its namespace, %s" % (word, " or ".join(
+                    "'@%s'" % v for v in full_list)
+                    if full_list else "'@<NAMESPACE>.%s'" % word)
+    elif word not in cursor.declared:
+        member_list = [v for v in cursor.declared
+                       if "." in v and v.rsplit(".", 1)[0] == namespace]
+        fault = "'@%s' is not declared%s" % (word,
+                "; '%s' has %s" % (namespace, ", ".join(
+                    "@" + v for v in member_list))
+                if member_list else
+                ": 'variants [ ... ]' above declares no namespace '%s'"
+                % namespace)
+    elif level["namespace"] is not None and level["namespace"] != namespace:
+        fault = "'@%s' stands beside '@%s': the sections of one level " \
+                "select within one namespace" % (word, level["first"])
+    elif word in level["names"]:
+        fault = "'@%s' stands twice at this level" % word
     else:
-        into   = cursor.section_db.setdefault((path, word), ObjectNode(position)) \
-                 if known_f else ObjectNode(position)
-        record = {} if own_f else None
-        yield _parse_body(cursor, "}", file, fault_list, scope, into=into,
-                          path=path, section_f=True, record=record)
-        if record:
-            section = mod.section_db.setdefault(path, {})
-            for key, begin in record.items(): section.setdefault(key, begin)
-    cursor.in_section -= 1
+        for outer, _ in reversed(cursor.section_stack):
+            if outer.split(".")[0] != part_list[0]: continue
+            if not word.startswith(outer + "."):
+                fault = "'@%s' inside '@%s' can never apply" % (word, outer)
+            break
+    if fault is not None:
+        fault_list.append(ParseFault(E_ParseFault.SYNTAX, file, position,
+                                     fault))
+    elif level["namespace"] is None:
+        level["namespace"], level["first"] = namespace, word
+    if fault is None: level["names"].add(word)
+    if fault is None and cursor.seen is not None: cursor.seen.add(word)
+
+    var      = cursor.var
+    applies  = fault is None and var is not None and not cursor.discard \
+               and word in var.name_set \
+               and all(f for _, f in cursor.section_stack)
+    if applies and cursor.triggered is not None: cursor.triggered.add(word)
+    body_path = cursor.child(path, ("@", word))
+    cursor.section_stack.append((word, applies))
+    section = _Section(owner[0], owner[1], ObjectNode(position), body_path,
+                       len(cursor.section_stack),
+                       tuple(cursor.section_stack),
+                       applies and not var.apply_f, applies and var.apply_f)
+    yield _parse_body(cursor, "}", file, fault_list, scope,
+                      into=section.body, path=body_path, owner=owner,
+                      section=section)
+    cursor.section_stack.pop()
+
+
+def _declaration(cursor, key_position, top_f, file, fault_list):
+    """RETURN: None. Reads 'variants [ ... ]' at the cursor (behind the
+    key) -- a tree of names, '@' before each namespace -- into
+    'cursor.declared' where it is the text's one declaration at its
+    outermost level ('top_f'); read for its faults alone, else (README
+    H-70)."""
+    if cursor.peek() == ":":
+        cursor.skip(1)
+        cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    if cursor.peek() != "[":
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, key_position,
+            "'variants' declares the variants of a text: "
+            "'variants [ @OS [ WINDOWS, LINUX ] ]'"))
+        cursor.skip_entry()
+        return
+    if not top_f:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, key_position,
+            "'variants' is declared at the outermost level of a text"))
+    elif cursor.declared_f:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, key_position,
+            "'variants' is declared once in a text"))
+    keep_f = top_f and not cursor.declared_f
+    if keep_f: cursor.declared_f = True
+
+    def fault(message, position=None):
+        fault_list.append(ParseFault(E_ParseFault.SYNTAX, file,
+                                     position or cursor.position(), message))
+
+    cursor.skip(1)
+    #  THE LISTS OPEN, innermost last: the path they declare members of
+    #  ('' the outermost, None one that follows no name).
+    stack, last, bare_namespace = [""], None, None
+    while True:
+        _skip_blank(cursor)
+        if cursor.at_end():
+            fault("unterminated declaration: ']' missing")
+            return
+        c        = cursor.peek()
+        position = cursor.position()
+        if c != "[" and bare_namespace is not None:
+            fault("'@%s' declares no variant: '@%s [ <NAME>, ... ]'"
+                  % (bare_namespace[0], bare_namespace[0]), bare_namespace[1])
+            bare_namespace = None
+        if c == "]":
+            cursor.skip(1)
+            stack.pop()
+            last = None
+            if not stack: return
+            continue
+        if c == "[":
+            cursor.skip(1)
+            if last is None:
+                fault("'[' follows a name: '<NAME> [ ... ]'", position)
+            stack.append(None if last is _FAULTY else last)
+            last, bare_namespace = None, None
+            continue
+        prefix = stack[-1]
+        at_f   = c == "@"
+        if at_f: cursor.skip(1)
+        match = _VARIANT_NAME_RE.match(cursor.text, cursor.i_col)
+        if match is None:
+            fault("%s cannot stand in 'variants [ ... ]'"
+                  % _what_it_is(cursor.peek().strip()), position)
+            cursor.skip(1)
+            last = None
+            continue
+        word = match.group(0)
+        cursor.skip(len(word))
+        last = None
+        if prefix is None:
+            last = _FAULTY                  # inside a list already refused
+        elif not _VARIANT_WRITTEN_RE.fullmatch(word):
+            fault("'%s': a variant is written in capitals, digits and '_'"
+                  % word, position)
+            last = _FAULTY
+        elif prefix == "" and not at_f:
+            fault("'%s': a namespace is written '@%s'" % (word, word),
+                  position)
+            last = _FAULTY
+        elif prefix != "" and at_f:
+            fault("'@%s': a member is written without '@'" % word, position)
+            last = _FAULTY
+        else:
+            path = word if prefix == "" else prefix + "." + word
+            if path in cursor.own_declared and keep_f:
+                fault("'@%s' is declared twice" % path, position)
+            elif keep_f:
+                #  A NAME A TABLE HANDED IN DECLARES TOO is the same name:
+                #  the declarations meet, they do not collide.
+                cursor.own_declared.add(path)
+                cursor.declared[path] = None
+            last = path
+            if prefix == "": bare_namespace = (word, position)
+        k = _blank_end(cursor.text, cursor.i_col)
+        rest = cursor.text[k:k + 1]
+        if rest and rest not in ",[]#" \
+           and not cursor.text.startswith("//", k):
+            fault("after a name stands ',', '[', ']' or the line's end, "
+                  "not %s" % _what_it_is(rest),
+                  Position(position.line, position.column))
+            cursor.i_col = k
+            cursor.skip_unquoted()
 
 
 def _value_missing(text, i):

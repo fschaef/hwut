@@ -2321,5 +2321,5 @@ HWUT-2325 ; test_writing_support.python.hocon_paths_and_members
 HWUT-2326 ; test_writing_support.python.hocon_names_in_quotes
 HWUT-2327 ; test_writing_support.python.hocon_binding_and_separating
 HWUT-2328 ; engine.orchestrator.exploration.start_stated
-HWUT-2329 ; test_writing_support.python.hocon_modulators
+HWUT-2329 ; test_writing_support.python.hocon_variants
 HWUT-2330 ; test_writing_support.python.hocon_symbol_tables

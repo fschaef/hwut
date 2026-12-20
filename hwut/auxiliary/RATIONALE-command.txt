@@ -98,3 +98,27 @@ COST      A fault in ANOTHER system's section that is hwut's (a variable
           section aside unread by hwut. Its own faults (a name after '@'
           it does not know) still are, on every system.
 GRAVEYARD - C-4's lower-case sections inside 'env' only.
+
+
+C-6   C-5 AMENDED: THE SECTION IS A HWUCON VARIANT, '@OS.<SYSTEM>'
+      (2026-12-20; ruled: "variants ist viel besser"; a base namespace
+       for every variant, declared "such that typos can be caught";
+       hwucon README section 16.)
+----------------------------------------------------------------------------
+PROBLEM   C-5 read every configuration under a MODULATOR, one of five
+          names fixed in the parser ('@WINDOWS'). The language replaced
+          modulators by variants the same day: a text names a declared
+          variant with its namespace, the caller names a set.
+DECISION  hwut DECLARES THE SYSTEMS ONCE, in code --
+          'SYSTEM_DECLARATION' = 'variants [ @OS [ WINDOWS, LINUX,
+          MACOS, BSD, QNX ] ]' -- and reads every configuration with
+          'command.system_reading()': the variant set of this system
+          ('system_variant()': 'OS.WINDOWS', ..., none elsewhere) and the
+          table that declares them. No configuration declares the
+          systems; the sections are '@OS.WINDOWS { }' and the like; a bare
+          '@WINDOWS' is the parser's fault, naming '@OS.WINDOWS'.
+          'system_modulator' is gone.
+COST      Every '@WINDOWS' of C-5 became '@OS.WINDOWS': LANGUAGES.conf, the
+          examples, test-command. A table without keys hands a
+          declaration alone; it adds nothing to the names a template sees.
+GRAVEYARD - The five fixed modulators of C-5.
