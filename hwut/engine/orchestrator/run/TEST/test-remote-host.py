@@ -56,9 +56,9 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.support.test_writing.python import stand_in       # noqa: E402
 
-PODMAN = """#! %s
-import os, sys
+PODMAN = """import os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 argv = sys.argv[1:]
 if argv[:2] == ["image", "inspect"]:
@@ -79,6 +79,10 @@ if argv[0] == "exec":
     for mode in ("foreign", "silent"):
         if os.path.exists(os.path.join(here, mode)):
             command = [sys.executable, os.path.join(here, mode + ".py")]
+    if os.name == "nt":            # no exec there: the call, waited for
+        import shutil, subprocess
+        found = shutil.which(command[0], path=env["PATH"]) or command[0]
+        sys.exit(subprocess.call([found] + command[1:], env=env))
     os.execvpe(command[0], command, env)
 sys.exit(9)
 """
@@ -115,9 +119,7 @@ def engine(mode=None):
     """RETURN: str, a directory holding the stand-in 'podman', the tool
     'ghdl' its image holds, and the mode's marker and daemon."""
     directory = tempfile.mkdtemp(prefix="hwut_host_bin_")
-    with open(os.path.join(directory, "podman"), "w") as fh:
-        fh.write(PODMAN % sys.executable)
-    os.chmod(os.path.join(directory, "podman"), 0o755)
+    stand_in.python_program(directory, "podman", PODMAN)
     os.makedirs(os.path.join(directory, "tools"))
     with open(os.path.join(directory, "tools", "ghdl"), "w") as fh:
         fh.write('#! /bin/sh\necho "ghdl in $(basename "$PWD")"\n')

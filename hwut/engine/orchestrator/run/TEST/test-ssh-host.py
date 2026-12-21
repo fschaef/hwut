@@ -54,11 +54,11 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.support.test_writing.python import stand_in as program_on_path  # noqa: E402
 
 PARENT = os.path.dirname(config.HWUT_DIRECTORY)
 
-SSH = """#! %s
-import os, subprocess, sys
+SSH = """import os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
 argv, i = sys.argv[1:], 0
 while argv[i].startswith("-"):
@@ -73,8 +73,7 @@ os.makedirs(home, exist_ok=True)
 sys.exit(subprocess.call(["sh", "-c", command], cwd=home, env=env))
 """
 
-SCP = """#! %s
-import os, shutil, sys
+SCP = """import os, shutil, sys
 here = os.path.dirname(os.path.abspath(__file__))
 argv, i = sys.argv[1:], 0
 while argv[i].startswith("-"):
@@ -82,7 +81,7 @@ while argv[i].startswith("-"):
 local, remote = argv[i], argv[i + 1].split(":", 1)[1]
 shutil.copyfile(local, os.path.join(here, "home", remote))
 with open(os.path.join(here, "scp.log"), "a") as fh:
-    fh.write("sent %%s\\n" %% remote)
+    fh.write("sent %s\\n" % remote)
 """
 
 #  THE PACKED DAEMON'S STAND-IN: its own hash on '--sha256', else hwut's
@@ -136,9 +135,7 @@ def stand_in(cache, hostile_mark=None):
     from hwut.engine.platforms import daemon_cache
     bin_dir = tempfile.mkdtemp(prefix="hwut_ssh_bin_")
     for name, text in (("ssh", SSH), ("scp", SCP)):
-        with open(os.path.join(bin_dir, name), "w") as fh:
-            fh.write(text % sys.executable)
-        os.chmod(os.path.join(bin_dir, name), 0o755)
+        program_on_path.python_program(bin_dir, name, text)
     os.makedirs(os.path.join(bin_dir, "hosttools"))
     with open(os.path.join(bin_dir, "hosttools", "ghdl"), "w") as fh:
         fh.write('#! /bin/sh\necho "ghdl in $(basename "$(dirname "$PWD")")"\n')
@@ -185,7 +182,8 @@ def entry_of(root, host="ci@linux", setup=None, extra=""):
     host's home, the 'setup' script copying the tree there (as git
     would) unless another is given."""
     return 'host: "%s", root: "work", setup: "%s"%s' \
-           % (host, setup or "rm -rf ./* && cp -r %s/. ." % root, extra)
+           % (host, setup or "rm -rf ./* && cp -r %s/. ."
+                    % root.replace(os.sep, "/"), extra)
 
 
 def run(root, bin_dir, cache, title, more_env=None):

@@ -48,6 +48,7 @@ import subprocess
 from .daemon_cache import daemon_of, program_name, sha256_of, system_of
 from .daemon_talk  import DaemonTalk
 from .platform     import (CStepResult, E_PlatformFailure, Platform,
+                           program_path,
                            STEP_KEY_TUPLE)
 
 KEY_TUPLE    = ("host", "root", "key", "port", "system") + STEP_KEY_TUPLE
@@ -104,7 +105,7 @@ class Ssh(DaemonTalk, Platform):
                 Checking), the entry's key and port -- to the entry's host,
                 running 'word_tuple' there.
         """
-        argv = ["ssh", "-o", "BatchMode=yes",
+        argv = [program_path("ssh"), "-o", "BatchMode=yes",
                 "-o", "StrictHostKeyChecking=yes"]
         if not tty_f:                 argv.append("-T")
         if self.spec.get("key"):      argv += ["-i", self.spec["key"]]
@@ -114,7 +115,7 @@ class Ssh(DaemonTalk, Platform):
     def scp_argv(self, local, remote):
         """RETURN: list of str, 'scp' with the options of 'ssh_argv',
         'local' to the host's 'remote'."""
-        argv = ["scp", "-q", "-o", "BatchMode=yes",
+        argv = [program_path("scp"), "-q", "-o", "BatchMode=yes",
                 "-o", "StrictHostKeyChecking=yes"]
         if self.spec.get("key"):  argv += ["-i", self.spec["key"]]
         if self.spec.get("port"): argv += ["-P", str(self.spec["port"])]

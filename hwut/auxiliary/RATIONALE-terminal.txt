@@ -1,0 +1,27 @@
+==============================================================================
+auxiliary/terminal.py -- RATIONALE
+==============================================================================
+
+Q-1  A TERMINAL IS A CONSOLE, NOT A CHARACTER DEVICE (intend/59 N-20,
+     built unattended 2026-12-20; stands until struck)
+
+PROBLEM:
+  'isatty()' answers whether a stream is a character device. On Windows
+  the null device is one: with stdin '< /dev/null' (or '< NUL'),
+  'os.isatty(0)' is True. MEASURED (windows-latest): 'hwut.rename',
+  'hwut.remove', 'hwut.diff', 'hwut.merge' and 'hwut.sanitize.root' took
+  the null device for a person, waited, read the end of input and said
+  "the input ended" -- where intend/55 o-7 has them refuse at once.
+
+DECISION:
+  'is_terminal(stream)': 'isatty', and on Windows 'GetConsoleMode' of the
+  stream's handle as well, which fails for the null device. Every face
+  of 'services/' that asked 'isatty' asks it: whether to ask, to page, to
+  colour, to draw the live pane.
+
+COST:
+  A new site that asks 'isatty' directly is wrong on Windows alone.
+
+GRAVEYARD:
+  - Checking the null device by name ('NUL', '/dev/null'): a stream
+    knows no name; the handle's console mode is what the system says.

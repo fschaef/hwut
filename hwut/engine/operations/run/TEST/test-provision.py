@@ -99,6 +99,12 @@ _SORT_SCRIPT = ("on: <bof> => {\n"
                 "}\n")
 
 
+def _lf(text):
+    """RETURN: str, 'text' with every CR LF written LF -- the line end a
+    program writes on Windows, read as on Linux (intend/59 N-21)."""
+    return text.replace("\r\n", "\n")
+
+
 def _check(pair_list):
     """RETURN: True, every claim held; False, at least one did not."""
     ok = True
@@ -207,7 +213,7 @@ def test_subjects():
     print("         report   = %s" % provided.provision.report)
     print("         subjects = %s" % provided.names())
     for name in provided.names():
-        print("           %-12s %r" % (name, provided[name].open().read()))
+        print("           %-12s %r" % (name, _lf(provided[name].open().read())))
     print("         residue  = %s"
           % os.path.exists(os.path.join(directory, "emitted.txt")))
     ok = _check([
@@ -236,17 +242,17 @@ def test_canonicalisation():
               {"stdout": ["python3", PYPE,
                           os.path.join(directory, "sort.pype")]})).provide())
 
-    print("INSPECT: raw           = %r" % raw["stdout"].open().read())
-    print("         canonicalised = %r" % can["stdout"].open().read())
+    print("INSPECT: raw           = %r" % _lf(raw["stdout"].open().read()))
+    print("         canonicalised = %r" % _lf(can["stdout"].open().read()))
     print("         report        = %s" % can.provision.report)
     ok = _check([
-        (raw["stdout"].open().read() == "zebra\napple\nmango\n",
+        (_lf(raw["stdout"].open().read()) == "zebra\napple\nmango\n",
          "raw keeps the order the application happened to emit"),
-        (can["stdout"].open().read() == "apple\nmango\nzebra\n",
+        (_lf(can["stdout"].open().read()) == "apple\nmango\nzebra\n",
          "the canonicalised subject is in canonical order"),
         (can.provision.report is E_TestRunResult.OK,
          "and provision reports OK"),
-        ("stderr" in can and can["stderr"].open().read() == "",
+        ("stderr" in can and _lf(can["stderr"].open().read()) == "",
          "a subject with no canonicaliser is passed through raw"),
     ])
     remove_tree(directory, ignore_errors=True)
@@ -328,13 +334,13 @@ def test_loaded():
 
     print("INSPECT: stored    -> report %s, subjects %s"
           % (present.provision.report, present.names()))
-    print("         stdout    -> %r" % present["stdout"].open().read())
+    print("         stdout    -> %r" % _lf(present["stdout"].open().read()))
     print("         unstored  -> report %s, subjects %s"
           % (absent.provision.report, absent.names()))
     ok = _check([
         (present.provision.report is E_TestRunResult.OK,
          "a stored recording is provided"),
-        (present["stdout"].open().read() == "recorded line\n",
+        (_lf(present["stdout"].open().read()) == "recorded line\n",
          "and reads back what was written"),
         (present.provision.records == (),
          "nothing ran, so there is no attribution to make"),
@@ -356,7 +362,7 @@ def test_same_shape():
     store = Store(Bookkeeper(directory))
     for name in ("stdout", "stderr"):
         store.write_candidate("demo", None, name,
-                              executed[name].open().read())
+                              _lf(executed[name].open().read()))
     #  ASKED AS THE SESSION ASKS: stderr is never recorded (E-5), so
     #  a read-back names it explicitly and is served from the witness
     #  -- the two providers then have the same shape, which is the
@@ -368,15 +374,15 @@ def test_same_shape():
     print("         loaded -> %s, type %s"
           % (replayed.names(), type(replayed).__name__))
     print("         stdout matches: %s"
-          % (executed["stdout"].open().read()
-             == replayed["stdout"].open().read()))
+          % (_lf(executed["stdout"].open().read())
+             == _lf(replayed["stdout"].open().read())))
     ok = _check([
         (type(executed) is type(replayed),
          "both return the same type"),
         (executed.names() == replayed.names(),
          "with the same subject names"),
-        (executed["stdout"].open().read()
-             == replayed["stdout"].open().read(),
+        (_lf(executed["stdout"].open().read())
+             == _lf(replayed["stdout"].open().read()),
          "and the same bytes"),
 
     ])
@@ -422,21 +428,21 @@ def test_source_kinds():
     print("INSPECT: COMPILED argv   = %s"
           % [os.path.basename(a) for a in application_argv(compiled, None)])
     print("         COMPILED stdout = %r"
-          % compiled_out["stdout"].open().read())
+          % _lf(compiled_out["stdout"].open().read()))
     print("         EXECUTABLE argv = %s"
           % [os.path.basename(a) for a in application_argv(executable,
                                                            "basic")])
     print("         EXECUTABLE out  = %r"
-          % executable_out["stdout"].open().read())
+          % _lf(executable_out["stdout"].open().read()))
     ok = _check([
         (compiled_out.provision.report is E_TestRunResult.OK,
          "the COMPILED test built AND ran"),
-        (compiled_out["stdout"].open().read() == "compiled artifact ran\n",
+        (_lf(compiled_out["stdout"].open().read()) == "compiled artifact ran\n",
          "and its ARTIFACT produced the output, not its source"),
         (len(compiled_out.provision.records) == 1,
          "one record: the run's -- the build's own attribution is the "
          "BUILD node's, above"),
-        (executable_out["stdout"].open().read()
+        (_lf(executable_out["stdout"].open().read())
              == "executable ran with basic\n",
          "the EXECUTABLE ran directly, with the choice as its argument"),
     ])
@@ -470,7 +476,7 @@ def test_containment_reaches_the_report():
         (timed_out.provision.report
              is E_TestRunResult.TEST_APP_WALL_CLOCK_EXCEEDED,
          "a cap names itself (O-19): the wall clock, here"),
-        ("one line" in stalled["stdout"].open().read(),
+        ("one line" in _lf(stalled["stdout"].open().read()),
          "and what the run DID produce is still handed over"),
     ])
     for d in (directory, directory2): remove_tree(d, ignore_errors=True)

@@ -1003,3 +1003,29 @@ green on Linux, where only the directory's permission counts. A page
 cleans up with 'from hwut.auxiliary.remove_tree import remove_tree',
 after 'import config'. A page with 'ignore_errors=True' does not fail
 there: it leaves its scratch behind in 'TMP/', unseen.
+
+A PAGE THAT LAYS A PROGRAM ON PATH MAKES IT WITH 'stand_in' (2026-12-20,
+intend/59 N-23). A '#! /bin/sh' file without extension is no program on
+Windows: 'shutil.which' and hwut's resolver look for the extensions of
+PATHEXT. Measured: 'witness', 'podman', 'hwut-p-mine' stand-ins were not
+found, and about 20 cases said "not on this machine". 'stand_in.program'
+and 'stand_in.python_program' write the '#!' file on Linux and macOS, a
+'.cmd' on Windows; 'stand_in.shown(path)' prints the file hwut found as
+on Linux. A stand-in with a Python body knows its name by
+'os.path.splitext(os.path.basename(sys.argv[0]))[0]' -- on Windows
+'sys.argv[0]' is the '.py' beside the '.cmd'. A stand-in that 'exec's a
+script calls it with 'subprocess' on Windows: 'os.exec*' there starts a
+new process and ends the old one, which hwut then sees end.
+
+A PAGE COMPARES A SUBJECT'S RAW TEXT WITH ITS LINE ENDS MADE LF (2026-12-20,
+intend/59 N-21). On Windows a Python program's 'print' writes CR LF; the
+compare takes it for LF, a page's '== "a\\nb\\n"' does not. Seven choices
+failed on Windows for that alone (test-provision, test-multi-execute,
+test-procsitter_interact). Read a file the program wrote with 'newline=""'
+where its bytes are the subject.
+
+A FACE MODULE TAKES A NEW IMPORT WHERE IT IS USED, NOT AT ITS TOP
+(2026-12-20, test-complete 'entry'). 'hwut.services.run' is imported by
+every TAB; an import added at its top -- 'hwut.auxiliary.terminal' --
+showed in the list of modules a TAB imports, and the page that holds the
+TAB fast failed. The sweep that added it read every face alike.

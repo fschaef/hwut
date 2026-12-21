@@ -236,13 +236,14 @@ class StageExecute(I_ExecuteProvider):
         NEVER A SUBJECT (E-5): not compared, not a nominal, not
         pype-d, and not named in 'output'. It is what a reader of a
         failed run asks for first, kept where the rest of the run's
-        product is kept.
+        product is kept -- as the program wrote it, its line ends its
+        own (intend/59 N-21: in text mode Windows wrote a LF as CR LF).
         """
         if not stderr_text: return
         path = self._error_witness_path()
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(stderr_text, encoding="utf-8")
+            path.write_text(stderr_text, encoding="utf-8", newline="")
         except OSError:
             pass                        # a witness that cannot be kept
                                         # is not a verdict about the run

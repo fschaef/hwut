@@ -39,6 +39,7 @@ removes can reach a link's target by accident.
 ______________________________________________________________________________
 """
 import os
+from hwut.auxiliary.path_anchor import anchored_f
 from   pathlib import Path
 
 from ...auxiliary.no_entry import (OUT_DIRECTORY_NAME, TRANSIENT_DIRECTORY_NAME,
@@ -136,7 +137,7 @@ def link_target(link_path):
                         % (said, "nothing" if not line_list
                                  else "%d lines" % len(line_list)))
     text = line_list[0]
-    if os.path.isabs(text):
+    if anchored_f(text):
         raise LinkFault("'%s' names an absolute path '%s' -- a link is "
                         "relative to its GOOD/" % (said, text))
     if not text.endswith("." + TEXT_SUFFIX):

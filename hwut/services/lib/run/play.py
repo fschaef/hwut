@@ -93,6 +93,7 @@ EXIT STATUS (E-1, services/_exit.py):
 ______________________________________________________________________________
 """
 from hwut.auxiliary.shown_path import shown_path
+from hwut.auxiliary.terminal import is_terminal
 import asyncio
 import os
 import sys
@@ -664,7 +665,7 @@ def _settled_case(app_set, wish, source_file, choice_name, directory,
             #  several, and one of them is to be named -- ASKED where a
             #  person is at the terminal (services E-189), refused where
             #  nobody is: a pipe has no one to answer.
-            if sys.stdin.isatty():
+            if is_terminal(sys.stdin):
                 return _chosen_on_console(source_file, choice_list,
                                           case_tuple, write)
             write("REFUSED: '%s' has %d choices: %s -- name one, or "
@@ -841,7 +842,7 @@ async def _play(configuration, choice_name, bookkeeper, plain_f,
     #  cannot be read before that.
     #  WATCHED is a terminal; PAINTED is the colour decision on top of it
     #  -- 'NO_COLOR' leaves the pane and paints nothing (the book's D-27).
-    live_f = not plain_f and sys.stdout.isatty()
+    live_f = not plain_f and is_terminal(sys.stdout)
     banner_color_f = color_wanted_f(plain_f, None, sys.stdout)
     def live_line(line):
         """RETURN: None. One raw line, on the screen now."""

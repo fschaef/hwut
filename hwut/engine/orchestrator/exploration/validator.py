@@ -18,6 +18,7 @@ Every fault accumulates; validation completes.
 ______________________________________________________________________________
 """
 import os
+from hwut.auxiliary.path_anchor import anchored_f
 import re
 
 from .fault         import Fault, E_FaultKind
@@ -490,7 +491,7 @@ def _feature_names(entry, file, fault_list):
                 fault_list.append(Fault(E_FaultKind.TYPE, file,
                                         item.key_position,
                                         "'features.source': %s" % usage))
-            elif os.path.isabs(value):
+            elif anchored_f(value):
                 fault_list.append(Fault(
                     E_FaultKind.VOCABULARY, file, item.key_position,
                     "'features.source' is '%s': an absolute path -- the "

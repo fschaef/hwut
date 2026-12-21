@@ -75,6 +75,12 @@ from hwut.engine.operations.configuration import (TestConfiguration, # noqa: E40
 from hwut.engine.procsitter.api import ProcsitterConfig    # noqa: E402
 
 
+def _lf(text):
+    """RETURN: str, 'text' with every CR LF written LF -- the line end a
+    program writes on Windows, read as on Linux (intend/59 N-21)."""
+    return text.replace("\r\n", "\n")
+
+
 def _check(pair_list):
     """
     RETURN: True,  every claim held.
@@ -228,13 +234,13 @@ def test_files():
     residue_f = os.path.exists(os.path.join(directory, "delta.csv"))
     print("INSPECT: delta -> report %s, subjects %s"
           % (d.report.value, sorted(d.product[0])))
-    print("         delta.csv = %r" % d.product[0]["delta.csv"])
+    print("         delta.csv = %r" % _lf(d.product[0]["delta.csv"]))
     print("         omega -> report %s, subjects %s"
           % (o.report.value, sorted(o.product[0])))
     print("         residue after delta: %s" % residue_f)
     ok = _check([
         (d.report is E_TestRunResult.OK
-             and d.product[0]["delta.csv"] == "a,b\n1,2\n",
+             and _lf(d.product[0]["delta.csv"]) == "a,b\n1,2\n",
          "the declared file is a subject, read after the CHOICE's done"),
         (not residue_f,
          "and REMOVED -- per choice: a sibling never finds the leftover"),
@@ -274,10 +280,10 @@ def test_plugged():
           % isinstance(MultiExecute(configuration).provider("alpha"),
                        I_ExecuteProvider))
     print("         canonicalised stdout = %r"
-          % subjects["stdout"].open().read())
+          % _lf(subjects["stdout"].open().read()))
     print("         cadence              = %s" % subjects.timing_db)
     ok = _check([
-        (subjects["stdout"].open().read()
+        (_lf(subjects["stdout"].open().read())
          == "   apple\n   zebra\nalpha speaks\n",
          "provide() delivers the canonicalised subject"),
         (subjects.timing_db is None,

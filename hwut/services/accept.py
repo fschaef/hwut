@@ -45,6 +45,7 @@ EXIT STATUS (E-1, services/_exit.py):
 ______________________________________________________________________________
 """
 import argparse
+from hwut.auxiliary.terminal import is_terminal
 import asyncio
 import time
 from .lib.face import write_refusal
@@ -1231,8 +1232,11 @@ def main(argv=None, write=None, read_line=None, propose_n=None,
         #  THE DIRECTORY AND THE NAME, REJOINED AS A GLOB. The path
         #  member is the glob's own form (E-15), so one file spans the
         #  whole tree and every target is matched in ITS directory.
+        #  Joined by '/', the glob's separator on every system (intend/59
+        #  N-24): 'os.path.join' wrote '.\\test-a.sh' on Windows, and
+        #  no case matched it.
         wish = replace(wish, glob_tuple=wish.glob_tuple
-                             + tuple(os.path.join(where, target)
+                             + tuple("%s/%s" % (where, target)
                                      if where else target
                                      for where, target in entry_list))
     wish = with_targets(wish, word_list)
@@ -1358,7 +1362,7 @@ def main(argv=None, write=None, read_line=None, propose_n=None,
         #  COLOUR AS EVERY OTHER FACE DECIDES IT: the environment and
         #  the terminal, through the one gate ('display/console.py').
         write_brief(brief_list, write,
-                    CInk(colour_decision(os.environ, sys.stdout.isatty()),
+                    CInk(colour_decision(os.environ, is_terminal(sys.stdout)),
                          color_of=preferences.load().color))
         return worst
     if conf_refused_list and worst in (E_ExitCode.OK, E_ExitCode.EMPTY):

@@ -21,6 +21,7 @@ DESCRIPTION
 ______________________________________________________________________________
 """
 from enum import Enum
+from hwut.auxiliary.terminal import is_terminal
 
 from ....engine.operations.interaction.port import (NullDisplay,
                                                     CollectingDisplay,
@@ -55,7 +56,7 @@ def keyed_absent_reason(stream_tuple):
             None, where it can run.
     """
     for stream in stream_tuple:
-        if not getattr(stream, "isatty", lambda: False)():
+        if not is_terminal(stream):
             return "no terminal"
     try:
         import prompt_toolkit  # noqa: F401

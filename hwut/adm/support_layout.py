@@ -92,11 +92,12 @@ def shipped_tuple(hwut_dir=HWUT):
 
 
 def _is_record(relative):
-    """RETURN: True, if 'relative' keeps the paths of its day; False, else."""
-    if relative.startswith("adm" + os.sep + "WORK" + os.sep): return True
+    """RETURN: True, if 'relative' -- written with '/', as 'shown_path'
+    writes it (intend/59 N-11) -- keeps the paths of its day; False, else."""
+    if relative.startswith("adm/WORK/"): return True
     if "DISCUSSIONS" in relative: return True
-    return os.path.basename(relative) == "RATIONALE.txt" \
-           and relative.split(os.sep)[0] in ("engine", "services")
+    return relative.rpartition("/")[2] == "RATIONALE.txt" \
+           and relative.split("/")[0] in ("engine", "services")
 
 
 def _link_fault_list(hwut_dir, db, reference_list):

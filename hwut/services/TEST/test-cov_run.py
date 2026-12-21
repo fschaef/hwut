@@ -15,7 +15,7 @@
 #         config       { features: ["services.cov.run_output"] }
 #         gcov         { features: ["services.cov.gcov_per_run"] }
 #     }
-#     tolerance { eq_pattern: ["SUCCESS.*"] }
+#     tolerance { eq_pattern: ["SUCCESS.*", "make(?:\\.EXE)?:"] }
 #     interactive: true
 # }
 #
@@ -119,6 +119,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
 import config                                                    # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
+from hwut.support.test_writing.python import stand_in  # noqa E402
 from hwut.support.test_writing.python.script_runner import tree_boundary  # noqa: E402
 from   config import HwutRunner                                  # noqa F401,E402
 
@@ -218,9 +219,7 @@ def fixture():
     #  come true here.
     tool_dir = os.path.join(root, "bin")
     os.makedirs(tool_dir)
-    with open(os.path.join(tool_dir, "witness"), "w") as fh:
-        fh.write("#! /bin/sh\nexit 0\n")
-    os.chmod(os.path.join(tool_dir, "witness"), 0o755)
+    stand_in.program(tool_dir, "witness")
     os.environ["PATH"] = tool_dir + os.pathsep + os.environ.get("PATH", "")
     test = os.path.join(root, "suite", "TEST")
     good = os.path.join(test, "GOOD")
@@ -741,9 +740,7 @@ def test_stage():
         "        c      { extensions:  [\".c\"]\n"
         "                 coverage:    \"gcov\"\n"
         "                 coverage_target: \"%.cov.exe\" }\n    }\n}\n"))
-    tool = os.path.join(root, "bin", "gcov")        # the machine has it
-    with open(tool, "w") as fh: fh.write("#! /bin/sh\nexit 0\n")
-    os.chmod(tool, 0o755)
+    stand_in.program(os.path.join(root, "bin"), "gcov")   # the machine has it
     test = os.path.join(root, "suite", "TEST")
     with open(os.path.join(test, "test-k.c"), "w") as fh:
         fh.write('/* @hwut { build { framework: "make", target: "%.exe" }\n'

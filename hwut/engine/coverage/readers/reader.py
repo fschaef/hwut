@@ -65,6 +65,7 @@ DESCRIPTION
 ______________________________________________________________________________
 """
 import os
+from hwut.auxiliary.path_anchor import anchored_f
 from abc import ABC
 from fnmatch import fnmatch
 
@@ -400,7 +401,7 @@ def relative_path(path, source_root):
     This is where an ABSOLUTE path the tool emitted is discarded for
     good: after this, no record names a machine.
     """
-    if not os.path.isabs(path):
+    if not anchored_f(path):
         return os.path.normpath(path).replace(os.sep, "/")
     try:    relative = os.path.relpath(path, source_root)
     except ValueError:

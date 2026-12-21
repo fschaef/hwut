@@ -67,6 +67,9 @@ def spawn(argv, input=None, cwd=None, env=None, max_wall_clock_sec=60.0,
     output is always captured, always text. 'config', where given, is
     the whole ProcsitterConfig the call runs under ('env' still merged
     on), and 'max_wall_clock_sec' is not read.
+
+    A line end CR LF reads LF, as 'subprocess.run(text=True)' reads it:
+    what a program writes on Windows reads as on Linux (intend/59 N-21).
     """
     async def go():
         out, err = [], []
@@ -91,8 +94,8 @@ def spawn(argv, input=None, cwd=None, env=None, max_wall_clock_sec=60.0,
         return record, b"".join(out), b"".join(err)
 
     record, out, err = asyncio.run(go())
-    stdout = out.decode("utf-8", errors="replace")
-    stderr = err.decode("utf-8", errors="replace")
+    stdout = out.decode("utf-8", errors="replace").replace("\r\n", "\n")
+    stderr = err.decode("utf-8", errors="replace").replace("\r\n", "\n")
     if record.containment is E_Containment.FAIL_LAUNCH:
         stderr = ("LAUNCH FAILED: %s -- not found, not executable, or a "
                   "she-bang naming nothing runnable\n"

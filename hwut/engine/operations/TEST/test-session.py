@@ -171,7 +171,8 @@ def test_recording_feeds_replay():
         "import random\nprint('run id', random.randint(0, 10**9))\n")
 
     executed = asyncio.run(run_test(configuration))
-    stored   = open(store.candidate_path("demo.py", None, "stdout")).read()
+    stored   = open(store.candidate_path("demo.py", None, "stdout"),
+                    newline="").read()
     replayed = asyncio.run(run_test(configuration, Request(replay=True)))
 
     print("INSPECT: recorded subjects = %s" % sorted(executed.recorded_db))

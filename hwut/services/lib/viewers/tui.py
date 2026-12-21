@@ -67,6 +67,7 @@ DESCRIPTION
 ______________________________________________________________________________
 """
 import io
+from hwut.auxiliary.terminal import is_terminal
 import os
 import re
 import sys
@@ -234,7 +235,7 @@ class TuiDisplay(DisplayAdapter):
             #  plain marks, '{numeric}' and its kin, are drawn instead.
             from ....engine.display.word import colour_decision
             color_f = colour_decision(
-                os.environ, getattr(self.out, "isatty", lambda: False)())
+                os.environ, is_terminal(self.out))
         if color_f: color_f = _ansi_enabled()
         self.color_f      = color_f
         self.side_by_side_f = side_by_side_f

@@ -81,14 +81,16 @@ from   config import HwutRunner                                   # noqa E402
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.engine import platforms                                 # noqa E402
 from hwut.engine.platforms import container                       # noqa E402
+from hwut.support.test_writing.python import stand_in            # noqa E402
+from hwut.auxiliary.shown_path import root_masked                 # noqa E402
 
 PLATFORMS_DIR = os.path.join(config.HWUT_DIRECTORY, "engine", "platforms")
 
-_FAKE = """#! %s
-import json, os, sys
+_FAKE = """import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(here, "calls.txt"), "a") as fh:
-    fh.write(json.dumps([os.path.basename(sys.argv[0])] + sys.argv[1:]) + "\\n")
+    fh.write(json.dumps([os.path.splitext(os.path.basename(sys.argv[0]))[0]]
+                        + sys.argv[1:]) + "\\n")
 say = json.load(open(os.path.join(here, "fake.json")))
 word = sys.argv[1]
 if word == "image":
@@ -142,9 +144,7 @@ class Fake:
     def engine(self, name, **say):
         """RETURN: None. A fake 'name' on PATH, answering as 'say'
         tells; the calls noted so far forgotten."""
-        path = os.path.join(self.bin, name)
-        with open(path, "w") as fh: fh.write(_FAKE % sys.executable)
-        os.chmod(path, 0o755)
+        stand_in.python_program(self.bin, name, _FAKE)
         with open(os.path.join(self.bin, "fake.json"), "w") as fh:
             json.dump(say, fh)
         calls = os.path.join(self.bin, "calls.txt")
@@ -171,7 +171,7 @@ class Fake:
 
     def shown(self, text):
         """RETURN: str, 'text' with the fixture's root as '<root>'."""
-        return text.replace(self.root, "<root>")
+        return root_masked(text, self.root)
 
     def close(self):
         """RETURN: None. PATH as it was, the fixture gone."""

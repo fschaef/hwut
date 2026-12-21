@@ -42,6 +42,7 @@ DESCRIPTION
 ______________________________________________________________________________
 """
 from ..report import height_of
+from hwut.auxiliary.terminal import is_terminal
 
 import sys
 
@@ -83,7 +84,7 @@ class Checklist:
 
         if paging_f is not None: self.paging_f = paging_f
         else:
-            try:    self.paging_f = sys.stdout.isatty()
+            try:    self.paging_f = is_terminal(sys.stdout)
             except Exception: self.paging_f = False
 
     #  ------------------------------------------------------------ asking

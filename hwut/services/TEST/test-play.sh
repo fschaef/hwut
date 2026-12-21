@@ -72,7 +72,7 @@ face() {                # <args...> -- status, stdout, stderr
     #  THE MACHINE'S WORDS LEAVE THE PAGE: the work directory, a
     #  call's wall clock, and where PATH found an interpreter. The
     #  recording's tag (E-168) is a hash, said on its own page.
-    echo "STDOUT {"; sed "s|$WORK|<work>|g" < out.txt \
+    echo "STDOUT {"; python3 -m hwut.auxiliary.shown_path '<work>' "$WORK" < out.txt \
                      | sed -E 's/wall [0-9.]+s/wall <t>s/;
                                s/\(digest: [A-Za-z0-9_-]+\)/(digest: <tag>)/;
                                s/^(  RESOLVED   [^ ]+ -> ).*/\1<path>/;
@@ -81,7 +81,7 @@ face() {                # <args...> -- status, stdout, stderr
                      | sed 's/^/    /'; echo "}"
     if [ -s err.txt ]; then
         #  THE SAME MASKS: a FAULT's process lines are talk (intend/55).
-        echo "STDERR {"; sed "s|$WORK|<work>|g" < err.txt \
+        echo "STDERR {"; python3 -m hwut.auxiliary.shown_path '<work>' "$WORK" < err.txt \
                          | sed -E 's/wall [0-9.]+s/wall <t>s/' \
                          | sed 's/^/    /'; echo "}"
     fi

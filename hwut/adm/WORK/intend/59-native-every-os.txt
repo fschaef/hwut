@@ -146,6 +146,39 @@ N-19 A tree is removed by 'remove_tree' of 'auxiliary/remove_tree.py',
      'shutil.rmtree' of a fixture holding 'TEST/BOOK/book.csv' --
      'PermissionError: [WinError 5] Access is denied'. BUILT, cut 14.
 
+BUILT UNATTENDED, the night of 2026-12-20 ("work on as many cases as
+possible on your own, while I am asleep"). Each is a defect measured on
+windows-latest whose fix asks no ruling, as read here; each stands until
+struck. Bundle 85.
+N-20 'is_terminal(stream)' (auxiliary/terminal.py) answers whether a
+     person sits at a stream: on Windows 'isatty' is True for the null
+     device too, and 'GetConsoleMode' tells the console apart. Every face
+     that asks, pages or colours goes through it (intend/55 o-7 held).
+     MEASURED: '< /dev/null' gave 'isatty' True on Windows; four faces
+     read the end of input where they should have refused.
+N-21 A LINE END CR LF IS WHAT A PROGRAM WRITES ON WINDOWS. hwut keeps
+     what it writes as it was written: the stderr witness and the merge
+     tool's files ('newline=""'). 'spawn' reads CR LF as LF, as
+     'subprocess.run(text=True)' does (E-28). A page that inspects a
+     subject's raw text writes its line ends LF before it compares
+     (test-provision, test-multi-execute), or has its program write LF
+     (test-procsitter_interact). NOT BUILT: the live pane -- see o-10.
+N-22 'anchored_f(path)' (auxiliary/path_anchor.py): a rooted path '/x'
+     is anchored on Windows too, where Python 3.13's 'isabs' says no.
+     Read where hwut takes a path RELATIVE to something: 'features.source',
+     a GOOD link, a coverage artefact's file name.
+N-23 A STAND-IN PROGRAM A PAGE LAYS ON PATH is made by
+     'support/test_writing/python/stand_in.py': a '#!' script on Linux and
+     macOS, a '.cmd' (and '.py') on Windows. Pages: test-command,
+     test-cov_run, test-probe-system, test-ssh-host, test-container,
+     test-bubble, test-remote-host.
+N-24 'hwut.accept.apply' joins a proposal's directory and name with '/',
+     the glob's separator (E-15); 'os.path.join' wrote '.\test-a.sh'.
+N-25 A PLATFORM STARTS ITS PROGRAMS -- 'ssh', 'scp', 'podman' -- by the
+     file PATH names ('program_path', engine/platforms/platform.py, the
+     standard library alone as the platforms' law asks). MEASURED: 'ssh'
+     by its bare name started 'System32\OpenSSH\ssh.exe' before PATH.
+
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
                                ('sign'), hwut_hocon.py; a new resolver
@@ -265,3 +298,50 @@ o-9  'hwut.execute' AND THE '#!' LINE. A user-defined target
      refuses '#! /bin/bash' (6 cases, 2026-12-19). N-16 rules how a
      TEST starts; whether a target, too, starts only by a stated
      interpreter -- and where that is stated -- is not asked yet.
+
+FOUND THE NIGHT OF 2026-12-20 (windows-latest, label windows, on
+97eb4f8 + bundle 85). Not asked yet; each a fork.
+
+o-10 THE CR OF A CR LF LINE END IN THE DISPLAY. A program on Windows
+     ends its lines CR LF; the live pane and the diff show its CR as
+     '␛u000d' at the end of every line (intend/62 shows every control
+     character but tab and LF). The compare takes CR LF for LF.
+     (a) the CR before a LF is the line end and is not shown;
+     (b) it stays shown. MEASURED: (a) built, test-provider 'live' green
+     on Windows, test-not-utf8 'file' moved (4 lines, its GOOD shows
+     '␛u000d' by intention). Struck back to (b) for the bundle.
+
+o-11 A PAGE THAT TYPES INTO A TERMINAL ON WINDOWS. 'terminal_stdin'
+     opens a pty; Windows has none ('termios'). About 9 choices:
+     test-diff 'store', test-book-defects-5 'move-one-base', 'play-menu',
+     test-book-defects-2 'play-no-colour', test-remove 'asking',
+     test-accept 'opening', 'interactive', 'refresh', test-rename 2.
+     (a) a console port (ConPTY, 'pywinpty'); (b) those choices are
+     about a POSIX terminal and say so (o-12).
+
+o-12 HOW A PAGE SAYS A CHOICE IS ABOUT POSIX. Signals (test-urgency 4,
+     test-exit 'signal', test-book-defects-8 'signal', test-frame
+     'killed', test-procsitter_limits 'self_exit_codes'), the execute bit
+     (test-book-defects-3, test-provision-unbooked 'noxbit',
+     test-face-words 'pype_call'), ':' in a file name (test-face-words
+     'book'), 'termios'/'fcntl' in fixtures (test-board 6, test-report
+     'run_width', test-plugin 'absent'), 'flock' (demo bash 4). Today
+     they fail on Windows. (a) a header word that names the systems a
+     choice is about, the others skipping it, said; (b) a variant
+     section '@OS.WINDOWS { }' of the header (N-18) that drops them.
+
+o-13 A PLATFORM'S STEP SCRIPTS RUN THROUGH A SHELL ('platform.py',
+     'shell=True'): cmd.exe on Windows, sh elsewhere. test-board 'ready'
+     and test-local-scripts 'failing' read sh syntax. Does N-2 reach the
+     platform steps?
+
+o-14 A HOST OR CONTAINER SIMULATED BY A PAGE ON WINDOWS. The stand-in
+     tools are sh scripts; the simulated ssh host answers 'uname -sm'
+     as Git's bash does ('MINGW64_NT'). test-ssh-host 6, test-bubble 5,
+     test-remote-host 4, test-toolbox-probe 2, test-container 2 (N-25
+     and N-23 brought them to the host's door).
+
+o-15 A BUILT ARTIFACT THAT IS A SCRIPT. 'make' builds 'app', a '#!'
+     script without extension; Windows starts no such file. test-deploy
+     6, test-refresh 3.
+

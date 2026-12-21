@@ -203,8 +203,9 @@ ASKING_FACE_DB = {
 def terminal_f():
     """RETURN: True, stdin is a terminal a person can answer at; False,
     else -- a pipe, a file, nothing."""
+    from hwut.auxiliary.terminal import is_terminal   # not on a TAB's path
     try:
-        return sys.stdin is not None and sys.stdin.isatty()
+        return sys.stdin is not None and is_terminal(sys.stdin)
     except (AttributeError, ValueError, OSError):
         return False
 

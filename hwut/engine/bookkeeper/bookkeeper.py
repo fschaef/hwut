@@ -57,6 +57,7 @@ from   contextlib  import contextmanager
 from .configuration import E_TestVerdict, NamingConfig
 from .test_id_db import FILE_NAME as _REGISTER_FILE_NAME
 from .test_id_db import TestIdDb
+from hwut.auxiliary.shown_path import shown_path
 from ...auxiliary.no_entry import (OUT_DIRECTORY_NAME,
                                     TRANSIENT_DIRECTORY_NAME)
 
@@ -751,7 +752,7 @@ def _record_sums_f(directory, path):
         sys.stderr.write("ERROR: %s does not sum to its checksum -- %s: "
                          "changed since hwut wrote it => its verdicts are "
                          "untested until measured again\n"
-                         % (os.path.relpath(path), why))
+                         % (shown_path(os.path.relpath(path)), why))
     return False
 
 

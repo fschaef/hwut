@@ -187,6 +187,7 @@ from hwut.engine.orchestrator.run.orchestrate import orchestrate  # noqa E402
 from hwut.engine.orchestrator.exploration.task_list import \
                                               SelectionError      # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.support.test_writing.python import stand_in       # noqa: E402
 from hwut.auxiliary.shown_path import root_masked  # noqa E402
 
 LINUX = ('{ name: "linux", kind: "container", image: "hwut-dev", '
@@ -317,9 +318,7 @@ def podman_bin(status):
             machine has; PATH is never narrowed (E-197).
     """
     directory = tempfile.mkdtemp(prefix="hwut_bubble_bin_")
-    with open(os.path.join(directory, "podman"), "w") as fh:
-        fh.write("#! /bin/sh\nexit %i\n" % status)
-    os.chmod(os.path.join(directory, "podman"), 0o755)
+    stand_in.program(directory, "podman", exit_status=status)
     return directory
 
 
@@ -553,8 +552,7 @@ def test_untouched():
     print("SUCCESS: a bubble not run leaves no trace.")
 
 
-_HERE_PODMAN = """#! %s
-# A CONTAINER THAT IS THIS MACHINE (plan/50 PF-C): 'image inspect' stands;
+_HERE_PODMAN = """# A CONTAINER THAT IS THIS MACHINE (plan/50 PF-C): 'image inspect' stands;
 # 'run -d' and 'rm -f' are noted; 'exec ... -w <dir> <container> <prog>'
 # runs <prog> of the tool directory beside this file, in <dir>.
 import os, sys
@@ -580,7 +578,11 @@ if argv[0] == "exec":
     note("exec in %%s: %%s" %% (os.path.basename(cwd), " ".join(command)))
     os.chdir(cwd)
 %s
-    os.execv(os.path.join(here, "tools", command[0]), command)
+    tool = os.path.join(here, "tools", command[0])
+    if os.name == "nt":                     # no exec of a script there
+        import subprocess
+        sys.exit(subprocess.call(["sh", tool] + command[1:]))
+    os.execv(tool, command)
 sys.exit(9)
 """
 
@@ -593,9 +595,7 @@ def here_podman_bin(before=""):
             of Python (indented four) run before a tool is executed.
     """
     directory = tempfile.mkdtemp(prefix="hwut_bubble_here_")
-    path = os.path.join(directory, "podman")
-    with open(path, "w") as fh: fh.write(_HERE_PODMAN % (sys.executable, before))
-    os.chmod(path, 0o755)
+    stand_in.python_program(directory, "podman", _HERE_PODMAN % before)
     os.makedirs(os.path.join(directory, "tools"))
     tool = os.path.join(directory, "tools", "ghdl")
     with open(tool, "w") as fh:
@@ -835,9 +835,7 @@ def test_probe():
             fh.write('hwut { requires: ["iverilog"] }\n')
         print("--- the probe's program not on PATH")
         decided(root, ["--exclude-platform", "linux"])
-        with open(os.path.join(bin_dir, "hwut-bubble-probe"), "w") as fh:
-            fh.write("#! /bin/sh\nexit 0\n")
-        os.chmod(os.path.join(bin_dir, "hwut-bubble-probe"), 0o755)
+        stand_in.program(bin_dir, "hwut-bubble-probe")
         print("--- a stand-in first on PATH")
         decided(root, ["--exclude-platform", "linux"], first_on_path(bin_dir))
     finally:

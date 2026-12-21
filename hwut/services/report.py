@@ -73,6 +73,7 @@ EXIT STATUS (E-1, services/_exit.py):
 ______________________________________________________________________________
 """
 from hwut.auxiliary.shown_path import shown_path
+from hwut.auxiliary.terminal import is_terminal
 import os
 import itertools
 import shutil
@@ -273,7 +274,7 @@ def width_of(stated, tty_f=None):
     'tty_f' says whether the page goes to a terminal; None asks stdout.
     """
     if stated is not None: return max(stated, WIDTH_MINIMUM)
-    if tty_f is None: tty_f = sys.stdout.isatty()
+    if tty_f is None: tty_f = is_terminal(sys.stdout)
     return console_width(os.environ, tty_f)
 
 
@@ -311,7 +312,7 @@ def color_wanted_f(plain_f, out_name, stream, color_said_f=False):
     #  'NO_COLOR', no 'CI', a 'TERM' that is not dumb (the book's D-27:
     #  'NO_COLOR' was not asked here).
     if not colour_decision(os.environ,
-                           getattr(stream, "isatty", lambda: False)()):
+                           is_terminal(stream)):
         return False
     return _ansi_enabled()
 
@@ -1296,7 +1297,7 @@ def main(argv=None, write=None):
     request    = request_of(wish, directory)
     entry_list = []
     stream_f   = (out_name is None and format_name == "traditional")
-    tty_f      = out_name is None and sys.stdout.isatty()
+    tty_f      = out_name is None and is_terminal(sys.stdout)
     writer     = _block_writer(format_name, width_of(width, tty_f), color_f,
                                write) \
                  if stream_f else None

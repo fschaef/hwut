@@ -98,9 +98,13 @@ def _require_hwut_pype() -> bool:
 
 def _argv(app_code: str) -> list:
     """
-    RETURN: list[str], argv running 'app_code' with this interpreter.
+    RETURN: list[str], argv running 'app_code' with this interpreter,
+            its line ends LF on every system. This page tests what the
+            procsitter carries, not what a system writes for a newline:
+            Windows writes CR LF (intend/59 N-21).
     """
-    return [sys.executable, "-c", app_code]
+    return [sys.executable, "-c",
+            "import sys; sys.stdout.reconfigure(newline='\\n')\n" + app_code]
 
 
 def _check(results):

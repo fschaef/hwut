@@ -56,6 +56,7 @@ DESCRIPTION
 ______________________________________________________________________________
 """
 from xml.etree import ElementTree
+from hwut.auxiliary.path_anchor import anchored_f
 
 from .reader import (CCoverageFramework, CCoverageFormat,
                       line_record_of, language_of, register)
@@ -147,7 +148,7 @@ def _rooted(path, source_list):
     path as written.
     """
     import os
-    if os.path.isabs(path): return path
+    if anchored_f(path): return path
     for source in source_list:
         joined = os.path.join(source, path)
         if os.path.isfile(joined): return joined

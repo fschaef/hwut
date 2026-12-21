@@ -33,6 +33,7 @@ ______________________________________________________________________________
 """
 import os
 import shutil
+from hwut.auxiliary.shown_path import shown_path
 
 from .run.core import application_argv
 
@@ -161,7 +162,7 @@ def explain(configuration, choice_name, provision_record, raw_db=None):
     carried = tuple(getattr(provision_record, "resolution", ()) or ())
     line_list += ["  RESOLVED   %s" % line
                   for line in (carried or resolution_chain(argv[0]))]
-    line_list.append("  CWD        %s" % configuration.test_directory)
+    line_list.append("  CWD        %s" % shown_path(configuration.test_directory))
     for i, record in enumerate(provision_record.records):
         line_list += ["  " + line
                       for line in explain_record(record,

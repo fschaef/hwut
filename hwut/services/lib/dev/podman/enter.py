@@ -34,6 +34,7 @@ stands, FAULT by name.
 ______________________________________________________________________________
 """
 import os
+from hwut.auxiliary.terminal import is_terminal
 import sys
 
 from ...._exit import E_ExitCode
@@ -106,7 +107,7 @@ def main(argv=None, write=None, run=None, tty_f=None):
         write("FAULT: the image '%s' does not stand; 'hwut.dev.podman.build' "
               "builds it" % IMAGE)
         return E_ExitCode.FAULT
-    if tty_f is None: tty_f = sys.stdin.isatty()
+    if tty_f is None: tty_f = is_terminal(sys.stdin)
     cwd = os.path.abspath(directory or os.getcwd())
     status = hand_over(run_argv(tool, root, cwd, command, os.getuid(),
                                 os.getgid(), tty_f), write, run)

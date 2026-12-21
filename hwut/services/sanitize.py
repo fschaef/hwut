@@ -95,6 +95,7 @@ EXIT STATUS (E-1, services/_exit.py):
 ______________________________________________________________________________
 """
 import os
+from hwut.auxiliary.terminal import is_terminal
 import sys
 from   dataclasses import dataclass, field
 
@@ -1287,7 +1288,7 @@ def command_main(verb, argv=None, write=None, ask=None, help_text=""):
                                             ROOT_CONF_NAME)))
             return E_ExitCode.REFUSED
         if ask is None:
-            if not sys.stdin.isatty():
+            if not is_terminal(sys.stdin):
                 write("REFUSED: 'root' with no directory asks where, and "
                       "nobody can answer -- name it: 'hwut.sanitize.root "
                       "<dir>'")

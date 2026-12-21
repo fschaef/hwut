@@ -45,6 +45,24 @@ from dataclasses import dataclass
 from enum        import Enum
 from typing      import Optional
 
+def program_path(name):
+    """
+    RETURN: str, the file a platform starts for the program 'name' it
+                 calls by its own choice -- 'ssh', 'scp', 'podman' --
+                 found on PATH as Windows finds a program, by the
+                 extensions of PATHEXT;
+            'name' itself, where PATH holds none: the start then fails
+                 and says so.
+
+    MEASURED (windows-latest, 2026-12-20, intend/59 N-25): a list whose
+    first word is 'ssh' started 'System32\\OpenSSH\\ssh.exe' -- Windows
+    searches its own directories before PATH -- and a 'podman.cmd' that
+    PATH names was never started by its bare name.
+    """
+    import shutil
+    return shutil.which(name) or name
+
+
 #  THE STEPS AN ENTRY MAY GIVE A COMMAND FOR, in the order they are taken.
 STEP_KEY_TUPLE = ("check", "setup", "launch", "shutdown", "teardown")
 #  HOW LONG A STEP'S COMMAND MAY TAKE: a setup brings what a run needs

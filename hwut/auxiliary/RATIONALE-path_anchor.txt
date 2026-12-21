@@ -1,0 +1,24 @@
+==============================================================================
+auxiliary/path_anchor.py -- RATIONALE
+==============================================================================
+
+A-1  A ROOTED PATH IS ANCHORED ON EVERY SYSTEM (intend/59 N-22, built
+     unattended 2026-12-20; stands until struck)
+
+PROBLEM:
+  Since Python 3.13, 'os.path.isabs("/etc/ids.csv")' is False on
+  Windows: the path has no drive. hwut asked 'isabs' where it takes a
+  path RELATIVE to something and refuses one anchored elsewhere.
+  MEASURED (windows-latest): 'features.source' '/etc/ids.csv' was taken
+  for a path below 'HWUT_ROOT/' (test-faces 'db'); a coverage artefact's
+  '/home/claude/hdl-demo/...' was kept as written instead of made
+  relative to its source root (test-readers 'ghdl', 'resultset').
+
+DECISION:
+  'anchored_f(path)': absolute, rooted ('/x', '\x'), or carrying a drive
+  ('C:x'). Read by the validator ('features.source'), a GOOD link, and
+  the coverage readers. Other 'isabs' sites decide where a path is
+  JOINED, which a rooted path on Windows answers the same way: left.
+
+COST:
+  20 'isabs' sites in hwut; four read 'anchored_f'.

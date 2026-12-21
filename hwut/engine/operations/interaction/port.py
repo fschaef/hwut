@@ -405,8 +405,10 @@ class MergeToolDisplay(DisplayAdapter):
         path_db = {"subject": self.work_directory / ("%s.subject" % subject_name),
                    "nominal": self.work_directory / ("%s.nominal" % subject_name),
                    "merged":  self.work_directory / ("%s.merged"  % subject_name)}
-        path_db["subject"].write_text(subject_text, encoding="utf-8")
-        path_db["nominal"].write_text(nominal_text, encoding="utf-8")
+        path_db["subject"].write_text(subject_text, encoding="utf-8",
+                                      newline="")
+        path_db["nominal"].write_text(nominal_text, encoding="utf-8",
+                                      newline="")
         if path_db["merged"].exists(): path_db["merged"].unlink()
 
         argv = [part.format(**{k: str(v) for k, v in path_db.items()})

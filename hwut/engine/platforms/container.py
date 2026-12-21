@@ -52,7 +52,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .platform import (CStepResult, E_PlatformFailure, Platform,
+from .platform import (CStepResult, E_PlatformFailure, Platform, program_path,
                        STEP_KEY_TUPLE)
 
 KEY_TUPLE     = ("image", "recipe", "engine", "role") + STEP_KEY_TUPLE
@@ -123,7 +123,7 @@ def stand_in_text(tool, container, program):
 
 def image_stands(tool, image):
     """RETURN: True, 'image' stands in the engine's store; False, else."""
-    return subprocess.run([tool, "image", "inspect", image],
+    return subprocess.run([program_path(tool), "image", "inspect", image],
                           stdout=subprocess.DEVNULL,
                           stderr=subprocess.DEVNULL).returncode == 0
 
@@ -134,7 +134,7 @@ def _build(tool, image, recipe, root, log):
             lines, stdout and stderr merged; each line also given to
             'log' where one is.
     """
-    process = subprocess.Popen([tool, "build", "-t", image, "-f",
+    process = subprocess.Popen([program_path(tool), "build", "-t", image, "-f",
                                 os.path.abspath(recipe), "."], cwd=root,
                                stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True)
@@ -431,7 +431,8 @@ def _called(argv):
             stderr where it could not be run or ran out of time.
     """
     try:
-        return subprocess.run(argv, stdout=subprocess.PIPE,
+        return subprocess.run([program_path(argv[0])] + list(argv[1:]),
+                              stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, text=True,
                               timeout=_LAUNCH_SEC)
     except (OSError, subprocess.TimeoutExpired) as error:

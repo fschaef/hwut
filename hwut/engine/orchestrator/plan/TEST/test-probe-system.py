@@ -54,6 +54,7 @@ import tempfile
 import config                                                     # noqa F401
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.support.test_writing.python import fixture_root   # noqa: E402
+from hwut.support.test_writing.python import stand_in     # noqa: E402
 
 SYSTEM = platform.system().lower()
 
@@ -87,10 +88,7 @@ def run(probe, program_list, title, variable_db=None):
     the programs 'program_list' alone laid on PATH, the variables
     'variable_db' set."""
     root, bin_dir = tree(probe), tempfile.mkdtemp(prefix="hwut_probe_bin_")
-    for name in program_list:
-        with open(os.path.join(bin_dir, name), "w") as fh:
-            fh.write("#! /bin/sh\nexit 0\n")
-        os.chmod(os.path.join(bin_dir, name), 0o755)
+    for name in program_list: stand_in.program(bin_dir, name)
     environment = dict(os.environ,
                        PATH=bin_dir + os.pathsep + os.environ["PATH"],
                        PYTHONPATH=os.path.dirname(config.HWUT_DIRECTORY),

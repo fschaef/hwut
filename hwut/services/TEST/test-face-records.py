@@ -5,6 +5,7 @@
 #     features:   ["services.face.as_library"]
 #     choices:    ["accept", "plain", "refuse", "reuse", "run", "split",
 #                   "stream"]
+#     tolerance { eq_pattern: ["(?:Posix|Windows)Path"] }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

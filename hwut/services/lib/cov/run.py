@@ -65,6 +65,7 @@ where the wish selects nothing.
 ______________________________________________________________________________
 """
 from hwut.auxiliary.shown_path import shown_path
+from hwut.auxiliary.terminal import is_terminal
 from ..face import write_refusal
 import asyncio
 import os
@@ -270,8 +271,8 @@ def main(argv=None, write=None, demand=None, write_error=None, ask=None):
               "directory is left as it stands; mend the line(s) above")
         return E_ExitCode.REFUSED
 
-    tty_f = (not captured_f) and sys.stdout.isatty()
-    if ask is None and tty_f and sys.stdin.isatty(): ask = _terminal_ask
+    tty_f = (not captured_f) and is_terminal(sys.stdout)
+    if ask is None and tty_f and is_terminal(sys.stdin): ask = _terminal_ask
     output = output_directory_of(arguments.output, arguments.dont_ask, ask)
     if output is None:
         return _refused(write, "no output directory: state '-o "

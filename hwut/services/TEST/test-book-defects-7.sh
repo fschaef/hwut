@@ -7,6 +7,7 @@
 #     choices:  ["unit-hex", "unit-word", "module-names", "module-replaces",
 #                 "module-inherited", "module-faults", "maths-units",
 #                 "maths-refused"]
+#     tolerance { eq_pattern: ["\\((?:No such file or directory|The system cannot find the file specified)\\)"] }
 # }
 #
 # ---------------------------------------------------------------------------

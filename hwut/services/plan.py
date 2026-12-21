@@ -44,6 +44,7 @@ the base.
 ______________________________________________________________________________
 """
 import sys
+from hwut.auxiliary.terminal import is_terminal
 
 from .lib.face import write_refusal
 from ..engine.orchestrator.exploration.task_list import SelectionError
@@ -508,7 +509,7 @@ def main(argv=None, write=None):
     import os
     from ..engine.display.word import CInk, colour_decision
     ink = CInk(colour_decision(os.environ, write is print
-                                           and sys.stdout.isatty()))
+                                           and is_terminal(sys.stdout)))
     return answered(do, request_of(with_targets(wish, word_list), directory,
                                    bool(arguments.deterministic)),
                     write, printed_json if format_word == "json"

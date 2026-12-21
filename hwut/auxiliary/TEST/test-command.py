@@ -51,6 +51,7 @@ import config                                            # noqa: F401
 
 from hwut.auxiliary.remove_tree import remove_tree  # noqa E402
 from hwut.auxiliary import command
+from hwut.support.test_writing.python import stand_in  # noqa E402
 
 
 def _said(action):
@@ -63,12 +64,9 @@ def _said(action):
 
 
 def _program(directory, name):
-    """RETURN: str, an executable file 'name' made in 'directory'."""
-    os.makedirs(directory, exist_ok=True)
-    path = os.path.join(directory, name)
-    with open(path, "w") as fh: fh.write("#! /bin/sh\necho %s\n" % name)
-    os.chmod(path, 0o755)
-    return path
+    """RETURN: str, an executable file 'name' made in 'directory' -- on
+    every system (stand_in)."""
+    return stand_in.program(directory, name, said=name)
 
 
 def _root(env_text):
@@ -132,7 +130,7 @@ def resolve():
         def shown(label, name, env, path):
             answer = command.resolve(name, work, env, path)
             print("    %-34s %s" % (label, None if answer is None
-                  else os.path.relpath(answer, base)))
+                  else stand_in.shown(os.path.relpath(answer, base))))
         shown("env.path before PATH",        "tool",  env, second)
         shown("PATH where env.path has none", "other", env, second)
         shown("PATH alone",                  "tool",  command.NO_ENV, second)

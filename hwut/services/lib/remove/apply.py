@@ -32,6 +32,7 @@ EXIT: OK where every named case was forgotten, FAULT where one could
 not be, REFUSED where the file could not be read.
 """
 import os
+from hwut.auxiliary.terminal import is_terminal
 import sys
 
 from ... import remove, accept
@@ -99,7 +100,7 @@ def main(argv=None, write=None):
 
     brief_list.sort()
     accept.write_brief(brief_list, write,
-                       CInk(colour_decision(os.environ, sys.stdout.isatty()),
+                       CInk(colour_decision(os.environ, is_terminal(sys.stdout)),
                             color_of=preferences.load().color),
                        verb="Forgotten")
     return worst
