@@ -1,24 +1,217 @@
-entries                              grows linearly
-members of one object                grows linearly
-paths into one object                grows linearly
-keys stated twice                    grows linearly
-a list's items on one line           grows linearly
-a string's characters                grows linearly
-faults                               grows linearly
-a chain of expressions               grows linearly
-a chain of templates                 grows linearly
-list relations on one list           grows linearly
-names found nowhere                  grows linearly
-names looked up 200 levels down      grows linearly
-one expression of n names            grows linearly
-one expression of n lines            grows linearly
-one expression never closed          grows linearly
-one template of n names              grows linearly
-given keys named                     grows linearly
-sections at one level                grows linearly
-one section adapting n keys          grows linearly
-one section, n keys nowhere stated   grows linearly
-a chain of variant relations         grows linearly
-n keys naming their general value    grows linearly
-n variants declared                  grows linearly
+entries:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 10.2
+2 2.04 20.9
+4 4.20 43.0
+####
+members of one object:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 10.2
+2 2.06 21.0
+4 4.16 42.4
+####
+paths into one object:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 11.7
+2 2.06 24.0
+4 3.97 46.3
+####
+keys stated twice:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 9.9
+2 2.12 20.9
+4 4.26 42.0
+####
+a list's items on one line:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 45.3
+2 2.01 91.0
+4 3.95 179.0
+####
+a string's characters:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.1
+2 1.73 0.1
+4 3.22 0.3
+####
+faults:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 8.7
+2 2.02 17.6
+4 4.16 36.1
+####
+a chain of expressions:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 23.7
+2 2.05 48.7
+4 4.16 98.9
+####
+a chain of templates:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 15.2
+2 2.02 30.6
+4 4.32 65.4
+####
+list relations on one list:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 23.2
+2 2.00 46.4
+4 4.04 93.8
+####
+names found nowhere:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 17.7
+2 2.04 36.1
+4 4.24 75.2
+####
+names looked up 200 levels down:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 66.2
+2 1.97 130.4
+4 3.94 260.9
+####
+one expression of n names:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 4.2
+2 2.00 8.4
+4 4.00 16.8
+####
+one expression of n lines:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 3.3
+2 2.02 6.7
+4 4.09 13.5
+####
+one expression never closed:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.9
+2 2.03 1.8
+4 4.16 3.7
+####
+one template of n names:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 2.4
+2 2.00 4.8
+4 3.85 9.2
+####
+given keys named:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 29.3
+2 2.05 60.0
+4 4.09 119.7
+####
+sections at one level:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 57.9
+2 2.06 119.1
+4 4.22 244.2
+####
+one section adapting n keys:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 79.3
+2 1.97 155.8
+4 4.13 327.3
+####
+one section, n keys nowhere stated:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 17.4
+2 2.03 35.3
+4 4.23 73.5
+####
+a chain of variant relations:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 22.7
+2 1.97 44.7
+4 4.11 93.3
+####
+n keys naming their general value:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 129.5
+2 2.06 266.8
+4 4.37 565.8
+####
+n variants declared:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 2.2
+2 2.00 4.3
+4 3.97 8.5
+####
+depth: objects, one a line:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.1
+2 1.85 0.2
+4 3.53 0.4
+####
+depth: objects on one line:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.1
+2 1.66 0.2
+4 3.12 0.3
+####
+depth: lists on one line:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.0
+2 1.69 0.1
+4 2.92 0.1
+####
+depth: lists and objects:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.2
+2 1.74 0.3
+4 3.31 0.5
+####
+depth: brackets of an expression:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.0
+2 1.29 0.1
+4 1.98 0.1
+####
+depth: signs of an expression:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.0
+2 1.21 0.0
+4 1.53 0.1
+####
+depth: objects never closed:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.1
+2 1.84 0.2
+4 3.46 0.4
+####
+depth: lists never closed:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.1
+2 1.68 0.1
+4 2.93 0.2
+####
+depth: a name many levels down:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.1
+2 1.63 0.2
+4 2.95 0.4
+####
+depth: list relation at the bottom:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.2
+2 1.41 0.2
+4 2.43 0.4
+####
+depth: section at the bottom:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.3
+2 1.46 0.5
+4 2.43 0.9
+####
+depth: section adapting all levels:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.6
+2 1.63 1.0
+4 2.99 1.8
+####
+depth: general value at the bottom:
+##! point-cloud constraint={y < 1.7 * x and z < 3000}
+1 1.00 0.4
+2 1.41 0.6
+4 2.22 0.9
+####
 <hwut-end>

@@ -513,3 +513,53 @@ GRAVEYARD A wider margin: it blinds the page to the defect it exists to
           find (x16 against x4 is the whole signal). A floor of 50 ms per
           reading: it holds too, and costs 43 s. 'This page runs alone':
           hwut has no such cap, and inventing one is a ruling of its own.
+
+T-22  DEPTH IS HELD TO GROWTH TOO, AND THE COLLECTOR IS OFF      (2026-12-21)
+PROBLEM   H-82 claimed "linear" for every class; the depth classes were
+          only read at 100 000 levels. Measured at five depths, a level
+          cost twice to three times as much at 200 000 as at 12 500.
+DECISION  Cause measured: CPython's cyclic collector; with it off the cost
+          per level is flat. 'growth' reads the 13 depth classes too and
+          times every reading with the collector off; README H-82 says
+          what the figures are of. Supersedes "each but depth" (T-19).
+COST      The growth choice reads 36 classes, not 23.
+GRAVEYARD Switching the collector off inside the parser: a library does not
+          reconfigure the process that calls it.
+
+T-23  GROWTH IS JUDGED WITHIN THE RANGE OF A CONFIGURATION, BY A REGION
+                                                              (2026-12-21)
+PROBLEM   'growth' read up to 100 000 levels and judged in its own code,
+          printing only a verdict. No configuration nests so deep; the
+          page needed a collector switched off and a second measurement
+          to stay green.
+DECISION  Ruled 2026-12-21: it is enough that reading stays reasonable and
+          linear within the range a configuration can have. Each class is
+          read at n, 2n, 4n (4 000 entries, 40 levels). The page prints the
+          point; '##! point-cloud constraint={...}' in the GOOD file judges
+          it. Supersedes the sizes and the collector of T-22, and the
+          measuring of T-19 and T-21.
+COST      The GOOD file holds the numbers of the recording machine, which
+          nothing compares. A mechanism that turns quadratic only beyond
+          the range passes. z < 3000 ms is a bound of a machine's speed
+          (measured: 0.6 s at most).
+GRAVEYARD A verdict computed in the page: the law would stand in code, not
+          in the nominal, and a failure would name no number.
+
+T-24  THE GROWTH LAW IS A LINE, NOT TWO RATIOS                (2026-12-21)
+PROBLEM   'x < 1.7 and y < 2.0' named two computed ratios; the region did
+          not read as a law.
+DECISION  Asked 2026-12-21 for a functional constraint. A point is (size
+          over n, time over time at n, ms): '{y < 1.7 * x and z < 3000}',
+          linear being y = x. A constraint sees one point, so a slope
+          between two points cannot be written; both axes are taken
+          relative to the first. Supersedes the form in T-23.
+COST      Three lines a class instead of one.
+
+T-25  DEPTH IS PROVED BY A LOW FRAME LIMIT, NOT BY A HUGE TEXT (2026-12-21)
+PROBLEM   'deep' read 100 000 levels to show that the parser does not
+          recurse: some 500 MB and most of a minute.
+DECISION  Ruled 2026-12-21: the interpreter's frame limit is lowered to 100
+          while 10 000 levels are read. A call per level cannot pass.
+COST      The GOOD file no longer shows 100 000 levels read.
+GRAVEYARD Reading 100 000 levels: it showed size of memory, not the absence
+          of recursion any better.
