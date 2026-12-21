@@ -1,0 +1,79 @@
+==============================================================================
+notes/63 -- intend/63 cut S-3a (EXPAND: host and tool instance), PASS 0
+==============================================================================
+Measured 2026-12-21 on 13ff5e8fb9ef3e7cb61dfe2de67870a8e0aa5417, head of
+26y12m21d-17h01-host-tools-and-platforms (same commit as
+26y12m17d-os-compatibility-1st-steps). Sandbox: 2 cores. No code changed.
+
+------------------------------------------------------------------------------
+1  BASELINE
+------------------------------------------------------------------------------
+  census  hwut.run --plain                 1641 ok  12 fail  1245 skip  5 meta
+  meta    hwut.run --plain --glob 'test-*' 1574 ok  12 fail  1312 skip  5 meta
+
+  1245 skip: platform 'linux' NOT PROVIDED (no container engine then;
+             podman installed since -- the after-census runs with
+             '--exclude-platform linux' to stay comparable).
+  Fails, sandbox: powershell x2; support languages erlang fortran guile
+             haskell perl java prolog verilog vhdl (tools absent).
+  Fail, BRANCH: services/TEST test-help.sh explain -- GOOD says
+             'tolerance { stderr_ignored = true }', output says
+             'stderr_ignored: true' (HWUCON wording; GOOD not re-recorded).
+
+------------------------------------------------------------------------------
+2  intend/65 MATERIAL IN engine/platforms
+------------------------------------------------------------------------------
+  auxiliary/command.py, shlex, adapter.py, directory_script.py,
+  services/execute.py, support/remote/link.py: NO USE.
+
+  Touch point: step scripts run through a shell --
+    platform.py:341  Platform._script_ran: subprocess.run(shell=True)
+    ssh.py:208       Ssh._script_ran: the far host's shell
+  intend/63 H-17 writes tool scripts as "$( ... )"; intend/65 C-1 reads
+  a '$( )' as a call WITHOUT a shell (command.call_line, intend/65's).
+  S-3a: the tool instance takes the command strings the kinds hold today
+  and runs them through the existing '_script_ran'; it reads no '$( )'.
+  The reading comes with S-1, after intend/65 is merged.
+
+------------------------------------------------------------------------------
+3  IMPORTERS OF engine/platforms
+------------------------------------------------------------------------------
+  orchestrator/exploration/validator.py  LOCAL, entry_faults, kind_tuple
+                                         (intend/65 owns the file:
+                                          S-3b / S-1 meet it there)
+  orchestrator/plan/bubble.py            platforms.of
+  orchestrator/run/orchestrate.py        of, LOCAL, host_f, E_PlatformStage
+  services/daemon_build.py               daemon_cache
+  services/lib/dev/podman/_common.py     container.CONTAINERFILE
+  services/lib/run/daemon.py             identity
+  tests: run/TEST test-board, test-local-scripts, test-remote-host,
+         test-ssh-host; platforms/TEST test-container
+
+------------------------------------------------------------------------------
+4  COLLISIONS -- FORKS FOR FRANK-RENE
+------------------------------------------------------------------------------
+  A  'host.py' IS TAKEN: class Host(DaemonTalk, Container), a container
+     in the role of a remote host (U-60). Renaming it moves a GOOD (B).
+       (a) recommended: host_wire.py -- HostWire, LocalHost, SshHost
+       (b) hosts.py -- too close to host.py
+
+  B  EVERY NEW MODULE MOVES ONE GOOD: platforms/TEST
+     test-container.py--imports lists os.listdir(engine/platforms).
+       (a) recommended: re-record it; the diff adds 'read:' lines only
+       (b) a subpackage -- hides the new modules from the face-import
+           guard (top directory only)
+       (c) no new files -- against "new files preferred"
+
+------------------------------------------------------------------------------
+5  PROPOSED FILES (with A(a), B(a))
+------------------------------------------------------------------------------
+  new     engine/platforms/host_wire.py      HOST: LocalHost (system
+                                             calls), SshHost (wraps Ssh's
+                                             ssh_argv/scp_argv/daemon)
+  new     engine/platforms/tool_instance.py  TOOL INSTANCE: probe,
+                                             at_once, steps once per run;
+                                             wraps Container and Board
+                                             (job_n 1 -> at_once 1)
+  new     engine/platforms/TEST/test-hosts.py + GOODs
+  moved   engine/platforms/TEST/GOOD/test-container.py--imports.txt
+  kept    __init__.py and every kind: no caller moves before S-3b
