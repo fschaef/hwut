@@ -152,21 +152,33 @@ def root_block_entry(root, name, refusal, reading=None):
                  -- its '.node', its '.key_position'; None, where the
                  file states none
             raises 'refusal' (an Exception class), where the file cannot
-                 be read.
+                 be read, or does not parse: every fault the parser met,
+                 by place -- never a block read from the part that parsed.
     THE ONE READER of the root's own blocks below every layer: 'get_data'.
+
+    MEASURED (b259a74): an '@OS.WINDOWZ' in 'env' was dropped by the
+    parser, its fault dropped here; the block read as if it stood whole.
     """
+    #  EACH REFUSAL IN ITS OWN WORDS: a 'RevisionRefused' says
+    #  'REFUSED:' itself, a 'CommandRefused' is said so by its reader.
+    said = "" if issubclass(refusal, command_line.CommandRefused) \
+           else "REFUSED: "
     try:
         with open(os.path.join(root, ROOT_CONF_NAME), encoding="utf-8") \
              as handle:
             text = handle.read()
     except OSError as error:
-        raise refusal("REFUSED: %s cannot be read -- %s"
-                      % (ROOT_CONF_NAME, error))
+        raise refusal("%s%s cannot be read -- %s"
+                      % (said, ROOT_CONF_NAME, error))
     line_list = [hwut_hocon.SourceLine(line, i + 1, 0)
                  for i, line in enumerate(text.split("\n"))]
     if reading is None: reading = command_line.system_reading()
-    document, _fault_list = hwut_hocon.parse(line_list, ROOT_CONF_NAME,
-                                             **reading)
+    document, fault_list = hwut_hocon.parse(line_list, ROOT_CONF_NAME,
+                                            **reading)
+    if fault_list:
+        raise refusal("%s%s does not parse -- %s"
+                      % (said, ROOT_CONF_NAME,
+                         "; ".join(str(fault) for fault in fault_list)))
     hwut_entry = document.get("hwut") if document is not None else None
     hwut_node  = hwut_entry.node if hwut_entry is not None else None
     if not isinstance(hwut_node, hwut_hocon.ObjectNode): return None

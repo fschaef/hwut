@@ -178,6 +178,16 @@ N-25 A PLATFORM STARTS ITS PROGRAMS -- 'ssh', 'scp', 'podman' -- by the
      file PATH names ('program_path', engine/platforms/platform.py, the
      standard library alone as the platforms' law asks). MEASURED: 'ssh'
      by its bare name started 'System32\OpenSSH\ssh.exe' before PATH.
+N-26 WHAT A DIRECTORY DOES NOT RUN ON ONE SYSTEM is said in its
+     'hwut.conf': 'skip: []', and '@OS.<SYSTEM> { skip: ["<file>",
+     "<file> <choice>"] }' (o-12 (b), its list (a), ruled 2026-12-21;
+     exploration R-111). Skipped and said, never booked; unknown names
+     refused; cases outside a section, a fault.
+     Applied: engine/orchestrator/run/TEST, services/TEST,
+     engine/procsitter/TEST, support/remote/model/TEST -- 18 choices.
+N-27 A PARSE FAULT OF 'HWUT_ROOT/setup.conf' REFUSES 'env' and
+     'get_data' by place, never dropped ('revision.root_block_entry';
+     auxiliary RATIONALE-command C-7). Found by the HWUCON session.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
@@ -319,7 +329,8 @@ o-11 A PAGE THAT TYPES INTO A TERMINAL ON WINDOWS. 'terminal_stdin'
      (a) a console port (ConPTY, 'pywinpty'); (b) those choices are
      about a POSIX terminal and say so (o-12).
 
-o-12 HOW A PAGE SAYS A CHOICE IS ABOUT POSIX. Signals (test-urgency 4,
+o-12 RULED 2026-12-21 (b) -> N-26. HOW A PAGE SAYS A CHOICE IS
+     ABOUT POSIX. Signals (test-urgency 4,
      test-exit 'signal', test-book-defects-8 'signal', test-frame
      'killed', test-procsitter_limits 'self_exit_codes'), the execute bit
      (test-book-defects-3, test-provision-unbooked 'noxbit',

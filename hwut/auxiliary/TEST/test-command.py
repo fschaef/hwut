@@ -158,7 +158,11 @@ def env():
         ("variable no string", '    env { N: 3 }'),
         ("a name stated nowhere", '    env { A: "${HWUT_NO_SUCH_NAME}" }'),
         ("a variable stated below its use",
-         '    env { A: "${B}"\n          B: "x" }')):
+         '    env { A: "${B}"\n          B: "x" }'),
+        #  A FAULT OF THE PARSER IS NOT DROPPED (b259a74): the section of
+        #  a system nobody declared was left out, the block read as whole.
+        ("a section of no system",
+         '    env { A: "x"\n          @OS.WINDOWZ { A: "y" } }')):
         root = _root(text)
         try:
             print("## %s" % label)

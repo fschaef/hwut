@@ -37,6 +37,7 @@ from datetime    import datetime, timezone
 
 from ...bookkeeper.api       import Bookkeeper, DirectoryBusy, standing_book_path
 from ....auxiliary.directory_mutex import busy_text
+from ....auxiliary.command import system_variant
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
@@ -259,6 +260,13 @@ class CDirectoryWork:
                  "-- not selected here; it fails where its test runs"
                  % (directory, name,
                     "choice" if " " in name else "test"))
+        #  NOT RUN ON THIS SYSTEM, AND SAID SO (intend/59 N-26): the
+        #  author's word in the directory's '@OS.<SYSTEM> { skip }'.
+        if entry.system_skipped_n:
+            emit("warning", text="NOTE  %s: %i case(s) not run on this "
+                 "system -- '@%s { skip }' in hwut.conf"
+                 % (directory, entry.system_skipped_n,
+                    system_variant() or "OS"))
         for report in entry.report_tuple:
             #  NOT EMPTY WHERE THE BOOK ANSWERS: a test or choice the book
             #  records and the tree no longer declares is a case of the

@@ -421,6 +421,11 @@ class DirectorySpec:
     replaces it, nothing being inherited into a root (o-54). None where
     nothing above says one.
 
+    'skip_db' holds what a directory does NOT RUN ON THIS SYSTEM
+    (intend/59 N-26): file name (a glob) -> None, the whole file, or a
+    tuple of its choices. Read from '@OS.<SYSTEM> { skip { } }' alone; the
+    directory's own, never inherited. None where nothing is skipped.
+
     'feature_name_db' holds the FEATURE NAMES of 'features { names {
     p: "demo.rust" } }' (spec/46 4.2): '$p' at a link's beginning stands
     for the id. Names hold downward; a deeper 'hwut.conf' sets one anew.
@@ -455,6 +460,7 @@ class DirectorySpec:
     get_data:        object     = None   # CGetData: intend/53 V-4, V-19
     sign:            dict       = None   # 'record', 'verify': intend/53 V-23
     env:             dict       = None   # 'path', variables: intend/59 N-5
+    skip_db:         dict       = None   # name -> None | choices: N-26
     position:        Position   = None
 
 

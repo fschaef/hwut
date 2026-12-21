@@ -476,6 +476,28 @@ the conf that states it, one without is a name (R-103). Both ADD UP down the tre
 parent's, so what a parent ignores stays ignored below it unless an 'admit'
 takes it out (R-98).
 
+'skip' says what a directory does NOT RUN ON ONE SYSTEM (R-111). The
+directory states the empty list; that system's section names the cases,
+each as 'hwut.run' names one -- '<file>' for every choice of a file,
+'<file> <choice>' for one:
+
+    hwut {
+        skip: []
+        @OS.WINDOWS {
+            skip: ["test-exit.sh signal", "test-board.py"]
+        }
+    }
+
+The section replaces the list whole (HWUCON H-73: a variant adapts what
+stands -- without 'skip: []' the section is the parser's fault). The
+cases are SKIPPED there -- counted in RESULTS, not booked, their last
+verdict kept -- and one NOTE per directory says how many and where. Named
+in a wish, such a case is still not run. A file that matches no test
+application of the directory, or a choice its file does not declare, is
+REFUSED by name; a case in 'skip' outside every '@OS.<SYSTEM> { }' is a
+fault. Not inherited: the directory's own. 'ignore', by contrast, is
+silent: a file it names is no test anywhere.
+
 'collision' and 'dependency' state how test applications stand to one
 another; both are written in TARGETS (section 5.1).
 
@@ -583,6 +605,7 @@ ______________________________________________________________________________
     every test parameter (2)       x        x          -
 
     on_entry, on_exit, ignore      -        x          -
+    skip (in '@OS.<SYSTEM>')       -        x          -
     collision, dependency          -        x          -
     target                         -        x          -
     apps                           -        x          -

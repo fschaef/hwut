@@ -122,3 +122,21 @@ COST      Every '@WINDOWS' of C-5 became '@OS.WINDOWS': LANGUAGES.conf, the
           examples, test-command. A table without keys hands a
           declaration alone; it adds nothing to the names a template sees.
 GRAVEYARD - The five fixed modulators of C-5.
+
+
+C-7   A FAULT OF THE ROOT'S CONFIGURATION IS NEVER DROPPED
+      (2026-12-21; reported from the HWUCON session: "verwirft
+       Parse-Fehler von setup.conf ohne Meldung")
+----------------------------------------------------------------------------
+PROBLEM   'revision.root_block_entry', the one reader of 'env' and
+          'get_data', threw the parser's faults away and read the block
+          from what parsed. MEASURED (b259a74): '@OS.WINDOWZ { A: "y" }' in
+          'env' -- a system nobody declared -- was dropped with its fault;
+          'env' read as if it stood whole, and 'A' was "x" on Windows too.
+DECISION  A parse fault refuses: 'HWUT_ROOT/setup.conf does not parse --'
+          and every fault by place. A typo in a section is said where it
+          stands, not found later as a wrong value on one system.
+COST      A root whose 'setup.conf' does not parse runs no command of
+          its 'env' and reads no 'get_data' -- the walk reported the same
+          faults before, and ran on.
+

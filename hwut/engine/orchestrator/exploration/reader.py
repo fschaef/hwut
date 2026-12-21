@@ -22,6 +22,7 @@ from .      import unwrapper
 from .      import validator
 from .fault import Fault, E_FaultKind, Position
 from ....auxiliary.command import system_reading
+from dataclasses import replace
 
 
 def read_header(text, file):
@@ -63,7 +64,40 @@ def read_conf(text, file):
 
     spec, app_db, more = validator.validate_conf(hwut_node, file)
     fault_list.extend(more)
+    if spec is not None and spec.skip_db:
+        fault = _plain_skip_fault(line_list, file)
+        if fault is not None:
+            fault_list.append(fault)
+            spec = replace(spec, skip_db=None)
     return spec, app_db, fault_list
+
+
+def _plain_skip_fault(line_list, file):
+    """
+    RETURN: Fault, where 'skip' names a case in 'hwut { }' itself, outside
+                   every '@OS.<SYSTEM> { }': it would hold on every
+                   system, and a test that runs nowhere is no test
+                   (intend/59 N-26); 'skip: []', the base a section
+                   adapts, is none;
+            None, else.
+    """
+    document, _fault_list = hwut_hocon.parse(line_list, file,
+                                             **dict(system_reading(),
+                                                    variant_set=set()))
+    node = validator.document_hwut_node(document, file, [])
+    if node is None: return None
+    for entry in node.entry_list:
+        if entry.key != "skip": continue
+        #  'skip: []' IS THE BASE a section adapts (HWUCON H-73).
+        item_list = getattr(entry.node, "item_list", None)
+        if item_list is not None and not item_list: continue
+        return Fault(kind     = E_FaultKind.VOCABULARY, file = file,
+                     position = entry.key_position,
+                     message  = "'skip' names cases outside "
+                                "'@OS.<SYSTEM> { }': it says what is not "
+                                "run on ONE system -- 'skip: []' here, the "
+                                "cases in that system's section")
+    return None
 
 
 def _converted(parse_fault):

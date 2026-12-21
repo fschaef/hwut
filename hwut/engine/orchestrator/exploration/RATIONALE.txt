@@ -3116,3 +3116,36 @@ COST      A root names its languages (hwut's own did already;
 GRAVEYARD - Refusing on Windows only: a page green on Linux, red on
             Windows, found late.
           - Reading '#!' (O-40): struck by operations O-41.
+
+
+R-111 WHAT A DIRECTORY DOES NOT RUN ON ONE SYSTEM IS SKIPPED, AND SAID
+                                                                 (2026-12-21)
+PROBLEM   A page about POSIX -- signals, the execute bit, ':' in a file
+          name, a pty -- had no way to say so: on windows-latest its
+          choices failed, 25 of them (intend/59 o-12). '@OS.WINDOWS {
+          ignore }' works today but drops whole files, in silence: a test
+          that never runs on a system looks like one that passes there.
+DECISION  (b), ruled 2026-12-21; its shape a LIST, (a) ruled the same
+          day: 'skip: []' in a test directory's 'hwut.conf', the cases in
+          '@OS.<SYSTEM> { skip: [...] }' -- each as 'hwut.run' names one,
+          '<file>' (a glob) or '<file> <choice>'. A list, because a
+          variant adapts what stands (HWUCON H-73): an object would have
+          to name every file twice. The cases are SKIPPED: in RESULTS,
+          not booked; one NOTE per directory names the count and the
+          section. A wish naming such a case does not run it. A name
+          matching no application, a choice not declared: REFUSED by
+          name -- a skip that names nothing hides that the page changed.
+          Cases outside a system's section: a fault, for they would hold
+          everywhere. The directory's own, never inherited. The exit
+          status is untouched: the author's decision, not the machine's
+          state (a platform that cannot be had exits 4).
+COST      Read in the selection ('task_list_query'), before the wish:
+          every face that selects meets it. A second parse of a
+          'hwut.conf' that states 'skip', to see that it stands in a
+          section.
+GRAVEYARD - '@OS.WINDOWS { ignore }': silent, and files only.
+          - An object '{ "<file>": "*" | [<choice>...] }': under H-73 its
+            base names every file again.
+          - 'not_here' as the key: SKIPPED is what the run says; the key
+            says the same word.
+

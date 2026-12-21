@@ -1,0 +1,4 @@
+NOTE  .: 1 case(s) not run on this system -- '@OS.LINUX { skip }' in hwut.conf
+NOTE  the selection is empty: no test case answers the wish
+RESULTS: 0 ok, 0 fail, 4 skip
+<hwut-end>

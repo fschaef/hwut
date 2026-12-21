@@ -204,6 +204,10 @@ class CTestTaskListQuery(CTestTaskList):
         self.label_view = label_view
         self.meta_hidden_n  = 0      # cases the standard label hid
         self.wish_skipped_n = 0      # cases the wish did not want
+        #  NOT RUN ON THIS SYSTEM (intend/59 N-26): the directory's own
+        #  '@OS.<SYSTEM> { skip }' -- counted in 'wish_skipped_n' as well,
+        #  and said apart once per directory.
+        self.system_skipped_n = 0
         self.label_tree = None
         self.label_settled_f = False
         self.language_db     = {}       # source_file -> language | None
@@ -220,7 +224,8 @@ class CTestTaskListQuery(CTestTaskList):
         self._settle_label()
         self._settle_language(app_set)
         self._settle_requires(app_set)
-        every = CTestTaskListAll().get_test_cases(app_set)
+        every = self._system_kept(app_set,
+                                  CTestTaskListAll().get_test_cases(app_set))
         #  A wish stating nothing takes ALL AVAILABLE -- unless a
         #  standard label stands somewhere, for then 'available' is
         #  itself the question. An empty or silence-free view is NO
@@ -232,6 +237,59 @@ class CTestTaskListQuery(CTestTaskList):
             return every
         return CTestCaseSequence(tuple(case for case in every
                                        if self._wanted_f(case)))
+
+    def _system_kept(self, app_set, every):
+        """
+        RETURN: CTestCaseSequence, the cases of 'every' this system runs:
+                those its directory's '@OS.<SYSTEM> { skip }' names are
+                taken out and counted -- 'system_skipped_n', and in
+                'wish_skipped_n' the SKIPPED of the run's last line.
+                Asked by name, such a case is still not run.
+
+        Raises SelectionError where 'skip' names a file the directory
+        does not hold, or a choice its file does not declare: a skip
+        that names nothing hides that the page changed.
+        """
+        spec    = getattr(app_set, "directory_spec", None)
+        skip_db = getattr(spec, "skip_db", None)
+        if not skip_db: return every
+        choice_db = {}
+        for case in every:
+            choice_db.setdefault(case.source_file, set()).add(case.choice)
+        refused = []
+        for glob, choice_tuple in skip_db.items():
+            hit_list = [name for name in choice_db
+                        if fnmatch.fnmatchcase(name, glob)]
+            if not hit_list:
+                refused.append("'%s' names no test application here"
+                               % glob)
+                continue
+            for choice in choice_tuple or ():
+                if not any(choice in choice_db[name] for name in hit_list):
+                    refused.append("'%s' declares no choice '%s'"
+                                   % (glob, choice))
+        if refused:
+            raise SelectionError(
+                "'skip' in %s: %s -- write what stands, or take the "
+                "entry out" % (self._conf_shown(), "; ".join(refused)))
+
+        def skipped_f(case):
+            for glob, choice_tuple in skip_db.items():
+                if not fnmatch.fnmatchcase(case.source_file, glob): continue
+                if choice_tuple is None or case.choice in choice_tuple:
+                    return True
+            return False
+
+        kept = tuple(case for case in every if not skipped_f(case))
+        skipped_n = len(every) - len(kept)
+        self.system_skipped_n += skipped_n
+        self.wish_skipped_n   += skipped_n
+        return CTestCaseSequence(kept)
+
+    def _conf_shown(self):
+        """RETURN: str, the directory's 'hwut.conf' as the run names it."""
+        return "'%s'" % "/".join(part for part in (self.directory,
+                                                   "hwut.conf") if part)
 
     def _wanted_f(self, case):
         """

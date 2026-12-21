@@ -1,0 +1,2 @@
+REFUSED: 'skip' in './hwut.conf': 'test-z.sh' names no test application here -- write what stands, or take the entry out
+<hwut-end>

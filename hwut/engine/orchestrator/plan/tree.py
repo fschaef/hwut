@@ -95,6 +95,7 @@ class CTreePlanEntry:
     fault_tuple:   tuple
     meta_hidden_n: int = 0       # cases 'meta' hid from a label-less wish
     wish_skipped_n: int = 0      # cases the wish did not want
+    system_skipped_n: int = 0    # of those: '@OS.<SYSTEM> { skip }' (N-26)
     refused_tuple: tuple = ()   # (name, reason): not run, and said so
     conf_fault_tuple: tuple = () # the unreadable configuration governing it
     #  THE TOOLBOX PER APPLICATION (plan/50 PF-C): source file -> what
@@ -229,6 +230,7 @@ def determine_tree(tree_exploration, wish, bookkeeper_factory=None,
             plan         = plan,
             meta_hidden_n = task_list.meta_hidden_n,
             wish_skipped_n = task_list.wish_skipped_n,
+            system_skipped_n = getattr(task_list, "system_skipped_n", 0),
             app_set      = result.app_set,
             on_entry     = spec.on_entry,
             on_exit      = spec.on_exit,

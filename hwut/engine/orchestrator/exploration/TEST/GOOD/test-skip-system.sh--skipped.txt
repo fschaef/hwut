@@ -1,0 +1,5 @@
+NOTE  .: 2 case(s) not run on this system -- '@OS.LINUX { skip }' in hwut.conf
+END   :          one ............................................... [OK]
+END   :          three ............................................. [OK]
+RESULTS: 2 ok, 0 fail, 2 skip
+<hwut-end>

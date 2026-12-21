@@ -247,6 +247,12 @@ def validate_conf(hwut_node, file):
         elif entry.key in ("ignore", "admit"):
             value = _string_list(entry, file, fault_list)
             if value is not None: field_db[entry.key] = value
+        elif entry.key == "skip":
+            #  WHAT IS NOT RUN ON THIS SYSTEM (intend/59 N-26): stated in
+            #  '@OS.<SYSTEM> { }' alone -- 'reader.read_conf' refuses it
+            #  outside -- and SAID by the run, never silent as 'ignore'.
+            value = _skip(entry, file, fault_list)
+            if value: field_db["skip_db"] = value
         elif entry.key == "collision":
             value = _target_list(entry, file, fault_list)
             if value is not None: field_db["collision"] = value
@@ -1788,6 +1794,41 @@ def _bool(entry, file, fault_list):
         E_FaultKind.TYPE, file, _position_of(node, entry),
         "'%s' must be a boolean" % entry.key))
     return None
+
+
+def _skip(entry, file, fault_list):
+    """
+    RETURN: dict, file name (a glob of the directory's own files) ->
+                  None, the whole file is not run on this system, or a
+                  tuple of str, the choices that are not -- from the list
+                  'skip: ["test-exit.sh signal", "test-board.py"]', each
+                  entry a case as 'hwut.run' names one: '<file>' or
+                  '<file> <choice>';
+            empty, where the list is empty or reads not: every fault
+                  recorded by name.
+
+    A LIST, so that a variant replaces it whole: the base states
+    'skip: []', '@OS.<SYSTEM> { skip: [...] }' adapts it (HWUCON H-73: a
+    variant adapts what stands; ruled 2026-12-21 (a)).
+    """
+    value = _string_list_or_empty(entry, file, fault_list)
+    if value is None: return {}
+    result = {}
+    for text in value:
+        word_list = text.split()
+        if len(word_list) not in (1, 2):
+            fault_list.append(Fault(
+                E_FaultKind.VOCABULARY, file, _position_of(entry.node, entry),
+                "'skip' entry '%s': a case as 'hwut.run' names it -- "
+                "'<file>' or '<file> <choice>'" % text))
+            continue
+        name = word_list[0]
+        if len(word_list) == 1 or result.get(name, ()) is None:
+            result[name] = None
+        else:
+            result[name] = tuple(dict.fromkeys(result.get(name, ())
+                                               + (word_list[1],)))
+    return result
 
 
 def _string_list(entry, file, fault_list):

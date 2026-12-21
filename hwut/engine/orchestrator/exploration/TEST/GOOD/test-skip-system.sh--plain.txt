@@ -1,0 +1,4 @@
+ERROR hwut.conf:2:5: VOCABULARY: 'skip' names cases outside '@OS.<SYSTEM> { }': it says what is not run on ONE system -- 'skip: []' here, the cases in that system's section
+SKIP  test-a.sh  one ........................................ spec [FAIL]
+RESULTS: 0 ok, 4 fail
+<hwut-end>

@@ -15,4 +15,6 @@
     REFUSED: HWUT_ROOT/setup.conf:2:11: 'env.A': '${HWUT_NO_SUCH_NAME}' is stated nowhere -- not by hwut, not in 'env { }' of HWUT_ROOT/setup.conf, not in the environment
 ## a variable stated below its use
     REFUSED: HWUT_ROOT/setup.conf:2:11: 'env.A': '${B}' is stated nowhere -- not by hwut, not in 'env { }' of HWUT_ROOT/setup.conf, not in the environment
+## a section of no system
+    REFUSED: HWUT_ROOT/setup.conf does not parse -- HWUT_ROOT/setup.conf:3:11: SYNTAX: '@OS.WINDOWZ' is not declared; 'OS' has @OS.WINDOWS, @OS.LINUX, @OS.MACOS, @OS.BSD, @OS.QNX
 <hwut-end>

@@ -1,0 +1,4 @@
+ERROR hwut.conf:3:9: SYNTAX: 'skip': the object states no 'skip'; a variant adapts what stands
+SKIP  test-a.sh  one ........................................ spec [FAIL]
+RESULTS: 0 ok, 4 fail
+<hwut-end>

@@ -88,7 +88,7 @@ INHERITABLE_FIELD_TUPLE = ("app_defaults", "language_setup", "ignore",
                            "requires_tuple", "feature_name_db")
 LOCAL_FIELD_TUPLE       = ("on_entry", "on_exit", "on_before_test",
                            "on_after_test", "collision",
-                           "dependency", "target_db")
+                           "dependency", "target_db", "skip_db")
 
 #  THE ROOT CONF'S ALONE: field -> WHY it is the root's alone, for the
 #  fault that names it. The keys ARE the list -- every check loops over
@@ -150,7 +150,8 @@ KEY_OF_FIELD = {"variant_db":     "variant_group",
                 "feature_source": "features.source",
                 "get_data":       "get_data",
                 "sign":           "sign",
-                "env":            "env"}
+                "env":            "env",
+                "skip_db":        "skip"}
 
 #  THE BOUNDARY OF THE ASCENT, and the most dominant configuration
 #  there is. It plays BOTH ROLES: it is READ like any other conf --
