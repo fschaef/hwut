@@ -55,6 +55,9 @@ PURPOSE: 'hwut.support <language> <dir>' -- what it writes, what it says,
                 applied, the demonstration runs again: the lines are all a
                 test of one's own needs. 'nowhere' is a path in the test's
                 own temporary directory, which is checked not to stand.
+                'cases: ((N))' is what hwut selects there, 'RESULTS: ((N))
+                ok' what passed or was not run on this system; a '##' line
+                names what was not run (intend/59 N-34).
 ______________________________________________________________________________
 """
 import os
@@ -77,6 +80,8 @@ EXPORT_RE = re.compile(r"\bexport\s+([A-Za-z_][A-Za-z0-9_]*)="
                        r"|\$env:([A-Za-z_][A-Za-z0-9_]*)\s*=")
 WINDOWS_F = os.name == "nt"   # the lines are PowerShell's there (N-18)
 RESULT_RE = re.compile(r"^RESULTS: (\d+) ok, (\d+) fail")
+NOT_PROVIDED_RE  = re.compile(r"NOT PROVIDED(?:.*? missing \()?(.*?)\)?; (\d+) case\(s\) skipped")
+NOT_ON_SYSTEM_RE = re.compile(r"(\d+) case\(s\) not run on this system")
 
 
 def shown(text, place):
@@ -125,8 +130,43 @@ def results(test_dir, prologue=""):
     done = subprocess.run(argv, capture_output=True, text=True, env=env)
     for line in done.stdout.splitlines():
         m = RESULT_RE.match(line)
-        if m: return "RESULTS: %s ok, %s fail" % m.groups()
+        if not m: continue
+        ok_n, fail_n = (int(x) for x in m.groups())
+        not_run_list = not_run(done.stdout)
+        #  NOT RUN HERE COUNTS WITH 'ok' (intend/59 N-34): the number is the
+        #  same on every system, the cases left out are named in a comment,
+        #  which the compare does not weigh (compare MANUAL, 'Comment').
+        text = "RESULTS: ((%i)) ok, %i fail" % (ok_n + sum(n for n, _ in not_run_list),
+                                                fail_n)
+        for n, reason in not_run_list:
+            text += "\n   ## not run here, %i: %s" % (n, reason)
+        return text
     return "NO RESULTS -- %s" % (done.stdout + done.stderr).strip()[-400:]
+
+
+def not_run(stdout):
+    """
+    RETURN: list of (int, str), per NOTE of a run's 'stdout' that says cases
+            were not run on this system -- a tool not provided, a section
+            '@OS.<SYSTEM> { skip }' -- their number and the reason it gives;
+            empty where every case ran.
+    """
+    result = []
+    for line in stdout.splitlines():
+        m = NOT_PROVIDED_RE.search(line)
+        if m: result.append((int(m.group(2)), m.group(1)))
+        m = NOT_ON_SYSTEM_RE.search(line)
+        if m: result.append((int(m.group(1)), "'@OS { skip }' in hwut.conf"))
+    return result
+
+
+def declared_n(test_dir):
+    """RETURN: int, the number of cases hwut selects in 'test_dir' --
+    'hwut.report.list', which runs none: the count stands apart from the
+    run it is set against."""
+    done = subprocess.run(face_argv("hwut.report.list"), cwd=test_dir,
+                          capture_output=True, text=True, env=face_env())
+    return len([line for line in done.stdout.splitlines() if line.strip()])
 
 
 def face(*word_list, merged_f=False):
@@ -188,6 +228,7 @@ def test_language(language):
         nowhere = os.path.join(root, "hwut-support-not-here")
         assert not os.path.exists(nowhere)
         test, entry = core.written(language, bare, replacement=nowhere)
+        print("   cases: ((%i))" % declared_n(os.path.join(place, "TEST")))
         print("-- as written, the MAKE IT IMPORTABLE lines applied")
         print("   %s" % results(os.path.join(place, "TEST"), "\n".join(
               l.replace("<dir>", os.path.abspath(place)) for l in entry["use"])))

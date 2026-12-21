@@ -19,6 +19,22 @@
 #include <stdlib.h>
 #include <string.h>
 
+static char*
+_copy_n(const char* text, size_t n)
+/* RETURN: a new string, the first 'n' characters of 'text' (fewer where it
+ *         ends before); NULL where no memory is left. 'strndup' is POSIX,
+ *         Windows has none (intend/59 N-33).                               */
+{
+    size_t length = 0;
+    char*  result;
+    while( length < n && text[length] ) ++length;
+    result = malloc(length + 1);
+    if( ! result ) return NULL;
+    memcpy(result, text, length);
+    result[length] = '\0';
+    return result;
+}
+
 /* ------------------------------------------------------------- the faults */
 void
 HoconFaultList_init(HoconFaultList* self)
@@ -833,7 +849,7 @@ _parse_key(HoconCursor* cursor)
                _what_it_is(cursor->text + cursor->i_col, n, what, sizeof(what)));
         return NULL;
     }
-    key = strndup(cursor->text + cursor->i_col, n);
+    key = _copy_n(cursor->text + cursor->i_col, n);
     HoconCursor_skip(cursor, n);
     return key;
 }
@@ -848,7 +864,7 @@ _parse_bare(HoconCursor* cursor, HoconPosition position, int in_list_f)
     size_t      n    = cursor->text_n;
     size_t      at   = cursor->i_col < n ? cursor->i_col : n;
     size_t      raw_n = _token_length(text, n, at);
-    char*       raw  = strndup(text + at, raw_n);
+    char*       raw  = _copy_n(text + at, raw_n);
     char*       cut;
     size_t      begin;
     HoconNode*  node;
@@ -859,7 +875,7 @@ _parse_bare(HoconCursor* cursor, HoconPosition position, int in_list_f)
         size_t    after_n = _token_length(text, n, from);
         long long i_value; double f_value;
         if( after_n ) {
-            char* after = strndup(text + from, after_n);
+            char* after = _copy_n(text + from, after_n);
             /* The two must make ONE number: '- -1.5e3' does not (python hwut_hocon). */
             char* both = malloc(after_n + 2);
             int   one_f;
@@ -1093,7 +1109,7 @@ _name_at(const char* text, size_t n, size_t i, const HoconPlace* place, HoconNam
         for(k = 0; k <= shown_n; ++k) {
             if( k < shown_n && shown[k] != '.' ) continue;
             if( k == from ) ok = 0;
-            name->path[name->path_n++] = strndup(shown + from, k - from);
+            name->path[name->path_n++] = _copy_n(shown + from, k - from);
             from = k + 1;
         }
         if( ! ok ) { size_t m; for(m = 0; m < name->path_n; ++m) free(name->path[m]); free(name->path); name->path = NULL; name->path_n = 0; }
@@ -1104,7 +1120,7 @@ _name_at(const char* text, size_t n, size_t i, const HoconPlace* place, HoconNam
         free(name->path); name->path = NULL;
         return 0;
     }
-    name->shown = strndup(shown, shown_n);
+    name->shown = _copy_n(shown, shown_n);
     return 1;
 }
 
@@ -1272,7 +1288,7 @@ _derived_leaf(HoconDerived* self, long long* value)
         HoconValueKind kind;
         while( end < self->n && (isalnum((unsigned char)self->text[end]) || self->text[end] == '_' || self->text[end] == '.') ) ++end;
         if( end == i ) return _derived_unexpected(self);
-        raw     = strndup(self->text + i, end - i);
+        raw     = _copy_n(self->text + i, end - i);
         self->i = end;
         kind    = _number_why(raw, &i_value, &f_value, &why);
         if( kind == HOCON_NOT_A_TOKEN )  { _derived_fault(self, i, "'%s' is no integer", raw); free(raw); return 0; }
@@ -1737,7 +1753,7 @@ _entry_begin(HoconCursor* cursor, HoconNode* object, const HoconScope* scope, Ho
         for(k = 0; k <= n; ++k) {
             if( k < n && key[k] != '.' ) continue;
             if( k == from ) empty_f = 1;
-            path[path_n++] = strndup(key + from, k - from);
+            path[path_n++] = _copy_n(key + from, k - from);
             from = k + 1;
         }
         if( empty_f ) {

@@ -14,7 +14,9 @@
 # them; README.txt, MAKE IT IMPORTABLE).
 #______________________________________________________________________________
 HWUT_SUPPORT_CPP ?= ../../../test_writing/cpp# HWUT-SUPPORT-PATH
-SUPPORT   = $(strip $(HWUT_SUPPORT_CPP))
+#  '/' FOR '\': a Windows path from the environment reaches the shell of
+#  'build' below, which takes a backslash for an escape (intend/59 N-33).
+SUPPORT   = $(subst \,/,$(strip $(HWUT_SUPPORT_CPP)))
 C_SUPPORT = $(SUPPORT)/../c
 
 CXX      ?= g++

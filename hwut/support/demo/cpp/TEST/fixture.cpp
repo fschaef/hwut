@@ -25,15 +25,23 @@
 #include <sqlite3.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef _WIN32
+#   define WIN32_LEAN_AND_MEAN
+#   include <windows.h>                      /* GetModuleFileNameA */
+#endif
 #include <limits.h>
 
 static std::string here()
 /* RETURN: std::string, the directory this executable stands in. */
 {
     char path[PATH_MAX];
+#ifdef _WIN32
+    long n = (long)GetModuleFileNameA(nullptr, path, sizeof(path) - 1);
+#else
     ssize_t n = readlink("/proc/self/exe", path, sizeof(path) - 1);
+#endif
     std::string self = n > 0 ? std::string(path, (size_t)n) : std::string(".");
-    size_t slash = self.rfind('/');
+    size_t slash = self.find_last_of("/\\");
     return slash == std::string::npos ? "." : self.substr(0, slash);
 }
 
@@ -46,7 +54,11 @@ static int open_shop()
 /* RETURN: 0, a fresh, stocked database and an empty log written;
  *         1, where the database cannot be written.                       */
 {
+#ifdef _WIN32
+    mkdir((here() + "/TMP").c_str());        // no mode on Windows
+#else
     mkdir((here() + "/TMP").c_str(), 0777);
+#endif
     std::remove(DB_PATH.c_str());
     std::remove(LOG_PATH.c_str());
     sqlite3* db = nullptr;

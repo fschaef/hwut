@@ -28,17 +28,24 @@
 // THE INTERACTIVE PROTOCOL is Python's, line for line:
 //     DOWN  run <choice> <sink-out> <sink-err> | quit | q | exit
 //     UP    done <choice> <status> | fail <choice> <reason> | bye
-// EVERY CHOICE RUNS IN A CHILD PROCESS of its own ('fork'): a choice that
-// calls 'std::process::exit' or panics ends that choice, not the session --
-// what Python gets by catching SystemExit -- and no choice inherits
-// another's state.
+// EVERY CHOICE RUNS IN A CHILD PROCESS of its own: a choice that calls
+// 'std::process::exit' or panics ends that choice, not the session -- what
+// Python gets by catching SystemExit -- and no choice inherits another's
+// state. POSIX forks the child; Windows starts the program again, the
+// choice named and 'HWUT_RUST_RUNNER_SINK' set (intend/59 N-33).
 //______________________________________________________________________________
+#[cfg(unix)]
 use std::ffi::CString;
 use std::io::{BufRead, Write};
 
+#[cfg(unix)]
 use crate::posix;
 
 const NONE: &str = "-";
+
+/// The variable that marks the child of the interactive mode on Windows.
+#[cfg(windows)]
+const SINK_VARIABLE: &str = "HWUT_RUST_RUNNER_SINK";
 
 /// The front end of one test application.
 pub struct HwutRunner {
@@ -49,8 +56,14 @@ pub struct HwutRunner {
     pub same_f:      bool,
     pub parallel_f:  bool,
     sorted:          Vec<String>,
+    #[cfg(unix)]
     control_fd:      i32,
+    #[cfg(unix)]
     pending:         Vec<(i32, String)>,          // (pid, token) of a running child
+    #[cfg(windows)]
+    control:         Option<std::fs::File>,       // the UP channel
+    #[cfg(windows)]
+    pending:         Vec<(std::process::Child, String)>,
 }
 
 impl HwutRunner {
@@ -65,7 +78,11 @@ impl HwutRunner {
         let mut sorted: Vec<String> = choice_list.iter().map(|(n, _)| n.clone()).collect();
         sorted.sort();
         HwutRunner { argv, title: title.to_string(), choice_list, happy: Vec::new(),
-                     same_f: false, parallel_f: false, sorted, control_fd: -1,
+                     same_f: false, parallel_f: false, sorted,
+                     #[cfg(unix)]
+                     control_fd: -1,
+                     #[cfg(windows)]
+                     control: None,
                      pending: Vec::new() }
     }
 
@@ -91,6 +108,12 @@ impl HwutRunner {
         let list = self.sorted.join(", ");
         match word.as_deref() {
             Some("--interactive") => self.mode_interactive(),
+            #[cfg(windows)]
+            Some(word) if std::env::var_os(SINK_VARIABLE).map_or(false, |v| !v.is_empty())
+                          && self.function_of(word).is_some() => {
+                let function = self.function_of(word).unwrap();
+                self.mode_sink(function)
+            }
             None => {
                 if self.none_f() { return self.run_one(self.choice_list[0].1); }
                 println!("error: a choice is required: {} -- name one, or let 'hwut.play' ask.", list);
@@ -121,12 +144,14 @@ impl HwutRunner {
     }
 
     // ------------------------------------------------------ interactive mode
+    #[cfg(unix)]
     /// RETURN: nothing; 'message' and a newline are written on the UP channel.
     fn up(&self, message: &str) {
         let text = format!("{}\n", message);
         unsafe { posix::write(self.control_fd, text.as_ptr() as *const _, text.len()); }
     }
 
+    #[cfg(unix)]
     /// RETURN: nothing; every child that has ended is reported 'done'; where
     ///         'block_f' it waits until none is left.
     fn reap(&mut self, block_f: bool) {
@@ -141,6 +166,7 @@ impl HwutRunner {
         }
     }
 
+    #[cfg(unix)]
     /// RETURN: Some(status), the child's exit status where the choice ran to
     ///         its end in this call (sequential); None where it runs on
     ///         (parallel, reported when reaped). A child that cannot be made
@@ -220,6 +246,7 @@ impl HwutRunner {
         true
     }
 
+    #[cfg(unix)]
     /// RETURN: i32, 0, once the session ended ('quit' or end of input). The
     ///         original stdout is the UP channel; fd 1 and fd 2 point at a
     ///         stray sink for output outside a running choice.
@@ -231,6 +258,143 @@ impl HwutRunner {
             let mut path = *b"/tmp/hwut_stray_XXXXXX\0";
             let stray = posix::mkstemp(path.as_mut_ptr() as *mut _);
             if stray >= 0 { posix::dup2(stray, 1); posix::dup2(stray, 2); posix::close(stray); }
+        }
+        let stdin = std::io::stdin();
+        let mut input = stdin.lock();
+        let mut line = String::new();
+        loop {
+            self.reap(false);
+            line.clear();
+            match input.read_line(&mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            let text = line.trim();
+            if text.is_empty() { continue; }
+            let text = text.to_string();
+            if !self.interprete(&text) { break; }
+        }
+        self.reap(true);
+        self.up("bye");
+        0
+    }
+}
+
+//  ------------------------------------------------ interactive mode, Windows
+//  WINDOWS HAS NO 'fork' (intend/59 N-33): the child of a choice is this
+//  program started again, the choice named, 'HWUT_RUST_RUNNER_SINK' set, its
+//  stdout and stderr the sinks. The UP channel is the original stdout; the
+//  standard handles then point at 'NUL'.
+#[cfg(windows)]
+mod windows_handle {
+    use std::os::raw::c_void;
+    pub const STD_OUTPUT_HANDLE: u32 = -11i32 as u32;
+    pub const STD_ERROR_HANDLE:  u32 = -12i32 as u32;
+    #[link(name = "kernel32")]
+    extern "system" {
+        pub fn SetStdHandle(which: u32, handle: *mut c_void) -> i32;
+    }
+}
+
+#[cfg(windows)]
+impl HwutRunner {
+    /// RETURN: i32, 0; the child of the interactive mode ran its choice into
+    ///         the sinks its stdout and stderr are, then '<hwut-end>' unless
+    ///         HWUT_NO_TERMINAL is set; 1 where the choice panicked.
+    fn mode_sink(&self, function: fn()) -> i32 {
+        let status = match std::panic::catch_unwind(function) {
+            Ok(()) => {
+                if std::env::var_os("HWUT_NO_TERMINAL").map_or(true, |v| v.is_empty()) {
+                    println!("<hwut-end>");
+                }
+                0
+            }
+            Err(_) => 1,
+        };
+        let _ = std::io::stdout().flush();
+        let _ = std::io::stderr().flush();
+        status
+    }
+
+    /// RETURN: &str, the name of the choice whose function is 'function';
+    ///         "-" where none is.
+    fn name_of(&self, function: fn()) -> String {
+        self.choice_list.iter().find(|(_, f)| *f as usize == function as usize)
+            .map(|(n, _)| n.clone()).unwrap_or_else(|| NONE.to_string())
+    }
+
+    /// RETURN: nothing; 'message' and a newline are written on the UP channel.
+    fn up(&mut self, message: &str) {
+        if let Some(control) = self.control.as_mut() {
+            let _ = writeln!(control, "{}", message);
+            let _ = control.flush();
+        }
+    }
+
+    /// RETURN: nothing; every child that has ended is reported 'done'; where
+    ///         'block_f' it waits until none is left.
+    fn reap(&mut self, block_f: bool) {
+        while !self.pending.is_empty() {
+            let mut ended = None;
+            for (i, (child, _)) in self.pending.iter_mut().enumerate() {
+                if let Ok(Some(status)) = child.try_wait() {
+                    ended = Some((i, status.code().unwrap_or(1)));
+                    break;
+                }
+            }
+            match ended {
+                Some((i, code)) => {
+                    let (_, token) = self.pending.swap_remove(i);
+                    self.up(&format!("done {} {}", token, code));
+                }
+                None if block_f => std::thread::sleep(std::time::Duration::from_millis(10)),
+                None => return,
+            }
+        }
+    }
+
+    /// RETURN: Some(status), the child's exit status where the choice ran to
+    ///         its end in this call (sequential); None where it runs on
+    ///         (parallel, reported when reaped). A child that cannot be made
+    ///         is status 1.
+    fn run_into_sinks(&mut self, function: fn(), sink_out: &str, sink_err: &str, token: &str) -> Option<i32> {
+        let out = std::fs::File::create(sink_out);
+        let err = std::fs::File::create(sink_err);
+        let program = std::env::current_exe();
+        let (out, err, program) = match (out, err, program) {
+            (Ok(o), Ok(e), Ok(p)) => (o, e, p),
+            _ => return Some(1),
+        };
+        let child = std::process::Command::new(program).arg(self.name_of(function))
+            .env(SINK_VARIABLE, "1")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::from(out))
+            .stderr(std::process::Stdio::from(err))
+            .spawn();
+        let mut child = match child { Ok(c) => c, Err(_) => return Some(1) };
+        if self.parallel_f {
+            self.pending.push((child, token.to_string()));
+            return None;
+        }
+        Some(child.wait().ok().and_then(|s| s.code()).unwrap_or(1))
+    }
+
+    /// RETURN: i32, 0, once the session ended ('quit' or end of input). The
+    ///         original stdout is the UP channel; the standard handles point
+    ///         at 'NUL' for output outside a running choice.
+    fn mode_interactive(&mut self) -> i32 {
+        use std::os::windows::io::{AsRawHandle, FromRawHandle};
+        let _ = std::io::stdout().flush();
+        let _ = std::io::stderr().flush();
+        let original = std::io::stdout().as_raw_handle();
+        self.control = Some(unsafe { std::fs::File::from_raw_handle(original) });
+        if let Ok(stray) = std::fs::OpenOptions::new().write(true).open("NUL") {
+            let handle = stray.as_raw_handle();
+            std::mem::forget(stray);                 // held for the session
+            unsafe {
+                windows_handle::SetStdHandle(windows_handle::STD_OUTPUT_HANDLE, handle as *mut _);
+                windows_handle::SetStdHandle(windows_handle::STD_ERROR_HANDLE,  handle as *mut _);
+            }
         }
         let stdin = std::io::stdin();
         let mut input = stdin.lock();
