@@ -5,31 +5,46 @@
     { at 7:6
       key 'PYTHON' at 7:7 ->
         'python3' (str) at 7:16
-      key 'command' at 8:7 ->
-        'python3 -m hwut' (str) at 8:16
+      key 'path' at 8:7 ->
+        [ at 8:16
+            'adm/tools' (str) at 8:17
+        ]
+      key 'command' at 9:7 ->
+        'python3 -m hwut' (str) at 9:16
     }
-  key 'tmp' at 15:1 ->
-    '/tmp' (str) at 15:6
-  key 'log' at 16:1 ->
-    '/tmp/hwut.log' (str) at 16:6
-  key 'link' at 17:1 ->
-    { at 17:7
-      key 'port' at 17:8 ->
-        5000 (int) at 17:14
+  key 'greeting' at 15:1 ->
+    { at 15:11
+      key 'x' at 15:12 ->
+        'Hi' (str) at 15:15
+      key 'y' at 15:21 ->
+        'world' (str) at 15:24
     }
-  key 'step' at 21:1 ->
-    [ at 21:7
-        { at 21:10
-          key 'run' at 21:11 ->
-            'make' (str) at 21:16
+  key 'line' at 17:1 ->
+    'Hi world' (str) at 17:7
+  key 'tmp' at 20:1 ->
+    '/tmp' (str) at 20:6
+  key 'log' at 21:1 ->
+    '/tmp/hwut.log' (str) at 21:6
+  key 'link' at 22:1 ->
+    { at 22:7
+      key 'port' at 22:8 ->
+        5000 (int) at 22:14
+      key 'retries' at 22:20 ->
+        0 (int) at 22:29
+    }
+  key 'step' at 26:1 ->
+    [ at 26:7
+        { at 26:10
+          key 'run' at 26:11 ->
+            'make' (str) at 26:16
         }
-        { at 21:57
-          key 'run' at 21:58 ->
-            'test' (str) at 21:63
+        { at 26:57
+          key 'run' at 26:58 ->
+            'test' (str) at 26:63
         }
     ]
-  key 'bin' at 24:1 ->
-    '/opt/bin' (str) at 24:6
+  key 'bin' at 29:1 ->
+    '/opt/bin' (str) at 29:6
 }
 triggered: none
 
@@ -37,33 +52,48 @@ triggered: none
 { at 1:1
   key 'env' at 7:1 ->
     { at 7:6
-      key 'PYTHON' at 9:21 ->
-        'python' (str) at 9:29
-      key 'command' at 8:7 ->
-        'python -m hwut' (str) at 8:16
+      key 'PYTHON' at 10:21 ->
+        'python' (str) at 10:29
+      key 'path' at 8:7 ->
+        [ at 8:16
+            'adm/tools' (str) at 8:17
+        ]
+      key 'command' at 9:7 ->
+        'python -m hwut' (str) at 9:16
     }
-  key 'tmp' at 15:1 ->
-    '/tmp' (str) at 15:6
-  key 'log' at 16:1 ->
-    '/tmp/hwut.log' (str) at 16:6
-  key 'link' at 17:1 ->
-    { at 17:7
-      key 'port' at 17:8 ->
-        5000 (int) at 17:14
+  key 'greeting' at 15:1 ->
+    { at 15:11
+      key 'x' at 16:26 ->
+        'Hallo' (str) at 16:29
+      key 'y' at 15:21 ->
+        'world' (str) at 15:24
     }
-  key 'step' at 21:1 ->
-    [ at 21:7
-        { at 21:10
-          key 'run' at 21:38 ->
-            'nmake' (str) at 21:43
+  key 'line' at 17:1 ->
+    'Hallo world' (str) at 17:7
+  key 'tmp' at 20:1 ->
+    '/tmp' (str) at 20:6
+  key 'log' at 21:1 ->
+    '/tmp/hwut.log' (str) at 21:6
+  key 'link' at 22:1 ->
+    { at 22:7
+      key 'port' at 22:8 ->
+        5000 (int) at 22:14
+      key 'retries' at 22:20 ->
+        0 (int) at 22:29
+    }
+  key 'step' at 26:1 ->
+    [ at 26:7
+        { at 26:10
+          key 'run' at 26:38 ->
+            'nmake' (str) at 26:43
         }
-        { at 21:57
-          key 'run' at 21:58 ->
-            'test' (str) at 21:63
+        { at 26:57
+          key 'run' at 26:58 ->
+            'test' (str) at 26:63
         }
     ]
-  key 'bin' at 24:1 ->
-    'C:/hwut/bin' (str) at 24:6
+  key 'bin' at 29:1 ->
+    'C:/hwut/bin' (str) at 29:6
 }
 triggered: OS.WINDOWS
 
@@ -71,33 +101,48 @@ triggered: OS.WINDOWS
 { at 1:1
   key 'env' at 7:1 ->
     { at 7:6
-      key 'PYTHON' at 10:63 ->
-        'py -3.9' (str) at 10:71
-      key 'command' at 8:7 ->
-        'py -3.9 -m hwut' (str) at 8:16
+      key 'PYTHON' at 11:63 ->
+        'py -3.9' (str) at 11:71
+      key 'path' at 8:7 ->
+        [ at 8:16
+            'adm/tools' (str) at 8:17
+        ]
+      key 'command' at 9:7 ->
+        'py -3.9 -m hwut' (str) at 9:16
     }
-  key 'tmp' at 15:1 ->
-    '/tmp' (str) at 15:6
-  key 'log' at 16:1 ->
-    '/tmp/hwut.log' (str) at 16:6
-  key 'link' at 17:1 ->
-    { at 17:7
-      key 'port' at 17:8 ->
-        5000 (int) at 17:14
+  key 'greeting' at 15:1 ->
+    { at 15:11
+      key 'x' at 16:26 ->
+        'Hallo' (str) at 16:29
+      key 'y' at 15:21 ->
+        'world' (str) at 15:24
     }
-  key 'step' at 21:1 ->
-    [ at 21:7
-        { at 21:10
-          key 'run' at 21:38 ->
-            'nmake' (str) at 21:43
+  key 'line' at 17:1 ->
+    'Hallo world' (str) at 17:7
+  key 'tmp' at 20:1 ->
+    '/tmp' (str) at 20:6
+  key 'log' at 21:1 ->
+    '/tmp/hwut.log' (str) at 21:6
+  key 'link' at 22:1 ->
+    { at 22:7
+      key 'port' at 22:8 ->
+        5000 (int) at 22:14
+      key 'retries' at 22:20 ->
+        0 (int) at 22:29
+    }
+  key 'step' at 26:1 ->
+    [ at 26:7
+        { at 26:10
+          key 'run' at 26:38 ->
+            'nmake' (str) at 26:43
         }
-        { at 21:57
-          key 'run' at 21:58 ->
-            'test' (str) at 21:63
+        { at 26:57
+          key 'run' at 26:58 ->
+            'test' (str) at 26:63
         }
     ]
-  key 'bin' at 24:1 ->
-    'C:/hwut/bin' (str) at 24:6
+  key 'bin' at 29:1 ->
+    'C:/hwut/bin' (str) at 29:6
 }
 triggered: OS.WINDOWS, OS.WINDOWS.10, OS.WINDOWS.10.SERVER
 
@@ -107,33 +152,46 @@ triggered: OS.WINDOWS, OS.WINDOWS.10, OS.WINDOWS.10.SERVER
     { at 7:6
       key 'PYTHON' at 7:7 ->
         'python3' (str) at 7:16
-      key 'command' at 8:7 ->
-        'python3 -m hwut' (str) at 8:16
+      key 'path' at 8:7 ->
+        [ at 8:16
+            'adm/tools' (str) at 8:17
+        ]
+      key 'command' at 9:7 ->
+        'python3 -m hwut' (str) at 9:16
     }
-  key 'tmp' at 14:11 ->
-    '/var/tmp' (str) at 14:16
-  key 'log' at 16:1 ->
-    '/var/tmp/hwut.log' (str) at 16:6
-  key 'link' at 17:1 ->
-    { at 17:7
-      key 'port' at 19:35 ->
-        7001 (int) at 19:41
-      key 'retries' at 19:47 ->
-        3 (int) at 19:56
+  key 'greeting' at 15:1 ->
+    { at 15:11
+      key 'x' at 15:12 ->
+        'Hi' (str) at 15:15
+      key 'y' at 15:21 ->
+        'world' (str) at 15:24
     }
-  key 'step' at 21:1 ->
-    [ at 21:7
-        { at 21:10
-          key 'run' at 21:11 ->
-            'make' (str) at 21:16
+  key 'line' at 17:1 ->
+    'Hi world' (str) at 17:7
+  key 'tmp' at 19:11 ->
+    '/var/tmp' (str) at 19:16
+  key 'log' at 21:1 ->
+    '/var/tmp/hwut.log' (str) at 21:6
+  key 'link' at 22:1 ->
+    { at 22:7
+      key 'port' at 24:35 ->
+        7001 (int) at 24:41
+      key 'retries' at 24:47 ->
+        3 (int) at 24:56
+    }
+  key 'step' at 26:1 ->
+    [ at 26:7
+        { at 26:10
+          key 'run' at 26:11 ->
+            'make' (str) at 26:16
         }
-        { at 21:57
-          key 'run' at 21:58 ->
-            'test' (str) at 21:63
+        { at 26:57
+          key 'run' at 26:58 ->
+            'test' (str) at 26:63
         }
     ]
-  key 'bin' at 24:1 ->
-    '/opt/bin' (str) at 24:6
+  key 'bin' at 29:1 ->
+    '/opt/bin' (str) at 29:6
 }
 triggered: OS.BSD, TRANSPORT.UDP
 <hwut-end>

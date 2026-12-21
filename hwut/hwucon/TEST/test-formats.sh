@@ -202,6 +202,7 @@ variants)
     cat > os.conf <<'TEXT'
 variants [ @OS [ WINDOWS, LINUX, MACOS ] ]
 env { PYTHON: "python3"
+      shell:   "sh"
       command: $"{PYTHON} -m hwut"
       @OS.WINDOWS { PYTHON: "python" }
       @OS.MACOS   { shell: "zsh" } }

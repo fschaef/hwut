@@ -6,6 +6,7 @@ $ hwucon.to.json --variant=OS.WINDOWS os.conf
     {
       "env": {
         "PYTHON": "python",
+        "shell": "sh",
         "command": "python -m hwut"
       }
     }
@@ -13,11 +14,12 @@ $ hwucon.to.json --variant=OS.WINDOWS os.conf
 $ hwucon.to.toml --variant=OS.LINUX os.conf
     [env]
     PYTHON = "python3"
+    shell = "sh"
     command = "python3 -m hwut"
     stderr: warning: os.conf: variant 'OS.LINUX': no section of this text applies
     [exit 0]
 $ hwucon.to.hocon --variant=none os.conf
-    env { PYTHON: "python3", command: "python3 -m hwut" }
+    env { PYTHON: "python3", shell: "sh", command: "python3 -m hwut" }
     [exit 0]
 $ hwucon.to.json --variant=OS.WINDOWS --variant=OS.LINUX os.conf
     stderr: error: os.conf: 'OS.LINUX' and 'OS.WINDOWS' lie in one namespace, 'OS': a reading selects one variant of a namespace

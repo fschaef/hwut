@@ -605,6 +605,9 @@ o-10 RULED 2026-12-20 and built (section 16): 'modulators' became
      '@WINDOWS' is no section (the base namespace is mandatory, o-1 (a) of
      the request); the parse says which named variants applied, the
      caller warns ("das triggered").
+     RULED 2026-12-21: a variant adapts what stands ("a variant may only
+     adapt things that are already there"), and an object in a section
+     adapts the members it names (o-10 m-1 widened, (a)): H-73.
 
 
 15 TO OTHER FORMATS AND BACK
@@ -769,7 +772,7 @@ H-71 A SECTION NAMES A DECLARED VARIANT WITH ITS NAMESPACE:
      are faults. Faults also: an undeclared variant ('@OS.WINDOWS.12'
      names the declared siblings), a bare '@WINDOWS' (it names
      '@OS.WINDOWS' where that is declared), two namespaces or one name
-     twice at a level.
+     twice at a level, a key the object does not state (H-73).
      shown by: variants, variant-faults
 
 H-72 A SECTION INSIDE A SECTION REFINES: it applies where both are named
@@ -793,15 +796,24 @@ H-73 THE CALLER NAMES THE VARIANTS the text is read for -- a set, AT MOST
 
      The reader never looks at the system it runs on: the text stays
      COOKED (section 1).
-     THE TREE SHOWS THE RESULT, NEVER A SECTION. Of every key, the entry
-     of the DEEPEST section that applies stands WHERE THE GENERAL ENTRY
-     STANDS -- first stated -- and every general statement of that key
-     goes, further members (H-8) included: a section replaces MEMBER BY
-     MEMBER. Every relation below that place reads the variant's value;
-     a relation above it is a fault as before (H-23). A key only sections
-     state stands where the deepest section stating it stands. The
-     reference reads a text with a section that applies twice: the first
-     reading finds the sections, the second puts each where it applies.
+     THE TREE SHOWS THE RESULT, NEVER A SECTION. A VARIANT ADAPTS WHAT
+     STANDS (ruled 2026-12-21): every key a section states, its object
+     states generally -- a value as a value, an object as an object; a
+     key the object lacks, or one of the other kind, is a fault. AN
+     OBJECT IN A SECTION ADAPTS THE MEMBERS it names, recursively, and
+     leaves the others:
+
+         greeting { x: "Hi", y: "world" }
+         @PLACE.HOME { greeting { x: "Hallo" } }
+              read for PLACE.HOME:  greeting { x: "Hallo", y: "world" }
+
+     Of every value, the entry of the DEEPEST section that applies stands
+     WHERE THE GENERAL ENTRY STANDS -- first stated -- and every general
+     statement of it goes. Every relation below that place reads the
+     variant's value; a relation above it is a fault as before (H-23). A
+     list is a value: adapted as a whole. The reference reads a text with
+     a section that applies twice: the first reading finds the sections,
+     the second puts each value where it applies.
      'triggered', a set, receives every named variant whose section
      applied somewhere: WHAT A VARIANT THAT APPLIED NOWHERE MEANS IS THE
      CALLER'S (H-51) -- hwut reads every file for its system, and most

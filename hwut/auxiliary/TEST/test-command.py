@@ -187,6 +187,7 @@ def systems():
     text = ('    env { PYTHON: "python3"\n'
             '          TOOLS:  "tools"\n'
             '          BIN:    "${TOOLS}/bin"\n'
+            '          EXE:    ""\n'
             '          path:   ["adm/tools"]\n'
             '          @OS.WINDOWS { PYTHON: "python"\n'
             '                     TOOLS:  "C:/tools"\n'
@@ -209,8 +210,8 @@ def systems():
          '    env { tools { PYTHON: "python" } }'),
         ("a section written as before 2026-12-20, lower case",
          '    env { linux { PYTHON: "python3" } }'),
-        ("a block inside this system's section",
-         '    env { @OS.LINUX { deep { A: "x" } } }')):
+        ("a block, adapted by this system's section",
+         '    env { deep { A: "x" }, @OS.LINUX { deep { A: "y" } } }')):
         root = _root(text)
         try:
             print("## %s" % label)

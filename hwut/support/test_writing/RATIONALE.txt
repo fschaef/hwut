@@ -361,3 +361,25 @@ COST      The deepest section that applies wins, key by key; the first
 GRAVEYARD A global namespace for a single switch ('@WINDOWS', o-1 (b)):
           two spellings of one thing. A warning in the parser: the caller
           alone knows whether a variant without a section means anything.
+
+
+T-15  A VARIANT ADAPTS WHAT STANDS, MEMBER BY MEMBER, AT EVERY DEPTH
+                                                              (2026-12-21)
+PROBLEM   T-14 let a section replace an entry whole: '@PLACE.HOME {
+          greeting { x: "Hallo" } }' left 'greeting.y' undefined, and a
+          key only a section stated was added where the section stood --
+          a typo in a section's key made a new key, silently.
+DECISION  Ruled 2026-12-21: "a variant may only adapt things that are
+          already there" -- a key the object does not state generally,
+          or one of the other kind (an object for a value, a value for an
+          object), is a fault, in every reading. With it (a): an object in
+          a section adapts the members of the general object it names,
+          recursively; values and lists are replaced. Built as: an object
+          in a section is read as a section of the object of its name;
+          only values are picked, and each stands where the general value
+          stands.
+COST      Every key of every section is checked when the text is read.
+          A list cannot be adapted in part. hwut's own texts moved: a
+          variable only Windows had ('EXE') is stated generally, empty.
+GRAVEYARD Replacing an object whole (T-14, o-10 m-1 as built 2026-12-20).
+          Adding keys in a section.

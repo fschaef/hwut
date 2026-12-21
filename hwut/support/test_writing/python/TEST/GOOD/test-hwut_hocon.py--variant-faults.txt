@@ -5,31 +5,56 @@
     1 (int) at 2:4
   key 'b' at 6:1 ->
     { at 6:4
+      key 'x' at 6:5 ->
+        0 (int) at 6:8
     }
   key 'c' at 8:1 ->
     { at 8:4
+      key 'x' at 8:5 ->
+        0 (int) at 8:8
     }
   key 'd' at 10:1 ->
     { at 10:4
+      key 'x' at 10:5 ->
+        0 (int) at 10:8
     }
   key 'e' at 11:1 ->
     { at 11:4
+      key 'b' at 11:5 ->
+        { at 11:8
+          key 'c' at 11:9 ->
+            0 (int) at 11:12
+        }
     }
-  key 'f' at 14:1 ->
+  key 'g' at 14:1 ->
     { at 14:4
+      key 'x' at 14:5 ->
+        1 (int) at 14:8
+      key 'h' at 14:11 ->
+        { at 14:14
+          key 'y' at 14:15 ->
+            2 (int) at 14:18
+        }
+    }
+  key 'f' at 17:1 ->
+    { at 17:4
     }
 }
 FAULT f.hocon:3:1: SYNTAX: '@OS.WINDOWS.12' is not declared; 'OS.WINDOWS' has @OS.WINDOWS.10, @OS.WINDOWS.11
 FAULT f.hocon:4:1: SYNTAX: '@WINDOWS' names no variant: a section names a variant with its namespace, '@OS.WINDOWS'
 FAULT f.hocon:5:13: SYNTAX: a variant section is written '@OS.WINDOWS { ... }'
-FAULT f.hocon:7:5: SYNTAX: '@OS.WINDOWS' stands beside '@TRANSPORT.TCP': the sections of one level select within one namespace
-FAULT f.hocon:9:5: SYNTAX: '@OS.LINUX' stands twice at this level
-FAULT f.hocon:10:17: SYNTAX: '@OS.WINDOWS.10' inside '@OS.LINUX' can never apply
-FAULT f.hocon:11:19: SYNTAX: a variant section states keys of its own object, not 'b.c': 'b { @<NAMESPACE>.<VARIANT> { c: ... } }'
-FAULT f.hocon:12:17: SYNTAX: 'given' stands in no variant section
-FAULT f.hocon:13:1: SYNTAX: 'variants' is declared once in a text
-FAULT f.hocon:14:5: SYNTAX: 'variants' is declared at the outermost level of a text
-FAULT f.hocon:15:1: SYNTAX: 'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'
+FAULT f.hocon:7:11: SYNTAX: '@OS.WINDOWS' stands beside '@TRANSPORT.TCP': the sections of one level select within one namespace
+FAULT f.hocon:9:11: SYNTAX: '@OS.LINUX' stands twice at this level
+FAULT f.hocon:10:23: SYNTAX: '@OS.WINDOWS.10' inside '@OS.LINUX' can never apply
+FAULT f.hocon:11:31: SYNTAX: a variant section states keys as its object does, not 'b.c': 'b { c: ... }'
+FAULT f.hocon:12:29: SYNTAX: 'given' stands in no variant section
+FAULT f.hocon:16:1: SYNTAX: 'variants' is declared once in a text
+FAULT f.hocon:17:5: SYNTAX: 'variants' is declared at the outermost level of a text
+FAULT f.hocon:18:1: SYNTAX: 'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'
+FAULT f.hocon:15:17: SYNTAX: 'z': the object states no 'z'; a variant adapts what stands
+FAULT f.hocon:15:23: SYNTAX: 'x' is a value, not an object; a variant replaces it as a value
+FAULT f.hocon:15:35: SYNTAX: 'h' is an object; a variant adapts its members: 'h { ... }'
+FAULT f.hocon:15:41: SYNTAX: 'h2': the object states no 'h2'; a variant adapts what stands
 
 --- faults, read for OS.LINUX ---
 { at 1:1
@@ -37,33 +62,56 @@ FAULT f.hocon:15:1: SYNTAX: 'variants' declares the variants of a text: 'variant
     1 (int) at 2:4
   key 'b' at 6:1 ->
     { at 6:4
+      key 'x' at 6:5 ->
+        0 (int) at 6:8
     }
   key 'c' at 8:1 ->
     { at 8:4
-      key 'x' at 8:17 ->
-        1 (int) at 8:20
+      key 'x' at 8:23 ->
+        1 (int) at 8:26
     }
   key 'd' at 10:1 ->
     { at 10:4
+      key 'x' at 10:5 ->
+        0 (int) at 10:8
     }
   key 'e' at 11:1 ->
     { at 11:4
+      key 'b' at 11:5 ->
+        { at 11:8
+          key 'c' at 11:9 ->
+            0 (int) at 11:12
+        }
     }
-  key 'f' at 14:1 ->
+  key 'g' at 14:1 ->
     { at 14:4
+      key 'x' at 14:5 ->
+        1 (int) at 14:8
+      key 'h' at 14:11 ->
+        { at 14:14
+          key 'y' at 14:15 ->
+            2 (int) at 14:18
+        }
+    }
+  key 'f' at 17:1 ->
+    { at 17:4
     }
 }
 FAULT f.hocon:3:1: SYNTAX: '@OS.WINDOWS.12' is not declared; 'OS.WINDOWS' has @OS.WINDOWS.10, @OS.WINDOWS.11
 FAULT f.hocon:4:1: SYNTAX: '@WINDOWS' names no variant: a section names a variant with its namespace, '@OS.WINDOWS'
 FAULT f.hocon:5:13: SYNTAX: a variant section is written '@OS.WINDOWS { ... }'
-FAULT f.hocon:7:5: SYNTAX: '@OS.WINDOWS' stands beside '@TRANSPORT.TCP': the sections of one level select within one namespace
-FAULT f.hocon:9:5: SYNTAX: '@OS.LINUX' stands twice at this level
-FAULT f.hocon:10:17: SYNTAX: '@OS.WINDOWS.10' inside '@OS.LINUX' can never apply
-FAULT f.hocon:11:19: SYNTAX: a variant section states keys of its own object, not 'b.c': 'b { @<NAMESPACE>.<VARIANT> { c: ... } }'
-FAULT f.hocon:12:17: SYNTAX: 'given' stands in no variant section
-FAULT f.hocon:13:1: SYNTAX: 'variants' is declared once in a text
-FAULT f.hocon:14:5: SYNTAX: 'variants' is declared at the outermost level of a text
-FAULT f.hocon:15:1: SYNTAX: 'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'
+FAULT f.hocon:7:11: SYNTAX: '@OS.WINDOWS' stands beside '@TRANSPORT.TCP': the sections of one level select within one namespace
+FAULT f.hocon:9:11: SYNTAX: '@OS.LINUX' stands twice at this level
+FAULT f.hocon:10:23: SYNTAX: '@OS.WINDOWS.10' inside '@OS.LINUX' can never apply
+FAULT f.hocon:11:31: SYNTAX: a variant section states keys as its object does, not 'b.c': 'b { c: ... }'
+FAULT f.hocon:12:29: SYNTAX: 'given' stands in no variant section
+FAULT f.hocon:16:1: SYNTAX: 'variants' is declared once in a text
+FAULT f.hocon:17:5: SYNTAX: 'variants' is declared at the outermost level of a text
+FAULT f.hocon:18:1: SYNTAX: 'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'
+FAULT f.hocon:15:17: SYNTAX: 'z': the object states no 'z'; a variant adapts what stands
+FAULT f.hocon:15:23: SYNTAX: 'x' is a value, not an object; a variant replaces it as a value
+FAULT f.hocon:15:35: SYNTAX: 'h' is an object; a variant adapts its members: 'h { ... }'
+FAULT f.hocon:15:41: SYNTAX: 'h2': the object states no 'h2'; a variant adapts what stands
 
 --- faults of a declaration ---
 { at 1:1

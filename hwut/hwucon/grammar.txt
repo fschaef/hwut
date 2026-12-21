@@ -96,7 +96,9 @@ ______________________________________________________________________________
     -- An entry may be a VARIANT SECTION (README H-70 .. H-74). '@' is no
     -- key-char: no key begins with it. Inside a section's object, an
     -- entry is key ":" value, key object, or a variant-section, the key
-    -- one name: no path, no given-block. The declaration stands once, at
+    -- one name: no path, no given-block; every key one its object
+    -- states, of the same kind, an object adapting the members it names
+    -- (README H-73). The declaration stands once, at
     -- the document's outermost level; 'variants' is no bare key at any
     -- level (a key of that name carries quotes).
     -- REFUSED BY NAME where an entry stands (README H-40..H-42):

@@ -328,7 +328,8 @@ class _Cursor:
     """
     __slots__ = ("line_list", "line_n", "i_line", "i_col", "text",
                  "var", "seen", "triggered", "discard", "declared",
-                 "declared_f", "own_declared", "section_stack", "path_db")
+                 "declared_f", "own_declared", "section_stack", "path_db",
+                 "general_kind", "pending", "mute")
 
     def __init__(self, line_list, var=None, seen=None, triggered=None,
                  declared=None):
@@ -351,6 +352,13 @@ class _Cursor:
         self.declared      = dict.fromkeys(declared or ())
         self.declared_f    = False  # the text declared its own
         self.own_declared  = set()  # what the text's own declaration names
+        #  (object path, key) -> True for an object, False for a value: what
+        #  the objects state GENERALLY -- what a variant may adapt (H-73).
+        self.general_kind  = {}
+        #  Every key a section states, to be checked against 'general_kind'
+        #  when the text is read: (object path, key, object_f, position).
+        self.pending       = []
+        self.mute          = 0      # > 0: a section's text read a second time
         #  THE SECTIONS AROUND THE PLACE READ, outermost first: (path,
         #  applies) -- a section applies where all around it apply.
         self.section_stack = []
@@ -543,6 +551,7 @@ def parse(line_list, file, variant_set=None, seen=None, given=None,
         document   = _driven(_parse_body(cursor, None, file, fault_list,
                                          outer))
         document.variants = tuple(cursor.declared) or None
+        _check_adapted(cursor, file, fault_list)
         return document, fault_list, cursor
 
     if not name_list:
@@ -560,6 +569,13 @@ def parse(line_list, file, variant_set=None, seen=None, given=None,
                 "'%s' is not declared by the text or a symbol table handed "
                 "in; declared: %s" % (lacking[0], ", ".join(
                     "@" + v for v in cursor.declared if "." in v)))
+    #  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that
+    #  the object does not state as a value is a fault, and applies nowhere.
+    for path, pick_db in list(var.section_db.items()):
+        for key in [k for k in pick_db
+                    if cursor.general_kind.get((path, k)) is not False]:
+            del pick_db[key]
+        if not pick_db: del var.section_db[path]
     if not var.section_db: return document, fault_list
     var.apply_f = True
     return read(var)[:2]
@@ -624,19 +640,17 @@ def _not_found(name, scope):
 
 class _Variation:
     """What a parse for a set of variants knows: for every object the entry
-    of each key that the deepest section applying states, and which keys
-    the object states generally. Objects are named by their PATH from the
+    of each of its values that the deepest section applying states. Objects are named by their PATH from the
     document -- keys, list indices, '_GIVEN', ('@', variant) for a
     section's body -- held as a number ('_Cursor.child')."""
-    __slots__ = ("name_set", "apply_f", "section_db", "general_db",
-                 "applied_db", "path_db")
+    __slots__ = ("name_set", "apply_f", "section_db", "applied_db",
+                 "path_db")
 
     def __init__(self, name_set):
         """RETURN: _Variation for the variants 'name_set', recording."""
         self.name_set   = name_set
         self.apply_f    = False
         self.section_db = {}    # owner path -> {key: _Pick}
-        self.general_db = {}    # owner path -> set of keys stated generally
         self.applied_db = {}    # owner path -> keys whose section entry stands
         self.path_db    = {}    # (parent path, name) -> path, both readings
 
@@ -654,8 +668,10 @@ class _Pick:
 
 @dataclass(slots=True)
 class _Section:
-    """A section being read: the object its entries belong to, the body
-    they are read into, and whether -- and in which reading -- it applies."""
+    """A section being read -- or an object inside one, which adapts the
+    members of the general object of its name: the path of the object
+    adapted, the body the entries are read into, and whether -- and in
+    which reading -- it applies."""
     owner:      object
     owner_path: int
     body:       object
@@ -767,7 +783,7 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
                 line_before = cursor.i_line
                 if section is None:
                     yield _parse_entry(cursor, result, file, fault_list,
-                                       scope, path, False, owner, level)
+                                       scope, path, None, owner, level)
                 else:
                     yield _section_entry(cursor, section, file, fault_list,
                                          scope, path, owner, level)
@@ -792,34 +808,40 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
 def _section_entry(cursor, section, file, fault_list, scope, path, owner,
                    level):
     """RETURN: None. Reads one entry of the section 'section' into its body
-    -- the faults of every section are said in every reading. In the
-    second reading, the entry a key of the owner takes is moved there: a
-    key the owner states generally is read where that stands ('_overridden'),
-    here into nothing; a key only sections state stands here. A generator,
-    run by '_driven'."""
+    -- the faults of every section are said in every reading -- and notes
+    its key, to be checked against what the object states ('_check_adapted').
+    In the first reading, a value of a section that applies is PICKED for
+    its key where no deeper section picks one; in the second, the picked
+    entry is read where the general one stands ('_overridden'), here into
+    nothing. An object adapts the members of the general object
+    ('_parse_entry'). A generator, run by '_driven'."""
     var   = cursor.var
     begin = (cursor.i_line, cursor.i_col)
     body  = section.body
-    if section.apply_f:
-        key  = _peeked_key(cursor)
+    key   = _peeked_key(cursor)
+    #  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+    #  ('a.b') or 'given' -- refused as written -- is not checked against
+    #  the object too.
+    bare_f = cursor.peek() != '"'
+    if key is not None and not cursor.mute and body.get(key) is None \
+       and not (bare_f and ("." in key or key == "given")):
+        cursor.pending.append((section.owner_path, key,
+                               _peeked_object_f(cursor), cursor.position()))
+    if section.apply_f and key is not None:
         pick = var.section_db.get(section.owner_path, {}).get(key)
         if pick is not None and pick.place == begin:
-            if key in var.general_db.get(section.owner_path, ()):
-                spare = ObjectNode(cursor.position())
-                yield _parse_entry(cursor, spare, file, [], scope, path,
-                                   True, owner, level)
-                body.entry_list.extend(spare.entry_list)
-                return
-            n = len(body.entry_list)
-            yield _parse_entry(cursor, body, file, fault_list, scope, path,
-                               True, owner, level)
-            if len(body.entry_list) > n:
-                section.owner.entry_list.append(body.entry_list[-1])
+            spare = ObjectNode(cursor.position())
+            cursor.mute += 1
+            yield _parse_entry(cursor, spare, file, [], scope, path, section,
+                               owner, level)
+            cursor.mute -= 1
+            body.entry_list.extend(spare.entry_list)
             return
     n = len(body.entry_list)
-    yield _parse_entry(cursor, body, file, fault_list, scope, path, True,
+    yield _parse_entry(cursor, body, file, fault_list, scope, path, section,
                        owner, level)
-    if section.record_f and len(body.entry_list) > n:
+    if section.record_f and len(body.entry_list) > n \
+       and not isinstance(body.entry_list[-1].node, ObjectNode):
         key       = body.entry_list[-1].key
         pick_db   = var.section_db.setdefault(section.owner_path, {})
         standing  = pick_db.get(key)
@@ -828,16 +850,60 @@ def _section_entry(cursor, section, file, fault_list, scope, path, owner,
                                  section.context)
 
 
+def _peeked_object_f(cursor):
+    """RETURN: True, the entry at the cursor holds an object ('k { }',
+    'k: { }'); False, else. The cursor stays."""
+    place = cursor.saved()
+    _parse_key(cursor, "", [])
+    cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    if cursor.peek() == ":":
+        cursor.skip(1)
+        cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    object_f = cursor.peek() == "{"
+    cursor.restore(place)
+    return object_f
+
+
+def _check_adapted(cursor, file, fault_list):
+    """RETURN: None. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README
+    H-73): every key a section states must be stated by its object
+    generally, an object as an object and a value as a value; a fault
+    each, else -- the same in every reading."""
+    refused = set()      # paths below a key refused: no second fault there
+    for path, key, object_f, position in sorted(
+            cursor.pending, key=lambda p: (p[3].line, p[3].column)):
+        if path in refused:
+            if object_f: refused.add(cursor.path_db.get((path, key)))
+            continue
+        kind = cursor.general_kind.get((path, key))
+        if object_f and kind is not True:
+            refused.add(cursor.path_db.get((path, key)))
+        if kind is None:
+            message = "'%s': the object states no '%s'; a variant adapts " \
+                      "what stands" % (key, key)
+        elif kind and not object_f:
+            message = "'%s' is an object; a variant adapts its members: " \
+                      "'%s { ... }'" % (key, key)
+        elif object_f and not kind:
+            message = "'%s' is a value, not an object; a variant replaces " \
+                      "it as a value" % key
+        else:
+            continue
+        fault_list.append(ParseFault(E_ParseFault.SYNTAX, file, position,
+                                     message))
+
+
 def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
-                 section_f=False, owner=None, level=None):
+                 section=None, owner=None, level=None):
     """RETURN: None. Parses one 'key: value' pair -- or a variant section,
     or the declaration 'variants [ ... ]' -- into 'object_node', whose
     path is 'path'; faults recover at the next line, or at the '}' that
     closes the object on the fault's line ('_Cursor.skip_entry').
-    'section_f': the entry stands directly in a variant section. 'owner',
+    'section': the '_Section' the entry stands in directly. 'owner',
     (object, path): whose sections stand here; 'level', the sections of
     this level ('_parse_body'). A generator, run by '_driven'."""
     if owner is None: owner = (object_node, path)
+    section_f = section is not None
     if level is None: level = {"namespace": None, "first": None,
                                "names": set()}
     if cursor.peek() == "@":
@@ -940,29 +1006,29 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
         return
     if section_f and (len(key_path) > 1
                       or (key == "given" and not quoted_f)):
-        #  A SECTION'S ENTRY REPLACES ONE ENTRY OF ITS OBJECT, member by
-        #  member: a member deeper down is overridden in its own object.
+        #  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+        #  members of the object of that name: written as the object is.
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, key_position,
             "'given' stands in no variant section"
             if len(key_path) == 1 else
-            "a variant section states keys of its own object, not '%s': "
-            "'%s { @<NAMESPACE>.<VARIANT> { %s: ... } }'"
-            % (key, ".".join(key_path[:-1]), key_path[-1])))
+            "a variant section states keys as its object does, not '%s': "
+            "'%s { %s: ... }'"
+            % (key, " { ".join(key_path[:-1]), key_path[-1])
+            + " }" * (len(key_path) - 2)))
         cursor.skip_entry()
         return
 
     var      = cursor.var
-    record_f = var is not None and not var.apply_f \
-               and not cursor.discard and not section_f
+    general_f = not section_f and not cursor.mute
     apply_f  = var is not None and var.apply_f \
                and not cursor.discard and not section_f
     last     = len(key_path) - 1
     for k, name in enumerate(key_path):
         given_f = name == "given" and not quoted_f
         if not given_f:
-            if record_f:
-                var.general_db.setdefault(path, set()).add(name)
+            if general_f and k < last:
+                cursor.general_kind[(path, name)] = True
             if apply_f and name in var.section_db.get(path, ()):
                 yield _overridden(cursor, begin, entry_scope, entry_path,
                                   object_node, path, name, file, fault_list,
@@ -996,6 +1062,31 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
         return
 
     standing = object_node.get(name)
+    if section_f and cursor.peek() == "{":
+        #  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object
+        #  of its name (ruled 2026-12-21): read as a section of that object.
+        cursor.skip(1)
+        into  = standing.node if standing is not None \
+                and isinstance(standing.node, ObjectNode) \
+                else ObjectNode(key_position)
+        inner = _Section(None, cursor.child(section.owner_path, name), into,
+                         cursor.child(path, name), section.depth,
+                         section.context, section.record_f, section.apply_f)
+        yield _parse_body(cursor, "}", file, fault_list, scope, into=into,
+                          path=inner.body_path,
+                          owner=(None, inner.owner_path), section=inner)
+        if standing is None:
+            object_node.entry_list.append(Entry(name, key_position, into))
+        elif standing.node is not into:
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, key_position,
+                "duplicate key '%s'; the first stands, this one is refused"
+                % key))
+        return
+
+    if general_f:
+        cursor.general_kind[(path, name)] = cursor.peek() == "{" \
+            or (standing is not None and isinstance(standing.node, ObjectNode))
     if cursor.peek() == "{" and standing is not None \
        and isinstance(standing.node, ObjectNode):
         #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged;
@@ -1007,6 +1098,8 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
 
     node = yield _parse_value(cursor, file, fault_list, scope,
                               path=cursor.child(path, name))
+    if general_f and node is not None:
+        cursor.general_kind[(path, name)] = isinstance(node, ObjectNode)
     if node is None:
         #  The value parser has recovered already (line skipped or cursor
         #  at the fault); a second skip here would eat the NEXT line.
@@ -1045,7 +1138,10 @@ def _overridden(cursor, begin, entry_scope, entry_path, object_node, path,
     cursor.restore(pick.place)
     cursor.section_stack = list(pick.context)
     yield _parse_entry(cursor, object_node, file, fault_list, scope,
-                       pick.body_path, True, (object_node, path))
+                       pick.body_path,
+                       _Section(None, path, None, pick.body_path, pick.depth,
+                                pick.context, False, False),
+                       (object_node, path))
     cursor.section_stack = stack
     cursor.restore(after)
 

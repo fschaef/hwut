@@ -14,6 +14,7 @@
     PYTHON python3
     TOOLS  tools
     BIN    tools/bin
+    EXE    
 ## on WINDOWS
     path   adm/tools
     PYTHON python
@@ -26,15 +27,17 @@
     PYTHON python3
     TOOLS  tools
     BIN    tools/bin
+    EXE    
 ## on BSD
     path   adm/tools
     PYTHON python3
     TOOLS  tools
     BIN    tools/bin
+    EXE    
 ## a block in 'env'
     REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.tools' is a block; 'env' holds 'path' and variables
 ## a section written as before 2026-12-20, lower case
     REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.linux' is a block; what is special on one system is written '@OS.LINUX { }'
-## a block inside this system's section
-    REFUSED: HWUT_ROOT/setup.conf:2:23: TYPE: 'env.deep' is a block; 'env' holds 'path' and variables
+## a block, adapted by this system's section
+    REFUSED: HWUT_ROOT/setup.conf:2:11: TYPE: 'env.deep' is a block; 'env' holds 'path' and variables
 <hwut-end>
