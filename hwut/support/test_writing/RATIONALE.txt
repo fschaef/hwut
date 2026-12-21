@@ -464,3 +464,52 @@ COST      The growth choice reads 23 classes six times each, some 16 s;
           the least of three readings is taken, and the margin is 2 to 4.
 GRAVEYARD Counting operations instead of seconds: the parser would carry a
           counter for its test alone.
+
+T-20  THE README OPENS WITH ONE WHOLE TEXT, AND KEEPS ITS NUMBERS
+                                                              (2026-12-21)
+PROBLEM   The README held 74 rules, each with its test, and no way in: in
+          997 lines stood no complete HWUCON text, and the first 46 were
+          meta -- which file says what, where the seventeen parsers live,
+          the legend, the state. A reader who did not know the language
+          met the template in section 6, the expression in 8 and the
+          sentence saying what a relation IS in 17. Asked 2026-12-21:
+          "erklaert es die sprache hwucon".
+DECISION  A section 0, THE LANGUAGE AT A GLANCE, before the meta: ONE text
+          holding every form, each line naming the rule that gives it its
+          meaning, the tree it reads to for three variant sets, and a map
+          of the sections. It states no rule of its own, so it needs no
+          test; the text itself is measured on the reference, and the
+          figures beside it are that measurement. Sections 6 and 8 say at
+          their head that they are two of the four relations; 13 and 14
+          say at theirs that they are the record.
+COST      The example must be re-measured whenever a form changes -- a
+          wrong glance is worse than none. MEASURED while writing it: a
+          comment after '"""' became part of the text (H-16 takes it as
+          written), and a rule number behind 'variants [ ... ]' without a
+          '#' is a bare word; both were faults of the example, not of the
+          parser, and both were found by parsing it.
+GRAVEYARD Moving the record (13, 14) to the back, and gathering the four
+          relations into one part: both renumber sections 15, 16 and 17,
+          which 'auxiliary/command.py', 'auxiliary/hwut_hocon.py' (three
+          places), 'auxiliary/RATIONALE-command.txt' -- append-only -- and
+          three modules of 'hwucon/' cite by number. The H-number is the
+          stable handle ('grammar.txt' cites only those); the section
+          number is not, so it stays. Left open as a fork.
+
+T-21  A TIMED VERDICT IS TAKEN TWICE                             (2026-12-21)
+PROBLEM   'growth' (T-19) read every class at n and 4n and passed under a
+          factor of 8. MEASURED 2026-12-21: it went red once in a
+          DIRECTORY pass and green alone -- beside 'deep', which allocates
+          some 600 MB; three spinners on two cores, by contrast, moved no
+          factor past x5.4. The least of three readings does not help where
+          a burst covers all three.
+DECISION  Where the first measurement exceeds the limit, a SECOND decides;
+          the smaller of the two is the verdict. A burst of a neighbour's
+          doing does not repeat, a quadratic mechanism does. Three
+          directory passes green after it (2026-12-21).
+COST      A class that really grows faster is measured twice: 'growth'
+          takes some 26 s instead of 16 s where one class exceeds.
+GRAVEYARD A wider margin: it blinds the page to the defect it exists to
+          find (x16 against x4 is the whole signal). A floor of 50 ms per
+          reading: it holds too, and costs 43 s. 'This page runs alone':
+          hwut has no such cap, and inventing one is a ruling of its own.

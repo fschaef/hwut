@@ -6,6 +6,76 @@ HWUCON is a language for stating configuration: keys, values, objects and
 lists, in a text a person writes and reads. It began as a subset of HOCON
 and is no subset any more.
 
+0  THE LANGUAGE AT A GLANCE
+______________________________________________________________________________
+
+One text, holding every form the language has. What each form MEANS stands
+in the section named beside it; this section only shows them together, so
+that a reader who meets HWUCON here sees the whole before the parts.
+
+    #  A comment runs to the line's end; so does one after '//'.    H-13
+    variants [ @OS [ LINUX, WINDOWS, MACOS, BSD ] ]   # declared    H-70
+
+    given {                      # named below, never in the tree   H-43
+        root:     "/opt/rig"
+        vga_base: 0x4000_0000
+    }
+
+    title:   "probe"             # a string carries quotes          H-14
+    retries: 3                   # an integer, 64-bit signed        H-32
+    ratio:   -0.5                # a float (a double)               H-27
+    verbose: true                # 'true' or 'false', and no more   H-18
+    owner:   null                # nothing is spelt 'null'          H-17
+
+    log_dir:   $"{root}/log"     # a template: strings filled in    H-21
+    adr_hsync: !{ {vga_base} + 0x10 }    # an expression: integers  H-37
+
+    base:  ["-Wall", "-O2"]      # a list: ',' or the line's end    H-10
+    flags: ~[ {base}, "-c" ]     # a list relation: lists joined    H-76
+
+    tool {                       # an object                        H-6
+        exe:   "rig"
+        shell: "sh"
+        @OS.WINDOWS { exe: $"{exe}.exe" }   # special there         H-71
+        @OS.BSD     { shell: "csh" }
+        @OS.MACOS : @OS.BSD { }  # reads as BSD does                H-77
+    }
+    tool.timeout_sec: 30         # a path: a further member         H-9
+
+    note: """
+        A text of several lines stands
+        between three double quotes.
+        """                      # a text of several lines          H-16
+
+IT READS INTO ONE OBJECT (H-6), and into nothing else -- no file is
+opened, no environment looked up (H-2). 'given' and the sections are gone
+from it; what the caller named decides what 'tool' holds:
+
+    read for no variant   tool { exe: "rig",     shell: "sh"  ... }
+    read for OS.WINDOWS   tool { exe: "rig.exe", shell: "sh"  ... }
+    read for OS.MACOS     tool { exe: "rig",     shell: "csh" ... }
+
+and everywhere title "probe", retries 3, log_dir "/opt/rig/log",
+adr_hsync 1073741840, flags ["-Wall", "-O2", "-c"], timeout_sec 30.
+(Measured on the reference, 2026-12-21: no fault in any reading.)
+
+WHERE THE RULES STAND. Sections 1 to 12 are the language itself; 15 is the
+way to other formats and back, 16 and 17 variants and relations:
+
+    1  the law it all follows      10 given keys
+    2  the tree, and positions     11 faults
+    3  separating                  12 using it from a program
+    4  strings                     15 to other formats and back
+    5  booleans and nothing        16 variants
+    6  templates   -- a relation   17 relations: what the four forms
+    7  numbers                        above have in common, the list
+    8  expressions -- a relation      relation and the variant relation
+    9  what is refused by name
+
+Sections 13 and 14 are the RECORD -- what changed on 2026-12-19, and every
+ruling behind the rules. They carry no rule of their own; a reader who
+wants the language may pass them by.
+
 'grammar.txt' says what a text may LOOK like. This file says what it MEANS:
 one rule per statement, numbered H-n, each naming the test that shows it.
 
@@ -22,7 +92,7 @@ reference. The parsers themselves stand elsewhere for now:
 
 The module is still called 'hwut_hocon'; its rename to 'hwucon' is ruled
 and postponed (adm/WORK/intend/61). The rulings behind the rules:
-'hwut/support/test_writing/RATIONALE.txt' T-3 .. T-6.
+'hwut/support/test_writing/RATIONALE.txt' T-3 .. T-19.
 
     shown by: <choice>      a choice of 'test-hwut_hocon.*'; its GOOD file
                             is the proof, and every implementation prints
@@ -52,7 +122,7 @@ ______________________________________________________________________________
     |                                                                      |
     |  There is     a key bound to a value, and a value that STANDS IN A   |
     |               RELATION to keys stated above: a template, an          |
-    |               expression, a list relation, a variant relation       |
+    |               expression, a list relation, a variant relation        |
     |               (section 17).                                          |
     |  There is no  include, no append ('+='), no operation on values,     |
     |               no reference to a file, to the environment, to a       |
@@ -264,6 +334,8 @@ H-20 A BARE KEY IS HOCON'S UNQUOTED TEXT: a hyphen may stand in it, a
 6  TEMPLATES
 ______________________________________________________________________________
 
+One of the four RELATIONS; section 17 says what they have in common.
+
 H-21 A STRING AFTER '$' FILLS IN the strings of keys:
 
          root_dir: "/opt/rig"
@@ -364,6 +436,8 @@ H-36 THERE IS NO ARITHMETIC ON BARE VALUES. '5 - 1' is the number five
 
 8  EXPRESSIONS
 ______________________________________________________________________________
+
+One of the four RELATIONS; section 17 says what they have in common.
 
 H-37 '!{ ... }' COMPUTES AN INTEGER (ruled 2026-12-21: braces, not
      quotes -- "aufwand ist immer vernachlaessigbar gegenueber eleganz"):
@@ -524,8 +598,10 @@ H-82 READING TAKES TIME IN PROPORTION TO THE TEXT. Nothing a text may
 
      Each class is read big ('scale', 'deep', 'relations', 'variants'),
      and each but depth at n and 4n ('growth'): the time grows by less
-     than 8 -- 4 for a linear parse, 16 for a quadratic one. Measured
-     2026-12-21: x2.8 .. x4.7 in every class. The sixteen others are held
+     than 8 -- 4 for a linear parse, 16 for a quadratic one, and a SECOND
+     measurement decides where the first exceeds it, a neighbour of the
+     pass being no mechanism of the parser (T-21). Measured 2026-12-21:
+     x2.8 .. x4.7 in every class. The sixteen others are held
      to the reference by their GOOD files, not by this page.
      shown by: stress 'scale', 'deep', 'relations', 'variants', 'growth'
 
@@ -585,6 +661,9 @@ H-52 NOTHING GENERIC FOR THIS EXISTS YET: no schema text, no checker in
 13 BUILT 2026-12-19: WHAT CHANGED, AND THE CONVERTER
 ______________________________________________________________________________
 
+THE RECORD, no rule of its own (section 0): what a text written before
+this date needs, and the tool that rewrites it.
+
 Ruled by Frank-Rene on 2026-12-19 and built (intend/61 o-10):
 
     only ':' binds; '=' is refused                         H-11
@@ -614,7 +693,9 @@ stay aligned.
 14 RULINGS, AND WHAT IS STILL OPEN
 ______________________________________________________________________________
 
-What was open while this was written, as it was ruled; o-5 alone stands
+THE RECORD, no rule of its own (section 0).
+
+What was open while this was written, as it was ruled; o-5 and o-13 stand
 open. Every rule above is shown by a test but H-52, which says what does
 not exist.
 
@@ -677,6 +758,16 @@ o-12 RULED 2026-12-21 and built in all seventeen: an expression is
      same characters would mean another thing (a lookup through the whole
      document and the environment) -- strings stay '$"..."', lists
      '~[ ... ]'.
+
+o-13 OPEN (2026-12-21): WHERE THE RECORD AND THE RELATIONS STAND. Section 0
+     opens the file with one whole text, and 6, 8, 13, 14 say at their head
+     what they are (T-20). Two moves are NOT made, and both wait on a
+     ruling: the record (13, 14) to the back, and the four relations into
+     one part beside each other. Either renumbers 15, 16 and 17, which
+     seven places outside this file cite BY NUMBER -- among them
+     'auxiliary/RATIONALE-command.txt', which is append-only. The remedy,
+     if the moves are wanted: those places cite the H-number instead, as
+     'grammar.txt' already does, and the numbers are then free to move.
 
 
 15 TO OTHER FORMATS AND BACK

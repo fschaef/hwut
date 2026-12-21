@@ -1038,3 +1038,19 @@ process. The shell's own process is '/proc/$$/winpid'. A Python child's
 measured: test-sanitize took its own live lock for a dead one. A pid hwut
 wrote ('holder.json', 'started.txt') is ended and watched by Python where
 '/proc/$$/winpid' exists (test-book-defects-8 'pid_do').
+
+A PAGE THAT TIMES THE SUBJECT IS DISTURBED BY ITS OWN NEIGHBOURS, SO IT
+MEASURES TWICE BEFORE IT CRIES (2026-12-21, hwucon 'test-parser-stress.py'
+growth). The choice asks one thing: does any mechanism of the parser grow
+faster than the text? It reads every equivalence class at n and at 4n --
+linear x4, quadratic x16 -- and passes under x8. A verdict from a wall
+clock is a verdict about the machine as well: MEASURED, three spinners on
+two cores moved no factor past x5.4, yet in a DIRECTORY PASS the choice
+went red once and green alone, beside the 'deep' choice, which allocates
+some 600 MB for 100 000 levels. The least of three readings does not help
+where a burst covers all three. The cure is not a wider margin -- that
+blinds the page to the defect it exists to find -- but a SECOND
+MEASUREMENT where the first exceeds the limit: a burst of a neighbour's
+doing does not repeat, a quadratic mechanism does. Three directory passes
+green after it. A page that judges by the clock states what it measured
+and what disturbed it, and never prints the seconds (the determinism law).

@@ -339,10 +339,34 @@ def _seconds(text, names):
     return best
 
 
+def _growth_factor(maker, names):
+    """
+    RETURN: float, by how much the reading of 'maker' grows from n to 4n --
+            n doubled until a reading takes GROWTH_FLOOR, so that the
+            machine's noise is small beside it.
+
+    THE MACHINE IS NOT THE SUBJECT. A pass runs several cases at once, and
+    a neighbour that allocates (the 'deep' choice takes some 600 MB) can
+    disturb every one of three readings at a stretch -- MEASURED
+    2026-12-21: 'growth' went red once in a directory pass and green alone,
+    while three spinners on two cores moved no factor past x5.4. So the
+    caller judges a class only after a SECOND measurement agrees
+    ('test_growth'); here each is taken on its own.
+    """
+    n = GROWTH_N
+    while True:
+        base = _seconds(maker(n), names(n) if names else None)
+        if base >= GROWTH_FLOOR or n >= (1 << 22): break
+        n *= 2
+    return _seconds(maker(4 * n), names(4 * n) if names else None) \
+           / max(base, 1e-6)
+
+
 def test_growth():
     """RETURN: None. Every class of 'scale', 'relations' and 'variants' read
     at n -- GROWTH_N, doubled until a reading takes GROWTH_FLOOR -- and at
-    4n: the time grows by less than GROWTH_LIMIT. Only the verdict is
+    4n: the time grows by less than GROWTH_LIMIT, a second measurement
+    deciding where the first exceeds it. Only the verdict is
     printed -- seconds are the machine's
     (determinism law); a class that fails prints its factor."""
     class_list = [(name, maker, None) for name, _, maker
@@ -350,14 +374,11 @@ def test_growth():
                  + RELATION_CLASS_LIST + VARIANT_CLASS_LIST
     for label, maker, names in class_list:
         try:
-            #  n grows until a reading stands above the machine's noise
-            n = GROWTH_N
-            while True:
-                base = _seconds(maker(n), names(n) if names else None)
-                if base >= GROWTH_FLOOR or n >= (1 << 22): break
-                n *= 2
-            factor = _seconds(maker(4 * n), names(4 * n) if names else None) \
-                     / max(base, 1e-6)
+            factor = _growth_factor(maker, names)
+            #  A SECOND MEASUREMENT DECIDES, never the first alone: a burst
+            #  of a neighbour's doing is not a mechanism of the parser.
+            if factor >= GROWTH_LIMIT:
+                factor = min(factor, _growth_factor(maker, names))
         except Hang:
             print("%-36s HANGS beyond %d s" % (label, SCALE_BOUND_S))
             continue
