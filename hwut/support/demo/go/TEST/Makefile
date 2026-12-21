@@ -33,7 +33,11 @@ export GOCACHE = $(CURDIR)/.gocache
 endif
 endif
 
-HELPER_LIST = fixture.exe viewer.exe producer.exe shop.exe
+HELPER_LIST = fixture.exe producer.exe shop.exe
+
+#  'viewer.exe' IS THE PROGRAM 'screen.exe' RUNS, built with it: a terminal's
+#  program, built where the screen is tested (intend/59 N-33: not on Windows).
+screen.exe: | viewer.exe
 
 #  RETURN: the workspace file of target '$*' written, naming this module
 #          and the support; else make stops on the failing command.

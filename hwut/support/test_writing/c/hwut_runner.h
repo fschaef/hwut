@@ -36,7 +36,9 @@
  *     UP    done <choice> <status> | fail <choice> <reason> | bye
  * EVERY CHOICE RUNS IN A CHILD PROCESS of its own: a choice that calls
  * 'exit' or crashes ends that choice, not the session -- what Python gets by
- * catching SystemExit -- and no choice inherits another's state.
+ * catching SystemExit -- and no choice inherits another's state. POSIX
+ * forks the child; Windows starts the program again, the choice named and
+ * 'HWUT_C_RUNNER_SINK' set (intend/59 N-33).
  *
  * NAMING (all C ports): a class is a struct; its methods are functions
  * '<Class>_<method>(<Class>* self, ...)'.
@@ -66,7 +68,11 @@ typedef struct {
     int                       parallel_f;
     /* interactive mode */
     int                       control_fd;
+#ifdef _WIN32
+    long long                 pending_handle[HWUT_RUNNER_CHOICE_MAX];
+#else
     int                       pending_pid[HWUT_RUNNER_CHOICE_MAX];
+#endif
     char                      pending_token[HWUT_RUNNER_CHOICE_MAX][64];
     int                       pending_n;
 } HwutRunner;

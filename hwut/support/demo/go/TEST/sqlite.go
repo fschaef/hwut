@@ -13,9 +13,15 @@
 package main
 
 /*
-#cgo LDFLAGS: -ldl
-#include <dlfcn.h>
+#cgo !windows LDFLAGS: -ldl
 #include <stdlib.h>
+#ifdef _WIN32
+#  include <windows.h>
+#  define dlopen(name, mode)   ((void*)LoadLibraryA(name))
+#  define dlsym(lib, symbol)   ((void*)GetProcAddress((HMODULE)(lib), (symbol)))
+#else
+#  include <dlfcn.h>
+#endif
 
 typedef struct sqlite3      sqlite3;
 typedef struct sqlite3_stmt sqlite3_stmt;
@@ -74,6 +80,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"sync"
 	"unsafe"
 )
@@ -94,6 +101,17 @@ type sqliteDB struct {
 	trace  func(sql string)
 }
 
+// sqliteLibrary
+//
+// RETURN: string, the file name of SQLite's shared library on this system --
+// 'sqlite3.dll' on Windows (intend/59 N-33), 'libsqlite3.so.0' else.
+func sqliteLibrary() string {
+	if runtime.GOOS == "windows" {
+		return "sqlite3.dll"
+	}
+	return "libsqlite3.so.0"
+}
+
 // RETURN: (*sqliteDB, nil), a connection to the database file 'path' (made
 //         where it does not stand) that waits up to 'timeoutMs' for a lock,
 //         if success;
@@ -101,12 +119,12 @@ type sqliteDB struct {
 //         opened.
 func sqliteOpen(path string, timeoutMs int) (*sqliteDB, error) {
 	sqliteOnce.Do(func() {
-		name := C.CString("libsqlite3.so.0")
+		name := C.CString(sqliteLibrary())
 		defer C.free(unsafe.Pointer(name))
 		sqliteLoaded = C.sq_load(name) == 1
 	})
 	if !sqliteLoaded {
-		return nil, errors.New("libsqlite3.so.0 not found (Debian: apt install libsqlite3-0)")
+		return nil, errors.New(sqliteLibrary() + " not found (Debian: apt install libsqlite3-0; Windows: sqlite3.dll on PATH)")
 	}
 	cPath := C.CString(path)
 	defer C.free(unsafe.Pointer(cPath))

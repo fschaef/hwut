@@ -9,8 +9,9 @@
        from hwut_runner import HwutRunner
    NOTE:    with hwut installed, nothing is needed: 'from hwut.support.test_writing.python.hwut_runner import HwutRunner'
    <dir>: HWUT_ROOT TEST python
+   cases: ((2))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: 2 ok, 0 fail
+   RESULTS: ((2)) ok, 0 fail
 -- the marked line pointing nowhere; unset: PYTHONPATH; then only the MAKE IT IMPORTABLE lines
-   RESULTS: 2 ok, 0 fail
+   RESULTS: ((2)) ok, 0 fail
 <hwut-end>

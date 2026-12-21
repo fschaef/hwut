@@ -190,16 +190,11 @@ func (self *HwutRunner) up(message string) {
 // The original stdout is the UP channel; fd 1 and fd 2 point at a stray
 // sink, so output outside a running choice never enters the protocol.
 func (self *HwutRunner) modeInteractive() int {
-	controlFd, err := syscall.Dup(1)
+	control, err := strayStandardStreams()
 	if err != nil {
 		return 1
 	}
-	self.control = os.NewFile(uintptr(controlFd), "control")
-	if stray, err := os.CreateTemp("", "hwut_stray_*.txt"); err == nil {
-		syscall.Dup3(int(stray.Fd()), 1, 0)
-		syscall.Dup3(int(stray.Fd()), 2, 0)
-		stray.Close()
-	}
+	self.control = control
 	reader := bufio.NewReader(os.Stdin)
 	for {
 		line, err := reader.ReadString('\n')

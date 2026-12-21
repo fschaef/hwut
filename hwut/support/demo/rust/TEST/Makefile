@@ -22,7 +22,11 @@ SUPPORT_AT  = $(or $(HWUT_SUPPORT_RUST),../../../test_writing/rust)# HWUT-SUPPOR
 SUPPORT     = $(strip $(SUPPORT_AT))
 LIBRARY_RS  = $(wildcard $(SUPPORT)/src/*.rs)
 
-HELPERS     = fixture.exe viewer.exe producer.exe shop.exe
+HELPERS     = fixture.exe producer.exe shop.exe
+
+#  'viewer.exe' IS THE PROGRAM 'screen.exe' RUNS, built with it: a terminal's
+#  program, built where the screen is tested (intend/59 N-33: not on Windows).
+screen.exe: | viewer.exe
 
 #  The tests that link the support crate.
 garage.exe screen.exe: %.exe: %.rs $(LIBRARY_RS)
@@ -42,7 +46,7 @@ door.exe viewer.exe: %.exe: %.rs
 
 helpers: $(HELPERS)
 
-all: demo.exe chamber.exe build.exe door.exe garage.exe screen.exe $(HELPERS)
+all: demo.exe chamber.exe build.exe door.exe garage.exe screen.exe viewer.exe $(HELPERS)
 
 clean:
 	rm -rf *.exe build-*

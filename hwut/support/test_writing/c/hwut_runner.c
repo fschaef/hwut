@@ -12,8 +12,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
-#include <unistd.h>
+#ifdef _WIN32
+/* WINDOWS HAS NO 'fork' (intend/59 N-33): a choice of the interactive mode
+ * runs in a child that is this program started again -- its choice named,
+ * 'HWUT_C_RUNNER_SINK' in its environment, its stdout and stderr the sinks. */
+#   include <io.h>
+#   include <process.h>
+#   define WIN32_LEAN_AND_MEAN
+#   include <windows.h>
+#   define write  _write
+#   define dup    _dup
+#   define dup2   _dup2
+#   define close  _close
+#else
+#   include <sys/wait.h>
+#   include <unistd.h>
+#endif
+
+static const char* SINK_VARIABLE = "HWUT_C_RUNNER_SINK";
 
 static const char* NONE = "-";
 
@@ -74,6 +90,32 @@ _run_one(HwutRunner* self, HwutRunner_Function function)
     return 0;
 }
 
+static int
+_mode_sink(HwutRunner* self, HwutRunner_Function function)
+/* RETURN: 0; the child of the interactive mode ran its choice into the sinks
+ *         its stdout and stderr are, then '<hwut-end>' unless
+ *         HWUT_NO_TERMINAL is set (a canonicaliser owns stdout).           */
+{
+    (void)self;
+    function();
+    if( ! getenv("HWUT_NO_TERMINAL") ) printf("<hwut-end>\n");
+    fflush(stdout); fflush(stderr);
+    return 0;
+}
+
+#ifdef _WIN32
+static const char*
+_name_of(HwutRunner* self, HwutRunner_Function function)
+/* RETURN: the name of the choice whose function is 'function'; "-" where
+ *         none is.                                                         */
+{
+    int i;
+    for(i = 0; i < self->choice_n; ++i)
+        if( self->choice_list[i].function == function ) return self->choice_list[i].name;
+    return NONE;
+}
+#endif
+
 /* -------------------------------------------------------- interactive mode */
 static void
 _up(HwutRunner* self, const char* message)
@@ -83,6 +125,80 @@ _up(HwutRunner* self, const char* message)
     if( write(self->control_fd, message, n) < 0 || write(self->control_fd, "\n", 1) < 0 ) {}
 }
 
+#ifdef _WIN32
+static void
+_reap(HwutRunner* self, int block_f)
+/* RETURN: nothing; every child that has ended is reported 'done'; with
+ *         'block_f' it waits until none is left.                           */
+{
+    char  text[128];
+    int   i;
+    while( self->pending_n > 0 ) {
+        int ended_f = 0;
+        for(i = 0; i < self->pending_n; ++i) {
+            DWORD code;
+            HANDLE child = (HANDLE)self->pending_handle[i];
+            if( WaitForSingleObject(child, 0) != WAIT_OBJECT_0 ) continue;
+            if( ! GetExitCodeProcess(child, &code) ) code = 1;
+            CloseHandle(child);
+            snprintf(text, sizeof(text), "done %s %d", self->pending_token[i], (int)code);
+            _up(self, text);
+            self->pending_handle[i] = self->pending_handle[self->pending_n - 1];
+            memcpy(self->pending_token[i], self->pending_token[self->pending_n - 1], 64);
+            self->pending_n -= 1;
+            ended_f = 1;
+            break;
+        }
+        if( ended_f ) continue;
+        if( ! block_f ) return;
+        Sleep(10);
+    }
+}
+
+static int
+_run_into_sinks(HwutRunner* self, HwutRunner_Function function, const char* sink_out,
+                const char* sink_err, const char* token)
+/* RETURN: the child's exit status where the choice ran to its end in this
+ *         call (sequential); -1000 where it runs on (parallel, reported
+ *         later); 1 where no child could be made.                          */
+{
+    char      program[MAX_PATH + 2];
+    char      quoted[MAX_PATH + 4];
+    char      sink[64];
+    const char* argv[3];
+    intptr_t  child;
+    int       saved_out, saved_err, out, err;
+    if( ! GetModuleFileNameA(NULL, program, MAX_PATH) ) return 1;
+    snprintf(quoted, sizeof(quoted), "\"%s\"", program);    /* a space in the path */
+    argv[0] = quoted; argv[1] = _name_of(self, function); argv[2] = NULL;
+    out = _open(sink_out, _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY, 0644);
+    err = _open(sink_err, _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY, 0644);
+    if( out < 0 || err < 0 ) { if( out >= 0 ) _close(out); if( err >= 0 ) _close(err); return 1; }
+    fflush(stdout); fflush(stderr);
+    saved_out = _dup(1); saved_err = _dup(2);
+    _dup2(out, 1); _dup2(err, 2); _close(out); _close(err);
+    snprintf(sink, sizeof(sink), "%s=1", SINK_VARIABLE);
+    _putenv(sink);
+    child = _spawnv(_P_NOWAIT, program, argv);
+    snprintf(sink, sizeof(sink), "%s=", SINK_VARIABLE);
+    _putenv(sink);
+    _dup2(saved_out, 1); _dup2(saved_err, 2); _close(saved_out); _close(saved_err);
+    (void)token;
+    if( child == -1 ) return 1;
+    if( self->parallel_f && self->pending_n < HWUT_RUNNER_CHOICE_MAX ) {
+        self->pending_handle[self->pending_n] = child;
+        snprintf(self->pending_token[self->pending_n], 64, "%s", token);
+        self->pending_n += 1;
+        return -1000;                           /* reported when reaped */
+    }
+    {
+        int status = 1;
+        if( _cwait(&status, child, 0) == -1 ) return 1;
+        return status;
+    }
+}
+
+#else
 static int
 _exit_code_of(int status)
 /* RETURN: the exit status a child ended with; minus the signal that ended it. */
@@ -145,6 +261,8 @@ _run_into_sinks(HwutRunner* self, HwutRunner_Function function, const char* sink
     while( waitpid(pid, &status, 0) < 0 ) {}
     return _exit_code_of(status);
 }
+
+#endif
 
 static int
 _find_choice(HwutRunner* self, const char* token, HwutRunner_Function* function)
@@ -215,26 +333,54 @@ _interprete(HwutRunner* self, char* line)
     return 1;
 }
 
+static char*
+_read_line(char** line, size_t* capacity)
+/* RETURN: '*line', the next line of stdin without its line end, grown as
+ *         needed; NULL at the end of input.                                */
+{
+    size_t n = 0;
+    if( *capacity == 0 ) { *capacity = 256; *line = malloc(*capacity); if( ! *line ) return NULL; }
+    while( fgets(*line + n, (int)(*capacity - n), stdin) ) {
+        n += strlen(*line + n);
+        if( n > 0 && (*line)[n - 1] == '\n' ) break;
+        if( n + 1 < *capacity ) continue;
+        *capacity *= 2;
+        { char* bigger = realloc(*line, *capacity); if( ! bigger ) return NULL; *line = bigger; }
+    }
+    if( n == 0 ) return NULL;
+    while( n > 0 && isspace((unsigned char)(*line)[n - 1]) ) (*line)[--n] = '\0';
+    return *line;
+}
+
+static int
+_stray_sink(void)
+/* RETURN: a descriptor for output outside a running choice -- a temporary
+ *         file on POSIX, 'NUL' on Windows; -1 where none could be opened.  */
+{
+#ifdef _WIN32
+    return _open("NUL", _O_WRONLY);
+#else
+    char path[] = "/tmp/hwut_stray_XXXXXX";
+    return mkstemp(path);
+#endif
+}
+
 static int
 _mode_interactive(HwutRunner* self)
 /* RETURN: 0, once the session ended ('quit' or end of input). The original
  *         stdout is the UP channel; fd 1 and fd 2 point at a stray sink.   */
 {
-    char  path[] = "/tmp/hwut_stray_XXXXXX";
-    char* line   = NULL;
+    char*  line     = NULL;
     size_t capacity = 0;
-    int   stray;
+    int    stray;
     fflush(stdout); fflush(stderr);
     self->control_fd = dup(1);
-    stray = mkstemp(path);
+    stray = _stray_sink();
     if( stray >= 0 ) { dup2(stray, 1); dup2(stray, 2); close(stray); }
     while( 1 ) {
-        ssize_t got;
         _reap(self, 0);
-        got = getline(&line, &capacity, stdin);
-        if( got < 0 ) break;
-        while( got > 0 && isspace((unsigned char)line[got - 1]) ) line[--got] = '\0';
-        if( got == 0 ) continue;
+        if( ! _read_line(&line, &capacity) ) break;
+        if( line[0] == '\0' ) continue;
         if( ! _interprete(self, line) ) break;
     }
     free(line);
@@ -254,6 +400,11 @@ HwutRunner_run(HwutRunner* self)
     HwutRunner_Function function;
 
     if( word && ! strcmp(word, "--interactive") ) return _mode_interactive(self);
+    {
+        const char* sink = getenv(SINK_VARIABLE);
+        if( sink && *sink && word && (function = _function_of(self, word)) != NULL )
+            return _mode_sink(self, function);
+    }
     _choice_list_text(self, list, sizeof(list));
     if( ! word ) {
         if( _none_f(self) ) return _run_one(self, self->choice_list[0].function);
