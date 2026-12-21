@@ -208,6 +208,10 @@ N-31 'hwut.run' WRITES EACH LINE WHEN IT IS DRAWN ('print(..., flush=
      MEASURED (windows-latest): stdout to a file held every line until
      the run ended; test-book-defects-8 'busy-pid' waited for a 'START'
      that never came, and its second run never met the lock.
+N-32 THE BASH DEMONSTRATION IS NOT RUN ON WINDOWS ('@OS.WINDOWS { skip }'
+     in services/lib/support/TEST, N-26): it locks its shop and its pool
+     with 'flock', which Git for Windows does not bring. A skip inside
+     the demonstration would move the counts test-support compares.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
@@ -376,3 +380,22 @@ o-15 A BUILT ARTIFACT THAT IS A SCRIPT. 'make' builds 'app', a '#!'
      script without extension; Windows starts no such file. test-deploy
      6, test-refresh 3.
 
+o-16 THE TEST WRITING SUPPORT OF C, C++, GO AND RUST IS POSIX.
+     MEASURED (windows-latest, 9e1a672a, the failing builds made by
+     hand): every test that links the runner fails to build --
+       c, c++   hwut_runner.c: <sys/wait.h>, fork, waitpid, dup2 (each
+                choice runs in a child); hwut_hocon.c: strndup
+       go       hwut_runner.go: syscall.Dup, Dup3, WaitStatus
+       rust     the support crate links 'util' and 'dl' (hwut_vterm:
+                openpty, dlopen) whatever the test uses
+     The demonstrations add their own: sqlite3 absent from the runner
+     (shop, fixture; go loads it by dlopen), readlink of /proc/self/exe
+     (garage.c), localtime_r (chamber.rs), sys/wait.h (protocol.cpp).
+     And libvterm: absent, the two screen cases are not provided, and
+     every demonstration that has them counts 25 for 27 -- node fails
+     on that alone. (a) skip c, cpp, go, rust (and node) in test-support
+     on Windows, the support stays POSIX until ported; (b) port the
+     runners: the child by re-running the program with its choice
+     (CreateProcess, no fork), the standard streams by the language's
+     own means, vterm behind the system; the demonstrations' own POSIX
+     calls replaced; sqlite3 brought or the shop skipped.
