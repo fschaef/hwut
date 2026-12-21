@@ -678,8 +678,12 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
 
     #  The face knows its own sink; display knows what a terminal is
     #  worth. Tier, ink and width are decided there, once.
-    from hwut.auxiliary.terminal import is_terminal   # not on a TAB's path
+    from hwut.auxiliary.terminal import is_terminal, ansi_enabled
     tty_f = (not captured_f) and is_terminal(sys.stdout)
+    #  THE PROGRESS LINE ERASES WITH AN ESCAPE ('\x1b[K'), colour or
+    #  none: a Windows console draws it once its virtual-terminal
+    #  processing is on (intend/59 N-36).
+    if tty_f: ansi_enabled()
 
     with optional_log_writer(rendering_wish.log_path, write_error) as write_log, \
          optional_event_writer(arguments.events, event_sink,

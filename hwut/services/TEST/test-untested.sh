@@ -35,7 +35,7 @@ unset NO_COLOR CI COLUMNS
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/HWUT_ROOT"
-printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
 
 shown() {               # stdin -> stdout: no machine-chosen word

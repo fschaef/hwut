@@ -13,7 +13,7 @@ STATUS: 0
     hwut {
         ignore: ["helper*.py", "*.bak"]
         title: "The Old Suite"
-        on_entry: "true"
+        on_entry: "$( true )"
     }
 --- test-a.sh, line 2
 # @hwut { title: "A", tolerance { numeric_ratio: 0.01, whitespace: true } }

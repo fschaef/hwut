@@ -11,6 +11,7 @@
 #         reasons           { features: ["services.execute.phase_one"] }
 #         lock              { features: ["services.execute.locked_directory"] }
 #         passthrough       { }
+#         chain             { features: ["services.execute.target"] }
 #         quiet             { features: ["services.execute.quiet"] }
 #         vocabulary        { features: ["services.execute.standard_target_refused"] }
 #         refused           { features: ["services.face.refusal_by_name", "services.execute.nothing_bound"] }
@@ -23,8 +24,10 @@
 #
 # ---------------------------------------------------------------------------
 #
-# 'hwut.execute <target>' runs the script each directory's 'hwut.conf'
-# binds to <target> (E-7); '-c "<command line>"' starts ONE program and
+# 'hwut.execute <target>' runs the call each directory's 'hwut.conf'
+# binds to <target> (E-7) -- '$( <program> <argument>... )', or a chain of
+# them (intend/65; MEASURED before: a target was a FILE started by its
+# '#!', its x bit and its interpreter checked in phase one); '-c "<command line>"' starts ONE program and
 # its arguments in every TEST DIRECTORY instead -- no shell between
 # (intend/59 o-5, ruled 2026-12-17: "c'est juste une commande et puis
 # des arguments"; MEASURED before: the line ran by 'sh -c'). Both run each directory under its lock, from the
@@ -34,13 +37,16 @@
 #                script exiting 3, 'beta/TEST' to one writing stderr.
 # absence        a target nobody binds refuses everything, zero runs;
 #                under '-i' each directory is skipped instead.
-# default        '--default=' runs where the target is absent.
-# reasons        the three reasons, each refusing: not executable (with
-#                '+x' setting it), a shebang's interpreter missing, no
-#                file.
+# default        '--default="$( <call> )"' runs where the target is absent;
+#                a default that is no call is refused.
+# reasons        refusing in phase one: the first call's program not
+#                found; a binding written the old way ('./bad.sh'),
+#                refused by the conf reader with its remedy; '+x', gone.
 # lock           a directory another live run holds: its script does not
 #                run, and the face says so and fails.
-# passthrough    everything after the target reaches the script as is.
+# passthrough    everything after the target reaches the call as is.
+# chain          a chain runs in order; the words passed through go to its
+#                FIRST call (intend/65 o-2); a non-zero exit ends it.
 # quiet          '-q': the summary alone.
 # vocabulary     a standard target ('on_entry') inside 'target { }' is
 #                refused by name, where it stands.
@@ -48,8 +54,8 @@
 # help           the face's text.
 # command        '-c': every test directory, in walk order; '--dir'
 #                narrows; an exit 7 decides nothing; no tests is EMPTY.
-# command-refused '-c' without commands; a word after them; '+x' and
-#                '--default' beside it; neither a target nor '-c'.
+# command-refused '-c' without commands; a word after them; '--default'
+#                beside it; neither a target nor '-c'.
 # boundary       '--directory=' naming no directory: refused, for a target
 #                and for '-c'; '-c' where no 'HWUT_ROOT/setup.conf' stands
 #                above: refused -- it walks the test directories as
@@ -79,8 +85,8 @@ conf()    {             # <dir> <binding lines> -- a hwut.conf binding targets
     printf 'hwut {\n    target {\n%b    }\n}\n' "$2" > "$1/hwut.conf"
 }
 target_tree() {         # tree/alpha and tree/beta/TEST, both binding 'clean'
-    conf tree/alpha      '        clean: "./clean.sh"\n'
-    conf tree/beta/TEST  '        clean: "./tidy.sh"\n        fix:   "./fix.sh"\n'
+    conf tree/alpha      '        clean: "$( bash clean.sh )"\n'
+    conf tree/beta/TEST  '        clean: "$( bash tidy.sh )"\n        fix:   "$( bash fix.sh )"\n'
     script tree/alpha/clean.sh     'echo "alpha cleaned: $*"; exit 3'
     script tree/beta/TEST/tidy.sh  'echo "beta tidied"; echo "beta grumbles" >&2'
     script tree/alpha/spare.sh     'echo "spare ran in alpha"'
@@ -117,21 +123,23 @@ absence)
 default)
     target_tree; cd tree
     section "'--default=' fills absence: 'polish' is bound nowhere"
+    face --default='$( bash spare.sh )' polish
+    section "a default that is no call: refused"
     face --default=./spare.sh polish
     ;;
 reasons)
-    target_tree
-    section "reason 2, file not executable: refused, '+x' hinted"
-    face --directory=tree/beta fix
-    section "'+x' sets the bit; the run stands"
-    face --directory=tree/beta +x fix
-    conf odd '        bad:  "./bad.sh"\n        gone: "./gone.sh"\n'
-    printf '#!/no/such/interpreter\n' > odd/bad.sh; chmod +x odd/bad.sh
+    conf odd '        bad:  "$( hwut-no-such-program x )"\n'
     cd odd
-    section "reason 3, shebang interpreter not executable: refused"
+    section "the first call's program is not found: refused, zero runs"
     face bad
-    section "reason 1, file not present"
+    cd ..
+    conf old '        gone: "./gone.sh"\n'
+    cd old
+    section "a binding written as a file, not a call: refused, the remedy"
     face gone
+    cd ..
+    section "'+x' is no option any more"
+    face --directory=odd +x bad
     ;;
 lock)
     target_tree; cd tree
@@ -147,11 +155,22 @@ open('held', 'w').close(); time.sleep(60)" &
     kill $holder 2>/dev/null; wait $holder 2>/dev/null; rm -f held
     ;;
 passthrough)
-    conf pass '        show: "./args.sh"\n'
+    conf pass '        show: "$( bash args.sh )"\n'
     script pass/args.sh 'IFS="|"; echo "argv: $*"'
     cd pass
-    section "everything after the target name reaches the script, untouched"
+    section "everything after the target name reaches the call, untouched"
     face show --fast -q "two words"
+    ;;
+chain)
+    conf chain '        tidy: ["$( bash one.sh first )", "$( bash two.sh )"]\n        stop: ["$( bash fail.sh )", "$( bash two.sh )"]\n'
+    script chain/one.sh 'IFS="|"; echo "one: $*"'
+    script chain/two.sh 'IFS="|"; echo "two: $*"'
+    script chain/fail.sh 'echo "fail exits 4"; exit 4'
+    cd chain
+    section "a chain in order; the words passed through go to the first call"
+    face tidy --all "two words"
+    section "a non-zero exit ends the chain, and decides nothing"
+    face stop
     ;;
 quiet)
     target_tree; cd tree
@@ -199,8 +218,7 @@ command-refused)
     test_tree
     cface -c
     cface -c ls extra
-    cface +x -c ls
-    cface --default=x.sh -c ls
+    cface --default='$( bash x.sh )' -c ls
     cface
     ;;
 boundary)

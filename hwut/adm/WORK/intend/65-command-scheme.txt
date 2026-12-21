@@ -1,0 +1,191 @@
+==============================================================================
+intend/65-command-scheme -- '$( )' CALLS, WITHOUT EXCEPTION; A LIST IS A CHAIN
+==============================================================================
+Born 2026-12-21, in the native-OS session (intend/59 o-9, a target that
+is a '#!' script). Ruled by Frank-Rene, before this file:
+
+  16:05 "wenn wir dem grundsatz folgen, das interpreter explicit von aussen
+        genannt werden kommen wir schon sehr weit."
+        "an allen anderen stellen haben wir die regel dass $( ... ) einen
+        script aufruf verursacht und dass der aufruf auf shell spezialitaeten
+        verzichtet. das ist solide und sicher. [...] das wuerde ich gerne
+        beibehalten."
+        "damals haben wir beschlossen, dass mehrere cmd lines als
+        "$(.. ) $( ...)" spezifiziert werden. ich glaube aber inzwischen,
+        dass listen da besser geeignet sind. so dass ein parameter, der
+        potentiell eine cmd-line beinhaltet string oder liste sein kann."
+  16:09 "ich meinte natuerlich (a)" -- a list is a CHAIN of calls, each
+        element one '$( )'; a call with its arguments stays one string,
+        split by the words of C-1.
+        "1 -> muss innerhalb von hwut passieren, also bei der
+        interpretation des AST. nicht in hwucon."
+        "2 -> ja bitte." -- a target is a call, as every other.
+        "3 -> [...] dass hwut wenn es den AST prueft so etwas wie ein
+        'CmdScheme' hat, ein regex gegen den er testet."
+  16:13 "ausnahmslos reduziert complexitaet und foerdert beherrschbarkeit."
+        -- 'execute' and 'interpreter' take '$( )' as well.
+
+Read against cbf42dcf (branch 26y12m17d-os-compatibility-1st-steps).
+BUILT 2026-12-21 on cbf42dcf: auxiliary RATIONALE-command C-8;
+'command.call_line'; CmdScheme in validator.py; the run takes the checked
+calls; 'hwut.execute' targets as calls ('+x' gone); every tree rewritten;
+regression page exploration/TEST/test-cmd_scheme.py.
+Builds on auxiliary RATIONALE-command C-1 (no shell), C-2 (hwut resolves
+the program); replaces intend/59 N-7's chain in one string; closes
+intend/59 o-9. Nothing in OPEN is presupposed.
+
+COMPONENTS CONCERNED:
+  engine/orchestrator/exploration  validator.py: CmdScheme, the check
+                                   of every key that calls (below)
+  engine/orchestrator/run          directory_script.py: takes the chain
+                                   as read; adapter.py: 'interpreter',
+                                   'execute', 'deploy.flash' -- no
+                                   'shlex.split' of their own
+  auxiliary                        command.py: one reading of one call;
+                                   'command_list', 'piece_list' retired
+                                   where they served the chain;
+                                   revision.py: CAPTURE
+  services                         execute.py: a target is a call --
+                                   phase one resolves its program; no x
+                                   bit, no '#!' read
+  support/test_writing, support/demo
+                                   every 'language-setup' that 'hwut.
+                                   support' writes; every handler chain
+  HWUT_ROOT                        setup.conf
+  every hwut.conf, test page and GOOD that states a call; the book
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+A call is stated three ways today, and one of them is the kernel's:
+
+    on_entry:    "$(make -s helpers) $(./fixture.exe open)"   a chain in a
+                                                              string
+    execute:     "bash $file --pick $choice"                  a call, bare
+    interpreter: "bash"                                       a program, bare
+    target { clean: "./clean.sh" }                            a FILE, started
+                                                              by its '#!'
+
+The last is why intend/59 o-9 exists: 'hwut.execute' checks "the
+shebang's interpreter executable", and Windows starts no '#!' script.
+N-16 already took the '#!' from the tests: an interpreter is named from
+outside. This file takes it from everything else, and makes the one
+rule the only rule:
+
+    '$( <command line> )' CALLS. Nothing else does.
+
+What stands inside is read by C-1 (words, quotes group, no shell
+syntax) and its program resolved by C-2. Several calls are a LIST, one
+'$( )' per element, run in order; the first that fails ends the chain.
+One way to say a call, checked where the tree is read, before anything
+runs: a typo in a handler is a fault of the directory, not a surprise
+of the run.
+
+------------------------------------------------------------------------------
+WHAT -- CmdScheme
+------------------------------------------------------------------------------
+A table in the validator: per key that calls, the FORM its value must
+have. HWUCON reads lists and strings as it does; the meaning is hwut's
+and is checked when hwut interprets the AST (16:09, 1).
+
+    ELEMENT    ^\s*\$\((.*)\)\s*$   the whole string one '$( )'; its
+                                    inside splits by C-1 (word_list)
+
+    scheme     the value                        keys
+    ---------  -------------------------------  -------------------------
+    COMMANDS   ELEMENT, or a list of ELEMENTs   on_entry, on_exit,
+               (a chain)                        on_before_test,
+                                                on_after_test, every
+                                                entry of 'target { }'
+    COMMAND    exactly one ELEMENT              execute ('$file',
+                                                '$choice', '$filestem'),
+                                                deploy, deploy { flash }
+    PREFIX     exactly one ELEMENT; hwut        interpreter (language-
+               appends the file                 setup)
+    CAPTURE    text, or exactly one ELEMENT     revision,
+               whose output is the value        local_changes_detect
+
+    hwut {
+        language-setup { python { extensions: [".py"],
+                                  interpreter: "$( python3 -u )" } }
+        on_entry: [ "$( make -s helpers )",
+                    "$( ./fixture.exe open )" ]
+        on_exit:    "$( ./fixture.exe close )"
+        target    { clean: "$( bash clean.sh )" }
+    }
+    #  header of a test
+    execute: "$( bash $file --pick $choice )"
+
+A value off its scheme is refused where it stands, with the remedy:
+
+    ERROR hwut.conf:7:15: TYPE: 'on_entry' runs one '$( )' per element --
+          write ["$( make -s helpers )", "$( ./fixture.exe open )"]
+    ERROR hwut.conf:3:30: TYPE: 'interpreter' is a call: write
+          "$( python3 )"
+
+NOT CALLS, so not in the table: 'build: "make"' names a framework;
+the 'launch = <command>' of support/remote is a line of that package's
+own 'key = value' file, read on a host that need not carry hwut (o-35),
+the key itself a command as '-c' is (r);
+'pype: "filter.pype ..."' names a script hwut runs itself (o-1); '-c'
+of 'hwut.execute' and '--editor' are words of a command line, not of a
+configuration.
+
+------------------------------------------------------------------------------
+CONSEQUENCES (r)
+------------------------------------------------------------------------------
+  c-1  The run takes what the validator read: 'directory_script.run'
+       gets the chain as a list of command lines and cuts no string;
+       adapter.py splits no 'interpreter', 'execute' or 'flash' with
+       'shlex' -- one reading of a call, C-1's, everywhere.
+  c-2  A TARGET IS A CALL (o-9 closed). Phase one of 'hwut.execute'
+       resolves its program (C-2) where today it asks for the file, its
+       x bit and its '#!'; '+x' and the '#!' check retire. The words
+       after the target's name are appended to its call -- to the first
+       of a chain (o-2).
+  c-3  Several '$( )' in one string of a calling key are refused, with
+       the list as remedy -- on every system, at once (16:13). A CAPTURE
+       value keeps its text around nothing: 'r1' is a revision, not a
+       call.
+  c-4  Every tree that states a call changes: HWUT_ROOT/setup.conf, the
+       'language-setup' lines 'hwut.support' writes for each of its
+       languages, the demonstrations, the test pages (about 300 places,
+       measured 2026-12-21: interpreter 111, execute 35, flash 14,
+       handlers about 140 of which 16 chain in one string).
+  c-5  GOODs move where a page shows such a line: test-support for all
+       of its languages (its MAKE IT IMPORTABLE lines), the pages of the
+       refusals. The ten languages whose tools the sandbox lacks are
+       recorded on the author's machine.
+  c-6  A regression page, one choice per scheme, valid and refused.
+  c-7  A note to the book writers: every example with 'interpreter',
+       'execute', a handler or a target changes.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+o-1  RULED 2026-12-21 16:20 "(a)": not a call, it stays.
+     'pype' -- A CALL?
+     'pype: "filter.pype --x"' names a pype script and its arguments;
+     hwut starts 'hwut.pype' with them.
+     (a) not a call: it names a file hwut runs itself; it stays as it is
+         -- the reading above;
+     (b) a call: 'pype: "$( hwut.pype filter.pype --x )"' -- the rule
+         without any reading, at the cost of naming hwut's own program.
+
+o-2  RULED 2026-12-21 16:23 "die argumente gehen an den ersten aufruf":
+     the words passed through are appended to the FIRST call of the
+     chain; the others run as written.
+     A TARGET THAT IS A CHAIN, AND THE WORDS PASSED THROUGH.
+     'hwut.execute clean --all' hands '--all' to the target.
+     (a) a chain with words passed through is refused, until someone
+         needs it;
+     (b) the words go to the last call;
+     (c) to every call.
+
+o-3  RULED 2026-12-21 16:24 "(a)": refused at once, with the new form as
+     remedy. Nothing of this file stays open.
+     THE OLD FORMS -- REFUSED AT ONCE OR SAID FOR A WHILE.
+     (a) refused at once, with the remedy (16:13: "ausnahmslos");
+     (b) accepted for one release, with a WARNING naming the new form.
+</content>
+</invoke>

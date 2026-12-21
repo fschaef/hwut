@@ -156,26 +156,6 @@ def strip_annotations(text, annotation_list):
     return "\n".join(line_list) + ("\n" if text.endswith("\n") else "")
 
 
-def _ansi_enabled():
-    """RETURN: True,  the console renders ANSI colour sequences -- on
-                      Windows after enabling virtual-terminal processing
-                      on the standard output handle, which the console
-                      does not do by itself.
-              False, it could not be enabled.
-    """
-    if sys.platform != "win32": return True
-    try:
-        import ctypes
-        kernel32 = ctypes.windll.kernel32
-        handle   = kernel32.GetStdHandle(-11)          # STD_OUTPUT_HANDLE
-        mode     = ctypes.c_uint32()
-        if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
-            return False
-        return bool(kernel32.SetConsoleMode(handle, mode.value | 0x0004))
-    except (AttributeError, OSError):
-        return False
-
-
 class TuiDisplay(DisplayAdapter):
     """THE TERMINAL DRIVER: renders each DOWN generation as text, and
     answers 'resolve' by asking the author -- edit, commit, or cancel.
@@ -236,7 +216,9 @@ class TuiDisplay(DisplayAdapter):
             from ....engine.display.word import colour_decision
             color_f = colour_decision(
                 os.environ, is_terminal(self.out))
-        if color_f: color_f = _ansi_enabled()
+        if color_f:
+            from ....auxiliary.terminal import ansi_enabled
+            color_f = ansi_enabled()
         self.color_f      = color_f
         self.side_by_side_f = side_by_side_f
         self.width        = width

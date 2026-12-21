@@ -5,7 +5,7 @@
                    local_changes_hint:   "commit" }
         language-setup { bash   { extensions: [".sh"] }
                          python { extensions:  [".py"]
-                                  interpreter: "python3" } }
+                                  interpreter: "$( python3 )" } }
     }
 ## one line
     hwut {
@@ -14,7 +14,7 @@
                    local_changes_hint:   "commit" }
         language-setup { bash   { extensions: [".sh"] }
                          python { extensions:  [".py"]
-                                  interpreter: "python3" } }
+                                  interpreter: "$( python3 )" } }
     }
 ## a key standing
     #  c
@@ -25,7 +25,7 @@
                    local_changes_hint:   "commit" }
         language-setup { bash   { extensions: [".sh"] }
                          python { extensions:  [".py"]
-                                  interpreter: "python3" } }
+                                  interpreter: "$( python3 )" } }
     }
 ## a copied get_data
     hwut {
@@ -34,7 +34,7 @@
                    local_changes_hint:   "commit" }
         language-setup { bash   { extensions: [".sh"] }
                          python { extensions:  [".py"]
-                                  interpreter: "python3" } }
+                                  interpreter: "$( python3 )" } }
     }
 ## no hwut block
     nothing = 1

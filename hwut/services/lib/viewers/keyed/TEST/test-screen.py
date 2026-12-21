@@ -59,7 +59,7 @@ def tree():
     os.makedirs(os.path.join(root, "HWUT_ROOT"), exist_ok=True)
     with fixture_root.opened(os.path.join(root, "HWUT_ROOT/setup.conf")) as fh:
         fh.write('hwut {\n    language-setup { bash { extensions: [".sh"], '
-                 'interpreter: "bash" } }\n}\n')
+                 'interpreter: "$( bash )" } }\n}\n')
     def page(body):
         path = os.path.join(directory, "test-a.sh")
         with open(path, "w") as fh:

@@ -676,28 +676,24 @@ The faces:
 
                  A directory takes part where its 'hwut.conf' carries a
                  'target { }' binding; definition is membership.
-                 Everything after the target name goes to each
-                 directory's script, argv-style, untouched. TWO PHASES:
+                 A target is a CALL (intend/65): '$( <program>
+                 <argument>... )', or a list of them -- a chain, run in
+                 order until one exits non-zero; no file is started by
+                 its '#!'. Everything after the target name is appended
+                 to its FIRST call, argv-style, untouched. TWO PHASES:
                  phase one settles the plan and a refusal there costs
-                 zero executions; per directory, three reasons decide,
-                 in order:
-
-                     1  file present
-                     2  file executable
-                     3  shebang's interpreter executable
-                        (where a shebang decides)
+                 zero executions; per directory the target is bound and
+                 the program of its first call found ('env.path', PATH).
 
                  '-i, --ignore' turns any refusal of a directory into a
-                 skip; '--default=<script>' fills absence; '+x' sets
-                 a+x where the executable bit is missing, never done
-                 without it; '-q, --quiet' drops the per-directory
-                 output recording. Phase two executes, each directory
-                 under its DirectoryLock, cwd the directory itself,
-                 environment inherited unchanged. TARGETS ARE NOT
-                 TESTS: exit codes are reported, never deciding -- the
-                 face answers 0 iff phase one accepted and every
-                 planned script was found and executed; 3 where no
-                 directory binds any target.
+                 skip; '--default="$( <call> )"' fills absence; '-q,
+                 --quiet' drops the per-directory output recording.
+                 Phase two executes, each directory under its
+                 DirectoryLock, cwd the directory itself, environment
+                 inherited unchanged. TARGETS ARE NOT TESTS: exit codes
+                 are reported, never deciding -- the face answers 0 iff
+                 phase one accepted and every planned call was started;
+                 3 where no directory binds any target.
 
 A fault does not withhold the output: a directory with one broken header
 prints the fault, then the tree or the plan of what stands, and answers 1.

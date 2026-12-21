@@ -788,7 +788,8 @@ async def _handler(directory_spec, directory, role, env, note_list,
                                      command, env)
     if how is not None:
         said = role if run_name is None else "%s of %s" % (role, run_name)
-        note_list.append("NOTE  %s %s: %s" % (said, how, command))
+        note_list.append("NOTE  %s %s: %s"
+                         % (said, how, directory_script.shown(command)))
 
 
 async def frame(directory_spec, directory, role, write):

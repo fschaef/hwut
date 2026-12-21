@@ -228,7 +228,10 @@ def validate_conf(hwut_node, file):
 
     for entry in hwut_node.entry_list:
         if entry.key in ("on_entry", "on_exit", "on_before_test",
-                         "on_after_test", "test_directory"):
+                         "on_after_test"):
+            value = _calls(entry, file, fault_list, COMMANDS)
+            if value is not None: field_db[entry.key] = value
+        elif entry.key == "test_directory":
             value = _string(entry, file, fault_list)
             if value is not None: field_db[entry.key] = value
         elif entry.key == "script_caps":
@@ -386,6 +389,15 @@ def _get_data(entry, file, fault_list):
                                     "'get_data.%s' is a string: %s"
                                     % (item.key, usage)))
             faulty_f = True
+            continue
+        scheme = CMD_SCHEME_DB.get("get_data.%s" % item.key)
+        said   = None if scheme is None else \
+                 call_fault("get_data.%s" % item.key, value, scheme)
+        if said is not None:
+            fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                    item.key_position, said))
+            faulty_f = True
+            value_db[item.key] = None                  # stated, refused
             continue
         value_db[item.key] = value
     missing_list = [key for key in GET_DATA_KEY_TUPLE if key not in value_db]
@@ -665,7 +677,8 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
         value = _string(entry, file, fault_list)
         if value is not None: parameter_db["pype"] = value
     elif key == "execute":
-        value = _string(entry, file, fault_list)
+        value = _calls(entry, file, fault_list, COMMAND,
+                       own_name_tuple=EXECUTE_NAME_TUPLE)
         if value is not None:
             unknown = [name for name in _EXECUTE_VARIABLE.findall(value)
                        if name not in ("file", "choice", "filestem")]
@@ -871,18 +884,14 @@ def _build(entry, file, fault_list):
 def _deploy(entry, file, fault_list):
     """
     RETURN: Deploy, from the command named alone -- the short form of
-            'deploy { flash: "<command>" }' (intend/26 o-41) -- or from
+            'deploy { flash: "$( <command> )" }' (intend/26 o-41) -- or from
             the scope of 'flash' and 'caps'.
             None, the value is neither (fault recorded).
     """
     node = entry.node
     if isinstance(node, ScalarNode) and isinstance(node.value, str):
-        if not node.value.strip():
-            fault_list.append(Fault(
-                E_FaultKind.TYPE, file, _position_of(node, entry),
-                "'deploy' names a command; it is empty"))
-            return None
-        return Deploy(flash=node.value)
+        line = _calls(entry, file, fault_list, COMMAND, key="deploy")
+        return None if line is None else Deploy(flash=line)
     if not isinstance(node, ObjectNode):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, _position_of(node, entry),
@@ -892,7 +901,8 @@ def _deploy(entry, file, fault_list):
     field_db = {}
     for inner in node.entry_list:
         if inner.key == "flash":
-            value = _string(inner, file, fault_list)
+            value = _calls(inner, file, fault_list, COMMAND,
+                           key="deploy.flash")
             if value is not None: field_db["flash"] = value
         elif inner.key == "caps":
             value = _caps(inner, file, fault_list)
@@ -1404,8 +1414,9 @@ _STANDARD_TARGET_SET = ("on_entry", "on_exit", "on_before_test",
 
 
 def _target_map(entry, file, fault_list):
-    """RETURN: dict, target name -> script -- the user-defined targets
-    of 'hwut.execute' (E-7)."""
+    """RETURN: dict, target name -> tuple[str], its chain of calls as
+    written ('$( ... )' each, intend/65) -- the user-defined targets of
+    'hwut.execute' (E-7)."""
     if not isinstance(entry.node, ObjectNode):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, entry.key_position,
@@ -1419,7 +1430,8 @@ def _target_map(entry, file, fault_list):
                 "'%s' is a standard target with its own key; it cannot "
                 "stand inside 'target { }'" % target.key))
             continue
-        value = _string(target, file, fault_list)
+        value = _calls(target, file, fault_list, COMMANDS,
+                       key="target.%s" % target.key)
         if value is not None: result[target.key] = value
     return result
 
@@ -1576,7 +1588,10 @@ def _language_setup(entry, file, fault_list):
         for inner in language.node.entry_list:
             #  'profiler' is OUT of the vocabulary (R-73 amended 2026-12-01):
             #  a key validated but consumed by nothing misleads its author.
-            if inner.key in ("interpreter", "coverage_target"):
+            if inner.key == "interpreter":
+                value = _calls(inner, file, fault_list, PREFIX)
+                if value is not None: field_db["interpreter"] = value
+            elif inner.key == "coverage_target":
                 value = _string(inner, file, fault_list)
                 if value is not None: field_db[inner.key] = value
             elif inner.key == "coverage":
@@ -1731,6 +1746,101 @@ def _nothing_stated(entry, file, fault_list):
         E_FaultKind.TYPE, file, _position_of(entry.node, entry),
         "'%s' is bound to nothing; leave it unstated for the default, or "
         "name a value" % entry.key))
+
+
+#  CmdScheme (intend/65): '$( )' CALLS, NOTHING ELSE DOES. Per key that
+#  calls, the form its value must have; checked here, where the tree is
+#  read, before anything runs. An ELEMENT is one string that is one call
+#  as a whole ('command.call_line'), its inside split by C-1.
+#
+#      COMMANDS   an ELEMENT, or a list of them: a chain, run in order
+#      COMMAND    exactly one ELEMENT
+#      PREFIX     exactly one ELEMENT; hwut appends the file
+#      CAPTURE    text, or exactly one ELEMENT whose output is the value
+COMMANDS, COMMAND, PREFIX, CAPTURE = "COMMANDS", "COMMAND", "PREFIX", \
+                                     "CAPTURE"
+CMD_SCHEME_DB = {
+    "on_entry":       COMMANDS,  "on_exit":        COMMANDS,
+    "on_before_test": COMMANDS,  "on_after_test":  COMMANDS,
+    "target.*":       COMMANDS,
+    "execute":        COMMAND,   "deploy.flash":   COMMAND,
+    "interpreter":    PREFIX,
+    "get_data.revision":             CAPTURE,
+    "get_data.local_changes_detect": CAPTURE,
+}
+#  'execute' gives its call words of its own.
+EXECUTE_NAME_TUPLE = ("file", "choice", "filestem")
+
+
+def call_fault(key, text, scheme, own_name_tuple=()):
+    """
+    RETURN: str,  why 'text', the value (or one element) of 'key', is off
+                  its 'scheme' -- the remedy in it;
+            None, where it fits.
+    """
+    from ....auxiliary import command as command_line
+    try:
+        line = command_line.call_line(text, chain_f=(scheme == COMMANDS))
+        if line is not None and own_name_tuple:
+            unknown = [name for name in _EXECUTE_VARIABLE.findall(line)
+                       if name not in own_name_tuple]
+            if unknown:
+                known = ["'$%s'" % name for name in own_name_tuple]
+                return ("'%s' knows %s; not: %s"
+                        % (key, ", ".join(known[:-1]) + " and " + known[-1],
+                           ", ".join("'$%s'" % name for name in unknown)))
+        if line is not None:
+            command_line.word_list(line, own_name_tuple)
+    except command_line.CommandRefused as refusal:
+        return "'%s': %s" % (key, " ".join(part.strip() for part
+                                           in str(refusal).splitlines()))
+    if line is None and scheme != CAPTURE:
+        return ("'%s' is a call: write \"$( %s )\" (intend/65)"
+                % (key, text.strip() or "<program> <argument>..."))
+    return None
+
+
+def _calls(entry, file, fault_list, scheme, key=None, own_name_tuple=()):
+    """
+    RETURN: tuple[str], the elements of a COMMANDS value as written --
+                 one for a string, each of a list -- if every one is one
+                 call;
+            str, the command line inside the one call of a COMMAND or
+                 PREFIX value; the value as written for CAPTURE;
+            None, else -- a fault recorded per element off the scheme.
+    """
+    key  = key or entry.key
+    node = entry.node
+    if scheme == COMMANDS and isinstance(node, ListNode):
+        element_list = _string_list(entry, file, fault_list)
+        if element_list is None: return None
+        if not element_list:
+            fault_list.append(Fault(
+                E_FaultKind.TYPE, file, _position_of(node, entry),
+                "'%s' is an empty chain: state one '$( )' or none" % key))
+            return None
+    elif isinstance(node, ListNode):
+        fault_list.append(Fault(
+            E_FaultKind.TYPE, file, _position_of(node, entry),
+            "'%s' is one call, not a list: \"$( <program> <argument>... )\""
+            % key))
+        return None
+    else:
+        value = _string(entry, file, fault_list)
+        if value is None: return None
+        element_list = (value,)
+    faulty_f = False
+    for element in element_list:
+        said = call_fault(key, element, scheme, own_name_tuple)
+        if said is None: continue
+        fault_list.append(Fault(E_FaultKind.TYPE, file,
+                                _position_of(node, entry), said))
+        faulty_f = True
+    if faulty_f: return None
+    if scheme == COMMANDS: return tuple(element_list)
+    if scheme == CAPTURE:  return element_list[0]
+    from ....auxiliary import command as command_line
+    return command_line.call_line(element_list[0])
 
 
 def _string(entry, file, fault_list):

@@ -311,31 +311,7 @@ def color_wanted_f(plain_f, out_name, stream, color_said_f=False):
     #  THE TREE'S ONE COLOUR DECISION (display D-2): a terminal, and no
     #  'NO_COLOR', no 'CI', a 'TERM' that is not dumb (the book's D-27:
     #  'NO_COLOR' was not asked here).
-    if not colour_decision(os.environ,
-                           is_terminal(stream)):
-        return False
-    return _ansi_enabled()
-
-
-def _ansi_enabled():
-    """
-    RETURN: True,  the console renders ANSI escapes -- on Windows only
-                   after virtual-terminal processing is switched on for
-                   the standard output handle, which the console does
-                   not do by itself.
-            False, it could not be switched on.
-    """
-    if sys.platform != "win32": return True
-    try:
-        import ctypes
-        kernel32 = ctypes.windll.kernel32
-        handle   = kernel32.GetStdHandle(-11)          # STD_OUTPUT_HANDLE
-        mode     = ctypes.c_uint32()
-        if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
-            return False
-        return bool(kernel32.SetConsoleMode(handle, mode.value | 0x0004))
-    except Exception:
-        return False
+    return colour_decision(os.environ, is_terminal(stream))
 
 
 def height_of(stated=None):

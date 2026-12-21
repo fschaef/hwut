@@ -1,0 +1,14 @@
+## 'execute', '$file' '$choice' '$filestem' its own
+    test-a.awk execute: 'awk -f $file -v c=$choice -v s=$filestem'
+## 'execute' bare: refused
+    hwut.conf:3:18: TYPE: 'execute' is a call: write "$( awk -f $file )" (intend/65)
+## 'execute' a list: refused
+    hwut.conf:3:18: TYPE: 'execute' is one call, not a list: "$( <program> <argument>... )"
+## 'execute' a '$word' it does not give: refused
+    hwut.conf:3:18: TYPE: 'execute' knows '$file', '$choice' and '$filestem'; not: '$version'
+## 'deploy' and 'deploy { flash }'
+    a.c deploy:  'python3 flash.py uut.img'
+    b.c deploy:  'cp app /tmp/x'
+## 'deploy' bare: refused
+    hwut.conf:3:29: TYPE: 'deploy' is a call: write "$( ./flash.sh uut.img )" (intend/65)
+<hwut-end>

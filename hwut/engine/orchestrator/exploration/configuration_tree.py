@@ -186,7 +186,7 @@ class Build(_Scope):
 @dataclass(frozen=True, slots=True)
 class Deploy(_Scope):
     """How the built image comes where the test reaches it (intend/26
-    o-40, o-41). 'deploy: "<command>"' is this record with 'flash' alone;
+    o-40, o-41). 'deploy: "$( <command> )"' is this record with 'flash' alone;
     the scope form states the rest. The vocabulary is closed and grows:
     'flash' is its first key.
 
@@ -436,10 +436,11 @@ class DirectorySpec:
     links are checked against, relative to 'HWUT_ROOT/'. The root's
     alone; None where it states none (the default name holds)."""
     title:           str | None = None   # the directory's own (X-INFO-DAT)
-    on_entry:        str | None = None
-    on_exit:         str | None = None
-    on_before_test:  str | None = None   # before each test run (B-17)
-    on_after_test:   str | None = None   # after each test run
+    #  THE HANDLERS: a chain each, its '$( )' calls as written (intend/65)
+    on_entry:        tuple | None = None
+    on_exit:         tuple | None = None
+    on_before_test:  tuple | None = None   # before each test run (B-17)
+    on_after_test:   tuple | None = None   # after each test run
     script_caps:     object     = None   # Caps over every script (B-17)
     test_directory:  str | None = None
     ignore:          tuple      = ()

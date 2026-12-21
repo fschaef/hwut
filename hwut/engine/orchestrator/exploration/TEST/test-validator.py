@@ -244,24 +244,24 @@ def test_vocabulary():
 
 def test_deploy():
     """RETURN: None. 'deploy' (intend/26 o-41): the command alone is the
-    short form of the scope 'deploy { flash: "<command>" }'; the scope
+    short form of the scope 'deploy { flash: "$( <command> )" }'; the scope
     takes 'flash' and 'caps'; anything else is refused by name."""
     header("the short form: a command",
            '@hwut {\n'
            '    title:   "T"\n'
            '    build:   "make"\n'
-           '    deploy:  "python3 -m hwut_remote serial --config-file '
-           'max10.conf flash uut.sof --image-id-file TMP/image_id"\n'
+           '    deploy:  "$( python3 -m hwut_remote serial --config-file '
+           'max10.conf flash uut.sof --image-id-file TMP/image_id )"\n'
            '}\n')
     header("the scope: 'flash' and 'caps'",
            '@hwut {\n'
            '    title:   "T"\n'
-           '    deploy { flash: "./copy.sh", caps { platform { local { timeout_sec: 600 } } } }\n'
+           '    deploy { flash: "$( ./copy.sh )", caps { platform { local { timeout_sec: 600 } } } }\n'
            '}\n')
     header("refused: an unknown key, a wrong shape, an empty command",
            '@hwut {\n'
            '    title:   "T"\n'
-           '    deploy { flash: "./copy.sh", install: "x" }\n'
+           '    deploy { flash: "$( ./copy.sh )", install: "x" }\n'
            '    choices {\n'
            '        one { deploy: 5 }\n'
            '        two { deploy: "  " }\n'
@@ -353,8 +353,8 @@ def test_conf():
     """RETURN: None. A full hwut.conf."""
     conf("a full hwut.conf",
          'hwut {\n'
-         '    on_entry:  "setup.sh"\n'
-         '    on_exit:   "teardown.sh"\n'
+         '    on_entry:  "$( setup.sh )"\n'
+         '    on_exit:   "$( teardown.sh )"\n'
          '    ignore:    ["*.gen.c", "tmp-*"]\n'
          '    collision: ["test-a.py", "test-b.py two"]\n'
          '    dependency {\n'
@@ -363,9 +363,9 @@ def test_conf():
          '    }\n'
          '\n'
          '    language-setup {\n'
-         '        python   { interpreter: "python3.12 -u"\n'
+         '        python   { interpreter: "$( python3.12 -u )"\n'
          '                   coverage:    "coverage" }\n'
-         '        heartfun { interpreter: "heartfun" }\n'
+         '        heartfun { interpreter: "$( heartfun )" }\n'
          '    }\n'
          '\n'
          '    apps {\n'
@@ -382,7 +382,7 @@ def test_conf():
     conf("'profiler' in a language: an unknown key",
          'hwut {\n'
          '    language-setup {\n'
-         '        python { interpreter: "python3"\n'
+         '        python { interpreter: "$( python3 )"\n'
          '                 profiler:    "cProfile" }\n'
          '    }\n'
          '}\n')
@@ -394,7 +394,7 @@ def test_exclusivity():
          'hwut {\n'
          '    tolerance { numeric_ratio: 0.01 }\n'
          '    title:    "T"\n'
-         '    on_entry: "setup.sh"\n'
+         '    on_entry: "$( setup.sh )"\n'
          '}\n')
     conf("a target of three words",
          'hwut {\n'

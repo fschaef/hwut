@@ -68,7 +68,7 @@ conf() {                # [<block>] -- the fixture root
         echo '        local_changes_hint:   "commit it"'
         echo '    }'
         [ -n "$1" ] && echo "$1"
-        echo '    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }'
+        echo '    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }'
         echo '}'
     } > HWUT_ROOT/setup.conf
 }

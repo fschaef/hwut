@@ -1,10 +1,39 @@
+--- off the scheme: a fault of the directory, nothing runs
 DIR  sub/TEST                                                                 
-FRAME sub/TEST:on_entry ........................ states no '$( )': nothing ran
+ERROR hwut.conf:2:21: TYPE: 'on_entry' is a call: write "$( echo entry >> log.txt )" (intend/65)
+ERROR hwut.conf:3:21: TYPE: 'on_before_test': $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
+SKIP  test-a.sh  x .......................................... spec [FAIL]  ||0
+      :          y .......................................... spec [FAIL]  ||0
+
+==============================================================================
+DIRECTORIES                                             0 ok, 2 fail, <t>
+------------------------------------------------------------------------------
+   sub/TEST . . . . . . . . . . . . . . . . . . . . . . . .    [FAIL]      0/2
+
+==============================================================================
+HINTS
+------------------------------------------------------------------------------
+BUILD -- build or launch error
+    sub/TEST
+        test-a.sh  x   its configuration does not read
+        :          y   :
+
+HINT: use 'hwut.help' for explanation of subtle issues.
+
+NOTE: 2 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
+      list:   hwut.sanitize.propose --wallflowers -o <file>
+      ignore: hwut.sanitize.apply <file>
+==============================================================================
+
+RESULTS: 0 ok, 2 fail, <t> [sec], <t> [sec] total
+|                                    fail                                    |
+NOTE: verdicts for revision=fixture
+no handler ran
+--- a name stated nowhere: refused when it runs; the tests run
+DIR  sub/TEST                                                                 
 START test-a.sh  x                                                         ||1
-FRAME sub/TEST:on_before_test of test-a.sh x . refused: $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 END   :          x ................................................. [OK]  ||0
 START :          y                                                         ||1
-FRAME sub/TEST:on_before_test of test-a.sh y . refused: $ echo x | cat a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 END   :          y ................................................. [OK]  ||0
 FRAME sub/TEST:on_exit . refused: '${HWUT_NO_SUCH_NAME}' is stated nowhere -- not by hwut, not in 'env { }' of HWUT_ROOT/setup.conf, not in the environment
 
@@ -15,10 +44,7 @@ DIRECTORIES                                             2 ok, 0 fail, <t>
 
 NOTE  frame scripts that did not end well (helpers, no verdict):
           sub/TEST
-              on_entry        states no '$( )': nothing ran                                  $ echo entry >> log.txt
-              on_before_test  refused: $ echo x | cat a pipe is shell syntax     all 2 runs  $ $(sh -c 'echo before >> log.txt') $(echo x | cat)
-                  -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
-              on_exit         refused: '${HWUT_NO_SUCH_NAME}' is stated nowhere              $ $(echo ${HWUT_NO_SUCH_NAME})
+              on_exit  refused: '${HWUT_NO_SUCH_NAME}' is stated nowhere  $ $(echo ${HWUT_NO_SUCH_NAME})
                   -- not by hwut, not in 'env { }' of HWUT_ROOT/setup.conf, not in the environment
 
 NOTE: 2 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
@@ -29,5 +55,5 @@ NOTE: 2 wallflower file(s) in TEST directories => "**/TMP/wallflowers.txt"
 RESULTS: 2 ok, 0 fail, <t> [sec], <t> [sec] total
 |                                     ok                                     |
 NOTE: verdicts for revision=fixture
-no handler ran
+a handler ran
 <hwut-end>

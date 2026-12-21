@@ -140,3 +140,31 @@ COST      A root whose 'setup.conf' does not parse runs no command of
           its 'env' and reads no 'get_data' -- the walk reported the same
           faults before, and ran on.
 
+
+
+C-8   '$( )' CALLS, NOTHING ELSE DOES; A CHAIN IS A LIST (CmdScheme)
+      (2026-12-21; intend/65. Ruled: "eine liste von argumenten [...]
+       das wuerde ich gerne beibehalten"; "listen da besser geeignet";
+       "ausnahmslos reduziert complexitaet und foerdert
+       beherrschbarkeit")
+----------------------------------------------------------------------------
+PROBLEM   A call was stated three ways: a handler a string cut at each
+          '$( )' ("$(a) $(b)" a chain), 'execute', 'interpreter' and
+          'deploy' bare and split as a shell would ('shlex'), a target a
+          FILE started by its '#!' -- which Windows does not read
+          (intend/59 o-9).
+DECISION  'call_line': a string that is ONE '$( <command line> )' as a
+          whole gives its line; one without '$(' is no call; anything
+          else -- two calls, text around one, one never closed -- is
+          refused. The validator holds the form per key (CmdScheme):
+          COMMANDS (handlers, targets) one call or a list, COMMAND
+          ('execute', 'deploy'), PREFIX ('interpreter'), CAPTURE
+          ('get_data'). Off its scheme is a fault where the tree is read.
+          The words inside are C-1's everywhere; 'execute' keeps its own
+          '$file', '$choice', '$filestem' ('word_list(own_name_tuple)').
+COST      Every tree stating a call changed at once (o-3: no transition).
+          'piece_list' and 'command_list' retired; a handler shown is
+          its configuration's form ('directory_script.shown').
+GRAVEYARD - A list as ONE call's argv: a list would mean a chain in one
+            place and an argv in another (16:09, (a)).
+          - The old forms read for a release with a WARNING (o-3 (b)).

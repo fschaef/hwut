@@ -39,7 +39,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 for t in a b; do
     printf '#! /bin/bash\n# @hwut { title: "%s", choices: ["x", "y"] }\necho "$1"; echo "<hwut-end>"\n' \

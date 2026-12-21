@@ -46,7 +46,7 @@ fixture() {
     printf '#!/bin/bash\n# @hwut { title: "A", numeric: 0.01, whitespace_eqv: true }\necho a\necho "<hwut-end>"\n' \
         > suite/TEST/test-a.sh
     chmod +x suite/TEST/test-a.sh
-    printf 'hwut {\n    on_entry: "true"\n    slash_eqv: false\n}\n' > suite/TEST/hwut.conf
+    printf 'hwut {\n    on_entry: "$( true )"\n    slash_eqv: false\n}\n' > suite/TEST/hwut.conf
 }
 show() { echo "--- $1"; sed 's/^/    /' < "$1"; }
 

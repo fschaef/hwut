@@ -1,0 +1,9 @@
+## revision "r1"
+    get_data: CGetData(revision='r1', local_changes_detect='$( git status --porcelain )', local_changes_hint='commit first')
+## revision "$( git rev-parse HEAD )"
+    get_data: CGetData(revision='$( git rev-parse HEAD )', local_changes_detect='$( git status --porcelain )', local_changes_hint='commit first')
+## revision "r-$( git rev-parse HEAD )"
+    hwut.conf:2:16: TYPE: 'get_data.revision': 'r-$( git rev-parse HEAD )': text around its '$( )' -- a call is the whole string
+## revision "$(git rev-parse HEAD) $(git describe)"
+    hwut.conf:2:16: TYPE: 'get_data.revision': '$(git rev-parse HEAD) $(git describe)': 2 calls in one string -- it takes one call, the whole string
+<hwut-end>

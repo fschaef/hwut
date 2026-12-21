@@ -124,7 +124,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/TEST"
 cd "$WORK/TEST"
 mkdir -p ../HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 
 page() {                # <file> <header lines> <body line>
@@ -171,13 +171,13 @@ case "$1" in
         echo "STATUS: ${PIPESTATUS[0]}" ;;
     execute)
         page test-placed.sh \
-             '#     title:   "placed"\n#     choices: ["one", "two"]\n#     execute: "bash $file --stem=$filestem --pick $choice tail"\n' \
+             '#     title:   "placed"\n#     choices: ["one", "two"]\n#     execute: "$( bash $file --stem=$filestem --pick $choice tail )"\n' \
              'echo "args: $*"'
         page test-unplaced.sh \
-             '#     title:   "unplaced"\n#     choices: ["one"]\n#     execute: "bash $file head"\n' \
+             '#     title:   "unplaced"\n#     choices: ["one"]\n#     execute: "$( bash $file head )"\n' \
              'echo "args: $*"'
         page test-none.sh \
-             '#     title:   "no choice"\n#     execute: "bash $file $choice end"\n' \
+             '#     title:   "no choice"\n#     execute: "$( bash $file $choice end )"\n' \
              'echo "args: $*"'
         for t in "test-placed.sh one" "test-placed.sh two" \
                  "test-unplaced.sh one" "test-none.sh"; do
@@ -244,7 +244,7 @@ case "$1" in
         $SHOW test-b.sh --no-default 2>&1 | grep -c "timeout_sec" ;;
     region)
         mkdir -p ../HWUT_ROOT
-        printf 'hwut {\n    language-setup { bash { extensions: [".sh", ".sql", ".c", ".txt"], interpreter: "bash" } }\n}\n' \
+        printf 'hwut {\n    language-setup { bash { extensions: [".sh", ".sql", ".c", ".txt"], interpreter: "$( bash )" } }\n}\n' \
                | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
         printf -- '-- @hwut {\n--     title: "two dashes"\n-- }\n'       > a.sql
         printf '// @hwut {\n//     title: "two slashes"\n// }\n'         > b.c
@@ -360,7 +360,7 @@ case "$1" in
             | grep "^END" ;;
     budget_spent)
         mkdir -p ../HWUT_ROOT
-        printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n    app_defaults { diff_display_parameters { search_budget: 3 } }\n}\n' \
+        printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n    app_defaults { diff_display_parameters { search_budget: 3 } }\n}\n' \
                | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
         page test-d.sh '#     title: "d"\n' \
              'for i in 1 2 3; do echo "line $i of the new text"; done'

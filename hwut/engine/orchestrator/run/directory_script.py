@@ -9,16 +9,15 @@ PURPOSE: THE DIRECTORY'S HANDLERS, CALLED ONE WAY -- by 'hwut.run' (the
                                     'HWUT_TEST' and 'HWUT_CHOICE' ('' for
                                     none)
 
-A HANDLER IS A STRING, and what runs is its '$( <command line> )'
-(intend/59 N-7), each started in the directory WITHOUT A SHELL
+A HANDLER IS A CHAIN OF CALLS (intend/65): one '$( <command line> )',
+or a list of them, as the validator read and checked it (CmdScheme
+COMMANDS). Each is started in the directory WITHOUT A SHELL
 ('auxiliary/command.py'), one after the other; the first that does not
 exit 0 ends the handler. The two variables expand where the line names
 them, and stand in the command's environment --
 
-    on_entry       = "$(make -s fixture.exe) $(./fixture.exe open)"
-    on_before_test = "$(./fixture.exe check ${HWUT_TEST} ${HWUT_CHOICE})"
-
-A handler stating no '$( )' is a string: nothing runs, and that is said.
+    on_entry       = ["$( make -s fixture.exe )", "$( ./fixture.exe open )"]
+    on_before_test = "$( ./fixture.exe check ${HWUT_TEST} ${HWUT_CHOICE} )"
 
 EVERY HANDLER IS SUPERVISED (B-17): under the directory's 'script_caps'
 ('adapter.script_config_of'). An end other than exit 0 is no verdict
@@ -43,25 +42,38 @@ def helper_env(app, choice):
     return {"HWUT_TEST": app, "HWUT_CHOICE": choice or ""}
 
 
+def shown(command):
+    """RETURN: str, the handler 'command' (a chain, tuple of its calls as
+    written) as the configuration writes it: one call as its string, a
+    chain as its list -- '["$( a )", "$( b )"]' -- ready to paste."""
+    if isinstance(command, str): return command
+    if len(command) == 1:        return command[0]
+    import json
+    return "[%s]" % ", ".join(json.dumps(element) for element in command)
+
+
 async def run(directory_spec, directory, command, env=None):
     """
-    RETURN: None, every '$( <command line> )' of the handler 'command'
-                  ran to exit 0 -- in 'directory', in order, supervised,
-                  no shell, 'env' overlaid and expanding as '${NAME}';
+    RETURN: None, every call of the handler 'command' -- a tuple of
+                  '$( <command line> )', as read -- ran to exit 0, in
+                  'directory', in order, supervised, no shell, 'env'
+                  overlaid and expanding as '${NAME}';
             str, how it ended else -- 'exited <n>', the last stderr
                  line beside ('exited <n> -- <line>'); 'ended: <how>'
                  where the supervisor ended it; 'refused: <why>' where
-                 a line cannot be started as stated; "states no '$( )':
-                 nothing ran" where the handler is a string alone.
+                 a line cannot be started as stated.
     """
     def refused(refusal):
         return "refused: %s" % " ".join(part.strip() for part
                                         in str(refusal).splitlines())
+    if isinstance(command, str): command = (command,)
     try:
-        line_list = command_line.command_list(command)
+        line_list = [command_line.call_line(element) for element in command]
     except command_line.CommandRefused as refusal:
         return refused(refusal)
-    if not line_list: return "states no '$( )': nothing ran"
+    if None in line_list:
+        return refused(command_line.CommandRefused(
+            "'%s' states no '$( )'" % shown(command)))
     #  SYNTAX BEFORE ANY EFFECT: a handler one of whose lines cannot be
     #  started as stated runs none of them. A program is RESOLVED only
     #  when its turn comes -- an earlier line may have built it.

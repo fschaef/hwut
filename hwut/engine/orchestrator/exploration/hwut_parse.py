@@ -147,6 +147,10 @@ def _directory_line_list(name, value):
                              % (value_text(str(target)),
                                 value_text([str(x) for x in needed])))
         return line_list + ["    }"]
+    #  A CHAIN OF ONE CALL prints as the string it was written as
+    #  (intend/65): '"$( make )"', not '["$( make )"]'.
+    if name in ("on_entry", "on_exit") and len(value) == 1:
+        value = value[0]
     if isinstance(value, tuple):
         value = [str(item) for item in value]
     return ["    %s: %s" % (name, value_text(value))]

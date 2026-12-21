@@ -246,7 +246,7 @@ EOF
     mkdir -p a/TEST/TMP/left/TEST a/TEST/OUT/left/TEST
     cp a/TEST/test-m.py a/TEST/TMP/left/TEST/
     cp a/TEST/test-m.py a/TEST/OUT/left/TEST/
-    printf 'hwut {\n    target { say: "./say.sh" }\n}\n' > a/TEST/hwut.conf
+    printf 'hwut {\n    target { say: "$( bash say.sh )" }\n}\n' > a/TEST/hwut.conf
     printf '#! /bin/sh\necho "said here"\n' > a/TEST/say.sh; chmod +x a/TEST/say.sh
     for d in a/TEST/TMP/left/TEST a/TEST/OUT/left/TEST; do
         cp a/TEST/hwut.conf a/TEST/say.sh $d/

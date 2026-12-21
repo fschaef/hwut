@@ -146,7 +146,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 shown() {
@@ -263,7 +263,7 @@ EOF
         done
         ls OUT 2>/dev/null || echo "OUT: nothing recorded" ;;
     play-no-launch)
-        page test-n.sh 'choices: ["x"], execute: "/no/such/program"'
+        page test-n.sh 'choices: ["x"], execute: "$( /no/such/program )"'
         "$BIN/hwut.play" test-n.sh x --plain > o.txt 2>&1; echo "exit $?"
         grep -E "^FAULT|^EMPTY|REPORT|RECORDED" o.txt | shown ;;
     propose-ignore)
@@ -556,7 +556,7 @@ PY
         "$BIN/hwut.play" test-a.py x --plain > /dev/null 2>&1   # a nominal:
         "$BIN/hwut.accept" test-a.py x > /dev/null 2>&1        # the case runs
         for tool in '"coverage"' '["coverage", "slipcover"]' '"gcovr"' '"nosuch"'; do
-            printf 'hwut {\n    language-setup { python { extensions: [".py"], interpreter: "python3"\n        coverage: %s } }\n}\n' "$tool" | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
+            printf 'hwut {\n    language-setup { python { extensions: [".py"], interpreter: "$( python3 )"\n        coverage: %s } }\n}\n' "$tool" | python3 -m hwut.support.test_writing.python.fixture_root "$WORK/HWUT_ROOT/setup.conf"
             echo "== coverage = $tool, no tool on PATH"
             PATH="$WORK/nocov" "$BIN/hwut.cov.run" --plain --dont-ask 2>&1 \
                 | grep -E "^ERROR|NOT MEASURABLE|not measurable \[" \

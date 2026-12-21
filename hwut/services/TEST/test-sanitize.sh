@@ -273,7 +273,7 @@ target)
     echo "--- a target NO directory binds:"
     commands --directory=tree --target clean
     echo "--- a target one directory binds:"
-    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n    target { clean: "./clean.sh" }\n}\n' \
+    printf 'hwut {\n    on_entry: "$(true)"\n    on_exit:  "$(true)"\n    target { clean: "$( bash clean.sh )" }\n}\n' \
         > tree/suite/TEST/hwut.conf
     printf '#! /bin/bash\necho "the project cleaned itself"\n' \
         > tree/suite/TEST/clean.sh

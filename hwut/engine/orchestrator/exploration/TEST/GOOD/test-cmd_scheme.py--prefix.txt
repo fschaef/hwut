@@ -1,0 +1,5 @@
+## 'interpreter': one call, the file appended when a test runs
+    python interpreter: 'python3 -u'
+## 'interpreter' bare: refused
+    hwut.conf:3:44: TYPE: 'interpreter' is a call: write "$( python3 )" (intend/65)
+<hwut-end>

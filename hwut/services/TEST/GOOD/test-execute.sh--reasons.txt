@@ -1,22 +1,20 @@
 
---- reason 2, file not executable: refused, '+x' hinted ---
-REFUSED: TEST: file './fix.sh' is not executable ('+x' sets it)
+--- the first call's program is not found: refused, zero runs ---
+REFUSED: .: $ hwut-no-such-program x 'hwut-no-such-program' is no program found -- searched: 'env.path' of HWUT_ROOT/setup.conf, then PATH
 REFUSED: nothing has run.
 [status 1]
 
---- '+x' sets the bit; the run stands ---
-:: TEST: ./fix.sh [exit 0]
-beta fixed
-directories: 1  executed: 1  skipped: 0
-[status 0]
-
---- reason 3, shebang interpreter not executable: refused ---
-REFUSED: .: shebang interpreter '/no/such/interpreter' is not executable
+--- a binding written as a file, not a call: refused, the remedy ---
+./hwut.conf:3:15: TYPE: 'target.gone' is a call: write "$( ./gone.sh )" (intend/65)
 REFUSED: nothing has run.
 [status 1]
 
---- reason 1, file not present ---
-REFUSED: .: file './gone.sh' is not present
-REFUSED: nothing has run.
-[status 1]
+--- '+x' is no option any more ---
+REFUSED: unknown option '+x'
+usage: hwut.execute [-i] [--default="$( <call> )"] [-q] [--dir <glob>]...
+                    [--exclude-dir <glob>]... [--directory=<path>] <target>
+                    [<argument> ...]
+       hwut.execute [-q] [--dir <glob>]... [--exclude-dir <glob>]...
+                    [--directory=<path>] -c "<command line>"
+[status 2]
 <hwut-end>

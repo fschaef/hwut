@@ -1,0 +1,23 @@
+## one call
+    on_entry        ('$( make -s fixture.exe )',)
+## a chain: a list, one call per element
+    on_entry        ('$( make -s helpers )', '$( ./fixture.exe open )')
+    on_exit         ('$(./fixture.exe close)',)
+## a target, one call and a chain
+    target.clean    ('$( bash clean.sh )',)
+    target.rebuild  ('$( make clean )', '$( make all )')
+## two calls in one string: refused, the list as remedy
+    hwut.conf:2:15: TYPE: 'on_entry': '$(make -s helpers) $(./fixture.exe open)': 2 calls in one string -- a chain is a list, one '$( )' per element: ["$( make -s helpers )", "$( ./fixture.exe open )"]
+## a bare string: refused
+    hwut.conf:2:21: TYPE: 'on_before_test' is a call: write "$( ./prepare.sh )" (intend/65)
+## a target written as a file: refused
+    hwut.conf:2:21: TYPE: 'target.clean' is a call: write "$( ./clean.sh )" (intend/65)
+## text around a call: refused
+    hwut.conf:2:14: TYPE: 'on_exit': 'then $( true )': text around its '$( )' -- a call is the whole string
+## an empty chain: refused
+    hwut.conf:2:20: TYPE: 'on_after_test' is an empty chain: state one '$( )' or none
+## a chain holding a bare string: refused
+    hwut.conf:2:15: TYPE: 'on_entry' is a call: write "$( ./prepare.sh )" (intend/65)
+## shell syntax inside a call: refused
+    hwut.conf:2:15: TYPE: 'on_entry': $ make -s && ./run '&' is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
+<hwut-end>

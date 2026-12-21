@@ -212,7 +212,7 @@ def test_directory():
                                  '#        choices: ["one", "two"] }\n',
                     "test-b.py": '# @hwut { title: "B" }\n',
                     "hwut.conf": 'hwut {\n'
-                                 '    on_entry:  "setup.sh"\n'
+                                 '    on_entry:  "$( setup.sh )"\n'
                                  '    collision: ["test-b.py"]\n'
                                  '    dependency {\n'
                                  '        "test-b.py": ["test-a.py one"]\n'

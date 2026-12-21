@@ -1,7 +1,7 @@
 
 --- the whole directory ---
 "hwut.conf" {
-    on_entry: "setup.sh"
+    on_entry: "$( setup.sh )"
     collision: ["test-b.py"]
     dependency {
         "test-a.py one": ["test-b.py"]

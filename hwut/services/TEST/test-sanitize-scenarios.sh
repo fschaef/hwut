@@ -196,7 +196,7 @@ Bookkeeper('tree/s09-book-stale/TEST').run_id_of('test-app.sh', allocate_f=True)
 
     constrained s10-constraint
 
-    app s12-target '    target { clean: "./clean.sh" }\n'
+    app s12-target '    target { clean: "$( bash clean.sh )" }\n'
     booked s12-target
     printf '#! /bin/bash\necho "cleaned"\n' > tree/s12-target/TEST/clean.sh
     chmod +x tree/s12-target/TEST/clean.sh

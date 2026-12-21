@@ -2,7 +2,7 @@
 --- alpha's frame does not stand; beta runs ---
     {"directory_list": ["alpha/TEST", "beta/TEST"], "format": 1, "kind": "tree-begun", "task_n": 4, "when": "T01"}
     {"directory": "alpha/TEST", "format": 1, "kind": "dir-begun", "task_n": 3, "when": "T02"}
-    {"command": "prep.sh", "directory": "alpha/TEST", "exit": "failed", "format": 1, "good": false, "kind": "frame", "role": "on_entry", "when": "T03"}
+    {"command": "$( prep.sh )", "directory": "alpha/TEST", "exit": "failed", "format": 1, "good": false, "kind": "frame", "role": "on_entry", "when": "T03"}
     {"directory": "alpha/TEST", "format": 1, "kind": "run-begun", "task": "build[make test-a.py]", "task_kind": "BUILD", "when": "T04"}
     {"directory": "alpha/TEST", "format": 1, "good": true, "kind": "run-ended", "task": "build[make test-a.py]", "task_kind": "BUILD", "verdict": "ok", "when": "T05"}
     {"directory": "alpha/TEST", "format": 1, "kind": "run-begun", "task": "test-a.py", "task_kind": "TEST", "when": "T06"}

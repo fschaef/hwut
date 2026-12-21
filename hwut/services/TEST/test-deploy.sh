@@ -6,8 +6,8 @@
 # }
 #
 # ---------------------------------------------------------------------------
-# intend/26 o-40, o-41, o-47 (ruled 2026-11-06/07): 'deploy: "<command>"'
-# is 'deploy { flash: "<command>" }'; the command runs directly, once per
+# intend/26 o-40, o-41, o-47 (ruled 2026-11-06/07): 'deploy: "$( <command> )"'
+# is 'deploy { flash: "$( <command> )" }'; the command runs directly, once per
 # run, where the build ran; it is a plan node supported by the build and
 # supporting the application's tests. A fake command stands for the flash;
 # 'mode' says how it ends.
@@ -47,7 +47,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 cd TEST
 printf 'hwut { ignore: ["mode", "flash.sh", "flashed.log", "Makefile", "app", "broken"] }\n' > hwut.conf
@@ -79,7 +79,7 @@ app:
 EOF
 cat > test-b.sh <<'EOF'
 #! /bin/bash
-# @hwut { build: "make", deploy: "bash flash.sh uut.img"
+# @hwut { build: "make", deploy: "$( bash flash.sh uut.img )"
 #         choices: ["x", "y"] }
 EOF
 

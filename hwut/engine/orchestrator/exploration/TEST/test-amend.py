@@ -157,7 +157,7 @@ def test_remove():
              if e.key == "numeric"][0]
     print("--- from a shared line")
     show(amend.entry_remove(text, container, entry))
-    text = 'hwut {\n    on_entry:  "true"\n    slash_eqv: false\n}\n'
+    text = 'hwut {\n    on_entry:  "$( true )"\n    slash_eqv: false\n}\n'
     container = amend.conf_container(text)
     entry = [e for e in amend.entry_list(text, container.i_open,
                                          container.i_close)

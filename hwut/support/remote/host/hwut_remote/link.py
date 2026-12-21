@@ -176,7 +176,9 @@ class SocketLink(Link):
 
 
 class SerialLink(Link):
-    """'serial': a UART device, raw, exclusive; DTR/RTS set before use."""
+    """'serial': a UART device, raw (8N1), exclusive; DTR/RTS set where
+    the values name them. pyserial carries it, so the line is a COM port
+    on Windows as it is a tty elsewhere (intend/59 N-37)."""
 
     def __init__(self, device, baud, dtr=None, rts=None):
         """RETURN: None. A link to 'device' at 'baud'."""
@@ -184,78 +186,91 @@ class SerialLink(Link):
         self.baud   = baud
         self.dtr    = dtr
         self.rts    = rts
-        self.fd     = None
+        self.port   = None
 
     def open(self):
         """
         RETURN: None. The port opened raw at 'baud', exclusive, input
                 flushed.
                 DeviceAbsent, where the device does not exist;
-                LinkError, where it is held by another process.
+                LinkError, where it is held by another process, where the
+                baud is not one the port knows, or where pyserial is not
+                installed.
         """
-        import fcntl
-        import termios
-        if not os.path.exists(self.device):
+        try:
+            import serial
+        except ImportError:
+            raise LinkError("the serial line needs pyserial: "
+                            "pip install pyserial")
+        if os.name != "nt" and not os.path.exists(self.device):
             raise DeviceAbsent("no device %s" % self.device)
+        port = serial.Serial()
+        port.port     = self.device
+        port.baudrate = self.baud
+        port.bytesize, port.parity, port.stopbits = 8, "N", 1
+        port.timeout  = 0
+        #  EXCLUSIVE: POSIX locks the descriptor ('flock'); a Windows port
+        #  is held by one process by itself, and refuses the flag.
+        if os.name != "nt": port.exclusive = True
+        if self.dtr is not None: port.dtr = bool(self.dtr)
+        if self.rts is not None: port.rts = bool(self.rts)
         try:
-            self.fd = os.open(self.device, os.O_RDWR | os.O_NOCTTY)
-        except OSError as error:
-            raise LinkError("%s: %s" % (self.device, error.strerror))
-        try:
-            fcntl.ioctl(self.fd, termios.TIOCEXCL)
-        except OSError:
-            pass
-        try:
-            fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            os.close(self.fd)
-            self.fd = None
-            raise LinkError("bench busy: %s is held by another process"
-                            % self.device)
-        attr = termios.tcgetattr(self.fd)
-        speed = getattr(termios, "B%i" % self.baud, None)
-        if speed is None: raise LinkError("baud %i unknown" % self.baud)
-        attr[0] = 0                                       # iflag
-        attr[1] = 0                                       # oflag
-        attr[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
-        attr[3] = 0                                       # lflag
-        attr[4] = attr[5] = speed
-        termios.tcsetattr(self.fd, termios.TCSANOW, attr)
-        self._lines()
-        termios.tcflush(self.fd, termios.TCIFLUSH)
-
-    def _lines(self):
-        """RETURN: None. DTR and RTS set where the values name them;
-        False = deasserted."""
-        import fcntl
-        import struct
-        import termios
-        for level, bit in ((self.dtr, termios.TIOCM_DTR),
-                           (self.rts, termios.TIOCM_RTS)):
-            if level is None: continue
-            request = termios.TIOCMBIS if level else termios.TIOCMBIC
-            fcntl.ioctl(self.fd, request, struct.pack("I", bit))
+            port.open()
+        except ValueError as error:
+            raise LinkError("%s: %s" % (self.device, error))
+        except serial.SerialException as error:
+            if _absent_f(error):
+                raise DeviceAbsent("no device %s" % self.device)
+            raise LinkError("bench busy: %s is held by another process (%s)"
+                            % (self.device, error))
+        _exclusive_tty(port)
+        port.reset_input_buffer()
+        self.port = port
 
     def send(self, data):
         """RETURN: None. 'data' written whole."""
-        view = memoryview(data)
-        while view: view = view[os.write(self.fd, view):]
+        self.port.write(data)
+        self.port.flush()
 
     def recv(self, deadline):
         """RETURN: bytes before 'deadline'; b"" else; EOFError if the port
         vanished."""
-        if not _wait_readable(self.fd, deadline): return b""
+        import serial
+        remaining = deadline - time.monotonic()
+        self.port.timeout = None if remaining == float("inf") \
+                            else max(0.0, remaining)            # virtual time
         try:
-            data = os.read(self.fd, 4096)
-        except OSError:
+            data = self.port.read(1)
+            if data: data += self.port.read(self.port.in_waiting)
+        except (serial.SerialException, OSError):
             raise EOFError("%s vanished" % self.device)
-        if not data: raise EOFError("%s vanished" % self.device)
         return data
 
     def close(self):
         """RETURN: None."""
-        if self.fd is not None: os.close(self.fd)
-        self.fd = None
+        if self.port is not None: self.port.close()
+        self.port = None
+
+
+def _absent_f(error):
+    """RETURN: True, 'error' (pyserial's) says the device is not there --
+    ENOENT on POSIX, 'FileNotFoundError' on Windows; False, else."""
+    import errno
+    return getattr(error, "errno", None) == errno.ENOENT \
+           or "FileNotFoundError" in str(error)
+
+
+def _exclusive_tty(port):
+    """RETURN: None. On POSIX the tty refuses every later open, of any
+    program (TIOCEXCL), as before pyserial; elsewhere, and where the
+    device is no tty, nothing."""
+    if os.name == "nt": return
+    try:
+        import fcntl
+        import termios
+        fcntl.ioctl(port.fileno(), termios.TIOCEXCL)
+    except (ImportError, OSError, AttributeError):
+        pass
 
 
 def open(transport, values):

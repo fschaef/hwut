@@ -12,7 +12,7 @@ DIRECTORIES                                             2 ok, 0 fail, <t>
 
 NOTE  frame scripts that did not end well (helpers, no verdict):
           sub/TEST
-              on_after_test  exited 1  1 of 2 runs  $ $(sh -c 'echo after $HWUT_TEST $HWUT_CHOICE >> log.txt') $(sh -c 'test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }')
+              on_after_test  exited 1  1 of 2 runs  $ ["$(sh -c 'echo after $HWUT_TEST $HWUT_CHOICE >> log.txt')", "$(sh -c 'test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }')"]
                   -- no y wanted
                   test-a.sh y
 

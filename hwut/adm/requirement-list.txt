@@ -83,6 +83,12 @@ library  vterm           census@linux,macos,bsd,qnx  libvterm0  testing terminal
 #        'hwut.help' names both as OPTIONAL, the Debian package recommends
 #        libvterm0 ('requirements.OPTIONAL_TUPLE').
 
+#        THE SERIAL LINE TO A BOARD ('support/remote', transport 'serial')
+#        needs pyserial (Debian: python3-serial), imported where a line is
+#        opened; without it the link says 'pip install pyserial'. No row:
+#        its module ('serial') and its distribution ('pyserial') differ in
+#        name, and a row has one name for both (intend/59 o-19).
+
 program  pdflatex        road    texlive-latex-base     'hwut.cov.conv.to_pdf'
 program  latexmk         road    latexmk                the same
 program  podman          road    podman                 'hwut.dev.podman.*' (or docker)

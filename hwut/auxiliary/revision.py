@@ -49,7 +49,6 @@ from .no_entry import ROOT_CONF_NAME
 #  'revision' becomes a file name (BOOK/<R>.csv): one line of these.
 REVISION_RE      = re.compile(r"^[A-Za-z0-9._+-]+$")
 #  '$( <command line> )', the whole value; anything else is FIXED.
-_COMMAND_RE      = re.compile(r"^\s*\$\((.*)\)\s*$", re.DOTALL)
 #  THE MARK OF A REVISION WITH LOCAL CHANGES (V-5).
 CHANGES_SUFFIX   = "+changes"
 #  WHAT HWUT ITSELF WRITES and therefore drops from the change list: the
@@ -113,9 +112,14 @@ def _value(key, value, root):
                  names no program found, cannot run, exits
                  non-zero or outlasts COMMAND_TIMEOUT_SEC.
     """
-    match = _COMMAND_RE.match(value)
-    if match is None: return value
-    command = match.group(1).strip()
+    #  CmdScheme CAPTURE (intend/65): text, or ONE call as a whole.
+    try:
+        command = command_line.call_line(value)
+    except command_line.CommandRefused as refusal:
+        raise RevisionRefused(
+            "REFUSED: 'get_data.%s': %s\n"
+            "         => HWUT_ROOT/setup.conf" % (key, refusal))
+    if command is None: return value
     try:
         result = command_line.run(command, root,
                                   command_line.project_env(root),
@@ -187,9 +191,12 @@ def root_block_entry(root, name, refusal, reading=None):
 
 def command_of(value):
     """RETURN: str, the command line of a '$( <command line> )' value;
-    None, where 'value' is FIXED."""
-    match = _COMMAND_RE.match(value)
-    return match.group(1).strip() if match is not None else None
+    None, where 'value' is FIXED -- or no call as a whole (CAPTURE,
+    intend/65: the reader that runs it refuses that)."""
+    try:
+        return command_line.call_line(value)
+    except command_line.CommandRefused:
+        return None
 
 
 def hand_named_f(root):

@@ -1,0 +1,15 @@
+
+--- a chain in order; the words passed through go to the first call ---
+:: .: $( bash one.sh first ) [exit 0]
+one: first|--all|two words
+:: .: $( bash two.sh ) [exit 0]
+two: 
+directories: 1  executed: 1  skipped: 0
+[status 0]
+
+--- a non-zero exit ends the chain, and decides nothing ---
+:: .: $( bash fail.sh ) [exit 4]
+fail exits 4
+directories: 1  executed: 1  skipped: 0
+[status 0]
+<hwut-end>

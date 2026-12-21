@@ -2,7 +2,7 @@ NAME
     hwut.execute -- run one user-defined target over the tree
 
 USAGE
-    hwut.execute [-i] [--default=<script>] [-q] [+x] [--dir <glob>]...
+    hwut.execute [-i] [--default="$( <call> )"] [-q] [--dir <glob>]...
                  [--exclude-dir <glob>]... [--directory=<path>] <target>
                  [<argument> ...]
     hwut.execute [-q] [--dir <glob>]... [--exclude-dir <glob>]...
@@ -10,20 +10,23 @@ USAGE
 
 DESCRIPTION
 OPTIONS STAND BEFORE THE TARGET NAME. Everything after the target
-belongs to each directory's script, argv-style and untouched -- so
+belongs to each directory's target, argv-style and untouched -- so
 '--dir' names directories where it stands first, and is a word for
-the script where it stands second.
+the target where it stands second.
 
 Every directory below the root whose 'hwut.conf' binds targets --
 
     hwut {
         target {
-            clean = "./clean.sh"
+            clean:   "$( bash clean.sh )"
+            rebuild: [ "$( make clean )", "$( make all )" ]
         }
     }
 
--- takes part; definition is membership. Everything after the target
-name goes to each directory's script, argv-style, untouched.
+-- takes part; definition is membership. A target is a CALL, or a chain
+of calls run in order until one exits non-zero (intend/65): hwut starts
+the program itself, no shell, and reads no '#!'. Everything after the
+target name is appended to its FIRST call, argv-style, untouched.
 
 '-c "<command line>"' stands where the target would: ONE PROGRAM AND ITS
 ARGUMENTS, started by hwut itself in EVERY TEST DIRECTORY -- every
@@ -31,27 +34,25 @@ directory hwut finds tests in, as 'hwut.run' walks them -- under the
 same lock, from the same cwd, reported the same way. NO SHELL stands
 between: a pipe, ';', '&&', a redirection, a wildcard, '$NAME' are
 refused, and '${NAME}' expands as in a conf. Who wants a shell names it:
-'-c "sh -c 'ls; pwd'"'. No target and no script: '--default' and '+x'
-are refused beside it, and no word may follow it.
+'-c "sh -c 'ls; pwd'"'. No target: '--default' is refused beside it,
+and no word may follow it.
 
 PHASE ONE settles the plan; a refusal costs zero executions. Per
-directory, three reasons decide, in order:
-
-    1  file present
-    2  file executable
-    3  shebang's interpreter executable  (where a shebang decides)
+directory, the target is bound (or '--default' stands in), and the
+program of its first call is found ('env.path', PATH; a name with a
+separator from the directory). A later call's program is found when
+its turn comes: an earlier one may make it.
 
 PHASE TWO executes, each directory under its lock, cwd the directory
 itself, environment inherited unchanged. Exit codes are informational:
-reported, never deciding.
+reported, never deciding; a non-zero exit ends the directory's chain.
 
 OPTIONS
-    -i, --ignore        skip a directory failing any of the three
-                        reasons, or lacking the target
-    --default=<script>  run <script> where the target is absent
+    -i, --ignore        skip a directory whose target is not bound,
+                        or whose first call names no program found
+    --default="$( <call> )"
+                        run <call> where the target is absent
     -q, --quiet         no per-directory output recording
-    +x                  set a+x where the executable bit is missing;
-                        never done without it
     --directory=<path>  the root to walk; the current one else
     --dir <glob>        only directories the glob names (the wish's
                         matching); may stand several times
@@ -63,8 +64,8 @@ OPTIONS
     --help              this text
 
 EXIT STATUS
-    0    phase one accepted; every planned script executed
-    1    a refusal, a fault, or a script not executed
+    0    phase one accepted; every planned call executed
+    1    a refusal, a fault, or a call not executed
     2    the command line cannot be read
     3    no directory below the root binds any target -- or, under
          '-c', holds any test

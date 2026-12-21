@@ -1,7 +1,6 @@
-# vut-register 5 generation:28 apps:5 marks:0=8,1=4,2=6,3=2,4=3
+# vut-register 5 generation:29 apps:5 marks:0=8,1=4,2=6,3=2,4=3
 test;choice;stain;test_id;choice_id
 test-command.py;env;;2;0
-;pieces;;2;1
 ;refused;;2;2
 ;resolve;;2;3
 ;systems;;2;4

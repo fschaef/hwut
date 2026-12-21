@@ -84,9 +84,12 @@ def colour_decision(environ, tty_f, force_f=False, veto_f=False):
                             capture
         NO_COLOR unset      https://no-color.org -- ANY value silences
         CI unset            a CI log is a file, not a screen
-        TERM set, not dumb  the terminal claims a capability
-        not Windows-blind   on 'nt' only where ANSI is known enabled
-                            (ANSICON, WT_SESSION or ConEmuANSI)
+        TERM set, not dumb  the terminal claims a capability; on 'nt'
+                            no console sets 'TERM' (only Git's bash),
+                            so there 'dumb' alone refuses
+        ANSI drawn          on 'nt' the console's virtual-terminal
+                            processing switched on ('auxiliary.terminal.
+                            ansi_enabled', intend/59 N-36)
     """
     import os
     if force_f: return True
@@ -95,13 +98,11 @@ def colour_decision(environ, tty_f, force_f=False, veto_f=False):
     if environ.get("NO_COLOR") is not None: return False
     if environ.get("CI")       is not None: return False
     term = environ.get("TERM")
-    if not term or term == "dumb":         return False
-    if os.name == "nt" \
-       and environ.get("ANSICON")   is None \
-       and environ.get("WT_SESSION") is None \
-       and environ.get("ConEmuANSI") != "ON":
-        return False
-    return True
+    if term == "dumb":                     return False
+    if os.name != "nt":
+        return bool(term)
+    from hwut.auxiliary.terminal import ansi_enabled
+    return ansi_enabled()
 
 
 #  THE ENGINE'S OWN DEFAULTS, role by role, in the preferences'

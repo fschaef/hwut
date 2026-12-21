@@ -5,7 +5,6 @@
 #     choices {
 #         words     { features: ["auxiliary.command_without_shell"] }
 #         refused   { features: ["auxiliary.command_without_shell"] }
-#         pieces    { features: ["auxiliary.command_without_shell"] }
 #         resolve   { features: ["auxiliary.command_resolved_by_hwut"] }
 #         env       { features: ["auxiliary.env_block_of_root"] }
 #         systems   { features: ["auxiliary.env_section_per_system"] }
@@ -27,8 +26,6 @@ words     a line split into words: blanks, both quotes, a backslash that
           is a character, '${NAME}' expanded inside its word.
 refused   shell syntax, each sign by name; a quote left open; no word; a
           '${NAME}' stated nowhere; a program not found.
-pieces    a string value cut at its '$( )': none, one, several, one left
-          open; a ')' inside quotes is the command's own.
 resolve   a bare name by 'env.path' before PATH, first match; a name
           with a separator from the directory the command runs in.
 env       'env { }' of a root: variables naming each other and the
@@ -104,16 +101,6 @@ def refused():
     print("## a program not found")
     _said(lambda: command.argv("hwut-no-such-program x", os.getcwd(),
                                command.NO_ENV))
-
-
-def pieces():
-    for text in ("./setup.sh", "$(make -s fixture.exe)",
-                 "$(make -s fixture.exe) $(./fixture.exe open)",
-                 "r$( git rev-parse HEAD )-x", "",
-                 "$(python -c \"print(len('a)b'))\") $(true)",
-                 "$(never closed", "$(tool 'never closed)"):
-        print("## %r" % text)
-        _said(lambda: command.piece_list(text))
 
 
 def resolve():
@@ -229,6 +216,6 @@ def systems():
 
 
 if __name__ == "__main__":
-    {"systems": systems, "words": words, "refused": refused, "pieces": pieces,
+    {"systems": systems, "words": words, "refused": refused,
      "resolve": resolve, "env": env}[sys.argv[1]]()
     print("<hwut-end>")

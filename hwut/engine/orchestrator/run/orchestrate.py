@@ -38,6 +38,7 @@ from datetime    import datetime, timezone
 from ...bookkeeper.api       import Bookkeeper, DirectoryBusy, standing_book_path
 from ....auxiliary.directory_mutex import busy_text
 from ....auxiliary.command import system_variant
+from .                       import directory_script
 from ..exploration.task_list_query import dir_wanted_f
 from ..exploration.tree_explorer   import (explore_tree, GATE_RUN,
                                            test_directory_name_tuple)
@@ -471,7 +472,7 @@ class CDirectoryWork:
             good_f = state is E_TaskState.ENDED_GOOD
             extra  = {}
             if not good_f:
-                extra["command"] = node.command or ""
+                extra["command"] = directory_script.shown(node.command or "")
                 extra["exit"] = (record.exit if record is not None
                                  else None) or "failed"
             emit("frame", directory=directory, role=node.role,

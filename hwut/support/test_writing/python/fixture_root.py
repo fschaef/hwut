@@ -42,7 +42,7 @@ GET_DATA_TEXT = ("    get_data { revision:             \"%s\"\n"
 #  'language-setup' keeps it; every other fixture gets this one.
 LANGUAGE_TEXT = ("    language-setup { bash   { extensions: [\".sh\"] }\n"
                  "                     python { extensions:  [\".py\"]\n"
-                 "                              interpreter: \"python3\" } }\n")
+                 "                              interpreter: \"$( python3 )\" } }\n")
 
 _LANGUAGE_SETUP_RE = re.compile(r"^\s*language-setup\b", re.MULTILINE)
 

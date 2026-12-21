@@ -9,32 +9,34 @@ PURPOSE: THE 'hwut.execute' COMMAND LINE -- run one user-defined target
     hwut.execute <option-list> -c "<command line>"
 
 OPTIONS STAND BEFORE THE TARGET NAME. Everything after the target
-belongs to each directory's script, argv-style and untouched -- so
-'--dir' names directories where it stands first, and is a word for
-the script where it stands second.
+belongs to each directory's target -- appended to its first call,
+argv-style and untouched -- so '--dir' names directories where it
+stands first, and is a word for the call where it stands second.
 
 Everything before the target name is this service's vocabulary;
-everything after it goes to each directory's script, argv-style,
-untouched. One target per invocation.
+everything after it is appended to the FIRST call of each directory's
+target, argv-style, untouched (intend/65 o-2). One target per
+invocation.
+
+A TARGET IS A CALL (intend/65): '$( <program> <argument>... )', or a
+list of them -- a chain, run in order until one exits non-zero. hwut
+starts the program itself, no shell; no file is started by its '#!',
+no execute bit is asked (intend/59 o-9, closed).
 
 TWO PHASES. Phase one explores every directory below the root and
 settles the plan; a refusal there costs ZERO executions. Per walked
-directory, three reasons decide, in order:
-
-    1  file present
-    2  file executable
-    3  shebang's interpreter executable  (where a shebang decides)
-
-A failed reason refuses the COMPLETE target execution, except under
-'-i, --ignore', which skips the failing directory. '--default='
-substitutes where the target is absent. '+x' sets a+x where the
-executable bit is missing; never done without it.
+directory: the target is bound (or '--default="$( <call> )"' stands in)
+and the program of its first call is found ('command.argv': env.path,
+PATH; a name with a separator from the directory). A later call's
+program is found when its turn comes: an earlier one may make it.
+A refusal refuses the COMPLETE target execution, except under '-i,
+--ignore', which skips the directory.
 
 TARGETS ARE NOT TESTS. Exit codes are informational: reported per
-directory, never deciding. The service succeeds iff phase one accepted
-and every planned script was found and executed -- however it exited.
+call, never deciding. The service succeeds iff phase one accepted and
+every planned call was started -- however it exited.
 
-A script's cwd is its directory; the environment is inherited
+A call's cwd is its directory; the environment is inherited
 unchanged. Every execution stands under the directory's lock: a target
 run never collides with a test run, or another target run, on the same
 directory.
@@ -42,7 +44,6 @@ ______________________________________________________________________________
 """
 from hwut.auxiliary.shown_path import shown_path
 import os
-import shutil
 import sys
 
 
@@ -78,7 +79,7 @@ from ._core import usage_line as _usage_line
 from ..engine.orchestrator.plan.wish import usage_token_tuple as _wish_tokens
 USAGE = "\n".join((
     _usage_line("usage: hwut.execute",
-                ("[-i]", "[--default=<script>]", "[-q]", "[+x]")
+                ("[-i]", '[--default="$( <call> )"]', "[-q]")
                 + _wish_tokens(_WISH_TAKE_TUPLE)
                 + ("[--directory=<path>]", "<target>", "[<argument> ...]")),
     _usage_line("       hwut.execute",
@@ -91,20 +92,23 @@ HELP = """hwut.execute -- run one user-defined target over the tree
     hwut.execute <option-list> -c "<command line>"
 
 OPTIONS STAND BEFORE THE TARGET NAME. Everything after the target
-belongs to each directory's script, argv-style and untouched -- so
+belongs to each directory's target, argv-style and untouched -- so
 '--dir' names directories where it stands first, and is a word for
-the script where it stands second.
+the target where it stands second.
 
 Every directory below the root whose 'hwut.conf' binds targets --
 
     hwut {
         target {
-            clean = "./clean.sh"
+            clean:   "$( bash clean.sh )"
+            rebuild: [ "$( make clean )", "$( make all )" ]
         }
     }
 
--- takes part; definition is membership. Everything after the target
-name goes to each directory's script, argv-style, untouched.
+-- takes part; definition is membership. A target is a CALL, or a chain
+of calls run in order until one exits non-zero (intend/65): hwut starts
+the program itself, no shell, and reads no '#!'. Everything after the
+target name is appended to its FIRST call, argv-style, untouched.
 
 '-c "<command line>"' stands where the target would: ONE PROGRAM AND ITS
 ARGUMENTS, started by hwut itself in EVERY TEST DIRECTORY -- every
@@ -112,27 +116,25 @@ directory hwut finds tests in, as 'hwut.run' walks them -- under the
 same lock, from the same cwd, reported the same way. NO SHELL stands
 between: a pipe, ';', '&&', a redirection, a wildcard, '$NAME' are
 refused, and '${NAME}' expands as in a conf. Who wants a shell names it:
-'-c "sh -c 'ls; pwd'"'. No target and no script: '--default' and '+x'
-are refused beside it, and no word may follow it.
+'-c "sh -c 'ls; pwd'"'. No target: '--default' is refused beside it,
+and no word may follow it.
 
 PHASE ONE settles the plan; a refusal costs zero executions. Per
-directory, three reasons decide, in order:
-
-    1  file present
-    2  file executable
-    3  shebang's interpreter executable  (where a shebang decides)
+directory, the target is bound (or '--default' stands in), and the
+program of its first call is found ('env.path', PATH; a name with a
+separator from the directory). A later call's program is found when
+its turn comes: an earlier one may make it.
 
 PHASE TWO executes, each directory under its lock, cwd the directory
 itself, environment inherited unchanged. Exit codes are informational:
-reported, never deciding.
+reported, never deciding; a non-zero exit ends the directory's chain.
 
 OPTIONS
-    -i, --ignore        skip a directory failing any of the three
-                        reasons, or lacking the target
-    --default=<script>  run <script> where the target is absent
+    -i, --ignore        skip a directory whose target is not bound,
+                        or whose first call names no program found
+    --default="$( <call> )"
+                        run <call> where the target is absent
     -q, --quiet         no per-directory output recording
-    +x                  set a+x where the executable bit is missing;
-                        never done without it
     --directory=<path>  the root to walk; the current one else
     --dir <glob>        only directories the glob names (the wish's
                         matching); may stand several times
@@ -144,8 +146,8 @@ OPTIONS
     --help              this text
 
 EXIT STATUS
-    0    phase one accepted; every planned script executed
-    1    a refusal, a fault, or a script not executed
+    0    phase one accepted; every planned call executed
+    1    a refusal, a fault, or a call not executed
     2    the command line cannot be read
     3    no directory below the root binds any target -- or, under
          '-c', holds any test"""
@@ -234,7 +236,7 @@ def _read_command_line(argv, write):
         write("REFUSED: %s" % error); write(USAGE)
         return None
     result = {"target": None, "pass_through": [], "ignore_f": False,
-              "default": None, "quiet_f": False, "plus_x_f": False,
+              "default": None, "quiet_f": False,
               "directory": ".", "dir_tuple": wish.dir_tuple,
               "dir_rule_tuple": wish.dir_rule_tuple,
               "command": None, "boundary_f": wish.no_bubbles_f}
@@ -247,9 +249,17 @@ def _read_command_line(argv, write):
             return "help"
         elif argument in ("-i", "--ignore"):  result["ignore_f"] = True
         elif argument in ("-q", "--quiet"):   result["quiet_f"]  = True
-        elif argument == "+x":                result["plus_x_f"] = True
         elif argument.startswith("--default="):
-            result["default"] = argument[len("--default="):]
+            value = argument[len("--default="):]
+            #  A CALL, AS A TARGET IS (intend/65).
+            from ..engine.orchestrator.exploration.validator \
+                 import call_fault, COMMAND
+            said = call_fault("--default", value, COMMAND)
+            if said is not None:
+                write("REFUSED: %s" % said)
+                write(USAGE)
+                return None
+            result["default"] = (value,)
         elif argument.startswith("--directory="):
             result["directory"] = argument[len("--directory="):]
         elif argument == "-c":
@@ -282,15 +292,13 @@ def _read_command_line(argv, write):
 def _command_checked(result, write):
     """
     RETURN: dict, 'result' where the options beside '-c' belong to it.
-            None, where one belongs to a TARGET's script -- '--default',
-                  '+x' -- (refusal written).
+            None, where one belongs to a TARGET -- '--default' --
+                  (refusal written).
     """
-    for flag, key in (("--default", "default"), ("+x", "plus_x_f")):
-        if result[key]:
-            write("REFUSED: '%s' belongs to a target's script, not to "
-                  "'-c'" % flag)
-            write(USAGE)
-            return None
+    if result["default"]:
+        write("REFUSED: '--default' belongs to a target, not to '-c'")
+        write(USAGE)
+        return None
     #  NO SHELL (intend/59 N-2, o-5 ruled 2026-12-17): the line's syntax
     #  is read HERE, before the walk -- a refusal costs zero executions.
     try:
@@ -305,13 +313,13 @@ def _command_checked(result, write):
 
 def _test_directory_plan(arguments):
     """
-    RETURN: list, (directory, None, False) per TEST DIRECTORY below the
+    RETURN: list, (directory, None) per TEST DIRECTORY below the
             root -- every directory hwut finds tests in, walked as
             'hwut.run' walks them -- that '--dir' leaves standing, walk
             order.
     """
     wanted_f = _wanted_f_of(arguments["dir_rule_tuple"])
-    return [(relative, None, False)
+    return [(relative, None)
             for relative, _result in explore_tree_stream(
                                          arguments["directory"],
                                          boundary_f=arguments["boundary_f"])
@@ -320,19 +328,19 @@ def _test_directory_plan(arguments):
 
 def _phase_one(arguments):
     """
-    RETURN: [0] list, the plan: (directory, script, chmod_f) per
-                participating directory, walk order -- the directories
-                skipped under '-i' are not in it.
+    RETURN: [0] list, the plan: (directory, chain) per participating
+                directory, walk order -- 'chain' the target's calls as
+                written ('$( ... )' each); the directories skipped under
+                '-i' are not in it.
             [1] list[str], the refusal lines; non-empty refuses the
                 COMPLETE execution.
             [2] int, the directories skipped under '-i'.
             [3] bool, True where no directory binds any target.
 
     A directory PARTICIPATES where its 'hwut.conf' binds any target;
-    definition is membership. Three reasons decide per directory, in
-    order: file present, file executable, shebang's interpreter
-    executable. '-i' turns any refusal of a directory, absence
-    included, into a skip.
+    definition is membership. Per directory the target is bound and the
+    program of its FIRST call found. '-i' turns any refusal of a
+    directory, absence included, into a skip.
     """
     root         = arguments["directory"]
     name         = arguments["target"]
@@ -355,10 +363,10 @@ def _phase_one(arguments):
         if not spec.target_db: continue
         found_any_f = True
 
-        script = spec.target_db.get(name)
-        if script is None and arguments["default"] is not None:
-            script = arguments["default"]
-        if script is None:
+        chain = spec.target_db.get(name)
+        if chain is None and arguments["default"] is not None:
+            chain = arguments["default"]
+        if chain is None:
             if arguments["ignore_f"]:
                 skipped_n += 1
                 continue
@@ -367,24 +375,23 @@ def _phase_one(arguments):
                 % (relative, name))
             continue
 
-        reason, chmod_f = _runnability(directory, script,
-                                       arguments["plus_x_f"])
+        reason = _first_call_refusal(directory, chain)
         if reason is not None:
             if arguments["ignore_f"]:
                 skipped_n += 1
                 continue
             refusal_list.append("REFUSED: %s: %s" % (relative, reason))
             continue
-        plan.append((relative, script, chmod_f))
+        plan.append((relative, chain))
 
     return plan, refusal_list, skipped_n, not found_any_f
 
 
 def _phase_two(arguments, plan, skipped_n, write):
     """
-    RETURN: E_ExitCode -- OK where every planned script executed,
+    RETURN: E_ExitCode -- OK where every planned call executed,
             FAULT where one did not: its lock was held, or its
-            execution failed. However a script EXITED never decides.
+            execution failed. However a call EXITED never decides.
 
     Each directory runs under its DirectoryLock; cwd is the directory;
     the environment is inherited unchanged; the passed-through
@@ -393,7 +400,7 @@ def _phase_two(arguments, plan, skipped_n, write):
     root        = arguments["directory"]
     executed_n  = 0
     failed_list = []
-    for relative, script, chmod_f in plan:
+    for relative, chain in plan:
         directory = os.path.normpath(os.path.join(root, relative))
         lock      = DirectoryLock(directory)
         if lock.acquire() is False:
@@ -401,51 +408,21 @@ def _phase_two(arguments, plan, skipped_n, write):
                 "%s: another live run holds the directory" % relative)
             continue
         try:
-            if chmod_f:
-                path = os.path.join(directory, script)
-                os.chmod(path, os.stat(path).st_mode | 0o111)
             if arguments["command"] is not None:
                 #  ONE PROGRAM AND ITS ARGUMENTS, resolved per directory
                 #  ('env.path', PATH; a relative name from the directory).
-                shown = arguments["command"]
-                try:
-                    argv = command_line.argv(shown, directory)
-                except command_line.CommandRefused as refusal:
-                    failed_list.append(
-                        "%s: cannot execute '%s': %s"
-                        % (relative, shown,
-                           str(refusal).splitlines()[-1].strip()))
-                    continue
+                call_list = [(arguments["command"], arguments["command"],
+                              [])]
             else:
-                argv, shown = [script] + arguments["pass_through"], script
-            #  SUPERVISED, AS EVERY SCRIPT OF THE TREE (B-17): under the
-            #  directory's 'script_caps' -- its own 'hwut.conf' folded
-            #  over what flows down to it.
-            process = spawn(argv, cwd=directory,
-                            config=script_config_of(_spec_of(directory)))
-            if not process.launched_f():
-                failed_list.append("%s: cannot execute '%s': %s"
-                                   % (relative, shown,
-                                      process.stderr.strip()))
-                continue
-            if process.returncode is None:
-                failed_list.append("%s: '%s' ended by the supervisor: %s"
-                                   % (relative, shown,
-                                      process.containment.name[len("FAIL_"):]
-                                      .lower().replace("_", " ")))
-                continue
+                call_list = [(command_line.call_line(element), element,
+                              arguments["pass_through"] if i == 0 else [])
+                             for i, element in enumerate(chain)]
+            executed_f = _chain_run(relative, directory, call_list,
+                                    arguments["quiet_f"], failed_list,
+                                    write)
         finally:
             if lock.taken: lock.release()
-
-        executed_n += 1
-        if not arguments["quiet_f"]:
-            write(":: %s: %s [exit %d]"
-                  % (relative, shown, process.returncode))
-            if process.stdout:
-                write(process.stdout.rstrip("\n"))
-            if process.stderr:
-                write("-- stderr --")
-                write(process.stderr.rstrip("\n"))
+        if executed_f: executed_n += 1
 
     for line in failed_list:
         write("FAILED: %s" % line)
@@ -494,62 +471,62 @@ def _walk(root, boundary_f=True):
             yield relative.replace(os.sep, "/")
 
 
-def _runnability(directory, script, plus_x_f):
+def _first_call_refusal(directory, chain):
     """
-    RETURN: [0] str | None -- the refusing reason sentence; None where
-                the script may run. The three reasons, in order: file
-                present, file executable, shebang's interpreter
-                executable.
-            [1] bool, True where '+x' turns the missing executable bit
-                into a planned chmod.
-    """
-    path = os.path.join(directory, script)
-    if not os.path.isfile(path):
-        return "file '%s' is not present" % script, False
-
-    chmod_f = False
-    if not os.access(path, os.X_OK):
-        if not plus_x_f:
-            return ("file '%s' is not executable ('+x' sets it)"
-                    % script), False
-        chmod_f = True
-
-    interpreter = _shebang_interpreter(path)
-    if interpreter is not None:
-        if os.path.isabs(interpreter):
-            good_f = os.path.isfile(interpreter) \
-                     and os.access(interpreter, os.X_OK)
-        else:
-            good_f = shutil.which(interpreter) is not None
-        if not good_f:
-            return ("shebang interpreter '%s' is not executable"
-                    % interpreter), False
-    return None, chmod_f
-
-
-def _shebang_interpreter(path):
-    """
-    RETURN: str,  the interpreter the script's shebang names -- the
-                  argument of '/usr/bin/env' where the shebang speaks
-                  through it.
-            None, the file carries no shebang -- the reason does not
-                  apply.
+    RETURN: str,  why the target 'chain' cannot start in 'directory':
+                  its first call's program is not found ('command.argv'),
+                  or a call cannot be started as stated;
+            None, where the first call's program is found.
     """
     try:
-        with open(path, "rb") as file_handle:
-            first = file_handle.readline(256)
-    except OSError:
-        return None
-    if not first.startswith(b"#!"): return None
-    try:
-        token_list = first[2:].decode("utf-8", "replace").split()
-    except Exception:
-        return None
-    if not token_list: return None
-    interpreter = token_list[0]
-    if os.path.basename(interpreter) == "env" and len(token_list) > 1:
-        return token_list[1]
-    return interpreter
+        line_list = [command_line.call_line(element) for element in chain]
+        for line in line_list: command_line.word_list(line)
+        command_line.argv(line_list[0], directory)
+    except command_line.CommandRefused as refusal:
+        return " ".join(part.strip() for part in str(refusal).splitlines())
+    return None
+
+
+def _chain_run(relative, directory, call_list, quiet_f, failed_list, write):
+    """
+    RETURN: bool, True where every call of 'call_list' was started --
+            (line, shown, appended words) each, in order, under the
+            directory's caps; a non-zero exit ends the chain, and is
+            reported, never a failure. False where one could not be
+            started (its line appended to 'failed_list').
+    """
+    for line, shown, appended_list in call_list:
+        try:
+            argv = command_line.argv(line, directory) + list(appended_list)
+        except command_line.CommandRefused as refusal:
+            failed_list.append("%s: cannot execute '%s': %s"
+                               % (relative, shown,
+                                  str(refusal).splitlines()[-1].strip()))
+            return False
+        #  SUPERVISED, AS EVERY SCRIPT OF THE TREE (B-17): under the
+        #  directory's 'script_caps' -- its own 'hwut.conf' folded over
+        #  what flows down to it.
+        process = spawn(argv, cwd=directory,
+                        config=script_config_of(_spec_of(directory)))
+        if not process.launched_f():
+            failed_list.append("%s: cannot execute '%s': %s"
+                               % (relative, shown, process.stderr.strip()))
+            return False
+        if process.returncode is None:
+            failed_list.append("%s: '%s' ended by the supervisor: %s"
+                               % (relative, shown,
+                                  process.containment.name[len("FAIL_"):]
+                                  .lower().replace("_", " ")))
+            return False
+        if not quiet_f:
+            write(":: %s: %s [exit %d]" % (relative, shown,
+                                          process.returncode))
+            if process.stdout: write(process.stdout.rstrip("\n"))
+            if process.stderr:
+                write("-- stderr --")
+                write(process.stderr.rstrip("\n"))
+        if process.returncode != 0: break
+    return True
 
 
 if __name__ == "__main__":

@@ -53,7 +53,7 @@ cd "$WORK"
 
 conf() {                # <detect> -- the fixture root, 'get_data' stated
     mkdir -p HWUT_ROOT
-    printf 'hwut {\n    get_data {\n        revision:             "r1"\n        local_changes_detect: "%s"\n        local_changes_hint:   "commit it"\n    }\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
+    printf 'hwut {\n    get_data {\n        revision:             "r1"\n        local_changes_detect: "%s"\n        local_changes_hint:   "commit it"\n    }\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \
            "$1" > HWUT_ROOT/setup.conf
 }
 

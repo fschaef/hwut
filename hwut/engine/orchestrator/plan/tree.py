@@ -89,7 +89,7 @@ class CTreePlanEntry:
     directory:    str            # relative to the tree plan's root
     plan:         object         # CTestPlan
     app_set:      object         # the CTestAppSet it was determined from
-    on_entry:      str | None
+    on_entry:      tuple | None              # a chain of '$( )' (intend/65)
     on_exit:       str | None
     report_tuple:  tuple
     fault_tuple:   tuple

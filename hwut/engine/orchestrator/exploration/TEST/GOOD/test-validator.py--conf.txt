@@ -1,6 +1,6 @@
 
 --- a full hwut.conf ---
-on_entry 'setup.sh'  on_exit 'teardown.sh'  ignore ('*.gen.c', 'tmp-*')
+on_entry ('$( setup.sh )',)  on_exit ('$( teardown.sh )',)  ignore ('*.gen.c', 'tmp-*')
 collision ['test-a.py', 'test-b.py two']
 dependency test-b.py        <- ['test-a.py']
 dependency test-c.py two    <- ['test-a.py', 'test-b.py one']

@@ -36,11 +36,14 @@
 # execute    'hwut.execute': a target within its caps runs and speaks; one
 #            past them is ended by the supervisor, FAILED by name.
 #            MEASURED 2026-10-19 before: targets ran unsupervised.
-# string     intend/59 N-2, N-7, ruled 2026-12-17: a handler is a STRING,
-#            and what runs is its '$( )', without a shell. One stating
-#            none: nothing runs, said. One whose line holds shell syntax,
-#            or a '${NAME}' stated nowhere: refused, said; the tests run.
-#            MEASURED before (72e6eaf): every handler ran as 'bash -c'.
+# string     intend/65 (ruled 2026-12-21), intend/59 N-2: a handler is a
+#            CALL '$( )' or a list of them, started without a shell.
+#            Read with the directory: one stating no '$( )', or a call
+#            holding shell syntax, is a fault there -- nothing of the
+#            directory runs. A '${NAME}' stated nowhere is known only
+#            when it runs: refused then, said; the tests run.
+#            MEASURED before (72e6eaf): every handler ran as 'bash -c';
+#            (cbf42dcf) a handler without '$( )' ran nothing, said.
 # misplaced  a helper named at a tree level, above the test directory: a
 #            fault, a local matter.
 # ---------------------------------------------------------------------------
@@ -55,7 +58,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/sub/TEST"
 cd "$WORK"
 mkdir -p HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root HWUT_ROOT/setup.conf
 printf '#! /bin/bash\n# @hwut { title: "a", choices: ["x", "y"] }\necho "$1"; echo "<hwut-end>"\n' \
        > sub/TEST/test-a.sh
@@ -75,7 +78,7 @@ case "$1" in
 hwut {
     on_entry:       "$(sh -c 'echo entry >> log.txt')"
     on_before_test: "$(sh -c 'echo before $0 $1 >> log.txt' ${HWUT_TEST} ${HWUT_CHOICE})"
-    on_after_test:  "$(sh -c 'echo after $HWUT_TEST $HWUT_CHOICE >> log.txt') $(sh -c 'test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }')"
+    on_after_test:  ["$(sh -c 'echo after $HWUT_TEST $HWUT_CHOICE >> log.txt')", "$(sh -c 'test $HWUT_CHOICE != y || { echo no y wanted >&2; false; }')"]
     on_exit:        "$(sh -c 'echo exit >> log.txt')"
 }
 E
@@ -98,7 +101,7 @@ E
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
     script_caps { platform { local { timeout_sec: 1 } } }
-    target { hello: "./hello.sh", slow: "./slow.sh" }
+    target { hello: "$( bash hello.sh )", slow: "$( bash slow.sh )" }
 }
 E
         "$BIN/hwut.execute" hello 2>&1; echo "STATUS: $?"
@@ -107,10 +110,19 @@ E
         cat > sub/TEST/hwut.conf <<'E'
 hwut {
     on_entry:       "echo entry >> log.txt"
-    on_before_test: "$(sh -c 'echo before >> log.txt') $(echo x | cat)"
+    on_before_test: ["$(sh -c 'echo before >> log.txt')", "$(echo x | cat)"]
+}
+E
+        echo "--- off the scheme: a fault of the directory, nothing runs"
+        $RUN 2>&1 | shown
+        [ -e sub/TEST/log.txt ] && echo "a handler ran" || echo "no handler ran"
+        cat > sub/TEST/hwut.conf <<'E'
+hwut {
+    on_before_test: "$(sh -c 'echo before >> log.txt')"
     on_exit:        "$(echo ${HWUT_NO_SUCH_NAME})"
 }
 E
+        echo "--- a name stated nowhere: refused when it runs; the tests run"
         $RUN 2>&1 | shown
         [ -e sub/TEST/log.txt ] && echo "a handler ran" || echo "no handler ran" ;;
     misplaced)

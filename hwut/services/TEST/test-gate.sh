@@ -62,7 +62,7 @@ conf() {                # <revision> [<changes>] -- the root
         echo "        local_changes_detect: \"$2\""
         echo '        local_changes_hint:   "commit it"'
         echo '    }'
-        echo '    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }'
+        echo '    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }'
         echo '}'
     } > HWUT_ROOT/setup.conf
 }

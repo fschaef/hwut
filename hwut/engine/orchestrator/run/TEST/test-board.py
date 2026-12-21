@@ -143,7 +143,7 @@ def tree(emulator_dir, board_entry=None, directory_tuple=("d1",)):
         if name != "a":
             with open(os.path.join(root, name, "hwut.conf"), "w") as fh:
                 fh.write('hwut {\n    requires: ["emuflash"]\n}\n')
-            header = 'title: "%s", deploy: "hwut-emuflash %s.img"' \
+            header = 'title: "%s", deploy: "$( hwut-emuflash %s.img )"' \
                      % (name, name)
             body   = '%s PING "RUN %s"\n' % (talk, name)
             good   = "PONG %s.img\nOUT %s.img:%s\n" % (name, name, name)
@@ -314,7 +314,7 @@ def _red_d2(root, command):
     path = os.path.join(root, "d2", "TEST", "test-d2.sh")
     with open(path, "w") as fh:
         fh.write('#! /bin/sh\n# @hwut { title: "d2", '
-                 'deploy: "hwut-emuflash d2.img" }\n%s\n'
+                 'deploy: "$( hwut-emuflash d2.img )" }\n%s\n'
                  'echo "<hwut-end>"\nexit 1\n' % command)
 
 

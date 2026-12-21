@@ -1,6 +1,6 @@
 
 --- test parameters do not stand at the conf root ---
-on_entry 'setup.sh'  on_exit None  ignore ()
+on_entry ('$( setup.sh )',)  on_exit None  ignore ()
 collision []
 FAULT hwut.conf:2:5: VOCABULARY: 'tolerance' at the root of hwut.conf: the root carries directory keys only; a test parameter belongs in 'app_defaults' (every application of the directory) or an 'apps' entry
 

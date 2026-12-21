@@ -199,7 +199,7 @@ why)
     fixture
     printf '#! /bin/bash\n# @hwut { title: "W" }\necho "all of it on stderr" >&2\nexit 3\n' \
         > suite/TEST/test-wrong.sh
-    printf '# @hwut {\n#     title:   "G"\n#     execute: "no-such-tool-xyz $file"\n# }\necho hi\n' \
+    printf '# @hwut {\n#     title:   "G"\n#     execute: "$( no-such-tool-xyz $file )"\n# }\necho hi\n' \
         > suite/TEST/test-gone.sh
     chmod +x suite/TEST/test-wrong.sh
     face --directory=suite/TEST test-wrong.sh

@@ -233,6 +233,31 @@ N-34 test-support COUNTS ITS CASES TWICE, from two sources: 'cases:
      breaks it, a case added does not. What was not run, and why, stands in
      a comment line ('## not run here, ...'), which the compare does not
      weigh: one GOOD for every system.
+N-35 NOT RUN ON WINDOWS, SAID ('@OS.WINDOWS { skip }', N-26; ruled
+     2026-12-21): the host and the container a page simulates (o-14:
+     test-bubble, test-remote-host, test-ssh-host, test-toolbox-probe 2,
+     test-container 2, test-platform-console toolbox, test-dev_podman 2);
+     a person at a terminal played through a pty (o-11: test-accept 3,
+     test-diff store, test-remove asking, test-rename 2, test-book-
+     defects-5 move-one-base, play-menu, test-book-defects-2 play-no-
+     colour); test-support of the ten languages whose tools the runner
+     does not bring; test-bundle and test-one-list 2 (adm, made on
+     Linux); the bash demonstration's shop and pool ('flock', N-32).
+N-36 COLOUR IN A WINDOWS CONSOLE. No console of Windows sets 'TERM'
+     (cmd, PowerShell, Windows Terminal; Git's bash does): 'colour_
+     decision' refused them all. On 'nt' it now asks the console:
+     'auxiliary.terminal.ansi_enabled' switches virtual-terminal
+     processing on for stdout, once, and answers whether it is on; 'TERM
+     = dumb' still refuses. hwut.run switches it on for its progress line
+     ('\r\x1b[K') whatever the colour. The copies in report.py and the
+     TUI viewer are gone. NOT SEEN in a console window: the probe has
+     none (all its streams are pipes).
+N-37 THE SERIAL LINE OVER pyserial (support/remote 'serial'): a COM port
+     on Windows, a tty elsewhere. Kept: 8N1 raw, exclusive (pyserial's
+     'flock', and TIOCEXCL on POSIX), DTR/RTS only where named, input
+     flushed, 'bench busy' and DeviceAbsent. MEASURED on a pty: opened;
+     a second open 'bench busy'; an absent device DeviceAbsent; nothing
+     before the deadline b"" after 0.3 s; both directions carried.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
@@ -347,7 +372,9 @@ o-6  THE TREE'S LINE ENDS ON WINDOWS. MEASURED 2026-12-17: Git for
      such a tree, or the repository should pin its line ends
      ('.gitattributes'), is not asked yet.
 
-o-9  'hwut.execute' AND THE '#!' LINE. A user-defined target
+o-9  CLOSED 2026-12-21 by intend/65: a target is a call ('$( )'),
+     no file is started by its '#!'.
+     'hwut.execute' AND THE '#!' LINE. A user-defined target
      ('target { }', E-7) is checked in phase one for "the shebang's
      interpreter executable" (services README, target.py); on Windows it
      refuses '#! /bin/bash' (6 cases, 2026-12-19). N-16 rules how a
@@ -366,7 +393,8 @@ o-10 THE CR OF A CR LF LINE END IN THE DISPLAY. A program on Windows
      on Windows, test-not-utf8 'file' moved (4 lines, its GOOD shows
      '␛u000d' by intention). Struck back to (b) for the bundle.
 
-o-11 A PAGE THAT TYPES INTO A TERMINAL ON WINDOWS. 'terminal_stdin'
+o-11 RULED 2026-12-21 (b) -> N-35. A PAGE THAT TYPES INTO A TERMINAL ON
+     WINDOWS. 'terminal_stdin'
      opens a pty; Windows has none ('termios'). About 9 choices:
      test-diff 'store', test-book-defects-5 'move-one-base', 'play-menu',
      test-book-defects-2 'play-no-colour', test-remove 'asking',
@@ -391,7 +419,8 @@ o-13 A PLATFORM'S STEP SCRIPTS RUN THROUGH A SHELL ('platform.py',
      and test-local-scripts 'failing' read sh syntax. Does N-2 reach the
      platform steps?
 
-o-14 A HOST OR CONTAINER SIMULATED BY A PAGE ON WINDOWS. The stand-in
+o-14 RULED 2026-12-21: skipped -> N-35. A HOST OR CONTAINER SIMULATED BY
+     A PAGE ON WINDOWS. The stand-in
      tools are sh scripts; the simulated ssh host answers 'uname -sm'
      as Git's bash does ('MINGW64_NT'). test-ssh-host 6, test-bubble 5,
      test-remote-host 4, test-toolbox-probe 2, test-container 2 (N-25
@@ -421,3 +450,19 @@ o-16 RULED 2026-12-21 (b) -> N-33, N-34. THE TEST WRITING SUPPORT OF C,
      (CreateProcess, no fork), the standard streams by the language's
      own means, vterm behind the system; the demonstrations' own POSIX
      calls replaced; sqlite3 brought or the shop skipped.
+
+o-17 TESTING A TERMINAL PROGRAM ON WINDOWS ('hwut_vterm', every
+     language): a pty and libvterm, neither on Windows. A port: ConPTY
+     ('CreatePseudoConsole', 'pywinpty') hands out a console's redrawn
+     VT stream, not the program's bytes; and libvterm for Windows. The
+     same port would let the o-11 pages run there.
+
+o-18 THE 'launch' AND 'ssh' TRANSPORTS OF support/remote ON WINDOWS.
+     'ProcessLink.recv' waits on the process's stdout with 'select',
+     which takes sockets alone on Windows. (a) a reader thread and a
+     queue; (b) said not to run there.
+
+o-19 A PYTHON REQUIREMENT WHOSE MODULE AND DISTRIBUTION DIFFER IN NAME
+     (pyserial: 'serial'). 'adm/requirement-list.txt' has one name for
+     both: the check imports it, the lock and the wheel pin it. (a) a
+     row may write 'module=distribution'; (b) a comment, as now.

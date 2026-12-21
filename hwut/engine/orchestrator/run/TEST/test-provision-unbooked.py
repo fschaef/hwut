@@ -181,7 +181,7 @@ ROOT = {"disk":        tree("hwut {\n    free_disk_min_mb: 999999999\n}\n"),
                             "    language-setup {\n"
                             "        bash   { extensions: [\".sh\"] }\n"
                             "        nosuch { extensions:  [\".nsi\"]\n"
-                            "                 interpreter: \"/no/such/interpreter\" }\n"
+                            "                 interpreter: \"$( /no/such/interpreter )\" }\n"
                             "    }\n"
                             "}\n")}.get(sys.argv[1]) or tree()
 try:

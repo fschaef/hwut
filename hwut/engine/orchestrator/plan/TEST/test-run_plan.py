@@ -114,8 +114,8 @@ def tree_plan_of():
     file_db = {
         "alpha/TEST/hwut.conf":
             'hwut {\n'
-            '    on_entry: "./setup.sh"\n'
-            '    on_exit:  "./clean.sh"\n'
+            '    on_entry: "$( ./setup.sh )"\n'
+            '    on_exit:  "$( ./clean.sh )"\n'
             '    dependency { "test-b.py": ["test-a.py one"] }\n'
             '    collision:  ["test-a.py two", "test-b.py"]\n'
             '}\n',
@@ -125,9 +125,9 @@ def tree_plan_of():
         "alpha/TEST/test-b.py":  '# @hwut { title: "B" }\n',
         "beta/TEST/test-a.py":   '# @hwut { title: "A of beta" }\n',
         "beta/TEST/test-z.py":   '# @hwut { title: "Z" }\n',
-        "delta/TEST/hwut.conf":  'hwut { on_exit: "./clean.sh" }\n',
+        "delta/TEST/hwut.conf":  'hwut { on_exit: "$( ./clean.sh )" }\n',
         "delta/TEST/test-d.py":  '# @hwut { title: "D" }\n',
-        "gamma/TEST/hwut.conf":  'hwut { on_entry: "./setup.sh" }\n',
+        "gamma/TEST/hwut.conf":  'hwut { on_entry: "$( ./setup.sh )" }\n',
         "gamma/TEST/helper.py":  '# no test\n',
         "alpha/TEST/GOOD/test-a.py--one.txt": "",
         "alpha/TEST/GOOD/test-a.py--two.txt": "",

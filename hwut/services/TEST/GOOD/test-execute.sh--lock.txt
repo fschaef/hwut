@@ -1,6 +1,6 @@
 
 --- a held directory lock: the script does not run; FAULT, named ---
-:: beta/TEST: ./tidy.sh [exit 0]
+:: beta/TEST: $( bash tidy.sh ) [exit 0]
 beta tidied
 -- stderr --
 beta grumbles

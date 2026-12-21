@@ -28,7 +28,7 @@ shell for hwut's own sake.
     system_reading()   how hwut reads every configuration: for this
                        system's variant, with the systems declared
     project_env()      'env { }' of a root, read once per root and process
-    piece_list()       a string value cut at its '$( <command line> )'
+    call_line()        a string that is one '$( <command line> )' -> the line
     argv()             a command line -> the argv hwut starts
     resolve()          a program's name -> the file hwut starts
     run()              a command line run to its end, output captured
@@ -68,6 +68,7 @@ _SHELL_SIGN_DB = {
 }
 _VARIABLE_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _COMMAND_OPEN = "$("
+_OWN_NAME_RE  = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _REMEDY = "'<interpreter> <script>'"
 
 
@@ -114,10 +115,12 @@ def expand(text, env=NO_ENV, call_db=None):
     return _VARIABLE_RE.sub(value, text)
 
 
-def word_list(line):
+def word_list(line, own_name_tuple=()):
     """
     RETURN: list[str], the words of the command line 'line', quotes
-                 fallen, '${NAME}' still standing
+                 fallen, '${NAME}' still standing, and '$<name>' for each
+                 name of 'own_name_tuple' -- the words a key gives its own
+                 call ('execute': '$file', '$choice', '$filestem')
             raises CommandRefused, where the line holds shell syntax, a
                  quote left open, or no word at all.
     """
@@ -138,6 +141,14 @@ def word_list(line):
             if match is not None:
                 word = (word or "") + match.group(0)
                 i    = match.end()
+                continue
+            own = next((name for name in own_name_tuple if c == "$"
+                        and _OWN_NAME_RE.match(line, i + 1)
+                        and _OWN_NAME_RE.match(line, i + 1).group(0) == name),
+                       None)
+            if own is not None:
+                word = (word or "") + "$" + own
+                i   += 1 + len(own)
                 continue
             if c in _SHELL_SIGN_DB:
                 raise CommandRefused(
@@ -217,13 +228,12 @@ def argv(line, cwd, env=None, call_db=None):
     return [program] + expanded[1:]
 
 
-def piece_list(text):
+def _piece_list(text):
     """
     RETURN: list[(bool, str)], the string value 'text' cut at its
                  '$( <command line> )': (True, <command line>) for each,
                  in order, (False, <text>) for what stands between
             raises CommandRefused, where a '$(' is never closed.
-    A value without '$( )' is one piece of text: a string, nothing runs.
     A ')' inside quotes belongs to the command line, not to the '$( )'.
     """
     answer, i = [], 0
@@ -250,10 +260,41 @@ def piece_list(text):
         i = end + 1
 
 
-def command_list(text):
-    """RETURN: list[str], the command lines of the '$( )' in the string
-    value 'text', in order; empty where it states none."""
-    return [piece for command_f, piece in piece_list(text) if command_f]
+def call_line(text, chain_f=True):
+    """
+    RETURN: str,  the command line of 'text' where 'text' is ONE call as a
+                  whole -- '$( <command line> )', blanks around allowed
+                  (intend/65 CmdScheme, ELEMENT);
+            None, where 'text' states no '$(' -- a string, nothing runs;
+            raises CommandRefused, where it holds a '$(' but is not one
+                  call as a whole: several in one string, text around
+                  one, one never closed, or one with nothing inside.
+    '$( )' CALLS; NOTHING ELSE DOES (intend/65). A chain is a list of
+    such strings, one call each -- never several in one. 'chain_f' says
+    whether the key takes a chain: the remedy names the list, or not.
+    """
+    if _COMMAND_OPEN not in text: return None
+    piece_list = _piece_list(text)
+    call_list  = [piece for call_f, piece in piece_list if call_f]
+    text_list  = [piece for call_f, piece in piece_list
+                  if not call_f and piece.strip()]
+    if len(call_list) > 1 and not chain_f:
+        raise CommandRefused(
+            "'%s': %i calls in one string -- it takes one call, the "
+            "whole string" % (text, len(call_list)))
+    if len(call_list) > 1:
+        raise CommandRefused(
+            "'%s': %i calls in one string -- a chain is a list, one "
+            "'$( )' per element: [%s]"
+            % (text, len(call_list),
+               ", ".join('"$( %s )"' % line for line in call_list)))
+    if text_list:
+        raise CommandRefused(
+            "'%s': text around its '$( )' -- a call is the whole string"
+            % text)
+    if not call_list[0]:
+        raise CommandRefused("'%s': a '$( )' with nothing inside" % text)
+    return call_list[0]
 
 
 def run(line, cwd, env=None, call_db=None, timeout=None, input=None):

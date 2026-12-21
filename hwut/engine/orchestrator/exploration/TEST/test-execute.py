@@ -59,10 +59,10 @@ def test_stated():
     result = explored({
         "test-awk.py": '# @hwut {\n'
                        '#     title:   "Awk"\n'
-                       '#     execute: "awk -f $file -v c=$choice"\n'
+                       '#     execute: "$( awk -f $file -v c=$choice )"\n'
                        '#     choices { one { }\n'
                        '#               two { execute: '
-                       '"awk -f $filestem.aux" } }\n'
+                       '"$( awk -f $filestem.aux )" } }\n'
                        '# }\n'})
     banner("root word holds; the choice's own word wins")
     for app in result.app_set:
@@ -78,7 +78,7 @@ def test_refused():
     banner("an unknown '$word'")
     result = explored({
         "test-a.py": '# @hwut { title: "A"\n'
-                     '#        execute: "run $file --tag=$version" }\n'})
+                     '#        execute: "$( run $file --tag=$version )" }\n'})
     for fault in result.fault_list:
         print("    %s" % fault)
     print("    applications: %d" % len(result.app_set.app_db))
@@ -86,7 +86,7 @@ def test_refused():
     banner("'execute' beside 'interactive'")
     result = explored({
         "test-i.py": '# @hwut { title: "I", interactive: true\n'
-                     '#        execute: "awk -f $file"\n'
+                     '#        execute: "$( awk -f $file )"\n'
                      '#        choices: ["x"] }\n'})
     for fault in result.fault_list:
         print("    %s" % fault)

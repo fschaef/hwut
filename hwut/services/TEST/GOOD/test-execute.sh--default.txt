@@ -1,9 +1,18 @@
 
 --- '--default=' fills absence: 'polish' is bound nowhere ---
-:: alpha: ./spare.sh [exit 0]
+:: alpha: $( bash spare.sh ) [exit 0]
 spare ran in alpha
-:: beta/TEST: ./spare.sh [exit 0]
+:: beta/TEST: $( bash spare.sh ) [exit 0]
 spare ran in beta
 directories: 2  executed: 2  skipped: 0
 [status 0]
+
+--- a default that is no call: refused ---
+REFUSED: '--default' is a call: write "$( ./spare.sh )" (intend/65)
+usage: hwut.execute [-i] [--default="$( <call> )"] [-q] [--dir <glob>]...
+                    [--exclude-dir <glob>]... [--directory=<path>] <target>
+                    [<argument> ...]
+       hwut.execute [-q] [--dir <glob>]... [--exclude-dir <glob>]...
+                    [--directory=<path>] -c "<command line>"
+[status 2]
 <hwut-end>

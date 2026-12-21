@@ -147,7 +147,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir "$WORK/TEST"
 cd "$WORK/TEST"
 mkdir -p ../HWUT_ROOT
-printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n}\n' \
+printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n}\n' \
        | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 
 page() {                # <file> <header lines> <body line>
@@ -264,7 +264,7 @@ case "$1" in
         done ;;
     coverage_serial)
         mkdir -p ../HWUT_ROOT
-        printf 'hwut {\n    language-setup { python { extensions: [".py"], interpreter: "python3", coverage: "coverage" } }\n}\n' \
+        printf 'hwut {\n    language-setup { python { extensions: [".py"], interpreter: "$( python3 )", coverage: "coverage" } }\n}\n' \
                | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
         printf 'def f(x):\n    if x > 0:\n        return "pos"\n    return "neg"\n' > unit.py
         cat > test-a.py <<'PAGE'

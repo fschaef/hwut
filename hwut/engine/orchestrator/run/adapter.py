@@ -30,6 +30,8 @@ from ...operations.configuration import (E_SourceKind,
                                          TestConfiguration)
 from ...procsitter.api    import ProcsitterConfig
 from ...operations.run.core import support_env
+from ....auxiliary.command import word_list
+from ..exploration.validator import EXECUTE_NAME_TUPLE
 
 from ...bookkeeper.api    import CAPS_FIELD_DB as _CAPS_FIELD_DB
 
@@ -52,13 +54,14 @@ def stem_expanded(text, source_file):
 def interpreter_of(language, language_setup):
     """
     RETURN: list[str], the argv prefix that runs a test of 'language':
-            the 'language-setup' entry's 'interpreter', split as a
-            shell would; the language's own name where the entry
-            states none, or where no entry stands (R-10 NOTE).
+            the 'language-setup' entry's 'interpreter' -- the line
+            inside its '$( )' (intend/65), in the words of C-1; the
+            language's own name where the entry states none, or where
+            no entry stands (R-10 NOTE).
     """
     setup = (language_setup or {}).get(language)
     if setup is not None and setup.interpreter:
-        return shlex.split(setup.interpreter)
+        return word_list(setup.interpreter)
     return [language]
 
 
@@ -147,10 +150,11 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
         build_caps     = (_caps_of(root.build, caps, platform)
                           if build is not None and root.build is not None
                              and root.build.caps is not None else None),
-        #  'deploy: "<command>"' IS 'deploy { flash: "<command>" }'
-        #  (intend/26 o-41): the command split as a shell would, run
-        #  directly; its caps folded onto the application's.
-        deploy         = (tuple(shlex.split(root.deploy.flash))
+        #  'deploy: "$( <command> )"' IS 'deploy { flash: "$( ... )" }'
+        #  (intend/26 o-41): the line inside its '$( )' in the words of
+        #  C-1 (intend/65), run directly; its caps folded onto the
+        #  application's.
+        deploy         = (tuple(word_list(root.deploy.flash))
                           if root.deploy is not None
                              and root.deploy.flash else None),
         deploy_caps    = (_caps_of(root.deploy, caps, platform)
@@ -159,7 +163,8 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
         interactive    = any(p.interactive for p in
                              app.choice_db.values()),
         execute        = (None if root.execute is None
-                          else tuple(shlex.split(root.execute))),
+                          else tuple(word_list(root.execute,
+                                               EXECUTE_NAME_TUPLE))),
         store          = (StoreConfig(directory=directory,
                                       record_timing=True)
                           if timing_f else None))

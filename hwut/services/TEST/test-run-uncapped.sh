@@ -73,7 +73,7 @@ cd "$WORK/TEST"
 
 conf() {                # <line of the root conf's own>
     mkdir -p ../HWUT_ROOT
-    printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "bash" } }\n%s}\n' \
+    printf 'hwut {\n    language-setup { bash { extensions: [".sh"], interpreter: "$( bash )" } }\n%s}\n' \
            "$1" | python3 -m hwut.support.test_writing.python.fixture_root ../HWUT_ROOT/setup.conf
 }
 shown() {               # stdin -> stdout: no machine-chosen word

@@ -1,9 +1,9 @@
 
 --- the directories of the tree plan, and their frames ---
-    alpha/TEST  nodes 4  on_entry './setup.sh'  on_exit './clean.sh'
+    alpha/TEST  nodes 4  on_entry ('$( ./setup.sh )',)  on_exit ('$( ./clean.sh )',)
     beta/TEST   nodes 2  on_entry None  on_exit None
-    delta/TEST  nodes 1  on_entry None  on_exit './clean.sh'
-    gamma/TEST  nodes 0  on_entry './setup.sh'  on_exit None
+    delta/TEST  nodes 1  on_entry None  on_exit ('$( ./clean.sh )',)
+    gamma/TEST  nodes 0  on_entry ('$( ./setup.sh )',)  on_exit None
 
 --- the nodes of the run plan, plan order ---
     FRAME   alpha/TEST: on_entry

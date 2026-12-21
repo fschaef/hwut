@@ -373,6 +373,7 @@ class TestRunDispatcher(CDoorDispatcher):
         if how is None: return
         said = "%s of %s" % (role, node.name())
         emit = getattr(self, "frame_emit", None)
+        command = directory_script.shown(command)
         if emit is not None: emit(said, how, command)
         else:                self.notice_list.append("%s %s: %s"
                                                      % (said, how, command))

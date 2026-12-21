@@ -409,7 +409,7 @@ KEYS -- closed; an unknown key is refused
     THE TEST -- build and deploy, two stages, two meanings (o-41):
 
         @hwut { build   { framework: "make", target: "uut.sof" }
-                execute: "python3 test-max10.py"
+                execute: "$( python3 test-max10.py )"
                 deploy  = "python3 -m hwut_remote serial --config-file
                            max10.conf flash uut.sof --image-id-file
                            TMP/image_id" }
@@ -419,7 +419,7 @@ KEYS -- closed; an unknown key is refused
     it. The build runs where the Makefile stands, in the test directory.
 
     'deploy' mirrors 'build': the short form is the scope with its one
-    principal key, deploy { flash: "<command>" }; the scope also takes
+    principal key, deploy { flash: "$( <command> )" }; the scope also takes
     'caps'. Its vocabulary is closed and grows (copy over ssh, an install
     to come). The command runs directly, never through make.
 
@@ -618,7 +618,7 @@ KEYS -- closed; an unknown key is refused
 ==============================================================================
 
     # @hwut { build   { framework: "make", target: "uut.sof" }
-    #         execute: "python3 test-max10.py"
+    #         execute: "$( python3 test-max10.py )"
     #         collision: [ "test-max10-timing.py" ]
     #         deploy  = "python3 -m hwut_remote serial --config-file
     #                    max10.conf flash uut.sof --image-id-file

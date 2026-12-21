@@ -187,7 +187,7 @@ cannot make.
                     or the scope (intend/26 o-41):
 
                         deploy {
-                            flash: "<command>"
+                            flash: "$( <command> )"
                             caps { ... }
                         }
 
@@ -679,12 +679,12 @@ everything HWUT does with the file follows from that entry:
     hwut {
         language-setup {
             python   { extensions  = [".py", ".pyw"]
-                       interpreter: "python3"
+                       interpreter: "$( python3 )"
                        coverage    = "coverage" }
             c        { extensions  = [".c"]
                        coverage    = "gcov"
                        coverage_target: "%.cov.exe" }
-            dep4711_c { interpreter: "dep4711-run" }
+            dep4711_c { interpreter: "$( dep4711-run )" }
         }
     }
 

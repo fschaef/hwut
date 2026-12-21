@@ -207,10 +207,10 @@ def test_misdep():
 DEPLOY_FILE_DB = {
     "hwut.conf":     'hwut { collision: ["test-board.py", "test-other.py"] }\n',
     "test-board.py": '# @hwut { title: "Board", build: "make"\n'
-                     '#        deploy: "python3 flash.py uut.img"\n'
+                     '#        deploy: "$( python3 flash.py uut.img )"\n'
                      '#        choices: ["one", "two"] }\n',
     "test-copy.py":  '# @hwut { title: "Copy"\n'
-                     '#        deploy { flash: "cp app /tmp/x" } }\n',
+                     '#        deploy { flash: "$( cp app /tmp/x )" } }\n',
     "test-other.py": '# @hwut { title: "Other" }\n',
 }
 

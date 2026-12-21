@@ -173,7 +173,7 @@ def test_marker():
 def test_locals():
     """RETURN: None. A local key at a tree level."""
     tree, root = tree_of({
-        "hwut.conf":          'hwut { on_entry:  "prepare.sh"\n'
+        "hwut.conf":          'hwut { on_entry:  "$( prepare.sh )"\n'
                               '       collision: ["test-a.py"] }\n',
         "TEST/test-a.py":     '# @hwut { title: "A" }\n',
     })
@@ -247,7 +247,7 @@ def test_stream():
         "zeta/TEST/test-z.py":         '# @hwut { title: "Z" }\n',
         "alpha/TEST/test-a.py":        '# @hwut { title: "A", choices: ["x","y"] }\n',
         "alpha/beta/TEST/test-b.py":   '# @hwut { title: "B" }\n',
-        "mid/hwut.conf":               'hwut { on_entry: "prepare.sh" }\n',
+        "mid/hwut.conf":               'hwut { on_entry: "$( prepare.sh )" }\n',
         "mid/TEST/test-m.py":          '# @hwut { title: "M" }\n',
     })
     try:

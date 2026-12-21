@@ -59,7 +59,7 @@ ROOT_CONF = """\
 hwut {
     language-setup {
         python { extensions:  [".py"]
-                 interpreter: "python3" }
+                 interpreter: "$( python3 )" }
     }
 }
 """

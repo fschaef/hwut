@@ -136,93 +136,93 @@ hwut {
                           coverage:        "gcov"
                           coverage_target: "%.cov.exe" }
         nim             { extensions:      [".nim"]
-                          interpreter:     "nim r"
+                          interpreter:     "$( nim r )"
                           coverage:        "gcov" }
         assembly        { extensions:      [".s", ".asm"]
                           coverage:        "gcov"
                           coverage_target: "%.cov.exe" }
         python          { extensions:      [".py", ".pyw"]
-                          interpreter:     "python3"
+                          interpreter:     "$( python3 )"
                           coverage:        "coverage" }
         cython          { extensions:      [".pyx"]
                           coverage:        "coverage" }
         lua             { extensions:      [".lua"]
-                          interpreter:     "luau" }
+                          interpreter:     "$( luau )" }
         #  'go run' COMPILES AT EVERY CALL, under the RUN'S caps: on a cold
         #  cache Go writes its runtime archive, above the default 10 MB per
         #  file, and the application ends before it answers ('no-session').
         #  State 'caps { file_size_mb: 256 }', or build by make with the cap
         #  in 'build { caps }' (services E-212).
         go              { extensions:      [".go"]
-                          interpreter:     "go run" }
+                          interpreter:     "$( go run )" }
         rust            { extensions:      [".rs"] }
         swift           { extensions:      [".swift"]
-                          interpreter:     "swift" }
+                          interpreter:     "$( swift )" }
         d               { extensions:      [".d", ".di"]
-                          interpreter:     "rdmd"
+                          interpreter:     "$( rdmd )"
                           coverage:        "gcov" }
         zig             { extensions:      [".zig"]
-                          interpreter:     "zig run" }
+                          interpreter:     "$( zig run )" }
         crystal         { extensions:      [".cr"]
-                          interpreter:     "crystal run" }
+                          interpreter:     "$( crystal run )" }
         julia           { extensions:      [".jl"]
-                          interpreter:     "julia" }
+                          interpreter:     "$( julia )" }
         r               { extensions:      [".r", ".R"]
-                          interpreter:     "Rscript" }
+                          interpreter:     "$( Rscript )" }
         haskell         { extensions:      [".hs", ".lhs"]
-                          interpreter:     "runghc" }
+                          interpreter:     "$( runghc )" }
         erlang          { extensions:      [".erl", ".hrl"]
-                          interpreter:     "escript" }
+                          interpreter:     "$( escript )" }
         elixir          { extensions:      [".ex", ".exs"]
-                          interpreter:     "elixir" }
+                          interpreter:     "$( elixir )" }
         ocaml           { extensions:      [".ml", ".mli"]
-                          interpreter:     "ocaml" }
+                          interpreter:     "$( ocaml )" }
         clojure         { extensions:      [".clj", ".cljs", ".cljc"]
-                          interpreter:     "clojure" }
+                          interpreter:     "$( clojure )" }
         scheme          { extensions:      [".scm", ".ss"]
-                          interpreter:     "guile --no-auto-compile" }
+                          interpreter:     "$( guile --no-auto-compile )" }
         common-lisp     { extensions:      [".lisp", ".lsp"]
-                          interpreter:     "sbcl --script" }
+                          interpreter:     "$( sbcl --script )" }
         prolog          { extensions:      [".pro"]
-                          interpreter:     "swipl" }
+                          interpreter:     "$( swipl )" }
         solidity        { extensions:      [".sol"] }
         dart            { extensions:      [".dart"]
-                          interpreter:     "dart" }
+                          interpreter:     "$( dart )" }
         flutter         { }
         java            { extensions:      [".java"]
-                          interpreter:     "java" }
+                          interpreter:     "$( java )" }
         kotlin          { extensions:      [".kt", ".kts"]
-                          interpreter:     "kotlinc -script" }
+                          interpreter:     "$( kotlinc -script )" }
         scala           { extensions:      [".scala", ".sc"]
-                          interpreter:     "scala" }
+                          interpreter:     "$( scala )" }
         groovy          { extensions:      [".groovy"]
-                          interpreter:     "groovy" }
+                          interpreter:     "$( groovy )" }
         javascript      { extensions:      [".js", ".mjs", ".cjs", ".jsx"]
-                          interpreter:     "node" }
+                          interpreter:     "$( node )" }
         typescript      { extensions:      [".ts", ".tsx"]
-                          interpreter:     "ts-node" }
+                          interpreter:     "$( ts-node )" }
         ruby            { extensions:      [".rb"]
-                          interpreter:     "ruby" }
+                          interpreter:     "$( ruby )" }
         php             { extensions:      [".php"]
-                          interpreter:     "php" }
+                          interpreter:     "$( php )" }
         perl            { extensions:      [".pl", ".pm", ".t"]
-                          interpreter:     "perl" }
-        shell           { interpreter:     "sh" }
+                          interpreter:     "$( perl )" }
+        shell           { interpreter:     "$( sh )" }
         bash            { extensions:      [".sh", ".bash"]
-                          interpreter:     "bash"
+                          interpreter:     "$( bash )"
                           coverage:        "kcov" }
         zsh             { extensions:      [".zsh"]
-                          interpreter:     "zsh" }
+                          interpreter:     "$( zsh )" }
         powershell      { extensions:      [".ps1"]
-                          interpreter:     "pwsh" }
+                          interpreter:     "$( pwsh )" }
         tcl             { extensions:      [".tcl"]
-                          interpreter:     "tclsh" }
+                          interpreter:     "$( tclsh )" }
         csharp          { extensions:      [".cs", ".csx"] }
         fsharp          { extensions:      [".fs", ".fsx"]
-                          interpreter:     "dotnet fsi" }
+                          interpreter:     "$( dotnet fsi )" }
         vbdotnet        { extensions:      [".vb"] }
         matlab          { }
-        octave          { interpreter:     "octave" }
+        octave          { interpreter:     "$( octave )" }
         verilog         { extensions:      [".v", ".vh"] }
         systemverilog   { extensions:      [".sv", ".svh"] }
         vhdl            { extensions:      [".vhd", ".vhdl"]

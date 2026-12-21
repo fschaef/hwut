@@ -72,7 +72,7 @@ apps-executable)   bare test-a
                    printf 'hwut { apps { "test-a" { executable: true } } }\n' > hwut.conf ;;
 apps-plain)        bare test-p
                    printf 'hwut { apps { "test-p" { } } }\n' > hwut.conf ;;
-execute)           page test-e.zz 'execute: "sh $file"' ;;
+execute)           page test-e.zz 'execute: "$( sh $file )"' ;;
 esac
 run
 echo "<hwut-end>"

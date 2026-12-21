@@ -17,7 +17,7 @@ STDOUT {
     EXECUTION:
     ------------------------------------------------------------------------------
      run tree clean ....................................................... [DONE]
-          :: suite/TEST: ./clean.sh [exit 0]
+          :: suite/TEST: $( bash clean.sh ) [exit 0]
           the project cleaned itself
           directories: 1  executed: 1  skipped: 0
     ==============================================================================

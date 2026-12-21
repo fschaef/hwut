@@ -1,0 +1,21 @@
+## './setup.sh'
+    None
+## '$(make -s fixture.exe)'
+    'make -s fixture.exe'
+## '  $( make -s fixture.exe )  '
+    'make -s fixture.exe'
+## '$(make -s fixture.exe) $(./fixture.exe open)'
+    REFUSED: '$(make -s fixture.exe) $(./fixture.exe open)': 2 calls in one string -- a chain is a list, one '$( )' per element: ["$( make -s fixture.exe )", "$( ./fixture.exe open )"]
+## 'r$( git rev-parse HEAD )-x'
+    REFUSED: 'r$( git rev-parse HEAD )-x': text around its '$( )' -- a call is the whole string
+## '$( )'
+    REFUSED: '$( )': a '$( )' with nothing inside
+## ''
+    None
+## '$(python -c "print(len(\'a)b\'))")'
+    'python -c "print(len(\'a)b\'))"'
+## '$(never closed'
+    REFUSED: '$(never closed': a '$(' is never closed
+## "$(tool 'never closed)"
+    REFUSED: '$(tool 'never closed)': a '$(' is never closed
+<hwut-end>

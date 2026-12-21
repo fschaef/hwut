@@ -174,7 +174,7 @@ def show_summary(event_list):
 
 
 TWO_DIRECTORY_TREE = {
-    "alpha/TEST/hwut.conf": 'hwut { on_entry: "prep.sh"\n'
+    "alpha/TEST/hwut.conf": 'hwut { on_entry: "$( prep.sh )"\n'
                             '       dependency { "test-b.py": '
                             '["test-a.py"] } }\n',
     "alpha/TEST/test-a.py": '# @hwut { title: "A", build: "make" }\n',
