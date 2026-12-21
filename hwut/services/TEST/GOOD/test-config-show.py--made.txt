@@ -39,7 +39,7 @@ $ hwut.config.show test-m.py --no-default --provenance
                             # CPU seconds of the whole process group (RLIMIT_CPU);
                             # a call that spins is caught here even where the wall
                             # clock has room -- default: 300
-                            cpu_sec: 24           # test-m.py:6  !"2 * 0rXII"
+                            cpu_sec: 24           # test-m.py:6  !{ 2 * 0rXII }
                             # resident set size of the whole process group in MB,
                             # watched; exceeding it ends the call -- default: 512
                             memory_mb: 256        # test-m.py:2

@@ -132,7 +132,7 @@ a 'given' block:
         vga_base: 0x4000_0000
     }
     log_dir:   $"{root_dir}/log"
-    adr_hsync: !"{vga_base} + 0x10"
+    adr_hsync: !{ {vga_base} + 0x10 }
 
 The keys of the block are seen from the object that states it and from
 every object inside that one, below the block -- as any key above is. They
@@ -194,8 +194,8 @@ text). A float beyond the range of a double is a fault, never Infinity.
 A string after '!' COMPUTES an integer:
 
     vga_base:  0x4000_0000
-    adr_hsync: !"{vga_base} + 0x10"
-    adr_vsync: !"{vga_base} + 0x14"
+    adr_hsync: !{ {vga_base} + 0x10 }
+    adr_vsync: !{ {vga_base} + 0x14 }
 
 '+', '-', '*' and parentheses, over integer literals of any radix and keys
 of integers stated above (looked up as a template's are). There is NO

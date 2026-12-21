@@ -313,7 +313,7 @@ public final class Hocon {
     }
 
     /** THE OBJECTS AROUND A PLACE, innermost first: where a name of '$"..."'
-     *  or '!"..."' is looked up (intend/61). A chain, not a list copied per
+     *  or '!{ ... }' is looked up (intend/61). A chain, not a list copied per
      *  level: a level costs one link. */
     record Scope(ObjectNode object, Scope outer) {}
 
@@ -674,8 +674,24 @@ public final class Hocon {
             return new ValueBegin(VALUE_LIST, null, position);
         } else if (c.equals("$") && cursor.peek(1).equals("\"")) {
             node = parseTemplate(cursor, position, file, faultList, scope);
-        } else if (c.equals("!") && cursor.peek(1).equals("\"")) {
+        } else if (c.equals("!") && cursor.peek(1).equals("{")) {
             node = parseDerived(cursor, position, file, faultList, scope);
+        } else if (c.equals("!") && cursor.peek(1).equals("\"")) {
+            //  '!"..."', the expression's former spelling: refused, naming
+            //  the one it has now (ruled 2026-12-21).
+            int k = cursor.iCol + 2;
+            while (k < cursor.text.length() && cursor.text.charAt(k) != '"') {
+                if (cursor.text.charAt(k) == '{') {
+                    int close = referenceEnd(cursor.text, k);
+                    if (close == -1) { k = cursor.text.length(); break; }
+                    k = close;
+                }
+                ++k;
+            }
+            faultList.add(new ParseFault(FaultKind.SYNTAX, file, position,
+                                         "an expression is written '!{ ... }', not '!\"...\"'"));
+            cursor.iCol = k < cursor.text.length() ? k + 1 : cursor.text.length();
+            node = null;
         } else if (c.equals("\"") && cursor.peek(1).equals("\"") && cursor.peek(2).equals("\"")) {
             String value = parseTripleQuoted(cursor, file, faultList);
             node = value == null ? null : new ScalarNode(value, position);
@@ -918,7 +934,7 @@ public final class Hocon {
     /** RETURN: Object, 'value' as a Long (a roman numeral fits always). */
     private static Object integer(BigInteger value) { return value.longValue(); }
 
-    // ---------------------------------------- '$"..."' and '!"..."' (intend/61)
+    // ---------------------------------------- '$"..."' and '!{ ... }' (intend/61)
 
     /** What stands between the braces of a reference: 'shown' as written,
      *  'path' the keys it names, outermost first. */
@@ -1088,42 +1104,59 @@ public final class Hocon {
         return faultyF ? null : new ScalarNode(out.toString(), position);
     }
 
-    /** RETURN: ScalarNode, the INTEGER '!"..."' computes -- '+', '-', '*' and
-     *          parentheses over integer literals of any radix and '{name}' of
-     *          integer keys above, 64-bit signed at every step; null where
-     *          faulty (fault recorded). There is no division. */
+    /** RETURN: ScalarNode, the INTEGER '!{ ... }' computes -- '+', '-', '*'
+     *          and parentheses over integer literals of any radix and
+     *          '{name}' of integer keys above, 64-bit signed at every step;
+     *          null where faulty (fault recorded). There is no division.
+     *          THE BRACES BOUND IT (ruled 2026-12-21): it closes at the
+     *          first '}' that closes no name, on this line or a later one;
+     *          a line end inside is a blank. */
     private static ScalarNode parseDerived(Cursor cursor, Position position, String file, List<ParseFault> faultList,
                                            Scope scope) {
-        int beginLine = cursor.iLine, beginCol = cursor.iCol;
-        //  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
-        //  quote inside '{ }' opens a key.
-        int end = -1;
-        for (int k = beginCol + 2; k < cursor.text.length(); ++k) {
-            if (cursor.text.charAt(k) == '"') { end = k; break; }
-            if (cursor.text.charAt(k) == '{') {
-                int close = referenceEnd(cursor.text, k);
-                if (close == -1) {
-                    faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeAt(cursor, beginLine, k),
-                                                 "'{' opens no name: '}' missing; a brace is written '{{'"));
-                    cursor.iCol = cursor.text.length();
-                    return null;
-                }
-                k = close;
+        int           iLine  = cursor.iLine, k = cursor.iCol + 2;
+        StringBuilder joined = new StringBuilder();
+        List<int[]>   pieceList = new ArrayList<>();      // { at, line index, column index }
+        while (true) {
+            if (iLine >= cursor.lineN) {
+                faultList.add(new ParseFault(FaultKind.SYNTAX, file, position, "unterminated expression: '}' missing"));
+                cursor.iLine = iLine; cursor.iCol = 0; cursor.text = "";
+                return null;
             }
+            String text = cursor.lineList.get(iLine).text();
+            int    start = k, end = -1;
+            for (; k < text.length(); ++k) {
+                if (text.charAt(k) == '}') { end = k; break; }
+                if (text.charAt(k) == '{') {
+                    int close = referenceEnd(text, k);
+                    if (close == -1) {
+                        faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeAt(cursor, iLine, k),
+                                                     "'{' opens no name: '}' missing"));
+                        cursor.iLine = iLine + 1; cursor.iCol = 0;
+                        cursor.text  = cursor.iLine < cursor.lineN ? cursor.lineList.get(cursor.iLine).text() : "";
+                        return null;
+                    }
+                    k = close;
+                }
+            }
+            pieceList.add(new int[] { joined.length(), iLine, start });
+            joined.append(text, start, end >= 0 ? end : text.length());
+            if (end >= 0) {
+                cursor.iLine = iLine; cursor.iCol = end + 1; cursor.text = text;
+                break;
+            }
+            joined.append('\n');
+            iLine += 1; k = 0;
         }
-        if (end < 0) {
-            faultList.add(new ParseFault(FaultKind.SYNTAX, file, position, "unterminated expression"));
-            cursor.iCol = cursor.text.length();
-            return null;
-        }
-        String text = cursor.text.substring(beginCol + 2, end);
-        cursor.iCol = end + 1;
-        Derived    self  = new Derived(text, scope, file, faultList, i -> placeAt(cursor, beginLine, beginCol + 2 + i));
+        Derived    self  = new Derived(joined.toString(), scope, file, faultList, i -> {
+            int[] piece = pieceList.get(0);
+            for (int[] p : pieceList) if (p[0] <= i) piece = p;
+            return placeAt(cursor, piece[1], piece[2] + (i - piece[0]));
+        });
         BigInteger value = self.result();
         return value == null ? null : new ScalarNode(value.longValue(), position);
     }
 
-    /** The expression of '!"..."', read by recursive descent:
+    /** The expression of '!{ ... }', read by recursive descent:
      *      expression = term   { ("+" | "-") term }
      *      term       = factor { "*" factor }
      *      factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer */
@@ -1162,7 +1195,7 @@ public final class Hocon {
             return fault(i, "'" + c + "' has no place in an expression");
         }
 
-        void blank() { while (i < text.length() && (text.charAt(i) == ' ' || text.charAt(i) == '\t')) i += 1; }
+        void blank() { while (i < text.length() && (text.charAt(i) == ' ' || text.charAt(i) == '\t' || text.charAt(i) == '\n')) i += 1; }
 
         /** RETURN: 'value' where it lies in 64-bit signed; null else. */
         BigInteger checked(int at, BigInteger value) {

@@ -14,6 +14,7 @@ PURPOSE: Rewrite HWUCON texts written before the rulings of 2026-12-19
     parted by blanks alone        ->  parted by ','
     a binder with no value        ->  'null'
     yes / no                      ->  true / false
+    '!"..."', an expression       ->  '!{ ... }'          (2026-12-21)
     nil / none / nihil            ->  null
     a bare key holding a dot, or
     a character HOCON's unquoted
@@ -198,8 +199,12 @@ class _Walk:
             self.i_col += 1
             self.string(brace_f=True)
         elif c == "!" and self.peek(1) == '"':
+            #  '!"..."' -> '!{ ... }' (ruled 2026-12-21)
+            begin = self.i_col
             self.i_col += 1
             self.string(brace_f=True, escape_f=False)
+            self.edit(begin, 2, "!{ ")
+            self.edit(self.i_col - 1, 1, " }")
         elif c == '"':
             self.string()
         else:

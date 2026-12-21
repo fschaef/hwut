@@ -45,8 +45,8 @@ above      three confs speak for one test: the test directory's own
 faults     a broken header: its faults print, its tree does not; the
            status is 1.
 
-made       a value MADE from other keys -- '$"{title}.pype"', '!"2 *
-           0rXII"' -- prints as the FINAL value, which reads back
+made       a value MADE from other keys -- '$"{title}.pype"', '!{ 2 *
+           0rXII }' -- prints as the FINAL value, which reads back
            as it is; '--provenance' adds the form as written beside the
            place (intend/61 o-4, ruled 2026-12-18).
 
@@ -129,7 +129,7 @@ def test_made():
                      '#   choices { one {\n'
                      '#     pype: $"{title}.pype"\n'
                      '#     caps { platform { local {\n'
-                     '#       cpu_sec: !"2 * 0rXII" } } } } } }\n'})
+                     '#       cpu_sec: !{ 2 * 0rXII } } } } } } }\n'})
     try:
         banner("the final value")
         call(directory, ["test-m.py", "--no-default"])

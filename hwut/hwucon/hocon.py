@@ -84,8 +84,10 @@ class _Related(Relation):
         says."""
         text = "".join(piece if isinstance(piece, str) else "{%s}" % name_list[piece]
                        for piece in self.piece_tuple)
-        return _Related('%s"%s"' % (self.kind, text), self.value,
-                        self.ref_tuple, self.piece_tuple, self.kind)
+        written = ("!{ %s }" % text) if self.kind == "!" \
+                  else ('$"%s"' % text)
+        return _Related(written, self.value, self.ref_tuple,
+                        self.piece_tuple, self.kind)
 
 
 class _Reader:

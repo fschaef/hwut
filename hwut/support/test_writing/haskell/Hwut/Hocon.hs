@@ -180,7 +180,7 @@ data PState = PState
                                     -- of one that stands (intend/61 o-10)
     , nextId    :: Int
     , scopeR    :: [Int]            -- the objects around, innermost first:
-                                    -- where '$"..."' and '!"..."' look up
+                                    -- where '$"..."' and '!{ ... }' look up
     }
 
 type P = State PState
@@ -649,7 +649,8 @@ parseValue inListF = do
         Just '{' -> skip 1 >> Just . PObj <$> parseBody (Just '}')
         Just '[' -> skip 1 >> Just <$> parseList at
         Just '$' | c1 == Just '"' -> parseTemplate at
-        Just '!' | c1 == Just '"' -> parseDerived at
+        Just '!' | c1 == Just '{' -> parseDerived at
+        Just '!' | c1 == Just '"' -> refusedQuotedExpression at
         Just '"' | c1 == Just '"' && c2 == Just '"' -> fmap (\s -> PScalar (Str s) at) <$> parseTripleQuoted
         Just '"' -> fmap (\s -> PScalar (Str s) at) <$> parseQuoted False
         Just '$' | c1 == Just '{' -> do
@@ -1002,7 +1003,7 @@ decimal t
         | otherwise           = fromRational (m % (10 ^ negate e))
       where digitN = length (show m)
 
--- ----------------------------------------- '$"..."' and '!"..."' (intend/61)
+-- ----------------------------------------- '$"..."' and '!{ ... }' (intend/61)
 
 -- | RETURN: P ([String] -> Maybe PNode), the value of the key the names
 --           'path' stand for, stated ABOVE this place, looked up from the
@@ -1137,45 +1138,77 @@ parseTemplate at = do
             mapM_ (\(i, m) -> fault SYNTAX (placeOf i) m) bad
             return (if null bad then Just (PScalar (Str out) at) else Nothing)
 
--- | RETURN: P (Maybe PNode), the INTEGER '!"..."' computes -- '+', '-', '*'
---           and parentheses over integer literals of any radix and '{name}'
---           of integer keys above, 64-bit signed at every step; Nothing
---           where faulty (fault recorded). There is no division.
+-- | RETURN: P (Maybe PNode), Nothing: '!"..."', the expression's former
+--           spelling, is refused, naming the one it has now (ruled
+--           2026-12-21); the cursor steps over it.
+refusedQuotedExpression :: Position -> P (Maybe PNode)
+refusedQuotedExpression at = do
+    beginCol <- gets iCol
+    rest     <- spanFrom (beginCol + 2) (const True)
+    let n = length rest
+        scan k | k >= n          = n
+               | rest !! k == '"' = k
+               | rest !! k == '{' = case referenceEnd (rest !!) n k of
+                                        Just close -> scan (close + 1)
+                                        Nothing    -> n
+               | otherwise       = scan (k + 1)
+        end = scan 0
+    fault SYNTAX at "an expression is written '!{ ... }', not '!\"...\"'"
+    skip (2 + (if end < n then end + 1 else n))
+    return Nothing
+
+-- | RETURN: P (Maybe PNode), the INTEGER '!{ ... }' computes -- '+', '-',
+--           '*' and parentheses over integer literals of any radix and
+--           '{name}' of integer keys above, 64-bit signed at every step;
+--           Nothing where faulty (fault recorded). There is no division.
+--           THE BRACES BOUND IT (ruled 2026-12-21): it closes at the first
+--           '}' that closes no name, on this line or a later one; a line end
+--           inside is a blank.
 parseDerived :: Position -> P (Maybe PNode)
 parseDerived at = do
     beginCol <- gets iCol
-    lineAt   <- gets (\s -> infoArray s ! iLine s)
-    rest     <- spanFrom (beginCol + 2) (const True)
-    let n = length rest
-        --  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
-        --  quote inside '{ }' opens a key.
-        scan k | k >= n          = Nothing
-               | rest !! k == '"' = Just (Right k)
-               | rest !! k == '{' = case referenceEnd (rest !!) n k of
-                                        Just close -> scan (close + 1)
-                                        Nothing    -> Just (Left k)
-               | otherwise       = scan (k + 1)
-    case scan 0 of
-        Just (Left k) -> do
-            fault SYNTAX (Position (lineNumber lineAt) (columnOffset lineAt + beginCol + 2 + k + 1))
-                  "'{' opens no name: '}' missing; a brace is written '{{'"
-            t <- currentText
-            modify (\s -> s { iCol = size t })
-            return Nothing
-        Nothing -> do
-            fault SYNTAX at "unterminated expression"
-            t <- currentText
-            modify (\s -> s { iCol = size t })
-            return Nothing
-        Just (Right end) -> do
-            let t = take end rest
-            skip (2 + length t + 1)
-            look <- lookupP
-            a    <- gets arena
-            let placeOf i = Position (lineNumber lineAt) (columnOffset lineAt + beginCol + 3 + i)
-            case evalDerived look (kindText a) t of
-                Right v       -> return (Just (PScalar (Int v) at))
-                Left (i, m)   -> fault SYNTAX (placeOf i) m >> return Nothing
+    skip 2
+    collect beginCol (beginCol + 2) [] []
+  where
+    --  'acc' the text so far, reversed by line; 'pieces' (at, line, column),
+    --  last first.
+    collect _ start acc pieces = do
+        end_f <- atEnd
+        if end_f
+            then fault SYNTAX at "unterminated expression: '}' missing" >> return Nothing
+            else do
+                lineAt <- gets (\s -> infoArray s ! iLine s)
+                rest   <- spanFrom start (const True)
+                let n = length rest
+                    soFar = sum (map length acc)
+                    piece = (soFar, lineNumber lineAt, columnOffset lineAt + start + 1)
+                    scan k | k >= n          = Nothing
+                           | rest !! k == '}' = Just (Right k)
+                           | rest !! k == '{' = case referenceEnd (rest !!) n k of
+                                                    Just close -> scan (close + 1)
+                                                    Nothing    -> Just (Left k)
+                           | otherwise       = scan (k + 1)
+                case scan 0 of
+                    Just (Left k) -> do
+                        fault SYNTAX (Position (lineNumber lineAt) (columnOffset lineAt + start + k + 1))
+                              "'{' opens no name: '}' missing"
+                        skipLine
+                        return Nothing
+                    Nothing -> do
+                        skipLine
+                        collect 0 0 ((rest ++ "\n") : acc) (piece : pieces)
+                    Just (Right end) -> do
+                        skip (end + 1)
+                        let t       = concat (reverse (take end rest : acc))
+                            pieces' = piece : pieces
+                            placeOf i = case find (\(a, _, _) -> a <= i) pieces' of
+                                            Just (a, l, c) -> Position l (c + i - a)
+                                            Nothing        -> at
+                        look <- lookupP
+                        a    <- gets arena
+                        case evalDerived look (kindText a) t of
+                            Right v     -> return (Just (PScalar (Int v) at))
+                            Left (i, m) -> fault SYNTAX (placeOf i) m >> return Nothing
 
 -- | RETURN: Either (Int, String) Integer, the value of the expression text,
 --           or its first fault with the index it stands at.
@@ -1194,7 +1227,7 @@ evalDerived look kindOf t = do
   where
     n = length t
     at i = t !! i
-    blank i | i < n && at i `elem` " \t" = blank (i + 1)
+    blank i | i < n && at i `elem` " \t\n" = blank (i + 1)
             | otherwise                  = i
     unexpected i
         | i >= n      = (i, "the expression ends too early")

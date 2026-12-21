@@ -170,7 +170,7 @@ _append_entry(HoconNode* object, char* key, HoconPosition key_position, HoconNod
 }
 
 /* THE OBJECTS AROUND A PLACE, innermost first: where a name of '$"..."' or
- * '!"..."' is looked up -- keys stated above, in this file (intend/61).    */
+ * '!{ ... }' is looked up -- keys stated above, in this file (intend/61).    */
 typedef struct HoconScope { HoconNode* object; const struct HoconScope* outer; } HoconScope;
 
 /* ------------------------------------------------------------- the cursor */
@@ -944,7 +944,7 @@ _parse_bare(HoconCursor* cursor, HoconPosition position, int in_list_f)
     return node;
 }
 
-/* ------------------------------------------- '$"..."' and '!"..."' (intend/61) */
+/* ------------------------------------------- '$"..."' and '!{ ... }' (intend/61) */
 /* WHAT STANDS BETWEEN THE BRACES OF A REFERENCE: 'shown' as written (quotes
  * included), 'path' the keys it names, outermost first -- one for a key in
  * quotes, one per dot-parted name of a bare one.                           */
@@ -1016,7 +1016,12 @@ _kind_text(const HoconNode* node)
     }
 }
 
-typedef struct { HoconCursor* cursor; int line; int column; int raw_f; HoconPosition begin; } HoconPlace;
+/* One line's part of an expression that spans lines: it begins at index 'at'
+ * of the joined text, at 'line' and 'column' (1-based) of the file.        */
+typedef struct { size_t at; int line; int column; } HoconPiece;
+
+typedef struct { HoconCursor* cursor; int line; int column; int raw_f; HoconPosition begin;
+                 const HoconPiece* piece; size_t piece_n; } HoconPlace;
 
 static HoconPosition
 _place_of(const HoconPlace* place, size_t i)
@@ -1024,7 +1029,12 @@ _place_of(const HoconPlace* place, size_t i)
  *         text; its beginning where the text is not placed by index.      */
 {
     HoconPosition p = place->begin;
-    if( place->raw_f ) { p.line = place->line; p.column = place->column + (int)i; }
+    if( place->piece_n ) {
+        size_t k = place->piece_n - 1;
+        while( k > 0 && place->piece[k].at > i ) --k;
+        p.line = place->piece[k].line; p.column = place->piece[k].column + (int)(i - place->piece[k].at);
+    }
+    else if( place->raw_f ) { p.line = place->line; p.column = place->column + (int)i; }
     return p;
 }
 
@@ -1111,7 +1121,7 @@ _parse_template(HoconCursor* cursor, HoconPosition position, const HoconScope* s
     char*      out;
     size_t     n, i = 0, k = 0, out_capacity;
     int        faulty_f = 0;
-    place.cursor = cursor; place.begin = position; place.raw_f = 0;
+    place.cursor = cursor; place.begin = position; place.raw_f = 0; place.piece = NULL; place.piece_n = 0;
     place.line   = cursor->line_list[begin_line].line;
     place.column = cursor->line_list[begin_line].column_offset + (int)begin_col + 3;
     HoconCursor_skip(cursor, 1);                                  /* the '$' */
@@ -1194,7 +1204,7 @@ _derived_fault(HoconDerived* self, size_t i, const char* format, ...)
 
 static void
 _derived_blank(HoconDerived* self)
-{ while( self->i < self->n && (self->text[self->i] == ' ' || self->text[self->i] == '\t') ) self->i += 1; }
+{ while( self->i < self->n && (self->text[self->i] == ' ' || self->text[self->i] == '\t' || self->text[self->i] == '\n') ) self->i += 1; }
 
 static int
 _derived_unexpected(HoconDerived* self)
@@ -1380,51 +1390,89 @@ _derived_expression(HoconDerived* self, long long* out)
     return ok;
 }
 
+static void
+HoconCursor_goto(HoconCursor* self, size_t i_line, size_t i_col)
+/* RETURN: nothing; the cursor stands at column 'i_col' of line 'i_line'.    */
+{
+    self->i_line = i_line; self->i_col = i_col;
+    self->text   = i_line < self->line_n ? self->line_list[i_line].text : "";
+    self->text_n = strlen(self->text);
+}
+
 static HoconNode*
 _parse_derived(HoconCursor* cursor, HoconPosition position, const HoconScope* scope)
-/* RETURN: the INTEGER '!"..."' computes -- '+', '-', '*' and parentheses
+/* RETURN: the INTEGER '!{ ... }' computes -- '+', '-', '*' and parentheses
  *         over integer literals of any radix and '{name}' of integer keys
  *         above, 64-bit signed at every step; NULL, faulty (fault
- *         recorded). There is no division.                                 */
+ *         recorded). There is no division. THE BRACES BOUND IT (ruled
+ *         2026-12-21): it closes at the first '}' that closes no name, on
+ *         this line or a later one; a line end inside is a blank.          */
 {
-    size_t       begin_col = cursor->i_col, k = begin_col + 2;
-    const char*  end = NULL;
+    size_t       i_line = cursor->i_line, k = cursor->i_col + 2, joined_n = 0, piece_n = 0;
+    char*        joined = NULL;
+    HoconPiece*  piece  = NULL;
     HoconDerived self;
     long long    value;
-    /* THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
-     * inside '{ }' opens a key.                                            */
-    while( k < cursor->text_n ) {
-        if( cursor->text[k] == '"' ) { end = cursor->text + k; break; }
-        if( cursor->text[k] == '{' ) {
-            long close = _reference_end(cursor->text, cursor->text_n, k);
-            if( close == -1 ) {
-                HoconPosition at;
-                at.line   = cursor->line_list[cursor->i_line].line;
-                at.column = cursor->line_list[cursor->i_line].column_offset + (int)k + 1;
-                _fault(cursor->fault, HOCON_SYNTAX, cursor->file, at, "'{' opens no name: '}' missing; a brace is written '{{'");
-                cursor->i_col = cursor->text_n;
-                return NULL;
-            }
-            k = (size_t)close;
+    int          ok;
+    for(;;) {
+        const HoconSourceLine* line;
+        size_t                 n, start = k;
+        long                   end = -1;
+        if( i_line >= cursor->line_n ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "unterminated expression: '}' missing");
+            HoconCursor_goto(cursor, i_line, 0);
+            free(joined); free(piece);
+            return NULL;
         }
-        ++k;
+        line = &cursor->line_list[i_line];
+        n    = strlen(line->text);
+        while( k < n ) {
+            if( line->text[k] == '}' ) { end = (long)k; break; }
+            if( line->text[k] == '{' ) {
+                long close = _reference_end(line->text, n, k);
+                if( close == -1 ) {
+                    HoconPosition at;
+                    at.line = line->line; at.column = line->column_offset + (int)k + 1;
+                    _fault(cursor->fault, HOCON_SYNTAX, cursor->file, at, "'{' opens no name: '}' missing");
+                    HoconCursor_goto(cursor, i_line + 1, 0);
+                    free(joined); free(piece);
+                    return NULL;
+                }
+                k = (size_t)close;
+            }
+            ++k;
+        }
+        {
+            size_t stop = end >= 0 ? (size_t)end : n;
+            piece  = realloc(piece, (piece_n + 1) * sizeof(HoconPiece));
+            piece[piece_n].at = joined_n; piece[piece_n].line = line->line;
+            piece[piece_n].column = line->column_offset + (int)start + 1;
+            piece_n += 1;
+            joined = realloc(joined, joined_n + (stop - start) + 2);
+            memcpy(joined + joined_n, line->text + start, stop - start);
+            joined_n += stop - start;
+            joined[joined_n] = '\0';
+            if( end >= 0 ) { HoconCursor_goto(cursor, i_line, (size_t)end + 1); break; }
+            joined[joined_n++] = '\n';
+            joined[joined_n]   = '\0';
+        }
+        i_line += 1; k = 0;
     }
-    if( ! end ) {
-        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "unterminated expression");
-        cursor->i_col = cursor->text_n;
-        return NULL;
-    }
-    self.text = cursor->text + begin_col + 2; self.n = (size_t)(end - self.text); self.i = 0;
+    self.text = joined; self.n = joined_n; self.i = 0;
     self.scope = scope; self.faulty_f = 0;
     self.place.cursor = cursor; self.place.begin = position; self.place.raw_f = 1;
-    self.place.line   = cursor->line_list[cursor->i_line].line;
-    self.place.column = cursor->line_list[cursor->i_line].column_offset + (int)begin_col + 3;
-    cursor->i_col = (size_t)(end - cursor->text) + 1;
+    self.place.line   = piece[0].line; self.place.column = piece[0].column;
+    self.place.piece  = piece; self.place.piece_n = piece_n;
     _derived_blank(&self);
-    if( self.i >= self.n ) { _derived_fault(&self, self.i, "an expression is empty"); return NULL; }
-    if( ! _derived_expression(&self, &value) ) return NULL;
-    _derived_blank(&self);
-    if( self.i < self.n ) { _derived_unexpected(&self); return NULL; }
+    if( self.i >= self.n )                    { _derived_fault(&self, self.i, "an expression is empty"); ok = 0; }
+    else if( ! _derived_expression(&self, &value) ) ok = 0;
+    else {
+        _derived_blank(&self);
+        if( self.i < self.n ) { _derived_unexpected(&self); ok = 0; }
+        else                  ok = 1;
+    }
+    free(joined); free(piece);
+    if( ! ok ) return NULL;
     {
         HoconNode* node = _scalar(HOCON_INT, position);
         node->value.i = value;
@@ -1479,7 +1527,24 @@ _value_begin(HoconCursor* cursor, int in_list_f, const HoconScope* scope, HoconN
     if( c == '{' ) { HoconCursor_skip(cursor, 1); return HOCON_VALUE_OBJECT; }
     if( c == '[' ) { HoconCursor_skip(cursor, 1); return HOCON_VALUE_LIST; }
     if( c == '$' && HoconCursor_peek(cursor, 1) == '"' ) { *node = _parse_template(cursor, *position, scope); return HOCON_VALUE_READ; }
-    if( c == '!' && HoconCursor_peek(cursor, 1) == '"' ) { *node = _parse_derived(cursor, *position, scope); return HOCON_VALUE_READ; }
+    if( c == '!' && HoconCursor_peek(cursor, 1) == '{' ) { *node = _parse_derived(cursor, *position, scope); return HOCON_VALUE_READ; }
+    if( c == '!' && HoconCursor_peek(cursor, 1) == '"' ) {
+        /* '!"..."', the expression's former spelling: refused, naming the one
+         * it has now (ruled 2026-12-21).                                    */
+        size_t k = cursor->i_col + 2;
+        while( k < cursor->text_n && cursor->text[k] != '"' ) {
+            if( cursor->text[k] == '{' ) {
+                long close = _reference_end(cursor->text, cursor->text_n, k);
+                if( close == -1 ) { k = cursor->text_n; break; }
+                k = (size_t)close;
+            }
+            ++k;
+        }
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, *position, "an expression is written '!{ ... }', not '!\"...\"'");
+        cursor->i_col = k < cursor->text_n ? k + 1 : cursor->text_n;
+        *node = NULL;
+        return HOCON_VALUE_READ;
+    }
     if( c == '"' ) {
         char* value;
         if( HoconCursor_peek(cursor, 1) == '"' && HoconCursor_peek(cursor, 2) == '"' ) value = _parse_triple_quoted(cursor);

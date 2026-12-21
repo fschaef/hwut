@@ -144,10 +144,12 @@ template   '$"..."' FILLS IN NAMES (intend/61, ruled 2026-12-18): '{name}'
            is laid out first, then filled in -- a value filled in is
            never re-indented.
 
-derived    '!"..."' COMPUTES AN INTEGER: '+', '-', '*' and parentheses
+derived    '!{ ... }' COMPUTES AN INTEGER: '+', '-', '*' and parentheses
            over integer literals of any radix and '{name}' of integer
            keys above. 64-bit signed at every step, leaving it a fault;
-           no division, no float.
+           no division, no float. The braces bound it, over as many lines
+           as it needs; the former '!"..."' is refused, naming the new
+           spelling (ruled 2026-12-21).
 
 faults     duplicate keys, unterminated strings, unmatched and missing
            braces; the parse completes and reports them all at once.
@@ -427,8 +429,8 @@ def test_structure():
         "given {\n" + "o {\n" * DEEP_N + "}\n" * DEEP_N + "}\n"
         "given {\nl: " + "[\n" * DEEP_N + "]\n" * DEEP_N + "}\n"
         "given {\nm: [\n" + "{ m: [\n" * DEEP_N + "1\n" + "] }\n" * DEEP_N + "]\n}\n"
-        'e: !"' + "(" * DEEP_EXPRESSION_N + "1" + ")" * DEEP_EXPRESSION_N + '"\n'
-        'f: !"' + "-" * DEEP_EXPRESSION_N + "1" + '"\n')
+        'e: !{ ' + "(" * DEEP_EXPRESSION_N + "1" + ")" * DEEP_EXPRESSION_N + ' }\n'
+        'f: !{ ' + "-" * DEEP_EXPRESSION_N + "1" + ' }\n')
     run("a fault %d levels deep: one fault, the rest read" % DEEP_N,
         "given {\n" + "o {\n" * DEEP_N + "x: yes\n" + "}\n" * DEEP_N + "}\n"
         "after: 1\n")
@@ -500,7 +502,7 @@ def test_private():
         '    log:  $"{root}/log"\n'
         '}\n'
         'title: $"{root} probe"\n'
-        'hsync: !"{base} + 0x10"\n'
+        'hsync: !{ {base} + 0x10 }\n'
         'caps { deep: $"{log}/deep" }\n')
     run("an entry of the object stands before its given key",
         'given { x: "given" }\n'
@@ -602,7 +604,7 @@ def test_named():
         '"base addr": 0x20\n'
         'base: 0x10\n'
         'a: $"{"shop.sh report"} failed"\n'
-        'b: !"{"base addr"} + {base}"\n'
+        'b: !{ {"base addr"} + {base} }\n'
         'c: $"""\n'
         '    {"shop.sh report"} twice\n'
         '    """\n')
@@ -616,7 +618,7 @@ def test_named():
         'caps.deep.n: 3\n'
         '"caps.log": "one key"\n'
         'a: $"{caps.log}/x"\n'
-        'b: !"{caps.deep.n} * 2"\n'
+        'b: !{ {caps.deep.n} * 2 }\n'
         'c: $"{"caps.log"}"\n')
     run("faults",
         'k: "v"\n'
@@ -628,9 +630,9 @@ def test_named():
         'e: $"{"a\\qb"}"\n'
         'f: $"{k.x}"\n'
         'g: $"{k..x}"\n'
-        'h: !"{"k"} + 1"\n'
+        'h: !{ {"k"} + 1 }\n'
         'i: $"{"k}"\n'
-        'j: !"{"k} + 1"\n')
+        'j: !{ {"k} + 1 }\n')
 
 
 def test_template():
@@ -673,35 +675,43 @@ def test_derived():
     """RETURN: None. The integer expression, and every way it fails."""
     run("computed from keys above",
         'vga_base:  0x4000_1000\n'
-        'adr_hsync: !"{vga_base} + 0x10"\n'
-        'adr_vsync: !"{vga_base} + 0x14"\n'
-        'stride:    !"{vga_base} + 4 * (2 + 1)"\n'
-        'seconds:   !"5 * 60 * 60"\n'
-        'negative:  !"-(1 + 2) * - 0rIII"\n'
-        'pattern:   !"0xFFFF_FFFF_FFFF_FFFF + 2"\n'
-        'list:      [!"1 + 1", !"{adr_vsync} - {adr_hsync}"]\n')
+        'adr_hsync: !{ {vga_base} + 0x10 }\n'
+        'adr_vsync: !{ {vga_base} + 0x14 }\n'
+        'stride:    !{ {vga_base} + 4 * (2 + 1) }\n'
+        'seconds:   !{ 5 * 60 * 60 }\n'
+        'negative:  !{ -(1 + 2) * - 0rIII }\n'
+        'pattern:   !{ 0xFFFF_FFFF_FFFF_FFFF + 2 }\n'
+        'list:      [!{ 1 + 1 }, !{ {adr_vsync} - {adr_hsync} }]\n')
+    run("over several lines: a line end is a blank",
+        'base: 0x4000_0000\n'
+        'adr:  !{\n'
+        '          {base}\n'
+        '        + 4 * ( 2\n'
+        '              + 1 ) }\n'
+        'next: !{ {"adr"} + 1 }, last: 1\n')
     run("the ends of 64-bit signed: reached, and left",
         'max:  9223372036854775807\n'
-        'a: !"{max}"\n'
-        'b: !"{max} + 1"\n'
-        'c: !"- {max} - 1"\n'
-        'd: !"- {max} - 2"\n'
-        'e: !"{max} * 2"\n'
-        'f: !"- 0x8000_0000_0000_0000"\n')
+        'a: !{ {max} }\n'
+        'b: !{ {max} + 1 }\n'
+        'c: !{ - {max} - 1 }\n'
+        'd: !{ - {max} - 2 }\n'
+        'e: !{ {max} * 2 }\n'
+        'f: !{ - 0x8000_0000_0000_0000 }\n')
     run("faults: each at its place",
         'text: "x"\n'
         'flag: true\n'
-        'a: !"10 / 2"\n'
-        'b: !"1.5 + 1"\n'
-        'c: !"{text} + 1"\n'
-        'd: !"{flag} + 1"\n'
-        'e: !"{nowhere}"\n'
-        'f: !""\n'
-        'g: !"1 +"\n'
-        'h: !"(1 + 2"\n'
-        'i: !"1 2"\n'
-        'j: !"0x"\n'
-        'k: !"1 + 1\n'
+        'a: !{ 10 / 2 }\n'
+        'b: !{ 1.5 + 1 }\n'
+        'c: !{ {text} + 1 }\n'
+        'd: !{ {flag} + 1 }\n'
+        'e: !{ {nowhere} }\n'
+        'f: !{}\n'
+        'g: !{ 1 + }\n'
+        'h: !{ (1 + 2 }\n'
+        'i: !{ 1 2 }\n'
+        'j: !{ 0x }\n'
+        'k: !"1 + 1"\n'
+        'l: !{ 1 + 1\n'
         'l: 1\n')
 
 
@@ -963,8 +973,8 @@ RELATION_TEXT = (
     '    license: "free"\n'
     '    shell:   "sh"\n'
     '    retries: 1\n'
-    '    port:    !"{retries} * 2"\n'
-    '    @OS.BSD   { shell: "csh", retries: 3, port: !"{port} + 1" }\n'
+    '    port:    !{ {retries} * 2 }\n'
+    '    @OS.BSD   { shell: "csh", retries: 3, port: !{ {port} + 1 } }\n'
     '    @OS.LINUX : @OS.BSD { }\n'
     '    @OS.MACOS : @OS.LINUX { license: "commercial" }\n'
     '}\n'
@@ -1015,10 +1025,10 @@ SHARED_TEXT = (
 
 USING_TEXT = (
     'log:   $"{root}/log"\n'
-    'hsync: !"{base} + 0x10"\n'
+    'hsync: !{ {base} + 0x10 }\n'
     'run:   $"{test} {choice}"\n'
     'given { base: 7 }\n'
-    'own:   !"{base}"\n'
+    'own:   !{ {base} }\n'
     'shell: "sh"\n'
     '@OS.WINDOWS { shell: "pwsh" }\n'
     'lost:  $"{nowhere}"\n')

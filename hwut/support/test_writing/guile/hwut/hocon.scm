@@ -338,7 +338,7 @@ first, then a key of its 'given { }' block; #f, neither."
 (define (parse-body cursor terminator file fault-box outer)
   "RETURN: builder, the entries up to 'terminator' (#\\} or #f for the end of
 the text). 'outer' are the builders around it, the innermost first: where a
-name of '$\"...\"' or '!\"...\"' is looked up (intend/61)."
+name of '$\"...\"' or '!{ ... }' is looked up (intend/61)."
   (parse-body-into cursor terminator file fault-box outer
                    (make-builder (position cursor) '() #f)))
 
@@ -577,7 +577,8 @@ recorded). 'in-list?' makes an empty value a fault rather than null."
      ((eqv? c #\{) (skip! cursor 1) (parse-body cursor #\} file fault-box scope))
      ((eqv? c #\[) (skip! cursor 1) (parse-list cursor start file fault-box scope))
      ((and (eqv? c #\$) (eqv? (peek cursor 1) #\")) (parse-template cursor start file fault-box scope))
-     ((and (eqv? c #\!) (eqv? (peek cursor 1) #\")) (parse-derived cursor start file fault-box scope))
+     ((and (eqv? c #\!) (eqv? (peek cursor 1) #\{)) (parse-derived cursor start file fault-box scope))
+     ((and (eqv? c #\!) (eqv? (peek cursor 1) #\")) (refused-quoted-expression cursor start file fault-box))
      ((and (eqv? c #\") (eqv? (peek cursor 1) #\") (eqv? (peek cursor 2) #\"))
       (let ((value (parse-triple-quoted cursor file fault-box)))
         (and value `(scalar ,start ,value))))
@@ -772,7 +773,7 @@ value holds (fault recorded)."
                                   "\""))
            #f))))))))
 
-;;  ----------------------------------- '$"..."' and '!"..."' (intend/61)
+;;  ----------------------------------- '$"..."' and '!{ ... }' (intend/61)
 (define (lookup path scope)
   "RETURN: node, the value of the key the list of names 'path' stands for,
 stated ABOVE this place, looked up from the innermost object outwards --
@@ -923,44 +924,77 @@ faulty (fault recorded). '{{' and '}}' are one brace."
                                    (string-append "'{" name "}' holds " (kind-text node) "; a template fills in strings only"))
                            (loop next out #t))))))))))))))
 
+(define (refused-quoted-expression cursor start file fault-box)
+  "RETURN: #f. '!\"...\"', the expression's former spelling, is refused,
+naming the one it has now (ruled 2026-12-21); the cursor steps over it."
+  (let* ((text (cursor-text cursor))
+         (n    (string-length text))
+         (end  (let scan ((k (+ (cursor-i-col cursor) 2)))
+                 (cond ((>= k n) n)
+                       ((char=? (string-ref text k) #\") k)
+                       ((char=? (string-ref text k) #\{)
+                        (let ((close (reference-end text k)))
+                          (if close (scan (+ close 1)) n)))
+                       (else (scan (+ k 1)))))))
+    (fault! fault-box 'SYNTAX file start "an expression is written '!{ ... }', not '!\"...\"'")
+    (set-cursor-i-col! cursor (if (< end n) (+ end 1) n))
+    #f))
+
+(define (derived-scan cursor start file fault-box)
+  "RETURN: (values text pieces), the text of '!{ ... }' from the cursor on --
+its lines joined by newlines -- and a list of (at line column) per line,
+last first; the cursor behind its '}'. (values #f #f) where it does not
+close (fault recorded). THE BRACES BOUND IT (ruled 2026-12-21): it closes
+at the first '}' that closes no name, on this line or a later one."
+  (let line-loop ((k (+ (cursor-i-col cursor) 2)) (acc "") (pieces '()))
+    (if (at-end? cursor)
+        (begin (fault! fault-box 'SYNTAX file start "unterminated expression: '}' missing")
+               (values #f #f))
+        (let* ((text  (cursor-text cursor))
+               (n     (string-length text))
+               (line  (vector-ref (cursor-line-vector cursor) (cursor-i-line cursor)))
+               (piece (list (string-length acc) (source-line-line line)
+                            (+ (source-line-column-offset line) k 1)))
+               (end   (let scan ((j k))
+                        (cond ((>= j n) #f)
+                              ((char=? (string-ref text j) #\}) j)
+                              ((char=? (string-ref text j) #\{)
+                               (let ((close (reference-end text j)))
+                                 (if close (scan (+ close 1)) (cons 'open j))))
+                              (else (scan (+ j 1)))))))
+          (cond ((pair? end)
+                 (fault! fault-box 'SYNTAX file
+                         (cons (source-line-line line) (+ (source-line-column-offset line) (cdr end) 1))
+                         "'{' opens no name: '}' missing")
+                 (skip-line! cursor)
+                 (values #f #f))
+                (end
+                 (set-cursor-i-col! cursor (+ end 1))
+                 (values (string-append acc (substring text k end)) (cons piece pieces)))
+                (else
+                 (skip-line! cursor)
+                 (line-loop 0 (string-append acc (substring text k) "\n") (cons piece pieces))))))))
+
 (define (parse-derived cursor start file fault-box scope)
-  "RETURN: scalar node, the INTEGER '!\"...\"' computes -- '+', '-', '*' and
+  "RETURN: scalar node, the INTEGER '!{ ... }' computes -- '+', '-', '*' and
 parentheses over integer literals of any radix and '{name}' of integer keys
 above, 64-bit signed at every step; #f where faulty (fault recorded).
-There is no division."
-  (let* ((line-text (cursor-text cursor))
-         (begin-col (cursor-i-col cursor))
-         (line      (vector-ref (cursor-line-vector cursor) (cursor-i-line cursor)))
-         ;;  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
-         ;;  quote inside '{ }' opens a key.
-         (end       (let scan ((k (+ begin-col 2)))
-                      (cond ((>= k (string-length line-text)) #f)
-                            ((char=? (string-ref line-text k) #\") k)
-                            ((char=? (string-ref line-text k) #\{)
-                             (let ((close (reference-end line-text k)))
-                               (if close (scan (+ close 1)) (cons 'open k))))
-                            (else (scan (+ k 1)))))))
-    (if (pair? end)
-        (begin (fault! fault-box 'SYNTAX file
-                       (cons (source-line-line line) (+ (source-line-column-offset line) (cdr end) 1))
-                       "'{' opens no name: '}' missing; a brace is written '{{'")
-               (set-cursor-i-col! cursor (string-length line-text))
-               #f)
-    (if (not end)
-        (begin (fault! fault-box 'SYNTAX file start "unterminated expression")
-               (set-cursor-i-col! cursor (string-length line-text))
-               #f)
-        (let* ((text     (substring line-text (+ begin-col 2) end))
-               (n        (string-length text))
-               (place-of (lambda (i) (cons (source-line-line line) (+ (source-line-column-offset line) begin-col 3 i))))
+There is no division. A line end inside is a blank."
+  (call-with-values (lambda () (derived-scan cursor start file fault-box))
+    (lambda (text pieces)
+     (if (not text)
+        #f
+        (let* ((n        (string-length text))
+               (place-of (lambda (i)
+                           (let ((piece (or (find (lambda (p) (<= (car p) i)) pieces) (last pieces))))
+                             (cons (cadr piece) (+ (caddr piece) (- i (car piece)))))))
                (i        0))
-          (set-cursor-i-col! cursor (+ end 1))
           (let/ec fail
            (let ()
             (define (fault-at! at message)
               (fault! fault-box 'SYNTAX file (place-of at) message)
               (fail #f))
-            (define (blank!) (while (and (< i n) (memv (string-ref text i) '(#\space #\tab))) (set! i (+ i 1))))
+            (define (blank!) (while (and (< i n) (memv (string-ref text i) '(#\space #\tab #\newline))) (set! i (+ i 1))))
             (define (unexpected!)
               (cond ((>= i n) (fault-at! i "the expression ends too early"))
                     ((char=? (string-ref text i) #\/) (fault-at! i "'/' does not exist here: there is no division"))

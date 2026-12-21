@@ -375,7 +375,7 @@ function parse(line_list, file) {
  *         DESCRIBES FURTHER MEMBERS of an object that stands (intend/61
  *         o-10, ruled 2026-12-19). 'outer' are the objects around it, a
  *         chain { object, outer } innermost first, null outside: where a name
- *         of '$"..."' or '!"..."' is looked up. A generator, run by 'driven'. */
+ *         of '$"..."' or '!{ ... }' is looked up. A generator, run by 'driven'. */
 function* parseBody(cursor, terminator, file, fault_list, outer, into = null) {
     const result = into !== null ? into : new ObjectNode(cursor.position());
     //  A CHAIN, innermost first: a level costs one pair, not a copy.
@@ -600,7 +600,24 @@ function* parseValue(cursor, file, fault_list, in_list_f, scope) {
     if (c === '{') { cursor.skip(1); return yield parseBody(cursor, '}', file, fault_list, scope); }
     if (c === '[') { cursor.skip(1); return yield parseList(cursor, position, file, fault_list, scope); }
     if (c === '$' && cursor.peek(1) === '"') return parseTemplate(cursor, position, file, fault_list, scope);
-    if (c === '!' && cursor.peek(1) === '"') return parseDerived(cursor, position, file, fault_list, scope);
+    if (c === '!' && cursor.peek(1) === '{') return parseDerived(cursor, position, file, fault_list, scope);
+    if (c === '!' && cursor.peek(1) === '"') {
+        //  '!"..."', the expression's former spelling: refused, naming the one
+        //  it has now (ruled 2026-12-21).
+        let k = cursor.i_col + 2;
+        while (k < cursor.text.length && cursor.text[k] !== '"') {
+            if (cursor.text[k] === '{') {
+                const close = referenceEnd(cursor.text, k);
+                if (close === -1) { k = cursor.text.length; break; }
+                k = close;
+            }
+            ++k;
+        }
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
+                                       "an expression is written '!{ ... }', not '!\"...\"'"));
+        cursor.i_col = k < cursor.text.length ? k + 1 : cursor.text.length;
+        return null;
+    }
     if (c === '"' && cursor.peek(1) === '"' && cursor.peek(2) === '"') {
         const value = parseTripleQuoted(cursor, file, fault_list);
         return value === null ? null : new ScalarNode(value, position, 'str');
@@ -779,7 +796,7 @@ function columnAt(cursor, i) {
     return new Position(line.line, line.column_offset + codePointLength(line.text.slice(0, i)) + 1);
 }
 
-/* ------------------------------------------ '$"..."' and '!"..."' (intend/61) */
+/* ------------------------------------------ '$"..."' and '!{ ... }' (intend/61) */
 
 /* RETURN: Entry | null, the member 'name' of 'object_node': an entry of it
  *         first, then a key of its 'given { }' block. */
@@ -922,44 +939,57 @@ function parseTemplate(cursor, position, file, fault_list, scope) {
     return faulty_f ? null : new ScalarNode(out, position, 'str');
 }
 
-/* RETURN: ScalarNode, the INTEGER '!"..."' computes -- '+', '-', '*' and
+/* RETURN: ScalarNode, the INTEGER '!{ ... }' computes -- '+', '-', '*' and
  *         parentheses over integer literals of any radix and '{name}' of
  *         integer keys above, 64-bit signed at every step; null where faulty
  *         (fault recorded). There is no division. */
 function parseDerived(cursor, position, file, fault_list, scope) {
-    const beginCol = cursor.i_col;
-    const line     = cursor.line_list[cursor.i_line];
-    //  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
-    //  inside '{ }' opens a key.
-    let end = -1;
-    for (let k = beginCol + 2; k < cursor.text.length; ++k) {
-        if (cursor.text[k] === '"') { end = k; break; }
-        if (cursor.text[k] === '{') {
-            const close = referenceEnd(cursor.text, k);
-            if (close === -1) {
-                fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, columnAt(cursor, k),
-                                               "'{' opens no name: '}' missing; a brace is written '{{'"));
-                cursor.i_col = cursor.text.length;
-                return null;
-            }
-            k = close;
+    //  THE BRACES BOUND IT (ruled 2026-12-21): it closes at the first '}' that
+    //  closes no name, on this line or a later one; a line end inside is a
+    //  blank.
+    let i_line = cursor.i_line, k = cursor.i_col + 2, joined = '';
+    const piece_list = [];                  // [at, line, the text before the piece]
+    for (;;) {
+        if (i_line >= cursor.line_n) {
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, "unterminated expression: '}' missing"));
+            cursor.i_line = i_line; cursor.i_col = 0; cursor.text = '';
+            return null;
         }
+        const line = cursor.line_list[i_line], text = line.text, start = k;
+        let end = -1;
+        for (; k < text.length; ++k) {
+            if (text[k] === '}') { end = k; break; }
+            if (text[k] === '{') {
+                const close = referenceEnd(text, k);
+                if (close === -1) {
+                    fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file,
+                        new Position(line.line, line.column_offset + codePointLength(text.slice(0, k)) + 1),
+                        "'{' opens no name: '}' missing"));
+                    cursor.i_line = i_line; cursor.skip_line();
+                    return null;
+                }
+                k = close;
+            }
+        }
+        piece_list.push([joined.length, line, start]);
+        joined += text.slice(start, end >= 0 ? end : text.length);
+        if (end >= 0) { cursor.i_line = i_line; cursor.i_col = end + 1; cursor.text = text; break; }
+        joined += '\n';
+        i_line += 1; k = 0;
     }
-    if (end < 0) {
-        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, 'unterminated expression'));
-        cursor.i_col = cursor.text.length;
-        return null;
-    }
-    cursor.i_col = end + 1;
-    const self = new Derived(cursor.text.slice(beginCol + 2, end), scope, file, fault_list,
-                             i => new Position(line.line, line.column_offset
-                                               + codePointLength(line.text.slice(0, beginCol + 2 + i)) + 1));
+    const self = new Derived(joined, scope, file, fault_list, i => {
+        let piece = piece_list[0];
+        for (const p of piece_list) if (p[0] <= i) piece = p;
+        const [at, line, start] = piece;
+        return new Position(line.line, line.column_offset
+                            + codePointLength(line.text.slice(0, start + (i - at))) + 1);
+    });
     const value = self.result();
     return value === null ? null : new ScalarNode(intOf(value), position, 'int');
 }
 
 class Derived {
-    /* The expression of '!"..."', read by recursive descent:
+    /* The expression of '!{ ... }', read by recursive descent:
      *     expression = term   { ("+" | "-") term }
      *     term       = factor { "*" factor }
      *     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer */
@@ -996,7 +1026,7 @@ class Derived {
     }
 
     /* RETURN: undefined. Skips blanks. */
-    blank() { while (this.i < this.text.length && (this.text[this.i] === ' ' || this.text[this.i] === '\t')) this.i += 1; }
+    blank() { while (this.i < this.text.length && (this.text[this.i] === ' ' || this.text[this.i] === '\t' || this.text[this.i] === '\n')) this.i += 1; }
 
     /* RETURN: BigInt 'value' where it lies in 64-bit signed; null else. */
     checked(i, value) {

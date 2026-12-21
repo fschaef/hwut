@@ -30,7 +30,7 @@
 # name: 'include', '${...}', '+='. The parser accumulates faults and recovers
 # at the next line; it never dies. Every integer is 64-bit signed; hexadecimal,
 # binary and octal are 64-bit patterns (0xFFFF_FFFF_FFFF_FFFF is -1).
-# '$"..."' fills in the strings of keys above, '!"..."' computes an integer
+# '$"..."' fills in the strings of keys above, '!{ ... }' computes an integer
 # from them (intend/61). 'as_unsigned64' is an integer's unsigned reading.
 #
 # THE KIND IS PYTHON'S TYPE, said: Perl has one scalar, so a value carries
@@ -301,7 +301,7 @@ sub parse {
 sub _parse_body {
     #  'scope' are the objects around this one, a chain [innermost, outer]
     #  ending in undef -- a level costs one pair, not a copy: where a name
-    #  of '$"..."' or '!"..."' is looked up (intend/61). 'into', where given,
+    #  of '$"..."' or '!{ ... }' is looked up (intend/61). 'into', where given,
     #  is the object that stands: the body DESCRIBES FURTHER MEMBERS of it
     #  (intend/61 o-10, ruled 2026-12-19).
     my ($cursor, $terminator, $file, $fault, $outer, $into) = @_;
@@ -530,7 +530,8 @@ sub _parse_value {
     if ($c eq "{") { $cursor->skip(1); return _parse_body($cursor, "}", $file, $fault, $scope) }
     if ($c eq "[") { $cursor->skip(1); return _parse_list($cursor, $position, $file, $fault, $scope) }
     return _parse_template($cursor, $position, $file, $fault, $scope) if $c eq '$' && $cursor->peek(1) eq '"';
-    return _parse_derived($cursor, $position, $file, $fault, $scope)  if $c eq '!' && $cursor->peek(1) eq '"';
+    return _parse_derived($cursor, $position, $file, $fault, $scope)  if $c eq '!' && $cursor->peek(1) eq '{';
+    return _refused_quoted_expression($cursor, $position, $file, $fault) if $c eq '!' && $cursor->peek(1) eq '"';
     if ($c eq '"' && $cursor->peek(1) eq '"' && $cursor->peek(2) eq '"') {
         my $value = _parse_triple_quoted($cursor, $file, $fault);
         return defined $value ? Hwut::Hocon::Scalar->new($value, "str", $position) : undef;
@@ -586,7 +587,7 @@ sub _parse_list {
     return Hwut::Hocon::List->new(\@item, $position);
 }
 
-# --------------------------------------------- '$"..."' and '!"..."' (intend/61)
+# --------------------------------------------- '$"..."' and '!{ ... }' (intend/61)
 sub _member {
     # RETURN: Entry | undef, the member 'name' of 'object': an entry of it
     #         first, then a key of its 'given { }' block.
@@ -737,42 +738,72 @@ sub _parse_template {
     return Hwut::Hocon::Scalar->new($out, "str", $position);
 }
 
-sub _parse_derived {
-    # RETURN: Scalar, the INTEGER '!"..."' computes -- '+', '-', '*' and
-    #         parentheses over integer literals of any radix and '{name}' of
-    #         integer keys above, 64-bit signed at every step; undef where
-    #         faulty (fault recorded). There is no division.
-    my ($cursor, $position, $file, $fault, $scope) = @_;
-    my $begin_col = $cursor->{i_col};
-    my $line      = $cursor->{line_list}[$cursor->{i_line}];
-    my $text      = $cursor->{text};
-    #  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
-    #  quote inside '{ }' opens a key.
-    my ($end, $k) = (-1, $begin_col + 2);
-    while ($k < length $text) {
-        my $c = substr($text, $k, 1);
-        if ($c eq '"') { $end = $k; last }
-        if ($c eq "{") {
+sub _refused_quoted_expression {
+    # RETURN: undef. '!"..."', the expression's former spelling, is refused,
+    #         naming the one it has now (ruled 2026-12-21); the cursor steps
+    #         over it.
+    my ($cursor, $position, $file, $fault) = @_;
+    my $text = $cursor->{text};
+    my $k    = $cursor->{i_col} + 2;
+    while ($k < length $text && substr($text, $k, 1) ne '"') {
+        if (substr($text, $k, 1) eq "{") {
             my $close = _reference_end($text, $k);
-            if ($close < 0) {
-                _fault($fault, "SYNTAX", $file, Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $k + 1),
-                       "'{' opens no name: '}' missing; a brace is written '{{'");
-                $cursor->{i_col} = length $text;
-                return undef;
-            }
+            if ($close < 0) { $k = length $text; last }
             $k = $close;
         }
         $k++;
     }
-    if ($end < 0) {
-        _fault($fault, "SYNTAX", $file, $position, "unterminated expression");
-        $cursor->{i_col} = length $text;
-        return undef;
+    _fault($fault, "SYNTAX", $file, $position, "an expression is written '!{ ... }', not '!\"...\"'");
+    $cursor->{i_col} = $k < length $text ? $k + 1 : length $text;
+    return undef;
+}
+
+sub _parse_derived {
+    # RETURN: Scalar, the INTEGER '!{ ... }' computes -- '+', '-', '*' and
+    #         parentheses over integer literals of any radix and '{name}' of
+    #         integer keys above, 64-bit signed at every step; undef where
+    #         faulty (fault recorded). There is no division. THE BRACES BOUND
+    #         IT (ruled 2026-12-21): it closes at the first '}' that closes no
+    #         name, on this line or a later one; a line end inside is a blank.
+    my ($cursor, $position, $file, $fault, $scope) = @_;
+    my ($i_line, $k, $joined, @piece) = ($cursor->{i_line}, $cursor->{i_col} + 2, "");
+    while (1) {
+        if ($i_line >= $cursor->{line_n}) {
+            _fault($fault, "SYNTAX", $file, $position, "unterminated expression: '}' missing");
+            @$cursor{qw(i_line i_col text)} = ($i_line, 0, "");
+            return undef;
+        }
+        my $line  = $cursor->{line_list}[$i_line];
+        my $text  = $line->{text};
+        my ($start, $end) = ($k, -1);
+        while ($k < length $text) {
+            my $c = substr($text, $k, 1);
+            if ($c eq "}") { $end = $k; last }
+            if ($c eq "{") {
+                my $close = _reference_end($text, $k);
+                if ($close < 0) {
+                    _fault($fault, "SYNTAX", $file, Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $k + 1),
+                           "'{' opens no name: '}' missing");
+                    $cursor->{i_line} = $i_line;
+                    $cursor->skip_line;
+                    return undef;
+                }
+                $k = $close;
+            }
+            $k++;
+        }
+        push @piece, [length $joined, $line->{line}, $line->{column_offset} + $start + 1];
+        $joined .= substr($text, $start, ($end >= 0 ? $end : length $text) - $start);
+        if ($end >= 0) { @$cursor{qw(i_line i_col text)} = ($i_line, $end + 1, $text); last }
+        $joined .= "\n";
+        ($i_line, $k) = ($i_line + 1, 0);
     }
-    $cursor->{i_col} = $end + 1;
-    my $self = { text => substr($text, $begin_col + 2, $end - $begin_col - 2), i => 0, scope => $scope,
+    my $self = { text => $joined, i => 0, scope => $scope,
                  file => $file, fault => $fault, faulty_f => 0,
-                 place_of => sub { Hwut::Hocon::Position->new($line->{line}, $line->{column_offset} + $begin_col + 3 + $_[0]) } };
+                 place_of => sub {
+                     my ($piece) = grep { $_->[0] <= $_[0] } reverse @piece;
+                     $piece //= $piece[0];
+                     Hwut::Hocon::Position->new($piece->[1], $piece->[2] + $_[0] - $piece->[0]) } };
     _d_blank($self);
     if ($self->{i} >= length $self->{text}) { _d_fault($self, $self->{i}, "an expression is empty"); return undef }
     my $value = _d_expression($self);
@@ -789,7 +820,7 @@ sub _d_fault {
     return undef;
 }
 
-sub _d_blank { my ($self) = @_; $self->{i}++ while $self->{i} < length $self->{text} && substr($self->{text}, $self->{i}, 1) =~ /^[ \t]$/ }
+sub _d_blank { my ($self) = @_; $self->{i}++ while $self->{i} < length $self->{text} && substr($self->{text}, $self->{i}, 1) =~ /^[ \t\n]$/ }
 
 sub _d_unexpected {
     my ($self) = @_;

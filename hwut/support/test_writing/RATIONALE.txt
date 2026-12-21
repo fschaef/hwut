@@ -424,3 +424,24 @@ COST      A base section is read again for every section relating to it
 GRAVEYARD Declaring the relation in 'variants [ ]' (b): one place, but the
           relation would hold at every level whether a level wants it or
           not. A base below or at another level. Inheritance of keys.
+
+T-18  AN EXPRESSION IS WRITTEN '!{ ... }', OVER AS MANY LINES AS IT NEEDS
+                                                              (2026-12-21)
+PROBLEM   '!"..."' borrowed a string's quotes for something that is no
+          string, and held an expression to one line. Asked whether
+          HWUCON should take HOCON's '${...}' instead: the same characters
+          would mean another thing there (a lookup through the whole
+          document, later keys and the environment).
+DECISION  Ruled 2026-12-21: strings stay '$"..."', lists '~[ ... ]', and
+          "algebraische relationen ... koennten !{ .... } werden ohne
+          quotes"; "klar ueber mehrere zeilen". The braces bound it: it
+          closes at the first '}' that closes no name, on this line or a
+          later one; a line end inside is a blank. '!"..."' is a fault
+          naming the new spelling; 'hwucon/convert.py' rewrites it. Built
+          in all seventeen parsers in one cut (H-4).
+COST      Every lexer scans an expression to its closing brace across
+          lines, and places a fault by the line it stands in. An
+          expression whose '}' is missing reads to the end of the text:
+          one fault, and nothing behind it is read.
+GRAVEYARD '!"..."' (T-4 .. T-6, intend/61 o-6). HOCON's '${...}' as the
+          spelling of a relation. Quotes kept for the editors' sake.

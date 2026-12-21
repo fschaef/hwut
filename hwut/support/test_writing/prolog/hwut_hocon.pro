@@ -308,7 +308,7 @@ member_of(B, Name, N) :-
 %   body(+Terminator, +Ctx, +Outer, -Obj, F0, F)//
 %   RETURN: a new obj of the entries up to 'Terminator' ('}', or none for
 %           the end of the text). 'Outer' are the objects around, the
-%           innermost first: where a name of '$"..."' or '!"..."' is looked up.
+%           innermost first: where a name of '$"..."' or '!{ ... }' is looked up.
 body(Term, Ctx, Outer, B, F0, F) -->
     position(Ctx, P), { B = obj(P, [], none) }, body_into(Term, Ctx, Outer, B, F0, F).
 
@@ -559,8 +559,10 @@ value(Ctx, Scope, InList, Node, F0, F) -->
     ->  skip(1), list(Ctx, Scope, P, Node, F0, F)
     ;   { C == 0'$, C2 == 0'" }
     ->  template(Ctx, Scope, P, Node, F0, F)
-    ;   { C == 0'!, C2 == 0'" }
+    ;   { C == 0'!, C2 == 0'{ }
     ->  derived(Ctx, Scope, P, Node, F0, F)
+    ;   { C == 0'!, C2 == 0'" }
+    ->  refused_quoted_expression(Ctx, P, Node, F0, F)
     ;   { C == 0'", C2 == 0'", C3 == 0'" }
     ->  triple(Ctx, V, F0, F), { V == none -> Node = none ; Node = scalar_node(V, P) }
     ;   { C == 0'" }
@@ -765,7 +767,7 @@ boolean(true, true). boolean(false, false).
 
 retired(yes, true). retired(no, false). retired(nil, null). retired(none, null). retired(nihil, null).
 
-/* '$"..."' AND '!"..."' (intend/61) ------------------------------------- */
+/* '$"..."' AND '!{ ... }' (intend/61) ------------------------------------- */
 
 %   lookup(+Path, +Scope, -Node) is semidet: the node of the key the names
 %   'Path' stand for, stated ABOVE this place, looked up from the innermost
@@ -889,40 +891,58 @@ fill([0'{|_], I, All, Place, Scope, Ctx, Out, Bad, F0, F) :- !,
 fill([C|Rest], I, All, Place, Scope, Ctx, [C|Out], Bad, F0, F) :-
     I1 is I + 1, fill(Rest, I1, All, Place, Scope, Ctx, Out, Bad, F0, F).
 
-%   derived(+Ctx, +Scope, +P, -Node, F0, F)//: the INTEGER '!"..."'
+%   refused_quoted_expression(+Ctx, +P, -Node, F0, F)//: '!"..."', the
+%   expression's former spelling, is refused, naming the one it has now
+%   (ruled 2026-12-21); the cursor steps over it.
+refused_quoted_expression(Ctx, P, none, F0, F) -->
+    skip(2), quoted_rest,
+    { fault(Ctx, syntax, P, "an expression is written '!{ ... }', not '!\"...\"'", F0, F) }.
+
+quoted_rest --> here(R), { R = [0'{|_] }, !,
+    (   { ref_end(R, K) }
+    ->  { K1 is K + 1 }, skip(K1), quoted_rest
+    ;   to_line_end
+    ).
+quoted_rest --> [0'"], !.
+quoted_rest, [0'\n] --> [0'\n], !.
+quoted_rest --> at_end, !.
+quoted_rest --> [_], quoted_rest.
+
+%   derived(+Ctx, +Scope, +P, -Node, F0, F)//: the INTEGER '!{ ... }'
 %   computes -- '+', '-', '*' and parentheses over integer literals of any
 %   radix and '{name}' of integer keys above, 64-bit signed at every step;
-%   none where faulty (fault recorded). There is no division.
+%   none where faulty (fault recorded). There is no division. THE BRACES
+%   BOUND IT (ruled 2026-12-21): it closes at the first '}' that closes no
+%   name, on this line or a later one; a line end inside is a blank.
 derived(Ctx, Scope, P, Node, F0, F) -->
     skip(2), here(R0), expression_codes(Cs, Closed),
     (   { Closed = open(At) }
     ->  to_line_end,
         { pos(Ctx, At, PAt), Node = none,
-          fault(Ctx, syntax, PAt, "'{' opens no name: '}' missing; a brace is written '{{'", F0, F) }
+          fault(Ctx, syntax, PAt, "'{' opens no name: '}' missing", F0, F) }
     ;   []
     ),
     {   Closed = open(_)
     ->  true
     ;   Closed == false
-    ->  fault(Ctx, syntax, P, "unterminated expression", F0, F), Node = none
-    ;   pos(Ctx, R0, position(L, C)), Place = raw(L, C),
-        catch(( d_result(Cs, Scope, V), Node = scalar_node(V, P), F0 = F ),
+    ->  fault(Ctx, syntax, P, "unterminated expression: '}' missing", F0, F), Node = none
+    ;   catch(( d_result(Cs, Scope, V), Node = scalar_node(V, P), F0 = F ),
               d_fault(I, M),
-              ( place_of(Place, I, Pos), fault(Ctx, syntax, Pos, M, F0, F), Node = none ))
+              ( length(Pre, I), ( append(Pre, RI, R0) -> true ; RI = [] ),
+                pos(Ctx, RI, Pos), fault(Ctx, syntax, Pos, M, F0, F), Node = none ))
     }.
 
-%   expression_codes(-Codes, -Closed)//: the codes up to the closing quote
-%   (consumed); Closed false where the line ends first.
-%   THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
-%   inside '{ }' opens a key; open(Rest) where a '{' never closes.
+%   expression_codes(-Codes, -Closed)//: the codes up to the closing '}'
+%   (consumed), over as many lines as it takes -- a line end is one of
+%   them; Closed false where the text ends first, open(Rest) where a '{'
+%   never closes.
 expression_codes(Cs, Closed) --> here(R), { R = [0'{|_] }, !,
     (   { ref_end(R, K) }
     ->  { K1 is K + 1, length(Ref, K1), append(Ref, _, R), append(Ref, Cs1, Cs) },
         skip(K1), expression_codes(Cs1, Closed)
     ;   { Cs = [], Closed = open(R) }
     ).
-expression_codes([], true) --> [0'"], !.
-expression_codes([], false), [0'\n] --> [0'\n], !.
+expression_codes([], true) --> [0'}], !.
 expression_codes([], false) --> at_end, !.
 expression_codes([C|Cs], Closed) --> [C], expression_codes(Cs, Closed).
 
@@ -939,7 +959,7 @@ d_result(Cs, Scope, V) :-
     ( I2 < N -> d_unexpected(D, I2) ; true ).
 
 d_at(d(Cs, _, _), I, C) :- nth0(I, Cs, C).
-d_blank(D, I, J) :- ( d_at(D, I, C), ( C == 0'  ; C == 0'\t ) -> I1 is I + 1, d_blank(D, I1, J) ; J = I ).
+d_blank(D, I, J) :- ( d_at(D, I, C), ( C == 0'  ; C == 0'\t ; C == 0'\n ) -> I1 is I + 1, d_blank(D, I1, J) ; J = I ).
 d_unexpected(d(_, N, _), I) :- I >= N, !, throw(d_fault(I, "the expression ends too early")).
 d_unexpected(D, I) :- d_at(D, I, 0'/), !, throw(d_fault(I, "'/' does not exist here: there is no division")).
 d_unexpected(D, I) :- d_at(D, I, C), format(string(M), "'~c' has no place in an expression", [C]), throw(d_fault(I, M)).

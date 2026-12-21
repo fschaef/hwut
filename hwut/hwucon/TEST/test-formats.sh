@@ -56,7 +56,7 @@ cat > rig.conf <<'TEXT'
 # the rig
 given { root: "/opt/rig", base: 0x4000_0000 }
 title: $"{root} probe"          # a template, filled
-hsync: !"{base} + 0x10"
+hsync: !{ {base} + 0x10 }
 "test-a.py" { choices: ["a", "b"], ratio: 0.5, on: true }
 caps.platform.local { timeout_sec: 30 }
 list: [ { x: 1 }, [1, 2], "tab\there", "a < b & c" ]

@@ -830,7 +830,8 @@ _hocon_value_begin() {
             fi
             _hocon_node str "$REPLY" "$position" ;;
         '!')
-            if [[ ${_ht:_hi_col+1:1} == '"' ]]; then _hocon_derived "$position"; return; fi
+            if [[ ${_ht:_hi_col+1:1} == '{' ]]; then _hocon_derived "$position"; return; fi
+            if [[ ${_ht:_hi_col+1:1} == '"' ]]; then _hocon_refused_quoted_expression "$position"; return; fi
             _hocon_bare "$position" "$1" ;;
         '$')
             if [[ ${_ht:_hi_col+1:1} == '"' ]]; then _hocon_template "$position"; return; fi
@@ -920,7 +921,7 @@ _hocon_quoted() {
     done
 }
 
-# ------------------------------------------ '$"..."' and '!"..."' (intend/61)
+# ------------------------------------------ '$"..."' and '!{ ... }' (intend/61)
 _hocon_lookup() {
     #  RETURN: 0, REPLY = the node of the key the name in '_hname_path'
     #             stands for, stated ABOVE this place, looked up from the
@@ -953,8 +954,14 @@ _hocon_kind_text() {
 #  WHERE INDEX i OF A TEMPLATE'S OR AN EXPRESSION'S TEXT STANDS: '_hpl_raw'
 #  1: at byte '_hpl_col' + i of line '_hpl_line'; 0: at '_hpl_begin'.
 _hocon_place() {
-    #  RETURN: 0, REPLY = the position of index '$1' of the text read.
-    if (( _hpl_raw )); then _hocon_place_at "$_hpl_line" $(( _hpl_col + $1 ))
+    #  RETURN: 0, REPLY = the position of index '$1' of the text read; an
+    #          expression over several lines ('_hpl_raw' 2) is placed by its
+    #          pieces, one per line.
+    if (( _hpl_raw == 2 )); then
+        local q=0 r
+        for (( r = 0; r < ${#_hpp_at[@]}; ++r )); do (( _hpp_at[r] <= $1 )) && q=$r; done
+        _hocon_place_at "${_hpp_line[q]}" $(( _hpp_col[q] + $1 - _hpp_at[q] ))
+    elif (( _hpl_raw )); then _hocon_place_at "$_hpl_line" $(( _hpl_col + $1 ))
     else                    REPLY=$_hpl_begin
     fi
 }
@@ -1053,35 +1060,64 @@ _hocon_template() {
     _hocon_node str "$out" "$1"
 }
 
-_hocon_derived() {
-    #  RETURN: 0, REPLY = the int node of what '!"..."' at the position '$1'
-    #             computes -- '+', '-', '*' and parentheses over integer
-    #             literals of any radix and '{name}' of integer keys above,
-    #             64-bit signed at every step;
-    #          1, faulty (fault recorded). There is no division.
-    #  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
-    #  inside '{ }' opens a key.
-    local k=$(( _hi_col + 2 )) end=-1
-    while (( k < ${#_ht} )); do
-        if [[ ${_ht:k:1} == '"' ]]; then end=$k; break; fi
+_hocon_refused_quoted_expression() {
+    #  RETURN: 1; '!"..."', the expression's former spelling at the position
+    #          '$1', is refused, naming the one it has now (ruled
+    #          2026-12-21); the cursor steps over it.
+    local k=$(( _hi_col + 2 ))
+    while (( k < ${#_ht} )) && [[ ${_ht:k:1} != '"' ]]; do
         if [[ ${_ht:k:1} == "{" ]]; then
-            if ! _hocon_reference_end "$_ht" "$k"; then
-                _hocon_place_at "$_hi_line" "$k"
-                _hocon_fault SYNTAX "$REPLY" "'{' opens no name: '}' missing; a brace is written '{{'"
-                _hi_col=${#_ht}; return 1
-            fi
+            if ! _hocon_reference_end "$_ht" "$k"; then k=${#_ht}; break; fi
             k=$REPLY
         fi
         (( ++k ))
     done
-    if (( end < 0 )); then
-        _hocon_fault SYNTAX "$1" "unterminated expression"
-        _hi_col=${#_ht}; return 1
-    fi
-    local _hdx=${_ht:_hi_col+2:end-_hi_col-2} _hdi=0 _hdfault=0 _hname_key
+    _hocon_fault SYNTAX "$1" "an expression is written '!{ ... }', not '!\"...\"'"
+    (( k < ${#_ht} )) && _hi_col=$(( k + 1 )) || _hi_col=${#_ht}
+    return 1
+}
+
+_hocon_derived() {
+    #  RETURN: 0, REPLY = the int node of what '!{ ... }' at the position '$1'
+    #             computes -- '+', '-', '*' and parentheses over integer
+    #             literals of any radix and '{name}' of integer keys above,
+    #             64-bit signed at every step;
+    #          1, faulty (fault recorded). There is no division.
+    #  THE BRACES BOUND IT (ruled 2026-12-21): it closes at the first '}' that
+    #  closes no name, on this line or a later one; a line end inside is a
+    #  blank.
+    local k=$(( _hi_col + 2 )) end start _hdx=""
+    local -a _hpp_at=() _hpp_line=() _hpp_col=()
+    while :; do
+        if (( _hi_line >= _hl_n )); then
+            _hocon_fault SYNTAX "$1" "unterminated expression: '}' missing"
+            return 1
+        fi
+        start=$k end=-1
+        while (( k < ${#_ht} )); do
+            if [[ ${_ht:k:1} == "}" ]]; then end=$k; break; fi
+            if [[ ${_ht:k:1} == "{" ]]; then
+                if ! _hocon_reference_end "$_ht" "$k"; then
+                    _hocon_place_at "$_hi_line" "$k"
+                    _hocon_fault SYNTAX "$REPLY" "'{' opens no name: '}' missing"
+                    _hocon_skip_line; return 1
+                fi
+                k=$REPLY
+            fi
+            (( ++k ))
+        done
+        _hpp_at+=("${#_hdx}") _hpp_line+=("$_hi_line") _hpp_col+=("$start")
+        if (( end >= 0 )); then
+            _hdx+=${_ht:start:end-start}
+            _hi_col=$(( end + 1 ))
+            break
+        fi
+        _hdx+=${_ht:start}$'\n'
+        _hocon_skip_line; k=0
+    done
+    local _hdi=0 _hdfault=0 _hname_key
     local -a _hname_path
-    local _hpl_raw=1 _hpl_line=$_hi_line _hpl_col=$(( _hi_col + 2 )) _hpl_begin=$1 _hnext
-    (( _hi_col += 2 + ${#_hdx} + 1 ))
+    local _hpl_raw=2 _hpl_line=0 _hpl_col=0 _hpl_begin=$1 _hnext
     _hocon_d_blank
     if (( _hdi >= ${#_hdx} )); then _hocon_d_fault "$_hdi" "an expression is empty"; return 1; fi
     _hocon_d_expression || return 1
@@ -1098,7 +1134,7 @@ _hocon_d_fault() {
     return 1
 }
 
-_hocon_d_blank() { while [[ ${_hdx:_hdi:1} == [$' \t'] ]]; do (( ++_hdi )); done; return 0; }
+_hocon_d_blank() { while [[ ${_hdx:_hdi:1} == [$' \t\n'] ]]; do (( ++_hdi )); done; return 0; }
 
 _hocon_d_unexpected() {
     #  RETURN: 1; the character here has no place (fault recorded).

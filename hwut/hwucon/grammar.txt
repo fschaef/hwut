@@ -131,7 +131,7 @@ ______________________________________________________________________________
 
     -- What a value is, is decided by its first characters, in this order:
     --     {        object            $"       template (4.3)
-    --     [        list              !"       expression (6)
+    --     [        list              !{       expression (6)
     --     ~[       list relation
     --     """      text (4.2)        ${       refused
     --     "        string (4.1)      else     a bare value (5)
@@ -207,8 +207,12 @@ A bare value is a run of characters up to a blank, the line's end, one of
 6  THE EXPRESSION
 ______________________________________________________________________________
 
-    expression  = '!"'  sum  '"'
-                  -- one line; no escape; the scan knows the braces (4.3)
+    expression  = "!{"  sum  "}"
+                  -- over as many lines as it needs; a line end inside is a
+                  -- blank. It closes at the first '}' that closes no field;
+                  -- a '"' opens a key only inside a field (4.3). No escape,
+                  -- no comment. '!"...", the former spelling, is a fault
+                  -- that names this one (ruled 2026-12-21).
 
     sum         = product  { ( "+" | "-" )  product }
     product     = factor   { "*"  factor }
@@ -231,5 +235,5 @@ ______________________________________________________________________________
     the unquoted string                include (bare; "include" is
                                        a key)
     '${...}'                           '+='
-    units ('30s', '4MB')               division, floats in '!"..."'
+    units ('30s', '4MB')               division, floats in '!{ ... }'
     a member stated twice              a value overwritten

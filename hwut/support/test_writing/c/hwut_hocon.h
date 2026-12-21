@@ -23,7 +23,7 @@
  * triple quotes, laid out as 'inspect.cleandoc' lays it out. 'include',
  * '${...}' and '+=' are refused by name. Every integer is 64-bit signed;
  * hexadecimal, binary and octal are 64-bit patterns (0xFFFF_FFFF_FFFF_FFFF is
- * -1). '$"..."' fills in the strings of keys above, '!"..."' computes an
+ * -1). '$"..."' fills in the strings of keys above, '!{ ... }' computes an
  * integer from them (intend/61).
  *
  * The parser accumulates faults and recovers at the next line; it never

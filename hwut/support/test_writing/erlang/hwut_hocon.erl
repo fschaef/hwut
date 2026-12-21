@@ -213,7 +213,7 @@ fault(Kind, Position, Message, #cursor{faults = Faults, file = File} = C) ->
 %% ------------------------------------------------------------------ parsing
 %% RETURN: {Object, Cursor}, the entries up to 'Terminator' ($} or none for
 %%         the end of the text). 'Outer' are the objects around it, the
-%%         innermost first: where a name of '$"..."' or '!"..."' is looked up.
+%%         innermost first: where a name of '$"..."' or '!{ ... }' is looked up.
 parse_body(C0, Terminator, Outer) ->
     body(C0, Terminator, #hocon_object{position = position(C0)}, Outer).
 
@@ -527,7 +527,8 @@ parse_value(C0, InListF, Scope) ->
         {${, _}  -> parse_body(skip(1, C), $}, Scope);
         {$[, _}  -> parse_list(skip(1, C), Position, Scope);
         {$$, $"} -> parse_template(C, Position, Scope);
-        {$!, $"} -> parse_derived(C, Position, Scope);
+        {$!, ${} -> parse_derived(C, Position, Scope);
+        {$!, $"} -> refused_quoted_expression(C, Position);
         {$", $"} when C#cursor.ic + 2 < byte_size(C#cursor.text) ->
             case peek(C, 2) of
                 $" -> scalar(parse_triple_quoted(C), Position);
@@ -815,7 +816,7 @@ place_at(Il, I, #cursor{lines = Lines}) ->
     K = min(I, byte_size(Text)),
     {Line, Offset + pytext:char_n(binary:part(Text, 0, K)) + 1}.
 
-%% ----------------------------------------- '$"..."' and '!"..."' (intend/61)
+%% ----------------------------------------- '$"..."' and '!{ ... }' (intend/61)
 %% RETURN: Node, the value of the key the path 'Path' names, stated ABOVE
 %%         this place, looked up from the innermost object outwards -- THE
 %%         FIRST NAME decides where the path begins; none where none stands.
@@ -860,7 +861,11 @@ kind_text(_)                                    -> "a string".
 %%         text: 'Place' is {raw, Il, Byte} -- placed by index -- or {at,
 %%         Position}.
 place_of({at, Position}, _, _)   -> Position;
-place_of({raw, Il, Byte}, I, C) -> place_at(Il, Byte + I, C).
+place_of({raw, Il, Byte}, I, C) -> place_at(Il, Byte + I, C);
+place_of({pieces, Pieces}, I, C) ->
+    %  Pieces stand last first: the first whose start lies at or before 'I'.
+    {At, Il, Start} = hd([P || {A, _, _} = P <- Pieces, A =< I] ++ [lists:last(Pieces)]),
+    place_at(Il, Start + I - At, C).
 
 %% RETURN: integer, the index of the '}' that closes the '{' at byte 'I';
 %%         inside the braces a double quote opens a KEY in quotes, which
@@ -1005,41 +1010,75 @@ fill(Text, I, Place, Scope, Out, FaultyF, C) ->
         <<_:I/binary, Byte, _/binary>> -> fill(Text, I + 1, Place, Scope, [Byte | Out], FaultyF, C)
     end.
 
-%% RETURN: {Scalar | none, Cursor}, the INTEGER '!"..."' computes -- '+',
+%% RETURN: {none, Cursor}; '!"..."', the expression's former spelling, is
+%%         refused, naming the one it has now (ruled 2026-12-21); the cursor
+%%         steps over it.
+refused_quoted_expression(#cursor{text = Line, ic = Ic} = C0, Position) ->
+    Next = case expression_end(Line, Ic + 2) of
+               End when is_integer(End) -> End + 1;
+               _                        -> byte_size(Line)
+           end,
+    {none, fault(syntax, Position, "an expression is written '!{ ... }', not '!\"...\"'", C0#cursor{ic = Next})}.
+
+%% RETURN: {Scalar | none, Cursor}, the INTEGER '!{ ... }' computes -- '+',
 %%         '-', '*' and parentheses over integer literals of any radix and
 %%         '{name}' of integer keys above, 64-bit signed at every step; none
-%%         where faulty (fault recorded). There is no division.
-parse_derived(#cursor{text = Line, il = Il, ic = Ic} = C0, Position, Scope) ->
-    case expression_end(Line, Ic + 2) of
+%%         where faulty (fault recorded). There is no division. THE BRACES
+%%         BOUND IT (ruled 2026-12-21): it closes at the first '}' that
+%%         closes no name, on this line or a later one; a line end inside is
+%%         a blank.
+parse_derived(#cursor{il = Il, ic = Ic} = C0, Position, Scope) ->
+    derived_scan(C0#cursor{ic = Ic + 2}, Il, <<>>, [], Position, Scope).
+
+derived_scan(#cursor{n = N} = C, Il, _, _, Position, _) when Il > N ->
+    {none, fault(syntax, Position, "unterminated expression: '}' missing", C)};
+derived_scan(#cursor{text = Line, ic = Start} = C, Il, Acc, Pieces, Position, Scope) ->
+    Pieces1 = [{byte_size(Acc), Il, Start} | Pieces],
+    case expression_close(Line, Start) of
         {open, K} ->
-            {none, fault(syntax, place_at(Il, K, C0), "'{' opens no name: '}' missing; a brace is written '{{'",
-                         C0#cursor{ic = byte_size(Line)})};
+            {none, fault(syntax, place_at(Il, K, C), "'{' opens no name: '}' missing", skip_line(C))};
         nomatch ->
-            {none, fault(syntax, Position, "unterminated expression", C0#cursor{ic = byte_size(Line)})};
+            Part = binary:part(Line, Start, byte_size(Line) - Start),
+            derived_scan(skip_line(C), Il + 1, <<Acc/binary, Part/binary, $\n>>, Pieces1, Position, Scope);
         End ->
-            Text = binary:part(Line, Ic + 2, End - Ic - 2),
-            C1 = C0#cursor{ic = End + 1},
-            D = {Text, {raw, Il, Ic + 2}, Scope},
-            I0 = d_blank(Text, 0),
-            case I0 >= byte_size(Text) of
-                true -> {none, d_fault(D, I0, "an expression is empty", C1)};
-                false ->
-                    case d_expression(D, I0, C1) of
-                        {error, C2} -> {none, C2};
-                        {ok, Value, I1, C2} ->
-                            I2 = d_blank(Text, I1),
-                            case I2 < byte_size(Text) of
-                                true  -> {none, d_unexpected(D, I2, C2)};
-                                false -> {#hocon_scalar{position = Position, value = Value}, C2}
-                            end
+            Part = binary:part(Line, Start, End - Start),
+            derived_value(<<Acc/binary, Part/binary>>, Pieces1, C#cursor{ic = End + 1}, Position, Scope)
+    end.
+
+derived_value(Text, Pieces, C1, Position, Scope) ->
+    D = {Text, {pieces, Pieces}, Scope},
+    I0 = d_blank(Text, 0),
+    case I0 >= byte_size(Text) of
+        true -> {none, d_fault(D, I0, "an expression is empty", C1)};
+        false ->
+            case d_expression(D, I0, C1) of
+                {error, C2} -> {none, C2};
+                {ok, Value, I1, C2} ->
+                    I2 = d_blank(Text, I1),
+                    case I2 < byte_size(Text) of
+                        true  -> {none, d_unexpected(D, I2, C2)};
+                        false -> {#hocon_scalar{position = Position, value = Value}, C2}
                     end
             end
     end.
 
-%% RETURN: integer, the index of the double quote that ends the expression
-%%         from byte 'I' on; nomatch, none ends it; {open, K}, the '{' at
-%%         'K' never closes. THE SCAN KNOWS THE BRACES (intend/61, ruled
-%%         2026-12-19): a double quote inside '{ }' opens a key.
+%% RETURN: integer, the index of the '}' that ends the expression from byte
+%%         'I' on; nomatch, none on this line; {open, K}, the '{' at 'K'
+%%         never closes.
+expression_close(Text, I) when I >= byte_size(Text) -> nomatch;
+expression_close(Text, I) ->
+    case binary:at(Text, I) of
+        $} -> I;
+        ${ -> case reference_end(Text, I) of
+                  -1 -> {open, I};
+                  K  -> expression_close(Text, K + 1)
+              end;
+        _  -> expression_close(Text, I + 1)
+    end.
+
+%% RETURN: integer, the index of the double quote that ends the former
+%%         spelling '!"..."' from byte 'I' on; nomatch, none ends it;
+%%         {open, K}, the '{' at 'K' never closes.
 expression_end(Text, I) when I >= byte_size(Text) -> nomatch;
 expression_end(Text, I) ->
     case binary:at(Text, I) of
@@ -1055,7 +1094,12 @@ expression_end(Text, I) ->
 d_fault({_, Place, _}, I, Message, C) -> fault(syntax, place_of(Place, I, C), Message, C).
 
 %% RETURN: integer, the index of the first byte at or after 'I' that is no blank.
-d_blank(Text, I) -> blank_end(Text, I).
+d_blank(Text, I) when I < byte_size(Text) ->
+    case binary:at(Text, I) of
+        B when B == $\s; B == $\t; B == $\n -> d_blank(Text, I + 1);
+        _                                  -> I
+    end;
+d_blank(_, I) -> I.
 
 %% RETURN: cursor, with the fault that the character at 'I' has no place.
 d_unexpected({Text, _, _} = D, I, C) when I >= byte_size(Text) -> d_fault(D, I, "the expression ends too early", C);

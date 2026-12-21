@@ -61,7 +61,7 @@ FAULT f.hocon:8:10: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this 
     'sh' (str) at 6:8
 }
 FAULT f.hocon:1:10: SYNTAX: '{root}': no key 'root' stands above, in this file
-FAULT f.hocon:2:10: SYNTAX: '{base}': no key 'base' stands above, in this file
+FAULT f.hocon:2:11: SYNTAX: '{base}': no key 'base' stands above, in this file
 FAULT f.hocon:3:10: SYNTAX: '{test}': no key 'test' stands above, in this file
 FAULT f.hocon:3:17: SYNTAX: '{choice}': no key 'choice' stands above, in this file
 FAULT f.hocon:7:1: SYNTAX: '@OS.WINDOWS' is not declared: 'variants [ ... ]' above declares no namespace 'OS'

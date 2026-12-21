@@ -37,7 +37,7 @@ class Provenance:
     'shown' is the file as a reader is told it -- a conf above the test
     directory by its path from there; None where 'file' is that already.
     'form' is the value as written where it was made from other keys
-    ('$"{root}/log"', '!"{base} + 0x10"'); None where it was written as
+    ('$"{root}/log"', '!{ {base} + 0x10 }'); None where it was written as
     it is (intend/61 o-4: the value printed is the final one).
     """
     text: str

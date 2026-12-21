@@ -22,7 +22,7 @@
 ! '${...}' and '+=' are refused by name. The fault messages are Python's,
 ! character for character. Every integer is 64-bit signed; hexadecimal, binary
 ! and octal are 64-bit patterns (0xFFFF_FFFF_FFFF_FFFF is -1). '$"..."' fills
-! in the strings of keys above, '!"..."' computes an integer from them
+! in the strings of keys above, '!{ ... }' computes an integer from them
 ! (intend/61). 'as_unsigned64' is an integer's unsigned reading, as decimal
 ! TEXT: Fortran has no unsigned 64-bit type (intend/61 o-6).
 !
@@ -110,11 +110,14 @@ module hwut_hocon
         procedure :: keys => document_keys
     end type
 
-    type :: Derived                      ! the expression of '!"..."', read on its own stack
+    type :: Derived                      ! the expression of '!{ ... }', read on its own stack
         character(:), allocatable :: text
         integer                   :: i = 0
         type(Position)            :: base, at
         logical                   :: faulty_f = .false.
+        ! one per line it spans: where in 'text' the line's part begins, and
+        ! the position of its first character
+        integer, allocatable      :: piece_at(:), piece_line(:), piece_column(:)
     end type
 
     type :: Parser                       ! the cursor, and what the parse built
@@ -1124,7 +1127,7 @@ contains
         end select
     end function
 
-    ! ============================================ '$"..."' and '!"..."' (intend/61)
+    ! ============================================ '$"..."' and '!{ ... }' (intend/61)
     integer function member_of(p, object, name) result(k)
         ! RETURN: the position of the member 'name' of the object 'object':
         !         an entry first, then a key of its 'given { }'; 0, neither.
@@ -1392,47 +1395,89 @@ contains
         p%document%node(k)%s = out
     end function
 
-    integer function parse_derived(p, at) result(k)
-        ! RETURN: the position of the INTEGER '!"..."' computes -- '+', '-',
-        !         '*' and parentheses over integer literals of any radix and
-        !         '{name}' of integer keys above, 64-bit signed at every step;
-        !         0 where faulty (fault recorded). There is no division.
+    integer function refused_quoted_expression(p, at) result(k)
+        ! RETURN: 0; '!"..."', the expression's former spelling, is refused,
+        !         naming the one it has now (ruled 2026-12-21); the cursor
+        !         steps over it.
         type(Parser), intent(inout) :: p
         type(Position), intent(in)  :: at
-        type(Derived)               :: d
-        type(Position)              :: open_at
         integer                     :: e, r
-        integer(int64)              :: value
         k = 0
-        ! THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double
-        ! quote inside '{ }' opens a key.
         e = p%i_col + 2
         do
-            if( e >= len(p%text) ) then
-                call add_fault(p, FAULT_SYNTAX, at, "unterminated expression")
-                p%i_col = len(p%text)
-                return
-            end if
+            if( e >= len(p%text) ) exit
             if( p%text(e + 1:e + 1) == '"' ) exit
             if( p%text(e + 1:e + 1) == "{" ) then
                 r = reference_end(p%text, e)
                 if( r < 0 ) then
-                    open_at%line   = p%line_list(p%i_line)%line
-                    open_at%column = p%line_list(p%i_line)%column_offset + e + 1
-                    call add_fault(p, FAULT_SYNTAX, open_at, "'{' opens no name: '}' missing; a brace is written '{{'")
-                    p%i_col = len(p%text)
-                    return
+                    e = len(p%text)
+                    exit
                 end if
                 e = r + 1
                 cycle
             end if
             e = e + 1
         end do
-        d%text        = p%text(p%i_col + 3:e)
-        d%base%line   = p%line_list(p%i_line)%line
-        d%base%column = p%line_list(p%i_line)%column_offset + p%i_col + 3
+        call add_fault(p, FAULT_SYNTAX, at, "an expression is written '!{ ... }', not '!""...""'")
+        p%i_col = min(e + 1, len(p%text))
+    end function
+
+    integer function parse_derived(p, at) result(k)
+        ! RETURN: the position of the INTEGER '!{ ... }' computes -- '+', '-',
+        !         '*' and parentheses over integer literals of any radix and
+        !         '{name}' of integer keys above, 64-bit signed at every step;
+        !         0 where faulty (fault recorded). There is no division. THE
+        !         BRACES BOUND IT (ruled 2026-12-21): it closes at the first
+        !         '}' that closes no name, on this line or a later one; a line
+        !         end inside is a blank.
+        type(Parser), intent(inout) :: p
+        type(Position), intent(in)  :: at
+        type(Derived)               :: d
+        type(Position)              :: open_at
+        integer                     :: e, r, start
+        integer(int64)              :: value
+        k = 0
+        d%text = ""
+        allocate(d%piece_at(0), d%piece_line(0), d%piece_column(0))
+        e = p%i_col + 2
+        do
+            if( p%i_line > p%line_n ) then
+                call add_fault(p, FAULT_SYNTAX, at, "unterminated expression: '}' missing")
+                return
+            end if
+            start = e
+            do
+                if( e >= len(p%text) ) exit
+                if( p%text(e + 1:e + 1) == "}" ) exit
+                if( p%text(e + 1:e + 1) == "{" ) then
+                    r = reference_end(p%text, e)
+                    if( r < 0 ) then
+                        open_at%line   = p%line_list(p%i_line)%line
+                        open_at%column = p%line_list(p%i_line)%column_offset + e + 1
+                        call add_fault(p, FAULT_SYNTAX, open_at, "'{' opens no name: '}' missing")
+                        call skip_line(p)
+                        return
+                    end if
+                    e = r + 1
+                    cycle
+                end if
+                e = e + 1
+            end do
+            d%piece_at     = [d%piece_at, len(d%text)]
+            d%piece_line   = [d%piece_line, p%line_list(p%i_line)%line]
+            d%piece_column = [d%piece_column, p%line_list(p%i_line)%column_offset + start + 1]
+            d%text = d%text // p%text(start + 1:e)
+            if( e < len(p%text) ) then
+                p%i_col = e + 1
+                exit
+            end if
+            d%text = d%text // achar(10)
+            call skip_line(p)
+            e = 0
+        end do
+        d%base%line   = d%piece_line(1)
+        d%base%column = d%piece_column(1)
         d%at          = at
-        p%i_col       = e + 1
         call d_blank(d)
         if( d%i >= len(d%text) ) then
             call d_fault(p, d, d%i, "an expression is empty")
@@ -1449,13 +1494,30 @@ contains
         p%document%node(k)%i = value
     end function
 
+    function d_base(d, i) result(base)
+        ! RETURN: the position 'place_of' adds index 'i' of the expression's
+        !         text to: that of the line's part 'i' stands in.
+        type(Derived), intent(in) :: d
+        integer, intent(in)       :: i
+        type(Position)            :: base
+        integer                   :: q, r
+        base = d%base
+        if( .not. allocated(d%piece_at) ) return
+        q = 1
+        do r = 1, size(d%piece_at)
+            if( d%piece_at(r) <= i ) q = r
+        end do
+        base%line   = d%piece_line(q)
+        base%column = d%piece_column(q) - d%piece_at(q)
+    end function
+
     subroutine d_fault(p, d, i, message)
         ! RETURN: nothing; the expression's first fault recorded at index 'i'.
         type(Parser), intent(inout)  :: p
         type(Derived), intent(inout) :: d
         integer, intent(in)          :: i
         character(*), intent(in)     :: message
-        if( .not. d%faulty_f ) call add_fault(p, FAULT_SYNTAX, place_of(.true., d%base, d%at, i), message)
+        if( .not. d%faulty_f ) call add_fault(p, FAULT_SYNTAX, place_of(.true., d_base(d, i), d%at, i), message)
         d%faulty_f = .true.
     end subroutine
 
@@ -1463,7 +1525,8 @@ contains
         ! RETURN: nothing; blanks skipped.
         type(Derived), intent(inout) :: d
         do while( d%i < len(d%text) )
-            if( d%text(d%i + 1:d%i + 1) /= " " .and. d%text(d%i + 1:d%i + 1) /= TAB ) exit
+            if( d%text(d%i + 1:d%i + 1) /= " " .and. d%text(d%i + 1:d%i + 1) /= TAB &
+                .and. d%text(d%i + 1:d%i + 1) /= achar(10) ) exit
             d%i = d%i + 1
         end do
     end subroutine
@@ -1661,7 +1724,7 @@ contains
         value = 0
         c     = d%text(at + 1:at + 1)
         if( c == "{" ) then
-            if( .not. name_at(p, d%text, at, .true., d%base, d%at, name, path, next) ) then
+            if( .not. name_at(p, d%text, at, .true., d_base(d, at), d%at, name, path, next) ) then
                 d%i = next
                 d%faulty_f = .true.
                 return
@@ -1752,8 +1815,10 @@ contains
             p%document%node(k)%s = value
         else if( c == "$" .and. peek(p, 1) == '"' ) then
             k = parse_template(p, at)
-        else if( c == "!" .and. peek(p, 1) == '"' ) then
+        else if( c == "!" .and. peek(p, 1) == "{" ) then
             k = parse_derived(p, at)
+        else if( c == "!" .and. peek(p, 1) == '"' ) then
+            k = refused_quoted_expression(p, at)
         else if( c == "$" .and. peek(p, 1) == "{" ) then
             call add_fault(p, FAULT_REFUSED, at, "substitutions '${...}' do not exist here: a specification " &
                                                  // "refers to nothing outside its file")

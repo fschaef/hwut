@@ -6,13 +6,13 @@ $ hwucon.from.hocon --include=key --substitution=relation --unresolved=string --
         home: $"/opt/{name}"
         log: $"{home}/log"
         port: 9090
-        next: !"{port}"
+        next: !{ {port} }
         path: ["/bin", "/usr/bin", "/opt/bin"]
         user: "${?USER}"
     }
 
     # the flags
-    flags: [!"{app.port}", true]
+    flags: [!{ {app.port} }, true]
     [exit 0]
 $ hwucon.from.hocon --substitution=relation kind.hocon
     stderr: error: kind.hocon:2:5: '${l}' holds a list: a HWUCON template fills in strings, an expression computes with one integer key alone

@@ -57,7 +57,7 @@ class Obj(dict):
 @dataclass(frozen=True)
 class Relation:
     """A value written as a RELATION to keys above (README section 9, 8):
-    'text' is the form as written -- '$"..."' or '!"..."' whole --, 'value'
+    'text' is the form as written -- '$"..."' or '!{ ... }' whole --, 'value'
     what it cooks to."""
     text:  str
     value: object

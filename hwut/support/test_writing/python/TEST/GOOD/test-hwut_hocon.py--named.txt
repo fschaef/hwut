@@ -63,7 +63,7 @@ FAULT f.hocon:6:6: SYNTAX: '{""}' names no key: between the braces stands a key 
 FAULT f.hocon:7:6: SYNTAX: '{"a\qb"}' names no key: between the braces stands a key and nothing else
 FAULT f.hocon:8:6: SYNTAX: '{k.x}': no key 'k.x' stands above, in this file
 FAULT f.hocon:9:6: SYNTAX: '{k..x}' names no key: between the braces stands a key and nothing else
-FAULT f.hocon:10:6: SYNTAX: '{"k"}' holds a string; an expression computes with integers only
+FAULT f.hocon:10:7: SYNTAX: '{"k"}' holds a string; an expression computes with integers only
 FAULT f.hocon:11:6: SYNTAX: '{' opens no name: '}' missing; a brace is written '{{'
-FAULT f.hocon:12:6: SYNTAX: '{' opens no name: '}' missing; a brace is written '{{'
+FAULT f.hocon:12:7: SYNTAX: '{' opens no name: '}' missing
 <hwut-end>

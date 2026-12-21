@@ -439,7 +439,7 @@ func hasPrefixAt(text []rune, i int, prefix string) bool {
 
 // parser holds one parse's file name and faults, and the objects around
 // the place being read, outermost first -- where a name of '$"..."' or
-// '!"..."' is looked up (intend/61).
+// '!{ ... }' is looked up (intend/61).
 type parser struct {
 	file      string
 	faultList []ParseFault
@@ -768,9 +768,31 @@ func (self *parser) parseValue(c *cursor, inListF bool) Node {
 			return node
 		}
 		return nil
-	case ch == '!' && c.peek(1) == '"':
+	case ch == '!' && c.peek(1) == '{':
 		if node := self.parseDerived(c, position); node != nil {
 			return node
+		}
+		return nil
+	case ch == '!' && c.peek(1) == '"':
+		//  '!"..."', the expression's former spelling: refused, naming the
+		//  one it has now (ruled 2026-12-21).
+		k := c.iCol + 2
+		for k < len(c.text) && c.text[k] != '"' {
+			if c.text[k] == '{' {
+				close := referenceEnd(c.text, k)
+				if close < 0 {
+					k = len(c.text)
+					break
+				}
+				k = close
+			}
+			k++
+		}
+		self.fault(SYNTAX, position, "an expression is written '!{ ... }', not '!\"...\"'")
+		if k < len(c.text) {
+			c.iCol = k + 1
+		} else {
+			c.iCol = len(c.text)
 		}
 		return nil
 	case ch == '$' && c.peek(1) == '{':
@@ -1131,7 +1153,7 @@ func number(raw string) any {
 	return integer(raw, value)
 }
 
-// ------------------------------------------ '$"..."' and '!"..."' (intend/61)
+// ------------------------------------------ '$"..."' and '!{ ... }' (intend/61)
 
 // name is what stands between the braces of a reference: 'shown' as
 // written, 'path' the keys it names, outermost first.
@@ -1383,39 +1405,65 @@ func (self *parser) parseTemplate(c *cursor, position Position) *ScalarNode {
 
 // parseDerived
 //
-// RETURN: *ScalarNode, the INTEGER '!"..."' computes -- '+', '-', '*' and
-// parentheses over integer literals of any radix and '{name}' of integer
+// RETURN: *ScalarNode, the INTEGER '!{ ... }' computes -- '+', '-', '*'
+// and parentheses over integer literals of any radix and '{name}' of integer
 // keys above, 64-bit signed at every step; nil where faulty (fault
-// recorded). There is no division.
+// recorded). There is no division. THE BRACES BOUND IT (ruled 2026-12-21):
+// it closes at the first '}' that closes no name, on this line or a later
+// one; a line end inside is a blank.
 func (self *parser) parseDerived(c *cursor, position Position) *ScalarNode {
-	beginCol := c.iCol
-	line := c.lineList[c.iLine]
-	//  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
-	//  inside '{ }' opens a key.
-	end := -1
-	for k := beginCol + 2; k < len(c.text); k++ {
-		if c.text[k] == '"' {
-			end = k
+	type piece struct{ at, line, column int }
+	iLine, k := c.iLine, c.iCol+2
+	joined := []rune{}
+	pieceList := []piece{}
+	for {
+		if iLine >= c.lineN {
+			self.fault(SYNTAX, position, "unterminated expression: '}' missing")
+			c.iLine, c.iCol, c.text = iLine, 0, nil
+			return nil
+		}
+		line := c.lineList[iLine]
+		text := []rune(line.Text)
+		start, end := k, -1
+		for ; k < len(text); k++ {
+			if text[k] == '}' {
+				end = k
+				break
+			}
+			if text[k] == '{' {
+				close := referenceEnd(text, k)
+				if close < 0 {
+					self.fault(SYNTAX, Position{line.Line, line.ColumnOffset + k + 1}, "'{' opens no name: '}' missing")
+					c.iLine, c.iCol = iLine, len(text)
+					c.skipLine()
+					return nil
+				}
+				k = close
+			}
+		}
+		pieceList = append(pieceList, piece{len(joined), line.Line, line.ColumnOffset + start + 1})
+		stop := len(text)
+		if end >= 0 {
+			stop = end
+		}
+		joined = append(joined, text[start:stop]...)
+		if end >= 0 {
+			c.iLine, c.iCol, c.text = iLine, end+1, text
 			break
 		}
-		if c.text[k] == '{' {
-			close := referenceEnd(c.text, k)
-			if close < 0 {
-				self.fault(SYNTAX, Position{line.Line, line.ColumnOffset + k + 1}, "'{' opens no name: '}' missing; a brace is written '{{'")
-				c.iCol = len(c.text)
-				return nil
+		joined = append(joined, '\n')
+		iLine, k = iLine+1, 0
+	}
+	d := &derived{text: joined, p: self,
+		placeOf: func(i int) Position {
+			q := pieceList[0]
+			for _, r := range pieceList {
+				if r.at <= i {
+					q = r
+				}
 			}
-			k = close
-		}
-	}
-	if end < 0 {
-		self.fault(SYNTAX, position, "unterminated expression")
-		c.iCol = len(c.text)
-		return nil
-	}
-	d := &derived{text: c.text[beginCol+2 : end], p: self,
-		placeOf: func(i int) Position { return Position{line.Line, line.ColumnOffset + beginCol + 3 + i} }}
-	c.iCol = end + 1
+			return Position{q.line, q.column + (i - q.at)}
+		}}
 	value := d.result()
 	if value == nil {
 		return nil
@@ -1423,7 +1471,7 @@ func (self *parser) parseDerived(c *cursor, position Position) *ScalarNode {
 	return &ScalarNode{value.Int64(), position}
 }
 
-// derived reads the expression of '!"..."' by recursive descent:
+// derived reads the expression of '!{ ... }' by recursive descent:
 //
 //	expression = term   { ("+" | "-") term }
 //	term       = factor { "*" factor }
@@ -1485,7 +1533,7 @@ func (self *derived) unexpected() *big.Int {
 //
 // RETURN: nothing; blanks were skipped.
 func (self *derived) blank() {
-	for self.i < len(self.text) && (self.text[self.i] == ' ' || self.text[self.i] == '\t') {
+	for self.i < len(self.text) && (self.text[self.i] == ' ' || self.text[self.i] == '\t' || self.text[self.i] == '\n') {
 		self.i++
 	}
 }

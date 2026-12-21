@@ -250,7 +250,7 @@ _LINE_END_RE     = re.compile(r"\r\n|\r|\n")
 class ScalarNode:
     """One scalar value: str, int, float or bool -- the FINAL value.
     'form' is the text as written where the value was made from other
-    keys ('$"..."', '$\"\"\"...\"\"\"', '!"..."'); None for a value
+    keys ('$"..."', '$\"\"\"...\"\"\"', '!{ ... }'); None for a value
     written as it is."""
     value:    object
     position: Position
@@ -1566,9 +1566,12 @@ def _parse_value(cursor, file, fault_list, scope, in_list_f=False,
         case "$" if cursor.peek(1) == '"':
             return _parse_template(cursor, position, file, fault_list,
                                    scope)
-        case "!" if cursor.peek(1) == '"':
+        case "!" if cursor.peek(1) == "{":
             return _parse_derived(cursor, position, file, fault_list,
                                   scope)
+        case "!" if cursor.peek(1) == '"':
+            return _refused_quoted_expression(cursor, position, file,
+                                              fault_list)
         case "~" if cursor.peek(1) == "[":
             return (yield _parse_joined(cursor, position, file, fault_list,
                                         scope, path))
@@ -2103,46 +2106,87 @@ def _expression_end(text, i):
 
 def _parse_derived(cursor, position, file, fault_list, scope):
     """
-    RETURN: ScalarNode, the INTEGER '!"..."' computes: '+', '-', '*' and
+    RETURN: ScalarNode, the INTEGER '!{ ... }' computes: '+', '-', '*' and
                         parentheses over integer literals of any radix and
                         '{name}', each name an INTEGER key stated above
                         this place; 'form' the text as written.
             None, the expression is faulty (fault recorded).
 
+    THE BRACES BOUND IT (ruled 2026-12-21: '!{ ... }', no quotes, "klar
+    ueber mehrere zeilen"): it closes at the first '}' that closes no
+    name, on this line or a later one; a line end inside is a blank.
     Every step stays in 64-bit signed; leaving it is a fault, nothing
     wraps (intend/61 o-5, ruled 2026-12-18). There is no division.
     """
-    begin_col = cursor.i_col
-    line      = cursor.line_list[cursor.i_line]
-    text      = cursor.text
-    end, open_i = _expression_end(text, begin_col + 2)
-    if open_i is not None:
-        fault_list.append(ParseFault(
-            E_ParseFault.SYNTAX, file,
-            Position(line.line, line.column_offset + open_i + 1),
-            "'{' opens no name: '}' missing; a brace is written '{{'"))
-        cursor.i_col = len(text)
-        return None
-    if end == -1:
-        fault_list.append(ParseFault(
-            E_ParseFault.SYNTAX, file, position, "unterminated expression"))
-        cursor.i_col = len(text)
-        return None
-    cursor.i_col = end + 1
-    form = text[begin_col:end + 1]
+    begin_line, begin_col = cursor.i_line, cursor.i_col
+    piece_list = []           # (index in the joined text, line, column)
+    chunk_list = []
+    i_line, i  = cursor.i_line, cursor.i_col + 2
+    joined_n   = 0
+    while True:
+        if i_line >= cursor.line_n:
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, position,
+                "unterminated expression: '}' missing"))
+            cursor.restore((i_line, 0))
+            return None
+        line = cursor.line_list[i_line]
+        text = line.text
+        start, k, end = i, i, None
+        while k < len(text):
+            c = text[k]
+            if c == "}":
+                end = k
+                break
+            if c == "{":
+                close = _reference_end(text, k)
+                if close == -1:
+                    fault_list.append(ParseFault(
+                        E_ParseFault.SYNTAX, file,
+                        Position(line.line, line.column_offset + k + 1),
+                        "'{' opens no name: '}' missing"))
+                    cursor.restore((i_line + 1, 0))
+                    return None
+                k = close
+            k += 1
+        stop = end if end is not None else len(text)
+        piece_list.append((joined_n, line, start))
+        chunk_list.append(text[start:stop])
+        joined_n += stop - start + 1          # the '\n' that joins
+        if end is not None:
+            break
+        i_line, i = i_line + 1, 0
+    cursor.restore((i_line, end + 1))
+    form = _form_text(cursor, begin_line, begin_col)
 
     def position_of(i):
-        """RETURN: Position of index 'i' of the expression's text."""
-        return Position(line.line, line.column_offset + begin_col + 3 + i)
+        """RETURN: Position of index 'i' of the expression's joined text."""
+        for at, line, column in reversed(piece_list):
+            if i >= at:
+                return Position(line.line, line.column_offset + column
+                                + (i - at) + 1)
+        return position
 
-    parser = _Derived(text[begin_col + 2:end], scope, file, position_of,
+    parser = _Derived("\n".join(chunk_list), scope, file, position_of,
                       fault_list)
     value  = parser.result()
     return None if value is None else ScalarNode(value, position, form)
 
 
+def _refused_quoted_expression(cursor, position, file, fault_list):
+    """RETURN: None. '!"..."', the expression's former spelling, is
+    refused, naming the one it has now (ruled 2026-12-21); the cursor
+    steps over it."""
+    end, _ = _expression_end(cursor.text, cursor.i_col + 2)
+    fault_list.append(ParseFault(
+        E_ParseFault.SYNTAX, file, position,
+        "an expression is written '!{ ... }', not '!\"...\"'"))
+    cursor.i_col = len(cursor.text) if end == -1 else end + 1
+    return None
+
+
 class _Derived:
-    """The expression of '!"..."', read by descent on its own stack: each
+    """The expression of '!{ ... }', read by descent on its own stack: each
     rule is a generator, run by '_driven' -- brackets nest as deep as
     memory allows (ruled 2026-12-20):
 
@@ -2196,7 +2240,7 @@ class _Derived:
 
     def _blank(self):
         """RETURN: None. Skips blanks."""
-        while self.i < len(self.text) and self.text[self.i] in " \t":
+        while self.i < len(self.text) and self.text[self.i] in " \t\n":
             self.i += 1
 
     def _checked(self, i, value):

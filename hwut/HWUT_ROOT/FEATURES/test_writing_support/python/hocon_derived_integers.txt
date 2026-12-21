@@ -1,2 +1,2 @@
-'!"..."' computes a 64-bit signed integer from '+', '-', '*' and parentheses over integer literals and '{name}' of integer keys above; leaving the range, a division or a float is a fault.
+'!{ ... }' computes a 64-bit signed integer from '+', '-', '*' and parentheses over integer literals and '{name}' of integer keys above; leaving the range, a division or a float is a fault.
 Section 3; intend/61.

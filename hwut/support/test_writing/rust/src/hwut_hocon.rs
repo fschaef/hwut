@@ -372,7 +372,7 @@ struct Parse<'a> {
     fault_list: Vec<ParseFault>,
     arena:      Vec<IObject>,
     /// THE OBJECTS AROUND THE PLACE BEING READ, outermost first (arena
-    /// indices): where a name of '$"..."' or '!"..."' is looked up.
+    /// indices): where a name of '$"..."' or '!{ ... }' is looked up.
     scope:      Vec<usize>,
 }
 
@@ -827,7 +827,22 @@ fn value_begin(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> ValueStep
             parse_quoted(cursor, p, false).map(|s| INode::Scalar(ScalarNode { value: Value::Str(s), position }))
         }
         Some('$') if cursor.peek(1) == Some('"') => parse_template(cursor, position, p),
-        Some('!') if cursor.peek(1) == Some('"') => parse_derived(cursor, position, p),
+        Some('!') if cursor.peek(1) == Some('{') => parse_derived(cursor, position, p),
+        Some('!') if cursor.peek(1) == Some('"') => {
+            //  '!"..."', the expression's former spelling: refused, naming the
+            //  one it has now (ruled 2026-12-21).
+            let text: Vec<char> = cursor.text().to_vec();
+            let mut k = cursor.i_col + 2;
+            while k < text.len() && text[k] != '"' {
+                if text[k] == '{' {
+                    match reference_end(&text, k) { Some(close) => k = close, None => { k = text.len(); break; } }
+                }
+                k += 1;
+            }
+            p.fault(EParseFault::Syntax, position, "an expression is written '!{ ... }', not '!\"...\"'".to_string());
+            cursor.i_col = if k < text.len() { k + 1 } else { text.len() };
+            None
+        }
         Some('$') if cursor.peek(1) == Some('{') => {
             p.fault(EParseFault::Refused, position,
                     "substitutions '${...}' do not exist here: a specification refers to nothing outside its file"
@@ -1087,7 +1102,7 @@ fn what_it_is(text: &str) -> String {
     format!("'{}'", text)
 }
 
-// ------------------------------------------- '$"..."' and '!"..."' (intend/61)
+// ------------------------------------------- '$"..."' and '!{ ... }' (intend/61)
 
 /// What stands between the braces of a reference: 'shown' as written, 'path'
 /// the keys it names, outermost first.
@@ -1246,44 +1261,59 @@ fn parse_template(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Opt
     if faulty_f { None } else { Some(INode::Scalar(ScalarNode { value: Value::Str(out), position })) }
 }
 
-/// RETURN: Some(Node), the INTEGER '!"..."' computes -- '+', '-', '*' and
+/// RETURN: Some(Node), the INTEGER '!{ ... }' computes -- '+', '-', '*' and
 ///         parentheses over integer literals of any radix and '{name}' of
 ///         integer keys above, 64-bit signed at every step; None where
 ///         faulty (fault recorded). There is no division.
 fn parse_derived(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Option<INode> {
-    let begin_col = cursor.i_col;
-    let line      = cursor.line_list[cursor.i_line].clone();
-    let text: Vec<char> = cursor.text().to_vec();
-    //  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote
-    //  inside '{ }' opens a key.
-    let mut found = None;
-    let mut k = begin_col + 2;
-    while k < text.len() {
-        if text[k] == '"' { found = Some(k); break; }
-        if text[k] == '{' {
-            match reference_end(&text, k) {
-                Some(close) => k = close,
-                None => {
-                    p.fault(EParseFault::Syntax, Position { line: line.line, column: line.column_offset + k as i64 + 1 },
-                            "'{' opens no name: '}' missing; a brace is written '{{'".to_string());
-                    cursor.i_col = text.len();
-                    return None;
-                }
-            }
-        }
-        k += 1;
-    }
-    let end = match found {
-        Some(end) => end,
-        None => {
-            p.fault(EParseFault::Syntax, position, "unterminated expression".to_string());
-            cursor.i_col = text.len();
+    //  THE BRACES BOUND IT (ruled 2026-12-21): it closes at the first '}' that
+    //  closes no name, on this line or a later one; a line end inside is a
+    //  blank.
+    let mut i_line = cursor.i_line;
+    let mut k      = cursor.i_col + 2;
+    let mut joined: Vec<char> = Vec::new();
+    let mut piece_list: Vec<(usize, i64, i64)> = Vec::new();     // (at, line, column of its first char)
+    loop {
+        if i_line >= cursor.char_list.len() {
+            p.fault(EParseFault::Syntax, position, "unterminated expression: '}' missing".to_string());
+            cursor.i_line = i_line; cursor.i_col = 0;
             return None;
         }
+        let line = cursor.line_list[i_line].clone();
+        let text: Vec<char> = cursor.char_list[i_line].clone();
+        let start = k;
+        let mut end = None;
+        while k < text.len() {
+            if text[k] == '}' { end = Some(k); break; }
+            if text[k] == '{' {
+                match reference_end(&text, k) {
+                    Some(close) => k = close,
+                    None => {
+                        p.fault(EParseFault::Syntax, Position { line: line.line, column: line.column_offset + k as i64 + 1 },
+                                "'{' opens no name: '}' missing".to_string());
+                        cursor.i_line = i_line + 1; cursor.i_col = 0;
+                        return None;
+                    }
+                }
+            }
+            k += 1;
+        }
+        piece_list.push((joined.len(), line.line, line.column_offset + start as i64 + 1));
+        let stop = end.unwrap_or(text.len());
+        joined.extend_from_slice(&text[start..stop]);
+        if let Some(end) = end {
+            cursor.i_line = i_line; cursor.i_col = end + 1;
+            break;
+        }
+        joined.push('\n');
+        i_line += 1; k = 0;
+    }
+    let place_of = move |i: usize| {
+        let mut piece = piece_list[0];
+        for q in piece_list.iter() { if q.0 <= i { piece = *q; } }
+        Position { line: piece.1, column: piece.2 + (i - piece.0) as i64 }
     };
-    cursor.i_col = end + 1;
-    let place_of = move |i: usize| Position { line: line.line, column: line.column_offset + (begin_col + 3 + i) as i64 };
-    let mut d = Derived { text: text[begin_col + 2..end].to_vec(), i: 0, faulty_f: false };
+    let mut d = Derived { text: joined, i: 0, faulty_f: false };
     d.blank();
     if d.i >= d.text.len() { d.fault(d.i, "an expression is empty", &place_of, p); return None; }
     let value = d.expression(&place_of, p)?;
@@ -1292,7 +1322,7 @@ fn parse_derived(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Opti
     Some(INode::Scalar(ScalarNode { value: Value::Int(value as i64), position }))
 }
 
-/// The expression of '!"..."', read by recursive descent:
+/// The expression of '!{ ... }', read by recursive descent:
 ///     expression = term   { ("+" | "-") term }
 ///     term       = factor { "*" factor }
 ///     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
@@ -1317,7 +1347,7 @@ impl Derived {
         }
     }
 
-    fn blank(&mut self) { while self.i < self.text.len() && (self.text[self.i] == ' ' || self.text[self.i] == '\t') { self.i += 1; } }
+    fn blank(&mut self) { while self.i < self.text.len() && (self.text[self.i] == ' ' || self.text[self.i] == '\t' || self.text[self.i] == '\n') { self.i += 1; } }
 
     /// RETURN: Some(value) where it lies in 64-bit signed; None else.
     fn checked(&mut self, at: usize, value: i128, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {

@@ -53,7 +53,7 @@ ______________________________________________________________________________
     |               no reference to a file, to the environment, to a       |
     |               command.                                               |
     |                                                                      |
-    |  A RELATION IS NO OPERATION. '!"{vga_base} + 0x10"' does nothing     |
+    |  A RELATION IS NO OPERATION. '!{ {vga_base} + 0x10 }' does nothing   |
     |  to anything: like a template it pulls states together to describe   |
     |  another state. It is a mathematical relationship -- true before     |
     |  the text is read, true after, the same whoever reads it. An         |
@@ -123,6 +123,16 @@ H-6  A text reads into one OBJECT, the document. An object holds ENTRIES
      object, a list, or a scalar: a string, an integer, a float, a
      boolean, or NOTHING.
      shown by: scalars, structure
+
+H-81 ORDER IS A LIST'S, ACCESS IS AN OBJECT'S (ruled 2026-12-21: "wer
+     reihenfolge moechte nimmt listen, ansonsten ist der zugang ueber
+     keys"). A list is a sequence: its order is part of its value (H-76).
+     An object is reached by its keys: the order of its entries carries
+     no meaning. Two objects with the same members are the same, in
+     whatever order they were written; whoever needs an order states a
+     list. The tree keeps the written order (H-6) for the reader's eye,
+     for positions and for writing a text back -- never as information.
+     shown by: NONE (2026-12-21)
 
 H-7  EVERY KEY AND EVERY VALUE CARRIES ITS POSITION: the line and column
      an editor shows, 1-based. Where the text stands inside another file
@@ -350,15 +360,23 @@ H-36 THERE IS NO ARITHMETIC ON BARE VALUES. '5 - 1' is the number five
 8  EXPRESSIONS
 ______________________________________________________________________________
 
-H-37 A STRING AFTER '!' COMPUTES AN INTEGER:
+H-37 '!{ ... }' COMPUTES AN INTEGER (ruled 2026-12-21: braces, not
+     quotes -- "aufwand ist immer vernachlaessigbar gegenueber eleganz"):
 
          vga_base:  0x4000_0000
-         adr_hsync: !"{vga_base} + 0x10"
-         adr_vsync: !"{vga_base} + 0x14"
+         adr_hsync: !{ {vga_base} + 0x10 }
+         adr_vsync: !{ {vga_base} + 0x14 }
+         stride:    !{   {vga_base}
+                       + 4 * (2 + 1) }
 
      '+', '-', '*' and parentheses, over integers of any form of section 7
      and '{name}' of a key stated above (H-23) that holds an INTEGER. It
-     need not name a key.
+     need not name a key. THE BRACES BOUND IT: it closes at the first '}'
+     that closes no name, ON THIS LINE OR A LATER ONE ("klar ueber mehrere
+     zeilen"); a line end inside is a blank. A '"' opens a key only inside
+     a name's braces. The former spelling '!"..."' is a fault that names
+     this one; 'convert.py' rewrites it. A '{' that never closes, and an
+     expression the text ends in, are faults.
      shown by: derived
 
 H-38 NO DIVISION, NO FLOAT. '/' is a fault that says so; a float literal
@@ -402,7 +420,7 @@ H-43 'given { ... }' HOLDS KEYS THAT ONLY TEMPLATES AND EXPRESSIONS
              vga_base: 0x4000_0000
          }
          log_dir:   $"{root_dir}/log"
-         adr_hsync: !"{vga_base} + 0x10"
+         adr_hsync: !{ {vga_base} + 0x10 }
 
      They are seen from the object that states the block and from every
      object inside it, below the block (H-23).
@@ -495,7 +513,7 @@ own names:
     entry: document.get("adr_hsync")            # None, the key is absent
     entry.node.value                             # the value
     entry.key_position, entry.node.position      # where it stands (H-7)
-    entry.node.form                              # '!"{vga_base} + 0x10"',
+    entry.node.form                              # '!{ {vga_base} + 0x10 }',
                                                  # None for a plain value
     as_unsigned64(entry.node.value)              # the unsigned reading (H-34)
 
@@ -613,6 +631,18 @@ o-10 RULED 2026-12-20 and built (section 16): 'modulators' became
      adapt things that are already there"), and an object in a section
      adapts the members it names (o-10 m-1 widened, (a)): H-73.
 
+o-11 RULED 2026-12-21 and built (section 17): relations -- the list
+     relation '~[ ]', a section's key naming its general value, the
+     variant relation '@A.X : @A.Y'; order belongs to lists (H-81);
+     'private' is a key like any other.
+
+o-12 RULED 2026-12-21 and built in all seventeen: an expression is
+     written '!{ ... }', over as many lines as it needs (H-37); '!"..."'
+     (o-6) is refused and converted. HOCON's '${...}' is NOT taken up: the
+     same characters would mean another thing (a lookup through the whole
+     document and the environment) -- strings stay '$"..."', lists
+     '~[ ... ]'.
+
 
 15 TO OTHER FORMATS AND BACK
 ______________________________________________________________________________
@@ -686,7 +716,7 @@ H-63 'from' WRITES WHAT READS BACK. Every 'hwucon.from.<name>' parses the
      shown by: formats 'round' (to <name>, from <name>: the same values)
 
 H-64 HOCON's '${path}' AS A RELATION. '--substitution=relation' writes
-     '$"...{name}..."' where every key named holds a string, '!"{name}"'
+     '$"...{name}..."' where every key named holds a string, '!{ {name} }'
      where the value is one integer key alone -- the name the shortest
      that finds the key by H-23. A key below, a key hidden by a nearer one,
      a list, an object, a float or a boolean has no relation: refused,
@@ -855,7 +885,7 @@ it is true before the text is read and after (section 1). Four forms:
     form                written           relates                 rules
     ------------------  ----------------  ----------------------  ---------
     template            $"{root}/log"     strings: filled in      H-21..H-26
-    expression          !"{base} + 0x10"  integers: combined      H-37..H-39
+    expression          !{ {base} + 0x10 } integers: combined     H-37..H-39
     list relation       ~[ {a}, "x", {b} ] lists: joined          H-76
     variant relation    @OS.MACOS : @OS.BSD { ... }               H-77
                                           a variant: read as
@@ -867,9 +897,9 @@ it is true before the text is read and after (section 1). Four forms:
     tool {
         flags:   ~[ {base}, "-c" ]
         retries: 1
-        port:    !"{retries} * 2"
+        port:    !{ {retries} * 2 }
         @OS.WINDOWS { flags: ~[ {flags}, "/utf-8" ] }
-        @OS.BSD     { retries: 3, port: !"{port} + 1" }
+        @OS.BSD     { retries: 3, port: !{ {port} + 1 } }
         @OS.LINUX : @OS.BSD { }
     }
           read for OS.WINDOWS:  tool { flags: ["-Wall", "-c", "/utf-8"], retries: 1, port: 2 }

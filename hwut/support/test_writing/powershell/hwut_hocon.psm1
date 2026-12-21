@@ -680,7 +680,8 @@ class Hocon {
         if ($c -ceq '[') { $cursor.Skip(1); return @(2, $null, $position) }
         $node = $null
         if ($c -ceq '$' -and $cursor.Peek(1) -ceq '"') { $node = [Hocon]::ParseTemplate($cursor, $position, $file, $fault_list, $scope) }
-        elseif ($c -ceq '!' -and $cursor.Peek(1) -ceq '"') { $node = [Hocon]::ParseDerived($cursor, $position, $file, $fault_list, $scope) }
+        elseif ($c -ceq '!' -and $cursor.Peek(1) -ceq '{') { $node = [Hocon]::ParseDerived($cursor, $position, $file, $fault_list, $scope) }
+        elseif ($c -ceq '!' -and $cursor.Peek(1) -ceq '"') { $node = [Hocon]::RefusedQuotedExpression($cursor, $position, $file, $fault_list) }
         elseif ($c -ceq '"' -and $cursor.Peek(1) -ceq '"' -and $cursor.Peek(2) -ceq '"') {
             $value = [Hocon]::ParseTripleQuoted($cursor, $file, $fault_list)
             if ($null -ne $value) { $node = [ScalarNode]::new($value, $position, 'str') }
@@ -949,7 +950,7 @@ class Hocon {
         return [Hocon]::Signed($raw, $big)
     }
 
-    # ----------------------------------- '$"..."' and '!"..."' (intend/61)
+    # ----------------------------------- '$"..."' and '!{ ... }' (intend/61)
 
     <# RETURN: Entry, the member 'name' of 'object_node': an entry of it first, then a key of its 'given { }' block; $null, neither. #>
     static hidden [object] Member([ObjectNode]$object_node, [string]$name) {
@@ -1096,32 +1097,62 @@ class Hocon {
         return [ScalarNode]::new($out.ToString(), $position, 'str')
     }
 
-    <# RETURN: ScalarNode, the INTEGER '!"..."' computes -- '+', '-', '*' and parentheses over integer literals of any radix and '{name}' of integer keys above, 64-bit signed at every step; $null where faulty (fault recorded). There is no division. #>
-    static hidden [object] ParseDerived([HoconCursor]$cursor, [Position]$position, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
-        $begin_col = $cursor.i_col
-        $line = $cursor.line_list[$cursor.i_line]
-        #  THE SCAN KNOWS THE BRACES (intend/61, ruled 2026-12-19): a double quote inside '{ }' opens a key.
-        $end = -1
-        for ($k = $begin_col + 2; $k -lt $cursor.text.Length; $k++) {
-            if ($cursor.text[$k] -ceq '"') { $end = $k; break }
+    <# RETURN: $null. '!"..."', the expression's former spelling, is refused, naming the one it has now (ruled 2026-12-21); the cursor steps over it. #>
+    static hidden [object] RefusedQuotedExpression([HoconCursor]$cursor, [Position]$position, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
+        $k = $cursor.i_col + 2
+        while ($k -lt $cursor.text.Length -and $cursor.text[$k] -cne '"') {
             if ($cursor.text[$k] -ceq '{') {
                 $close = [Hocon]::ReferenceEnd($cursor.text, $k)
-                if ($close -lt 0) {
-                    [Hocon]::Fault($fault_list, 'SYNTAX', $file, [Hocon]::PlaceAt($line, $k), "'{' opens no name: '}' missing; a brace is written '{{'")
-                    $cursor.i_col = $cursor.text.Length
-                    return $null
-                }
+                if ($close -lt 0) { $k = $cursor.text.Length; break }
                 $k = $close
             }
+            $k++
         }
-        if ($end -lt 0) {
-            [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, 'unterminated expression')
-            $cursor.i_col = $cursor.text.Length
-            return $null
+        [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "an expression is written '!{ ... }', not '!`"...`"'")
+        $cursor.i_col = if ($k -lt $cursor.text.Length) { $k + 1 } else { $cursor.text.Length }
+        return $null
+    }
+
+    <# RETURN: ScalarNode, the INTEGER '!{ ... }' computes -- '+', '-', '*' and parentheses over integer literals of any radix and '{name}' of integer keys above, 64-bit signed at every step; $null where faulty (fault recorded). There is no division. THE BRACES BOUND IT (ruled 2026-12-21): it closes at the first '}' that closes no name, on this line or a later one; a line end inside is a blank. #>
+    static hidden [object] ParseDerived([HoconCursor]$cursor, [Position]$position, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list, [System.Collections.Generic.List[ObjectNode]]$scope) {
+        $i_line = $cursor.i_line
+        $k = $cursor.i_col + 2
+        $joined = [System.Text.StringBuilder]::new()
+        $piece_list = [System.Collections.Generic.List[object]]::new()
+        while ($true) {
+            if ($i_line -ge $cursor.line_n) {
+                [Hocon]::Fault($fault_list, 'SYNTAX', $file, $position, "unterminated expression: '}' missing")
+                $cursor.i_line = $i_line; $cursor.i_col = 0; $cursor.text = ''
+                return $null
+            }
+            $line = $cursor.line_list[$i_line]
+            $text = $line.text
+            $start = $k; $end = -1
+            for (; $k -lt $text.Length; $k++) {
+                if ($text[$k] -ceq '}') { $end = $k; break }
+                if ($text[$k] -ceq '{') {
+                    $close = [Hocon]::ReferenceEnd($text, $k)
+                    if ($close -lt 0) {
+                        [Hocon]::Fault($fault_list, 'SYNTAX', $file, [Hocon]::PlaceAt($line, $k), "'{' opens no name: '}' missing")
+                        $cursor.i_line = $i_line; $cursor.SkipLine()
+                        return $null
+                    }
+                    $k = $close
+                }
+            }
+            $piece_list.Add(@($joined.Length, $line, $start))
+            $stop = if ($end -ge 0) { $end } else { $text.Length }
+            [void]$joined.Append($text.Substring($start, $stop - $start))
+            if ($end -ge 0) { $cursor.i_line = $i_line; $cursor.i_col = $end + 1; $cursor.text = $text; break }
+            [void]$joined.Append("`n")
+            $i_line++; $k = 0
         }
-        $text = $cursor.text.Substring($begin_col + 2, $end - $begin_col - 2)
-        $cursor.i_col = $end + 1
-        $d = [HoconDerived]::new($text, $scope, $file, $fault_list, { param($i) [Hocon]::PlaceAt($line, $begin_col + 2 + $i) }.GetNewClosure())
+        $d = [HoconDerived]::new($joined.ToString(), $scope, $file, $fault_list, {
+            param($i)
+            $piece = $piece_list[0]
+            foreach ($p in $piece_list) { if ($p[0] -le $i) { $piece = $p } }
+            [Hocon]::PlaceAt($piece[1], $piece[2] + ($i - $piece[0]))
+        }.GetNewClosure())
         $value = $d.Result()
         if ($null -eq $value) { return $null }
         return [ScalarNode]::new([long]$value, $position, 'int')
@@ -1188,7 +1219,7 @@ class Hocon {
 
 
 <#
-The expression of '!"..."', read by descent on its own stack:
+The expression of '!{ ... }', read by descent on its own stack:
     expression = term   { ("+" | "-") term }
     term       = factor { "*" factor }
     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
@@ -1230,7 +1261,7 @@ class HoconDerived {
         return $this.Fault($this.i, "'$c' has no place in an expression")
     }
 
-    [void] Blank() { while ($this.i -lt $this.text.Length -and ($this.text[$this.i] -ceq ' ' -or $this.text[$this.i] -ceq "`t")) { $this.i++ } }
+    [void] Blank() { while ($this.i -lt $this.text.Length -and ($this.text[$this.i] -ceq ' ' -or $this.text[$this.i] -ceq "`t" -or $this.text[$this.i] -ceq "`n")) { $this.i++ } }
 
     <# RETURN: 'value' where it lies in 64-bit signed; $null else. #>
     [object] Checked([int]$at, [System.Numerics.BigInteger]$value) {
