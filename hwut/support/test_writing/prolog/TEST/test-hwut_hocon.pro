@@ -80,7 +80,7 @@ run(Label, Text, LO, CO) :-
 
 test_scalars :-
     run("scalars",
-        "a: bare\nb: \"quoted \\\"x\\\" and \\n\"\nc: 42\nd: -3.14\ne: 1e-6\nf: true\ng: no\nh: make %.exe\ni: \"colon-bound\"\nj: null\nk: nihil\nl: \n").
+        "a: bare\nb: \"quoted \\\"x\\\" and \\n\"\nc: 42\nd: -3.14\ne: 1e-6\nf: true\ng: no\nh: make %.exe\ni: \"colon-bound\"\nj: null\nk: nihil\nm: True\nn: NULL\nl: \n").
 
 test_numbers :-
     run("decimal, with sign and exponent",
@@ -90,11 +90,11 @@ test_numbers :-
     run("hexadecimal, binary, octal",
         "a: 0xDEAD_BEEF\nb: 0b0111_11_01\nc: 0o3124\nd: 0XFF\ne: -0b1010\n"),
     run("roman",
-        "a: 0rIV\nb: 0rMCMLXXXIV\nc: -0rX\n"),
+        "a: 0rIV\nb: 0rMCMLXXXIV\nc: -0rX\nd: 0rMMMCMXCIX\n"),
     run("a sign standing apart from its digits",
         "a: - 0.12\nb: + 7\nc: - 0xFF\nd: - -1.5e3\n"),
     run("what spells no number is a string, and carries quotes",
-        "a: 1.2.3\nb: 0x\nc: 0b012\nd: 1__0\ne: 0rIIII\nf: 0rVX\n"),
+        "a: 1.2.3\nb: 0x\nc: 0b012\nd: 1__0\ne: 0rIIII\nf: 0rVX\ng: 0rMMMM\n"),
     run("no arithmetic: this language computes nothing",
         "a: 5 - 1\n").
 

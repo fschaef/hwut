@@ -445,3 +445,22 @@ COST      Every lexer scans an expression to its closing brace across
           one fault, and nothing behind it is read.
 GRAVEYARD '!"..."' (T-4 .. T-6, intend/61 o-6). HOCON's '${...}' as the
           spelling of a relation. Quotes kept for the editors' sake.
+
+T-19  THE STRESS PAGE KEEPS ITS CASES IN EQUIVALENCE CLASSES     (2026-12-21)
+PROBLEM   'test-parser-stress.py' held seven texts of size and nine of
+          depth, chosen as they came; the mechanisms added since --
+          relations, variant sections, symbol tables -- had none, and
+          "linear" was claimed of 'scale' without being measured.
+DECISION  Asked for 2026-12-21 ("gute equivalenzklassen fuer stress
+          tests"): one class per mechanism of the parser whose cost may
+          grow with one dimension of the text -- size, depth, relations,
+          variants (README H-82). Each is read big; each but depth is read
+          at n and 4n, n doubled until a reading takes 20 ms, and the time
+          may grow by less than 8. The page prints the verdict, never the
+          seconds (determinism law).
+COST      The growth choice reads 23 classes six times each, some 16 s;
+          the deep choice needs 1 GB (a section adapting 100 000 levels).
+          A verdict from timing can be disturbed by a machine under load:
+          the least of three readings is taken, and the margin is 2 to 4.
+GRAVEYARD Counting operations instead of seconds: the parser would carry a
+          counter for its test alone.

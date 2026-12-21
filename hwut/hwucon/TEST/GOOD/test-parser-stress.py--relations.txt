@@ -1,0 +1,11 @@
+a chain of expressions               ends; 20000 entries at the top, 0 faults
+a chain of templates                 ends; 20000 entries at the top, 0 faults
+list relations on one list           ends; 20001 entries at the top, 0 faults
+names found nowhere                  ends; 0 entries at the top, 20000 faults
+names looked up 200 levels down      ends; 2 entries at the top, 0 faults
+one expression of n names            ends; 2 entries at the top, 0 faults
+one expression of n lines            ends; 1 entries at the top, 0 faults
+one expression never closed          ends; 0 entries at the top, 1 faults
+one template of n names              ends; 2 entries at the top, 0 faults
+given keys named                     ends; 20000 entries at the top, 0 faults
+<hwut-end>

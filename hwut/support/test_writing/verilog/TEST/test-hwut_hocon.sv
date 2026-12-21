@@ -123,7 +123,7 @@ class Test extends HwutRunner;
             "h: make %.exe\n",
             "i: \"colon-bound\"\n",
             "j: null\n",
-            "k: nihil\n",
+            "k: nihil\nm: True\nn: NULL\n",
             "l: \n"});
     endfunction
 
@@ -143,7 +143,7 @@ class Test extends HwutRunner;
             "e: -0b1010\n"});
         parsed("roman", {"a: 0rIV\n",
             "b: 0rMCMLXXXIV\n",
-            "c: -0rX\n"});
+            "c: -0rX\nd: 0rMMMCMXCIX\n"});
         parsed("a sign standing apart from its digits", {"a: - 0.12\n",
             "b: + 7\n",
             "c: - 0xFF\n",
@@ -153,7 +153,7 @@ class Test extends HwutRunner;
             "c: 0b012\n",
             "d: 1__0\n",
             "e: 0rIIII\n",
-            "f: 0rVX\n"});
+            "f: 0rVX\ng: 0rMMMM\n"});
         parsed("no arithmetic: this language computes nothing", {"a: 5 - 1\n"});
     endfunction
 

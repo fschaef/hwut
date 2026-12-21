@@ -132,7 +132,7 @@ contains
             'h: make %.exe' // NL // &
             'i: "colon-bound"' // NL // &
             'j: null' // NL // &
-            'k: nihil' // NL // &
+            'k: nihil' // NL // 'm: True' // NL // 'n: NULL' // NL // &
             'l: ' // NL)
     end subroutine
 
@@ -155,7 +155,7 @@ contains
         call run("roman", &
             'a: 0rIV' // NL // &
             'b: 0rMCMLXXXIV' // NL // &
-            'c: -0rX' // NL)
+            'c: -0rX' // NL // 'd: 0rMMMCMXCIX' // NL)
         call run("a sign standing apart from its digits", &
             'a: - 0.12' // NL // &
             'b: + 7' // NL // &
@@ -167,7 +167,7 @@ contains
             'c: 0b012' // NL // &
             'd: 1__0' // NL // &
             'e: 0rIIII' // NL // &
-            'f: 0rVX' // NL)
+            'f: 0rVX' // NL // 'g: 0rMMMM' // NL)
         call run("no arithmetic: this language computes nothing", &
             'a: 5 - 1' // NL)
     end subroutine

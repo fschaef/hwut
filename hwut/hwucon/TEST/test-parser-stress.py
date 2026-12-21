@@ -3,7 +3,19 @@
 #
 # @hwut {
 #     title:   "HWUCON's reference parser under stress: size, round trip, one fault each, blanks"
-#     choices: ["scale", "deep", "round-trip", "one-fault", "blanks", "line-ends"]
+#     choices {
+#         scale      {}
+#         #  100 000 levels of a section adapting every level: some 600 MB
+#         deep       { caps { platform { local { memory_mb: 1024 } } } }
+#         relations  {}
+#         "variants" {}
+#         growth     {}
+#         order      {}
+#         round-trip {}
+#         one-fault  {}
+#         blanks     {}
+#         line-ends  {}
+#     }
 # }
 #
 """
@@ -17,7 +29,24 @@ PURPOSE: The reference parser ('hwut/auxiliary/hwut_hocon.py') challenged
 
 CHOICES: scale       big texts end within a bound, and in linear time
          deep        100 000 levels of every kind of nesting are read: the
-                     parse keeps its own stack (ruled 2026-12-20)
+                     parse keeps its own stack (ruled 2026-12-20) -- of
+                     variant sections and relations too
+         relations   every way a value relates to others, big: chains of
+                     templates and expressions, list relations, names
+                     found nowhere, names looked up from deep down, one
+                     expression of many names or many lines, one that
+                     never closes
+         variants    every way a section works, big: many sections at a
+                     level, one adapting many keys, many keys it may not
+                     adapt, a chain of variant relations, many keys naming
+                     their general value, many variants declared
+         growth      EVERY CLASS ABOVE GROWS LINEARLY: read at n and at 4n,
+                     the time grows by less than 8 (4 for a linear parse,
+                     16 for a quadratic one)
+         order       ORDER IS A LIST'S, ACCESS IS AN OBJECT'S (README H-81):
+                     every order of an object's members reads to the same
+                     mapping, written order kept in the tree; a list in
+                     another order is another value
          round-trip  random trees, written by 'hwucon.plain.written', read
                      back: the same tree, no fault, every position right
          one-fault   one mistake put into a clean text: one fault
@@ -36,6 +65,13 @@ MEASURED before (2026-12-20, the stress that made this page):
     deep        some 330 levels raised RecursionError.
     line-ends   'hwucon.to.json' read a CR LF file as one fault a line; a
                 byte order mark became part of the first key.
+
+THE EQUIVALENCE CLASSES (2026-12-21): a class is one mechanism of the parser
+whose cost may grow with one dimension of the text -- its size (scale), its
+depth (deep), the relations between its values (relations), its variant
+sections (variants). One text per class, made by rule; 'growth' reads each
+at two sizes. MEASURED when they were made: every class grew linearly (time
+x3.6 .. x4.9 from n to 4n); none was found quadratic.
 ______________________________________________________________________________
 """
 import os
@@ -50,6 +86,7 @@ import math                                                       # noqa: E402
 import random                                                     # noqa: E402
 import re                                                         # noqa: E402
 import signal                                                     # noqa: E402
+import time                                                       # noqa: E402
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner  # noqa: E402
 from hwut.auxiliary.hwut_hocon import (parse, SourceLine, ObjectNode,  # noqa: E402
@@ -74,14 +111,15 @@ def lines(text):
             for i, line in enumerate(text.split("\n"), start=1)]
 
 
-def bounded_parse(text, bound_s):
+def bounded_parse(text, bound_s, variant_set=None):
     """
-    RETURN: (ObjectNode, list[ParseFault]), the parse of 'text'.
+    RETURN: (ObjectNode, list[ParseFault]), the parse of 'text', read for
+            the variants of 'variant_set' where one is given.
             raises Hang, where it takes longer than 'bound_s'.
     """
     signal.signal(signal.SIGALRM, _alarmed)
     signal.setitimer(signal.ITIMER_REAL, bound_s)
-    try:     return parse(lines(text), "f.hocon")
+    try:     return parse(lines(text), "f.hocon", variant_set)
     finally: signal.setitimer(signal.ITIMER_REAL, 0)
 
 
@@ -95,32 +133,36 @@ def plain_of(node):
 
 
 # ---------------------------------------------------------------- scale
+#  (label of the class, label at size n, text of size n): the classes of SIZE
+SCALE_CLASS_LIST = [
+    ("entries", lambda n: "%d entries" % n,
+     lambda n: "\n".join("k%d: %d" % (i, i) for i in range(n))),
+    ("members of one object", lambda n: "%d members of one object" % n,
+     lambda n: "a {\n" + "\n".join("k%d: %d" % (i, i) for i in range(n))
+               + "\n}"),
+    ("paths into one object", lambda n: "%d paths into one object" % n,
+     lambda n: "\n".join("a.k%d: %d" % (i, i) for i in range(n))),
+    ("keys stated twice", lambda n: "%d keys stated twice" % (n // 2),
+     lambda n: "\n".join("k%d: 1\nk%d: 2" % (i, i) for i in range(n // 2))),
+    ("a list's items on one line", lambda n: "a list of %d items on one line" % (10 * n),
+     lambda n: "a: [" + ",".join("1" for _ in range(10 * n)) + "]"),
+    ("a string's characters", lambda n: "a string of %d characters" % (10 * n),
+     lambda n: 'a: "' + "x" * (10 * n) + '"'),
+    ("faults", lambda n: "%d faults" % n,
+     lambda n: "\n".join("k%d: x" % i for i in range(n))),
+]
+
+
 def test_scale():
     """RETURN: None. Big texts end within SCALE_BOUND_S."""
     n = 100_000
-    case_list = [
-        ("%d entries" % n,
-         "\n".join("k%d: %d" % (i, i) for i in range(n))),
-        ("%d members of one object" % n,
-         "a {\n" + "\n".join("k%d: %d" % (i, i) for i in range(n)) + "\n}"),
-        ("%d paths into one object" % n,
-         "\n".join("a.k%d: %d" % (i, i) for i in range(n))),
-        ("%d keys stated twice" % (n // 2),
-         "\n".join("k%d: 1\nk%d: 2" % (i, i) for i in range(n // 2))),
-        ("a list of %d items on one line" % (10 * n),
-         "a: [" + ",".join("1" for _ in range(10 * n)) + "]"),
-        ("a string of %d characters" % (10 * n),
-         'a: "' + "x" * (10 * n) + '"'),
-        ("%d faults" % n,
-         "\n".join("k%d: x" % i for i in range(n))),
-    ]
-    for label, text in case_list:
+    for _, label, maker in SCALE_CLASS_LIST:
         try:
-            document, fault_list = bounded_parse(text, SCALE_BOUND_S)
+            document, fault_list = bounded_parse(maker(n), SCALE_BOUND_S)
             print("%-36s ends; %d entries at the top, %d faults"
-                  % (label, len(document.entry_list), len(fault_list)))
+                  % (label(n), len(document.entry_list), len(fault_list)))
         except Hang:
-            print("%-36s HANGS beyond %d s" % (label, SCALE_BOUND_S))
+            print("%-36s HANGS beyond %d s" % (label(n), SCALE_BOUND_S))
 
 
 # ----------------------------------------------------------------- deep
@@ -147,15 +189,208 @@ def test_deep():
         ("a name 100 000 levels down",
          "given {\n" + "a {\n" * n + 'x: "found"\n' + "}\n" * n
          + "}\nz: $\"{" + ".".join(["a"] * n) + '.x}"'),
+        ("list relation at the bottom",
+         _declared(2) + "b: [1]\n" + "a {\n" * n + "x: ~[ {b}, 2 ]\n"
+         + "}\n" * n),
+        ("section at the bottom",
+         _declared(2) + "a {\n" * n + "x: 1\n@OS.V0 { x: 2 }\n" + "}\n" * n,
+         {"OS.V0"}),
+        ("section adapting all levels",
+         _declared(2) + "a {\n" * n + "x: 1\n" + "}\n" * n + "@OS.V0 {\n"
+         + "a {\n" * n + "x: 2\n" + "}\n" * n + "}\n", {"OS.V0"}),
+        ("general value at the bottom",
+         _declared(2) + "a {\n" * n + "x: [1]\n@OS.V0 { x: ~[ {x}, 2 ] }\n"
+         + "}\n" * n, {"OS.V0"}),
     ]
-    for label, text in case_list:
+    for case in case_list:
+        label, text = case[0], case[1]
         try:
-            document, fault_list = bounded_parse(text, SCALE_BOUND_S)
-            print("%-28s ends; %d faults" % (label, len(fault_list)))
+            document, fault_list = bounded_parse(
+                text, SCALE_BOUND_S, case[2] if len(case) > 2 else None)
+            bottom = _bottom(document)
+            print("%-28s ends; %d faults%s"
+                  % (label, len(fault_list),
+                     "" if bottom is None else "; x = %s" % bottom))
         except Hang:
             print("%-28s HANGS beyond %d s" % (label, SCALE_BOUND_S))
         except RecursionError:
             print("%-28s RecursionError" % label)
+
+
+def _bottom(document):
+    """RETURN: object, the value of the key 'x' at the end of the chain of
+    objects 'a' -- plain; None where there is none."""
+    node = document
+    while isinstance(node, ObjectNode):
+        x = node.get("x")
+        if x is not None: return plain_of(x.node)
+        a = node.get("a")
+        if a is None: return None
+        node = a.node
+    return None
+
+
+# ------------------------------------------------------ the classes
+def _declared(m):
+    """RETURN: str, a declaration of the variants OS.V0 .. OS.V<m-1>."""
+    return "variants [ @OS [ %s ] ]\n" % ", ".join("V%d" % i for i in range(m))
+
+
+#  (label, text of size n, the variants it is read for at size n)
+RELATION_CLASS_LIST = [
+    ("a chain of expressions",
+     lambda n: "k0: 1\n" + "".join("k%d: !{ {k%d} + 1 }\n" % (i, i - 1)
+                                   for i in range(1, n)), None),
+    ("a chain of templates",
+     lambda n: 'k0: "x"\n' + "".join('k%d: $"{k%d}"\n' % (i, i - 1)
+                                     for i in range(1, n)), None),
+    ("list relations on one list",
+     lambda n: "b: [1, 2, 3]\n" + "".join("l%d: ~[ {b}, %d ]\n" % (i, i)
+                                          for i in range(n)), None),
+    ("names found nowhere",
+     lambda n: "".join("k%d: !{ {nope%d} }\n" % (i, i) for i in range(n)),
+     None),
+    ("names looked up 200 levels down",
+     lambda n: "top: 1\n" + "a {\n" * 200
+               + "".join("x%d: !{ {top} }\n" % i for i in range(n))
+               + "}\n" * 200, None),
+    ("one expression of n names",
+     lambda n: "a: 1\nb: !{ " + " + ".join("{a}" for _ in range(n)) + " }\n",
+     None),
+    ("one expression of n lines",
+     lambda n: "a: !{ 0\n" + "+ 1\n" * n + "}\n", None),
+    ("one expression never closed",
+     lambda n: "a: !{ 1\n" + "b: 2\n" * n, None),
+    ("one template of n names",
+     lambda n: 'a: "x"\nb: $"' + "{a}" * n + '"\n', None),
+    ("given keys named",
+     lambda n: "given {\n" + "".join("g%d: %d\n" % (i, i) for i in range(n))
+               + "}\n" + "".join("k%d: !{ {g%d} }\n" % (i, i)
+                                 for i in range(n)), None),
+]
+VARIANT_CLASS_LIST = [
+    ("sections at one level",
+     lambda n: _declared(n) + "k: 1\n"
+               + "".join("@OS.V%d { k: %d }\n" % (i, i) for i in range(n)),
+     lambda n: {"OS.V%d" % (n - 1)}),
+    ("one section adapting n keys",
+     lambda n: _declared(2) + "".join("k%d: %d\n" % (i, i) for i in range(n))
+               + "@OS.V0 {\n" + "".join("k%d: 0\n" % i for i in range(n))
+               + "}\n", lambda n: {"OS.V0"}),
+    ("one section, n keys nowhere stated",
+     lambda n: _declared(2) + "k: 1\n@OS.V0 {\n"
+               + "".join("u%d: 0\n" % i for i in range(n)) + "}\n",
+     lambda n: {"OS.V0"}),
+    ("a chain of variant relations",
+     lambda n: _declared(n) + "k: 1\n@OS.V0 { k: 0 }\n"
+               + "".join("@OS.V%d : @OS.V%d { }\n" % (i, i - 1)
+                         for i in range(1, n)),
+     lambda n: {"OS.V%d" % (n - 1)}),
+    ("n keys naming their general value",
+     lambda n: _declared(2) + "".join("k%d: [1]\n" % i for i in range(n))
+               + "@OS.V0 {\n" + "".join("k%d: ~[ {k%d}, 2 ]\n" % (i, i)
+                                       for i in range(n)) + "}\n",
+     lambda n: {"OS.V0"}),
+    ("n variants declared",
+     lambda n: _declared(n) + "a: 1\n", None),
+]
+CLASS_SCALE_N = 20_000
+
+
+def _read_classes(class_list):
+    """RETURN: None. Every class of 'class_list' read at CLASS_SCALE_N:
+    how many entries, how many faults -- or that it hangs."""
+    n = CLASS_SCALE_N
+    for label, maker, names in class_list:
+        try:
+            document, fault_list = bounded_parse(
+                maker(n), SCALE_BOUND_S, names(n) if names else None)
+            print("%-36s ends; %d entries at the top, %d faults"
+                  % (label, len(document.entry_list), len(fault_list)))
+        except Hang:
+            print("%-36s HANGS beyond %d s" % (label, SCALE_BOUND_S))
+
+
+def test_relations():
+    """RETURN: None. Every class of relation, big."""
+    _read_classes(RELATION_CLASS_LIST)
+
+
+def test_variants():
+    """RETURN: None. Every class of variant section, big."""
+    _read_classes(VARIANT_CLASS_LIST)
+
+
+# --------------------------------------------------------------- growth
+GROWTH_N     = 2_000
+GROWTH_LIMIT = 8.0      # n -> 4n: linear x4, quadratic x16
+GROWTH_FLOOR = 0.02     # s: below it, a reading is the machine's noise
+
+
+def _seconds(text, names):
+    """RETURN: float, the least of three readings' seconds -- the one the
+    machine disturbed least."""
+    best = None
+    for _ in range(3):
+        begin = time.perf_counter()
+        bounded_parse(text, SCALE_BOUND_S, names)
+        spent = time.perf_counter() - begin
+        best  = spent if best is None else min(best, spent)
+    return best
+
+
+def test_growth():
+    """RETURN: None. Every class of 'scale', 'relations' and 'variants' read
+    at n -- GROWTH_N, doubled until a reading takes GROWTH_FLOOR -- and at
+    4n: the time grows by less than GROWTH_LIMIT. Only the verdict is
+    printed -- seconds are the machine's
+    (determinism law); a class that fails prints its factor."""
+    class_list = [(name, maker, None) for name, _, maker
+                  in SCALE_CLASS_LIST] \
+                 + RELATION_CLASS_LIST + VARIANT_CLASS_LIST
+    for label, maker, names in class_list:
+        try:
+            #  n grows until a reading stands above the machine's noise
+            n = GROWTH_N
+            while True:
+                base = _seconds(maker(n), names(n) if names else None)
+                if base >= GROWTH_FLOOR or n >= (1 << 22): break
+                n *= 2
+            factor = _seconds(maker(4 * n), names(4 * n) if names else None) \
+                     / max(base, 1e-6)
+        except Hang:
+            print("%-36s HANGS beyond %d s" % (label, SCALE_BOUND_S))
+            continue
+        if factor < GROWTH_LIMIT:
+            print("%-36s grows linearly" % label)
+        else:
+            print("%-36s GROWS FASTER: n -> 4n takes x%.1f" % (label, factor))
+
+
+# ---------------------------------------------------------------- order
+def test_order():
+    """RETURN: None. README H-81: every order of an object's members reads to
+    one mapping, the written order kept in the tree; a list's order is part
+    of its value."""
+    member_list = ["a: 1", "b: \"x\"", "c: [1, 2]", "d { e: true }",
+                   "f: !{ 2 * 3 }", "g: null"]
+    r = random.Random(81)
+    mapping_set, kept_n, fault_n = set(), 0, 0
+    for _ in range(100):
+        r.shuffle(member_list)
+        document, fault_list = parse(lines("o { %s }" % ", ".join(member_list)),
+                                     "f.hocon")
+        fault_n += len(fault_list)
+        o = document.entry_list[0].node
+        mapping_set.add(repr(sorted(plain_of(o).items())))
+        kept_n += [entry.key for entry in o.entry_list] \
+                  == [member[0] for member in member_list]
+    print("100 orders of 6 members: %d mapping, the written order kept "
+          "in %d, %d faults" % (len(mapping_set), kept_n, fault_n))
+    one, _ = parse(lines("l: [1, 2, 3]"), "f.hocon")
+    two, _ = parse(lines("l: [3, 2, 1]"), "f.hocon")
+    print("[1, 2, 3] and [3, 2, 1] are the same value: %s"
+          % (plain_of(one) == plain_of(two)))
 
 
 # ---------------------------------------------------------- round trip
@@ -419,6 +654,10 @@ if __name__ == "__main__":
                "one fault each, blanks;", {
         "scale":      test_scale,
         "deep":       test_deep,
+        "relations":  test_relations,
+        "variants":   test_variants,
+        "growth":     test_growth,
+        "order":      test_order,
         "round-trip": test_round_trip,
         "one-fault":  test_one_fault,
         "blanks":     test_blanks,

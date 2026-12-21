@@ -102,7 +102,7 @@ architecture test of test_hwut_hocon is
             "h: make %.exe" & LF &
             "i: " & Q & "colon-bound" & Q & LF &
             "j: null" & LF &
-            "k: nihil" & LF &
+            "k: nihil" & LF & "m: True" & LF & "n: NULL" & LF &
             "l: " & LF);
     end procedure;
 
@@ -128,7 +128,7 @@ architecture test of test_hwut_hocon is
         run("roman",
             "a: 0rIV" & LF &
             "b: 0rMCMLXXXIV" & LF &
-            "c: -0rX" & LF);
+            "c: -0rX" & LF & "d: 0rMMMCMXCIX" & LF);
         run("a sign standing apart from its digits",
             "a: - 0.12" & LF &
             "b: + 7" & LF &
@@ -140,7 +140,7 @@ architecture test of test_hwut_hocon is
             "c: 0b012" & LF &
             "d: 1__0" & LF &
             "e: 0rIIII" & LF &
-            "f: 0rVX" & LF);
+            "f: 0rVX" & LF & "g: 0rMMMM" & LF);
         run("no arithmetic: this language computes nothing",
             "a: 5 - 1" & LF);
     end procedure;

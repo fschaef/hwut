@@ -104,7 +104,7 @@ uniformly."
                       "h: make %.exe\n"
                       "i: \"colon-bound\"\n"
                       "j: null\n"
-                      "k: nihil\n"
+                      "k: nihil\nm: True\nn: NULL\n"
                       "l: \n")))
 
 (define (test-numbers)
@@ -127,7 +127,7 @@ uniformly."
   (run "roman"
        (string-append "a: 0rIV\n"
                       "b: 0rMCMLXXXIV\n"
-                      "c: -0rX\n"))
+                      "c: -0rX\nd: 0rMMMCMXCIX\n"))
   (run "a sign standing apart from its digits"
        (string-append "a: - 0.12\n"
                       "b: + 7\n"
@@ -139,7 +139,7 @@ uniformly."
                       "c: 0b012\n"
                       "d: 1__0\n"
                       "e: 0rIIII\n"
-                      "f: 0rVX\n"))
+                      "f: 0rVX\ng: 0rMMMM\n"))
   (run "no arithmetic: this language computes nothing"
        "a: 5 - 1\n"))
 

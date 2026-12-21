@@ -83,16 +83,16 @@ function run([string]$label, [string]$text, [int]$lineOffset = 0, [int]$columnOf
 }
 
 $scalars = {
-    run 'scalars' (L 'a: bare' 'b: "quoted \"x\" and \n"' 'c: 42' 'd: -3.14' 'e: 1e-6' 'f: true' 'g: no' 'h: make %.exe' 'i: "colon-bound"' 'j: null' 'k: nihil' 'l: ')
+    run 'scalars' (L 'a: bare' 'b: "quoted \"x\" and \n"' 'c: 42' 'd: -3.14' 'e: 1e-6' 'f: true' 'g: no' 'h: make %.exe' 'i: "colon-bound"' 'j: null' 'k: nihil' 'm: True' 'n: NULL' 'l: ')
 }
 
 $numbers = {
     run 'decimal, with sign and exponent' (L 'a: 42' 'b: -0.12' 'c: +7e212' 'd: 6.02e23' 'e: .5')
     run 'the visual helper enters no value' (L 'a: 1_000' 'b: 7_000.5_5')
     run 'hexadecimal, binary, octal' (L 'a: 0xDEAD_BEEF' 'b: 0b0111_11_01' 'c: 0o3124' 'd: 0XFF' 'e: -0b1010')
-    run 'roman' (L 'a: 0rIV' 'b: 0rMCMLXXXIV' 'c: -0rX')
+    run 'roman' (L 'a: 0rIV' 'b: 0rMCMLXXXIV' 'c: -0rX' 'd: 0rMMMCMXCIX')
     run 'a sign standing apart from its digits' (L 'a: - 0.12' 'b: + 7' 'c: - 0xFF' 'd: - -1.5e3')
-    run 'what spells no number is a string, and carries quotes' (L 'a: 1.2.3' 'b: 0x' 'c: 0b012' 'd: 1__0' 'e: 0rIIII' 'f: 0rVX')
+    run 'what spells no number is a string, and carries quotes' (L 'a: 1.2.3' 'b: 0x' 'c: 0b012' 'd: 1__0' 'e: 0rIIII' 'f: 0rVX' 'g: 0rMMMM')
     run 'no arithmetic: this language computes nothing' (L 'a: 5 - 1')
 }
 

@@ -29,14 +29,19 @@ and postponed (adm/WORK/intend/61). The rulings behind the rules:
                             the same file, byte for byte
     shown by: formats '<c>' a choice of 'TEST/test-formats.sh' in this
                             directory (section 15)
+    shown by: stress '<c>'  a choice of 'TEST/test-parser-stress.py' in this
+                            directory: the reference under stress (H-82)
     shown by: NONE          measured on the reference parser on the date
                             given; no test holds it yet (section 14)
 
-State: 2026-12-19, reference parser 'hwut/auxiliary/hwut_hocon.py' at tree
-1b9f08759ee3. Seventeen implementations: Python, C, C++,
-SystemVerilog, VHDL, Perl, node, Java, Rust, Go, bash, PowerShell, Erlang,
-Guile, Haskell, Prolog, Fortran -- every one holds the rules below and
-prints the reference's GOOD file for each of the 21 choices.
+State: 2026-12-21. Seventeen implementations: Python (the reference), C,
+C++, SystemVerilog, VHDL, Perl, node, Java, Rust, Go, bash, PowerShell,
+Erlang, Guile, Haskell, Prolog, Fortran. The reference's page has 26
+choices; every implementation prints its GOOD file for 21 of them,
+byte for byte. Five are the reference's alone until the sixteen others
+follow: 'variants' and 'variant-faults' (section 16), 'symbol-tables'
+(H-75), 'relations' and 'relation-faults' (section 17, but for the
+expression, which all seventeen read, H-37).
 
 
 1  THE LAW: COOKED, NOT COOKING
@@ -132,7 +137,8 @@ H-81 ORDER IS A LIST'S, ACCESS IS AN OBJECT'S (ruled 2026-12-21: "wer
      whatever order they were written; whoever needs an order states a
      list. The tree keeps the written order (H-6) for the reader's eye,
      for positions and for writing a text back -- never as information.
-     shown by: NONE (2026-12-21)
+     shown by: stress 'order' (every order of six members reads to one
+     mapping, the written order kept)
 
 H-7  EVERY KEY AND EVERY VALUE CARRIES ITS POSITION: the line and column
      an editor shows, 1-based. Where the text stands inside another file
@@ -245,7 +251,7 @@ H-18 A BOOLEAN IS 'true' OR 'false'. 'yes' and 'no' are faults that name
 
 H-19 THESE WORDS ARE LOWER CASE. 'True', 'NULL' are bare words and
      faults (H-14).
-     shown by: NONE (measured 2026-12-19)
+     shown by: scalars
 
 H-20 A BARE KEY IS HOCON'S UNQUOTED TEXT: a hyphen may stand in it, a
      blank INSIDE it belongs to it ('a b c: 1' is the key "a b c"); none of
@@ -321,8 +327,7 @@ H-29 A SIGN MAY STAND APART from its digits, in any form: '- 0.12' is
 
 H-30 THE ROMAN FORM IS THE STRICT ONE, 1 to 3999, capital letters:
      'IIII' and 'VX' are refused.
-     shown by: numbers (strictness); NONE for the upper end
-     (measured 2026-12-19: '0rMMMM' is refused)
+     shown by: numbers ('0rMMMCMXCIX' is 3999, '0rMMMM' is refused)
 
 H-31 WHAT SPELLS NO NUMBER IS A BARE WORD, and a fault (H-14): '1.2.3',
      '0x', '0b012'.
@@ -493,7 +498,36 @@ H-68 NESTING IS BOUNDED BY MEMORY, NOT BY A CALL STACK. Every parser
      (Erlang, Go, Guile, Haskell, Perl, Prolog), its parser may call
      itself.
      shown by: structure (1000 levels, every parser); TEST/
-     test-parser-stress.py deep (100 000 levels, the reference)
+     test-parser-stress.py deep (100 000 levels, the reference -- of
+     objects, lists, expressions, names, relations and variant sections)
+
+H-82 READING TAKES TIME IN PROPORTION TO THE TEXT. Nothing a text may
+     hold makes the reference slower than linear: no mechanism of the
+     parser is paid for again per entry. The stress page holds the
+     mechanisms in EQUIVALENCE CLASSES -- one class per mechanism whose
+     cost may grow with one dimension of the text:
+
+       size       entries, members of one object, paths into one, keys
+                  stated twice, a list's items, a string's characters,
+                  faults
+       depth      objects, lists, both, an expression's brackets and
+                  signs, a name far down, never closed; a list relation,
+                  a section, a section adapting every level, a key naming
+                  its general value -- all 100 000 levels down
+       relations  a chain of expressions, of templates; list relations
+                  on one list; names found nowhere; names looked up 200
+                  levels down; one expression of n names, of n lines,
+                  never closed; one template of n names; given keys
+       variants   sections at one level; one section adapting n keys, or
+                  n keys nowhere stated; a chain of variant relations; n
+                  keys naming their general value; n variants declared
+
+     Each class is read big ('scale', 'deep', 'relations', 'variants'),
+     and each but depth at n and 4n ('growth'): the time grows by less
+     than 8 -- 4 for a linear parse, 16 for a quadratic one. Measured
+     2026-12-21: x2.8 .. x4.7 in every class. The sixteen others are held
+     to the reference by their GOOD files, not by this page.
+     shown by: stress 'scale', 'deep', 'relations', 'variants', 'growth'
 
 
 12 USING IT, AND ENFORCING STRUCTURE
@@ -577,11 +611,12 @@ documents were brought along by the same rules. Comments and layout stay; values
 stay aligned.
 
 
-14 OPEN -- found while writing this, not ruled
+14 RULINGS, AND WHAT IS STILL OPEN
 ______________________________________________________________________________
 
-Rules above marked NONE need a test input each: H-19 and the upper end of
-H-30.
+What was open while this was written, as it was ruled; o-5 alone stands
+open. Every rule above is shown by a test but H-52, which says what does
+not exist.
 
 o-1 .. o-3  RULED 2026-12-19 and built: a comment marker ends a key as it
      ends a value (H-13, H-20); a name is written as its key is written

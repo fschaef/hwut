@@ -49,14 +49,16 @@ CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
 DESCRIPTION:
 
 scalars    quoted strings with escapes, integers, floats, booleans,
-           the spellings of nothing; a value left empty is null.
+           the spellings of nothing; a value left empty is null. 'True'
+           and 'NULL' are no words of the language: faults (H-19).
 
 numbers    every radix, and '_' anywhere between digits as a visual
            helper carried into no value: decimal with sign and
            exponent, hexadecimal, binary, octal, and roman. A sign may
            stand apart from its digits. What spells no number in any
            radix is a string, and a string carries quotes; a sign
-           apart from a SIGNED number makes none ('- -1.5e3').
+           apart from a SIGNED number makes none ('- -1.5e3'). Roman
+           ends at 3999: '0rMMMCMXCIX' is a number, '0rMMMM' none (H-30).
 
 range      EVERY INTEGER IS 64-BIT SIGNED (intend/61, 2026-12-18): a
            decimal outside -2^63 .. 2^63-1 is a fault; hexadecimal,
@@ -271,7 +273,7 @@ def test_scalars():
         'h: make %.exe\n'
         'i: "colon-bound"\n'
         'j: null\n'
-        'k: nihil\n'
+        'k: nihil\nm: True\nn: NULL\n'
         'l: \n')
 
 
@@ -295,7 +297,7 @@ def test_numbers():
     run("roman",
         'a: 0rIV\n'
         'b: 0rMCMLXXXIV\n'
-        'c: -0rX\n')
+        'c: -0rX\nd: 0rMMMCMXCIX\n')
     run("a sign standing apart from its digits",
         'a: - 0.12\n'
         'b: + 7\n'
@@ -307,7 +309,7 @@ def test_numbers():
         'c: 0b012\n'
         'd: 1__0\n'
         'e: 0rIIII\n'
-        'f: 0rVX\n')
+        'f: 0rVX\ng: 0rMMMM\n')
     run("no arithmetic: this language computes nothing",
         'a: 5 - 1\n')
 

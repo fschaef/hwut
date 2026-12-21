@@ -43,6 +43,8 @@
     1984 (int) at 2:4
   key 'c' at 3:1 ->
     -10 (int) at 3:4
+  key 'd' at 4:1 ->
+    3999 (int) at 4:4
 }
 
 --- a sign standing apart from its digits ---
@@ -65,6 +67,7 @@ FAULT f.hocon:3:4: SYNTAX: a string is written in double quotes: "0b012"
 FAULT f.hocon:4:4: SYNTAX: a string is written in double quotes: "1__0"
 FAULT f.hocon:5:4: SYNTAX: a string is written in double quotes: "0rIIII"
 FAULT f.hocon:6:4: SYNTAX: a string is written in double quotes: "0rVX"
+FAULT f.hocon:7:4: SYNTAX: a string is written in double quotes: "0rMMMM"
 
 --- no arithmetic: this language computes nothing ---
 { at 1:1

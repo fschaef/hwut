@@ -1,0 +1,7 @@
+sections at one level                ends; 1 entries at the top, 0 faults
+one section adapting n keys          ends; 20000 entries at the top, 0 faults
+one section, n keys nowhere stated   ends; 1 entries at the top, 20000 faults
+a chain of variant relations         ends; 1 entries at the top, 0 faults
+n keys naming their general value    ends; 20000 entries at the top, 0 faults
+n variants declared                  ends; 1 entries at the top, 0 faults
+<hwut-end>

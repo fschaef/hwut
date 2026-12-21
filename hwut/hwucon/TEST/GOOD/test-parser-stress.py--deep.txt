@@ -7,4 +7,8 @@ signs of an expression       ends; 0 faults
 objects never closed         ends; 100000 faults
 lists never closed           ends; 100000 faults
 a name 100 000 levels down   ends; 0 faults
+list relation at the bottom  ends; 0 faults; x = [1, 2]
+section at the bottom        ends; 0 faults; x = 2
+section adapting all levels  ends; 0 faults; x = 2
+general value at the bottom  ends; 0 faults; x = [1, 2]
 <hwut-end>

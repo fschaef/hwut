@@ -1,0 +1,24 @@
+entries                              grows linearly
+members of one object                grows linearly
+paths into one object                grows linearly
+keys stated twice                    grows linearly
+a list's items on one line           grows linearly
+a string's characters                grows linearly
+faults                               grows linearly
+a chain of expressions               grows linearly
+a chain of templates                 grows linearly
+list relations on one list           grows linearly
+names found nowhere                  grows linearly
+names looked up 200 levels down      grows linearly
+one expression of n names            grows linearly
+one expression of n lines            grows linearly
+one expression never closed          grows linearly
+one template of n names              grows linearly
+given keys named                     grows linearly
+sections at one level                grows linearly
+one section adapting n keys          grows linearly
+one section, n keys nowhere stated   grows linearly
+a chain of variant relations         grows linearly
+n keys naming their general value    grows linearly
+n variants declared                  grows linearly
+<hwut-end>
