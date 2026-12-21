@@ -82,7 +82,10 @@ ______________________________________________________________________________
     given-block = "given"  gap  [ ":"  gap ]  object
                   | "given."  path  gap  ":"  gap  value
 
-    variant-section = "@"  variant-path  gap  object
+    variant-section = "@"  variant-path  gap
+                      [ ":"  gap  "@"  variant-path  gap ]  object
+                  -- after ':' the section it relates to: same level, same
+                  -- namespace, stated above (README H-77)
     variant-path    = variant-name  "."  variant-name  { "."  variant-name }
     variant-name    = <capitals, digits, "_">  { <capitals, digits, "_"> }
 
@@ -113,16 +116,23 @@ ______________________________________________________________________________
                 | string | text
                 | template | text-template
                 | expression
+                | list-relation
                 | boolean | nothing | number
 
     object      = "{"  filler  [ entry  { gap separator filler entry } ]
                   filler  "}"
     list        = "["  filler  [ value  { gap separator filler value } ]
                   filler  "]"
+    list-relation = "~["  filler  [ joined  { gap separator filler joined } ]
+                  filler  "]"
+    joined      = field  |  value                      -- field as in 4.3
+                  -- '{' opens a NAME here, never an object: a key holding
+                  -- a list, stated above (README H-76, H-78)
 
     -- What a value is, is decided by its first characters, in this order:
     --     {        object            $"       template (4.3)
     --     [        list              !"       expression (6)
+    --     ~[       list relation
     --     """      text (4.2)        ${       refused
     --     "        string (4.1)      else     a bare value (5)
 

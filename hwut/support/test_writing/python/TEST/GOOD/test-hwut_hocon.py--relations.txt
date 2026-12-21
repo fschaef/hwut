@@ -1,0 +1,232 @@
+
+--- read for no variant ---
+{ at 1:1
+  key 'base' at 2:1 ->
+    [ at 2:8
+        '-Wall' (str) at 2:9
+    ]
+  key 'extra' at 3:1 ->
+    [ at 3:8
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'all' at 4:1 ->
+    [ at 4:8
+        '-Wall' (str) at 2:9
+        '-O2' (str) at 4:19
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'none' at 5:1 ->
+    [ at 5:8
+    ]
+  key 'tool' at 6:1 ->
+    { at 6:7
+      key 'flags' at 7:5 ->
+        [ at 7:12
+            '-Wall' (str) at 2:9
+            '-c' (str) at 7:23
+        ]
+      key 'exe' at 8:5 ->
+        'hwut' (str) at 8:12
+      key 'license' at 10:5 ->
+        'free' (str) at 10:14
+      key 'shell' at 11:5 ->
+        'sh' (str) at 11:14
+      key 'retries' at 12:5 ->
+        1 (int) at 12:14
+      key 'port' at 13:5 ->
+        2 (int) at 13:14
+    }
+  key 'env' at 18:1 ->
+    { at 18:6
+      key 'PATH' at 18:7 ->
+        '/bin' (str) at 18:13
+    }
+}
+
+--- read for OS.WINDOWS ---
+{ at 1:1
+  key 'base' at 2:1 ->
+    [ at 2:8
+        '-Wall' (str) at 2:9
+    ]
+  key 'extra' at 3:1 ->
+    [ at 3:8
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'all' at 4:1 ->
+    [ at 4:8
+        '-Wall' (str) at 2:9
+        '-O2' (str) at 4:19
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'none' at 5:1 ->
+    [ at 5:8
+    ]
+  key 'tool' at 6:1 ->
+    { at 6:7
+      key 'flags' at 9:19 ->
+        [ at 9:26
+            '-Wall' (str) at 2:9
+            '-c' (str) at 7:23
+            '/utf-8' (str) at 9:38
+        ]
+      key 'exe' at 9:50 ->
+        'hwut.exe' (str) at 9:55
+      key 'license' at 10:5 ->
+        'free' (str) at 10:14
+      key 'shell' at 11:5 ->
+        'sh' (str) at 11:14
+      key 'retries' at 12:5 ->
+        1 (int) at 12:14
+      key 'port' at 13:5 ->
+        2 (int) at 13:14
+    }
+  key 'env' at 18:1 ->
+    { at 18:6
+      key 'PATH' at 19:21 ->
+        '/bin;C:/rig' (str) at 19:27
+    }
+}
+
+--- read for OS.BSD ---
+{ at 1:1
+  key 'base' at 2:1 ->
+    [ at 2:8
+        '-Wall' (str) at 2:9
+    ]
+  key 'extra' at 3:1 ->
+    [ at 3:8
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'all' at 4:1 ->
+    [ at 4:8
+        '-Wall' (str) at 2:9
+        '-O2' (str) at 4:19
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'none' at 5:1 ->
+    [ at 5:8
+    ]
+  key 'tool' at 6:1 ->
+    { at 6:7
+      key 'flags' at 7:5 ->
+        [ at 7:12
+            '-Wall' (str) at 2:9
+            '-c' (str) at 7:23
+        ]
+      key 'exe' at 8:5 ->
+        'hwut' (str) at 8:12
+      key 'license' at 10:5 ->
+        'free' (str) at 10:14
+      key 'shell' at 14:17 ->
+        'csh' (str) at 14:24
+      key 'retries' at 14:31 ->
+        3 (int) at 14:40
+      key 'port' at 14:43 ->
+        7 (int) at 14:49
+    }
+  key 'env' at 18:1 ->
+    { at 18:6
+      key 'PATH' at 18:7 ->
+        '/bin' (str) at 18:13
+    }
+}
+
+--- read for OS.LINUX ---
+{ at 1:1
+  key 'base' at 2:1 ->
+    [ at 2:8
+        '-Wall' (str) at 2:9
+    ]
+  key 'extra' at 3:1 ->
+    [ at 3:8
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'all' at 4:1 ->
+    [ at 4:8
+        '-Wall' (str) at 2:9
+        '-O2' (str) at 4:19
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'none' at 5:1 ->
+    [ at 5:8
+    ]
+  key 'tool' at 6:1 ->
+    { at 6:7
+      key 'flags' at 7:5 ->
+        [ at 7:12
+            '-Wall' (str) at 2:9
+            '-c' (str) at 7:23
+        ]
+      key 'exe' at 8:5 ->
+        'hwut' (str) at 8:12
+      key 'license' at 10:5 ->
+        'free' (str) at 10:14
+      key 'shell' at 14:17 ->
+        'csh' (str) at 14:24
+      key 'retries' at 14:31 ->
+        3 (int) at 14:40
+      key 'port' at 14:43 ->
+        7 (int) at 14:49
+    }
+  key 'env' at 18:1 ->
+    { at 18:6
+      key 'PATH' at 18:7 ->
+        '/bin' (str) at 18:13
+    }
+}
+
+--- read for OS.MACOS ---
+{ at 1:1
+  key 'base' at 2:1 ->
+    [ at 2:8
+        '-Wall' (str) at 2:9
+    ]
+  key 'extra' at 3:1 ->
+    [ at 3:8
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'all' at 4:1 ->
+    [ at 4:8
+        '-Wall' (str) at 2:9
+        '-O2' (str) at 4:19
+        '-g' (str) at 3:9
+        '-O0' (str) at 3:15
+    ]
+  key 'none' at 5:1 ->
+    [ at 5:8
+    ]
+  key 'tool' at 6:1 ->
+    { at 6:7
+      key 'flags' at 7:5 ->
+        [ at 7:12
+            '-Wall' (str) at 2:9
+            '-c' (str) at 7:23
+        ]
+      key 'exe' at 8:5 ->
+        'hwut' (str) at 8:12
+      key 'license' at 16:29 ->
+        'commercial' (str) at 16:38
+      key 'shell' at 14:17 ->
+        'csh' (str) at 14:24
+      key 'retries' at 14:31 ->
+        3 (int) at 14:40
+      key 'port' at 14:43 ->
+        7 (int) at 14:49
+    }
+  key 'env' at 18:1 ->
+    { at 18:6
+      key 'PATH' at 18:7 ->
+        '/bin' (str) at 18:13
+    }
+}
+<hwut-end>

@@ -259,9 +259,11 @@ class ScalarNode:
 
 @dataclass(frozen=True, slots=True)
 class ListNode:
-    """One list of nodes."""
+    """One list of nodes. 'form' is the text as written where the list was
+    made from other keys ('~[...]'); None for a list written as it is."""
     item_list: tuple
     position:  Position
+    form:      object = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -329,7 +331,7 @@ class _Cursor:
     __slots__ = ("line_list", "line_n", "i_line", "i_col", "text",
                  "var", "seen", "triggered", "discard", "declared",
                  "declared_f", "own_declared", "section_stack", "path_db",
-                 "general_kind", "pending", "mute")
+                 "general_kind", "pending", "mute", "self_value")
 
     def __init__(self, line_list, var=None, seen=None, triggered=None,
                  declared=None):
@@ -359,6 +361,9 @@ class _Cursor:
         #  when the text is read: (object path, key, object_f, position).
         self.pending       = []
         self.mute          = 0      # > 0: a section's text read a second time
+        #  (key, node): the general value of the key a section's entry is
+        #  read for, where it is read in its place ('_overridden'); None.
+        self.self_value    = None
         #  THE SECTIONS AROUND THE PLACE READ, outermost first: (path,
         #  applies) -- a section applies where all around it apply.
         self.section_stack = []
@@ -632,6 +637,7 @@ def _not_found(name, scope):
     handed_f = False
     while scope:
         object_node, scope = scope
+        if isinstance(object_node, _Self): continue
         handed_f = isinstance(object_node, _Handed)
     return "'{%s}': no key '%s' stands above, in this file%s" \
            % (name, name.key(),
@@ -760,7 +766,8 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
     if owner is None: owner = (result, path)
     #  THE SECTIONS OF THIS LEVEL: their namespace, the first of them, and
     #  every one named (README H-71).
-    level  = {"namespace": None, "first": None, "names": set()}
+    level  = {"namespace": None, "first": None, "names": set(),
+              "sections": {}}
     while True:
         _skip_blank(cursor)
         if cursor.at_end():
@@ -808,12 +815,12 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
 def _section_entry(cursor, section, file, fault_list, scope, path, owner,
                    level):
     """RETURN: None. Reads one entry of the section 'section' into its body
-    -- the faults of every section are said in every reading -- and notes
-    its key, to be checked against what the object states ('_check_adapted').
-    In the first reading, a value of a section that applies is PICKED for
-    its key where no deeper section picks one; in the second, the picked
-    entry is read where the general one stands ('_overridden'), here into
-    nothing. An object adapts the members of the general object
+    and notes its key, to be checked against what the object states
+    ('_check_adapted'). ITS FAULTS ARE SAID HERE, in every reading: the
+    second reading reads a picked entry again where the general one stands
+    ('_overridden'), there without a word. In the first reading, a value
+    of a section that applies is PICKED for its key where no deeper section
+    picks one. An object adapts the members of the general object
     ('_parse_entry'). A generator, run by '_driven'."""
     var   = cursor.var
     begin = (cursor.i_line, cursor.i_col)
@@ -827,16 +834,6 @@ def _section_entry(cursor, section, file, fault_list, scope, path, owner,
        and not (bare_f and ("." in key or key == "given")):
         cursor.pending.append((section.owner_path, key,
                                _peeked_object_f(cursor), cursor.position()))
-    if section.apply_f and key is not None:
-        pick = var.section_db.get(section.owner_path, {}).get(key)
-        if pick is not None and pick.place == begin:
-            spare = ObjectNode(cursor.position())
-            cursor.mute += 1
-            yield _parse_entry(cursor, spare, file, [], scope, path, section,
-                               owner, level)
-            cursor.mute -= 1
-            body.entry_list.extend(spare.entry_list)
-            return
     n = len(body.entry_list)
     yield _parse_entry(cursor, body, file, fault_list, scope, path, section,
                        owner, level)
@@ -905,7 +902,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
     if owner is None: owner = (object_node, path)
     section_f = section is not None
     if level is None: level = {"namespace": None, "first": None,
-                               "names": set()}
+                               "names": set(), "sections": {}}
     if cursor.peek() == "@":
         yield _parse_section(cursor, owner, path, level, file, fault_list,
                              scope)
@@ -1032,7 +1029,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
             if apply_f and name in var.section_db.get(path, ()):
                 yield _overridden(cursor, begin, entry_scope, entry_path,
                                   object_node, path, name, file, fault_list,
-                                  scope)
+                                  scope, key_path[:k + 1])
                 return
         if k == last: break
         object_node = _member_object(object_node, name, quoted_f, key,
@@ -1061,6 +1058,28 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
                           into=object_node.given, path=cursor.child(path, _GIVEN))
         return
 
+    if section_f:
+        #  THE KEY NAMES ITS GENERAL VALUE (ruled 2026-12-21): in a section,
+        #  '{flags}' in the entry for 'flags' is the value the object
+        #  states generally ABOVE the section (H-23) -- where the entry is
+        #  read in the general key's place, the value standing there.
+        held = cursor.self_value
+        if held is not None and held[0] == name:
+            general = held[1]
+        else:
+            stated = owner[0] if owner is not None else None
+            if stated is None:
+                #  An object in a section: its general object is the value
+                #  the enclosing entry names ('_Self' innermost in scope).
+                outer = scope
+                while outer and not isinstance(outer[0], _Self):
+                    outer = outer[1]
+                if outer and isinstance(outer[0].node, ObjectNode):
+                    stated = outer[0].node
+            general = stated.get(name) if stated is not None else None
+            general = general.node if general is not None else None
+        scope = (_Self(name, general), scope)
+        cursor.self_value = None
     standing = object_node.get(name)
     if section_f and cursor.peek() == "{":
         #  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object
@@ -1115,33 +1134,46 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
 
 
 def _overridden(cursor, begin, entry_scope, entry_path, object_node, path,
-                name, file, fault_list, scope):
+                name, file, fault_list, scope, key_path=None):
     """RETURN: None. The entry beginning at 'begin' states 'name' of the
     object at 'path', and a section that applies overrides it: the
     statement is read into nothing -- its faults remain faults -- and,
     where 'name' is stated the first time, THE ENTRY OF THE DEEPEST SECTION
     THAT APPLIES IS READ HERE, with the scope of this place: every relation
-    below sees the variant's value (README H-73). A generator, run by
-    '_driven'."""
+    below sees the variant's value (README H-73). Its faults were said
+    where the section stands; here it is read without a word, '{name}'
+    standing for the general value. A generator, run by '_driven'."""
     var = cursor.var
     cursor.restore(begin)
     cursor.discard += 1
-    yield _parse_entry(cursor, ObjectNode(cursor.position()), file,
-                       fault_list, entry_scope, entry_path)
+    general = ObjectNode(cursor.position())
+    yield _parse_entry(cursor, general, file, fault_list, entry_scope,
+                       entry_path)
     cursor.discard -= 1
     applied = var.applied_db.setdefault(path, set())
     if name in applied: return
     applied.add(name)
+    #  THE GENERAL VALUE, for '{name}' in the section's entry: the
+    #  statement just read into nothing holds it, perhaps down a path.
+    held = general
+    for further in key_path:
+        held = held.get(further) if isinstance(held, ObjectNode) else None
+        if held is None: break
+        held = held.node
     pick  = var.section_db[path][name]
     after = cursor.saved()
     stack = cursor.section_stack
     cursor.restore(pick.place)
     cursor.section_stack = list(pick.context)
-    yield _parse_entry(cursor, object_node, file, fault_list, scope,
+    cursor.self_value = (name, held)
+    cursor.mute += 1
+    yield _parse_entry(cursor, object_node, file, [], scope,
                        pick.body_path,
                        _Section(None, path, None, pick.body_path, pick.depth,
                                 pick.context, False, False),
                        (object_node, path))
+    cursor.mute -= 1
+    cursor.self_value = None
     cursor.section_stack = stack
     cursor.restore(after)
 
@@ -1169,6 +1201,21 @@ def _parse_section(cursor, owner, path, level, file, fault_list, scope):
     word  = match.group(0) if match else ""
     cursor.skip(len(word))
     cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    #  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }'
+    #  -- here MACOS reads as BSD does, and as its own entries say.
+    base, base_position = None, None
+    if cursor.peek() == ":":
+        cursor.skip(1)
+        cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+        base_position = cursor.position()
+        if cursor.peek() == "@":
+            cursor.skip(1)
+            found = _SECTION_PATH_RE.match(cursor.text, cursor.i_col)
+            base  = found.group(0) if found else ""
+            cursor.skip(len(base))
+        else:
+            base = ""
+        cursor.i_col = _blank_end(cursor.text, cursor.i_col)
     if cursor.peek() != "{":
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, cursor.position(),
@@ -1177,6 +1224,7 @@ def _parse_section(cursor, owner, path, level, file, fault_list, scope):
         cursor.skip_entry()
         return
     cursor.skip(1)
+    body_place = cursor.saved()
 
     fault   = None
     part_list = word.split(".") if word else []
@@ -1211,6 +1259,21 @@ def _parse_section(cursor, owner, path, level, file, fault_list, scope):
             if not word.startswith(outer + "."):
                 fault = "'@%s' inside '@%s' can never apply" % (word, outer)
             break
+    if fault is None and base is not None:
+        if not base:
+            fault = "'@%s :' relates to a section: '@%s : @<NAMESPACE>." \
+                    "<VARIANT> { ... }'" % (word, word)
+        elif base.rsplit(".", 1)[0] != namespace:
+            fault = "'@%s' lies in another namespace than '@%s': a variant " \
+                    "relates to one of its own namespace" % (base, word)
+        elif base not in level["sections"]:
+            fault = "'@%s : @%s': no section '@%s' stands above at this " \
+                    "level; a variant relates to one stated before it" \
+                    % (word, base, base)
+        if fault is not None:
+            fault_list.append(ParseFault(E_ParseFault.SYNTAX, file,
+                                         base_position, fault))
+            fault, base = None, None
     if fault is not None:
         fault_list.append(ParseFault(E_ParseFault.SYNTAX, file, position,
                                      fault))
@@ -1225,10 +1288,32 @@ def _parse_section(cursor, owner, path, level, file, fault_list, scope):
                and all(f for _, f in cursor.section_stack)
     if applies and cursor.triggered is not None: cursor.triggered.add(word)
     body_path = cursor.child(path, ("@", word))
+    if fault is None:
+        level["sections"][word] = (body_place, body_path, base)
     cursor.section_stack.append((word, applies))
+    depth   = len(cursor.section_stack)
+    context = tuple(cursor.section_stack)
+    if applies and not var.apply_f:
+        #  THE SECTIONS IT RELATES TO apply here as well, beneath it: read
+        #  again in silence, picking, each a step shallower than the one
+        #  that names it.
+        after, k = cursor.saved(), 0
+        while base is not None:
+            k += 1
+            place, base_path, further = level["sections"][base]
+            cursor.restore(place)
+            cursor.mute += 1
+            yield _parse_body(cursor, "}", file, [], scope,
+                              into=ObjectNode(position), path=base_path,
+                              owner=owner, section=_Section(
+                                  owner[0], owner[1], ObjectNode(position),
+                                  base_path, depth - k / 1000.0, context,
+                                  True, False))
+            cursor.mute -= 1
+            base = further
+        cursor.restore(after)
     section = _Section(owner[0], owner[1], ObjectNode(position), body_path,
-                       len(cursor.section_stack),
-                       tuple(cursor.section_stack),
+                       depth, context,
                        applies and not var.apply_f, applies and var.apply_f)
     yield _parse_body(cursor, "}", file, fault_list, scope,
                       into=section.body, path=body_path, owner=owner,
@@ -1484,6 +1569,9 @@ def _parse_value(cursor, file, fault_list, scope, in_list_f=False,
         case "!" if cursor.peek(1) == '"':
             return _parse_derived(cursor, position, file, fault_list,
                                   scope)
+        case "~" if cursor.peek(1) == "[":
+            return (yield _parse_joined(cursor, position, file, fault_list,
+                                        scope, path))
         case '"' if cursor.peek(1) == '"' and cursor.peek(2) == '"':
             value = _parse_triple_quoted(cursor, file, fault_list)
             return None if value is None else ScalarNode(value, position)
@@ -1555,6 +1643,94 @@ def _parse_list(cursor, position, file, fault_list, scope, path=0):
                         cursor.i_col = _blank_end(cursor.text, cursor.i_col)
                         cursor.skip_unquoted()
     return ListNode(tuple(item_list), position)
+
+
+def _parse_joined(cursor, position, file, fault_list, scope, path=0):
+    """
+    RETURN: ListNode, the LIST RELATION '~[ ... ]' (ruled 2026-12-21): the
+                      items in the order written, every '{name}' replaced
+                      by the items of the LIST the key 'name' holds above
+                      this place (H-23); 'form' the text as written.
+            None, it is faulty (faults recorded).
+
+    It joins, and nothing else: no item is taken out, none reordered. An
+    item that is no '{name}' is a value as in a list. A generator, run by
+    '_driven'.
+    """
+    begin_line, begin_col = cursor.i_line, cursor.i_col
+    cursor.skip(2)                                          # '~['
+    item_list, faulty_f = [], False
+    while True:
+        _skip_blank(cursor)
+        if cursor.at_end():
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "unterminated list: ']' missing"))
+            return None
+        c = cursor.peek()
+        if c == "]":
+            cursor.skip(1)
+            break
+        if c == ",":
+            cursor.skip(1)
+            continue
+        if c == "}":
+            fault_list.append(ParseFault(
+                E_ParseFault.SYNTAX, file, cursor.position(),
+                "unterminated list: ']' missing before '}'"))
+            return None
+        before = (cursor.i_line, cursor.i_col)
+        if c == "{":
+            line  = cursor.line_list[cursor.i_line]
+            where = lambda i, line=line: Position(line.line,
+                                                  line.column_offset + i + 1)
+            name, end = _name_at(cursor.text, cursor.i_col, file, where,
+                                 fault_list)
+            at = where(cursor.i_col)
+            cursor.i_col = end
+            if name is None:
+                faulty_f = True
+            else:
+                node = _lookup(name, scope)
+                if node is None:
+                    fault_list.append(ParseFault(
+                        E_ParseFault.SYNTAX, file, at,
+                        _not_found(name, scope)))
+                    faulty_f = True
+                elif not isinstance(node, ListNode):
+                    fault_list.append(ParseFault(
+                        E_ParseFault.SYNTAX, file, at,
+                        "'{%s}' holds %s; a list relation joins lists only"
+                        % (name, _kind_text(node))))
+                    faulty_f = True
+                else:
+                    item_list.extend(node.item_list)
+        else:
+            item = yield _parse_value(cursor, file, fault_list, scope,
+                                      in_list_f=True,
+                                      path=cursor.child(path, len(item_list)))
+            if item is None:
+                faulty_f = True
+                if (cursor.i_line, cursor.i_col) == before: cursor.skip(1)
+                continue
+            item_list.append(item)
+        if cursor.i_line < cursor.line_n:
+            found = _rest_of_line_free(cursor, "]")
+            if found is not None and found != "}":
+                fault_list.append(ParseFault(
+                    E_ParseFault.SYNTAX, file, Position(
+                        cursor.position().line,
+                        cursor.position().column
+                        + _blank_end(cursor.text, cursor.i_col)
+                        - cursor.i_col),
+                    "after an item stands ',' or the line's end, not %s"
+                    % _what_it_is(found)))
+                faulty_f = True
+                cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+                cursor.skip_unquoted()
+    if faulty_f: return None
+    return ListNode(tuple(item_list), position,
+                    _form_text(cursor, begin_line, begin_col))
 
 
 def _parse_triple_quoted(cursor, file, fault_list):
@@ -1662,16 +1838,30 @@ def _parse_quoted(cursor, file, fault_list, reference_f=False):
                 i += 1
 
 
+@dataclass(frozen=True, slots=True)
+class _Self:
+    """In a scope: the entry of a section being read for 'key' -- '{key}'
+    names the general value 'node'; None, where none stands above."""
+    key:  str
+    node: object
+
+
 def _lookup(name, scope):
     """
     RETURN: ScalarNode | ListNode | ObjectNode, the value of the key the
             '_Name' 'name' stands for, stated ABOVE this place, looked up
-            from the innermost object outwards.
-            None, no key of that name stands above, in this file.
+            from the innermost object outwards; in a section's entry,
+            '{key}' of its own key is the GENERAL value ('_Self').
+            None, no key of that name stands above, in this file -- for
+            a section's own key: none stands above the section.
     """
     path = name.path
     while scope:
         object_node, scope = scope
+        if isinstance(object_node, _Self):
+            if path == (object_node.key,):
+                return object_node.node
+            continue
         entry = _member(object_node, path[0])
         if entry is None: continue
         #  THE FIRST NAME decides where the path begins; the rest is

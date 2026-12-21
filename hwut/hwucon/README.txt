@@ -47,7 +47,8 @@ ______________________________________________________________________________
     |                                                                      |
     |  There is     a key bound to a value, and a value that STANDS IN A   |
     |               RELATION to keys stated above: a template, an          |
-    |               expression.                                            |
+    |               expression, a list relation, a variant relation       |
+    |               (section 17).                                          |
     |  There is no  include, no append ('+='), no operation on values,     |
     |               no reference to a file, to the environment, to a       |
     |               command.                                               |
@@ -105,11 +106,13 @@ H-4  ONE RESULT IN EVERY LANGUAGE. The seventeen implementations give the
      same tree and the same faults, message and position included.
      shown by: every choice (each port's GOOD is a link to Python's)
 
-H-5  TWO FORMS TAKE VALUES FROM KEYS STATED ABOVE: the template (section
-     6) fills in strings, the expression (section 8) combines integers.
-     They exist because they show a STRUCTURE a reader would otherwise
-     have to guess: a hundred paths share one root; two addresses are
-     offsets of one base. They are not there to explain a number (H-1).
+H-5  FOUR FORMS RELATE A VALUE TO WHAT STANDS ABOVE (section 17): the
+     template fills in strings, the expression combines integers, the
+     list relation joins lists, the variant relation reads one variant
+     as another. They exist because they show a STRUCTURE a reader would
+     otherwise have to guess: a hundred paths share one root; two
+     addresses are offsets of one base; Windows' flags are everybody's
+     and one more. They are not there to explain a number (H-1).
 
 
 2  THE TREE
@@ -262,7 +265,8 @@ H-22 BETWEEN THE BRACES STANDS A KEY, WRITTEN AS THE KEY IS WRITTEN, AND
 H-23 WHERE A NAME IS LOOKED UP: among the keys stated ABOVE the place, in
      the same text, from the innermost object outwards. A key stated below
      does not exist yet. So a text reads from top to bottom and no cycle
-     can arise.
+     can arise. In a variant section a key names its general value
+     (H-78).
      shown by: template
 
 H-24 THE KEY MUST HOLD A STRING. An integer, a float, a boolean, nothing,
@@ -834,3 +838,95 @@ H-74 THE FAULTS OF A TEXT ARE THE SAME FOR EVERY READING: a section that
 NOT YET in the sixteen other parsers: each reads '@' and 'variants' as a
 key would be read, a fault. 'variants' and 'variant-faults' are the
 reference's choices alone until they follow.
+
+
+17 RELATIONS
+______________________________________________________________________________
+
+Ruled by Frank-Rene Schaefer, 2026-12-21: "every list a sequence"; a list
+relation 'quotes ... we are bounded ..., we only relate, we do not
+operate'; "das mit den flags, da stimme ich zu"; a variant relation is
+'"y ist so wie x" ... "aber hier ein bisschen anders"'.
+
+A RELATION is a value stated as standing in a relation to values stated
+above it. It acts on nothing: the keys it names keep their values, and
+it is true before the text is read and after (section 1). Four forms:
+
+    form                written           relates                 rules
+    ------------------  ----------------  ----------------------  ---------
+    template            $"{root}/log"     strings: filled in      H-21..H-26
+    expression          !"{base} + 0x10"  integers: combined      H-37..H-39
+    list relation       ~[ {a}, "x", {b} ] lists: joined          H-76
+    variant relation    @OS.MACOS : @OS.BSD { ... }               H-77
+                                          a variant: read as
+                                          another, then adapted
+
+    base:  ["-Wall"]
+    extra: ["-g", "-O0"]
+    all:   ~[ {base}, "-O2", {extra} ]      # ["-Wall", "-O2", "-g", "-O0"]
+    tool {
+        flags:   ~[ {base}, "-c" ]
+        retries: 1
+        port:    !"{retries} * 2"
+        @OS.WINDOWS { flags: ~[ {flags}, "/utf-8" ] }
+        @OS.BSD     { retries: 3, port: !"{port} + 1" }
+        @OS.LINUX : @OS.BSD { }
+    }
+          read for OS.WINDOWS:  tool { flags: ["-Wall", "-c", "/utf-8"], retries: 1, port: 2 }
+          read for OS.LINUX:    tool { flags: ["-Wall", "-c"],           retries: 3, port: 7 }
+
+WHAT HOLDS FOR EVERY RELATION:
+
+H-76 A LIST RELATION JOINS LISTS. '~[ ... ]' holds items as a list does
+     (section 3); an item '{name}' -- written as its key is written,
+     H-22 -- names a key stated above (H-23) that holds a LIST, and stands
+     for its items, in their order; any other item is a value as in a
+     list. The result is one list, in the order written: A LIST IS A
+     SEQUENCE. Nothing is taken out, filtered, sorted or made unique --
+     who wants another list states it. '~[]' is the empty list. A name
+     that holds no list, or none stated above, is a fault.
+     shown by: relations, relation-faults
+
+H-77 A VARIANT RELATES TO A VARIANT: '@OS.MACOS : @OS.BSD { ... }' --
+     where OS.MACOS is named, the object reads as it reads for OS.BSD,
+     and then as MACOS's own entries say; '@OS.LINUX : @OS.BSD { }'
+     reads as BSD does. It relates; it copies nothing and inherits
+     nothing (H-3): the text says once what BSD and MACOS share. The base
+     is a section of the SAME LEVEL, of the SAME NAMESPACE, STATED ABOVE
+     it -- so relations chain ('@OS.MACOS : @OS.LINUX', LINUX on BSD) and
+     never run in a circle. Everything of section 16 holds for both: the
+     deepest section wins, a variant adapts what stands (H-73), only the
+     variant the caller names counts as triggered. A base not stated
+     above at that level, of another namespace, or missing after ':' is
+     a fault.
+     shown by: relations, relation-faults
+
+H-78 NAMES ARE LOOKED UP ABOVE (H-23), in every form. The one addition:
+     IN A VARIANT SECTION, THE KEY AN ENTRY ADAPTS NAMES ITS GENERAL
+     VALUE -- '{flags}' in '@OS.WINDOWS { flags: ~[ {flags}, "/utf-8" ] }'
+     is the 'flags' the object states generally, as it stands where the
+     general key stands (H-73): a relation of the general value reads the
+     variant's values below it ('port' above: 3 * 2 + 1). In an object in
+     a section the same holds for its members. The general key must be
+     stated ABOVE the section; a name of a key stated below it is a
+     fault, as everywhere.
+     shown by: relations, relation-faults
+
+H-79 THE TREE HOLDS WHAT A RELATION YIELDS: the string, the integer, the
+     list -- beside the text as written ('form' of the node), for whoever
+     asks where a value came from. Every item of a joined list keeps the
+     position where it was stated. The formats of section 15 write the
+     value: 'all: ["-Wall", "-O2", "-g", "-O0"]'.
+     shown by: relations (positions)
+
+H-80 THE FAULTS OF A RELATION ARE THE FAULTS OF ITS PLACE: they are said
+     where the relation is written, the same for every reading (H-74) --
+     a section that does not apply is read for its faults, its base and
+     its names too. A relation that fails yields no value: the key is
+     missing, as for any faulty value.
+     shown by: relation-faults
+
+NOT YET in the sixteen other parsers: '~[' and '@A : @B' read there as
+faults. 'relations' and 'relation-faults' are the reference's choices
+alone until they follow. 'hwucon.from.*' writes no list relation: a list
+from another format is a list.

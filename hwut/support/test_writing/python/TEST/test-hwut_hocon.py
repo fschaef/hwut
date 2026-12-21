@@ -24,6 +24,8 @@
 #         structure { features: ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
 #         triple    { features: ["test_writing_support.python.hocon_text_of_several_lines"] }
 #         unclosed  { features: ["test_writing_support.python.hocon_faults_are_values"] }
+#         relations { features: ["test_writing_support.python.hocon_relations"] }
+#         relation-faults { features: ["test_writing_support.python.hocon_relations", "test_writing_support.python.hocon_faults_are_values"] }
 #         "variants" { features: ["test_writing_support.python.hocon_variants"] }
 #         variant-faults { features: ["test_writing_support.python.hocon_variants", "test_writing_support.python.hocon_faults_are_values"] }
 #         symbol-tables { features: ["test_writing_support.python.hocon_symbol_tables"] }
@@ -41,6 +43,7 @@ CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
          comments, operators, refused, triple, template, derived, own-keys,
           paths, named, binding,
          faults, positions, unclosed, fuzz, variants, variant-faults,
+         relations, relation-faults,
          symbol-tables;
 
 DESCRIPTION:
@@ -180,6 +183,17 @@ variants   THE TEXT DECLARES ITS VARIANTS, THE CALLER NAMES THE ONES HE
 variant-faults  every fault of a declaration and of a section, the same
            for every reading; a set of two variants of one namespace, or
            of one the text does not declare, refused at the call.
+
+relations  RELATIONS (ruled 2026-12-21, README section 9): a list made of
+           lists, '~[ {base}, "-O2", {extra} ]', in the order written; in
+           a variant section the key names its general value, '{flags}'
+           in 'flags: ~[ {flags}, "/utf-8" ]' -- wherever the general
+           key stands; '@OS.MACOS : @OS.BSD { ... }' reads as BSD does,
+           and as its own entries say; a chain of three. Read for no
+           variant, each one, and one the text holds no section for.
+
+relation-faults  every fault of a list relation and of a variant
+           relation, the same for every reading.
 
 unclosed   a list whose ']' was forgotten before the object's '}', and
            a stray character in a list: the parse ENDS and says so once.
@@ -936,6 +950,62 @@ def test_variant_faults():
                                          ", ".join(sorted(triggered)) or "none"))
 
 
+RELATION_TEXT = (
+    'variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n'
+    'base:  ["-Wall"]\n'
+    'extra: ["-g", "-O0"]\n'
+    'all:   ~[ {base}, "-O2", {extra} ]\n'
+    'none:  ~[]\n'
+    'tool {\n'
+    '    flags: ~[ {base}, "-c" ]\n'
+    '    exe:   "hwut"\n'
+    '    @OS.WINDOWS { flags: ~[ {flags}, "/utf-8" ], exe: $"{exe}.exe" }\n'
+    '    license: "free"\n'
+    '    shell:   "sh"\n'
+    '    retries: 1\n'
+    '    port:    !"{retries} * 2"\n'
+    '    @OS.BSD   { shell: "csh", retries: 3, port: !"{port} + 1" }\n'
+    '    @OS.LINUX : @OS.BSD { }\n'
+    '    @OS.MACOS : @OS.LINUX { license: "commercial" }\n'
+    '}\n'
+    'env { PATH: "/bin" }\n'
+    '@OS.WINDOWS { env { PATH: $"{PATH};C:/rig" } }\n')
+
+RELATION_FAULT_TEXT = (
+    'variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]\n'
+    'n: 3\n'
+    'a: ~[ {n} ]\n'
+    'b: ~[ {nowhere} ]\n'
+    'c: ~[ "x" "y" ]\n'
+    'd: ~[ {d} ]\n'
+    't { k: 1\n'
+    '    @OS.LINUX : @OS.BSD { k: 2 }\n'
+    '    @OS.BSD { k: 3 }\n'
+    '    @OS.WINDOWS : @CPU.ARM { k: 4 }\n'
+    '    @OS.MACOS : { k: 5 }\n'
+    '    @OS.SOLARIS { k: $"{k}", j: $"{j}" }\n'
+    '    j: "late" }\n')
+
+
+def test_relations():
+    """RETURN: None. One text read for no variant and for each one: the
+    lists joined, the general value named by its key, the related
+    sections applied beneath their own."""
+    for name_set in (set(), {"OS.WINDOWS"}, {"OS.BSD"}, {"OS.LINUX"},
+                     {"OS.MACOS"}):
+        run("read for %s" % (", ".join(sorted(name_set)) or "no variant"),
+            RELATION_TEXT, variant_set=name_set)
+
+
+def test_relation_faults():
+    """RETURN: None. The faults of list and variant relations, read for no
+    variant and for two: the same."""
+    for name_set in (set(), {"OS.LINUX"}, {"OS.WINDOWS"}, {"OS.SOLARIS"}):
+        run("faults, read for %s" % (", ".join(sorted(name_set))
+                                     or "no variant"),
+            RELATION_FAULT_TEXT, variant_set=name_set)
+
+
 SHARED_TEXT = (
     'variants [ @OS [ WINDOWS, LINUX ] ]\n'
     'given { root: "/opt/rig"\n'
@@ -1003,6 +1073,8 @@ if __name__ == "__main__":
         "fuzz":      test_fuzz,
         "faults":    test_faults,
         "positions": test_positions,
+        "relations": test_relations,
+        "relation-faults": test_relation_faults,
         "variants":  test_variants,
         "variant-faults": test_variant_faults,
         "symbol-tables": test_symbol_tables,

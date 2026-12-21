@@ -1,0 +1,89 @@
+
+--- faults, read for no variant ---
+{ at 1:1
+  key 'n' at 2:1 ->
+    3 (int) at 2:4
+  key 't' at 7:1 ->
+    { at 7:4
+      key 'k' at 7:5 ->
+        1 (int) at 7:8
+      key 'j' at 13:5 ->
+        'late' (str) at 13:8
+    }
+}
+FAULT f.hocon:3:7: SYNTAX: '{n}' holds an integer; a list relation joins lists only
+FAULT f.hocon:4:7: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
+FAULT f.hocon:5:11: SYNTAX: after an item stands ',' or the line's end, not '"'
+FAULT f.hocon:6:7: SYNTAX: '{d}': no key 'd' stands above, in this file
+FAULT f.hocon:8:17: SYNTAX: '@OS.LINUX : @OS.BSD': no section '@OS.BSD' stands above at this level; a variant relates to one stated before it
+FAULT f.hocon:10:19: SYNTAX: '@CPU.ARM' lies in another namespace than '@OS.WINDOWS': a variant relates to one of its own namespace
+FAULT f.hocon:11:17: SYNTAX: '@OS.MACOS :' relates to a section: '@OS.MACOS : @<NAMESPACE>.<VARIANT> { ... }'
+FAULT f.hocon:12:24: SYNTAX: '{k}' holds an integer; a template fills in strings only
+FAULT f.hocon:12:35: SYNTAX: '{j}': no key 'j' stands above, in this file
+
+--- faults, read for OS.LINUX ---
+{ at 1:1
+  key 'n' at 2:1 ->
+    3 (int) at 2:4
+  key 't' at 7:1 ->
+    { at 7:4
+      key 'k' at 8:27 ->
+        2 (int) at 8:30
+      key 'j' at 13:5 ->
+        'late' (str) at 13:8
+    }
+}
+FAULT f.hocon:3:7: SYNTAX: '{n}' holds an integer; a list relation joins lists only
+FAULT f.hocon:4:7: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
+FAULT f.hocon:5:11: SYNTAX: after an item stands ',' or the line's end, not '"'
+FAULT f.hocon:6:7: SYNTAX: '{d}': no key 'd' stands above, in this file
+FAULT f.hocon:8:17: SYNTAX: '@OS.LINUX : @OS.BSD': no section '@OS.BSD' stands above at this level; a variant relates to one stated before it
+FAULT f.hocon:10:19: SYNTAX: '@CPU.ARM' lies in another namespace than '@OS.WINDOWS': a variant relates to one of its own namespace
+FAULT f.hocon:11:17: SYNTAX: '@OS.MACOS :' relates to a section: '@OS.MACOS : @<NAMESPACE>.<VARIANT> { ... }'
+FAULT f.hocon:12:24: SYNTAX: '{k}' holds an integer; a template fills in strings only
+FAULT f.hocon:12:35: SYNTAX: '{j}': no key 'j' stands above, in this file
+
+--- faults, read for OS.WINDOWS ---
+{ at 1:1
+  key 'n' at 2:1 ->
+    3 (int) at 2:4
+  key 't' at 7:1 ->
+    { at 7:4
+      key 'k' at 10:30 ->
+        4 (int) at 10:33
+      key 'j' at 13:5 ->
+        'late' (str) at 13:8
+    }
+}
+FAULT f.hocon:3:7: SYNTAX: '{n}' holds an integer; a list relation joins lists only
+FAULT f.hocon:4:7: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
+FAULT f.hocon:5:11: SYNTAX: after an item stands ',' or the line's end, not '"'
+FAULT f.hocon:6:7: SYNTAX: '{d}': no key 'd' stands above, in this file
+FAULT f.hocon:8:17: SYNTAX: '@OS.LINUX : @OS.BSD': no section '@OS.BSD' stands above at this level; a variant relates to one stated before it
+FAULT f.hocon:10:19: SYNTAX: '@CPU.ARM' lies in another namespace than '@OS.WINDOWS': a variant relates to one of its own namespace
+FAULT f.hocon:11:17: SYNTAX: '@OS.MACOS :' relates to a section: '@OS.MACOS : @<NAMESPACE>.<VARIANT> { ... }'
+FAULT f.hocon:12:24: SYNTAX: '{k}' holds an integer; a template fills in strings only
+FAULT f.hocon:12:35: SYNTAX: '{j}': no key 'j' stands above, in this file
+
+--- faults, read for OS.SOLARIS ---
+{ at 1:1
+  key 'n' at 2:1 ->
+    3 (int) at 2:4
+  key 't' at 7:1 ->
+    { at 7:4
+      key 'k' at 7:5 ->
+        1 (int) at 7:8
+      key 'j' at 13:5 ->
+        'late' (str) at 13:8
+    }
+}
+FAULT f.hocon:3:7: SYNTAX: '{n}' holds an integer; a list relation joins lists only
+FAULT f.hocon:4:7: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
+FAULT f.hocon:5:11: SYNTAX: after an item stands ',' or the line's end, not '"'
+FAULT f.hocon:6:7: SYNTAX: '{d}': no key 'd' stands above, in this file
+FAULT f.hocon:8:17: SYNTAX: '@OS.LINUX : @OS.BSD': no section '@OS.BSD' stands above at this level; a variant relates to one stated before it
+FAULT f.hocon:10:19: SYNTAX: '@CPU.ARM' lies in another namespace than '@OS.WINDOWS': a variant relates to one of its own namespace
+FAULT f.hocon:11:17: SYNTAX: '@OS.MACOS :' relates to a section: '@OS.MACOS : @<NAMESPACE>.<VARIANT> { ... }'
+FAULT f.hocon:12:24: SYNTAX: '{k}' holds an integer; a template fills in strings only
+FAULT f.hocon:12:35: SYNTAX: '{j}': no key 'j' stands above, in this file
+<hwut-end>

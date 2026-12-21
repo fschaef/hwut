@@ -383,3 +383,44 @@ COST      Every key of every section is checked when the text is read.
           variable only Windows had ('EXE') is stated generally, empty.
 GRAVEYARD Replacing an object whole (T-14, o-10 m-1 as built 2026-12-20).
           Adding keys in a section.
+
+T-16  A LIST RELATION JOINS LISTS; A SECTION'S KEY NAMES ITS GENERAL VALUE
+                                                              (2026-12-21)
+PROBLEM   T-15 lets a section replace a list whole: a variant that wants
+          everybody's flags and one more must restate everybody's, and the
+          two copies drift. A list made of lists ('+=', HOCON's
+          concatenation) is an operation where the law (README section 1)
+          wants a relation.
+DECISION  Ruled 2026-12-21: "every list a sequence"; '~[ {base}, "-O2",
+          {extra} ]' joins the lists the named keys hold above, with values
+          between, in the order written -- it relates, it does not operate:
+          nothing is taken out, filtered or sorted. In a variant section
+          the key an entry adapts names the general value ("das mit den
+          flags, da stimme ich zu"): '@OS.WINDOWS { flags: ~[ {flags},
+          "/utf-8" ] }'. The general key must stand above the section
+          (H-23); the entry is read again where the general key stands, so
+          relations below it read the variant's values.
+COST      One more form of value, '~[', and one exception to "a name is
+          looked up above": a key names itself in a section. The faults of
+          a section are said where it stands; reading it again in its
+          place is silent (their position is the section's).
+GRAVEYARD '~"{a} {b}"' -- the quotes read as a string. '+=' and HOCON's
+          adjacent concatenation. Removing, filtering, sorting items. A
+          general value stated below the section, resolved late (faults
+          would differ by reading, against H-74).
+
+T-17  A VARIANT RELATES TO A VARIANT: '@OS.MACOS : @OS.BSD { ... }'
+                                                              (2026-12-21)
+PROBLEM   BSD and macOS share most of what is special to them; the text
+          states it twice or not at all.
+DECISION  Ruled 2026-12-21, option (a): it is no inheritance but a relation
+          -- '"y ist so wie x" ... "aber hier ein bisschen anders"'. At the
+          section: where MACOS is named, the object reads as it reads for
+          BSD at that level, then as MACOS's entries say. The base is a
+          section of the same level and namespace, stated above: chains
+          are possible, circles not. Only the named variant is triggered.
+COST      A base section is read again for every section relating to it
+          that applies.
+GRAVEYARD Declaring the relation in 'variants [ ]' (b): one place, but the
+          relation would hold at every level whether a level wants it or
+          not. A base below or at another level. Inheritance of keys.
