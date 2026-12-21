@@ -1029,3 +1029,12 @@ A FACE MODULE TAKES A NEW IMPORT WHERE IT IS USED, NOT AT ITS TOP
 every TAB; an import added at its top -- 'hwut.auxiliary.terminal' --
 showed in the list of modules a TAB imports, and the page that holds the
 TAB fast failed. The sweep that added it read every face alike.
+
+A PAGE NAMES A PROCESS BY THE PID THE SYSTEM KNOWS (2026-12-21, intend/59
+N-29). Git's bash on Windows has pids of its own: '$$' and '$!' are no
+pids Python, psutil or hwut know, and its 'kill' cannot reach a Windows
+process. The shell's own process is '/proc/$$/winpid'. A Python child's
+'os.getppid()' there names a stub that is gone when the child ends --
+measured: test-sanitize took its own live lock for a dead one. A pid hwut
+wrote ('holder.json', 'started.txt') is ended and watched by Python where
+'/proc/$$/winpid' exists (test-book-defects-8 'pid_do').

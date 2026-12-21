@@ -120,6 +120,27 @@ page() {                # <file> <header> <case body>
            "$2" "$3" > "$1"
     chmod +x "$1"
 }
+pid_do() {              # kill|terminate|alive <pid>: a pid the system knows
+    #  Git's bash on Windows signals its own pids only (intend/59 N-29):
+    #  there Python acts; elsewhere the shell, as it always did.
+    if [ ! -r /proc/$$/winpid ]; then
+        case "$1" in
+        kill)      kill -9 "$2" 2> /dev/null ;;
+        terminate) kill "$2" ;;
+        alive)     kill -0 "$2" 2> /dev/null ;;
+        esac
+        return
+    fi
+    python3 -c "
+import sys, psutil
+try:
+    process = psutil.Process(int(sys.argv[2]))
+    if sys.argv[1] == 'alive': sys.exit(0 if process.is_running() else 1)
+    getattr(process, sys.argv[1])()
+except psutil.NoSuchProcess:
+    sys.exit(1)" "$1" "$2"
+}
+
 said() {                # <face> <args...>: its lines and its exit
     "$BIN/$1" "${@:2}" > "$WORK/said.txt" 2>&1 < /dev/null
     local status=$?
@@ -301,13 +322,16 @@ c) echo c; echo "<hwut-end>"; exit 5;;'
         for i in $(seq 300); do [ -s TMP/lock/started.txt ] && break; sleep 0.1; done
         holder=$(python3 -c "import json; print(json.load(open('TMP/lock/holder.json'))['pid'])")
         orphan=$(awk '{print $1; exit}' TMP/lock/started.txt)
-        #  THE RUN DIES AS A SIGKILL KILLS IT: its test lives on.
-        kill -9 "$holder" "$first" 2> /dev/null
+        #  THE RUN DIES AS A SIGKILL KILLS IT: its test lives on. The pids
+        #  of 'holder.json' and 'started.txt' are the system's: Git's bash
+        #  on Windows has pids of its own (intend/59 N-29), so Python ends
+        #  and watches them.
+        pid_do kill "$holder"; kill -9 "$first" 2> /dev/null
         wait "$first" 2> /dev/null
-        while kill -0 "$holder" 2> /dev/null; do sleep 0.1; done
+        while pid_do alive "$holder"; do sleep 0.1; done
         said hwut.run --plain | grep -E "^\\\$|DirectoryBusy"
-        kill "$orphan"
-        while kill -0 "$orphan" 2> /dev/null; do sleep 0.1; done
+        pid_do terminate "$orphan"
+        while pid_do alive "$orphan"; do sleep 0.1; done
         echo 0 > t
         said hwut.run --plain | grep -E "^\\\$|DirectoryBusy|RESULTS" ;;
 esac

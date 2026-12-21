@@ -188,6 +188,26 @@ N-26 WHAT A DIRECTORY DOES NOT RUN ON ONE SYSTEM is said in its
 N-27 A PARSE FAULT OF 'HWUT_ROOT/setup.conf' REFUSES 'env' and
      'get_data' by place, never dropped ('revision.root_block_entry';
      auxiliary RATIONALE-command C-7). Found by the HWUCON session.
+N-28 THE LAUNCHERS OF bin/ AND hwucon/bin/ WRITE THEIR OWN PLACE IN THE
+     POSIX FORM. Git's 'readlink -f' on Windows answers 'D:/a/...' for a
+     launcher called by its Windows path; the ':' split PYTHONPATH.
+     MEASURED (windows-latest): 'D:/a/.../bin/hwut.run' said "No module
+     named 'hwut'"; called as '/d/a/.../bin/hwut.run' it ran. 'cygpath
+     -u' where the answer carries a drive.
+N-29 A PAGE NAMES ITS SHELL BY THE PID THE SYSTEM KNOWS. Git's bash has
+     its own pids ('$$', '$!'); the process is '/proc/$$/winpid'. A
+     Python child's 'getppid' named a stub, dead when the child ended:
+     test-sanitize, test-sanitize-scenarios took their own live lock for
+     a dead one.
+N-30 A LINE END CR LF IS A LINE END TO THE COMPARE (compare C-29), on
+     both sides, where a line is taken as it stands too ('verbatim').
+     MEASURED: support/demo/python 'chamber.py' failed on Windows, and on
+     Linux with its output written CR LF.
+N-31 'hwut.run' WRITES EACH LINE WHEN IT IS DRAWN ('print(..., flush=
+     True)'): a reader of the stream sees 'START' as the case starts.
+     MEASURED (windows-latest): stdout to a file held every line until
+     the run ended; test-book-defects-8 'busy-pid' waited for a 'START'
+     that never came, and its second run never met the lock.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py

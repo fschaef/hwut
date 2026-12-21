@@ -58,6 +58,20 @@ class ChunkPipe:
         self.line_provider = line_provider
         self.pf            = PatternFinder(self.configuration.pattern_finder)
 
+    async def _next_line(self):
+        """
+        RETURN: str, the next line of the stream, its line end CR LF read
+                as LF -- the line end a program writes on Windows; '' at
+                the end of the stream.
+
+        ONE LINE END ON EVERY SYSTEM (compare C-29): a CR before the LF
+        stood in the line, and a 'verbatim' region compared 'a: 1\r'
+        with 'a: 1'.
+        """
+        line = await self.line_provider.readline()
+        if line.endswith("\r\n"): return line[:-2] + "\n"
+        return line
+
     def create_producer_task(self, queue, fetch_gate = None):
         return asyncio.create_task(self._produce(queue, fetch_gate))
 
@@ -154,7 +168,7 @@ class EquivalenceCheckChunkPipe(ChunkPipe):
         line_n    = 0
 
         for line_n in count(1):
-            line = await self.line_provider.readline()
+            line = await self._next_line()
             if not line:
                 break
 
@@ -213,7 +227,7 @@ class AssociationChunkPipe(ChunkPipe):
                                       end_line_n, line_list, self.configuration)
 
         for line_n in count(1):
-            line = await self.line_provider.readline()
+            line = await self._next_line()
             if not line:
                 break
 

@@ -558,7 +558,13 @@ def main(argv=None, write=None, write_error=None, event_sink=None,
     """
     captured_f = write is not None
     if write is None:
-        write = print
+        #  A LINE IS OUT WHEN IT IS WRITTEN (intend/59 N-31): a reader of
+        #  the stream -- a pipe, a file another process watches -- sees
+        #  'START' as the case starts. MEASURED (windows-latest): stdout
+        #  to a file held every line until the run ended; a second run
+        #  waited for a 'START' that never came, and never met the lock.
+        def write(line):
+            print(line, flush=True)
     if write_error is None:
         def write_error(line):
             print(line, file=sys.stderr)

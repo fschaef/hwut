@@ -130,7 +130,7 @@ $(grep -c '<path' pic.svg) path, $(grep -c '<text' pic.svg) text"
     echo "    mutual:    $(grep -c 'marker-start' pic.svg) pair(s)"
     echo "    editable:  $(grep -c 'inkscape:connection-start' pic.svg) \
 connector(s) bound, $(grep -c 'connector-avoid' pic.svg) box(es) avoided"
-    echo "    ids:       $(grep -o 'id=\"n_[a-z_]*\"' pic.svg | sort \
+    echo "    ids:       $(grep -o 'id="n_[a-z_]*"' pic.svg | sort \
 | tr '\n' ' ')"
     echo "}"
     ;;

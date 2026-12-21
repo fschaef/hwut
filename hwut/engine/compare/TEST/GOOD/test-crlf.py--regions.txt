@@ -1,0 +1,7 @@
+verbatim, subject CR LF:                   judge: True  lawyer: True  [ok]
+verbatim, nominal CR LF:                   judge: True  lawyer: True  [ok]
+table, subject CR LF:                      judge: True  lawyer: True  [ok]
+plain lines, subject CR LF:                judge: True  lawyer: True  [ok]
+a lone CR stays text:                      judge: False lawyer: False [ok]
+a CR inside verbatim stays:                judge: False lawyer: False [ok]
+<hwut-end>

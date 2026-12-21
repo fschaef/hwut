@@ -1,4 +1,4 @@
-# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2333
+# hwuf: written from HWUT_ROOT/FEATURES/ -- next ReqIF id: HWUT-2334
 reqif_id ; (feature)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2325,3 +2325,4 @@ HWUT-2329 ; test_writing_support.python.hocon_variants
 HWUT-2330 ; test_writing_support.python.hocon_symbol_tables
 HWUT-2331 ; auxiliary.tree_removed_write_protected
 HWUT-2332 ; engine.orchestrator.exploration.skip_on_system
+HWUT-2333 ; engine.compare.crlf_is_line_end

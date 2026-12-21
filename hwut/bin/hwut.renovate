@@ -3,6 +3,10 @@
 # The launcher of 'hwut.renovate': 'services/renovate.py' run as a
 # module, from wherever 'hwut.renovate' is called, by PATH or by path.
 HERE=$(dirname "$(readlink -f "$0")")
+#  Git's 'readlink' on Windows answers 'D:/a/...': its ':' would split
+#  PYTHONPATH -- the POSIX form, which the system's Python is handed as
+#  its own (intend/59 N-28).
+case "$HERE" in ?:*) HERE=$(cygpath -u "$HERE") ;; esac
 command -v python3 > /dev/null 2>&1 \
     || exec "$HERE/../services/_no_python.sh" "$(basename "$0")"
 PYTHONPATH="$HERE/../..${PYTHONPATH:+:$PYTHONPATH}" \

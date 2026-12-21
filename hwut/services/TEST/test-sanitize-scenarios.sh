@@ -92,13 +92,20 @@ python_do() {             #  <python>: run with the tree's bookkeeper at hand
     python3 -c "import sys; sys.path.insert(0, '$ROOT'); $1"
 }
 
+shell_pid() {             #  THIS shell's pid as the system knows it: Git's
+    #  bash on Windows names its own ('$$'); the process is '/proc/$$/winpid'
+    #  (intend/59 N-29). A Python child's parent there is a stub, gone when
+    #  the child ends -- measured: 'getppid' named a process already dead.
+    if [ -r /proc/$$/winpid ]; then cat /proc/$$/winpid; else echo $$; fi
+}
+
 live_lock() {             #  <dir>: a lock held by THIS very shell
     mkdir -p "$1/TMP/lock"
     python_do "
 import json, os
 from hwut.auxiliary.directory_mutex import _process_start_time
-json.dump({'pid': os.getppid(),
-           'started': _process_start_time(os.getppid()),
+json.dump({'pid': $(shell_pid),
+           'started': _process_start_time($(shell_pid)),
            'acquired': 1.0},
           open('$1/TMP/lock/holder.json', 'w'))"
 }

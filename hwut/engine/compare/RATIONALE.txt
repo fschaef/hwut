@@ -972,3 +972,20 @@ COST      Inside the marker a '\' is a separator on every system, Linux
           itself -- a program it calls prints it -- cannot be marked; the
           test filters that output (a '.pype', 'sed') or states an
           'eq_pattern'. hwut's OWN text writes '/' (intend/59 N-11).
+
+
+C-29  A LINE END CR LF IS A LINE END                              (2026-12-21)
+PROBLEM   A program on Windows ends its lines CR LF. Plain lines came
+          out equal -- blanks and the line's end are not read there -- but
+          the CR stayed IN the line, and where a line is taken as it
+          stands it differed: a '##! verbatim' region compared 'a: 1\r'
+          with 'a: 1'. MEASURED (d2477cf, windows-latest):
+          support/demo/python 'chamber.py' failed both choices; on Linux,
+          its output written CR LF, the same two failed.
+DECISION  The reading takes a line end CR LF for LF, at the one place a
+          line enters it ('ChunkPipe._next_line'), on both sides: a GOOD
+          written on Windows equals one written on Linux. A lone CR, a CR
+          inside a line, stays text (intend/62 shows it).
+COST      None measured; a CR LF in a GOOD file is no longer a difference
+          anywhere.
+

@@ -3,5 +3,9 @@
 # The launcher of 'hwucon.from.xml': 'hwucon/cli.py' run as a module, from
 # wherever it is called, by PATH or by path.
 HERE=$(dirname "$(readlink -f "$0")")
+#  Git's 'readlink' on Windows answers 'D:/a/...': its ':' would split
+#  PYTHONPATH -- the POSIX form, which the system's Python is handed as
+#  its own (intend/59 N-28).
+case "$HERE" in ?:*) HERE=$(cygpath -u "$HERE") ;; esac
 PYTHONPATH="$HERE/../../..${PYTHONPATH:+:$PYTHONPATH}" \
     exec python3 -m hwut.hwucon.cli from xml "$@"
