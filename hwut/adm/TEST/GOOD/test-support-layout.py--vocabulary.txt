@@ -1,0 +1,15 @@
+   python       home = hwut  (reference)
+   go           home = support
+   c            home = support
+   java         home = support
+   FAULT: support/test_writing/LANGUAGES.conf:3: a string is written in double quotes: "c"
+   FAULT: support/test_writing/LANGUAGES.conf:7: unterminated object: '}' missing
+   FAULT: support/test_writing/LANGUAGES.conf:2: 'perl.homepage': LANGUAGES.conf knows no such key -- it knows title, home, reference, use, test, note, requires
+   FAULT: support/test_writing/LANGUAGES.conf:2: 'perl.note' is a string
+   FAULT: support/test_writing/LANGUAGES.conf:3: 'go.use' is a list of strings
+   FAULT: support/test_writing/LANGUAGES.conf:4: 'rust' is a language: an object '{ ... }' of title, home, reference, use, test, note, requires
+   FAULT: support/test_writing/LANGUAGES.conf:5: 'c.reference' is a boolean
+   FAULT: support/test_writing/LANGUAGES.conf:2: 'perl': 'home' is one of hwut, support
+   support layout: 8 fault(s)
+   exit 1
+<hwut-end>

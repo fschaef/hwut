@@ -5,6 +5,7 @@
 #     choices {
 #         this-tree { features: ["adm.support_layout_holds"] }
 #         bites     { features: ["adm.support_layout_bites"] }
+#         vocabulary { features: ["adm.support_layout_vocabulary"] }
 #     }
 # }
 #
@@ -17,6 +18,12 @@ PURPOSE: THE PORTS OF THE TEST WRITING SUPPORT, AND WHERE EACH LIVES.
          'bites' -- a made-up tree with one of each fault, and the records
          and the feature files, which name a departing port without
          a fault.
+         'vocabulary' -- LANGUAGES.conf's structure is checked by the one
+         reader hwut has for it (ruled 2026-12-21): a key it does not
+         know, a value of another kind, an entry that is no object, a
+         parse fault -- each said, with its line; 'hwut.support' writes
+         nothing while one stands. MEASURED before: every one was read
+         without a word ('homepage' for 'home' made a port homeless).
 ______________________________________________________________________________
 """
 import os
@@ -90,6 +97,25 @@ def test_bites():
         shutil.rmtree(root, ignore_errors=True)
 
 
-{"this-tree": test_this_tree,
- "bites":     test_bites}[sys.argv[1]]()
+def test_vocabulary():
+    root = tempfile.mkdtemp(prefix="hwut_support_layout_")
+    try:
+        tw = os.path.join(root, "support", "test_writing")
+        put(os.path.join(tw, "LANGUAGES.conf"),
+            'python { home: "hwut", reference: true }\n'
+            'perl   { homepage: "support", note: 3 }\n'
+            'go     { home: "support", use: "export X=1", requires: [c] }\n'
+            'rust:  "support"\n'
+            'c      { home: "support", reference: "yes" }\n'
+            'java   { home: "support"\n')
+        for language in ("python", "perl", "go", "rust", "c", "java"):
+            put(os.path.join(tw, language, "README.txt"), "a port\n")
+        call(root)
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+{"this-tree":  test_this_tree,
+ "bites":      test_bites,
+ "vocabulary": test_vocabulary}[sys.argv[1]]()
 print("<hwut-end>")

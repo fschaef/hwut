@@ -1,0 +1,2 @@
+'support/test_writing/LANGUAGES.conf' is read, and its structure checked, by one reader: a key it does not know, a value of another kind, an entry that is no object and a parse fault are each said with their line; 'adm/support_layout.py' counts them, 'hwut.support' writes nothing while one stands.
+Ruled 2026-12-21.

@@ -2328,3 +2328,4 @@ HWUT-2332 ; engine.orchestrator.exploration.skip_on_system
 HWUT-2333 ; engine.compare.crlf_is_line_end
 HWUT-2334 ; test_writing_support.python.hocon_relations
 HWUT-2335 ; engine.orchestrator.exploration.cmd_scheme
+HWUT-2336 ; adm.support_layout_vocabulary

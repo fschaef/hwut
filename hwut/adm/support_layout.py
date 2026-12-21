@@ -37,9 +37,7 @@ import sys
 HWUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(
            __file__)), ".."))
 sys.path.insert(0, os.path.dirname(HWUT))
-from hwut.auxiliary import hwut_hocon      # noqa: E402
 from hwut.auxiliary.shown_path import shown_path
-from hwut.auxiliary.command import system_reading
 
 SUPPORT       = os.path.join("support", "test_writing")
 LANGUAGE_FILE = os.path.join(SUPPORT, "LANGUAGES.conf")
@@ -54,31 +52,22 @@ def language_db(hwut_dir=HWUT):
     """
     RETURN: [0] dict, port name -> (home, reference_f), in written order,
                 of every well-formed entry of LANGUAGES.conf.
-            [1] list[str], one fault per entry or parse problem refused.
+            [1] list[str], one fault per entry or parse problem refused --
+                the file is read, and its structure checked, by the one
+                reader hwut has for it ('services/lib/support/core.py').
     """
+    from hwut.services.lib.support.core import language_read
     path = os.path.join(hwut_dir, LANGUAGE_FILE)
     if not os.path.isfile(path): return {}, ["'%s' is missing" % LANGUAGE_FILE]
-    with open(path, encoding="utf-8") as fh:
-        line_list = [hwut_hocon.SourceLine(text, i + 1, 0)
-                     for i, text in enumerate(fh.read().split("\n"))]
-    document, parse_fault_list = hwut_hocon.parse(line_list, path,
-                                                  **system_reading())
-    fault_list = ["%s:%i: %s" % (shown_path(LANGUAGE_FILE), f.position.line,
-                                 f.message)
-                  for f in parse_fault_list]
+    entry_db, fault_list = language_read(hwut_dir)
     result = {}
-    for entry in document.entry_list:
-        where = "%s:%i: '%s'" % (shown_path(LANGUAGE_FILE), entry.key_position.line,
-                                 entry.key)
-        node = entry.node
-        home = node.get("home") if hasattr(node, "get") else None
-        if home is None or getattr(home.node, "value", None) not in HOME_SET:
-            fault_list.append("%s: 'home' is one of %s"
-                              % (where, ", ".join(HOME_SET)))
+    for name, entry in entry_db.items():
+        if entry["home"] not in HOME_SET:
+            fault_list.append("%s:%i: '%s': 'home' is one of %s"
+                              % (shown_path(LANGUAGE_FILE), entry["line"],
+                                 name, ", ".join(HOME_SET)))
             continue
-        reference = node.get("reference")
-        reference_f = reference is not None and reference.node.value is True
-        result[entry.key] = (home.node.value, reference_f)
+        result[name] = (entry["home"], entry["reference"])
     return result, fault_list
 
 

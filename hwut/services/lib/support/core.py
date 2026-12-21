@@ -139,29 +139,80 @@ def source_root(demonstration, temp_dir):
     return temp_dir
 
 
-def language_db(root):
+#  THE VOCABULARY OF AN ENTRY OF 'LANGUAGES.conf' (ruled 2026-12-21: "nimm
+#  die strukturpruefung in die luecken auf"): every key it may state, and
+#  what its value is. A key not listed, or a value of another kind, is a
+#  fault -- a typo never stands silently as a default.
+ENTRY_KEY_DB = {
+    "title":     "a string",
+    "home":      "a string",
+    "reference": "a boolean",
+    "use":       "a list of strings",
+    "test":      "a string or a list of strings",
+    "note":      "a string",
+    "requires":  "a list of strings",
+}
+
+
+def _kind_fits(what, node):
+    """RETURN: bool, True where 'node' is the kind of value 'what' (a text
+    of ENTRY_KEY_DB) names."""
+    def string_f(n): return isinstance(getattr(n, "value", None), str)
+    def list_f(n):   return hasattr(n, "item_list") \
+                            and all(string_f(item) for item in n.item_list)
+    if what == "a string":          return string_f(node)
+    if what == "a boolean":         return getattr(node, "value", None) \
+                                           in (True, False) \
+                                           and isinstance(node.value, bool)
+    if what == "a list of strings": return list_f(node)
+    return string_f(node) or list_f(node)
+
+
+def language_read(root):
     """
-    RETURN: dict, language -> dict of its 'LANGUAGES.conf' entry: 'home',
-            'use' (list[str], the MAKE IT IMPORTABLE lines, '<dir>' standing
-            for where the support is written), 'test' (str, the line a test
-            writes, or list[str], its lines), 'note' (str or None) and 'requires' (list[str], the
-            ports it stands on); {} where the file is absent.
+    RETURN: [0] dict, as 'language_db' gives it, of every entry read.
+            [1] list[str], every fault of the file, 'file:line: text': the
+                parse's, an entry that is no object, a key the vocabulary
+                (ENTRY_KEY_DB) does not know, a value of another kind.
+            ({}, []), where the file is absent.
     """
     from ....auxiliary import hwut_hocon
     from ....auxiliary.command import system_reading
+    from ....auxiliary.shown_path import shown_path
     path = os.path.join(root, LANGUAGE_FILE)
-    if not os.path.isfile(path): return {}
-    with open(path, encoding="utf-8") as fh:
-        line_list = [hwut_hocon.SourceLine(text, i + 1, 0)
-                     for i, text in enumerate(fh.read().split("\n"))]
-    document, _ = hwut_hocon.parse(line_list, path,
-                                   **system_reading())
-    result = {}
+    if not os.path.isfile(path): return {}, []
+    with open(path, "rb") as fh:
+        text = hwut_hocon.decoded(fh.read())
+    document, parse_fault_list = hwut_hocon.parse(
+        hwut_hocon.source_lines(text), path, **system_reading())
+    shown      = shown_path(LANGUAGE_FILE)
+    fault_list = ["%s:%i: %s" % (shown, f.position.line, f.message)
+                  for f in parse_fault_list]
+    known      = ", ".join(ENTRY_KEY_DB)
+    result     = {}
     for entry in document.entry_list:
         node = entry.node
+        if not hasattr(node, "get"):
+            fault_list.append("%s:%i: '%s' is a language: an object "
+                              "'{ ... }' of %s"
+                              % (shown, entry.key_position.line, entry.key,
+                                 known))
+            continue
+        for inner in node.entry_list:
+            what = ENTRY_KEY_DB.get(inner.key)
+            if what is None:
+                fault_list.append("%s:%i: '%s.%s': LANGUAGES.conf knows no "
+                                  "such key -- it knows %s"
+                                  % (shown, inner.key_position.line,
+                                     entry.key, inner.key, known))
+            elif not _kind_fits(what, inner.node):
+                fault_list.append("%s:%i: '%s.%s' is %s"
+                                  % (shown, inner.key_position.line,
+                                     entry.key, inner.key, what))
+
         def value(key, default=None):
             """RETURN: the plain value of 'key' in the entry; 'default', else."""
-            item = node.get(key) if hasattr(node, "get") else None
+            item = node.get(key)
             if item is None: return default
             if hasattr(item.node, "item_list"):
                 return [x.value for x in item.node.item_list]
@@ -171,8 +222,24 @@ def language_db(root):
                              "test": value("test", ""),
                              "note": value("note"),
                              "requires": value("requires", []),
-                             "title": value("title")}
-    return result
+                             "title": value("title"),
+                             "reference": value("reference") is True,
+                             "line": entry.key_position.line}
+    return result, fault_list
+
+
+def language_db(root):
+    """
+    RETURN: dict, language -> dict of its 'LANGUAGES.conf' entry: 'home',
+            'use' (list[str], the MAKE IT IMPORTABLE lines, '<dir>' standing
+            for where the support is written), 'test' (str, the line a test
+            writes, or list[str], its lines), 'note' (str or None),
+            'requires' (list[str], the ports it stands on), 'reference'
+            (bool) and 'line' (int, where the entry stands); {} where the
+            file is absent. Its faults
+            are 'language_read's; 'main' refuses where there is one.
+    """
+    return language_read(root)[0]
 
 
 def _ignored(directory, name_list, extra=()):
@@ -475,7 +542,12 @@ def main(argv=None, write=None):
         return E_ExitCode.OK
     arguments, completion_f = parse_or_refuse(PARSER, argv, write)
     if completion_f: return E_ExitCode.OK
-    db = language_db(HWUT)
+    db, fault_list = language_read(HWUT)
+    if fault_list:
+        for fault in fault_list: write("REFUSED: %s" % fault)
+        write("REFUSED: '%s' writes nothing while %s holds a fault"
+              % (NAME, LANGUAGE_FILE.replace(os.sep, "/")))
+        return E_ExitCode.REFUSED
     known = ", ".join(db)
     if arguments is None or len(arguments.word) != 2:
         if arguments is not None:

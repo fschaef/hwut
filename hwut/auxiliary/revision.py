@@ -167,15 +167,14 @@ def root_block_entry(root, name, refusal, reading=None):
     #  'REFUSED:' itself, a 'CommandRefused' is said so by its reader.
     said = "" if issubclass(refusal, command_line.CommandRefused) \
            else "REFUSED: "
+    #  READ AS HWUCON READS A FILE (README H-67): a byte order mark is no
+    #  part of it, UTF-16 is read by its mark, every line end is one.
     try:
-        with open(os.path.join(root, ROOT_CONF_NAME), encoding="utf-8") \
-             as handle:
-            text = handle.read()
-    except OSError as error:
+        text = hwut_hocon.read_text(os.path.join(root, ROOT_CONF_NAME))
+    except (OSError, UnicodeDecodeError) as error:
         raise refusal("%s%s cannot be read -- %s"
                       % (said, ROOT_CONF_NAME, error))
-    line_list = [hwut_hocon.SourceLine(line, i + 1, 0)
-                 for i, line in enumerate(text.split("\n"))]
+    line_list = hwut_hocon.source_lines(text)
     if reading is None: reading = command_line.system_reading()
     document, fault_list = hwut_hocon.parse(line_list, ROOT_CONF_NAME,
                                             **reading)
