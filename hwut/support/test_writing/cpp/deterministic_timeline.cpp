@@ -11,10 +11,6 @@
 
 #include <cstdlib>
 #include <exception>
-#ifdef _WIN32
-#   define WIN32_LEAN_AND_MEAN
-#   include <windows.h>                      // GetTempPathA, GetTempFileNameA
-#endif
 
 using namespace hwut::c;
 
@@ -183,21 +179,6 @@ TriggerDispatcher::to_string()
 /* RETURN: 'TriggerDispatcher', then one line per firing, '[tick]
  *         (priority)name', in the order of the run -- Python's '__repr__'. */
 {
-#ifdef _WIN32
-    //  'open_memstream' is POSIX (intend/59 N-33): a temporary file, removed
-    //  when closed ('D'), holds the text instead.
-    char dir[MAX_PATH], path[MAX_PATH];
-    if( ! GetTempPathA(MAX_PATH, dir) || ! GetTempFileNameA(dir, "hwt", 0, path) ) return "TriggerDispatcher";
-    FILE* out = std::fopen(path, "w+bD");
-    if( ! out ) return "TriggerDispatcher";
-    TriggerDispatcher_print(&c_, out);
-    std::fflush(out);
-    std::string result;
-    std::rewind(out);
-    for(int c; (c = std::fgetc(out)) != EOF; ) result.push_back((char)c);
-    std::fclose(out);
-    return result;
-#else
     char*  text = nullptr;
     size_t size = 0;
     FILE*  out  = open_memstream(&text, &size);
@@ -207,7 +188,6 @@ TriggerDispatcher::to_string()
     std::string result(text, size);
     std::free(text);
     return result;
-#endif
 }
 
 } // namespace hwut

@@ -70,23 +70,15 @@
 #include <vector>
 #include <sqlite3.h>
 #include <unistd.h>
-#ifdef _WIN32
-#   define WIN32_LEAN_AND_MEAN
-#   include <windows.h>                      /* GetModuleFileNameA */
-#endif
 #include <limits.h>
 
 static std::string here()
 /* RETURN: std::string, the directory this executable stands in. */
 {
     char path[PATH_MAX];
-#ifdef _WIN32
-    long n = (long)GetModuleFileNameA(nullptr, path, sizeof(path) - 1);
-#else
     ssize_t n = readlink("/proc/self/exe", path, sizeof(path) - 1);
-#endif
     std::string self = n > 0 ? std::string(path, (size_t)n) : std::string(".");
-    size_t slash = self.find_last_of("/\\");
+    size_t slash = self.rfind('/');
     return slash == std::string::npos ? "." : self.substr(0, slash);
 }
 

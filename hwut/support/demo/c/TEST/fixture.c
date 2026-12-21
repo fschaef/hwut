@@ -30,10 +30,6 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#ifdef _WIN32
-#   define WIN32_LEAN_AND_MEAN
-#   include <windows.h>                      /* GetModuleFileNameA */
-#endif
 #include <sqlite3.h>
 
 static char TMP[PATH_MAX + 8], DB_PATH[PATH_MAX + 32], LOG_PATH[PATH_MAX + 32];
@@ -49,13 +45,8 @@ paths_init(void)
  *         directory's), DB_PATH and LOG_PATH the shop's files in it.       */
 {
     char    path[PATH_MAX];
-#ifdef _WIN32
-    long    n = (long)GetModuleFileNameA(NULL, path, sizeof(path) - 1);
-    if( n <= 0 ) n = (long)strlen(strcpy(path, "./x"));
-#else
     ssize_t n = readlink("/proc/self/exe", path, sizeof(path) - 1);
     if( n < 0 ) n = (ssize_t)strlen(strcpy(path, "./x"));
-#endif
     path[n] = '\0';
     snprintf(TMP,      sizeof(TMP),      "%s/TMP",       dirname(path));
     snprintf(DB_PATH,  sizeof(DB_PATH),  "%s/shop.db",   TMP);
@@ -71,11 +62,7 @@ open_shop(void)
     char     sql[256];
     int      i;
     FILE*    fh;
-#ifdef _WIN32
-    mkdir(TMP);                              /* no mode on Windows */
-#else
     mkdir(TMP, 0777);
-#endif
     remove(DB_PATH); remove(LOG_PATH);
     if( sqlite3_open(DB_PATH, &db) != SQLITE_OK ) { fprintf(stderr, "fixture.exe: %s\n", sqlite3_errmsg(db)); return 1; }
     sqlite3_exec(db, "BEGIN;"

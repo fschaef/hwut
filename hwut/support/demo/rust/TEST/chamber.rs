@@ -71,26 +71,10 @@ fn config_text() -> String {
 }
 
 extern "C" {
-    fn strftime(s: *mut u8, max: usize, format: *const u8, tm: *const u8) -> usize;
-}
-
-#[cfg(not(windows))]
-extern "C" {
     fn time(t: *mut i64) -> i64;
     fn localtime_r(t: *const i64, tm: *mut u8) -> *mut u8;
+    fn strftime(s: *mut u8, max: usize, format: *const u8, tm: *const u8) -> usize;
 }
-
-//  WINDOWS' C LIBRARY spells them '_time64' and '_localtime64_s', the
-//  arguments of the latter turned round (intend/59 N-33).
-#[cfg(windows)]
-extern "C" {
-    fn _time64(t: *mut i64) -> i64;
-    fn _localtime64_s(tm: *mut u8, t: *const i64) -> i32;
-}
-#[cfg(windows)]
-unsafe fn time(t: *mut i64) -> i64 { _time64(t) }
-#[cfg(windows)]
-unsafe fn localtime_r(t: *const i64, tm: *mut u8) -> *mut u8 { _localtime64_s(tm, t); tm }
 
 /// RETURN: String, the local time now as '%Y-%m-%dT%H:%M:%S'.
 fn stamp_now() -> String {

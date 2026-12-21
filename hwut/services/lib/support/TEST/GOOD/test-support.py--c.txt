@@ -10,9 +10,8 @@
        #include "hwut_runner.h"
    NOTE:    and compile $HWUT_SUPPORT_C/hwut_runner.c $HWUT_SUPPORT_C/hwut_pytext.c with it
    <dir>: HWUT_ROOT TEST c
-   cases: ((27))
 -- as written, the MAKE IT IMPORTABLE lines applied
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: 27 ok, 0 fail
 -- the marked line pointing nowhere; unset: CPATH HWUT_SUPPORT_C; then only the MAKE IT IMPORTABLE lines
-   RESULTS: ((27)) ok, 0 fail
+   RESULTS: 27 ok, 0 fail
 <hwut-end>

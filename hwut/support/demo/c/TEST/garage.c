@@ -70,10 +70,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#ifdef _WIN32
-#   define WIN32_LEAN_AND_MEAN
-#   include <windows.h>                      /* GetModuleFileNameA */
-#endif
 #include "hwut_runner.h"
 #include "hwut_hocon.h"
 #include "space_iterator.h"
@@ -132,13 +128,8 @@ here(char* buffer, size_t size)
  *         in -- the test directory, where its data file stands too.        */
 {
     char    path[PATH_MAX];
-#ifdef _WIN32
-    long    n = (long)GetModuleFileNameA(NULL, path, sizeof(path) - 1);
-    if( n <= 0 ) { snprintf(buffer, size, "."); return buffer; }
-#else
     ssize_t n = readlink("/proc/self/exe", path, sizeof(path) - 1);
     if( n < 0 ) { snprintf(buffer, size, "."); return buffer; }
-#endif
     path[n] = '\0';
     snprintf(buffer, size, "%s", dirname(path));
     return buffer;

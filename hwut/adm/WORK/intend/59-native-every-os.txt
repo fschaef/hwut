@@ -212,27 +212,6 @@ N-32 THE BASH DEMONSTRATION IS NOT RUN ON WINDOWS ('@OS.WINDOWS { skip }'
      in services/lib/support/TEST, N-26): it locks its shop and its pool
      with 'flock', which Git for Windows does not bring. A skip inside
      the demonstration would move the counts test-support compares.
-N-33 THE RUNNERS OF C, C++, GO AND RUST BUILD AND RUN ON WINDOWS (o-16,
-     ruled 2026-12-21 (b)). A runner is a convenience, not a condition: a
-     test without one is a program like any other. The interactive mode
-     keeps its contract -- a child per choice, a crash ends that choice
-     alone, 'parallel_f' holds -- where the child is the program started
-     again, its choice named, 'HWUT_<LANG>_RUNNER_SINK' set, its stdout and
-     stderr the sinks (Go did so already); POSIX still forks. Output outside
-     a running choice goes to 'NUL'. 'strndup' and 'open_memstream' are
-     replaced where Windows has none; Rust's 'hwut_vterm' and its 'posix'
-     calls are 'cfg(unix)', so a test no longer links 'util' and 'dl'.
-     The demonstrations: the executable's place by 'GetModuleFileNameA',
-     the pype of protocol.cpp started without a shell, SQLite loaded as
-     'sqlite3.dll' (go), '_localtime64_s' (chamber.rs); 'viewer.exe' is
-     built with 'screen.exe', no longer among the helpers 'on_entry' makes.
-N-34 test-support COUNTS ITS CASES TWICE, from two sources: 'cases:
-     ((N))' -- 'hwut.report.list', which runs none -- and 'RESULTS: ((N))
-     ok', the cases that passed and those not run on this system (a tool
-     not provided, '@OS { skip }'). The analogy binds the two: a case lost
-     breaks it, a case added does not. What was not run, and why, stands in
-     a comment line ('## not run here, ...'), which the compare does not
-     weigh: one GOOD for every system.
 
 COMPONENTS CONCERNED:
   auxiliary                    revision.py ('get_data'), signature.py
@@ -401,8 +380,7 @@ o-15 A BUILT ARTIFACT THAT IS A SCRIPT. 'make' builds 'app', a '#!'
      script without extension; Windows starts no such file. test-deploy
      6, test-refresh 3.
 
-o-16 RULED 2026-12-21 (b) -> N-33, N-34. THE TEST WRITING SUPPORT OF C,
-     C++, GO AND RUST IS POSIX.
+o-16 THE TEST WRITING SUPPORT OF C, C++, GO AND RUST IS POSIX.
      MEASURED (windows-latest, 9e1a672a, the failing builds made by
      hand): every test that links the runner fails to build --
        c, c++   hwut_runner.c: <sys/wait.h>, fork, waitpid, dup2 (each

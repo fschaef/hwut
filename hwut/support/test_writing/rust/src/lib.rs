@@ -10,8 +10,7 @@
 //     space_iterator          space_iterator.py          every combination of a basis
 //     hwut_fsm                hwut_fsm.py                a state machine as the model
 //     hwut_hocon              hwut_hocon.py              the HOCON subset, annotated
-//     hwut_vterm              hwut_vterm.py              a terminal's screen (libvterm;
-//                                                        POSIX only, intend/59 N-33)
+//     hwut_vterm              hwut_vterm.py              a terminal's screen (libvterm)
 //     hwut_pytext             --                         text as Python prints it
 //
 // The standard library only; the few C functions it needs are declared in
@@ -24,7 +23,5 @@ pub mod deterministic_timeline;
 pub mod space_iterator;
 pub mod hwut_fsm;
 pub mod hwut_hocon;
-#[cfg(unix)]
 pub mod hwut_vterm;
-#[cfg(unix)]
 mod posix;

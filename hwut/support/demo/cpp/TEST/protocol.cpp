@@ -38,27 +38,17 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <sys/wait.h>
+#include <unistd.h>
 #include <limits.h>
-#ifdef _WIN32
-#   define WIN32_LEAN_AND_MEAN
-#   include <windows.h>                      // GetModuleFileNameA
-#   include <stdlib.h>                       // _putenv_s
-#else
-#   include <sys/wait.h>
-#   include <unistd.h>
-#endif
 
 static std::string here()
 /* RETURN: std::string, the directory this executable stands in. */
 {
     char path[PATH_MAX];
-#ifdef _WIN32
-    long n = (long)GetModuleFileNameA(nullptr, path, sizeof(path) - 1);
-#else
     ssize_t n = readlink("/proc/self/exe", path, sizeof(path) - 1);
-#endif
     std::string self = n > 0 ? std::string(path, (size_t)n) : std::string(".");
-    size_t slash = self.find_last_of("/\\");
+    size_t slash = self.rfind('/');
     return slash == std::string::npos ? "." : self.substr(0, slash);
 }
 
@@ -68,18 +58,6 @@ static FILE* pype_open()
  * THE PYPE IS THE FACE ON PATH in an installed hwut; in the clone, the
  * module 'hwut.services.pype' of the tree this directory stands in.      */
 {
-#ifdef _WIN32
-    //  NO SHELL ON WINDOWS (intend/59 N-33): the module, the tree this
-    //  directory stands in first on PYTHONPATH -- an installed hwut is found
-    //  by the interpreter all the same.
-    const std::string root = here() + "/../../../../..";
-    const char* before = std::getenv("PYTHONPATH");
-    const std::string path = root + (before && *before ? ";" + std::string(before) : "");
-    _putenv_s("PYTHONPATH", path.c_str());
-    const std::string command = "python -m hwut.services.pype \"" + here() + "/protocol.pype\"";
-    std::fflush(stdout);
-    return _popen(command.c_str(), "wb");
-#else
     const std::string script = "'" + here() + "/protocol.pype'";
     const std::string command =
         "if command -v hwut.pype > /dev/null 2>&1; then exec hwut.pype " + script + "; "
@@ -88,7 +66,6 @@ static FILE* pype_open()
         "exec python3 -m hwut.services.pype " + script + "; fi";
     std::fflush(stdout);
     return popen(command.c_str(), "w");
-#endif
 }
 
 static void say(FILE* pype, std::mutex& lock, const std::string& text)
@@ -154,10 +131,6 @@ int main(int argc, char** argv)
     FILE* pype = pype_open();
     if( ! pype ) { std::perror("protocol.exe: popen"); return 1; }
     feed(pype);
-#ifdef _WIN32
-    return _pclose(pype);
-#else
     int status = pclose(pype);
     return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
-#endif
 }
