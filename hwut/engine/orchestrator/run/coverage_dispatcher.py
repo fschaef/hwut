@@ -34,7 +34,7 @@ import shlex
 from   dataclasses import replace
 
 from ...operations.build_action       import BuildConfig, build
-from ...operations.configuration      import E_SourceKind
+from ...operations.configuration      import E_SourceKind, execute_of
 from ...operations.coverage_action    import (CoverageSetup,
                                               E_CoverageResult, measured,
                                               uncapped)
@@ -130,11 +130,23 @@ def test_app_of(configuration):
     return application_argv(configuration, None)[0]
 
 
+def _called_as(configuration, choice, call):
+    """
+    RETURN: TestConfiguration, 'configuration' in which 'call' (words, or
+            None for 'none stated') is what starts 'choice': it stands at
+            the application, and the choice states none of its own.
+    """
+    stated    = configuration.choice_db.get(choice)
+    choice_db = dict(configuration.choice_db)
+    if stated is not None: choice_db[choice] = replace(stated, execute=None)
+    return replace(configuration, execute=call, choice_db=choice_db)
+
+
 def run_configuration_of(configuration, setup, choice):
     """
     RETURN: TestConfiguration of ONE coverage run: 'configuration' with
             the tool's command line ('specify_command_line', D-39) as
-            THE CALL (R-68).
+            THE CALL (R-68), made from the call of 'choice' itself.
             'configuration' itself, where the tool is not on the
             command line.
 
@@ -142,9 +154,11 @@ def run_configuration_of(configuration, setup, choice):
     in the choice: the run appends the choice to the call, and a call
     that carries it elsewhere cannot be stated.
     """
+    own  = _called_as(configuration, choice,
+                      execute_of(configuration, choice))
     argv = setup.reader.specify_command_line(setup.config.include,
                                              setup.config.omit,
-                                             test_app_of(configuration),
+                                             test_app_of(own),
                                              choice, setup.format_name)
     if argv is None: return configuration
     argv = list(argv)
@@ -154,7 +168,7 @@ def run_configuration_of(configuration, setup, choice):
                 "the call scheme of '%s' does not end in '{choice}': %s"
                 % (setup.reader.name, " ".join(argv)))
         argv.pop()
-    return replace(configuration, execute=tuple(argv))
+    return _called_as(configuration, choice, tuple(argv))
 
 
 class CoverageRunDispatcher(TestRunDispatcher):

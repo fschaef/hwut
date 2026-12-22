@@ -87,6 +87,11 @@ class TestChoiceConfiguration:
     #  THE EXIT STATUS THE TEST MEANS ('exit', F-11): 0 unless stated;
     #  'any' accepts every status.
     exit_status:    object                     = 0
+    #  THE CALL OF THIS CHOICE, STATED ('execute', R-68). None where
+    #  none is stated for it -- then the application's
+    #  ('TestConfiguration.execute') is the answer, and 'execute_of()'
+    #  is the one place that says so.
+    execute:        Optional[Sequence[str]]    = None
 
 
 def exit_detail_of(choice, exit_code):
@@ -112,6 +117,19 @@ def caps_of(configuration, choice_name):
     choice = configuration.choice_db.get(choice_name)
     if choice is None or choice.caps is None: return configuration.caps
     return choice.caps
+
+
+def execute_of(configuration, choice_name):
+    """
+    RETURN: Sequence[str], the words of the STATED call ('execute',
+                           R-68) that starts choice 'choice_name' --
+                           its own where it has one, the application's
+                           else; the choice's name is not appended yet.
+            None, where neither states one: the source kind decides.
+    """
+    choice = configuration.choice_db.get(choice_name)
+    if choice is None or choice.execute is None: return configuration.execute
+    return choice.execute
 
 
 def configuration_with_env(configuration, overlay):
@@ -191,7 +209,10 @@ class TestConfiguration:
                                             # author states how the
                                             # application is called, that
                                             # argv stands and the source
-                                            # kind decides nothing. The
+                                            # kind decides nothing. It
+                                            # holds for the choices that
+                                            # state none of their own
+                                            # ('execute_of()'). The
                                             # choice name is appended as
                                             # ever -- it selects the
                                             # scenario, it is not part of

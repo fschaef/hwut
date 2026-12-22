@@ -91,7 +91,7 @@ from   dataclasses import dataclass
 from   pathlib     import Path
 
 from   ..result        import E_TestRunResult
-from   ..configuration import E_SourceKind
+from   ..configuration import E_SourceKind, execute_of
 from   ..report        import Provision as ProvisionRecord
 from   .provider       import (I_ExecuteProvider,
                                I_CanonicaliseProvider)
@@ -159,9 +159,9 @@ STDERR = "stderr"
 _EXECUTE_VARIABLE = re.compile(r"\$(file|choice|filestem)\b")
 
 
-def _execute_argv(configuration, choice_name):
+def _execute_argv(call, configuration, choice_name):
     """
-    RETURN: list[str], the STATED call ('execute', R-68) with its
+    RETURN: list[str], 'call', the STATED one ('execute', R-68), with its
             framework variables expanded word by word:
 
                 $file      the source file, as the configuration names it
@@ -186,7 +186,7 @@ def _execute_argv(configuration, choice_name):
     }
     placed_f = False
     argv     = []
-    for word in (str(x) for x in configuration.execute):
+    for word in (str(x) for x in call):
         placed_f = placed_f or any(m.group(1) == "choice" for m in
                                    _EXECUTE_VARIABLE.finditer(word))
         expanded = _EXECUTE_VARIABLE.sub(lambda m: value_db[m.group(1)],
@@ -206,12 +206,14 @@ def application_argv(configuration, choice_name):
 
     A test without choices is keyed by 'None' and gets no such argument.
 
-    A STATED CALL WINS (R-68): where the configuration carries
-    'execute', that argv IS the call and the source kind decides
-    nothing -- the author has said how the application is invoked.
+    A STATED CALL WINS (R-68): where the choice, or the application
+    for it, states 'execute' ('execute_of'), that argv IS the call and
+    the source kind decides nothing -- the author has said how the
+    application is invoked.
     """
-    if configuration.execute is not None:
-        return _execute_argv(configuration, choice_name)
+    call = execute_of(configuration, choice_name)
+    if call is not None:
+        return _execute_argv(call, configuration, choice_name)
 
     kind = configuration.source_kind
     if   kind is E_SourceKind.INTERPRETED:

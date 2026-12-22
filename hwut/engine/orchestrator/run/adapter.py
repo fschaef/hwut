@@ -73,7 +73,8 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
             source kind and interpreter from the language, the build
             struct from the root choice's 'build', caps folded onto
             procsitter's defaults, a stated 'execute' as THE CALL
-            itself (R-68), and one TestChoiceConfiguration per choice
+            itself (R-68) -- the root's for the application, a choice's
+            own for that choice -- and one TestChoiceConfiguration per choice
             with its pype as the stdout canonicaliser and its stated
             tolerances as compare's Configuration.
 
@@ -131,9 +132,15 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
     #  EVERY CHOICE CARRIES ITS OWN CAPS, COMPLETE (O-20): the record
     #  resolves no default, so the fold happens HERE, once, and the
     #  consumers read what they are handed.
-    choice_db = {choice: _choice_of(parameters,
-                                    _caps_of(parameters, caps, platform),
-                                    directory)
+    #  AND ITS OWN CALL (intend/66): MEASURED before, 'execute' came
+    #  from '_root_of', and every choice ran the first one's call.
+    choice_db = {choice: replace(_choice_of(parameters,
+                                            _caps_of(parameters, caps,
+                                                     platform),
+                                            directory),
+                                 execute=_execute_of(parameters,
+                                                     variant_tuple,
+                                                     variant_db))
                  for choice, parameters in app.choice_db.items()}
 
     return TestConfiguration(
@@ -162,12 +169,26 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
                              and root.deploy.caps is not None else None),
         interactive    = any(p.interactive for p in
                              app.choice_db.values()),
-        execute        = (None if root.execute is None
-                          else tuple(word_list(root.execute,
-                                               EXECUTE_NAME_TUPLE))),
+        execute        = (None if app.root is None
+                          else _execute_of(app.root, variant_tuple,
+                                           variant_db)),
         store          = (StoreConfig(directory=directory,
                                       record_timing=True)
                           if timing_f else None))
+
+
+def _execute_of(parameters, variant_tuple, variant_db):
+    """
+    RETURN: tuple[str], the words of the call 'execute' states in
+                        'parameters', a selected variant's word over it
+                        (E-9).
+            None, where neither states one.
+    """
+    if variant_tuple:
+        from ..exploration.variant import merged_parameters
+        parameters = merged_parameters(variant_tuple, variant_db, parameters)
+    if parameters.execute is None: return None
+    return tuple(word_list(parameters.execute, EXECUTE_NAME_TUPLE))
 
 
 def _build_of(parameters, source_file):
