@@ -1,0 +1,157 @@
+==============================================================================
+intend/67-hwucon-own-repository -- HWUCON STANDS BY ITSELF
+==============================================================================
+Born 2026-12-22. Asked by Frank-Rene: "would it make sense to extract
+hwucon into a separate repository", then "write an intend". Standing
+ruling: 2026-12-20, everything of the language in 'hwut/hwucon', "own
+repository later". Ruled 2026-12-22: "we wait with the split". What ends
+the waiting, and HOW, are not ruled. Every fork is in OPEN.
+
+Measured on 546f65e (26y12m21d-23h59-hwucon-language-work-2nd).
+
+COMPONENTS CONCERNED:
+  hwucon                     receives the parser; becomes what moves
+  auxiliary                  gives 'hwut_hocon.py' up; command, revision
+  engine/orchestrator        exploration (5 modules), run/tolerance_text
+  services                   preferences, support/core
+  support/test_writing       16 ports, their pages, LANGUAGES.conf,
+                             python/hwut_hocon (the test author's door)
+  adm                        LAYERING, support_layout, packaging
+  HWUT_ROOT/FEATURES         the parser features of the ports
+  book                       the module's name, where it is printed
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+HWUCON is a configuration language, not a part of a test framework. A
+reader who wants cooked configurations should get them without taking
+hwut. Inside hwut the language is found by nobody who does not already
+look for hwut.
+
+It serves only if someone outside hwut uses it. No such user is known
+today. Until one is, a split buys order and costs double work.
+
+------------------------------------------------------------------------------
+WHERE IT STANDS
+------------------------------------------------------------------------------
+
+    hwut/auxiliary/hwut_hocon.py   reference parser, 2572 lines,
+                                   standard library only
+    hwut/hwucon/                   README, grammar, converters, tests
+    hwut/support/test_writing/     16 ports, held to the reference's
+                                   GOOD files by link
+
+    who reaches in:   12 non-test modules of hwut import the parser
+    who reaches out:  'hwucon/convert.py' alone uses hwut (it finds a
+                      header as the exploration finds it);
+                      hwucon's test pages use hwut's Python runner
+
+    behind:           nothing since stage 2 (2026-12-22); before, five of
+                      26 choices were the reference's alone
+
+------------------------------------------------------------------------------
+WHAT "DONE" CHANGES
+------------------------------------------------------------------------------
+
+          today                              done
+
+    +-------- hwut ---------+       +-- hwucon --+      +---- hwut ----+
+    | auxiliary/hwut_hocon  |       | parser     |      | uses hwucon  |
+    | hwucon/               |  -->  | ports      | <--- | (one way)    |
+    | support/ ... 16 ports |       | converters |      | header       |
+    +-----------------------+       | grammar    |      | finding      |
+                                    | tests      |      +--------------+
+                                    +------------+
+
+  D-1  The language has one home: grammar, rules, reference, converters,
+       conformance pages.
+  D-2  The dependency runs one way: hwut needs hwucon, hwucon needs no
+       hwut to be USED.
+  D-3  No name in it says 'hocon'; HOCON stays only where the other
+       language is meant ('hwucon.from.hocon').
+  D-4  The conformance pages say of any implementation whether it reads
+       the language (README o-5, the first of its missing pieces).
+
+------------------------------------------------------------------------------
+STAGES
+------------------------------------------------------------------------------
+Stages 1 and 2 lose nothing where stage 3 never comes.
+
+  1  INSIDE THE TREE: the parser moves to 'hwucon', takes its name; hwut's
+     importers follow. Header finding leaves 'hwucon/convert.py' for
+     hwut's side. LAYERING says 'hwucon -> nothing of hwut'.
+     Done when: the census is as before and 'grep' finds no import of
+     hwut under 'hwucon' outside TEST.
+     DONE 2026-12-22 (18b20161): the parser is 'hwucon/parser.py'.
+  2  THE PORTS CATCH UP: every implementation prints every choice.
+     DONE 2026-12-22: 26 of 26 choices in all sixteen; what was measured,
+     support/test_writing T-32. 'adm/TEST/test-ports-follow.py' is back
+     (T-33).
+     Every port runs without the container where the tools are installed:
+     in a THROWAWAY clone, let 'local' announce all tools in
+     'HWUT_ROOT/setup.conf' and rename 'linux' in the pages' 'caps'.
+  3  THE SPLIT: the new repository, a first tag, hwut takes hwucon by the
+     road of o-2.
+
+------------------------------------------------------------------------------
+NOT PART OF THIS
+------------------------------------------------------------------------------
+Editor colouring, a schema (H-52), further converters, any change to the
+language.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+o-1  WHEN DOES STAGE 3 COME. Ruled 2026-12-22: "we wait with the split";
+     then, the same day: "implement all the stages" -- which is (b), once
+     o-2 .. o-6 are ruled.
+       (a) on the first user outside hwut, or on the language quiet for
+           some weeks after stage 2
+           no double work while the language moves
+       (b) directly after stage 2
+           findable at once; every later change lands twice
+       (c) now, ports following there
+           visible soonest; hwut pins a moving target
+
+o-2  HOW HWUT TAKES HWUCON AFTER THE SPLIT.
+       (a) a package dependency, pinned                      <- recommended
+           one source; a change of the language needs a release before
+           hwut can use it
+       (b) a copy inside hwut, refreshed by hand
+           hwut installs as today; two copies drift
+       (c) a git submodule
+           exact commit, no release; every clone must know the step
+
+o-3  WHERE THE PORTS LIVE.
+       (a) in hwucon                                         <- recommended
+           a parser stands beside the page that judges it; hwut's test
+           support must take the 16 from there
+       (b) in hwut, as test support
+           nothing moves for test authors; hwucon ships without them,
+           and each language change crosses two repositories
+
+o-4  WHAT TEST AUTHORS IMPORT.
+       'hwut.support.test_writing.python.hwut_hocon' and the 16 module
+       names are in use in test applications, and the book prints them.
+       (a) renamed at once, no old name kept                 <- recommended
+           nothing is released yet; one cut, one name
+       (b) old names kept as doors for a time
+           nothing breaks; two names to explain
+
+o-5  WHAT JUDGES HWUCON'S OWN TESTS.
+       (a) hwut, as a tool of development only               <- recommended
+           the pages stay as they are; D-2 holds for use, not for
+           development
+       (b) a small runner of its own comparing texts
+           no hwut at all; tolerance regions are lost, and the growth
+           page is judged by one
+
+o-6  THE RECORD. The rulings of the language are T-entries of
+     'support/test_writing/RATIONALE.txt', among entries about other
+     things. RATIONALE is append-only.
+       (a) a new RATIONALE in hwucon that opens by citing them
+                                                             <- recommended
+           nothing rewritten; the old history stays in hwut
+       (b) copy the language's entries over
+           complete in one place; the same text stands twice
+------------------------------------------------------------------------------
