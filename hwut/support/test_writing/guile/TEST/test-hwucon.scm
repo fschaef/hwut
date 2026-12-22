@@ -8673,7 +8673,7 @@ in a larger file, as an unwrapped header would be."
                       "b { \"\u00FC \u20AC \U01F600\": 1 } c\n"
                       "d: $\"\u00FC \u20AC \U01F600 {nowhere}\"\n"
                       "e: !{ {\"\u00FC \u20AC \U01F600\"} }\n"
-                      "f: [{ \"\u00FC \u20AC \U01F600\": 1 }, x]\n"
+                      "f: [{ \"\u00FC \u20AC \U01F600\": 1 }, \"\u00FC \u20AC \U01F600\", x]\n"
                       "k\u00FC \u20AC \U01F600\u00A0: 1\n")))
 
 (define (test-binding)

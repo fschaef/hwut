@@ -391,7 +391,7 @@ test_blanks() ->
         "b { \"\x{FC} \x{20AC} \x{1F600}\": 1 } c\n"
         "d: $\"\x{FC} \x{20AC} \x{1F600} {nowhere}\"\n"
         "e: !{ {\"\x{FC} \x{20AC} \x{1F600}\"} }\n"
-        "f: [{ \"\x{FC} \x{20AC} \x{1F600}\": 1 }, x]\n"
+        "f: [{ \"\x{FC} \x{20AC} \x{1F600}\": 1 }, \"\x{FC} \x{20AC} \x{1F600}\", x]\n"
         "k\x{FC} \x{20AC} \x{1F600}\x{A0}: 1\n").
 
 test_binding() ->

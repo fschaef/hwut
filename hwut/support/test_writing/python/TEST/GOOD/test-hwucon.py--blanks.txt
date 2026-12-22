@@ -203,12 +203,13 @@ FAULT f.hocon:4:8: SYNTAX: U+00A0 cannot stand outside quotes and comments: a bl
           key 'ü € 😀' at 5:7 ->
             1 (int) at 5:16
         }
+        'ü € 😀' (str) at 5:21
     ]
   key 'kü € 😀' at 6:1 ->
     1 (int) at 6:10
 }
 FAULT f.hocon:2:18: SYNTAX: after a value stands ',' or the line's end, not 'c'
 FAULT f.hocon:3:12: SYNTAX: '{nowhere}': no key 'nowhere' stands above, in this file
-FAULT f.hocon:5:21: SYNTAX: a string is written in double quotes: "x"
+FAULT f.hocon:5:30: SYNTAX: a string is written in double quotes: "x"
 FAULT f.hocon:6:7: SYNTAX: U+00A0 cannot stand outside quotes and comments: a blank is a space or a tab
 <hwut-end>

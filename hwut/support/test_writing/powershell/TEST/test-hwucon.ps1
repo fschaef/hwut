@@ -306,7 +306,7 @@ $blanks = {
     run 'quotes and comments keep it' (L "# a`u{A0}comment" "`"k`u{A0}`": 1    #`u{A0}and one behind a value" "given { `"n`u{A0}`": `"v`", s: `"in`u{A0}side`" }" "t: `$`"{`"n`u{A0}`"}`"    //`u{A0}and another")
     run 'a name in braces is written as a key is' (L 'given { n: 1, s: "x", l: [1] }' "a: !{ {n`u{A0}} + 1 }" "b: !{ 1 +`u{A0}1 }" "c: `$`"y{`u{A0}s}`"" "d: ~[ {l`u{A0}} ]" 'ok: 3')
     run 'variants' (L "variants`u{A0}[ @OS [ LINUX,`u{A0}BSD ] ]" 'a: 1' "@`u{A0}OS.LINUX { a: 2 }" "@OS.BSD`u{A0}: @OS.LINUX { a: 3 }")
-    run 'a column counts characters, not bytes' (L "`"`u{FC} `u{20AC} `u{1F600}`": 1, z: 1" "b { `"`u{FC} `u{20AC} `u{1F600}`": 1 } c" "d: `$`"`u{FC} `u{20AC} `u{1F600} {nowhere}`"" "e: !{ {`"`u{FC} `u{20AC} `u{1F600}`"} }" "f: [{ `"`u{FC} `u{20AC} `u{1F600}`": 1 }, x]" "k`u{FC} `u{20AC} `u{1F600}`u{A0}: 1")
+    run 'a column counts characters, not bytes' (L "`"`u{FC} `u{20AC} `u{1F600}`": 1, z: 1" "b { `"`u{FC} `u{20AC} `u{1F600}`": 1 } c" "d: `$`"`u{FC} `u{20AC} `u{1F600} {nowhere}`"" "e: !{ {`"`u{FC} `u{20AC} `u{1F600}`"} }" "f: [{ `"`u{FC} `u{20AC} `u{1F600}`": 1 }, `"`u{FC} `u{20AC} `u{1F600}`", x]" "k`u{FC} `u{20AC} `u{1F600}`u{A0}: 1")
 }
 
 $binding = {

@@ -85,8 +85,12 @@ sub _quoted {
     #         double where it holds a single quote and no double one -- the
     #         backslash, that quote and what does not print escaped. Where
     #         'bytes_f', every byte from 0x7f on is escaped too; a str keeps
-    #         printable non-ASCII characters as they stand.
+    #         printable non-ASCII characters as they stand. A str handed in as
+    #         UTF-8 bytes is read by its CHARACTERS and comes back as bytes.
+    #         MEASURED before (2026-12-22): byte by byte, '\x{20AC}' came out
+    #         as its first and last byte with '\x82' between them.
     my ($s, $bytes_f) = @_;
+    my $utf8_f = !$bytes_f && $s =~ /[\x80-\xff]/ && $s !~ /[^\x00-\xff]/ && utf8::decode($s);
     my $quote = ($s =~ /'/ && $s !~ /"/) ? '"' : "'";
     my $out = "";
     for my $c (split //, $s) {
@@ -96,11 +100,12 @@ sub _quoted {
         elsif ($c eq "\n")                     { $out .= "\\n" }
         elsif ($c eq "\t")                     { $out .= "\\t" }
         elsif ($c eq "\r")                     { $out .= "\\r" }
-        elsif ($n < 0x20 || ($n >= 0x7f && ($bytes_f || $n < 0xa0))) {
-            $out .= sprintf("\\x%02x", $n);
+        elsif ($n < 0x20 || ($n >= 0x7f && ($bytes_f || $c =~ /[\p{C}\p{Z}]/))) {
+            $out .= sprintf($n < 0x100 ? "\\x%02x" : $n < 0x10000 ? "\\u%04x" : "\\U%08x", $n);
         }
         else                                   { $out .= $c }
     }
+    utf8::encode($out) if $utf8_f;
     return $quote . $out . $quote;
 }
 

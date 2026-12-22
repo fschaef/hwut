@@ -616,7 +616,7 @@ def test_blanks():
         'b { "\xfc \u20ac \U0001f600": 1 } c\n'
         'd: $"\xfc \u20ac \U0001f600 {nowhere}"\n'
         'e: !{ {"\xfc \u20ac \U0001f600"} }\n'
-        'f: [{ "\xfc \u20ac \U0001f600": 1 }, x]\n'
+        'f: [{ "\xfc \u20ac \U0001f600": 1 }, "\xfc \u20ac \U0001f600", x]\n'
         'k\xfc \u20ac \U0001f600\xa0: 1\n')
 
 
@@ -871,8 +871,8 @@ def test_unclosed():
 
 #  Deeper than a call stack carried before (Python: some 330 levels; Java,
 #  Node, Bash, PowerShell: under 1000) -- read in no time where nesting
-#  costs no stack. Every port's page holds the text as written, and a
-#  compiler of hardware descriptions refuses a far longer one; the
+#  costs no stack. Many a port's page holds the text written out, and a
+#  compiler may refuse a far longer one (VHDL's makes it: T-38); the
 #  reference meets 100 000 in 'hwut/hwucon/TEST/test-parser-stress.py'.
 DEEP_N            = 1000
 DEEP_EXPRESSION_N = 1000

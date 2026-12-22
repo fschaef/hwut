@@ -328,7 +328,7 @@ test_blanks :-
     run("variants",
         "variants\xA0\[ @OS [ LINUX,\xA0\BSD ] ]\na: 1\n@\xA0\OS.LINUX { a: 2 }\n@OS.BSD\xA0\: @OS.LINUX { a: 3 }\n"),
     run("a column counts characters, not bytes",
-        "\"\xFC\ \x20AC\ \x1F600\\": 1, z: 1\nb { \"\xFC\ \x20AC\ \x1F600\\": 1 } c\nd: $\"\xFC\ \x20AC\ \x1F600\ {nowhere}\"\ne: !{ {\"\xFC\ \x20AC\ \x1F600\\"} }\nf: [{ \"\xFC\ \x20AC\ \x1F600\\": 1 }, x]\nk\xFC\ \x20AC\ \x1F600\\xA0\: 1\n").
+        "\"\xFC\ \x20AC\ \x1F600\\": 1, z: 1\nb { \"\xFC\ \x20AC\ \x1F600\\": 1 } c\nd: $\"\xFC\ \x20AC\ \x1F600\ {nowhere}\"\ne: !{ {\"\xFC\ \x20AC\ \x1F600\\"} }\nf: [{ \"\xFC\ \x20AC\ \x1F600\\": 1 }, \"\xFC\ \x20AC\ \x1F600\\", x]\nk\xFC\ \x20AC\ \x1F600\\xA0\: 1\n").
 
 test_binding :-
     run("':' binds, a brace binds; '=' and '+=' are refused",

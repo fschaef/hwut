@@ -779,3 +779,20 @@ GRAVEYARD Taking it for a blank: a copied text would read as its author
           Skipping the rest of the entry behind it: 'caps<U+00A0>{' would
           lose its object, and every line of it would say a fault of its own.
           Asking each language for its white space: no two agree.
+
+T-38  TWO REMAINDERS OF T-37                                  (2026-12-22)
+PROBLEM   1. VHDL's page took 529 MB, 1058 in a session, where each choice runs
+             in a forked child: hwut killed it at its cap of 512, a red page
+             with nothing wrong. The cause was the page: two texts nested
+             1000 deep, written out line by line, one '&' over 8000 lines.
+          2. Perl's 'str_repr' read a string of UTF-8 bytes byte by byte and
+             escaped those from 0x80 to 0x9f: a string value holding the euro
+             sign was printed as broken UTF-8, and hwut refused the output.
+             The value read was right.
+DECISION  1. The page makes the two texts by a loop ('repeated'). MEASURED:
+             24 MB at most, 7985 lines fewer; no cap is stated.
+          2. 'str_repr' goes by characters, and escapes what Python escapes.
+             The choice 'blanks' prints such a value, in all seventeen.
+COST      None measured.
+GRAVEYARD A higher cap for the page: it pays for the page's fault at every
+          run.

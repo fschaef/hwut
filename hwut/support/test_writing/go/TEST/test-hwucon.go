@@ -8689,7 +8689,7 @@ func testBlanks() {
 			"b { \"\u00FC \u20AC \U0001F600\": 1 } c\n"+
 			"d: $\"\u00FC \u20AC \U0001F600 {nowhere}\"\n"+
 			"e: !{ {\"\u00FC \u20AC \U0001F600\"} }\n"+
-			"f: [{ \"\u00FC \u20AC \U0001F600\": 1 }, x]\n"+
+			"f: [{ \"\u00FC \u20AC \U0001F600\": 1 }, \"\u00FC \u20AC \U0001F600\", x]\n"+
 			"k\u00FC \u20AC \U0001F600\u00A0: 1\n")
 }
 

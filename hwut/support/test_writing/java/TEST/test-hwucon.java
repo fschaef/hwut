@@ -8700,7 +8700,7 @@ final class TestHwucon {
             + "b { \"\u00FC \u20AC \uD83D\uDE00\": 1 } c\n"
             + "d: $\"\u00FC \u20AC \uD83D\uDE00 {nowhere}\"\n"
             + "e: !{ {\"\u00FC \u20AC \uD83D\uDE00\"} }\n"
-            + "f: [{ \"\u00FC \u20AC \uD83D\uDE00\": 1 }, x]\n"
+            + "f: [{ \"\u00FC \u20AC \uD83D\uDE00\": 1 }, \"\u00FC \u20AC \uD83D\uDE00\", x]\n"
             + "k\u00FC \u20AC \uD83D\uDE00\u00A0: 1\n");
     }
 
