@@ -1,3 +1,0 @@
-ports without a choice here: none
-choices without a port:      none
-<hwut-end>
