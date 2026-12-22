@@ -1,0 +1,2 @@
+A tool on a host is set up and launched ONCE for all the cases of a run that use it and shut down and torn down once at the end -- UNPREPARED, PREPARED, ACTIVE, PREPARED, UNPREPARED; each script is one '$( )' call, started with no shell between; a script that fails fails its step as its name says, its last line the remedy; a step from the wrong stage is refused by name.
+adm/WORK/intend/63, H-15, H-17; intend/65 CmdScheme COMMAND.

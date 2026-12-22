@@ -1,0 +1,12 @@
+  words:    passed
+  noted:    [["witness", "a b", "c"]]
+  variable: NOT PROVIDED
+  redirect: NOT PROVIDED
+  two:      tool 't': '$( witness ) $( tool )': 2 calls in one string -- it takes one call, the whole string
+  OK  : a quoted word one word
+  OK  : a shell variable refused
+  OK  : a redirection refused, nothing written
+  OK  : two calls in one script refused
+  OK  : nothing else started
+SUCCESS: a tool's script runs with no shell between.
+<hwut-end>

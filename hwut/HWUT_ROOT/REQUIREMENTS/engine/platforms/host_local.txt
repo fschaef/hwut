@@ -1,0 +1,2 @@
+A host named 'local' is this host, reached by system calls: a command line is started in its root as hwut starts every call -- its program resolved, no shell between; shell syntax and a program not found are refused, nothing started; whether a program is there is asked of hwut's resolver.
+adm/WORK/intend/63, H-16, H-19, section 5; intend/65 C-1, C-2.

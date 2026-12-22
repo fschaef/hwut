@@ -247,6 +247,13 @@ MEASURED:   on 08217f1 + bundles 31..35 (the dev tree w33), 2026-11-02.
     services/lib/dev/podman/_common.py into engine/platforms/container.py;
     the dev faces import it from there.
 
+    AMENDED 2026-12-22 (intend/63 S-3a): "only the engine and the standard
+    library" said more than the ruling's title. The FOUNDATION is no face:
+    'auxiliary' and 'adm' are allowed, as adm/LAYERING.txt states for
+    every engine component ('engine/* -> auxiliary', 'engine/* -> adm').
+    A tool's '$( )' script is read and started by 'auxiliary/command.py'
+    (intend/65), here as everywhere -- never handed down by a caller.
+
 ==============================================================================
 5  THE STREAM (ruling 20)
 ==============================================================================

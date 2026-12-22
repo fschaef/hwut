@@ -1,0 +1,2 @@
+Every other host is reached over the wire of today's ssh platform: its ssh options, the host key never accepted anew, the command line run in the host's 'root' there; its programs are probed by its daemon there, not over the wire.
+adm/WORK/intend/63, H-19, section 5; spec/50 section 9; plan P-29.

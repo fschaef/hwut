@@ -1,0 +1,14 @@
+  board:     passed
+  board:     passed PREPARED
+  board:     passed ACTIVE
+  board:     passed PREPARED
+  board:     passed UNPREPARED
+  absent:    NOT AVAILABLE: 'exit 4' exited 4: no output
+  container: NOT AVAILABLE: no podman or docker on PATH
+  OK  : a board's 'job_n' 1 is its 'at_once'
+  OK  : the board's own steps, its stage the tool's
+  OK  : a board's 'check' that fails: NOT AVAILABLE
+  OK  : a container bounds nothing of its own
+  OK  : a container's check its probe
+SUCCESS: a kind's work is wrapped, not rewritten.
+<hwut-end>

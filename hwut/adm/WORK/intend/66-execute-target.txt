@@ -1,0 +1,214 @@
+==============================================================================
+intend/66-execute-target -- 'target' IS STATED, A CHOICE'S 'execute' RUNS,
+                            '%' IS hwut's ONE VARIABLE
+==============================================================================
+Born 2026-12-21, in the native-OS session (intend/59 o-15, a built product
+that is a script). Rewritten 2026-12-22. Frank-Rene:
+
+  22:58 "man sollte besser 'execute' haben, wobei die target durch eine
+        spezial variable gegeben ist."
+  23:06 "das mit default 'app' ist doch kompletter schwachsinn! target muss
+        pflicht sein."
+        "das mit den variablen $file etc. gefaellt mir auch nicht, da wir
+        auf einen symbol mechanism zurueckgreifen neben hwucon."
+  23:10 "braucht man file, filestem und choice irgendwo? ansonsten,
+        koennten man execute pro choice schreiben und haette alles. das
+        muss natuerlich ins buch"
+  23:15 "(c) aber man kann ja ein template verwenden, dass man in den
+        choices expandiert. und bitte kein 'bash <test-app>' fuer
+        binaries."
+  23:55 "ich glaube % als einzige hwut variable passt. aber es muss klar
+        sein, dass es beim auswerten des AST eingebaut wird."
+  00:17 "ich stimme ueberein, dass {name~} nicht gut ist. muss raus."
+        "'%' muss halt als ein 'HWUT' quirk definiert sein. hwucon hat
+        damit nichts zu tun."
+        "ich wuerde ein 'whitespace geshrinkten' string in hwut
+        vergleichen; es geht nicht um ueberfluessig, sonder[n] ein test
+        aufruf der einer anderen choice entspricht durch copy paste und
+        nie wieder hinsehen."
+
+HWUCON IS NOT CHANGED BY THIS FILE.
+
+Read against 546f65eb (main). (r): read out of a ruling, not confirmed.
+Nothing in OPEN is presupposed.
+
+COMPONENTS CONCERNED:
+  engine/orchestrator/exploration  validator.py: 'build' requires 'target';
+                                   '$file' '$filestem' '$choice' go; '%'
+                                   in 'execute'; the check on equal calls;
+                                   README.txt, RATIONALE (R-68, R-74, R-82)
+  engine/orchestrator/run          adapter.py: the choice's own 'execute',
+                                   no default target;
+                                   coverage_dispatcher.py: a stated call
+  engine/operations/run            core.py: '_execute_argv'
+  auxiliary                        command.py: 'own_name_tuple'
+  HWUT_ROOT/FEATURES               execute_stated, execute_expansion
+  support/demo                     17 'hwut.conf' with '$file'
+  test pages                       every 'build' without 'target'
+  adm/WORK/intend/59               o-15 closes
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+THE DEFECT, measured: 'execute' stated PER CHOICE is not run.
+
+    choices { fast { execute: "$( bash prog.data -v mode=1 )" }
+              slow { execute: "$( bash prog.data -v mode=2 )" } }
+
+    hwut.play slow   shows 'mode=2', runs 'mode=1'
+
+adapter.py takes 'execute' from '_root_of', which answers the FIRST CHOICE
+BY NAME where no root stands. R-68 promises 'root and per-choice'.
+
+THREE MECHANISMS write into a configuration today:
+
+    HWUCON     $"... {name} ..."            keys above, 'given', handed in
+    execute    $file $filestem $choice      in 'execute' alone
+    names      %                            in 'framework', 'target',
+                                            'coverage_target'
+
+The three words of 'execute' are a second symbol mechanism beside HWUCON's,
+and hardly used (546f65eb): '$file' stands in 17 'apps' entries of the
+demonstrations, each under the file's name as key, so that the name can be
+written out. '$filestem' and '$choice' stand in no configuration, only in
+the tests of the words themselves. Once a choice states its own call, it
+writes its own words, and nothing is left for them to do.
+
+A TARGET THAT IS NOT STATED is taken for 'app': a name the author never
+wrote and must know.
+
+------------------------------------------------------------------------------
+WHAT
+------------------------------------------------------------------------------
+  1. 'build' STATES ITS 'target'. No default. The short form
+     'build: "make"' is refused, naming the form with 'target'.
+
+  2. '$file', '$filestem', '$choice' GO; each is refused, naming what to
+     write instead.
+
+  3. A CHOICE STATES ITS OWN 'execute', AND IT IS THE CALL THAT RUNS. One
+     stated at the root holds for the choices that state none.
+
+  4. hwut APPENDS NOTHING TO A STATED CALL. Without 'execute' the target
+     is started as it stands and gets the choice, as today.
+
+  5. '%' IS hwut's ONE VARIABLE, and it is hwut's alone (below).
+
+  6. TWO CHOICES OF ONE TEST WITH THE SAME CALL ARE REFUSED (below).
+
+THE WHOLE, a shared part standing in 'given', the choice's word written
+out (reads without fault on 546f65eb):
+
+    build { framework: "make", target: "%.exe" }
+    given { run: $"./{build.target} --quiet" }
+    choices { fast { execute: $"$( {run} --mode fast )" }
+              slow { execute: $"$( {run} --mode slow )" } }
+
+A binary is called as itself. Measured: './{build.target}' runs on Linux; a
+bare '{build.target}' is searched on PATH and not found.
+
+------------------------------------------------------------------------------
+'%' -- A QUIRK OF hwut
+------------------------------------------------------------------------------
+'%' is the STEM OF THE TEST'S SOURCE FILE, '%%' one literal '%' (R-74).
+To HWUCON it is a character like any other: no rule of the language names
+it, no parser knows it. hwut puts the stem in when it EVALUATES THE TREE:
+
+    text --HWUCON--> tree, relations filled --hwut--> values, '%' put in
+
+    target:  "%.exe"                     tree: "%.exe"
+    execute: $"$( ./{build.target} )"    tree: "$( ./%.exe )"
+                                         hwut: "$( ./shop.exe )"
+
+So a template may carry a '%' along without knowing it. That is why the
+stem goes in last, and why 'execute' must take part: today the call above
+receives the text '%.exe' (measured with '%.run').
+
+IT HOLDS IN FOUR KEYS, and the manual lists them:
+
+    build.framework    build.target    execute (NEW)    coverage_target
+
+Everywhere else '%' is an ordinary character. (r) A handler and a target
+of 'hwut.execute' belong to the directory, and a directory has no stem
+(R-74); a title may say "50%".
+
+------------------------------------------------------------------------------
+THE SAME CALL TWICE -- COPIED, AND NEVER LOOKED AT AGAIN
+------------------------------------------------------------------------------
+    choices { fast { execute: $"$( {run} --mode fast )" }
+              slow { execute: $"$( {run} --mode fast )" } }    <- pasted
+
+'slow' runs, is accepted, stays green, and has never tested 'slow'. No run
+can show it: the GOOD file was recorded from the wrong call. The
+configuration shows it, so hwut refuses it there, naming both choices:
+
+    ERROR test-shop.c:9:24: 'slow' makes the same call as 'fast':
+          "$( ./shop.exe --quiet --mode fast )"
+
+COMPARED IS THE STRING, WHITESPACE SHRUNK, as hwut holds it after HWUCON
+filled the relations: every run of blanks is one blank, and those beside
+'$(' and ')' are dropped. '$( x  --mode slow )' and '$(x --mode slow)' are
+one call.
+
+THE CALL ALONE COUNTS (r). Choices that differ in caps or tolerance and share
+their call are refused too: the check does not ask whether a choice is
+superfluous, it asks whether somebody pasted and did not look.
+
+------------------------------------------------------------------------------
+READ OUT (r) -- strike what is over-read
+------------------------------------------------------------------------------
+  - An 'execute' at the root that two or more choices inherit is the same
+    call for each, and so refused.
+  - A choice without any 'execute' is not compared: hwut appends its name.
+  - Two calls that differ ONLY in the blanks inside a quoted word count as
+    the same.
+  - A literal '%' in 'execute' ('date +%s') is written '%%'.
+  - 'hwut.config.show' shows the tree's value and what hwut made of it.
+  - COVERAGE: today the coverage road hands the tool ONE call for the test,
+    and the tool's call scheme places the choice at its end (R-82, COST).
+    For a stated call it takes the choice's own, and appends nothing. This
+    lifts R-82's limit: a call with its choice in the middle can be
+    measured.
+  - R-82 is superseded; R-68 loses its framework variables; R-74 gains
+    'execute'.
+
+------------------------------------------------------------------------------
+DONE
+------------------------------------------------------------------------------
+  - the defect fixed, with a regression choice that reads what RAN. It
+    depends on nothing else here and can go to main first, alone (r);
+  - the trees rewritten: 17 demonstrations, every 'build' without 'target';
+  - a page for the equal calls: pasted, blanks apart, caps apart, root
+    'execute' over two choices, and two calls that do differ;
+  - a note to the book writers: 'execute' per choice with 'given', '%' and
+    its four keys, the refusal of equal calls;
+  - intend/59 o-15 closed.
+
+------------------------------------------------------------------------------
+GRAVEYARD
+------------------------------------------------------------------------------
+  '$target', a fourth '$' word: a second symbol mechanism (23:06).
+  '{name~}', HWUCON naming the key of an enclosing entry (23:50, entered
+      23:51, struck 00:17): it existed to win back '$choice', which nothing
+      uses; it relates to no value stated above, as every relation does;
+      and '~' already opens a list relation.
+  Comparing the words after splitting: the shrunk string says the same with
+      less.
+  Comparing caps and tolerance as well: it asks about superfluous choices,
+      which is not the question.
+
+------------------------------------------------------------------------------
+OPEN
+------------------------------------------------------------------------------
+o-1  A COVERAGE RUN AND A CALL THAT NAMES THE PRODUCT.
+     A coverage run builds 'coverage_target' IN PLACE OF 'target'
+     ('shop.cov.exe' for 'shop.exe'; coverage D-19). A stated call names
+     'shop.exe' -- through '{build.target}' or written out -- and would
+     start a program that this run neither built nor instrumented. Read in
+     coverage_dispatcher.py, not measured. It exists today; it grows
+     common when the call is stated per choice.
+     (a) in a coverage run hwut puts the coverage target where a word of
+         the call names the target: the tests stay as they are; a word that
+         names the product as mere data is replaced too;
+     (b) such a case is not measured, and a NOTE says so: nothing is
+         guessed; no compiled test with a stated call is ever measured.
