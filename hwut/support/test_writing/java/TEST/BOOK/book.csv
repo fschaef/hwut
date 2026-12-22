@@ -24,7 +24,7 @@ test-hwut_fsm.java;dfa;;3;0
 ;refused;;3;5
 ;report;;3;6
 ;syntax;;3;7
-test-hwut_hocon.java;comments;;4;0
+test-hwucon.java;comments;;4;0
 ;faults;;4;1
 ;fuzz;;4;2
 ;numbers;;4;3

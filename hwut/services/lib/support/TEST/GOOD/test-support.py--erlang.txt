@@ -8,8 +8,8 @@
        make -C <dir>/erlang
        export ERL_LIBS=<dir>
    A TEST THEN WRITES:
-       -include_lib("erlang/hwut_hocon.hrl").
-   NOTE:    a test calls the modules by name (hwut_runner:run/2, ...); the include is needed only to read the HOCON tree
+       -include_lib("erlang/hwucon.hrl").
+   NOTE:    a test calls the modules by name (hwut_runner:run/2, ...); the include is needed only to read the HWUCON tree
    <dir>: TEST c erlang hwut-root.conf
 -- as written, the MAKE IT IMPORTABLE lines applied
    RESULTS: 27 ok, 0 fail

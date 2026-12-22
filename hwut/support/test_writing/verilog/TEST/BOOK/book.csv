@@ -24,7 +24,7 @@ test-hwut_fsm.sv;dfa;;2;0
 ;refused;;2;5
 ;report;;2;6
 ;syntax;;2;7
-test-hwut_hocon.sv;comments;;3;0
+test-hwucon.sv;comments;;3;0
 ;faults;;3;1
 ;fuzz;;3;2
 ;numbers;;3;3

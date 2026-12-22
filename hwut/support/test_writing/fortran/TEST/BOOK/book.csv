@@ -24,7 +24,7 @@ test-hwut_fsm.f90;dfa;;2;0
 ;refused;;2;5
 ;report;;2;6
 ;syntax;;2;7
-test-hwut_hocon.f90;comments;;3;0
+test-hwucon.f90;comments;;3;0
 ;faults;;3;1
 ;fuzz;;3;2
 ;numbers;;3;3

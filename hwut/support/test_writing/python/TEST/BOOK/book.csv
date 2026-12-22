@@ -24,7 +24,7 @@ test-hwut_fsm.py;dfa;;4;0
 ;refused;;4;5
 ;report;;4;6
 ;syntax;;4;7
-test-hwut_hocon.py;comments;;2;0
+test-hwucon.py;comments;;2;0
 ;faults;;2;1
 ;fuzz;;2;9
 ;numbers;;2;2
