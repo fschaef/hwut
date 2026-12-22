@@ -77,3 +77,102 @@ Measured 2026-12-21 on 13ff5e8fb9ef3e7cb61dfe2de67870a8e0aa5417, head of
   new     engine/platforms/TEST/test-hosts.py + GOODs
   moved   engine/platforms/TEST/GOOD/test-container.py--imports.txt
   kept    __init__.py and every kind: no caller moves before S-3b
+
+==============================================================================
+S-3a BUILT -- 2026-12-22, on e441d02ffeaf42008f15e01508fac93c872528fd
+             (branch 26y12m21d-20h00-intend-63-hosts-and-tools = main)
+==============================================================================
+RULED IN THE SESSION (Frank-Rene, 2026-12-22):
+  - "when a caller needs to pass a tool down to a function, that is just
+    a layer violation": the import check of engine/platforms said "only
+    the engine and the standard library", wider than its ruling ("nothing
+    of the faces", spec/42 s.4) and against adm/LAYERING.txt ('engine/*
+    -> auxiliary', 'engine/* -> adm'). Corrected: the foundation is no
+    face. spec/42 s.4 amended; requirement imports_no_face re-worded.
+  - forks A(a), B(a) of section 4 above taken: host_wire.py; the imports
+    GOOD re-recorded (two 'read:' lines, the claim's wording).
+
+THE SHELL: a tool's script is ONE '$( )' call (intend/65 COMMAND), read
+by 'command.call_line' and started by 'command.run' on 'local' -- no
+shell. The kinds' '_script_ran' (shell=True) is untouched: S-3b moves
+them. On an ssh host the line goes over today's wire and the far login
+shell reads it, as today's ssh scripts are read; the daemon takes that
+over in S-3b.
+
+STANDS (nobody calls it; the kinds stay the only path):
+  engine/platforms/host_wire.py      HostWire; LocalHost ('local', system
+                                     calls, command.run/resolve); SshHost
+                                     (wraps Ssh: _script_ran, _script_where;
+                                     found -> None, the daemon probes there)
+  engine/platforms/tool_instance.py  ToolInstance(name, host, spec):
+                                     spec_faults, at_once, probe, setup,
+                                     launch, shutdown, teardown -- once per
+                                     run, the platform's stages, failures
+                                     and CStepResult; KindTool(name,
+                                     platform): Board/Container wrapped
+                                     (check -> probe, job_n -> at_once)
+  A probe is handed READ: tuple of alternative tuples, as
+  CProbe.program_tuple answers (bubble.py). 'library:' items and the
+  reading of a probe line stay bubble's until S-1.
+
+CENSUS (2 cores; 'linux' NOT PROVIDED here -- registry refused):
+  before  1647 ok  14 fail  1245 skip  5 meta
+  after   1655 ok  13 fail  1245 skip  5 meta
+  +7 the new page; +1 support/remote/model test-plugin 'absent' (pyserial
+  installed here, the sandbox's). Fails, both: 9 support languages and
+  powershell x2 (tools absent here); services test-help.sh 'explain'
+  (GOOD stale on the base: 'stderr_ignored = true'); run/TEST
+  test-board.py 'one-job' -- its hand-made instrument ('board_emulator.py
+  talk', wait 30 s) times out under the full pass's load, passes alone
+  5/5: the base's, no file of this cut is read by it.
+  No existing GOOD moved but engine/platforms/TEST/GOOD/
+  test-container.py--imports.txt (fork B): two 'read:' lines, the
+  claim's new wording.
+
+NEW FILES -- git add:
+  git add hwut/engine/platforms/host_wire.py
+  git add hwut/engine/platforms/tool_instance.py
+  git add hwut/engine/platforms/TEST/test-hosts.py
+  git add hwut/engine/platforms/TEST/GOOD/test-hosts.py--kinds.txt
+  git add hwut/engine/platforms/TEST/GOOD/test-hosts.py--local.txt
+  git add hwut/engine/platforms/TEST/GOOD/test-hosts.py--no-shell.txt
+  git add hwut/engine/platforms/TEST/GOOD/test-hosts.py--probe.txt
+  git add hwut/engine/platforms/TEST/GOOD/test-hosts.py--spec.txt
+  git add hwut/engine/platforms/TEST/GOOD/test-hosts.py--ssh.txt
+  git add hwut/engine/platforms/TEST/GOOD/test-hosts.py--steps.txt
+  git add hwut/HWUT_ROOT/REQUIREMENTS/engine/platforms/host_local.txt
+  git add hwut/HWUT_ROOT/REQUIREMENTS/engine/platforms/host_ssh.txt
+  git add hwut/HWUT_ROOT/REQUIREMENTS/engine/platforms/tool_kind.txt
+  git add hwut/HWUT_ROOT/REQUIREMENTS/engine/platforms/tool_probe.txt
+  git add hwut/HWUT_ROOT/REQUIREMENTS/engine/platforms/tool_spec.txt
+  git add hwut/HWUT_ROOT/REQUIREMENTS/engine/platforms/tool_steps.txt
+  git add hwut/adm/WORK/intend/63-hosts-spread-fallback.txt
+  git add hwut/adm/WORK/intend/64-requirements-hwurq.txt
+  git add hwut/adm/WORK/intend/66-execute-target.txt
+  requirement_db.csv: HWUT-2338 .. HWUT-2343, written by 'hwurq.sync'
+  (hwurq 0.0.1a2, HWUT_BIN=hwut/bin).
+
+S-3b -- WHAT MOVING THE CALLERS TOUCHES (measured on e441d02):
+  engine/orchestrator/plan/bubble.py       :570 platforms.of; :574-575
+                                           probe_item_db
+  engine/orchestrator/run/orchestrate.py   :1476 platforms.of; :1659
+                                           host_f; :1764 scripted_f;
+                                           :1800 probe_item_db; :1032-1034
+                                           job_n; :954 functional; :63,
+                                           :693, :953 E_PlatformStage;
+                                           LOCAL at 11 places (1475-1785)
+  engine/orchestrator/exploration/validator.py
+                                           :1545, :1565 entry_faults;
+                                           :1557-1563 kind_tuple; :1498,
+                                           :1544 LOCAL (also intend/65's
+                                           file; S-1 rewrites this reader)
+  services/lib/dev/podman/_common.py       container.CONTAINERFILE
+  services/daemon_build.py                 daemon_cache (stays)
+  services/lib/run/daemon.py               identity (stays)
+  engine/platforms                         platform.py _script_ran
+                                           (shell=True), ssh.py,
+                                           local.py, board.py,
+                                           container.py, host.py,
+                                           __init__.py (of, kinds)
+  test pages constructing kinds: run/TEST test-board, test-remote-host,
+  test-ssh-host; platforms/TEST test-container.

@@ -1,0 +1,3 @@
+RAN: mode=1 a
+RAN: mode=2 b
+<hwut-end>

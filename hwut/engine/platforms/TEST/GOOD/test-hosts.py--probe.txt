@@ -1,0 +1,12 @@
+  found: passed
+  lost:  NOT AVAILABLE: tool 'de10': not found: jtagconfig, quartus or q2
+  far:   passed
+  none:  passed
+  OK  : every program found, one alternative of a group enough
+  OK  : the missing named, alternatives joined by 'or'
+  OK  : an ssh host's probe is its daemon's
+  OK  : no probe, nothing to miss
+  OK  : a probe changes no stage
+  OK  : a probe starts nothing
+SUCCESS: a tool's probe asks its host.
+<hwut-end>

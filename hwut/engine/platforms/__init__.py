@@ -17,8 +17,9 @@ knows 'name' and 'kind'; every other key is the kind's (ruling 14).
 the machine this hwut runs on; a platform like every other, its entry may
 state the step scripts (run O-57).
 
-THE ENGINE IMPORTS NOTHING OF THE FACES: this package imports only the
-engine and the standard library (spec/42 section 4).
+THE ENGINE IMPORTS NOTHING OF THE FACES: this package imports the engine,
+the foundation ('auxiliary', 'adm') and the standard library, as
+adm/LAYERING.txt allows (spec/42 section 4, amended 2026-12-22).
 ______________________________________________________________________________
 """
 from .board     import Board

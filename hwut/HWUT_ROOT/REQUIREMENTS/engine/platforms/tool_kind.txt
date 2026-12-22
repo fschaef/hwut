@@ -1,0 +1,2 @@
+The work of a platform kind is wrapped as a tool, not rewritten: a board's check is its probe and its one job its 'at_once'; a container's check is its probe and it bounds nothing of its own; the steps and the stage are the kind's.
+adm/WORK/intend/63, H-14, H-15, cut S-3a.

@@ -1,0 +1,11 @@
+  call:      ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -T -i ~/.ssh/lab -p 2222 frank@pc-lab3 cd '/srv/work' && make -s helpers
+  ran:       0
+  where:     host 'frank@pc-lab3'
+  found:     None
+  OK  : the line ran
+  OK  : ssh.py's options, the line run in 'root' there
+  OK  : 'where' the host
+  OK  : programs probed there, not here
+  OK  : name and root kept
+SUCCESS: an ssh host is today's wire.
+<hwut-end>

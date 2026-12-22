@@ -1,0 +1,3 @@
+RAN: root a
+RAN: own b
+<hwut-end>

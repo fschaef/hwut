@@ -1,0 +1,2 @@
+A tool on a host answers its probe when every program it needs can be started there, one of each group of alternatives enough; else NOT AVAILABLE, naming the tool, the host and the programs not found. A probe changes no stage and starts nothing.
+adm/WORK/intend/63, H-14, H-17, section 5.

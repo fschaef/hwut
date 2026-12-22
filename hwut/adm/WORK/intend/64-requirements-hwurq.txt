@@ -1,0 +1,148 @@
+==============================================================================
+intend/64-requirements-hwurq -- ONE WORD: REQUIREMENTS; hwuf BECOMES hwurq
+==============================================================================
+Born 2026-12-21. Frank-René, on naming the side-kick: hwuf becomes hwurq
+("ürk" in French, "herk" in English, "hörk" in German -- between Herbert
+and Jörg). With it, the terminology is settled: what a test links is a
+REQUIREMENT, everywhere a user reads or writes it.
+
+RULED 2026-12-21: T-1 .. T-6 below.
+OPEN: none.
+
+COMPONENTS CONCERNED:
+  hwurq (today fschaef/hwuf)      package, faces, its tree's directories
+  engine/orchestrator/exploration feature_db.py, feature_link.py (read
+                                  the contract; module names stay, T-1)
+  engine/configuration            features.py: the 'features' sections
+  services                        hwut.features.report, .rename,
+                                  hwut.sanitize.unlink_feature, sanitize's
+                                  redirects to hwuf.*, hwut.help, messages
+  HWUT_ROOT                       feature_db.csv, FEATURES/,
+                                  GENERIC_FEATURES/, RETIRED_FEATURES/
+  doc                             HOWTO-FEATURES.txt
+  every test header               the 'features:' key (141 files)
+  every GOOD that shows a moved word (31 files mention 'feature')
+  hwut_book                       the chapter on the side-kick
+  hwut_presentations              slides that say 'feature'
+
+------------------------------------------------------------------------------
+WHY
+------------------------------------------------------------------------------
+hwut's audience -- embedded, functional safety -- speaks of requirements
+and requirements traceability; so do DOORS and ReqIF, the interface hwut
+already honours ('reqif_id' first, E-240). The core law "what is not
+tested is not implemented" is the verification of a requirement. 'Feature'
+is taken in the test world (feature flags, BDD '.feature' files). The
+chapter was already named "requirement management side-kick" (intend/47).
+One word everywhere: the rule against mixed rules (2026-11-28) applies to
+words too.
+
+DONE changes this for a user:
+
+    before                              after
+    ----------------------------------  ----------------------------------
+    pip install hwuf                    pip install hwurq
+    hwuf.<face>                         hwurq.<face>
+    HWUT_ROOT/feature_db.csv            HWUT_ROOT/requirement_db.csv
+      reqif_id ; (feature)                reqif_id ; (requirement)
+    test header  features: [...]        test header  requirements: [...]
+    root conf    features { source }    root conf    requirements { source }
+    dir conf     features { names }     dir conf     requirements { names }
+    label 'f/<id|glob>'                 label 'rq/<id|glob>'
+    hwut.features.report                hwut.requirements.report
+    hwut.features.rename                hwut.requirements.rename
+    hwut.sanitize.unlink_feature        hwut.sanitize.unlink_requirement
+    HWUT_ROOT/FEATURES/                 HWUT_ROOT/REQUIREMENTS/
+      GENERIC_FEATURES/                   GENERIC_REQUIREMENTS/
+    HWUT_ROOT/RETIRED_FEATURES/         HWUT_ROOT/RETIRED_REQUIREMENTS/
+    doc/HOWTO-FEATURES.txt              doc/HOWTO-REQUIREMENTS.txt
+
+------------------------------------------------------------------------------
+RULED
+------------------------------------------------------------------------------
+T-1  WHAT A USER SEES MOVES; THE INSIDE STAYS (2026-12-21, (a)).
+     Faces, files, directories, conf sections and keys, the label
+     prefix, messages, 'hwut.help', docs and the book. Module, function
+     and variable names inside hwut ('feature_db.py', 'feature_link.py',
+     'configuration/features.py', ...) keep their names for now.
+     -> TODO-by-priority.txt gets one line: "internal names still say
+        'feature' (intend/64 T-1); rename when touched, or in one cut
+        later".
+
+T-2  OLD SPELLINGS ARE REFUSED, AND THE REFUSAL NAMES THE NEW ONE
+     (2026-12-21, (a)). No aliases, no grace period: nobody uses them
+     yet. The pattern of '--json=' -> '--format json' (E-251): every
+     old face, file name, key, section and prefix is refused once,
+     naming its successor. hwut reading a 'feature_db.csv' where no
+     'requirement_db.csv' stands is such a refusal.
+
+T-3  THE LABEL PREFIX IS 'rq/' (2026-12-21, o-1 (b)): it reads as
+     'requirement' and as the side-kick's name, and collides with nothing;
+     'r/' was struck as a letter likely wanted elsewhere (runs, revisions,
+     regions). 'f/' becomes reserved-and-refused under T-2.
+
+T-4  hwurq's TREE SPEAKS THE SAME WORD (2026-12-21, as proposed):
+     REQUIREMENTS/, GENERIC_REQUIREMENTS/, RETIRED_REQUIREMENTS/; the
+     CSV header 'reqif_id ; (requirement)'; the '~' home marker stays.
+     THE IDS INSIDE hwut's OWN TREE STAY (e.g.
+     'services.report.features_documents'): they are names of things,
+     some of which are about features; renaming them costs work and
+     changes no meaning.
+
+T-5  RELEASE ORDER (2026-12-21). hwurq is published under its own name
+     with the real code, hwut's matching pre-release beside it -- the
+     contract between them moves, so they move together. Then hwuf is
+     deleted on PyPI (no forwarding stub: nobody installed it), and the
+     GitHub repo fschaef/hwuf is renamed fschaef/hwurq (GitHub keeps a
+     redirect).
+
+T-6  'requirements:' STANDS; 'requires:' MOVES INSTEAD (2026-12-21).
+     After this file a test header would carry two keys a letter apart
+     and unrelated: 'requires' (the tools a test needs, intend/63) and
+     'requirements' (what it verifies). A typo between them would not
+     show while both are read. The key that moves is intend/63's: it
+     becomes 'tools:' (63 H-22), the word hwut already uses for a
+     program, a board, a container, an operating system. The word
+     'requirement' is this file's everywhere else -- hwurq,
+     'requirement_db.csv', 'REQUIREMENTS/', the faces, the prefix 'rq/'.
+     -> The book shows the two keys side by side once:
+          tools:        [ "de10", "OS.LINUX" ]   where a test may run
+          requirements: [ "REQ-12" ]             what it verifies
+     The move itself is intend/63's cut S-1, not this file's.
+
+------------------------------------------------------------------------------
+CONSEQUENCES READ OUT OF THE RULINGS -- strike what is over-read
+------------------------------------------------------------------------------
+c-1  READERS MOVE WITH SPELLINGS (bin 5c). Every reader of a moved word:
+     the 141 test headers, the 31 GOOD files, test filters and pypes
+     that grep 'feature', hwut.help's LINKS part, sanitize's table of
+     redirects (services/sanitize.py:286), the book's transcripts.
+     Grep the bare word too.
+c-2  ONE CUT, BEHAVIOUR FIRST (bin 4). There is no behaviour change
+     here except the refusals of T-2. Cut 1: the rename with the
+     refusals, all green. Nothing else rides along.
+c-3  E-240 is not overturned, only re-spelt: a new RATIONALE entry
+     points at it ("E-240's contract, spelt 'requirement'").
+c-4  The NOTE to the book writers lists the table under DONE, the
+     pronunciation line, the chapter's new title
+     "HWURQ -- requirement management side-kick", and the two keys of
+     T-6 side by side.
+c-5  hwut_presentations: grep the slides for 'feature'; the videos
+     already recorded are not re-cut for this.
+c-6  THE RENAME IS A SCRIPT, NOT A DIFF (T-6, the parallel work of
+     intend/63 and 65). The mechanical part -- test headers, GOODs,
+     directories, strings -- is done by a script that can be run again
+     on a later base; by hand only the refusals of T-2, the faces and
+     the documentation. A bundle of several hundred renamed files
+     cannot be rebased; the script can.
+
+------------------------------------------------------------------------------
+MEASURED 2026-12-21 (hwut b259a74)
+------------------------------------------------------------------------------
+  721 files, 4230 lines mention 'feature' outside GOOD -- most of them
+  hwut's own tree (ids stay, T-4) and internal names (stay, T-1).
+  141 test headers carry 'features:'. 31 GOOD files mention 'feature'.
+  3 faces: hwut.features.report, hwut.features.rename,
+  hwut.sanitize.unlink_feature. 'f/' is the only label prefix in the
+  tree. hwuf 0.0.1a1 is on PyPI; 'hwurq' is free there.
+  35 files state 'requires:' (the key that moves, T-6 / 63 H-22).
