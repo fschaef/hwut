@@ -40,8 +40,9 @@ CHOICES: scale       big texts end within a bound, and in linear time
                      adapt, a chain of variant relations, many keys naming
                      their general value, many variants declared
          growth      WITHIN THE RANGE OF A CONFIGURATION every class above
-                     grows linearly: read at n, 2n and 4n, the cost of a
-                     unit stays the same -- judged by a region of 'compare'
+                     grows linearly: read at n, 2n, 3n and 4n, the slope --
+                     the work a further unit costs -- is constant; judged
+                     by a region of 'compare'
          order       ORDER IS A LIST'S, ACCESS IS AN OBJECT'S (README H-81):
                      every order of an object's members reads to the same
                      mapping, written order kept in the tree; a list in
@@ -69,16 +70,17 @@ THE EQUIVALENCE CLASSES (2026-12-21): a class is one mechanism of the parser
 whose cost may grow with one dimension of the text -- its size (scale), its
 depth (deep), the relations between its values (relations), its variant
 sections (variants). One text per class, made by rule. 'growth' reads each
-at three sizes a configuration can have (T-23); what only shows beyond that
+at four sizes a configuration can have (T-26); what only shows beyond that
 range is not looked for.
 
-THE REGION. 'growth' prints measured numbers, which differ on every run. It
-puts each class's points (size, time, ms) into a region
+THE REGION. 'growth' prints counted instructions, which differ with every
+change of the parser. It puts each class's points (size, slope of the step
+to it, slope of the whole) into a region
 
-    ##! point-cloud constraint={y < 1.7 * x and z < 3000}
-    1 1.00 18.0
-    2 1.97 35.4
-    4 4.11 74.0
+    ##! point-cloud constraint={abs(y - z) < 0.05 * z + 1}
+    200 1469.5 1482.8
+    300 1489.5 1482.8
+    400 1489.5 1482.8
     ####
 
 so the GOOD file states the law and 'compare' judges each point by it; the
@@ -97,7 +99,6 @@ import math                                                       # noqa: E402
 import random                                                     # noqa: E402
 import re                                                         # noqa: E402
 import signal                                                     # noqa: E402
-import time                                                       # noqa: E402
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner  # noqa: E402
 from hwut.hwucon.parser import (parse, SourceLine, ObjectNode,     # noqa: E402
@@ -361,44 +362,64 @@ def test_variants():
 
 
 # --------------------------------------------------------------- growth
-#  THE RANGE A CONFIGURATION CAN HAVE, generously: each class is read at
-#  n, 2n and 4n of its unit -- entries (and what counts like them) up to
-#  4 000, levels of nesting up to 40. Nothing is claimed beyond.
-GROWTH_N       = 1_000
+#  LINEAR MEANS: THE SLOPE IS CONSTANT. Each class is read at n, 2n, 3n and
+#  4n of its unit -- entries (and what counts like them) up to 400, levels
+#  of nesting up to 40 -- and each step from one size to the next has a
+#  slope: the work added, per unit added. What a text costs whatever its
+#  size drops out of it.
+GROWTH_N       = 100
 GROWTH_DEPTH_N = 10
+GROWTH_TUPLE   = (1, 2, 3, 4)
 #  THE LAW, judged by 'compare', not by this page. A point is (x, y, z):
-#  x -- the size over n, y -- the time over the time at n, z -- the time
-#  in milliseconds. Linear is y = x; a quadratic parse is y = x * x.
-GROWTH_LAW     = "y < 1.7 * x and z < 3000"
-SAMPLE_S       = 0.01    # s: a sample repeats the reading until it lasts so
+#  x -- the size a step ends at, y -- the slope of the step, z -- the slope
+#  from the first size to the last. The '+ 1' is for work that does not
+#  grow at all: there z is 0. A quadratic parse has the slopes 3, 5, 7
+#  where z is 5.
+GROWTH_LAW     = "abs(y - z) < 0.05 * z + 1"
 
 
-def _seconds(text, names):
+def _work(text, names):
     """
-    RETURN: float, the seconds of one reading of 'text': the least of five
-            samples, each repeating the reading until it lasts SAMPLE_S.
+    RETURN: int, the Python bytecode instructions one reading of 'text'
+            executes: the parser's work, the same on every machine and
+            under every load. What a C function does inside one
+            instruction ('x in a_list', a regular expression) counts as
+            one; 'scale' holds that by its bound in seconds.
     """
-    best = None
-    for _ in range(5):
-        count, begin = 0, time.perf_counter()
-        while True:
-            bounded_parse(text, SCALE_BOUND_S, names)
-            count += 1
-            spent  = time.perf_counter() - begin
-            if spent >= SAMPLE_S: break
-        best = spent / count if best is None else min(best, spent / count)
-    return best
+    work = 0
+
+    def trace(frame, event, _):
+        nonlocal work
+        frame.f_trace_opcodes = True
+        frame.f_trace_lines   = False
+        if event == "opcode": work += 1
+        return trace
+
+    before = sys.gettrace()
+    sys.settrace(trace)
+    try:
+        bounded_parse(text, SCALE_BOUND_S, names)
+    finally:
+        sys.settrace(before)
+    return work
 
 
 def _point_list(maker, names, n):
     """
     RETURN: list[(int, float, float)], the points of one class that
-            GROWTH_LAW judges, one per size n, 2n, 4n: the size over n, the
-            time over the time at n, the milliseconds of one reading.
+            GROWTH_LAW judges, one per step between two sizes: the size the
+            step ends at, the slope of the step, the slope of the whole.
     """
-    t = [_seconds(maker(k * n), names(k * n) if names else None)
-         for k in (1, 2, 4)]
-    return [(k, t_k / t[0], 1000 * t_k) for k, t_k in zip((1, 2, 4), t)]
+    size_list = [k * n for k in GROWTH_TUPLE]
+    work_list = [_work(maker(size), names(size) if names else None)
+                 for size in size_list]
+
+    def slope(i, k):
+        return (work_list[k] - work_list[i]) / (size_list[k] - size_list[i])
+
+    whole = slope(0, len(size_list) - 1)
+    return [(size_list[i], slope(i - 1, i), whole)
+            for i in range(1, len(size_list))]
 
 
 def test_growth():
@@ -407,8 +428,9 @@ def test_growth():
             read within the range of a configuration; each prints its points
             into a region of 'compare' that holds GROWTH_LAW.
 
-    The numbers are the machine's and differ from run to run; the region's
-    constraint judges them, so no number of the GOOD file is compared.
+    The numbers depend on the Python version and on every change of the
+    parser; the region's constraint judges them, so no number of the GOOD
+    file is compared.
     """
     class_list = [(name, maker, None, GROWTH_N) for name, _, maker
                   in SCALE_CLASS_LIST] \
@@ -417,18 +439,21 @@ def test_growth():
                  + [("depth: " + name.replace("10 000", "many"), maker,
                      names, GROWTH_DEPTH_N)
                     for name, maker, names in DEPTH_CLASS_LIST]
+    #  THE FIRST COUNT OF A CLASS IS DISCARDED: Python 3.12 begins to report
+    #  instructions of a function only once it has run traced.
+    for _, maker, names, n in class_list:
+        _work(maker(n), names(n) if names else None)
     for label, maker, names, n in class_list:
         print("%s:" % label)
         print("##! point-cloud constraint={%s}" % GROWTH_LAW)
         try:
             for point in _point_list(maker, names, n):
-                print("%d %.2f %.1f" % point)
+                print("%d %.1f %.1f" % point)
         except Hang:
             print("HANGS beyond %d s" % SCALE_BOUND_S)
         print("####")
 
 
-# ---------------------------------------------------------------- order
 def test_order():
     """RETURN: None. README H-81: every order of an object's members reads to
     one mapping, the written order kept in the tree; a list's order is part

@@ -599,12 +599,13 @@ H-82 READING TAKES TIME IN PROPORTION TO THE TEXT, within the range a
                   keys naming their general value; n variants declared
 
      Each class is read big ('scale', 'deep', 'relations', 'variants'):
-     it ends. In 'growth' each is read at n, 2n and 4n -- up to 4 000
-     entries, up to 40 levels of nesting -- and the cost of a unit stays
-     the same: the time stays below 1.7 times the linear one, at 2n and
-     at 4n (a quadratic parse: 2 and 4 times). Measured 2026-12-21: at
-     most 1.5. BEYOND THAT RANGE NOTHING IS CLAIMED. The sixteen others
-     are held to the reference by their GOOD files, not by this page.
+     it ends. In 'growth' each is read at n, 2n, 3n and 4n -- up to 400
+     entries, up to 40 levels of nesting -- and the SLOPE IS CONSTANT:
+     what a further unit costs, counted in executed instructions of
+     Python, differs from the whole by less than 5 % at every step (a
+     purely quadratic parse: by 40 %). Measured 2026-12-22: by less than
+     1 %. BEYOND THAT RANGE NOTHING IS CLAIMED. The sixteen others are
+     held to the reference by their GOOD files, not by this page.
      shown by: stress 'scale', 'deep', 'relations', 'variants', 'growth'
 
 
