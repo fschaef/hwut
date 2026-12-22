@@ -1,2 +1,0 @@
-A duplicate key is a fault: the first stands, the second is refused.
-Section 6.

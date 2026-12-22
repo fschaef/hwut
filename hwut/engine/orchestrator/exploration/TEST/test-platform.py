@@ -3,24 +3,24 @@
 # @hwut {
 #     title:      "The conf key 'platform': read, or refused by name"
 #     choices {
-#         reads           { features: ["engine.orchestrator.exploration.platform_list_read"] }
-#         bubble          { features: ["engine.orchestrator.exploration.platform_bubble_decides_alone"] }
-#         root-only       { features: ["engine.orchestrator.exploration.platform_root_only"] }
-#         not-list        { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         empty           { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         bare-name       { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         name-missing    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         name-doubled    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         local-keys      { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         kind-missing    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         kind-unknown    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         key-unknown     { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         image-missing   { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         engine-unknown  { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         value-no-string { features: ["engine.orchestrator.exploration.platform_faults_named"] }
-#         tools           { features: ["engine.orchestrator.exploration.platform_list_read"] }
-#         requires        { features: ["engine.orchestrator.exploration.platform_list_read"] }
-#         tools-faults    { features: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         reads           { requirements: ["engine.orchestrator.exploration.platform_list_read"] }
+#         bubble          { requirements: ["engine.orchestrator.exploration.platform_bubble_decides_alone"] }
+#         root-only       { requirements: ["engine.orchestrator.exploration.platform_root_only"] }
+#         not-list        { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         empty           { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         bare-name       { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         name-missing    { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         name-doubled    { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         local-keys      { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         kind-missing    { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         kind-unknown    { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         key-unknown     { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         image-missing   { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         engine-unknown  { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         value-no-string { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
+#         tools           { requirements: ["engine.orchestrator.exploration.platform_list_read"] }
+#         requires        { requirements: ["engine.orchestrator.exploration.platform_list_read"] }
+#         tools-faults    { requirements: ["engine.orchestrator.exploration.platform_faults_named"] }
 #     }
 #     interactive: true
 # }

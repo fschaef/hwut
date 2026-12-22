@@ -3,15 +3,15 @@
 //     requires:   ["libvterm"]
 //     build      { framework: "make", target: "%.exe" }
 //     choices {
-//         attributes { features: ["test_writing_support.rust.vterm"] }
-//         colours    { features: ["test_writing_support.rust.vterm"] }
-//         events     { features: ["test_writing_support.rust.vterm"] }
-//         keys       { features: ["test_writing_support.rust.vterm"] }
-//         missing    { features: ["test_writing_support.rust.vterm"] }
-//         regions    { features: ["test_writing_support.rust.vterm"] }
-//         screen     { features: ["test_writing_support.rust.vterm"] }
-//         text       { features: ["test_writing_support.rust.vterm"] }
-//         unnoticed  { features: ["test_writing_support.rust.vterm"] }
+//         attributes { requirements: ["test_writing_support.rust.vterm"] }
+//         colours    { requirements: ["test_writing_support.rust.vterm"] }
+//         events     { requirements: ["test_writing_support.rust.vterm"] }
+//         keys       { requirements: ["test_writing_support.rust.vterm"] }
+//         missing    { requirements: ["test_writing_support.rust.vterm"] }
+//         regions    { requirements: ["test_writing_support.rust.vterm"] }
+//         screen     { requirements: ["test_writing_support.rust.vterm"] }
+//         text       { requirements: ["test_writing_support.rust.vterm"] }
+//         unnoticed  { requirements: ["test_writing_support.rust.vterm"] }
 //     }
 //     interactive: true
 // }

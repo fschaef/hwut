@@ -3,15 +3,15 @@
 #
 # @hwut {
 #     title:      "The report service face: one command packs one test whole."
-#     features:   ["services.report.details_pack"]
+#     requirements:   ["services.report.details_pack"]
 #     choices {
 #         bare     { }
-#         coverage { features: ["services.report.details_coverage"] }
+#         coverage { requirements: ["services.report.details_coverage"] }
 #         err      { }
-#         flags    { features: ["services.report.details_raw", "services.report.details_coverage"] }
+#         flags    { requirements: ["services.report.details_raw", "services.report.details_coverage"] }
 #         pack     { }
-#         raw      { features: ["services.report.details_raw"] }
-#         wish     { features: ["services.report.details_wish", "services.path.word_enters"] }
+#         raw      { requirements: ["services.report.details_raw"] }
+#         wish     { requirements: ["services.report.details_wish", "services.path.word_enters"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

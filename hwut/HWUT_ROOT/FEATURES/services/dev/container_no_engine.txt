@@ -1,2 +1,0 @@
-Where neither podman nor docker stands, the container faces fault by name.
-'hwut.dev.podman.build --help'.

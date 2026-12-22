@@ -1,26 +1,26 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE 'hwut.features.report' COMMAND LINE -- per feature id, its
+PURPOSE: THE 'hwut.requirements.report' COMMAND LINE -- per requirement id, its
          state, its verdict and the test runs that link it; then the
-         links that name no feature (spec/47 2.3).
+         links that name no requirement (spec/47 2.3).
 
-    hwut.features.report [<id> | <glob>]... [--test-to-feature]
-                         [--feature-to-test] [--format=text|json]
+    hwut.requirements.report [<id> | <glob>]... [--test-to-requirement]
+                         [--requirement-to-test] [--format=text|json]
                          [--out=<file>] [--directory=<path>]
 
 WHAT IS READ, at the root that bounds the tree ('HWUT_ROOT/setup.conf'):
 
-    HWUT_ROOT/feature_db.csv    the feature ids -- 'features { source =
+    HWUT_ROOT/requirement_db.csv    the requirement ids -- 'requirements { source =
                                 "<file>" }' names another file
-    a test's '@hwut { }' block  features = ["<id>", "$p.<id>"]
+    a test's '@hwut { }' block  requirements = ["<id>", "$p.<id>"]
 
     hwut knows the ids and nothing of how they are structured: no tree,
     no folding, no attributes. Where no file of ids stands, the face says
     so and ends with exit 0.
 
 THE PAGE: one line per row, in the file's order -- its ReqIF id, its
-feature id in brackets where it has one -- its state and verdict; under
+requirement id in brackets where it has one -- its state and verdict; under
 it the runs that link it by either id, each with what the record of
 the revision read says ('BOOK/<revision>.csv', intend/53):
 
@@ -34,13 +34,13 @@ the revision read says ('BOOK/<revision>.csv', intend/53):
     whole project below the root is read whichever directory the face is
     called in; every path is written from the caller's directory.
 
-<id>, <glob>: THE ROWS ASKED, by ReqIF id or feature id ('~' the feature
+<id>, <glob>: THE ROWS ASKED, by ReqIF id or requirement id ('~' the feature
 column alone); '*' and '?' as fnmatch -- '*' crosses '.' and ':', so
 'play.ship.*' is everything below 'play.ship'; several are a union; no
 OUTSIDE. An id or a glob that selects no row is refused, with
 the nearest ids.
 
---test-to-feature: THE LINKS AS A TABLE, one per TEST directory whose
+--test-to-requirement: THE LINKS AS A TABLE, one per TEST directory whose
 runs link a feature, in place of the ids -- a row per test run, a column
 per feature linked there, the run's verdict where it links:
 
@@ -54,34 +54,34 @@ per feature linked there, the run's verdict where it links:
     '--directory=<path>' prints the tables of the TEST directories at
     and below that path only.
 
---feature-to-test: PER ID WITH A RUN, THE RUNS THAT LINK IT; '(no run)'
+--requirement-to-test: PER ID WITH A RUN, THE RUNS THAT LINK IT; '(no run)'
 under an open one.
 
 --revision=<R>: THE VERDICTS OF REVISION R ('BOOK/<R>.csv'), in place of
 the revision of now (intend/53 V-11). A run without a row there is
 'untested', and so is a feature it alone would prove (N-6).
 
---format json: ONE OBJECT for scripts and CI, and for hwuf, on stdout --
+--format json: ONE OBJECT for scripts and CI, and for hwurq, on stdout --
 or into '--out=<file>' (intend/55 o-2; '--json=<file>' is gone):
 
     "format"    1 -- raised on every change a reader must know of
-    "face"      "hwut.features.report"
+    "face"      "hwut.requirements.report"
     "hwut"      hwut's version
     "root"      the root, from the directory asked
-    "features"  every row in the file's order: "reqif_id", "feature"
+    "requirements"  every row in the file's order: "reqif_id", "requirement"
                 (null where none), "state", "verdict", "runs"
                 [{"directory", "test", "choice", "verdict"}]
-    "outside"   the links that name no feature: "run", "link", "reason"
+    "outside"   the links that name no requirement: "run", "link", "reason"
 
     The same project gives the same bytes.
 
 OUTSIDE, named below the ids:
 
     a link that names no id -- the nearest ids named, and the new id
-        where 'HWUT_ROOT/feature-old-to-new.csv' knows the old spelling
+        where 'HWUT_ROOT/requirement-old-to-new.csv' knows the old spelling
     a link that names a definition ('+g.m'): links name implementations
     a link whose '$<name>' no 'hwut.conf' above names
-    NONSENSE?  a test run that links to no feature, in a TEST directory
+    NONSENSE?  a test run that links to no requirement, in a TEST directory
         whose other runs link one. No failure -- its verdict stands.
     a project of its own below (an inner 'HWUT_ROOT/setup.conf'), whose
         links are its own
@@ -91,8 +91,8 @@ OUTSIDE, named below the ids:
 The verdicts are those of the revision read: nothing is run.
 
 EXIT STATUS (the face's own, intend/55 o-6)
-    0    the page was printed -- links that name no feature are in it,
-         under OUTSIDE; or no file of feature ids stands
+    0    the page was printed -- links that name no requirement are in it,
+         under OUTSIDE; or no file of requirement ids stands
     2    the command line cannot be read, no root bounds the tree, the
          file of ids is faulty, or an id or a glob selects no row
     3    no TEST directory stands below the root
@@ -108,6 +108,7 @@ from ..face   import Refused, Empty, answered, write_refusal
 from   hwut.engine.orchestrator.exploration.tree_explorer \
                                  import RootConfMissing, root_conf_directory
 from   hwut.auxiliary import revision
+from   hwut.auxiliary.requirement_spelling import refusal_text, successor_of
 from   hwut.engine.orchestrator.exploration.feature_db \
                                  import (feature_db_of, FeatureDbFault,
                                          source_of, shown_of, nearest_text,
@@ -117,15 +118,15 @@ from   hwut.engine.orchestrator.exploration.feature_link \
                                          IMPLEMENTED, OPEN, OK, FAIL,
                                          UNTESTED)
 
-FACE  = "hwut.features.report"
-USAGE = ("usage: hwut.features.report [<id> | <glob>]... "
-         "[--test-to-feature] [--feature-to-test] [--format=text|json] "
+FACE  = "hwut.requirements.report"
+USAGE = ("usage: hwut.requirements.report [<id> | <glob>]... "
+         "[--test-to-requirement] [--requirement-to-test] [--format=text|json] "
          "[--out=<file>] "
          "[--revision=<R>] [--directory=<path>] [--help]")
 
 #  THE FORMAT OF THE JSON (spec/47 2.3): raised on every change a reader
-#  -- hwuf above all -- must know of.
-JSON_FORMAT = 1
+#  -- hwurq above all -- must know of.
+JSON_FORMAT = 2               # 2: "requirements", "requirement" (intend/64)
 
 _INDENT = "    "
 _ID_WIDTH_MAX = 56
@@ -133,7 +134,7 @@ _ID_WIDTH_MAX = 56
 
 @dataclass(frozen=True)
 class Request:
-    """WHAT WAS ASKED of 'hwut.features.report': the directory the project
+    """WHAT WAS ASKED of 'hwut.requirements.report': the directory the project
     is read from; 'id_tuple' the ids and globs that cut the page, empty:
     every id; 'test_to_feature_f' the links as tables per TEST directory,
     'feature_to_test_f' the runs per id, either in place of the ids;
@@ -151,7 +152,7 @@ class Request:
 class Result:
     """WHAT HAPPENED: the page's lines, how many ids stand in each state
     -- (state, n): IMPLEMENTED, OPEN, OK, FAIL, UNTESTED -- and how many
-    links name no feature."""
+    links name no requirement."""
     line_tuple:  tuple = ()
     count_tuple: tuple = ()
     outside_n:   int   = 0
@@ -221,7 +222,7 @@ def matrix_line_list(view, path):
     counting the features in the order the directory first links them),
     the run's verdict where it links and '.' where it does not;
     '<- NONSENSE?' behind a run that links to none; then the features by
-    column, id and state -- 'names no feature' where the file holds none.
+    column, id and state -- 'names no requirement' where the file holds none.
     Empty where no run of the directory links one."""
     test_directory = view.relation.test_directory_db[path]
     if not test_directory.linking_f(): return []
@@ -261,7 +262,7 @@ def matrix_line_list(view, path):
     for head, feature_id in zip(head_list, column_list):
         feature = feature_db.get(view.db.row_of(feature_id))
         state   = state_text(feature) if feature is not None \
-                  else "names no feature"
+                  else "names no requirement"
         line_list.append("  %-*s %-*s  %s" % (head_width, head, name_width,
                                               feature_id, state))
     return line_list
@@ -292,8 +293,8 @@ def outside_line_list(view):
                 for path, test, choice in view.unlinked_tuple]
     line_list = []
     for head, entry_list in (
-            ("test run, link names no feature", outside),
-            ("NONSENSE? test run, links to no feature => hwut.help",
+            ("test run, link names no requirement", outside),
+            ("NONSENSE? test run, links to no requirement => hwut.help",
              unlinked),
             ("project, notes", inner_note_list(view))):
         if not entry_list: continue
@@ -317,8 +318,8 @@ def json_text(view, directory):
         "hwut":     version_text(),
         "root":     os.path.relpath(view.top, directory).replace(os.sep,
                                                                  "/"),
-        "features": [{"reqif_id": each.id,
-                      "feature":  each.name or None,
+        "requirements": [{"reqif_id": each.id,
+                      "requirement": each.name or None,
                       "state":   each.state,
                       "verdict": each.verdict,
                       "runs":    [{"directory": view.run_path(run.path),
@@ -347,11 +348,11 @@ def _selected(view, id_tuple):
         found = view.db.glob_tuple(text)
         if not found:
             if text in old_db:
-                raise Refused("REFUSED: '%s' names no feature -- renamed "
+                raise Refused("REFUSED: '%s' names no requirement -- renamed "
                               "'%s'" % (text, old_db[text]))
             if any(each in text for each in "*?"):
-                raise Refused("REFUSED: '%s' selects no feature" % text)
-            raise Refused("REFUSED: '%s' names no feature%s"
+                raise Refused("REFUSED: '%s' selects no requirement" % text)
+            raise Refused("REFUSED: '%s' names no requirement%s"
                           % (text, nearest_text(view.db, text)))
         wanted |= set(found)
     return tuple(each for each in view.feature_tuple if each.id in wanted)
@@ -361,7 +362,7 @@ def do(request):
     """
     RETURN: Result, the page of the project 'request.directory' stands
             in, the counts of its ids by state, the number of links that
-            name no feature.
+            name no requirement.
 
     RAISES: Refused, where the directory does not stand, no root conf is
             above it, the file of ids is faulty, or an id or a glob of
@@ -382,14 +383,14 @@ def do(request):
         revision.obtain(root_conf_directory(root))
         db = feature_db_of(root)
         if db is None:
-            said = ("no feature source: '%s' does not stand -- no "
+            said = ("no requirement source: '%s' does not stand -- no "
                     "link is checked" % shown_of(source_of(root)))
             if request.json_f and not request.json_path:
                 #  THE STRUCTURE STILL ANSWERS (intend/55 o-2): no ids;
                 #  the NOTE is talk.
                 from ..machine import envelope, dumped
                 return Result(("NOTE: " + said,) + tuple(dumped(envelope(
-                    FACE, {"format": JSON_FORMAT, "features": [],
+                    FACE, {"format": JSON_FORMAT, "requirements": [],
                            "outside": [], "source": None})).split("\n")))
             return Result((said,))
         view = link_view_of(root, os.getcwd())
@@ -424,7 +425,7 @@ def do(request):
         except OSError as error:
             raise Refused("REFUSED: '%s' cannot be written (%s)"
                           % (request.json_path, error.strerror)) from error
-        return Result(("'%s' written -- %i feature(s)"
+        return Result(("'%s' written -- %i requirement(s)"
                        % (request.json_path, len(view.feature_tuple)),),
                       count_tuple, len(view.outside_tuple))
     if request.test_to_feature_f:
@@ -437,7 +438,7 @@ def do(request):
             found = matrix_line_list(view, path)
             if found: line_list += found + [""]
         if line_list: line_list.pop()
-        else:         line_list = ["no test run links a feature"]
+        else:         line_list = ["no test run links a requirement"]
     elif request.feature_to_test_f:
         line_list = feature_to_test_line_list(view, feature_tuple)
     else:
@@ -457,7 +458,7 @@ def printed(result, write):
     return E_ExitCode.OK
 
 
-#  WHAT THE TREE REPORT TOOK, gone with the tree to hwuf (spec/47 3.2).
+#  WHAT THE TREE REPORT TOOK, gone with the tree to hwurq (spec/47 3.2).
 _HWUF_OPTION_TUPLE = ("--strict", "--count", "--columns", "--code",
                       "--cov-dir", "--html", "--ods", "--cov-html")
 
@@ -495,10 +496,14 @@ def main(argv=None, write=None):
             return E_ExitCode.OK
         elif word.startswith("--directory="):
             directory = word[len("--directory="):]
-        elif word == "--test-to-feature":
+        elif word == "--test-to-requirement":
             test_to_feature_f = True
-        elif word == "--feature-to-test":
+        elif word == "--requirement-to-test":
             feature_to_test_f = True
+        elif word.startswith("--") and successor_of(word) is not None:
+            #  AN OLD SPELLING, REFUSED NAMING THE NEW ONE (intend/64 T-2).
+            write_refusal(write, "REFUSED: " + refusal_text(word), USAGE)
+            return E_ExitCode.REFUSED
         elif word.startswith("--out=") and word[len("--out="):]:
             json_path = word[len("--out="):]
         elif word.startswith("--json"):
@@ -515,8 +520,8 @@ def main(argv=None, write=None):
                 return E_ExitCode.REFUSED
         elif word.split("=", 1)[0] in _HWUF_OPTION_TUPLE \
              or word.startswith("+"):
-            write_refusal(write, "REFUSED: '%s' asks the feature tree: "
-                          "hwut knows the ids alone => hwuf.report"
+            write_refusal(write, "REFUSED: '%s' asks the requirement tree: "
+                          "hwut knows the ids alone => hwurq.report"
                           % word, USAGE)
             return E_ExitCode.REFUSED
         elif not word.startswith("-"):
@@ -530,8 +535,8 @@ def main(argv=None, write=None):
                       "--format json --out=<file>", USAGE)
         return E_ExitCode.REFUSED
     if test_to_feature_f and (feature_to_test_f or id_list):
-        write("REFUSED: one view at a time -- ids, '--test-to-feature' or "
-              "'--feature-to-test' (which ids may cut)")
+        write("REFUSED: one view at a time -- ids, '--test-to-requirement' or "
+              "'--requirement-to-test' (which ids may cut)")
         write(USAGE)
         return E_ExitCode.REFUSED
     return answered(do, Request(directory, tuple(id_list),

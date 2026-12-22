@@ -357,7 +357,7 @@ def derivation_tuple(boundary, entry_db):
             own = label_set if choice is None \
                   else label_set | entry_db.get((file, None), frozenset())
             if label in derived_label_set(derived, own): member_n += 1
-        #  A FEATURE LABEL ('f/...') is the feature relation's, never
+        #  A FEATURE LABEL ('rq/...') is the feature relation's, never
         #  assigned here: not missing, and not counted among the members.
         missing = tuple(name for name in label_name_tuple(tree)
                         if name not in known and not feature_label_f(name))

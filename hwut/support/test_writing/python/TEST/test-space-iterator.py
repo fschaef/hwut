@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "space_iterator: every combination of a parameter basis"
 #     choices {
-#         product { features: ["test_writing_support.python.space_product"] }
-#         edges   { features: ["test_writing_support.python.space_edges"] }
+#         product { requirements: ["test_writing_support.python.space_product"] }
+#         edges   { requirements: ["test_writing_support.python.space_edges"] }
 #     }
 #     interactive: true
 # }

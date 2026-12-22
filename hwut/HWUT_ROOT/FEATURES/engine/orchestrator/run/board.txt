@@ -1,2 +1,0 @@
-A 'board' platform: its 'check' script says it is there, its other steps the entry's scripts alone; the flash is the application's deploy, here; its tests run here and talk to it themselves; one board, one job.
-plan/50 PF-7; spec/50 section 8; run RATIONALE O-49.

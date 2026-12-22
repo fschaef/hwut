@@ -1,2 +1,0 @@
-An empty stdout beside a speaking stderr draws a hint that the output is on the wrong channel -- a hint, never a verdict.
-DISCUSSIONS todo-21.

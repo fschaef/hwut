@@ -15,7 +15,7 @@ PURPOSE: THE WISH -- what the command line states about which tests are
                         itself; a case without a row there is UNTESTED.
                         Only for the faces that read verdicts and write
                         none (hwut.report, hwut.report.list,
-                        hwut.features.report): a run measures the
+                        hwut.requirements.report): a run measures the
                         revision of now, an accept writes it
     --pass              the last recorded run's verdict was positive
     --since=<point>     the last recorded run lies AT or AFTER the
@@ -91,7 +91,7 @@ short form can never mean what the long form cannot say.
     -l, --label <expr>  the runs the label expression names, out of
                         'HWUT_ROOT/labels.txt' (disc-8): 'AND', 'OR',
                         'NOT', brackets, 'all' the universe, ',' sugar
-                        for 'OR'; 'f/<id>' the runs of a feature
+                        for 'OR'; 'rq/<id>' the runs of a requirement
                         (plan/label). A UNION among the labels it names
                         -- a label names a SET, and naming two asks for
                         both. IT STANDS ALONE (intend/three-worlds,
@@ -117,7 +117,7 @@ short form can never mean what the long form cannot say.
                         not selected, and a fresh checkout selects
                         nothing here, which is the correct answer.
     '-F', '-e' AND '-k' ARE GONE from every face (spec 43, T-t): the
-    runs of a feature are the label 'f/<id>'; each is refused by name.
+    runs of a requirement are the label 'rq/<id>'; each is refused by name.
     --language=<name>   the runs whose test application is of that
                         LANGUAGE -- the header's word, or the one its
                         extension selects in 'language-setup' (R-73).
@@ -265,7 +265,7 @@ HELP = """SELECTION -- the wish; an absent keyword asks nothing
                         itself; a case without a row there is UNTESTED.
                         Only for the faces that read verdicts and write
                         none (hwut.report, hwut.report.list,
-                        hwut.features.report): a run measures the
+                        hwut.requirements.report): a run measures the
                         revision of now, an accept writes it
     --pass              the last recorded run's verdict was positive
     --since=<point>     the last recorded run lies AT or AFTER the
@@ -311,7 +311,7 @@ HELP = """SELECTION -- the wish; an absent keyword asks nothing
                         among themselves
     -l, --label <expr>  the runs the label expression names ('AND',
                         'OR', 'NOT', brackets; ',' is 'OR'; 'all' the
-                        universe; 'f/<id>' the runs of a feature by its
+                        universe; 'rq/<id>' the runs of a requirement by its
                         id, an aggregate its subtree). It STANDS ALONE: beside
                         a target, a glob, a directory, a wishlist or a
                         history word it is refused -- combine sets in
@@ -631,7 +631,7 @@ def parse_wish(argv, digest_f=False, take_tuple=None,
             if not revision_f:
                 raise WishError("'--revision' is for the faces that read "
                                 "verdicts: hwut.report, hwut.report.list, "
-                                "hwut.features.report -- this one measures "
+                                "hwut.requirements.report -- this one measures "
                                 "or writes the revision of now (intend/53 "
                                 "V-5)")
             revision_spec = argument[len("--revision="):]
@@ -975,12 +975,12 @@ def label_mix_text(label_spec, word):
 def _feature_retired_text(argument):
     """
     RETURN: str, the refusal of '-F', '-e' or '-k' on any face: they are
-            gone (spec 43, T-t); the runs of a feature are the label
-            'f/<id>'.
+            gone (spec 43, T-t); the runs of a requirement are the label
+            'rq/<id>'.
     """
-    return ("'%s' is gone: the runs of a feature are the label "
-            "'f/<id>' => '--label f/<id>'; the ids stand in "
-            "'HWUT_ROOT/feature_db.csv'" % argument.split("=", 1)[0])
+    return ("'%s' is gone: the runs of a requirement are the label "
+            "'rq/<id>' => '--label rq/<id>'; the ids stand in "
+            "'HWUT_ROOT/requirement_db.csv'" % argument.split("=", 1)[0])
 
 
 def _label_remedy(first, second, either_form):

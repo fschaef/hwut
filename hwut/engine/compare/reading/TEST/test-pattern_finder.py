@@ -3,12 +3,12 @@
 # @hwut {
 #     title:      "Tolerance PatternFinder"
 #     choices {
-#         aggressive   { features: ["engine.compare.reading.lexing", "engine.compare.reading.overlapping_patterns"] }
-#         do           { features: ["engine.compare.reading.lexing"] }
-#         dot          { features: ["engine.compare.reading.number_dot"] }
-#         dotted       { features: ["engine.compare.reading.number_dot"] }
-#         setup        { features: ["engine.compare.reading.tolerance_table", "engine.compare.reading.pattern_order", "engine.compare.reading.slash_is_pattern"] }
-#         tolerance_id { features: ["engine.compare.reading.tolerance_table"] }
+#         aggressive   { requirements: ["engine.compare.reading.lexing", "engine.compare.reading.overlapping_patterns"] }
+#         do           { requirements: ["engine.compare.reading.lexing"] }
+#         dot          { requirements: ["engine.compare.reading.number_dot"] }
+#         dotted       { requirements: ["engine.compare.reading.number_dot"] }
+#         setup        { requirements: ["engine.compare.reading.tolerance_table", "engine.compare.reading.pattern_order", "engine.compare.reading.slash_is_pattern"] }
+#         tolerance_id { requirements: ["engine.compare.reading.tolerance_table"] }
 #     }
 # }
 #

@@ -48,27 +48,27 @@ REFUSED: '--label slow' beside '--since=2h': a label expression or wishlist argu
 REFUSED: '--label slow' beside '--glob': a label expression or wishlist arguments, never both -- sets are combined in labels => 'hwut.labels.create <name> --glob ...', then '--label "slow AND <name>"'
 
 --- -F scroll ---
-REFUSED: '-F' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
+REFUSED: '-F' is gone: the runs of a requirement are the label 'rq/<id>' => '--label rq/<id>'; the ids stand in 'HWUT_ROOT/requirement_db.csv'
 
 --- -e REQ-1 ---
-REFUSED: '-e' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
+REFUSED: '-e' is gone: the runs of a requirement are the label 'rq/<id>' => '--label rq/<id>'; the ids stand in 'HWUT_ROOT/requirement_db.csv'
 
 --- --keys=gui ---
-REFUSED: '--keys' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
+REFUSED: '--keys' is gone: the runs of a requirement are the label 'rq/<id>' => '--label rq/<id>'; the ids stand in 'HWUT_ROOT/requirement_db.csv'
 
 --- --feature=scroll ---
-REFUSED: '--feature' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
+REFUSED: '--feature' is gone: the runs of a requirement are the label 'rq/<id>' => '--label rq/<id>'; the ids stand in 'HWUT_ROOT/requirement_db.csv'
 
 --- -k gui ---
-REFUSED: '-k' is gone: the runs of a feature are the label 'f/<id>' => '--label f/<id>'; the ids stand in 'HWUT_ROOT/feature_db.csv'
+REFUSED: '-k' is gone: the runs of a requirement are the label 'rq/<id>' => '--label rq/<id>'; the ids stand in 'HWUT_ROOT/requirement_db.csv'
 
---- -l f/+net ---
-REFUSED: '--label f/+net' cannot be read -- 'f/+net': a definition names no implementation -- a link names one, and so does 'f/'
+--- -l rq/+net ---
+REFUSED: '--label rq/+net' cannot be read -- 'rq/+net': a definition names no implementation -- a link names one, and so does 'rq/'
 
---- -l f/ ---
-REFUSED: '--label f/' cannot be read -- 'f/': no id behind 'f/'
+--- -l rq/ ---
+REFUSED: '--label rq/' cannot be read -- 'rq/': no id behind 'rq/'
 
---- -l f/a-b ---
+--- -l rq/a-b ---
 NOT REFUSED -- a law is broken
 
 --- -l slow test-route.sh   (a bare target) ---

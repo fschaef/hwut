@@ -2,10 +2,10 @@
 #  @hwut {
 #    title:   "VUT Potpourri Regression Suite"
 #    choices {
-#        bool            { features: ["engine.compare.potpourri_any_order"] }
-#        csp             { features: [] }
-#        edit-merge      { features: [] }
-#        visible-nothing { features: ["engine.compare.visible_nothing"] }
+#        bool            { requirements: ["engine.compare.potpourri_any_order"] }
+#        csp             { requirements: [] }
+#        edit-merge      { requirements: [] }
+#        visible-nothing { requirements: ["engine.compare.visible_nothing"] }
 #    }
 #    tolerance { eq_pattern: ["VERDICT: PASS"] }
 #  }

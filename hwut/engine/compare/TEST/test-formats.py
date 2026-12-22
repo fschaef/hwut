@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "The bank of formats: an extra file compared as its format"
-#     features:   ["engine.compare.formats"]
+#     requirements:   ["engine.compare.formats"]
 #     choices:    ["bank", "json", "csv", "csv-head", "ini", "xml", "program"]
 # }
 #

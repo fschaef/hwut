@@ -1,1 +1,0 @@
-A module that cannot be parsed is reported, never silently left out of the graph.

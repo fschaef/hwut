@@ -4,15 +4,15 @@
 # @hwut {
 #     title:    "The files of the book against their checksums: hwut.verify"
 #     choices {
-#         ok        { features: ["services.verify.checksum", "engine.bookkeeper.checksum"] }
-#         changed   { features: ["services.verify.checksum"] }
-#         crlf      { features: ["services.verify.checksum", "engine.bookkeeper.checksum"] }
-#         copied    { features: ["services.verify.context"] }
-#         moved     { features: ["services.verify.context", "services.verify.checksum"] }
-#         revision  { features: ["services.verify.revision"] }
-#         wishlist  { features: ["services.verify.checksum"] }
-#         struck    { features: ["engine.bookkeeper.checksum"] }
-#         rerun     { features: ["engine.bookkeeper.checksum"] }
+#         ok        { requirements: ["services.verify.checksum", "engine.bookkeeper.checksum"] }
+#         changed   { requirements: ["services.verify.checksum"] }
+#         crlf      { requirements: ["services.verify.checksum", "engine.bookkeeper.checksum"] }
+#         copied    { requirements: ["services.verify.context"] }
+#         moved     { requirements: ["services.verify.context", "services.verify.checksum"] }
+#         revision  { requirements: ["services.verify.revision"] }
+#         wishlist  { requirements: ["services.verify.checksum"] }
+#         struck    { requirements: ["engine.bookkeeper.checksum"] }
+#         rerun     { requirements: ["engine.bookkeeper.checksum"] }
 #     }
 # }
 #

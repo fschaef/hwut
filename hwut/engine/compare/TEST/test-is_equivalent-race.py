@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "Async Racing: is_equivalent Early Abort"
-#     features:   ["engine.compare.early_abort"]
+#     requirements:   ["engine.compare.early_abort"]
 #     choices:    ["jittery", "nominal-slow", "subject-slow"]
 # }
 #

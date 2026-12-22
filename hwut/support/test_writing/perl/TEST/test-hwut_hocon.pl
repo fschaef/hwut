@@ -3,27 +3,27 @@
 # @hwut {
 #     title:      "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features: ["test_writing_support.perl.hocon"] }
-#         own-keys  { features: ["test_writing_support.perl.hocon"] }
-#         named     { features: ["test_writing_support.perl.hocon"] }
-#         binding   { features: ["test_writing_support.perl.hocon"] }
-#         paths     { features: ["test_writing_support.perl.hocon"] }
-#         derived   { features: ["test_writing_support.perl.hocon"] }
-#         escapes   { features: ["test_writing_support.perl.hocon"] }
-#         operators { features: ["test_writing_support.perl.hocon"] }
-#         range     { features: ["test_writing_support.perl.hocon"] }
-#         template  { features: ["test_writing_support.perl.hocon"] }
-#         faults    { features: ["test_writing_support.perl.hocon"] }
-#         fuzz      { features: ["test_writing_support.perl.hocon"] }
-#         numbers   { features: ["test_writing_support.perl.hocon"] }
-#         oneline   { features: ["test_writing_support.perl.hocon"] }
-#         positions { features: ["test_writing_support.perl.hocon"] }
-#         quoting   { features: ["test_writing_support.perl.hocon"] }
-#         refused   { features: ["test_writing_support.perl.hocon"] }
-#         scalars   { features: ["test_writing_support.perl.hocon"] }
-#         structure { features: ["test_writing_support.perl.hocon"] }
-#         triple    { features: ["test_writing_support.perl.hocon"] }
-#         unclosed  { features: ["test_writing_support.perl.hocon"] }
+#         comments  { requirements: ["test_writing_support.perl.hocon"] }
+#         own-keys  { requirements: ["test_writing_support.perl.hocon"] }
+#         named     { requirements: ["test_writing_support.perl.hocon"] }
+#         binding   { requirements: ["test_writing_support.perl.hocon"] }
+#         paths     { requirements: ["test_writing_support.perl.hocon"] }
+#         derived   { requirements: ["test_writing_support.perl.hocon"] }
+#         escapes   { requirements: ["test_writing_support.perl.hocon"] }
+#         operators { requirements: ["test_writing_support.perl.hocon"] }
+#         range     { requirements: ["test_writing_support.perl.hocon"] }
+#         template  { requirements: ["test_writing_support.perl.hocon"] }
+#         faults    { requirements: ["test_writing_support.perl.hocon"] }
+#         fuzz      { requirements: ["test_writing_support.perl.hocon"] }
+#         numbers   { requirements: ["test_writing_support.perl.hocon"] }
+#         oneline   { requirements: ["test_writing_support.perl.hocon"] }
+#         positions { requirements: ["test_writing_support.perl.hocon"] }
+#         quoting   { requirements: ["test_writing_support.perl.hocon"] }
+#         refused   { requirements: ["test_writing_support.perl.hocon"] }
+#         scalars   { requirements: ["test_writing_support.perl.hocon"] }
+#         structure { requirements: ["test_writing_support.perl.hocon"] }
+#         triple    { requirements: ["test_writing_support.perl.hocon"] }
+#         unclosed  { requirements: ["test_writing_support.perl.hocon"] }
 #     }
 #     interactive: true
 # }

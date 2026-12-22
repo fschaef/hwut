@@ -1,2 +1,0 @@
-The applier creates NEW members, skips IDENTICAL ones, refuses CHANGED ones unless '--force', touches nothing under '--check', and says 'already applied' on a rerun.
-Usage, '--self'.

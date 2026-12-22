@@ -1,2 +1,0 @@
-A TAB completes the face names and each face's options from the table setup wrote; a face without a parser completes nothing.
-RATIONALE E-151 (STATIC).

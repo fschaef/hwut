@@ -1,1 +1,0 @@
-Protocol -- the event vocabulary, the line grammar, the event log

@@ -2,14 +2,14 @@
 !     title:      "hwut_fsm: a state machine as the test's model of the system"
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         syntax    { features: ["test_writing_support.fortran.fsm"] }
-!         refused   { features: ["test_writing_support.fortran.fsm"] }
-!         dfa       { features: ["test_writing_support.fortran.fsm"] }
-!         nfa       { features: ["test_writing_support.fortran.fsm"] }
-!         forbidden { features: ["test_writing_support.fortran.fsm"] }
-!         model     { features: ["test_writing_support.fortran.fsm"] }
-!         report    { features: ["test_writing_support.fortran.fsm"] }
-!         masks     { features: ["test_writing_support.fortran.fsm"] }
+!         syntax    { requirements: ["test_writing_support.fortran.fsm"] }
+!         refused   { requirements: ["test_writing_support.fortran.fsm"] }
+!         dfa       { requirements: ["test_writing_support.fortran.fsm"] }
+!         nfa       { requirements: ["test_writing_support.fortran.fsm"] }
+!         forbidden { requirements: ["test_writing_support.fortran.fsm"] }
+!         model     { requirements: ["test_writing_support.fortran.fsm"] }
+!         report    { requirements: ["test_writing_support.fortran.fsm"] }
+!         masks     { requirements: ["test_writing_support.fortran.fsm"] }
 !     }
 !     interactive: true
 ! }

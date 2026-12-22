@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:    "The machine contract (intend/55): streams, structure, exits, no key"
-#     features: ["services.machine.contract"]
+#     requirements: ["services.machine.contract"]
 #     choices:  ["streams", "structure", "words", "query-exit",
 #                 "no-terminal", "about", "affected"]
 # }
@@ -86,14 +86,14 @@ case "$1" in
         red_tree
         for face in "hwut.run" "hwut.report" "hwut.report.list" "hwut.plan" \
                     "hwut.diff" "hwut.report.details test-a.sh b" \
-                    "hwut.features.report" "hwut.about" \
+                    "hwut.requirements.report" "hwut.about" \
                     "hwut.accept.propose -o $WORK/p.txt"; do
             $BIN/$face --format json < /dev/null 2> /dev/null \
             | fields "'%-22s format=%s face=%s' % ('${face%% *}', d['format'], d['face'])"
         done
         "$BIN/hwut.run" --format json 2> /dev/null \
         | fields "'\n'.join('%s %s %s %s' % (c['name'], c['verdict'], c['reason'], c['category']) for c in d['case_list'])"
-        streams hwut.features.report --json=x.json ;;
+        streams hwut.requirements.report --json=x.json ;;
     words)
         red_tree
         "$BIN/hwut.report" --format json \

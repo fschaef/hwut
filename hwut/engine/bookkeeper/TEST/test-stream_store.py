@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "The store: records and the directory lock"
 #     choices {
-#         keys          { features: ["engine.bookkeeper.record_naming"] }
-#         lock_dead     { features: ["engine.bookkeeper.lock_dead_holder"] }
-#         lock_live     { features: ["engine.bookkeeper.lock_live_holder"] }
-#         nominal_kinds { features: ["engine.bookkeeper.nominal_kinds"] }
-#         promotion     { features: ["engine.bookkeeper.promotion"] }
+#         keys          { requirements: ["engine.bookkeeper.record_naming"] }
+#         lock_dead     { requirements: ["engine.bookkeeper.lock_dead_holder"] }
+#         lock_live     { requirements: ["engine.bookkeeper.lock_live_holder"] }
+#         nominal_kinds { requirements: ["engine.bookkeeper.nominal_kinds"] }
+#         promotion     { requirements: ["engine.bookkeeper.promotion"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

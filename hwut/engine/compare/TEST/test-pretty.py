@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "ChunkPair.description()"
-#     features:   ["engine.compare.chunk_pair_description"]
+#     requirements:   ["engine.compare.chunk_pair_description"]
 #     choices:    ["line-sequence", "potpourri"]
 # }
 #

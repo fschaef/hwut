@@ -3,13 +3,13 @@
 #
 # @hwut {
 #     title:    "Installing hwut: each form from nothing to a green demonstration"
-#     features: ["delivery.wheel_installs"]
+#     requirements: ["delivery.wheel_installs"]
 #     choices {
-#         wheel { features: ["delivery.wheel_installs", "delivery.demo_green", "delivery.one_version"] }
-#         pipx  { features: ["delivery.pipx_installs", "delivery.demo_green", "delivery.one_version"] }
-#         deb-debian { features: ["delivery.deb_installs", "delivery.deb_removes", "delivery.demo_green", "delivery.one_version"] }
-#         deb-ubuntu { features: ["delivery.deb_installs", "delivery.deb_removes", "delivery.demo_green", "delivery.one_version"] }
-#         image      { features: ["delivery.image_runs", "delivery.image_owner", "delivery.demo_green", "delivery.one_version"] }
+#         wheel { requirements: ["delivery.wheel_installs", "delivery.demo_green", "delivery.one_version"] }
+#         pipx  { requirements: ["delivery.pipx_installs", "delivery.demo_green", "delivery.one_version"] }
+#         deb-debian { requirements: ["delivery.deb_installs", "delivery.deb_removes", "delivery.demo_green", "delivery.one_version"] }
+#         deb-ubuntu { requirements: ["delivery.deb_installs", "delivery.deb_removes", "delivery.demo_green", "delivery.one_version"] }
+#         image      { requirements: ["delivery.image_runs", "delivery.image_owner", "delivery.demo_green", "delivery.one_version"] }
 #     }
 #     tolerance { eq_pattern: ["[0-9]+\\.[0-9]+ \\[sec\\]"] }
 #     caps { platform { local { timeout_sec: 900 } } }

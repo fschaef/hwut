@@ -1,34 +1,34 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE FEATURE IDS A PROJECT'S LINKS ARE CHECKED AGAINST --
-         'HWUT_ROOT/feature_db.csv' (spec/47 section 1), the contract
-         between hwut, which reads it, and whatever writes it: hwuf from
+PURPOSE: THE REQUIREMENT IDS A PROJECT'S LINKS ARE CHECKED AGAINST --
+         'HWUT_ROOT/requirement_db.csv' (spec/47 section 1), the contract
+         between hwut, which reads it, and whatever writes it: hwurq from
          its tree, or a requirements tool's export.
 
     source_of(directory)       -> str          the file, absolute
     feature_db_of(directory)   -> CFeatureDb   read, or None (no file)
 
 WHERE (1.1): the NEAREST 'HWUT_ROOT/setup.conf' bounds the project
-(intend/45 R-2); its 'features { source: "<file>" }' names the file,
-relative to 'HWUT_ROOT/', "feature_db.csv" where it names none. A root
+(intend/45 R-2); its 'requirements { source: "<file>" }' names the file,
+relative to 'HWUT_ROOT/', "requirement_db.csv" where it names none. A root
 above the nearest one is beyond the radar.
 
 THE FORMAT (1.2, ruled 2026-11-30 by voice): one row per requirement;
 nobody edits it by hand.
 
-    reqif_id ; (feature)
+    reqif_id ; (requirement)
     HWUT-0001 ; demo.rust.compare.exact_comparison
     HWUT-0002 ; game.physics.thrust:timestep
     SR-4711   ;
 
     - THE ReqIF ID IS OBLIGATORY: the interface to DOORS and its kin, and
-      what hwuf's own ReqIF export carries; the FEATURE ID, hwuf's
-      readable name of it, is optional -- '(feature)' says so
+      what hwurq's own ReqIF export carries; the REQUIREMENT ID, hwurq's
+      readable name of it, is optional -- '(requirement)' says so
     - A LINK NAMES A ROW by either: 'SR-4711' or 'play.ship.coast';
-      '~play.ship.coast' names the feature column alone ('~', home: the
-      name hwuf gives) -- optional, for the reader
-    - one text is never a ReqIF id in one row and a feature id in another
+      '~play.ship.coast' names the requirement column alone ('~', home: the
+      name hwurq gives) -- optional, for the reader
+    - one text is never a ReqIF id in one row and a requirement id in another
       (a link would be ambiguous): a FAULT
     - ';' separates, blanks around a cell are trimmed
     - '#' at the start of a line is a comment, an empty line nothing
@@ -48,24 +48,27 @@ import fnmatch
 from   dataclasses import dataclass
 
 from hwut.auxiliary.no_entry import RECORD_DIRECTORY_NAME, ROOT_CONF_NAME
+from hwut.auxiliary.requirement_spelling import (refusal_text, OLD_DB_NAME,
+                                                  OLD_TABLE_NAME
+                                                  as OLD_SPELLING_TABLE_NAME)
 
 #  THE DEFAULT NAME of the file and its header (spec/47 1.1, 1.2).
-FEATURE_DB_NAME   = "feature_db.csv"
-HEADER_TUPLE      = ("reqif_id", "(feature)")
-HEADER_TEXT       = "reqif_id ; (feature)"
+FEATURE_DB_NAME   = "requirement_db.csv"
+HEADER_TUPLE      = ("reqif_id", "(requirement)")
+HEADER_TEXT       = "reqif_id ; (requirement)"
 
 #  THE MARK OF THE FEATURE COLUMN in a link: '~play.ship.coast'.
 FEATURE_MARK      = "~"
 
 #  THE OLD SPELLINGS (spec/47 2.6): a link judged in an old spelling is
 #  refused with its new id. hwut's, beside the root conf.
-OLD_TABLE_NAME    = "feature-old-to-new.csv"
+OLD_TABLE_NAME    = "requirement-old-to-new.csv"
 
 #  THE WAYS OUT, as a refusal or a hint names them (spec/47 2.1).
-STALE_HINT = "HINT  %s may be stale -- 'hwuf.sync' writes it anew"
+STALE_HINT = "HINT  %s may be stale -- 'hwurq.sync' writes it anew"
 
 #  WHY A LINK NAMES NO FEATURE, as the page says it.
-OUTSIDE_UNKNOWN    = "names no feature"
+OUTSIDE_UNKNOWN    = "names no requirement"
 OUTSIDE_DEFINITION = "a definition -- links name implementations"
 OUTSIDE_NAME       = "no 'hwut.conf' above names '$%s'"
 
@@ -77,8 +80,8 @@ class FeatureDbFault(Exception):
 
 @dataclass(frozen=True)
 class CFeatureDb:
-    """The rows of one 'feature_db.csv': where it stands (absolute), the
-    rows (reqif id, feature id or '') sorted by ReqIF id, the NOTEs its
+    """The rows of one 'requirement_db.csv': where it stands (absolute), the
+    rows (reqif id, requirement id or '') sorted by ReqIF id, the NOTEs its
     reading raised (rows out of order)."""
     path:       str
     row_tuple:  tuple                    # of (reqif_id, feature)
@@ -92,13 +95,13 @@ class CFeatureDb:
     @property
     def name_tuple(self):
         """RETURN: tuple of str, every text a link may write: the ReqIF ids
-        and the feature ids, sorted."""
+        and the requirement ids, sorted."""
         return tuple(sorted(set(self.id_tuple)
                             | {feature for _, feature in self.row_tuple
                                if feature}))
 
     def _db(self):
-        """RETURN: [0] dict, ReqIF id -> feature id; [1] dict, feature id
+        """RETURN: [0] dict, ReqIF id -> requirement id; [1] dict, requirement id
         -> ReqIF id."""
         cached = self.__dict__.get("_db_cache")
         if cached is None:
@@ -111,8 +114,8 @@ class CFeatureDb:
     def row_of(self, link):
         """
         RETURN: str, the ReqIF id of the row the link text 'link' names --
-                its ReqIF id or its feature id; '~<feature id>' the
-                feature column alone -- if success;
+                its ReqIF id or its requirement id; '~<requirement id>' the
+                requirement column alone -- if success;
                 None, else.
         """
         reqif_db, feature_db = self._db()
@@ -126,7 +129,7 @@ class CFeatureDb:
         return self.row_of(link) is not None
 
     def feature_of(self, reqif):
-        """RETURN: str, the feature id of the row 'reqif'; '' where it
+        """RETURN: str, the requirement id of the row 'reqif'; '' where it
         has none."""
         return self._db()[0].get(reqif, "")
 
@@ -139,7 +142,7 @@ class CFeatureDb:
     def glob_tuple(self, pattern):
         """
         RETURN: tuple of str, the ReqIF ids of the rows 'pattern' selects,
-                sorted: by either column, '~' the feature column alone;
+                sorted: by either column, '~' the requirement column alone;
                 '*' and '?' as fnmatch -- '*' crosses '.' and ':' -- and
                 '[' a letter like any other (spec/47 2.2).
         """
@@ -159,7 +162,7 @@ class CFeatureDb:
 def root_of(directory):
     """
     RETURN: str, the ABSOLUTE directory of the nearest 'HWUT_ROOT/setup.conf'
-            above (or at) 'directory' -- the project whose feature ids
+            above (or at) 'directory' -- the project whose requirement ids
             govern it.
 
     Raises RootConfMissing where no root bounds 'directory'.
@@ -170,9 +173,9 @@ def root_of(directory):
 
 def source_of(directory):
     """
-    RETURN: str, the ABSOLUTE path of the file of feature ids governing
-            'directory': 'features.source' of the nearest root conf,
-            relative to 'HWUT_ROOT/', "feature_db.csv" where it names none
+    RETURN: str, the ABSOLUTE path of the file of requirement ids governing
+            'directory': 'requirements.source' of the nearest root conf,
+            relative to 'HWUT_ROOT/', "requirement_db.csv" where it names none
             or cannot be read (its faults are the exploration's to say).
 
     Raises RootConfMissing where no root bounds 'directory'.
@@ -194,7 +197,7 @@ def source_of(directory):
 
 def shown_of(path):
     """RETURN: str, the file of ids 'path' as a message names it: FROM THE
-    ROOT of its project ('HWUT_ROOT/feature_db.csv'), '/' between -- the
+    ROOT of its project ('HWUT_ROOT/requirement_db.csv'), '/' between -- the
     same words wherever the face is called."""
     here = os.path.dirname(os.path.abspath(path))
     while True:
@@ -211,10 +214,10 @@ def read_feature_db(path, shown=None):
             'shown' ('path' as it stands where None) -- if success;
             None, no file stands at 'path';
             raises FeatureDbFault, else -- every fault named with file and
-            line: a header that is not 'reqif_id ; (feature)', a row
+            line: a header that is not 'reqif_id ; (requirement)', a row
             without ';' or with another number of cells, no ReqIF id, an
             id with '"' or a leading '~', an id twice in its column, one
-            text a ReqIF id in one row and a feature id in another, two
+            text a ReqIF id in one row and a requirement id in another, two
             ids that differ by case only, a definition ('+...').
     """
     try:
@@ -234,7 +237,7 @@ def read_feature_db(path, shown=None):
     line_of      = {}            # (column, text) -> line
     folded_db    = {}            # casefolded text -> (column, text)
     header_f     = False
-    column_name  = ("ReqIF id", "feature id")
+    column_name  = ("ReqIF id", "requirement id")
 
     def text_fault(where, text, column):
         """RETURN: str, the fault of the id 'text' in 'column' (0, 1);
@@ -244,7 +247,7 @@ def read_feature_db(path, shown=None):
                     "';', '\"' and a line break" % (where, text))
         if text.startswith(FEATURE_MARK):
             return ("%s: '%s' begins with '~' -- in a link it marks the "
-                    "feature column" % (where, text))
+                    "requirement column" % (where, text))
         if text.startswith("+"):
             return ("%s: '%s' is a definition -- a row names an "
                     "implementation, as a link does" % (where, text))
@@ -270,7 +273,7 @@ def read_feature_db(path, shown=None):
         where = "%s:%i" % (shown, number)
         if ";" not in line:
             fault_list.append("%s: no ';' -- a row is 'reqif_id ; "
-                              "(feature)'" % where)
+                              "(requirement)'" % where)
             continue
         cell_tuple = tuple(each.strip() for each in line.split(";"))
         if not header_f:
@@ -281,7 +284,7 @@ def read_feature_db(path, shown=None):
             continue
         if len(cell_tuple) != 2:
             fault_list.append("%s: %i cells -- a row is 'reqif_id ; "
-                              "(feature)'" % (where, len(cell_tuple)))
+                              "(requirement)'" % (where, len(cell_tuple)))
             continue
         reqif, feature = cell_tuple
         if not reqif:
@@ -321,13 +324,15 @@ _db_cache = {}
 def feature_db_of(directory):
     """
     RETURN: CFeatureDb, the ids governing 'directory', if success;
-            None, no file of feature ids stands (no link is checked);
+            None, no file of requirement ids stands (no link is checked);
             raises FeatureDbFault, the file is faulty;
             raises RootConfMissing, no root bounds 'directory'.
 
     Read once per file and state (size, time): a face asks again freely.
     """
     path = source_of(directory)
+    old_fault = _old_name_fault(path)
+    if old_fault is not None: raise FeatureDbFault(old_fault)
     try:
         stat = os.stat(path)
         mark = (path, stat.st_size, stat.st_mtime_ns)
@@ -343,9 +348,30 @@ def feature_db_of(directory):
     return found
 
 
+def _old_name_fault(path):
+    """
+    RETURN: str, the refusal where a file of 'HWUT_ROOT/' stands under its
+            old name and none under the new (intend/64 T-2): the requirement
+            ids of 'path', or the old spellings, under the old name
+            'auxiliary/requirement_spelling.py' holds -- named with its
+            successor;
+            None, else.
+    """
+    record = os.path.dirname(path)
+    for new, old in ((path, os.path.join(record, OLD_DB_NAME)),
+                     (os.path.join(record, OLD_TABLE_NAME),
+                      os.path.join(record, OLD_SPELLING_TABLE_NAME))):
+        if os.path.basename(new) not in (FEATURE_DB_NAME, OLD_TABLE_NAME):
+            continue                     # a 'source' of its own naming
+        if os.path.isfile(old) and not os.path.isfile(new):
+            return ("FAULT: '%s' is not used, no link is checked -- %s"
+                    % (shown_of(old), refusal_text(os.path.basename(old))))
+    return None
+
+
 def features_directory_f(directory):
-    """RETURN: True, a 'HWUT_ROOT/FEATURES/' stands at the root of
-    'directory' -- hwuf's, never read here (spec/47 2.1: the HINT looks
+    """RETURN: True, a 'HWUT_ROOT/REQUIREMENTS/' stands at the root of
+    'directory' -- hwurq's, never read here (spec/47 2.1: the HINT looks
     only whether it exists); False else, or where no root bounds it."""
     from .tree_explorer import RootConfMissing
     try:
@@ -353,11 +379,11 @@ def features_directory_f(directory):
     except RootConfMissing:
         return False
     return os.path.isdir(os.path.join(root, RECORD_DIRECTORY_NAME,
-                                      "FEATURES"))
+                                      "REQUIREMENTS"))
 
 
 def old_table_of(directory):
-    """RETURN: dict, old id -> new id, what 'HWUT_ROOT/feature-old-to-new.csv'
+    """RETURN: dict, old id -> new id, what 'HWUT_ROOT/requirement-old-to-new.csv'
     of the root of 'directory' holds (spec/47 2.6); empty where none
     stands or no root bounds it."""
     from .tree_explorer import RootConfMissing
@@ -431,7 +457,7 @@ def nearest_text(db, word):
 
 def outside_why(db, link, old_db=None):
     """
-    RETURN: str, why the link 'link' (resolved) names no feature: a
+    RETURN: str, why the link 'link' (resolved) names no requirement: a
             definition, or no row of 'db' -- the new id where the old
             spellings know the old one, else the nearest ids
             None, it names a row of 'db'.
@@ -440,7 +466,7 @@ def outside_why(db, link, old_db=None):
     if link.startswith("+"): return OUTSIDE_DEFINITION
     if link.startswith(FEATURE_MARK) and db.known_f(link[1:]):
         return OUTSIDE_UNKNOWN + " -- '%s' is a ReqIF id; '~' names the " \
-               "feature column" % link[1:]
+               "requirement column" % link[1:]
     new = (old_db or {}).get(link)
     if new is not None:
         return OUTSIDE_UNKNOWN + " -- renamed '%s'" % new

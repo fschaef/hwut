@@ -4,15 +4,15 @@
 #     title:      "A terminal's screen read by a test: libvterm through ctypes."
 #     requires:   ["libvterm"]
 #     choices {
-#         attributes { features: ["test_writing_support.python.vterm_cell_attributes"] }
-#         colours    { features: ["test_writing_support.python.vterm_cell_colours"] }
-#         events     { features: ["test_writing_support.python.vterm_raw_events"] }
-#         keys       { features: ["test_writing_support.python.vterm_keys"] }
-#         missing    { features: ["test_writing_support.python.vterm_library_missing"] }
-#         regions    { features: ["test_writing_support.python.vterm_regions"] }
-#         screen     { features: ["test_writing_support.python.vterm_screen_text"] }
-#         text       { features: ["test_writing_support.python.vterm_screen_text"] }
-#         unnoticed  { features: ["test_writing_support.python.vterm_application_unaware"] }
+#         attributes { requirements: ["test_writing_support.python.vterm_cell_attributes"] }
+#         colours    { requirements: ["test_writing_support.python.vterm_cell_colours"] }
+#         events     { requirements: ["test_writing_support.python.vterm_raw_events"] }
+#         keys       { requirements: ["test_writing_support.python.vterm_keys"] }
+#         missing    { requirements: ["test_writing_support.python.vterm_library_missing"] }
+#         regions    { requirements: ["test_writing_support.python.vterm_regions"] }
+#         screen     { requirements: ["test_writing_support.python.vterm_screen_text"] }
+#         text       { requirements: ["test_writing_support.python.vterm_screen_text"] }
+#         unnoticed  { requirements: ["test_writing_support.python.vterm_application_unaware"] }
 #     }
 # }
 #

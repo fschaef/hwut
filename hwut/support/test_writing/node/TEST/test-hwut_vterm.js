@@ -2,15 +2,15 @@
 //     title:      "A terminal's screen read by a test: libvterm through koffi."
 //     requires:   ["libvterm"]
 //     choices {
-//         attributes { features: ["test_writing_support.node.vterm"] }
-//         colours    { features: ["test_writing_support.node.vterm"] }
-//         events     { features: ["test_writing_support.node.vterm"] }
-//         keys       { features: ["test_writing_support.node.vterm"] }
-//         missing    { features: ["test_writing_support.node.vterm"] }
-//         regions    { features: ["test_writing_support.node.vterm"] }
-//         screen     { features: ["test_writing_support.node.vterm"] }
-//         text       { features: ["test_writing_support.node.vterm"] }
-//         unnoticed  { features: ["test_writing_support.node.vterm"] }
+//         attributes { requirements: ["test_writing_support.node.vterm"] }
+//         colours    { requirements: ["test_writing_support.node.vterm"] }
+//         events     { requirements: ["test_writing_support.node.vterm"] }
+//         keys       { requirements: ["test_writing_support.node.vterm"] }
+//         missing    { requirements: ["test_writing_support.node.vterm"] }
+//         regions    { requirements: ["test_writing_support.node.vterm"] }
+//         screen     { requirements: ["test_writing_support.node.vterm"] }
+//         text       { requirements: ["test_writing_support.node.vterm"] }
+//         unnoticed  { requirements: ["test_writing_support.node.vterm"] }
 //     }
 //     interactive: true
 // }

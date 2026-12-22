@@ -3,17 +3,17 @@
 #
 # @hwut {
 #     title:      "test management: the roster, 'HWUT_ROOT/', and what sanitize says of moves"
-#     features:   ["services.roster.records_directories"]
+#     requirements:   ["services.roster.records_directories"]
 #     choices {
-#         roster       { features: ["services.roster.records_directories", "services.record_directory"] }
-#         gone         { features: ["services.roster.gone_fails"] }
-#         scope        { features: ["services.roster.scope"] }
-#         directories  { features: ["services.sanitize.directories"] }
-#         empty-dir    { features: ["services.sanitize.orphans_empty_directory"] }
-#         rename-noted { features: ["services.sanitize.rename_noted"] }
-#         rubbish-last { features: ["services.sanitize.rubbish_last"] }
-#         pending-move { features: ["services.run.pending_move_noted"] }
-#         old-place    { features: ["services.old_place_refused", "services.renovate.root_files"] }
+#         roster       { requirements: ["services.roster.records_directories", "services.record_directory"] }
+#         gone         { requirements: ["services.roster.gone_fails"] }
+#         scope        { requirements: ["services.roster.scope"] }
+#         directories  { requirements: ["services.sanitize.directories"] }
+#         empty-dir    { requirements: ["services.sanitize.orphans_empty_directory"] }
+#         rename-noted { requirements: ["services.sanitize.rename_noted"] }
+#         rubbish-last { requirements: ["services.sanitize.rubbish_last"] }
+#         pending-move { requirements: ["services.run.pending_move_noted"] }
+#         old-place    { requirements: ["services.old_place_refused", "services.renovate.root_files"] }
 #     }
 # }
 #

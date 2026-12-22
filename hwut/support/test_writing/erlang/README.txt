@@ -208,7 +208,7 @@ On this worktree (Erlang/OTP 25, erts 13.2.2.5; libvterm 0.3.3; Python
                      the VM's start included
     a VM's start     'erl -noshell' 130 ms; an escript test 250..280 ms with
                      '-mode(compile)' (the test compiled at each start),
-                     about 145 ms interpreted (no 'fun f/0' then, and every
+                     about 145 ms interpreted (no 'fun rq/0' then, and every
                      line evaluated); loading the support modules 8 ms;
                      compiling them at each start instead 770 ms
     hwut_vterm       a screen made and closed: 2 ms (a port program each)

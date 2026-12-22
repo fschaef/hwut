@@ -3,10 +3,10 @@
 # @hwut {
 #     title:   "The capability board: what the procsitter can watch, announced before a call"
 #     choices {
-#         board      { features: ["engine.procsitter.capability_board"] }
-#         platform   { features: ["engine.procsitter.capability_board"] }
-#         unenforced { features: ["engine.procsitter.unenforced_caps_reported"] }
-#         utility    { features: ["engine.procsitter.capability_board"] }
+#         board      { requirements: ["engine.procsitter.capability_board"] }
+#         platform   { requirements: ["engine.procsitter.capability_board"] }
+#         unenforced { requirements: ["engine.procsitter.unenforced_caps_reported"] }
+#         utility    { requirements: ["engine.procsitter.capability_board"] }
 #     }
 # }
 #

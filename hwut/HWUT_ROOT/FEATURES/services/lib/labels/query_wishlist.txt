@@ -1,1 +1,0 @@
-'hwut.report.list -l <expr>' prints the runs the expression names, sorted, which '--wishlist' reads back.

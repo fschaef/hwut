@@ -278,7 +278,7 @@ def forget(store, test, choice, whole_test_f, write):
                                 if record.registered_f else "not registered"))
     for line in note_tuple: write(line)
     for name in unproven_tuple:
-        write("    NOTE  feature '%s' is left without a linked test run"
+        write("    NOTE  requirement '%s' is left without a linked test run"
               % name)
     return not record.fault_tuple and record.labels_ok_f
 

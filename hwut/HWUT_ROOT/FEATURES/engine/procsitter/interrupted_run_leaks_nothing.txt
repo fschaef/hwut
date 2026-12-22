@@ -1,2 +1,0 @@
-A run interrupted from outside kills its process group at once and leaves no child.
-MANUAL 5, NOTE.

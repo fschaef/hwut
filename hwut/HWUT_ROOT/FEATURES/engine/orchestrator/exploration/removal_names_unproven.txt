@@ -1,2 +1,0 @@
-The features a removed test run leaves without a linked run are named.
-README section 13 ('unproven_by_removal').

@@ -3,9 +3,9 @@
 # @hwut {
 #     title:      "The feature relation: the link, the TEST directories of a tree"
 #     choices {
-#         block { features: ["engine.orchestrator.exploration.features_linked_in_block"] }
-#         tree  { features: ["engine.orchestrator.exploration.links_read"] }
-#         names { features: ["engine.orchestrator.exploration.links_read"] }
+#         block { requirements: ["engine.orchestrator.exploration.features_linked_in_block"] }
+#         tree  { requirements: ["engine.orchestrator.exploration.links_read"] }
+#         names { requirements: ["engine.orchestrator.exploration.links_read"] }
 #     }
 # }
 #
@@ -14,11 +14,11 @@ ______________________________________________________________________________
 
 PURPOSE: THE FEATURE RELATION, read: what a test's block links, and what the
          links say per TEST directory of a tree (spec/46 section 4). What
-         the ids are is 'feature_db.csv''s ('test-feature_db.py').
+         the ids are is 'requirement_db.csv''s ('test-feature_db.py').
 
 CHOICES: block, tree, names;
 
-block   'features' in a test's block: at the root, in a choice (which
+block   'requirements' in a test's block: at the root, in a choice (which
         replaces the root's), the empty list, and what the validator
         refuses.
 
@@ -28,7 +28,7 @@ tree    the relation over a tree: per TEST directory every link, (test,
         the tree with the verdict of 'BOOK/book.csv' -- one id linked from
         two directories; a file of the past is read by nothing.
 
-names   '$<name>' (spec/46 4.2): 'features { names = { ... } }' in a
+names   '$<name>' (spec/46 4.2): 'requirements { names = { ... } }' in a
         'hwut.conf' holds for its directory and below; a deeper one sets a
         name anew and keeps the others; a link without '$' is as written;
         an unknown name is no link but a name fault of the directory; a
@@ -72,25 +72,25 @@ def _block(body):
 
 
 def test_block():
-    """RETURN: None. Prints 'features' as a test's block states it."""
+    """RETURN: None. Prints 'requirements' as a test's block states it."""
     banner("for the whole test")
-    _block(['features: ["line-pairing", "missing-side"]'])
+    _block(['requirements: ["line-pairing", "missing-side"]'])
     banner("one name, written without the list")
-    _block(['features: "line-pairing"'])
+    _block(['requirements: "line-pairing"'])
     banner("no word of features")
     _block(['choices: ["a", "b"]'])
     banner("for one choice: the choice's list replaces the root's")
-    _block(['features: ["line-pairing"]',
+    _block(['requirements: ["line-pairing"]',
             'choices {',
             '    plain { }',
-            '    gap   { features: ["missing-side"] }',
-            '    none  { features: [] }',
+            '    gap   { requirements: ["missing-side"] }',
+            '    none  { requirements: [] }',
             '}'])
     banner("refused")
-    _block(['features: ["a", "a"]'])
-    _block(['features: ["a", ""]'])
-    _block(['features: 3'])
-    _block(['features: ["a", 3]'])
+    _block(['requirements: ["a", "a"]'])
+    _block(['requirements: ["a", ""]'])
+    _block(['requirements: 3'])
+    _block(['requirements: ["a", 3]'])
 
 
 def _write(root, path, text):
@@ -111,20 +111,20 @@ def _test(root, path, body):
 
 def _tree(root):
     """RETURN: None. A tree of four TEST directories below 'root' -- one
-    whose tests link nothing -- a feature file of the past beside one,
+    whose tests link nothing -- a requirement file of the past beside one,
     and the book verdicts written by the bookkeeper."""
     fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"))
     _write(root, "engine/compare/core/TEST/hwut-features.conf",
-           'features {\n  childs { line-pairing { } }\n}\n')
+           'requirements {\n  childs { line-pairing { } }\n}\n')
     _test(root, "engine/compare/core/TEST/test-pair.sh",
-          ['title:    "Pairing"', 'features: ["line-pairing"]',
+          ['title:    "Pairing"', 'requirements: ["line-pairing"]',
            'choices {', '    plain { }',
-           '    gap   { features: ["line-pairing", "missing-side"] }',
-           '    odd   { features: [] }', '}'])
+           '    gap   { requirements: ["line-pairing", "missing-side"] }',
+           '    odd   { requirements: [] }', '}'])
     _test(root, "engine/compare/core/TEST/test-stray.sh",
-          ['title:    "Stray"', 'features: ["no-such", "untested"]'])
+          ['title:    "Stray"', 'requirements: ["no-such", "untested"]'])
     _test(root, "engine/compare/TEST/test-pages.sh",
-          ['title:    "Pages"', 'features: ["whole-page", "line-pairing"]',
+          ['title:    "Pages"', 'requirements: ["whole-page", "line-pairing"]',
            'choices: ["small", "large"]'])
     _test(root, "engine/compare/patterns/TEST/test-pat.sh",
           ['title:    "Patterns"'])
@@ -174,13 +174,13 @@ def test_names():
     try:
         fixture_root.write(os.path.join(root, "HWUT_ROOT", "setup.conf"))
         _write(root, "demo/hwut.conf",
-               'hwut {\n    features { names: { p: "demo.rust", '
+               'hwut {\n    requirements { names: { p: "demo.rust", '
                'q: "game" } }\n}\n')
         _write(root, "demo/deep/hwut.conf",
-               'hwut {\n    features { names: { p: "demo.go" } }\n}\n')
+               'hwut {\n    requirements { names: { p: "demo.go" } }\n}\n')
         for path in ("demo/TEST/test-a.sh", "demo/deep/TEST/test-a.sh",
                      "other/TEST/test-a.sh"):
-            _test(root, path, ['features: ["$p.compare.exact", "$q", '
+            _test(root, path, ['requirements: ["$p.compare.exact", "$q", '
                                '"plain.id", "$r.x"]'])
         relation = relation_of_tree(root)
         for path in sorted(relation.test_directory_db):
@@ -191,10 +191,10 @@ def test_names():
             for test, choice, link in each.name_fault_tuple:
                 print("    name fault  %s '%s'" % (test, link))
         banner("a faulty 'names' entry")
-        for text in ('hwut { features { names: { p: "demo-rust" } } }',
-                     'hwut { features { names: { "1p": "a" } } }',
-                     'hwut { features { nombres: { } } }',
-                     'hwut { features: 3 }'):
+        for text in ('hwut { requirements { names: { p: "demo-rust" } } }',
+                     'hwut { requirements { names: { "1p": "a" } } }',
+                     'hwut { requirements { nombres: { } } }',
+                     'hwut { requirements: 3 }'):
             spec, _, fault_list = reader.read_conf(text, "hwut.conf")
             print("%-52s %s" % (text, "; ".join(str(f) for f in fault_list)
                                 or spec.feature_name_db))

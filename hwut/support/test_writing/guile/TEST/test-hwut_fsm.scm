@@ -1,14 +1,14 @@
 ;; @hwut {
 ;;     title:      "hwut_fsm: a state machine as the test's model of the system"
 ;;     choices {
-;;         dfa       { features: ["test_writing_support.guile.fsm"] }
-;;         forbidden { features: ["test_writing_support.guile.fsm"] }
-;;         masks     { features: ["test_writing_support.guile.fsm"] }
-;;         model     { features: ["test_writing_support.guile.fsm"] }
-;;         nfa       { features: ["test_writing_support.guile.fsm"] }
-;;         refused   { features: ["test_writing_support.guile.fsm"] }
-;;         report    { features: ["test_writing_support.guile.fsm"] }
-;;         syntax    { features: ["test_writing_support.guile.fsm"] }
+;;         dfa       { requirements: ["test_writing_support.guile.fsm"] }
+;;         forbidden { requirements: ["test_writing_support.guile.fsm"] }
+;;         masks     { requirements: ["test_writing_support.guile.fsm"] }
+;;         model     { requirements: ["test_writing_support.guile.fsm"] }
+;;         nfa       { requirements: ["test_writing_support.guile.fsm"] }
+;;         refused   { requirements: ["test_writing_support.guile.fsm"] }
+;;         report    { requirements: ["test_writing_support.guile.fsm"] }
+;;         syntax    { requirements: ["test_writing_support.guile.fsm"] }
 ;;     }
 ;;     interactive: true
 ;; }

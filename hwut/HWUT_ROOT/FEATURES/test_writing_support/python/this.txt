@@ -1,1 +1,0 @@
-The HOCON Subset Parser given to Python Test Authors

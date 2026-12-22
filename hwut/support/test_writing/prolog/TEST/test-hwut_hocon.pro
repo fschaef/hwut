@@ -1,27 +1,27 @@
 % @hwut {
 %     title:      "HOCON parser: subset (A), annotated tree"
 %     choices {
-%         comments  { features: ["test_writing_support.prolog.hocon"] }
-%         own-keys  { features: ["test_writing_support.prolog.hocon"] }
-%         named     { features: ["test_writing_support.prolog.hocon"] }
-%         binding   { features: ["test_writing_support.prolog.hocon"] }
-%         paths     { features: ["test_writing_support.prolog.hocon"] }
-%         derived   { features: ["test_writing_support.prolog.hocon"] }
-%         escapes   { features: ["test_writing_support.prolog.hocon"] }
-%         operators { features: ["test_writing_support.prolog.hocon"] }
-%         range     { features: ["test_writing_support.prolog.hocon"] }
-%         template  { features: ["test_writing_support.prolog.hocon"] }
-%         faults    { features: ["test_writing_support.prolog.hocon"] }
-%         fuzz      { features: ["test_writing_support.prolog.hocon"] }
-%         numbers   { features: ["test_writing_support.prolog.hocon"] }
-%         oneline   { features: ["test_writing_support.prolog.hocon"] }
-%         positions { features: ["test_writing_support.prolog.hocon"] }
-%         quoting   { features: ["test_writing_support.prolog.hocon"] }
-%         refused   { features: ["test_writing_support.prolog.hocon"] }
-%         scalars   { features: ["test_writing_support.prolog.hocon"] }
-%         structure { features: ["test_writing_support.prolog.hocon"] }
-%         triple    { features: ["test_writing_support.prolog.hocon"] }
-%         unclosed  { features: ["test_writing_support.prolog.hocon"] }
+%         comments  { requirements: ["test_writing_support.prolog.hocon"] }
+%         own-keys  { requirements: ["test_writing_support.prolog.hocon"] }
+%         named     { requirements: ["test_writing_support.prolog.hocon"] }
+%         binding   { requirements: ["test_writing_support.prolog.hocon"] }
+%         paths     { requirements: ["test_writing_support.prolog.hocon"] }
+%         derived   { requirements: ["test_writing_support.prolog.hocon"] }
+%         escapes   { requirements: ["test_writing_support.prolog.hocon"] }
+%         operators { requirements: ["test_writing_support.prolog.hocon"] }
+%         range     { requirements: ["test_writing_support.prolog.hocon"] }
+%         template  { requirements: ["test_writing_support.prolog.hocon"] }
+%         faults    { requirements: ["test_writing_support.prolog.hocon"] }
+%         fuzz      { requirements: ["test_writing_support.prolog.hocon"] }
+%         numbers   { requirements: ["test_writing_support.prolog.hocon"] }
+%         oneline   { requirements: ["test_writing_support.prolog.hocon"] }
+%         positions { requirements: ["test_writing_support.prolog.hocon"] }
+%         quoting   { requirements: ["test_writing_support.prolog.hocon"] }
+%         refused   { requirements: ["test_writing_support.prolog.hocon"] }
+%         scalars   { requirements: ["test_writing_support.prolog.hocon"] }
+%         structure { requirements: ["test_writing_support.prolog.hocon"] }
+%         triple    { requirements: ["test_writing_support.prolog.hocon"] }
+%         unclosed  { requirements: ["test_writing_support.prolog.hocon"] }
 %     }
 %     interactive: true
 % }

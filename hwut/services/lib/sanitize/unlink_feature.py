@@ -1,19 +1,19 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: 'hwut.sanitize.unlink_feature' -- a link that names no feature id taken out of a test header.
+PURPOSE: 'hwut.sanitize.unlink_requirement' -- a link that names no requirement id taken out of a test header.
 
-    hwut.sanitize.unlink_feature <concerned entity> [--directory=<path>]
+    hwut.sanitize.unlink_requirement <concerned entity> [--directory=<path>]
 
-    <dir>/<test> [<choice>] <feature link>
+    <dir>/<test> [<choice>] <requirement link>
 
-TOUCHES THE HEADER LINE of the test: one entry leaves its 'features'
+TOUCHES THE HEADER LINE of the test: one entry leaves its 'requirements'
 list; the other links stay, the test runs as before. Refused where the
-link names a row of 'HWUT_ROOT/feature_db.csv'. A GOOD case's link
+link names a row of 'HWUT_ROOT/requirement_db.csv'. A GOOD case's link
 is 'hwut.sanitize.unlink_good'.
 
 ONE LINE OF A PROPOSAL (services E-125): what 'hwut.sanitize.propose'
-writes as 'unlink_feature ...', this face does once and 'hwut.sanitize.apply'
+writes as 'unlink_requirement ...', this face does once and 'hwut.sanitize.apply'
 does for every such line. IT JUDGES AGAIN BEFORE IT ACTS: an entity
 sanitize would not propose now is REFUSED, by name and reason; one that
 no longer stands is NOTHING TO DO. A directory acted on is touched: its
@@ -27,15 +27,15 @@ ______________________________________________________________________________
 """
 import sys
 
-NAME = "hwut.sanitize.unlink_feature"
+NAME = "hwut.sanitize.unlink_requirement"
 HELP = __doc__.split("\n", 2)[2].rsplit("_" * 10, 1)[0].rstrip()
 
 
 def main(argv=None, write=None, ask=None):
-    """RETURN: E_ExitCode, the status of the one 'unlink_feature' command done
+    """RETURN: E_ExitCode, the status of the one 'unlink_requirement' command done
     (services/sanitize.command_main)."""
     from ... import sanitize
-    return sanitize.command_main("unlink_feature", argv, write, ask, HELP)
+    return sanitize.command_main("unlink_requirement", argv, write, ask, HELP)
 
 
 if __name__ == "__main__":

@@ -1,2 +1,0 @@
-coverage.py's json is read: 'executed' as covered, 'executed + missing' as executable, 'excluded' as neither, and no hit counts.
-README section 6b, 'What each format says'.

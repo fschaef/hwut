@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "space_iterator: every combination of a parameter basis"
 #     choices {
-#         product { features: ["test_writing_support.bash.space"] }
-#         edges   { features: ["test_writing_support.bash.space"] }
+#         product { requirements: ["test_writing_support.bash.space"] }
+#         edges   { requirements: ["test_writing_support.bash.space"] }
 #     }
 #     interactive: true
 # }

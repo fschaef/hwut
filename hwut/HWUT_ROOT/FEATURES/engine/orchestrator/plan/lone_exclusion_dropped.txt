@@ -1,2 +1,0 @@
-A collision group is pruned to the members the plan holds and dropped where fewer than two remain.
-README section 7.

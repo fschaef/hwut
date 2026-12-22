@@ -1,2 +1,0 @@
-A failed build keeps what it said on stderr in 'TMP/build-<test>.log' and names the first error line (or the last line) with the log's name in the run's hint, in 'hwut.play' and in 'hwut.help'.
-operations RATIONALE O-38 (B-49).

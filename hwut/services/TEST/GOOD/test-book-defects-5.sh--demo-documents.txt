@@ -1,6 +1,6 @@
 exit 0
 setup.conf
-    #  The feature names of the copied demonstration (spec/46 4.2): its
+    #  The requirement names of the copied demonstration (spec/46 4.2): its
         names { p: "demo.python" }
 report exit 0
 0 link error(s) in the run

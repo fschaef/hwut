@@ -1,2 +1,0 @@
-'hwut.accept.apply <file>' blesses the targets the file still names and nothing else, asks nothing, and closes on 'Accepted <n>/<m>'.
-README 'hwut.accept.apply'; RATIONALE E-44.

@@ -1,2 +1,0 @@
-'hwut-info.dat' is not read; a directory's title is the 'title' of its 'hwut.conf', validated like any key.
-RATIONALE X-INFO-DAT.

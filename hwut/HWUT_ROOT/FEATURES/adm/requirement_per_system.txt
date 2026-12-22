@@ -1,2 +1,0 @@
-A row of 'adm/requirement-list.txt' may name the systems it is a requirement on ('census@linux,macos,bsd,qnx'); elsewhere 'adm/requirement-check.sh' and 'hwut.help' do not look for it, and the Debian package's 'Depends' carries it only where it holds on Linux.
-Ruled 2026-12-18, intend/59 N-12.

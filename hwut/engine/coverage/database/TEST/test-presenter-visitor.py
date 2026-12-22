@@ -3,9 +3,9 @@
 # @hwut {
 #     title:      "The presenters: every registered axis answered, and no name outside the vocabulary"
 #     choices {
-#         text       { features: ["engine.coverage.database.presenter_accounts_measures"] }
-#         vocabulary { features: ["engine.coverage.database.presenter_vocabulary"] }
-#         walk       { features: ["engine.coverage.database.walk_order"] }
+#         text       { requirements: ["engine.coverage.database.presenter_accounts_measures"] }
+#         vocabulary { requirements: ["engine.coverage.database.presenter_vocabulary"] }
+#         walk       { requirements: ["engine.coverage.database.walk_order"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

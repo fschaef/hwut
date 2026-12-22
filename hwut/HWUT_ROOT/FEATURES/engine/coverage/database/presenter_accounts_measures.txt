@@ -1,2 +1,0 @@
-A presenter walked over a record renders every registered measure.
-RATIONALE D-29.

@@ -10,7 +10,7 @@ same                     -         +         -         +         +         +    
 interactive              -         +         -         +         +         +         -       
 execute                  -         +         -         +         +         +         +       
 output                   -         +         -         +         +         +         +       
-features                 ?         +         ?         +         +         +         +       
+requirements             ?         +         ?         +         +         +         +       
 exit                     -         +         -         +         +         +         +       
 title                    +         -         +         -         +         +         -       
 language                 -         -         -         -         +         +         -       

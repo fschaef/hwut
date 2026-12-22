@@ -37,7 +37,7 @@ KEY_TO_FIELD = {
     "interactive": "interactive",
     "execute":     "execute",
     "output":      "output",
-    "features":    "features",
+    "requirements": "features",          # intend/64 T-1: the field stays
     "exit":        "exit",
 }
 
@@ -289,8 +289,8 @@ class TestParameters(_Scope):
     #  read AFTER the run has ended. '<stderr>' is refused at
     #  validation: STDERR IS NEVER SUBJECT TO TESTING (E-5).
     output:      tuple | None = None
-    #  THE FEATURES THIS TEST RUN PROVES, by their feature ids (spec 43).
-    #  None: it links to no feature. Stated in a choice, the tuple
+    #  THE FEATURES THIS TEST RUN PROVES, by their requirement ids (spec 43).
+    #  None: it links to no requirement. Stated in a choice, the tuple
     #  REPLACES the root's.
     features:    tuple | None = None
     #  THE EXIT STATUS THE TEST MEANS (F-11, ruled 2026-12-13): None, 0;
@@ -426,13 +426,13 @@ class DirectorySpec:
     tuple of its choices. Read from '@OS.<SYSTEM> { skip { } }' alone; the
     directory's own, never inherited. None where nothing is skipped.
 
-    'feature_name_db' holds the FEATURE NAMES of 'features { names {
+    'feature_name_db' holds the FEATURE NAMES of 'requirements { names {
     p: "demo.rust" } }' (spec/46 4.2): '$p' at a link's beginning stands
     for the id. Names hold downward; a deeper 'hwut.conf' sets one anew.
     None where nothing above names one.
 
-    'feature_source' is 'features { source: "feature_db.csv" }' of a
-    'HWUT_ROOT/setup.conf' (spec/47 1.1): the file of feature ids the
+    'feature_source' is 'requirements { source: "requirement_db.csv" }' of a
+    'HWUT_ROOT/setup.conf' (spec/47 1.1): the file of requirement ids the
     links are checked against, relative to 'HWUT_ROOT/'. The root's
     alone; None where it states none (the default name holds)."""
     title:           str | None = None   # the directory's own (X-INFO-DAT)
@@ -457,7 +457,7 @@ class DirectorySpec:
     platform_tuple:  tuple      = None   # of (name, spec): intend/26 o-53
     requires_tuple:  tuple      = None   # tool names: intend/26 o-57
     feature_name_db: dict       = None   # '$<name>' -> id: spec/46 4.2
-    feature_source:  str | None = None   # 'features.source': spec/47 1.1
+    feature_source:  str | None = None   # 'requirements.source': spec/47 1.1
     get_data:        object     = None   # CGetData: intend/53 V-4, V-19
     sign:            dict       = None   # 'record', 'verify': intend/53 V-23
     env:             dict       = None   # 'path', variables: intend/59 N-5

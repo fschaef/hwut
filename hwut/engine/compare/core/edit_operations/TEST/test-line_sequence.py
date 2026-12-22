@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "Edit Distance: Line list alignment"
-#     features:   ["engine.compare.edit_operations.line_sequence_alignment"]
+#     requirements:   ["engine.compare.edit_operations.line_sequence_alignment"]
 #     choices:    ["nominal", "special", "subject"]
 # }
 #

@@ -4,11 +4,11 @@
 # @hwut {
 #     title:    "stdout is UTF-8 by rule: a foreign byte is marked, never recorded, the case fails"
 #     choices {
-#         play { features: ["services.play.not_utf8"] }
-#         run  { features: ["services.play.not_utf8"] }
-#         fffd { features: ["services.play.not_utf8"] }
-#         file { features: ["services.play.file_bytes"] }
-#         locale { features: ["services.utf8_streams"] }
+#         play { requirements: ["services.play.not_utf8"] }
+#         run  { requirements: ["services.play.not_utf8"] }
+#         fffd { requirements: ["services.play.not_utf8"] }
+#         file { requirements: ["services.play.file_bytes"] }
+#         locale { requirements: ["services.utf8_streams"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

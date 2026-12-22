@@ -3,9 +3,9 @@
 # @hwut {
 #     title:   "adm/support_layout.py: the 'home' flag of support/test_writing (E-216)"
 #     choices {
-#         this-tree { features: ["adm.support_layout_holds"] }
-#         bites     { features: ["adm.support_layout_bites"] }
-#         vocabulary { features: ["adm.support_layout_vocabulary"] }
+#         this-tree { requirements: ["adm.support_layout_holds"] }
+#         bites     { requirements: ["adm.support_layout_bites"] }
+#         vocabulary { requirements: ["adm.support_layout_vocabulary"] }
 #     }
 # }
 #
@@ -16,7 +16,7 @@ PURPOSE: THE PORTS OF THE TEST WRITING SUPPORT, AND WHERE EACH LIVES.
          'this-tree' -- the layout holds on this tree: every port listed,
          Python the one reference with 'home: "hwut"'.
          'bites' -- a made-up tree with one of each fault, and the records
-         and the feature files, which name a departing port without
+         and the requirement files, which name a departing port without
          a fault.
          'vocabulary' -- LANGUAGES.conf's structure is checked by the one
          reader hwut has for it (ruled 2026-12-21): a key it does not
@@ -80,7 +80,7 @@ def test_bites():
             "# reads %s/x.pl\n" % PERL_PATH)
         put(os.path.join(root, "engine", "RATIONALE.txt"),
             "E-1 once lived in %s\n" % PERL_PATH)
-        put(os.path.join(root, "HWUT_ROOT/FEATURES/perl_port.txt"),
+        put(os.path.join(root, "HWUT_ROOT/REQUIREMENTS/perl_port.txt"),
             'The port, see %s/README.txt.\n' % PERL_PATH)
         put(os.path.join(root, "services", "y.txt"),
             "uses support/test_writing/python only\n")

@@ -3,26 +3,26 @@
 #
 # @hwut {
 #     title:   "A word in a test's header, through the face: what the validator admits, the run does."
-#     features: ["services.spec.word_fault"]
+#     requirements: ["services.spec.word_fault"]
 #     choices {
-#         budget_spent       { features: ["services.diff.search_budget"] }
+#         budget_spent       { requirements: ["services.diff.search_budget"] }
 #         build              { }
-#         carrier            { features: ["services.spec.one_carrier"] }
-#         climb              { features: ["services.tree_boundary_refused"] }
-#         constraint         { features: ["services.accept.constraint_refused"] }
+#         carrier            { requirements: ["services.spec.one_carrier"] }
+#         climb              { requirements: ["services.tree_boundary_refused"] }
+#         constraint         { requirements: ["services.accept.constraint_refused"] }
 #         constraint_refused { }
-#         cycle              { features: ["services.run.dependency_cycle", "services.plan.misdep_cycle_tags"] }
-#         directory          { features: ["services.run.directory_frame"] }
-#         execute            { features: ["services.run.execute_expansion"] }
+#         cycle              { requirements: ["services.run.dependency_cycle", "services.plan.misdep_cycle_tags"] }
+#         directory          { requirements: ["services.run.directory_frame"] }
+#         execute            { requirements: ["services.run.execute_expansion"] }
 #         namespace          { }
-#         pattern_first      { features: ["services.run.pattern_before_number"] }
-#         printed            { features: ["services.config.show_reads_back", "services.config.show_no_default", "services.config.show_provenance"] }
-#         pype_fails         { features: ["services.run.pype_defect_fails"] }
-#         region             { features: ["services.spec.block_found"] }
-#         same               { features: ["services.run.same_nominal"] }
-#         session            { features: ["services.plan.session_node"] }
-#         tolerance          { features: ["services.spec.tolerance_scope"] }
-#         values             { features: [] }
+#         pattern_first      { requirements: ["services.run.pattern_before_number"] }
+#         printed            { requirements: ["services.config.show_reads_back", "services.config.show_no_default", "services.config.show_provenance"] }
+#         pype_fails         { requirements: ["services.run.pype_defect_fails"] }
+#         region             { requirements: ["services.spec.block_found"] }
+#         same               { requirements: ["services.run.same_nominal"] }
+#         session            { requirements: ["services.plan.session_node"] }
+#         tolerance          { requirements: ["services.spec.tolerance_scope"] }
+#         values             { requirements: [] }
 #     }
 # }
 #

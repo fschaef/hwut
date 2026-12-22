@@ -3,9 +3,9 @@
 # @hwut {
 #     title:    "A tree removed with its write-protected files, on every system"
 #     choices {
-#         protected { features: ["auxiliary.tree_removed_write_protected"] }
-#         ignored   { features: ["auxiliary.tree_removed_write_protected"] }
-#         missing   { features: ["auxiliary.tree_removed_write_protected"] }
+#         protected { requirements: ["auxiliary.tree_removed_write_protected"] }
+#         ignored   { requirements: ["auxiliary.tree_removed_write_protected"] }
+#         missing   { requirements: ["auxiliary.tree_removed_write_protected"] }
 #     }
 # }
 #

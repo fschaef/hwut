@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:    "A path the test marks: '((://<path>))' compares by its parts, on every system"
-#     features: ["engine.compare.path_region"]
+#     requirements: ["engine.compare.path_region"]
 #     choices:  ["separators", "exact-around", "off"]
 # }
 #

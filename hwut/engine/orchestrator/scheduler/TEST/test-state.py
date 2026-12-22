@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "Plan state: admission, supports, exclusion, ordering"
 #     choices {
-#         admission { features: ["engine.orchestrator.scheduler.readiness_admission", "engine.orchestrator.scheduler.misdep_never_dispatched"] }
-#         chain     { features: ["engine.orchestrator.scheduler.supports_transitive"] }
-#         exclusion { features: ["engine.orchestrator.scheduler.exclusion_set"] }
-#         ordering  { features: ["engine.orchestrator.scheduler.ordering_link"] }
-#         supports  { features: ["engine.orchestrator.scheduler.supports_carry_verdict"] }
+#         admission { requirements: ["engine.orchestrator.scheduler.readiness_admission", "engine.orchestrator.scheduler.misdep_never_dispatched"] }
+#         chain     { requirements: ["engine.orchestrator.scheduler.supports_transitive"] }
+#         exclusion { requirements: ["engine.orchestrator.scheduler.exclusion_set"] }
+#         ordering  { requirements: ["engine.orchestrator.scheduler.ordering_link"] }
+#         supports  { requirements: ["engine.orchestrator.scheduler.supports_carry_verdict"] }
 #     }
 #     interactive: true
 # }

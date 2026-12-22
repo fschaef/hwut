@@ -1,2 +1,0 @@
-Inserted and deleted lines of a line sequence are serialised as structural mismatches.
-ARCHITECTURE 'MODULE MAP': feeder/ui.py; README NOTES.

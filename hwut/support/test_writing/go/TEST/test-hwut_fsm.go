@@ -3,14 +3,14 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { platform { linux { file_size_mb: 256 } } } }
 //     choices {
-//          syntax    { features: ["test_writing_support.go.fsm"] }
-//          refused   { features: ["test_writing_support.go.fsm"] }
-//          dfa       { features: ["test_writing_support.go.fsm"] }
-//          nfa       { features: ["test_writing_support.go.fsm"] }
-//          forbidden { features: ["test_writing_support.go.fsm"] }
-//          model     { features: ["test_writing_support.go.fsm"] }
-//          report    { features: ["test_writing_support.go.fsm"] }
-//          masks     { features: ["test_writing_support.go.fsm"] }
+//          syntax    { requirements: ["test_writing_support.go.fsm"] }
+//          refused   { requirements: ["test_writing_support.go.fsm"] }
+//          dfa       { requirements: ["test_writing_support.go.fsm"] }
+//          nfa       { requirements: ["test_writing_support.go.fsm"] }
+//          forbidden { requirements: ["test_writing_support.go.fsm"] }
+//          model     { requirements: ["test_writing_support.go.fsm"] }
+//          report    { requirements: ["test_writing_support.go.fsm"] }
+//          masks     { requirements: ["test_writing_support.go.fsm"] }
 //     }
 //     interactive: true
 // }

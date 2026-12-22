@@ -1,2 +1,0 @@
-A configuration that can serve no goal is refused where it is handed in, before anything runs, naming the first fault.
-README 2.6, 2.8 (verify).

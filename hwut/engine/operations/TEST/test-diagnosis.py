@@ -3,13 +3,13 @@
 # @hwut {
 #     title:      "Diagnosis: every silent failure names itself"
 #     choices {
-#         channel_hint { features: ["engine.operations.wrong_channel_hint"] }
-#         empty_answer { features: ["engine.operations.empty_answer_explained"] }
-#         never_judges { features: ["engine.operations.observer_never_reaches_verdict"] }
-#         nothing      { features: ["engine.operations.empty_answer_explained"] }
-#         one_source   { features: ["engine.operations.empty_answer_explained"] }
-#         record       { features: ["engine.operations.empty_answer_explained"] }
-#         resolution   { features: ["engine.operations.resolution_chain_shown"] }
+#         channel_hint { requirements: ["engine.operations.wrong_channel_hint"] }
+#         empty_answer { requirements: ["engine.operations.empty_answer_explained"] }
+#         never_judges { requirements: ["engine.operations.observer_never_reaches_verdict"] }
+#         nothing      { requirements: ["engine.operations.empty_answer_explained"] }
+#         one_source   { requirements: ["engine.operations.empty_answer_explained"] }
+#         record       { requirements: ["engine.operations.empty_answer_explained"] }
+#         resolution   { requirements: ["engine.operations.resolution_chain_shown"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

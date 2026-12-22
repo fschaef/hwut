@@ -1,22 +1,22 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE 'hwut.features.rename' COMMAND LINE -- feature ids renamed in
+PURPOSE: THE 'hwut.requirements.rename' COMMAND LINE -- requirement ids renamed in
          the links of the test runs (spec/47 2.4).
 
-    hwut.features.rename <old id> <new id> [--dry-run] [--directory=<path>]
-    hwut.features.rename --list <file>     [--dry-run] [--directory=<path>]
+    hwut.requirements.rename <old id> <new id> [--dry-run] [--directory=<path>]
+    hwut.requirements.rename --list <file>     [--dry-run] [--directory=<path>]
 
 rewrites, below the root that bounds the tree:
 
     every link of a test header, written out or through '$name', and of
         an 'apps' entry of a 'hwut.conf'
-    a value of 'features { names }' in a 'hwut.conf', where it is an old
+    a value of 'requirements { names }' in a 'hwut.conf', where it is an old
         id -- a link through that name and not renamed itself is then
         written out, so it keeps the id it named
 
-and nothing else: not 'HWUT_ROOT/feature_db.csv'. Whoever writes that
-file renames there first -- 'hwuf.rename' renames its tree, writes the
+and nothing else: not 'HWUT_ROOT/requirement_db.csv'. Whoever writes that
+file renames there first -- 'hwurq.rename' renames its tree, writes the
 file, and then calls this face.
 
 --list <file>: MANY PAIRS, one line each, 'rename <old id> <new id>'; '#'
@@ -28,7 +28,7 @@ pass -- a swap (a->b, b->a) needs no temporary id. Two old ids onto one
 new are a merge; a header then naming one id twice keeps it once.
 
 NO ACTION AT ALL IN CASE OF AN ERROR: refused where an old id stands
-twice in the list, where a new id is no row of 'feature_db.csv', where no
+twice in the list, where a new id is no row of 'requirement_db.csv', where no
 file of ids stands. An old id no link and no 'names' uses is a NOTE.
 
     --dry-run   print every file and line it would change, write nothing
@@ -45,7 +45,7 @@ from ..._core  import usage_line
 from ..._exit  import E_ExitCode
 from .         import _common
 
-NAME  = "hwut.features.rename"
+NAME  = "hwut.requirements.rename"
 USAGE = usage_line("usage: %s" % NAME, ("<old id> <new id> | --list <file>",
                                         "[--dry-run]",
                                         "[--directory=<path>]"))

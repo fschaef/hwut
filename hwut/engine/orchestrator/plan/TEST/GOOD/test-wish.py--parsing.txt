@@ -49,13 +49,13 @@
     rest : --directory=x, some-file.py
     asks nothing: False
 
---- -l f/display AND NOT slow ---
-    wish : --label "f/display AND NOT slow"
+--- -l rq/display AND NOT slow ---
+    wish : --label "rq/display AND NOT slow"
     rest : -
     asks nothing: False
 
---- -l f/demo.*.compare.* OR f/gateway.port.receive:slot ---
-    wish : --label "f/demo.*.compare.* OR f/gateway.port.receive:slot"
+--- -l rq/demo.*.compare.* OR rq/gateway.port.receive:slot ---
+    wish : --label "rq/demo.*.compare.* OR rq/gateway.port.receive:slot"
     rest : -
     asks nothing: False
 <hwut-end>

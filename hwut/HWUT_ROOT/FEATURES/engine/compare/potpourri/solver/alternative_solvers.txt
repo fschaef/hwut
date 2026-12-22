@@ -1,2 +1,0 @@
-A chronological backtracking solver and an arc-consistency ('lilly pad lane') solver stand ready as alternatives.
-solver README files 3, 4, 5 and USAGE GUIDE 3, 4.

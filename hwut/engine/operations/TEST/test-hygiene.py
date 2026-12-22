@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "The component's hygiene, checked rather than remembered"
 #     choices {
-#         good_files   { features: [] }
-#         no_crash     { features: [] }
-#         no_orphans   { features: [] }
-#         return_first { features: [] }
-#         token_ranks  { features: ["engine.operations.first_reason_by_precedence"] }
+#         good_files   { requirements: [] }
+#         no_crash     { requirements: [] }
+#         no_orphans   { requirements: [] }
+#         return_first { requirements: [] }
+#         token_ranks  { requirements: ["engine.operations.first_reason_by_precedence"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

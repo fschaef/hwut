@@ -1,2 +1,0 @@
-A first acceptance without '--force' records the candidate's shape with nothing decided -- one 'unaccepted' region per chunk -- and reports 'undecided'.
-README 'ACCEPT IS PARTIAL BY DEFAULT'; RATIONALE E-60; README.md 'Accept'.

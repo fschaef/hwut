@@ -1,2 +1,0 @@
-'hwut.sanitize.root' writes 'get_data' with the commands of the repository found at or above the directory active, the others commented; a root standing without one is completed by 'root', proposed by '--get_data'.
-intend/53 V-7, V-19; RATIONALE E-245.

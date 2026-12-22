@@ -1,2 +1,0 @@
-A test run info keeps the last verdict apart from the member state: None where no run has judged, and a failed member is still a member.
-README 'The verdict and the state are factually separate'.

@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "A toolbox probes its tools in its image at launch"
 #     choices {
-#         lacking { features: ["engine.orchestrator.run.toolbox_probed"] }
-#         noshell { features: ["engine.orchestrator.run.toolbox_probed"] }
+#         lacking { requirements: ["engine.orchestrator.run.toolbox_probed"] }
+#         noshell { requirements: ["engine.orchestrator.run.toolbox_probed"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

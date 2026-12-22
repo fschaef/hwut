@@ -1,2 +1,0 @@
-Where the platform reports no process start times no lock is taken, and '.taken' says so.
-README section 1, last paragraph.

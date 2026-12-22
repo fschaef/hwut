@@ -4,13 +4,13 @@
 # @hwut {
 #     title:    "Verdicts by revision: the record, [UNTESTED], --untested, --revision"
 #     choices {
-#         record    { features: ["engine.bookkeeper.verdicts_by_revision"] }
-#         changes   { features: ["engine.bookkeeper.verdicts_by_revision",
+#         record    { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
+#         changes   { requirements: ["engine.bookkeeper.verdicts_by_revision",
 #                                 "services.run.revision_note"] }
-#         untested  { features: ["services.report.untested"] }
-#         revision  { features: ["services.wish.revision"] }
-#         select    { features: ["services.wish.untested"] }
-#         tool      { features: ["engine.bookkeeper.verdicts_by_revision"] }
+#         untested  { requirements: ["services.report.untested"] }
+#         revision  { requirements: ["services.wish.revision"] }
+#         select    { requirements: ["services.wish.untested"] }
+#         tool      { requirements: ["engine.bookkeeper.verdicts_by_revision"] }
 #     }
 # }
 #

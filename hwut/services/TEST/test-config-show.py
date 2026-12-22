@@ -2,16 +2,16 @@
 #
 # @hwut {
 #     title:      "hwut.config.show: the configuration the framework read"
-#     features:   ["services.config.show_resolved"]
+#     requirements:   ["services.config.show_resolved"]
 #     choices {
-#         above     { features: ["services.config.show_provenance"] }
+#         above     { requirements: ["services.config.show_provenance"] }
 #         directory { }
-#         faults    { features: ["services.config.show_faults"] }
-#         file      { features: ["services.config.show_resolved", "services.config.show_no_default"] }
-#         help      { features: ["services.face.help_page"] }
-#         labels    { features: ["services.config.show_labels"] }
-#         made      { features: ["services.config.show_provenance"] }
-#         refused   { features: ["services.face.refusal_by_name"] }
+#         faults    { requirements: ["services.config.show_faults"] }
+#         file      { requirements: ["services.config.show_resolved", "services.config.show_no_default"] }
+#         help      { requirements: ["services.face.help_page"] }
+#         labels    { requirements: ["services.config.show_labels"] }
+#         made      { requirements: ["services.config.show_provenance"] }
+#         refused   { requirements: ["services.face.refusal_by_name"] }
 #     }
 #     interactive: true
 # }

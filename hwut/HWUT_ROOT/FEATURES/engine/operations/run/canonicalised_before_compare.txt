@@ -1,2 +1,0 @@
-A declared canonicaliser rewrites its subject before anyone compares it; a subject without one is compared raw.
-README 3, CANONICALISATION.

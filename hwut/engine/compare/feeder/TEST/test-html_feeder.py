@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "The HTML generator feeder"
-#     features:   ["engine.compare.feeder.html_report"]
+#     requirements:   ["engine.compare.feeder.html_report"]
 # }
 #
 import io

@@ -4,12 +4,12 @@
 # @hwut {
 #     title:    "Caps for another platform: one line in the run, every file in hwut.help, healed by hwut.sanitize.move_caps"
 #     choices {
-#         grouped  { features: ["services.sanitize.caps"] }
-#         help     { features: ["services.sanitize.caps"] }
-#         propose  { features: ["services.sanitize.caps"] }
-#         apply    { features: ["services.sanitize.caps"] }
-#         several  { features: ["services.sanitize.caps"] }
-#         refused  { features: ["services.sanitize.caps"] }
+#         grouped  { requirements: ["services.sanitize.caps"] }
+#         help     { requirements: ["services.sanitize.caps"] }
+#         propose  { requirements: ["services.sanitize.caps"] }
+#         apply    { requirements: ["services.sanitize.caps"] }
+#         several  { requirements: ["services.sanitize.caps"] }
+#         refused  { requirements: ["services.sanitize.caps"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

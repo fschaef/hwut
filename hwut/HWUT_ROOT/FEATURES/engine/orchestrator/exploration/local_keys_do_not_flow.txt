@@ -1,2 +1,0 @@
-'on_entry', 'on_exit', 'collision' and 'dependency' stated at a tree level draw a fault and flow nowhere.
-RATIONALE R-69.

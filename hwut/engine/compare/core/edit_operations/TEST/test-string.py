@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "Strings"
-#     features:   ["engine.compare.edit_operations.string_edit_distance"]
+#     requirements:   ["engine.compare.edit_operations.string_edit_distance"]
 #     choices:    ["basic", "long"]
 # }
 #

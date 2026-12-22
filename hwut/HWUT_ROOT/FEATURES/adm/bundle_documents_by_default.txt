@@ -1,2 +1,0 @@
-The README, RATIONALE, DISCUSSIONS and INTERNALS of every directory the bundle touches are included unless '--no-doc' stands.
-Usage, '--no-doc'.

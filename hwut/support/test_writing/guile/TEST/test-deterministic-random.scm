@@ -1,13 +1,13 @@
 ;; @hwut {
 ;;     title:      "DeterministicStream RNG and SelectionMarker spread"
 ;;     choices {
-;;         gauss      { features: ["test_writing_support.guile.random"] }
-;;         primitives { features: ["test_writing_support.guile.random"] }
-;;         ranges     { features: ["test_writing_support.guile.random"] }
-;;         sample     { features: ["test_writing_support.guile.random"] }
-;;         seed_sweep { features: ["test_writing_support.guile.random"] }
-;;         select     { features: ["test_writing_support.guile.random"] }
-;;         unchosen   { features: ["test_writing_support.guile.random"] }
+;;         gauss      { requirements: ["test_writing_support.guile.random"] }
+;;         primitives { requirements: ["test_writing_support.guile.random"] }
+;;         ranges     { requirements: ["test_writing_support.guile.random"] }
+;;         sample     { requirements: ["test_writing_support.guile.random"] }
+;;         seed_sweep { requirements: ["test_writing_support.guile.random"] }
+;;         select     { requirements: ["test_writing_support.guile.random"] }
+;;         unchosen   { requirements: ["test_writing_support.guile.random"] }
 ;;     }
 ;;     interactive: true
 ;; }

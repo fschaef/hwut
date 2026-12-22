@@ -3,18 +3,18 @@
 # @hwut {
 #     title:      "The merge session: the UP half"
 #     choices {
-#         cancel        { features: ["engine.operations.interaction.cancel_leaves_nominal", "engine.operations.interaction.basic_mergetool_tier"] }
-#         commit        { features: ["engine.operations.interaction.commit_becomes_nominal", "engine.operations.interaction.basic_mergetool_tier"] }
-#         display_only  { features: ["engine.operations.interaction.display_only_driver"] }
-#         empty_commit  { features: ["engine.operations.interaction.empty_commit_is_cancel"] }
-#         envelope      { features: ["engine.operations.interaction.envelope_signed"] }
-#         loop          { features: ["engine.operations.interaction.edit_is_realigned", "engine.operations.interaction.no_progress_guard", "engine.operations.interaction.round_cap"] }
-#         loop_pipe     { features: ["engine.operations.interaction.edit_is_realigned", "engine.operations.interaction.rich_client_over_pipe"] }
-#         loop_realigns { features: ["engine.operations.interaction.edit_is_realigned"] }
-#         rich_client   { features: ["engine.operations.interaction.rich_client_over_pipe"] }
-#         sequence      { features: ["engine.operations.interaction.session_sequence"] }
-#         unknown       { features: ["engine.operations.interaction.unknown_intent_refused", "engine.operations.interaction.target_builds_driver"] }
-#         widened_down  { features: ["engine.operations.interaction.down_carried_uninterpreted"] }
+#         cancel        { requirements: ["engine.operations.interaction.cancel_leaves_nominal", "engine.operations.interaction.basic_mergetool_tier"] }
+#         commit        { requirements: ["engine.operations.interaction.commit_becomes_nominal", "engine.operations.interaction.basic_mergetool_tier"] }
+#         display_only  { requirements: ["engine.operations.interaction.display_only_driver"] }
+#         empty_commit  { requirements: ["engine.operations.interaction.empty_commit_is_cancel"] }
+#         envelope      { requirements: ["engine.operations.interaction.envelope_signed"] }
+#         loop          { requirements: ["engine.operations.interaction.edit_is_realigned", "engine.operations.interaction.no_progress_guard", "engine.operations.interaction.round_cap"] }
+#         loop_pipe     { requirements: ["engine.operations.interaction.edit_is_realigned", "engine.operations.interaction.rich_client_over_pipe"] }
+#         loop_realigns { requirements: ["engine.operations.interaction.edit_is_realigned"] }
+#         rich_client   { requirements: ["engine.operations.interaction.rich_client_over_pipe"] }
+#         sequence      { requirements: ["engine.operations.interaction.session_sequence"] }
+#         unknown       { requirements: ["engine.operations.interaction.unknown_intent_refused", "engine.operations.interaction.target_builds_driver"] }
+#         widened_down  { requirements: ["engine.operations.interaction.down_carried_uninterpreted"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

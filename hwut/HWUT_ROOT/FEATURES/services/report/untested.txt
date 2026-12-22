@@ -1,2 +1,0 @@
-A case the book knows and the revision read holds no verdict for is reported '[UNTESTED]' -- never '[FAIL]' -- counted apart in RESULTS and the summary; the report then exits 4 (INCOMPLETE), over 1.
-RATIONALE E-246.

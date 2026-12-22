@@ -9,8 +9,8 @@ PURPOSE: 'hwut.sanitize.unlink_good' -- a broken or doubled link of a GOOD case 
 
 TOUCHES 'GOOD/': the '.link' file goes; the text it named is never
 touched. A sound link that is its case's only GOOD is refused =>
-'hwut.good.isolate' gives the case its own file. A feature link is
-'hwut.sanitize.unlink_feature'.
+'hwut.good.isolate' gives the case its own file. A requirement link is
+'hwut.sanitize.unlink_requirement'.
 
 ONE LINE OF A PROPOSAL (services E-125): what 'hwut.sanitize.propose'
 writes as 'unlink_good ...', this face does once and 'hwut.sanitize.apply'

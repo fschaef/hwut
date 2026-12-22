@@ -108,7 +108,7 @@ def dumped(document):
 STRUCTURED_FACE_TUPLE = ("hwut.run", "hwut.diff", "hwut.report",
                          "hwut.report.details", "hwut.report.list",
                          "hwut.affected", "hwut.plan",
-                         "hwut.accept.propose", "hwut.features.report",
+                         "hwut.accept.propose", "hwut.requirements.report",
                          "hwut.about", "hwut.gate")
 
 #  WHAT EACH EXIT MEANS (services/_exit.py, E-1), in words.

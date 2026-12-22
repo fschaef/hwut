@@ -3,21 +3,21 @@
 #
 # @hwut {
 #     title:      "The hwut.report face: the databases, rendered."
-#     features:   ["services.report.traditional_page"]
+#     requirements:   ["services.report.traditional_page"]
 #     choices {
-#         color         { features: ["services.report.colour"] }
-#         json          { features: ["services.report.machine_formats"] }
-#         junit         { features: ["services.report.machine_formats"] }
-#         never_run     { features: ["services.report.no_good_file"] }
-#         not_in_book   { features: ["services.report.not_in_book"] }
-#         refused       { features: ["services.face.refusal_by_name"] }
-#         stain         { features: ["services.report.stain_fails"] }
-#         stain_last_ok { features: ["services.report.stain_fails"] }
-#         tap           { features: ["services.report.machine_formats"] }
+#         color         { requirements: ["services.report.colour"] }
+#         json          { requirements: ["services.report.machine_formats"] }
+#         junit         { requirements: ["services.report.machine_formats"] }
+#         never_run     { requirements: ["services.report.no_good_file"] }
+#         not_in_book   { requirements: ["services.report.not_in_book"] }
+#         refused       { requirements: ["services.face.refusal_by_name"] }
+#         stain         { requirements: ["services.report.stain_fails"] }
+#         stain_last_ok { requirements: ["services.report.stain_fails"] }
+#         tap           { requirements: ["services.report.machine_formats"] }
 #         traditional   { }
-#         width         { features: ["services.report.width"] }
-#         run_agrees    { features: ["services.report.agrees_with_run"] }
-#         run_width     { features: ["services.report.width"] }
+#         width         { requirements: ["services.report.width"] }
+#         run_agrees    { requirements: ["services.report.agrees_with_run"] }
+#         run_width     { requirements: ["services.report.width"] }
 #     }
 # }
 #

@@ -1,2 +1,0 @@
-'app_defaults' flows down the tree and merges parameter by parameter: a nearer level's word wins, the test directory's own 'hwut.conf' last.
-RATIONALE R-69; intend/00-configuration.

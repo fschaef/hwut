@@ -4,15 +4,15 @@
 # @hwut {
 #     title:    "hwut.gate: may the revision be released?"
 #     choices {
-#         go        { features: ["services.gate.answer"] }
-#         fail      { features: ["services.gate.answer"] }
-#         untested  { features: ["services.gate.answer"] }
-#         named     { features: ["services.gate.answer"] }
-#         changed   { features: ["services.gate.records"] }
-#         register  { features: ["services.gate.records"] }
-#         changes   { features: ["services.gate.changes"] }
-#         json      { features: ["services.gate.json"] }
-#         refused   { features: ["services.gate.answer"] }
+#         go        { requirements: ["services.gate.answer"] }
+#         fail      { requirements: ["services.gate.answer"] }
+#         untested  { requirements: ["services.gate.answer"] }
+#         named     { requirements: ["services.gate.answer"] }
+#         changed   { requirements: ["services.gate.records"] }
+#         register  { requirements: ["services.gate.records"] }
+#         changes   { requirements: ["services.gate.changes"] }
+#         json      { requirements: ["services.gate.json"] }
+#         refused   { requirements: ["services.gate.answer"] }
 #     }
 # }
 #

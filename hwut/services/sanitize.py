@@ -34,14 +34,14 @@ relative to '--directory' (the current directory where none is given):
                                  a link of a GOOD case that is broken or
                                  doubled: the '.link' file goes, the
                                  text it named stays
-    unlink_feature <dir>/<test> [<choice>] <feature link>
-                                 a link that names no feature id: the
-                                 link leaves the test header's 'features'
+    unlink_requirement <dir>/<test> [<choice>] <requirement link>
+                                 a link that names no requirement id: the
+                                 link leaves the test header's 'requirements'
                                  list
     rename <old id> <new id>     a link in an old spelling, or a slip of
-                                 a row of 'feature_db.csv': the links and
+                                 a row of 'requirement_db.csv': the links and
                                  'names' follow, through
-                                 'hwut.features.rename' (spec/47 2.4)
+                                 'hwut.requirements.rename' (spec/47 2.4)
     ignore <dir>/<file>          a file the tree should not judge: named
                                  in the directory's ignore list
     book   <dir>/<test> [<choice>]
@@ -96,6 +96,7 @@ ______________________________________________________________________________
 """
 import os
 from hwut.auxiliary.terminal import is_terminal
+from hwut.auxiliary.requirement_spelling import refusal_text, OLD_UNLINK_VERB
 import sys
 from   dataclasses import dataclass, field
 
@@ -213,16 +214,16 @@ ISSUE_KIND_TUPLE = (
         "the '.txt' is what is read (bookkeeper B-32).",
         "'unlink' removes the link; the case keeps its own '.txt'.")),
     CIssueKind("link-renamed", "rename", (
-        "LINK TO AN OLD ID: a link names no row of 'feature_db.csv' -- an",
+        "LINK TO AN OLD ID: a link names no row of 'requirement_db.csv' -- an",
         "old spelling the old-to-new table knows, or a slip near a row.",
         "'rename <old> <new>' makes every link and 'names' entry that names",
-        "the old id name the new one ('hwut.features.rename'). A commented",
+        "the old id name the new one ('hwut.requirements.rename'). A commented",
         "line is only NEAR -- an id the run's LINK ERROR names: uncomment",
         "it where it is the one meant.")),
-    CIssueKind("link-unknown", "unlink_feature", (
-        "LINK TO NO FEATURE: a link names no row of 'feature_db.csv' -- a",
-        "feature retired, or never written down.",
-        "'unlink_feature <run> <link>' takes the link out of the test's",
+    CIssueKind("link-unknown", "unlink_requirement", (
+        "LINK TO NO REQUIREMENT: a link names no row of 'requirement_db.csv' -- a",
+        "requirement retired, or never written down.",
+        "'unlink_requirement <run> <link>' takes the link out of the test's",
         "header; the other links stay. Commented where a 'rename' above",
         "may be what was meant: keep one.")),
     CIssueKind("session", "remove", (
@@ -278,20 +279,20 @@ VERB_TUPLE = ("remove",) \
                      if v != "remove")
 RETIRED_VERB_DB = {
     #  'unlink' SPLIT IN TWO (2026-11-29): a GOOD case's link and a test
-    #  header's feature link are fundamentally different acts.
+    #  header's requirement link are fundamentally different acts.
     "unlink": "'unlink' is two commands now => 'unlink_good "
               "<dir>/GOOD/<case>.link' (a GOOD file changes), "
-              "'unlink_feature <dir>/<test> [<choice>] <feature link>' (a "
+              "'unlink_requirement <dir>/<test> [<choice>] <requirement link>' (a "
               "test header loses one link)",
-    #  THE FEATURE TREE'S COMMANDS LEFT WITH IT (spec/47 3.4): hwuf's.
-    "feature": "'feature' writes a file of the feature tree: hwuf's => "
-               "hwuf.sanitize.feature",
-    "retire": "'retire' retires a feature of the tree: hwuf's => "
-              "hwuf.sanitize.retire",
-    "matrix_forget": "'matrix_forget' edits the tree's MATRIX.csv: hwuf's "
-                     "=> hwuf.sanitize.matrix_forget",
-    "matrix-forget": "'matrix-forget' edits the tree's MATRIX.csv: hwuf's "
-                     "=> hwuf.sanitize.matrix_forget",
+    #  THE FEATURE TREE'S COMMANDS LEFT WITH IT (spec/47 3.4): hwurq's.
+    "feature": "'feature' writes a file of the requirement tree: hwurq's => "
+               "hwurq.sanitize.feature",
+    "retire": "'retire' retires a feature of the tree: hwurq's => "
+              "hwurq.sanitize.retire",
+    "matrix_forget": "'matrix_forget' edits the tree's MATRIX.csv: hwurq's "
+                     "=> hwurq.sanitize.matrix_forget",
+    "matrix-forget": "'matrix-forget' edits the tree's MATRIX.csv: hwurq's "
+                     "=> hwurq.sanitize.matrix_forget",
     "published-follow": "'published-follow' is retired: PUBLISHED.csv goes "
                         "(intend/47) => 'rename <old> <new>' renames a "
                         "link",
@@ -299,6 +300,9 @@ RETIRED_VERB_DB = {
                 "its own, never run from above => keep the tree one project, "
                 "or move the directory out of it",
 }
+#  THE OLD SPELLING OF 'unlink_requirement' (intend/64 T-2): refused,
+#  naming the new one.
+RETIRED_VERB_DB[OLD_UNLINK_VERB] = refusal_text(OLD_UNLINK_VERB)
 
 
 @dataclass(frozen=True)
@@ -859,13 +863,13 @@ def moved_issue_of(issue, home_list, root):
 def registry_issue_list(root):
     """
     RETURN: [0] list[CIssue], the links of the project at 'root' that
-                name no row of 'feature_db.csv' (spec/47 2.5), each with
+                name no row of 'requirement_db.csv' (spec/47 2.5), each with
                 what heals it: 'rename <old> <new>' where the old-to-new
                 table knows the old spelling; the NEAREST rows, those the
                 run's LINK ERROR names (D-97), as commented
-                'rename' lines and a commented 'unlink_feature', so an
+                'rename' lines and a commented 'unlink_requirement', so an
                 unedited proposal applies only sure pairs; an active
-                'unlink_feature' where nothing is near
+                'unlink_requirement' where nothing is near
             [1] list[str], what is noted besides, nothing proposed: a
                 faulty file of ids; a link to a definition or through a
                 '$<name>' nobody names; where 'root' is not the root of
@@ -880,13 +884,13 @@ def registry_issue_list(root):
         import relation_of_tree
     top = root_of(root)
     if os.path.normpath(top) != os.path.normpath(os.path.abspath(root)):
-        return [], ["features: the root at '%s' governs here "
+        return [], ["requirements: the root at '%s' governs here "
                     "=> sanitize there"
                     % shown_path(os.path.relpath(top, os.path.abspath(root)))]
     try:
         db = feature_db_of(top)
     except FeatureDbFault as fault:
-        return [], ["features: %s" % fault]
+        return [], ["requirements: %s" % fault]
     if db is None: return [], []
     old_db = old_table_of(top)
     issue_list, note_list, renamed = [], [], {}
@@ -895,7 +899,7 @@ def registry_issue_list(root):
         run  = "%s/%s" % (path, test) if path != "." else test
         word = (run,) if choice is None else (run, choice)
         if not why.startswith(OUTSIDE_UNKNOWN):
-            note_list.append("features: %s%s: '%s' %s"
+            note_list.append("requirements: %s%s: '%s' %s"
                              % (run, "" if choice is None
                                 else " [%s]" % choice, link, why))
             continue

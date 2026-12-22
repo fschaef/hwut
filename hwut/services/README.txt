@@ -333,12 +333,12 @@ The faces:
                  accepted), 'remark' (constraint findings written into
                  the nominal), 'unlink_good' (a GOOD case's broken link),
                  'rename' (a link to an old id, through
-                 'hwut.features.rename'), 'unlink_feature' (a header's
-                 link to no feature id), 'ignore', 'run' (a project's
+                 'hwut.requirements.rename'), 'unlink_requirement' (a header's
+                 link to no requirement id), 'ignore', 'run' (a project's
                  target), 'root', 'move_caps' (a header's or a
                  'hwut.conf''s caps for another platform made the
-                 platform's its tests run on, run O-58). The feature tree's 'feature', 'retire',
-                 'matrix_forget' are hwuf's (spec/47 3.4). Refused where
+                 platform's its tests run on, run O-58). The requirement tree's 'feature', 'retire',
+                 'matrix_forget' are hwurq's (spec/47 3.4). Refused where
                  the tree no longer finds
                  the entity insane (E-125). The judgement is
                  'sanitize.py''s, one function per aspect.

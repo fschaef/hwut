@@ -1,2 +1,0 @@
-The real dispatcher holds one directory lock for its lifetime; a directory already held is refused at the door.
-README section 5; RATIONALE O-7.

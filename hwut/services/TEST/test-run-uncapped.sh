@@ -3,16 +3,16 @@
 #
 # @hwut {
 #     title:   "hwut.run: a cap that cannot be enforced fails the test, not run."
-#     features: ["services.run.cap_refused"]
+#     requirements: ["services.run.cap_refused"]
 #     choices {
 #         ignored      { }
-#         doors        { features: ["services.run.cap_refused_every_door"] }
+#         doors        { requirements: ["services.run.cap_refused_every_door"] }
 #         struck       { }
-#         help         { features: ["services.help.explains_cap_refusal"] }
+#         help         { requirements: ["services.help.explains_cap_refusal"] }
 #         misspelt     { }
-#         plan         { features: ["services.run.cap_refused_every_door", "services.plan.agrees_with_run"] }
+#         plan         { requirements: ["services.run.cap_refused_every_door", "services.plan.agrees_with_run"] }
 #         refused      { }
-#         utility      { features: ["services.run.cap_refused", "services.help.explains_cap_refusal"] }
+#         utility      { requirements: ["services.run.cap_refused", "services.help.explains_cap_refusal"] }
 #     }
 # }
 #

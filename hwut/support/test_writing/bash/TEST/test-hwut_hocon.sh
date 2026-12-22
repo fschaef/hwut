@@ -3,27 +3,27 @@
 # @hwut {
 #     title:      "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features: ["test_writing_support.bash.hocon"] }
-#         own-keys  { features: ["test_writing_support.bash.hocon"] }
-#         named     { features: ["test_writing_support.bash.hocon"] }
-#         binding   { features: ["test_writing_support.bash.hocon"] }
-#         paths     { features: ["test_writing_support.bash.hocon"] }
-#         derived   { features: ["test_writing_support.bash.hocon"] }
-#         escapes   { features: ["test_writing_support.bash.hocon"] }
-#         operators { features: ["test_writing_support.bash.hocon"] }
-#         range     { features: ["test_writing_support.bash.hocon"] }
-#         template  { features: ["test_writing_support.bash.hocon"] }
-#         faults    { features: ["test_writing_support.bash.hocon"] }
-#         fuzz      { features: ["test_writing_support.bash.hocon"] }
-#         numbers   { features: ["test_writing_support.bash.hocon"] }
-#         oneline   { features: ["test_writing_support.bash.hocon"] }
-#         positions { features: ["test_writing_support.bash.hocon"] }
-#         quoting   { features: ["test_writing_support.bash.hocon"] }
-#         refused   { features: ["test_writing_support.bash.hocon"] }
-#         scalars   { features: ["test_writing_support.bash.hocon"] }
-#         structure { features: ["test_writing_support.bash.hocon"] }
-#         triple    { features: ["test_writing_support.bash.hocon"] }
-#         unclosed  { features: ["test_writing_support.bash.hocon"] }
+#         comments  { requirements: ["test_writing_support.bash.hocon"] }
+#         own-keys  { requirements: ["test_writing_support.bash.hocon"] }
+#         named     { requirements: ["test_writing_support.bash.hocon"] }
+#         binding   { requirements: ["test_writing_support.bash.hocon"] }
+#         paths     { requirements: ["test_writing_support.bash.hocon"] }
+#         derived   { requirements: ["test_writing_support.bash.hocon"] }
+#         escapes   { requirements: ["test_writing_support.bash.hocon"] }
+#         operators { requirements: ["test_writing_support.bash.hocon"] }
+#         range     { requirements: ["test_writing_support.bash.hocon"] }
+#         template  { requirements: ["test_writing_support.bash.hocon"] }
+#         faults    { requirements: ["test_writing_support.bash.hocon"] }
+#         fuzz      { requirements: ["test_writing_support.bash.hocon"] }
+#         numbers   { requirements: ["test_writing_support.bash.hocon"] }
+#         oneline   { requirements: ["test_writing_support.bash.hocon"] }
+#         positions { requirements: ["test_writing_support.bash.hocon"] }
+#         quoting   { requirements: ["test_writing_support.bash.hocon"] }
+#         refused   { requirements: ["test_writing_support.bash.hocon"] }
+#         scalars   { requirements: ["test_writing_support.bash.hocon"] }
+#         structure { requirements: ["test_writing_support.bash.hocon"] }
+#         triple    { requirements: ["test_writing_support.bash.hocon"] }
+#         unclosed  { requirements: ["test_writing_support.bash.hocon"] }
 #     }
 #     interactive: true
 # }

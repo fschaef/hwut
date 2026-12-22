@@ -1,2 +1,0 @@
-Every face that selects cases reads its command line through 'parse_wish'; no face builds its own wish, and every one that does is listed.
-services RATIONALE E-219.

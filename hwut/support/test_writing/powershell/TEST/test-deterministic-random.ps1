@@ -1,13 +1,13 @@
 # @hwut {
 #     title:      "DeterministicStream RNG and SelectionMarker spread"
 #     choices {
-#         gauss      { features: ["test_writing_support.powershell.random"] }
-#         primitives { features: ["test_writing_support.powershell.random"] }
-#         ranges     { features: ["test_writing_support.powershell.random"] }
-#         sample     { features: ["test_writing_support.powershell.random"] }
-#         seed_sweep { features: ["test_writing_support.powershell.random"] }
-#         select     { features: ["test_writing_support.powershell.random"] }
-#         unchosen   { features: ["test_writing_support.powershell.random"] }
+#         gauss      { requirements: ["test_writing_support.powershell.random"] }
+#         primitives { requirements: ["test_writing_support.powershell.random"] }
+#         ranges     { requirements: ["test_writing_support.powershell.random"] }
+#         sample     { requirements: ["test_writing_support.powershell.random"] }
+#         seed_sweep { requirements: ["test_writing_support.powershell.random"] }
+#         select     { requirements: ["test_writing_support.powershell.random"] }
+#         unchosen   { requirements: ["test_writing_support.powershell.random"] }
 #     }
 #     caps { platform { linux { file_size_mb: 2097152 } } }
 #     interactive: true

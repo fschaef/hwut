@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "Line Comparison"
 #     choices {
-#         info  { features: ["engine.compare.engine.line_edit_info"] }
-#         judge { features: ["engine.compare.engine.line_verdict"] }
+#         info  { requirements: ["engine.compare.engine.line_edit_info"] }
+#         judge { requirements: ["engine.compare.engine.line_verdict"] }
 #     }
 # }
 #

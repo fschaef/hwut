@@ -4,12 +4,12 @@
 # @hwut {
 #     title:      "The urgency reaction: a face that cannot run says what this machine is."
 #     choices {
-#         module-absent  { features: ["services.face.urgency_module_absent"] }
-#         no-python      { features: ["services.face.urgency_no_python"] }
-#         too-old        { features: ["services.face.urgency_python_too_old"] }
-#         crash          { features: ["services.face.urgency_crash"] }
-#         endings        { features: ["services.face.launch_transparent"] }
-#         early-term     { features: ["services.face.launch_transparent"] }
+#         module-absent  { requirements: ["services.face.urgency_module_absent"] }
+#         no-python      { requirements: ["services.face.urgency_no_python"] }
+#         too-old        { requirements: ["services.face.urgency_python_too_old"] }
+#         crash          { requirements: ["services.face.urgency_crash"] }
+#         endings        { requirements: ["services.face.launch_transparent"] }
+#         early-term     { requirements: ["services.face.launch_transparent"] }
 #     }
 # }
 #

@@ -3,9 +3,9 @@
 # @hwut {
 #     title: "hwut.run --abort-on-first-fail: the first [FAIL] ends the run"
 #     choices {
-#         waiting { features: ["engine.orchestrator.run.abort_on_first_fail"] }
-#         running { features: ["engine.orchestrator.run.abort_on_first_fail"] }
-#         without { features: ["engine.orchestrator.run.abort_on_first_fail"] }
+#         waiting { requirements: ["engine.orchestrator.run.abort_on_first_fail"] }
+#         running { requirements: ["engine.orchestrator.run.abort_on_first_fail"] }
+#         without { requirements: ["engine.orchestrator.run.abort_on_first_fail"] }
 #     }
 # }
 #

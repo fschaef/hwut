@@ -2,27 +2,27 @@
  *     title:      "HOCON parser: subset (A), annotated tree"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         comments  { features: ["test_writing_support.java.hocon"] }
- *         own-keys  { features: ["test_writing_support.java.hocon"] }
- *         named     { features: ["test_writing_support.java.hocon"] }
- *         binding   { features: ["test_writing_support.java.hocon"] }
- *         paths     { features: ["test_writing_support.java.hocon"] }
- *         derived   { features: ["test_writing_support.java.hocon"] }
- *         escapes   { features: ["test_writing_support.java.hocon"] }
- *         operators { features: ["test_writing_support.java.hocon"] }
- *         range     { features: ["test_writing_support.java.hocon"] }
- *         template  { features: ["test_writing_support.java.hocon"] }
- *         faults    { features: ["test_writing_support.java.hocon"] }
- *         fuzz      { features: ["test_writing_support.java.hocon"] }
- *         numbers   { features: ["test_writing_support.java.hocon"] }
- *         oneline   { features: ["test_writing_support.java.hocon"] }
- *         positions { features: ["test_writing_support.java.hocon"] }
- *         quoting   { features: ["test_writing_support.java.hocon"] }
- *         refused   { features: ["test_writing_support.java.hocon"] }
- *         scalars   { features: ["test_writing_support.java.hocon"] }
- *         structure { features: ["test_writing_support.java.hocon"] }
- *         triple    { features: ["test_writing_support.java.hocon"] }
- *         unclosed  { features: ["test_writing_support.java.hocon"] }
+ *         comments  { requirements: ["test_writing_support.java.hocon"] }
+ *         own-keys  { requirements: ["test_writing_support.java.hocon"] }
+ *         named     { requirements: ["test_writing_support.java.hocon"] }
+ *         binding   { requirements: ["test_writing_support.java.hocon"] }
+ *         paths     { requirements: ["test_writing_support.java.hocon"] }
+ *         derived   { requirements: ["test_writing_support.java.hocon"] }
+ *         escapes   { requirements: ["test_writing_support.java.hocon"] }
+ *         operators { requirements: ["test_writing_support.java.hocon"] }
+ *         range     { requirements: ["test_writing_support.java.hocon"] }
+ *         template  { requirements: ["test_writing_support.java.hocon"] }
+ *         faults    { requirements: ["test_writing_support.java.hocon"] }
+ *         fuzz      { requirements: ["test_writing_support.java.hocon"] }
+ *         numbers   { requirements: ["test_writing_support.java.hocon"] }
+ *         oneline   { requirements: ["test_writing_support.java.hocon"] }
+ *         positions { requirements: ["test_writing_support.java.hocon"] }
+ *         quoting   { requirements: ["test_writing_support.java.hocon"] }
+ *         refused   { requirements: ["test_writing_support.java.hocon"] }
+ *         scalars   { requirements: ["test_writing_support.java.hocon"] }
+ *         structure { requirements: ["test_writing_support.java.hocon"] }
+ *         triple    { requirements: ["test_writing_support.java.hocon"] }
+ *         unclosed  { requirements: ["test_writing_support.java.hocon"] }
  *     }
  *     interactive: true
  * }

@@ -1,2 +1,0 @@
-A fixture's root conf is written through one helper that enters a constant 'get_data' (revision "fixture", no local changes) into its first 'hwut {' block, replacing any it carries.
-intend/53 V-20; RATIONALE T-2.

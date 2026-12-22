@@ -3,14 +3,14 @@
 # @hwut {
 #     title:      "The directory mutex: one live holder, asked liveness, named refusals"
 #     choices {
-#         age          { features: ["auxiliary.holder_age"] }
-#         dead         { features: ["auxiliary.dead_holder_broken"] }
-#         foreign      { features: ["auxiliary.foreign_holder_busy", "auxiliary.wait_policy"] }
-#         ground       { features: ["auxiliary.ground_left_as_found"] }
-#         hold_timeout { features: ["auxiliary.hold_allowance"] }
-#         reentry      { features: ["auxiliary.non_recursive"] }
-#         taken        { features: ["auxiliary.one_live_holder"] }
-#         waiting      { features: ["auxiliary.wait_policy"] }
+#         age          { requirements: ["auxiliary.holder_age"] }
+#         dead         { requirements: ["auxiliary.dead_holder_broken"] }
+#         foreign      { requirements: ["auxiliary.foreign_holder_busy", "auxiliary.wait_policy"] }
+#         ground       { requirements: ["auxiliary.ground_left_as_found"] }
+#         hold_timeout { requirements: ["auxiliary.hold_allowance"] }
+#         reentry      { requirements: ["auxiliary.non_recursive"] }
+#         taken        { requirements: ["auxiliary.one_live_holder"] }
+#         waiting      { requirements: ["auxiliary.wait_policy"] }
 #     }
 #     interactive: true
 # }

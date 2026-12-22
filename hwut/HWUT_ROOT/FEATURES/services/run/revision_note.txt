@@ -1,2 +1,0 @@
-After RESULTS, 'hwut.run' and 'hwut.report' name the revision whose verdicts were written or read; with local changes, the root's 'local_changes_hint' stands aligned under it.
-RATIONALE E-246.

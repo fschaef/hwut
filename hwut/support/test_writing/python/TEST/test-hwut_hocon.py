@@ -3,32 +3,32 @@
 # @hwut {
 #     title:      "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         binding   { features: ["test_writing_support.python.hocon_binding_and_separating"] }
-#         comments  { features: ["test_writing_support.python.hocon_comments"] }
-#         derived   { features: ["test_writing_support.python.hocon_derived_integers"] }
-#         escapes   { features: ["test_writing_support.python.hocon_strings_quoted"] }
-#         faults    { features: ["test_writing_support.python.hocon_faults_are_values", "test_writing_support.python.hocon_duplicate_key"] }
-#         fuzz      { features: ["test_writing_support.python.hocon_faults_are_values"] }
-#         numbers   { features: ["test_writing_support.python.hocon_numbers"] }
-#         oneline   { features: ["test_writing_support.python.hocon_separators"] }
-#         operators { features: ["test_writing_support.python.hocon_keys"] }
-#         paths     { features: ["test_writing_support.python.hocon_paths_and_members"] }
-#         positions { features: ["test_writing_support.python.hocon_positions"] }
-#         named     { features: ["test_writing_support.python.hocon_names_in_quotes"] }
-#         own-keys  { features: ["test_writing_support.python.hocon_private_keys"] }
-#         quoting   { features: ["test_writing_support.python.hocon_strings_quoted"] }
-#         range     { features: ["test_writing_support.python.hocon_numbers"] }
-#         refused   { features: ["test_writing_support.python.hocon_refused_by_name"] }
-#         scalars   { features: ["test_writing_support.python.hocon_strings_quoted", "test_writing_support.python.hocon_booleans_and_nothing", "test_writing_support.python.hocon_objects_and_lists"] }
-#         template  { features: ["test_writing_support.python.hocon_templates"] }
-#         structure { features: ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
-#         triple    { features: ["test_writing_support.python.hocon_text_of_several_lines"] }
-#         unclosed  { features: ["test_writing_support.python.hocon_faults_are_values"] }
-#         relations { features: ["test_writing_support.python.hocon_relations"] }
-#         relation-faults { features: ["test_writing_support.python.hocon_relations", "test_writing_support.python.hocon_faults_are_values"] }
-#         "variants" { features: ["test_writing_support.python.hocon_variants"] }
-#         variant-faults { features: ["test_writing_support.python.hocon_variants", "test_writing_support.python.hocon_faults_are_values"] }
-#         symbol-tables { features: ["test_writing_support.python.hocon_symbol_tables"] }
+#         binding   { requirements: ["test_writing_support.python.hocon_binding_and_separating"] }
+#         comments  { requirements: ["test_writing_support.python.hocon_comments"] }
+#         derived   { requirements: ["test_writing_support.python.hocon_derived_integers"] }
+#         escapes   { requirements: ["test_writing_support.python.hocon_strings_quoted"] }
+#         faults    { requirements: ["test_writing_support.python.hocon_faults_are_values", "test_writing_support.python.hocon_duplicate_key"] }
+#         fuzz      { requirements: ["test_writing_support.python.hocon_faults_are_values"] }
+#         numbers   { requirements: ["test_writing_support.python.hocon_numbers"] }
+#         oneline   { requirements: ["test_writing_support.python.hocon_separators"] }
+#         operators { requirements: ["test_writing_support.python.hocon_keys"] }
+#         paths     { requirements: ["test_writing_support.python.hocon_paths_and_members"] }
+#         positions { requirements: ["test_writing_support.python.hocon_positions"] }
+#         named     { requirements: ["test_writing_support.python.hocon_names_in_quotes"] }
+#         own-keys  { requirements: ["test_writing_support.python.hocon_private_keys"] }
+#         quoting   { requirements: ["test_writing_support.python.hocon_strings_quoted"] }
+#         range     { requirements: ["test_writing_support.python.hocon_numbers"] }
+#         refused   { requirements: ["test_writing_support.python.hocon_refused_by_name"] }
+#         scalars   { requirements: ["test_writing_support.python.hocon_strings_quoted", "test_writing_support.python.hocon_booleans_and_nothing", "test_writing_support.python.hocon_objects_and_lists"] }
+#         template  { requirements: ["test_writing_support.python.hocon_templates"] }
+#         structure { requirements: ["test_writing_support.python.hocon_objects_and_lists", "test_writing_support.python.hocon_separators"] }
+#         triple    { requirements: ["test_writing_support.python.hocon_text_of_several_lines"] }
+#         unclosed  { requirements: ["test_writing_support.python.hocon_faults_are_values"] }
+#         relations { requirements: ["test_writing_support.python.hocon_relations"] }
+#         relation-faults { requirements: ["test_writing_support.python.hocon_relations", "test_writing_support.python.hocon_faults_are_values"] }
+#         "variants" { requirements: ["test_writing_support.python.hocon_variants"] }
+#         variant-faults { requirements: ["test_writing_support.python.hocon_variants", "test_writing_support.python.hocon_faults_are_values"] }
+#         symbol-tables { requirements: ["test_writing_support.python.hocon_symbol_tables"] }
 #     }
 #     interactive: true
 # }

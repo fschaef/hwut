@@ -1,2 +1,0 @@
-'hwut.run --no-store' records no subject, and the verdict still enters the book.
-README 'hwut.run'; 'hwut.run --help' EXECUTION.

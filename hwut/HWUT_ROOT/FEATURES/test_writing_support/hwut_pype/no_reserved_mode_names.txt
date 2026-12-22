@@ -1,2 +1,0 @@
-No word is reserved as a scope name: effect and cause words are lawful scope names, and an effect lacking its ';' or its argument is refused.
-README KEYWORDS; MANUAL 4.

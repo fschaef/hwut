@@ -1,2 +1,0 @@
-One table binds the keys to the acts, and the help screen is that table.
-README 'THE SEAM'; RATIONALE E-61, E-92.

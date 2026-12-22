@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "Association cost: how the search grows with the input"
-#     features:   ["engine.compare.search_budget_counted"]
+#     requirements:   ["engine.compare.search_budget_counted"]
 #     choices:    ["fixture", "lines", "long_lines", "profile", "tokens",
 #                   "unrelated"]
 #     tolerance { regions: false, eq_pattern: ["SUCCESS.*", "BUDGET.*"] }

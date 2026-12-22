@@ -1,4 +1,4 @@
-== hwut.features.report
+== hwut.requirements.report
 empty   open untested
 
 COUNT  0 implemented, 1 open; 0 ok, 0 fail, 1 untested

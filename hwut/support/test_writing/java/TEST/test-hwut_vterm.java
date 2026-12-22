@@ -3,15 +3,15 @@
  *     requires:   ["libvterm"]
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         attributes { features: ["test_writing_support.java.vterm"] }
- *         colours    { features: ["test_writing_support.java.vterm"] }
- *         events     { features: ["test_writing_support.java.vterm"] }
- *         keys       { features: ["test_writing_support.java.vterm"] }
- *         missing    { features: ["test_writing_support.java.vterm"] }
- *         regions    { features: ["test_writing_support.java.vterm"] }
- *         screen     { features: ["test_writing_support.java.vterm"] }
- *         text       { features: ["test_writing_support.java.vterm"] }
- *         unnoticed  { features: ["test_writing_support.java.vterm"] }
+ *         attributes { requirements: ["test_writing_support.java.vterm"] }
+ *         colours    { requirements: ["test_writing_support.java.vterm"] }
+ *         events     { requirements: ["test_writing_support.java.vterm"] }
+ *         keys       { requirements: ["test_writing_support.java.vterm"] }
+ *         missing    { requirements: ["test_writing_support.java.vterm"] }
+ *         regions    { requirements: ["test_writing_support.java.vterm"] }
+ *         screen     { requirements: ["test_writing_support.java.vterm"] }
+ *         text       { requirements: ["test_writing_support.java.vterm"] }
+ *         unnoticed  { requirements: ["test_writing_support.java.vterm"] }
  *     }
  *     interactive: true
  * }

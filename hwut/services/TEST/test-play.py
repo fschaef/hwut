@@ -2,12 +2,12 @@
 #
 # @hwut {
 #     title:      "hwut.play: shows and records"
-#     features:   ["services.play.save"]
+#     requirements:   ["services.play.save"]
 #     choices {
-#         accept_hints { features: ["services.accept.names_recording"] }
-#         look_hints  { features: ["services.look_hints_stale_recording"] }
-#         entrance    { features: ["services.play.save", "services.accept.whole"] }
-#         records     { features: ["services.play.reading", "services.play.save"] }
+#         accept_hints { requirements: ["services.accept.names_recording"] }
+#         look_hints  { requirements: ["services.look_hints_stale_recording"] }
+#         entrance    { requirements: ["services.play.save", "services.accept.whole"] }
+#         records     { requirements: ["services.play.reading", "services.play.save"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

@@ -1,2 +1,0 @@
-Every face writes its stdout and stderr in UTF-8, whatever the locale says: a Windows pipe without UTF-8 mode receives UTF-8 bytes instead of ending the face with an encoding error.
-Ruled 2026-12-18, intend/59 o-7 ("text is constrained to utf8"); services RATIONALE E-256.

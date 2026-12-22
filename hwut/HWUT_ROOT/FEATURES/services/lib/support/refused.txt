@@ -1,2 +1,0 @@
-A directory that is not empty, one word or three, and a language that is none are refused by name; the refusal lists the languages and '<language>-vterm'.
-The face's docstring; services RATIONALE E-217.

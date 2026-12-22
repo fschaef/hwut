@@ -2,27 +2,27 @@
 --     title:      "HOCON parser: subset (A), annotated tree"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         comments  { features: ["test_writing_support.haskell.hocon"] }
---         own-keys  { features: ["test_writing_support.haskell.hocon"] }
---         named     { features: ["test_writing_support.haskell.hocon"] }
---         binding   { features: ["test_writing_support.haskell.hocon"] }
---         paths     { features: ["test_writing_support.haskell.hocon"] }
---         derived   { features: ["test_writing_support.haskell.hocon"] }
---         escapes   { features: ["test_writing_support.haskell.hocon"] }
---         operators { features: ["test_writing_support.haskell.hocon"] }
---         range     { features: ["test_writing_support.haskell.hocon"] }
---         template  { features: ["test_writing_support.haskell.hocon"] }
---         faults    { features: ["test_writing_support.haskell.hocon"] }
---         fuzz      { features: ["test_writing_support.haskell.hocon"] }
---         numbers   { features: ["test_writing_support.haskell.hocon"] }
---         oneline   { features: ["test_writing_support.haskell.hocon"] }
---         positions { features: ["test_writing_support.haskell.hocon"] }
---         quoting   { features: ["test_writing_support.haskell.hocon"] }
---         refused   { features: ["test_writing_support.haskell.hocon"] }
---         scalars   { features: ["test_writing_support.haskell.hocon"] }
---         structure { features: ["test_writing_support.haskell.hocon"] }
---         triple    { features: ["test_writing_support.haskell.hocon"] }
---         unclosed  { features: ["test_writing_support.haskell.hocon"] }
+--         comments  { requirements: ["test_writing_support.haskell.hocon"] }
+--         own-keys  { requirements: ["test_writing_support.haskell.hocon"] }
+--         named     { requirements: ["test_writing_support.haskell.hocon"] }
+--         binding   { requirements: ["test_writing_support.haskell.hocon"] }
+--         paths     { requirements: ["test_writing_support.haskell.hocon"] }
+--         derived   { requirements: ["test_writing_support.haskell.hocon"] }
+--         escapes   { requirements: ["test_writing_support.haskell.hocon"] }
+--         operators { requirements: ["test_writing_support.haskell.hocon"] }
+--         range     { requirements: ["test_writing_support.haskell.hocon"] }
+--         template  { requirements: ["test_writing_support.haskell.hocon"] }
+--         faults    { requirements: ["test_writing_support.haskell.hocon"] }
+--         fuzz      { requirements: ["test_writing_support.haskell.hocon"] }
+--         numbers   { requirements: ["test_writing_support.haskell.hocon"] }
+--         oneline   { requirements: ["test_writing_support.haskell.hocon"] }
+--         positions { requirements: ["test_writing_support.haskell.hocon"] }
+--         quoting   { requirements: ["test_writing_support.haskell.hocon"] }
+--         refused   { requirements: ["test_writing_support.haskell.hocon"] }
+--         scalars   { requirements: ["test_writing_support.haskell.hocon"] }
+--         structure { requirements: ["test_writing_support.haskell.hocon"] }
+--         triple    { requirements: ["test_writing_support.haskell.hocon"] }
+--         unclosed  { requirements: ["test_writing_support.haskell.hocon"] }
 --     }
 --     interactive: true
 -- }

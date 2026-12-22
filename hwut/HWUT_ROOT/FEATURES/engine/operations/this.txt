@@ -1,1 +1,0 @@
-Testing test_run configuration, store, report, session, component hygiene.

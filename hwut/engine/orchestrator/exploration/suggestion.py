@@ -4,7 +4,7 @@ ______________________________________________________________________________
 PURPOSE: 'did you mean ...?' -- the suggestion every refusal appends,
          for the faces ('services/lib/cmdline' re-exports it, and says
          why it is built as it is) and for the engine's own refusals of
-         a name: an unknown feature id ('f/<id>', the forest, the doc
+         a name: an unknown requirement id ('rq/<id>', the forest, the doc
          file, the map; spec 43 section 6). It stands here, below the
          faces, because the engine imports no face (adm/LAYERING.txt);
          it is the one implementation, moved, not a second one.

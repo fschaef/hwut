@@ -1,1 +1,0 @@
-Renaming a generic feature renames its directory, every 'this-is-' file and every member named after it; renaming a member renames its file and every override of it.

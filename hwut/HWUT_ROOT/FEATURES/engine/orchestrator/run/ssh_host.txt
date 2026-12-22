@@ -1,2 +1,0 @@
-A remote host over ssh ('kind: "ssh"'): checked by ssh with hwut's key and a known host key; its packed daemon from the cache (hwut.daemon.build, or PyPI's hwut-daemon) sent where its sha256 differs; the entry's 'setup' script brings the code to 'root' there; the part runs there, every record booked here; a record that may not be read is the host's failure.
-plan/50 PF-6c; spec/50 section 9; run RATIONALE O-50.

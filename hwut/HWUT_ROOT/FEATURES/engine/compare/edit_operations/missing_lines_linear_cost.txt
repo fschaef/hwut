@@ -1,2 +1,0 @@
-A run of k missing lines costs k times the price of one.
-intend 19, o-2.

@@ -3,12 +3,12 @@
 #
 # @hwut {
 #     title:    "adm/requirement-check.sh: ok, MISSING, OLD; exit 1 for the census and the test writing support"
-#     features: ["adm.requirement_check"]
+#     requirements: ["adm.requirement_check"]
 #     choices {
-#         census  { features: ["adm.requirement_check"] }
-#         road    { features: ["adm.requirement_check"] }
-#         support { features: ["adm.requirement_check"] }
-#         system  { features: ["adm.requirement_per_system"] }
+#         census  { requirements: ["adm.requirement_check"] }
+#         road    { requirements: ["adm.requirement_check"] }
+#         support { requirements: ["adm.requirement_check"] }
+#         system  { requirements: ["adm.requirement_per_system"] }
 #     }
 # }
 #

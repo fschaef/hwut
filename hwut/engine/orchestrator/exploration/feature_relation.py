@@ -2,9 +2,9 @@
 ______________________________________________________________________________
 
 PURPOSE: THE LINKS OF THE TEST RUNS TO THE FEATURES -- per TEST directory,
-         knowing no feature tree above it (spec/46 section 4):
+         knowing no requirement tree above it (spec/46 section 4):
 
-    a test's '@hwut { }' block       'features: [...]': the
+    a test's '@hwut { }' block       'requirements: [...]': the
                                      implementation ids the test run
                                      proves, '$<name>' resolved through
                                      the 'hwut.conf' names above
@@ -12,13 +12,13 @@ PURPOSE: THE LINKS OF THE TEST RUNS TO THE FEATURES -- per TEST directory,
     relation_of_tree(root)           -> CRelation
 
 WHAT A FEATURE IS is not known here: the ids stand in
-'HWUT_ROOT/feature_db.csv' ('feature_db'); a TEST directory defines
+'HWUT_ROOT/requirement_db.csv' ('feature_db'); a TEST directory defines
 nothing. 'feature_link' judges the links against the ids.
 
 THE RELATION
     A test run is addressed as '<path>/<test> [<choice>]', the path
     RELATIVE to the root asked -- composed at the moment of asking, and
-    stored nowhere. A link names a feature id, wherever the feature is
+    stored nowhere. A link names a requirement id, wherever the feature is
     documented and whichever directory the test stands in. The verdict of
     a run is what the record of the revision says: PASS, FAIL, the verdict's own
     name, NO VERDICT.
@@ -55,10 +55,10 @@ class CRun:
 @dataclass(frozen=True)
 class CTestDirectory:
     """One TEST directory in the relation. 'link_tuple' holds every link
-    of its runs, (test, choice, feature id), walk order; 'unlinked_tuple'
-    the runs that link to no feature."""
+    of its runs, (test, choice, requirement id), walk order; 'unlinked_tuple'
+    the runs that link to no requirement."""
     path:            str
-    link_tuple:      tuple = ()        # of (test, choice, feature id)
+    link_tuple:      tuple = ()        # of (test, choice, requirement id)
     unlinked_tuple:  tuple = ()        # of (test, choice)
     run_tuple:       tuple = ()        # of (test, choice): EVERY run of
                                        #  the directory, walk order
@@ -71,7 +71,7 @@ class CTestDirectory:
                                        #  above names (spec/46 4.2)
 
     def linking_f(self):
-        """RETURN: True, a run of the directory links a feature: it takes
+        """RETURN: True, a run of the directory links a requirement: it takes
         part in the relation, and a run beside it linking none is
         NONSENSE?; False else."""
         return bool(self.link_tuple)
@@ -85,7 +85,7 @@ class CRelation:
     root_name:         str = ""        # the name of the directory asked
 
     def run_db(self):
-        """RETURN: dict, feature id -> tuple of CRun, every run linking
+        """RETURN: dict, requirement id -> tuple of CRun, every run linking
         it, in walk order (directories sorted)."""
         result = {}
         for path in sorted(self.test_directory_db):

@@ -1,14 +1,14 @@
 %% @hwut {
 %%     title:      "hwut_fsm: a state machine as the test's model of the system"
 %%     choices {
-%%         syntax    { features: ["test_writing_support.erlang.fsm"] }
-%%         refused   { features: ["test_writing_support.erlang.fsm"] }
-%%         dfa       { features: ["test_writing_support.erlang.fsm"] }
-%%         nfa       { features: ["test_writing_support.erlang.fsm"] }
-%%         forbidden { features: ["test_writing_support.erlang.fsm"] }
-%%         model     { features: ["test_writing_support.erlang.fsm"] }
-%%         report    { features: ["test_writing_support.erlang.fsm"] }
-%%         masks     { features: ["test_writing_support.erlang.fsm"] }
+%%         syntax    { requirements: ["test_writing_support.erlang.fsm"] }
+%%         refused   { requirements: ["test_writing_support.erlang.fsm"] }
+%%         dfa       { requirements: ["test_writing_support.erlang.fsm"] }
+%%         nfa       { requirements: ["test_writing_support.erlang.fsm"] }
+%%         forbidden { requirements: ["test_writing_support.erlang.fsm"] }
+%%         model     { requirements: ["test_writing_support.erlang.fsm"] }
+%%         report    { requirements: ["test_writing_support.erlang.fsm"] }
+%%         masks     { requirements: ["test_writing_support.erlang.fsm"] }
 %%     }
 %%     interactive: true
 %% }

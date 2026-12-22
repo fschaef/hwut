@@ -2,15 +2,15 @@
 %     title:      "A terminal's screen read by a test: libvterm through the C port, a foreign library."
 %     requires:   ["libvterm"]
 %     choices {
-%         attributes { features: ["test_writing_support.prolog.vterm"] }
-%         colours    { features: ["test_writing_support.prolog.vterm"] }
-%         events     { features: ["test_writing_support.prolog.vterm"] }
-%         keys       { features: ["test_writing_support.prolog.vterm"] }
-%         missing    { features: ["test_writing_support.prolog.vterm"] }
-%         regions    { features: ["test_writing_support.prolog.vterm"] }
-%         screen     { features: ["test_writing_support.prolog.vterm"] }
-%         text       { features: ["test_writing_support.prolog.vterm"] }
-%         unnoticed  { features: ["test_writing_support.prolog.vterm"] }
+%         attributes { requirements: ["test_writing_support.prolog.vterm"] }
+%         colours    { requirements: ["test_writing_support.prolog.vterm"] }
+%         events     { requirements: ["test_writing_support.prolog.vterm"] }
+%         keys       { requirements: ["test_writing_support.prolog.vterm"] }
+%         missing    { requirements: ["test_writing_support.prolog.vterm"] }
+%         regions    { requirements: ["test_writing_support.prolog.vterm"] }
+%         screen     { requirements: ["test_writing_support.prolog.vterm"] }
+%         text       { requirements: ["test_writing_support.prolog.vterm"] }
+%         unnoticed  { requirements: ["test_writing_support.prolog.vterm"] }
 %     }
 %     interactive: true
 % }

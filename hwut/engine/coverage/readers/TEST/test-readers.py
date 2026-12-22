@@ -3,28 +3,28 @@
 # @hwut {
 #     title:      "The readers: three artifact formats, one record"
 #     choices {
-#         absent    { features: ["engine.coverage.readers.absent_is_not_empty"] }
-#         agreement { features: ["engine.coverage.readers.agree"] }
-#         aliases   { features: ["engine.coverage.readers.tool_aliases"] }
-#         kcov      { features: ["engine.coverage.readers.framework_calls"] }
-#         branches  { features: ["engine.coverage.readers.arms_read_and_merged"] }
-#         calls     { features: ["engine.coverage.readers.framework_calls", "engine.coverage.readers.gcov_late_second_call"] }
-#         cobertura { features: ["engine.coverage.readers.cobertura_read"] }
-#         gather    { features: ["engine.coverage.readers.harvest_globs"] }
-#         gcov      { features: ["engine.coverage.readers.gcov_read"] }
-#         ghdl      { features: ["engine.coverage.readers.gcov_serves_vhdl"] }
-#         go        { features: ["engine.coverage.readers.go_read"] }
-#         jacoco    { features: ["engine.coverage.readers.jacoco_read"] }
-#         lcov      { features: ["engine.coverage.readers.lcov_read"] }
-#         luacov    { features: ["engine.coverage.readers.luacov_read"] }
-#         native    { features: ["engine.coverage.readers.verilator_native_read"] }
-#         psl       { features: ["engine.coverage.readers.psl_read"] }
-#         python    { features: ["engine.coverage.readers.python_json_read"] }
-#         resultset { features: ["engine.coverage.readers.simplecov_read", "engine.coverage.readers.agree"] }
-#         roles     { features: ["engine.coverage.readers.two_roles"] }
-#         ucis      { features: ["engine.coverage.readers.ucis_read"] }
-#         verilator { features: ["engine.coverage.readers.verilator_export_read"] }
-#         witnessed { features: ["engine.coverage.readers.jacoco_read"] }
+#         absent    { requirements: ["engine.coverage.readers.absent_is_not_empty"] }
+#         agreement { requirements: ["engine.coverage.readers.agree"] }
+#         aliases   { requirements: ["engine.coverage.readers.tool_aliases"] }
+#         kcov      { requirements: ["engine.coverage.readers.framework_calls"] }
+#         branches  { requirements: ["engine.coverage.readers.arms_read_and_merged"] }
+#         calls     { requirements: ["engine.coverage.readers.framework_calls", "engine.coverage.readers.gcov_late_second_call"] }
+#         cobertura { requirements: ["engine.coverage.readers.cobertura_read"] }
+#         gather    { requirements: ["engine.coverage.readers.harvest_globs"] }
+#         gcov      { requirements: ["engine.coverage.readers.gcov_read"] }
+#         ghdl      { requirements: ["engine.coverage.readers.gcov_serves_vhdl"] }
+#         go        { requirements: ["engine.coverage.readers.go_read"] }
+#         jacoco    { requirements: ["engine.coverage.readers.jacoco_read"] }
+#         lcov      { requirements: ["engine.coverage.readers.lcov_read"] }
+#         luacov    { requirements: ["engine.coverage.readers.luacov_read"] }
+#         native    { requirements: ["engine.coverage.readers.verilator_native_read"] }
+#         psl       { requirements: ["engine.coverage.readers.psl_read"] }
+#         python    { requirements: ["engine.coverage.readers.python_json_read"] }
+#         resultset { requirements: ["engine.coverage.readers.simplecov_read", "engine.coverage.readers.agree"] }
+#         roles     { requirements: ["engine.coverage.readers.two_roles"] }
+#         ucis      { requirements: ["engine.coverage.readers.ucis_read"] }
+#         verilator { requirements: ["engine.coverage.readers.verilator_export_read"] }
+#         witnessed { requirements: ["engine.coverage.readers.jacoco_read"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

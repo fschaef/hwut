@@ -1,2 +1,0 @@
-Equal frozen analogy databases are one object.
-ARCHITECTURE 'Flyweight FrozenAnalogyDb'; README 'Flyweight Pattern'.

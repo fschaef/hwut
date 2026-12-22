@@ -1,2 +1,0 @@
-'hwut.verify' checks every record 'BOOK/<revision>.csv' below the directories or a wishlist's targets against its checksum 'sign=': 'ok' for each, exit 0; a record whose row or first line was changed, or that was moved, reads 'changed', exit 1. CR LF reads as LF.
-intend/58 C-2, C-3.

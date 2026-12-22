@@ -1,4 +1,4 @@
->>> hwut.features.report
+>>> hwut.requirements.report
     P-01 (play.sea)                    implemented untested
         [NO VERDICT] b/TEST/test-sea.sh
     P-02 (play.ship)                   open untested
@@ -16,14 +16,14 @@
     COUNT  6 implemented, 1 open; 0 ok, 0 fail, 7 untested
     
     OUTSIDE
-        test run, link names no feature
-            a/TEST/test-ship.sh [slip]   'play.ship.cost': names no feature -- did you mean 'play.ship.coast'?
-            a/TEST/test-ship.sh [old]   'play.ship.drag': names no feature -- renamed 'play.ship.damping'
-            a/TEST/test-ship.sh [mark]   '~SR 4711': names no feature -- 'SR 4711' is a ReqIF id; '~' names the feature column
-        NONSENSE? test run, links to no feature => hwut.help
+        test run, link names no requirement
+            a/TEST/test-ship.sh [slip]   'play.ship.cost': names no requirement -- did you mean 'play.ship.coast'?
+            a/TEST/test-ship.sh [old]   'play.ship.drag': names no requirement -- renamed 'play.ship.damping'
+            a/TEST/test-ship.sh [mark]   '~SR 4711': names no requirement -- 'SR 4711' is a ReqIF id; '~' names the requirement column
+        NONSENSE? test run, links to no requirement => hwut.help
             a/TEST/test-ship.sh [none]
     exit 0
->>> hwut.features.report 'play.ship.*' play.sea
+>>> hwut.requirements.report 'play.ship.*' play.sea
     P-01 (play.sea)                    implemented untested
         [NO VERDICT] b/TEST/test-sea.sh
     P-03 (play.ship.coast)             implemented untested
@@ -37,19 +37,19 @@
     
     COUNT  5 implemented, 0 open; 0 ok, 0 fail, 5 untested
     exit 0
->>> hwut.features.report play.ship.cost
-    REFUSED: 'play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
-    usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
+>>> hwut.requirements.report play.ship.cost
+    REFUSED: 'play.ship.cost' names no requirement -- did you mean 'play.ship.coast'?
+    usage: hwut.requirements.report [<id> | <glob>]... [--test-to-requirement] [--requirement-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
     exit 2
->>> hwut.features.report play.ship.drag
-    REFUSED: 'play.ship.drag' names no feature -- renamed 'play.ship.damping'
-    usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
+>>> hwut.requirements.report play.ship.drag
+    REFUSED: 'play.ship.drag' names no requirement -- renamed 'play.ship.damping'
+    usage: hwut.requirements.report [<id> | <glob>]... [--test-to-requirement] [--requirement-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
     exit 2
->>> hwut.features.report 'nowhere.*'
-    REFUSED: 'nowhere.*' selects no feature
-    usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
+>>> hwut.requirements.report 'nowhere.*'
+    REFUSED: 'nowhere.*' selects no requirement
+    usage: hwut.requirements.report [<id> | <glob>]... [--test-to-requirement] [--requirement-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
     exit 2
->>> hwut.features.report --test-to-feature --directory=a
+>>> hwut.requirements.report --test-to-requirement --directory=a
     a/TEST                 #1          #2          #3          #4          #5          #6          #7
     test-ship.sh [coast]   NO VERDICT  .           .           .           .           .           .
     test-ship.sh [thrust]  .           NO VERDICT  .           .           .           .           .
@@ -61,60 +61,60 @@
     test-ship.sh [none]    .           .           .           .           .           .           .           <- NONSENSE?
       #1 play.ship.coast            implemented untested
       #2 play.ship.thrust:timestep  implemented untested
-      #3 play.ship.cost             names no feature
-      #4 play.ship.drag             names no feature
+      #3 play.ship.cost             names no requirement
+      #4 play.ship.drag             names no requirement
       #5 ~play.ship.damping         implemented untested
       #6 P-05                       implemented untested
-      #7 ~SR 4711                   names no feature
+      #7 ~SR 4711                   names no requirement
     
     OUTSIDE
-        test run, link names no feature
-            a/TEST/test-ship.sh [slip]   'play.ship.cost': names no feature -- did you mean 'play.ship.coast'?
-            a/TEST/test-ship.sh [old]   'play.ship.drag': names no feature -- renamed 'play.ship.damping'
-            a/TEST/test-ship.sh [mark]   '~SR 4711': names no feature -- 'SR 4711' is a ReqIF id; '~' names the feature column
-        NONSENSE? test run, links to no feature => hwut.help
+        test run, link names no requirement
+            a/TEST/test-ship.sh [slip]   'play.ship.cost': names no requirement -- did you mean 'play.ship.coast'?
+            a/TEST/test-ship.sh [old]   'play.ship.drag': names no requirement -- renamed 'play.ship.damping'
+            a/TEST/test-ship.sh [mark]   '~SR 4711': names no requirement -- 'SR 4711' is a ReqIF id; '~' names the requirement column
+        NONSENSE? test run, links to no requirement => hwut.help
             a/TEST/test-ship.sh [none]
     exit 0
->>> hwut.features.report --feature-to-test 'play.ship.t*'
+>>> hwut.requirements.report --requirement-to-test 'play.ship.t*'
     P-05 (play.ship.thrust)   [implemented untested]
         [NO VERDICT] a/TEST/test-ship.sh [byid]
     P-06 (play.ship.thrust:timestep)   [implemented untested]
         [NO VERDICT] a/TEST/test-ship.sh [thrust]
     exit 0
->>> hwut.features.report --format json --out=f.json
-    'f.json' written -- 7 feature(s)
+>>> hwut.requirements.report --format json --out=f.json
+    'f.json' written -- 7 requirement(s)
     exit 0
     {
-      "format": 1,
-      "face": "hwut.features.report",
+      "format": 2,
+      "face": "hwut.requirements.report",
       "hwut": "<version>",
       "root": ".",
-      "features": [
+      "requirements": [
         {
           "reqif_id": "P-01",
-          "feature": "play.sea",
+          "requirement": "play.sea",
           "state": "implemented",
           "verdict": "untested",
           "runs": [
             {
               "directory": "b/TEST",
     ...
->>> hwut.features.report --html=x.html
-    REFUSED: '--html=x.html' asks the feature tree: hwut knows the ids alone => hwuf.report
+>>> hwut.requirements.report --html=x.html
+    REFUSED: '--html=x.html' asks the requirement tree: hwut knows the ids alone => hwurq.report
     exit 2
->>> hwut.features.report --code
-    REFUSED: '--code' asks the feature tree: hwut knows the ids alone => hwuf.report
+>>> hwut.requirements.report --code
+    REFUSED: '--code' asks the requirement tree: hwut knows the ids alone => hwurq.report
     exit 2
->>> hwut.features.report +G
-    REFUSED: '+G' asks the feature tree: hwut knows the ids alone => hwuf.report
+>>> hwut.requirements.report +G
+    REFUSED: '+G' asks the requirement tree: hwut knows the ids alone => hwurq.report
     exit 2
->>> hwut.features.report (no feature_db.csv)
-    no feature source: 'HWUT_ROOT/feature_db.csv' does not stand -- no link is checked
+>>> hwut.requirements.report (no requirement_db.csv)
+    no requirement source: 'HWUT_ROOT/requirement_db.csv' does not stand -- no link is checked
     exit 0
->>> hwut.features.report (a faulty one)
-    FAULT: 'HWUT_ROOT/feature_db.csv' is not used, no link is checked {
-        HWUT_ROOT/feature_db.csv:1: the header is 'id ; x', not 'reqif_id ; (feature)'
+>>> hwut.requirements.report (a faulty one)
+    FAULT: 'HWUT_ROOT/requirement_db.csv' is not used, no link is checked {
+        HWUT_ROOT/requirement_db.csv:1: the header is 'id ; x', not 'reqif_id ; (requirement)'
     }
-    usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
+    usage: hwut.requirements.report [<id> | <glob>]... [--test-to-requirement] [--requirement-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
     exit 2
 <hwut-end>

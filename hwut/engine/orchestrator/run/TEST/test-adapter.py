@@ -3,13 +3,13 @@
 # @hwut {
 #     title:      "The translation: stated parameters reach their owners"
 #     choices {
-#         caps         { features: ["engine.orchestrator.run.caps_inherited"] }
-#         caps_inherit { features: ["engine.orchestrator.run.caps_inherited"] }
-#         compare      { features: ["engine.orchestrator.run.parameters_reach_owners"] }
-#         constraints  { features: ["engine.orchestrator.run.constraints_enforced"] }
-#         naming       { features: ["engine.orchestrator.run.parameters_reach_owners"] }
-#         refused      { features: ["engine.orchestrator.run.translation_refused"] }
-#         sweep        { features: ["engine.orchestrator.run.parameters_reach_owners"] }
+#         caps         { requirements: ["engine.orchestrator.run.caps_inherited"] }
+#         caps_inherit { requirements: ["engine.orchestrator.run.caps_inherited"] }
+#         compare      { requirements: ["engine.orchestrator.run.parameters_reach_owners"] }
+#         constraints  { requirements: ["engine.orchestrator.run.constraints_enforced"] }
+#         naming       { requirements: ["engine.orchestrator.run.parameters_reach_owners"] }
+#         refused      { requirements: ["engine.orchestrator.run.translation_refused"] }
+#         sweep        { requirements: ["engine.orchestrator.run.parameters_reach_owners"] }
 #     }
 #     interactive: true
 # }
@@ -189,7 +189,7 @@ def _arrivals(parameters):
         arrival.append("exit_status")
     if naming_of([_app(parameters)]) != naming_of([_app(TestParameters())]):
         arrival.append("naming")
-    #  'features' IS NOT THE RUN'S: a test runs and is judged whether or
+    #  'requirements' IS NOT THE RUN'S: a test runs and is judged whether or
     #  not its links resolve. Its receiver is the feature relation.
     if linked_name_tuple(parameters) != linked_name_tuple(TestParameters()):
         arrival.append("feature relation")

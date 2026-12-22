@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "End to end: the wire over real processes"
 #     choices {
-#         book    { features: ["engine.orchestrator.run.directory_lock"] }
-#         chunk   { features: ["engine.orchestrator.run.real_processes"] }
-#         frame   { features: ["engine.orchestrator.run.frame_per_directory"] }
-#         nostore { features: ["engine.orchestrator.run.store_knob"] }
-#         stream  { features: ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.finer_report_word", "engine.orchestrator.run.summary_fold", "engine.orchestrator.run.parameters_reach_owners", "engine.orchestrator.run.real_processes"] }
+#         book    { requirements: ["engine.orchestrator.run.directory_lock"] }
+#         chunk   { requirements: ["engine.orchestrator.run.real_processes"] }
+#         frame   { requirements: ["engine.orchestrator.run.frame_per_directory"] }
+#         nostore { requirements: ["engine.orchestrator.run.store_knob"] }
+#         stream  { requirements: ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.finer_report_word", "engine.orchestrator.run.summary_fold", "engine.orchestrator.run.parameters_reach_owners", "engine.orchestrator.run.real_processes"] }
 #     }
 #     interactive: true
 # }

@@ -3,14 +3,14 @@
 # @hwut {
 #     title:      "Wish: keywords read, cases selected"
 #     choices {
-#         anchors { features: ["engine.orchestrator.plan.time_anchors"] }
-#         base    { features: ["engine.orchestrator.plan.cases_by_base", "engine.orchestrator.plan.base_needs_bookkeeper"] }
-#         globs   { features: ["engine.orchestrator.plan.cases_by_glob"] }
-#         parsing { features: ["engine.orchestrator.plan.wish_keywords"] }
-#         refused { features: ["engine.orchestrator.plan.wish_refused"] }
-#         take    { features: ["engine.orchestrator.plan.wish_taken_by_face"] }
-#         one-reader { features: ["engine.orchestrator.plan.wish_one_reader"] }
-#         platform { features: ["engine.orchestrator.plan.wish_platform_words"] }
+#         anchors { requirements: ["engine.orchestrator.plan.time_anchors"] }
+#         base    { requirements: ["engine.orchestrator.plan.cases_by_base", "engine.orchestrator.plan.base_needs_bookkeeper"] }
+#         globs   { requirements: ["engine.orchestrator.plan.cases_by_glob"] }
+#         parsing { requirements: ["engine.orchestrator.plan.wish_keywords"] }
+#         refused { requirements: ["engine.orchestrator.plan.wish_refused"] }
+#         take    { requirements: ["engine.orchestrator.plan.wish_taken_by_face"] }
+#         one-reader { requirements: ["engine.orchestrator.plan.wish_one_reader"] }
+#         platform { requirements: ["engine.orchestrator.plan.wish_platform_words"] }
 #     }
 #     interactive: true
 # }
@@ -28,7 +28,7 @@ DESCRIPTION:
 
 parsing  every keyword read, alone and together, and how the wish
          writes itself back; arguments that are none of them are handed
-         back untouched. A feature label 'f/<id>' is read as a label,
+         back untouched. A requirement label 'rq/<id>' is read as a label,
          the implementation id's steps joined by '.' (spec/46 3.3), a
          glob character in any step (intend/44 P-g).
 
@@ -40,9 +40,9 @@ refused  a point that cannot be read, a keyword standing without its
          the door, by name. And the three worlds (intend/three-worlds):
          '-l' beside any wishlist argument -- a word, a bare target --,
          '-F', '-e' and '-k', gone from every face (spec 43, T-t), a
-         feature label that is no implementation id -- a '-', nothing,
-         a definition ('f/+net', spec/46 4.3) --, a wishlist's 'label:'
-         line. A glob in 'f/' is read (P-g).
+         requirement label that is no implementation id -- a '-', nothing,
+         a definition ('rq/+net', spec/46 4.3) --, a wishlist's 'label:'
+         line. A glob in 'rq/' is read (P-g).
 
 globs    globs over both members of the target form; several globs hold
          one question and are OR'ed; an empty match is legal.
@@ -194,8 +194,8 @@ def test_parsing():
                  ["--fail", "--since=7d", "--glob", "test-a.py *",
                   "--glob", "quick-[0-9].py"],
                  ["--fail", "--directory=x", "some-file.py"],
-                 ["-l", "f/display AND NOT slow"],
-                 ["-l", "f/demo.*.compare.* OR f/gateway.port.receive:slot"]):
+                 ["-l", "rq/display AND NOT slow"],
+                 ["-l", "rq/demo.*.compare.* OR rq/gateway.port.receive:slot"]):
         wish, rest = parse_wish(argv)
         banner(" ".join(argv) or "(nothing)")
         print("    wish : %s" % wish)
@@ -234,7 +234,7 @@ def test_refused():
                  ["--since=2h", "--label=slow"], ["-l", "slow", "--glob", "x"],
                  ["-F", "scroll"], ["-e", "REQ-1"], ["--keys=gui"],
                  ["--feature=scroll"], ["-k", "gui"],
-                 ["-l", "f/+net"], ["-l", "f/"], ["-l", "f/a-b"]):
+                 ["-l", "rq/+net"], ["-l", "rq/"], ["-l", "rq/a-b"]):
         banner(" ".join(argv))
         try:
             parse_wish(argv)

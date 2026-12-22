@@ -1,27 +1,27 @@
 // @hwut {
 //     title:      "HOCON parser: subset (A), annotated tree"
 //     choices {
-//         comments  { features: ["test_writing_support.node.hocon"] }
-//         own-keys  { features: ["test_writing_support.node.hocon"] }
-//         named     { features: ["test_writing_support.node.hocon"] }
-//         binding   { features: ["test_writing_support.node.hocon"] }
-//         paths     { features: ["test_writing_support.node.hocon"] }
-//         derived   { features: ["test_writing_support.node.hocon"] }
-//         escapes   { features: ["test_writing_support.node.hocon"] }
-//         operators { features: ["test_writing_support.node.hocon"] }
-//         range     { features: ["test_writing_support.node.hocon"] }
-//         template  { features: ["test_writing_support.node.hocon"] }
-//         faults    { features: ["test_writing_support.node.hocon"] }
-//         fuzz      { features: ["test_writing_support.node.hocon"] }
-//         numbers   { features: ["test_writing_support.node.hocon"] }
-//         oneline   { features: ["test_writing_support.node.hocon"] }
-//         positions { features: ["test_writing_support.node.hocon"] }
-//         quoting   { features: ["test_writing_support.node.hocon"] }
-//         refused   { features: ["test_writing_support.node.hocon"] }
-//         scalars   { features: ["test_writing_support.node.hocon"] }
-//         structure { features: ["test_writing_support.node.hocon"] }
-//         triple    { features: ["test_writing_support.node.hocon"] }
-//         unclosed  { features: ["test_writing_support.node.hocon"] }
+//         comments  { requirements: ["test_writing_support.node.hocon"] }
+//         own-keys  { requirements: ["test_writing_support.node.hocon"] }
+//         named     { requirements: ["test_writing_support.node.hocon"] }
+//         binding   { requirements: ["test_writing_support.node.hocon"] }
+//         paths     { requirements: ["test_writing_support.node.hocon"] }
+//         derived   { requirements: ["test_writing_support.node.hocon"] }
+//         escapes   { requirements: ["test_writing_support.node.hocon"] }
+//         operators { requirements: ["test_writing_support.node.hocon"] }
+//         range     { requirements: ["test_writing_support.node.hocon"] }
+//         template  { requirements: ["test_writing_support.node.hocon"] }
+//         faults    { requirements: ["test_writing_support.node.hocon"] }
+//         fuzz      { requirements: ["test_writing_support.node.hocon"] }
+//         numbers   { requirements: ["test_writing_support.node.hocon"] }
+//         oneline   { requirements: ["test_writing_support.node.hocon"] }
+//         positions { requirements: ["test_writing_support.node.hocon"] }
+//         quoting   { requirements: ["test_writing_support.node.hocon"] }
+//         refused   { requirements: ["test_writing_support.node.hocon"] }
+//         scalars   { requirements: ["test_writing_support.node.hocon"] }
+//         structure { requirements: ["test_writing_support.node.hocon"] }
+//         triple    { requirements: ["test_writing_support.node.hocon"] }
+//         unclosed  { requirements: ["test_writing_support.node.hocon"] }
 //     }
 //     interactive: true
 // }

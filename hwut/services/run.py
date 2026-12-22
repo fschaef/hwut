@@ -706,7 +706,7 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
     #  written at all. MEASURED before: the far 'hwut.run --silent
     #  --events /dev/stdout' of a handed bubble wrote the registry hint
     #  onto the event channel, and the near run read it as 'platform
-    #  said: 2 feature(s) not registered' -- a fault of the platform's
+    #  said: 2 requirement(s) not registered' -- a fault of the platform's
     #  (engine/platforms RATIONALE PL-3).
     if flow.tier is not E_Tier.SILENT:
         if tally.empty_f:
@@ -732,11 +732,11 @@ def _main(argv, write, write_error, captured_f, event_sink=None,
 def _link_error_line_list(directory):
     """
     RETURN: list of str, one line per link of a test run below
-            'directory' that names no feature id (spec/47 2.1) -- the run,
+            'directory' that names no requirement id (spec/47 2.1) -- the run,
             the link, why and the remedy:
                 LINK ERROR  <path>/<test> [<choice>]: '<link>' <why>
-            then, where a link error stands and a 'HWUT_ROOT/FEATURES/'
-            does, ONE hint that the file of ids may be stale ('hwuf.sync').
+            then, where a link error stands and a 'HWUT_ROOT/REQUIREMENTS/'
+            does, ONE hint that the file of ids may be stale ('hwurq.sync').
             The faults of a faulty file of ids, said once, in place of
             the links (none is checked). Empty where every link names a
             feature, where no file of ids stands, and where anything at

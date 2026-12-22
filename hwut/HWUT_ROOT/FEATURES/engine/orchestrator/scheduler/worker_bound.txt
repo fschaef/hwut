@@ -1,2 +1,0 @@
-A worker bound limits how much stands at once without changing the work done; a bound below one is refused.
-README section 2.

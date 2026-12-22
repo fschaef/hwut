@@ -3,12 +3,12 @@
 # @hwut {
 #     title:      "Tree walk: markers found, configuration folded down"
 #     choices {
-#         inherit { features: ["engine.orchestrator.exploration.configuration_inherited"] }
-#         locals  { features: ["engine.orchestrator.exploration.local_keys_do_not_flow"] }
-#         marker  { features: ["engine.orchestrator.exploration.marker_name_inherited"] }
-#         root    { features: ["engine.orchestrator.exploration.tree_walked"] }
-#         stream  { features: ["engine.orchestrator.exploration.tree_walked"] }
-#         walk    { features: ["engine.orchestrator.exploration.tree_walked"] }
+#         inherit { requirements: ["engine.orchestrator.exploration.configuration_inherited"] }
+#         locals  { requirements: ["engine.orchestrator.exploration.local_keys_do_not_flow"] }
+#         marker  { requirements: ["engine.orchestrator.exploration.marker_name_inherited"] }
+#         root    { requirements: ["engine.orchestrator.exploration.tree_walked"] }
+#         stream  { requirements: ["engine.orchestrator.exploration.tree_walked"] }
+#         walk    { requirements: ["engine.orchestrator.exploration.tree_walked"] }
 #     }
 #     interactive: true
 # }

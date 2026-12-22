@@ -3,15 +3,15 @@
 !     requires:   ["libvterm"]
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         attributes { features: ["test_writing_support.fortran.vterm"] }
-!         colours    { features: ["test_writing_support.fortran.vterm"] }
-!         events     { features: ["test_writing_support.fortran.vterm"] }
-!         keys       { features: ["test_writing_support.fortran.vterm"] }
-!         missing    { features: ["test_writing_support.fortran.vterm"] }
-!         regions    { features: ["test_writing_support.fortran.vterm"] }
-!         screen     { features: ["test_writing_support.fortran.vterm"] }
-!         text       { features: ["test_writing_support.fortran.vterm"] }
-!         unnoticed  { features: ["test_writing_support.fortran.vterm"] }
+!         attributes { requirements: ["test_writing_support.fortran.vterm"] }
+!         colours    { requirements: ["test_writing_support.fortran.vterm"] }
+!         events     { requirements: ["test_writing_support.fortran.vterm"] }
+!         keys       { requirements: ["test_writing_support.fortran.vterm"] }
+!         missing    { requirements: ["test_writing_support.fortran.vterm"] }
+!         regions    { requirements: ["test_writing_support.fortran.vterm"] }
+!         screen     { requirements: ["test_writing_support.fortran.vterm"] }
+!         text       { requirements: ["test_writing_support.fortran.vterm"] }
+!         unnoticed  { requirements: ["test_writing_support.fortran.vterm"] }
 !     }
 !     interactive: true
 ! }

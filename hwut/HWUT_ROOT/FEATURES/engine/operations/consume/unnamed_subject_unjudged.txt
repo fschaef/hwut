@@ -1,2 +1,0 @@
-A subject absent from the subjects-to-nominals map is not judged.
-README 7.

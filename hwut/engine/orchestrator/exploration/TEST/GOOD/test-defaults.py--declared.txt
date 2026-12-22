@@ -22,10 +22,10 @@ diff_display_parameters.margin ConfigurationDiffDisplayParameters margin        
 diff_display_parameters.search_budget ConfigurationDiffDisplayParameters search_budget                                  20000
 execute            ConfigRunner        execute                                        None
 exit               ConfigRunner        exit_status                                    0
-features           ConfigFeatures      feature_name_tuple                             None
 interactive        ConfigRunner        interactive_f                                  False
 output             ConfigRunner        output                                         ('<stdout>',)
 pype               ConfigCanonicalise  pype                                           None
+requirements       ConfigFeatures      feature_name_tuple                             None
 requires           ConfigRequires      tool_tuple                                     None
 same               ConfigStore         same_nominal_f                                 False
 tolerance.analogy  ConfigurationFace   analogy_marker_pair                            ('((', '))')

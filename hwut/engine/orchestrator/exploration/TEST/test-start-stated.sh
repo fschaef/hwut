@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:      "A test starts as its configuration says, never by its '#!' line"
-#     features:   ["engine.orchestrator.exploration.start_stated"]
+#     requirements:   ["engine.orchestrator.exploration.start_stated"]
 #     choices:    ["language", "derived", "none", "header-executable",
 #                  "apps-executable", "apps-plain", "execute"]
 #     tolerance { eq_pattern: ["(\\.( \\.){2,}|\\.{3,}) +"] }

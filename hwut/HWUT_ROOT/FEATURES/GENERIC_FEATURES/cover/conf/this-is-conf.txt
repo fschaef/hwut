@@ -1,1 +1,0 @@
-The organisation of tests: headers, confs, choices, spaces.

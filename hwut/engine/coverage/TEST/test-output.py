@@ -3,9 +3,9 @@
 # @hwut {
 #     title:      "The output directory carries every measure"
 #     choices {
-#         carry   { features: ["engine.coverage.measures_carried"] }
-#         refused { features: ["engine.coverage.gather_refused"] }
-#         rebased { features: ["engine.coverage.source_rebased"] }
+#         carry   { requirements: ["engine.coverage.measures_carried"] }
+#         refused { requirements: ["engine.coverage.gather_refused"] }
+#         rebased { requirements: ["engine.coverage.source_rebased"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

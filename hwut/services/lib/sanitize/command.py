@@ -88,7 +88,7 @@ ARITY_DB = {
     "book":   (1, 2, "<dir>/<test> [<choice>]"),
     "remark": (1, 2, "<dir>/<test> [<choice>]"),
     "unlink_good": (1, 1, "<dir>/GOOD/<case>.link"),
-    "unlink_feature": (2, 3, "<dir>/<test> [<choice>] <feature link>"),
+    "unlink_requirement": (2, 3, "<dir>/<test> [<choice>] <requirement link>"),
     "rename": (2, 2, "<old id> <new id>"),
     "ignore": (1, 1, "<dir>/<file>"),
     "run":    (2, 2, "<dir> <target>"),
@@ -499,12 +499,12 @@ class CContext:
             return CDone(E_Done.NOTHING)
         return CDone(E_Done.DONE)
 
-    # -- the links to feature ids (spec/47 2.5) ------------------------------
+    # -- the links to requirement ids (spec/47 2.5) ------------------------------
     def _do_rename(self, word_tuple):
         """RETURN: CDone -- every link and 'names' entry of the project
                    that names the old id names the new one
-                   ('hwut.features.rename'); REFUSED where the new id is
-                   no row of 'feature_db.csv'; NOTHING where nothing names
+                   ('hwut.requirements.rename'); REFUSED where the new id is
+                   no row of 'requirement_db.csv'; NOTHING where nothing names
                    the old one."""
         from hwut.engine.orchestrator.exploration.link_rename \
             import rename_plan, plan_written, RenameRefused
@@ -521,24 +521,24 @@ class CContext:
                                                              path)))
         return CDone(E_Done.DONE)
 
-    def _do_unlink_feature(self, word_tuple):
-        """RETURN: CDone -- the feature link taken out of the test's
+    def _do_unlink_requirement(self, word_tuple):
+        """RETURN: CDone -- the requirement link taken out of the test's
                    header ('<dir>/<test> [<choice>] <link>'); REFUSED
-                   where the link names a row of 'feature_db.csv' now."""
+                   where the link names a row of 'requirement_db.csv' now."""
         from hwut.engine.orchestrator.exploration.link_rename \
             import link_removed
         from hwut.engine.orchestrator.exploration.feature_db \
             import feature_db_of, FeatureDbFault
         path = self.path_of(word_tuple[0])
         link = word_tuple[-1]
-        #  JUDGED AGAIN BEFORE IT ACTS: a link that names a feature now is
+        #  JUDGED AGAIN BEFORE IT ACTS: a link that names a requirement now is
         #  no longer sanitize's.
         try:
             db = feature_db_of(os.path.dirname(path))
         except (FeatureDbFault, RootConfMissing):
             db = None
         if db is not None and db.known_f(link):
-            return CDone(E_Done.REFUSED, "'%s' names a feature of '%s'"
+            return CDone(E_Done.REFUSED, "'%s' names a requirement of '%s'"
                          % (link, os.path.basename(db.path)))
         try:
             with open(path, encoding="utf-8") as handle:
@@ -560,8 +560,8 @@ class CContext:
         if not path.endswith(".link") \
            or os.path.basename(os.path.dirname(path)) != "GOOD":
             return CDone(E_Done.REFUSED, "'unlink_good' takes %s -- nothing "
-                                         "else; a feature link: "
-                                         "'unlink_feature'"
+                                         "else; a requirement link: "
+                                         "'unlink_requirement'"
                                          % ARITY_DB["unlink_good"][2])
         if not os.path.isfile(path):
             return CDone(E_Done.NOTHING, "nothing stands there")

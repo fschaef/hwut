@@ -3,23 +3,23 @@
 #
 # @hwut {
 #     title:      "hwut.sanitize: propose, edit, apply -- what a tree accumulates"
-#     features:   ["services.sanitize.command"]
+#     requirements:   ["services.sanitize.command"]
 #     choices {
-#         propose     { features: ["services.sanitize.propose_acts_on_nothing"] }
-#         session     { features: ["services.sanitize.session"] }
-#         lock        { features: ["services.sanitize.lock"] }
-#         nameless    { features: ["services.sanitize.lock"] }
-#         out         { features: ["services.sanitize.out"] }
-#         orphans     { features: ["services.sanitize.orphans", "services.sanitize.rerun_trigger"] }
-#         unreachable { features: ["services.sanitize.orphans"] }
-#         nominals    { features: ["services.sanitize.orphans"] }
-#         apply       { features: ["services.sanitize.apply", "services.sanitize.rerun_trigger"] }
-#         target      { features: ["services.sanitize.target"] }
-#         refused     { features: ["services.face.refusal_by_name"] }
-#         transient   { features: ["services.sanitize.transient", "services.sanitize.notes_on_stderr"] }
-#         command     { features: ["services.sanitize.command", "services.sanitize.rerun_trigger"] }
-#         veto        { features: ["services.sanitize.apply"] }
-#         rejudge     { features: ["services.sanitize.judges_again"] }
+#         propose     { requirements: ["services.sanitize.propose_acts_on_nothing"] }
+#         session     { requirements: ["services.sanitize.session"] }
+#         lock        { requirements: ["services.sanitize.lock"] }
+#         nameless    { requirements: ["services.sanitize.lock"] }
+#         out         { requirements: ["services.sanitize.out"] }
+#         orphans     { requirements: ["services.sanitize.orphans", "services.sanitize.rerun_trigger"] }
+#         unreachable { requirements: ["services.sanitize.orphans"] }
+#         nominals    { requirements: ["services.sanitize.orphans"] }
+#         apply       { requirements: ["services.sanitize.apply", "services.sanitize.rerun_trigger"] }
+#         target      { requirements: ["services.sanitize.target"] }
+#         refused     { requirements: ["services.face.refusal_by_name"] }
+#         transient   { requirements: ["services.sanitize.transient", "services.sanitize.notes_on_stderr"] }
+#         command     { requirements: ["services.sanitize.command", "services.sanitize.rerun_trigger"] }
+#         veto        { requirements: ["services.sanitize.apply"] }
+#         rejudge     { requirements: ["services.sanitize.judges_again"] }
 #     }
 # }
 #

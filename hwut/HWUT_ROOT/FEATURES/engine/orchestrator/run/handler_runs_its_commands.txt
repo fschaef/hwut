@@ -1,2 +1,0 @@
-A directory handler is a string; what runs is each '$( <command line> )' in it, in order, without a shell, ended by the first that does not exit 0. A handler stating none runs nothing, said; one that cannot be started as stated is refused, said.
-intend/59 N-7; run RATIONALE O-71.

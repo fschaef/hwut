@@ -1,2 +1,0 @@
-Where no tolerance is stated the output must equal the GOOD file line by line.
-README, Describing behaviour the way it happens; demo.py, 'plain'.

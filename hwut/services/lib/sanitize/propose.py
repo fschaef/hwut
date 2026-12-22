@@ -91,13 +91,13 @@ candidates.
                 file beyond its root -- or the case's own '.txt' stands
                 beside it. Healed by 'unlink_good': the link goes, the text
                 it named is never touched.
-    --relations THE LINKS THAT NAME NO FEATURE ID of 'HWUT_ROOT/
-                feature_db.csv' (spec/47 2.5). Proposed: 'rename <old>
+    --relations THE LINKS THAT NAME NO REQUIREMENT ID of 'HWUT_ROOT/
+                requirement_db.csv' (spec/47 2.5). Proposed: 'rename <old>
                 <new>' where the old-to-new table knows the old spelling;
                 SIMILAR ids as commented 'rename' lines, with the
-                'unlink_feature <dir>/<test> [<choice>] <link>' beside
+                'unlink_requirement <dir>/<test> [<choice>] <link>' beside
                 them commented too, so an unedited proposal applies only
-                sure pairs -- keep one; 'unlink_feature' alone where no
+                sure pairs -- keep one; 'unlink_requirement' alone where no
                 id is near. A faulty file of ids, a link to a definition
                 and a '$<name>' nobody names are said on stderr as NOTEs:
                 nothing is proposed for them.

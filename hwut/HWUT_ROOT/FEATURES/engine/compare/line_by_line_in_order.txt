@@ -1,2 +1,0 @@
-Outside regions the output is compared line by line, in order; a line missing, extra or different makes the two not equivalent.
-MANUAL section 2; README 'Line Sequences vs. Potpourri'.

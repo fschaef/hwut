@@ -1,2 +1,0 @@
-A provider in the wrong slot of a provision is refused at construction, by name.
-README-provider 2.

@@ -1,2 +1,0 @@
-A run task that raises still ends the run: the error said as a fault (type, text, place), the traceback on stderr, a 'tree-done' not good and the stream closed -- the face never waits for ever.
-plan/50 P-6; run RATIONALE O-52.

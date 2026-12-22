@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "The build step of provision"
 #     choices {
-#         argv           { features: ["engine.operations.build_without_tool_refused"] }
-#         contained      { features: ["engine.operations.build_report_names_reason"] }
-#         reasons        { features: ["engine.operations.build_report_names_reason"] }
-#         silent_failure { features: ["engine.operations.clean_exit_not_a_built_target"] }
-#         success        { features: ["engine.operations.clean_exit_not_a_built_target"] }
+#         argv           { requirements: ["engine.operations.build_without_tool_refused"] }
+#         contained      { requirements: ["engine.operations.build_report_names_reason"] }
+#         reasons        { requirements: ["engine.operations.build_report_names_reason"] }
+#         silent_failure { requirements: ["engine.operations.clean_exit_not_a_built_target"] }
+#         success        { requirements: ["engine.operations.clean_exit_not_a_built_target"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

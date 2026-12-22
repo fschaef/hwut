@@ -1,1 +1,0 @@
-Testing the interaction seam: the feed session, the merge loop, the TUI tier and the service faces.

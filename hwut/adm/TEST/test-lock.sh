@@ -4,7 +4,7 @@
 # @hwut {
 #     title:    "adm/requirements.lock: the reference environment, in one place"
 #     choices {
-#         agree { features: ["adm.requirements_locked"] }
+#         agree { requirements: ["adm.requirements_locked"] }
 #     }
 # }
 #

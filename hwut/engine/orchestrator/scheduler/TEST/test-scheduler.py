@@ -3,18 +3,18 @@
 # @hwut {
 #     title:      "Scheduler: the plan executed, trace and report"
 #     choices {
-#         budget    { features: ["engine.orchestrator.scheduler.shared_budget"] }
-#         build     { features: ["engine.orchestrator.scheduler.supports_carry_verdict"] }
-#         chunk     { features: ["engine.orchestrator.scheduler.run_report"] }
-#         exclusion { features: ["engine.orchestrator.scheduler.exclusion_set"] }
-#         frame     { features: ["engine.orchestrator.scheduler.frame_scripts", "engine.orchestrator.scheduler.run_report"] }
-#         misdep    { features: ["engine.orchestrator.scheduler.misdep_never_dispatched", "engine.orchestrator.scheduler.run_report"] }
-#         ordering  { features: ["engine.orchestrator.scheduler.ordering_link"] }
-#         parallel  { features: ["engine.orchestrator.scheduler.concurrent_dispatch"] }
-#         rank      { features: ["engine.orchestrator.scheduler.node_selection_order"] }
-#         session   { features: ["engine.orchestrator.scheduler.session_lifecycle"] }
-#         withdrawn { features: ["engine.orchestrator.scheduler.run_report"] }
-#         workers   { features: ["engine.orchestrator.scheduler.worker_bound"] }
+#         budget    { requirements: ["engine.orchestrator.scheduler.shared_budget"] }
+#         build     { requirements: ["engine.orchestrator.scheduler.supports_carry_verdict"] }
+#         chunk     { requirements: ["engine.orchestrator.scheduler.run_report"] }
+#         exclusion { requirements: ["engine.orchestrator.scheduler.exclusion_set"] }
+#         frame     { requirements: ["engine.orchestrator.scheduler.frame_scripts", "engine.orchestrator.scheduler.run_report"] }
+#         misdep    { requirements: ["engine.orchestrator.scheduler.misdep_never_dispatched", "engine.orchestrator.scheduler.run_report"] }
+#         ordering  { requirements: ["engine.orchestrator.scheduler.ordering_link"] }
+#         parallel  { requirements: ["engine.orchestrator.scheduler.concurrent_dispatch"] }
+#         rank      { requirements: ["engine.orchestrator.scheduler.node_selection_order"] }
+#         session   { requirements: ["engine.orchestrator.scheduler.session_lifecycle"] }
+#         withdrawn { requirements: ["engine.orchestrator.scheduler.run_report"] }
+#         workers   { requirements: ["engine.orchestrator.scheduler.worker_bound"] }
 #     }
 #     interactive: true
 # }

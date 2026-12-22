@@ -657,7 +657,7 @@ can (R-99, scheduler S-5). A property of the disk: the root's alone.
 ... }' says how the project's configuration management is asked (R-108):
 each value fixed or '$( <command line> )', started without a shell
 beside 'HWUT_ROOT/' ('auxiliary/README-command.txt'); the hint is prose. The root's alone, and REQUIRED:
-'hwut.run', 'hwut.report' and 'hwut.features.report' refuse a root
+'hwut.run', 'hwut.report' and 'hwut.requirements.report' refuse a root
 without it, a command exiting non-zero, and a revision that is not one
 line of [A-Za-z0-9._+-] (exit 2). Output of 'local_changes_detect' other
 than lines naming hwut's own records (BOOK/, BOOK/book.csv, the roster)
@@ -1044,33 +1044,33 @@ ruling stands, the page is evidence of a defect and must not be
 blessed.
 
 
-13  THE FEATURE IDS AND THE LINKS -- 'feature_db.py', 'feature_relation.py',
+13  THE REQUIREMENT IDS AND THE LINKS -- 'feature_db.py', 'feature_relation.py',
     'feature_link.py', 'link_rename.py'
 ______________________________________________________________________________
 
-hwut KNOWS THE FEATURE IDS AND NOTHING OF HOW THEY ARE STRUCTURED
-(spec/47; intend/47). One file is the contract; whoever writes it -- hwuf
+hwut KNOWS THE REQUIREMENT IDS AND NOTHING OF HOW THEY ARE STRUCTURED
+(spec/47; intend/47). One file is the contract; whoever writes it -- hwurq
 from its tree, a requirements tool's export -- hwut reads it:
 
-    <top>/HWUT_ROOT/feature_db.csv     'reqif_id ; (feature)', one row
+    <top>/HWUT_ROOT/requirement_db.csv     'reqif_id ; (requirement)', one row
                                        per requirement: the ReqIF id
-                                       obligatory, the feature id not;
+                                       obligatory, the requirement id not;
                                        a link names either, '~' the
-                                       feature column alone
-                                       ('features { source: "<file>" }'
+                                       requirement column alone
+                                       ('requirements { source: "<file>" }'
                                        of the root conf names another)
-    <top>/HWUT_ROOT/feature-old-to-new.csv
+    <top>/HWUT_ROOT/requirement-old-to-new.csv
                                        old spelling ; new id
-    a test's '@hwut { }' block,        features: ["<id>", "$p.<id>"]
-    a 'hwut.conf'                      features { names: { p: "..." } }
+    a test's '@hwut { }' block,        requirements: ["<id>", "$p.<id>"]
+    a 'hwut.conf'                      requirements { names: { p: "..." } }
 
 '<top>' is the nearest 'HWUT_ROOT/setup.conf' (intend/45 R-2): one
 project, one file of ids; a project of its own below is not walked
-('forest_gate_of'). 'HWUT_ROOT/FEATURES/' and 'RETIRED_FEATURES/' are
-hwuf's: hwut never reads them -- it looks only whether FEATURES/ stands,
+('forest_gate_of'). 'HWUT_ROOT/REQUIREMENTS/' and 'RETIRED_REQUIREMENTS/' are
+hwurq's: hwut never reads them -- it looks only whether REQUIREMENTS/ stands,
 for the hint that the file may be stale.
 
-'features' is a test parameter: at the root, in a choice, in
+'requirements' is a test parameter: at the root, in a choice, in
 'app_defaults'. A choice's list replaces the root's; '[]' links the choice
 to nothing. '$<name>' at a link's beginning stands for what the 'names' of
 the 'hwut.conf' files above say ('feature_name_db' of the DirectorySpec,
@@ -1094,7 +1094,7 @@ inherited, a deeper conf setting a name anew).
                        and verdict (the worst of its runs'), the links
                        outside, the NONSENSE? runs; outside_link_list,
                        unproven_by_removal, feature_label_case_set(root,
-                       'f/<id|glob>') the runs of the label
+                       'rq/<id|glob>') the runs of the label
 'link_rename.py'       pair_list_of(list text); rename_plan(root, pairs)
                        -> CLinkPlan, every link and 'names' value mapped
                        through all pairs at once, refused whole on an
@@ -1103,9 +1103,9 @@ inherited, a deeper conf setting a name anew).
 'suggestion.py' holds 'did you mean' (moved from 'services/lib/cmdline',
 which re-exports it), so the engine's own refusals of a name can say it.
 
-The faces are 'services/lib/features/' (hwut.features.report, rename).
-The tree, its queries, its document and its faces are hwuf's
-('fschaef/hwuf', 'hwuf.*'). The files of the past -- the forest, the doc
+The faces are 'services/lib/features/' (hwut.requirements.report, rename).
+The tree, its queries, its document and its faces are hwurq's
+('fschaef/hwurq', 'hwurq.*'). The files of the past -- the forest, the doc
 file and the map of before in 'HWUT_ROOT/', a TEST directory's
 'hwut-features.conf', 'hwut-root-features.conf', 'hwut-feature-map.conf'
 -- are read by nothing.

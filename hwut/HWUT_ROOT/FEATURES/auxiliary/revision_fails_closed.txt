@@ -1,2 +1,0 @@
-No revision is claimed that cannot be read: no 'get_data', a key missing, a command exiting non-zero, a revision that is not one line of [A-Za-z0-9._+-] -- each a refusal naming it and the remedy.
-intend/53 V-19; exploration RATIONALE R-108, R-109.

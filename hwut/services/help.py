@@ -30,13 +30,13 @@ DESCRIPTION
        The explanations stand in ONE table, 'engine/display/failure.py'.
 
        TEST RUNS WITHOUT A FEATURE, LAST: 'NONSENSE?' -- every test run
-       that links to no feature while other runs of its TEST directory
+       that links to no requirement while other runs of its TEST directory
        link one. No failure: the run's verdict stands. What the word
        means, and how it is resolved. A tree that links no features says
        nothing here.
 
        LINKS TO NO FEATURE, AFTER IT (spec/47 2.5): where a file of
-       feature ids stands ('HWUT_ROOT/feature_db.csv'), every link of a
+       requirement ids stands ('HWUT_ROOT/requirement_db.csv'), every link of a
        test run below that names no id of it -- the 'LINK ERROR' lines
        'hwut.run' ends with, said out. No failure. A tree without that
        file says nothing here.
@@ -368,7 +368,7 @@ def uncapped_explanation_line_list(uncapped, case_list, platform):
 
 
 UNCAPPED_HEADING_STR = "CONFINEMENT -- cap not enforceable"
-NONSENSE_HEADING_STR = "LINKS -- test run without a feature"
+NONSENSE_HEADING_STR = "LINKS -- test run without a requirement"
 PLATFORM_HEADING_STR = "PLATFORM -- not ready: the next 'hwut.run' refuses"
 NONSENSE_WORD_STR    = "NONSENSE?"
 
@@ -403,7 +403,7 @@ def unregistered_of(directory):
     """
     RETURN: list of (str, str), ('<directory>/<test> [<choice>]', id) of
             every link of a test run at or below 'directory' outside the
-            relation (spec/47 2.1); [] where no file of feature ids
+            relation (spec/47 2.1); [] where no file of requirement ids
             stands ('feature_link.outside_link_list').
     """
     from hwut.engine.orchestrator.exploration.feature_link \
@@ -419,21 +419,21 @@ def unregistered_of(directory):
 
 def unregistered_explanation_line_list(pair_list):
     """
-    RETURN: list of str, what 'hwut.help' says of links to no feature:
+    RETURN: list of str, what 'hwut.help' says of links to no requirement:
             the head, what it means, how it is resolved, then 'CONCERNED:'
             and the links, '<test run>  <id>'.
     """
     paragraph_list = [
         "Each test run below links, in its '@hwut { }' block, what names "
-        "no id of 'HWUT_ROOT/feature_db.csv' -- a misspelt id, a feature "
+        "no id of 'HWUT_ROOT/requirement_db.csv' -- a misspelt id, a requirement "
         "never written down, a retired one, a definition ('+g.m'), or a "
         "'$<name>' no 'hwut.conf' above names. It is NOT a failure: the "
         "test runs and is judged. But the link proves nothing anybody can "
         "find.",
         HEAL_OPENER_STR + "correct the link in the test's header "
-        "('hwut.features.rename OLD NEW'), drop it "
-        "('hwut.sanitize.unlink_feature'), or write the feature where "
-        "the file of ids comes from. 'hwut.features.report' names every "
+        "('hwut.requirements.rename OLD NEW'), drop it "
+        "('hwut.sanitize.unlink_requirement'), or write the requirement where "
+        "the file of ids comes from. 'hwut.requirements.report' names every "
         "such link, with the id that was probably meant."]
     line_list = ["linked, standing nowhere  [%i link(s)]" % len(pair_list)]
     for paragraph in paragraph_list:
@@ -450,21 +450,21 @@ def unregistered_explanation_line_list(pair_list):
 def nonsense_explanation_line_list(case_list):
     """
     RETURN: list of str, what 'hwut.help' says of the test runs that
-            link to no feature: the head, what the word means, how it
+            link to no requirement: the head, what the word means, how it
             is resolved, then 'CONCERNED:' and the cases.
     """
     paragraph_list = [
         "Each test run below stands in a TEST directory whose other runs "
-        "link features, and links to none. "
+        "link requirements, and links to none. "
         "It is NOT a failure: a test run that shows acceptable behaviour "
         "is OK, and its verdict stands. The question is what it is for "
         "-- a test run that proves nothing anybody claimed is either a "
         "claim nobody wrote down, or a test nobody needs.",
-        HEAL_OPENER_STR + "name the feature the test run proves under "
-        "'features' in the test's '@hwut { }' block -- an id of "
-        "'HWUT_ROOT/feature_db.csv'; or remove the test "
+        HEAL_OPENER_STR + "name the requirement the test run proves under "
+        "'requirements' in the test's '@hwut { }' block -- an id of "
+        "'HWUT_ROOT/requirement_db.csv'; or remove the test "
         "('hwut.remove')."]
-    line_list = ["%s -- links to no feature  [%i case(s)]"
+    line_list = ["%s -- links to no requirement  [%i case(s)]"
                  % (NONSENSE_WORD_STR, len(case_list))]
     for paragraph in paragraph_list:
         line_list.append("")

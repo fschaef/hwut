@@ -3,7 +3,7 @@
 # @hwut {
 #     title:      "A run that raises still ends: its error said, its stream closed"
 #     choices {
-#         raises { features: ["engine.orchestrator.run.run_raises_ends"] }
+#         raises { requirements: ["engine.orchestrator.run.run_raises_ends"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

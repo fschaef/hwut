@@ -3,12 +3,12 @@
 #
 # @hwut {
 #     title:      "hwut.remove.propose and hwut.remove.apply: lost ground, forgotten"
-#     features:   ["services.remove.propose"]
+#     requirements:   ["services.remove.propose"]
 #     choices {
 #         propose { }
-#         apply   { features: ["services.remove.apply"] }
-#         veto    { features: ["services.remove.apply"] }
-#         refused { features: ["services.face.refusal_by_name"] }
+#         apply   { requirements: ["services.remove.apply"] }
+#         veto    { requirements: ["services.remove.apply"] }
+#         refused { requirements: ["services.face.refusal_by_name"] }
 #     }
 # }
 #

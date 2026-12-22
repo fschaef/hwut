@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "A container used as a remote host: its daemon does the part"
 #     choices {
-#         host        { features: ["engine.orchestrator.run.remote_host"] }
-#         foreign     { features: ["engine.orchestrator.run.remote_host"] }
-#         silent      { features: ["engine.orchestrator.run.remote_host"] }
-#         unavailable { features: ["engine.orchestrator.run.remote_host"] }
-#         probe       { features: ["engine.orchestrator.run.remote_host", "engine.orchestrator.plan.probe_per_system"] }
+#         host        { requirements: ["engine.orchestrator.run.remote_host"] }
+#         foreign     { requirements: ["engine.orchestrator.run.remote_host"] }
+#         silent      { requirements: ["engine.orchestrator.run.remote_host"] }
+#         unavailable { requirements: ["engine.orchestrator.run.remote_host"] }
+#         probe       { requirements: ["engine.orchestrator.run.remote_host", "engine.orchestrator.plan.probe_per_system"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

@@ -2,12 +2,12 @@
 #
 # @hwut {
 #     title:      "hwut.run admits by the nominal (E-41)"
-#     features:   ["services.run.gate_nominal"]
+#     requirements:   ["services.run.gate_nominal"]
 #     choices {
-#         backup_shaped { features: ["services.run.backup_refused"] }
+#         backup_shaped { requirements: ["services.run.backup_refused"] }
 #         new_choice    { }
 #         not_accepted  { }
-#         plan_agrees   { features: ["services.plan.agrees_with_run"] }
+#         plan_agrees   { requirements: ["services.plan.agrees_with_run"] }
 #         registered    { }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }

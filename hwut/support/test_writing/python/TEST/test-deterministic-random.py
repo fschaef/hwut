@@ -3,14 +3,14 @@
 # @hwut {
 #     title:      "DeterministicStream RNG and SelectionMarker spread"
 #     choices {
-#         gauss      { features: ["test_writing_support.python.random_gauss"] }
-#         primitives { features: ["test_writing_support.python.random_stream_reproducible"] }
-#         ranges     { features: ["test_writing_support.python.random_stream_reproducible"] }
-#         sample     { features: ["test_writing_support.python.random_sampling"] }
-#         seed_sweep { features: ["test_writing_support.python.random_stream_reproducible"] }
-#         select     { features: ["test_writing_support.python.random_sampling"] }
-#         unchosen   { features: ["test_writing_support.python.random_spread_selection"] }
-#         refused    { features: ["test_writing_support.python.random_stream_reproducible"] }
+#         gauss      { requirements: ["test_writing_support.python.random_gauss"] }
+#         primitives { requirements: ["test_writing_support.python.random_stream_reproducible"] }
+#         ranges     { requirements: ["test_writing_support.python.random_stream_reproducible"] }
+#         sample     { requirements: ["test_writing_support.python.random_sampling"] }
+#         seed_sweep { requirements: ["test_writing_support.python.random_stream_reproducible"] }
+#         select     { requirements: ["test_writing_support.python.random_sampling"] }
+#         unchosen   { requirements: ["test_writing_support.python.random_spread_selection"] }
+#         refused    { requirements: ["test_writing_support.python.random_stream_reproducible"] }
 #     }
 #     interactive: true
 # }

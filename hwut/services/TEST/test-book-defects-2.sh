@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:    "Defects found re-measuring the book's chapters 1-5 (D-27 to D-31)"
-#     features: ["services.book.defects_ch1_5"]
+#     requirements: ["services.book.defects_ch1_5"]
 #     choices:  ["play-no-colour", "apply-names", "region-analogy",
 #                 "output-constraint", "diff-head", "conflict-named",
 #                 "details-judgement"]

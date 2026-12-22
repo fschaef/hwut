@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "CmdScheme: '$( )' calls, nothing else does -- a list is a chain"
-#     features:   ["engine.orchestrator.exploration.cmd_scheme"]
+#     requirements:   ["engine.orchestrator.exploration.cmd_scheme"]
 #     choices:    ["commands", "command", "prefix", "capture", "call_line"]
 # }
 #

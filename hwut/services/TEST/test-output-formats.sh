@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:    "Extra files by format: a run line and a book row per file"
-#     features: ["services.run.file_lines"]
+#     requirements: ["services.run.file_lines"]
 #     choices:  ["run", "report", "accept", "fail"]
 # }
 #

@@ -1,2 +1,0 @@
-Words of one configured equivalence set match each other.
-MANUAL section 6; SEMANTICS section 3 EQUIVALENCE_PATTERN.

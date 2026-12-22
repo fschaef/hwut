@@ -1,2 +1,0 @@
-'hwut.gate' says no-go for a record of '<R>+changes': its verdicts are of files that are not the revision.
-RATIONALE E-254.

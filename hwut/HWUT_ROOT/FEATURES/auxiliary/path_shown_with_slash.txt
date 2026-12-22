@@ -1,2 +1,0 @@
-hwut writes '/' between the parts of a path wherever its own text names one -- a diff's head, 'forgotten:', a listing, a STAIN, a REFUSED -- on every system; what a test application prints is left as it is.
-Ruled 2026-12-17, intend/59 N-11; auxiliary RATIONALE-shown_path S-1.

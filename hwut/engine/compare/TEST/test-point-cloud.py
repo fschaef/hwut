@@ -3,13 +3,13 @@
 # @hwut {
 #     title:      "Point-Cloud Region: coverage, pair, dist, constraint, errors"
 #     choices {
-#         constraint { features: ["engine.compare.point_cloud_constraint"] }
-#         coverage   { features: ["engine.compare.point_cloud_coverage", "engine.compare.malformed_data_asymmetry"] }
-#         dist       { features: ["engine.compare.point_cloud_distance", "engine.compare.region_parameters_nominal"] }
-#         errors     { features: ["engine.compare.region_faults_loud", "engine.compare.malformed_data_asymmetry"] }
-#         generative { features: ["engine.compare.point_cloud_coverage"] }
-#         pair       { features: ["engine.compare.point_cloud_pair"] }
-#         spatial    { features: ["engine.compare.point_cloud_coverage"] }
+#         constraint { requirements: ["engine.compare.point_cloud_constraint"] }
+#         coverage   { requirements: ["engine.compare.point_cloud_coverage", "engine.compare.malformed_data_asymmetry"] }
+#         dist       { requirements: ["engine.compare.point_cloud_distance", "engine.compare.region_parameters_nominal"] }
+#         errors     { requirements: ["engine.compare.region_faults_loud", "engine.compare.malformed_data_asymmetry"] }
+#         generative { requirements: ["engine.compare.point_cloud_coverage"] }
+#         pair       { requirements: ["engine.compare.point_cloud_pair"] }
+#         spatial    { requirements: ["engine.compare.point_cloud_coverage"] }
 #     }
 # }
 #

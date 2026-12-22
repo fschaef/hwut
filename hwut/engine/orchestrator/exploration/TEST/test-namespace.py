@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title: "The configuration namespace: which key is read where."
-#     features: ["engine.orchestrator.exploration.key_places_enforced"]
+#     requirements: ["engine.orchestrator.exploration.key_places_enforced"]
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
@@ -57,7 +57,7 @@ VALUE_DB = {
     "interactive":             "interactive: true",
     "execute":                 'execute: "$( ./$file )"',
     "output":                  'output: ["<stdout>"]',
-    "features":                'features: ["f"]',
+    "requirements":            'requirements: ["f"]',
     "exit":                    "exit: 3",
     #  a specification's structure
     "title":                   'title: "T"',

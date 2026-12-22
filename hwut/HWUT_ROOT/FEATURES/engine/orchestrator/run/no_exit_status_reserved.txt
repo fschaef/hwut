@@ -1,2 +1,0 @@
-No exit status of a test application or of its deploy is reserved: 77 is behaviour like any other -- 'exit-status' or 'stderr' where the choice does not mean it, green where 'exit: 77' states it; from a deploy, 'deploy-failed'.
-intend/56; run RATIONALE O-69.

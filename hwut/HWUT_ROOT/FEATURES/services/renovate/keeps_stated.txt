@@ -1,2 +1,0 @@
-A key the directory already states is never overwritten: the relic's value is reported as 'kept'.
-'hwut.renovate --help' (WHAT IT LEAVES).

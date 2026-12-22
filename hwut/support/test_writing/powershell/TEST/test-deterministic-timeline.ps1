@@ -1,15 +1,15 @@
 # @hwut {
 #     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 #     choices {
-#         abstract    { features: ["test_writing_support.powershell.timeline"] }
-#         cancel      { features: ["test_writing_support.powershell.timeline"] }
-#         edges       { features: ["test_writing_support.powershell.timeline"] }
-#         priority    { features: ["test_writing_support.powershell.timeline"] }
-#         schedule    { features: ["test_writing_support.powershell.timeline"] }
-#         stable      { features: ["test_writing_support.powershell.timeline"] }
-#         stop        { features: ["test_writing_support.powershell.timeline"] }
-#         termination { features: ["test_writing_support.powershell.timeline"] }
-#         yielding    { features: ["test_writing_support.powershell.timeline"] }
+#         abstract    { requirements: ["test_writing_support.powershell.timeline"] }
+#         cancel      { requirements: ["test_writing_support.powershell.timeline"] }
+#         edges       { requirements: ["test_writing_support.powershell.timeline"] }
+#         priority    { requirements: ["test_writing_support.powershell.timeline"] }
+#         schedule    { requirements: ["test_writing_support.powershell.timeline"] }
+#         stable      { requirements: ["test_writing_support.powershell.timeline"] }
+#         stop        { requirements: ["test_writing_support.powershell.timeline"] }
+#         termination { requirements: ["test_writing_support.powershell.timeline"] }
+#         yielding    { requirements: ["test_writing_support.powershell.timeline"] }
 #     }
 #     caps { platform { linux { file_size_mb: 2097152 } } }
 #     interactive: true

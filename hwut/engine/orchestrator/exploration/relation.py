@@ -106,7 +106,7 @@ RELATION = {
 
     #  WHICH FEATURES THE RUN PROVES. Read by the faces that report and
     #  sanitize the feature relation; 'hwut.run' does not read it.
-    "features":        (ConfigFeatures, "feature_name_tuple"),
+    "requirements":    (ConfigFeatures, "feature_name_tuple"),
 
     #  WHICH TOOLS THE CASE NEEDS (intend/26 o-59): read where the plan
     #  admits the case on its bubble's platform.

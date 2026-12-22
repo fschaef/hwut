@@ -3,16 +3,16 @@
 # @hwut {
 #     title:      "Caps per platform: 'caps { platform { <name> { ... } } }'"
 #     choices {
-#         root      { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         header    { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         other     { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         nested    { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         show      { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         none      { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         general   { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         unknown   { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         renovate  { features: ["engine.orchestrator.run.caps_per_platform"] }
-#         elsewhere { features: ["engine.orchestrator.run.caps_per_platform"] }
+#         root      { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         header    { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         other     { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         nested    { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         show      { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         none      { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         general   { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         unknown   { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         renovate  { requirements: ["engine.orchestrator.run.caps_per_platform"] }
+#         elsewhere { requirements: ["engine.orchestrator.run.caps_per_platform"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

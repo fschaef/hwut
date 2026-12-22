@@ -1,2 +1,0 @@
-'--unaccepted' selects every case for which no nominal stands, at every face that takes a wish.
-RATIONALE E-58.

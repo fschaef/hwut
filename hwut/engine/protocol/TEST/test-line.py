@@ -3,9 +3,9 @@
 # @hwut {
 #     title:      "The event line: one grammar, every kind, round trip"
 #     choices {
-#         roundtrip { features: ["engine.protocol.line_round_trip"] }
-#         quoting   { features: ["engine.protocol.content_forms"] }
-#         refused   { features: ["engine.protocol.malformed_line_refused"] }
+#         roundtrip { requirements: ["engine.protocol.line_round_trip"] }
+#         quoting   { requirements: ["engine.protocol.content_forms"] }
+#         refused   { requirements: ["engine.protocol.malformed_line_refused"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

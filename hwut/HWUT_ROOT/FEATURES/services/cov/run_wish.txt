@@ -1,2 +1,0 @@
-A wish narrows the coverage run, and a wish that asks for nothing is EMPTY.
-README 'hwut.cov.run' ('the wish's cases').

@@ -3,14 +3,14 @@
 # @hwut {
 #     title:      "hwut_fsm: a state machine as the test's model of the system"
 #     choices {
-#         syntax    { features: ["test_writing_support.perl.fsm"] }
-#         refused   { features: ["test_writing_support.perl.fsm"] }
-#         dfa       { features: ["test_writing_support.perl.fsm"] }
-#         nfa       { features: ["test_writing_support.perl.fsm"] }
-#         forbidden { features: ["test_writing_support.perl.fsm"] }
-#         model     { features: ["test_writing_support.perl.fsm"] }
-#         report    { features: ["test_writing_support.perl.fsm"] }
-#         masks     { features: ["test_writing_support.perl.fsm"] }
+#         syntax    { requirements: ["test_writing_support.perl.fsm"] }
+#         refused   { requirements: ["test_writing_support.perl.fsm"] }
+#         dfa       { requirements: ["test_writing_support.perl.fsm"] }
+#         nfa       { requirements: ["test_writing_support.perl.fsm"] }
+#         forbidden { requirements: ["test_writing_support.perl.fsm"] }
+#         model     { requirements: ["test_writing_support.perl.fsm"] }
+#         report    { requirements: ["test_writing_support.perl.fsm"] }
+#         masks     { requirements: ["test_writing_support.perl.fsm"] }
 #     }
 # }
 #

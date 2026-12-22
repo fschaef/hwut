@@ -2,27 +2,27 @@
 !     title:      "HOCON parser: subset (A), annotated tree"
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         comments  { features: ["test_writing_support.fortran.hocon"] }
-!         own-keys  { features: ["test_writing_support.fortran.hocon"] }
-!         named     { features: ["test_writing_support.fortran.hocon"] }
-!         binding   { features: ["test_writing_support.fortran.hocon"] }
-!         paths     { features: ["test_writing_support.fortran.hocon"] }
-!         derived   { features: ["test_writing_support.fortran.hocon"] }
-!         escapes   { features: ["test_writing_support.fortran.hocon"] }
-!         operators { features: ["test_writing_support.fortran.hocon"] }
-!         range     { features: ["test_writing_support.fortran.hocon"] }
-!         template  { features: ["test_writing_support.fortran.hocon"] }
-!         faults    { features: ["test_writing_support.fortran.hocon"] }
-!         fuzz      { features: ["test_writing_support.fortran.hocon"] }
-!         numbers   { features: ["test_writing_support.fortran.hocon"] }
-!         oneline   { features: ["test_writing_support.fortran.hocon"] }
-!         positions { features: ["test_writing_support.fortran.hocon"] }
-!         quoting   { features: ["test_writing_support.fortran.hocon"] }
-!         refused   { features: ["test_writing_support.fortran.hocon"] }
-!         scalars   { features: ["test_writing_support.fortran.hocon"] }
-!         structure { features: ["test_writing_support.fortran.hocon"] }
-!         triple    { features: ["test_writing_support.fortran.hocon"] }
-!         unclosed  { features: ["test_writing_support.fortran.hocon"] }
+!         comments  { requirements: ["test_writing_support.fortran.hocon"] }
+!         own-keys  { requirements: ["test_writing_support.fortran.hocon"] }
+!         named     { requirements: ["test_writing_support.fortran.hocon"] }
+!         binding   { requirements: ["test_writing_support.fortran.hocon"] }
+!         paths     { requirements: ["test_writing_support.fortran.hocon"] }
+!         derived   { requirements: ["test_writing_support.fortran.hocon"] }
+!         escapes   { requirements: ["test_writing_support.fortran.hocon"] }
+!         operators { requirements: ["test_writing_support.fortran.hocon"] }
+!         range     { requirements: ["test_writing_support.fortran.hocon"] }
+!         template  { requirements: ["test_writing_support.fortran.hocon"] }
+!         faults    { requirements: ["test_writing_support.fortran.hocon"] }
+!         fuzz      { requirements: ["test_writing_support.fortran.hocon"] }
+!         numbers   { requirements: ["test_writing_support.fortran.hocon"] }
+!         oneline   { requirements: ["test_writing_support.fortran.hocon"] }
+!         positions { requirements: ["test_writing_support.fortran.hocon"] }
+!         quoting   { requirements: ["test_writing_support.fortran.hocon"] }
+!         refused   { requirements: ["test_writing_support.fortran.hocon"] }
+!         scalars   { requirements: ["test_writing_support.fortran.hocon"] }
+!         structure { requirements: ["test_writing_support.fortran.hocon"] }
+!         triple    { requirements: ["test_writing_support.fortran.hocon"] }
+!         unclosed  { requirements: ["test_writing_support.fortran.hocon"] }
 !     }
 !     interactive: true
 ! }

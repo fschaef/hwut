@@ -1,15 +1,15 @@
 % @hwut {
 %     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 %     choices {
-%         abstract    { features: ["test_writing_support.prolog.timeline"] }
-%         cancel      { features: ["test_writing_support.prolog.timeline"] }
-%         edges       { features: ["test_writing_support.prolog.timeline"] }
-%         priority    { features: ["test_writing_support.prolog.timeline"] }
-%         schedule    { features: ["test_writing_support.prolog.timeline"] }
-%         stable      { features: ["test_writing_support.prolog.timeline"] }
-%         stop        { features: ["test_writing_support.prolog.timeline"] }
-%         termination { features: ["test_writing_support.prolog.timeline"] }
-%         yielding    { features: ["test_writing_support.prolog.timeline"] }
+%         abstract    { requirements: ["test_writing_support.prolog.timeline"] }
+%         cancel      { requirements: ["test_writing_support.prolog.timeline"] }
+%         edges       { requirements: ["test_writing_support.prolog.timeline"] }
+%         priority    { requirements: ["test_writing_support.prolog.timeline"] }
+%         schedule    { requirements: ["test_writing_support.prolog.timeline"] }
+%         stable      { requirements: ["test_writing_support.prolog.timeline"] }
+%         stop        { requirements: ["test_writing_support.prolog.timeline"] }
+%         termination { requirements: ["test_writing_support.prolog.timeline"] }
+%         yielding    { requirements: ["test_writing_support.prolog.timeline"] }
 %     }
 %     interactive: true
 % }

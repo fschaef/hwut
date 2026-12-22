@@ -1,2 +1,0 @@
-Lines of 'local_changes_detect' mean the files are not the revision ('<revision>+changes'), but never lines naming hwut's own records: a path through 'BOOK/', a legacy 'GOOD/book.csv', the roster.
-intend/53 V-5; exploration RATIONALE R-108, R-109.

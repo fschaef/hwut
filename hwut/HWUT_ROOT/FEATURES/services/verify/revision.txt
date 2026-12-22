@@ -1,2 +1,0 @@
-'hwut.verify --revision=<R>' judges the records of revision R alone, 'BOOK/<R>.csv': a release's evidence beside a desk's records of other revisions.
-RATIONALE E-249.

@@ -4,23 +4,23 @@
 # @hwut {
 #     title:      "The hwut.run face: the tree run, rendered live."
 #     choices {
-#         busy             { features: ["engine.display.busy_directory_fault"] }
-#         colour           { features: ["engine.display.colour_decision"] }
-#         empty            { features: ["engine.display.exit_status"] }
-#         fail             { features: ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
-#         green            { features: ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
-#         tree-ink         { features: ["engine.display.tree_ink"] }
-#         jobs-budget      { features: ["engine.display.jobs_budget"] }
-#         linear-raw       { features: ["engine.display.deterministic_flow"] }
-#         nostore          { features: ["engine.display.store_and_timing_knobs"] }
-#         refused          { features: ["engine.display.rendering_refused", "engine.display.exit_status"] }
-#         short-form       { features: ["engine.display.short_form"] }
-#         strategy-refused { features: ["engine.display.strategy_refused"] }
-#         tiers            { features: ["engine.display.tiers"] }
-#         timing           { features: ["engine.display.store_and_timing_knobs"] }
-#         tree-fail        { features: ["engine.display.strategy_homogeneity"] }
-#         tree-green       { features: ["engine.display.strategy_homogeneity"] }
-#         labels { features: ["engine.display.label_silence"]
+#         busy             { requirements: ["engine.display.busy_directory_fault"] }
+#         colour           { requirements: ["engine.display.colour_decision"] }
+#         empty            { requirements: ["engine.display.exit_status"] }
+#         fail             { requirements: ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
+#         green            { requirements: ["engine.display.exit_status", "engine.display.flow_line", "engine.display.directories_roll_call"] }
+#         tree-ink         { requirements: ["engine.display.tree_ink"] }
+#         jobs-budget      { requirements: ["engine.display.jobs_budget"] }
+#         linear-raw       { requirements: ["engine.display.deterministic_flow"] }
+#         nostore          { requirements: ["engine.display.store_and_timing_knobs"] }
+#         refused          { requirements: ["engine.display.rendering_refused", "engine.display.exit_status"] }
+#         short-form       { requirements: ["engine.display.short_form"] }
+#         strategy-refused { requirements: ["engine.display.strategy_refused"] }
+#         tiers            { requirements: ["engine.display.tiers"] }
+#         timing           { requirements: ["engine.display.store_and_timing_knobs"] }
+#         tree-fail        { requirements: ["engine.display.strategy_homogeneity"] }
+#         tree-green       { requirements: ["engine.display.strategy_homogeneity"] }
+#         labels { requirements: ["engine.display.label_silence"]
 #                  tolerance { eq_pattern: [
 #             ", [0-9]+\\.[0-9]+ \\[sec\\]",
 #             "(\\.( \\.){2,}|\\.{3,}) +", "RESULTS: .*", "\\|[ a-z|]*\\|",

@@ -2,14 +2,14 @@
 #
 # @hwut {
 #     title:      "The packages are read off the tree: one version, one list, one set of faces"
-#     features:   ["delivery.one_version"]
+#     requirements:   ["delivery.one_version"]
 #     choices {
-#         version      { features: ["delivery.one_version"] }
-#         faces        { features: ["delivery.one_version"] }
-#         requirements { features: ["delivery.one_requirement_list"] }
-#         help-missing { features: ["delivery.help_names_missing"] }
-#         notice-width { features: ["delivery.help_names_missing"] }
-#         deb          { features: ["delivery.one_version", "delivery.one_requirement_list"] }
+#         version      { requirements: ["delivery.one_version"] }
+#         faces        { requirements: ["delivery.one_version"] }
+#         requirements { requirements: ["delivery.one_requirement_list"] }
+#         help-missing { requirements: ["delivery.help_names_missing"] }
+#         notice-width { requirements: ["delivery.help_names_missing"] }
+#         deb          { requirements: ["delivery.one_version", "delivery.one_requirement_list"] }
 #     }
 # }
 #
@@ -84,9 +84,15 @@ def pyproject(stage):
 
 def shim_face_set():
     """RETURN: set[str], the faces of 'bin/' -- every 'hwut' and 'hwut.*'
-               shim -- read here without the builder's reader."""
+               shim but those of an OLD NAME, which refuse naming the new
+               one and run no Python (intend/64 T-2: no installation
+               carries them) -- read here without the builder's reader."""
+    def renamed_f(name):
+        with open(os.path.join(HWUT, "bin", name), encoding="utf-8") as fh:
+            return "_renamed_face.sh" in fh.read()
     return set(n for n in os.listdir(os.path.join(HWUT, "bin"))
-               if n == "hwut" or n.startswith("hwut."))
+               if (n == "hwut" or n.startswith("hwut."))
+               and not renamed_f(n))
 
 
 def census_python_rows():

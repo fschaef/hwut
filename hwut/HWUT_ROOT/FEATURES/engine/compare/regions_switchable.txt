@@ -1,2 +1,0 @@
-Region framing has a switch; with it off '##! ...' and '####' are no regions and read as comments.
-RATIONALE C-4.

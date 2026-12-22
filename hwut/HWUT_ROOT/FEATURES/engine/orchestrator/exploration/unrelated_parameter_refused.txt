@@ -1,2 +1,0 @@
-A parameter name the relation table does not carry is refused, not defaulted.
-README section 9.

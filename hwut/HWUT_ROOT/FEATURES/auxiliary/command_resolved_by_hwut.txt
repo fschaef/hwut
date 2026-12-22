@@ -1,2 +1,0 @@
-The program of a command line is resolved by hwut: a bare name in 'env.path', then PATH, the first match; a name holding a path separator from the directory the command runs in.
-intend/59 N-4; auxiliary RATIONALE-command C-2.

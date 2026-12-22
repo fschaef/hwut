@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "The one test for an 'unaccepted' region (B-26)"
 #     choices {
-#         lines  { features: ["engine.bookkeeper.unaccepted_region"] }
-#         booked { features: ["engine.bookkeeper.unaccepted_region"] }
+#         lines  { requirements: ["engine.bookkeeper.unaccepted_region"] }
+#         booked { requirements: ["engine.bookkeeper.unaccepted_region"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

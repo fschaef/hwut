@@ -3,12 +3,12 @@
 # @hwut {
 #     title:      "Plan form: nodes, links, exclusions, laws at the door"
 #     choices {
-#         closure { features: ["engine.orchestrator.plan.misdep_marked", "engine.orchestrator.plan.construction_laws"] }
-#         derived { features: ["engine.orchestrator.plan.derived_tables"] }
-#         nodes   { features: ["engine.orchestrator.plan.node_kinds"] }
-#         refused { features: ["engine.orchestrator.plan.construction_laws"] }
-#         run-plan { features: ["engine.orchestrator.plan.construction_laws", "engine.orchestrator.plan.node_kinds"] }
-#         stage   { features: ["engine.orchestrator.plan.provision_stage"] }
+#         closure { requirements: ["engine.orchestrator.plan.misdep_marked", "engine.orchestrator.plan.construction_laws"] }
+#         derived { requirements: ["engine.orchestrator.plan.derived_tables"] }
+#         nodes   { requirements: ["engine.orchestrator.plan.node_kinds"] }
+#         refused { requirements: ["engine.orchestrator.plan.construction_laws"] }
+#         run-plan { requirements: ["engine.orchestrator.plan.construction_laws", "engine.orchestrator.plan.node_kinds"] }
+#         stage   { requirements: ["engine.orchestrator.plan.provision_stage"] }
 #     }
 #     interactive: true
 # }

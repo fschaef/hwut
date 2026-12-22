@@ -2,15 +2,15 @@
 %%     title:      "A terminal's screen read by a test: libvterm through an Erlang port."
 %%     requires:   ["libvterm"]
 %%     choices {
-%%         attributes { features: ["test_writing_support.erlang.vterm"] }
-%%         colours    { features: ["test_writing_support.erlang.vterm"] }
-%%         events     { features: ["test_writing_support.erlang.vterm"] }
-%%         keys       { features: ["test_writing_support.erlang.vterm"] }
-%%         missing    { features: ["test_writing_support.erlang.vterm"] }
-%%         regions    { features: ["test_writing_support.erlang.vterm"] }
-%%         screen     { features: ["test_writing_support.erlang.vterm"] }
-%%         text       { features: ["test_writing_support.erlang.vterm"] }
-%%         unnoticed  { features: ["test_writing_support.erlang.vterm"] }
+%%         attributes { requirements: ["test_writing_support.erlang.vterm"] }
+%%         colours    { requirements: ["test_writing_support.erlang.vterm"] }
+%%         events     { requirements: ["test_writing_support.erlang.vterm"] }
+%%         keys       { requirements: ["test_writing_support.erlang.vterm"] }
+%%         missing    { requirements: ["test_writing_support.erlang.vterm"] }
+%%         regions    { requirements: ["test_writing_support.erlang.vterm"] }
+%%         screen     { requirements: ["test_writing_support.erlang.vterm"] }
+%%         text       { requirements: ["test_writing_support.erlang.vterm"] }
+%%         unnoticed  { requirements: ["test_writing_support.erlang.vterm"] }
 %%     }
 %%     interactive: true
 %% }

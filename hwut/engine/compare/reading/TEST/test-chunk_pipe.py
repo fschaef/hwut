@@ -3,9 +3,9 @@
 # @hwut {
 #     title:      "ChunkPipe"
 #     choices {
-#         comment { features: ["engine.compare.reading.comment_lines"] }
-#         normal  { features: ["engine.compare.reading.chunking"] }
-#         special { features: ["engine.compare.reading.chunking", "engine.compare.reading.framing_refused"] }
+#         comment { requirements: ["engine.compare.reading.comment_lines"] }
+#         normal  { requirements: ["engine.compare.reading.chunking"] }
+#         special { requirements: ["engine.compare.reading.chunking", "engine.compare.reading.framing_refused"] }
 #     }
 #     tolerance { regions: false
 #                 #  THE REGISTRY IS NOT THIS UNIT'S BEHAVIOUR. The

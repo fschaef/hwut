@@ -3,7 +3,7 @@
 # @hwut {
 #     title:      "A line end CR LF is a line end, on either side"
 #     choices {
-#         regions { features: ["engine.compare.crlf_is_line_end"] }
+#         regions { requirements: ["engine.compare.crlf_is_line_end"] }
 #     }
 # }
 #

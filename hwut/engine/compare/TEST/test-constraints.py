@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "Stateful Constraints: bindings, space, dependencies, errors"
 #     choices {
-#         basic   { features: ["engine.compare.constraint_binding", "engine.compare.constraint_findings"] }
-#         deps    { features: ["engine.compare.constraint_fires_when_complete", "engine.compare.constraint_findings", "engine.compare.constraint_evaluation_failure"] }
-#         errors  { features: ["engine.compare.constraint_spec_refused", "engine.compare.constraint_good_violation", "engine.compare.constraint_order_free_refused", "engine.compare.constraint_findings"] }
-#         lawyer  { features: ["engine.compare.verdict_and_diff_agree", "engine.compare.constraint_binding"] }
-#         strings { features: ["engine.compare.constraint_expression_language", "engine.compare.constraint_evaluation_failure"] }
+#         basic   { requirements: ["engine.compare.constraint_binding", "engine.compare.constraint_findings"] }
+#         deps    { requirements: ["engine.compare.constraint_fires_when_complete", "engine.compare.constraint_findings", "engine.compare.constraint_evaluation_failure"] }
+#         errors  { requirements: ["engine.compare.constraint_spec_refused", "engine.compare.constraint_good_violation", "engine.compare.constraint_order_free_refused", "engine.compare.constraint_findings"] }
+#         lawyer  { requirements: ["engine.compare.verdict_and_diff_agree", "engine.compare.constraint_binding"] }
+#         strings { requirements: ["engine.compare.constraint_expression_language", "engine.compare.constraint_evaluation_failure"] }
 #     }
 # }
 #

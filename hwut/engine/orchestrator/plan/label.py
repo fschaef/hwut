@@ -5,7 +5,7 @@ PURPOSE: THE LABEL EXPRESSION -- what '--label' (and 'hwut.report.list -l')
          state about the sets a run belongs to (disc-8).
 
     expr := term (('AND' | 'OR') term)*
-    term := 'NOT' term | '(' expr ')' | 'all' | <label> | 'f/' <feature>
+    term := 'NOT' term | '(' expr ')' | 'all' | <label> | 'rq/' <feature>
 
 'AND' binds tighter than 'OR'. A ',' is sugar for 'OR', so the short
 form '--label mine,yours' and the spoken form '--label "mine OR
@@ -17,14 +17,14 @@ silences.
 No globs on label names, no counts, no arithmetic. A grammar that
 grows is a language nobody documents.
 
-'f/<id>' AND 'f/<glob>' ARE THE LABELS THAT TIE TO A FEATURE (intend/
+'rq/<id>' AND 'rq/<glob>' ARE THE LABELS THAT TIE TO A FEATURE (intend/
 three-worlds, ruled 2026-10-31; spec/47 2.2): the runs linked to the id,
-or to every id of 'HWUT_ROOT/feature_db.csv' the glob matches -- '*' and
-'?' as fnmatch, '*' crossing '.' and ':', so 'f/play.ship.*' is
+or to every id of 'HWUT_ROOT/requirement_db.csv' the glob matches -- '*' and
+'?' as fnmatch, '*' crossing '.' and ':', so 'rq/play.ship.*' is
 everything below 'play.ship', details included; '[' is a letter like any
 other. An id or a glob that selects no row is refused, with the nearest
 ids. An id with a blank, '*' or '?' is quoted, and is then the id itself:
-'f/"SR 4*"'. 'f/+G' names a definition and is refused: a link names
+'rq/"SR 4*"'. 'rq/+G' names a definition and is refused: a link names
 implementations. The label is ONE token.
 It is LIVE: the links decide at the time of use, nothing is stored. It
 names no other label, so it is a leaf of the label graph and no circle
@@ -43,6 +43,9 @@ import os
 import re
 from dataclasses import dataclass
 
+from hwut.auxiliary.requirement_spelling import (refusal_text,
+                                                  OLD_LABEL_PREFIX)
+
 
 #  THE RESERVED WORDS. 'AND', 'OR', 'NOT' are the grammar's; 'all' is
 #  the universe and never stands on a line; 'meta' is the standard
@@ -55,15 +58,17 @@ STANDARD_LABEL = "meta"
 #  'and' in lower case is a legal label without ambiguity.
 LABEL_NAME_REGEX = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]*\Z")
 
-#  THE FEATURE LABEL: 'f/' and one id or glob of 'HWUT_ROOT/feature_db.csv'
+#  THE FEATURE LABEL: 'rq/' and one id or glob of 'HWUT_ROOT/requirement_db.csv'
 #  (spec/47 2.2).
-FEATURE_PREFIX       = "f/"
+FEATURE_PREFIX       = "rq/"
+#  ITS OLD SPELLING, refused naming the new one (intend/64 T-2, T-3).
+OLD_FEATURE_PREFIX   = OLD_LABEL_PREFIX
 
 
 def feature_label_f(name):
     """
-    RETURN: bool, True where 'name' is a feature label 'f/<id>' --
-            the runs of a feature, answered from the feature relation,
+    RETURN: bool, True where 'name' is a requirement label 'rq/<id>' --
+            the runs of a requirement, answered from the feature relation,
             never assigned in 'HWUT_ROOT/labels.txt'.
     """
     return name.startswith(FEATURE_PREFIX)
@@ -88,8 +93,10 @@ def reserved_reason(name):
     if name == STANDARD_LABEL:
         return "'%s' is the standard label; it always stands and " \
                "'hwut.labels.add' grows it" % STANDARD_LABEL
+    if name.startswith(OLD_FEATURE_PREFIX):
+        return refusal_text(OLD_FEATURE_PREFIX, name)
     if feature_label_f(name):
-        return "'%s' names a feature: 'f/' labels are the feature " \
+        return "'%s' names a requirement: 'rq/' labels are the requirement " \
                "relation's, live, never assigned" % name
     if LABEL_NAME_REGEX.match(name) is None:
         return "a label is ASCII letters, digits, '_', '-', '.' -- '%s' " \
@@ -195,7 +202,7 @@ class CLabelView:
         """
         RETURN: frozenset[str], the labels the file assigns to the run
                 -- the application's own united with the choice's and
-                with 'extra', the feature labels ('f/...') the run holds,
+                with 'extra', the requirement labels ('rq/...') the run holds,
                 every derived label they answer added; 'extra' alone
                 where the path lies outside the boundary.
         """
@@ -231,7 +238,7 @@ def selects_below_f(view, tree, directory, run_tuple=None):
             with no label answers ('NOT <label>') selects; where the file
             names runs below, they are the runs known. True too where
             'tree' names a
-            feature label: what such a label holds is not read here,
+            requirement label: what such a label holds is not read here,
             and a platform is never let off on a guess.
             False, else.
     """
@@ -328,8 +335,8 @@ def empty_view(boundary):
 def _token_list(text):
     """
     RETURN: list[str], the expression's tokens -- brackets and commas
-            split off, the rest split on blanks. A feature label
-            'f/"<id>"' is ONE token: inside its quotes no blank, bracket
+            split off, the rest split on blanks. A requirement label
+            'rq/"<id>"' is ONE token: inside its quotes no blank, bracket
             or comma splits.
     """
     token_list, i, n = [], 0, len(text)
@@ -443,7 +450,7 @@ def _label_atom(token):
     """
     RETURN: tuple, one label term -- ('all',) or ('label', <name>).
 
-    Raises LabelExprError where the word is no label, or a feature label
+    Raises LabelExprError where the word is no label, or a requirement label
     whose query names a definition alone.
     """
     if token == UNIVERSE_NAME:
@@ -454,17 +461,19 @@ def _label_atom(token):
         if '"' in (query[1:-1] if quoted_f else query):
             raise LabelExprError("'%s': a quote stands open -- an id with "
                                  "a blank, '*' or '?' is quoted whole: "
-                                 "f/\"SR 4*\"" % token)
+                                 "rq/\"SR 4*\"" % token)
         bare = query[1:-1] if quoted_f else query
         if not bare:
-            raise LabelExprError("'%s': no id behind 'f/'" % token)
+            raise LabelExprError("'%s': no id behind 'rq/'" % token)
         if bare.startswith("+"):
             raise LabelExprError("'%s': a definition names no "
                                  "implementation -- a link names one, and "
-                                 "so does 'f/'" % token)
+                                 "so does 'rq/'" % token)
         return ("label", token)
     if token == ",":
         raise LabelExprError("',' stands where a label must stand")
+    if token.startswith(OLD_FEATURE_PREFIX):
+        raise LabelExprError(refusal_text(OLD_FEATURE_PREFIX, token))
     if LABEL_NAME_REGEX.match(token) is None:
         raise LabelExprError("a label is ASCII letters, digits, '_', '-', "
                              "'.' -- '%s' is not" % token)

@@ -1,2 +1,0 @@
-Where no strategy is named it is 'big-chunk-first': the longest expected duration first, across every directory.
-RATIONALE O-35.

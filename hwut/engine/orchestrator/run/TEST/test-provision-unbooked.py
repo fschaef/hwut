@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "What the platform cannot provide: skipped, never booked"
 #     choices {
-#         device      { features: ["engine.orchestrator.run.no_exit_status_reserved"] }
-#         meant       { features: ["engine.orchestrator.run.no_exit_status_reserved"] }
-#         interpreter { features: ["engine.orchestrator.run.provision_unbooked"] }
-#         noxbit      { features: ["engine.orchestrator.run.failures_as_verdicts"] }
-#         disk        { features: ["engine.orchestrator.run.provision_unbooked"] }
+#         device      { requirements: ["engine.orchestrator.run.no_exit_status_reserved"] }
+#         meant       { requirements: ["engine.orchestrator.run.no_exit_status_reserved"] }
+#         interpreter { requirements: ["engine.orchestrator.run.provision_unbooked"] }
+#         noxbit      { requirements: ["engine.orchestrator.run.failures_as_verdicts"] }
+#         disk        { requirements: ["engine.orchestrator.run.provision_unbooked"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

@@ -2,27 +2,27 @@
  *     title:      "HOCON parser: subset (A), annotated tree"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         comments  { features: ["test_writing_support.c.hocon"] }
- *         own-keys  { features: ["test_writing_support.c.hocon"] }
- *         named     { features: ["test_writing_support.c.hocon"] }
- *         binding   { features: ["test_writing_support.c.hocon"] }
- *         paths     { features: ["test_writing_support.c.hocon"] }
- *         derived   { features: ["test_writing_support.c.hocon"] }
- *         escapes   { features: ["test_writing_support.c.hocon"] }
- *         operators { features: ["test_writing_support.c.hocon"] }
- *         range     { features: ["test_writing_support.c.hocon"] }
- *         template  { features: ["test_writing_support.c.hocon"] }
- *         faults    { features: ["test_writing_support.c.hocon"] }
- *         fuzz      { features: ["test_writing_support.c.hocon"] }
- *         numbers   { features: ["test_writing_support.c.hocon"] }
- *         oneline   { features: ["test_writing_support.c.hocon"] }
- *         positions { features: ["test_writing_support.c.hocon"] }
- *         quoting   { features: ["test_writing_support.c.hocon"] }
- *         refused   { features: ["test_writing_support.c.hocon"] }
- *         scalars   { features: ["test_writing_support.c.hocon"] }
- *         structure { features: ["test_writing_support.c.hocon"] }
- *         triple    { features: ["test_writing_support.c.hocon"] }
- *         unclosed  { features: ["test_writing_support.c.hocon"] }
+ *         comments  { requirements: ["test_writing_support.c.hocon"] }
+ *         own-keys  { requirements: ["test_writing_support.c.hocon"] }
+ *         named     { requirements: ["test_writing_support.c.hocon"] }
+ *         binding   { requirements: ["test_writing_support.c.hocon"] }
+ *         paths     { requirements: ["test_writing_support.c.hocon"] }
+ *         derived   { requirements: ["test_writing_support.c.hocon"] }
+ *         escapes   { requirements: ["test_writing_support.c.hocon"] }
+ *         operators { requirements: ["test_writing_support.c.hocon"] }
+ *         range     { requirements: ["test_writing_support.c.hocon"] }
+ *         template  { requirements: ["test_writing_support.c.hocon"] }
+ *         faults    { requirements: ["test_writing_support.c.hocon"] }
+ *         fuzz      { requirements: ["test_writing_support.c.hocon"] }
+ *         numbers   { requirements: ["test_writing_support.c.hocon"] }
+ *         oneline   { requirements: ["test_writing_support.c.hocon"] }
+ *         positions { requirements: ["test_writing_support.c.hocon"] }
+ *         quoting   { requirements: ["test_writing_support.c.hocon"] }
+ *         refused   { requirements: ["test_writing_support.c.hocon"] }
+ *         scalars   { requirements: ["test_writing_support.c.hocon"] }
+ *         structure { requirements: ["test_writing_support.c.hocon"] }
+ *         triple    { requirements: ["test_writing_support.c.hocon"] }
+ *         unclosed  { requirements: ["test_writing_support.c.hocon"] }
  *     }
  *     interactive: true
  * }

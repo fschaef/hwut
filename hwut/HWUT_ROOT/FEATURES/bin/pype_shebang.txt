@@ -1,2 +1,0 @@
-A script whose first line is '#! /usr/bin/env hwut.pype' runs when 'bin/' is on PATH.
-README, 'hwut.pype'.

@@ -1,2 +1,0 @@
-A tree that holds write-protected files -- a book, a register -- is removed whole on every system; on Windows a read-only file is made writable and removed, where 'shutil.rmtree' stops with 'Access is denied'.
-Ruled 2026-12-20, intend/59 N-19.

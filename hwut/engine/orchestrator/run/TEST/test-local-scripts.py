@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "'local' is a platform like every other: its entry's step scripts"
 #     choices {
-#         steps    { features: ["engine.platforms.step_scripts"] }
-#         failing  { features: ["engine.platforms.step_scripts"] }
-#         none     { features: ["engine.platforms.step_scripts"] }
-#         keys     { features: ["engine.platforms.step_scripts"] }
+#         steps    { requirements: ["engine.platforms.step_scripts"] }
+#         failing  { requirements: ["engine.platforms.step_scripts"] }
+#         none     { requirements: ["engine.platforms.step_scripts"] }
+#         keys     { requirements: ["engine.platforms.step_scripts"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

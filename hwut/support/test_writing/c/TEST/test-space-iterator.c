@@ -2,8 +2,8 @@
  *     title:      "space_iterator: every combination of a parameter basis"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         product { features: ["test_writing_support.c.space"] }
- *         edges   { features: ["test_writing_support.c.space"] }
+ *         product { requirements: ["test_writing_support.c.space"] }
+ *         edges   { requirements: ["test_writing_support.c.space"] }
  *     }
  *     interactive: true
  * }

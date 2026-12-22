@@ -1,2 +1,0 @@
-A faulty script is refused with 'file:line' and the reason on stderr; an unknown scope name is an error.
-README ERRORS; MANUAL 3, 11.

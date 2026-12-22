@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "Tree plan: one plan per directory, walk order"
 #     choices {
-#         refused { features: ["engine.orchestrator.plan.base_needs_bookkeeper"] }
-#         tree    { features: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.empty_selection_reported"] }
+#         refused { requirements: ["engine.orchestrator.plan.base_needs_bookkeeper"] }
+#         tree    { requirements: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.empty_selection_reported"] }
 #     }
 #     interactive: true
 # }

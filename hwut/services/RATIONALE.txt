@@ -9598,3 +9598,40 @@ COST      'test-complete entry' shows "through the face 'hwut'" where it
 GRAVEYARD - '[sys.executable, "-m", "hwut.services.<face>"]' written in each
             page: the module is not the face's name ('hwut.support' runs
             'hwut.services.lib.support.core'); a second table.
+
+
+E-260 E-240's CONTRACT, SPELT 'requirement'; hwuf IS hwurq      (2026-12-21)
+------------------------------------------------------------------------------
+PROBLEM   hwut's audience -- embedded, functional safety -- speaks of
+          requirements and their traceability, as DOORS and ReqIF do, the
+          interface E-240 honours ('reqif_id' first). 'Feature' is taken
+          in the test world (flags, BDD '.feature' files). Two words for
+          one thing break the rule against mixed rules (2026-11-28).
+DECISION  RULED 2026-12-21 (intend/64 T-1 .. T-6). E-240 stands, re-spelt:
+          what a user reads or writes moves -- 'hwut.requirements.report',
+          'hwut.requirements.rename', 'hwut.sanitize.unlink_requirement'
+          (verb 'unlink_requirement'), '--test-to-requirement',
+          '--requirement-to-test', 'HWUT_ROOT/requirement_db.csv' with the
+          header 'reqif_id ; (requirement)', 'requirement-old-to-new.csv',
+          'REQUIREMENTS/', 'GENERIC_REQUIREMENTS/', 'RETIRED_REQUIREMENTS/',
+          the header key 'requirements: [...]', the sections
+          'requirements { source }' and 'requirements { names }', the
+          label prefix 'rq/' (T-3), 'hwurq.*'. The JSON of the report
+          carries "requirements" and "requirement": "format" 2.
+          Module, function and variable names stay (T-1); so do the ids
+          of hwut's own tree (T-4).
+          EVERY OLD SPELLING IS REFUSED ONCE, NAMING ITS SUCCESSOR (T-2):
+          the table is 'auxiliary/requirement_spelling.py', the one file
+          holding the old words; the old faces are shims that refuse
+          through 'services/_renamed_face.sh' and carry no Python, so no
+          installation carries them.
+          THE RENAME IS A SCRIPT (c-6): 'adm/rename_requirements.py', run
+          again on a later base, does the mechanical part; Python files
+          are touched in their strings and comments alone.
+COST      Several hundred files and every page linking a requirement; the
+          GOODs that show a moved word moved with it.
+GRAVEYARD - aliases or a grace period: nobody uses the old words yet.
+          - 'r/' as the prefix: a letter likely wanted elsewhere (runs,
+            revisions, regions).
+          - 'requires:' and 'requirements:' side by side: the key that
+            moves is intend/63's ('tools:', 63 H-22), not this one (T-6).

@@ -3,22 +3,22 @@
 #
 # @hwut {
 #     title:      "hwut.execute: a target over the tree, or shell commands in every test directory."
-#     features:   ["services.execute.target"]
+#     requirements:   ["services.execute.target"]
 #     choices {
-#         run               { features: ["services.execute.target", "services.execute.exit_codes_inform"] }
-#         absence           { features: ["services.execute.phase_one"] }
-#         default           { features: ["services.execute.phase_one"] }
-#         reasons           { features: ["services.execute.phase_one"] }
-#         lock              { features: ["services.execute.locked_directory"] }
+#         run               { requirements: ["services.execute.target", "services.execute.exit_codes_inform"] }
+#         absence           { requirements: ["services.execute.phase_one"] }
+#         default           { requirements: ["services.execute.phase_one"] }
+#         reasons           { requirements: ["services.execute.phase_one"] }
+#         lock              { requirements: ["services.execute.locked_directory"] }
 #         passthrough       { }
-#         chain             { features: ["services.execute.target"] }
-#         quiet             { features: ["services.execute.quiet"] }
-#         vocabulary        { features: ["services.execute.standard_target_refused"] }
-#         refused           { features: ["services.face.refusal_by_name", "services.execute.nothing_bound"] }
-#         help              { features: ["services.face.help_page"] }
-#         command           { features: ["services.execute.command", "services.execute.exit_codes_inform"] }
-#         "command-refused" { features: ["services.execute.command", "services.face.refusal_by_name"] }
-#         boundary          { features: ["services.face.refusal_by_name"] }
+#         chain             { requirements: ["services.execute.target"] }
+#         quiet             { requirements: ["services.execute.quiet"] }
+#         vocabulary        { requirements: ["services.execute.standard_target_refused"] }
+#         refused           { requirements: ["services.face.refusal_by_name", "services.execute.nothing_bound"] }
+#         help              { requirements: ["services.face.help_page"] }
+#         command           { requirements: ["services.execute.command", "services.execute.exit_codes_inform"] }
+#         "command-refused" { requirements: ["services.execute.command", "services.face.refusal_by_name"] }
+#         boundary          { requirements: ["services.face.refusal_by_name"] }
 #     }
 # }
 #

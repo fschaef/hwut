@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "Orchestrator: the report stream of a run"
 #     choices {
-#         broken { features: ["engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.summary_fold"] }
-#         empty  { features: ["engine.orchestrator.run.empty_wish_run"] }
-#         frame  { features: ["engine.orchestrator.run.frame_per_directory"] }
-#         stream { features: ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.summary_fold"] }
+#         broken { requirements: ["engine.orchestrator.run.failures_as_verdicts", "engine.orchestrator.run.faults_in_stream", "engine.orchestrator.run.summary_fold"] }
+#         empty  { requirements: ["engine.orchestrator.run.empty_wish_run"] }
+#         frame  { requirements: ["engine.orchestrator.run.frame_per_directory"] }
+#         stream { requirements: ["engine.orchestrator.run.report_stream", "engine.orchestrator.run.summary_fold"] }
 #     }
 #     interactive: true
 # }

@@ -1,11 +1,11 @@
---- no 'HWUT_ROOT/FEATURES/': the remedy is another command
-no feature source: 'HWUT_ROOT/feature_db.csv' does not stand -- no link is checked
+--- no 'HWUT_ROOT/REQUIREMENTS/': the remedy is another command
+no requirement source: 'HWUT_ROOT/requirement_db.csv' does not stand -- no link is checked
 exit 0
---- the same, asked of 'hwut.run -l f/shot'
-REFUSED: 'f/shot' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source: "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
+--- the same, asked of 'hwut.run -l rq/shot'
+REFUSED: 'rq/shot' asks for a requirement: no requirement source: 'HWUT_ROOT/requirement_db.csv' does not stand => 'requirements { source: "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwurq.sync'
 exit 2
 --- a misspelt option: the usage names the spelling
-REFUSED: 'hwut.features.report' does not take '--test-to-featre'
-usage: hwut.features.report [<id> | <glob>]... [--test-to-feature] [--feature-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
+REFUSED: 'hwut.requirements.report' does not take '--test-to-featre'
+usage: hwut.requirements.report [<id> | <glob>]... [--test-to-requirement] [--requirement-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
 exit 2
 <hwut-end>

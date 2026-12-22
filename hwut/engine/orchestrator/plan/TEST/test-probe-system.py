@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "A 'probe:' names its programs per system and may offer alternatives"
 #     choices {
-#         system       { features: ["engine.orchestrator.plan.probe_per_system"] }
-#         alternatives { features: ["engine.orchestrator.plan.probe_per_system"] }
-#         fault        { features: ["engine.orchestrator.plan.probe_per_system"] }
-#         library      { features: ["engine.orchestrator.plan.probe_library"] }
+#         system       { requirements: ["engine.orchestrator.plan.probe_per_system"] }
+#         alternatives { requirements: ["engine.orchestrator.plan.probe_per_system"] }
+#         fault        { requirements: ["engine.orchestrator.plan.probe_per_system"] }
+#         library      { requirements: ["engine.orchestrator.plan.probe_library"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

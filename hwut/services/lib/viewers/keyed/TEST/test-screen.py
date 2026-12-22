@@ -4,9 +4,9 @@
 #     title:      "The keyed merge screen AS DRAWN: 'hwut.merge' in a terminal."
 #     requires:   ["libvterm"]
 #     choices {
-#         asking { features: ["services.lib.keyed.leave_asks"] }
-#         open   { features: ["services.lib.keyed.screen_titles", "services.lib.keyed.foot_keys"] }
-#         quit   { features: ["services.lib.keyed.leave_asks"] }
+#         asking { requirements: ["services.lib.keyed.leave_asks"] }
+#         open   { requirements: ["services.lib.keyed.screen_titles", "services.lib.keyed.foot_keys"] }
+#         quit   { requirements: ["services.lib.keyed.leave_asks"] }
 #     }
 #     tolerance { comment: [], analogy: [] }
 # }

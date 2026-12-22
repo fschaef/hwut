@@ -1,2 +1,0 @@
-Every wire token becomes its phrase through one table.
-README 'The one English door'; RATIONALE D-6.

@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:    "The author's run of 2026-11-04: what '--dir' did, and what a silent run wrote"
-#     features: ["services.book.defects_round_3"]
+#     requirements: ["services.book.defects_round_3"]
 #     choices:  ["dir-slash", "dir-walked", "silent-events"]
 # }
 #
@@ -118,13 +118,13 @@ case "$1" in
         said "--dir nowhere/TEST, the conf mended: EMPTY" --dir nowhere/TEST ;;
     silent-events)
         mkdir -p "$WORK/a/TEST"
-        page "$WORK/a/TEST/test-t.sh" 'choices: ["x"], features: ["one"]' 'echo "$1"'
+        page "$WORK/a/TEST/test-t.sh" 'choices: ["x"], requirements: ["one"]' 'echo "$1"'
         ( cd "$WORK/a/TEST" && "$BIN/hwut.play" --all --plain > /dev/null 2>&1 \
                             && "$BIN/hwut.accept" > /dev/null 2>&1 )
         cd "$WORK"
         #  THE FILE OF IDS STANDS AND KNOWS NOTHING OF 'one': the link
         #  error is due (spec/47 2.1).
-        printf 'reqif_id ; (feature)\ntwo ;\n' > HWUT_ROOT/feature_db.csv
+        printf 'reqif_id ; (requirement)\ntwo ;\n' > HWUT_ROOT/requirement_db.csv
         echo "== hwut.run --plain: the link error stands on stdout"
         "$BIN/hwut.run" --plain 2>&1 | grep -E "^LINK ERROR" | shown \
             | sed 's/^/    /'

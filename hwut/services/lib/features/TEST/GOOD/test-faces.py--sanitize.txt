@@ -11,48 +11,48 @@
     | #
     | # Every command judges again before it acts.
     | 
-    | # LINK TO AN OLD ID: a link names no row of 'feature_db.csv' -- an
+    | # LINK TO AN OLD ID: a link names no row of 'requirement_db.csv' -- an
     | # old spelling the old-to-new table knows, or a slip near a row.
     | # 'rename <old> <new>' makes every link and 'names' entry that names
-    | # the old id name the new one ('hwut.features.rename'). A commented
+    | # the old id name the new one ('hwut.requirements.rename'). A commented
     | # line is only NEAR -- an id the run's LINK ERROR names: uncomment
     | # it where it is the one meant.
     | # rename play.ship.cost play.ship.coast  # nearest, as the run names it
     | rename play.ship.drag play.ship.damping
     | # rename "~SR 4711" "SR 4711"  # a ReqIF id: no '~'
     | 
-    | # LINK TO NO FEATURE: a link names no row of 'feature_db.csv' -- a
-    | # feature retired, or never written down.
-    | # 'unlink_feature <run> <link>' takes the link out of the test's
+    | # LINK TO NO REQUIREMENT: a link names no row of 'requirement_db.csv' -- a
+    | # requirement retired, or never written down.
+    | # 'unlink_requirement <run> <link>' takes the link out of the test's
     | # header; the other links stay. Commented where a 'rename' above
     | # may be what was meant: keep one.
-    | # unlink_feature a/TEST/test-ship.sh slip play.ship.cost
-    | # unlink_feature a/TEST/test-ship.sh mark "~SR 4711"
-    | unlink_feature b/TEST/test-gone.sh retired.long.ago
+    | # unlink_requirement a/TEST/test-ship.sh slip play.ship.cost
+    | # unlink_requirement a/TEST/test-ship.sh mark "~SR 4711"
+    | unlink_requirement b/TEST/test-gone.sh retired.long.ago
 >>> hwut.sanitize.rename play.ship.drag play.ship.damping
     done: rename play.ship.drag play.ship.damping
     TOUCHED (the re-run trigger): 1 test application(s)
     exit 0
->>> hwut.sanitize.unlink_feature b/TEST/test-gone.sh retired.long.ago
-    done: unlink_feature b/TEST/test-gone.sh retired.long.ago
+>>> hwut.sanitize.unlink_requirement b/TEST/test-gone.sh retired.long.ago
+    done: unlink_requirement b/TEST/test-gone.sh retired.long.ago
     TOUCHED (the re-run trigger): 2 test application(s)
     exit 0
->>> hwut.sanitize.unlink_feature b/TEST/test-sea.sh play.sea
-    REFUSED: unlink_feature b/TEST/test-sea.sh play.sea -- 'play.sea' names a feature of 'feature_db.csv'
+>>> hwut.sanitize.unlink_requirement b/TEST/test-sea.sh play.sea
+    REFUSED: unlink_requirement b/TEST/test-sea.sh play.sea -- 'play.sea' names a requirement of 'requirement_db.csv'
     exit 1
 >>> hwut.sanitize.rename play.ship.drag play.ship.damping
     nothing to do: rename play.ship.drag play.ship.damping -- no link names 'play.ship.drag'
     exit 0
     [a/TEST/test-ship.sh]
-    | #         coast  { features: ["play.ship.coast"] }
-    | #         thrust { features: ["play.ship.thrust:timestep"] }
-    | #         slip   { features: ["play.ship.cost"] }
-    | #         old    { features: ["play.ship.damping"] }
-    | #         tilde  { features: ["~play.ship.damping"] }
-    | #         byid   { features: ["P-05"] }
-    | #         mark   { features: ["~SR 4711"] }
+    | #         coast  { requirements: ["play.ship.coast"] }
+    | #         thrust { requirements: ["play.ship.thrust:timestep"] }
+    | #         slip   { requirements: ["play.ship.cost"] }
+    | #         old    { requirements: ["play.ship.damping"] }
+    | #         tilde  { requirements: ["~play.ship.damping"] }
+    | #         byid   { requirements: ["P-05"] }
+    | #         mark   { requirements: ["~SR 4711"] }
     [b/TEST/test-gone.sh]
-    | #     features: []
+    | #     requirements: []
 --- a sibling renamed far: the run and the proposal name the same 
     run:  -- did you mean 'fields.shield.bend', 'fields.shield.reload' or 'fields.shield.keeps_speed'?
 >>> hwut.sanitize.propose --relations -o p.txt
@@ -60,5 +60,5 @@
     | # rename fields.shield.speed fields.shield.bend  # nearest, as the run names it
     | # rename fields.shield.speed fields.shield.reload  # nearest, as the run names it
     | # rename fields.shield.speed fields.shield.keeps_speed  # nearest, as the run names it
-    | # unlink_feature p/TEST/test-field.sh speed fields.shield.speed
+    | # unlink_requirement p/TEST/test-field.sh speed fields.shield.speed
 <hwut-end>

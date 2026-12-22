@@ -4,8 +4,8 @@
 //                 caps { platform { linux { file_size_mb: 256 } } } }
 //     tolerance { stderr_ignored: true }
 //     choices {
-//         sell   { features: ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
-//         report { features: ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
+//         sell   { requirements: ["$p.region.unordered_table", "$p.compare.stderr_ignored", "$p.conf.collision"] }
+//         report { requirements: ["$p.conf.output_file", "$p.region.keyed_table_separator", "$p.conf.dependency",
 //                              "$p.conf.frame_scripts", "$p.conf.test_scripts", "$p.compare.stderr_ignored"]
 //                  output:   ["<stdout>", "stock.csv"] }
 //     }

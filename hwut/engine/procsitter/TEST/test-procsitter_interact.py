@@ -3,12 +3,12 @@
 # @hwut {
 #     title:      "The two-way tee: eavesdrop stdout, inject stdin -- pure pipe composition"
 #     choices {
-#         chain_stdin      { features: ["engine.procsitter.chain_feeds_through"] }
-#         chain_stop_early { features: ["engine.procsitter.chain_stops_upstream"] }
-#         control_signals  { features: ["engine.procsitter.man_in_the_middle"] }
-#         pype_interactor  { features: ["engine.procsitter.man_in_the_middle"] }
-#         tee_copy         { features: ["engine.procsitter.tee_fans_out"] }
-#         tee_degenerate   { features: ["engine.procsitter.tee_fans_out"] }
+#         chain_stdin      { requirements: ["engine.procsitter.chain_feeds_through"] }
+#         chain_stop_early { requirements: ["engine.procsitter.chain_stops_upstream"] }
+#         control_signals  { requirements: ["engine.procsitter.man_in_the_middle"] }
+#         pype_interactor  { requirements: ["engine.procsitter.man_in_the_middle"] }
+#         tee_copy         { requirements: ["engine.procsitter.tee_fans_out"] }
+#         tee_degenerate   { requirements: ["engine.procsitter.tee_fans_out"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

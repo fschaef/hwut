@@ -2,18 +2,18 @@
 #
 # @hwut {
 #     title:      "hwut.cov.run end to end"
-#     features:   ["services.cov.run_records"]
+#     requirements:   ["services.cov.run_records"]
 #     choices {
-#         door   { features: ["services.run.no_coverage_option", "services.cov.run_wish", "services.face.empty_said"] }
-#         output { features: ["services.cov.run_output"] }
+#         door   { requirements: ["services.run.no_coverage_option", "services.cov.run_wish", "services.face.empty_said"] }
+#         output { requirements: ["services.cov.run_output"] }
 #         real   { }
 #         run    { }
-#         trace  { features: ["services.cov.run_trace", "services.help.explains_coverage"] }
+#         trace  { requirements: ["services.cov.run_trace", "services.help.explains_coverage"] }
 #         unmeasurable { }
 #         deviation    { }
 #         stage        { }
-#         config       { features: ["services.cov.run_output"] }
-#         gcov         { features: ["services.cov.gcov_per_run"] }
+#         config       { requirements: ["services.cov.run_output"] }
+#         gcov         { requirements: ["services.cov.gcov_per_run"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*", "make(?:\\.EXE)?:"] }
 #     interactive: true

@@ -1,1 +1,0 @@
-The regions of an output and how each is compared.

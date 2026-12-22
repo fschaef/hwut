@@ -1,2 +1,0 @@
-'--caps' proposes a 'move_caps <dir>/<file> <platform>' for a test's header or 'hwut.conf' whose caps name a platform its tests do not run on; the run refuses such tests in one line naming the first and how many more, 'hwut.help' lists every file; 'script_caps' is never moved.
-run RATIONALE O-47, O-58.

@@ -2,20 +2,20 @@
 #
 # @hwut {
 #     title:      "TAB completion -- the completer, its setup, the bash script (E-151)"
-#     features:   ["services.complete.static"]
+#     requirements:   ["services.complete.static"]
 #     choices {
-#         static   { features: ["services.complete.static"] }
-#         values   { features: ["services.complete.static", "services.complete.cheap"] }
-#         apps     { features: ["services.complete.cheap"] }
-#         labels   { features: ["services.complete.dear"] }
-#         targets  { features: ["services.complete.dear"] }
-#         silent   { features: ["services.complete.silent"] }
-#         shells   { features: ["services.complete.shells"] }
-#         entry    { features: ["services.complete.tab_fast", "services.complete.silent"] }
-#         setup    { features: ["services.complete.setup"] }
-#         bash     { features: ["services.complete.bash_script"] }
-#         zsh      { features: ["services.complete.zsh_script"] }
-#         powershell { features: ["services.complete.powershell_script"] }
+#         static   { requirements: ["services.complete.static"] }
+#         values   { requirements: ["services.complete.static", "services.complete.cheap"] }
+#         apps     { requirements: ["services.complete.cheap"] }
+#         labels   { requirements: ["services.complete.dear"] }
+#         targets  { requirements: ["services.complete.dear"] }
+#         silent   { requirements: ["services.complete.silent"] }
+#         shells   { requirements: ["services.complete.shells"] }
+#         entry    { requirements: ["services.complete.tab_fast", "services.complete.silent"] }
+#         setup    { requirements: ["services.complete.setup"] }
+#         bash     { requirements: ["services.complete.bash_script"] }
+#         zsh      { requirements: ["services.complete.zsh_script"] }
+#         powershell { requirements: ["services.complete.powershell_script"] }
 #     }
 # }
 #
@@ -91,7 +91,7 @@ APP_B = """#! /usr/bin/env python3
 # @hwut {
 #     title:   "b"
 #     choices {
-#         alpha { features = ["x"] }
+#         alpha { requirements = ["x"] }
 #         beta  { }
 #     }
 # }

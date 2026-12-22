@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:      "What a directory does not run on this system is skipped, and said"
-#     features:   ["engine.orchestrator.exploration.skip_on_system"]
+#     requirements:   ["engine.orchestrator.exploration.skip_on_system"]
 #     choices:    ["skipped", "named", "unknown-choice", "unknown-file",
 #                  "plain", "no-base", "other-system"]
 #     tolerance { eq_pattern: ["(\\.( \\.){2,}|\\.{3,}) +", "@OS\\.[A-Z]+"] }

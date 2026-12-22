@@ -1,2 +1,0 @@
-Every configuration default stands in the declaration and is read without constructing anything.
-RATIONALE C-4 ('declared'), C-8.

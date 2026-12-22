@@ -3,16 +3,16 @@
 # @hwut {
 #     title:      "EquivalenceCheck: read -> verdict"
 #     choices {
-#         blind             { features: ["engine.operations.consume.provenance_blind"] }
-#         fast_fail         { features: ["engine.operations.consume.deterministic_fast_fail"] }
-#         named_absent      { features: ["engine.operations.consume.named_subject_absent_fails"] }
-#         nominal_missing   { features: ["engine.operations.consume.unreadable_nominal_is_fault"] }
-#         observer          { features: ["engine.operations.consume.watching_changes_nothing"] }
-#         provision_failed  { features: ["engine.operations.consume.failed_provision_no_comparison"] }
-#         terminated        { features: ["engine.operations.consume.nominal_without_token_fails", "engine.operations.consume.cut_short_subject_named"] }
-#         unexpected_stderr { features: ["engine.operations.consume.undeclared_stderr_fails"] }
-#         unjudged          { features: ["engine.operations.consume.unnamed_subject_unjudged"] }
-#         verdict           { features: ["engine.operations.consume.verdict_from_comparison"] }
+#         blind             { requirements: ["engine.operations.consume.provenance_blind"] }
+#         fast_fail         { requirements: ["engine.operations.consume.deterministic_fast_fail"] }
+#         named_absent      { requirements: ["engine.operations.consume.named_subject_absent_fails"] }
+#         nominal_missing   { requirements: ["engine.operations.consume.unreadable_nominal_is_fault"] }
+#         observer          { requirements: ["engine.operations.consume.watching_changes_nothing"] }
+#         provision_failed  { requirements: ["engine.operations.consume.failed_provision_no_comparison"] }
+#         terminated        { requirements: ["engine.operations.consume.nominal_without_token_fails", "engine.operations.consume.cut_short_subject_named"] }
+#         unexpected_stderr { requirements: ["engine.operations.consume.undeclared_stderr_fails"] }
+#         unjudged          { requirements: ["engine.operations.consume.unnamed_subject_unjudged"] }
+#         verdict           { requirements: ["engine.operations.consume.verdict_from_comparison"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

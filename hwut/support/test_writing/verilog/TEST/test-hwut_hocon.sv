@@ -3,27 +3,27 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { platform { linux { memory_mb: 2048 } } } }
 //     choices {
-//         comments  { features: ["test_writing_support.verilog.hocon"] }
-//         own-keys  { features: ["test_writing_support.verilog.hocon"] }
-//         named     { features: ["test_writing_support.verilog.hocon"] }
-//         binding   { features: ["test_writing_support.verilog.hocon"] }
-//         paths     { features: ["test_writing_support.verilog.hocon"] }
-//         derived   { features: ["test_writing_support.verilog.hocon"] }
-//         escapes   { features: ["test_writing_support.verilog.hocon"] }
-//         operators { features: ["test_writing_support.verilog.hocon"] }
-//         range     { features: ["test_writing_support.verilog.hocon"] }
-//         template  { features: ["test_writing_support.verilog.hocon"] }
-//         faults    { features: ["test_writing_support.verilog.hocon"] }
-//         fuzz      { features: ["test_writing_support.verilog.hocon"] }
-//         numbers   { features: ["test_writing_support.verilog.hocon"] }
-//         oneline   { features: ["test_writing_support.verilog.hocon"] }
-//         positions { features: ["test_writing_support.verilog.hocon"] }
-//         quoting   { features: ["test_writing_support.verilog.hocon"] }
-//         refused   { features: ["test_writing_support.verilog.hocon"] }
-//         scalars   { features: ["test_writing_support.verilog.hocon"] }
-//         structure { features: ["test_writing_support.verilog.hocon"] }
-//         triple    { features: ["test_writing_support.verilog.hocon"] }
-//         unclosed  { features: ["test_writing_support.verilog.hocon"] }
+//         comments  { requirements: ["test_writing_support.verilog.hocon"] }
+//         own-keys  { requirements: ["test_writing_support.verilog.hocon"] }
+//         named     { requirements: ["test_writing_support.verilog.hocon"] }
+//         binding   { requirements: ["test_writing_support.verilog.hocon"] }
+//         paths     { requirements: ["test_writing_support.verilog.hocon"] }
+//         derived   { requirements: ["test_writing_support.verilog.hocon"] }
+//         escapes   { requirements: ["test_writing_support.verilog.hocon"] }
+//         operators { requirements: ["test_writing_support.verilog.hocon"] }
+//         range     { requirements: ["test_writing_support.verilog.hocon"] }
+//         template  { requirements: ["test_writing_support.verilog.hocon"] }
+//         faults    { requirements: ["test_writing_support.verilog.hocon"] }
+//         fuzz      { requirements: ["test_writing_support.verilog.hocon"] }
+//         numbers   { requirements: ["test_writing_support.verilog.hocon"] }
+//         oneline   { requirements: ["test_writing_support.verilog.hocon"] }
+//         positions { requirements: ["test_writing_support.verilog.hocon"] }
+//         quoting   { requirements: ["test_writing_support.verilog.hocon"] }
+//         refused   { requirements: ["test_writing_support.verilog.hocon"] }
+//         scalars   { requirements: ["test_writing_support.verilog.hocon"] }
+//         structure { requirements: ["test_writing_support.verilog.hocon"] }
+//         triple    { requirements: ["test_writing_support.verilog.hocon"] }
+//         unclosed  { requirements: ["test_writing_support.verilog.hocon"] }
 //     }
 //     interactive: true
 // }

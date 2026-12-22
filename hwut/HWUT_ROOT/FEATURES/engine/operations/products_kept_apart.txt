@@ -1,2 +1,0 @@
-A result carries what was provided and, only where a comparison happened, what was compared; no comparison is an absence, not an empty field.
-README 8.

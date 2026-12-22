@@ -1,2 +1,0 @@
-Comment and blank lines are no content of a chunk.
-SEMANTICS section 2.

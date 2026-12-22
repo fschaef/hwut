@@ -22,8 +22,8 @@ is none, 1 else. A fault is:
 
 NOT COUNTED in the last check: the records, which keep the paths of their
 day (the numbered RATIONALE of 'engine' and 'services', 'adm/WORK',
-DISCUSSIONS), the feature tree 'HWUT_ROOT/FEATURES/' and
-'HWUT_ROOT/RETIRED_FEATURES/' -- hwuf's -- and 'HWUT_ROOT/feature_db.csv',
+DISCUSSIONS), the requirement tree 'HWUT_ROOT/REQUIREMENTS/' and
+'HWUT_ROOT/RETIRED_REQUIREMENTS/' -- hwurq's -- and 'HWUT_ROOT/requirement_db.csv',
 whose rows for a departing port a split removes, the roster 'HWUT_ROOT/directories.txt', whose entries for it
 'hwut.sanitize.forget' drops (bookkeeper B-33), and 'GOOD/' directories: a
 nominal prints what its test does, and a test that reaches a port names it
@@ -44,8 +44,8 @@ LANGUAGE_FILE = os.path.join(SUPPORT, "LANGUAGES.conf")
 HOME_SET      = ("hwut", "support")
 SKIP_DIR_SET  = {".git", "node_modules", "__pycache__", "OUT", "TMP",
                  ".ruff_cache"}
-REGISTRY      = ("HWUT_ROOT/directories.txt", "HWUT_ROOT/feature_db.csv")
-REGISTRY_TREE = ("HWUT_ROOT/FEATURES/", "HWUT_ROOT/RETIRED_FEATURES/")
+REGISTRY      = ("HWUT_ROOT/directories.txt", "HWUT_ROOT/requirement_db.csv")
+REGISTRY_TREE = ("HWUT_ROOT/REQUIREMENTS/", "HWUT_ROOT/RETIRED_REQUIREMENTS/")
 
 
 def language_db(hwut_dir=HWUT):

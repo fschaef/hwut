@@ -2,27 +2,27 @@
  *     title:      "HOCON parser: subset (A), annotated tree"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         comments  { features: ["test_writing_support.cpp.hocon"] }
- *         own-keys  { features: ["test_writing_support.cpp.hocon"] }
- *         named     { features: ["test_writing_support.cpp.hocon"] }
- *         binding   { features: ["test_writing_support.cpp.hocon"] }
- *         paths     { features: ["test_writing_support.cpp.hocon"] }
- *         derived   { features: ["test_writing_support.cpp.hocon"] }
- *         escapes   { features: ["test_writing_support.cpp.hocon"] }
- *         operators { features: ["test_writing_support.cpp.hocon"] }
- *         range     { features: ["test_writing_support.cpp.hocon"] }
- *         template  { features: ["test_writing_support.cpp.hocon"] }
- *         faults    { features: ["test_writing_support.cpp.hocon"] }
- *         fuzz      { features: ["test_writing_support.cpp.hocon"] }
- *         numbers   { features: ["test_writing_support.cpp.hocon"] }
- *         oneline   { features: ["test_writing_support.cpp.hocon"] }
- *         positions { features: ["test_writing_support.cpp.hocon"] }
- *         quoting   { features: ["test_writing_support.cpp.hocon"] }
- *         refused   { features: ["test_writing_support.cpp.hocon"] }
- *         scalars   { features: ["test_writing_support.cpp.hocon"] }
- *         structure { features: ["test_writing_support.cpp.hocon"] }
- *         triple    { features: ["test_writing_support.cpp.hocon"] }
- *         unclosed  { features: ["test_writing_support.cpp.hocon"] }
+ *         comments  { requirements: ["test_writing_support.cpp.hocon"] }
+ *         own-keys  { requirements: ["test_writing_support.cpp.hocon"] }
+ *         named     { requirements: ["test_writing_support.cpp.hocon"] }
+ *         binding   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         paths     { requirements: ["test_writing_support.cpp.hocon"] }
+ *         derived   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         escapes   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         operators { requirements: ["test_writing_support.cpp.hocon"] }
+ *         range     { requirements: ["test_writing_support.cpp.hocon"] }
+ *         template  { requirements: ["test_writing_support.cpp.hocon"] }
+ *         faults    { requirements: ["test_writing_support.cpp.hocon"] }
+ *         fuzz      { requirements: ["test_writing_support.cpp.hocon"] }
+ *         numbers   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         oneline   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         positions { requirements: ["test_writing_support.cpp.hocon"] }
+ *         quoting   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         refused   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         scalars   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         structure { requirements: ["test_writing_support.cpp.hocon"] }
+ *         triple    { requirements: ["test_writing_support.cpp.hocon"] }
+ *         unclosed  { requirements: ["test_writing_support.cpp.hocon"] }
  *     }
  *     interactive: true
  * }

@@ -1,11 +1,11 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: FEATURE IDS RENAMED IN THE LINKS (spec/47 2.4, intend/47 o-9) --
-         what 'hwut.features.rename' and sanitize's 'rename' do. hwut
+PURPOSE: REQUIREMENT IDS RENAMED IN THE LINKS (spec/47 2.4, intend/47 o-9) --
+         what 'hwut.requirements.rename' and sanitize's 'rename' do. hwut
          rewrites the links of the test headers, the links of an 'apps'
-         entry of a 'hwut.conf', and the values of 'features { names }';
-         nothing else -- not 'feature_db.csv', which whoever writes it
+         entry of a 'hwut.conf', and the values of 'requirements { names }';
+         nothing else -- not 'requirement_db.csv', which whoever writes it
          has written first.
 
     pair_list_of(text, shown)       -> list of (old, new)  a '--list' file
@@ -20,12 +20,12 @@ stands below it is renamed by its own pair. A link through '$<name>'
 keeps its '$<name>' where the new id still begins with what the name
 stands for after the rename.
 
-A LINK NAMES ITS ROW BY TEXT -- the ReqIF id or the feature id: a pair
+A LINK NAMES ITS ROW BY TEXT -- the ReqIF id or the requirement id: a pair
 renames the text it names. '~' before a link stays where the new text
-is a feature id.
+is a requirement id.
 
 ERRORS, AND THEN NO ACTION AT ALL: one OLD twice in the list; a NEW that
-names no row of 'feature_db.csv'; no file of ids. An OLD that no link and
+names no row of 'requirement_db.csv'; no file of ids. An OLD that no link and
 no 'names' uses is a NOTE. Two OLDs onto one NEW are a merge; a header
 then naming one id twice keeps it once.
 ______________________________________________________________________________
@@ -37,7 +37,7 @@ from   dataclasses import dataclass, field
 from .feature_db       import feature_db_of, root_of, FeatureDbFault, \
                               source_of, shown_of, FEATURE_MARK
 
-_LINK_LIST_RE = re.compile(r"\bfeatures\s*:\s*\[[^\]]*\]", re.DOTALL)
+_LINK_LIST_RE = re.compile(r"\brequirements\s*:\s*\[[^\]]*\]", re.DOTALL)
 _QUOTED_RE    = re.compile(r'"([^"]*)"')
 _NAMES_RE     = re.compile(r"\bnames\s*:?\s*\{[^}]*\}", re.DOTALL)
 _NAME_RE      = re.compile(r"\$([A-Za-z_][A-Za-z0-9_]*)")
@@ -145,7 +145,7 @@ def _write_planned(plan, full, after):
 
 
 def _deduplicated(list_text):
-    """RETURN: str, a 'features: [...]' text with an id quoted twice kept
+    """RETURN: str, a 'requirements: [...]' text with an id quoted twice kept
     once (the first), the commas with it."""
     seen = set()
 
@@ -176,7 +176,7 @@ def rename_plan(root, pair_list):
     except FeatureDbFault as fault:
         raise RenameRefused(str(fault)) from fault
     if db is None:
-        raise RenameRefused("no feature source: '%s' does not stand -- "
+        raise RenameRefused("no requirement source: '%s' does not stand -- "
                             "a NEW is a row of it => write it first"
                             % shown_of(source_of(root)))
     if not pair_list:
@@ -191,7 +191,7 @@ def rename_plan(root, pair_list):
         mapping[old] = new
         if not db.known_f(new):
             error_list.append("'%s' is no row of '%s' => the file of ids "
-                              "names the new id first (hwuf.rename writes "
+                              "names the new id first (hwurq.rename writes "
                               "it)" % (new, shown_of(db.path)))
     if error_list:
         raise RenameRefused("nothing is renamed:\n%s"
@@ -212,7 +212,7 @@ def rename_plan(root, pair_list):
 
         def link_of(raw, name_db=name_db, after_name_db=after_name_db):
             #  '~' MARKS THE FEATURE COLUMN: it stays where the new text
-            #  is a feature id, and goes where it is a ReqIF id.
+            #  is a requirement id, and goes where it is a ReqIF id.
             if raw.startswith(FEATURE_MARK):
                 found = link_of(raw[1:])
                 if found is None: return None
@@ -309,7 +309,7 @@ def plan_written(plan):
 
 def link_removed(text, link):
     """RETURN: str, the source 'text' with the quoted 'link' taken out of
-    every 'features: [...]' of its header, the comma with it; 'text'
+    every 'requirements: [...]' of its header, the comma with it; 'text'
     itself where it names none."""
     from . import amend
     container = amend.header_container(text)

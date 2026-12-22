@@ -1,2 +1,0 @@
-Artifacts are written where the configuration's store names a directory, in the test's own directory otherwise, and nowhere without a store.
-README 2.8; 6, StoreConfig.

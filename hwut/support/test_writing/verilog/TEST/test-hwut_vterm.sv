@@ -4,15 +4,15 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { platform { linux { memory_mb: 2048 } } } }
 //     choices {
-//         attributes { features: ["test_writing_support.verilog.vterm"] }
-//         colours    { features: ["test_writing_support.verilog.vterm"] }
-//         events     { features: ["test_writing_support.verilog.vterm"] }
-//         keys       { features: ["test_writing_support.verilog.vterm"] }
-//         missing    { features: ["test_writing_support.verilog.vterm"] }
-//         regions    { features: ["test_writing_support.verilog.vterm"] }
-//         screen     { features: ["test_writing_support.verilog.vterm"] }
-//         text       { features: ["test_writing_support.verilog.vterm"] }
-//         unnoticed  { features: ["test_writing_support.verilog.vterm"] }
+//         attributes { requirements: ["test_writing_support.verilog.vterm"] }
+//         colours    { requirements: ["test_writing_support.verilog.vterm"] }
+//         events     { requirements: ["test_writing_support.verilog.vterm"] }
+//         keys       { requirements: ["test_writing_support.verilog.vterm"] }
+//         missing    { requirements: ["test_writing_support.verilog.vterm"] }
+//         regions    { requirements: ["test_writing_support.verilog.vterm"] }
+//         screen     { requirements: ["test_writing_support.verilog.vterm"] }
+//         text       { requirements: ["test_writing_support.verilog.vterm"] }
+//         unnoticed  { requirements: ["test_writing_support.verilog.vterm"] }
 //     }
 //     interactive: true
 // }

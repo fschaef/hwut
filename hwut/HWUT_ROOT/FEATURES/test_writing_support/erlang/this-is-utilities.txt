@@ -1,1 +1,0 @@
-The Erlang port of the test writing support.

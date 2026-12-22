@@ -1,2 +1,0 @@
-A measure is registered with a name and a record tag of its own; a second measure of one name or one tag is refused.
-README sections 6c and 6; RATIONALE D-11.

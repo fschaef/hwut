@@ -1,2 +1,0 @@
-A candidate whose stdout does not end in '<hwut-end>' is refused, and no flag bypasses it.
-README 'PROMOTION'; RATIONALE E-6; README.md.

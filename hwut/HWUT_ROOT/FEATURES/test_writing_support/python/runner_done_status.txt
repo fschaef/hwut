@@ -1,2 +1,0 @@
-'done' carries the choice's status: 0 on return, n on 'SystemExit(n)', 1 on an exception with its traceback in the error sink.
-README section 2.

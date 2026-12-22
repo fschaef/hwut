@@ -1,1 +1,0 @@
-The demonstrations: each language port shows hwut's features from that language -- one owner per port, aggregating '+cover' (intend/43 T-j, T-k; intend/44).

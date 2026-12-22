@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:   "'--help' of every face: one manual page shape, examples that run."
-#     features: ["services.face.help_page"]
+#     requirements: ["services.face.help_page"]
 #     choices: ["examples", "shape"]
 # }
 #
@@ -55,6 +55,9 @@ case "$1" in
     shape)
         cd "$WORK"
         for face in "$VUT"/bin/hwut "$VUT"/bin/hwut.*; do
+            #  AN OLD NAME is no face: its shim refuses, naming the new
+            #  one (intend/64 T-2).
+            grep -q _renamed_face.sh "$face" && continue
             name=$(basename "$face")
             "$face" --help > page.txt 2> err.txt < /dev/null
             status=$?

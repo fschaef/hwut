@@ -3,17 +3,17 @@
 # @hwut {
 #     title:      "Validator: plain tree, or refusal by name"
 #     choices {
-#         choiceless  { features: ["engine.orchestrator.exploration.specification_shape"] }
-#         conf        { features: ["engine.orchestrator.exploration.directory_keys"] }
-#         deploy      { features: ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.value_shape_refused"] }
-#         exclusivity { features: ["engine.orchestrator.exploration.conf_root_no_test_parameter"] }
-#         header      { features: ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.record_keeps_chosen"] }
-#         list_form   { features: ["engine.orchestrator.exploration.specification_shape"] }
-#         off         { features: ["engine.orchestrator.exploration.absence_is_not_off"] }
-#         root_only   { features: ["engine.orchestrator.exploration.root_only_parameters"] }
-#         types       { features: ["engine.orchestrator.exploration.value_shape_refused"] }
-#         vocabulary  { features: ["engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.title_stands_in"] }
-#         file_names  { features: ["engine.orchestrator.exploration.value_shape_refused"] }
+#         choiceless  { requirements: ["engine.orchestrator.exploration.specification_shape"] }
+#         conf        { requirements: ["engine.orchestrator.exploration.directory_keys"] }
+#         deploy      { requirements: ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.value_shape_refused"] }
+#         exclusivity { requirements: ["engine.orchestrator.exploration.conf_root_no_test_parameter"] }
+#         header      { requirements: ["engine.orchestrator.exploration.specification_shape", "engine.orchestrator.exploration.record_keeps_chosen"] }
+#         list_form   { requirements: ["engine.orchestrator.exploration.specification_shape"] }
+#         off         { requirements: ["engine.orchestrator.exploration.absence_is_not_off"] }
+#         root_only   { requirements: ["engine.orchestrator.exploration.root_only_parameters"] }
+#         types       { requirements: ["engine.orchestrator.exploration.value_shape_refused"] }
+#         vocabulary  { requirements: ["engine.orchestrator.exploration.unknown_key_refused", "engine.orchestrator.exploration.title_stands_in"] }
+#         file_names  { requirements: ["engine.orchestrator.exploration.value_shape_refused"] }
 #     }
 #     interactive: true
 # }

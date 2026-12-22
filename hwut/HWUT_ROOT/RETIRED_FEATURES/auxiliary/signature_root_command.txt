@@ -1,3 +1,0 @@
-A root may state 'sign { record verify }', each a '$( ... )' command: every record of a clean revision is signed by it -- the signature over its first line (tool, installation digest, revision, directory) and every row; a malformed 'sign' is refused by every face at the door.
-RATIONALE B-36.
-Retired 2026-12-17 (intend/58): signing left hwut.

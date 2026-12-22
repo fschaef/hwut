@@ -1,27 +1,27 @@
 # @hwut {
 #     title:      "HOCON parser: subset (A), annotated tree"
 #     choices {
-#         comments  { features: ["test_writing_support.powershell.hocon"] }
-#         own-keys  { features: ["test_writing_support.powershell.hocon"] }
-#         named     { features: ["test_writing_support.powershell.hocon"] }
-#         binding   { features: ["test_writing_support.powershell.hocon"] }
-#         paths     { features: ["test_writing_support.powershell.hocon"] }
-#         derived   { features: ["test_writing_support.powershell.hocon"] }
-#         escapes   { features: ["test_writing_support.powershell.hocon"] }
-#         operators { features: ["test_writing_support.powershell.hocon"] }
-#         range     { features: ["test_writing_support.powershell.hocon"] }
-#         template  { features: ["test_writing_support.powershell.hocon"] }
-#         faults    { features: ["test_writing_support.powershell.hocon"] }
-#         fuzz      { features: ["test_writing_support.powershell.hocon"] }
-#         numbers   { features: ["test_writing_support.powershell.hocon"] }
-#         oneline   { features: ["test_writing_support.powershell.hocon"] }
-#         positions { features: ["test_writing_support.powershell.hocon"] }
-#         quoting   { features: ["test_writing_support.powershell.hocon"] }
-#         refused   { features: ["test_writing_support.powershell.hocon"] }
-#         scalars   { features: ["test_writing_support.powershell.hocon"] }
-#         structure { features: ["test_writing_support.powershell.hocon"] }
-#         triple    { features: ["test_writing_support.powershell.hocon"] }
-#         unclosed  { features: ["test_writing_support.powershell.hocon"] }
+#         comments  { requirements: ["test_writing_support.powershell.hocon"] }
+#         own-keys  { requirements: ["test_writing_support.powershell.hocon"] }
+#         named     { requirements: ["test_writing_support.powershell.hocon"] }
+#         binding   { requirements: ["test_writing_support.powershell.hocon"] }
+#         paths     { requirements: ["test_writing_support.powershell.hocon"] }
+#         derived   { requirements: ["test_writing_support.powershell.hocon"] }
+#         escapes   { requirements: ["test_writing_support.powershell.hocon"] }
+#         operators { requirements: ["test_writing_support.powershell.hocon"] }
+#         range     { requirements: ["test_writing_support.powershell.hocon"] }
+#         template  { requirements: ["test_writing_support.powershell.hocon"] }
+#         faults    { requirements: ["test_writing_support.powershell.hocon"] }
+#         fuzz      { requirements: ["test_writing_support.powershell.hocon"] }
+#         numbers   { requirements: ["test_writing_support.powershell.hocon"] }
+#         oneline   { requirements: ["test_writing_support.powershell.hocon"] }
+#         positions { requirements: ["test_writing_support.powershell.hocon"] }
+#         quoting   { requirements: ["test_writing_support.powershell.hocon"] }
+#         refused   { requirements: ["test_writing_support.powershell.hocon"] }
+#         scalars   { requirements: ["test_writing_support.powershell.hocon"] }
+#         structure { requirements: ["test_writing_support.powershell.hocon"] }
+#         triple    { requirements: ["test_writing_support.powershell.hocon"] }
+#         unclosed  { requirements: ["test_writing_support.powershell.hocon"] }
 #     }
 #     caps { platform { linux { file_size_mb: 2097152 } } }
 #     interactive: true

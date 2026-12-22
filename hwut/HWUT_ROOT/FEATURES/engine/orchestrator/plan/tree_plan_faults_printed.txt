@@ -1,2 +1,0 @@
-The printed tree plan states the walk's faults first and each directory's exploration faults under its heading.
-README section 8.

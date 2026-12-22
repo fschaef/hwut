@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "The binary spelling of the coverage record"
 #     choices {
-#         faults    { features: ["engine.coverage.database.binary_faults_named"] }
-#         large     { features: ["engine.coverage.database.binary_same_record"] }
-#         measures  { features: ["engine.coverage.database.binary_same_record"] }
-#         witnessed { features: ["engine.coverage.database.binary_same_record"] }
+#         faults    { requirements: ["engine.coverage.database.binary_faults_named"] }
+#         large     { requirements: ["engine.coverage.database.binary_same_record"] }
+#         measures  { requirements: ["engine.coverage.database.binary_same_record"] }
+#         witnessed { requirements: ["engine.coverage.database.binary_same_record"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

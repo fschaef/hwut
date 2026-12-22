@@ -1,2 +1,0 @@
-stdout is UTF-8 by rule: a byte that is not is shown marked '((\xff))' by 'hwut.play', never recorded and never compared; the case is 'not-utf8 [FAIL]', the count, line, column and value named.
-run RATIONALE O-60 (B-12, ruled 2026-12-08).

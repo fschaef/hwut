@@ -1,29 +1,29 @@
->>> hwut.features.rename play.ship.coast play.boat.coast --dry-run
-        a/TEST/test-ship.sh:5: #         coast  { features: ["play.ship.coast"] }  ->  #         coast  { features: ["play.boat.coast"] }
-        c/TEST/hwut.conf:3: apps { "test-q.sh" { features: ["play.ship.coast"] } }  ->  apps { "test-q.sh" { features: ["play.boat.coast"] } }
-        c/TEST/test-p.sh:4: #     features: ["$p.coast", "$p.thrust", "play.sea"]  ->  #     features: ["play.boat.coast", "$p.thrust", "play.sea"]
+>>> hwut.requirements.rename play.ship.coast play.boat.coast --dry-run
+        a/TEST/test-ship.sh:5: #         coast  { requirements: ["play.ship.coast"] }  ->  #         coast  { requirements: ["play.boat.coast"] }
+        c/TEST/hwut.conf:3: apps { "test-q.sh" { requirements: ["play.ship.coast"] } }  ->  apps { "test-q.sh" { requirements: ["play.boat.coast"] } }
+        c/TEST/test-p.sh:4: #     requirements: ["$p.coast", "$p.thrust", "play.sea"]  ->  #     requirements: ["play.boat.coast", "$p.thrust", "play.sea"]
     dry run: nothing written
     exit 0
->>> hwut.features.rename play.ship.coast play.boat.coast
+>>> hwut.requirements.rename play.ship.coast play.boat.coast
         written a/TEST/test-ship.sh
         written c/TEST/hwut.conf
         written c/TEST/test-p.sh
     exit 0
     [a/TEST/test-ship.sh]
-    | #         coast  { features: ["play.boat.coast"] }
-    | #         thrust { features: ["play.ship.thrust:timestep"] }
-    | #         slip   { features: ["play.ship.cost"] }
-    | #         old    { features: ["play.ship.drag"] }
-    | #         tilde  { features: ["~play.ship.damping"] }
-    | #         byid   { features: ["P-05"] }
-    | #         mark   { features: ["~SR 4711"] }
+    | #         coast  { requirements: ["play.boat.coast"] }
+    | #         thrust { requirements: ["play.ship.thrust:timestep"] }
+    | #         slip   { requirements: ["play.ship.cost"] }
+    | #         old    { requirements: ["play.ship.drag"] }
+    | #         tilde  { requirements: ["~play.ship.damping"] }
+    | #         byid   { requirements: ["P-05"] }
+    | #         mark   { requirements: ["~SR 4711"] }
     [c/TEST/test-p.sh]
-    | #     features: ["play.boat.coast", "$p.thrust", "play.sea"]
+    | #     requirements: ["play.boat.coast", "$p.thrust", "play.sea"]
     [c/TEST/hwut.conf]
-    |     features { names: { p: "play.ship" } }
-    |     apps { "test-q.sh" { features: ["play.boat.coast"] } }
+    |     requirements { names: { p: "play.ship" } }
+    |     apps { "test-q.sh" { requirements: ["play.boat.coast"] } }
 --- a list: a swap in one pass, a merge -------------------------
->>> hwut.features.rename --list swap.txt
+>>> hwut.requirements.rename --list swap.txt
     NOTE  'play.ocean': no link and no 'names' uses it
         written a/TEST/test-ship.sh
         written b/TEST/test-sea.sh
@@ -32,49 +32,49 @@
         written c/TEST/test-p.sh
     exit 0
     [c/TEST/test-m.sh]
-    | #     features: ["play.raft.coast"]
+    | #     requirements: ["play.raft.coast"]
     [b/TEST/test-sea.sh]
-    | #     features: ["play.ocean", "SR 4711"]
+    | #     requirements: ["play.ocean", "SR 4711"]
 --- refused, nothing written ------------------------------------
->>> hwut.features.rename --list bad.txt
+>>> hwut.requirements.rename --list bad.txt
     REFUSED: nothing is renamed:
         'play.sea' is renamed twice: 'play.ocean' and 'play.boat'
-        'no.such' is no row of 'HWUT_ROOT/feature_db.csv' => the file of ids names the new id first (hwuf.rename writes it)
+        'no.such' is no row of 'HWUT_ROOT/requirement_db.csv' => the file of ids names the new id first (hwurq.rename writes it)
     exit 2
->>> hwut.features.rename --list form.txt
+>>> hwut.requirements.rename --list form.txt
     REFUSED: form.txt:1: 'move play.sea play.ocean' -- a line is 'rename <old id> <new id>'
     exit 2
->>> hwut.features.rename play.sea
-    REFUSED: 'hwut.features.rename' takes two ids, the old and the new, or '--list <file>': play.sea
-    usage: hwut.features.rename <old id> <new id> | --list <file> [--dry-run]
-                                [--directory=<path>]
+>>> hwut.requirements.rename play.sea
+    REFUSED: 'hwut.requirements.rename' takes two ids, the old and the new, or '--list <file>': play.sea
+    usage: hwut.requirements.rename <old id> <new id> | --list <file> [--dry-run]
+                                    [--directory=<path>]
     exit 2
     [b/TEST/test-sea.sh]
-    | #     features: ["play.ocean", "SR 4711"]
+    | #     requirements: ["play.ocean", "SR 4711"]
 --- an old id nobody uses ---------------------------------------
->>> hwut.features.rename P-02 play.boat
+>>> hwut.requirements.rename P-02 play.boat
     NOTE  'P-02': no link and no 'names' uses it
     exit 0
 --- a link marked '~' keeps its mark ----------------------------
->>> hwut.features.rename play.ship.damping play.ocean
+>>> hwut.requirements.rename play.ship.damping play.ocean
         written a/TEST/test-ship.sh
     exit 0
     [a/TEST/test-ship.sh]
-    | #         coast  { features: ["play.raft.coast"] }
-    | #         thrust { features: ["play.raft.coast"] }
-    | #         slip   { features: ["play.ship.cost"] }
-    | #         old    { features: ["play.ship.drag"] }
-    | #         tilde  { features: ["~play.ocean"] }
-    | #         byid   { features: ["P-05"] }
-    | #         mark   { features: ["~SR 4711"] }
+    | #         coast  { requirements: ["play.raft.coast"] }
+    | #         thrust { requirements: ["play.raft.coast"] }
+    | #         slip   { requirements: ["play.ship.cost"] }
+    | #         old    { requirements: ["play.ship.drag"] }
+    | #         tilde  { requirements: ["~play.ocean"] }
+    | #         byid   { requirements: ["P-05"] }
+    | #         mark   { requirements: ["~SR 4711"] }
 --- a 'names' value renamed -------------------------------------
->>> hwut.features.rename play.ship play.boat
+>>> hwut.requirements.rename play.ship play.boat
         written c/TEST/hwut.conf
         written c/TEST/test-p.sh
     exit 0
     [c/TEST/hwut.conf]
-    |     features { names: { p: "play.boat" } }
-    |     apps { "test-q.sh" { features: ["play.raft.coast"] } }
+    |     requirements { names: { p: "play.boat" } }
+    |     apps { "test-q.sh" { requirements: ["play.raft.coast"] } }
     [c/TEST/test-p.sh]
-    | #     features: ["play.raft.coast", "play.ship.thrust", "play.ocean"]
+    | #     requirements: ["play.raft.coast", "play.ship.thrust", "play.ocean"]
 <hwut-end>

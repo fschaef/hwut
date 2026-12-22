@@ -1,2 +1,0 @@
-The configuration holds the structs of procsitter, build, store and compare verbatim, as members.
-README 2.7, AGGREGATION, NOT RESTATEMENT.

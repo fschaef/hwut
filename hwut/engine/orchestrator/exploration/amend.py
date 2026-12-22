@@ -95,7 +95,7 @@ def conf_container(text):
 def named_container(text, name):
     """
     RETURN: Container, the '<name> { }' block that opens a line of
-            'text' -- 'component { }', 'features { }'
+            'text' -- 'component { }', 'requirements { }'
             None, the text holds none
     """
     match = re.compile(r"^[ \t]*%s\s*\{" % re.escape(name), re.M).search(text)

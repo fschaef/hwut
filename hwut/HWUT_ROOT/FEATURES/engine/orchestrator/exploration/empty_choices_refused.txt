@@ -1,2 +1,0 @@
-A header stating 'choices: []' is refused by name at its position.
-RATIONALE X-EMPTY-CHOICES.

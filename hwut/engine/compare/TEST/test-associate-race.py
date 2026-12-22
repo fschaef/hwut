@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "Async Racing: associate Stream Flow"
-#     features:   ["engine.compare.streamed_association"]
+#     requirements:   ["engine.compare.streamed_association"]
 #     choices:    ["jittery", "nominal-slow", "subject-slow"]
 # }
 #

@@ -3,9 +3,9 @@
 # @hwut {
 #     title:      "The failure table: one entry per reason a case fails"
 #     choices {
-#         brief   { features: ["engine.display.failure_table"] }
-#         explain { features: ["engine.display.failure_table"] }
-#         total   { features: ["engine.display.failure_table"] }
+#         brief   { requirements: ["engine.display.failure_table"] }
+#         explain { requirements: ["engine.display.failure_table"] }
+#         total   { requirements: ["engine.display.failure_table"] }
 #     }
 #     interactive: true
 # }

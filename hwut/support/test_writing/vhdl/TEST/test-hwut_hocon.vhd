@@ -2,27 +2,27 @@
 --     title:      "HOCON parser: subset (A), annotated tree"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         comments  { features: ["test_writing_support.vhdl.hocon"] }
---         own-keys  { features: ["test_writing_support.vhdl.hocon"] }
---         named     { features: ["test_writing_support.vhdl.hocon"] }
---         binding   { features: ["test_writing_support.vhdl.hocon"] }
---         paths     { features: ["test_writing_support.vhdl.hocon"] }
---         derived   { features: ["test_writing_support.vhdl.hocon"] }
---         escapes   { features: ["test_writing_support.vhdl.hocon"] }
---         operators { features: ["test_writing_support.vhdl.hocon"] }
---         range     { features: ["test_writing_support.vhdl.hocon"] }
---         template  { features: ["test_writing_support.vhdl.hocon"] }
---         faults    { features: ["test_writing_support.vhdl.hocon"] }
---         fuzz      { features: ["test_writing_support.vhdl.hocon"] }
---         numbers   { features: ["test_writing_support.vhdl.hocon"] }
---         oneline   { features: ["test_writing_support.vhdl.hocon"] }
---         positions { features: ["test_writing_support.vhdl.hocon"] }
---         quoting   { features: ["test_writing_support.vhdl.hocon"] }
---         refused   { features: ["test_writing_support.vhdl.hocon"] }
---         scalars   { features: ["test_writing_support.vhdl.hocon"] }
---         structure { features: ["test_writing_support.vhdl.hocon"] }
---         triple    { features: ["test_writing_support.vhdl.hocon"] }
---         unclosed  { features: ["test_writing_support.vhdl.hocon"] }
+--         comments  { requirements: ["test_writing_support.vhdl.hocon"] }
+--         own-keys  { requirements: ["test_writing_support.vhdl.hocon"] }
+--         named     { requirements: ["test_writing_support.vhdl.hocon"] }
+--         binding   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         paths     { requirements: ["test_writing_support.vhdl.hocon"] }
+--         derived   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         escapes   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         operators { requirements: ["test_writing_support.vhdl.hocon"] }
+--         range     { requirements: ["test_writing_support.vhdl.hocon"] }
+--         template  { requirements: ["test_writing_support.vhdl.hocon"] }
+--         faults    { requirements: ["test_writing_support.vhdl.hocon"] }
+--         fuzz      { requirements: ["test_writing_support.vhdl.hocon"] }
+--         numbers   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         oneline   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         positions { requirements: ["test_writing_support.vhdl.hocon"] }
+--         quoting   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         refused   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         scalars   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         structure { requirements: ["test_writing_support.vhdl.hocon"] }
+--         triple    { requirements: ["test_writing_support.vhdl.hocon"] }
+--         unclosed  { requirements: ["test_writing_support.vhdl.hocon"] }
 --     }
 --     interactive: true
 -- }

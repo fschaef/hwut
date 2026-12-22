@@ -3,14 +3,14 @@
 #
 # @hwut {
 #     title:    "the directory's scripts: helpers around each test run, all supervised"
-#     features: ["services.script_helpers_supervised"]
+#     requirements: ["services.script_helpers_supervised"]
 #     choices {
 #         around    { }
-#         play      { features: ["services.script_helpers_supervised", "services.play.runs_handlers"] }
+#         play      { requirements: ["services.script_helpers_supervised", "services.play.runs_handlers"] }
 #         caps      { }
 #         execute   { }
 #         misplaced { }
-#         string    { features: ["engine.orchestrator.run.handler_runs_its_commands"] }
+#         string    { requirements: ["engine.orchestrator.run.handler_runs_its_commands"] }
 #     }
 # }
 #

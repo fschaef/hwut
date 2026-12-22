@@ -1,2 +1,0 @@
-Label entries follow a test or a choice that is renamed, carried into another directory, or removed.
-README '_follow.py'; RATIONALE E-20.

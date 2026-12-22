@@ -2,27 +2,27 @@
 //     title:      "HOCON parser: subset (A), annotated tree"
 //     build      { framework: "make", target: "%.exe" }
 //     choices {
-//         comments  { features: ["test_writing_support.rust.hocon"] }
-//         own-keys  { features: ["test_writing_support.rust.hocon"] }
-//         named     { features: ["test_writing_support.rust.hocon"] }
-//         binding   { features: ["test_writing_support.rust.hocon"] }
-//         paths     { features: ["test_writing_support.rust.hocon"] }
-//         derived   { features: ["test_writing_support.rust.hocon"] }
-//         escapes   { features: ["test_writing_support.rust.hocon"] }
-//         operators { features: ["test_writing_support.rust.hocon"] }
-//         range     { features: ["test_writing_support.rust.hocon"] }
-//         template  { features: ["test_writing_support.rust.hocon"] }
-//         faults    { features: ["test_writing_support.rust.hocon"] }
-//         fuzz      { features: ["test_writing_support.rust.hocon"] }
-//         numbers   { features: ["test_writing_support.rust.hocon"] }
-//         oneline   { features: ["test_writing_support.rust.hocon"] }
-//         positions { features: ["test_writing_support.rust.hocon"] }
-//         quoting   { features: ["test_writing_support.rust.hocon"] }
-//         refused   { features: ["test_writing_support.rust.hocon"] }
-//         scalars   { features: ["test_writing_support.rust.hocon"] }
-//         structure { features: ["test_writing_support.rust.hocon"] }
-//         triple    { features: ["test_writing_support.rust.hocon"] }
-//         unclosed  { features: ["test_writing_support.rust.hocon"] }
+//         comments  { requirements: ["test_writing_support.rust.hocon"] }
+//         own-keys  { requirements: ["test_writing_support.rust.hocon"] }
+//         named     { requirements: ["test_writing_support.rust.hocon"] }
+//         binding   { requirements: ["test_writing_support.rust.hocon"] }
+//         paths     { requirements: ["test_writing_support.rust.hocon"] }
+//         derived   { requirements: ["test_writing_support.rust.hocon"] }
+//         escapes   { requirements: ["test_writing_support.rust.hocon"] }
+//         operators { requirements: ["test_writing_support.rust.hocon"] }
+//         range     { requirements: ["test_writing_support.rust.hocon"] }
+//         template  { requirements: ["test_writing_support.rust.hocon"] }
+//         faults    { requirements: ["test_writing_support.rust.hocon"] }
+//         fuzz      { requirements: ["test_writing_support.rust.hocon"] }
+//         numbers   { requirements: ["test_writing_support.rust.hocon"] }
+//         oneline   { requirements: ["test_writing_support.rust.hocon"] }
+//         positions { requirements: ["test_writing_support.rust.hocon"] }
+//         quoting   { requirements: ["test_writing_support.rust.hocon"] }
+//         refused   { requirements: ["test_writing_support.rust.hocon"] }
+//         scalars   { requirements: ["test_writing_support.rust.hocon"] }
+//         structure { requirements: ["test_writing_support.rust.hocon"] }
+//         triple    { requirements: ["test_writing_support.rust.hocon"] }
+//         unclosed  { requirements: ["test_writing_support.rust.hocon"] }
 //     }
 //     interactive: true
 // }

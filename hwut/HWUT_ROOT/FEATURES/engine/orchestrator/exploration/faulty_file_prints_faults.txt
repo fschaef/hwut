@@ -1,2 +1,0 @@
-A file whose specification carries a fault prints no tree and its faults instead.
-README section 7.1.

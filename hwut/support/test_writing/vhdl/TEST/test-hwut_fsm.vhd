@@ -2,14 +2,14 @@
 --     title:      "hwut_fsm: a state machine as the test's model of the system"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         syntax    { features: ["test_writing_support.vhdl.fsm"] }
---         refused   { features: ["test_writing_support.vhdl.fsm"] }
---         dfa       { features: ["test_writing_support.vhdl.fsm"] }
---         nfa       { features: ["test_writing_support.vhdl.fsm"] }
---         forbidden { features: ["test_writing_support.vhdl.fsm"] }
---         model     { features: ["test_writing_support.vhdl.fsm"] }
---         report    { features: ["test_writing_support.vhdl.fsm"] }
---         masks     { features: ["test_writing_support.vhdl.fsm"] }
+--         syntax    { requirements: ["test_writing_support.vhdl.fsm"] }
+--         refused   { requirements: ["test_writing_support.vhdl.fsm"] }
+--         dfa       { requirements: ["test_writing_support.vhdl.fsm"] }
+--         nfa       { requirements: ["test_writing_support.vhdl.fsm"] }
+--         forbidden { requirements: ["test_writing_support.vhdl.fsm"] }
+--         model     { requirements: ["test_writing_support.vhdl.fsm"] }
+--         report    { requirements: ["test_writing_support.vhdl.fsm"] }
+--         masks     { requirements: ["test_writing_support.vhdl.fsm"] }
 --     }
 --     interactive: true
 -- }

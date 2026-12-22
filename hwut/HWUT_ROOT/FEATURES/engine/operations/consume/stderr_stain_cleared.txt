@@ -1,2 +1,0 @@
-An acceptance that stands takes the 'stderr-untolerated' stain away; a refused one neither sets nor clears it.
-README STDERR (S-1), THE STAIN.

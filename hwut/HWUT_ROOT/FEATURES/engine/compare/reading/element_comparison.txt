@@ -1,2 +1,0 @@
-Each line element class compares itself with another: a verdict, the analogy required, and a relative edit distance.
-SEMANTICS sections 3, 8; ARCHITECTURE 'VERDICT MODEL'.

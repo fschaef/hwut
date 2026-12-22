@@ -29,13 +29,13 @@ DESCRIPTION
 
        THE NAMES ARE NOT HERE. A scope issues and bounds numbers; which
        name a number carries, and in which file, is its owner's
-       ('test_id_db.py', 'group_table.py', the feature file's reader).
+       ('test_id_db.py', 'group_table.py', the requirement file's reader).
 
        THE MARK LINE. Two files write the mark, each its own way:
 
            'N:<next>'            register and group table: the id the
                                  scope issues NEXT
-           'issued = <mark>'     feature file: the highest id ISSUED
+           'issued = <mark>'     requirement file: the highest id ISSUED
 
        'next_text()' writes the first, 'mark_text()' the second, and
        'mark_of_text()' reads the second back; the 'N:' line is parsed

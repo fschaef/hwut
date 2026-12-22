@@ -3,15 +3,15 @@
 # @hwut {
 #     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 #     choices {
-#         abstract    { features: ["test_writing_support.python.timeline_trigger_contract"] }
-#         cancel      { features: ["test_writing_support.python.timeline_cancel_silent"] }
-#         edges       { features: ["test_writing_support.python.timeline_schedule", "test_writing_support.python.timeline_termination"] }
-#         priority    { features: ["test_writing_support.python.timeline_order_in_tick"] }
-#         schedule    { features: ["test_writing_support.python.timeline_schedule"] }
-#         stable      { features: ["test_writing_support.python.timeline_order_in_tick"] }
-#         stop        { features: ["test_writing_support.python.timeline_termination"] }
-#         termination { features: ["test_writing_support.python.timeline_termination"] }
-#         yielding    { features: ["test_writing_support.python.timeline_yields"] }
+#         abstract    { requirements: ["test_writing_support.python.timeline_trigger_contract"] }
+#         cancel      { requirements: ["test_writing_support.python.timeline_cancel_silent"] }
+#         edges       { requirements: ["test_writing_support.python.timeline_schedule", "test_writing_support.python.timeline_termination"] }
+#         priority    { requirements: ["test_writing_support.python.timeline_order_in_tick"] }
+#         schedule    { requirements: ["test_writing_support.python.timeline_schedule"] }
+#         stable      { requirements: ["test_writing_support.python.timeline_order_in_tick"] }
+#         stop        { requirements: ["test_writing_support.python.timeline_termination"] }
+#         termination { requirements: ["test_writing_support.python.timeline_termination"] }
+#         yielding    { requirements: ["test_writing_support.python.timeline_yields"] }
 #     }
 #     interactive: true
 # }

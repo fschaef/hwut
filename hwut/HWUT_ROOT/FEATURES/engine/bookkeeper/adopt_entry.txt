@@ -1,2 +1,0 @@
-'adopt()' takes a removed entry in under a name that does not stand; a name that stands is refused and nothing is merged.
-README section 1a, 'Healed through the door'.

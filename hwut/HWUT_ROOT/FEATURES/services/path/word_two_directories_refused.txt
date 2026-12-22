@@ -1,2 +1,0 @@
-Two words naming two directories, and an absolute path outside '--directory', are refused.
-README '_target.py'; RATIONALE E-47.

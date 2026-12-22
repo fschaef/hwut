@@ -1,2 +1,0 @@
-'skip: []' in a test directory's 'hwut.conf' and '@OS.<SYSTEM> { skip: ["<file>", "<file> <choice>"] }' take cases out of the run on that system alone: counted as SKIPPED, not booked, one NOTE per directory; a skip that names nothing standing is refused by name; cases in 'skip' outside every '@OS.<SYSTEM>' are a fault.
-Ruled 2026-12-21, intend/59 N-26 (o-12 (b), the list (a)).

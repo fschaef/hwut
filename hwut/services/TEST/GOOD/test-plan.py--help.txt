@@ -36,7 +36,7 @@ $ hwut.plan --help
                             itself; a case without a row there is UNTESTED.
                             Only for the faces that read verdicts and write
                             none (hwut.report, hwut.report.list,
-                            hwut.features.report): a run measures the
+                            hwut.requirements.report): a run measures the
                             revision of now, an accept writes it
         --pass              the last recorded run's verdict was positive
         --since=<point>     the last recorded run lies AT or AFTER the
@@ -82,7 +82,7 @@ $ hwut.plan --help
                             among themselves
         -l, --label <expr>  the runs the label expression names ('AND',
                             'OR', 'NOT', brackets; ',' is 'OR'; 'all' the
-                            universe; 'f/<id>' the runs of a feature by its
+                            universe; 'rq/<id>' the runs of a requirement by its
                             id, an aggregate its subtree). It STANDS ALONE: beside
                             a target, a glob, a directory, a wishlist or a
                             history word it is refused -- combine sets in

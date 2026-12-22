@@ -2,14 +2,14 @@
 #
 # @hwut {
 #     title:      "'did you mean' -- the one suggester (E-73)"
-#     features:   ["services.face.did_you_mean"]
+#     requirements:   ["services.face.did_you_mean"]
 #     choices {
 #         case       { }
-#         completion { features: ["services.face.completion_table"] }
-#         faces      { features: ["services.face.completion_table"] }
+#         completion { requirements: ["services.face.completion_table"] }
+#         faces      { requirements: ["services.face.completion_table"] }
 #         listed     { }
 #         parser     { }
-#         phantom    { features: [] }
+#         phantom    { requirements: [] }
 #         prefix     { }
 #         threshold  { }
 #     }

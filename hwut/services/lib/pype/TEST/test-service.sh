@@ -4,9 +4,9 @@
 # @hwut {
 #     title:      "The pype service called as a shell citizen -- its natural habitat."
 #     choices {
-#         absent_script { features: ["test_writing_support.hwut_pype.pype_exit_status"] }
-#         exit_code     { features: ["test_writing_support.hwut_pype.pype_exit_status", "test_writing_support.hwut_pype.script_faults_located"] }
-#         filter        { features: ["test_writing_support.hwut_pype.pipe_filter", "test_writing_support.hwut_pype.file_boundaries"] }
+#         absent_script { requirements: ["test_writing_support.hwut_pype.pype_exit_status"] }
+#         exit_code     { requirements: ["test_writing_support.hwut_pype.pype_exit_status", "test_writing_support.hwut_pype.script_faults_located"] }
+#         filter        { requirements: ["test_writing_support.hwut_pype.pipe_filter", "test_writing_support.hwut_pype.file_boundaries"] }
 #     }
 #     #  THE PLATFORM'S WORDS ARE NOT PYPE'S. After 'pype: ' the line
 #     #  is the operating system's and Python's: the errno number, the

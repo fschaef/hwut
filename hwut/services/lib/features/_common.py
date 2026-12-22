@@ -2,7 +2,7 @@
 ______________________________________________________________________________
 
 PURPOSE: WHAT THE FEATURE FACES SHARE -- '--help', '--directory=<path>'
-         and the root whose feature ids govern the tree. One place, so
+         and the root whose requirement ids govern the tree. One place, so
          the faces cannot drift apart.
 ______________________________________________________________________________
 """

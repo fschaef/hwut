@@ -1,1 +1,0 @@
-The label 'f/<query>' is one token of the label grammar, its filters included; 'f/+G' alone is refused, 'f/**+G' names every place G holds.

@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "'execute': the call itself, stated verbatim"
-#     features:   ["engine.orchestrator.exploration.execute_stated"]
+#     requirements:   ["engine.orchestrator.exploration.execute_stated"]
 #     choices:    ["refused", "stated"]
 #     interactive: true
 # }

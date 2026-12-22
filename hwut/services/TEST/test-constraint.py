@@ -2,15 +2,15 @@
 #
 # @hwut {
 #     title:   "Constraints as a verdict: the run, the book, the GOOD (E-123)"
-#     features: ["services.run.constraint_verdict"]
+#     requirements: ["services.run.constraint_verdict"]
 #     choices {
-#         accept      { features: ["services.accept.constraint_refused"] }
-#         cleared     { features: ["services.run.constraint_stain_cleared"] }
-#         diff        { features: ["services.diff.constraint_finding"] }
+#         accept      { requirements: ["services.accept.constraint_refused"] }
+#         cleared     { requirements: ["services.run.constraint_stain_cleared"] }
+#         diff        { requirements: ["services.diff.constraint_finding"] }
 #         good        { }
-#         interactive { features: ["services.accept.constraint_refused"] }
+#         interactive { requirements: ["services.accept.constraint_refused"] }
 #         output      { }
-#         sanitize    { features: ["services.sanitize.constraints"] }
+#         sanitize    { requirements: ["services.sanitize.constraints"] }
 #         tightened   { }
 #     }
 # }

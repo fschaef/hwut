@@ -3,12 +3,12 @@
 # @hwut {
 #     title:      "A remote host over ssh: the packed daemon sent, the code fetched, booked here"
 #     choices {
-#         ssh       { features: ["engine.orchestrator.run.ssh_host"] }
-#         resend    { features: ["engine.orchestrator.run.ssh_host"] }
-#         absent    { features: ["engine.orchestrator.run.ssh_host"] }
-#         nodaemon  { features: ["engine.orchestrator.run.ssh_host"] }
-#         setup     { features: ["engine.orchestrator.run.ssh_host"] }
-#         hostile   { features: ["engine.orchestrator.run.ssh_host"] }
+#         ssh       { requirements: ["engine.orchestrator.run.ssh_host"] }
+#         resend    { requirements: ["engine.orchestrator.run.ssh_host"] }
+#         absent    { requirements: ["engine.orchestrator.run.ssh_host"] }
+#         nodaemon  { requirements: ["engine.orchestrator.run.ssh_host"] }
+#         setup     { requirements: ["engine.orchestrator.run.ssh_host"] }
+#         hostile   { requirements: ["engine.orchestrator.run.ssh_host"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

@@ -118,7 +118,7 @@ ROOT_CONF_ONLY_REASON_DB = {
     "platform_tuple": "the platforms are defined once, in the outermost "
                       "root; below it a conf says 'requires: [ <tool> ]'"
                       " (intend/26 o-53)",
-    "feature_source": "a project's feature ids stand in ONE file, named "
+    "feature_source": "a project's requirement ids stand in ONE file, named "
                       "by its root (spec/47 1.1)",
     "get_data":       "a run names ONE revision, the root's: every "
                       "record of the run carries it (intend/53 V-4)",
@@ -147,7 +147,7 @@ KEY_OF_FIELD = {"variant_db":     "variant_group",
                 "language_setup": "language-setup",
                 "platform_tuple": "platform",
                 "requires_tuple": "requires",
-                "feature_source": "features.source",
+                "feature_source": "requirements.source",
                 "get_data":       "get_data",
                 "sign":           "sign",
                 "env":            "env",

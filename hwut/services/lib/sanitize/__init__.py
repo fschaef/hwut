@@ -4,7 +4,7 @@ THE SANITIZE FACES, and the commands they share
 (services E-125).
 
     command.py   the commands -- remove, forget, move, book, remark,
-                 unlink_good, unlink_feature, rename, ignore, run, root,
+                 unlink_good, unlink_requirement, rename, ignore, run, root,
                  move_caps
                  -- each JUDGING AGAIN before it acts;
                  the reader of one line; the re-run trigger.

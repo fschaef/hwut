@@ -1,2 +1,0 @@
-A file subject named in 'output' that is not UTF-8 is recorded, accepted and compared byte for byte; 'hwut.report.details' marks its foreign bytes '((\xff))' and names the first differing byte.
-run RATIONALE O-61 (B-12 extra files, ruled 2026-12-12).

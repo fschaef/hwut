@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "The person's preferences: two files, one colour vocabulary"
-#     features:   ["services.preferences.person_overlay", "services.preferences.not_project"]
+#     requirements:   ["services.preferences.person_overlay", "services.preferences.not_project"]
 #     choices:    ["defaults", "faults", "overlay", "project", "vocabulary"]
 # }
 #

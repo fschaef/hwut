@@ -3,27 +3,27 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { platform { linux { file_size_mb: 256 } } } }
 //     choices {
-//          comments  { features: ["test_writing_support.go.hocon"] }
-//          own-keys  { features: ["test_writing_support.go.hocon"] }
-//          named     { features: ["test_writing_support.go.hocon"] }
-//          binding   { features: ["test_writing_support.go.hocon"] }
-//          paths     { features: ["test_writing_support.go.hocon"] }
-//          derived   { features: ["test_writing_support.go.hocon"] }
-//          escapes   { features: ["test_writing_support.go.hocon"] }
-//          operators { features: ["test_writing_support.go.hocon"] }
-//          range     { features: ["test_writing_support.go.hocon"] }
-//          template  { features: ["test_writing_support.go.hocon"] }
-//          faults    { features: ["test_writing_support.go.hocon"] }
-//          fuzz      { features: ["test_writing_support.go.hocon"] }
-//          numbers   { features: ["test_writing_support.go.hocon"] }
-//          oneline   { features: ["test_writing_support.go.hocon"] }
-//          positions { features: ["test_writing_support.go.hocon"] }
-//          quoting   { features: ["test_writing_support.go.hocon"] }
-//          refused   { features: ["test_writing_support.go.hocon"] }
-//          scalars   { features: ["test_writing_support.go.hocon"] }
-//          structure { features: ["test_writing_support.go.hocon"] }
-//          triple    { features: ["test_writing_support.go.hocon"] }
-//          unclosed  { features: ["test_writing_support.go.hocon"] }
+//          comments  { requirements: ["test_writing_support.go.hocon"] }
+//          own-keys  { requirements: ["test_writing_support.go.hocon"] }
+//          named     { requirements: ["test_writing_support.go.hocon"] }
+//          binding   { requirements: ["test_writing_support.go.hocon"] }
+//          paths     { requirements: ["test_writing_support.go.hocon"] }
+//          derived   { requirements: ["test_writing_support.go.hocon"] }
+//          escapes   { requirements: ["test_writing_support.go.hocon"] }
+//          operators { requirements: ["test_writing_support.go.hocon"] }
+//          range     { requirements: ["test_writing_support.go.hocon"] }
+//          template  { requirements: ["test_writing_support.go.hocon"] }
+//          faults    { requirements: ["test_writing_support.go.hocon"] }
+//          fuzz      { requirements: ["test_writing_support.go.hocon"] }
+//          numbers   { requirements: ["test_writing_support.go.hocon"] }
+//          oneline   { requirements: ["test_writing_support.go.hocon"] }
+//          positions { requirements: ["test_writing_support.go.hocon"] }
+//          quoting   { requirements: ["test_writing_support.go.hocon"] }
+//          refused   { requirements: ["test_writing_support.go.hocon"] }
+//          scalars   { requirements: ["test_writing_support.go.hocon"] }
+//          structure { requirements: ["test_writing_support.go.hocon"] }
+//          triple    { requirements: ["test_writing_support.go.hocon"] }
+//          unclosed  { requirements: ["test_writing_support.go.hocon"] }
 //     }
 //     interactive: true
 // }

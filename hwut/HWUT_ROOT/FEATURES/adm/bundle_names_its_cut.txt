@@ -1,2 +1,0 @@
-A bundle cut in a git working tree records its base commit ('# base', HEAD or '--base REF'); the '--self' applier names it first, beside the receiving tree's commit -- on it, descending, not descending, unknown there, or no git -- and checks out and refuses nothing on it.
-Usage, '--base'.

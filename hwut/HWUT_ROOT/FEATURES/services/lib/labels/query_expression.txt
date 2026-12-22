@@ -1,2 +1,0 @@
-The expression composes labels with 'AND', 'OR', 'NOT', brackets and ',' for 'OR'; 'all' is every run.
-'hwut.report.list -l <expr>'; services E-19.

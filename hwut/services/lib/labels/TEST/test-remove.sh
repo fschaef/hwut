@@ -4,10 +4,10 @@
 # @hwut {
 #     title:      "hwut.labels.remove: take a label off what a wish selects."
 #     choices {
-#         comments { features: ["services.lib.labels.comments_travel"] }
-#         delete   { features: ["services.lib.labels.stateless_wish_refused", "services.lib.labels.empty_label_deleted"] }
-#         doors    { features: ["services.lib.labels.stateless_wish_refused", "services.lib.labels.remove_refuses_absent"] }
-#         take     { features: ["services.lib.labels.remove_takes_off"] }
+#         comments { requirements: ["services.lib.labels.comments_travel"] }
+#         delete   { requirements: ["services.lib.labels.stateless_wish_refused", "services.lib.labels.empty_label_deleted"] }
+#         doors    { requirements: ["services.lib.labels.stateless_wish_refused", "services.lib.labels.remove_refuses_absent"] }
+#         take     { requirements: ["services.lib.labels.remove_takes_off"] }
 #     }
 # }
 #

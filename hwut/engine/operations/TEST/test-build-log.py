@@ -4,9 +4,9 @@
 # @hwut {
 #     title:    "A failed build says what the compiler said: the hint, the log, play"
 #     choices {
-#         run  { features: ["engine.operations.build_log"] }
-#         play { features: ["engine.operations.build_log"] }
-#         ok   { features: ["engine.operations.build_log"] }
+#         run  { requirements: ["engine.operations.build_log"] }
+#         play { requirements: ["engine.operations.build_log"] }
+#         ok   { requirements: ["engine.operations.build_log"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

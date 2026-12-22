@@ -2,15 +2,15 @@
  *     title:      "TriggerDispatcher: schedule, priority, and the end of time"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         abstract    { features: ["test_writing_support.java.timeline"] }
- *         cancel      { features: ["test_writing_support.java.timeline"] }
- *         edges       { features: ["test_writing_support.java.timeline"] }
- *         priority    { features: ["test_writing_support.java.timeline"] }
- *         schedule    { features: ["test_writing_support.java.timeline"] }
- *         stable      { features: ["test_writing_support.java.timeline"] }
- *         stop        { features: ["test_writing_support.java.timeline"] }
- *         termination { features: ["test_writing_support.java.timeline"] }
- *         yielding    { features: ["test_writing_support.java.timeline"] }
+ *         abstract    { requirements: ["test_writing_support.java.timeline"] }
+ *         cancel      { requirements: ["test_writing_support.java.timeline"] }
+ *         edges       { requirements: ["test_writing_support.java.timeline"] }
+ *         priority    { requirements: ["test_writing_support.java.timeline"] }
+ *         schedule    { requirements: ["test_writing_support.java.timeline"] }
+ *         stable      { requirements: ["test_writing_support.java.timeline"] }
+ *         stop        { requirements: ["test_writing_support.java.timeline"] }
+ *         termination { requirements: ["test_writing_support.java.timeline"] }
+ *         yielding    { requirements: ["test_writing_support.java.timeline"] }
  *     }
  *     interactive: true
  * }

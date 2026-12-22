@@ -7,8 +7,8 @@
 //                 comment:    false
 //                 whitespace: false }
 //     choices {
-//         open   { features: ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
-//         scroll { features: ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
+//         open   { requirements: ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
+//         scroll { requirements: ["$p.screen.terminal_screen", "$p.screen.as_seen"] }
 //     }
 // }
 //

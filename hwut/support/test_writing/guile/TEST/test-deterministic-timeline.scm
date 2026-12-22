@@ -1,15 +1,15 @@
 ;; @hwut {
 ;;     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 ;;     choices {
-;;         abstract    { features: ["test_writing_support.guile.timeline"] }
-;;         cancel      { features: ["test_writing_support.guile.timeline"] }
-;;         edges       { features: ["test_writing_support.guile.timeline"] }
-;;         priority    { features: ["test_writing_support.guile.timeline"] }
-;;         schedule    { features: ["test_writing_support.guile.timeline"] }
-;;         stable      { features: ["test_writing_support.guile.timeline"] }
-;;         stop        { features: ["test_writing_support.guile.timeline"] }
-;;         termination { features: ["test_writing_support.guile.timeline"] }
-;;         yielding    { features: ["test_writing_support.guile.timeline"] }
+;;         abstract    { requirements: ["test_writing_support.guile.timeline"] }
+;;         cancel      { requirements: ["test_writing_support.guile.timeline"] }
+;;         edges       { requirements: ["test_writing_support.guile.timeline"] }
+;;         priority    { requirements: ["test_writing_support.guile.timeline"] }
+;;         schedule    { requirements: ["test_writing_support.guile.timeline"] }
+;;         stable      { requirements: ["test_writing_support.guile.timeline"] }
+;;         stop        { requirements: ["test_writing_support.guile.timeline"] }
+;;         termination { requirements: ["test_writing_support.guile.timeline"] }
+;;         yielding    { requirements: ["test_writing_support.guile.timeline"] }
 ;;     }
 ;;     interactive: true
 ;; }

@@ -3,10 +3,10 @@
 #
 # @hwut {
 #     title:   "Demo: an order law, stated as scopes (a pype)"
-#     features: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
+#     requirements: ["$p", "$p.pype.order_law_by_pype", "$p.pype.owns_terminal_token"]
 #     choices { clean  { }
-#               broken { features: ["$p.pype.law_breach_verdict"] }
-#               slow   { features: ["$p.pype.tick", "$p.pype.time_guard"] } }
+#               broken { requirements: ["$p.pype.law_breach_verdict"] }
+#               slow   { requirements: ["$p.pype.tick", "$p.pype.time_guard"] } }
 # }
 #
 # 'protocol.sh' of the Python demonstration, its producer in bash.

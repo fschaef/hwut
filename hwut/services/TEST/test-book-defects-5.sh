@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:    "The book writers' D-63 onwards and the defect list on a52f2a3 (R1, ND-, Q2, S8)"
-#     features: ["services.book.defects_round_2"]
+#     requirements: ["services.book.defects_round_2"]
 #     caps { platform { local { file_size_mb: 64 } } }    # 'build-caps' nests a build that writes 12 MB
 #     choices:  ["header-once", "pipe-quiet", "units-written", "exponent-law",
 #                 "zero-law", "play-neighbour", "play-cut-short",
@@ -70,7 +70,7 @@
 #                 menu is play's. MEASURED before: "choice '-' not
 #                 available. available: -."; a menu read from stdin
 #                 that exited 0 or 255 on a bad answer.
-# demo-documents  ND1: the feature file 'hwut.support python' writes points
+# demo-documents  ND1: the requirement file 'hwut.support python' writes points
 #                 at documents that stand -- every relative path made
 #                 absolute from where it was written -- and the copy
 #                 runs green. MEASURED before: 18 paths pointed nowhere.
@@ -338,7 +338,7 @@ PY
         #  standing, none is judged.
         ls "$WORK/demo/HWUT_ROOT"
         sed -n '/names/p' "$WORK/demo/TEST/hwut.conf"
-        ( cd "$WORK/demo" && "$BIN/hwut.features.report" > /dev/null 2>&1; echo "report exit $?" )
+        ( cd "$WORK/demo" && "$BIN/hwut.requirements.report" > /dev/null 2>&1; echo "report exit $?" )
         #  The run's verdicts are the machine's (the screen choices need a
         #  terminal library); the links are the copy's: none in error.
         ( cd "$WORK/demo/TEST" && "$BIN/hwut" --plain 2>&1 | grep -c "^LINK ERROR" \
@@ -581,11 +581,11 @@ PY
         mkdir -p "$WORK/editor/TEST"
         mkdir -p "$WORK/editor/HWUT_ROOT"
         python3 -m hwut.support.test_writing.python.fixture_root "$WORK/editor/HWUT_ROOT/setup.conf" < "$WORK/HWUT_ROOT/setup.conf"
-        page "$WORK/editor/TEST/test-e.sh" 'features: ["empty"], choices: ["x"]' 'echo "$1"'
+        page "$WORK/editor/TEST/test-e.sh" 'requirements: ["empty"], choices: ["x"]' 'echo "$1"'
         page test-t.sh 'choices: ["x"]' 'echo "$1"'
         cd "$WORK"
-        printf 'reqif_id ; (feature)\nempty ;\n' > HWUT_ROOT/feature_db.csv
-        echo "== hwut.features.report";     "$BIN/hwut.features.report" 2>&1 | shown
+        printf 'reqif_id ; (requirement)\nempty ;\n' > HWUT_ROOT/requirement_db.csv
+        echo "== hwut.requirements.report";     "$BIN/hwut.requirements.report" 2>&1 | shown
         echo "== hwut.sanitize.propose";    "$BIN/hwut.sanitize.propose" -o f.txt 2>&1 | shown
         echo "== hwut.renovate";            "$BIN/hwut.renovate" 2>&1 | shown
         echo "== hwut.sanitize.root editor"; "$BIN/hwut.sanitize.root" editor 2>&1 | shown ;;
@@ -595,17 +595,17 @@ PY
         #  'world/TEST':" over 'test-a.sh -> formation/TEST/test-a.sh', and a
         #  'git mv' hint that failed where it was typed.
         #  Book D-74 (move-no-empty): a moved test whose feature stays in the
-        #  source (still linked there) writes no feature file into the
+        #  source (still linked there) writes no requirement file into the
         #  target. MEASURED before: an empty 'hwut-features.conf', and
         #  'hwut.features.register' gave the target an id for no feature.
-        #  SINCE spec 43 (t-1) a move touches no feature file at all: the
+        #  SINCE spec 43 (t-1) a move touches no requirement file at all: the
         #  moved test links the same id, wherever it stands.
         mkdir -p "$WORK/world/TEST" "$WORK/formation/TEST"
         for t in a b; do
-            page "$WORK/world/TEST/test-$t.sh" 'features: ["same_seed"], choices: ["x"]' 'echo "$1"'
+            page "$WORK/world/TEST/test-$t.sh" 'requirements: ["same_seed"], choices: ["x"]' 'echo "$1"'
         done
         cd "$WORK"
-        printf 'reqif_id ; (feature)\nsame_seed ;\n' > HWUT_ROOT/feature_db.csv
+        printf 'reqif_id ; (requirement)\nsame_seed ;\n' > HWUT_ROOT/requirement_db.csv
         ( cd world/TEST && record && "$BIN/hwut.accept" --whole > /dev/null 2>&1 )
         ids() { sed -E 's/[A-Za-z0-9_-]{8}:same_seed/<id>:same_seed/g'; }
         if [ "$1" = move-one-base ]; then
@@ -621,10 +621,10 @@ PY
             mv world/TEST/test-a.sh formation/TEST/
             echo "== hwut.move --dont-ask"
             "$BIN/hwut.move" world/TEST/test-a.sh formation/TEST/test-a.sh --dont-ask 2>&1 \
-                | grep -E "feature|written" | ids | shown
+                | grep -E "requirement|written" | ids | shown
             echo "== formation/TEST holds"; ls formation/TEST | grep -v "^GOOD$\|^OUT$\|^TMP$"
             echo "== the moved test links"; sed -n 2p formation/TEST/test-a.sh | ids
-            echo "== hwut.features.report"; "$BIN/hwut.features.report" 2>&1 | shown
+            echo "== hwut.requirements.report"; "$BIN/hwut.requirements.report" 2>&1 | shown
         fi ;;
     build-makefile)
         #  Book D-80: a 'make' build runs where its Makefile stands. In the

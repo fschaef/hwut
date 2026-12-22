@@ -1,2 +1,0 @@
-A test application marks a path as '((://<path>))': what stands between '((://' and '))' is compared by its parts, every run of '/' and '\' one separator, on both sides; the rest of the line stays exact; only where analogies are on.
-Ruled 2026-12-17, intend/59 N-10; compare RATIONALE C-28.

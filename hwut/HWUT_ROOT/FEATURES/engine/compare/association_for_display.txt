@@ -1,2 +1,0 @@
-Where the two differ, subject and nominal are aligned chunk by chunk and line by line for a side-by-side display.
-README MODALITIES 2; ARCHITECTURE 'THE TWO PIPELINES'.

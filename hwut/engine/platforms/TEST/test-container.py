@@ -3,13 +3,13 @@
 # @hwut {
 #     title:      "Platforms: the helper, 'local' and 'container', its engine a fake"
 #     choices {
-#         available { features: ["engine.platforms.platform_availability"] }
-#         build     { features: ["engine.platforms.platform_image_build"] }
-#         argv      { features: ["engine.platforms.platform_container_call"] }
-#         keys      { features: ["engine.platforms.platform_kind_keys"] }
-#         imports   { features: ["engine.platforms.imports_no_face"] }
-#         stages    { features: ["engine.platforms.platform_availability"] }
-#         toolbox   { features: ["engine.platforms.platform_container_call"] }
+#         available { requirements: ["engine.platforms.platform_availability"] }
+#         build     { requirements: ["engine.platforms.platform_image_build"] }
+#         argv      { requirements: ["engine.platforms.platform_container_call"] }
+#         keys      { requirements: ["engine.platforms.platform_kind_keys"] }
+#         imports   { requirements: ["engine.platforms.imports_no_face"] }
+#         stages    { requirements: ["engine.platforms.platform_availability"] }
+#         toolbox   { requirements: ["engine.platforms.platform_container_call"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

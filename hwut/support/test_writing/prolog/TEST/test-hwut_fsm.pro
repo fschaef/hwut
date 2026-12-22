@@ -1,14 +1,14 @@
 % @hwut {
 %     title:      "hwut_fsm: a state machine as the test's model of the system"
 %     choices {
-%         syntax    { features: ["test_writing_support.prolog.fsm"] }
-%         refused   { features: ["test_writing_support.prolog.fsm"] }
-%         dfa       { features: ["test_writing_support.prolog.fsm"] }
-%         nfa       { features: ["test_writing_support.prolog.fsm"] }
-%         forbidden { features: ["test_writing_support.prolog.fsm"] }
-%         model     { features: ["test_writing_support.prolog.fsm"] }
-%         report    { features: ["test_writing_support.prolog.fsm"] }
-%         masks     { features: ["test_writing_support.prolog.fsm"] }
+%         syntax    { requirements: ["test_writing_support.prolog.fsm"] }
+%         refused   { requirements: ["test_writing_support.prolog.fsm"] }
+%         dfa       { requirements: ["test_writing_support.prolog.fsm"] }
+%         nfa       { requirements: ["test_writing_support.prolog.fsm"] }
+%         forbidden { requirements: ["test_writing_support.prolog.fsm"] }
+%         model     { requirements: ["test_writing_support.prolog.fsm"] }
+%         report    { requirements: ["test_writing_support.prolog.fsm"] }
+%         masks     { requirements: ["test_writing_support.prolog.fsm"] }
 %     }
 %     interactive: true
 % }

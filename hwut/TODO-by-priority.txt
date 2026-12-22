@@ -694,6 +694,9 @@ TIER 6  A MEASUREMENT ONLY THE USER'S MACHINE CAN GIVE
 TIER 7  HARMLESS WHILE IT WAITS
 ==============================================================================
 
+[ ] R-64 internal names still say 'feature' (intend/64 T-1); rename when
+         touched, or in one cut later.
+
 [ ] F-5  '--unaccepted' WORKS AND STANDS IN NO FACE'S HELP
          Parsed by hand in plan/wish.py:364; E-81's vocabulary lacks it.
          DO: into the parser vocabulary; every help names it. PROBE.

@@ -1,2 +1,0 @@
-An ill-formed point of a measure is refused by name ('MeasureFault').
-README section 6.

@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:    "The book writers' report of 2026-12-06/08: the small fixes (B-8 to B-41, F-13, F-14)"
-#     features: ["services.book.defects_round_5"]
+#     requirements: ["services.book.defects_round_5"]
 #     choices:  ["accept-clean", "accept-again", "eq-pattern",
 #                 "output-missing", "signal", "exclude-typo", "pype-door",
 #                 "ask-eof", "label-words", "orphan", "good-latin1",

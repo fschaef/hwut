@@ -3,12 +3,12 @@
 # @hwut {
 #     title:      "The provider seam: one interface per role, refused at the door"
 #     choices {
-#         cadence { features: ["engine.operations.run.cadence_in_delivery"] }
-#         door    { features: ["engine.operations.run.wrong_slot_refused"] }
-#         foreign { features: ["engine.operations.run.local_and_proxy_alike"] }
-#         live    { features: ["engine.operations.run.raw_stream_live"] }
-#         roles   { features: ["engine.operations.run.wrong_slot_refused"] }
-#         scheme  { features: ["engine.operations.run.local_and_proxy_alike"] }
+#         cadence { requirements: ["engine.operations.run.cadence_in_delivery"] }
+#         door    { requirements: ["engine.operations.run.wrong_slot_refused"] }
+#         foreign { requirements: ["engine.operations.run.local_and_proxy_alike"] }
+#         live    { requirements: ["engine.operations.run.raw_stream_live"] }
+#         roles   { requirements: ["engine.operations.run.wrong_slot_refused"] }
+#         scheme  { requirements: ["engine.operations.run.local_and_proxy_alike"] }
 #     }
 #     interactive: true
 # }

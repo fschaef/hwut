@@ -1,2 +1,0 @@
-A verdict is kept per revision: 'BOOK/<revision>.csv' under '# hwut=<version>', one row per run id with verdict, report and UTC time; with local changes in 'TMP/BOOK/<revision>+changes.csv'. 'BOOK/book.csv' holds the register alone.
-RATIONALE B-35.

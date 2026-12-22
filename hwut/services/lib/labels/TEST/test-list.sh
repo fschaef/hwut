@@ -4,9 +4,9 @@
 # @hwut {
 #     title:      "hwut.labels.list: every label, with a count beside it."
 #     choices {
-#         counts  { features: ["services.lib.labels.list_counts"] }
-#         empty   { features: ["services.lib.labels.list_counts"] }
-#         refused { features: ["services.lib.labels.unreadable_command_refused"] }
+#         counts  { requirements: ["services.lib.labels.list_counts"] }
+#         empty   { requirements: ["services.lib.labels.list_counts"] }
+#         refused { requirements: ["services.lib.labels.unreadable_command_refused"] }
 #     }
 # }
 #

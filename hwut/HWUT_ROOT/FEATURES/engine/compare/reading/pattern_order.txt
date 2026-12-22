@@ -1,2 +1,0 @@
-A constraint binding is recognised before an analogy, and the author's patterns before numbers and blanks.
-RATIONALE C-14; SEMANTICS section 10.7.

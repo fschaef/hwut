@@ -3,9 +3,9 @@
 # @hwut {
 #     title:    "The book's own directory: BOOK/book.csv, the one before read once"
 #     choices {
-#         fresh   { features: ["engine.bookkeeper.book_directory"] }
-#         legacy  { features: ["engine.bookkeeper.book_directory_legacy"] }
-#         readers { features: ["engine.bookkeeper.book_directory_legacy"] }
+#         fresh   { requirements: ["engine.bookkeeper.book_directory"] }
+#         legacy  { requirements: ["engine.bookkeeper.book_directory_legacy"] }
+#         readers { requirements: ["engine.bookkeeper.book_directory_legacy"] }
 #     }
 # }
 #

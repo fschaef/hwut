@@ -17,11 +17,11 @@ PURPOSE: THE 'hwut.config.show' COMMAND LINE -- what the framework READ. It
                                 would write -- the language table
                                 (E-25) -- for pasting into a root conf
                                 placed by hand; reads nothing
-    --get features.source       ONE VALUE, for a script and for hwuf
+    --get requirements.source       ONE VALUE, for a script and for hwurq
                                 (spec/47 s47-4): the ABSOLUTE path of the
-                                file of feature ids governing the
+                                file of requirement ids governing the
                                 directory -- the nearest root's
-                                'features.source', 'feature_db.csv'
+                                'requirements.source', 'requirement_db.csv'
                                 beside 'HWUT_ROOT/setup.conf' where it
                                 names none; whether it stands or not
     --help                      this text
@@ -52,7 +52,7 @@ from   ..._target                                     import entered
 USAGE = "usage: hwut.config.show [<source file>] [--no-default] " \
         "[--provenance] [--gnu] [-v|--verbose] [--directory=<path>] | " \
         "hwut.config.show --root-conf-template | " \
-        "hwut.config.show --get features.source [--directory=<path>]"
+        "hwut.config.show --get requirements.source [--directory=<path>]"
 
 HELP = """hwut.config.show -- the configuration the framework READ
 
@@ -78,9 +78,9 @@ OPTIONS
     --gnu               name it in the GNU error format,
                         'file:line:column', which an editor jumps to
     --directory=<path>  the directory to read; the current one else
-    --get features.source
+    --get requirements.source
                         one value: the absolute path of the file of
-                        feature ids governing the directory (spec/47),
+                        requirement ids governing the directory (spec/47),
                         whether it stands or not -- a reader of the
                         configuration needs no reader of its own
     --help              this text
@@ -185,13 +185,13 @@ def labels_line_tuple(directory, name):
 
 
 #  THE KEYS '--get' ANSWERS: one, today (spec/47 s47-4).
-GET_KEY_TUPLE = ("features.source",)
+GET_KEY_TUPLE = ("requirements.source",)
 
 
 def got(argv, write):
     """
     RETURN: E_ExitCode, OK where the one value asked was printed -- for
-            'features.source' the absolute path of the file of feature
+            'requirements.source' the absolute path of the file of feature
             ids governing '--directory' (the current directory where none
             is named); REFUSED where the key is none '--get' answers, a
             word stands besides, or no root bounds the directory.
@@ -209,6 +209,13 @@ def got(argv, write):
                   "'%s'" % argument)
             write(USAGE)
             return E_ExitCode.REFUSED
+    from hwut.auxiliary.requirement_spelling import (refusal_text,
+                                                      successor_of)
+    if key is not None and successor_of(key) is not None:
+        #  AN OLD SPELLING, REFUSED NAMING THE NEW ONE (intend/64 T-2).
+        write("REFUSED: '--get %s': %s" % (key, refusal_text(key)))
+        write(USAGE)
+        return E_ExitCode.REFUSED
     if key not in GET_KEY_TUPLE:
         write("REFUSED: '--get %s': the keys it answers are %s"
               % (key or "", ", ".join(GET_KEY_TUPLE)))

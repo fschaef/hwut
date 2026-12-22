@@ -1,2 +1,0 @@
-Every face takes '--directory=<path>' and reads the current directory where none is given.
-README first paragraph; README.md 'The commands'.

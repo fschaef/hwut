@@ -1,2 +1,0 @@
-The page is as wide as it is told by '--width', else as wide as the run on the same screen, the verdicts right-aligned.
-'hwut.report --help' (THE WIDTH IS THE RUN'S); display D-33.

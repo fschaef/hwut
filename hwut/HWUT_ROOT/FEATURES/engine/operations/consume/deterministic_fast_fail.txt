@@ -1,2 +1,0 @@
-Subjects are compared in name order, so a fast-fail reports the same first difference on every run.
-README 8, fast_fail.

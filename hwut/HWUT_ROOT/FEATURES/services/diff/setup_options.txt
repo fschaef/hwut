@@ -1,2 +1,0 @@
-'--numeric', '--pattern' and '--nothing' state the tolerance a two-file comparison is read under.
-'hwut.diff --help'.

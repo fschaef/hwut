@@ -1,19 +1,19 @@
 --- the run: RESULTS: 2 ok, 0 fail
 --- hwut.help:
 STATUS: 0
-    LINKS -- test run without a feature
+    LINKS -- test run without a requirement
     
-        NONSENSE? -- links to no feature  [1 case(s)]
+        NONSENSE? -- links to no requirement  [1 case(s)]
         
             Each test run below stands in a TEST directory whose other runs link
-            features, and links to none. It is NOT a failure: a test run that
-            shows acceptable behaviour is OK, and its verdict stands. The
+            requirements, and links to none. It is NOT a failure: a test run
+            that shows acceptable behaviour is OK, and its verdict stands. The
             question is what it is for -- a test run that proves nothing anybody
             claimed is either a claim nobody wrote down, or a test nobody needs.
         
-            In order to heal, name the feature the test run proves under
-            'features' in the test's '@hwut { }' block -- an id of
-            'HWUT_ROOT/feature_db.csv'; or remove the test ('hwut.remove').
+            In order to heal, name the requirement the test run proves under
+            'requirements' in the test's '@hwut { }' block -- an id of
+            'HWUT_ROOT/requirement_db.csv'; or remove the test ('hwut.remove').
         
             CONCERNED:
                 TEST

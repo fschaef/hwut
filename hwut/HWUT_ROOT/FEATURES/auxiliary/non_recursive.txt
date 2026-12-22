@@ -1,2 +1,0 @@
-The live holder acquiring its own directory again raises 'DirectoryDeadlock', a 'DirectoryBusy'.
-README section 2; RATIONALE D-2.

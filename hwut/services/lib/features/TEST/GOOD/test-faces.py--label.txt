@@ -1,16 +1,16 @@
-    f/play.ship.coast    a/TEST/test-ship.sh [coast]
-    f/play.ship.*        a/TEST/test-ship.sh [byid], a/TEST/test-ship.sh [coast], a/TEST/test-ship.sh [thrust], a/TEST/test-ship.sh [tilde]
-    f/*:*                a/TEST/test-ship.sh [thrust]
-    f/"SR 4711"          b/TEST/test-sea.sh [None]
-    f/P-05               a/TEST/test-ship.sh [byid]
-    f/P-0*               a/TEST/test-ship.sh [byid], a/TEST/test-ship.sh [coast], a/TEST/test-ship.sh [thrust], a/TEST/test-ship.sh [tilde], b/TEST/test-sea.sh [None]
-    f/~play.ship.d*      a/TEST/test-ship.sh [tilde]
-    f/play.ship.cost     REFUSED: 'f/play.ship.cost' names no feature -- did you mean 'play.ship.coast'?
-    f/play.ship.drag     REFUSED: 'f/play.ship.drag' names no feature -- renamed 'f/play.ship.damping'
-    f/nowhere.*          REFUSED: 'f/nowhere.*' selects no feature
-    tokens: ('or', ('label', 'f/"SR 4711"'), ('label', 'f/a.*'))
-    f/"SR 4711   'f/"SR 4711': a quote stands open -- an id with a blank, '*' or '?' is quoted whole: f/"SR 4*"
-    f/+G.m       'f/+G.m': a definition names no implementation -- a link names one, and so does 'f/'
-    f/           'f/': no id behind 'f/'
-    no file:  'f/play.sea' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source: "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
+    rq/play.ship.coast   a/TEST/test-ship.sh [coast]
+    rq/play.ship.*       a/TEST/test-ship.sh [byid], a/TEST/test-ship.sh [coast], a/TEST/test-ship.sh [thrust], a/TEST/test-ship.sh [tilde]
+    rq/*:*               a/TEST/test-ship.sh [thrust]
+    rq/"SR 4711"         b/TEST/test-sea.sh [None]
+    rq/P-05              a/TEST/test-ship.sh [byid]
+    rq/P-0*              a/TEST/test-ship.sh [byid], a/TEST/test-ship.sh [coast], a/TEST/test-ship.sh [thrust], a/TEST/test-ship.sh [tilde], b/TEST/test-sea.sh [None]
+    rq/~play.ship.d*     a/TEST/test-ship.sh [tilde]
+    rq/play.ship.cost    REFUSED: 'rq/play.ship.cost' names no requirement -- did you mean 'play.ship.coast'?
+    rq/play.ship.drag    REFUSED: 'rq/play.ship.drag' names no requirement -- renamed 'rq/play.ship.damping'
+    rq/nowhere.*         REFUSED: 'rq/nowhere.*' selects no requirement
+    tokens: ('or', ('label', 'rq/"SR 4711"'), ('label', 'rq/a.*'))
+    rq/"SR 4711  'rq/"SR 4711': a quote stands open -- an id with a blank, '*' or '?' is quoted whole: rq/"SR 4*"
+    rq/+G.m      'rq/+G.m': a definition names no implementation -- a link names one, and so does 'rq/'
+    rq/          'rq/': no id behind 'rq/'
+    no file:  'rq/play.sea' asks for a requirement: no requirement source: 'HWUT_ROOT/requirement_db.csv' does not stand => 'requirements { source: "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwurq.sync'
 <hwut-end>

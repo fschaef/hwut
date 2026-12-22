@@ -3,25 +3,25 @@
 # @hwut {
 #     title:      "The keyed merge: the laws of taking, and the keymap."
 #     choices {
-#         crossing     { features: ["services.lib.keyed.take_paired_in_place"] }
-#         cut          { features: ["services.lib.keyed.other_regions_never_cut"] }
-#         element      { features: ["services.lib.keyed.element_colours", "services.lib.keyed.element_status"] }
-#         filler       { features: ["services.lib.keyed.filler_per_output_line"] }
-#         header       { features: ["services.lib.keyed.screen_titles"] }
-#         keymap       { features: ["services.lib.keyed.keymap_table"] }
-#         latch        { features: ["services.lib.keyed.target_follows_cursor"] }
-#         merge-colour { features: ["services.lib.keyed.element_colours"] }
-#         reindex      { features: ["services.lib.keyed.local_reindex"] }
-#         remove       { features: ["services.lib.keyed.spent_lines", "services.lib.keyed.remove_from_good"] }
-#         report       { features: ["services.lib.keyed.differ_count_and_jump", "services.lib.keyed.tolerance_report"] }
-#         rounds       { features: ["services.lib.keyed.round_pairs"] }
-#         split        { features: ["services.lib.keyed.unaccepted_region_split"] }
-#         stay         { features: ["services.lib.keyed.realign_on_change_only"] }
-#         take         { features: ["services.lib.keyed.take_replaces_target"] }
-#         token        { features: ["services.lib.keyed.spent_lines", "services.lib.keyed.closing_token"] }
-#         undo         { features: ["services.lib.keyed.undo_redo_reset"] }
-#         unpaired     { features: ["services.lib.keyed.unpaired_line_marked"] }
-#         view         { features: ["services.lib.keyed.viewing_screen"] }
+#         crossing     { requirements: ["services.lib.keyed.take_paired_in_place"] }
+#         cut          { requirements: ["services.lib.keyed.other_regions_never_cut"] }
+#         element      { requirements: ["services.lib.keyed.element_colours", "services.lib.keyed.element_status"] }
+#         filler       { requirements: ["services.lib.keyed.filler_per_output_line"] }
+#         header       { requirements: ["services.lib.keyed.screen_titles"] }
+#         keymap       { requirements: ["services.lib.keyed.keymap_table"] }
+#         latch        { requirements: ["services.lib.keyed.target_follows_cursor"] }
+#         merge-colour { requirements: ["services.lib.keyed.element_colours"] }
+#         reindex      { requirements: ["services.lib.keyed.local_reindex"] }
+#         remove       { requirements: ["services.lib.keyed.spent_lines", "services.lib.keyed.remove_from_good"] }
+#         report       { requirements: ["services.lib.keyed.differ_count_and_jump", "services.lib.keyed.tolerance_report"] }
+#         rounds       { requirements: ["services.lib.keyed.round_pairs"] }
+#         split        { requirements: ["services.lib.keyed.unaccepted_region_split"] }
+#         stay         { requirements: ["services.lib.keyed.realign_on_change_only"] }
+#         take         { requirements: ["services.lib.keyed.take_replaces_target"] }
+#         token        { requirements: ["services.lib.keyed.spent_lines", "services.lib.keyed.closing_token"] }
+#         undo         { requirements: ["services.lib.keyed.undo_redo_reset"] }
+#         unpaired     { requirements: ["services.lib.keyed.unpaired_line_marked"] }
+#         view         { requirements: ["services.lib.keyed.viewing_screen"] }
 #     }
 #     tolerance { regions: false }
 # }

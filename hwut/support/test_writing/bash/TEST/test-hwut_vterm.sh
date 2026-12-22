@@ -4,15 +4,15 @@
 #     title:      "A terminal's screen read by a test: libvterm through the C port, a coprocess."
 #     requires:   ["libvterm"]
 #     choices {
-#         attributes { features: ["test_writing_support.bash.vterm"] }
-#         colours    { features: ["test_writing_support.bash.vterm"] }
-#         events     { features: ["test_writing_support.bash.vterm"] }
-#         keys       { features: ["test_writing_support.bash.vterm"] }
-#         missing    { features: ["test_writing_support.bash.vterm"] }
-#         regions    { features: ["test_writing_support.bash.vterm"] }
-#         screen     { features: ["test_writing_support.bash.vterm"] }
-#         text       { features: ["test_writing_support.bash.vterm"] }
-#         unnoticed  { features: ["test_writing_support.bash.vterm"] }
+#         attributes { requirements: ["test_writing_support.bash.vterm"] }
+#         colours    { requirements: ["test_writing_support.bash.vterm"] }
+#         events     { requirements: ["test_writing_support.bash.vterm"] }
+#         keys       { requirements: ["test_writing_support.bash.vterm"] }
+#         missing    { requirements: ["test_writing_support.bash.vterm"] }
+#         regions    { requirements: ["test_writing_support.bash.vterm"] }
+#         screen     { requirements: ["test_writing_support.bash.vterm"] }
+#         text       { requirements: ["test_writing_support.bash.vterm"] }
+#         unnoticed  { requirements: ["test_writing_support.bash.vterm"] }
 #     }
 #     interactive: true
 # }

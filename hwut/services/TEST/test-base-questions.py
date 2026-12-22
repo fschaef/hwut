@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "The base questions: --fail, --pass, --since, --until"
-#     features:   ["services.wish.fail_pass", "services.wish.since_until", "services.wish.faster_than"]
+#     requirements:   ["services.wish.fail_pass", "services.wish.since_until", "services.wish.faster_than"]
 #     choices:    ["asked", "fail", "never_run", "pass", "until"]
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

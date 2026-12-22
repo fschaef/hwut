@@ -1,33 +1,33 @@
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer
 ______________________________________________________________________________
 
-PURPOSE: THE LINKS OF THE TEST RUNS, JUDGED AGAINST THE FEATURE IDS of
-         'HWUT_ROOT/feature_db.csv' (spec/47 section 2) -- what 'hwut.run',
-         'hwut.help', 'hwut.remove', the label 'f/<id|glob>' and the flat
-         'hwut.features.report' read. hwut knows the ids, nothing of how
+PURPOSE: THE LINKS OF THE TEST RUNS, JUDGED AGAINST THE REQUIREMENT IDS of
+         'HWUT_ROOT/requirement_db.csv' (spec/47 section 2) -- what 'hwut.run',
+         'hwut.help', 'hwut.remove', the label 'rq/<id|glob>' and the flat
+         'hwut.requirements.report' read. hwut knows the ids, nothing of how
          they are structured: no tree, no folding, no attributes.
 
     link_view_of(directory, ground)     -> CLinkView   the flat report's
     outside_link_list(directory)        the LINK ERRORs below a directory
     unproven_by_removal(dir, test, ...) the ids a removal leaves open
-    feature_label_case_set(root, name)  the runs of 'f/<id|glob>'
+    feature_label_case_set(root, name)  the runs of 'rq/<id|glob>'
 
 THE LINKS are the relation's ('feature_relation': the headers'
-'features: [...]', '$<name>' resolved through 'names'), read over the
+'requirements: [...]', '$<name>' resolved through 'names'), read over the
 project below its root. A link names a FEATURE where it names a row of
 the file; else it is a LINK ERROR -- the nearest ids named, the new id
-where the old spellings ('feature-old-to-new.csv') know it -- the
+where the old spellings ('requirement-old-to-new.csv') know it -- the
 verdict of its run untouched.
 
-A ROW is named by its ReqIF id or its feature id ('~<feature id>' the
-feature column alone); the runs of both are the row's.
+A ROW is named by its ReqIF id or its requirement id ('~<requirement id>' the
+requirement column alone); the runs of both are the row's.
 
 THE STATE of a row: IMPLEMENTED where a run links it, OPEN else. Its
 verdict, the worst of its runs': fail, then untested, then ok; an open
 row is untested.
 
-WITHOUT A FILE no link is checked, 'f/' is refused naming the file, and
-the report says there is no feature source (spec/47 2.7).
+WITHOUT A FILE no link is checked, 'rq/' is refused naming the file, and
+the report says there is no requirement source (spec/47 2.7).
 ______________________________________________________________________________
 """
 import os
@@ -47,13 +47,13 @@ UNTESTED    = "untested"
 
 
 class LinkRefused(Exception):
-    """No feature ids to judge by: no file stands, or it is faulty. The
+    """No requirement ids to judge by: no file stands, or it is faulty. The
     text says which, and what to do."""
 
 
 @dataclass(frozen=True)
 class CFeature:
-    """One row of the file: its ReqIF id, its feature id ('' where none),
+    """One row of the file: its ReqIF id, its requirement id ('' where none),
     its state, its verdict, its linking runs (feature_relation.CRun),
     walk order -- by either id."""
     id:        str
@@ -119,9 +119,9 @@ def db_or_refused(directory):
     except FeatureDbFault as fault:
         raise LinkRefused(str(fault)) from fault
     if db is None:
-        raise LinkRefused("no feature source: '%s' does not stand => "
-                          "'features { source: \"<file>\" }' in "
-                          "'HWUT_ROOT/setup.conf', or 'hwuf.sync'"
+        raise LinkRefused("no requirement source: '%s' does not stand => "
+                          "'requirements { source: \"<file>\" }' in "
+                          "'HWUT_ROOT/setup.conf', or 'hwurq.sync'"
                           % shown_of(source_of(directory)))
     return db
 
@@ -182,8 +182,8 @@ def outside_link_list(directory):
     """
     RETURN: list of (path, test, choice, link, why), every link of a test
             run at or below 'directory' -- the path its TEST directory,
-            relative to 'directory' -- that names no feature id; [] where
-            no file of feature ids stands. Only the runs below are read:
+            relative to 'directory' -- that names no requirement id; [] where
+            no file of requirement ids stands. Only the runs below are read:
             cheap enough for the end of every 'hwut.run'.
 
     Raises RootConfMissing where no root bounds the tree, FeatureDbFault
@@ -197,7 +197,7 @@ def outside_link_list(directory):
 
 def unproven_by_removal(directory, test, choice=None):
     """
-    RETURN: tuple of str, the feature ids left without a linked run where
+    RETURN: tuple of str, the requirement ids left without a linked run where
             'test' of the TEST directory 'directory' -- one 'choice' of
             it where one is named, every choice else -- is removed:
             linked by what goes, by no other run of the project. Sorted;
@@ -226,24 +226,24 @@ def unproven_by_removal(directory, test, choice=None):
     return tuple(db.shown(each) for each in sorted(going - staying))
 
 
-# -- the label 'f/<id|glob>' -------------------------------------------------
+# -- the label 'rq/<id|glob>' -------------------------------------------------
 
 _feature_label_db = {}
 
 
 def forget_labels():
-    """RETURN: None. Drops every feature label answered so far -- for a
+    """RETURN: None. Drops every requirement label answered so far -- for a
     test that rewrites a file of ids under one path."""
     _feature_label_db.clear()
 
 
 def label_pattern(name):
     """
-    RETURN: [0] str, what the label 'name' ('f/<id>', 'f/<glob>',
-                'f/"<id>"') asks for, quotes taken away
+    RETURN: [0] str, what the label 'name' ('rq/<id>', 'rq/<glob>',
+                'rq/"<id>"') asks for, quotes taken away
             [1] bool, True where it is a glob ('*' or '?' unquoted)
     """
-    text = name[len("f/"):]
+    text = name[len("rq/"):]
     if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
         return text[1:-1], False
     return text, any(each in text for each in "*?")
@@ -273,7 +273,7 @@ def feature_label_case_set(root, name, strict_f=True):
         if not strict_f:
             _feature_label_db[mark] = frozenset()
             return frozenset()
-        raise SelectionError("'%s' asks for a feature: %s"
+        raise SelectionError("'%s' asks for a requirement: %s"
                              % (name, refusal)) from refusal
     found  = db.row_of(pattern)
     wanted = set(db.glob_tuple(pattern)) if glob_f \
@@ -284,10 +284,10 @@ def feature_label_case_set(root, name, strict_f=True):
             return frozenset()
         new = None if glob_f else old_table_of(root).get(pattern)
         if new is not None:
-            raise SelectionError("'%s' names no feature -- renamed 'f/%s'"
+            raise SelectionError("'%s' names no requirement -- renamed 'rq/%s'"
                                  % (name, new))
         raise SelectionError("'%s' %s%s" % (
-            name, "selects no feature" if glob_f else "names no feature",
+            name, "selects no requirement" if glob_f else "names no requirement",
             "" if glob_f else nearest_text(db, pattern)))
     top      = root_of(root)
     relation = relation_of_tree(top)

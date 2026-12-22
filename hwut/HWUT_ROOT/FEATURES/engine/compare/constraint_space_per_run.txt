@@ -1,2 +1,0 @@
-The bindings of one run never reach another: the fixed names are copied, the bound variables belong to the run.
-README-constraint_namespace section 1.

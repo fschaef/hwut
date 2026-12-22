@@ -3,7 +3,7 @@
 #
 # @hwut {
 #     title:    "The book writers' requirements and defects of 2026-10-24 (RQ-1 onwards, D-58 onwards)"
-#     features: ["services.book.defects_round_2"]
+#     requirements: ["services.book.defects_round_2"]
 #     choices:  ["compare-crash", "region-refused", "quoted-rule",
 #                 "help-coverage", "numeral", "nested-root", "quantity",
 #                 "units-list", "sub-root", "tick", "pype-system",
@@ -280,7 +280,7 @@ PYEOF2
         #  project with world/TEST/test-w.sh.
         #  MEASURED before: from above, world/ was not walked (a NOTE);
         #  '--no-boundary' walked it, but '--label' gave its runs no
-        #  label, '-F' refused without the outer feature file, and a
+        #  label, '-F' refused without the outer requirement file, and a
         #  broken 'world/HWUT_ROOT/setup.conf' was named 'HWUT_ROOT/setup.conf'.
         W="$WORK/world"
         mkdir -p "$W/TEST"
@@ -310,15 +310,15 @@ PYEOF2
             ran above  --label slow
             ran above  --label fast ;;
         bubble-features)
-            #  THE BUBBLE HAS FEATURE IDS OF ITS OWN (spec/47 1.1; the
-            #  showcase's case, ruled 2026-11-08): its own feature_db.csv.
-            printf 'reqif_id ; (feature)\nflows ;\nflows.flow ;\n' \
-                > "$W/HWUT_ROOT/feature_db.csv"
-            sed -i 's/choices: \["x", "y"\]/features: ["flows.flow"], choices: ["x", "y"]/' "$W/TEST/test-w.sh"
+            #  THE BUBBLE HAS REQUIREMENT IDS OF ITS OWN (spec/47 1.1; the
+            #  showcase's case, ruled 2026-11-08): its own requirement_db.csv.
+            printf 'reqif_id ; (requirement)\nflows ;\nflows.flow ;\n' \
+                > "$W/HWUT_ROOT/requirement_db.csv"
+            sed -i 's/choices: \["x", "y"\]/requirements: ["flows.flow"], choices: ["x", "y"]/' "$W/TEST/test-w.sh"
             ( cd world && "$BIN/hwut.run" --plain > /dev/null 2>&1 )
-            #  A FEATURE IS THE LABEL 'f/<feature>' (intend/three-worlds).
-            ran inside --label f/flows.flow
-            ran above  --label f/flows.flow ;;
+            #  A FEATURE IS THE LABEL 'rq/<feature>' (intend/three-worlds).
+            ran inside --label rq/flows.flow
+            ran above  --label rq/flows.flow ;;
         bubble-fault)
             mkdir -p "$W/HWUT_ROOT"
             printf 'hwut {\n    no_such_key: 1\n}\n' | python3 -m hwut.support.test_writing.python.fixture_root "$W/HWUT_ROOT/setup.conf"

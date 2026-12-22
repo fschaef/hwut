@@ -1,2 +1,0 @@
-'--fail' beside '--pass' is refused.
-'hwut.plan --help'.

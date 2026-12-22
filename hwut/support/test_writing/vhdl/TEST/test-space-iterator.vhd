@@ -2,8 +2,8 @@
 --     title:      "space_iterator: every combination of a parameter basis"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         product { features: ["test_writing_support.vhdl.space"] }
---         edges   { features: ["test_writing_support.vhdl.space"] }
+--         product { requirements: ["test_writing_support.vhdl.space"] }
+--         edges   { requirements: ["test_writing_support.vhdl.space"] }
 --     }
 --     interactive: true
 -- }

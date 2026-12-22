@@ -3,11 +3,11 @@
 # @hwut {
 #     title:    "A command line hwut runs: no shell, resolved by hwut, 'env { }'"
 #     choices {
-#         words     { features: ["auxiliary.command_without_shell"] }
-#         refused   { features: ["auxiliary.command_without_shell"] }
-#         resolve   { features: ["auxiliary.command_resolved_by_hwut"] }
-#         env       { features: ["auxiliary.env_block_of_root"] }
-#         systems   { features: ["auxiliary.env_section_per_system"] }
+#         words     { requirements: ["auxiliary.command_without_shell"] }
+#         refused   { requirements: ["auxiliary.command_without_shell"] }
+#         resolve   { requirements: ["auxiliary.command_resolved_by_hwut"] }
+#         env       { requirements: ["auxiliary.env_block_of_root"] }
+#         systems   { requirements: ["auxiliary.env_section_per_system"] }
 #     }
 # }
 #

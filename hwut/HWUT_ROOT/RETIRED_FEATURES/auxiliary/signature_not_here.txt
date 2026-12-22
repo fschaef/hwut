@@ -1,3 +1,0 @@
-'sign.record' exiting 0 with no output means 'not signing here', by intent: the record is written unsigned and no NOTE is said -- a machine without the key, while CI holds it.
-RATIONALE B-37.
-Retired 2026-12-17 (intend/58): signing left hwut.

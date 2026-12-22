@@ -3,9 +3,9 @@
 # @hwut {
 #     title:      "Bipartite Matching: Augmenting Path Algorithm"
 #     choices {
-#         basic  { features: ["engine.compare.potpourri.solver.maximum_matching"] }
-#         chain  { features: ["engine.compare.potpourri.solver.maximum_matching", "engine.compare.potpourri.solver.long_augmenting_paths"] }
-#         stress { features: ["engine.compare.potpourri.solver.maximum_matching"] }
+#         basic  { requirements: ["engine.compare.potpourri.solver.maximum_matching"] }
+#         chain  { requirements: ["engine.compare.potpourri.solver.maximum_matching", "engine.compare.potpourri.solver.long_augmenting_paths"] }
+#         stress { requirements: ["engine.compare.potpourri.solver.maximum_matching"] }
 #     }
 # }
 #

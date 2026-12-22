@@ -1,2 +1,0 @@
-'f/<id>', 'f/<glob>' and 'f/"<id>"' select the runs linked to the ids of feature_db.csv; what selects nothing is refused with the nearest ids.
-spec/47 2.2.

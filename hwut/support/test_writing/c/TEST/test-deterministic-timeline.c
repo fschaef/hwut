@@ -2,15 +2,15 @@
  *     title:      "TriggerDispatcher: schedule, priority, and the end of time"
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         abstract    { features: ["test_writing_support.c.timeline"] }
- *         cancel      { features: ["test_writing_support.c.timeline"] }
- *         edges       { features: ["test_writing_support.c.timeline"] }
- *         priority    { features: ["test_writing_support.c.timeline"] }
- *         schedule    { features: ["test_writing_support.c.timeline"] }
- *         stable      { features: ["test_writing_support.c.timeline"] }
- *         stop        { features: ["test_writing_support.c.timeline"] }
- *         termination { features: ["test_writing_support.c.timeline"] }
- *         yielding    { features: ["test_writing_support.c.timeline"] }
+ *         abstract    { requirements: ["test_writing_support.c.timeline"] }
+ *         cancel      { requirements: ["test_writing_support.c.timeline"] }
+ *         edges       { requirements: ["test_writing_support.c.timeline"] }
+ *         priority    { requirements: ["test_writing_support.c.timeline"] }
+ *         schedule    { requirements: ["test_writing_support.c.timeline"] }
+ *         stable      { requirements: ["test_writing_support.c.timeline"] }
+ *         stop        { requirements: ["test_writing_support.c.timeline"] }
+ *         termination { requirements: ["test_writing_support.c.timeline"] }
+ *         yielding    { requirements: ["test_writing_support.c.timeline"] }
  *     }
  *     interactive: true
  * }

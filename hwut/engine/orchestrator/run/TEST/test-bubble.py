@@ -3,20 +3,20 @@
 # @hwut {
 #     title:      "Which bubble runs where: S, Q(B), F(B) decided before the first event"
 #     choices {
-#         local     { features: ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_inner_decided_alone"] }
-#         refused   { features: ["engine.orchestrator.run.bubble_refused"] }
-#         first     { features: ["engine.orchestrator.run.bubble_decided"] }
-#         below     { features: ["engine.orchestrator.run.bubble_decided"] }
-#         header    { features: ["engine.orchestrator.run.bubble_decided"] }
-#         excluded  { features: ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_not_run_untouched"] }
-#         toolbox   { features: ["engine.orchestrator.run.bubble_decided"] }
-#         gone      { features: ["engine.orchestrator.run.bubble_decided"] }
-#         untouched { features: ["engine.orchestrator.run.bubble_not_run_untouched"] }
-#         stream    { features: ["engine.orchestrator.run.bubble_handed_run_there"] }
-#         sigterm   { features: ["engine.orchestrator.run.bubble_handed_ended"] }
-#         play      { features: ["engine.orchestrator.run.bubble_play_decided"] }
-#         probe     { features: ["engine.orchestrator.run.bubble_local_probed"] }
-#         label     { features: ["engine.orchestrator.run.bubble_decided"] }
+#         local     { requirements: ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_inner_decided_alone"] }
+#         refused   { requirements: ["engine.orchestrator.run.bubble_refused"] }
+#         first     { requirements: ["engine.orchestrator.run.bubble_decided"] }
+#         below     { requirements: ["engine.orchestrator.run.bubble_decided"] }
+#         header    { requirements: ["engine.orchestrator.run.bubble_decided"] }
+#         excluded  { requirements: ["engine.orchestrator.run.bubble_decided", "engine.orchestrator.run.bubble_not_run_untouched"] }
+#         toolbox   { requirements: ["engine.orchestrator.run.bubble_decided"] }
+#         gone      { requirements: ["engine.orchestrator.run.bubble_decided"] }
+#         untouched { requirements: ["engine.orchestrator.run.bubble_not_run_untouched"] }
+#         stream    { requirements: ["engine.orchestrator.run.bubble_handed_run_there"] }
+#         sigterm   { requirements: ["engine.orchestrator.run.bubble_handed_ended"] }
+#         play      { requirements: ["engine.orchestrator.run.bubble_play_decided"] }
+#         probe     { requirements: ["engine.orchestrator.run.bubble_local_probed"] }
+#         label     { requirements: ["engine.orchestrator.run.bubble_decided"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

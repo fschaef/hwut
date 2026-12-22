@@ -3,15 +3,15 @@
 # @hwut {
 #     title:      "A board: checked by its command, flashed by a deploy, one job"
 #     choices {
-#         flash   { features: ["engine.orchestrator.run.board"] }
-#         absent  { features: ["engine.orchestrator.run.board"] }
-#         entry   { features: ["engine.orchestrator.run.board"] }
-#         one-job { features: ["engine.orchestrator.run.board"] }
-#         tool    { features: ["engine.orchestrator.run.board", "engine.orchestrator.plan.probe_per_system"] }
-#         scripts { features: ["engine.orchestrator.run.board", "engine.platforms.step_scripts"] }
-#         ready   { features: ["engine.orchestrator.run.board"] }
-#         lost    { features: ["engine.orchestrator.run.platform_lost_unbooked"] }
-#         red     { features: ["engine.orchestrator.run.platform_lost_unbooked"] }
+#         flash   { requirements: ["engine.orchestrator.run.board"] }
+#         absent  { requirements: ["engine.orchestrator.run.board"] }
+#         entry   { requirements: ["engine.orchestrator.run.board"] }
+#         one-job { requirements: ["engine.orchestrator.run.board"] }
+#         tool    { requirements: ["engine.orchestrator.run.board", "engine.orchestrator.plan.probe_per_system"] }
+#         scripts { requirements: ["engine.orchestrator.run.board", "engine.platforms.step_scripts"] }
+#         ready   { requirements: ["engine.orchestrator.run.board"] }
+#         lost    { requirements: ["engine.orchestrator.run.platform_lost_unbooked"] }
+#         red     { requirements: ["engine.orchestrator.run.platform_lost_unbooked"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

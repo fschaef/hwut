@@ -3,8 +3,8 @@
 # @hwut {
 #     title:      "Strategy: the words of '--strategy', the criteria of a rank"
 #     choices {
-#         together  { features: ["engine.orchestrator.run.choices_together", "engine.orchestrator.run.unmeasured_last"] }
-#         words     { features: ["engine.orchestrator.run.strategy_words", "engine.orchestrator.run.strategy_defaults"] }
+#         together  { requirements: ["engine.orchestrator.run.choices_together", "engine.orchestrator.run.unmeasured_last"] }
+#         words     { requirements: ["engine.orchestrator.run.strategy_words", "engine.orchestrator.run.strategy_defaults"] }
 #     }
 #     interactive: true
 # }

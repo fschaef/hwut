@@ -1,2 +1,0 @@
-'hwut.gate' reads the records of the revision with 'hwut.verify''s own check: a record 'changed', 'context differs' or 'no header' blocks the release; the register is not judged.
-RATIONALE E-254; intend/58 C-4.

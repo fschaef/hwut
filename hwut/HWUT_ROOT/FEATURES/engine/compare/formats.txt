@@ -1,2 +1,0 @@
-An extra file named in 'output' is compared as its format -- json, csv, ini, xml, a program's text -- by its extension; anything else byte for byte.
-engine/compare/formats.py; run O-64; intend/52.

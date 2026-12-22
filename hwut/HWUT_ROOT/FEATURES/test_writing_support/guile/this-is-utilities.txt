@@ -1,1 +1,0 @@
-The Guile port of the test writing support.

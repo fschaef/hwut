@@ -4,18 +4,18 @@
 # @hwut {
 #     title:   "Defects found by a reader: each one, on the road the reader took."
 #     choices {
-#         affected          { features: ["services.affected_runs"] }
-#         "constraint-name" { features: ["services.spec.word_fault"] }
-#         "cov-eof"         { features: ["services.cov.run_output"] }
-#         "cov-outside"     { features: ["services.cov.run_output"] }
+#         affected          { requirements: ["services.affected_runs"] }
+#         "constraint-name" { requirements: ["services.spec.word_fault"] }
+#         "cov-eof"         { requirements: ["services.cov.run_output"] }
+#         "cov-outside"     { requirements: ["services.cov.run_output"] }
 #         "jobs-help"       { }
 #         "refused-remedy"  { }
 #         "help-outside"    { }
-#         "coverage-ground" { features: ["services.walk_no_entry"] }
-#         "frame-side"      { features: ["services.diff.fault_side"] }
-#         "refused-band"    { features: ["services.run.backup_refused"] }
-#         "table-sep"       { features: ["services.run.table_separator"] }
-#         "test-directory"  { features: ["services.run.test_directory_name"] }
+#         "coverage-ground" { requirements: ["services.walk_no_entry"] }
+#         "frame-side"      { requirements: ["services.diff.fault_side"] }
+#         "refused-band"    { requirements: ["services.run.backup_refused"] }
+#         "table-sep"       { requirements: ["services.run.table_separator"] }
+#         "test-directory"  { requirements: ["services.run.test_directory_name"] }
 #     }
 # }
 #
@@ -167,15 +167,15 @@ help-outside)
     ;;
 
 refused-remedy)
-    echo "--- no 'HWUT_ROOT/FEATURES/': the remedy is another command"
-    said hwut.features.report | python3 -m hwut.auxiliary.shown_path '<tree>' "$WORK"
+    echo "--- no 'HWUT_ROOT/REQUIREMENTS/': the remedy is another command"
+    said hwut.requirements.report | python3 -m hwut.auxiliary.shown_path '<tree>' "$WORK"
     page a/TEST/test-r.py 'one { }' <<'EOF2'
 print("x")
 EOF2
-    echo "--- the same, asked of 'hwut.run -l f/shot'"
-    said hwut.run -l f/shot | python3 -m hwut.auxiliary.shown_path '<tree>' "$WORK"
+    echo "--- the same, asked of 'hwut.run -l rq/shot'"
+    said hwut.run -l rq/shot | python3 -m hwut.auxiliary.shown_path '<tree>' "$WORK"
     echo "--- a misspelt option: the usage names the spelling"
-    said hwut.features.report --test-to-featre
+    said hwut.requirements.report --test-to-featre
     ;;
 
 table-sep)

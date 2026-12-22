@@ -46,7 +46,7 @@ WHAT MOVES, each step announced:
     THE REGISTER within the directory the name follows and the id
                  stands; across, retired here and issued there
     THE LABELS   the boundary records ('services/_follow.py')
-    THE FEATURES are not touched: a link names a feature id, which
+    THE FEATURES are not touched: a link names a requirement id, which
                  resolves wherever the test stands (spec 43, t-1)
 
 WHAT IS NOT TOUCHED: the test application file, its '@hwut' block,

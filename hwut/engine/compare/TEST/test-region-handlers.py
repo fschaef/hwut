@@ -3,12 +3,12 @@
 # @hwut {
 #     title:      "Region Handlers: shebang framing, verbatim, ignore, params, errors"
 #     choices {
-#         constraint-violation { features: ["engine.compare.constraint_violation_region"] }
-#         errors               { features: ["engine.compare.region_faults_loud"] }
-#         ignore               { features: ["engine.compare.ignore_region", "engine.compare.region_framing_must_match"] }
-#         params               { features: ["engine.compare.region_parameter_precedence"] }
-#         verbatim             { features: ["engine.compare.verbatim_region", "engine.compare.comments_and_blanks_insignificant"] }
-#         unaccepted           { features: ["engine.compare.unaccepted_region", "engine.compare.region_framing_must_match"] }
+#         constraint-violation { requirements: ["engine.compare.constraint_violation_region"] }
+#         errors               { requirements: ["engine.compare.region_faults_loud"] }
+#         ignore               { requirements: ["engine.compare.ignore_region", "engine.compare.region_framing_must_match"] }
+#         params               { requirements: ["engine.compare.region_parameter_precedence"] }
+#         verbatim             { requirements: ["engine.compare.verbatim_region", "engine.compare.comments_and_blanks_insignificant"] }
+#         unaccepted           { requirements: ["engine.compare.unaccepted_region", "engine.compare.region_framing_must_match"] }
 #     }
 # }
 #

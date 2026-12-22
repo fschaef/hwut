@@ -56,7 +56,7 @@ STATUS: 0
     stderr: NOTE: verdicts for revision=r0
 ## hwut.run --revision=r1
 STATUS: 2
-    stderr: REFUSED: '--revision' is for the faces that read verdicts: hwut.report, hwut.report.list, hwut.features.report -- this one measures or writes the revision of now (intend/53 V-5)
+    stderr: REFUSED: '--revision' is for the faces that read verdicts: hwut.report, hwut.report.list, hwut.requirements.report -- this one measures or writes the revision of now (intend/53 V-5)
     stderr: usage: hwut.run [--fail] [--untested] [--pass] [--since=<point>]
     stderr:                 [--until=<point>] [--glob <target>]... [--exclude <target>]...
     stderr:                 [--dir <glob>]... [--exclude-dir <glob>]...

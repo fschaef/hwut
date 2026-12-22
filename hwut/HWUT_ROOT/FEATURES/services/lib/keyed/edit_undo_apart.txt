@@ -1,2 +1,0 @@
-In an editing pane 'c-z' and 'c-y' undo and redo the typed text on a stack of their own, apart from the merge's.
-README 'THE TOLERANCE PANE'; RATIONALE E-117.

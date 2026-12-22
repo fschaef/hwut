@@ -4,8 +4,8 @@
 //               caps { platform { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
 //     pype:    "door.pype"
 //     choices {
-//         kept   { features: ["$p", "$p.pype.fsm_law_kept"] }
-//         broken { features: ["$p", "$p.pype.fsm_law_broken"] }
+//         kept   { requirements: ["$p", "$p.pype.fsm_law_kept"] }
+//         broken { requirements: ["$p", "$p.pype.fsm_law_broken"] }
 //     }
 // }
 //

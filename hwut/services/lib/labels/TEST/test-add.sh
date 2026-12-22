@@ -4,9 +4,9 @@
 # @hwut {
 #     title:      "hwut.labels.add: grow a STANDING label."
 #     choices {
-#         doors    { features: ["services.lib.labels.reserved_names_refused", "services.lib.labels.stateless_wish_refused", "services.lib.labels.add_refuses_absent"] }
-#         grow     { features: ["services.lib.labels.add_grows"] }
-#         standard { features: ["services.lib.labels.standard_meta_stands", "services.lib.labels.accumulate"] }
+#         doors    { requirements: ["services.lib.labels.reserved_names_refused", "services.lib.labels.stateless_wish_refused", "services.lib.labels.add_refuses_absent"] }
+#         grow     { requirements: ["services.lib.labels.add_grows"] }
+#         standard { requirements: ["services.lib.labels.standard_meta_stands", "services.lib.labels.accumulate"] }
 #     }
 # }
 #

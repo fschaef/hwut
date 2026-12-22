@@ -4,19 +4,19 @@
 # @hwut {
 #     title:      "The hwut.accept face: promotion, and what it refuses."
 #     choices {
-#         ask         { features: ["services.accept.asks_with_reading"] }
-#         bless       { features: ["services.accept.whole", "services.accept.refresh"] }
-#         first       { features: ["services.accept.whole"] }
-#         labels      { features: ["services.wish.label_silence"] }
-#         merge       { features: ["services.accept.standing_left_alone", "services.accept.whole"] }
-#         onedoor     { features: ["services.accept.standing_left_alone", "services.accept.merge_at_terminal"] }
-#         opening     { features: ["services.interactive.first_nominal", "services.interactive.checklist", "services.interactive.session"] }
-#         refresh     { features: ["services.accept.refresh"] }
-#         stderr      { features: ["services.accept.stderr_refused", "services.accept.refusal_atomic"] }
-#         sugar       { features: ["services.wish.short_form"] }
-#         token       { features: ["services.accept.incomplete_refused", "services.accept.refusal_atomic"] }
-#         interactive { features: ["services.interactive.session", "services.interactive.checklist", "services.accept.book_and_good"] }
-#         unaccepted  { features: ["services.wish.unaccepted", "services.run.unaccepted_fails"] }
+#         ask         { requirements: ["services.accept.asks_with_reading"] }
+#         bless       { requirements: ["services.accept.whole", "services.accept.refresh"] }
+#         first       { requirements: ["services.accept.whole"] }
+#         labels      { requirements: ["services.wish.label_silence"] }
+#         merge       { requirements: ["services.accept.standing_left_alone", "services.accept.whole"] }
+#         onedoor     { requirements: ["services.accept.standing_left_alone", "services.accept.merge_at_terminal"] }
+#         opening     { requirements: ["services.interactive.first_nominal", "services.interactive.checklist", "services.interactive.session"] }
+#         refresh     { requirements: ["services.accept.refresh"] }
+#         stderr      { requirements: ["services.accept.stderr_refused", "services.accept.refusal_atomic"] }
+#         sugar       { requirements: ["services.wish.short_form"] }
+#         token       { requirements: ["services.accept.incomplete_refused", "services.accept.refusal_atomic"] }
+#         interactive { requirements: ["services.interactive.session", "services.interactive.checklist", "services.accept.book_and_good"] }
+#         unaccepted  { requirements: ["services.wish.unaccepted", "services.run.unaccepted_fails"] }
 #     }
 #     #  the run's TOTAL is wall time since the face began: this machine's,
 #     #  not the page's subject

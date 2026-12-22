@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "Run plan: one plan for the run, frame, ranks, linear"
 #     choices {
-#         joined { features: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.node_kinds"] }
-#         ranks  { features: ["engine.orchestrator.plan.deterministic_plan"] }
-#         linear { features: ["engine.orchestrator.plan.deterministic_plan"] }
-#         steps  { features: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.node_kinds"] }
+#         joined { requirements: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.node_kinds"] }
+#         ranks  { requirements: ["engine.orchestrator.plan.deterministic_plan"] }
+#         linear { requirements: ["engine.orchestrator.plan.deterministic_plan"] }
+#         steps  { requirements: ["engine.orchestrator.plan.tree_plan", "engine.orchestrator.plan.node_kinds"] }
 #     }
 #     interactive: true
 # }

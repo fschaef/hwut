@@ -1,2 +1,0 @@
-Where a stdout canonicaliser stands the application is launched with 'HWUT_NO_TERMINAL' in its environment.
-README THE TERMINAL TOKEN; RATIONALE R-70.

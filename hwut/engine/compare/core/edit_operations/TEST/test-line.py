@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "Lines"
 #     choices {
-#         analogies       { features: ["engine.compare.edit_operations.required_analogies"] }
-#         basic           { features: ["engine.compare.edit_operations.line_edit_operations"] }
-#         special         { features: ["engine.compare.edit_operations.line_edit_operations"] }
-#         visible-nothing { features: ["engine.compare.edit_operations.visible_nothing_good_skip"] }
+#         analogies       { requirements: ["engine.compare.edit_operations.required_analogies"] }
+#         basic           { requirements: ["engine.compare.edit_operations.line_edit_operations"] }
+#         special         { requirements: ["engine.compare.edit_operations.line_edit_operations"] }
+#         visible-nothing { requirements: ["engine.compare.edit_operations.visible_nothing_good_skip"] }
 #     }
 # }
 #

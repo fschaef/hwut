@@ -1,2 +1,0 @@
-Missing and extra lines of a potpourri are serialised as structural mismatches.
-ARCHITECTURE 'MODULE MAP': feeder/ui.py; README NOTES.

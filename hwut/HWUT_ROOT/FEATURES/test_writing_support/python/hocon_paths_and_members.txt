@@ -1,2 +1,0 @@
-A dot in a bare key is a path, as in HOCON; a later line describes further members of an object that stands, by a path or by a second brace; a member stands once and nothing is overwritten. A key in quotes is one key. A path into what holds no object, a name missing beside a dot, a key in three quotes and an empty key are faults.
-hwucon/README.txt; intend/61 o-10.

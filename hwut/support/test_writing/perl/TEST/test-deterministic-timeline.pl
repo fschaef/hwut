@@ -3,15 +3,15 @@
 # @hwut {
 #     title:      "TriggerDispatcher: schedule, priority, and the end of time"
 #     choices {
-#         abstract    { features: ["test_writing_support.perl.timeline"] }
-#         cancel      { features: ["test_writing_support.perl.timeline"] }
-#         edges       { features: ["test_writing_support.perl.timeline"] }
-#         priority    { features: ["test_writing_support.perl.timeline"] }
-#         schedule    { features: ["test_writing_support.perl.timeline"] }
-#         stable      { features: ["test_writing_support.perl.timeline"] }
-#         stop        { features: ["test_writing_support.perl.timeline"] }
-#         termination { features: ["test_writing_support.perl.timeline"] }
-#         yielding    { features: ["test_writing_support.perl.timeline"] }
+#         abstract    { requirements: ["test_writing_support.perl.timeline"] }
+#         cancel      { requirements: ["test_writing_support.perl.timeline"] }
+#         edges       { requirements: ["test_writing_support.perl.timeline"] }
+#         priority    { requirements: ["test_writing_support.perl.timeline"] }
+#         schedule    { requirements: ["test_writing_support.perl.timeline"] }
+#         stable      { requirements: ["test_writing_support.perl.timeline"] }
+#         stop        { requirements: ["test_writing_support.perl.timeline"] }
+#         termination { requirements: ["test_writing_support.perl.timeline"] }
+#         yielding    { requirements: ["test_writing_support.perl.timeline"] }
 #     }
 #     interactive: true
 # }

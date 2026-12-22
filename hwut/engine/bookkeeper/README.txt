@@ -13,7 +13,7 @@ Status:  A COMPONENT of its own since 2026-08-25 (RATIONALE B-1). It
                       choice_id)', spelled '47' / '47.66'. Carries no
                       name.
     id_scope.py       ONE ID SCOPE: the counter behind app, choice,
-                      group and feature ids -- 'allocate()',
+                      group and requirement ids -- 'allocate()',
                       'give_back(n)', the ceiling -- and the spellings
                       of an id, decimal and base 64 (B-31).
     test_id_db.py     THE REGISTER of one directory: which names those

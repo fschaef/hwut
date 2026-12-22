@@ -1,2 +1,0 @@
-An aborted accept hands its id back: the mark steps back where that id was the last issued, and stands otherwise.
-RATIONALE B-4.

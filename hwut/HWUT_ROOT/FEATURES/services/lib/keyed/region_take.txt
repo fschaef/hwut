@@ -1,2 +1,0 @@
-'a' takes the region under the cursor into its associated region of GOOD.
-README 'THREE TAKES'; RATIONALE E-61.

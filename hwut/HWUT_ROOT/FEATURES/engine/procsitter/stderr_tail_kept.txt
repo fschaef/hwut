@@ -1,2 +1,0 @@
-Without a stderr handler the result holds the last 100 lines of stderr.
-MANUAL 6. The bound on a line's length is stated nowhere.

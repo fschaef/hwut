@@ -3,10 +3,10 @@
 # @hwut {
 #     title:      "Table Region: ordered, unordered, key, columns, errors"
 #     choices {
-#         columns { features: ["engine.compare.table_columns", "engine.compare.region_parameters_nominal"] }
-#         errors  { features: ["engine.compare.region_faults_loud", "engine.compare.malformed_data_asymmetry"] }
-#         key     { features: ["engine.compare.table_rows"] }
-#         modes   { features: ["engine.compare.table_rows"] }
+#         columns { requirements: ["engine.compare.table_columns", "engine.compare.region_parameters_nominal"] }
+#         errors  { requirements: ["engine.compare.region_faults_loud", "engine.compare.malformed_data_asymmetry"] }
+#         key     { requirements: ["engine.compare.table_rows"] }
+#         modes   { requirements: ["engine.compare.table_rows"] }
 #     }
 # }
 #

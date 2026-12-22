@@ -1,2 +1,0 @@
-'hwut' alone is 'hwut.run'.
-README, 'THE DEFAULT FACE'.

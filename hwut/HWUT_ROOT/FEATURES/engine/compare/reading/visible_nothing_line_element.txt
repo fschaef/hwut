@@ -1,2 +1,0 @@
-A line whose text is insignificant lexes into one visible-nothing element covering the whole line.
-SEMANTICS section 3, last paragraph.

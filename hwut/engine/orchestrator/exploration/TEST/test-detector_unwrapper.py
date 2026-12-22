@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "Detector and unwrapper: no comment syntax known"
-#     features:   ["engine.orchestrator.exploration.marker_in_head", "engine.orchestrator.exploration.decoration_any_language", "engine.orchestrator.exploration.region_unwrapped", "engine.orchestrator.exploration.positions_file_relative"]
+#     requirements:   ["engine.orchestrator.exploration.marker_in_head", "engine.orchestrator.exploration.decoration_any_language", "engine.orchestrator.exploration.region_unwrapped", "engine.orchestrator.exploration.positions_file_relative"]
 #     choices:    ["blank", "dash", "decoration", "detect", "hash", "head",
 #                   "offsets", "single", "star"]
 #     interactive: true

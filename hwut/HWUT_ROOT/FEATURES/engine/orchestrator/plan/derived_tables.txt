@@ -1,2 +1,0 @@
-A plan derives at construction who runs before whom, what each build or session supports, and who supports each test.
-README section 4.

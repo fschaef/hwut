@@ -3,9 +3,9 @@
 # @hwut {
 #     title:      "MatchDb"
 #     choices {
-#         analogy_interferences { features: ["engine.compare.potpourri.analogy_interference"] }
-#         extract_ultimates     { features: ["engine.compare.potpourri.forced_matches"] }
-#         pairing               { features: ["engine.compare.potpourri.match_db_pairing"] }
+#         analogy_interferences { requirements: ["engine.compare.potpourri.analogy_interference"] }
+#         extract_ultimates     { requirements: ["engine.compare.potpourri.forced_matches"] }
+#         pairing               { requirements: ["engine.compare.potpourri.match_db_pairing"] }
 #     }
 # }
 #

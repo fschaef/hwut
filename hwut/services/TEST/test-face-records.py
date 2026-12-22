@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "The face contract: Request, do(), Result (E-101)"
-#     features:   ["services.face.as_library"]
+#     requirements:   ["services.face.as_library"]
 #     choices:    ["accept", "plain", "refuse", "reuse", "run", "split",
 #                   "stream"]
 #     tolerance { eq_pattern: ["(?:Posix|Windows)Path"] }

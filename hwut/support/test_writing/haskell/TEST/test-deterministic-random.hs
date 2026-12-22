@@ -2,13 +2,13 @@
 --     title:      "DeterministicStream RNG and SelectionMarker spread"
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         gauss      { features: ["test_writing_support.haskell.random"] }
---         primitives { features: ["test_writing_support.haskell.random"] }
---         ranges     { features: ["test_writing_support.haskell.random"] }
---         sample     { features: ["test_writing_support.haskell.random"] }
---         seed_sweep { features: ["test_writing_support.haskell.random"] }
---         select     { features: ["test_writing_support.haskell.random"] }
---         unchosen   { features: ["test_writing_support.haskell.random"] }
+--         gauss      { requirements: ["test_writing_support.haskell.random"] }
+--         primitives { requirements: ["test_writing_support.haskell.random"] }
+--         ranges     { requirements: ["test_writing_support.haskell.random"] }
+--         sample     { requirements: ["test_writing_support.haskell.random"] }
+--         seed_sweep { requirements: ["test_writing_support.haskell.random"] }
+--         select     { requirements: ["test_writing_support.haskell.random"] }
+--         unchosen   { requirements: ["test_writing_support.haskell.random"] }
 --     }
 --     interactive: true
 -- }

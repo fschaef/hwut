@@ -572,14 +572,15 @@ H-68 NESTING IS BOUNDED BY MEMORY, NOT BY A CALL STACK. Every parser
      (Erlang, Go, Guile, Haskell, Perl, Prolog), its parser may call
      itself.
      shown by: structure (1000 levels, every parser); TEST/
-     test-parser-stress.py deep (100 000 levels, the reference -- of
+     test-parser-stress.py deep (10 000 levels under a limit of 100
+     frames, the reference -- of
      objects, lists, expressions, names, relations and variant sections)
 
-H-82 READING TAKES TIME IN PROPORTION TO THE TEXT. Nothing a text may
-     hold makes the reference slower than linear: no mechanism of the
-     parser is paid for again per entry. The stress page holds the
-     mechanisms in EQUIVALENCE CLASSES -- one class per mechanism whose
-     cost may grow with one dimension of the text:
+H-82 READING TAKES TIME IN PROPORTION TO THE TEXT, within the range a
+     configuration can have. No mechanism of the parser is paid for again
+     per entry. The stress page holds the mechanisms in EQUIVALENCE CLASSES
+     -- one class per mechanism whose cost may grow with one dimension of
+     the text:
 
        size       entries, members of one object, paths into one, keys
                   stated twice, a list's items, a string's characters,
@@ -587,7 +588,7 @@ H-82 READING TAKES TIME IN PROPORTION TO THE TEXT. Nothing a text may
        depth      objects, lists, both, an expression's brackets and
                   signs, a name far down, never closed; a list relation,
                   a section, a section adapting every level, a key naming
-                  its general value -- all 100 000 levels down
+                  its general value -- all 10 000 levels down
        relations  a chain of expressions, of templates; list relations
                   on one list; names found nowhere; names looked up 200
                   levels down; one expression of n names, of n lines,
@@ -596,13 +597,13 @@ H-82 READING TAKES TIME IN PROPORTION TO THE TEXT. Nothing a text may
                   n keys nowhere stated; a chain of variant relations; n
                   keys naming their general value; n variants declared
 
-     Each class is read big ('scale', 'deep', 'relations', 'variants'),
-     and each but depth at n and 4n ('growth'): the time grows by less
-     than 8 -- 4 for a linear parse, 16 for a quadratic one, and a SECOND
-     measurement decides where the first exceeds it, a neighbour of the
-     pass being no mechanism of the parser (T-21). Measured 2026-12-21:
-     x2.8 .. x4.7 in every class. The sixteen others are held
-     to the reference by their GOOD files, not by this page.
+     Each class is read big ('scale', 'deep', 'relations', 'variants'):
+     it ends. In 'growth' each is read at n, 2n and 4n -- up to 4 000
+     entries, up to 40 levels of nesting -- and the cost of a unit stays
+     the same: the time stays below 1.7 times the linear one, at 2n and
+     at 4n (a quadratic parse: 2 and 4 times). Measured 2026-12-21: at
+     most 1.5. BEYOND THAT RANGE NOTHING IS CLAIMED. The sixteen others
+     are held to the reference by their GOOD files, not by this page.
      shown by: stress 'scale', 'deep', 'relations', 'variants', 'growth'
 
 
@@ -879,7 +880,7 @@ HOCON defines it, where 'yes' is a string.
 NOT DONE HERE, because it lies outside this directory: the faces are not
 on hwut's PATH ('hwut/bin'), not in the package ('adm/packaging/build.py'
 lists 'hwucon/' file by file), and this directory's tests link no feature
-of 'HWUT_ROOT/FEATURES'.
+of 'HWUT_ROOT/REQUIREMENTS'.
 
 
 16 VARIANTS

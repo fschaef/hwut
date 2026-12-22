@@ -1,2 +1,0 @@
-'hwut.plan' refuses and fails exactly the cases 'hwut.run' does not run, by the same reason.
-RATIONALE E-41.

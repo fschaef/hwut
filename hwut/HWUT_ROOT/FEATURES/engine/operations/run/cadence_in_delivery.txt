@@ -1,2 +1,0 @@
-The cadence rides in the execute delivery: a dict where the provider measures, None where it cannot.
-README-provider 1.

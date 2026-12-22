@@ -3,14 +3,14 @@
 #
 # @hwut {
 #     title:      "The pype service face: the filter behind one door."
-#     features:   ["services.pype.filter"]
+#     requirements:   ["services.pype.filter"]
 #     choices {
-#         help    { features: ["services.face.help_page"] }
+#         help    { requirements: ["services.face.help_page"] }
 #         filter  { }
-#         shebang { features: ["services.pype.shebang"] }
-#         refused { features: ["services.pype.door", "services.face.refusal_by_name"] }
-#         fault   { features: ["services.pype.door"] }
-#         exit    { features: ["services.pype.exit_passes"] }
+#         shebang { requirements: ["services.pype.shebang"] }
+#         refused { requirements: ["services.pype.door", "services.face.refusal_by_name"] }
+#         fault   { requirements: ["services.pype.door"] }
+#         exit    { requirements: ["services.pype.exit_passes"] }
 #     }
 # }
 #

@@ -1,2 +1,0 @@
-'--chmod-script' writes beside the bundle a script restoring the executable bit of every executable member.
-Usage, 'Modes'.

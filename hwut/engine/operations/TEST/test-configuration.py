@@ -3,13 +3,13 @@
 # @hwut {
 #     title:      "The configuration of one test application"
 #     choices {
-#         aggregation { features: ["engine.operations.configuration_aggregates_verbatim"] }
-#         choices     { features: ["engine.operations.none_choice"] }
-#         frozen      { features: ["engine.operations.configuration_frozen"] }
-#         interpreted { features: ["engine.operations.unservable_configuration_refused"] }
-#         places      { features: ["engine.operations.three_places_derived"] }
-#         refusal     { features: ["engine.operations.unservable_configuration_refused"] }
-#         env_laid    { features: ["engine.operations.configuration_aggregates_verbatim"] }
+#         aggregation { requirements: ["engine.operations.configuration_aggregates_verbatim"] }
+#         choices     { requirements: ["engine.operations.none_choice"] }
+#         frozen      { requirements: ["engine.operations.configuration_frozen"] }
+#         interpreted { requirements: ["engine.operations.unservable_configuration_refused"] }
+#         places      { requirements: ["engine.operations.three_places_derived"] }
+#         refusal     { requirements: ["engine.operations.unservable_configuration_refused"] }
+#         env_laid    { requirements: ["engine.operations.configuration_aggregates_verbatim"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

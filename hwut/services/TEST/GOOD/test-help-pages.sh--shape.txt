@@ -21,8 +21,6 @@ hwut.dev.podman.build        -          ok
 hwut.dev.podman.enter        -          ok
 hwut.diff                    -          ok
 hwut.execute                 -          ok
-hwut.features.rename         -          ok
-hwut.features.report         -          ok
 hwut.gate                    -          ok
 hwut.good.isolate            -          ok
 hwut.good.link               -          ok
@@ -49,6 +47,8 @@ hwut.report.details          -          ok
 hwut.report.list             EXAMPLE    ok
 hwut.report.timings          -          ok
 hwut.report.wallflowers      -          ok
+hwut.requirements.rename     -          ok
+hwut.requirements.report     -          ok
 hwut.run                     EXAMPLE    ok
 hwut.run.stability           EXAMPLE    ok
 hwut.sanitize                EXAMPLE    ok
@@ -64,8 +64,8 @@ hwut.sanitize.remove         -          ok
 hwut.sanitize.rename         -          ok
 hwut.sanitize.root           -          ok
 hwut.sanitize.run            -          ok
-hwut.sanitize.unlink_feature -          ok
 hwut.sanitize.unlink_good    -          ok
+hwut.sanitize.unlink_requirement -          ok
 hwut.support                 -          ok
 hwut.verify                  -          ok
 <hwut-end>

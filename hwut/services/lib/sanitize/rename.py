@@ -5,10 +5,10 @@ PURPOSE: 'hwut.sanitize.rename' -- a link to an old id made to name the new one.
 
     hwut.sanitize.rename <concerned entity> [--directory=<path>]
 
-    <old id> <new id>    the new id a row of 'HWUT_ROOT/feature_db.csv'
+    <old id> <new id>    the new id a row of 'HWUT_ROOT/requirement_db.csv'
 
 TOUCHES test headers and 'hwut.conf' files: every link and 'names' entry
-naming the old id, as 'hwut.features.rename <old id> <new id>' does
+naming the old id, as 'hwut.requirements.rename <old id> <new id>' does
 (spec/47 2.4). The line is the one a '--list' file of that face holds.
 
 ONE LINE OF A PROPOSAL (services E-125): what 'hwut.sanitize.propose'

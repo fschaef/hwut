@@ -2,13 +2,13 @@
 !     title:      "DeterministicStream RNG and SelectionMarker spread"
 !     build      { framework: "make", target: "%.exe" }
 !     choices {
-!         gauss      { features: ["test_writing_support.fortran.random"] }
-!         primitives { features: ["test_writing_support.fortran.random"] }
-!         ranges     { features: ["test_writing_support.fortran.random"] }
-!         sample     { features: ["test_writing_support.fortran.random"] }
-!         seed_sweep { features: ["test_writing_support.fortran.random"] }
-!         select     { features: ["test_writing_support.fortran.random"] }
-!         unchosen   { features: ["test_writing_support.fortran.random"] }
+!         gauss      { requirements: ["test_writing_support.fortran.random"] }
+!         primitives { requirements: ["test_writing_support.fortran.random"] }
+!         ranges     { requirements: ["test_writing_support.fortran.random"] }
+!         sample     { requirements: ["test_writing_support.fortran.random"] }
+!         seed_sweep { requirements: ["test_writing_support.fortran.random"] }
+!         select     { requirements: ["test_writing_support.fortran.random"] }
+!         unchosen   { requirements: ["test_writing_support.fortran.random"] }
 !     }
 !     interactive: true
 ! }

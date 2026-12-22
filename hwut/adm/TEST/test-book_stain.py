@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:   "adm/book_stain.py: the books to one 'stain' column (B-18)"
-#     features: ["adm.stain_conversion"]
+#     requirements: ["adm.stain_conversion"]
 #     choices: ["convert"]
 # }
 #

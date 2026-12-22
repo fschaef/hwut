@@ -19,6 +19,7 @@ ______________________________________________________________________________
 """
 import os
 from hwut.auxiliary.path_anchor import anchored_f
+from hwut.auxiliary.requirement_spelling import refusal_text, successor_of
 import re
 
 from .fault         import Fault, E_FaultKind
@@ -63,7 +64,7 @@ _CONF_KEY_SET       = ("on_entry", "on_exit", "on_before_test",
                        "ignore", "admit", "collision",
                        "dependency", "app_defaults", "language-setup",
                        "apps", "procsitter", "free_disk_min_mb",
-                       "platform", "requires", "features", "get_data",
+                       "platform", "requires", "requirements", "get_data",
                        "sign", "env")
 
 
@@ -306,7 +307,7 @@ def validate_conf(hwut_node, file):
                         "'requires' names tools; a name is empty"))
                 else:
                     field_db["requires_tuple"] = tuple(dict.fromkeys(value))
-        elif entry.key == "features":
+        elif entry.key == "requirements":
             #  THE FEATURE NAMES OF A SUBTREE (spec/46 4.2).
             value, source = _feature_names(entry, file, fault_list)
             if value is not None:  field_db["feature_name_db"] = value
@@ -485,17 +486,17 @@ def _env(entry, file, fault_list):
 
 def _feature_names(entry, file, fault_list):
     """
-    RETURN: [0] dict, name -> implementation id, what 'features { names =
+    RETURN: [0] dict, name -> implementation id, what 'requirements { names =
                 { <name> = "<id>" ... } }' states (spec/46 4.2); empty
                 where it names none or the entry is faulty
-            [1] str, what 'features { source: "<file>" }' states (spec/47
+            [1] str, what 'requirements { source: "<file>" }' states (spec/47
                 1.1), a path relative to 'HWUT_ROOT/'; None where it
                 states none or a fault is recorded -- an absolute path
                 is one: the file is checked in with the tree.
     """
-    usage = ("'features { names { p: \"demo.rust\" }, source: "
-             "\"feature_db.csv\" }': names, then the ids they stand for; "
-             "the file of feature ids, beside 'HWUT_ROOT/setup.conf'")
+    usage = ("'requirements { names { p: \"demo.rust\" }, source: "
+             "\"requirement_db.csv\" }': names, then the ids they stand for; "
+             "the file of requirement ids, beside 'HWUT_ROOT/setup.conf'")
     if not isinstance(entry.node, ObjectNode):
         fault_list.append(Fault(E_FaultKind.TYPE, file,
                                 _position_of(entry.node, entry), usage))
@@ -508,11 +509,11 @@ def _feature_names(entry, file, fault_list):
             if not isinstance(value, str) or not value.strip():
                 fault_list.append(Fault(E_FaultKind.TYPE, file,
                                         item.key_position,
-                                        "'features.source': %s" % usage))
+                                        "'requirements.source': %s" % usage))
             elif anchored_f(value):
                 fault_list.append(Fault(
                     E_FaultKind.VOCABULARY, file, item.key_position,
-                    "'features.source' is '%s': an absolute path -- the "
+                    "'requirements.source' is '%s': an absolute path -- the "
                     "file is checked in with the tree => a path relative "
                     "to 'HWUT_ROOT/'" % value))
             else:
@@ -521,7 +522,7 @@ def _feature_names(entry, file, fault_list):
         if item.key != "names" or not isinstance(item.node, ObjectNode):
             fault_list.append(Fault(E_FaultKind.VOCABULARY, file,
                                     item.key_position,
-                                    "'features.%s': %s" % (item.key, usage)))
+                                    "'requirements.%s': %s" % (item.key, usage)))
             continue
         if result is None: result = {}
         for name in item.node.entry_list:
@@ -532,7 +533,7 @@ def _feature_names(entry, file, fault_list):
                or not _FEATURE_VALUE_RE.match(value):
                 fault_list.append(Fault(
                     E_FaultKind.TYPE, file, name.key_position,
-                    "'features.names.%s': %s" % (name.key, usage)))
+                    "'requirements.names.%s': %s" % (name.key, usage)))
                 continue
             result[name.key] = value
     return result, source
@@ -632,8 +633,11 @@ def _choices(entry, file, fault_list, choice_position_db=None):
                 else:
                     fault_list.append(Fault(
                         E_FaultKind.VOCABULARY, file, inner.key_position,
-                        "unknown key '%s' in choice '%s'"
-                        % (inner.key, choice.key)))
+                        "%s in choice '%s'"
+                        % (refusal_text(inner.key)
+                           if successor_of(inner.key) is not None
+                           else "unknown key '%s'" % inner.key,
+                           choice.key)))
             result[choice.key] = TestParameters(**parameters)
         return result
 
@@ -700,7 +704,7 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
         value = _string_list(entry, file, fault_list)
         if value is not None:
             _output(entry, value, parameter_db, file, fault_list)
-    elif key == "features":
+    elif key == "requirements":
         value = _string_list_or_empty(entry, file, fault_list)
         if value is not None:
             _features(entry, value, parameter_db, file, fault_list)
@@ -790,11 +794,11 @@ def _output(entry, value, parameter_db, file, fault_list):
 
 
 def _features(entry, value, parameter_db, file, fault_list):
-    """RETURN: None. The feature names into 'parameter_db', or a fault
+    """RETURN: None. The requirement names into 'parameter_db', or a fault
     by name: an empty name, or a name standing twice.
 
-    AN EMPTY LIST IS AN ANSWER: a choice that states 'features: []'
-    proves none of the features its application's root names.
+    AN EMPTY LIST IS AN ANSWER: a choice that states 'requirements: []'
+    proves none of the requirements its application's root names.
 
     Whether the TEST directory DEFINES a name is not asked here: a test
     runs and is judged whether or not its links resolve.
@@ -803,12 +807,12 @@ def _features(entry, value, parameter_db, file, fault_list):
     if any(not name.strip() for name in value):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, position,
-            "'features' holds no empty name"))
+            "'requirements' holds no empty name"))
         return
     if len(set(value)) != len(value):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, position,
-            "'features' names every feature once"))
+            "'requirements' names every requirement once"))
         return
     parameter_db["features"] = value
 
@@ -926,6 +930,9 @@ def _unknown_key_text(key):
     if key in PREFERENCE_KEY_SET:
         return ("'%s' is a person's preference, not a project's: it "
                 "belongs in '~/.hwut.conf'" % key)
+    if successor_of(key) is not None:
+        #  AN OLD SPELLING, REFUSED NAMING THE NEW ONE (intend/64 T-2).
+        return refusal_text(key)
     return "unknown key '%s'" % key
 
 

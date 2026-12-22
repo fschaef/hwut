@@ -1,10 +1,10 @@
 
 --- for the whole test ---
-    features: ["line-pairing", "missing-side"]
+    requirements: ["line-pairing", "missing-side"]
   -        -> ('line-pairing', 'missing-side')
 
 --- one name, written without the list ---
-    features: "line-pairing"
+    requirements: "line-pairing"
   -        -> ('line-pairing',)
 
 --- no word of features ---
@@ -13,23 +13,23 @@
   b        -> None
 
 --- for one choice: the choice's list replaces the root's ---
-    features: ["line-pairing"]
+    requirements: ["line-pairing"]
     choices {
         plain { }
-        gap   { features: ["missing-side"] }
-        none  { features: [] }
+        gap   { requirements: ["missing-side"] }
+        none  { requirements: [] }
     }
   plain    -> ('line-pairing',)
   gap      -> ('missing-side',)
   none     -> ()
 
 --- refused ---
-    features: ["a", "a"]
-  FAULT test-x.sh:3:17: TYPE: 'features' names every feature once
-    features: ["a", ""]
-  FAULT test-x.sh:3:17: TYPE: 'features' holds no empty name
-    features: 3
-  FAULT test-x.sh:3:17: TYPE: 'features' must be a string or a list of strings
-    features: ["a", 3]
-  FAULT test-x.sh:3:23: TYPE: 'features' carries strings only
+    requirements: ["a", "a"]
+  FAULT test-x.sh:3:21: TYPE: 'requirements' names every requirement once
+    requirements: ["a", ""]
+  FAULT test-x.sh:3:21: TYPE: 'requirements' holds no empty name
+    requirements: 3
+  FAULT test-x.sh:3:21: TYPE: 'requirements' must be a string or a list of strings
+    requirements: ["a", 3]
+  FAULT test-x.sh:3:27: TYPE: 'requirements' carries strings only
 <hwut-end>

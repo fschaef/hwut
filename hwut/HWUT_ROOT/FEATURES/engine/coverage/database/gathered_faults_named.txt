@@ -1,2 +1,0 @@
-A malformed gathered file, binary or text, is refused by name.
-FORMAT section 9.

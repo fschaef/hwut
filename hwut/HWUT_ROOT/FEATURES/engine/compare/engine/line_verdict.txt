@@ -1,2 +1,0 @@
-Two lines are judged equivalent or not under a given analogy database.
-ARCHITECTURE 'DATA TYPES': Line.is_equivalent.

@@ -1,1 +1,0 @@
-An augmenting path of any length is followed without recursion.

@@ -1,27 +1,27 @@
 ;; @hwut {
 ;;     title:      "HOCON parser: subset (A), annotated tree"
 ;;     choices {
-;;         comments  { features: ["test_writing_support.guile.hocon"] }
-;;         own-keys  { features: ["test_writing_support.guile.hocon"] }
-;;         named     { features: ["test_writing_support.guile.hocon"] }
-;;         binding   { features: ["test_writing_support.guile.hocon"] }
-;;         paths     { features: ["test_writing_support.guile.hocon"] }
-;;         derived   { features: ["test_writing_support.guile.hocon"] }
-;;         escapes   { features: ["test_writing_support.guile.hocon"] }
-;;         operators { features: ["test_writing_support.guile.hocon"] }
-;;         range     { features: ["test_writing_support.guile.hocon"] }
-;;         template  { features: ["test_writing_support.guile.hocon"] }
-;;         faults    { features: ["test_writing_support.guile.hocon"] }
-;;         fuzz      { features: ["test_writing_support.guile.hocon"] }
-;;         numbers   { features: ["test_writing_support.guile.hocon"] }
-;;         oneline   { features: ["test_writing_support.guile.hocon"] }
-;;         positions { features: ["test_writing_support.guile.hocon"] }
-;;         quoting   { features: ["test_writing_support.guile.hocon"] }
-;;         refused   { features: ["test_writing_support.guile.hocon"] }
-;;         scalars   { features: ["test_writing_support.guile.hocon"] }
-;;         structure { features: ["test_writing_support.guile.hocon"] }
-;;         triple    { features: ["test_writing_support.guile.hocon"] }
-;;         unclosed  { features: ["test_writing_support.guile.hocon"] }
+;;         comments  { requirements: ["test_writing_support.guile.hocon"] }
+;;         own-keys  { requirements: ["test_writing_support.guile.hocon"] }
+;;         named     { requirements: ["test_writing_support.guile.hocon"] }
+;;         binding   { requirements: ["test_writing_support.guile.hocon"] }
+;;         paths     { requirements: ["test_writing_support.guile.hocon"] }
+;;         derived   { requirements: ["test_writing_support.guile.hocon"] }
+;;         escapes   { requirements: ["test_writing_support.guile.hocon"] }
+;;         operators { requirements: ["test_writing_support.guile.hocon"] }
+;;         range     { requirements: ["test_writing_support.guile.hocon"] }
+;;         template  { requirements: ["test_writing_support.guile.hocon"] }
+;;         faults    { requirements: ["test_writing_support.guile.hocon"] }
+;;         fuzz      { requirements: ["test_writing_support.guile.hocon"] }
+;;         numbers   { requirements: ["test_writing_support.guile.hocon"] }
+;;         oneline   { requirements: ["test_writing_support.guile.hocon"] }
+;;         positions { requirements: ["test_writing_support.guile.hocon"] }
+;;         quoting   { requirements: ["test_writing_support.guile.hocon"] }
+;;         refused   { requirements: ["test_writing_support.guile.hocon"] }
+;;         scalars   { requirements: ["test_writing_support.guile.hocon"] }
+;;         structure { requirements: ["test_writing_support.guile.hocon"] }
+;;         triple    { requirements: ["test_writing_support.guile.hocon"] }
+;;         unclosed  { requirements: ["test_writing_support.guile.hocon"] }
 ;;     }
 ;;     interactive: true
 ;; }

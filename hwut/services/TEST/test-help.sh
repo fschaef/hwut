@@ -3,12 +3,12 @@
 #
 # @hwut {
 #     title:      "hwut.help: the subtle failures of the last results, explained"
-#     features:   ["services.help.explains_failures"]
+#     requirements:   ["services.help.explains_failures"]
 #     choices {
-#         explain  { features: ["services.help.explains_failures", "services.run.points_to_help", "services.run.stderr_fails"] }
-#         empty    { features: ["services.help.explains_failures", "services.run.points_to_help"] }
-#         nonsense { features: ["services.help.explains_nonsense", "services.run.ignores_features", "services.report.features_nonsense"] }
-#         refused  { features: ["services.face.refusal_by_name"] }
+#         explain  { requirements: ["services.help.explains_failures", "services.run.points_to_help", "services.run.stderr_fails"] }
+#         empty    { requirements: ["services.help.explains_failures", "services.run.points_to_help"] }
+#         nonsense { requirements: ["services.help.explains_nonsense", "services.run.ignores_features", "services.report.features_nonsense"] }
+#         refused  { requirements: ["services.face.refusal_by_name"] }
 #     }
 # }
 #
@@ -24,7 +24,7 @@
 #           failures, once each, and not the deviation.
 # empty     a run whose only failure is a deviation: no pointer in the
 #           run; 'hwut.help' has nothing to explain (exit 3).
-# nonsense  one test of the TEST directory links a feature and the other
+# nonsense  one test of the TEST directory links a requirement and the other
 #           links none: no failure, the run says nothing of it; 'hwut.help'
 #           explains 'NONSENSE?' and names the test run (exit 0). Once
 #           the test links to a feature there is nothing to explain.
@@ -96,9 +96,9 @@ empty)
 nonsense)
     tree
     printf 'what the run says\n<hwut-end>\n' > tree/TEST/GOOD/test-dev.sh.txt
-    #  THE DIRECTORY TAKES PART: another of its runs links a feature.
+    #  THE DIRECTORY TAKES PART: another of its runs links a requirement.
     name=test-proof.sh; app "Proof" 'echo "proven"' 'echo "<hwut-end>"'
-    sed -i 's|title: "Proof"|title: "Proof", features: ["says"]|' \
+    sed -i 's|title: "Proof"|title: "Proof", requirements: ["says"]|' \
         tree/TEST/test-proof.sh
     printf 'proven\n<hwut-end>\n' > tree/TEST/GOOD/test-proof.sh.txt
     ( cd tree/TEST && $RUN --jobs=1 > ../run.txt 2>&1 )
@@ -106,7 +106,7 @@ nonsense)
     echo "--- hwut.help:"
     face "$HELP" --directory=tree
     echo "--- the test links to the feature:"
-    sed -i 's|title: "Dev"|title: "Dev", features: ["says"]|' \
+    sed -i 's|title: "Dev"|title: "Dev", requirements: ["says"]|' \
         tree/TEST/test-dev.sh
     face "$HELP" --directory=tree
     ;;

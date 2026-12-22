@@ -3,11 +3,11 @@
 #
 # @hwut {
 #     title:   "hwut.about: the version, and where this installation stands."
-#     features: ["services.about.page"]
+#     requirements: ["services.about.page"]
 #     choices {
 #         page    { }
-#         refused { features: ["services.face.refusal_by_name"] }
-#         version { features: ["services.about.version"] }
+#         refused { requirements: ["services.face.refusal_by_name"] }
+#         version { requirements: ["services.about.version"] }
 #     }
 # }
 #

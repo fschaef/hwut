@@ -1,2 +1,0 @@
-A coverage run of a compiled test measured with gcov records what that run reached alone; no counter or annotation is left in the test directory.
-'hwut.cov.run --help'; coverage D-53.

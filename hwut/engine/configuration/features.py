@@ -14,5 +14,5 @@ class ConfigFeatures:
     """WHICH FEATURES A TEST RUN PROVES. Each field's explanation is its
     'doc' metadata."""
     feature_name_tuple: tuple | None = field(default=None, metadata={"doc":
-        "the ids of 'HWUT_ROOT/feature_db.csv' the run links (spec/47); "
-        "None: the run links to no feature"})
+        "the ids of 'HWUT_ROOT/requirement_db.csv' the run links (spec/47); "
+        "None: the run links to no requirement"})

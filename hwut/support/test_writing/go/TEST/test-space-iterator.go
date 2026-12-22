@@ -3,8 +3,8 @@
 //     build      { framework: "make", target: "%.exe"
 //                  caps { platform { linux { file_size_mb: 256 } } } }
 //     choices {
-//          product { features: ["test_writing_support.go.space"] }
-//          edges   { features: ["test_writing_support.go.space"] }
+//          product { requirements: ["test_writing_support.go.space"] }
+//          edges   { requirements: ["test_writing_support.go.space"] }
 //     }
 //     interactive: true
 // }

@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "hwut 1.0's answer: read for renovate, never by a walk"
 #     choices {
-#         block      { features: ["engine.orchestrator.exploration.interview_read"] }
-#         memo       { features: ["engine.orchestrator.exploration.untriggered_file_silent"] }
-#         procsitter { features: ["engine.orchestrator.exploration.interview_read"] }
-#         relic      { features: ["engine.orchestrator.exploration.info_dat_not_read"] }
-#         silence    { features: ["engine.orchestrator.exploration.interview_read"] }
+#         block      { requirements: ["engine.orchestrator.exploration.interview_read"] }
+#         memo       { requirements: ["engine.orchestrator.exploration.untriggered_file_silent"] }
+#         procsitter { requirements: ["engine.orchestrator.exploration.interview_read"] }
+#         relic      { requirements: ["engine.orchestrator.exploration.info_dat_not_read"] }
+#         silence    { requirements: ["engine.orchestrator.exploration.interview_read"] }
 #     }
 #     interactive: true
 # }

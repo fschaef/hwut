@@ -3,15 +3,15 @@
  *     requires:   ["libvterm"]
  *     build      { framework: "make", target: "%.exe" }
  *     choices {
- *         attributes { features: ["test_writing_support.c.vterm"] }
- *         colours    { features: ["test_writing_support.c.vterm"] }
- *         events     { features: ["test_writing_support.c.vterm"] }
- *         keys       { features: ["test_writing_support.c.vterm"] }
- *         missing    { features: ["test_writing_support.c.vterm"] }
- *         regions    { features: ["test_writing_support.c.vterm"] }
- *         screen     { features: ["test_writing_support.c.vterm"] }
- *         text       { features: ["test_writing_support.c.vterm"] }
- *         unnoticed  { features: ["test_writing_support.c.vterm"] }
+ *         attributes { requirements: ["test_writing_support.c.vterm"] }
+ *         colours    { requirements: ["test_writing_support.c.vterm"] }
+ *         events     { requirements: ["test_writing_support.c.vterm"] }
+ *         keys       { requirements: ["test_writing_support.c.vterm"] }
+ *         missing    { requirements: ["test_writing_support.c.vterm"] }
+ *         regions    { requirements: ["test_writing_support.c.vterm"] }
+ *         screen     { requirements: ["test_writing_support.c.vterm"] }
+ *         text       { requirements: ["test_writing_support.c.vterm"] }
+ *         unnoticed  { requirements: ["test_writing_support.c.vterm"] }
  *     }
  *     interactive: true
  * }

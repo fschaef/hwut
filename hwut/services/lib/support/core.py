@@ -357,11 +357,11 @@ def _caps_platform_local(test_dir):
 def _demo_features_written(language, target):
     """
     RETURN: int, 0: a copy takes no feature directory and no file of
-            feature ids with it (spec/47 2.5). It writes 'names' into
+            requirement ids with it (spec/47 2.5). It writes 'names' into
             'target/TEST/hwut.conf' (spec/46 4.2) -- 'p' the
             demonstration's own id, 'demo.<language>' -- so the copied
             headers' '$p.<member>' resolve as they did at home. Where the
-            copy stands below no file of feature ids, no link is checked.
+            copy stands below no file of requirement ids, no link is checked.
 
     A COPY KEEPS ITS LINKS (ND1).
     """
@@ -369,9 +369,9 @@ def _demo_features_written(language, target):
     #  THE NAMES STAND IN THE TEST DIRECTORY'S OWN CONF: every reading of
     #  the directory meets it, from above and from inside.
     conf  = os.path.join(target, "TEST", "hwut.conf")
-    block = ("    #  The feature names of the copied demonstration (spec/46 "
+    block = ("    #  The requirement names of the copied demonstration (spec/46 "
              "4.2): its\n    #  headers link '$p.<member>'.\n"
-             "    features {\n        names { p: \"%s\" }\n    }\n"
+             "    requirements {\n        names { p: \"%s\" }\n    }\n"
              % demo_id)
     text  = ""
     if os.path.isfile(conf):

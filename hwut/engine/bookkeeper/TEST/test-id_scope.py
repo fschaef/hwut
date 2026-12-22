@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "The id scope: one allocation law, and the spellings of an id"
 #     choices {
-#         allocate  { features: ["engine.bookkeeper.id_allocation"] }
-#         ceiling   { features: ["engine.bookkeeper.id_allocation"] }
-#         give_back { features: ["engine.bookkeeper.id_allocation"] }
-#         mark_line { features: ["engine.bookkeeper.id_spellings"] }
-#         spellings { features: ["engine.bookkeeper.id_spellings"] }
+#         allocate  { requirements: ["engine.bookkeeper.id_allocation"] }
+#         ceiling   { requirements: ["engine.bookkeeper.id_allocation"] }
+#         give_back { requirements: ["engine.bookkeeper.id_allocation"] }
+#         mark_line { requirements: ["engine.bookkeeper.id_spellings"] }
+#         spellings { requirements: ["engine.bookkeeper.id_spellings"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true
@@ -17,7 +17,7 @@
 ______________________________________________________________________________
 
 PURPOSE: THE ID SCOPE -- the counter behind app ids, choice ids, group
-         ids and feature ids, and the texts an id is written in.
+         ids and requirement ids, and the texts an id is written in.
 
 CHOICES: allocate, give_back, ceiling, mark_line, spellings;
 

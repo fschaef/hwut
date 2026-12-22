@@ -1,2 +1,0 @@
-'hwut.execute -c "<command line>"' starts the line's program, without a shell, in every test directory in walk order, narrowed by '--dir'; shell syntax is refused before anything runs; '--default' and '+x' are refused beside it and no word may follow.
-'hwut.execute --help'.

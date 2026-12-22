@@ -4,14 +4,14 @@
 # @hwut {
 #     title:    "Linked nominals: a '.link' in GOOD/ holds a case against another case's '.txt' (bookkeeper B-32, services E-209)"
 #     choices {
-#         read-through { features: ["services.good.link_read"] }
-#         writers      { features: ["services.good.link_writers"] }
-#         faces        { features: ["services.good.link_faces"] }
-#         isolate      { features: ["services.good.link_isolate"] }
-#         remove       { features: ["services.good.link_remove"] }
-#         move         { features: ["services.good.link_move"] }
-#         sanitize     { features: ["services.good.link_sanitize"] }
-#         inward       { features: ["services.good.link_inward"] }
+#         read-through { requirements: ["services.good.link_read"] }
+#         writers      { requirements: ["services.good.link_writers"] }
+#         faces        { requirements: ["services.good.link_faces"] }
+#         isolate      { requirements: ["services.good.link_isolate"] }
+#         remove       { requirements: ["services.good.link_remove"] }
+#         move         { requirements: ["services.good.link_move"] }
+#         sanitize     { requirements: ["services.good.link_sanitize"] }
+#         inward       { requirements: ["services.good.link_inward"] }
 #     }
 # }
 #

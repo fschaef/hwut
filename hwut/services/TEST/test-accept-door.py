@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "'hwut.merge' at a terminal: the merge door (E-88, E-167)"
-#     features:   ["services.accept.merge_at_terminal"]
+#     requirements:   ["services.accept.merge_at_terminal"]
 #     choices {
 #         ask_no   { }
 #         ask_quit { }
@@ -11,7 +11,7 @@
 #         done     { }
 #         realign  { }
 #         short    { }
-#         unbuilt  { features: ["services.accept.standing_left_alone"] }
+#         unbuilt  { requirements: ["services.accept.standing_left_alone"] }
 #     }
 # }
 #

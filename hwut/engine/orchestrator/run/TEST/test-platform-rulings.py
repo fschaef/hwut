@@ -3,11 +3,11 @@
 # @hwut {
 #     title:      "A tool no platform offers: a configuration error, refused before the run"
 #     choices {
-#         directory { features: ["engine.orchestrator.run.bubble_refused"] }
-#         header    { features: ["engine.orchestrator.run.bubble_refused"] }
-#         tools     { features: ["engine.orchestrator.run.bubble_refused"] }
-#         requires  { features: ["engine.orchestrator.run.bubble_decided"] }
-#         play      { features: ["engine.orchestrator.run.bubble_play_decided"] }
+#         directory { requirements: ["engine.orchestrator.run.bubble_refused"] }
+#         header    { requirements: ["engine.orchestrator.run.bubble_refused"] }
+#         tools     { requirements: ["engine.orchestrator.run.bubble_refused"] }
+#         requires  { requirements: ["engine.orchestrator.run.bubble_decided"] }
+#         play      { requirements: ["engine.orchestrator.run.bubble_play_decided"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 # }

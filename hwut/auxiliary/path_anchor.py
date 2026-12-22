@@ -3,7 +3,7 @@ ______________________________________________________________________________
 
 PURPOSE: WHETHER A PATH IS ANCHORED, ON EVERY SYSTEM (intend/59 N-22).
 
-A path that hwut takes RELATIVE to something -- a feature source to
+A path that hwut takes RELATIVE to something -- a requirement source to
 'HWUT_ROOT/', a link to its 'GOOD/' -- is refused where it is anchored
 elsewhere. 'os.path.isabs' does not say so on Windows: since Python 3.13
 '/etc/ids.csv' is not absolute there (it has no drive), yet it is no
@@ -13,7 +13,7 @@ path relative to anything either.
     anchored_f("C:ids.csv")        True   on Windows (a drive)
     anchored_f("ids/req.csv")      False
 
-MEASURED (windows-latest, Python 3.13): 'features.source' '/etc/ids.csv'
+MEASURED (windows-latest, Python 3.13): 'requirements.source' '/etc/ids.csv'
 was taken for a relative path; the refusal the GOOD shows was missing.
 ______________________________________________________________________________
 """

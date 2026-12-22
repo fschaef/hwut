@@ -3,15 +3,15 @@
 --     requires:   ["libvterm"]
 --     build      { framework: "make", target: "%.exe" }
 --     choices {
---         attributes { features: ["test_writing_support.vhdl.vterm"] }
---         colours    { features: ["test_writing_support.vhdl.vterm"] }
---         events     { features: ["test_writing_support.vhdl.vterm"] }
---         keys       { features: ["test_writing_support.vhdl.vterm"] }
---         missing    { features: ["test_writing_support.vhdl.vterm"] }
---         regions    { features: ["test_writing_support.vhdl.vterm"] }
---         screen     { features: ["test_writing_support.vhdl.vterm"] }
---         text       { features: ["test_writing_support.vhdl.vterm"] }
---         unnoticed  { features: ["test_writing_support.vhdl.vterm"] }
+--         attributes { requirements: ["test_writing_support.vhdl.vterm"] }
+--         colours    { requirements: ["test_writing_support.vhdl.vterm"] }
+--         events     { requirements: ["test_writing_support.vhdl.vterm"] }
+--         keys       { requirements: ["test_writing_support.vhdl.vterm"] }
+--         missing    { requirements: ["test_writing_support.vhdl.vterm"] }
+--         regions    { requirements: ["test_writing_support.vhdl.vterm"] }
+--         screen     { requirements: ["test_writing_support.vhdl.vterm"] }
+--         text       { requirements: ["test_writing_support.vhdl.vterm"] }
+--         unnoticed  { requirements: ["test_writing_support.vhdl.vterm"] }
 --     }
 --     interactive: true
 -- }

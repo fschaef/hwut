@@ -1,2 +1,0 @@
-The view shows a constraint finding where it stands in the candidate, after the line that caused it.
-RATIONALE E-123.

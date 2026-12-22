@@ -2,7 +2,7 @@
 #
 # @hwut {
 #     title:      "The zip beside an 'unaccepted' region (C-10)"
-#     features:   ["engine.compare.unaccepted_zip"]
+#     requirements:   ["engine.compare.unaccepted_zip"]
 #     choices:    ["posttake", "token", "virgin"]
 #     tolerance { regions: false }
 # }

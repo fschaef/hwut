@@ -3,23 +3,23 @@
 # @hwut {
 #     title:      "Procsitter resource containment with attribution"
 #     choices {
-#         cancelled_run    { features: ["engine.procsitter.interrupted_run_leaks_nothing"] }
-#         clean_under_caps { features: ["engine.procsitter.clean_under_caps"] }
-#         command_guard    { features: ["engine.procsitter.missing_program_is_a_result"] }
-#         cpu_time         { features: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
-#         disk_space_low   { features: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
-#         disk_usage       { features: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
-#         disk_own         { features: ["engine.procsitter.disk_cap_counts_the_call_own"] }
-#         file_size        { features: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
-#         memory           { features: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
-#         no_psutil        { features: ["engine.procsitter.unenforced_caps_reported"] }
-#         no_resource      { features: ["engine.procsitter.watchdog_stands_in_for_kernel_caps"] }
-#         output_gap       { features: ["engine.procsitter.silence_cap"] }
-#         pids             { features: ["engine.procsitter.cap_hit_ends_call_and_is_named", "engine.procsitter.no_child_left_behind"] }
-#         self_exit_codes  { features: ["engine.procsitter.exit_classes"] }
-#         stderr_tail_cap  { features: ["engine.procsitter.stderr_tail_kept"] }
-#         wall_clock       { features: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
-#         created_files    { features: ["engine.procsitter.created_files_listed"] }
+#         cancelled_run    { requirements: ["engine.procsitter.interrupted_run_leaks_nothing"] }
+#         clean_under_caps { requirements: ["engine.procsitter.clean_under_caps"] }
+#         command_guard    { requirements: ["engine.procsitter.missing_program_is_a_result"] }
+#         cpu_time         { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
+#         disk_space_low   { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
+#         disk_usage       { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
+#         disk_own         { requirements: ["engine.procsitter.disk_cap_counts_the_call_own"] }
+#         file_size        { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
+#         memory           { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
+#         no_psutil        { requirements: ["engine.procsitter.unenforced_caps_reported"] }
+#         no_resource      { requirements: ["engine.procsitter.watchdog_stands_in_for_kernel_caps"] }
+#         output_gap       { requirements: ["engine.procsitter.silence_cap"] }
+#         pids             { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named", "engine.procsitter.no_child_left_behind"] }
+#         self_exit_codes  { requirements: ["engine.procsitter.exit_classes"] }
+#         stderr_tail_cap  { requirements: ["engine.procsitter.stderr_tail_kept"] }
+#         wall_clock       { requirements: ["engine.procsitter.cap_hit_ends_call_and_is_named"] }
+#         created_files    { requirements: ["engine.procsitter.created_files_listed"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

@@ -1,27 +1,27 @@
 %% @hwut {
 %%     title:      "HOCON parser: subset (A), annotated tree"
 %%     choices {
-%%         comments  { features: ["test_writing_support.erlang.hocon"] }
-%%         own-keys  { features: ["test_writing_support.erlang.hocon"] }
-%%         named     { features: ["test_writing_support.erlang.hocon"] }
-%%         binding   { features: ["test_writing_support.erlang.hocon"] }
-%%         paths     { features: ["test_writing_support.erlang.hocon"] }
-%%         derived   { features: ["test_writing_support.erlang.hocon"] }
-%%         escapes   { features: ["test_writing_support.erlang.hocon"] }
-%%         operators { features: ["test_writing_support.erlang.hocon"] }
-%%         range     { features: ["test_writing_support.erlang.hocon"] }
-%%         template  { features: ["test_writing_support.erlang.hocon"] }
-%%         faults    { features: ["test_writing_support.erlang.hocon"] }
-%%         fuzz      { features: ["test_writing_support.erlang.hocon"] }
-%%         numbers   { features: ["test_writing_support.erlang.hocon"] }
-%%         oneline   { features: ["test_writing_support.erlang.hocon"] }
-%%         positions { features: ["test_writing_support.erlang.hocon"] }
-%%         quoting   { features: ["test_writing_support.erlang.hocon"] }
-%%         refused   { features: ["test_writing_support.erlang.hocon"] }
-%%         scalars   { features: ["test_writing_support.erlang.hocon"] }
-%%         structure { features: ["test_writing_support.erlang.hocon"] }
-%%         triple    { features: ["test_writing_support.erlang.hocon"] }
-%%         unclosed  { features: ["test_writing_support.erlang.hocon"] }
+%%         comments  { requirements: ["test_writing_support.erlang.hocon"] }
+%%         own-keys  { requirements: ["test_writing_support.erlang.hocon"] }
+%%         named     { requirements: ["test_writing_support.erlang.hocon"] }
+%%         binding   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         paths     { requirements: ["test_writing_support.erlang.hocon"] }
+%%         derived   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         escapes   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         operators { requirements: ["test_writing_support.erlang.hocon"] }
+%%         range     { requirements: ["test_writing_support.erlang.hocon"] }
+%%         template  { requirements: ["test_writing_support.erlang.hocon"] }
+%%         faults    { requirements: ["test_writing_support.erlang.hocon"] }
+%%         fuzz      { requirements: ["test_writing_support.erlang.hocon"] }
+%%         numbers   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         oneline   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         positions { requirements: ["test_writing_support.erlang.hocon"] }
+%%         quoting   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         refused   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         scalars   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         structure { requirements: ["test_writing_support.erlang.hocon"] }
+%%         triple    { requirements: ["test_writing_support.erlang.hocon"] }
+%%         unclosed  { requirements: ["test_writing_support.erlang.hocon"] }
 %%     }
 %%     interactive: true
 %% }

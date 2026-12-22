@@ -1,2 +1,0 @@
-Every line element type is serialised as a display instruction whose status follows from its edit class: good, tolerated or differing.
-SEMANTICS section 6, last paragraph; ARCHITECTURE 'MODULE MAP': feeder/ui.py.

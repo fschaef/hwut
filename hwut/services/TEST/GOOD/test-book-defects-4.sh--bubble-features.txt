@@ -1,6 +1,6 @@
-== inside: hwut.run --label f/flows.flow
+== inside: hwut.run --label rq/flows.flow
    TEST . . . . . . . . . . . . . . . . . . . . . . . . . .      [OK]      2/2
 RESULTS: 2 ok, 0 fail, <t> [sec], <t> [sec] total
-== above: hwut.run --label f/flows.flow
-REFUSED: 'f/flows.flow' asks for a feature: no feature source: 'HWUT_ROOT/feature_db.csv' does not stand => 'features { source: "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwuf.sync'
+== above: hwut.run --label rq/flows.flow
+REFUSED: 'rq/flows.flow' asks for a requirement: no requirement source: 'HWUT_ROOT/requirement_db.csv' does not stand => 'requirements { source: "<file>" }' in 'HWUT_ROOT/setup.conf', or 'hwurq.sync'
 <hwut-end>

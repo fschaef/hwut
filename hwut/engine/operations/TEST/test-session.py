@@ -3,18 +3,18 @@
 # @hwut {
 #     title:      "The front door and its ceremony"
 #     choices {
-#         book      { features: ["engine.operations.outcome_booked_overwriting", "engine.operations.book_entry_holds_no_configuration"] }
-#         busy      { features: ["engine.operations.busy_directory_refused"] }
-#         goal      { features: ["engine.operations.goal_selects_operation"] }
-#         lock      { features: ["engine.operations.lock_released_however_ended"] }
-#         recording { features: ["engine.operations.judged_execution_recorded"] }
-#         refused   { features: ["engine.operations.unservable_configuration_refused"] }
-#         request   { features: ["engine.operations.goal_selects_operation"] }
-#         setup     { features: ["engine.operations.book_entry_holds_no_configuration"] }
-#         sidecars  { features: ["engine.operations.raw_and_cadence_sidecars"] }
-#         target    { features: ["engine.operations.display_target_selects_driver"] }
-#         the_arc   { features: ["engine.operations.goal_selects_operation", "engine.operations.judged_execution_recorded"] }
-#         where     { features: ["engine.operations.store_place_said_once"] }
+#         book      { requirements: ["engine.operations.outcome_booked_overwriting", "engine.operations.book_entry_holds_no_configuration"] }
+#         busy      { requirements: ["engine.operations.busy_directory_refused"] }
+#         goal      { requirements: ["engine.operations.goal_selects_operation"] }
+#         lock      { requirements: ["engine.operations.lock_released_however_ended"] }
+#         recording { requirements: ["engine.operations.judged_execution_recorded"] }
+#         refused   { requirements: ["engine.operations.unservable_configuration_refused"] }
+#         request   { requirements: ["engine.operations.goal_selects_operation"] }
+#         setup     { requirements: ["engine.operations.book_entry_holds_no_configuration"] }
+#         sidecars  { requirements: ["engine.operations.raw_and_cadence_sidecars"] }
+#         target    { requirements: ["engine.operations.display_target_selects_driver"] }
+#         the_arc   { requirements: ["engine.operations.goal_selects_operation", "engine.operations.judged_execution_recorded"] }
+#         where     { requirements: ["engine.operations.store_place_said_once"] }
 #     }
 #     tolerance { eq_pattern: ["SUCCESS.*"] }
 #     interactive: true

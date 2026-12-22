@@ -1,2 +1,0 @@
-Removal never touches the test application, its 'hwut.conf' or anything under 'OUT/'.
-README 'hwut.remove'; RATIONALE E-12.

@@ -4,19 +4,19 @@
 # @hwut {
 #     title:   "A word typed at a face: what the ruling says, every face does."
 #     choices {
-#         book             { features: ["services.run.book_as_left"] }
-#         boundary         { features: ["services.tree_boundary_refused", "services.sanitize.root"] }
-#         coverage_serial  { features: ["services.cov.run_serial"] }
-#         glob_silenced    { features: ["services.wish.label_silence"] }
-#         label_unknown    { features: ["services.wish.label_unknown_refused"] }
-#         language_unknown { features: ["services.wish.language_unknown_refused"] }
-#         propose          { features: ["services.accept.propose", "services.accept.apply"] }
-#         pype_call        { features: ["services.run.pype_own_python"] }
-#         query_here       { features: ["services.labels.query_here"] }
-#         shape            { features: ["services.report.difference_shape"] }
-#         strategy         { features: ["services.run.strategy"] }
-#         tiers            { features: ["services.run.display_tiers"] }
-#         yes_gone         { features: ["services.face.retired_word_named"] }
+#         book             { requirements: ["services.run.book_as_left"] }
+#         boundary         { requirements: ["services.tree_boundary_refused", "services.sanitize.root"] }
+#         coverage_serial  { requirements: ["services.cov.run_serial"] }
+#         glob_silenced    { requirements: ["services.wish.label_silence"] }
+#         label_unknown    { requirements: ["services.wish.label_unknown_refused"] }
+#         language_unknown { requirements: ["services.wish.language_unknown_refused"] }
+#         propose          { requirements: ["services.accept.propose", "services.accept.apply"] }
+#         pype_call        { requirements: ["services.run.pype_own_python"] }
+#         query_here       { requirements: ["services.labels.query_here"] }
+#         shape            { requirements: ["services.report.difference_shape"] }
+#         strategy         { requirements: ["services.run.strategy"] }
+#         tiers            { requirements: ["services.run.display_tiers"] }
+#         yes_gone         { requirements: ["services.face.retired_word_named"] }
 #     }
 # }
 #
