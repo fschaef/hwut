@@ -5,6 +5,7 @@
 --         gauss      { requirements: ["test_writing_support.vhdl.random"] }
 --         primitives { requirements: ["test_writing_support.vhdl.random"] }
 --         ranges     { requirements: ["test_writing_support.vhdl.random"] }
+--         refused    { requirements: ["test_writing_support.vhdl.random"] }
 --         sample     { requirements: ["test_writing_support.vhdl.random"] }
 --         seed_sweep { requirements: ["test_writing_support.vhdl.random"] }
 --         select     { requirements: ["test_writing_support.vhdl.random"] }
@@ -23,6 +24,7 @@
 -- _____________________________________________________________________________
 use std.textio.all;
 use work.hwut_runner.all;
+use work.hwut_vhpi.all;
 use work.hwut_pytext.all;
 use work.deterministic_random.all;
 
@@ -197,6 +199,92 @@ architecture test of test_deterministic_random is
             print("seed=" & rjust(integer'image(seed_i), 2) & " -> " & integer'image(s.next_int(0, 1000000)));
         end loop;
     end procedure;
+
+    procedure one_case(i : integer) is
+        -- RETURN: nothing, where case 'i' is taken; never, where it is refused.
+        variable s : DeterministicStream;
+        variable n : integer;
+        variable x : real;
+        variable f : boolean;
+    begin
+        s.init(1);
+        case i is
+            when  1 => s.init(0);
+            when  2 => s.init(2147483647);
+            when  3 => s.init(-1);
+            when  4 => s.init(1);
+            when  5 => s.init(2147483646);
+            when  6 => n := s.next_int(5, 1);
+            when  7 => n := s.next_int(-1, 2147483647);
+            when  8 => n := s.next_int(0, 2147483645);
+            when  9 => n := s.choice(0);
+            when 10 => n := s.sample_indices(2, 5)(0);
+            when 11 => f := s.coin(1.5);
+            when 12 => f := s.coin(-0.5);
+            when 13 => x := s.gauss(0.0, -1.5);
+            when 14 => x := s.gauss(0.0, 1.0, 5.5, -5.5);
+            when others => f := s.coin(0.5);
+        end case;
+    end procedure;
+
+    function behind(text : string; mark : string) return string is
+        -- RETURN: string, what stands in 'text' behind the first 'mark'; all
+        --         of it where there is none.
+    begin
+        for i in text'low to text'high - mark'length + 1 loop
+            if text(i to i + mark'length - 1) = mark then return text(i + mark'length to text'high); end if;
+        end loop;
+        return text;
+    end function;
+
+    procedure attempt(label_text : string; done : string; i : integer) is
+        -- RETURN: nothing; 'label_text' is printed and what became of case
+        --         'i': 'done', or 'refused:' and its message. A failure ends
+        --         the simulation (T-1), so the case runs in a child, its
+        --         output in files; GHDL says it on stdout, with
+        --         '<place>:(assertion failure): ' before the message.
+        constant SINK   : string := "test-deterministic-random.work/refused-" & integer'image(i);
+        file     said   : text;
+        variable got    : line;
+        variable status : integer;
+    begin
+        status := run_into_sinks(SINK & ".out", SINK & ".err");
+        if status = RUN_IN_CHILD then
+            one_case(i);
+            process_exit(0);
+        end if;
+        if status = 0 then print(label_text & ": " & done); return; end if;
+        file_open(said, SINK & ".out", read_mode);
+        while not endfile(said) loop
+            readline(said, got);
+            if behind(got.all, "(assertion failure): ") /= got.all then
+                print(label_text & ": refused: " & behind(got.all, "(assertion failure): "));
+                exit;
+            end if;
+        end loop;
+        file_close(said);
+    end procedure;
+
+    procedure run_refused is
+    begin
+        banner("seeds and ranges that freeze or cut the stream");
+        attempt("seed 0",                   "stands",  1);
+        attempt("seed 2147483647",          "stands",  2);
+        attempt("seed -1",                  "stands",  3);
+        attempt("seed 1",                   "stands",  4);
+        attempt("seed 2147483646",          "stands",  5);
+        attempt("next_int(5, 1)",           "draws",   6);
+        attempt("next_int(-1, 2147483647)", "draws",   7);
+        attempt("next_int(0, 2147483645)",  "draws",   8);
+        banner("arguments out of their range");
+        attempt("choice([])",               "draws",   9);
+        attempt("sample([1, 2], 5)",        "draws",  10);
+        attempt("coin(1.5)",                "draws",  11);
+        attempt("coin(-0.5)",               "draws",  12);
+        attempt("gauss(0, -1.5)",           "draws",  13);
+        attempt("gauss(0, 1, 5.5, -5.5)",   "draws",  14);
+        attempt("coin(0.5)",                "draws",  15);
+    end procedure;
 begin
     main : process
         variable runner : HwutRunner;
@@ -204,6 +292,7 @@ begin
         runner.init(HWUT_ARGC, HWUT_ARGV1, "DeterministicStream RNG and SelectionMarker spread");
         runner.add("primitives"); runner.add("ranges");   runner.add("gauss"); runner.add("sample");
         runner.add("select");     runner.add("unchosen"); runner.add("seed_sweep");
+        runner.add("refused");
         while runner.dispatch loop
             if    runner.choice = "primitives" then run_primitives;
             elsif runner.choice = "ranges"     then run_ranges;
@@ -212,6 +301,7 @@ begin
             elsif runner.choice = "select"     then run_select;
             elsif runner.choice = "unchosen"   then run_unchosen;
             elsif runner.choice = "seed_sweep" then run_seed_sweep;
+            elsif runner.choice = "refused"    then run_refused;
             end if;
             runner.choice_done;
         end loop;

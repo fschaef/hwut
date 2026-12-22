@@ -57,7 +57,7 @@ package deterministic_random is
         impure function next_float return real;
         impure function coin(probability_of_true : real) return boolean;
         impure function select_index(candidate_n : positive) return natural;
-        impure function choice(candidate_n : positive) return natural;
+        impure function choice(candidate_n : natural) return natural;
         impure function gauss(mu : real; sigma : real; lower : real := real'low;
                               upper : real := real'high) return real;
         impure function gauss_int(mu : real; sigma : real; lower : real := real'low;
@@ -152,8 +152,15 @@ package body deterministic_random is
 
         impure function coin(probability_of_true : real) return boolean is
             -- RETURN: true with 'probability_of_true', false else. THE FLOOR
-            --         (TW-1): resolved in steps of 1/1000001.
-        begin return next_float < probability_of_true; end function;
+            --         (TW-1): resolved in steps of 1/1000001. One outside
+            --         [0, 1] is a failure (B-18).
+        begin
+            assert probability_of_true >= 0.0 and probability_of_true <= 1.0
+                report "coin: probability " & float_repr(probability_of_true)
+                     & " outside [0, 1]"
+                severity failure;
+            return next_float < probability_of_true;
+        end function;
 
         impure function select_index(candidate_n : positive) return natural is
             -- RETURN: natural, an index into 'candidate_n' candidates,
@@ -161,20 +168,34 @@ package body deterministic_random is
             --         same state and count give the same index.
         begin return next_int(0, candidate_n - 1); end function;
 
-        impure function choice(candidate_n : positive) return natural is
+        impure function choice(candidate_n : natural) return natural is
             -- RETURN: natural, an index into 'candidate_n' elements,
-            --         uniformly drawn -- Python's 'choice'.
-        begin return next_int(0, candidate_n - 1); end function;
+            --         uniformly drawn -- Python's 'choice'. None to draw
+            --         from is a failure (B-18).
+        begin
+            assert candidate_n > 0
+                report "choice: the sequence is empty" severity failure;
+            return next_int(0, candidate_n - 1);
+        end function;
 
         impure function gauss(mu : real; sigma : real; lower : real := real'low;
                               upper : real := real'high) return real is
             -- RETURN: real, a draw of the normal distribution (mu, sigma) by
             --         the Box-Muller transform, clipped to [lower, upper].
+            --         A negative sigma, or lower > upper, is a failure
+            --         (B-18).
             constant u1     : real := next_float + 1.0e-9;          -- avoid log(0)
             constant u2     : real := next_float;
             constant z0     : real := libm_sqrt(-2.0 * libm_log(u1)) * libm_cos(2.0 * MATH_PI * u2);
             constant result : real := z0 * sigma + mu;
         begin
+            assert sigma >= 0.0
+                report "gauss: sigma " & float_repr(sigma) & " is negative"
+                severity failure;
+            assert lower <= upper
+                report "gauss: lower " & float_repr(lower) & " > upper "
+                     & float_repr(upper)
+                severity failure;
             if result < lower then return lower; end if;
             if result > upper then return upper; end if;
             return result;
@@ -189,12 +210,18 @@ package body deterministic_random is
         impure function sample_indices(population_size : natural; k : natural) return integer_vector is
             -- RETURN: integer_vector, 'k' distinct indices of 0 ..
             --         population_size - 1, by Fisher-Yates -- as many draws
-            --         as Python's, in the same order.
+            --         as Python's, in the same order. A 'k' above
+            --         'population_size' is a failure (B-18).
             variable index  : integer_vector(0 to population_size - 1);
             variable result : integer_vector(0 to k - 1);
             variable j, t   : integer;
         begin
-            assert population_size >= k severity failure;
+            assert k <= population_size
+                report "sample: " & integer'image(k) & " of "
+                     & integer'image(population_size)
+                     & " -- the count lies outside 0.."
+                     & integer'image(population_size)
+                severity failure;
             for i in index'range loop index(i) := i; end loop;
             for i in 0 to k - 1 loop
                 j        := next_int(i, population_size - 1);

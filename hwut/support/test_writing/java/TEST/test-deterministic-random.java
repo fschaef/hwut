@@ -5,6 +5,7 @@
  *         gauss      { requirements: ["test_writing_support.java.random"] }
  *         primitives { requirements: ["test_writing_support.java.random"] }
  *         ranges     { requirements: ["test_writing_support.java.random"] }
+ *         refused    { requirements: ["test_writing_support.java.random"] }
  *         sample     { requirements: ["test_writing_support.java.random"] }
  *         seed_sweep { requirements: ["test_writing_support.java.random"] }
  *         select     { requirements: ["test_writing_support.java.random"] }
@@ -191,6 +192,36 @@ final class TestDeterministicRandom {
         }
     }
 
+    /** RETURN: nothing; 'label' is printed and what became of 'call': 'done',
+     *          or 'refused:' and the message of what it threw (T-1). */
+    static void attempt(String label, String done, Runnable call) {
+        try {
+            call.run();
+            System.out.println(label + ": " + done);
+        } catch (IllegalArgumentException error) {
+            System.out.println(label + ": refused: " + error.getMessage());
+        }
+    }
+
+    /** RETURN: nothing; each degenerate seed, range and argument, refused. */
+    static void runRefused() {
+        banner("seeds and ranges that freeze or cut the stream");
+        for (long seed : new long[] { 0, 2147483647, -1, 1, 2147483646 })
+            attempt("seed " + seed, "stands", () -> new DeterministicStream(seed));
+        DeterministicStream s = new DeterministicStream(1);
+        attempt("next_int(5, 1)",           "draws", () -> s.nextInt(5, 1));
+        attempt("next_int(-1, 2147483647)", "draws", () -> s.nextInt(-1, 2147483647));
+        attempt("next_int(0, 2147483645)",  "draws", () -> s.nextInt(0, 2147483645));
+        banner("arguments out of their range");
+        attempt("choice([])",             "draws", () -> s.choice(List.of()));
+        attempt("sample([1, 2], 5)",      "draws", () -> s.sample(List.of(1, 2), 5));
+        attempt("coin(1.5)",              "draws", () -> s.coin(1.5));
+        attempt("coin(-0.5)",             "draws", () -> s.coin(-0.5));
+        attempt("gauss(0, -1.5)",         "draws", () -> s.gauss(0, -1.5));
+        attempt("gauss(0, 1, 5.5, -5.5)", "draws", () -> s.gauss(0, 1, 5.5, -5.5));
+        attempt("coin(0.5)",              "draws", () -> s.coin(0.5));
+    }
+
     public static void main(String[] args) {
         new HwutRunner(args, "DeterministicStream RNG and SelectionMarker spread")
             .choice("primitives", TestDeterministicRandom::runPrimitives)
@@ -200,6 +231,7 @@ final class TestDeterministicRandom {
             .choice("select",     TestDeterministicRandom::runSelect)
             .choice("unchosen",   TestDeterministicRandom::runUnchosen)
             .choice("seed_sweep", TestDeterministicRandom::runSeedSweep)
+            .choice("refused",    TestDeterministicRandom::runRefused)
             .run();
     }
 }

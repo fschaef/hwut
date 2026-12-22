@@ -84,18 +84,23 @@ nextFloat :: Draw Double
 nextFloat = (/ 1000001.0) . fromIntegral <$> nextInt 0 1000000
 
 -- | RETURN: Draw Bool, True with 'probability' (resolved in steps of
---           1/1000001: 'nextFloat' < 'probability'), False else.
+--           1/1000001: 'nextFloat' < 'probability'), False else; one
+--           outside [0, 1] is an error (B-18).
 coin :: Double -> Draw Bool
-coin probability = (< probability) <$> nextFloat
+coin probability
+    | 0 <= probability && probability <= 1 = (< probability) <$> nextFloat
+    | otherwise = error ("coin: probability " ++ show probability ++ " outside [0, 1]")
 
 -- | RETURN: Draw a, a uniformly drawn element of the non-empty 'candidates'.
 --           Stateless: the same stream and candidates give the same one.
 select :: [a] -> Draw a
 select candidates = (candidates !!) <$> nextInt 0 (length candidates - 1)
 
--- | RETURN: Draw a, as 'select' (Python's 'choice').
+-- | RETURN: Draw a, as 'select' (Python's 'choice'); an empty sequence is
+--           an error (B-18).
 choice :: [a] -> Draw a
-choice = select
+choice []       = error "choice: the sequence is empty"
+choice elements = select elements
 
 -- | RETURN: Draw Double, a draw of the normal distribution (mu, sigma) by
 --           the Box-Muller transform. NOT BIT-PORTABLE: log, cos and sqrt
@@ -103,8 +108,12 @@ choice = select
 gauss :: Double -> Double -> Draw Double
 gauss mu sigma = gaussClipped mu sigma (-1 / 0) (1 / 0)
 
--- | RETURN: Draw Double, 'gauss mu sigma' clipped to [lower, upper].
+-- | RETURN: Draw Double, 'gauss mu sigma' clipped to [lower, upper]; a
+--           negative sigma, or lower > upper, is an error (B-18).
 gaussClipped :: Double -> Double -> Double -> Double -> Draw Double
+gaussClipped _ sigma lower upper
+    | sigma < 0     = error ("gauss: sigma " ++ show sigma ++ " is negative")
+    | lower > upper = error ("gauss: lower " ++ show lower ++ " > upper " ++ show upper)
 gaussClipped mu sigma lower upper = do
     u1 <- (+ 1e-9) <$> nextFloat                  -- avoid log 0
     u2 <- nextFloat
@@ -119,8 +128,13 @@ gaussInt mu sigma = round <$> gauss mu sigma
 
 -- | RETURN: Draw [Int], 'k' distinct indices of [0, populationSize), drawn
 --           by Fisher-Yates: the i-th swaps place i with a place in
---           [i, populationSize).
+--           [i, populationSize). A 'k' outside 0 .. populationSize is an
+--           error (B-18).
 sampleIndices :: Int -> Int -> Draw [Int]
+sampleIndices populationSize k
+    | k < 0 || k > populationSize
+        = error ("sample: " ++ show k ++ " of " ++ show populationSize
+                 ++ " -- the count lies outside 0.." ++ show populationSize)
 sampleIndices populationSize k = go 0 (Seq.fromList [0 .. populationSize - 1])
   where
     go i indices

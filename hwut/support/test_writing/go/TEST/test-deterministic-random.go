@@ -6,6 +6,7 @@
 //          gauss      { requirements: ["test_writing_support.go.random"] }
 //          primitives { requirements: ["test_writing_support.go.random"] }
 //          ranges     { requirements: ["test_writing_support.go.random"] }
+//          refused    { requirements: ["test_writing_support.go.random"] }
 //          sample     { requirements: ["test_writing_support.go.random"] }
 //          seed_sweep { requirements: ["test_writing_support.go.random"] }
 //          select     { requirements: ["test_writing_support.go.random"] }
@@ -172,6 +173,37 @@ func runSeedSweep() {
 	}
 }
 
+// attempt prints 'label' and what became of 'call': 'done', or 'refused:'
+// and what it panicked with (T-1).
+func attempt(label, done string, call func()) {
+	defer func() {
+		if refusal := recover(); refusal != nil {
+			fmt.Printf("%s: refused: %v\n", label, refusal)
+		}
+	}()
+	call()
+	fmt.Printf("%s: %s\n", label, done)
+}
+
+func runRefused() {
+	banner("seeds and ranges that freeze or cut the stream")
+	for _, seed := range []int64{0, 2147483647, -1, 1, 2147483646} {
+		attempt(fmt.Sprintf("seed %d", seed), "stands", func() { dr.New(seed) })
+	}
+	s := dr.New(1)
+	attempt("next_int(5, 1)", "draws", func() { s.NextInt(5, 1) })
+	attempt("next_int(-1, 2147483647)", "draws", func() { s.NextInt(-1, 2147483647) })
+	attempt("next_int(0, 2147483645)", "draws", func() { s.NextInt(0, 2147483645) })
+	banner("arguments out of their range")
+	attempt("choice([])", "draws", func() { dr.Choice(s, []int{}) })
+	attempt("sample([1, 2], 5)", "draws", func() { dr.Sample(s, []int{1, 2}, 5) })
+	attempt("coin(1.5)", "draws", func() { s.Coin(1.5) })
+	attempt("coin(-0.5)", "draws", func() { s.Coin(-0.5) })
+	attempt("gauss(0, -1.5)", "draws", func() { s.Gauss(0, -1.5) })
+	attempt("gauss(0, 1, 5.5, -5.5)", "draws", func() { s.Gauss(0, 1, 5.5, -5.5) })
+	attempt("coin(0.5)", "draws", func() { s.Coin(0.5) })
+}
+
 func main() {
 	os.Exit(hwutrunner.New(os.Args, "DeterministicStream RNG and SelectionMarker spread", map[string]func(){
 		"primitives": runPrimitives,
@@ -181,5 +213,6 @@ func main() {
 		"select":     runSelect,
 		"unchosen":   runUnchosen,
 		"seed_sweep": runSeedSweep,
+		"refused":    runRefused,
 	}).Run())
 }

@@ -111,8 +111,12 @@ func (self *DeterministicStream) NextFloat() float64 {
 // Coin
 //
 // RETURN: bool, true with 'probabilityOfTrue', false else. THE FLOOR (TW-1):
-// the probability is resolved in steps of 1/1000001.
+// the probability is resolved in steps of 1/1000001. One outside [0, 1]
+// panics (B-18).
 func (self *DeterministicStream) Coin(probabilityOfTrue float64) bool {
+	if !(0 <= probabilityOfTrue && probabilityOfTrue <= 1) {
+		panic(fmt.Sprintf("coin: probability %v outside [0, 1]", probabilityOfTrue))
+	}
 	return self.NextFloat() < probabilityOfTrue
 }
 
@@ -121,7 +125,7 @@ func (self *DeterministicStream) Coin(probabilityOfTrue float64) bool {
 // RETURN: float64, a draw of the normal distribution (mu, sigma) by the
 // Box-Muller transform, clipped to [lower, upper] -- 'bound' is Python's
 // optional 'lower, upper': none, the lower alone, or both; -inf and +inf
-// where not given.
+// where not given. A negative sigma, or lower > upper, panics (B-18).
 func (self *DeterministicStream) Gauss(mu, sigma float64, bound ...float64) float64 {
 	lower, upper := math.Inf(-1), math.Inf(1)
 	if len(bound) > 0 {
@@ -129,6 +133,12 @@ func (self *DeterministicStream) Gauss(mu, sigma float64, bound ...float64) floa
 	}
 	if len(bound) > 1 {
 		upper = bound[1]
+	}
+	if sigma < 0 {
+		panic(fmt.Sprintf("gauss: sigma %v is negative", sigma))
+	}
+	if lower > upper {
+		panic(fmt.Sprintf("gauss: lower %v > upper %v", lower, upper))
 	}
 	u1 := self.NextFloat() + 1e-9 // avoid log(0)
 	u2 := self.NextFloat()
@@ -154,10 +164,12 @@ func (self *DeterministicStream) GaussInt(mu, sigma float64, bound ...float64) i
 // SampleIndices
 //
 // RETURN: []int, 'k' distinct indices of 0 .. populationSize-1, drawn by
-// Fisher-Yates, if success; panics, else -- 'k' > 'populationSize'.
+// Fisher-Yates, if success; panics, else -- 'k' outside 0 ..
+// populationSize (B-18).
 func (self *DeterministicStream) SampleIndices(populationSize, k int) []int {
-	if k > populationSize {
-		panic("deterministicrandom: sample larger than the population")
+	if k < 0 || k > populationSize {
+		panic(fmt.Sprintf("sample: %d of %d -- the count lies outside 0..%d",
+			k, populationSize, populationSize))
 	}
 	index := make([]int, populationSize)
 	for i := range index {
@@ -182,8 +194,12 @@ func Select[T any](s *DeterministicStream, candidates []T) T {
 
 // Choice
 //
-// RETURN: T, an element of 'seq' uniformly drawn by 's' (as 'Select').
+// RETURN: T, an element of 'seq' uniformly drawn by 's' (as 'Select'); an
+// empty 'seq' panics (B-18).
 func Choice[T any](s *DeterministicStream, seq []T) T {
+	if len(seq) == 0 {
+		panic("choice: the sequence is empty")
+	}
 	return seq[s.NextInt(0, len(seq)-1)]
 }
 

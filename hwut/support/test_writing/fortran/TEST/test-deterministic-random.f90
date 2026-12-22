@@ -5,6 +5,7 @@
 !         gauss      { requirements: ["test_writing_support.fortran.random"] }
 !         primitives { requirements: ["test_writing_support.fortran.random"] }
 !         ranges     { requirements: ["test_writing_support.fortran.random"] }
+!         refused    { requirements: ["test_writing_support.fortran.random"] }
 !         sample     { requirements: ["test_writing_support.fortran.random"] }
 !         seed_sweep { requirements: ["test_writing_support.fortran.random"] }
 !         select     { requirements: ["test_writing_support.fortran.random"] }
@@ -22,8 +23,10 @@
 !          a candidate's identity is an integer (see deterministic_random).
 ! _____________________________________________________________________________
 module test_deterministic_random_choices
-    use, intrinsic :: iso_fortran_env, only: int64, real64
+    use, intrinsic :: iso_fortran_env, only: int64, real64, output_unit, error_unit
+    use, intrinsic :: iso_c_binding,   only: c_int, c_null_char
     use hwut_text
+    use hwut_posix
     use hwut_pytext
     use hwut_runner
     use deterministic_random
@@ -254,6 +257,87 @@ contains
         end do
     end subroutine
 
+    subroutine attempt(label, done, i)
+        ! RETURN: nothing; 'label' is printed and what became of case 'i':
+        !         'done', or 'refused:' and the line it said. A refusal ends
+        !         the program (T-1), so the case runs in a child, its stderr
+        !         in a file.
+        character(*), intent(in) :: label, done
+        integer, intent(in)      :: i
+        character(32)            :: path
+        character(256)           :: said
+        integer                  :: unit, io
+        integer(c_int)           :: sink, pid, status, ignored
+        path = "/tmp/hwut_refused_XXXXXX" // c_null_char
+        sink = c_mkstemp(path)
+        flush(output_unit); flush(error_unit)
+        pid = c_fork()
+        if( pid == 0 ) then
+            ignored = c_dup2(sink, 2_c_int)
+            call one_case(i)
+            call c_exit_now(0_c_int)
+        end if
+        ignored = c_waitpid(pid, status, 0_c_int)
+        ignored = c_close(sink)
+        path = path(:index(path, c_null_char) - 1)
+        open(newunit=unit, file=trim(path), action="read")
+        said = ""
+        read(unit, '(a)', iostat=io) said
+        close(unit, status="delete")
+        if( exit_code_of(status) == 0 ) then
+            call say(label // ": " // done)
+        else
+            call say(label // ": refused: " // trim(said))
+        end if
+    end subroutine
+
+    subroutine one_case(i)
+        ! RETURN: nothing, where case 'i' is taken; never, where it is refused.
+        integer, intent(in)       :: i
+        type(DeterministicStream) :: s
+        integer                   :: drawn, place(5)
+        real(real64)              :: x
+        logical                   :: taken
+        s = DeterministicStream(1)
+        select case( i )
+        case( 1);  s     = DeterministicStream(0)
+        case( 2);  s     = DeterministicStream(2147483647)
+        case( 3);  s     = DeterministicStream(-1)
+        case( 4);  s     = DeterministicStream(1)
+        case( 5);  s     = DeterministicStream(2147483646)
+        case( 6);  drawn = s%next_int(5, 1)
+        case( 7);  drawn = s%next_int(-1, 2147483647)
+        case( 8);  drawn = s%next_int(0, 2147483645)
+        case( 9);  drawn = s%choice(0)
+        case(10);  place = s%sample_indices(2, 5)
+        case(11);  taken = s%coin(1.5_real64)
+        case(12);  taken = s%coin(-0.5_real64)
+        case(13);  x     = s%gauss(0.0_real64, -1.5_real64)
+        case(14);  x     = s%gauss(0.0_real64, 1.0_real64, 5.5_real64, -5.5_real64)
+        case(15);  taken = s%coin(0.5_real64)
+        end select
+    end subroutine
+
+    subroutine run_refused()
+        call banner("seeds and ranges that freeze or cut the stream")
+        call attempt("seed 0",                   "stands", 1)
+        call attempt("seed 2147483647",          "stands", 2)
+        call attempt("seed -1",                  "stands", 3)
+        call attempt("seed 1",                   "stands", 4)
+        call attempt("seed 2147483646",          "stands", 5)
+        call attempt("next_int(5, 1)",           "draws",  6)
+        call attempt("next_int(-1, 2147483647)", "draws",  7)
+        call attempt("next_int(0, 2147483645)",  "draws",  8)
+        call banner("arguments out of their range")
+        call attempt("choice([])",               "draws",  9)
+        call attempt("sample([1, 2], 5)",        "draws", 10)
+        call attempt("coin(1.5)",                "draws", 11)
+        call attempt("coin(-0.5)",               "draws", 12)
+        call attempt("gauss(0, -1.5)",           "draws", 13)
+        call attempt("gauss(0, 1, 5.5, -5.5)",   "draws", 14)
+        call attempt("coin(0.5)",                "draws", 15)
+    end subroutine
+
 end module test_deterministic_random_choices
 
 program test_deterministic_random
@@ -267,6 +351,6 @@ program test_deterministic_random
                  HwutChoice("primitives", run_primitives), HwutChoice("ranges",   run_ranges), &
                  HwutChoice("gauss",      run_gauss),      HwutChoice("sample",   run_sample), &
                  HwutChoice("select",     run_select),     HwutChoice("unchosen", run_unchosen), &
-                 HwutChoice("seed_sweep", run_seed_sweep)])
+                 HwutChoice("seed_sweep", run_seed_sweep), HwutChoice("refused",  run_refused)])
     call runner%run()
 end program test_deterministic_random

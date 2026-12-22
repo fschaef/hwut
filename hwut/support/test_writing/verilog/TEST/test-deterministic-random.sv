@@ -6,6 +6,7 @@
 //         gauss      { requirements: ["test_writing_support.verilog.random"] }
 //         primitives { requirements: ["test_writing_support.verilog.random"] }
 //         ranges     { requirements: ["test_writing_support.verilog.random"] }
+//         refused    { requirements: ["test_writing_support.verilog.random"] }
 //         sample     { requirements: ["test_writing_support.verilog.random"] }
 //         seed_sweep { requirements: ["test_writing_support.verilog.random"] }
 //         select     { requirements: ["test_writing_support.verilog.random"] }
@@ -24,6 +25,14 @@ import hwut_runner::*;
 import hwut_pytext::*;
 import deterministic_random::*;
 
+import "DPI-C" getpid = function int hwut_sv_getpid();
+import "DPI-C" unlink = function int hwut_sv_unlink_raw(string path);
+
+function automatic void hwut_sv_unlink(string path);
+    // RETURN: nothing; the file 'path' is gone.
+    void'(hwut_sv_unlink_raw(path));
+endfunction
+
 class Test extends HwutRunner;
     localparam longint SEED = 'h42;
     localparam string  TOLERANCE_REGION_BEGIN = "##! table numeric={1:1e-12}";
@@ -32,7 +41,8 @@ class Test extends HwutRunner;
     function new();
         // RETURN: the runner of this test.
         super.new("DeterministicStream RNG and SelectionMarker spread",
-                  '{"primitives", "ranges", "gauss", "sample", "select", "unchosen", "seed_sweep"});
+                  '{"primitives", "ranges", "gauss", "sample", "select", "unchosen", "seed_sweep",
+                    "refused"});
     endfunction
 
     function void banner(string label);
@@ -204,6 +214,94 @@ class Test extends HwutRunner;
         end
     endfunction
 
+    function void one_case(string label);
+        // RETURN: nothing, where the case 'label' is taken; never, where it is
+        //         refused.
+        DeterministicStream s = new(1);
+        string              pair[$] = '{"1", "2"};
+        string              none[$] = {};
+        string              drawn[$] = {};
+        case (label)
+            "seed 0":                   s = new(0);
+            "seed 2147483647":          s = new(2147483647);
+            "seed -1":                  s = new(-1);
+            "seed 1":                   s = new(1);
+            "seed 2147483646":          s = new(2147483646);
+            "next_int(5, 1)":           void'(s.next_int(5, 1));
+            "next_int(-1, 2147483647)": void'(s.next_int(-1, 2147483647));
+            "next_int(0, 2147483645)":  void'(s.next_int(0, 2147483645));
+            "choice([])":               void'(s.choice(none));
+            "sample([1, 2], 5)":        s.sample(pair, 5, drawn);
+            "coin(1.5)":                void'(s.coin(1.5));
+            "coin(-0.5)":               void'(s.coin(-0.5));
+            "gauss(0, -1.5)":           void'(s.gauss(0.0, -1.5));
+            "gauss(0, 1, 5.5, -5.5)":   void'(s.gauss(0.0, 1.0, 5.5, -5.5));
+            "coin(0.5)":                void'(s.coin(0.5));
+        endcase
+    endfunction
+
+    function void attempt(string label, string done);
+        // RETURN: nothing; 'label' is printed and what became of the case:
+        //         'done', or 'refused:' and its message. '$fatal' ends the
+        //         simulation (T-1), so the case runs in a child, its output
+        //         in a file; before the message stands the simulator's word
+        //         of where: '[0] %Fatal: <file>:<line>: Assertion failed in
+        //         <scope>: '.
+        string sink = $sformatf("/tmp/hwut_refused_%0d_%0d", $urandom, hwut_sv_getpid());
+        string text, said;
+        int    pid, status, file, at, got;
+        pid = hwut_sv_fork_into_sinks(sink, "/dev/null");
+        if (pid == 0) begin
+            one_case(label);
+            hwut_sv_exit(0);
+        end
+        void'(hwut_sv_reap(pid, 1, status));
+        file = $fopen(sink, "r");
+        //  THE CLOSE STANDS IN A BLOCK OF ITS OWN: where the two share one, the
+        //  simulator (Verilator 5.020) closes before it reads (measured
+        //  2026-12-22).
+        if (file != 0) got = $fgets(text, file);
+        if (file != 0 && got >= 0) $fclose(file);
+        hwut_sv_unlink(sink);
+        if (status == 0 || got == 0) begin
+            $display("%s: %s", label, status == 0 ? done : "refused without a word");
+            return;
+        end
+        at   = find_text(text, "Assertion failed in ");
+        text = text.substr(at, text.len() - 1);
+        at   = find_text(text, ": ");
+        said = text.substr(at + 2, text.len() - 2);                  // no newline
+        $display("%s: refused: %s", label, said);
+    endfunction
+
+    function int find_text(string text, string wanted);
+        // RETURN: the index of the first 'wanted' in 'text'; 0 where none.
+        for (int i = 0; i + wanted.len() <= text.len(); i++)
+            if (text.substr(i, i + wanted.len() - 1) == wanted) return i;
+        return 0;
+    endfunction
+
+    function void run_refused();
+        // RETURN: nothing; each degenerate seed, range and argument, refused.
+        banner("seeds and ranges that freeze or cut the stream");
+        attempt("seed 0",                   "stands");
+        attempt("seed 2147483647",          "stands");
+        attempt("seed -1",                  "stands");
+        attempt("seed 1",                   "stands");
+        attempt("seed 2147483646",          "stands");
+        attempt("next_int(5, 1)",           "draws");
+        attempt("next_int(-1, 2147483647)", "draws");
+        attempt("next_int(0, 2147483645)",  "draws");
+        banner("arguments out of their range");
+        attempt("choice([])",               "draws");
+        attempt("sample([1, 2], 5)",        "draws");
+        attempt("coin(1.5)",                "draws");
+        attempt("coin(-0.5)",               "draws");
+        attempt("gauss(0, -1.5)",           "draws");
+        attempt("gauss(0, 1, 5.5, -5.5)",   "draws");
+        attempt("coin(0.5)",                "draws");
+    endfunction
+
     virtual task play(string choice);
         // RETURN: nothing; the choice 'choice' ran.
         case (choice)
@@ -214,6 +312,7 @@ class Test extends HwutRunner;
             "select":     run_select();
             "unchosen":   run_unchosen();
             "seed_sweep": run_seed_sweep();
+            "refused":    run_refused();
         endcase
     endtask
 endclass

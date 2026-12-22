@@ -76,7 +76,10 @@ package deterministic_random;
 
         function bit coin(real probability_of_true);
             // RETURN: 1 with 'probability_of_true', 0 else -- resolved in
-            //         steps of 1/1000001 (TW-1).
+            //         steps of 1/1000001 (TW-1). One outside [0, 1] is
+            //         fatal (B-18).
+            if (!(probability_of_true >= 0.0 && probability_of_true <= 1.0))
+                $fatal(1, "coin: probability %0g outside [0, 1]", probability_of_true);
             return next_float() < probability_of_true;
         endfunction
 
@@ -93,7 +96,9 @@ package deterministic_random;
         endfunction
 
         function int choice_index(int element_n);
-            // RETURN: an index into 'element_n' elements, uniformly drawn.
+            // RETURN: an index into 'element_n' elements, uniformly drawn;
+            //         none to draw from is fatal (B-18).
+            if (element_n < 1) $fatal(1, "choice: the sequence is empty");
             return select_index(element_n);
         endfunction
 
@@ -128,11 +133,15 @@ package deterministic_random;
 
         function real gauss(real mu, real sigma, real lower = -INF, real upper = INF);
             // RETURN: a draw of the normal distribution (mu, sigma) by the
-            //         Box-Muller transform, clipped to [lower, upper].
-            real u1 = next_float() + 1e-9;                     // avoid log(0)
-            real u2 = next_float();
-            real z0 = $sqrt(-2.0 * $ln(u1)) * $cos(2.0 * PI * u2);
-            real result = z0 * sigma + mu;
+            //         Box-Muller transform, clipped to [lower, upper]. A
+            //         negative sigma, or lower > upper, is fatal (B-18).
+            real u1, u2, z0, result;
+            if (sigma < 0.0)   $fatal(1, "gauss: sigma %0g is negative", sigma);
+            if (lower > upper) $fatal(1, "gauss: lower %0g > upper %0g", lower, upper);
+            u1     = next_float() + 1e-9;                      // avoid log(0)
+            u2     = next_float();
+            z0     = $sqrt(-2.0 * $ln(u1)) * $cos(2.0 * PI * u2);
+            result = z0 * sigma + mu;
             if (result < lower) return lower;
             if (result > upper) return upper;
             return result;
@@ -151,9 +160,12 @@ package deterministic_random;
         function void sample_indices(int population_size, int k, ref int result[$]);
             // RETURN: nothing; 'result' holds 'k' distinct indices of
             //         0 .. population_size-1, drawn by Fisher-Yates in
-            //         Python's order. 'population_size' >= 'k'.
+            //         Python's order. A 'k' outside 0 .. population_size
+            //         is fatal (B-18).
             int index[$] = {};
             result = {};
+            if (k < 0 || k > population_size)
+                $fatal(1, "sample: %0d of %0d -- the count lies outside 0..%0d", k, population_size, population_size);
             for (int i = 0; i < population_size; i++) index.push_back(i);
             for (int i = 0; i < k; i++) begin
                 int j = int'(next_int(i, population_size - 1));

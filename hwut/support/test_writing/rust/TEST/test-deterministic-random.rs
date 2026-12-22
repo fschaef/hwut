@@ -5,6 +5,7 @@
 //         gauss      { requirements: ["test_writing_support.rust.random"] }
 //         primitives { requirements: ["test_writing_support.rust.random"] }
 //         ranges     { requirements: ["test_writing_support.rust.random"] }
+//         refused    { requirements: ["test_writing_support.rust.random"] }
 //         sample     { requirements: ["test_writing_support.rust.random"] }
 //         seed_sweep { requirements: ["test_writing_support.rust.random"] }
 //         select     { requirements: ["test_writing_support.rust.random"] }
@@ -152,6 +153,44 @@ fn run_seed_sweep() {
     }
 }
 
+/// RETURN: nothing; 'label' is printed and what became of 'call': 'done', or
+///         'refused:' and what it panicked with (T-1). The panic hook, which
+///         would say it on stderr as well, is silent meanwhile.
+fn attempt(label: &str, done: &str, call: impl FnOnce()) {
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(call));
+    std::panic::set_hook(hook);
+    match outcome {
+        Ok(())       => println!("{}: {}", label, done),
+        Err(refusal) => {
+            let said = refusal.downcast_ref::<String>().map(|s| s.as_str())
+                              .or_else(|| refusal.downcast_ref::<&str>().copied())
+                              .unwrap_or("no message");
+            println!("{}: refused: {}", label, said)
+        }
+    }
+}
+
+fn run_refused() {
+    banner("seeds and ranges that freeze or cut the stream");
+    for seed in [0, 2147483647, -1, 1, 2147483646] {
+        attempt(&format!("seed {}", seed), "stands", || { DeterministicStream::new(seed); });
+    }
+    let mut s = DeterministicStream::new(1);
+    attempt("next_int(5, 1)",           "draws", || { s.next_int(5, 1); });
+    attempt("next_int(-1, 2147483647)", "draws", || { s.next_int(-1, 2147483647); });
+    attempt("next_int(0, 2147483645)",  "draws", || { s.next_int(0, 2147483645); });
+    banner("arguments out of their range");
+    attempt("choice([])",             "draws", || { s.choice::<i64>(&[]); });
+    attempt("sample([1, 2], 5)",      "draws", || { s.sample(&[1, 2], 5); });
+    attempt("coin(1.5)",              "draws", || { s.coin(1.5); });
+    attempt("coin(-0.5)",             "draws", || { s.coin(-0.5); });
+    attempt("gauss(0, -1.5)",         "draws", || { s.gauss(0.0, -1.5); });
+    attempt("gauss(0, 1, 5.5, -5.5)", "draws", || { s.gauss_within(0.0, 1.0, 5.5, -5.5); });
+    attempt("coin(0.5)",              "draws", || { s.coin(0.5); });
+}
+
 fn main() {
     HwutRunner::new(std::env::args().collect(), "DeterministicStream RNG and SelectionMarker spread", vec![
         ("primitives", run_primitives),
@@ -161,5 +200,6 @@ fn main() {
         ("select",     run_select),
         ("unchosen",   run_unchosen),
         ("seed_sweep", run_seed_sweep),
+        ("refused",    run_refused),
     ]).exit();
 }

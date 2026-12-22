@@ -4,6 +4,7 @@
 ;;         gauss      { requirements: ["test_writing_support.guile.random"] }
 ;;         primitives { requirements: ["test_writing_support.guile.random"] }
 ;;         ranges     { requirements: ["test_writing_support.guile.random"] }
+;;         refused    { requirements: ["test_writing_support.guile.random"] }
 ;;         sample     { requirements: ["test_writing_support.guile.random"] }
 ;;         seed_sweep { requirements: ["test_writing_support.guile.random"] }
 ;;         select     { requirements: ["test_writing_support.guile.random"] }
@@ -159,6 +160,35 @@ call, and coherence across differing sub-pools."
     (say "seed=" (py-rjust (number->string seed) 2) " -> "
          (number->string (stream-next-int (make-deterministic-stream seed) 0 1000000)))))
 
+(define (attempt label done call)
+  "RETURN: unspecified. 'label' is printed and what became of 'call': 'done',
+or 'refused:' and the message of its error (T-1)."
+  (say label ": "
+       (catch 'misc-error
+         (lambda () (call) done)
+         (lambda (key subr message values . rest)
+           (string-append "refused: " (apply simple-format #f message (or values '())))))))
+
+(define (run-refused)
+  "RETURN: unspecified. Each degenerate seed, range and argument, refused."
+  (banner "seeds and ranges that freeze or cut the stream")
+  (for-each (lambda (seed)
+              (attempt (string-append "seed " (number->string seed)) "stands"
+                       (lambda () (make-deterministic-stream seed))))
+            '(0 2147483647 -1 1 2147483646))
+  (let ((s (make-deterministic-stream 1)))
+    (attempt "next_int(5, 1)"           "draws" (lambda () (stream-next-int s 5 1)))
+    (attempt "next_int(-1, 2147483647)" "draws" (lambda () (stream-next-int s -1 2147483647)))
+    (attempt "next_int(0, 2147483645)"  "draws" (lambda () (stream-next-int s 0 2147483645)))
+    (banner "arguments out of their range")
+    (attempt "choice([])"             "draws" (lambda () (stream-choice s '())))
+    (attempt "sample([1, 2], 5)"      "draws" (lambda () (stream-sample s '(1 2) 5)))
+    (attempt "coin(1.5)"              "draws" (lambda () (stream-coin s 1.5)))
+    (attempt "coin(-0.5)"             "draws" (lambda () (stream-coin s -0.5)))
+    (attempt "gauss(0, -1.5)"         "draws" (lambda () (stream-gauss s 0 -1.5)))
+    (attempt "gauss(0, 1, 5.5, -5.5)" "draws" (lambda () (stream-gauss s 0 1 5.5 -5.5)))
+    (attempt "coin(0.5)"              "draws" (lambda () (stream-coin s 0.5)))))
+
 (hwut-runner-run
  (make-hwut-runner (command-line)
                    "DeterministicStream RNG and SelectionMarker spread"
@@ -168,4 +198,5 @@ call, and coherence across differing sub-pools."
                      ("sample"     . ,run-sample)
                      ("select"     . ,run-select)
                      ("unchosen"   . ,run-unchosen)
-                     ("seed_sweep" . ,run-seed-sweep))))
+                     ("seed_sweep" . ,run-seed-sweep)
+                     ("refused"    . ,run-refused))))

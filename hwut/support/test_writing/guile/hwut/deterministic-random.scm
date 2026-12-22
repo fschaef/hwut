@@ -85,7 +85,10 @@ cycle restarts."
 
 (define (stream-coin stream probability-of-true)
   "RETURN: #t with 'probability-of-true', #f else -- resolved in steps of
-1/1000001 (THE FLOOR, TW-1: any 0 < p <= 1/1000001 comes out as 1/1000001)."
+1/1000001 (THE FLOOR, TW-1: any 0 < p <= 1/1000001 comes out as 1/1000001).
+One outside [0, 1] is an error (B-18)."
+  (unless (<= 0 probability-of-true 1)
+    (error (format #f "coin: probability ~a outside [0, 1]" probability-of-true)))
   (< (stream-next-float stream) probability-of-true))
 
 (define (pool->vector pool)
@@ -103,7 +106,10 @@ the same element."
     (vector-ref v (stream-next-int stream 0 (- (vector-length v) 1)))))
 
 (define (stream-choice stream pool)
-  "RETURN: object, a candidate of 'pool' drawn as 'stream-select' draws it."
+  "RETURN: object, a candidate of 'pool' drawn as 'stream-select' draws it; an
+empty 'pool' is an error (B-18)."
+  (when (zero? (vector-length (pool->vector pool)))
+    (error "choice: the sequence is empty"))
   (stream-select stream pool))
 
 (define (stream-select-unchosen stream pool marker)
@@ -127,7 +133,12 @@ was seen, 'marker' is reset first and the draw is from the whole pool."
 (define* (stream-gauss stream mu sigma #:optional (lower -inf.0) (upper +inf.0))
   "RETURN: inexact real, a draw of the normal distribution (mu, sigma) by
 the Box-Muller transform, clipped to [lower, upper]. Two uniform draws are
-consumed; log, cos and sqrt are the C library's."
+consumed; log, cos and sqrt are the C library's. A negative sigma, or
+lower > upper, is an error (B-18)."
+  (when (< sigma 0)
+    (error (format #f "gauss: sigma ~a is negative" sigma)))
+  (when (> lower upper)
+    (error (format #f "gauss: lower ~a > upper ~a" lower upper)))
   (let* ((u1     (+ (stream-next-float stream) 1e-9))
          (u2     (stream-next-float stream))
          (z0     (* (sqrt (* -2.0 (log u1))) (cos (* 2.0 pi u2))))
@@ -144,9 +155,11 @@ half to the even one -- Python's 'int(round(x))'."
 
 (define (stream-sample-indices stream population-size k)
   "RETURN: list of 'k' distinct exact integers from [0, population-size), in
-draw order -- a partial Fisher-Yates shuffle, one draw per index."
-  (unless (>= population-size k)
-    (error "stream-sample-indices: population smaller than k" population-size k))
+draw order -- a partial Fisher-Yates shuffle, one draw per index. A 'k'
+outside 0 .. population-size is an error (B-18)."
+  (unless (<= 0 k population-size)
+    (error (format #f "sample: ~a of ~a -- the count lies outside 0..~a"
+                   k population-size population-size)))
   (let ((indices (list->vector (iota population-size))))
     (let loop ((i 0) (result '()))
       (if (= i k)

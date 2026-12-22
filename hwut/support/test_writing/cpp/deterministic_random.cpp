@@ -42,7 +42,9 @@ DeterministicStream::sample_indices(size_t population_size, size_t k)
 /* RETURN: 'k' distinct indices of 0 .. population_size-1, drawn by
  *         Fisher-Yates; std::invalid_argument where k > population_size.  */
 {
-    if( k > population_size ) throw std::invalid_argument("sample_indices: k > population_size");
+    if( k > population_size )
+        throw std::invalid_argument("sample: " + std::to_string(k) + " of " + std::to_string(population_size)
+                                    + " -- the count lies outside 0.." + std::to_string(population_size));
     std::vector<size_t> result(k);
     if( k ) DeterministicStream_sample_indices(&c_, population_size, k, result.data());
     return result;

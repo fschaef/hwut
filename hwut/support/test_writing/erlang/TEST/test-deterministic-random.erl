@@ -4,6 +4,7 @@
 %%         gauss      { requirements: ["test_writing_support.erlang.random"] }
 %%         primitives { requirements: ["test_writing_support.erlang.random"] }
 %%         ranges     { requirements: ["test_writing_support.erlang.random"] }
+%%         refused    { requirements: ["test_writing_support.erlang.random"] }
 %%         sample     { requirements: ["test_writing_support.erlang.random"] }
 %%         seed_sweep { requirements: ["test_writing_support.erlang.random"] }
 %%         select     { requirements: ["test_writing_support.erlang.random"] }
@@ -35,7 +36,8 @@ main(Argv) ->
                       "sample"     => fun run_sample/0,
                       "select"     => fun run_select/0,
                       "unchosen"   => fun run_unchosen/0,
-                      "seed_sweep" => fun run_seed_sweep/0}).
+                      "seed_sweep" => fun run_seed_sweep/0,
+                      "refused"    => fun run_refused/0}).
 
 %% RETURN: ok; the section heading is printed.
 banner(Label) -> io:format("~n--- ~ts ---~n", [Label]).
@@ -150,3 +152,32 @@ run_seed_sweep() ->
     banner("first next_int(0, 1000000) per seed 1..16"),
     [io:format("seed=~2b -> ~b~n", [Seed, first(deterministic_random:next_int(0, 1000000, deterministic_random:new(Seed)))])
      || Seed <- lists:seq(1, 16)].
+
+%% RETURN: ok; 'Label' is printed and what became of 'Call': 'Done', or
+%%         'refused:' and the reason of its error (T-1).
+attempt(Label, Done, Call) ->
+    try Call() of
+        _ -> io:format("~ts: ~ts~n", [Label, Done])
+    catch
+        error:Said -> io:format("~ts: refused: ~ts~n", [Label, Said])
+    end.
+
+%% RETURN: ok; each degenerate seed, range and argument, refused.
+run_refused() ->
+    banner("seeds and ranges that freeze or cut the stream"),
+    [attempt(io_lib:format("seed ~b", [Seed]), "stands",
+             fun() -> deterministic_random:new(Seed) end)
+     || Seed <- [0, 2147483647, -1, 1, 2147483646]],
+    S = deterministic_random:new(1),
+    Draws = fun(Label, Call) -> attempt(Label, "draws", Call) end,
+    Draws("next_int(5, 1)",           fun() -> deterministic_random:next_int(5, 1, S) end),
+    Draws("next_int(-1, 2147483647)", fun() -> deterministic_random:next_int(-1, 2147483647, S) end),
+    Draws("next_int(0, 2147483645)",  fun() -> deterministic_random:next_int(0, 2147483645, S) end),
+    banner("arguments out of their range"),
+    Draws("choice([])",             fun() -> deterministic_random:choice([], S) end),
+    Draws("sample([1, 2], 5)",      fun() -> deterministic_random:sample([1, 2], 5, S) end),
+    Draws("coin(1.5)",              fun() -> deterministic_random:coin(1.5, S) end),
+    Draws("coin(-0.5)",             fun() -> deterministic_random:coin(-0.5, S) end),
+    Draws("gauss(0, -1.5)",         fun() -> deterministic_random:gauss(0, -1.5, S) end),
+    Draws("gauss(0, 1, 5.5, -5.5)", fun() -> deterministic_random:gauss(0, 1, 5.5, -5.5, S) end),
+    Draws("coin(0.5)",              fun() -> deterministic_random:coin(0.5, S) end).

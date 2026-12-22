@@ -6,6 +6,7 @@
 #         gauss      { requirements: ["test_writing_support.perl.random"] }
 #         primitives { requirements: ["test_writing_support.perl.random"] }
 #         ranges     { requirements: ["test_writing_support.perl.random"] }
+#         refused    { requirements: ["test_writing_support.perl.random"] }
 #         sample     { requirements: ["test_writing_support.perl.random"] }
 #         seed_sweep { requirements: ["test_writing_support.perl.random"] }
 #         select     { requirements: ["test_writing_support.perl.random"] }
@@ -160,6 +161,33 @@ sub run_seed_sweep {
     }
 }
 
+sub attempt {
+    # RETURN: nothing. 'label' is printed and what became of 'call': 'done', or
+    #         'refused:' and what it died with (T-1).
+    my ($label, $done, $call) = @_;
+    if (eval { $call->(); 1 }) { print "$label: $done\n" }
+    else                       { print "$label: refused: $@" }
+}
+
+sub run_refused {
+    banner("seeds and ranges that freeze or cut the stream");
+    for my $seed (0, 2147483647, -1, 1, 2147483646) {
+        attempt("seed $seed", "stands", sub { Hwut::DeterministicStream->new($seed) });
+    }
+    my $s = Hwut::DeterministicStream->new(1);
+    attempt("next_int(5, 1)",           "draws", sub { $s->next_int(5, 1) });
+    attempt("next_int(-1, 2147483647)", "draws", sub { $s->next_int(-1, 2147483647) });
+    attempt("next_int(0, 2147483645)",  "draws", sub { $s->next_int(0, 2147483645) });
+    banner("arguments out of their range");
+    attempt("choice([])",             "draws", sub { $s->choice([]) });
+    attempt("sample([1, 2], 5)",      "draws", sub { $s->sample([1, 2], 5) });
+    attempt("coin(1.5)",              "draws", sub { $s->coin(1.5) });
+    attempt("coin(-0.5)",             "draws", sub { $s->coin(-0.5) });
+    attempt("gauss(0, -1.5)",         "draws", sub { $s->gauss(0, -1.5) });
+    attempt("gauss(0, 1, 5.5, -5.5)", "draws", sub { $s->gauss(0, 1, 5.5, -5.5) });
+    attempt("coin(0.5)",              "draws", sub { $s->coin(0.5) });
+}
+
 Hwut::Runner->new(
     argv       => \@ARGV,
     title      => "DeterministicStream RNG and SelectionMarker spread",
@@ -171,5 +199,6 @@ Hwut::Runner->new(
         select     => \&run_select,
         unchosen   => \&run_unchosen,
         seed_sweep => \&run_seed_sweep,
+        refused    => \&run_refused,
     },
 )->run;

@@ -94,8 +94,10 @@ sub next_float {
 }
 
 sub coin {
-    # RETURN: 1 with probability 'p', 0 else -- resolved in steps of 1/1000001.
+    # RETURN: 1 with probability 'p', 0 else -- resolved in steps of 1/1000001;
+    #         dies where 'p' lies outside [0, 1] (B-18).
     my ($self, $p) = @_;
+    die "coin: probability $p outside [0, 1]\n" unless 0 <= $p && $p <= 1;
     return $self->next_float < $p ? 1 : 0;
 }
 
@@ -106,8 +108,10 @@ sub select {
 }
 
 sub choice {
-    # RETURN: one element of the array ref 'seq', uniformly drawn.
+    # RETURN: one element of the array ref 'seq', uniformly drawn; dies where
+    #         it is empty (B-18).
     my ($self, $seq) = @_;
+    die "choice: the sequence is empty\n" unless @$seq;
     return $seq->[$self->next_int(0, $#$seq)];
 }
 
@@ -128,8 +132,12 @@ sub select_unchosen {
 
 sub gauss {
     # RETURN: number, a draw of the normal distribution (mu, sigma) by the
-    #         Box-Muller transform, clipped to [lower, upper] where given.
+    #         Box-Muller transform, clipped to [lower, upper] where given;
+    #         dies where sigma is negative or lower above upper (B-18).
     my ($self, $mu, $sigma, $lower, $upper) = @_;
+    die "gauss: sigma $sigma is negative\n" if $sigma < 0;
+    die "gauss: lower $lower > upper $upper\n"
+        if defined $lower && defined $upper && $lower > $upper;
     my $u1 = $self->next_float + 1e-9;
     my $u2 = $self->next_float;
     my $z0 = sqrt(-2.0 * log($u1)) * cos(2.0 * $PI * $u2);
@@ -148,9 +156,12 @@ sub gauss_int {
 
 sub sample_indices {
     # RETURN: list of 'k' distinct indices of 0 .. population_size - 1, drawn by
-    #         Fisher-Yates.
+    #         Fisher-Yates; dies where 'k' lies outside 0 .. population_size
+    #         (B-18).
     my ($self, $population_size, $k) = @_;
-    die "sample_indices: $k > $population_size\n" if $k > $population_size;
+    die "sample: $k of $population_size -- the count lies outside "
+      . "0..$population_size\n"
+        unless 0 <= $k && $k <= $population_size;
     my @index = (0 .. $population_size - 1);
     my @result;
     for my $i (0 .. $k - 1) {

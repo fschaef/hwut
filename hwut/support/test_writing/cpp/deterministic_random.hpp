@@ -77,8 +77,12 @@ public:
 
     template <class Sequence>
     auto choice(const Sequence& seq) -> decltype(seq[0])
-    /* RETURN: as 'select' -- Python's 'choice'.                            */
-    { return seq[index_into(std::size(seq))]; }
+    /* RETURN: as 'select' -- Python's 'choice'; std::invalid_argument
+     *         where 'seq' is empty (B-18).                                 */
+    {
+        if( std::size(seq) == 0 ) throw std::invalid_argument("choice: the sequence is empty");
+        return seq[index_into(std::size(seq))];
+    }
 
     template <class T>
     std::vector<T> sample(const std::vector<T>& population, size_t n)

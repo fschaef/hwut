@@ -1,0 +1,8 @@
+
+--- beyond 32 bits, below zero ---
+seed 2147483648: refused: DeterministicStream: seed 2147483648 outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's
+seed 4294967296: refused: DeterministicStream: seed 4294967296 outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's
+seed 4294967297: refused: DeterministicStream: seed 4294967297 outside 1..2147483646 -- 0 and 2147483647 freeze the stream, a larger seed would repeat another's
+next_int(0, 2147483648): refused: next_int: [0, 2147483648] holds more than 2147483646 values
+sample([1, 2], -1): refused: sample: -1 of 2 -- the count lies outside 0..2
+<hwut-end>

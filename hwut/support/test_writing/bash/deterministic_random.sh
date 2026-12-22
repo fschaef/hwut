@@ -83,21 +83,34 @@ dr_stream_next_float() {
     REPLY=$(awk "$PYTEXT_AWK"' BEGIN { print float_repr('"$REPLY"' / 1000001.0) }')
 }
 
+_dr_refuse() {
+    #  RETURN: never; '$1' is said on stderr and the program exits 2 (T-1).
+    echo "$1" >&2
+    exit 2
+}
+
 dr_stream_coin() {
-    #  RETURN: 0, with the probability '$2' (a decimal text); 1, else.
+    #  RETURN: 0, with the probability '$2' (a decimal text); 1, else. A
+    #             probability outside [0, 1] is refused.
     #
     #  THE FLOOR (TW-1): 'next_float' takes 1000001 values, so the
     #  probability is resolved in steps of 1/1000001.
-    local p=$2 n whole fraction
-    dr_stream_next_int "$1" 0 1000000
-    n=$REPLY
+    local p=$2 n whole fraction scale scaled refusal
+    refusal="coin: probability $p outside [0, 1]"
     if [[ $p =~ ^([0-9]*)\.?([0-9]{0,9})$ && -n $p && $p != . ]]; then
         #  n / 1000001 < whole.fraction  <=>  n * 10^k < whole.fraction * 10^k * 1000001
         whole=${BASH_REMATCH[1]:-0} fraction=${BASH_REMATCH[2]}
-        local scale=$(( 10 ** ${#fraction} ))
-        (( n * scale < (10#$whole * scale + 10#${fraction:-0}) * 1000001 ))
+        scale=$(( 10 ** ${#fraction} ))
+        scaled=$(( 10#$whole * scale + 10#${fraction:-0} ))
+        (( scaled <= scale )) || _dr_refuse "$refusal"
+        dr_stream_next_int "$1" 0 1000000
+        (( REPLY * scale < scaled * 1000001 ))
         return
     fi
+    [[ $(awk -v p="$p" 'BEGIN { print (0 <= p + 0 && p + 0 <= 1) }') == 1 ]] \
+        || _dr_refuse "$refusal"
+    dr_stream_next_int "$1" 0 1000000
+    n=$REPLY
     [[ $(awk 'BEGIN { print ('"$n"' / 1000001.0 < ('"$p"') + 0) }') == 1 ]]
 }
 
@@ -111,7 +124,10 @@ dr_stream_select() {
 }
 
 dr_stream_choice() {
-    #  RETURN: 0, REPLY = a random element of the array named '$2'.
+    #  RETURN: 0, REPLY = a random element of the array named '$2'; an empty
+    #             array is refused.
+    local -n _drs_seq=$2
+    (( ${#_drs_seq[@]} )) || _dr_refuse "choice: the sequence is empty"
     dr_stream_select "$@"
 }
 
@@ -142,6 +158,7 @@ dr_stream_gauss() {
     #  NOT BIT-PORTABLE (S3): the uniform draws are, 'log', 'cos' and 'sqrt'
     #  are the platform's libm. A GOOD that prints a draw rounds it.
     local u1 u2
+    _dr_gauss_checked "$3" "${4-}" "${5-}"
     dr_stream_next_int "$1" 0 1000000; u1=$REPLY
     dr_stream_next_int "$1" 0 1000000; u2=$REPLY
     REPLY=$(_dr_gauss_awk "$u1" "$u2" "$2" "$3" "${4-}" "${5-}" float_repr)
@@ -151,9 +168,19 @@ dr_stream_gauss_int() {
     #  RETURN: 0, REPLY = 'gauss' rounded to the nearest integer, a half to
     #             the even one (Python's 'round').
     local u1 u2
+    _dr_gauss_checked "$3" "${4-}" "${5-}"
     dr_stream_next_int "$1" 0 1000000; u1=$REPLY
     dr_stream_next_int "$1" 0 1000000; u2=$REPLY
     REPLY=$(_dr_gauss_awk "$u1" "$u2" "$2" "$3" "${4-}" "${5-}" py_round)
+}
+
+_dr_gauss_checked() {
+    #  RETURN: 0, the sigma '$1' is not negative and the lower bound '$2' not
+    #             above the upper '$3' ('' for none); else it is refused.
+    [[ $1 == -*[1-9]* ]] && _dr_refuse "gauss: sigma $1 is negative"
+    [[ -n $2 && -n $3 ]] || return 0
+    [[ $(awk -v a="$2" -v b="$3" 'BEGIN { print (a + 0 <= b + 0) }') == 1 ]] \
+        || _dr_refuse "gauss: lower $2 > upper $3"
 }
 
 _dr_gauss_awk() {
@@ -175,8 +202,10 @@ _dr_gauss_awk() {
 
 dr_stream_sample_indices() {
     #  RETURN: 0, REPLY_LIST = '$3' unique indices from 0 .. '$2'-1, by
-    #             Fisher-Yates.
+    #             Fisher-Yates; a count outside 0 .. '$2' is refused.
     local n=$2 k=$3 i idx t
+    (( 0 <= k && k <= n )) \
+        || _dr_refuse "sample: $k of $n -- the count lies outside 0..$n"
     local -a indices=()
     for (( i = 0; i < n; ++i )); do indices[i]=$i; done
     REPLY_LIST=()

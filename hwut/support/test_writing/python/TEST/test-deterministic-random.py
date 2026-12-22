@@ -11,6 +11,7 @@
 #         select     { requirements: ["test_writing_support.python.random_sampling"] }
 #         unchosen   { requirements: ["test_writing_support.python.random_spread_selection"] }
 #         refused    { requirements: ["test_writing_support.python.random_stream_reproducible"] }
+#         refused_wide { requirements: ["test_writing_support.python.random_stream_reproducible"] }
 #     }
 #     interactive: true
 # }
@@ -23,7 +24,7 @@ PURPOSE: Pin the DeterministicStream RNG and the SelectionMarker spread so any
          other reproducible walk stands on -- shows up as a binary diff.
 
 CHOICES: primitives, ranges, gauss, sample, select, unchosen, seed_sweep,
-         refused;
+         refused, refused_wide;
 
 DESCRIPTION:
 
@@ -51,8 +52,12 @@ downstream walk.
     seed_sweep   the first draw for the seeds 1..16 -- pins seed handling.
     refused      what freezes or cuts the stream, refused with the range
                  (B-17, ruled 2026-12-12 (a)): seed 0 and 2^31-1 (MINSTD
-                 stands at 0 for ever), 2^31-1+1 and 2^32 (cut to 31 bits,
-                 another seed's stream), -1, a reversed range, a range of
+                 stands at 0 for ever), arguments out of their range (B-18).
+                 Shared with every port: the words are the port's message,
+                 not the name of Python's exception (T-28)
+    refused_wide the same for values that some ports cannot write down:
+                 2^31 and 2^32 (once cut to 31 bits, another seed's
+                 stream), a negative count, -1, a reversed range, a range of
                  more than 2^31-2 values. MEASURED before (07afff0 + bundle
                  47): seed 0 drew 0 for ever, seeds 0, 2^32, 2^64 the same
                  stream; next_int(5, 1) drew 4.
@@ -233,38 +238,48 @@ def run_seed_sweep():
         print("seed=%2d -> %d" % (seed, s.next_int(0, 1000000)))
 
 
+def attempt(label, call, done="draws"):
+    """RETURN: None. 'label' and what became of 'call()': 'done', or
+    'refused:' and the message -- the message alone, since every port refuses
+    in its own language's way (T-1) and all share this GOOD file."""
+    try:
+        call()
+    except ValueError as error:
+        print("%s: refused: %s" % (label, error))
+    else:
+        print("%s: %s" % (label, done))
+
+
 def run_refused():
-    """RETURN: None. Each degenerate seed and range, refused."""
+    """RETURN: None. Each degenerate seed, range and argument, refused (B-17,
+    B-18). Only values every port can write down: VHDL's integers have 32
+    bits, a count in C or Rust has no sign -- the others: 'refused_wide'."""
     banner("seeds and ranges that freeze or cut the stream")
-    for seed in (0, 2147483647, 2147483648, 2 ** 32, -1, 1, 2147483646):
-        try:
-            DeterministicStream(seed)
-            print("seed %d: stands" % seed)
-        except ValueError as error:
-            print("seed %d: ValueError: %s" % (seed, error))
+    for seed in (0, 2147483647, -1, 1, 2147483646):
+        attempt("seed %d" % seed, lambda: DeterministicStream(seed), "stands")
     s = DeterministicStream(1)
-    for v_min, v_max in ((5, 1), (0, 2 ** 31), (0, 2147483645)):
-        try:
-            s.next_int(v_min, v_max)
-            print("next_int(%d, %d): draws" % (v_min, v_max))
-        except ValueError as error:
-            print("next_int(%d, %d): ValueError: %s" % (v_min, v_max, error))
-    #  ARGUMENTS OUT OF THEIR RANGE (B-18): refused by name, no draw
-    #  taken -- the stream of a valid call is unchanged.
+    for v_min, v_max in ((5, 1), (-1, 2147483647), (0, 2147483645)):
+        attempt("next_int(%d, %d)" % (v_min, v_max),
+                lambda: s.next_int(v_min, v_max))
     banner("arguments out of their range")
-    for label, call in (("choice([])",        lambda: s.choice([])),
-                        ("sample([1, 2], 5)",  lambda: s.sample([1, 2], 5)),
-                        ("sample([1, 2], -1)", lambda: s.sample([1, 2], -1)),
-                        ("coin(2)",            lambda: s.coin(2)),
-                        ("coin(-1)",           lambda: s.coin(-1)),
-                        ("gauss(0, -1)",       lambda: s.gauss(0, -1)),
-                        ("gauss(0, 1, 5, -5)", lambda: s.gauss(0, 1, 5, -5)),
-                        ("coin(0.5)",          lambda: s.coin(0.5))):
-        try:
-            call()
-            print("%s: draws" % label)
-        except ValueError as error:
-            print("%s: ValueError: %s" % (label, error))
+    attempt("choice([])",               lambda: s.choice([]))
+    attempt("sample([1, 2], 5)",        lambda: s.sample([1, 2], 5))
+    attempt("coin(1.5)",                lambda: s.coin(1.5))
+    attempt("coin(-0.5)",               lambda: s.coin(-0.5))
+    attempt("gauss(0, -1.5)",           lambda: s.gauss(0, -1.5))
+    attempt("gauss(0, 1, 5.5, -5.5)",   lambda: s.gauss(0, 1, 5.5, -5.5))
+    attempt("coin(0.5)",                lambda: s.coin(0.5))
+
+
+def run_refused_wide():
+    """RETURN: None. What the types of some ports cannot express, refused:
+    seeds beyond 32 bits, a negative count. The reference's alone."""
+    banner("beyond 32 bits, below zero")
+    for seed in (2147483648, 2 ** 32, 2 ** 32 + 1):
+        attempt("seed %d" % seed, lambda: DeterministicStream(seed), "stands")
+    s = DeterministicStream(1)
+    attempt("next_int(0, 2147483648)",  lambda: s.next_int(0, 2 ** 31))
+    attempt("sample([1, 2], -1)",       lambda: s.sample([1, 2], -1))
 
 
 HwutRunner(
@@ -278,6 +293,7 @@ HwutRunner(
         "select":     run_select,
         "unchosen":   run_unchosen,
         "seed_sweep": run_seed_sweep,
-        "refused":    run_refused,
+        "refused":      run_refused,
+        "refused_wide": run_refused_wide,
     },
 ).run()

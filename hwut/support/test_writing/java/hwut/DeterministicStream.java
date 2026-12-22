@@ -39,8 +39,14 @@ public final class DeterministicStream {
 
     /** RETURN: boolean, true with 'probabilityOfTrue', false else. THE FLOOR
      *          (TW-1): 'nextFloat' takes 1000001 values, so any 0 <
-     *          probability <= 1/1000001 comes out as exactly 1/1000001. */
-    public boolean coin(double probabilityOfTrue) { return nextFloat() < probabilityOfTrue; }
+     *          probability <= 1/1000001 comes out as exactly 1/1000001;
+     *          throws IllegalArgumentException outside [0, 1] (B-18). */
+    public boolean coin(double probabilityOfTrue) {
+        if (!(0 <= probabilityOfTrue && probabilityOfTrue <= 1))
+            throw new IllegalArgumentException("coin: probability "
+                + probabilityOfTrue + " outside [0, 1]");
+        return nextFloat() < probabilityOfTrue;
+    }
 
     /** RETURN: T, a uniformly random element of 'candidates' -- the same one
      *          for the same stream state and the same candidates. */
@@ -98,8 +104,14 @@ public final class DeterministicStream {
 
     /** RETURN: double, a draw of the normal distribution (mu, sigma) by the
      *          Box-Muller transform, clipped to [lower, upper]. NOT
-     *          BIT-PORTABLE: 'log', 'cos', 'sqrt' are the platform's. */
+     *          BIT-PORTABLE: 'log', 'cos', 'sqrt' are the platform's. Throws
+     *          IllegalArgumentException where 'sigma' is negative or 'lower'
+     *          above 'upper' (B-18). */
     public double gauss(double mu, double sigma, double lower, double upper) {
+        if (sigma < 0)
+            throw new IllegalArgumentException("gauss: sigma " + sigma + " is negative");
+        if (lower > upper)
+            throw new IllegalArgumentException("gauss: lower " + lower + " > upper " + upper);
         double u1 = nextFloat() + 1e-9;                         // avoid log(0)
         double u2 = nextFloat();
         double z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
@@ -120,14 +132,22 @@ public final class DeterministicStream {
         return (long) Math.rint(gauss(mu, sigma, lower, upper));
     }
 
-    /** RETURN: T, a random element of 'sequence' (the draw 'select' makes). */
-    public <T> T choice(List<T> sequence) { return sequence.get(nextInt(0, sequence.size() - 1)); }
+    /** RETURN: T, a random element of 'sequence' (the draw 'select' makes);
+     *          throws IllegalArgumentException where it is empty (B-18). */
+    public <T> T choice(List<T> sequence) {
+        if (sequence.isEmpty())
+            throw new IllegalArgumentException("choice: the sequence is empty");
+        return sequence.get(nextInt(0, sequence.size() - 1));
+    }
 
     /** RETURN: List of Integer, 'k' distinct indices of range(populationSize)
      *          by Fisher-Yates, in the order drawn;
-     *          throws IllegalArgumentException where k > populationSize. */
+     *          throws IllegalArgumentException where k lies outside 0 ..
+     *          populationSize (B-18). */
     public List<Integer> sampleIndices(int populationSize, int k) {
-        if (populationSize < k) throw new IllegalArgumentException("population smaller than the sample");
+        if (k < 0 || k > populationSize)
+            throw new IllegalArgumentException("sample: " + k + " of " + populationSize
+                + " -- the count lies outside 0.." + populationSize);
         int[] index = new int[populationSize];
         for (int i = 0; i < populationSize; ++i) index[i] = i;
         List<Integer> result = new ArrayList<>(k);

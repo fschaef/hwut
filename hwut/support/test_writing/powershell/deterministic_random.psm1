@@ -75,9 +75,12 @@ class DeterministicStream {
 
     <#
     RETURN: bool, $true with probability 'p', $false else -- resolved in steps
-            of 1/1000001.
+            of 1/1000001; throws where 'p' lies outside [0, 1] (B-18).
     #>
-    [bool] Coin([double]$p) { return $this.NextFloat() -lt $p }
+    [bool] Coin([double]$p) {
+        if (-not (0 -le $p -and $p -le 1)) { throw "coin: probability $p outside [0, 1]" }
+        return $this.NextFloat() -lt $p
+    }
 
     <# RETURN: object, one element of the list (or string) 'candidates', uniformly drawn. #>
     [object] Select([object]$candidates) {
@@ -85,8 +88,11 @@ class DeterministicStream {
         return $candidates[$this.NextInt(0, $candidates.Count - 1)]
     }
 
-    <# RETURN: object, one element of the list 'seq', uniformly drawn. #>
-    [object] Choice([object]$seq) { return $this.Select($seq) }
+    <# RETURN: object, one element of the list 'seq', uniformly drawn; throws where it is empty (B-18). #>
+    [object] Choice([object]$seq) {
+        if ($(if ($seq -is [string]) { $seq.Length } else { $seq.Count }) -eq 0) { throw 'choice: the sequence is empty' }
+        return $this.Select($seq)
+    }
 
     <#
     RETURN: object, one candidate the marker has not seen, uniformly drawn
@@ -113,9 +119,12 @@ class DeterministicStream {
 
     <#
     RETURN: double, a draw of the normal distribution (mu, sigma) by the
-            Box-Muller transform, clipped to [lower, upper].
+            Box-Muller transform, clipped to [lower, upper]; throws where
+            sigma is negative or lower above upper (B-18).
     #>
     [double] Gauss([double]$mu, [double]$sigma, [double]$lower, [double]$upper) {
+        if ($sigma -lt 0) { throw "gauss: sigma $sigma is negative" }
+        if ($lower -gt $upper) { throw "gauss: lower $lower > upper $upper" }
         $u1 = $this.NextFloat() + 1e-9
         $u2 = $this.NextFloat()
         $z0 = [Math]::Sqrt(-2.0 * [Math]::Log($u1)) * [Math]::Cos(2.0 * [Math]::PI * $u2)
@@ -137,10 +146,13 @@ class DeterministicStream {
 
     <#
     RETURN: long[], 'k' distinct indices of 0 .. population_size - 1, drawn
-            by Fisher-Yates; throws ArgumentException where k > population_size.
+            by Fisher-Yates; throws where k lies outside 0 ..
+            population_size (B-18).
     #>
     [long[]] SampleIndices([long]$population_size, [long]$k) {
-        if ($k -gt $population_size) { throw [System.ArgumentException]::new("SampleIndices: $k > $population_size") }
+        if ($k -lt 0 -or $k -gt $population_size) {
+            throw "sample: $k of $population_size -- the count lies outside 0..$population_size"
+        }
         $index  = [long[]]::new($population_size)
         for ($i = 0; $i -lt $population_size; $i++) { $index[$i] = $i }
         $result = [long[]]::new($k)

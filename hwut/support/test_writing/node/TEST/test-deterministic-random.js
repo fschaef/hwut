@@ -4,6 +4,7 @@
 //         gauss      { requirements: ["test_writing_support.node.random"] }
 //         primitives { requirements: ["test_writing_support.node.random"] }
 //         ranges     { requirements: ["test_writing_support.node.random"] }
+//         refused    { requirements: ["test_writing_support.node.random"] }
 //         sample     { requirements: ["test_writing_support.node.random"] }
 //         seed_sweep { requirements: ["test_writing_support.node.random"] }
 //         select     { requirements: ["test_writing_support.node.random"] }
@@ -154,6 +155,35 @@ function runSeedSweep() {
     }
 }
 
+/* RETURN: undefined. 'label' is printed and what became of 'call': 'done', or
+ *         'refused:' and the message of the RangeError it threw (T-1). */
+function attempt(label, call, done = 'draws') {
+    try { call(); } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        say(`${label}: refused: ${error.message}`);
+        return;
+    }
+    say(`${label}: ${done}`);
+}
+
+function runRefused() {
+    banner('seeds and ranges that freeze or cut the stream');
+    for (const seed of [0, 2147483647, -1, 1, 2147483646])
+        attempt(`seed ${seed}`, () => new DeterministicStream(seed), 'stands');
+    const s = new DeterministicStream(1);
+    attempt('next_int(5, 1)',           () => s.next_int(5, 1));
+    attempt('next_int(-1, 2147483647)', () => s.next_int(-1, 2147483647));
+    attempt('next_int(0, 2147483645)',  () => s.next_int(0, 2147483645));
+    banner('arguments out of their range');
+    attempt('choice([])',             () => s.choice([]));
+    attempt('sample([1, 2], 5)',      () => s.sample([1, 2], 5));
+    attempt('coin(1.5)',              () => s.coin(1.5));
+    attempt('coin(-0.5)',             () => s.coin(-0.5));
+    attempt('gauss(0, -1.5)',         () => s.gauss(0, -1.5));
+    attempt('gauss(0, 1, 5.5, -5.5)', () => s.gauss(0, 1, 5.5, -5.5));
+    attempt('coin(0.5)',              () => s.coin(0.5));
+}
+
 new HwutRunner({
     argv:       process.argv.slice(1),
     title:      'DeterministicStream RNG and SelectionMarker spread',
@@ -165,5 +195,6 @@ new HwutRunner({
         select:     runSelect,
         unchosen:   runUnchosen,
         seed_sweep: runSeedSweep,
+        refused:    runRefused,
     },
 }).run();

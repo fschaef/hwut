@@ -87,8 +87,14 @@ impl DeterministicStream {
     pub fn next_float(&mut self) -> f64 { self.next_int(0, 1000000) as f64 / 1000001.0 }
 
     /// RETURN: bool, true with 'probability_of_true', false else. THE FLOOR
-    ///         (TW-1): resolved in steps of 1/1000001.
-    pub fn coin(&mut self, probability_of_true: f64) -> bool { self.next_float() < probability_of_true }
+    ///         (TW-1): resolved in steps of 1/1000001. Panics outside
+    ///         [0, 1] (B-18).
+    pub fn coin(&mut self, probability_of_true: f64) -> bool {
+        if !(0.0..=1.0).contains(&probability_of_true) {
+            panic!("coin: probability {} outside [0, 1]", probability_of_true);
+        }
+        self.next_float() < probability_of_true
+    }
 
     /// RETURN: &T, a uniformly drawn element of 'candidates' (not empty);
     ///         stateless: the same state and candidates give the same one.
@@ -96,8 +102,12 @@ impl DeterministicStream {
         &candidates[self.next_int(0, candidates.len() as i64 - 1) as usize]
     }
 
-    /// RETURN: &T, a uniformly drawn element of 'seq' (not empty) -- 'select'.
-    pub fn choice<'a, T>(&mut self, seq: &'a [T]) -> &'a T { self.select(seq) }
+    /// RETURN: &T, a uniformly drawn element of 'seq' -- 'select'. Panics
+    ///         where 'seq' is empty (B-18).
+    pub fn choice<'a, T>(&mut self, seq: &'a [T]) -> &'a T {
+        if seq.is_empty() { panic!("choice: the sequence is empty"); }
+        self.select(seq)
+    }
 
     /// RETURN: &T, a candidate whose identity 'marker' has not seen, drawn
     ///         uniformly among those and recorded in 'marker'; where every one
@@ -128,7 +138,10 @@ impl DeterministicStream {
     /// RETURN: f64, a draw of the normal distribution (mu, sigma) by the
     ///         Box-Muller transform, clipped to [lower, upper] -- Python's
     ///         'gauss(mu, sigma, lower, upper)'. NOT BIT-PORTABLE (S3): libm.
+    ///         Panics where sigma < 0 or lower > upper (B-18).
     pub fn gauss_within(&mut self, mu: f64, sigma: f64, lower: f64, upper: f64) -> f64 {
+        if sigma < 0.0   { panic!("gauss: sigma {} is negative", sigma); }
+        if lower > upper { panic!("gauss: lower {} > upper {}", lower, upper); }
         let u1 = self.next_float() + 1e-9;               // avoid log(0)
         let u2 = self.next_float();
         let z0 = (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
@@ -146,10 +159,13 @@ impl DeterministicStream {
     }
 
     /// RETURN: Vec<usize>, 'k' distinct indices of 0 .. population_size-1,
-    ///         drawn by Fisher-Yates. Panics where k > population_size, as
-    ///         Python's assertion fails.
+    ///         drawn by Fisher-Yates. Panics where k > population_size
+    ///         (B-18).
     pub fn sample_indices(&mut self, population_size: usize, k: usize) -> Vec<usize> {
-        assert!(population_size >= k);
+        if k > population_size {
+            panic!("sample: {} of {} -- the count lies outside 0..{}",
+                   k, population_size, population_size);
+        }
         let mut index: Vec<usize> = (0..population_size).collect();
         let mut result = Vec::with_capacity(k);
         for i in 0..k {

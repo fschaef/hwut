@@ -5,6 +5,7 @@
  *         gauss      { requirements: ["test_writing_support.c.random"] }
  *         primitives { requirements: ["test_writing_support.c.random"] }
  *         ranges     { requirements: ["test_writing_support.c.random"] }
+ *         refused    { requirements: ["test_writing_support.c.random"] }
  *         sample     { requirements: ["test_writing_support.c.random"] }
  *         seed_sweep { requirements: ["test_writing_support.c.random"] }
  *         select     { requirements: ["test_writing_support.c.random"] }
@@ -20,8 +21,21 @@
  *          for choice, held against its GOOD files by '.link'.
  * _____________________________________________________________________________
  */
+#define _POSIX_C_SOURCE 200809L
 #include <math.h>
+#include <setjmp.h>
+#include <signal.h>
 #include <stdio.h>
+#include <string.h>
+#ifdef _WIN32
+#   include <io.h>
+#   define dup    _dup
+#   define dup2   _dup2
+#   define close  _close
+#   define fileno _fileno
+#else
+#   include <unistd.h>
+#endif
 #include "hwut_runner.h"
 #include "hwut_pytext.h"
 #include "deterministic_random.h"
@@ -204,6 +218,79 @@ run_seed_sweep(void)
     }
 }
 
+/* A REFUSAL ENDS THE PROGRAM: a line on stderr, then 'abort' (T-1). Here the
+ * signal of 'abort' leads back to 'attempt', and stderr stands on a file
+ * meanwhile -- no child process, so it is one way on every system.         */
+static jmp_buf refusal;
+
+static void on_abort(int number) { (void)number; longjmp(refusal, 1); }
+
+static void
+attempt(const char* label, void (*call)(void), const char* done)
+/* RETURN: nothing; 'label' is printed and what became of 'call': 'done', or
+ *         'refused:' and the line it said.                                 */
+{
+    char          said[512] = "";
+    FILE*         sink      = tmpfile();
+    int           kept;
+    volatile int  refused_f = 0;
+    fflush(stderr);
+    kept = dup(2);
+    dup2(fileno(sink), 2);
+    signal(SIGABRT, on_abort);
+    if( setjmp(refusal) == 0 ) call();
+    else                       refused_f = 1;
+    signal(SIGABRT, SIG_DFL);
+    fflush(stderr);
+    dup2(kept, 2); close(kept);
+    rewind(sink);
+    if( fgets(said, sizeof(said), sink) ) said[strcspn(said, "\n")] = '\0';
+    fclose(sink);
+    if( refused_f ) printf("%s: refused: %s\n", label, said);
+    else            printf("%s: %s\n", label, done);
+}
+
+static int64_t             seed_tried;
+static DeterministicStream one;
+static size_t              place[5];
+
+static void try_seed(void)     { DeterministicStream s; DeterministicStream_init(&s, seed_tried); }
+static void try_crossed(void)  { DeterministicStream_next_int(&one, 5, 1); }
+static void try_wide(void)     { DeterministicStream_next_int(&one, -1, 2147483647); }
+static void try_widest(void)   { DeterministicStream_next_int(&one, 0, 2147483645); }
+static void try_choice(void)   { DeterministicStream_choice(&one, 0); }
+static void try_sample(void)   { DeterministicStream_sample_indices(&one, 2, 5, place); }
+static void try_coin_high(void){ DeterministicStream_coin(&one, 1.5); }
+static void try_coin_low(void) { DeterministicStream_coin(&one, -0.5); }
+static void try_sigma(void)    { DeterministicStream_gauss(&one, 0, -1.5, -INFINITY, INFINITY); }
+static void try_bounds(void)   { DeterministicStream_gauss(&one, 0, 1, 5.5, -5.5); }
+static void try_coin(void)     { DeterministicStream_coin(&one, 0.5); }
+
+static void
+run_refused(void)
+{
+    static const int64_t seed[] = { 0, 2147483647, -1, 1, 2147483646 };
+    char label[64]; size_t i;
+    banner("seeds and ranges that freeze or cut the stream");
+    for(i = 0; i < sizeof(seed) / sizeof(seed[0]); ++i) {
+        seed_tried = seed[i];
+        snprintf(label, sizeof(label), "seed %lld", (long long)seed[i]);
+        attempt(label, try_seed, "stands");
+    }
+    DeterministicStream_init(&one, 1);
+    attempt("next_int(5, 1)",           try_crossed, "draws");
+    attempt("next_int(-1, 2147483647)", try_wide,    "draws");
+    attempt("next_int(0, 2147483645)",  try_widest,  "draws");
+    banner("arguments out of their range");
+    attempt("choice([])",             try_choice,    "draws");
+    attempt("sample([1, 2], 5)",      try_sample,    "draws");
+    attempt("coin(1.5)",              try_coin_high, "draws");
+    attempt("coin(-0.5)",             try_coin_low,  "draws");
+    attempt("gauss(0, -1.5)",         try_sigma,     "draws");
+    attempt("gauss(0, 1, 5.5, -5.5)", try_bounds,    "draws");
+    attempt("coin(0.5)",              try_coin,      "draws");
+}
+
 int
 main(int argc, char** argv)
 {
@@ -211,7 +298,8 @@ main(int argc, char** argv)
         { "primitives", run_primitives }, { "ranges",   run_ranges },
         { "gauss",      run_gauss },      { "sample",   run_sample },
         { "select",     run_select },     { "unchosen", run_unchosen },
-        { "seed_sweep", run_seed_sweep }, { NULL, NULL }
+        { "seed_sweep", run_seed_sweep }, { "refused",  run_refused },
+        { NULL, NULL }
     };
     HwutRunner runner;
     HwutRunner_init(&runner, argc, argv, "DeterministicStream RNG and SelectionMarker spread",

@@ -5,6 +5,7 @@
  *         gauss      { requirements: ["test_writing_support.cpp.random"] }
  *         primitives { requirements: ["test_writing_support.cpp.random"] }
  *         ranges     { requirements: ["test_writing_support.cpp.random"] }
+ *         refused    { requirements: ["test_writing_support.cpp.random"] }
  *         sample     { requirements: ["test_writing_support.cpp.random"] }
  *         seed_sweep { requirements: ["test_writing_support.cpp.random"] }
  *         select     { requirements: ["test_writing_support.cpp.random"] }
@@ -21,9 +22,22 @@
  * _____________________________________________________________________________
  */
 #include <array>
+#include <csetjmp>
+#include <csignal>
 #include <cstdio>
+#include <cstring>
+#include <stdexcept>
 #include <string>
 #include <vector>
+#ifdef _WIN32
+#   include <io.h>
+#   define dup    _dup
+#   define dup2   _dup2
+#   define close  _close
+#   define fileno _fileno
+#else
+#   include <unistd.h>
+#endif
 #include "hwut_runner.hpp"
 #include "hwut_pytext.hpp"
 #include "deterministic_random.hpp"
@@ -184,6 +198,66 @@ run_seed_sweep()
         std::printf("seed=%2d -> %lld\n", seed, (long long)DeterministicStream(seed).next_int(0, 1000000));
 }
 
+/* A REFUSAL ENDS THE PROGRAM: a line on stderr, then 'abort' (T-1). Here the
+ * signal of 'abort' leads back to 'attempt', and stderr stands on a file
+ * meanwhile. What the C++ face checks itself it throws.                    */
+static std::jmp_buf refusal;
+
+static void on_abort(int number) { (void)number; std::longjmp(refusal, 1); }
+
+static void
+attempt(const std::string& label, void (*call)(), const char* done)
+/* RETURN: nothing; 'label' is printed and what became of 'call': 'done', or
+ *         'refused:' and the line it said.                                 */
+{
+    char          said[512] = "";
+    std::FILE*         sink      = tmpfile();
+    int           kept;
+    volatile int  refused_f = 0;
+    fflush(stderr);
+    kept = dup(2);
+    dup2(fileno(sink), 2);
+    signal(SIGABRT, on_abort);
+    if( setjmp(refusal) == 0 ) {
+        try { call(); }
+        catch( const std::invalid_argument& error ) { std::fprintf(stderr, "%s\n", error.what()); refused_f = 1; }
+    }
+    else refused_f = 1;
+    signal(SIGABRT, SIG_DFL);
+    fflush(stderr);
+    dup2(kept, 2); close(kept);
+    rewind(sink);
+    if( fgets(said, sizeof(said), sink) ) said[strcspn(said, "\n")] = '\0';
+    fclose(sink);
+    if( refused_f ) printf("%s: refused: %s\n", label.c_str(), said);
+    else            printf("%s: %s\n", label.c_str(), done);
+}
+
+static int64_t             seed_tried;
+static DeterministicStream one(1);
+
+static void
+run_refused()
+{
+    banner("seeds and ranges that freeze or cut the stream");
+    for(int64_t seed : { int64_t(0), int64_t(2147483647), int64_t(-1), int64_t(1), int64_t(2147483646) }) {
+        seed_tried = seed;
+        attempt("seed " + std::to_string(seed), [] { DeterministicStream s(seed_tried); }, "stands");
+    }
+    one = DeterministicStream(1);
+    attempt("next_int(5, 1)",           [] { one.next_int(5, 1); },            "draws");
+    attempt("next_int(-1, 2147483647)", [] { one.next_int(-1, 2147483647); },  "draws");
+    attempt("next_int(0, 2147483645)",  [] { one.next_int(0, 2147483645); },   "draws");
+    banner("arguments out of their range");
+    attempt("choice([])",             [] { one.choice(std::vector<int>{}); },      "draws");
+    attempt("sample([1, 2], 5)",      [] { one.sample(std::vector<int>{ 1, 2 }, 5); }, "draws");
+    attempt("coin(1.5)",              [] { one.coin(1.5); },                       "draws");
+    attempt("coin(-0.5)",             [] { one.coin(-0.5); },                      "draws");
+    attempt("gauss(0, -1.5)",         [] { one.gauss(0, -1.5); },                  "draws");
+    attempt("gauss(0, 1, 5.5, -5.5)", [] { one.gauss(0, 1, 5.5, -5.5); },          "draws");
+    attempt("coin(0.5)",              [] { one.coin(0.5); },                       "draws");
+}
+
 int
 main(int argc, char** argv)
 {
@@ -191,7 +265,7 @@ main(int argc, char** argv)
         { "primitives", run_primitives }, { "ranges",   run_ranges },
         { "gauss",      run_gauss },      { "sample",   run_sample },
         { "select",     run_select },     { "unchosen", run_unchosen },
-        { "seed_sweep", run_seed_sweep },
+        { "seed_sweep", run_seed_sweep }, { "refused",  run_refused },
     });
     return runner.run();
 }

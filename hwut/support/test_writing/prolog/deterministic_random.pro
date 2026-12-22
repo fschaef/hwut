@@ -88,8 +88,14 @@ dr_next_float(F) --> dr_next_int(0, 1000000, I), { F is I / 1000001.0 }.
 %
 %   RETURN: Bool 'true' with probability 'Probability', 'false' else -- a
 %           value, not success: a coin that FAILED would take the draw back.
-%           THE FLOOR (TW-1): resolved in steps of 1/1000001.
-dr_coin(P, B) --> dr_next_float(F), { F < P -> B = true ; B = false }.
+%           THE FLOOR (TW-1): resolved in steps of 1/1000001. A probability
+%           outside [0, 1] throws (B-18).
+dr_coin(P, B) -->
+    { (   0 =< P, P =< 1
+      ->  true
+      ;   refuse(probability, P, "coin: probability ~w outside [0, 1]", [P])
+      ) },
+    dr_next_float(F), { F < P -> B = true ; B = false }.
 
 %!  dr_select(+Candidates, -Candidate)// is det.
 %
@@ -131,9 +137,17 @@ dr_select_unchosen(Cs, marker(Seen0), marker([X|Seen]), X) -->
 %   RETURN: Float, a draw of the normal distribution (Mu, Sigma) by the
 %           Box-Muller transform, clipped to [Lower, Upper] (unbounded where
 %           not given). NOT BIT-PORTABLE (S3): log, cos and sqrt are the
-%           platform's libm -- the uniform draws are exact.
+%           platform's libm -- the uniform draws are exact. A negative Sigma,
+%           or Lower > Upper, throws (B-18).
 dr_gauss(Mu, Sigma, X) --> dr_gauss(Mu, Sigma, -inf, inf, X).
 dr_gauss(Mu, Sigma, Lower, Upper, X) -->
+    {   (   Sigma < 0
+        ->  refuse(sigma, Sigma, "gauss: sigma ~w is negative", [Sigma])
+        ;   Lower > Upper
+        ->  refuse(range, Lower-Upper, "gauss: lower ~w > upper ~w", [Lower, Upper])
+        ;   true
+        )
+    },
     dr_next_float(F1), dr_next_float(U2),
     {   U1 is F1 + 1.0e-9,
         Z0 is sqrt(-2.0 * log(U1)) * cos(2.0 * pi * U2),
@@ -155,16 +169,34 @@ dr_gauss_int(Mu, Sigma, Lower, Upper, I) -->
 
 %!  dr_choice(+List, -Element)// is det.
 %
-%   RETURN: Element, a uniformly random element of 'List'.
-dr_choice(L, X) --> dr_select(L, X).
+%   RETURN: Element, a uniformly random element of 'List'; an empty list
+%           throws (B-18).
+dr_choice(L, X) -->
+    { (   candidate_list(L, [])
+      ->  refuse(non_empty, L, "choice: the sequence is empty", [])
+      ;   true
+      ) },
+    dr_select(L, X).
+
+%   refuse(+Domain, +Value, +Format, +Arguments)
+%
+%   RETURN: never; throws a domain_error whose context is the message (T-1).
+refuse(Domain, Value, Format, Arguments) :-
+    format(atom(Text), Format, Arguments),
+    throw(error(domain_error(Domain, Value), Text)).
 
 %!  dr_sample_indices(+PopulationN, +K, -Indices)// is det.
 %
 %   RETURN: Indices, K distinct indices of 0..PopulationN-1, drawn by
 %           Fisher-Yates: at step i the index at i is swapped with one drawn
-%           from [i, PopulationN-1] and taken.
+%           from [i, PopulationN-1] and taken. A K outside 0..PopulationN
+%           throws (B-18).
 dr_sample_indices(N, K, Result) -->
-    { N >= K, Last is N - 1, numlist(0, Last, Pool0), Pool =.. [pool|Pool0] },
+    { (   0 =< K, K =< N
+      ->  true
+      ;   refuse(count, K, "sample: ~w of ~w -- the count lies outside 0..~w", [K, N, N])
+      ),
+      Last is N - 1, numlist(0, Last, Pool0), Pool =.. [pool|Pool0] },
     sample_steps(0, K, Last, Pool, Result).
 
 sample_steps(I, K, _, _, []) --> { I >= K }, !.

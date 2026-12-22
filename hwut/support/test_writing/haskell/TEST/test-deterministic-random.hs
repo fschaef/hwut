@@ -5,6 +5,7 @@
 --         gauss      { requirements: ["test_writing_support.haskell.random"] }
 --         primitives { requirements: ["test_writing_support.haskell.random"] }
 --         ranges     { requirements: ["test_writing_support.haskell.random"] }
+--         refused    { requirements: ["test_writing_support.haskell.random"] }
 --         sample     { requirements: ["test_writing_support.haskell.random"] }
 --         seed_sweep { requirements: ["test_writing_support.haskell.random"] }
 --         select     { requirements: ["test_writing_support.haskell.random"] }
@@ -23,6 +24,7 @@
 -- _____________________________________________________________________________
 module Main (main) where
 
+import Control.Exception   (ErrorCall (..), evaluate, try)
 import Control.Monad.State (evalState, replicateM)
 import Text.Printf         (printf)
 
@@ -143,6 +145,36 @@ runSeedSweep = do
     mapM_ (\s -> printf "seed=%2d -> %d\n" s (evalState (nextInt 0 1000000) (deterministicStream s)))
           [1 .. 16 :: Int]
 
+-- | RETURN: IO (); 'label' is printed and what became of 'value', which is
+--           computed here: 'done', or 'refused:' and its error (T-1).
+attempt :: String -> String -> a -> IO ()
+attempt label done value = do
+    outcome <- try (evaluate value)
+    putStrLn $ label ++ ": " ++ case outcome of
+        Left (ErrorCall said) -> "refused: " ++ said
+        Right _               -> done
+
+-- | RETURN: IO (); each degenerate seed, range and argument, refused.
+runRefused :: IO ()
+runRefused = do
+    banner "seeds and ranges that freeze or cut the stream"
+    mapM_ (\s -> attempt ("seed " ++ show s) "stands" (deterministicStream s))
+          [0, 2147483647, -1, 1, 2147483646]
+    draws "next_int(5, 1)"           (nextInt 5 1)
+    draws "next_int(-1, 2147483647)" (nextInt (-1) 2147483647)
+    draws "next_int(0, 2147483645)"  (nextInt 0 2147483645)
+    banner "arguments out of their range"
+    draws "choice([])"             (choice ([] :: [Int]))
+    draws "sample([1, 2], 5)"      (sample [1, 2 :: Int] 5)
+    draws "coin(1.5)"              (coin 1.5)
+    draws "coin(-0.5)"             (coin (-0.5))
+    draws "gauss(0, -1.5)"         (gauss 0 (-1.5))
+    draws "gauss(0, 1, 5.5, -5.5)" (gaussClipped 0 1 5.5 (-5.5))
+    draws "coin(0.5)"              (coin 0.5)
+  where
+    draws :: String -> Draw a -> IO ()
+    draws label draw = attempt label "draws" (evalState draw (deterministicStream 1))
+
 -- | RETURN: IO (); the mode the command line selects has run.
 main :: IO ()
 main = hwutRunner "DeterministicStream RNG and SelectionMarker spread"
@@ -153,4 +185,5 @@ main = hwutRunner "DeterministicStream RNG and SelectionMarker spread"
     , ("select",     runSelect)
     , ("unchosen",   runUnchosen)
     , ("seed_sweep", runSeedSweep)
+    , ("refused",    runRefused)
     ]

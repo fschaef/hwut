@@ -35,6 +35,7 @@
 module deterministic_random
     use, intrinsic :: iso_fortran_env, only: int32, int64, real64, error_unit
     use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_positive_inf, ieee_negative_inf, ieee_rint
+    use hwut_pytext, only: float_repr
     implicit none
     private
 
@@ -57,7 +58,7 @@ module deterministic_random
         procedure          :: next_float     => stream_next_float
         procedure          :: coin           => stream_coin
         procedure          :: select         => stream_select
-        procedure          :: choice         => stream_select
+        procedure          :: choice         => stream_choice
         procedure          :: select_unchosen => stream_select_unchosen
         procedure          :: gauss          => stream_gauss
         procedure          :: gauss_int      => stream_gauss_int
@@ -156,10 +157,30 @@ contains
 
     logical function stream_coin(self, probability_of_true) result(value)
         ! RETURN: .true. with 'probability_of_true', .false. else -- resolved
-        !         in steps of 1/1000001 (TW-1).
+        !         in steps of 1/1000001 (TW-1). One outside [0, 1] is
+        !         refused (B-18).
         class(DeterministicStream), intent(inout) :: self
         real(real64), intent(in)                  :: probability_of_true
+        if( .not. (probability_of_true >= 0.0_real64 .and. probability_of_true <= 1.0_real64) ) &
+            call refuse("coin: probability " // float_repr(probability_of_true) // " outside [0, 1]")
         value = stream_next_float(self) < probability_of_true
+    end function
+
+    subroutine refuse(message)
+        ! RETURN: never; 'message' is said on stderr and the program stops
+        !         with status 2 (T-1).
+        character(*), intent(in) :: message
+        write(error_unit, '(a)') message
+        error stop 2
+    end subroutine
+
+    integer function stream_choice(self, candidate_n) result(position)
+        ! RETURN: a position 1 .. candidate_n, uniformly drawn -- 'select';
+        !         an empty sequence is refused (B-18).
+        class(DeterministicStream), intent(inout) :: self
+        integer, intent(in)                       :: candidate_n
+        if( candidate_n < 1 ) call refuse("choice: the sequence is empty")
+        position = stream_select(self, candidate_n)
     end function
 
     integer function stream_select(self, candidate_n) result(position)
@@ -194,7 +215,8 @@ contains
     real(real64) function stream_gauss(self, mu, sigma, lower, upper) result(value)
         ! RETURN: a draw of the normal distribution (mu, sigma) by the
         !         Box-Muller transform, clipped to [lower, upper] -- each
-        !         unbounded where absent.
+        !         unbounded where absent. A negative sigma, or lower > upper,
+        !         is refused (B-18).
         class(DeterministicStream), intent(inout) :: self
         real(real64), intent(in)                  :: mu, sigma
         real(real64), intent(in), optional        :: lower, upper
@@ -203,6 +225,8 @@ contains
         high = ieee_value(high, ieee_positive_inf)
         if( present(lower) ) low  = lower
         if( present(upper) ) high = upper
+        if( sigma < 0.0_real64 ) call refuse("gauss: sigma " // float_repr(sigma) // " is negative")
+        if( low > high ) call refuse("gauss: lower " // float_repr(low) // " > upper " // float_repr(high))
         u1 = stream_next_float(self) + 1e-9_real64             ! avoid log(0)
         u2 = stream_next_float(self)
         z0 = sqrt(-2.0_real64 * log(u1)) * cos(2.0_real64 * PI * u2)
@@ -225,12 +249,18 @@ contains
 
     function stream_sample_indices(self, population_size, k) result(position)
         ! RETURN: 'k' distinct positions of 1 .. population_size, drawn by
-        !         Fisher-Yates -- Python's 'sample_indices', one apart.
+        !         Fisher-Yates -- Python's 'sample_indices', one apart. A 'k'
+        !         outside 0 .. population_size is refused (B-18).
         class(DeterministicStream), intent(inout) :: self
         integer, intent(in)                       :: population_size, k
         integer                                   :: position(k)
         integer                                   :: pool(population_size), i, j, held
-        if( population_size < k ) error stop "sample_indices: population_size < k"
+        character(96)                             :: message
+        if( k < 0 .or. k > population_size ) then
+            write(message, '(a,i0,a,i0,a,i0)') "sample: ", k, " of ", population_size, &
+                " -- the count lies outside 0..", population_size
+            call refuse(trim(message))
+        end if
         pool = [(i, i = 1, population_size)]
         do i = 1, k
             j       = next_int_default(self, i - 1, population_size - 1) + 1

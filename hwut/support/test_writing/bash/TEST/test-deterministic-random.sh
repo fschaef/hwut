@@ -6,6 +6,7 @@
 #         gauss      { requirements: ["test_writing_support.bash.random"] }
 #         primitives { requirements: ["test_writing_support.bash.random"] }
 #         ranges     { requirements: ["test_writing_support.bash.random"] }
+#         refused    { requirements: ["test_writing_support.bash.random"] }
 #         sample     { requirements: ["test_writing_support.bash.random"] }
 #         seed_sweep { requirements: ["test_writing_support.bash.random"] }
 #         select     { requirements: ["test_writing_support.bash.random"] }
@@ -171,6 +172,38 @@ run_seed_sweep() {
     done
 }
 
+attempt() {
+    #  RETURN: 0; written: the label '$1' and what became of the call '$3...'
+    #             -- '$2', or 'refused:' and what it said. It runs in a
+    #             subshell: a refusal ends the program (T-1).
+    local label=$1 done_text=$2 said; shift 2
+    if said=$( ("$@") 2>&1 >/dev/null; status=$?; (( status != 2 )) ); then
+        echo "$label: $done_text"
+    else
+        echo "$label: refused: $said"
+    fi
+}
+
+run_refused() {
+    local seed none=() pair=(1 2)
+    banner "seeds and ranges that freeze or cut the stream"
+    for seed in 0 2147483647 -1 1 2147483646; do
+        attempt "seed $seed" stands dr_stream_new t $seed
+    done
+    dr_stream_new s 1
+    attempt "next_int(5, 1)"          draws dr_stream_next_int s 5 1
+    attempt "next_int(-1, 2147483647)" draws dr_stream_next_int s -1 2147483647
+    attempt "next_int(0, 2147483645)" draws dr_stream_next_int s 0 2147483645
+    banner "arguments out of their range"
+    attempt "choice([])"             draws dr_stream_choice s none
+    attempt "sample([1, 2], 5)"      draws dr_stream_sample s pair 5
+    attempt "coin(1.5)"              draws dr_stream_coin s 1.5
+    attempt "coin(-0.5)"             draws dr_stream_coin s -0.5
+    attempt "gauss(0, -1.5)"         draws dr_stream_gauss s 0 -1.5
+    attempt "gauss(0, 1, 5.5, -5.5)" draws dr_stream_gauss s 0 1 5.5 -5.5
+    attempt "coin(0.5)"              draws dr_stream_coin s 0.5
+}
+
 declare -A choice_map=(
     [primitives]=run_primitives
     [ranges]=run_ranges
@@ -179,6 +212,7 @@ declare -A choice_map=(
     [select]=run_select
     [unchosen]=run_unchosen
     [seed_sweep]=run_seed_sweep
+    [refused]=run_refused
 )
 hwut_runner_new runner "DeterministicStream RNG and SelectionMarker spread" choice_map
 hwut_runner_run runner "$@"

@@ -4,6 +4,7 @@
 #         gauss      { requirements: ["test_writing_support.powershell.random"] }
 #         primitives { requirements: ["test_writing_support.powershell.random"] }
 #         ranges     { requirements: ["test_writing_support.powershell.random"] }
+#         refused    { requirements: ["test_writing_support.powershell.random"] }
 #         sample     { requirements: ["test_writing_support.powershell.random"] }
 #         seed_sweep { requirements: ["test_writing_support.powershell.random"] }
 #         select     { requirements: ["test_writing_support.powershell.random"] }
@@ -156,6 +157,34 @@ $seed_sweep = {
     }
 }
 
+<#
+RETURN: string, 'label' and what became of the script block 'call': 'done', or
+        'refused:' and the message of what it threw (T-1).
+#>
+function attempt([string]$label, [string]$done, [scriptblock]$call) {
+    try   { [void](& $call); "${label}: $done" }
+    catch { "${label}: refused: $($_.Exception.Message)" }
+}
+
+$refused = {
+    banner 'seeds and ranges that freeze or cut the stream'
+    foreach ($seed in 0, 2147483647, -1, 1, 2147483646) {
+        attempt "seed $seed" 'stands' { [DeterministicStream]::new($seed) }
+    }
+    $s = [DeterministicStream]::new(1)
+    attempt 'next_int(5, 1)'           'draws' { $s.NextInt(5, 1) }
+    attempt 'next_int(-1, 2147483647)' 'draws' { $s.NextInt(-1, 2147483647) }
+    attempt 'next_int(0, 2147483645)'  'draws' { $s.NextInt(0, 2147483645) }
+    banner 'arguments out of their range'
+    attempt 'choice([])'             'draws' { $s.Choice(@()) }
+    attempt 'sample([1, 2], 5)'      'draws' { $s.Sample(@(1, 2), 5) }
+    attempt 'coin(1.5)'              'draws' { $s.Coin(1.5) }
+    attempt 'coin(-0.5)'             'draws' { $s.Coin(-0.5) }
+    attempt 'gauss(0, -1.5)'         'draws' { $s.Gauss(0, -1.5) }
+    attempt 'gauss(0, 1, 5.5, -5.5)' 'draws' { $s.Gauss(0, 1, 5.5, -5.5) }
+    attempt 'coin(0.5)'              'draws' { $s.Coin(0.5) }
+}
+
 [HwutRunner]::new(@{
     argv       = @($PSCommandPath) + $args
     title      = 'DeterministicStream RNG and SelectionMarker spread'
@@ -167,5 +196,6 @@ $seed_sweep = {
         select     = $select
         unchosen   = $unchosen
         seed_sweep = $seed_sweep
+        refused    = $refused
     }
 }).Run()

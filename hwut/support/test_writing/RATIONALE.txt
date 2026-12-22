@@ -584,3 +584,44 @@ COST      n is 100, not 1 000: counting is slow. What a C function does
           thrown away: Python 3.12 miscounts it.
 GRAVEYARD Processor time instead of the clock, sizes read in turns, the
           least of seven: a slope still strayed by 75 % and more.
+
+T-27  A PORT THAT LAGS SHOWS RED                              (2026-12-22)
+PROBLEM   Five choices of the parser stood in the reference alone, and
+          the census was green: a case no port declares is neither run nor
+          skipped. Asked 2026-12-22: "how can the census pass if 16 ports
+          did not catch up?"
+DECISION  Asked 2026-12-22: a small test whether a port has at least the
+          same GOOD files, linked to the original. 'adm/TEST/
+          test-ports-follow.py', one choice per port: each GOOD file of
+          'python/TEST', of every page, has its declared choice and its
+          '.link' in the port. Read from the files; no port's language is
+          needed. That a case PASSES is said by the port's own page.
+          MEASURED at once: a sixth gap nobody had named, 'refused' of
+          'test-deterministic-random', missing in all sixteen (T-28).
+COST      Sixteen choices are red until the ports have caught up
+          (intend/67, stage 2).
+GRAVEYARD Recording today's gaps as the nominal: green, and a GOOD file
+          that states a lack as right.
+
+T-28  A REFUSAL IS TESTED BY ITS MESSAGE, IN EVERY PORT       (2026-12-22)
+PROBLEM   T-1 gave every port the refusal of a degenerate seed and range,
+          each in its language's way; only Python had a page for it, and
+          its GOOD file named 'ValueError', which no other port can say.
+          The refusals of B-18 -- 'coin', 'choice', 'sample', 'gauss' with
+          arguments out of their range -- stood in Python alone: a port
+          drew on, stopped at an index, or named the matter otherwise.
+DECISION  Ruled 2026-12-22, (a): the page prints 'refused: <message>', the
+          words T-1 and B-18 fix, not the exception that carries them; all
+          seventeen are held to one GOOD file. B-18's checks stand in every
+          port, before a number is drawn: a valid call draws what it drew.
+          Where a refusal can be caught, the page catches it. Where it ends
+          the program: C and C++ come back from the signal of 'abort', bash
+          uses a subshell, Fortran, SystemVerilog and VHDL a child process.
+          The shared values are such that every port can write them down;
+          what VHDL's 32-bit integers or an unsigned count cannot hold is
+          Python's alone, 'refused_wide', excepted by name in
+          'adm/TEST/test-ports-follow.py'.
+          MEASURED: all sixteen compiled or run, and equal to the GOOD file.
+COST      Code that passed such an argument and drew nonsense now stops.
+GRAVEYARD Excepting 'refused' from 'test-ports-follow.py': one line, and
+          the refusals stay unproved in sixteen languages.

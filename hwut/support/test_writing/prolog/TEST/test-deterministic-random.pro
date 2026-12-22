@@ -4,6 +4,7 @@
 %         gauss      { requirements: ["test_writing_support.prolog.random"] }
 %         primitives { requirements: ["test_writing_support.prolog.random"] }
 %         ranges     { requirements: ["test_writing_support.prolog.random"] }
+%         refused    { requirements: ["test_writing_support.prolog.random"] }
 %         sample     { requirements: ["test_writing_support.prolog.random"] }
 %         seed_sweep { requirements: ["test_writing_support.prolog.random"] }
 %         select     { requirements: ["test_writing_support.prolog.random"] }
@@ -139,6 +140,33 @@ run_seed_sweep :-
                format("seed=~t~d~7| -> ~d~n", [Seed, V])
            )).
 
+%   attempt(+Label, +Done, :Goal)
+%   RETURN: 'Label' is printed and what became of 'Goal': 'Done', or
+%           'refused:' and the message of what it threw (T-1).
+attempt(Label, Done, Goal) :-
+    catch(( call(Goal), Said = Done ),
+          error(domain_error(_, _), Text),
+          atom_concat('refused: ', Text, Said)),
+    format("~w: ~w~n", [Label, Said]).
+
+run_refused :-
+    banner("seeds and ranges that freeze or cut the stream"),
+    forall(member(Seed, [0, 2147483647, -1, 1, 2147483646]),
+           ( format(atom(Label), "seed ~w", [Seed]), attempt(Label, stands, dr_stream_new(Seed, _)) )),
+    draw_attempt('next_int(5, 1)',           dr_next_int(5, 1, _)),
+    draw_attempt('next_int(-1, 2147483647)', dr_next_int(-1, 2147483647, _)),
+    draw_attempt('next_int(0, 2147483645)',  dr_next_int(0, 2147483645, _)),
+    banner("arguments out of their range"),
+    draw_attempt('choice([])',             dr_choice([], _)),
+    draw_attempt('sample([1, 2], 5)',      dr_sample([1, 2], 5, _)),
+    draw_attempt('coin(1.5)',              dr_coin(1.5, _)),
+    draw_attempt('coin(-0.5)',             dr_coin(-0.5, _)),
+    draw_attempt('gauss(0, -1.5)',         dr_gauss(0, -1.5, _)),
+    draw_attempt('gauss(0, 1, 5.5, -5.5)', dr_gauss(0, 1, 5.5, -5.5, _)),
+    draw_attempt('coin(0.5)',              dr_coin(0.5, _)).
+
+draw_attempt(Label, Body) :- attempt(Label, draws, on_fresh(Body)).
+
 main :-
     hwut_runner_run("DeterministicStream RNG and SelectionMarker spread",
                     [ primitives-run_primitives,
@@ -147,5 +175,6 @@ main :-
                       sample-run_sample,
                       select-run_select,
                       unchosen-run_unchosen,
-                      seed_sweep-run_seed_sweep ],
+                      seed_sweep-run_seed_sweep,
+                      refused-run_refused ],
                     []).

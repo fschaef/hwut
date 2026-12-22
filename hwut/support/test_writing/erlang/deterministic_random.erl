@@ -72,6 +72,9 @@ next_float(S0) ->
 %% RETURN: {true, Stream} with 'Probability', {false, Stream} else.
 %%         THE FLOOR (TW-1): the probability is resolved in steps of
 %%         1/1000001 -- any 0 < p <= 1/1000001 comes out as 1/1000001.
+%%         One outside [0, 1] is an error (B-18).
+coin(Probability, _) when Probability < 0; Probability > 1 ->
+    refuse("coin: probability ~p outside [0, 1]", [Probability]);
 coin(Probability, S0) ->
     {F, S} = next_float(S0),
     {F < Probability, S}.
@@ -87,8 +90,15 @@ select(Candidates, S0) when is_list(Candidates) ->
     {I, S} = next_int(0, length(Candidates) - 1, S0),
     {lists:nth(I + 1, Candidates), S}.
 
-%% RETURN: {Element, Stream}, as 'select' -- Python's 'choice'.
+%% RETURN: {Element, Stream}, as 'select' -- Python's 'choice'; an empty
+%%         sequence is an error (B-18).
+choice(Sequence, _) when Sequence =:= []; Sequence =:= {}; Sequence =:= <<>> ->
+    refuse("choice: the sequence is empty", []);
 choice(Sequence, S0) -> select(Sequence, S0).
+
+%% RETURN: never; an error whose reason is the message (T-1).
+refuse(Format, Values) ->
+    erlang:error(lists:flatten(io_lib:format(Format, Values))).
 
 %% RETURN: marker, with nothing chosen yet.
 marker() -> #selection_marker{}.
@@ -113,14 +123,20 @@ select_unchosen(Candidates, #selection_marker{chosen = Chosen} = Marker0, S0) ->
 
 %% RETURN: {Float, Stream}, a draw of the normal distribution (Mu, Sigma)
 %%         by the Box-Muller transform. 'math' is the platform's libm, as
-%%         Python's 'math' is (S3: not bit-portable across platforms).
+%%         Python's 'math' is (S3: not bit-portable across platforms). A
+%%         negative Sigma is an error (B-18).
+gauss(_, Sigma, _) when Sigma < 0 ->
+    refuse("gauss: sigma ~p is negative", [Sigma]);
 gauss(Mu, Sigma, S0) ->
     {U1, S1} = next_float(S0),
     {U2, S2} = next_float(S1),
     Z0 = math:sqrt(-2.0 * math:log(U1 + 1.0e-9)) * math:cos(2.0 * math:pi() * U2),
     {Z0 * Sigma + Mu, S2}.
 
-%% RETURN: {Float, Stream}, 'gauss' clipped to [Lower, Upper] (numbers).
+%% RETURN: {Float, Stream}, 'gauss' clipped to [Lower, Upper] (numbers);
+%%         Lower > Upper is an error (B-18).
+gauss(_, _, Lower, Upper, _) when Lower > Upper ->
+    refuse("gauss: lower ~p > upper ~p", [Lower, Upper]);
 gauss(Mu, Sigma, Lower, Upper, S0) ->
     {X, S} = gauss(Mu, Sigma, S0),
     if X < Lower -> {Lower, S};
@@ -150,8 +166,12 @@ round_half_even(X) ->
     end.
 
 %% RETURN: {[Int], Stream}, 'K' distinct indices of 0 .. PopulationN-1, in
-%%         the order a Fisher-Yates walk swaps them to the front.
-sample_indices(PopulationN, K, S0) when PopulationN >= K ->
+%%         the order a Fisher-Yates walk swaps them to the front. A 'K'
+%%         outside 0 .. PopulationN is an error (B-18).
+sample_indices(PopulationN, K, _) when K < 0; K > PopulationN ->
+    refuse("sample: ~p of ~p -- the count lies outside 0..~p",
+           [K, PopulationN, PopulationN]);
+sample_indices(PopulationN, K, S0) ->
     Index0 = maps:from_list([{I, I} || I <- lists:seq(0, PopulationN - 1)]),
     {Result, _, S} =
         lists:foldl(fun(I, {Acc, Index, Si}) ->
@@ -163,7 +183,7 @@ sample_indices(PopulationN, K, S0) when PopulationN >= K ->
 
 %% RETURN: {[Element], Stream}, 'N' distinct elements of the list
 %%         'Population', drawn by 'sample_indices'.
-sample(Population, N, S0) when length(Population) >= N ->
+sample(Population, N, S0) ->
     {Index, S} = sample_indices(length(Population), N, S0),
     Tuple = list_to_tuple(Population),
     {[element(I + 1, Tuple) || I <- Index], S}.
