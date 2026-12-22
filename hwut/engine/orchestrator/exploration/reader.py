@@ -5,7 +5,7 @@ PURPOSE: One file through the reading pipeline:
 
     detect -> unwrap -> parse -> validate -> plain record
 
-The parser is test-writing support and lives in 'support/test_writing'; it
+The parser is that of the language, 'hwucon/parser.py'; it
 states its own faults. They are converted here into the engine's, one for
 one, positions carried.
 

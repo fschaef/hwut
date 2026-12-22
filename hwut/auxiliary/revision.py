@@ -15,7 +15,7 @@ PURPOSE: THE REVISION A FACE WORKS ON (intend/53 V-4, V-5, V-19) -- asked
 
 A SERVICE BELOW EVERY LAYER (ruled 2026-12-14): the faces ask it, and the
 bookkeeper asks it where it writes a verdict -- neither through the
-other. It reads 'get_data' with the HOCON parser beside it; what the
+other. It reads 'get_data' with the parser of 'hwucon'; what the
 keys MEAN to a tree, their faults at their positions, stays the
 exploration's validator's (R-108).
 

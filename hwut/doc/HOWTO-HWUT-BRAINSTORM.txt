@@ -1067,3 +1067,14 @@ the number inside '##! point-cloud constraint={x < 2.0}': the GOOD file
 states the law, 'compare' judges each run by it, and a failure shows the
 number. Measure in the range the subject meets in use, not as far as the
 machine goes (2026-12-21, HWUCON's growth: 40 levels, not 200 000).
+
+A LAW OF GROWTH IS JUDGED ON COUNTED WORK, NOT ON TIME. Linear means: the
+slope is constant. A slope is a difference of two measurements, so it doubles
+their noise: taken from times it strayed by 100 % on a quiet machine. Taken
+from the number of instructions executed ('sys.settrace' with
+'f_trace_opcodes') it strayed by 0.9 %, on three versions of Python and under
+any load (2026-12-22, HWUCON's growth). A point-cloud constraint sees one
+point, so the page prints the slope as a coordinate beside the slope of the
+whole: 'constraint={abs(y - z) < 0.05 * z + 1}'. Discard the first count:
+Python 3.12 reports it wrongly. This supersedes "measures twice before it
+cries" above wherever the work can be counted.

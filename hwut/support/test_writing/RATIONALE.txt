@@ -563,3 +563,24 @@ DECISION  Ruled 2026-12-21: the interpreter's frame limit is lowered to 100
 COST      The GOOD file no longer shows 100 000 levels read.
 GRAVEYARD Reading 100 000 levels: it showed size of memory, not the absence
           of recursion any better.
+
+T-26  LINEAR MEANS A CONSTANT SLOPE, COUNTED IN INSTRUCTIONS     (2026-12-22)
+PROBLEM   'y < 1.7 * x' bounded a time, not a slope, and the time was the
+          machine's too: 'growth' failed in 2 of 4 passes of its directory
+          on an unchanged tree. The slope between two sizes, taken from
+          times, strayed by some 100 % even on a quiet machine.
+DECISION  Ruled 2026-12-22: the slope must be constant; the constraint is
+          on the slope or its deviation. Each class is read at n, 2n, 3n,
+          4n; a point is (size, slope of the step to it, slope of the
+          whole) and the region says 'abs(y - z) < 0.05 * z + 1'. The page
+          computes the slopes, since a constraint sees one point. Work is
+          the number of Python instructions executed, not a time: equal on
+          every machine and under any load. Measured on Python 3.11, 3.12
+          and 3.13: 0.9 % at most. Supersedes the law of T-24, and of T-23
+          the sizes and the bound in milliseconds.
+COST      n is 100, not 1 000: counting is slow. What a C function does
+          inside one instruction is not seen; 'scale' holds that by its
+          bound of 30 s at 100 000 entries. A first reading per class is
+          thrown away: Python 3.12 miscounts it.
+GRAVEYARD Processor time instead of the clock, sizes read in turns, the
+          least of seven: a slope still strayed by 75 % and more.
