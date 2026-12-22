@@ -286,7 +286,7 @@ RETIRED_VERB_DB = {
               "test header loses one link)",
     #  THE FEATURE TREE'S COMMANDS LEFT WITH IT (spec/47 3.4): hwurq's.
     "feature": "'feature' writes a file of the requirement tree: hwurq's => "
-               "hwurq.sanitize.feature",
+               "hwurq.sanitize.requirement",
     "retire": "'retire' retires a feature of the tree: hwurq's => "
               "hwurq.sanitize.retire",
     "matrix_forget": "'matrix_forget' edits the tree's MATRIX.csv: hwurq's "

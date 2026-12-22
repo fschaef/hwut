@@ -260,7 +260,7 @@ failed test, 2 the command line cannot be read, 3 it asks for nothing.
 | `hwut.report.details` | packs one test whole — source, GOOD, output, coverage — for another pair of eyes |
 | `hwut.report.timings` | what this machine measured, read back from the traces |
 | `hwut.report.wishlist` | lists every test and choice a wish selects |
-| `hwut.report.features` | what the tree claims to do and which test runs prove it: component, feature, linked runs, their verdicts; `--matrix` as a table, `--code` with the lines those runs reached |
+| `hwut.requirements.report` | which test runs prove which requirement: the requirements, the runs that link them, their verdicts; `--test-to-requirement` as a table per TEST directory |
 | `hwut.report.wallflowers` | lists files in test directories that no test application claims |
 | `hwut.help` | explains each failure that is not a plain difference from GOOD, once, with its remedy |
 
@@ -319,7 +319,7 @@ Where to read next:
 
 - [`hwut/engine/compare/MANUAL.txt`](hwut/engine/compare/MANUAL.txt) — every tolerance and region, with examples
 - [`hwut/test_writing_support/hwut_pype/MANUAL.txt`](hwut/test_writing_support/hwut_pype/MANUAL.txt) — the pype language
-- [`hwut/doc/HOWTO-FEATURES.txt`](hwut/doc/HOWTO-FEATURES.txt) — features, their links to test runs, and the report
+- [`hwut/doc/HOWTO-REQUIREMENTS.txt`](hwut/doc/HOWTO-REQUIREMENTS.txt) — requirements, their links to test runs, and the report
 - [`hwut/adm/PHILOSOPHY.txt`](hwut/adm/PHILOSOPHY.txt) — what a test is, and when it is worth having
 - [`hwut/services/README.txt`](hwut/services/README.txt) — every command, its words, its exit status
 
@@ -327,7 +327,7 @@ Where to read next:
 
 - 2.0 is a complete rewrite of 1.0 and a spare-time project.
 - Tests: 911 ok, 1 fail (`services/TEST/test-dev_podman.py refused`), measured by `hwut` from the root at commit `70417c0` (branch `26y10m4d-review-todo-and-done`).
-- On PyPI as pre-releases (`2.0.0a1`, `2.0.0a2`); the wheel is built by `hwut/adm/packaging/build.py`, no `pyproject.toml` stands in the tree. Not there yet: a test suite in a language other than Python and shell. All test applications in the tree are Python or shell.
+- On PyPI as pre-releases (`2.0.0a1` to `2.0.0a3`); the wheel is built by `hwut/adm/packaging/build.py`, no `pyproject.toml` stands in the tree. Not there yet: a test suite in a language other than Python and shell. All test applications in the tree are Python or shell.
 - Open work: `hwut/adm/WORK/TODO.txt`.
 
 ## Trusting the tool

@@ -200,9 +200,9 @@ the census above.
 - **Behaviour that is not printed.** HWUT sees the process boundary: stdout,
   named files, exit code, stderr. An effect the test application does not
   print is not tested.
-- **A case that is not written.** Feature links (`hwut.features.report`) show
-  which features a run claims to cover. They show neither whether those runs
-  suffice, nor whether a requirement exists that has no feature.
+- **A case that is not written.** Requirement links (`hwut.requirements.report`)
+  show which requirements a run claims to cover. They show neither whether
+  those runs suffice, nor whether a requirement exists that nobody stated.
 - **A flake in one run.** One run gives one verdict. Instability is found only
   by `hwut.run.stability` or by repeated censuses.
 - **Local changes with no CM to report them.** The revision and its changes come
