@@ -1,0 +1,2 @@
+'env { }' in the root's 'HWUT_ROOT/setup.conf' states the project's variables and 'path', the directories searched before PATH; '${NAME}' names a variable stated above, or the environment's; the root's alone.
+intend/59 N-5, N-6; auxiliary RATIONALE-command C-3.

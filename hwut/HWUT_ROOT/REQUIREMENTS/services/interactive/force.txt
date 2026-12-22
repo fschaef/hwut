@@ -1,0 +1,2 @@
+'hwut.merge --force' takes the subject whole for every differing case, without a checklist.
+'hwut.merge --help'.

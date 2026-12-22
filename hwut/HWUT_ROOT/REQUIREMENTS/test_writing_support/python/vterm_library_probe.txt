@@ -1,0 +1,2 @@
+'python3 hwut_vterm.py' says whether the library is found: its name and exit 0, or the detection message and exit 1.
+README section 4.

@@ -1,0 +1,2 @@
+'--faster-than=<seconds>' selects the runs this machine last saw finish faster than that; a run it never saw is not wanted.
+'--help' SELECTION; RATIONALE E-36.

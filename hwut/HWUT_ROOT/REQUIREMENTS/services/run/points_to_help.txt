@@ -1,0 +1,2 @@
+'hwut.run' closes its HINTS with a pointer to 'hwut.help' where a failure stands that is no plain deviation from GOOD, and with none otherwise.
+README 'hwut.help'.

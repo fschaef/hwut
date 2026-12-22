@@ -1,0 +1,2 @@
+A label left without members is deleted and reported so, and a labels file left without entries is removed.
+The help of 'hwut.labels.remove'.

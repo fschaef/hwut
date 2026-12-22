@@ -1,0 +1,2 @@
+Two '((name: value))' bindings are textually equal by name alone; the value is free and is judged by the constraints of that name the moment it enters.
+MANUAL section 13; SEMANTICS sections 10, 10.2.

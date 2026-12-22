@@ -1,0 +1,2 @@
+'hwut.config.show --show-ids' prints the test register, a registered application whose file is absent marked VANISHED.
+'hwut.config.show --help'.

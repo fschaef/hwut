@@ -1,0 +1,2 @@
+'hwut.config.ignore' shows what it would write and asks before writing, unless '--dont-ask' stands.
+The face's help ('--dont-ask'); X-SILENT (COST).

@@ -1,0 +1,2 @@
+A TAB completes the labels of the tree's 'HWUT_ROOT/labels.txt' and the targets the current directory's 'hwut.conf' binds.
+RATIONALE E-151 (DEAR).

@@ -1,0 +1,2 @@
+The platforms helper imports only the engine and the standard library -- nothing of the faces.
+adm/WORK/spec/42-platforms.txt, section 4; adm/LAYERING.txt.

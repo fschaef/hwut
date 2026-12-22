@@ -1,0 +1,2 @@
+An event of unknown kind, or with a missing, mistyped or unknown field, is refused at emission.
+README section 1; RATIONALE O-2.

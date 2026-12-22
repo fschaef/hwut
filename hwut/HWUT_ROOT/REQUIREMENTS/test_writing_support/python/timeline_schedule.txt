@@ -1,0 +1,2 @@
+A trigger fires at the ticks its drawn timeline names; empty and blank timelines and a dispatcher without triggers run without failing.
+Stated in no document; module docstring of 'deterministic_timeline.py' only.

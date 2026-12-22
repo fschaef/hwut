@@ -1,0 +1,2 @@
+The answer envelope is signed and carries the plain artifact; a foreign signature is refused before anything is read.
+README 11.3.

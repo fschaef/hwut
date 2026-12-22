@@ -1,0 +1,2 @@
+The marker '@hwut {' makes a file a test application only within its first eight lines; the word alone, a marker inside prose or a string, or one past the head is none.
+README section 4; RATIONALE X-HEAD, R-72.

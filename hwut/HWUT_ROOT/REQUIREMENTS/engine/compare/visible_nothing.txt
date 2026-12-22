@@ -1,0 +1,2 @@
+A configured visible-nothing word counts as absent: a line made only of such words equals no line at all.
+MANUAL section 6; SEMANTICS sections 4, 6.

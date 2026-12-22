@@ -1,0 +1,2 @@
+A dependency cycle fails its members and their dependants as 'no-dep', by name, and the rest of the directory runs.
+exploration R-33, R-35; 'hwut.plan --help' ([MISDEP], [CYCLE]).

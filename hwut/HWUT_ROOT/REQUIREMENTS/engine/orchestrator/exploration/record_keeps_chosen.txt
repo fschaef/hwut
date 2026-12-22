@@ -1,0 +1,2 @@
+The record keeps 'None' for what the author did not state, and a value stated off is a statement no default replaces.
+README sections 8, 9, 10; RATIONALE R-17.

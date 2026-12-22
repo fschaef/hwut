@@ -1,0 +1,2 @@
+'TriggerDispatcher' in Haskell fires, orders and announces as 'deterministic_timeline.py' does, and its run -- a coroutine of its own, resumed from yield to yield -- interleaves with a consumer by 'gather' and is cancelled by dropping its rest, as an asyncio task: held against the Python test's GOOD files by link.
+README.txt, section 2; Hwut/DeterministicTimeline.hs.

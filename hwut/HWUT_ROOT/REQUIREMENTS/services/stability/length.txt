@@ -1,0 +1,2 @@
+Cadences of differing line count are a warning, and the timing of that case is not attempted.
+RATIONALE E-10; 'hwut.run.stability --help'.

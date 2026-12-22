@@ -1,0 +1,2 @@
+'--wishlist <file>' takes the file's lines as targets, '#' lines and blanks dropped, './' meaning the file's own directory, so what 'hwut.report.list' prints reads back and 'hwut.run --wishlist' runs exactly the listed cases.
+RATIONALE E-13; 'hwut.report.list --help'.

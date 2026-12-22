@@ -1,0 +1,2 @@
+'hwut.run' runs a case only where its nominal stands: a case without one is not run and fails 'no GOOD file', case by case, and an accepted test the register lacks is entered and said.
+RATIONALE E-41.

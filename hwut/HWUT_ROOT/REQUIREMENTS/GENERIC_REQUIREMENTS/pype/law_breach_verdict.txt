@@ -1,0 +1,2 @@
+'protocol.pype' on a stream that breaks the law names each breach -- answered twice, not answered, a response without request, a request after shutdown -- and prints 'law: BROKEN'.
+README, Order, tamed: pype -- the 'printf ... | hwut.pype protocol.pype' example.

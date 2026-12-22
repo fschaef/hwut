@@ -1,0 +1,2 @@
+A text between three double quotes is taken as written, its common indentation and the blank lines at both ends removed; one that never closes is a fault.
+Section 2.

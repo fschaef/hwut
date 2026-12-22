@@ -1,0 +1,2 @@
+A 'probe:' line in 'HWUT_ROOT/tools.rst' may name a shared library as 'library:<name>': found by the system's loader, or named by the variable 'HWUT_LIB<NAME>'; where it is not, every case requiring the tool is skipped, never booked, and the NOTE says 'not found'.
+Ruled 2026-12-18, intend/59 N-12.

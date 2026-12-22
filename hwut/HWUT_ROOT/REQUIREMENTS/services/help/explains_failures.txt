@@ -1,0 +1,2 @@
+'hwut.help' reads the books and explains each kind of failure that is no plain deviation from GOOD, once: its word, how many cases, how it is resolved, the cases concerned; with nothing to explain it exits 3.
+README 'hwut.help'; README.md 'Report'.

@@ -1,0 +1,39 @@
+--- the old faces -----------------------------------------------
+>>> hwut.features.rename --help
+    REFUSED: 'hwut.features.rename' is 'hwut.requirements.rename' now (intend/64) => hwut.requirements.rename
+    exit 2
+>>> hwut.features.report --help
+    REFUSED: 'hwut.features.report' is 'hwut.requirements.report' now (intend/64) => hwut.requirements.report
+    exit 2
+>>> hwut.sanitize.unlink_feature --help
+    REFUSED: 'hwut.sanitize.unlink_feature' is 'hwut.sanitize.unlink_requirement' now (intend/64) => hwut.sanitize.unlink_requirement
+    exit 2
+--- the old words of the faces ----------------------------------
+>>> hwut.sanitize unlink_feature b/TEST/test-sea.sh play.sea
+    REFUSED: 'unlink_feature' is 'unlink_requirement' now (intend/64)
+    exit 2
+>>> hwut.requirements.report --test-to-feature
+    REFUSED: '--test-to-feature' is '--test-to-requirement' now (intend/64)
+    usage: hwut.requirements.report [<id> | <glob>]... [--test-to-requirement] [--requirement-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
+    exit 2
+>>> hwut.requirements.report --feature-to-test
+    REFUSED: '--feature-to-test' is '--requirement-to-test' now (intend/64)
+    usage: hwut.requirements.report [<id> | <glob>]... [--test-to-requirement] [--requirement-to-test] [--format=text|json] [--out=<file>] [--revision=<R>] [--directory=<path>] [--help]
+    exit 2
+>>> hwut.config.show --get features.source
+    REFUSED: '--get features.source': 'features.source' is 'requirements.source' now (intend/64)
+    usage: hwut.config.show [<source file>] [--no-default] [--provenance] [--gnu] [-v|--verbose] [--directory=<path>] | hwut.config.show --root-conf-template | hwut.config.show --get requirements.source [--directory=<path>]
+    exit 2
+--- the old key and sections ------------------------------------
+    HWUT_ROOT/setup.conf:2:5: VOCABULARY: 'features' is 'requirements' now (intend/64)
+    hwut.conf:1:8: VOCABULARY: 'features' is 'requirements' now (intend/64)
+    test-old.sh:4:7: VOCABULARY: 'features' is 'requirements' now (intend/64)
+    test-old.sh:5:21: VOCABULARY: 'features' is 'requirements' now (intend/64) in choice 'c'
+--- the old file names ------------------------------------------
+    FAULT: 'HWUT_ROOT/feature_db.csv' is not used, no link is checked -- 'feature_db.csv' is 'requirement_db.csv' now (intend/64)
+    FAULT: 'HWUT_ROOT/feature-old-to-new.csv' is not used, no link is checked -- 'feature-old-to-new.csv' is 'requirement-old-to-new.csv' now (intend/64)
+--- the old label prefix ----------------------------------------
+    f/play.ship.*        'f/play.ship.*': 'f/' is 'rq/' now (intend/64) => 'rq/play.ship.*'
+    a OR f/play.sea      'f/play.sea': 'f/' is 'rq/' now (intend/64) => 'rq/play.sea'
+    f/x                  'f/x': 'f/' is 'rq/' now (intend/64) => 'rq/x'
+<hwut-end>

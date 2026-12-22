@@ -1,0 +1,2 @@
+'hwut.play' runs one choice and shows the reading of what it printed under the test's own tolerance; it judges nothing and records nothing.
+README 'play.py'; RATIONALE E-22, E-74; README.md 'Run'.

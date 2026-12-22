@@ -1,0 +1,2 @@
+'given { }' holds the author's own keys: templates and expressions below name them, looked up as any key above; they are no entries of the object, no consumer meets them. 'given' without braces and a second block in one object are faults.
+Section 2.3; intend/61 o-7.

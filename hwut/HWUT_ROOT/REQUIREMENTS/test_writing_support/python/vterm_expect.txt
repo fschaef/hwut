@@ -1,0 +1,2 @@
+'expect' waits until a text stands on the screen and raises 'TimeoutError', carrying the screen, where it never does.
+README section 2.

@@ -1,0 +1,1 @@
+The machine contract (intend/55): the answer on stdout, talk on stderr; '--format json' with "format": 1 on the faces that answer; category and reason words; times under "volatile"; a query's exit its own; no face waits for a key without a terminal; 'hwut.about --format json' describes it.

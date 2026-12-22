@@ -1,0 +1,2 @@
+Before a standing nominal is replaced the question shows the candidate, and anything but 'y' leaves the pole alone.
+RATIONALE E-57.

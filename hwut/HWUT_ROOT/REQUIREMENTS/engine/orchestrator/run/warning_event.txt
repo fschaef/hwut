@@ -1,0 +1,2 @@
+A finding of determination that decides nothing travels as a tree-level 'warning' event before the first run.
+RATIONALE O-26.

@@ -1,0 +1,2 @@
+Only the traditional page is coloured, and only on a terminal or under '--color'; piped, under '--plain' or '--out' it is plain.
+RATIONALE E-69; 'hwut.report --help'.

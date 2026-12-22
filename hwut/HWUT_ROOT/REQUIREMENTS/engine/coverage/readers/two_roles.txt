@@ -1,0 +1,2 @@
+Every registered tool is a framework, which is invoked and stamps its name, over a format, which reads the artefact.
+README section 2 'reader.py'; RATIONALE D-23.

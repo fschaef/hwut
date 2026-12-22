@@ -1,0 +1,2 @@
+A choice's stain is one cell of '|'-separated keywords; the repetition instability and each named keyword are set and cleared independently.
+README section 1a, column 'stain'; RATIONALE B-18.

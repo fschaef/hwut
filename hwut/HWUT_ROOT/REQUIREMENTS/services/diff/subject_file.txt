@@ -1,0 +1,2 @@
+'hwut.diff <test> <choice> --subject FILE' judges a file the person made by hand as the named case's output, under the case's GOOD and its tolerance.
+README 'hwut.diff'; RATIONALE E-227.

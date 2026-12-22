@@ -1,0 +1,2 @@
+A '#! /usr/bin/env hwut.pype' she-bang line reaches the face by PATH.
+README 'hwut.pype'; bin/README 'hwut.pype'.

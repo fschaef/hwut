@@ -1,0 +1,2 @@
+A container image that does not stand is built from the recipe at start, said once; a failed build is an ERROR naming the image and the recipe, with the build's last five lines, and the platform is not reachable.
+adm/WORK/spec/42-platforms.txt, section 4; intend/42 ruling 17.

@@ -1,0 +1,2 @@
+A failing build is shown with its log as the reason there is nothing to play, with status 1.
+'hwut.play --help' (EXIT STATUS 1).

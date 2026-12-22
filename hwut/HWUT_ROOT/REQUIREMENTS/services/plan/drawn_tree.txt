@@ -1,0 +1,2 @@
+hwut.plan draws the plan the orchestrator makes, the one hwut.run would run: a platform's steps on one line, each directory in the order its first task would start, its tasks under the build or deploy that supports them, a living application's choices under it as one process, a test's dependencies said 'after', a test bound to a platform 'on <platform>'.
+ruled 2026-12-10 (plan/50 P-3).

@@ -1,0 +1,2 @@
+An 'OUT/' directory holding files is proposed for 'remove', unless a live run holds its directory, which is said on stderr.
+'hwut.sanitize.propose --help' (--out).

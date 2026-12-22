@@ -1,0 +1,2 @@
+A directory lock whose holder is gone is broken and re-taken; no expiry is waited out.
+Stated in the test only: the documents are silent.

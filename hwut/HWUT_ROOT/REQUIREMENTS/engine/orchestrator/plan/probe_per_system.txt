@@ -1,0 +1,2 @@
+A 'probe:' line names its programs per system ('probe: pwsh | windows: pwsh, powershell'); a program may be alternatives, any one enough; resolved where the tool runs -- a remote host's tools by its daemon.
+spec/50 D-12; plan/50 PF-6b; plan RATIONALE.

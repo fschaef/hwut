@@ -1,0 +1,2 @@
+The book holds one row per test and choice, and a later write replaces the row.
+README section 1a; RATIONALE B-7.

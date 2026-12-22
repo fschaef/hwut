@@ -1,0 +1,2 @@
+'--fail', '--pass', '--since=' and '--until=' select by the last recorded run, questions of different kinds AND'ed; only '--until=' wants a case never run.
+README section 6; RATIONALE P-15.

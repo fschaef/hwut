@@ -1,0 +1,2 @@
+A take replaces the whole target range of GOOD by the taken OUTPUT lines, line-wise, the two counts free to differ.
+README 'the keyed session'; RATIONALE E-61.

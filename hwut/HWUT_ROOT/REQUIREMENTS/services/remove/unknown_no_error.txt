@@ -1,0 +1,2 @@
+A test that is not in the book is no error: there is nothing to forget, and the face says so.
+README 'hwut.remove'.

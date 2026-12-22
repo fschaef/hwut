@@ -1,0 +1,2 @@
+A failing canonicaliser ends provision: the report names the canonicaliser, and no stream is handed over.
+orchestrator/run RATIONALE O-18; README PART II.

@@ -1,0 +1,2 @@
+Lines equivalent and unique on both sides anchor the alignment; a line with an analogy, a tolerated number, an equivalence pattern or no content never anchors.
+RATIONALE C-15; intend 19.

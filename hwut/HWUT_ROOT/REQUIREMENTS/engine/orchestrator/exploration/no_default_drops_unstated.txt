@@ -1,0 +1,2 @@
+'--no-default' drops every value nobody stated, a scope with no stated leaf whole.
+README section 7.1; RATIONALE R-51.

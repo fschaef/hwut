@@ -1,0 +1,2 @@
+Per input line the handlers of the active scope are tried in definition order, the first whose cause holds fires alone, and its effects, 'and:' continuations included, run in definition order.
+README DISPATCH; MANUAL 2, 4, 6.

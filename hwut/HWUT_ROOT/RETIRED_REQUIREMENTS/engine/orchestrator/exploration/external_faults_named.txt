@@ -1,0 +1,4 @@
+A map line with no ';' or an empty side, and an id the forest does not hold, are a FAULT naming file and line, the id with 'did you mean'.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

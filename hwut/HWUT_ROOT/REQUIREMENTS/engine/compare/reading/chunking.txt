@@ -1,0 +1,2 @@
+Lines are grouped into line sequences and into regions, opened by '##! <handler>' and closed by exactly '####'.
+SEMANTICS sections 2, 7; ARCHITECTURE 'DATA TYPES': InputChunk.

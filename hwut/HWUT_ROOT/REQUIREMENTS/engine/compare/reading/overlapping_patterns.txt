@@ -1,0 +1,2 @@
+A lexeme matched by several equivalence patterns carries all of them; two such elements are equal where their pattern sets are the same.
+SEMANTICS section 3 EQUIVALENCE_PATTERN.

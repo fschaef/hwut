@@ -1,0 +1,2 @@
+'u' restores the whole state before an act, a bulk take being one act; 'r' redoes until a new act forks the history; 'R' resets to how GOOD stood when the screen opened; 'c-z' and 'c-y' serve beside 'u' and 'r'.
+RATIONALE E-89, E-117.

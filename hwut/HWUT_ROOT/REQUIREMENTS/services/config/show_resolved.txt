@@ -1,0 +1,2 @@
+'hwut.config.show' prints what the framework read -- syntax checked, defaults resolved -- for one file, or for the whole directory with 'hwut.conf' first.
+README 'hwut.config.show'.

@@ -1,0 +1,2 @@
+'-p N' strips N leading path components from the paths of the diff.
+README section 4c, synopsis only.

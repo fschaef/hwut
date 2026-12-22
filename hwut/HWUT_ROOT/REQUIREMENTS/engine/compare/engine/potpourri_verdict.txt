@@ -1,0 +1,2 @@
+Two potpourris are judged equivalent or not, regardless of line order.
+SEMANTICS section 7.5 POTPOURRI; README 'Line Sequences vs. Potpourri'.

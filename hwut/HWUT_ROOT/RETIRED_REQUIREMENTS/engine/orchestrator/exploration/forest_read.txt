@@ -1,0 +1,4 @@
+'HWUT_ROOT/feature-forest.csv' is read line by line, '<id> : <child>, ...': comments, blanks and whitespace dropped; the roots are what stands as no child, in file order; a feature id is '[A-Za-z0-9_-]+', case kept and compared.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

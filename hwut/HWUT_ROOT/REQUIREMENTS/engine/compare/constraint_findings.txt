@@ -1,0 +1,2 @@
+What the constraints find is told in one sentence naming the side, the rule and the variable; a variable a rule names and never bound makes the streams not equivalent.
+RATIONALE C-20; MANUAL section 13; SEMANTICS section 10.3.

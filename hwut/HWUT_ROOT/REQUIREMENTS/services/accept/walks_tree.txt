@@ -1,0 +1,2 @@
+A bare 'hwut.accept' walks the tree as 'hwut.run' does; '--directory=<path>' reads that one directory.
+README 'A BARE hwut.accept WALKS THE TREE'.

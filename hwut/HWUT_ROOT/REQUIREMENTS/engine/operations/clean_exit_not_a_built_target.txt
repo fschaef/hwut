@@ -1,0 +1,2 @@
+A build runs in its own directory and accounts its declared targets after exit: a tool that exits clean and built nothing has failed.
+README 2.6; 3, THE PLACE; 13 (TARGET_NOT_BUILT).

@@ -1,0 +1,2 @@
+'--deterministic' fixes the order of the flow and '--jobs=1' its shape, so a raw flow of several runs compares byte for byte.
+RATIONALE D-16.

@@ -1,0 +1,2 @@
+A labels file that cannot be read is named as a FAULT (1); a writing face then writes nothing, and the list prints nothing.
+The five helps, EXIT STATUS 1; services E-20 ('LabelFileError').

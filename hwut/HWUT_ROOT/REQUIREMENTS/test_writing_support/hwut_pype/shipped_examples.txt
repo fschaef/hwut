@@ -1,0 +1,2 @@
+Each of the five example scripts produces its recorded output from its input file.
+README FILES; MANUAL 9.

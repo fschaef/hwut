@@ -1,0 +1,2 @@
+A session that neither commits nor cancels is ended as a cancel at 'max_round_n' rounds.
+README 11.6a.

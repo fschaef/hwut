@@ -1,0 +1,2 @@
+SimpleCov's resultset is read and agrees with the cobertura export of the same run.
+OVERVIEW 'Formats read since'.

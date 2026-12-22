@@ -1,0 +1,2 @@
+'hwut.diff SUBJECT NOMINAL' renders the verdict view on stdout and exits by the diff convention: 0 equivalent, 1 differing, 2 unusable.
+README 'hwut.diff'; RATIONALE E-9, E-50.

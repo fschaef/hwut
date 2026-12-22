@@ -1,0 +1,2 @@
+The build command line follows from the declared build system; a build system that names no tool is refused, not guessed.
+README 2.6.

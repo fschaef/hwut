@@ -1,0 +1,2 @@
+The summary of a run is folded from the stream alone: verdicts and causes per node, frames, faults, reports, and the goodness of each directory and of the tree.
+README section 3; RATIONALE O-4.

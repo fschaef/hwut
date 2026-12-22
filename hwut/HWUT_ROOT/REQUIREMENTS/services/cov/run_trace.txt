@@ -1,0 +1,2 @@
+A coverage run leaves a local trace per case under 'TMP/'; a later run replaces the rows of the cases it selects and keeps the others.
+'hwut.cov.run --help'; coverage D-41.

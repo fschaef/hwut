@@ -1,0 +1,2 @@
+An id issued for a test that has no row makes a row with the verdict 'aspirant'.
+RATIONALE B-14.

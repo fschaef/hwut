@@ -1,0 +1,2 @@
+Handed a directory's persisted group table, 'index_of' keeps its group ids across builds.
+README section 4b.

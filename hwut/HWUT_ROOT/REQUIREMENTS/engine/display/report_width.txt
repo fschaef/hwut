@@ -1,0 +1,2 @@
+A piped report is 78 columns wide; a terminal is asked for its width, 'COLUMNS' first, and the line is held between 40 and 120.
+RATIONALE D-9, D-19, D-20.

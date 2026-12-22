@@ -1,0 +1,2 @@
+A stained choice is not run: it fails 'UNSTABLE -- not run' and its directory fails with it.
+RATIONALE E-11.

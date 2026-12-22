@@ -1,0 +1,2 @@
+A known kind missing a required field or carrying a wrong type, and a thing that is no event, reach 'on_misfit'.
+README section 4; RATIONALE O-5.

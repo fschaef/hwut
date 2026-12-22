@@ -1,0 +1,2 @@
+A pairing that cannot be complete is refused without a detailed similarity analysis.
+ARCHITECTURE 'Bipartite matching' (structural upper bound); SEMANTICS section 7.5 (counts must agree).

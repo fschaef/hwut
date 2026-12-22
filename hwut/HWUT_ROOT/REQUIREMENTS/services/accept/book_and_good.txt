@@ -1,0 +1,2 @@
+An acceptance is a row in 'book.csv' and a file in 'GOOD/', never one without the other.
+README 'WHAT ACCEPTANCE MEANS'; RATIONALE E-41.

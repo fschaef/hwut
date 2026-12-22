@@ -1,0 +1,4 @@
+A member's block documents it in every instance, '[[+<prototype>]]' every instance of the prototype, '[[<owner>+<id>]]' one instance and wins; a block naming no prototype or no instance is a FAULT.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

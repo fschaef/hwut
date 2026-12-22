@@ -1,0 +1,2 @@
+'s' asks whether to save GOOD and leave, 'q' whether to leave without saving, and only 'y' lets the asked act run; 'S' and 'Q' act unasked; a quit writes nothing.
+RATIONALE E-89, AMENDED 2026-10-09 (r-11c).

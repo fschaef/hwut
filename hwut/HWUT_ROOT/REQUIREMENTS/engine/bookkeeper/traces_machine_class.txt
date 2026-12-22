@@ -1,0 +1,2 @@
+The system key of the traces table names a machine class, not a host.
+README section 1a; RATIONALE B-11.

@@ -1,0 +1,2 @@
+'to_tex' renders the output directory as a LaTeX document of the package's macros -- '--style' loads a reader's package, '--body-only' writes the body alone -- and 'to_pdf' compiles it.
+README 'hwut.cov.conv.to_cobertura, to_jacoco, to_json, to_tex, to_pdf'.

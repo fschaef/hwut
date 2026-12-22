@@ -1,0 +1,2 @@
+'on_run_verdict' raises where the case is not a member, and a member that is judged stays a member.
+README 'Nothing changes by assignment' and 'The verdict and the state are factually separate'; RATIONALE B-15.

@@ -1,0 +1,2 @@
+'adm/requirements.lock' pins every Python package of 'adm/requirement-list.txt' as the reference environment; 'adm/lock.py' writes it and its pins into the Containerfile, '--check' compares; 'hwut.about' prints the versions loaded and whether they equal the lock.
+RATIONALE: adm/WORK/intend/54 P-2.

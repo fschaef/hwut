@@ -1,0 +1,2 @@
+A fault does not withhold the output: a directory with one broken header prints the fault, then the plan of what stands, and answers 1.
+README, the paragraph after the list of faces; 'hwut.plan --help'.

@@ -1,0 +1,2 @@
+A state machine is written as text -- 'A ---( event )---> B', chained, ':' for the state that began the line above, 'initial:', 'forbidden:', 'final:' -- read and written back alike; a model that cannot be meant is refused with its line.
+Sections 1, 2.

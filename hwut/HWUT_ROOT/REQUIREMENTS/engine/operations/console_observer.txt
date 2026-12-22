@@ -1,0 +1,2 @@
+The console observer writes one line per notification, a build's outcome included.
+README 12, Shipped.

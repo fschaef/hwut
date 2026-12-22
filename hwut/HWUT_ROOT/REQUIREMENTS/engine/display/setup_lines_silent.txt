@@ -1,0 +1,2 @@
+Session and build lines are silent unless '--show-details', the VERBOSE tier or a failure asks for them, and '--show-timing' restores the seconds column.
+RATIONALE D-9.

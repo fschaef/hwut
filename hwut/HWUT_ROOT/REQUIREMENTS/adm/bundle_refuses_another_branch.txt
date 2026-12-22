@@ -1,0 +1,2 @@
+A '--self' bundle records the branch it is for ('# branch': the sender's, or '--branch NAME'); the applier refuses a receiving tree on another branch or on a detached HEAD, '--force' or not, nothing touched; '--any-branch' applies there; a tree without git is told so and taken.
+Ruled 2026-12-17; adm/TEST/test-bundle.sh branch.

@@ -1,0 +1,2 @@
+No argument naming an existing script, or a dangling '--pype-dir', is refused with the usage and status 2; a script that does not parse is the interpreter's own line and status 1.
+README 'hwut.pype'.

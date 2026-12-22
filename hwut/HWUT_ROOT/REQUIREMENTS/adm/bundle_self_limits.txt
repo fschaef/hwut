@@ -1,0 +1,2 @@
+'--self' carries text members in one part: beside '--binary' or '--max-bytes' it is refused.
+Usage, '--self' ('Text members only; one part').

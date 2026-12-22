@@ -1,0 +1,2 @@
+A file whose specification carries a fault yields no application; every fault of the directory is reported at once and the healthy files still explore.
+README sections 7.1, 8; RATIONALE R-30.

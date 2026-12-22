@@ -1,0 +1,2 @@
+An 'unaccepted' nominal chunk pairs with whatever subject chunk stands opposite, and a trailing '<hwut-end>' is a chunk of its own that pairs with itself.
+RATIONALE C-10.

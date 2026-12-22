@@ -1,0 +1,2 @@
+A test's pype runs under hwut's own Python whatever its she-bang or file mode.
+RATIONALE E-28.

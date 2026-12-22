@@ -1,0 +1,2 @@
+No process of a supervised call survives it: the whole group is killed and escaped descendants are swept.
+MANUAL 5, KILL LADDER, straggler rule.

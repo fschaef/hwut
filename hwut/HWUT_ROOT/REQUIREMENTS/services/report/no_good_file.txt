@@ -1,0 +1,2 @@
+A case whose GOOD file does not stand is reported as the failure 'no GOOD file' in every format.
+'hwut.report --help'; display D-32.

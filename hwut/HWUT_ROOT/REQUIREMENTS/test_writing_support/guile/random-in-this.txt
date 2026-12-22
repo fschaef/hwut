@@ -1,0 +1,2 @@
+'deterministic-stream' and 'selection-marker' in Guile draw the stream 'deterministic_random.py' draws, seed for seed -- the marker's identity is 'eq?', a candidate drawn as a symbol is one object wherever it is written: the Guile test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; hwut/deterministic-random.scm.

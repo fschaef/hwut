@@ -1,0 +1,2 @@
+A case stands in one of three states -- unknown, aspirant, member -- and every event moves it from each state to a defined one.
+README 'The member state is the state'; the event table under 'Nothing changes by assignment'; RATIONALE B-15.

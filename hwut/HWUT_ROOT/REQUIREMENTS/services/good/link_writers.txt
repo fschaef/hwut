@@ -1,0 +1,2 @@
+No writer writes through a link: 'hwut.accept' refuses a linked case by name, '--unlink' gives it its own '.txt'; 'hwut.merge' opens no session over it; the text named stays untouched.
+RATIONALE E-209.

@@ -1,0 +1,2 @@
+'hwut.run' exits 0 where all is green, 1 where a test failed or a fault was met, 2 where it refuses, 3 where the wish selects nothing.
+RATIONALE D-3 / E-1.

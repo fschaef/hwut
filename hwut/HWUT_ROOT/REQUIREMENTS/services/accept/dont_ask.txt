@@ -1,0 +1,2 @@
+'--dont-ask' suppresses the question and decides nothing about what is done; '--force' implies it, never the reverse.
+RATIONALE E-68, E-70; 'hwut.accept --help' PROMOTION.

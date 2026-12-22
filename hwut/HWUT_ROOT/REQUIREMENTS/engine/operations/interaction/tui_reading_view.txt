@@ -1,0 +1,2 @@
+The reading view feeds one stream against itself and marks what can vary, by tolerance kind, with a legend line.
+README 11.5, TWO MARKING VIEWS.

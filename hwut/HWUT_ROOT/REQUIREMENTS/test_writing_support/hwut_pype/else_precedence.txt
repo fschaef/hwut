@@ -1,0 +1,2 @@
+Of several '<else>' handlers the first of the effective list fires: own before inherited, bases in declaration order.
+README INHERITANCE; MANUAL 8 THE <else> EXCEPTION.

@@ -1,0 +1,2 @@
+With 'DFA=False' an event may lead to several states and the machine stands in all of them at once.
+Section 3.

@@ -1,0 +1,2 @@
+The numeric band is centred on the nominal with radius 'abs(nominal) * ratio'; the price of a number substitution stays within 0 and 1.
+SEMANTICS section 3 NUMERIC, D-27.

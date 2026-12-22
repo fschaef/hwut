@@ -1,0 +1,2 @@
+Every trace stands under 'TMP/'; one still standing beside the tests is read and is gone at the next write.
+README section 1a; RATIONALE B-28.

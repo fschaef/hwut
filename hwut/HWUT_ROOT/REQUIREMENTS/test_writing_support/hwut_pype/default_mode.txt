@@ -1,0 +1,2 @@
+Bare handlers form the nameless default scope, which is the start scope wherever it stands in the file and cannot be switched into once left; without it the first-defined scope starts.
+README SCOPES; MANUAL 7 DEFAULT SCOPE.

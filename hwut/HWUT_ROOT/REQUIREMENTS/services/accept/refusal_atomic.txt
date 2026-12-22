@@ -1,0 +1,2 @@
+A refusal spans the whole selection: where one selected candidate is refused, nothing is promoted.
+README 'hwut.accept' (the atomic refusal); RATIONALE E-4.

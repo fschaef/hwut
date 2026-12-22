@@ -1,0 +1,2 @@
+A TEST directory's 'hwut-features.conf' is read as stated -- the features under 'childs' (name = key, title, doc, documents, keys) and the keys of the whole file.
+README section 13; RATIONALE R-83; spec/23-features.

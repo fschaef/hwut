@@ -1,0 +1,2 @@
+'sys.exit(n)' in a block ends the run at once with status n.
+README DISPATCH; MANUAL 1b, 6 <exit> STATUS.

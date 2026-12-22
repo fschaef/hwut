@@ -1,0 +1,2 @@
+An INITIATE acceptance stores the final plain stream of its merge session, and without a session stores nothing -- never the current output.
+README 10, INITIATE.

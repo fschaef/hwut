@@ -1,0 +1,2 @@
+A sorted wishlist may elide: ':/' repeats the previous line's directory and ':/:' its file; a ditto without a predecessor is refused by name.
+RATIONALE E-30, E-96 mention the marks; the format itself is stated in no document of services.

@@ -1,0 +1,2 @@
+A TEST directory's book stands in its own directory, 'BOOK/book.csv', beside 'GOOD/', which holds the nominals alone.
+intend/53 V-15; RATIONALE B-34.

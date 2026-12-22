@@ -1,0 +1,2 @@
+With 'pair' a point-cloud region requires a one-to-one pairing of the points within the limit, counts equal.
+MANUAL section 11 pair; SEMANTICS section 7.5.

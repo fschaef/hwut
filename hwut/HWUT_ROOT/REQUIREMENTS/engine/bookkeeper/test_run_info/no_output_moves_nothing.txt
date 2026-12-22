@@ -1,0 +1,2 @@
+A run that produced no output, or none ending in '<hwut-end>', leaves the state where it was.
+README, last paragraph of 'The member state is the state'.

@@ -1,0 +1,2 @@
+A source file not measured has no block; one measured and found without an executable line keeps a block with an empty 'EX'.
+README section 4, 'Absent and empty do not collapse'.

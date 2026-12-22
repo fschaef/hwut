@@ -1,0 +1,2 @@
+Matches without an alternative are extracted from the database as couples.
+ARCHITECTURE 'MODULE MAP': matching.py (ultimates).

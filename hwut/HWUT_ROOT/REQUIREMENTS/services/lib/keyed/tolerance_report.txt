@@ -1,0 +1,2 @@
+'t' opens a report of what the tolerance in force lets pass or fails -- analogies, patterns that matched, constraints -- row by 'OUTPUT:GOOD' line pair; it scrolls over its rows and <enter> jumps to the row's line.
+RATIONALE E-91 to E-95.

@@ -1,0 +1,2 @@
+An acceptance writes the verdict and the report into the book and no instant of acceptance.
+bookkeeper RATIONALE B-25; README 11.5 (the nominal, the register, the book).

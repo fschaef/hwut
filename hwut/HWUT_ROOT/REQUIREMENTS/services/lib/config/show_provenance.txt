@@ -1,0 +1,2 @@
+'--provenance' names, for every stated value, the file and the line it stands on.
+The face's help; services README, 'hwut.config.show'.

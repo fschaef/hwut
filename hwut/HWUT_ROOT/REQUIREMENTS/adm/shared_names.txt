@@ -1,0 +1,2 @@
+'--shared[=<n>]' lists every name that <n> or more components import, with where it lives.
+The tool's docstring, '--shared'; DEVELOPMENT, 'CONTRACT MATERIAL'.

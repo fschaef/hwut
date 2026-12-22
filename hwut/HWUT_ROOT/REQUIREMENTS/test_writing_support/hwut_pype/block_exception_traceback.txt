@@ -1,0 +1,2 @@
+A Python exception inside a block ends the run with a traceback that points into the pype script.
+README ERRORS; MANUAL 3.

@@ -1,0 +1,2 @@
+A case starts only where its disk has room for twice its 'disk_mb' above the root's 'free_disk_min_mb'; it waits for a case running on that disk, else fails 'no-disk', not run, its numbers in HINTS; the floor in a directory's own 'hwut.conf' is a fault.
+engine/orchestrator/scheduler RATIONALE S-5; exploration R-99.

@@ -1,0 +1,2 @@
+The walk's faults and each directory's exploration faults and determination reports travel the stream as 'fault' and 'report' events.
+README section 2.

@@ -1,0 +1,2 @@
+'rq/<id>', 'rq/<glob>' and 'rq/"<id>"' select the runs linked to the ids of requirement_db.csv; what selects nothing is refused with the nearest ids.
+spec/47 2.2.

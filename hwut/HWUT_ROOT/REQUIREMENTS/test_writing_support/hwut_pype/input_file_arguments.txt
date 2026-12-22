@@ -1,0 +1,2 @@
+Input files named after the script are read in order as one stream, and the trace names file and line of each.
+Stated in no document; shown by the 'pipe' run only.

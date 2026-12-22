@@ -1,0 +1,2 @@
+'hwut.about' prints the version, the licence and the home, then where this installation stands, its Python and its platform; it needs no tree.
+README 'hwut.about'; RATIONALE E-138.

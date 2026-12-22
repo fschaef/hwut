@@ -1,0 +1,2 @@
+An interactive session is opened once and closed when every test it supports is terminal; a session that does not launch fails its tests undispatched and is never closed.
+README sections 1, 2.

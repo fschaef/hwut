@@ -1,0 +1,2 @@
+A driver without 'resolve' renders once and cancels; half-duplex is no fault.
+README 11.3.

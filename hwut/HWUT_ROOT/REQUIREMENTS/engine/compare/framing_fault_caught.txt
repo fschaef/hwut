@@ -1,0 +1,2 @@
+On the reading road a broken region framing is answered with False and a REFUSED line naming the line, not raised.
+RATIONALE C-5.

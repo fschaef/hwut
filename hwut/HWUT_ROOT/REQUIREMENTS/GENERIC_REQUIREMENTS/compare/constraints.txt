@@ -1,0 +1,2 @@
+A value bound as '((name: value))' is judged by the stated constraint expressions, over one value or over two, and not by the GOOD file's value.
+README, table of the GOOD file; demo.py, 'constraints'.

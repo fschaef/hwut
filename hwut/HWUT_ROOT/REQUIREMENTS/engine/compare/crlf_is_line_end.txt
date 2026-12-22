@@ -1,0 +1,2 @@
+A line end CR LF -- what a program on Windows writes -- is read as LF on both sides of the comparison, at the one place a line enters it; a lone CR stays text.
+Ruled 2026-12-21, compare C-29 (intend/59 N-30).

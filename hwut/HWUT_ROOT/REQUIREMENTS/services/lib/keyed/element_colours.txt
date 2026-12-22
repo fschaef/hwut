@@ -1,0 +1,2 @@
+Both panes draw each line in the colours of the elements compare read, a differing piece marked, the cursor line included.
+RATIONALE E-87, E-92, E-94.

@@ -1,0 +1,2 @@
+'space-points' and 'space-for-each' in Guile yield the cartesian product 'space_iterator.py' yields, lazily, the rightmost dimension fastest, and its two edges alike: held against the Python test's GOOD files by link.
+README.txt, section 2; hwut/space-iterator.scm.

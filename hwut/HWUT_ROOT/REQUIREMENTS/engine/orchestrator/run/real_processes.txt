@@ -1,0 +1,2 @@
+The real dispatcher runs a directory's builds, tests and interactive sessions as supervised processes: a real make, a pype filter canonicalising stdout, one standing session serving its choices.
+README section 5; RATIONALE O-7.

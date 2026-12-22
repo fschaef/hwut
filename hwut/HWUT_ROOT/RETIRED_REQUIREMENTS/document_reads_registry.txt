@@ -1,0 +1,2 @@
+Where 'hwut-root-features.conf' stands, the feature document ('--html', '--ods') holds a row per leaf under its external id, its aggregate and internal id in the columns of component and published id, its state on two axes, the tree of aggregates with their state and counts and the unplaced, and the state boxes of those states; a document of the files of the past keeps its bytes.
+spec 23 VERSION 10 section 5; RATIONALE R-96.

@@ -1,0 +1,2 @@
+'dr_next_int' and its kin in Prolog draw the stream 'deterministic_random.py' draws, seed for seed -- the stream a value threaded through every draw, as a DCG's hidden pair: the Prolog test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; deterministic_random.pro.

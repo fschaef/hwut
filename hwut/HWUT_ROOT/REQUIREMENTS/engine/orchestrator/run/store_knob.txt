@@ -1,0 +1,2 @@
+With recording off a run stores no candidate; by default every subject is stored beside its freshness sidecar.
+README section 5 ('record', n-1); RATIONALE O-8.

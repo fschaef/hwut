@@ -1,0 +1,2 @@
+'hwut.report.wallflowers' prints the wallflowers one path per line, relative to the caller, as valid input to 'hwut.config.ignore'; once they are ignored it finds none.
+The help of 'hwut.report.wallflowers'; services E-116.

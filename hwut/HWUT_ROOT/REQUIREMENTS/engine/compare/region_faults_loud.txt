@@ -1,0 +1,2 @@
+A broken region framing or region parameter is refused with the line number and never read as content; a run of five or more '#' is a comment.
+MANUAL sections 7, 14; SEMANTICS section 7.1.

@@ -1,0 +1,2 @@
+The arms taken are read from the tools that name them -- gcov's branch lines, coverage.py's arcs -- and merge by OR across runs.
+README sections 6b and 6c; RATIONALE D-43.

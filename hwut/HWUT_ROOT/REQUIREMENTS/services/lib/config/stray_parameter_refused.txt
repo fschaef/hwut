@@ -1,0 +1,2 @@
+A test parameter written at the root of a conf, outside 'app_defaults' and 'apps', is reported as a fault by name with its position, not silently dropped.
+Services E-99 ('a root tolerance is refused'); the help: a specification carrying a fault yields its faults.

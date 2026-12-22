@@ -1,0 +1,2 @@
+'hwut.report.list' prints every case the wish selects as one wishlist line './<path>/<test> [<choice>]' in walk order, a choice-less test as its file alone, and nothing else.
+README 'list.py'; RATIONALE E-13, E-137.

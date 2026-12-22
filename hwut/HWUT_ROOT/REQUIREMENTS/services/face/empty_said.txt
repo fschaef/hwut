@@ -1,0 +1,2 @@
+A command line that reads and selects nothing -- a wish matching no case, a tree without a test directory -- is answered EMPTY with status 3 and is no fault.
+README 'EXIT STATUS' (3 EMPTY); RATIONALE E-1, E-2.

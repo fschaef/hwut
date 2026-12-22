@@ -1,0 +1,2 @@
+'import:' merges another pype file: quoted path with environment variables expanded, searched beside the importer and then in the '--pype-dir' directories; an unquoted path, a missing file and a cycle are refused.
+README INVOCATION, SCRIPT GRAMMAR; MANUAL 3, 4.

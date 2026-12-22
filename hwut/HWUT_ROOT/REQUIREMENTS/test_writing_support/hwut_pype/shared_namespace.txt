@@ -1,0 +1,2 @@
+All Python blocks of all handlers and scopes run in one namespace: bindings and assignments persist across lines and scope switches.
+README NAMESPACE; MANUAL 6.

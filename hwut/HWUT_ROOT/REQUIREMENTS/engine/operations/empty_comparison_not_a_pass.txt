@@ -1,0 +1,2 @@
+A comparison that judged nothing is not a pass.
+README 2.6, ABSENT AND EMPTY NEVER COLLAPSE.

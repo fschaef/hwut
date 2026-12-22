@@ -1,0 +1,2 @@
+'hwut.affected' answers a change with what was asked, what was indexed and the runs that executed it.
+README section 4c, 'default'.

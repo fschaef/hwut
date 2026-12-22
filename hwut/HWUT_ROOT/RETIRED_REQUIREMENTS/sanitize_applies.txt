@@ -1,0 +1,2 @@
+'hwut.sanitize.apply' and 'hwut.sanitize <verb>' do 'register', 'redirect', 'repoint' and 'fold' only where the detector proposes that line now; a redirect that is half of a swap takes its mate along; a line proposed no more is NOTHING.
+spec 23 VERSION 10 section 7; RATIONALE R-96.

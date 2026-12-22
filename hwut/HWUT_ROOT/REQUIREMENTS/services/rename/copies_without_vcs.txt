@@ -1,0 +1,2 @@
+Where the version control system is not known, hwut copies instead of moving, provides a remove script and leaves a note in the book's header.
+intend 22, 6.3 (ruled 2026-09-12, stated there as NOT BUILT).

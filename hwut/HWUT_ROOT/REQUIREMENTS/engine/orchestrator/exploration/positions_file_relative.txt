@@ -1,0 +1,2 @@
+Every unwrapped line carries its file line and its stripped column, so every position reported is relative to the file and never to the region.
+README section 8; RATIONALE R-13.

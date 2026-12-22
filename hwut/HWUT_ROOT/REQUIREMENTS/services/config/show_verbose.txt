@@ -1,0 +1,2 @@
+'hwut.config.show --verbose' writes the null parameters too.
+'hwut.config.show --help'.

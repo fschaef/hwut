@@ -1,0 +1,2 @@
+A backup-shaped copy of a test is ignored: named nowhere, not run, not booked; 'admit' in hwut.conf makes it a candidate again.
+RATIONALE E-41.

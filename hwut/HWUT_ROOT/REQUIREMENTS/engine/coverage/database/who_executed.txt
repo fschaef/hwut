@@ -1,0 +1,2 @@
+Asked for a line, for ranges or for a change, the index answers the runs that executed them, sorted.
+README section 4b.

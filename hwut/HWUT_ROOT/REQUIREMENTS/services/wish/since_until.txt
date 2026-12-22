@@ -1,0 +1,2 @@
+'--since=<point>' and '--until=<point>' select by when the last run was recorded, a point being a span ('2h') or an anchor ('yesterday') in UTC; '--until' alone also wants a case never run.
+README 'hwut.plan'; RATIONALE E-80.

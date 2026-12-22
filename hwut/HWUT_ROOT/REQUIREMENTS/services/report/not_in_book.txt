@@ -1,0 +1,2 @@
+A case with a GOOD file the book has never seen is reported as the failure 'not in book', with the pointer to 'hwut.help'.
+'hwut.report --help'; display D-37.

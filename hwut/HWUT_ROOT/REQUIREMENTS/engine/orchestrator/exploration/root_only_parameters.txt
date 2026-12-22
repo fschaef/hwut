@@ -1,0 +1,2 @@
+'same' and 'interactive' stand at the root and reach every choice; inside a choice each is refused by name.
+README section 2; RATIONALE R-45, R-46.

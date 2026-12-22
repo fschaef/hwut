@@ -1,0 +1,2 @@
+GHDL's PSL report is read as named cover points at their lines; asserts are not read.
+OVERVIEW 'Formats read since'.

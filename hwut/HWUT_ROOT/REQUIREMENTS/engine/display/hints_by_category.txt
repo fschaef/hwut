@@ -1,0 +1,2 @@
+The HINTS block groups the failures by category, each directory once and each application once, with the full phrase and the cause, and points to 'hwut.help'.
+RATIONALE D-35, D-34; README 'The closing blocks' (as FAILURES).

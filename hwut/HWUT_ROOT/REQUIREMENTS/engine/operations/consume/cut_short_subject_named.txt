@@ -1,0 +1,2 @@
+A stdout subject without the token against a nominal that carries it draws 'terminated-without-hwut-end', never a line difference.
+README THE TERMINAL TOKEN; RATIONALE R-70.

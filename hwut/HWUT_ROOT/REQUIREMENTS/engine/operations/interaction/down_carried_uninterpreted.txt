@@ -1,0 +1,2 @@
+The hub carries whatever compare emits downwards -- a new kind, new fields -- without an edit and without interpreting it.
+README 11.2.

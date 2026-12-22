@@ -1,0 +1,2 @@
+'hwut.report.timings -r' walks the tree below the directory.
+'hwut.report.timings --help'.

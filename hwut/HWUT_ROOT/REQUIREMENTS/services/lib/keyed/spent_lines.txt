@@ -1,0 +1,2 @@
+An OUTPUT line already copied is spent: no cursor stands on it and no take covers it again, until its copy is removed from GOOD.
+RATIONALE E-63, E-86.

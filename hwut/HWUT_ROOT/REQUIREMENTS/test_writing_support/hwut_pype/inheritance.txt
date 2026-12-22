@@ -1,0 +1,2 @@
+'is:' gives a scope every handler of its bases, transitively and from several bases; a handler arriving twice over a diamond is entered once, and the default scope may inherit.
+README INHERITANCE; MANUAL 8.

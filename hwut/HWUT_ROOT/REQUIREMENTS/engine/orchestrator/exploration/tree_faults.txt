@@ -1,0 +1,1 @@
+Every fault F-1 .. F-12 of spec/46 is named with path and remedy, all of one reading together; a tree with a fault is not read.

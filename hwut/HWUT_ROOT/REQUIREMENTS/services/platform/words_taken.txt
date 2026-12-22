@@ -1,0 +1,2 @@
+'-p', '--exclude-platform' and '--exclude-local' are taken by 'hwut.run' and 'hwut.play', and by 'hwut.sanitize.propose', which runs nothing; a '-p' no bubble requires is a NOTE, and words leaving no defined platform are refused.
+adm/WORK/spec/42-platforms.txt, section 2; intend/42 rulings 9, 12.

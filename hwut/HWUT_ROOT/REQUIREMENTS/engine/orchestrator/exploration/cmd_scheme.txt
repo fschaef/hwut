@@ -1,0 +1,2 @@
+'$( <command line> )' calls; nothing else does. Per key that calls, the form its value must have (CmdScheme), checked where the tree is read: COMMANDS (on_entry, on_exit, on_before_test, on_after_test, a target) one call or a list of them, a chain run in order; COMMAND ('execute', 'deploy', 'flash') and PREFIX ('interpreter') exactly one call; CAPTURE ('get_data.revision', '.local_changes_detect') text, or one call. Anything off its scheme is refused where it stands, with the remedy.
+Ruled 2026-12-21, intend/65.

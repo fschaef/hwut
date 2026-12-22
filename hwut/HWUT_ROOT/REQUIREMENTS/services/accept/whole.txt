@@ -1,0 +1,2 @@
+'--force', '--whole' and '--as-is' are one act: the candidate becomes the nominal as it stands, nobody is asked, and the candidate is provisioned so that nothing need run first.
+README 'hwut.accept' ('ARE ONE ACT'); RATIONALE E-109.

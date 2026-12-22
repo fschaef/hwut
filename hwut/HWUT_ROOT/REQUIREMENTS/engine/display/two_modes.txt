@@ -1,0 +1,2 @@
+A run reads as a 'START' and an 'END' line; under '--brief' as one 'DONE' line; a node that never ran reads 'SKIP'.
+RATIONALE D-15; README 'The line format'.

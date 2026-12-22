@@ -1,0 +1,2 @@
+On the screen an unaccepted region's label stands on the row of its first filler, which is not drawn; GOOD's text is unchanged.
+RATIONALE E-64.

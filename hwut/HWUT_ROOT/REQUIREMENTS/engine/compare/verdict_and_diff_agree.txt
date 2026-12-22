@@ -1,0 +1,2 @@
+The verdict is 'equivalent' exactly where the association for the diff holds only equivalent pairs.
+MANUAL section 1; SEMANTICS section 1 (THE LAW), D-4.

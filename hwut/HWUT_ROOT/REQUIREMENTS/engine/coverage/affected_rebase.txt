@@ -1,0 +1,2 @@
+A record's paths, relative to its test directory, are rebased to the root before they are held against the diff.
+README section 4c.

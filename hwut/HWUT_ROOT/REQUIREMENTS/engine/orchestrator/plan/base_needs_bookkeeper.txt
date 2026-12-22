@@ -1,0 +1,2 @@
+A wish asking the book of verdicts is refused where no Bookkeeper is handed in.
+README sections 6, 8; RATIONALE P-8, P-17.

@@ -1,0 +1,2 @@
+Only a '##! unaccepted' line opens an unaccepted region; 'hwut.accept' books a GOOD carrying one as 'aspirant' and any other as 'true'.
+RATIONALE B-26; test_run_info RATIONALE B-16.

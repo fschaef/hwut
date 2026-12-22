@@ -1,0 +1,2 @@
+A session an orchestrator holds is launched at its first choice: its wall clock starts with the test run, never while its choices wait; a choice a cap left unserved names the cap.
+services RATIONALE E-196.

@@ -1,0 +1,2 @@
+Wheel, Debian package and image carry the version of 'adm/version.py', and the same set of faces on PATH.
+spec 24; 'adm/packaging/build.py'.

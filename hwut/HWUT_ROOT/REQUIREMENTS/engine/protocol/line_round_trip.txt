@@ -1,0 +1,2 @@
+Every event kind of the vocabulary, with every field it can carry, is written as one line '<t>:<kind>:<content>' and read back as the same event.
+orchestrator/run RATIONALE O-24 (COST) names the line language; the claim itself stands in 'line.py' only.

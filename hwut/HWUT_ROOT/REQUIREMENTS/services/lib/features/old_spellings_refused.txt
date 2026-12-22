@@ -1,0 +1,2 @@
+Every old spelling of 'feature' a user wrote -- a face, the sanitize verb, the report's options, a key of 'hwut.config.show --get', the header key, a conf section, the file of ids or of old spellings, the label prefix -- is refused once, naming its successor; no alias.
+intend/64 T-2; services E-260.

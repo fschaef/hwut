@@ -1,0 +1,2 @@
+'true'/'yes' and 'false'/'no' are booleans; 'null', 'nil', 'none', 'nihil' and a value left empty all read as nothing.
+Section 4.

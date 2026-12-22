@@ -1,0 +1,2 @@
+'import_graph.py' reports who imports whom at a stated depth: 1 the outer directories, 2 the inner ones, 0 the modules themselves.
+The tool's docstring, 'THE DEPTH IS THE ZOOM'; DEVELOPMENT, 'THE IMPORT GRAPH, AND THE LAYERING'.

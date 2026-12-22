@@ -1,0 +1,2 @@
+With a wish 'hwut.diff' shows every selected case whose stdout candidate is not equivalent to its nominal, judged now under the choice's own setup, one banner each.
+README 'hwut.diff' (THE STORE FORM); RATIONALE E-50.

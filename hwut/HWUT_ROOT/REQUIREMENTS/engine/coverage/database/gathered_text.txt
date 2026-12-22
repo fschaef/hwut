@@ -1,0 +1,2 @@
+The text of a gathered file shows 'EX' and the universe of every measure once, then per test run or group 'CV@<reference>:' its lines and '<TAG>@<reference>:' its items.
+README section 5; FORMAT sections 9 and 10.

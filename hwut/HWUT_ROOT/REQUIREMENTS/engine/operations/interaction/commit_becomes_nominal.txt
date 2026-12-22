@@ -1,0 +1,2 @@
+The merge tool is handed the plain subject and the plain nominal, and the plain stream it commits becomes the nominal.
+README 11.3, 11.6.

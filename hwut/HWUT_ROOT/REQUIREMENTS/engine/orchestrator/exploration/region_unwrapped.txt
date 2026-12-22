@@ -1,0 +1,2 @@
+The region ends at the matching brace, a brace inside a string not counting; the common leader of its lines is stripped and a trailing comment closer tolerated, with no table of comment syntaxes.
+README section 8; RATIONALE R-9.

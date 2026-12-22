@@ -1,0 +1,2 @@
+A fault at the tree or in a directory stands in the flow as an 'ERROR' line and is counted.
+README 'The tiers', 'The closing blocks'.

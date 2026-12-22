@@ -1,0 +1,2 @@
+The group table lives in one write-protected file 'GOOD/group_ids.dat', round-trips byte-stably and allocates onward from the mark it read; a fault in it is refused by name.
+README section 1; RATIONALE B-3, B-31.

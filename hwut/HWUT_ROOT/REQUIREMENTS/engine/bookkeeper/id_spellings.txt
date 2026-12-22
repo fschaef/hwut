@@ -1,0 +1,2 @@
+An id and a scope's mark are written in fixed spellings -- decimal, base 64, the mark line -- and read back to the number they were written from.
+README section 1, 'id_scope.py'; RATIONALE B-31.

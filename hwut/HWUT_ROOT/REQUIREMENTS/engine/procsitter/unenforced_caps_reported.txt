@@ -1,0 +1,2 @@
+A cap the platform cannot enforce is reported in the result's '.unenforced'; the other caps still hold.
+MANUAL 1, 4, 8.

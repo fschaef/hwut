@@ -1,0 +1,2 @@
+An index is keyed by the run id the register issued, or by that id paired with its found directory ('Gathered') where the fold spans directories.
+README section 4b; RATIONALE D-14, D-16.

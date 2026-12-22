@@ -1,0 +1,2 @@
+'hwut.affected' takes a unified diff and names the test runs that executed a changed line as wishlist lines 'hwut.run --wishlist' takes; a directory that is no coverage output is refused by name.
+README 'hwut.affected'; 'hwut.affected --help'.

@@ -1,0 +1,2 @@
+The pack carries the coverage of the run where an output directory is found or named by '--cov-dir'; '--no-coverage' leaves it out.
+README 'hwut.report.details'; 'hwut.report.details --help'.

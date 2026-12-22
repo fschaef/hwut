@@ -1,0 +1,2 @@
+A record text that cannot be read whole is refused by name ('RecordFault'), never half-read.
+README section 6; FORMAT section 7.

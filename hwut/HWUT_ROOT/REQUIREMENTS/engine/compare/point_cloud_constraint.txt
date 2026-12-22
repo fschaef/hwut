@@ -1,0 +1,2 @@
+A point-cloud 'constraint' is a property every point must satisfy; used alone the GOOD file is a specification, not a recording.
+MANUAL section 11 constraint; SEMANTICS section 7.5.

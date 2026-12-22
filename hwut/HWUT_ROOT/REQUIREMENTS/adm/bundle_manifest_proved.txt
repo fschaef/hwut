@@ -1,0 +1,2 @@
+Every member is proved against the bundle's sha256 manifest before the tree is touched; a bundle altered after it was written is refused.
+Usage, '--self' ('off the # sha256 manifest').

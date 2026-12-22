@@ -1,0 +1,2 @@
+A display target named in the request is turned into its driver in one place; a target without a driver is refused.
+README 2.6, 2.8, 11.4.

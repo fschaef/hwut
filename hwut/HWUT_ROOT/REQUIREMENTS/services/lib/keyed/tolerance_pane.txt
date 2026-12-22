@@ -1,0 +1,2 @@
+<F5> opens, from the merge or from the report, the tolerance held in memory as text: every key, '# default' where compare's own, the proposals commented below each key; <F5> again tries a changed text on the next round; <F6> edits it in $EDITOR.
+README 'THE TOLERANCE PANE'; RATIONALE E-118.

@@ -1,0 +1,2 @@
+Determination turns a wish and an explored directory into a plan: BUILD nodes from the build interview, one SESSION node per interactive file, TEST nodes in selection order, ordering links out of 'dependency' and the collision group as an exclusion set.
+README section 7; RATIONALE P-3, P-5.

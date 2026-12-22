@@ -1,0 +1,2 @@
+A node waits for its predecessor to reach a terminal state; a predecessor ending bad releases it all the same.
+README section 1; RATIONALE S-2.

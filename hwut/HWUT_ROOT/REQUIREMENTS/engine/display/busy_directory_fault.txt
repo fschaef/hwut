@@ -1,0 +1,2 @@
+A directory held by a live process is reported as a fault while its siblings run to their end.
+Stated in the test only: display's documents are silent.

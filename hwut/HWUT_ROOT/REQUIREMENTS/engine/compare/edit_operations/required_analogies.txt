@@ -1,0 +1,2 @@
+The edit operations of two lines come with the analogies required for their equivalences to hold.
+ARCHITECTURE 'DATA TYPES': Line, ChunkPair; SEMANTICS section 5.

@@ -1,0 +1,2 @@
+'hwut.cov.run' exits 1 where a case failed 'uncapped', for want of an enforceable cap.
+RATIONALE E-135.

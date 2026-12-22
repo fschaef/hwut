@@ -1,0 +1,2 @@
+'if(...)' is no cause (removed 2026-11-22): the parser refuses it and names the way out, the condition tested in a block (e.g. in '<else>').
+README DISPATCH, INHERITANCE; MANUAL 6, 8.

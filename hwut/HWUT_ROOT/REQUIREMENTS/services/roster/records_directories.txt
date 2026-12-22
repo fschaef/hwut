@@ -1,0 +1,2 @@
+'HWUT_ROOT/directories.txt' holds the root-relative TEST directories that hold records, sorted; the Bookkeeper writes it when a directory gets its first record and when it loses its last, never otherwise; a directory below ground no walk enters is never entered.
+bookkeeper B-33 (CR-2).

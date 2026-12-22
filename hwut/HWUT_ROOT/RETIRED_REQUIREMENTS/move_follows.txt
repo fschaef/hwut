@@ -1,0 +1,2 @@
+'hwut.features.move' renames a directory and rewrites every 'directory_map' line at or below it in one step; the ids, and every external id, stay.
+spec 23 VERSION 10 section 8; RATIONALE R-96.

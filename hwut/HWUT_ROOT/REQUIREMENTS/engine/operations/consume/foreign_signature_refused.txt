@@ -1,0 +1,2 @@
+A stream whose protocol signature the hub cannot parse is refused before anything is parsed.
+README 11.2, THE SIGNATURE; 2.6.

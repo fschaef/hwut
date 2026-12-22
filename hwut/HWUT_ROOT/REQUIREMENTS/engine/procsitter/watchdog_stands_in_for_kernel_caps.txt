@@ -1,0 +1,2 @@
+Without the 'resource' module (Windows) the watchdog stands in for the kernel's caps: cpu time off the group's sample, file size off the largest file the call created; at the poll period and once more when the call has ended; neither is reported unenforced.
+intend/59 N-8; procsitter MANUAL 8.

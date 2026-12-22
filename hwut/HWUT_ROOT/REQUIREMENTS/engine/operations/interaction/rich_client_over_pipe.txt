@@ -1,0 +1,2 @@
+A client in another process and any language drives display and merge over a pipe: items down as JSON lines, one envelope up.
+README 11.5, RICH tier; DISCUSSIONS todo-16, todo-17.

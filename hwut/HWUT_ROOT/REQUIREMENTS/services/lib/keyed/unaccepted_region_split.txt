@@ -1,0 +1,2 @@
+A take inside an 'unaccepted' region splits it around what was taken, and a region emptied by takes is removed with its framing.
+README 'the keyed session'; RATIONALE E-61, E-75.

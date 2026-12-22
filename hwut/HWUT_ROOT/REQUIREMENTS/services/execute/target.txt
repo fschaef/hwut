@@ -1,0 +1,2 @@
+'hwut.execute <target>' runs the call each directory's 'hwut.conf' binds to the target -- '$( <program> <argument>... )', or a chain of them run in order until one exits non-zero -- in every directory that binds targets, and appends everything after the target name to its first call, untouched.
+README 'hwut.execute'; RATIONALE E-7; intend/65 (o-2).

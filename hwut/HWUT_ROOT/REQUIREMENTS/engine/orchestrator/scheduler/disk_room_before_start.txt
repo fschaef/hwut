@@ -1,0 +1,2 @@
+A case starts only where its disk has room for it above the floor; it waits while a case running on that disk may make room, and is refused with its numbers where none can.
+disk_guard.py; RATIONALE S-5 (D-24).

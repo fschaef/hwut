@@ -1,0 +1,2 @@
+A plan prints as one canonical text in construction order: nodes with their annotations, ordering and supports links, exclusion sets, '(none)' for an empty section.
+README section 5; RATIONALE P-4, P-12.

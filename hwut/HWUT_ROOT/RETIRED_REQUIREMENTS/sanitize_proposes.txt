@@ -1,0 +1,2 @@
+Where 'hwut-root-features.conf' stands, 'hwut.sanitize.propose --relations' proposes what the one detector pairs as lines of 'hwut.sanitize' -- 'register', 'redirect', 'repoint', 'fold', the old value in the note -- and says what it cannot pair as a note, never as a line.
+spec 23 VERSION 10 section 7; RATIONALE R-96.

@@ -1,0 +1,2 @@
+Only this machine's rows are read: another machine's are passed over, and a directory it never measured is EMPTY.
+'hwut.report.timings --help'; bookkeeper B-11.

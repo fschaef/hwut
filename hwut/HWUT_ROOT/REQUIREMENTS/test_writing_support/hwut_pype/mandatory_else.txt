@@ -1,0 +1,2 @@
+A scope that can be activated without an '<else>' in its effective list is refused -- at parse time, or at activation where only 'pype.goto()'/'pype.push()' reaches it; a pure mixin is exempt.
+README DISPATCH; MANUAL 6 MANDATORY <else>.

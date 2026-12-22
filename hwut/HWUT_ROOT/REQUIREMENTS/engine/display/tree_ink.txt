@@ -1,0 +1,2 @@
+The DIRECTORIES tree and the verdict tags are inked in fixed colours, the tag on a ground of its own.
+RATIONALE D-12, D-9.

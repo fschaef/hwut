@@ -1,0 +1,1 @@
+The utilities of a test writing support port: each does what its Python original does, held against the Python test's GOOD files by link.

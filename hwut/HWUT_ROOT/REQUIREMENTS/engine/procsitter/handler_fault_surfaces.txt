@@ -1,0 +1,2 @@
+An exception in a caller's handler kills the process, leaks nothing, and then surfaces.
+MANUAL 5, last paragraph.

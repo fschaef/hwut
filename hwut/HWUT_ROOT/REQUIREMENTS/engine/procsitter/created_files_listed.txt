@@ -1,0 +1,2 @@
+The result lists the files and directories the call made and left under its work directory and its scratch ground -- not what it removed, not what stood before, not 'TMP/'.
+MANUAL 6, .created_tuple, Scratch ground.

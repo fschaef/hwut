@@ -1,0 +1,2 @@
+An 'eq_pattern' claims its text before a number inside it is compared as a number.
+compare C-14.

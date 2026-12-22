@@ -1,0 +1,2 @@
+'--constraints' proposes a 'remark' for each nominal that contradicts its own constraints; applying writes the finding into the nominal and stains the book, and a finding already written is not proposed again.
+RATIONALE E-123, E-125.

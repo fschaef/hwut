@@ -1,0 +1,2 @@
+Every other face that reads the whole wish refuses '-p' and '--exclude-local' by name, naming the faces that take them.
+adm/WORK/spec/42-platforms.txt, section 2.

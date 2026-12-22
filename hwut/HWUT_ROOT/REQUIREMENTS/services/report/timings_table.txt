@@ -1,0 +1,2 @@
+'--table' prints the traces as CSV, and '-o <file>' writes the report there instead of stdout.
+RATIONALE E-114; 'hwut.report.timings --help'.

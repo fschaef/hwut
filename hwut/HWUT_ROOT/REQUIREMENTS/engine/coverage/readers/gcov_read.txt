@@ -1,0 +1,2 @@
+gcov's annotated source is read: '-' not executable, '#####' never run, the path from 'Source:', and the 'branch' lines under a line as its arms.
+README section 6b, 'What each format says'.

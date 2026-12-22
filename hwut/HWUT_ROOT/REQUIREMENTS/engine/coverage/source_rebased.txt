@@ -1,0 +1,2 @@
+A source named relative to its test directory stands under the run's root once gathered, its measures with it.
+RATIONALE D-42; README section 4c states the rebasing for the face only.

@@ -1,0 +1,2 @@
+The comment marker is configurable and comments can be switched off, after which a '##' line is content.
+MANUAL section 3, last line; RATIONALE C-4.

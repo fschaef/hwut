@@ -1,0 +1,2 @@
+'output' names the subjects in order; a declared file is read after the run has terminated, recorded beside stdout and removed.
+README section 2 'output', laws (2); RATIONALE R-71.

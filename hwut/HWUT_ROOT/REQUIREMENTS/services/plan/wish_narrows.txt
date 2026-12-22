@@ -1,0 +1,2 @@
+The wish 'hwut.run' takes narrows the plan; a wish matching nothing yields an empty plan and a report.
+README 'hwut.plan'; RATIONALE E-2.

@@ -1,0 +1,2 @@
+'hwut.play' records what it ran as the case's recording, without verdict and without book entry: a new test's way to its first acceptance (E-165).
+README 'hwut.accept' (the two readings of a first acceptance); RATIONALE E-40.

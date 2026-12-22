@@ -1,0 +1,2 @@
+'hwut.run --jobs=<n>' bounds the work standing at once.
+README 'hwut.run'; README.md 'Run'.

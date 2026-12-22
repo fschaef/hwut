@@ -1,0 +1,2 @@
+Remove refuses a label that does not stand.
+The help of 'hwut.labels.remove', EXIT STATUS 2.

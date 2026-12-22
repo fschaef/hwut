@@ -1,0 +1,2 @@
+A face names the wish words it takes; the others are not read and come back as typed, in order, for the face's own reader to refuse by name; a short spelling is taken by its long one; where the first bare word ends the reading, nothing after it is read.
+services RATIONALE E-219; engine/orchestrator/plan/wish.py 'parse_wish'.

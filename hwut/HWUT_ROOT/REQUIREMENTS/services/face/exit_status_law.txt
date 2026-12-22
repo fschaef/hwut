@@ -1,0 +1,2 @@
+Every face ends with one of four statuses: 0 nothing refused or failed, 1 a fault or a failed test, 2 the command line cannot be read, 3 it reads and asks for nothing.
+README 'EXIT STATUS'; RATIONALE E-1; README.md 'The commands'.

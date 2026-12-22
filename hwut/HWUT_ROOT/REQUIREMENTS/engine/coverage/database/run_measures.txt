@@ -1,0 +1,2 @@
+A gathered file answers what one run took: the items under every reference the run is in, OR'd per point.
+RATIONALE D-43; FORMAT section 10.

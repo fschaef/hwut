@@ -1,0 +1,2 @@
+The target range in GOOD follows the OUTPUT cursor while untouched; entering the pane does not fix it, modifying it does.
+README 'THE TARGET'; RATIONALE E-61.

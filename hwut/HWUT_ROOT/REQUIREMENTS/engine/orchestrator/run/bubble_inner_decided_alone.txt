@@ -1,0 +1,2 @@
+A bubble not run hides none of its inner bubbles: each is decided on its own, with the same specified platforms.
+adm/WORK/spec/42-platforms.txt, section 3; intend/42 ruling 19.

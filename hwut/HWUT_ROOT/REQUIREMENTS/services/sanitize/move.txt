@@ -1,0 +1,2 @@
+An orphan whose application stands in one other directory with nothing recorded of it there is proposed for 'move'; where it is recorded there already, or stands in several places, the 'forget' line carries a note.
+RATIONALE E-130, E-131.

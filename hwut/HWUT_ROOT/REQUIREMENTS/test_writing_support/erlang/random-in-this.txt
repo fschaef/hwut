@@ -1,0 +1,2 @@
+'deterministic_random' in Erlang draws the stream 'deterministic_random.py' draws, seed for seed -- the stream a value threaded through every draw, as OTP's 'rand' state is: the Erlang test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; deterministic_random.erl.

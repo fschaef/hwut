@@ -1,0 +1,2 @@
+Every converter renders each registered measure or names it as unrendered in its output.
+README (EVERY CONVERTER IS A VISITOR); coverage D-29, D-44.

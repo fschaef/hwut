@@ -1,0 +1,2 @@
+A 'collision' or 'dependency' target the directory does not offer and a dependency cycle are directory failures, and every case whose dependencies cannot be met carries '[MISDEP]'.
+README section 5; RATIONALE R-32..R-36.

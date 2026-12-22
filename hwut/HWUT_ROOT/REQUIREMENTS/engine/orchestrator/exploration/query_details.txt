@@ -1,0 +1,1 @@
+Details are features of the first grade: ':label' and ':*' name them, '**' reaches them, a filter judges their own rows.

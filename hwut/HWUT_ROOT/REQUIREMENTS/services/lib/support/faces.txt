@@ -1,0 +1,2 @@
+'hwut.support' offers exactly the languages of 'LANGUAGES.conf', each with a title and a demonstration ('support/demo/<language>/TEST'), and a word that names none is refused with the list.
+services RATIONALE E-217.

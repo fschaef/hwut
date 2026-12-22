@@ -1,0 +1,2 @@
+A directory where no member stands and no root marker is found is refused with or without '--force'; '--here' applies anyway.
+Usage, '--self'.

@@ -1,0 +1,2 @@
+The one detector notes a feature directory without description, a link outside the relation -- no implementation id, with 'did you mean' where one is near; a definition; an unknown '$name' -- each link once, and a generic feature no feature derives from; a link to a retired feature is none of them.
+spec/46 4.3.

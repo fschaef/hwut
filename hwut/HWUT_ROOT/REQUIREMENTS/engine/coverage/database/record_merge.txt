@@ -1,0 +1,2 @@
+Records merge by union of ranges, associatively, commutatively and idempotently; provenance that differs is joined, and records carrying hit counts refuse to merge.
+README sections 4 and 6; DISCUSSIONS disc-5.

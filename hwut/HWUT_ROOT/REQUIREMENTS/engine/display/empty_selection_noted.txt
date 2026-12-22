@@ -1,0 +1,2 @@
+A wish that selects nothing is reported with a note and a roll-call of zeros.
+Stated in the test only: the documents are silent (README names the NOTE line and no more).

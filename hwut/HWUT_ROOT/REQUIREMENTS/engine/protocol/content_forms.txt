@@ -1,0 +1,2 @@
+The content is a string message, a CSV record or a JSON object by the event's kind, quoted so that it reads back unambiguously, the time first with two decimals.
+Stated in no document; 'line.py' only.

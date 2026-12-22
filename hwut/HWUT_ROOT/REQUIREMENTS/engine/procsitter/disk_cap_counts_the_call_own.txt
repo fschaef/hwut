@@ -1,0 +1,2 @@
+The disk cap counts what the call holds: its scratch ground and the files it created under the work directory -- not what stood before, not a sibling's scratch.
+MANUAL 4, max_disk_mb.

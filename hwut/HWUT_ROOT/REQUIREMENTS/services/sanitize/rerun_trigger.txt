@@ -1,0 +1,2 @@
+A command that acted touches every test application of its directory, so every refreshing face runs it next time.
+'hwut.sanitize --help' (THE RE-RUN TRIGGER).

@@ -1,0 +1,2 @@
+A run answers a report: the frame's outcome, the state of every node and what was dispatched in start order, good only where the frame stood and no node failed.
+README section 2 (CRunReport).

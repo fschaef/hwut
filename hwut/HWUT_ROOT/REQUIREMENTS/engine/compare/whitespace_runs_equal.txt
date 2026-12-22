@@ -1,0 +1,2 @@
+A single space and a run of spaces or tabs compare equal; leading and trailing whitespace of a line is stripped.
+MANUAL section 4 WHITESPACE; SEMANTICS section 3 SEPARATOR.

@@ -1,0 +1,2 @@
+An acknowledgement of the platform's lack in 'HWUT_ROOT/setup.conf' lifts the refusal for that cap on that platform alone.
+exploration RATIONALE R-80.

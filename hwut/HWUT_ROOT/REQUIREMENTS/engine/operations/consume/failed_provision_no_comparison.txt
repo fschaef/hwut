@@ -1,0 +1,2 @@
+A failed provision is a failed test with no comparison, and a difference display shows nothing for it.
+README 8; PART II (provision failure is test failure).

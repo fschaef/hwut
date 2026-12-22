@@ -1,0 +1,2 @@
+'make-screen' and 'make-terminal' in Guile read libvterm's screen, cells and events through '(system foreign)' -- no binding, no header -- as 'hwut_vterm.py' does through ctypes, run an application on a pseudo-terminal it cannot tell from a person's, and name a missing library alike: held against the Python test's GOOD files by link.
+README.txt, sections 2, 3; ../python/README-hwut_vterm.txt.

@@ -1,0 +1,2 @@
+The release removes the lock's parent directory where the take made it and it is empty; a parent that stood before, or that holds anything, stays.
+RATIONALE D-4.

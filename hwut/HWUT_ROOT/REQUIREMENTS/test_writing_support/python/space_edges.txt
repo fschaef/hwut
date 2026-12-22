@@ -1,0 +1,2 @@
+An empty basis yields one point, the empty one; a basis with an empty dimension yields nothing; a single dimension yields its values one by one.
+The module's docstring, NOTES.

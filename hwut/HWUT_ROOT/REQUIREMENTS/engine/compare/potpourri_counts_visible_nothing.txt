@@ -1,0 +1,2 @@
+Inside a potpourri region a line of visible-nothing words is counted like any other line.
+MANUAL section 6; SEMANTICS section 4 POTPOURRI EXCEPTION.

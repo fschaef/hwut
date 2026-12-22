@@ -1,0 +1,2 @@
+'include', a '${...}' substitution and '+=' are each refused with a message of their own that says what does not exist.
+Section 6.

@@ -1,0 +1,2 @@
+Where 'hwut-root-features.conf' stands, 'hwut.report.features' prints its tree -- aggregates with their state and counts, leaves IMPLEMENTED ok / IMPLEMENTED fail / OPEN with internal id, effective keys and runs -- the unplaced leaves, the retired claims, and outside the relation what is defined and not registered and what the detector finds; asked below the top, only what stands below.
+spec 23 VERSION 10 sections 5, 6; RATIONALE R-96.

@@ -1,0 +1,2 @@
+'hwut.diff' exits 3 where the wish selects no case.
+README 'hwut.diff' ('3 no case selected').

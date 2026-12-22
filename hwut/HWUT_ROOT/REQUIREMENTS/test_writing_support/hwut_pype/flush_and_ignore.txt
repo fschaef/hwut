@@ -1,0 +1,2 @@
+'flush' emits the input line unchanged, also chained after a block, and 'ignore' consumes it; '<else> => flush;' makes a pass-through filter.
+README KEYWORDS; MANUAL 6.

@@ -1,0 +1,2 @@
+A page's constraints reach compare compiled, and compare judges by them.
+RATIONALE O-34.

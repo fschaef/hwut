@@ -1,0 +1,2 @@
+The random stream yields the same integers, floats and coin flips for the same seed on every machine, over any range including a degenerate one.
+Stated in no document; shown by the test only.

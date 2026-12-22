@@ -1,0 +1,2 @@
+'quit' and the end of stdin both drain the outstanding children and then answer 'bye'.
+README section 2.

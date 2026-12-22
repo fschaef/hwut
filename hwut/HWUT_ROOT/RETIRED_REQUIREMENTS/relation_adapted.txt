@@ -1,0 +1,2 @@
+One adaption makes the files agree with the directories -- a file written, the 'childs' entry above entered, carried with its key after a move by hand or dropped, the map completed or repointed, a published id retired -- leaving comments and layout byte for byte.
+README section 13; RATIONALE R-84; HOWTO-FEATURES section 5.

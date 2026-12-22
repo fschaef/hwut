@@ -1,0 +1,2 @@
+Without '--dont-ask' the whole list is shown, and anything but yes removes nothing.
+README 'hwut.remove'; RATIONALE E-68.

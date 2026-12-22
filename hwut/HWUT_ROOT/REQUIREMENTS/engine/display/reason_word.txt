@@ -1,0 +1,2 @@
+A failure that is not about equivalence says one short word of its reason before '[FAIL]'; a plain difference says none.
+RATIONALE D-31.

@@ -1,0 +1,2 @@
+One file has one carrier of its specification: a header and an 'apps' entry together are the directory's error, and 'app_defaults' reach every application without overwriting.
+exploration R-7, R-52, R-53.

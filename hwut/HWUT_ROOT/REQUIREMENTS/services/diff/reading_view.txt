@@ -1,0 +1,2 @@
+'hwut.diff FILE' displays how compare reads one file, marked by tolerance kind.
+README 'hwut.diff'; RATIONALE E-9, E-56.

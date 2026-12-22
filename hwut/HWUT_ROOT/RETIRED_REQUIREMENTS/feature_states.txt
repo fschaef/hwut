@@ -1,0 +1,2 @@
+Over a tree every TEST directory carries its features, the runs linked to each with the verdict of 'GOOD/book.csv', the runs linking nothing and the links to names not defined; a component file of the past is read by nothing.
+README section 13; RATIONALE R-83; HOWTO-FEATURES section 2.

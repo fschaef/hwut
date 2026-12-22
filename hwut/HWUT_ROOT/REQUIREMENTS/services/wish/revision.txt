@@ -1,0 +1,2 @@
+'--revision=<R>' makes the reading faces read the record of revision R; a run refuses it.
+RATIONALE E-246.

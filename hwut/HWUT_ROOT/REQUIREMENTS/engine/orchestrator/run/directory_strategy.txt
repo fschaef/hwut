@@ -1,0 +1,2 @@
+The strategy decides when a directory's unit starts: 'linear' one after another, 'successor' the next beside the current, 'parallel' all at once.
+README section 2a; RATIONALE O-15.

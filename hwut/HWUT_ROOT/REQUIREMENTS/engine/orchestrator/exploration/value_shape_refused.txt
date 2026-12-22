@@ -1,0 +1,2 @@
+A value of the wrong type or range is refused by name at its position: a ratio beyond [0..1], a cap that is no positive number, an unknown cap, a marker pair of three.
+README section 2 (caps: fixed vocabulary); RATIONALE R-47, R-24.

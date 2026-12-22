@@ -1,0 +1,2 @@
+'hwut.play' runs the directory's 'on_entry', 'on_before_test', 'on_after_test' and 'on_exit' around the case it plays, told as 'hwut.run' tells them, and says an end other than exit 0 in the run's words.
+RATIONALE E-207.

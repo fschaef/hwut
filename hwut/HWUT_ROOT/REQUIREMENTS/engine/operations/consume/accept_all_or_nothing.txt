@@ -1,0 +1,2 @@
+An acceptance that cannot read one of its dumps writes nothing, not even the subjects whose dumps were readable.
+Stated in no document for dumps; README STDERR says it of stderr only.

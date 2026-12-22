@@ -1,0 +1,2 @@
+Every flow line carries '||n', the count of parallel executions when the line is printed, a closing line not counting itself.
+RATIONALE D-14, D-18.

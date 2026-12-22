@@ -1,0 +1,2 @@
+A constraint that is false or cannot be evaluated (division by zero, type clash) makes the pair a mismatch, never an exception.
+MANUAL section 13 'Failure is the quiet kind'; SEMANTICS section 10.3.

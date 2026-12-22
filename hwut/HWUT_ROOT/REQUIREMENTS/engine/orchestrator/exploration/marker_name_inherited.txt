@@ -1,0 +1,2 @@
+'test_directory' renames the test directory marker for everything below the level stating it; 'TEST' holds elsewhere.
+RATIONALE R-69.

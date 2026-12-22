@@ -1,0 +1,2 @@
+'hwut.cov.conv.to_humans' shows a coverage file in its text spelling and '--to binary' turns it back, byte for byte; a record that cannot be read is refused by name.
+README 'hwut.cov.conv.to_humans'.

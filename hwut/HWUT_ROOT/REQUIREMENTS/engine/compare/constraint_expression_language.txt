@@ -1,0 +1,2 @@
+A constraint may use arithmetic, comparisons, boolean logic, the listed maths and general functions, constants, and string methods on a bound value.
+README-constraint_namespace section 2; MANUAL section 13; SEMANTICS section 10.6.

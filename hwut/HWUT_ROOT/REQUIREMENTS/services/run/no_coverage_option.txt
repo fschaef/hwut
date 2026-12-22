@@ -1,0 +1,2 @@
+'hwut.run' takes no '--coverage': the coverage run is 'hwut.cov.run'.
+RATIONALE E-132, E-133.

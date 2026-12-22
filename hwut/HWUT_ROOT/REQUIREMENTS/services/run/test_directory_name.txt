@@ -1,0 +1,2 @@
+A tree whose test directories carry another name ('test_directory') gives the same result from above the directory and from inside it.
+No document of services; found by the defect report of 2026-10-10.

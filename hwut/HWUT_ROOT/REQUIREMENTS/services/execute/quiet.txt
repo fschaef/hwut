@@ -1,0 +1,2 @@
+'-q' drops the per-directory output and leaves the summary.
+README 'hwut.execute'.

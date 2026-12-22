@@ -1,0 +1,2 @@
+'hwut.features.init' writes 'REQUIREMENTS/', 'REQUIREMENTS/GENERIC_REQUIREMENTS/', 'RETIRED_REQUIREMENTS/' and the files 'DOCUMENTS.conf' and 'PUBLISHED.csv' in 'HWUT_ROOT/', each file with a comment saying what stands there, and refuses where 'REQUIREMENTS/' stands.
+spec/46 7.1.

@@ -1,0 +1,2 @@
+A run reports itself as a queue of events -- 'tree-begun' with the directories in walk order, then per directory its begin, frame, runs and end, 'tree-done', one closing 'None' -- with root-relative directories and a stated clock.
+README introduction, sections 1, 2; RATIONALE O-1, O-2.

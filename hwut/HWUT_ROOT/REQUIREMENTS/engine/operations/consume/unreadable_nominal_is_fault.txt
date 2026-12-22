@@ -1,0 +1,2 @@
+A nominal that cannot be read is a fault of its own name, never a pass.
+README 2.6; 13 (NOMINAL_FILE_NOT_FOUND).

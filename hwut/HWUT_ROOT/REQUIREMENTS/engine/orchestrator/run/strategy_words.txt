@@ -1,0 +1,2 @@
+One '--strategy=' value names 'linear' or 'big-chunk-first', long or short; an empty word, an unknown word, two different strategies and every retired word are refused, the vocabulary named.
+RATIONALE O-35.

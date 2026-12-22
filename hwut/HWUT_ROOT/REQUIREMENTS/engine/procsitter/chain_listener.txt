@@ -1,0 +1,2 @@
+A stdout handler given to a chain stage listens beside the chain edge and does not replace it; the edge is fed first.
+MANUAL 7.4.

@@ -1,0 +1,2 @@
+A face killed by SEGV, ABRT, BUS, ILL or FPE leaves its Python stack and the urgency report, and its launcher dies by the same signal.
+README 'THE URGENCY REACTION'; RATIONALE E-224.

@@ -1,0 +1,2 @@
+Within one chunk pair, lines equivalent and unique on both sides are paired first, in order, and only the sections between them are searched.
+RATIONALE C-15; intend 19.

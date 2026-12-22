@@ -1,0 +1,2 @@
+'<stderr>' in 'output' is refused by name at validation.
+README section 2 'output', law (1); RATIONALE R-71.

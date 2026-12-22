@@ -1,0 +1,2 @@
+A 'table' region compares rows by position, as a bag ('unordered'), or by the value of a key column ('key').
+MANUAL section 12 key, unordered; SEMANTICS section 7.5 TABLE, D-24.

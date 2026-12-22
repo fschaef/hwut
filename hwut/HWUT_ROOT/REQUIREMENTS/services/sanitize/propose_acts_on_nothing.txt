@@ -1,0 +1,2 @@
+'hwut.sanitize.propose' acts on nothing and runs nothing; '-o <file>' writes what stdout would carry.
+README 'hwut.sanitize.propose'; RATIONALE E-18, E-125.

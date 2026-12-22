@@ -1,0 +1,2 @@
+Platforms do not enter the book: no platform column; an older book's 'platform' column is read as an unknown one and dropped at its next write.
+ruled 2026-12-10 (plan/50 P-4); spec/42 section 6's column struck.

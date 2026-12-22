@@ -1,0 +1,2 @@
+A terminal signal ends a face with the one line '<face> ended forcefully.' on stderr, the shell's own 128+n status and no traceback.
+README '_exit.py'; RATIONALE E-55.

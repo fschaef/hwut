@@ -1,0 +1,2 @@
+A region has its own analogy bindings: placeholders inside neither see nor affect those outside.
+MANUAL sections 5, 7; SEMANTICS section 5.2, D-13.

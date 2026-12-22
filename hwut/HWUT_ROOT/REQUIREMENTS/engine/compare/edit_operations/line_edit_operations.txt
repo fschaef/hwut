@@ -1,0 +1,2 @@
+Two lines are related by the cheapest sequence of edit operations over their line elements, with its accumulated cost.
+ARCHITECTURE 'KEY ALGORITHMS', edit-distance search.

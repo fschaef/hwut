@@ -1,0 +1,2 @@
+A GOOD file whose own values break its own rules is not equivalent, and the GOOD is named as the side at fault.
+RATIONALE C-20; MANUAL section 13; SEMANTICS section 10.3.

@@ -1,0 +1,2 @@
+A failed build is a failed test: the verdict is false, the report is the build's, and no comparison exists.
+README 8.

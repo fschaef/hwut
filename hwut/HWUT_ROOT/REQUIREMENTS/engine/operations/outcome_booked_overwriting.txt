@@ -1,0 +1,2 @@
+What happened is entered in the book as one entry per choice, overwritten and never appended.
+README 2.8 (book); 6, THE ENTRY IS OVERWRITTEN.

@@ -1,0 +1,2 @@
+From the differing numbers of a round a 'numeric_ratio' is proposed: the largest relative deviation plus 10 %, where it exceeds the ratio in force and stays at most 1.
+RATIONALE E-120.

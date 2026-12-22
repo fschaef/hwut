@@ -1,0 +1,2 @@
+A stdout nominal that does not end in '<hwut-end>' fails the case as 'nominal-without-hwut-end', whatever the subject says.
+README THE TERMINAL TOKEN; RATIONALE R-70.

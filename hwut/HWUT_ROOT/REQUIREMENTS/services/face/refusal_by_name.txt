@@ -1,0 +1,2 @@
+A command line a face cannot read -- an unknown option, a surplus word, a directory that does not exist -- is refused at the door by name, with the usage line and status 2.
+README 'EXIT STATUS' (2 REFUSED); RATIONALE E-1.

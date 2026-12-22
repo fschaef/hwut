@@ -1,0 +1,2 @@
+A call that exceeds its wall clock, CPU time, memory, process count, file size or disk usage, or leaves too little free disk, is ended alone and the result names that cap.
+MANUAL 4; 6, Containment Overview.

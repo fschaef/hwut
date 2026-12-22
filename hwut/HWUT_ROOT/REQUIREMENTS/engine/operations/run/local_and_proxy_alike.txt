@@ -1,0 +1,2 @@
+A provider that is no local stage fills a slot through the interface alone, and a queue consumes plain providers and a multi's proxies alike.
+README-provider 2, 5.

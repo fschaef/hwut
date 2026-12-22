@@ -1,0 +1,2 @@
+A key outside the vocabulary is refused by name at its position, and validation completes.
+README section 8; RATIONALE R-4.

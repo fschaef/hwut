@@ -1,0 +1,2 @@
+A '[MISDEP]' node is terminal before anything runs, is never dispatched and stands as a failure.
+README section 1.

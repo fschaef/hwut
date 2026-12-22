@@ -1,0 +1,2 @@
+'hwut.affected --help' prints the face's documentation and exits 0.
+Stated in the test only: the documents are silent.

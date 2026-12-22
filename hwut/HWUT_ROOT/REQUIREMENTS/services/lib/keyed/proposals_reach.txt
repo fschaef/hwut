@@ -1,0 +1,2 @@
+With every proposal applied, compare finds the lines of the measured case equivalent, by class and by edit operations.
+RATIONALE E-120 ('MEASURED on test-proposal.py applied').

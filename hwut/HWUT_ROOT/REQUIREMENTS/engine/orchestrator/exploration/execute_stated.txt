@@ -1,0 +1,2 @@
+'execute' states the call verbatim at the root or in a choice with '$file', '$filestem' and '$choice'; an unknown '$word' is refused at validation and 'execute' beside 'interactive' at resolution.
+RATIONALE R-68, R-82.

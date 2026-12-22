@@ -1,0 +1,2 @@
+A run that answered nothing is explained from facts already held -- its argv, containment, exit, duration and stderr tail; where nothing ran nothing is said.
+RATIONALE O-35; DISCUSSIONS todo-21.

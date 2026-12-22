@@ -1,0 +1,2 @@
+Text, named keys, function keys and keys with modifiers reach the application as a keyboard sends them.
+README section 2, KEYS.

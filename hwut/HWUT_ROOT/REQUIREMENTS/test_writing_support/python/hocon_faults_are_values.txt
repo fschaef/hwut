@@ -1,0 +1,2 @@
+The parser never raises and never hangs: it collects the faults, recovers and completes, so a text with several mistakes reports them all.
+README head, section 7; HOWTO-HWUT-BRAINSTORM 9 (a parser is fuzzed).

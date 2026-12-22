@@ -1,0 +1,2 @@
+A plan violating a construction law -- a doubled name, a dangling or mistyped link, a foreign session, an ordering cycle, a link leaving a '[MISDEP]' node for a healthy one, an exclusion member covering nothing -- is refused by name.
+README section 4; RATIONALE P-6.

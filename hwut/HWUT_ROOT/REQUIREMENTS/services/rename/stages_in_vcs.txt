@@ -1,0 +1,2 @@
+Where hwut knows the version control system, a move stages the touched paths and asks about committing, or commits under '--commit'.
+intend 22, 6.2 (ruled 2026-09-12, stated there as NOT BUILT).

@@ -1,0 +1,2 @@
+'hwut.cov.run' runs the wish's cases under their coverage tool and says per case '[REC]' or why no record stands; no verdict is determined and the book does not move.
+README 'hwut.cov.run'; RATIONALE E-133; coverage D-38.

@@ -1,0 +1,2 @@
+'rescue_goods.py' reads a run's REFUSED block and prints a 'git mv' for every missing nominal that stands in another 'GOOD/' of the tree.
+The tool's docstring.

@@ -1,0 +1,2 @@
+Each directory is executed under its lock: where another live run holds it, the script does not run, and the face says so and fails.
+README 'hwut.execute' (Phase two).

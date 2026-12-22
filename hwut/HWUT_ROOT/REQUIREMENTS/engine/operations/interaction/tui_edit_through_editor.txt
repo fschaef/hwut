@@ -1,0 +1,2 @@
+On [e]dit the terminal tier hands the nominal to '$EDITOR' and shows the fresh alignment; [c]ommit stores, [q]uit cancels.
+README 11.5, TUI.

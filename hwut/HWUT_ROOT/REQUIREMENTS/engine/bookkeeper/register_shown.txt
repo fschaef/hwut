@@ -1,0 +1,2 @@
+'hwut.config.show --show-ids' prints the register, choices beneath their application, and names what vanished.
+Stated in the test and in the face's help only: the component's documents are silent.

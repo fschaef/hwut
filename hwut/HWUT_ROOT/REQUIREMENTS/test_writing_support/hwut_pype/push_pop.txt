@@ -1,0 +1,2 @@
+'push' stacks the active scope and switches, 'pop' returns to it -- also into the default scope -- with '<exit>' and '<entry>' firing as on a plain switch; 'pop' on an empty stack is an error.
+README SCOPES; MANUAL 7 PUSH / POP.

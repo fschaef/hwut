@@ -1,0 +1,2 @@
+'door.pype' fires every 'door:' event of the log into the door's state machine; a door that keeps the model prints no breach, and the report names each transition taken or not and where the door ended.
+door.py; support/test_writing/python/README-hwut_fsm.txt, sections 3, 5.

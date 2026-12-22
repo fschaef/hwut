@@ -1,0 +1,2 @@
+'hwut.report' reads the books, not a run, and renders the traditional page: a block per directory, a summary with a prefix-elided directory column, each failure said once, the total.
+'hwut.report --help'; RATIONALE E-14, E-17, E-70; README.md 'Report'.

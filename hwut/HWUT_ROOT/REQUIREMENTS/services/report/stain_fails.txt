@@ -1,0 +1,2 @@
+A stained case is a failure in every format, never 'skipped', also where its last repeat passed.
+RATIONALE E-17 (amended 2026-10-08).

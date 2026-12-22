@@ -1,0 +1,2 @@
+An orphan with one likely new name in its directory -- an unrecorded application offering the same choices, or the one unrecorded choice beside the one orphaned -- carries the note 'renamed? hwut.rename <old> -to <new>'; the line stays 'forget'.
+RATIONALE E-234 (CR-6).

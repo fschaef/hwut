@@ -1,0 +1,2 @@
+A feature folds its own runs and its children's, details included: IMPLEMENTED where it has either and no child is OPEN, its verdict the worst below it; one with neither is OPEN untested; an unlinked detail keeps its feature OPEN; the retired and the links outside are kept apart, whichever directory asks.
+spec/46 section 5.

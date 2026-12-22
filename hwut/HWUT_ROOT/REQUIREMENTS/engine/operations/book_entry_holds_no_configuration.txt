@@ -1,0 +1,2 @@
+The book entry holds the verdict and the report and neither the canonicaliser nor the compare setup the run was judged under.
+bookkeeper RATIONALE B-6, B-25; README 6 still says both are recorded.

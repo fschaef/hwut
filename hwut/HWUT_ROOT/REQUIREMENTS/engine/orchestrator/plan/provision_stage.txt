@@ -1,0 +1,2 @@
+Every node answers its rung of the provision ladder, derived from its kind: BUILD for a build, EXECUTE for a session and a test.
+README section 9; RATIONALE P-18.

@@ -1,0 +1,2 @@
+'hwut.run.stability' runs a wish '--repeat' times and faults a case whose verdict differs between repeats: the one finding that moves the exit status.
+README 'stability.py'; RATIONALE E-10, E-111.

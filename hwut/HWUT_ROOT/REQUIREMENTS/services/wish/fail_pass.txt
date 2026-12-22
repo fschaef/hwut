@@ -1,0 +1,2 @@
+'--fail' and '--pass' select by the verdict the book last recorded; a case never run is wanted by neither.
+README 'hwut.plan'; '--help' SELECTION; RATIONALE E-35.

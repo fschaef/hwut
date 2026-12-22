@@ -1,0 +1,2 @@
+'hwut.conf' carries the directory's keys -- 'on_entry', 'on_exit', 'ignore', 'collision' and 'dependency' written in targets -- and 'apps' entries that use the header vocabulary unchanged.
+README sections 5, 5.2; RATIONALE R-28, R-31..R-34.

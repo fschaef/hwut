@@ -1,0 +1,2 @@
+An 'unaccepted' region fails every comparison while either side holds a line in it; empty on both sides it is equivalent.
+RATIONALE C-9.

@@ -1,0 +1,2 @@
+The wheel's dependencies and the package's Depends are the census requirements of 'adm/requirement-list.txt', and nothing else.
+spec 24; 'services/lib/requirements.py'.

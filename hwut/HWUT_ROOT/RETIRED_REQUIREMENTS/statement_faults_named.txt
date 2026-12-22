@@ -1,0 +1,2 @@
+What a TEST directory's feature file states that is not read is named with its place -- an aggregate's words, a directory reference and the vocabulary of the past among it.
+RATIONALE R-83; HOWTO-FEATURES section 2 ('statement, not read').

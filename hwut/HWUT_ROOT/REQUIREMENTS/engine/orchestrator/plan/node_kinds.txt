@@ -1,0 +1,2 @@
+A plan node is a TEST, a BUILD or a SESSION with a name unique in the plan; a TEST node carries '[MISDEP]', its provenance and the target that implied it.
+README section 1; RATIONALE P-5, P-7.

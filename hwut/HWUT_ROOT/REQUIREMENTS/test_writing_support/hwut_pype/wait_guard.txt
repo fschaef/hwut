@@ -1,0 +1,2 @@
+An 'if' cause on 'pype.time()' fires when a wait exceeds its limit.
+MANUAL 1, 9 (05-service-discovery); top README, pype section.

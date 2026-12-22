@@ -1,0 +1,1 @@
+A comparison works by the axis's type: an enumeration has '==' and '!=' only; a number orders as numbers; a string compares by glob and orders by code point, or by the 'less' of its comparator script; one that does not fit is refused by name.

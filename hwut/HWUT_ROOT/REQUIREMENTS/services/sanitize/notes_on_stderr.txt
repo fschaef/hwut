@@ -1,0 +1,2 @@
+What cannot be proposed -- a directory a live run holds, a case not judged because exploration faulted or the wish hides cases -- goes to stderr as 'NOTE:', so the proposal holds commands and comments only.
+README 'hwut.sanitize.propose'; RATIONALE E-129.

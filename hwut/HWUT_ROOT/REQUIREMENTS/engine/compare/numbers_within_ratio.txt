@@ -1,0 +1,2 @@
+Two numbers are equal where the subject lies within the configured relative ratio of the nominal.
+MANUAL section 4 NUMBERS; SEMANTICS section 3 NUMERIC, D-27.

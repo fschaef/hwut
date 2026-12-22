@@ -1,0 +1,2 @@
+A pattern is a sequence of constant strings, numbers, integers and globs, found anywhere in the line with any whitespace between tokens; a named token binds its value as float, int or str.
+README PATTERN TOKENS; MANUAL 5.

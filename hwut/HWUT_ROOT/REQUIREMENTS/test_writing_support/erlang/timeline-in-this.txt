@@ -1,0 +1,2 @@
+'deterministic_timeline' in Erlang fires, orders and announces as 'deterministic_timeline.py' does -- triggers and tasks processes, the dispatcher the process that decides who runs next -- so a consumer task interleaves and a run is cancelled as asyncio's: held against the Python test's GOOD files by link.
+README.txt, section 2; deterministic_timeline.erl.

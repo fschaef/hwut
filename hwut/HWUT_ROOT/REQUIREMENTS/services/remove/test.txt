@@ -1,0 +1,2 @@
+'hwut.remove <test>' forgets a test whole -- nominals, candidates with every sidecar, the book entry, the register id -- every choice its records name included.
+README 'hwut.remove'; RATIONALE E-12, E-53, E-127.

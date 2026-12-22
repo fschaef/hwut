@@ -1,0 +1,2 @@
+Rendering words that cannot want anything are refused by name before anything runs, the usage block printed once and only where it is the subject.
+README 'Three kinds of word'; RATIONALE D-17.

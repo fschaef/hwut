@@ -1,0 +1,2 @@
+'support_layout.py' lists every port of 'support/test_writing' with its home from 'LANGUAGES.conf' and finds the layout holding: Python the one reference, at home in hwut.
+The tool's docstring; services RATIONALE E-216.

@@ -1,0 +1,2 @@
+A TAB completes an option's words, the directories and test applications here, and -- after an application -- the choices its header declares.
+RATIONALE E-151 (CHEAP); gathered/0s open (b).

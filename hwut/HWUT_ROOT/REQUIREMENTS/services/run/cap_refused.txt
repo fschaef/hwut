@@ -1,0 +1,2 @@
+A test stating a cap the platform cannot enforce fails 'uncapped', not run, counted, named in HINTS with the 'HWUT_ROOT/setup.conf' entry that acknowledges it; the run exits 1.
+RATIONALE E-135.

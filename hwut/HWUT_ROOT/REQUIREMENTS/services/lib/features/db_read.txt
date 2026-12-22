@@ -1,0 +1,2 @@
+HWUT_ROOT/requirement_db.csv, or the file 'requirements.source' names, is read: 'reqif_id ; (requirement)', a link naming a row by either id ('~' the feature column alone), the rows sorted; a row out of order is a NOTE; every fault is named with file and line and the file is then not used.
+spec/47 1.

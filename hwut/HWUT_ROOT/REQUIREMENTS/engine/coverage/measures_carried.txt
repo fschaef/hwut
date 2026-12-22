@@ -1,0 +1,2 @@
+A source's output file carries the universe of every measure once and, per test run or group, the items it took; each run's measures read back as reported.
+README section 5; RATIONALE D-43.

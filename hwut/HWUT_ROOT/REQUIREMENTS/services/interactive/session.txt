@@ -1,0 +1,2 @@
+'hwut.merge' holds one session per differing case: take the subject whole, edit, or quit; a commit is the acceptance, and the candidate stays as the run left it.
+README 'hwut.merge'; RATIONALE E-51.

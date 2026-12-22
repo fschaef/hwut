@@ -1,0 +1,2 @@
+'hwut.sanitize.apply <file>' does every command the file still holds, in order; a line under '#' is not done, a line that spells no command refuses the whole file, and the report closes on 'Done <n>/<m>'.
+README 'hwut.sanitize.apply'; RATIONALE E-125.

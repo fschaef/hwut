@@ -1,0 +1,2 @@
+A specification speaks for a file on exactly one carrier, its header or an 'apps' entry of 'hwut.conf'; a file with both, or an 'apps' entry naming no file, is a test directory error and exploration completes.
+README sections 0 gate 2, 3; RATIONALE R-7.

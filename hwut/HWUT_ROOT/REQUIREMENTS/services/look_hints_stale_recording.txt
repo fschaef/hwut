@@ -1,0 +1,2 @@
+'hwut.diff' and 'hwut.merge' run nothing and say, per case, where the test's source changed since its recording -- beside a difference and beside 'nothing differs' alike; silent where the source is unchanged.
+RATIONALE E-232.

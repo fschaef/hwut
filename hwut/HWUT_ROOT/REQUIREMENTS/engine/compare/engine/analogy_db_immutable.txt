@@ -1,0 +1,2 @@
+A frozen analogy database cannot be changed after construction.
+ARCHITECTURE 'DATA TYPES': FrozenAnalogyDb is immutable.

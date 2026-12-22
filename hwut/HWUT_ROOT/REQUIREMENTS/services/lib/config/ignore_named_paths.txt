@@ -1,0 +1,2 @@
+'hwut.config.ignore <path>...' writes each file's name under 'ignore' in the 'hwut.conf' of its own directory, once, touching no other key, comment or line, and writes a conf holding only that block where none stands.
+The face's help; X-SILENT (COST); services E-48.

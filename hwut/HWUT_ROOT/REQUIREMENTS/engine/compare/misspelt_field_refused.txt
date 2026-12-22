@@ -1,0 +1,2 @@
+Assigning to a misspelt configuration field is refused.
+RATIONALE C-8.

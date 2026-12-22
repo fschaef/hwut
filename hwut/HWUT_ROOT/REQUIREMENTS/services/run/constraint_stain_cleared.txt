@@ -1,0 +1,2 @@
+A 'constraint' stain is taken away by the first run that passes.
+RATIONALE E-123, E-136 (4).

@@ -1,0 +1,1 @@
+'podman run --rm -v $PWD:/work -w /work <image> hwut.help' answers with nothing of hwut installed on the host.

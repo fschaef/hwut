@@ -1,0 +1,2 @@
+A comparison of subject and nominal is written as one side-by-side HTML page.
+ARCHITECTURE 'MODULE MAP': feeder/html_feeder.py.

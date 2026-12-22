@@ -1,0 +1,2 @@
+'hwut.labels.query' is gone: it refuses and names the one way, 'hwut.report.list -l <expr>'.
+intend/46 S-ar, ruled 2026-11-28.

@@ -1,0 +1,2 @@
+Matches inconsistent with a given analogy database are removed.
+ARCHITECTURE 'MODULE MAP': potential_pair_db.py (analogy constraints).

@@ -1,0 +1,1 @@
+A bubble whose required platforms none is specified is outside the wish: no marker, no line, not counted (platforms PL-5, P-6, ruled 2026-12-01; was '[PLATFORM not available]').

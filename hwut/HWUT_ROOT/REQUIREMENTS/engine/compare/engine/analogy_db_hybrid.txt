@@ -1,0 +1,2 @@
+A frozen analogy database works by bit mask where the ids allow and by a tuple of ids beyond, with the same results.
+ARCHITECTURE 'Flyweight FrozenAnalogyDb'.

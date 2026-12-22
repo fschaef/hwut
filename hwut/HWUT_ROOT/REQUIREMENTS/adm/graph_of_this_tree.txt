@@ -1,0 +1,2 @@
+The tool reads the whole of this tree, draws its outer picture and judges it against 'LAYERING.txt' without a refusal or a crash.
+DEVELOPMENT, 'THE IMPORT GRAPH, AND THE LAYERING', last paragraph; LAYERING.txt, 'Run:'.

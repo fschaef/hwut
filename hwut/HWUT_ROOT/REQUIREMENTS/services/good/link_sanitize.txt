@@ -1,0 +1,2 @@
+'hwut.sanitize.propose --links' finds a link that names nothing it may and a link beside its case's own '.txt'; 'unlink' heals both and refuses a sound link.
+RATIONALE E-209.

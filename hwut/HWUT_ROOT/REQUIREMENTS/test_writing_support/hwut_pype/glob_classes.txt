@@ -1,0 +1,2 @@
+A glob covers one token and never crosses whitespace; it reads '*', '?', '[seq]', '[!seq]' and ranges, a leading ']' and an unclosed '[' being literal.
+MANUAL 5.

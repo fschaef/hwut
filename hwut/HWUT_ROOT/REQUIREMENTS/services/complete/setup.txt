@@ -1,0 +1,2 @@
+'hwut --command-line-setup' writes the option table of every face from its parser as one byte-compiled module; a face without a parser enters by name.
+RATIONALE E-151; doc/HOWTO-COMPLETION.txt.

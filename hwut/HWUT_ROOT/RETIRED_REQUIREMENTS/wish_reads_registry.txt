@@ -1,0 +1,2 @@
+Where 'hwut-root-features.conf' stands, '-F' selects by tree path (an aggregate brings its subtree; '*', '**', '{a,b}', a bare word anywhere, the lines of 'hwut.features.tree --list') or by internal id, '-e/--feature-ext' by external id, one union, '-k' over the effective keys narrowing it; a retired id and an external id naming nothing are refused by name.
+spec 23 VERSION 10 section 11; RATIONALE R-96.

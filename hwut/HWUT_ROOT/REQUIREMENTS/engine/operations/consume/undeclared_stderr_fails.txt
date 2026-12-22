@@ -1,0 +1,2 @@
+A word on stderr of a test that does not declare it ignored fails as 'unexpected-stderr'; whitespace is silence, and declared stderr is never read.
+README STDERR (S-1).

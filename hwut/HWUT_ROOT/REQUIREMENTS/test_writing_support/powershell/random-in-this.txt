@@ -1,0 +1,2 @@
+'DeterministicStream' and 'SelectionMarker' in PowerShell draw the stream 'deterministic_random.py' draws, seed for seed -- 64-bit integer arithmetic, the product below 2^47: the PowerShell test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; deterministic_random.psm1.

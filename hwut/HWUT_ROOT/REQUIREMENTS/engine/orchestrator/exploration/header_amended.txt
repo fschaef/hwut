@@ -1,0 +1,2 @@
+A scope or an entry is set, added, extended or removed in an author's header of any comment style or in 'hwut.conf' by text surgery: every other byte stays.
+RATIONALE X-AMEND.

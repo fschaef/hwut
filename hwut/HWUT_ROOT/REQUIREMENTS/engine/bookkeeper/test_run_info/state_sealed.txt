@@ -1,0 +1,2 @@
+The member state moves by its events only: assignment and deletion are refused.
+README 'Nothing changes by assignment'; RATIONALE B-15.

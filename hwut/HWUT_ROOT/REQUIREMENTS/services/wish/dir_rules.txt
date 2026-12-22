@@ -1,0 +1,2 @@
+'--dir' and '--exclude-dir' are read in command-line order and the last one matching a directory decides; where none matches, the directory is wanted unless the first of them is a '--dir'.
+RATIONALE E-15.

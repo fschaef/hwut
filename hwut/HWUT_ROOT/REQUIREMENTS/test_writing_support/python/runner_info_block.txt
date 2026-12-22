@@ -1,0 +1,2 @@
+The info block holds the title, CHOICES, the HAPPY patterns, 'SAME;' where asked, and always 'INTERACTIVE;'.
+Section 1.

@@ -1,0 +1,1 @@
+A query that cannot be meant or does not fit the tree is refused by name; an empty answer is an answer; a plain id that names nothing is refused with the nearest id.

@@ -1,0 +1,1 @@
+A fault of ATTRIBUTES.conf (F-13), of MATRIX.csv (F-14) or MATRIX.csv without ATTRIBUTES.conf (F-15) is named with file, line and the axis's definition; all faults of one reading together.

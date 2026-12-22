@@ -1,0 +1,2 @@
+The index keeps which run reached which line, which a merge of records folds away.
+README section 4b; RATIONALE D-8.

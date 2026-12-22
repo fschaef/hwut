@@ -1,0 +1,2 @@
+The distance of a point-cloud region is 'euclidean', 'L1', 'L2', 'Linf' or an expression over the two points.
+MANUAL section 11 dist; SEMANTICS section 7.5.

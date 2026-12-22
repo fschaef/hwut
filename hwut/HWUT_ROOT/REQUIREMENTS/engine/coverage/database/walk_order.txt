@@ -1,0 +1,2 @@
+'record.walk' visits the header first, then the files in sorted order, the line axis before the measures in registered order; a measure without a point is not visited.
+RATIONALE D-29.

@@ -1,0 +1,2 @@
+A command line hwut runs is split into words and its program started directly: quotes group, a backslash is a character, '${NAME}' expands inside its word; shell syntax is refused by its sign, the remedy '$( <interpreter> <script> )'.
+intend/59 N-1, N-2, N-3; auxiliary RATIONALE-command C-1.

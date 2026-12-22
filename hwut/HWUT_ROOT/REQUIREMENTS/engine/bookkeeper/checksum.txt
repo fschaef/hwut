@@ -1,0 +1,2 @@
+A record 'BOOK/<revision>.csv' ends its first line on 'sign=<16 hex>': the sha256 of the file's path relative to the root and its text without that word, CR LF read as LF. It tells a change or a move by accident; it proves nothing against intent.
+intend/58 C-2, K-1.

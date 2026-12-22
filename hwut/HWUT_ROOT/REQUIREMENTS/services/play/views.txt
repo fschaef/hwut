@@ -1,0 +1,2 @@
+'--raw' shows what the application produced and '--pyped' what the pype made of it, each as a named region beside the subject.
+'hwut.play --help' (THE THREE VIEWS); RATIONALE E-22.

@@ -1,0 +1,2 @@
+A book standing in 'GOOD/book.csv' (before intend/53 V-15) is read as it is and moved to 'BOOK/book.csv' at the first write, the old file removed; every reader outside the bookkeeper asks 'standing_book_path'.
+intend/53 V-15; RATIONALE B-34.

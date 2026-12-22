@@ -1,0 +1,2 @@
+Each measure rides in its own tagged record line; a file without such a measurement writes no such line, and a tag no measure claims is refused.
+README sections 6c and 6; FORMAT section 5.

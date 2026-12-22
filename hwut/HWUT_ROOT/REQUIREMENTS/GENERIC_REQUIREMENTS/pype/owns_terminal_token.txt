@@ -1,0 +1,2 @@
+The producer that feeds the pype prints no '<hwut-end>'; the script's '<eof>' handler closes the stream.
+pype MANUAL 1b; README, output of 'protocol.pype'.

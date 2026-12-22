@@ -1,0 +1,2 @@
+Schedulers sharing one budget never hold more slots together than it has, frame scripts taking a slot like any work.
+README section 2; RATIONALE S-4.

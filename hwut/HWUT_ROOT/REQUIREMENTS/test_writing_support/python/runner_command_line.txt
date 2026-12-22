@@ -1,0 +1,2 @@
+A test application with the HwutRunner front end runs the choice named as argument; without one it runs the choice-less test, or refuses, naming the choices.
+Section 1.

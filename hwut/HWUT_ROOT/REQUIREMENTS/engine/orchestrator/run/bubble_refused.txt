@@ -1,0 +1,2 @@
+Confs that cannot be decided are refused at the call, before anything is explored, each named: a 'platform' in an inner root, a tool 'HWUT_ROOT/tools.rst' does not explain.
+adm/WORK/spec/42-platforms.txt, section 10; intend/26 o-52, o-53.

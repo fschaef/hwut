@@ -1,0 +1,2 @@
+The register round-trips byte for byte through its file and through the book's '#' block and two id columns; ids without a block to bound them are refused by name.
+RATIONALE B-9, B-14 (which cites a B-13 the file does not hold); intend 22. README sections 1 and 1a still name 'GOOD/test_ids.dat'.

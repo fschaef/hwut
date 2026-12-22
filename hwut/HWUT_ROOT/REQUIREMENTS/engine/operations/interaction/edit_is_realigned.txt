@@ -1,0 +1,2 @@
+An edit of the working nominal is answered with a fresh alignment from compare, round after round, until a commit or a cancel.
+README 11.6; DISCUSSIONS todo-16.

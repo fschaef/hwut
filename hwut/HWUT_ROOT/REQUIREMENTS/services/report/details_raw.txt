@@ -1,0 +1,2 @@
+'-r' gives the files verbatim, the sidecars as sections of their own.
+README 'hwut.report.details'.

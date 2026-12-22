@@ -1,0 +1,2 @@
+In a session a negative status delivers with 'test-app-contained'.
+README-provider 3, Status.

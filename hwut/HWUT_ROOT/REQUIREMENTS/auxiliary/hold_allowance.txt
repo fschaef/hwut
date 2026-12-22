@@ -1,0 +1,2 @@
+With 'max_hold_sec' set a live holder whose acquisition lies further back is treated as gone and its lock broken; within the allowance, or under the default None, it stands.
+README section 2, POLICIES; RATIONALE D-3.

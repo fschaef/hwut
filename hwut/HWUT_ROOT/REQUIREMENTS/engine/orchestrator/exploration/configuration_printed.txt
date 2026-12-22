@@ -1,0 +1,2 @@
+The configuration as read is printed in the specification language, every parameter included, for a file or a whole directory, and what is printed reads back as written.
+README section 7.1; RATIONALE R-29, R-50, X-PRINTED, R-89.

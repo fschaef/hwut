@@ -1,0 +1,2 @@
+Phase one settles the plan and a refusal there costs no execution: a directory is refused where the target is not bound or the program of its first call is not found; '-i' skips it, '--default="$( <call> )"' fills absence.
+README 'hwut.execute' (TWO PHASES); RATIONALE E-7; intend/65 (no file, no x bit, no she-bang asked).

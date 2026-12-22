@@ -1,0 +1,2 @@
+A bubble's platforms reach its own test directories and stop at an inner bubble's root, which says its own or none.
+adm/WORK/spec/42-platforms.txt, section 3; intend/42 rulings 10, 19.

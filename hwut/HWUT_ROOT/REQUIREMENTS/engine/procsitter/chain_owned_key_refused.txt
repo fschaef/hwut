@@ -1,0 +1,2 @@
+A chain stage that names 'stdin_reader' or 'stop_event' in its extra arguments is refused at construction.
+MANUAL 7.5.

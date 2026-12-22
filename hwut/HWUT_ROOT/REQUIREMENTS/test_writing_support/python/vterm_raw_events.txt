@@ -1,0 +1,2 @@
+The raw layer reports damage, cursor, property and bell events as they happen, and the terminal's answer while nothing runs.
+README section 2, on_event, answer.

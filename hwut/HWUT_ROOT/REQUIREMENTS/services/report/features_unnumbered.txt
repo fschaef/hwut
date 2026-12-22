@@ -1,0 +1,2 @@
+A feature written without a number is read and reported as '#-'.
+spec 23 section 9, o-6.

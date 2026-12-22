@@ -1,0 +1,2 @@
+A bubble without a 'hwut-root-features.conf' of its own belongs to the nearest registry above it: registered, viewed and selected there, from above and from inside; a bubble with one of its own is not walked, and named.
+services RATIONALE E-220.

@@ -1,0 +1,2 @@
+A framework names its command line, filled from its call scheme with a word of an empty field dropped whole, and its second call; it makes neither, and names none where the tool has none.
+README section 6b; RATIONALE D-10, D-39.

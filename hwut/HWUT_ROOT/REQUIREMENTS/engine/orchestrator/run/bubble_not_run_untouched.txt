@@ -1,0 +1,2 @@
+A bubble not run is not explored: nothing of it interviewed, no book, no 'TMP/', no 'OUT/' written; it stands in the stream as one 'not-run' event, counted nowhere.
+adm/WORK/spec/42-platforms.txt, sections 3, 6; intend/42 ruling 21.

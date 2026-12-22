@@ -1,0 +1,2 @@
+Each face prints its options as a completion table read off its own parser.
+RATIONALE E-84, E-85.

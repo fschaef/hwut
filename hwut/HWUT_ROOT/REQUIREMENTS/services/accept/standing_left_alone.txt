@@ -1,0 +1,2 @@
+Off a terminal a standing nominal that differs is named and left alone -- 'merge required', status 1 -- and '--force' overwrites it out loud.
+README 'A CHANGE IS MERGED HERE', 'PROMOTION'; RATIONALE E-4, E-57.

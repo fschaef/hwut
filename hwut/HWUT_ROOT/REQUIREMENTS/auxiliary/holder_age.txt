@@ -1,0 +1,2 @@
+'holder_age_sec()' answers the seconds since the acquisition, and None for a holder record without 'acquired'.
+README sections 1 and 2; RATIONALE D-3.

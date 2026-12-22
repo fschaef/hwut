@@ -1,0 +1,2 @@
+With 'wait_sec' above 0 a contender polls a foreign live holder until the deadline and then reports busy; with 0 it reports busy at once.
+README section 2, POLICIES; RATIONALE D-3.

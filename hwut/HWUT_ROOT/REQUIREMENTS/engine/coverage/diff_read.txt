@@ -1,0 +1,2 @@
+A unified diff is read into changed lines: an added line is itself, a removed line stands at its new-side position, and a file removed wholesale contributes nothing.
+README section 4c.

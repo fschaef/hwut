@@ -1,0 +1,2 @@
+A configuration is read-only once handed in: no run can change the design it runs under.
+README 2.7, ONE WRITER, MANY READERS.

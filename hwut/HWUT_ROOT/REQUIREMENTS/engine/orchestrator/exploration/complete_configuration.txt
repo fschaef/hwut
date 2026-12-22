@@ -1,0 +1,2 @@
+Instantiation yields one complete configuration per owning class: stated values written, everything else at the declared default, 'None' only where the owner declared 'None'.
+README sections 9, 10; RATIONALE R-37, R-43.

@@ -1,0 +1,2 @@
+'hwut.gate --format json' writes the blocking items, the counts and the answer ('go', 'exit') as one document of the machine contract.
+RATIONALE E-254.

@@ -1,0 +1,2 @@
+The equivalence check stops reading at the first mismatch, however far one stream runs ahead of the other.
+README MODALITIES 1 (Fast-Fail); ARCHITECTURE 'ASYNC AND CONCURRENCY MODEL'.

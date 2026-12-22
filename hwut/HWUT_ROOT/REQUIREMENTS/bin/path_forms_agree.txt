@@ -1,0 +1,2 @@
+A launcher resolves its own location, so it answers the same when called through PATH as when called by path.
+README, first paragraph and last.

@@ -1,0 +1,2 @@
+'platform' stands in 'HWUT_ROOT/setup.conf' alone: in a tree level's or a test directory's 'hwut.conf' it is refused with the reason.
+adm/WORK/spec/42-platforms.txt, section 1; intend/42 rulings 3, 10.

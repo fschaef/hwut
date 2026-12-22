@@ -1,0 +1,2 @@
+'env { }' holds what is general; a section named after an operating system ('windows', 'linux', 'macos', 'bsd', 'qnx') holds what is special there and wins on that system, key by key; another system's section is left aside; a block naming no system is refused.
+Ruled 2026-12-17; auxiliary RATIONALE-command C-4.

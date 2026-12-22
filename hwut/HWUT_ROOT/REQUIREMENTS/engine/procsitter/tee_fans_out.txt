@@ -1,0 +1,2 @@
+A tee hands a production to every consumer, complete and byte for byte.
+MANUAL 7.2.

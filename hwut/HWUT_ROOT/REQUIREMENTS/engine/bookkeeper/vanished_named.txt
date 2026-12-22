@@ -1,0 +1,2 @@
+A registered application whose file is absent is named by 'vanished()', and its entry stands.
+README section 4, last paragraph.

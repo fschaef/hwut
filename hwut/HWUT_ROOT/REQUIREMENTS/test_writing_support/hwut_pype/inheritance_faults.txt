@@ -1,0 +1,2 @@
+An inheritance cycle and an unknown base are parse errors.
+README INHERITANCE; MANUAL 8, 11.

@@ -1,0 +1,4 @@
+'hwut.features.register' names what the three feature files and the links disagree about, one NOTE each, and adds nothing; a tree that agrees: 'nothing disagrees'; a fault of a file is FAULT.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

@@ -1,0 +1,2 @@
+Within one tick the lower digit fires first and equal digits fire in registration order.
+Stated in no document; module docstring of 'deterministic_timeline.py' only.

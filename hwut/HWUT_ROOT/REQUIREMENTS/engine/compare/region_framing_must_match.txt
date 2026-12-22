@@ -1,0 +1,2 @@
+A region on one side with no region or another handler opposite is a mismatch, even where the region is empty.
+MANUAL section 7; SEMANTICS section 7.2, D-17.

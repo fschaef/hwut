@@ -1,0 +1,2 @@
+'--glob <target>' selects by file name and choice name with fnmatch wildcards; several are a union, and keywords of different kinds narrow each other.
+README 'hwut.plan'; '--help' SELECTION.

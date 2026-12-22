@@ -1,0 +1,2 @@
+Bytes fed to a Screen are read back as the rows' text and the cursor's place: UTF-8, a wide character over two columns, line wrap, cursor addressing and erasing.
+README head, section 1.

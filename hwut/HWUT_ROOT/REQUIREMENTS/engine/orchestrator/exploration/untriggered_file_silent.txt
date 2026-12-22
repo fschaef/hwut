@@ -1,0 +1,2 @@
+A file neither carrier speaks for is no test application: no fault, and nothing is asked of it.
+README section 0 gate 3; RATIONALE X-SILENT (supersedes R-44).

@@ -1,0 +1,1 @@
+'#key', '@name' and '[[ref]]' are read outside quotes and backticks; '@name' must stand in DOCUMENTS.conf and '[[ref]]' name an id.

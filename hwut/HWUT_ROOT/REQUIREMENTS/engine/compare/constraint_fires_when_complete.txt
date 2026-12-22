@@ -1,0 +1,2 @@
+A constraint is checked once every variable it names is bound, whichever is bound last, and again whenever one is bound anew.
+RATIONALE C-19; SEMANTICS section 10.1; MANUAL section 13.

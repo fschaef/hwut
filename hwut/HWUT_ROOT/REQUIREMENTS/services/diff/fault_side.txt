@@ -1,0 +1,2 @@
+A broken region frame is one FAULT line naming the side at fault, output or nominal, with file and line, and no traceback.
+No document of services; found by the defect report of 2026-10-10.

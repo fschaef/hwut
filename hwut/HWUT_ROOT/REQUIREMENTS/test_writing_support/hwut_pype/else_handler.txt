@@ -1,0 +1,2 @@
+The '<else>' handler fires when every match handler of the active scope failed.
+README SCRIPT GRAMMAR, DISPATCH; MANUAL 6.

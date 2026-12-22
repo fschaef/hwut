@@ -1,0 +1,2 @@
+'consistency_fault_tuple' names every disagreement between what the book says of a case and what the files show, and mends none.
+README 'The two witnesses may disagree'; RATIONALE B-15.

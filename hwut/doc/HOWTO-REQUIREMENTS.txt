@@ -1,0 +1,115 @@
+==============================================================================
+HOWTO-REQUIREMENTS -- link test runs to requirement ids, see which they prove
+==============================================================================
+
+A REQUIREMENT is one thing a piece of software must do. hwut knows the
+requirements by their ids and nothing of how they are structured: they
+stand, one per row, in ONE file at the root of the project (spec/47):
+
+    HWUT_ROOT/requirement_db.csv
+
+        reqif_id ; (requirement)
+        GW-0001  ; gateway.forwarding.forward
+        GW-0002  ; gateway.forwarding.keep_order
+        GW-0003  ; gateway.forwarding.keep_order:sender
+        SR-4711  ;
+
+THE ReqIF ID IS OBLIGATORY: it is the interface to DOORS and its kin, and
+what hwurq's own ReqIF export carries. THE REQUIREMENT ID is optional: hwurq's
+readable name of the same row. A test links either. One text is never a
+ReqIF id in one row and a requirement id in another.
+
+Nobody edits it by hand. It is a PROJECTION: hwurq writes it from its
+requirement tree ('hwurq.sync'), or a requirements tool's export is written in
+the same columns. Another file is named in 'HWUT_ROOT/setup.conf':
+
+    hwut {
+        requirements { source: "requirements/requirement_db.csv" }
+    }
+
+A path relative to 'HWUT_ROOT/'; the file is checked in with the tree.
+
+
+1  A LINK
+______________________________________________________________________________
+
+A test run names the rows it proves in its '@hwut { }' block, by ReqIF
+id or by requirement id; '~' before a requirement id says it is one, for the
+reader ('~', home: the name hwurq gives):
+
+    # @hwut {
+    #     requirements: ["gateway.forwarding.forward", "SR-4711"]
+    #     choices {
+    #         order { requirements: ["gateway.forwarding.keep_order:sender"] }
+    #     }
+    # }
+
+A choice's list replaces the test's; '[]' links the choice to nothing. A
+'hwut.conf' above may name a prefix, and a link begin with it:
+
+    hwut { requirements { names: { p: "gateway.forwarding" } } }
+    ...  requirements: ["$p.forward"]
+
+
+2  THE LINK CHECK
+______________________________________________________________________________
+
+'hwut.run' ends with one line per link of a run below that names no row:
+
+    LINK ERROR  TEST/test-gw.sh [order]: 'gateway.forwarding.kep_order'
+                names no requirement -- did you mean
+                'gateway.forwarding.keep_order'?
+
+The verdict of the run stands: a link never costs a run its result. An
+old spelling ('HWUT_ROOT/requirement-old-to-new.csv') is named with its new
+id. Where 'HWUT_ROOT/REQUIREMENTS/' stands -- hwurq's tree -- one HINT says the
+file may be stale. A faulty file is said once, with every fault and its
+line, and then no link is checked; without a file none is.
+
+
+3  WHAT THE IDS ARE PROVEN BY
+______________________________________________________________________________
+
+    hwut.requirements.report                    per id: state, verdict, runs
+    hwut.requirements.report 'gateway.*'        the ids a glob selects
+    hwut.requirements.report --test-to-requirement  per TEST directory, a table
+    hwut.requirements.report --requirement-to-test  per id, its runs
+    hwut.requirements.report --format json      for scripts, CI and hwurq
+                         [--out=f.json]
+
+A row is IMPLEMENTED where a run links it by either id, else OPEN; its
+verdict is the worst of its runs' -- fail, untested (no verdict), ok. The page ends with
+OUTSIDE: the links that name no id, and NONSENSE? -- a run linking none
+beside runs that do. The exit status is 1 where a link names no id.
+
+The runs of an id are the label 'rq/<id>'; 'rq/<glob>' those of every id
+it selects ('*' crosses '.' and ':'); 'rq/"SR 4711"' an id with a blank:
+
+    hwut.run --label 'rq/gateway.forwarding.*'
+
+
+4  RENAMING
+______________________________________________________________________________
+
+    hwut.requirements.rename OLD NEW [--dry-run]
+    hwut.requirements.rename --list renames.txt     lines 'rename OLD NEW'
+
+rewrites the links and the 'names' values, nothing else -- not the file
+of ids: the new id is a row of it first. All pairs at once, so a swap
+needs no temporary id; any error, and nothing is written.
+
+'hwut.sanitize.propose --relations' proposes, for every link that names
+no id, 'rename OLD NEW' (an old spelling, sure; a similar id, commented)
+or 'unlink_requirement <run> <link>'; 'hwut.sanitize.apply' does what the
+reader kept.
+
+
+5  THE TREE
+______________________________________________________________________________
+
+What a requirement promises, how the ids are structured, generic requirements,
+attributes, queries over the tree and the requirement document are hwurq's --
+"HWURQ -- requirement management side-kick", its chapter in the book. hwurq
+calls hwut only by its faces: 'hwut.requirements.report --format json',
+'hwut.report --format=json', 'hwut.requirements.rename --list', 'hwut.run
+--wishlist'.

@@ -1,0 +1,2 @@
+A directory unit that raises -- a held lock, a raising dispatcher -- becomes a 'fault' and a 'dir-done good=false'; the other units run on.
+README section 2; RATIONALE O-13.

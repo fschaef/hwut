@@ -1,0 +1,2 @@
+'bundled' opens a further directory only where the open ones cannot fill the budget, and wakes when a slot comes free.
+RATIONALE O-29, O-31; intend 20 sections 1, 3.

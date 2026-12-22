@@ -1,0 +1,2 @@
+A shim of 'bin/' on a machine without 'python3' says so in the same block, as far as a shell can read the machine, and ends with status 127.
+README 'THE URGENCY REACTION'; RATIONALE E-224; 'services/_no_python.sh'.

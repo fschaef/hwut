@@ -1,0 +1,2 @@
+Subject provision executes where no current recording stands and loads one that does; a caller that only reads, or holds no configuration, is never made to execute, and only an execution is recorded.
+README PART II, THE ONE CHANNEL.

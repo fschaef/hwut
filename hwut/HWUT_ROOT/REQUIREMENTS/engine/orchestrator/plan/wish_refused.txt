@@ -1,0 +1,2 @@
+An unreadable point, a keyword without its value, '--fail' beside '--pass' and an empty '--since'/'--until' window are refused, naming the argument.
+README section 6; RATIONALE P-15.

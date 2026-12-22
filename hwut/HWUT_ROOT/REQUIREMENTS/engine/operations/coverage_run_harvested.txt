@@ -1,0 +1,2 @@
+A coverage run executes the application under the elected tool's command line, harvests the record and stores it with the run id; nothing is compared and nothing is booked.
+coverage RATIONALE D-38, D-39.

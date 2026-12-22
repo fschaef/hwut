@@ -1,0 +1,2 @@
+A TAB is answered by 'hwut --command-line-complete <shell> <line>' importing nothing of the tree but the completer and the table setup wrote.
+RATIONALE E-151; adm/WORK/gathered/0s.

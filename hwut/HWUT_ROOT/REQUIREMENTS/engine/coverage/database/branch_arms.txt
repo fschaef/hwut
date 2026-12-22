@@ -1,0 +1,2 @@
+Branch coverage is, per decision line, a mask of the arms taken over their total, delta coded; a second decision on one line is refused.
+README section 6c; RATIONALE D-43.

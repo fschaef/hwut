@@ -1,0 +1,2 @@
+The same wish on the same directory determines the same plan, byte for byte in print.
+RATIONALE P-4 (COST), P-12; README section 4.

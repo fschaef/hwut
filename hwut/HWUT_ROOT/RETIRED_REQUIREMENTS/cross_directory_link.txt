@@ -1,0 +1,2 @@
+A test links a feature of another directory by its internal id '<directory id>:<name>': the leaf lists the run, and the matrix names it by external id; an external id, an unknown name or a retired leaf is said OUTSIDE; repoint, fold, rename and a move rewrite such links, and a move links by id instead of copying a feature still linked in the source.
+engine/orchestrator/exploration RATIONALE R-101.

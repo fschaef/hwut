@@ -1,0 +1,2 @@
+An event the model does not allow where the machine stands, and a forbidden state entered, each print one BREACH line naming the place, the event and what was allowed; the machine stays, or enters the forbidden state.
+Section 3.

@@ -1,0 +1,2 @@
+The gather set is two glob lists: 'include' bounds what is harvested, 'omit' subtracts, and an empty set takes whatever the tool took.
+RATIONALE D-3.

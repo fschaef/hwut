@@ -1,0 +1,2 @@
+'hwut.accept --force-run' runs every selected case first, whether or not its recording is current.
+README 'It RUNS ON NECESSITY'; 'hwut.accept --help'.

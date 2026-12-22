@@ -1,0 +1,2 @@
+'book_stain.py <directory>' says which books carry 'stain_repeat_n' and 'stain_when' and, only with '--apply', rewrites them with the one 'stain' column, every other line kept and a book in the new form left alone.
+The tool's docstring.

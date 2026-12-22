@@ -1,0 +1,2 @@
+For a word standing on one side only a 'nothing' pattern of the word and the blanks after it is proposed.
+RATIONALE E-120.

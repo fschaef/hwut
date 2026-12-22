@@ -1,0 +1,4 @@
+'HWUT_ROOT/feature-doc.txt' is read in blocks headed '[[<id>]]': an optional 'documents:' line, then the prose -- its first line the title, the rest the doc; '[[<id>:retired]]' keeps a retired claim as it was.
+
+Retired 2026-11-28 (spec/46 stage 1): the forest, the doc file and the map
+are gone, and with them this face or this reading.

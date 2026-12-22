@@ -1,0 +1,2 @@
+A cell's colours are handed out as red, green, blue -- an indexed colour resolved -- or as None for the terminal's default.
+README section 1.

@@ -1,0 +1,2 @@
+'goto' as effect or 'pype.goto()' in a block switches the active scope; the old scope's '<exit>' handlers fire, then the new scope's '<entry>' handlers.
+README SCOPES; MANUAL 7 SWITCHING, <entry> / <exit>.

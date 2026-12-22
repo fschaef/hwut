@@ -1,0 +1,2 @@
+Nested objects, lists and objects inside lists are read; an entry binds with '=' or ':', and a brace directly after a key binds without a sign.
+Section 1.

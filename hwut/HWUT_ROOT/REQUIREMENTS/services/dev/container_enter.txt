@@ -1,0 +1,2 @@
+'hwut.dev.podman.enter' opens a shell or runs one command inside the container, the root mounted read-write at its own path, the working directory and the user kept; a missing image names the build face.
+README 'hwut.dev.podman.enter'; RATIONALE E-134.

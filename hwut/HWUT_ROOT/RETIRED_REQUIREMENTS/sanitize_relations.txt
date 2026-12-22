@@ -1,0 +1,2 @@
+'--relations' proposes one 'relate' per directory whose statement file disagrees with where it stands -- a move by hand noted 'moved from' -- and one 'unrelate' per dead 'childs' entry; 'relate' and 'unrelate' adapt the files and leave every other byte.
+HOWTO-FEATURES section 5; RATIONALE E-140; spec 23 sections 6, 7.

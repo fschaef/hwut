@@ -1,0 +1,2 @@
+A proposal lists what keeps or loses an acceptance first -- directories, orphans, books, constraints, links -- and the rubbish a run makes again ('TMP/session', 'TMP/lock', 'OUT', 'TMP') after it.
+RATIONALE E-234 (CR-8).

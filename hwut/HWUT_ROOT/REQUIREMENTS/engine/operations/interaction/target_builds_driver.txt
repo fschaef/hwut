@@ -1,0 +1,2 @@
+A caller names a display target and the matching driver is built for it; a target with no driver is refused.
+README 11.4; 2.6.

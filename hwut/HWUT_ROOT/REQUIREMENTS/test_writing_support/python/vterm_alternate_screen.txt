@@ -1,0 +1,2 @@
+A full-screen application's picture on the alternate screen does not mix with the lines printed before it.
+README section 2.

@@ -1,0 +1,2 @@
+The source kind fixes the command line -- the source itself, the interpreter before it, or the built application -- and the choice name is the argument that selects the scenario.
+README 3.

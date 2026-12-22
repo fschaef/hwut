@@ -1,0 +1,2 @@
+Every key the framework knows is read or refused by name in each place it can stand -- root conf, directory conf, 'app_defaults', 'apps' entry, header, choice; none is silently dropped.
+README section 6 (exclusivity table); RATIONALE R-73, R-83.

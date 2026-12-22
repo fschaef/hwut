@@ -1,0 +1,2 @@
+'wait' kills an application that does not end and raises 'TimeoutError'.
+README section 2.

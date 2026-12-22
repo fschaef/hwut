@@ -1,0 +1,2 @@
+At a terminal a differing case is merged through the engine 'hwut.merge' runs: saving writes the nominal, leaving writes nothing, and the report says which -- 'saved [FAIL]' where what was saved still differs.
+README 'A CHANGE IS MERGED HERE', 'the merge engine'; RATIONALE E-59, E-88, E-89.

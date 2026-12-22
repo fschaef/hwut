@@ -1,0 +1,2 @@
+A dot inside a key is a literal character, never a path, and a key holding a blank is written in quotes.
+Sections 1, 2.

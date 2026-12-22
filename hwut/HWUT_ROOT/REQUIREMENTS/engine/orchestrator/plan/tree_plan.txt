@@ -1,0 +1,2 @@
+A wish over a tree yields one plan per test directory in walk order, each printed under its directory heading with the reports determination made there.
+README section 8; RATIONALE P-17.

@@ -1,0 +1,2 @@
+A key of test, choice and subject names the file that carries a record: the nominal under 'GOOD/', the candidate under 'TMP/store/'.
+README section 1a, 'Beside them, not in them'.

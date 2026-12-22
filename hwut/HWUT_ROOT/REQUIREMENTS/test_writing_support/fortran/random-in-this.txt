@@ -1,0 +1,2 @@
+'DeterministicStream' and 'SelectionMarker' in Fortran draw the stream 'deterministic_random.py' draws, seed for seed, in 64-bit integers: the Fortran test prints the Python test's GOOD files byte for byte, which it is held against by link.
+README.txt, section 2; deterministic_random.f90.

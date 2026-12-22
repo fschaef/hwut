@@ -1,0 +1,2 @@
+'protocol.pype' between five concurrent clients and the comparison prints one verdict per exchange, sorted, and 'law: kept', whatever order the lines arrived in.
+README, Order, tamed: pype, the law as states.

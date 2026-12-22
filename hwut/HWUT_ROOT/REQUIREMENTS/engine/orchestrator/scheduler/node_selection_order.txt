@@ -1,0 +1,2 @@
+Among the admissible nodes the scheduler starts the one of lowest rank; the rank is the plan's, fixed before the run.
+RATIONALE S-6; run RATIONALE O-35.

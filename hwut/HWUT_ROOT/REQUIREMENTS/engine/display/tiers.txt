@@ -1,0 +1,2 @@
+VERBOSE shows every event, PLAIN the flow and the closing blocks, QUIET the closing blocks without the flow, SILENT nothing on stdout and the faults on stderr.
+README 'The tiers'; RATIONALE D-4, D-5.

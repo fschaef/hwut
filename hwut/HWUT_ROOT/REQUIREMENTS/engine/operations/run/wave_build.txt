@@ -1,0 +1,2 @@
+A multi build invokes the tool once per wave, parallel within a wave and ordered between; a failed wave fails its targets and every later wave answers 'target-not-built' without an invocation.
+README-provider 4.

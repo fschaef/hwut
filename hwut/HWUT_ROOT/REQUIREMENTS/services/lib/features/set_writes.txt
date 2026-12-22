@@ -1,0 +1,1 @@
+'hwut.features.set <query> <axis>=<value>...' prints per axis and change what it writes into MATRIX.csv, '--dry-run' without writing; a refused value writes nothing.
