@@ -4,7 +4,7 @@
 //                caps { platform { linux { file_size_mb: 256 } } } }
 //     interactive: true
 //     choices {
-//         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
 //         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
@@ -27,8 +27,8 @@
 // one of hwut's helpers for writing tests, in Go
 // (hwut/support/test_writing/go):
 //
-// space        'garage-space.hocon' states the tested space, read by
-//              'hwuthocon'; 'spaceiterator.DoOf' walks every combination:
+// space        'garage-space.conf' states the tested space, read by
+//              'hwucon'; 'spaceiterator.DoOf' walks every combination:
 //              3 x 5 x 4 = 60 cases, each one cell of a matrix, checked
 //              against the model: admitted = min(arriving, capacity),
 //              out = min(leaving, admitted).
@@ -62,7 +62,7 @@ import (
 
 	"hwut/support/test_writing/go/deterministicrandom"
 	"hwut/support/test_writing/go/deterministictimeline"
-	"hwut/support/test_writing/go/hwuthocon"
+	"hwut/support/test_writing/go/hwucon"
 	"hwut/support/test_writing/go/hwutrunner"
 	"hwut/support/test_writing/go/pytext"
 	"hwut/support/test_writing/go/spaceiterator"
@@ -76,7 +76,8 @@ type Garage struct{ capacity, occupied int }
 func (self *Garage) free() int { return self.capacity - self.occupied }
 
 // RETURN: true, a car was admitted, if a space was free;
-//         false, else (the car is refused).
+//
+//	false, else (the car is refused).
 func (self *Garage) arrive() bool {
 	if self.free() <= 0 {
 		return false
@@ -86,7 +87,8 @@ func (self *Garage) arrive() bool {
 }
 
 // RETURN: true, a car drove out, if one stood inside;
-//         false, else.
+//
+//	false, else.
 func (self *Garage) leave() bool {
 	if self.occupied == 0 {
 		return false
@@ -105,7 +107,7 @@ func here() string {
 }
 
 // _____________________________________________________________________________
-// space -- the tested space from HOCON, walked by spaceiterator
+// space -- the tested space from HWUCON, walked by spaceiterator
 //
 
 type dimension struct {
@@ -114,7 +116,7 @@ type dimension struct {
 }
 
 // RETURN: []dimension, the dimensions of the space in 'path', in the order
-// written: (name, values). Every fault the HOCON reader found is printed
+// written: (name, values). Every fault the HWUCON reader found is printed
 // with '!!' first.
 func readSpace(path string) []dimension {
 	fh, err := os.Open(path)
@@ -123,20 +125,20 @@ func readSpace(path string) []dimension {
 		return nil
 	}
 	defer fh.Close()
-	var lineList []hwuthocon.SourceLine
+	var lineList []hwucon.SourceLine
 	scanner := bufio.NewScanner(fh)
 	for i := 1; scanner.Scan(); i++ {
-		lineList = append(lineList, hwuthocon.SourceLine{Text: scanner.Text(), Line: i})
+		lineList = append(lineList, hwucon.SourceLine{Text: scanner.Text(), Line: i})
 	}
-	document, faultList := hwuthocon.Parse(lineList, filepath.Base(path))
+	document, faultList := hwucon.Parse(lineList, filepath.Base(path))
 	for _, fault := range faultList {
 		fmt.Printf("!! %s\n", fault)
 	}
 	var result []dimension
-	for _, entry := range document.Get("space").Node.(*hwuthocon.ObjectNode).EntryList {
+	for _, entry := range document.Get("space").Node.(*hwucon.ObjectNode).EntryList {
 		var valueList []int
-		for _, item := range entry.Node.(*hwuthocon.ListNode).ItemList {
-			valueList = append(valueList, int(item.(*hwuthocon.ScalarNode).Value.(int64)))
+		for _, item := range entry.Node.(*hwucon.ListNode).ItemList {
+			valueList = append(valueList, int(item.(*hwucon.ScalarNode).Value.(int64)))
 		}
 		result = append(result, dimension{entry.Key, valueList})
 	}
@@ -145,7 +147,7 @@ func readSpace(path string) []dimension {
 
 // RETURN: nothing. Prints every case of the space as a matrix cell.
 func space() {
-	dimensionList := readSpace(filepath.Join(here(), "garage-space.hocon"))
+	dimensionList := readSpace(filepath.Join(here(), "garage-space.conf"))
 	var basis [][]int
 	var headList []string
 	for _, d := range dimensionList {

@@ -1,0 +1,2 @@
+'Hwucon_parse' in C parses HWUCON into the tree 'hwucon.py' builds -- positions, kinds, faults -- and gives the same verdict on 3000 mutated headers from the same seed: held against the Python test's GOOD files by link.
+README.txt, section 2; ../python/README-hwucon.txt.

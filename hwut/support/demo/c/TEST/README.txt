@@ -51,7 +51,7 @@ door.pype         by the header; a state machine as the door's model; a
                   known-broken controller whose GOOD is its breach report
 
 garage.c          CASES GENERATED, NOT WRITTEN, by the C support:
-garage-space.hocon 'SpaceIterator', 'Hocon_parse', 'DeterministicStream',
+garage-space.conf 'SpaceIterator', 'Hwucon_parse', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true'
 

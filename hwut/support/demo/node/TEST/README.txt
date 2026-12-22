@@ -55,7 +55,7 @@ door.pype         by the header; a state machine the pype fires the log's
                   breach report
 
 garage.js         CASES GENERATED, NOT WRITTEN: 'space_iterator',
-garage-space.hocon 'hwut_hocon', 'DeterministicStream',
+garage-space.conf 'hwucon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true'
 
@@ -98,7 +98,7 @@ and a test of one's own then writes
 
     const { HwutRunner } = require('hwut_runner');
 
--- likewise 'space_iterator', 'hwut_hocon', 'deterministic_random',
+-- likewise 'space_iterator', 'hwucon', 'deterministic_random',
 'deterministic_timeline', 'hwut_fsm', 'hwut_vterm', 'pytext'.
 
 NOT HERE, ON PURPOSE

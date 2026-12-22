@@ -56,7 +56,7 @@ door.pype         door's events into a state machine; a known-broken
                   door whose GOOD is its breach report
 
 garage.java       CASES GENERATED, NOT WRITTEN: 'SpaceIterator',
-garage-space.hocon 'Hocon', 'DeterministicStream', 'TriggerDispatcher'
+garage-space.conf 'Hwucon', 'DeterministicStream', 'TriggerDispatcher'
                   (races drawn as strings); 'HwutRunner' as front end,
                   'interactive: true'
 

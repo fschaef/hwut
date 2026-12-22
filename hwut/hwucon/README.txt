@@ -86,16 +86,16 @@ reference. The parsers themselves stand elsewhere for now:
 
     hwut/hwucon/parser.py                   the reference, in Python
     hwut/support/test_writing/<language>/   the sixteen others, each with
-                                            'TEST/test-hwut_hocon.*'
-    hwut/support/test_writing/python/TEST/GOOD/test-hwut_hocon.py--*.txt
+                                            'TEST/test-hwucon.*'
+    hwut/support/test_writing/python/TEST/GOOD/test-hwucon.py--*.txt
                                             the GOOD files
 
-The reference moved here as 'parser.py' on 2026-12-22 (intend/67); the
-module offered to test authors, and the sixteen others, are still called
-'hwut_hocon'. The rulings behind the rules:
+The reference moved here as 'parser.py' on 2026-12-22 (intend/67). What a
+test author imports is called 'hwucon' in every language, as the language is;
+until that day it was 'hwut_hocon'. The rulings behind the rules:
 'hwut/support/test_writing/RATIONALE.txt' T-3 .. T-19.
 
-    shown by: <choice>      a choice of 'test-hwut_hocon.*'; its GOOD file
+    shown by: <choice>      a choice of 'test-hwucon.*'; its GOOD file
                             is the proof, and every implementation prints
                             the same file, byte for byte
     shown by: formats '<c>' a choice of 'TEST/test-formats.sh' in this

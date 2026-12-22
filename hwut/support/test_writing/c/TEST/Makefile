@@ -24,8 +24,8 @@ test-space-iterator.exe: test-space-iterator.c $(LIBRARY) $(SUPPORT)/space_itera
 test-hwut_fsm.exe: test-hwut_fsm.c $(LIBRARY) $(SUPPORT)/hwut_fsm.c $(HEADER)
 	$(CC) $(CFLAGS) -I$(SUPPORT) -o $@ $< $(LIBRARY) $(SUPPORT)/hwut_fsm.c -lm
 
-test-hwut_hocon.exe: test-hwut_hocon.c $(LIBRARY) $(SUPPORT)/hwut_hocon.c $(SUPPORT)/deterministic_random.c $(HEADER)
-	$(CC) $(CFLAGS) -I$(SUPPORT) -o $@ $< $(LIBRARY) $(SUPPORT)/hwut_hocon.c $(SUPPORT)/deterministic_random.c -lm
+test-hwucon.exe: test-hwucon.c $(LIBRARY) $(SUPPORT)/hwucon.c $(SUPPORT)/deterministic_random.c $(HEADER)
+	$(CC) $(CFLAGS) -I$(SUPPORT) -o $@ $< $(LIBRARY) $(SUPPORT)/hwucon.c $(SUPPORT)/deterministic_random.c -lm
 
 test-hwut_vterm.exe: test-hwut_vterm.c $(LIBRARY) $(SUPPORT)/hwut_vterm.c $(HEADER)
 	$(CC) $(CFLAGS) -I$(SUPPORT) -o $@ $< $(LIBRARY) $(SUPPORT)/hwut_vterm.c -lm -ldl -lutil

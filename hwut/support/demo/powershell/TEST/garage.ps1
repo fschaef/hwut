@@ -4,7 +4,7 @@
 #     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 #     interactive: true
 #     choices {
-#         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+#         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
 #         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
@@ -26,9 +26,9 @@ REQUIREMENT  The garage admits a car only while a space is free, lets a car
 No choice writes its cases out by hand. Each GENERATES them, with one of
 hwut's helpers for writing tests (hwut/support/test_writing/powershell):
 
-space        'garage-space.hocon' states the tested space -- capacities,
-             cars arriving, cars leaving -- in hwut's HOCON, read by
-             'hwut_hocon'. A reviewer edits the space without reading
+space        'garage-space.conf' states the tested space -- capacities,
+             cars arriving, cars leaving -- in HWUCON, read by
+             'hwucon'. A reviewer edits the space without reading
              PowerShell. '[SpaceIterator]::Do' walks every combination: 3 x
              5 x 4 = 60 cases. Each is printed as one cell of a matrix, and
              checked against the model: admitted = min(arriving,
@@ -67,7 +67,7 @@ choices one after another in that one process -- an accelerator only: a
 choice's output equals what it prints when run alone.
 ______________________________________________________________________________
 #>
-. "$PSScriptRoot/hwut_support.ps1" space_iterator hwut_hocon deterministic_random deterministic_timeline hwut_pytext
+. "$PSScriptRoot/hwut_support.ps1" space_iterator hwucon deterministic_random deterministic_timeline hwut_pytext
 
 #  The unit under test: a counter of the spaces a garage has.
 class Garage {
@@ -102,17 +102,17 @@ class Garage {
 }
 
 # _____________________________________________________________________________
-# space -- the tested space from HOCON, walked by SpaceIterator
+# space -- the tested space from HWUCON, walked by SpaceIterator
 #
 <#
 RETURN: list of @(name, values), the dimensions of the space in 'path', in
-        the order written. Every fault the HOCON reader found is printed
+        the order written. Every fault the HWUCON reader found is printed
         with '!!' first.
 #>
 function read_space([string]$path) {
     $i = 0
     $line_list = foreach ($text in [System.IO.File]::ReadAllLines($path)) { $i++; [SourceLine]::new($text, $i, 0) }
-    $document, $fault_list = [Hocon]::Parse(@($line_list), [System.IO.Path]::GetFileName($path))
+    $document, $fault_list = [Hwucon]::Parse(@($line_list), [System.IO.Path]::GetFileName($path))
     foreach ($fault in $fault_list) { Out-Py "!! $fault" }
     $space = $document.Get('space').node
     return , @(foreach ($e in $space.entry_list) { , @($e.key, @(foreach ($item in $e.node.item_list) { $item.value })) })
@@ -120,7 +120,7 @@ function read_space([string]$path) {
 
 <# RETURN: nothing. Prints every case of the space as a matrix cell. #>
 function space {
-    $dimension_list = read_space (Join-Path $PSScriptRoot 'garage-space.hocon')
+    $dimension_list = read_space (Join-Path $PSScriptRoot 'garage-space.conf')
     $value_list = @(foreach ($d in $dimension_list) { , $d[1] })
     Out-Py ('space: {0}' -f (@(foreach ($d in $dimension_list) { '{0} {1}' -f $d[0], [PyText]::ListRepr($d[1]) }) -join '  x  '))
     Out-Py "cell: cars inside / cars refused at the gate ('!!' differs from the model)"

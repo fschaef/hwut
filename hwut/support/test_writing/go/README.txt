@@ -18,7 +18,7 @@ package per module, in the module 'hwut/support/test_writing/go' ('go.mod'):
                                                      parameter basis
     hwutfsm/                hwut_fsm.py              a state machine as the
                                                      test's model
-    hwuthocon/              hwut_hocon.py            the HOCON subset, the
+    hwucon/                 hwucon.py                HWUCON, the
                                                      annotated tree
     hwutvterm/              hwut_vterm.py            a terminal's screen, read
                                                      by a test (libvterm)
@@ -74,7 +74,7 @@ test's runs keep the default (services E-212).
 
 The heads of the packages ('go doc ./hwutfsm') say how each is used; where a
 Python README explains a module ('../python/README-hwut_fsm.txt',
-'-hwut_hocon', '-hwut_vterm', '-hwut_runner'), it explains the Go package
+'-hwucon', '-hwut_vterm', '-hwut_runner'), it explains the Go package
 too.
 
 THE NAMES ARE GO'S, PYTHON'S RECOGNISABLE in them:
@@ -117,7 +117,7 @@ WHERE GO DIFFERS FROM PYTHON, and how the port meets it:
     exceptions             returned: an 'error' -- *hwutfsm.FsmError (its
                            text Python's), *hwutvterm.VtermError ('Kind' is
                            Python's exception name, 'Message' its text);
-                           HOCON's faults are a list (it never raised).
+                           HWUCON's faults are a list (it never raised).
                            ErrNotImplemented and ErrCancelled are Python's
                            NotImplementedError and CancelledError
     keyword arguments      options ('hwutfsm.DFA(false)', 'hwutfsm.Name(..)'),
@@ -144,7 +144,7 @@ WHERE GO DIFFERS FROM PYTHON, and how the port meets it:
                            func; 'defer s.Close()' for a Screen
     a generator            'spaceiterator.Do' is an 'iter.Seq' ('for point
                            := range ...'); 'DoOf' for one element type
-    an int without bound   a HOCON integer is int64, a *big.Int beyond it
+    an int without bound   a HWUCON integer is int64, a *big.Int beyond it
     a column               counts characters (runes), as Python's str
     seconds                a time.Duration ('settle', 'react', 'timeout')
     no 'fork'              in --interactive mode each choice runs in a CHILD:

@@ -3,7 +3,7 @@
  *     build    { framework: "make", target: "%.exe" }
  *     interactive: true
  *     choices {
- *         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+ *         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
  *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
@@ -26,9 +26,9 @@
  * No choice writes its cases out by hand. Each GENERATES them, with one of
  * hwut's helpers for writing tests, in C (hwut/support/test_writing/c):
  *
- * space        'garage-space.hocon' states the tested space -- capacities,
- *              cars arriving, cars leaving -- in hwut's HOCON, read by
- *              'hwut_hocon' ('Hocon_parse'). A reviewer edits the space
+ * space        'garage-space.conf' states the tested space -- capacities,
+ *              cars arriving, cars leaving -- in HWUCON, read by
+ *              'hwucon' ('Hwucon_parse'). A reviewer edits the space
  *              without reading C. 'SpaceIterator' walks every combination:
  *              3 x 5 x 4 = 60 cases, yielded as indices into the dimensions'
  *              values. Each is printed as one cell of a matrix, and checked
@@ -75,7 +75,7 @@
 #   include <windows.h>                      /* GetModuleFileNameA */
 #endif
 #include "hwut_runner.h"
-#include "hwut_hocon.h"
+#include "hwucon.h"
 #include "space_iterator.h"
 #include "deterministic_random.h"
 #include "deterministic_timeline.h"
@@ -115,7 +115,7 @@ Garage_leave(Garage* self)
 }
 
 /* _____________________________________________________________________________
- * space -- the tested space from HOCON, walked by SpaceIterator
+ * space -- the tested space from HWUCON, walked by SpaceIterator
  */
 #define DIMENSION_MAX 3
 #define VALUE_MAX     16
@@ -148,13 +148,13 @@ static size_t
 read_space(const char* path, Dimension* dimension)
 /* RETURN: size_t, the number of dimensions of the space in 'path', written
  *         into 'dimension' in the order written: name, values.
- *         Every fault the HOCON reader found is printed with '!!' first.   */
+ *         Every fault the HWUCON reader found is printed with '!!' first.   */
 {
     static char     text[64][256];
-    HoconSourceLine line[64];
-    HoconFaultList  fault;
-    HoconNode*      document;
-    HoconEntry*     space;
+    HwuconSourceLine line[64];
+    HwuconFaultList  fault;
+    HwuconNode*     document;
+    HwuconEntry*    space;
     FILE*           fh = fopen(path, "r");
     size_t          line_n = 0, i, k, dimension_n = 0;
     char            said[1024];
@@ -164,19 +164,19 @@ read_space(const char* path, Dimension* dimension)
         ++line_n;
     }
     if( fh ) fclose(fh);
-    HoconFaultList_init(&fault);
-    document = Hocon_parse(line, line_n, "garage-space.hocon", &fault);
-    for(i = 0; i < fault.n; ++i) printf("!! %s\n", HoconFault_to_string(&fault.fault[i], said, sizeof(said)));
-    space = HoconNode_get(document, "space");
+    HwuconFaultList_init(&fault);
+    document = Hwucon_parse(line, line_n, "garage-space.conf", &fault);
+    for(i = 0; i < fault.n; ++i) printf("!! %s\n", HwuconFault_to_string(&fault.fault[i], said, sizeof(said)));
+    space = HwuconNode_get(document, "space");
     for(i = 0; space && i < space->node->entry_n && dimension_n < DIMENSION_MAX; ++i, ++dimension_n) {
-        const HoconEntry* entry = &space->node->entry[i];
+        const HwuconEntry* entry = &space->node->entry[i];
         snprintf(dimension[i].name, sizeof(dimension[i].name), "%s", entry->key);
         dimension[i].value_n = 0;
         for(k = 0; k < entry->node->item_n && k < VALUE_MAX; ++k)
             dimension[i].value[dimension[i].value_n++] = entry->node->item[k]->value.i;
     }
-    HoconNode_free(document);
-    HoconFaultList_free(&fault);
+    HwuconNode_free(document);
+    HwuconFaultList_free(&fault);
     return dimension_n;
 }
 
@@ -191,7 +191,7 @@ space(void)
     int           mismatch_n = 0, capacity, arriving, leaving, refused, admitted, inside, refused_x;
     Garage        garage;
     here(path, sizeof(path));
-    strncat(path, "/garage-space.hocon", sizeof(path) - strlen(path) - 1);
+    strncat(path, "/garage-space.conf", sizeof(path) - strlen(path) - 1);
     if( read_space(path, d) != 3 ) { printf("!! the space has no three dimensions\n"); return; }
     printf("space: ");
     for(i = 0; i < 3; ++i) {

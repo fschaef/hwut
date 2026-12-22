@@ -45,7 +45,7 @@ door.pype         a state machine by the pype; a known-broken door whose
                   GOOD is its breach report
 
 garage.scm        CASES GENERATED, NOT WRITTEN, by the Scheme test support:
-garage-space.hocon '(hwut hocon)', '(hwut space-iterator)',
+garage-space.conf '(hwucon)', '(hwut space-iterator)',
                   '(hwut deterministic-random)',
                   '(hwut deterministic-timeline)' (races drawn as
                   strings); '(hwut runner)' as front end,
@@ -96,7 +96,7 @@ The support written to '<dir>' (the port at '<dir>/guile', its modules in
 
 and the test then writes
 
-    (use-modules (hwut runner))           ; and (hwut vterm), (hwut hocon), ...
+    (use-modules (hwut runner))           ; and (hwut vterm), (hwucon), ...
 
 NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------

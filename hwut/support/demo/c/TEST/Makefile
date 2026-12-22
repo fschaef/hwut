@@ -39,9 +39,9 @@ build.exe: build.c
 producer.exe: producer.c
 	$(COMPILE) $< -lpthread
 
-garage.exe: garage.c $(RUNNER) $(SUPPORT)/space_iterator.c $(SUPPORT)/hwut_hocon.c \
+garage.exe: garage.c $(RUNNER) $(SUPPORT)/space_iterator.c $(SUPPORT)/hwucon.c \
             $(SUPPORT)/deterministic_random.c $(SUPPORT)/deterministic_timeline.c $(HEADER)
-	$(COMPILE) $< $(RUNNER) $(SUPPORT)/space_iterator.c $(SUPPORT)/hwut_hocon.c \
+	$(COMPILE) $< $(RUNNER) $(SUPPORT)/space_iterator.c $(SUPPORT)/hwucon.c \
 	           $(SUPPORT)/deterministic_random.c $(SUPPORT)/deterministic_timeline.c -lm
 
 shop.exe: shop.c

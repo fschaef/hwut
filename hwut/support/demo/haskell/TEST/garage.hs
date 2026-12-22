@@ -3,7 +3,7 @@
 --     build    { framework: "make", target: "%.exe" }
 --     interactive: true
 --     choices {
---         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+--         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }
 --         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }
@@ -24,9 +24,9 @@
 -- No choice writes its cases out by hand. Each GENERATES them, with one of
 -- hwut's helpers for writing tests (hwut/support/test_writing/haskell):
 --
--- space        'garage-space.hocon' states the tested space -- capacities,
---              cars arriving, cars leaving -- in hwut's HOCON, read by
---              'Hwut.Hocon'. A reviewer edits the space without reading
+-- space        'garage-space.conf' states the tested space -- capacities,
+--              cars arriving, cars leaving -- in HWUCON, read by
+--              'Hwucon'. A reviewer edits the space without reading
 --              Haskell. 'SpaceIterator.do'' walks every combination: 3 x 5 x
 --              4 = 60 cases. Each is printed as one cell of a matrix, and
 --              checked against the model: admitted = min(arriving,
@@ -77,7 +77,7 @@ import           Text.Printf               (printf)
 
 import           Hwut.DeterministicRandom  (coin, deterministicStream)
 import           Hwut.DeterministicTimeline
-import qualified Hwut.Hocon                as Hocon
+import qualified Hwucon                    as Hwucon
 import           Hwut.Runner               (hwutRunner)
 import qualified Hwut.SpaceIterator        as SpaceIterator
 
@@ -112,25 +112,25 @@ listText :: [Integer] -> String
 listText xs = "[" ++ intercalate ", " (map show xs) ++ "]"
 
 -- ____________________________________________________________________________
--- space -- the tested space from HOCON, walked by SpaceIterator
+-- space -- the tested space from HWUCON, walked by SpaceIterator
 --
 -- | RETURN: IO [(String, [Integer])], the dimensions of the space in 'path',
---           in the order written: (name, values). Every fault the HOCON
+--           in the order written: (name, values). Every fault the HWUCON
 --           reader found is printed with '!!' first.
 readSpace :: FilePath -> IO [(String, [Integer])]
 readSpace path = do
     content <- readFile path
-    let sourceList        = [ Hocon.SourceLine t i 0 | (i, t) <- zip [1 ..] (lines content) ]
-        (document, faults) = Hocon.parse sourceList (takeFileName path)
+    let sourceList        = [ Hwucon.SourceLine t i 0 | (i, t) <- zip [1 ..] (lines content) ]
+        (document, faults) = Hwucon.parse sourceList (takeFileName path)
     forM_ faults (\f -> putStrLn ("!! " ++ show f))
-    let Just space = Hocon.get "space" document
-    return [ (Hocon.key e, [ n | Hocon.ScalarNode (Hocon.Int n) _ <- Hocon.itemList (Hocon.node e) ])
-           | e <- Hocon.entryList (Hocon.node space) ]
+    let Just space = Hwucon.get "space" document
+    return [ (Hwucon.key e, [ n | Hwucon.ScalarNode (Hwucon.Int n) _ <- Hwucon.itemList (Hwucon.node e) ])
+           | e <- Hwucon.entryList (Hwucon.node space) ]
 
 -- | RETURN: IO (); every case of the space printed as a matrix cell.
 space :: FilePath -> IO ()
 space here = do
-    dimensionList <- readSpace (here </> "garage-space.hocon")
+    dimensionList <- readSpace (here </> "garage-space.conf")
     let valueList = map snd dimensionList
         [capacities, _, leavings] = valueList
     printf "space: %s\n" (intercalate "  x  " [ n ++ " " ++ listText v | (n, v) <- dimensionList ])

@@ -101,7 +101,7 @@ auxiliary            -> hwucon
 #  THE TEST-WRITING SUPPORT RESTS ON 'hwucon' FOR ONE MODULE (ruled
 #  2026-12-14): the parser hwut reads its own conf with stands in
 #  'hwucon/parser.py', and the Python port offers it to test
-#  authors by its PACKAGE NAME ('python/hwut_hocon.py' binds the one
+#  authors by its PACKAGE NAME ('python/hwucon.py' binds the one
 #  module object) -- never a path a moved directory could mislead. No
 #  cycle: 'hwucon' is sealed and reaches nothing. Stated at both
 #  depths the check is read with: at depth 1 'support' is one component.

@@ -53,7 +53,7 @@ door.pype         by the header; modes inheriting two bases; 'caps'; a
                   report; potpourri against pype; analogies in a region
 
 garage.ps1        CASES GENERATED, NOT WRITTEN: 'SpaceIterator',
-garage-space.hocon 'hwut_hocon', 'DeterministicStream',
+garage-space.conf 'hwucon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true'
 

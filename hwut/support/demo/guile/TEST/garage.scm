@@ -4,7 +4,7 @@
 ;;     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 ;;     interactive: true
 ;;     choices {
-;;         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+;;         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 ;;                       tolerance { constraints: ["mismatches == 0"] } }
 ;;         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 ;;                       tolerance { constraints: ["mismatches == 0"] } }
@@ -26,7 +26,7 @@
 ;; Scheme test support (hwut/support/test_writing/guile, found through
 ;; 'support-path.scm'):
 ;;
-;; space        'garage-space.hocon' read by '(hwut hocon)'; every combination
+;; space        'garage-space.conf' read by '(hwucon)'; every combination
 ;;              walked by '(hwut space-iterator)': 3 x 5 x 4 = 60 cases,
 ;;              checked against the model.
 ;; random       '(make-deterministic-stream 4711)' draws 1000 cars: the same
@@ -43,7 +43,7 @@
 ;; choice in one Guile process. '../../python/TEST/garage.py' says more.
 ;; _____________________________________________________________________________
 (load "support-path.scm")
-(use-modules (hwut runner) (hwut hocon) (hwut space-iterator)
+(use-modules (hwut runner) (hwucon) (hwut space-iterator)
              (hwut deterministic-random) (hwut deterministic-timeline)
              (ice-9 rdelim) (srfi srfi-1))
 
@@ -87,10 +87,10 @@ refused)."
   (and (> (garage-occupied g) 0)
        (begin (garage-occupied-set! g (- (garage-occupied g) 1)) #t)))
 
-;;  ------------------------------------- space -- the tested space from HOCON
+;;  ------------------------------------- space -- the tested space from HWUCON
 (define (read-space path)
   "RETURN: list of (name . values), the dimensions of the space in 'path', in
-the order written. Every fault the HOCON reader found is printed with '!!'
+the order written. Every fault the HWUCON reader found is printed with '!!'
 first."
   (let ((line-list (call-with-input-file path
                      (lambda (port)
@@ -99,13 +99,13 @@ first."
                            (if (eof-object? text)
                                (reverse result)
                                (loop (+ i 1) (cons (make-source-line text i 0) result)))))))))
-    (call-with-values (lambda () (hocon-parse line-list (basename path)))
+    (call-with-values (lambda () (hwucon-parse line-list (basename path)))
       (lambda (document fault-list)
-        (for-each (lambda (fault) (say "!! " (hocon-fault->string fault))) fault-list)
+        (for-each (lambda (fault) (say "!! " (hwucon-fault->string fault))) fault-list)
         (map (lambda (entry)
-               (cons (hocon-entry-key entry)
-                     (map hocon-scalar-value (hocon-list-items (hocon-entry-node entry)))))
-             (hocon-object-entries (hocon-entry-node (hocon-object-get document "space"))))))))
+               (cons (hwucon-entry-key entry)
+                     (map hwucon-scalar-value (hwucon-list-items (hwucon-entry-node entry)))))
+             (hwucon-object-entries (hwucon-entry-node (hwucon-object-get document "space"))))))))
 
 (define (list-text value-list)
   "RETURN: string, the integers 'value-list' as Python prints a list: '[1, 2]'."
@@ -113,7 +113,7 @@ first."
 
 (define (space)
   "RETURN: unspecified. Prints every case of the space as a matrix cell."
-  (let* ((dimension-list (read-space (string-append HERE "/garage-space.hocon")))
+  (let* ((dimension-list (read-space (string-append HERE "/garage-space.conf")))
          (value-list     (map cdr dimension-list))
          (row-table      (make-hash-table))
          (mismatch-n     0))

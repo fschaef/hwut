@@ -52,8 +52,8 @@ test-hwut_fsm.exe: test-hwut_fsm.sv $(LIBRARY) $(SUPPORT)/hwut_fsm.sv $(SUPPORT)
 	           $(C_SUPPORT)/hwut_fsm.c $(HEADER)
 	$(call build,)
 
-test-hwut_hocon.exe: test-hwut_hocon.sv $(LIBRARY) $(SUPPORT)/deterministic_random.sv $(SUPPORT)/hwut_hocon.sv \
-	             $(SUPPORT)/hwut_hocon_dpi.c $(C_SUPPORT)/hwut_hocon.c $(HEADER)
+test-hwucon.exe: test-hwucon.sv $(LIBRARY) $(SUPPORT)/deterministic_random.sv $(SUPPORT)/hwucon.sv \
+	             $(SUPPORT)/hwucon_dpi.c $(C_SUPPORT)/hwucon.c $(HEADER)
 	$(call build,)
 
 test-hwut_vterm.exe: test-hwut_vterm.sv $(LIBRARY) $(SUPPORT)/hwut_vterm.sv $(SUPPORT)/hwut_vterm_dpi.c \

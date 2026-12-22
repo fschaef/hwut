@@ -52,7 +52,7 @@ door.pype         the header's 'door.pype', which fires every 'door:'
                   'BREACH' line per surprise: the GOOD holds them)
 
 garage.f90        CASES GENERATED, NOT WRITTEN: 'space_iterator',
-garage-space.hocon 'hwut_hocon', 'DeterministicStream',
+garage-space.conf 'hwucon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true'
 
@@ -111,7 +111,7 @@ and the test writes
 
     use hwut_runner
 
-('use space_iterator', 'use hwut_hocon', ... for the others; the heads of
+('use space_iterator', 'use hwucon', ... for the others; the heads of
 '<dir>/fortran/*.f90' say what each needs before it). 'hwut_vterm' links the
 C port's 'hwut_vterm.c' too: '<dir>/c', where the support was written with
 it; this Makefile, where it is not, takes the one of the hwut it runs under.

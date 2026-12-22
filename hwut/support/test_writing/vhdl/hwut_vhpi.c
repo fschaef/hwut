@@ -5,7 +5,7 @@
  *          call where VHDL cannot do a thing itself: the process (exit,
  *          fork, file descriptors, the environment), Python's text of a
  *          float, a str and a bytes, and the C modules of '../c' that parse
- *          (FSM model text, HOCON) and drive libvterm and the pseudo-terminal.
+ *          (FSM model text, HWUCON) and drive libvterm and the pseudo-terminal.
  *          It parses, draws and schedules nothing itself (VHDL RATIONALE VH-1).
  *
  * GHDL PASSES an unconstrained 'string' as a FAT POINTER: the characters and
@@ -37,7 +37,7 @@
 
 #include "hwut_pytext.h"
 #include "hwut_fsm.h"
-#include "hwut_hocon.h"
+#include "hwucon.h"
 #include "hwut_vterm.h"
 
 typedef struct { int32_t left, right; int8_t direction; int32_t length; } HwutVhpi_Bounds;
@@ -92,7 +92,7 @@ void hwut_vhpi_result_get(HwutVhpi_String* out)
 #define HANDLE_MAX 4096
 static void* handle_object[HANDLE_MAX];
 static int   handle_kind[HANDLE_MAX];
-enum { KIND_FSM = 1, KIND_HOCON_DOCUMENT, KIND_HOCON_NODE, KIND_HOCON_TABLE, KIND_SCREEN, KIND_TERMINAL };
+enum { KIND_FSM = 1, KIND_HWUCON_DOCUMENT, KIND_HWUCON_NODE, KIND_HWUCON_TABLE, KIND_SCREEN, KIND_TERMINAL };
 
 static int
 _handle_new(void* object, int kind)
@@ -377,48 +377,48 @@ int hwut_vhpi_fsm_report(int h)
 /* RETURN: the number of breaches; the coverage report is written.          */
 { return FsmMachine_report(_fsm(h)); }
 
-/* ------------------------------------------------------------------- hocon */
-typedef struct { HoconNode* document; HoconFaultList fault; char* file;               /* faults point at 'file' */
-                 HoconNameList triggered, seen; } HoconDocument;
+/* ------------------------------------------------------------------- hwucon */
+typedef struct { HwuconNode* document; HwuconFaultList fault; char* file;               /* faults point at 'file' */
+                 HwuconNameList triggered, seen; } HwuconDocument;
 
 /* WHAT THE NEXT PARSE READS FOR: the variants and the symbol tables; the
  * parse takes them, and none are left for the one after it.                */
-static char**            hocon_variant;
-static size_t            hocon_variant_n;
-static const HoconNode** hocon_given;
-static size_t            hocon_given_n;
+static char**            hwucon_variant;
+static size_t            hwucon_variant_n;
+static const HwuconNode** hwucon_given;
+static size_t            hwucon_given_n;
 
-void hwut_vhpi_hocon_read_for(const HwutVhpi_String* names)
+void hwut_vhpi_hwucon_read_for(const HwutVhpi_String* names)
 /* RETURN: nothing; the next parse reads for the variants 'names', which stand
  *         between ',' -- "" for none -- and no symbol table is handed in.  */
 {
     char* copy = strdup(_text(0, names));
     char* p;
-    while( hocon_variant_n ) free(hocon_variant[--hocon_variant_n]);
-    hocon_given_n = 0;
+    while( hwucon_variant_n ) free(hwucon_variant[--hwucon_variant_n]);
+    hwucon_given_n = 0;
     for(p = copy; *p; ) {
         size_t n = strcspn(p, ",");
         char   more = p[n];
         p[n] = '\0';
-        hocon_variant = realloc(hocon_variant, (hocon_variant_n + 1) * sizeof(char*));
-        hocon_variant[hocon_variant_n++] = strdup(p);
+        hwucon_variant = realloc(hwucon_variant, (hwucon_variant_n + 1) * sizeof(char*));
+        hwucon_variant[hwucon_variant_n++] = strdup(p);
         p += n + (more != '\0');
     }
     free(copy);
 }
 
-void hwut_vhpi_hocon_hand_in(int h)
+void hwut_vhpi_hwucon_hand_in(int h)
 /* RETURN: nothing; the symbol table 'h' is handed to the next parse, behind
  *         those handed in before.                                          */
 {
-    HoconNode* table = (HoconNode*)_object(h, KIND_HOCON_TABLE);
+    HwuconNode* table = (HwuconNode*)_object(h, KIND_HWUCON_TABLE);
     if( ! table ) return;
-    hocon_given = realloc(hocon_given, (hocon_given_n + 1) * sizeof(HoconNode*));
-    hocon_given[hocon_given_n++] = table;
+    hwucon_given = realloc(hwucon_given, (hwucon_given_n + 1) * sizeof(HwuconNode*));
+    hwucon_given[hwucon_given_n++] = table;
 }
 
-static sigjmp_buf hocon_jump;
-static void       _hocon_alarmed(int signal_id) { (void)signal_id; siglongjmp(hocon_jump, 1); }
+static sigjmp_buf hwucon_jump;
+static void       _hwucon_alarmed(int signal_id) { (void)signal_id; siglongjmp(hwucon_jump, 1); }
 
 static void
 _timer(long microseconds)
@@ -430,26 +430,26 @@ _timer(long microseconds)
     setitimer(ITIMER_REAL, &t, NULL);
 }
 
-int hwut_vhpi_hocon_parse(const HwutVhpi_String* text, int line_offset, int column_offset,
+int hwut_vhpi_hwucon_parse(const HwutVhpi_String* text, int line_offset, int column_offset,
                           const HwutVhpi_String* file, int bound_us)
 /* RETURN: the handle of the parsed document, if success -- 'text' split at
  *         every '\n' (an ending one gives a last, empty line), line i
  *         numbered i + 1 + line_offset, every line 'column_offset' columns
  *         in; -1 where the parse took longer than 'bound_us' microseconds
  *         ('bound_us' 0: unbounded) -- its tree is lost; -2 where what
- *         'hwut_vhpi_hocon_read_for' named is refused: the result says why. */
+ *         'hwut_vhpi_hwucon_read_for' named is refused: the result says why. */
 {
     char         error[4096];
-    HoconReading reading;
-    static HoconSourceLine* volatile line;
-    static HoconDocument*   volatile document;
+    HwuconReading reading;
+    static HwuconSourceLine* volatile line;
+    static HwuconDocument*  volatile document;
     static char*            volatile copy;
     volatile size_t n = 1;
     size_t k;
     char*  p;
     copy = strdup(_text(0, text));
     for(p = copy; *p; ++p) n += *p == '\n';
-    line = malloc(n * sizeof(HoconSourceLine));
+    line = malloc(n * sizeof(HwuconSourceLine));
     for(p = copy, k = 0; ; ) {
         char* end = strchr(p, '\n');
         line[k].text = p; line[k].line = (int)k + 1 + line_offset; line[k].column_offset = column_offset;
@@ -457,97 +457,97 @@ int hwut_vhpi_hocon_parse(const HwutVhpi_String* text, int line_offset, int colu
         if( ! end ) break;
         *end = '\0'; p = end + 1;
     }
-    document = calloc(1, sizeof(HoconDocument));
+    document = calloc(1, sizeof(HwuconDocument));
     document->file = strdup(_text(1, file));
-    HoconFaultList_init(&document->fault);
+    HwuconFaultList_init(&document->fault);
     if( bound_us > 0 ) {
-        signal(SIGALRM, _hocon_alarmed);
-        if( sigsetjmp(hocon_jump, 1) ) {
-            HoconFaultList_free(&document->fault); free(document->file); free(document); free(line); free(copy);
+        signal(SIGALRM, _hwucon_alarmed);
+        if( sigsetjmp(hwucon_jump, 1) ) {
+            HwuconFaultList_free(&document->fault); free(document->file); free(document); free(line); free(copy);
             return -1;
         }
         _timer(bound_us);
     }
-    HoconNameList_init(&document->triggered); HoconNameList_init(&document->seen);
-    reading.variant   = (const char* const*)hocon_variant; reading.variant_n = hocon_variant_n;
-    reading.given     = hocon_given;                       reading.given_n   = hocon_given_n;
+    HwuconNameList_init(&document->triggered); HwuconNameList_init(&document->seen);
+    reading.variant   = (const char* const*)hwucon_variant; reading.variant_n = hwucon_variant_n;
+    reading.given     = hwucon_given;                      reading.given_n   = hwucon_given_n;
     reading.triggered = &document->triggered;              reading.seen      = &document->seen;
-    document->document = Hocon_parse_for(line, n, document->file, &document->fault, &reading, error, sizeof(error));
+    document->document = Hwucon_parse_for(line, n, document->file, &document->fault, &reading, error, sizeof(error));
     if( bound_us > 0 ) _timer(0);
-    while( hocon_variant_n ) free(hocon_variant[--hocon_variant_n]);
-    hocon_given_n = 0;
+    while( hwucon_variant_n ) free(hwucon_variant[--hwucon_variant_n]);
+    hwucon_given_n = 0;
     if( ! document->document ) {
-        HoconFaultList_free(&document->fault);
-        HoconNameList_free(&document->triggered); HoconNameList_free(&document->seen);
+        HwuconFaultList_free(&document->fault);
+        HwuconNameList_free(&document->triggered); HwuconNameList_free(&document->seen);
         free(document->file); free(document); free(line); free(copy);
         _result_text(error);
         return -2;
     }
     /* the tree keeps no pointer into the lines: the parser copies (C-1) */
     free(line); free(copy);
-    return _handle_new(document, KIND_HOCON_DOCUMENT);
+    return _handle_new(document, KIND_HWUCON_DOCUMENT);
 }
 
-static HoconDocument* _document(int h) { return (HoconDocument*)_object(h, KIND_HOCON_DOCUMENT); }
+static HwuconDocument* _document(int h) { return (HwuconDocument*)_object(h, KIND_HWUCON_DOCUMENT); }
 
-int hwut_vhpi_hocon_root(int h)
+int hwut_vhpi_hwucon_root(int h)
 /* RETURN: a node handle of the document's root object.                     */
-{ return _handle_new(_document(h)->document, KIND_HOCON_NODE); }
+{ return _handle_new(_document(h)->document, KIND_HWUCON_NODE); }
 
-void hwut_vhpi_hocon_free(int h)
+void hwut_vhpi_hwucon_free(int h)
 /* RETURN: nothing; the document, its faults and EVERY node handle are gone. */
 {
-    HoconDocument* d = _document(h);
+    HwuconDocument* d = _document(h);
     int            i;
     if( ! d ) return;
-    for(i = 1; i < HANDLE_MAX; ++i) if( handle_kind[i] == KIND_HOCON_NODE ) _handle_free(i);
-    HoconNode_free(d->document); HoconFaultList_free(&d->fault);
-    HoconNameList_free(&d->triggered); HoconNameList_free(&d->seen);
+    for(i = 1; i < HANDLE_MAX; ++i) if( handle_kind[i] == KIND_HWUCON_NODE ) _handle_free(i);
+    HwuconNode_free(d->document); HwuconFaultList_free(&d->fault);
+    HwuconNameList_free(&d->triggered); HwuconNameList_free(&d->seen);
     free(d->file); free(d);
     _handle_free(h);
 }
 
-int hwut_vhpi_hocon_fault_n(int h)
+int hwut_vhpi_hwucon_fault_n(int h)
 /* RETURN: the number of faults the parse found.                            */
 { return (int)_document(h)->fault.n; }
 
-void hwut_vhpi_hocon_fault(int h, int i)
+void hwut_vhpi_hwucon_fault(int h, int i)
 /* RETURN: nothing; the result is fault 'i' as Python's str(fault) writes it,
  *         then '\n', its kind ('syntax' or 'refused'), its line and column,
  *         each ended by '\n', and its message.                             */
 {
-    const HoconFault* f = &_document(h)->fault.fault[i];
+    const HwuconFault* f = &_document(h)->fault.fault[i];
     size_t size = strlen(f->message) * 2 + 4096;
     char*  b    = malloc(size);
     char*  t    = malloc(size);
-    snprintf(t, size, "%s\n%s\n%d\n%d\n%s", HoconFault_to_string(f, b, size),
-             f->kind == HOCON_SYNTAX ? "syntax" : "refused", f->position.line, f->position.column, f->message);
+    snprintf(t, size, "%s\n%s\n%d\n%d\n%s", HwuconFault_to_string(f, b, size),
+             f->kind == HWUCON_SYNTAX ? "syntax" : "refused", f->position.line, f->position.column, f->message);
     _result_text(t);
     free(b); free(t);
 }
 
-static HoconNode* _node(int h) { return (HoconNode*)_object(h, KIND_HOCON_NODE); }
+static HwuconNode* _node(int h) { return (HwuconNode*)_object(h, KIND_HWUCON_NODE); }
 
-void hwut_vhpi_hocon_node(int h)
+void hwut_vhpi_hwucon_node(int h)
 /* RETURN: nothing; the result describes the node, one field per line:
  *         kind ('scalar', 'list', 'object'), line, column, count (items or
  *         entries; 0 for a scalar), Python's type name, the value's repr --
  *         and, for a scalar, its value as text (a str as it stands, a bool
  *         'True'/'False', a number as repr'd, nothing as 'None').          */
 {
-    const HoconNode* n = _node(h);
+    const HwuconNode* n = _node(h);
     size_t size = 1 << 16;
     char*  repr = malloc(size);
     char*  t    = malloc(2 * size + 256);
-    const char* kind = n->kind == HOCON_OBJECT ? "object" : n->kind == HOCON_LIST ? "list" : "scalar";
-    size_t count = n->kind == HOCON_OBJECT ? n->entry_n : n->kind == HOCON_LIST ? n->item_n : 0;
+    const char* kind = n->kind == HWUCON_OBJECT ? "object" : n->kind == HWUCON_LIST ? "list" : "scalar";
+    size_t count = n->kind == HWUCON_OBJECT ? n->entry_n : n->kind == HWUCON_LIST ? n->item_n : 0;
     int    k = snprintf(t, 2 * size + 256, "%s\n%d\n%d\n%zu\n%s\n%s\n", kind, n->position.line, n->position.column,
-                        count, HoconNode_type_name(n), n->kind == HOCON_SCALAR ? HoconNode_value_repr(n, repr, size) : "");
-    if( n->kind == HOCON_SCALAR ) {
+                        count, HwuconNode_type_name(n), n->kind == HWUCON_SCALAR ? HwuconNode_value_repr(n, repr, size) : "");
+    if( n->kind == HWUCON_SCALAR ) {
         switch( n->value_kind ) {
-        case HOCON_STR:  snprintf(t + k, 2 * size + 256 - (size_t)k, "%s", n->value.s); break;
-        case HOCON_BOOL: snprintf(t + k, 2 * size + 256 - (size_t)k, "%s", n->value.b ? "True" : "False"); break;
-        case HOCON_NULL: snprintf(t + k, 2 * size + 256 - (size_t)k, "None"); break;
+        case HWUCON_STR:  snprintf(t + k, 2 * size + 256 - (size_t)k, "%s", n->value.s); break;
+        case HWUCON_BOOL: snprintf(t + k, 2 * size + 256 - (size_t)k, "%s", n->value.b ? "True" : "False"); break;
+        case HWUCON_NULL: snprintf(t + k, 2 * size + 256 - (size_t)k, "None"); break;
         default:         snprintf(t + k, 2 * size + 256 - (size_t)k, "%s", repr); break;
         }
     }
@@ -555,22 +555,22 @@ void hwut_vhpi_hocon_node(int h)
     free(repr); free(t);
 }
 
-int hwut_vhpi_hocon_item(int h, int i)
+int hwut_vhpi_hwucon_item(int h, int i)
 /* RETURN: a node handle of item 'i' of the list node 'h'.                  */
-{ return _handle_new(_node(h)->item[i], KIND_HOCON_NODE); }
+{ return _handle_new(_node(h)->item[i], KIND_HWUCON_NODE); }
 
-int hwut_vhpi_hocon_entry(int h, int i)
+int hwut_vhpi_hwucon_entry(int h, int i)
 /* RETURN: a node handle of entry 'i' of the object node 'h'; the result is
  *         the entry's key line, key column and key, each but the last ended
  *         by '\n'.                                                         */
 {
-    const HoconEntry* e = &_node(h)->entry[i];
+    const HwuconEntry* e = &_node(h)->entry[i];
     size_t size = strlen(e->key) + 64;
     char*  t    = malloc(size);
     snprintf(t, size, "%d\n%d\n%s", e->key_position.line, e->key_position.column, e->key);
     _result_text(t);
     free(t);
-    return _handle_new(e->node, KIND_HOCON_NODE);
+    return _handle_new(e->node, KIND_HWUCON_NODE);
 }
 
 static void
@@ -587,59 +587,59 @@ _result_names(char* const* name, size_t n)
     free(t);
 }
 
-void hwut_vhpi_hocon_triggered(int h)
+void hwut_vhpi_hwucon_triggered(int h)
 /* RETURN: nothing; the result is the variants whose section applied.       */
 { _result_names(_document(h)->triggered.name, _document(h)->triggered.n); }
 
-void hwut_vhpi_hocon_seen(int h)
+void hwut_vhpi_hwucon_seen(int h)
 /* RETURN: nothing; the result is the variants the text holds a section for. */
 { _result_names(_document(h)->seen.name, _document(h)->seen.n); }
 
-static HoconNode* _table(int h) { return (HoconNode*)_object(h, KIND_HOCON_TABLE); }
+static HwuconNode* _table(int h) { return (HwuconNode*)_object(h, KIND_HWUCON_TABLE); }
 
-int hwut_vhpi_hocon_givens(int h)
+int hwut_vhpi_hwucon_givens(int h)
 /* RETURN: the handle of the document's symbol table; 0, it has none.       */
-{ HoconNode* t = Hocon_givens(_document(h)->document); return t ? _handle_new(t, KIND_HOCON_TABLE) : 0; }
+{ HwuconNode* t = Hwucon_givens(_document(h)->document); return t ? _handle_new(t, KIND_HWUCON_TABLE) : 0; }
 
-int hwut_vhpi_hocon_table_new(void)
+int hwut_vhpi_hwucon_table_new(void)
 /* RETURN: the handle of an empty symbol table of plain values.             */
-{ return _handle_new(Hocon_symbol_table(), KIND_HOCON_TABLE); }
+{ return _handle_new(Hwucon_symbol_table(), KIND_HWUCON_TABLE); }
 
-void hwut_vhpi_hocon_table_add(int h, const HwutVhpi_String* key, const HwutVhpi_String* kind, const HwutVhpi_String* value)
+void hwut_vhpi_hwucon_table_add(int h, const HwutVhpi_String* key, const HwutVhpi_String* kind, const HwutVhpi_String* value)
 /* RETURN: nothing; 'key' names 'value' in the table: the text itself (kind
  *         "str"), or what it spells ("int", "float", "bool": "true").      */
 {
-    HoconNode*  t = _table(h);
+    HwuconNode*  t = _table(h);
     const char* k = _text(0, key);
     const char* v = _text(2, value);
     switch( *_text(1, kind) ) {
-    case 'i': Hocon_symbol_int(t, k, strtoll(v, NULL, 10)); break;
-    case 'f': Hocon_symbol_float(t, k, strtod(v, NULL));    break;
-    case 'b': Hocon_symbol_bool(t, k, *v == 't');           break;
-    default:  Hocon_symbol_str(t, k, v);                    break;
+    case 'i': Hwucon_symbol_int(t, k, strtoll(v, NULL, 10)); break;
+    case 'f': Hwucon_symbol_float(t, k, strtod(v, NULL));    break;
+    case 'b': Hwucon_symbol_bool(t, k, *v == 't');           break;
+    default:  Hwucon_symbol_str(t, k, v);                    break;
     }
 }
 
-void hwut_vhpi_hocon_table_variants(int h)
+void hwut_vhpi_hwucon_table_variants(int h)
 /* RETURN: nothing; the result is the variants the table declares.          */
 { _result_names(_table(h)->variant, _table(h)->variant_n); }
 
-int hwut_vhpi_hocon_table_root(int h)
-/* RETURN: a node handle of the table, an object; 'hwut_vhpi_hocon_nodes_free'
+int hwut_vhpi_hwucon_table_root(int h)
+/* RETURN: a node handle of the table, an object; 'hwut_vhpi_hwucon_nodes_free'
  *         gives back it and those below it.                                */
-{ return _handle_new(_table(h), KIND_HOCON_NODE); }
+{ return _handle_new(_table(h), KIND_HWUCON_NODE); }
 
-void hwut_vhpi_hocon_nodes_free(void)
+void hwut_vhpi_hwucon_nodes_free(void)
 /* RETURN: nothing; every node handle is gone.                              */
-{ int i; for(i = 1; i < HANDLE_MAX; ++i) if( handle_kind[i] == KIND_HOCON_NODE ) _handle_free(i); }
+{ int i; for(i = 1; i < HANDLE_MAX; ++i) if( handle_kind[i] == KIND_HWUCON_NODE ) _handle_free(i); }
 
-void hwut_vhpi_hocon_table_free(int h)
+void hwut_vhpi_hwucon_table_free(int h)
 /* RETURN: nothing; the symbol table is gone.                               */
-{ HoconNode_free(_table(h)); _handle_free(h); }
+{ HwuconNode_free(_table(h)); _handle_free(h); }
 
-void hwut_vhpi_hocon_cleandoc(const HwutVhpi_String* text)
+void hwut_vhpi_hwucon_cleandoc(const HwutVhpi_String* text)
 /* RETURN: nothing; the result is 'text' laid out as inspect.cleandoc does. */
-{ char* t = Hocon_cleandoc(_text(0, text)); _result_text(t); free(t); }
+{ char* t = Hwucon_cleandoc(_text(0, text)); _result_text(t); free(t); }
 
 /* ------------------------------------------------------------------- vterm */
 static VtermError vterm_error;          /* a constructor's, and the last one */

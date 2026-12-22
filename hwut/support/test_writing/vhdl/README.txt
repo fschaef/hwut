@@ -18,7 +18,7 @@ VHDL-2008 packages and protected types:
                                                         parameter basis
     hwut_fsm.vhd               hwut_fsm.py              a state machine as the
                                                         test's model
-    hwut_hocon.vhd             hwut_hocon.py            the HOCON subset, the
+    hwucon.vhd                 hwucon.py                HWUCON, the
                                                         annotated tree
     hwut_vterm.vhd             hwut_vterm.py            a terminal's screen,
                                                         read by a test (libvterm)
@@ -30,7 +30,7 @@ WHAT VHDL DOES ITSELF (VHDL RATIONALE VH-1): the runner and its interactive
 protocol (stdin by textio), the random stream, the space iterator, the
 timeline and its tasks. WHAT IT CANNOT -- fork and file descriptors, libm's
 cos, Python's repr of a float, str and bytes, the parsing of model text and
-HOCON, libvterm and the pseudo-terminal -- it calls by VHPIDIRECT in
+HWUCON, libvterm and the pseudo-terminal -- it calls by VHPIDIRECT in
 'hwut_vhpi.c', which wraps the C modules of '../c': one implementation, as
 '../cpp' is (C++ CPP-1).
 
@@ -117,7 +117,7 @@ WHERE VHDL DIFFERS FROM PYTHON, and how the port meets it:
                         simulator resumes a delta's processes in
     no 'with'           'disallow ... allow', 'forbid ... permit',
                         'create ... close'
-    32-bit integers     MINSTD by Schrage's decomposition; a HOCON number is
+    32-bit integers     MINSTD by Schrage's decomposition; a HWUCON number is
                         kept as its text ('value', 'value_repr')
     no list of str in   a str_list (LF-ended items); where IDENTITY counts --
     a function          'select_unchosen' -- a line_vector: a candidate is
@@ -142,7 +142,7 @@ on the PATH. No other package is wanted.
 
 4  NOT HERE, ON PURPOSE
 ------------------------------------------------------------------------------
-Anything the C modules do: the FSM, the HOCON parser and libvterm are not
+Anything the C modules do: the FSM, the HWUCON parser and libvterm are not
 written again in VHDL. Python's 'Machine(...)' from a transition list (only
 'from_string'), 'disallowed'/'forbidding' as blocks, and 'parallel' choices
 in --interactive mode. 'script_runner.py' and 'hwut_pype', as for C.

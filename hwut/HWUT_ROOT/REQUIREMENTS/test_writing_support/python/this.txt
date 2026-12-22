@@ -1,1 +1,1 @@
-The HOCON Subset Parser given to Python Test Authors
+The HWUCON Parser given to Python Test Authors

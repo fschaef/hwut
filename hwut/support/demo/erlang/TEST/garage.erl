@@ -2,7 +2,7 @@
 %%     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 %%     interactive: true
 %%     choices {
-%%         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+%%         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %%                       tolerance { constraints: ["mismatches == 0"] } }
 %%         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 %%                       tolerance { constraints: ["mismatches == 0"] } }
@@ -24,9 +24,9 @@
 %% hwut's helpers for writing tests (hwut/support/test_writing/erlang, found
 %% by 'hwut_support.hrl'):
 %%
-%% space        'garage-space.hocon' states the tested space -- capacities,
-%%              cars arriving, cars leaving -- in hwut's HOCON, read by
-%%              'hwut_hocon'. A reviewer edits the space without reading
+%% space        'garage-space.conf' states the tested space -- capacities,
+%%              cars arriving, cars leaving -- in HWUCON, read by
+%%              'hwucon'. A reviewer edits the space without reading
 %%              Erlang. 'space_iterator:do' walks every combination: 3 x 5 x
 %%              4 = 60 cases. Each is printed as one cell of a matrix, and
 %%              checked against the model: admitted = min(arriving,
@@ -69,14 +69,14 @@
 -mode(compile).
 -include("hwut_support.hrl").
 
-%% THE TREE OF 'hwut_hocon', as its 'hwut_hocon.hrl' states it: an escript
+%% THE TREE OF 'hwucon', as its 'hwucon.hrl' states it: an escript
 %% includes what it includes when it is compiled, before 'hwut_support()'
 %% has found where the support stands.
 -record(source_line,  {text, line, column_offset}).
--record(hocon_object, {position, entry_list = []}).
--record(hocon_list,   {position, item_list  = []}).
--record(hocon_scalar, {position, value}).
--record(hocon_entry,  {key, key_position, node}).
+-record(hwucon_object, {position, entry_list = [], private = none, variants = []}).
+-record(hwucon_list,  {position, item_list  = []}).
+-record(hwucon_scalar, {position, value}).
+-record(hwucon_entry,  {key, key_position, node}).
 
 -record(garage, {capacity, occupied = 0}).
 
@@ -120,10 +120,10 @@ arrive_n(N, G) ->
                 end, {0, G}, lists:seq(1, N)).
 
 %% ____________________________________________________________________________
-%% space -- the tested space from HOCON, walked by space_iterator
+%% space -- the tested space from HWUCON, walked by space_iterator
 %%
 %% RETURN: [{binary, list}], the dimensions of the space in 'Path', in the
-%%         order written: {Name, Values}. Every fault the HOCON reader found
+%%         order written: {Name, Values}. Every fault the HWUCON reader found
 %%         is printed with '!!' first.
 read_space(Path) ->
     {ok, Data} = file:read_file(Path),
@@ -131,16 +131,16 @@ read_space(Path) ->
     Texts = case lists:last(Parts) of <<>> -> lists:droplast(Parts); _ -> Parts end,
     Lines = [#source_line{text = T, line = I, column_offset = 0}
              || {I, T} <- lists:zip(lists:seq(1, length(Texts)), Texts)],
-    {Document, Faults} = hwut_hocon:parse(Lines, filename:basename(Path)),
-    [io:format("!! ~ts~n", [hwut_hocon:fault_text(F)]) || F <- Faults],
-    #hocon_entry{node = #hocon_object{entry_list = Entries}} = hwut_hocon:get(<<"space">>, Document),
-    [{Key, [V || #hocon_scalar{value = V} <- Items]}
-     || #hocon_entry{key = Key, node = #hocon_list{item_list = Items}} <- Entries].
+    {Document, Faults} = hwucon:parse(Lines, filename:basename(Path)),
+    [io:format("!! ~ts~n", [hwucon:fault_text(F)]) || F <- Faults],
+    #hwucon_entry{node = #hwucon_object{entry_list = Entries}} = hwucon:get(<<"space">>, Document),
+    [{Key, [V || #hwucon_scalar{value = V} <- Items]}
+     || #hwucon_entry{key = Key, node = #hwucon_list{item_list = Items}} <- Entries].
 
 %% RETURN: ok; prints every case of the space as a matrix cell.
 space() ->
     Here = filename:dirname(filename:absname(escript:script_name())),
-    Dimensions = read_space(filename:join(Here, "garage-space.hocon")),
+    Dimensions = read_space(filename:join(Here, "garage-space.conf")),
     [Capacities, Arrivings, Leavings] = Values = [V || {_, V} <- Dimensions],
     io:format("space: ~ts~n", [lists:join("  x  ", [[N, " ", pytext:repr(V)] || {N, V} <- Dimensions])]),
     io:format("cell: cars inside / cars refused at the gate ('!!' differs from the model)~n"),

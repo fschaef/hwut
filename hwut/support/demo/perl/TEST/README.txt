@@ -48,7 +48,7 @@ door.pype         'door.pype' into a state machine; a known-broken story
                   whose GOOD is its breach report
 
 garage.pl         CASES GENERATED, NOT WRITTEN: 'Hwut::SpaceIterator',
-garage-space.hocon 'Hwut::Hocon', 'Hwut::DeterministicStream',
+garage-space.conf 'Hwucon', 'Hwut::DeterministicStream',
                   'Hwut::TriggerDispatcher' (races drawn as strings);
                   'Hwut::Runner' as front end, 'interactive: true'
 
@@ -87,7 +87,7 @@ line makes it importable for a test of one's own:
 
 and the test then writes
 
-    use Hwut::Runner;          # and Hwut::Hocon, Hwut::SpaceIterator, ...
+    use Hwut::Runner;          # and Hwucon, Hwut::SpaceIterator, ...
 
 Perl itself, 5.26 or later, and its core modules are all else a test
 needs; 'Hwut::Vterm' (and 'ShopDb.pm' here) want FFI::Platypus as well.

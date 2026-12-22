@@ -4,7 +4,7 @@
 //                caps { platform { linux { memory_mb: 2048, file_size_mb: 256, disk_mb: 1024 } } } }
 //     interactive: true
 //     choices {
-//         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
 //         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
@@ -28,9 +28,9 @@
 // hwut's packages for writing tests in SystemVerilog
 // (hwut/support/test_writing/verilog):
 //
-// space        'garage-space.hocon' states the tested space -- capacities,
-//              cars arriving, cars leaving -- in hwut's HOCON, read by
-//              'hwut_hocon'. A reviewer edits the space without reading
+// space        'garage-space.conf' states the tested space -- capacities,
+//              cars arriving, cars leaving -- in HWUCON, read by
+//              'hwucon'. A reviewer edits the space without reading
 //              SystemVerilog. 'SpaceIterator::do_' walks every combination:
 //              3 x 5 x 4 = 60 cases. Each is printed as one cell of a
 //              matrix, and checked against the model: admitted =
@@ -64,7 +64,7 @@
 // _____________________________________________________________________________
 import hwut_runner::*;
 import hwut_pytext::*;
-import hwut_hocon::*;
+import hwucon::*;
 import space_iterator::*;
 import deterministic_random::*;
 import deterministic_timeline::*;
@@ -176,12 +176,12 @@ class Test extends HwutRunner;
     endtask
 
     // _________________________________________________________________________
-    // space -- the tested space from HOCON, walked by SpaceIterator
+    // space -- the tested space from HWUCON, walked by SpaceIterator
     //
     function void read_space(string path, ref string name_list[$], ref basis_t basis);
         // RETURN: nothing; 'name_list' holds the dimensions of the space in
         //         'path', in the order written, and 'basis' their values.
-        //         Every fault the HOCON reader found is printed with '!!'
+        //         Every fault the HWUCON reader found is printed with '!!'
         //         first.
         SourceLine line_list[$] = {};
         Fault      fault_list[$] = {};
@@ -227,7 +227,7 @@ class Test extends HwutRunner;
         string        row_db[string];        // "capacity arriving" -> its cells
         string        text = "";
         int           mismatch_n = 0, case_n = 0;
-        read_space("garage-space.hocon", name_list, basis);
+        read_space("garage-space.conf", name_list, basis);
         foreach (name_list[i]) text = {text, (i ? string'("  x  ") : string'("")), name_list[i], " ",
                                        list_repr_int(basis[i])};
         $display("space: %s", text);

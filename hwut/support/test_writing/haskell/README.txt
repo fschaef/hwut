@@ -20,7 +20,7 @@ Haskell test author here, with the same behaviour and the same printed words:
                                                           of a parameter basis
     Hwut/Fsm.hs                   hwut_fsm.py             a state machine as
                                                           the test's model
-    Hwut/Hocon.hs                 hwut_hocon.py           the HOCON subset,
+    Hwucon.hs                     hwucon.py               HWUCON,
                                                           the annotated tree
     Hwut/Vterm.hsc                hwut_vterm.py           a terminal's screen,
                                                           read by a test
@@ -53,7 +53,7 @@ default caps: MEASURED, one 'ghc' of these builds peaks at some 200 MB, below
 the default 512 MB (where a larger program wants more, 'build { caps {
 memory_mb = ... } }' caps the build alone, E-212). The heads of the modules
 say how each is used; where a Python README explains a module
-('../python/README-hwut_fsm.txt', '-hwut_hocon', '-hwut_vterm',
+('../python/README-hwut_fsm.txt', '-hwucon', '-hwut_vterm',
 '-hwut_runner'), it explains the Haskell module too.
 
 THE MODULES ARE VALUES AND FUNCTIONS, IO AT THE EDGE:

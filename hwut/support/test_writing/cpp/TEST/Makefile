@@ -43,7 +43,7 @@ test-space-iterator.exe: test-space-iterator.cpp $(LIBRARY) $(C_SUPPORT)/space_i
 test-hwut_fsm.exe: test-hwut_fsm.cpp $(LIBRARY) $(SUPPORT)/hwut_fsm.cpp $(C_SUPPORT)/hwut_fsm.c $(HEADER)
 	$(call build,-lm)
 
-test-hwut_hocon.exe: test-hwut_hocon.cpp $(LIBRARY) $(SUPPORT)/hwut_hocon.cpp $(C_SUPPORT)/hwut_hocon.c \
+test-hwucon.exe: test-hwucon.cpp $(LIBRARY) $(SUPPORT)/hwucon.cpp $(C_SUPPORT)/hwucon.c \
 	             $(SUPPORT)/deterministic_random.cpp $(C_SUPPORT)/deterministic_random.c $(HEADER)
 	$(call build,-lm)
 

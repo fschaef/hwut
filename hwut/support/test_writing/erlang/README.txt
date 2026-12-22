@@ -17,7 +17,7 @@ Erlang test author here, with the same behaviour and the same printed words:
                                                         parameter basis
     hwut_fsm.erl               hwut_fsm.py              a state machine as the
                                                         test's model
-    hwut_hocon.erl (.hrl)      hwut_hocon.py            the HOCON subset, the
+    hwucon.erl (.hrl)      hwucon.py                HWUCON, the
                                                         annotated tree
     hwut_vterm.erl             hwut_vterm.py            a terminal's screen, read
                                                         by a test (libvterm)
@@ -29,7 +29,7 @@ Erlang test author here, with the same behaviour and the same printed words:
 
 Erlang/OTP 25 or later (maps:groups_from_list, float_to_list [short]); the
 heads of the '.erl' files say how each module is used; where a Python README
-explains a module ('../python/README-hwut_fsm.txt', '-hwut_hocon',
+explains a module ('../python/README-hwut_fsm.txt', '-hwucon',
 '-hwut_vterm', '-hwut_runner'), it explains the Erlang module too.
 
 AN ERLANG TEST IS AN ESCRIPT -- HWUT_ROOT/setup.conf runs '.erl' with 'escript':
@@ -133,9 +133,9 @@ WHERE ERLANG DIFFERS FROM PYTHON, and how the port meets it:
                            stray sink. A choice writes to stderr only through
                            'standard_error' -- the VM's fd 2, not sinkable:
                            its exception report is written to the error sink
-    no infinity            a HOCON decimal beyond the double ('1e999') is the
+    no infinity            a HWUCON decimal beyond the double ('1e999') is the
                            atom inf / '-inf' (Python's float('inf'))
-    float's reader         wants digits on both sides of the point: HOCON's
+    float's reader         wants digits on both sides of the point: HWUCON's
                            '.5', '1e-6' are rewritten before reading
     no Unicode categories  'str_repr' escapes what Python's 'isprintable'
                            refuses by Python's own table ('pytext_unicode.hrl',

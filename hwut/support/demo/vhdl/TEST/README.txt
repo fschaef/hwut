@@ -49,7 +49,7 @@ door.pype         'door.pype' into a state machine; a known-broken door
                   whose GOOD is its violation report
 
 garage.vhd        CASES GENERATED, NOT WRITTEN: 'SpaceIterator' over
-garage-space.hocon 'hwut_hocon', 'DeterministicStream',
+garage-space.conf 'hwucon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings; a gate
                   a trigger kind); 'HwutRunner' as front end,
                   'interactive: true'

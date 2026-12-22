@@ -832,7 +832,7 @@ it stands at
 
     hwut/hwucon/parser.py
 
-and is handed on to tests as 'hwut/support/test_writing/python/hwut_hocon.py',
+and is handed on to tests as 'hwut/support/test_writing/python/hwucon.py',
 whose TEST directory holds its GOOD files. Every supported language is given a parser that
 behaves the same way; the Python one's GOOD files are the description the
 other ports are measured against. It states its own fault record, which

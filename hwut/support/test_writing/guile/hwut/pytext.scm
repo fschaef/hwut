@@ -13,7 +13,7 @@
 ;;;     (py-repr '#("a"))            "('a',)"     a VECTOR prints as a tuple
 ;;;     (py-repr '(1 2))             "[1, 2]"     a LIST as a list
 ;;;     (py-repr #t)                 "True"
-;;;     (py-repr 'null)              "None"       HOCON's nothing (hwut hocon)
+;;;     (py-repr 'null)              "None"       HWUCON's nothing (hwucon)
 ;;;
 ;;; SCHEME TELLS AN INTEGER FROM A FLOAT AS PYTHON DOES: an exact integer is
 ;;; Python's 'int', an inexact real its 'float' -- so 'py-repr' needs no hint

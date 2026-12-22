@@ -19,7 +19,7 @@ node.js test author here, with the same behaviour and the same printed words
       do (= product)                                   parameter basis
     hwut_fsm.js               hwut_fsm.py              a state machine as the
       Machine, FsmError                                test's model
-    hwut_hocon.js             hwut_hocon.py            the HOCON subset, the
+    hwucon.js                 hwucon.py                HWUCON, the
       parse, SourceLine, ...                           annotated tree
     hwut_vterm.js             hwut_vterm.py            a terminal's screen, read
       Screen, Terminal, ...                            by a test (libvterm)
@@ -46,7 +46,7 @@ its OWN file, so it runs from any working directory:
 
 (the path is the test's own way to '<...>/support/test_writing/node'.) The
 heads of the modules say how each is used; where a Python README explains a
-module ('../python/README-hwut_fsm.txt', '-hwut_hocon', '-hwut_vterm',
+module ('../python/README-hwut_fsm.txt', '-hwucon', '-hwut_vterm',
 '-hwut_runner'), it explains the node module too.
 
 
@@ -73,7 +73,7 @@ What Python prints of its own values the node tests print by 'pytext.js':
 WHERE NODE DIFFERS FROM PYTHON, and how the port meets it:
 
     one number type        the caller says int or float: 'floatRepr' for a
-                           float, 'String' for an int. HOCON's ScalarNode
+                           float, 'String' for an int. HWUCON's ScalarNode
                            carries 'py_type' ('int', 'float', 'str', 'bool',
                            'NoneType') and 'repr()'; an int beyond 2^53 is a
                            BigInt. MINSTD's '48271 * state' stays below 2^47,
@@ -93,7 +93,7 @@ WHERE NODE DIFFERS FROM PYTHON, and how the port meets it:
     exceptions             thrown, classes named as Python's -- FsmError,
                            NotImplementedError, CancelledError, LibraryMissing,
                            IndexError, KeyError, TimeoutError -- 'message' is
-                           Python's text. HOCON throws nothing, as in Python
+                           Python's text. HWUCON throws nothing, as in Python
     asyncio                node's loop: 'sleep0()' is 'asyncio.sleep(0)' (one
                            turn: 'setImmediate', FIFO as asyncio's ready
                            queue); 'create_task(fn)' starts 'fn' at the next

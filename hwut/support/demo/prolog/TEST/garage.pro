@@ -2,7 +2,7 @@
 %     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 %     interactive: true
 %     choices {
-%         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+%         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 %                       tolerance { constraints: ["mismatches == 0"] } }
 %         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 %                       tolerance { constraints: ["mismatches == 0"] } }
@@ -25,9 +25,9 @@ No choice writes its cases out by hand. Each GENERATES them, with one of
 hwut's modules for writing tests (hwut/support/test_writing/prolog, found
 through 'support_path.pro'):
 
-space        'garage-space.hocon' states the tested space -- capacities,
-             cars arriving, cars leaving -- in hwut's HOCON, read by
-             'hwut_hocon'. A reviewer edits the space without reading
+space        'garage-space.conf' states the tested space -- capacities,
+             cars arriving, cars leaving -- in HWUCON, read by
+             'hwucon'. A reviewer edits the space without reading
              Prolog. 'space_point' walks every combination: 3 x 5 x 4 = 60
              cases, on backtracking. Each is printed as one cell of a
              matrix, and checked against the model: admitted =
@@ -70,7 +70,7 @@ ______________________________________________________________________________
 :- use_module('support_path.pro').
 :- use_module(hwut('hwut_runner.pro')).
 :- use_module(hwut('space_iterator.pro')).
-:- use_module(hwut('hwut_hocon.pro')).
+:- use_module(hwut('hwucon.pro')).
 :- use_module(hwut('deterministic_random.pro')).
 :- use_module(hwut('deterministic_timeline.pro')).
 :- initialization(main, main).
@@ -106,20 +106,20 @@ garage_leave(G) :-
 bool(Goal, B) :- ( call(Goal) -> B = true ; B = false ).
 
 /* ______________________________________________________________________________
-   space -- the tested space from HOCON, walked by space_point
+   space -- the tested space from HWUCON, walked by space_point
 */
 %   read_space(+Path, -Dimensions)
 %   RETURN: Dimensions, the dimensions of the space in 'Path', in the order
-%           written: Name-Values. Every fault the HOCON reader found is
+%           written: Name-Values. Every fault the HWUCON reader found is
 %           printed with '!!' first.
 read_space(Path, Dimensions) :-
     read_file_to_string(Path, Text0, [encoding(utf8)]),
     ( string_concat(Text, "\n", Text0) -> true ; Text = Text0 ),
-    hocon_lines(Text, 0, 0, Lines),
+    hwucon_lines(Text, 0, 0, Lines),
     file_base_name(Path, Name),
-    hocon_parse(Lines, Name, Document, Faults),
-    forall(member(F, Faults), ( hocon_fault_text(F, T), format("!! ~s~n", [T]) )),
-    hocon_get(Document, "space", entry(_, _, object_node(_, Entries))),
+    hwucon_parse(Lines, Name, Document, Faults),
+    forall(member(F, Faults), ( hwucon_fault_text(F, T), format("!! ~s~n", [T]) )),
+    hwucon_get(Document, "space", entry(_, _, object_node(_, Entries))),
     findall(Key-Values,
             ( member(entry(Key, _, list_node(Items, _)), Entries),
               findall(V, member(scalar_node(V, _), Items), Values) ),
@@ -133,7 +133,7 @@ python_list(Values, Text) :-
 %   space
 %   RETURN: true. Prints every case of the space as a matrix cell.
 space :-
-    here(Here), directory_file_path(Here, 'garage-space.hocon', Path),
+    here(Here), directory_file_path(Here, 'garage-space.conf', Path),
     read_space(Path, Dimensions),
     pairs_values(Dimensions, Basis),
     Basis = [Capacities, Arrivings, Leavings],

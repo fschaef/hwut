@@ -19,7 +19,7 @@ LIBRARY_RS  = $(wildcard $(SUPPORT)/src/*.rs)
 	+$(RUSTC) $(RUSTFLAGS) --crate-type bin --extern hwut=build-$*/libhwut.rlib -L build-$* -o $@ $<
 
 all: test-deterministic-random.exe test-deterministic-timeline.exe test-space-iterator.exe \
-     test-hwut_fsm.exe test-hwut_hocon.exe test-hwut_vterm.exe
+     test-hwut_fsm.exe test-hwucon.exe test-hwut_vterm.exe
 
 clean:
 	rm -rf *.exe build-*

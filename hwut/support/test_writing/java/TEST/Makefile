@@ -20,7 +20,7 @@ JAVA        ?= java
 JAVAC_FLAGS ?= --release 21 --enable-preview -XDsuppressNotes -encoding UTF-8
 JAVA_FLAGS  ?= --enable-preview --enable-native-access=ALL-UNNAMED
 SUPPORT      = ..
-SOURCE       = $(wildcard $(SUPPORT)/hwut/*.java)
+SOURCE       = $(wildcard $(SUPPORT)/hwut/*.java) $(wildcard $(SUPPORT)/hwucon/*.java)
 
 #  'test-hwut_fsm' -> 'TestHwutFsm'
 class_of = $(shell echo '$(1)' | sed -E 's/(^|[-_])([a-z])/\U\2/g')

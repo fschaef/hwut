@@ -52,7 +52,7 @@ door.pype         by the header; modes inheriting two bases; 'caps'; a
                   report. The model is in the pype: Python's 'hwut_fsm'
 
 garage.cpp        CASES GENERATED, NOT WRITTEN: 'hwut::space_iterator',
-garage-space.hocon 'hwut::hocon', 'hwut::DeterministicStream',
+garage-space.conf 'hwucon', 'hwut::DeterministicStream',
                   'hwut::TriggerDispatcher' (races drawn as strings);
                   'hwut::HwutRunner' as front end, 'interactive: true'
 
@@ -100,7 +100,7 @@ one's own writes
 
     #include "hwut_runner.hpp"
 
-(and 'hwut_vterm.hpp', 'hwut_hocon.hpp', ... as it uses them), and its
+(and 'hwut_vterm.hpp', 'hwucon.hpp', ... as it uses them), and its
 Makefile compiles the support sources it uses with it, as this one does:
 
     g++ -std=c++17 -I$HWUT_SUPPORT_CPP -o test-x.exe test-x.cpp \

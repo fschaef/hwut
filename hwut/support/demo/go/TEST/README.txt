@@ -58,7 +58,7 @@ door.pype         door's events into a state machine; a door that breaks
                   Python -- the pype is hwut's face, not Go's
 
 garage.go         CASES GENERATED, NOT WRITTEN: 'spaceiterator',
-garage-space.hocon 'hwuthocon', 'deterministicrandom',
+garage-space.conf 'hwucon', 'deterministicrandom',
                   'deterministictimeline' (races drawn as strings);
                   'hwutrunner' as front end, 'interactive: true'
 
@@ -111,7 +111,7 @@ The test then writes, one line per package it uses:
     import "hwut/support/test_writing/go/hwutrunner"
 
 (and '.../deterministicrandom', '.../deterministictimeline',
-'.../spaceiterator', '.../hwutfsm', '.../hwuthocon', '.../hwutvterm',
+'.../spaceiterator', '.../hwutfsm', '.../hwucon', '.../hwutvterm',
 '.../pytext'). Its header says 'build { framework: "make", target:
 "%.exe" caps { file_size_mb: 256 } }' -- the cap because Go's runtime
 archive exceeds the default 10 MB per file on a cold build cache.

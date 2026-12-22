@@ -70,7 +70,7 @@ def good_db(port):
     """
     RETURN: dict[(str, str), str], for each GOOD file of the port the path of
             that file. The key is (page without extension, choice):
-            'test-hwut_hocon.c--faults.link' is ('test-hwut_hocon', 'faults').
+            'test-hwucon.c--faults.link' is ('test-hwucon', 'faults').
     """
     good_dir = os.path.join(PORT_DIR, port, "TEST", "GOOD")
     result   = {}

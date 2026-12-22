@@ -18,7 +18,7 @@ behaviour and the same printed words (SV RATIONALE SV-1):
                                                        parameter basis
     hwut_fsm.sv               hwut_fsm.py              a state machine as the
                                                        test's model
-    hwut_hocon.sv             hwut_hocon.py            the HOCON subset, the
+    hwucon.sv                 hwucon.py                HWUCON, the
                                                        annotated tree
     hwut_vterm.sv             hwut_vterm.py            a terminal's screen, read
                                                        by a test (libvterm)
@@ -28,8 +28,8 @@ NATIVE SYSTEMVERILOG where the language can: the runner's logic, the random
 stream, the iterator, the timeline -- triggers are classes, a task is an SV
 process. THROUGH DPI-C INTO THE C PORT ('../c') where it cannot: the command
 line, fork and the file descriptors ('hwut_runner_dpi.c'), the FSM's and
-HOCON's text parsing ('hwut_fsm_dpi.c', 'hwut_hocon_dpi.c' over
-'../c/hwut_fsm.c', '../c/hwut_hocon.c'), libvterm and the pseudo-terminal
+HWUCON's text parsing ('hwut_fsm_dpi.c', 'hwucon_dpi.c' over
+'../c/hwut_fsm.c', '../c/hwucon.c'), libvterm and the pseudo-terminal
 ('hwut_vterm_dpi.c' over '../c/hwut_vterm.c'), a double's shortest text and
 Python's str and bytes literals ('hwut_pytext_dpi.c' over
 '../c/hwut_pytext.c'). The '*_dpi.c' files only convert; the C port does the
@@ -78,7 +78,7 @@ THE NAMES ARE PYTHON'S, IN SYSTEMVERILOG'S PLACES:
     Machine.from_string(text)       hwut_fsm::Machine::from_string(text)   null: Machine::refusal
     with m.disallowed(e, s): ...    phase = m.disallowed(e, s); ...; phase.close();
     m.state                         m.state_text(), or m.state(one) where it may be a set
-    parse(lines, file)              document = hwut_hocon::parse(line_list, file, fault_list)
+    parse(lines, file)              document = hwucon::parse(line_list, file, fault_list)
     with Screen(24, 80) as s: ...   s = hwut_vterm::Screen::create(24, 80); ...; s.close();
     screen.cell(r, c)               screen.cell_(r, c)           ('cell' is a keyword)
     terminal.wait() / .expect()     terminal.wait_(status) / .expect_(...)

@@ -50,7 +50,7 @@ door.pype         by the header; modes inheriting two bases; 'caps'; a
                   report; potpourri against pype; analogies in a region
 
 garage.sv         CASES GENERATED, NOT WRITTEN: 'SpaceIterator',
-garage-space.hocon 'hwut_hocon', 'DeterministicStream',
+garage-space.conf 'hwucon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true'
 
@@ -80,7 +80,7 @@ Makefile          THE BUILD of every simulation, one directory per target
                   The ONE line marked 'HWUT-SUPPORT-PATH' says where the
                   SystemVerilog test support stands.
 
-The '.pype' scripts, 'build.pypes', 'garage-space.hocon' and 'delivery.json'
+The '.pype' scripts, 'build.pypes', 'garage-space.conf' and 'delivery.json'
 are the Python demonstration's; a pype script is Python whatever the
 application, so 'door.pype' fires into Python's 'hwut_fsm'.
 

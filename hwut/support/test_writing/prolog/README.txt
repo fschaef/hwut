@@ -18,7 +18,7 @@ printed words:
                                                         parameter basis
     hwut_fsm.pro               hwut_fsm.py              a state machine as the
                                                         test's model
-    hwut_hocon.pro             hwut_hocon.py            the HOCON subset, the
+    hwucon.pro                 hwucon.py                HWUCON, the
                                                         annotated tree
     hwut_vterm.pro             hwut_vterm.py            a terminal's screen, read
                                                         by a test (libvterm)
@@ -27,7 +27,7 @@ printed words:
 Each is a MODULE (':- module(...)'); a test loads the ones it uses relative
 to its own file -- 'use_module('../hwut_fsm.pro')' -- and a module loads what
 it needs relative to its own. The predicates carry their module's prefix
-('fsm_', 'dr_', 'dt_', 'hocon_', 'vterm_', 'py_'), so that two modules
+('fsm_', 'dr_', 'dt_', 'hwucon_', 'vterm_', 'py_'), so that two modules
 imported into one test never clash; the rest of the name is Python's
 ('fsm_path_to', 'dr_next_int', 'vterm_region_text').
 
@@ -48,7 +48,7 @@ hwut runs it with the 'swipl' interpreter of 'HWUT_ROOT/setup.conf' ('.pro'):
 'argv' holds what follows the file. There is nothing to build -- but for
 'hwut_vterm' (section 3). The heads of the modules say how each is used;
 where a Python README explains a module ('../python/README-hwut_fsm.txt',
-'-hwut_hocon', '-hwut_vterm', '-hwut_runner'), it explains the Prolog module
+'-hwucon', '-hwut_vterm', '-hwut_runner'), it explains the Prolog module
 too.
 
 THE IDIOMS OF PROLOG, the same across the modules:
@@ -71,13 +71,13 @@ THE IDIOMS OF PROLOG, the same across the modules:
     a bool           SUCCESS or failure: 'fsm_fire', 'fsm_can', 'vterm_send'
                      -- 'py_bool(Goal, T)' prints it 'True'/'False'
     None             failure, where a value is asked ('fsm_path_to'); the
-                     atom 'none' where None is a value (a HOCON null, a
+                     atom 'none' where None is a value (a HWUCON null, a
                      default colour)
     keyword args     an option list: [where(3), masked(false), start(now)]
     an exception     error(Formal, _) whose message is Python's text:
                      fsm_error(Message), vterm_error(Kind, Message) -- Kind
                      Python's exception name -- not_implemented_error(''),
-                     cancelled_error(''); HOCON never raised, its faults are
+                     cancelled_error(''); HWUCON never raised, its faults are
                      a list
     a dataclass      a term, field for field: position(Line, Column),
                      scalar_node(Value, Position), cell(Text, Width, ...)

@@ -104,7 +104,7 @@ OPEN
 ------------------------------------------------------------------------------
 o-1  WHEN DOES STAGE 3 COME. Ruled 2026-12-22: "we wait with the split";
      then, the same day: "implement all the stages" -- which is (b), once
-     o-2 .. o-6 are ruled.
+     o-5 and o-6 are ruled.
        (a) on the first user outside hwut, or on the language quiet for
            some weeks after stage 2
            no double work while the language moves
@@ -113,30 +113,23 @@ o-1  WHEN DOES STAGE 3 COME. Ruled 2026-12-22: "we wait with the split";
        (c) now, ports following there
            visible soonest; hwut pins a moving target
 
-o-2  HOW HWUT TAKES HWUCON AFTER THE SPLIT.
-       (a) a package dependency, pinned                      <- recommended
-           one source; a change of the language needs a release before
-           hwut can use it
-       (b) a copy inside hwut, refreshed by hand
-           hwut installs as today; two copies drift
-       (c) a git submodule
-           exact commit, no release; every clone must know the step
+o-2  HOW HWUT TAKES HWUCON AFTER THE SPLIT. RULED 2026-12-22: (a), a package
+     dependency, pinned. One source; a change of the language needs a
+     release of hwucon before hwut can use it. (Struck: a copy inside hwut,
+     two copies drift; a git submodule, every clone must know the step.)
 
-o-3  WHERE THE PORTS LIVE.
-       (a) in hwucon                                         <- recommended
-           a parser stands beside the page that judges it; hwut's test
-           support must take the 16 from there
-       (b) in hwut, as test support
-           nothing moves for test authors; hwucon ships without them,
-           and each language change crosses two repositories
+o-3  WHERE THE PORTS LIVE. RULED 2026-12-22: (a), in hwucon ("where else?").
+     A parser stands beside the page that judges it; hwut takes the sixteen
+     for its test authors from the package. MEASURED: thirteen of them use
+     hwut's 'pytext' (all but Guile, Perl, Prolog); the functions they need
+     go with them, or hwucon would depend on hwut (D-2). (Struck: in hwut,
+     each language change would cross two repositories.)
 
-o-4  WHAT TEST AUTHORS IMPORT.
-       'hwut.support.test_writing.python.hwut_hocon' and the 16 module
-       names are in use in test applications, and the book prints them.
-       (a) renamed at once, no old name kept                 <- recommended
-           nothing is released yet; one cut, one name
-       (b) old names kept as doors for a time
-           nothing breaks; two names to explain
+o-4  WHAT TEST AUTHORS IMPORT. RULED 2026-12-22: (a), renamed at once, no old
+     name kept -- and before the split. BUILT the same day: 'hwucon' in all
+     seventeen, support/test_writing T-36 says how each language spells it.
+     'hwut_hocon' was released in 2.0.0a1 to a3: the release notes name the
+     change. (Struck: old names kept as doors for a time.)
 
 o-5  WHAT JUDGES HWUCON'S OWN TESTS.
        (a) hwut, as a tool of development only               <- recommended

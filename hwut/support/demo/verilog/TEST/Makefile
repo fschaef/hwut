@@ -33,7 +33,7 @@ HEADER     = $(wildcard $(C_SUPPORT)/*.h)
 LIBRARY    = $(SUPPORT)/hwut_pytext.sv $(SUPPORT)/hwut_runner.sv \
              $(SUPPORT)/hwut_pytext_dpi.c $(SUPPORT)/hwut_runner_dpi.c $(C_SUPPORT)/hwut_pytext.c
 RANDOM     = $(SUPPORT)/deterministic_random.sv
-HOCON      = $(SUPPORT)/hwut_hocon.sv $(SUPPORT)/hwut_hocon_dpi.c $(C_SUPPORT)/hwut_hocon.c $(HEADER)
+HWUCON      = $(SUPPORT)/hwucon.sv $(SUPPORT)/hwucon_dpi.c $(C_SUPPORT)/hwucon.c $(HEADER)
 
 # $(call build,<link flags>): the C sources among the prerequisites compiled
 # as C into '$@.obj'; Verilator there, the packages in the order given, the
@@ -66,10 +66,10 @@ producer.exe: producer.sv $(LIBRARY) $(RANDOM)
 	$(call build,)
 
 garage.exe: garage.sv $(LIBRARY) $(RANDOM) $(SUPPORT)/space_iterator.sv \
-            $(SUPPORT)/deterministic_timeline.sv $(HOCON)
+            $(SUPPORT)/deterministic_timeline.sv $(HWUCON)
 	$(call build,)
 
-shop.exe: shop.sv $(LIBRARY) $(RANDOM) $(HOCON) shop_db.sv
+shop.exe: shop.sv $(LIBRARY) $(RANDOM) $(HWUCON) shop_db.sv
 	$(call build,-LDFLAGS -lsqlite3)
 
 fixture.exe: fixture.sv $(LIBRARY) shop_db.sv

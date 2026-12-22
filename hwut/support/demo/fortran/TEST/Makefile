@@ -43,7 +43,7 @@ TEXT     = $(SUPPORT)/hwut_text.f90
 POSIX    = $(TEXT) $(SUPPORT)/hwut_posix.f90
 RUNNER   = $(POSIX) $(SUPPORT)/hwut_pytext.f90 $(SUPPORT)/hwut_runner.f90
 GENERATE = $(RUNNER) $(SUPPORT)/space_iterator.f90 $(SUPPORT)/deterministic_random.f90 \
-           $(SUPPORT)/hwut_hocon.f90 $(SUPPORT)/deterministic_timeline.f90
+           $(SUPPORT)/hwucon.f90 $(SUPPORT)/deterministic_timeline.f90
 VTERM    = $(POSIX) $(SUPPORT)/hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.c
 
 # WHAT EACH PROGRAM IS MADE OF: '<stem>_SOURCES', and where it wants more,

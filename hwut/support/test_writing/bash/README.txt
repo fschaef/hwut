@@ -17,7 +17,7 @@ test author here, with the same behaviour and the same printed words:
                                                        parameter basis
     hwut_fsm.sh               hwut_fsm.py              a state machine as the
                                                        test's model
-    hwut_hocon.sh             hwut_hocon.py            the HOCON subset, the
+    hwucon.sh                 hwucon.py                HWUCON, the
                                                        annotated tree
     hwut_vterm.sh             hwut_vterm.py            a terminal's screen, read
                                                        by a test (libvterm)
@@ -42,7 +42,7 @@ A bash test starts:
 hwut runs it with the 'bash' interpreter of 'HWUT_ROOT/setup.conf' ('.sh'); there
 is nothing to build. The heads of the '.sh' files say how each module is
 used; where a Python README explains a module ('../python/README-hwut_fsm.txt',
-'-hwut_hocon', '-hwut_vterm', '-hwut_runner'), it explains the bash module
+'-hwucon', '-hwut_vterm', '-hwut_runner'), it explains the bash module
 too.
 
 THE IDIOMS OF BASH, the same across the modules:
@@ -70,7 +70,7 @@ THE IDIOMS OF BASH, the same across the modules:
     a bool           the exit status: 'if fsm_machine_can m grant; then'
     an exception     status 1 and the text in '<MODULE>_ERROR' (FSM_ERROR;
                      VTERM_ERROR with VTERM_ERROR_KIND, Python's exception
-                     name); HOCON never raised, its faults are a list
+                     name); HWUCON never raised, its faults are a list
     None             an empty text, or status 1 where '' is a value
                      ('fsm_machine_path_to': status 1 is None, success with
                      an empty REPLY_LIST is '()')
@@ -114,12 +114,12 @@ WHERE BASH DIFFERS FROM PYTHON, and how the port meets it:
     no object identity     a SelectionMarker remembers a candidate by its
                            VALUE -- two equal strings are one (as in Perl)
     bytes, not characters  the modules scan bytes (LC_ALL=C inside); where
-                           Python counts characters -- a HOCON column, a
+                           Python counts characters -- a HWUCON column, a
                            '%-6s' -- UTF-8 is counted ('pytext_char_n')
-    no big integers        bash's arithmetic is 64 bit; a HOCON number in a
+    no big integers        bash's arithmetic is 64 bit; a HWUCON number in a
                            radix beyond 60 bits is converted in limbs, so it
                            prints as Python's int does
-    no exceptions out of   the HOCON fuzz's bound: the parse looks at the clock
+    no exceptions out of   the HWUCON fuzz's bound: the parse looks at the clock
     a signal handler       (EPOCHREALTIME) in its loops and ends with status 2
                            -- Python's SIGALRM raises out of the parse
     a choice ends          by returning; in --interactive mode each choice runs

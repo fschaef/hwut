@@ -4,7 +4,7 @@
 //     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 //     interactive: true
 //     choices {
-//         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
 //         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
@@ -27,9 +27,9 @@ No choice writes its cases out by hand. Each GENERATES them, with one of
 hwut's helpers for writing tests -- the node port of the Python support
 (support/test_writing/node), found through 'hwut_support.js':
 
-space        'garage-space.hocon' states the tested space -- capacities,
-             cars arriving, cars leaving -- in hwut's HOCON, read by
-             'hwut_hocon'. A reviewer edits the space without reading
+space        'garage-space.conf' states the tested space -- capacities,
+             cars arriving, cars leaving -- in HWUCON, read by
+             'hwucon'. A reviewer edits the space without reading
              JavaScript. 'space_iterator.do' walks every combination: 3 x 5
              x 4 = 60 cases. Each is printed as one cell of a matrix, and
              checked against the model: admitted = min(arriving,
@@ -70,7 +70,7 @@ const path = require('path');
 
 const support        = require('./hwut_support.js');
 const spaceIterator  = support('space_iterator');
-const hwutHocon      = support('hwut_hocon');
+const hwutHwucon     = support('hwucon');
 const { DeterministicStream }        = support('deterministic_random');
 const { Trigger, TriggerDispatcher } = support('deterministic_timeline');
 const { HwutRunner } = support('hwut_runner');
@@ -107,16 +107,16 @@ class Garage {
 }
 
 // _____________________________________________________________________________
-// space -- the tested space from HOCON, walked by space_iterator
+// space -- the tested space from HWUCON, walked by space_iterator
 //
 /* RETURN: array of [string, array], the dimensions of the space in 'file',
- *         in the order written: [name, values]. Every fault the HOCON
+ *         in the order written: [name, values]. Every fault the HWUCON
  *         reader found is printed with '!!' first. */
 function readSpace(file) {
     let textList = fs.readFileSync(file, 'utf8').split('\n');
     if (textList.length && textList[textList.length - 1] === '') textList.pop();
-    const lineList = textList.map((text, i) => new hwutHocon.SourceLine(text, i + 1, 0));
-    const [document, faultList] = hwutHocon.parse(lineList, path.basename(file));
+    const lineList = textList.map((text, i) => new hwutHwucon.SourceLine(text, i + 1, 0));
+    const [document, faultList] = hwutHwucon.parse(lineList, path.basename(file));
     for (const fault of faultList) say(`!! ${fault}`);
     const space = document.get('space').node;
     return space.entry_list.map(e => [e.key, e.node.item_list.map(item => item.value)]);
@@ -124,7 +124,7 @@ function readSpace(file) {
 
 /* RETURN: undefined. Prints every case of the space as a matrix cell. */
 function space() {
-    const dimensionList = readSpace(path.join(__dirname, 'garage-space.hocon'));
+    const dimensionList = readSpace(path.join(__dirname, 'garage-space.conf'));
     const valueList     = dimensionList.map(([, values]) => values);
     say(`space: ${dimensionList.map(([n, v]) => `${n} ${listRepr(v)}`).join('  x  ')}`);
     say("cell: cars inside / cars refused at the gate ('!!' differs from the model)");

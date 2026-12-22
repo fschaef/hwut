@@ -18,10 +18,10 @@ C_SUPPORT = ../../c
 # IN THE ORDER OF ANALYSIS: a package after the packages it uses.
 PACKAGE   = $(SUPPORT)/hwut_vhpi.vhd $(SUPPORT)/hwut_pytext.vhd $(SUPPORT)/hwut_runner.vhd \
             $(SUPPORT)/deterministic_random.vhd $(SUPPORT)/deterministic_timeline.vhd \
-            $(SUPPORT)/space_iterator.vhd $(SUPPORT)/hwut_fsm.vhd $(SUPPORT)/hwut_hocon.vhd \
+            $(SUPPORT)/space_iterator.vhd $(SUPPORT)/hwut_fsm.vhd $(SUPPORT)/hwucon.vhd \
             $(SUPPORT)/hwut_vterm.vhd
 GLUE      = $(SUPPORT)/hwut_vhpi.c $(C_SUPPORT)/hwut_pytext.c $(C_SUPPORT)/hwut_fsm.c \
-            $(C_SUPPORT)/hwut_hocon.c $(C_SUPPORT)/hwut_vterm.c
+            $(C_SUPPORT)/hwucon.c $(C_SUPPORT)/hwut_vterm.c
 HEADER    = $(wildcard $(C_SUPPORT)/*.h)
 
 # test-x.exe: test-x.vhd, entity 'test_x'.
@@ -34,7 +34,7 @@ HEADER    = $(wildcard $(C_SUPPORT)/*.h)
 	chmod +x $@.tmp && mv $@.tmp $@
 
 all: test-deterministic-random.exe test-deterministic-timeline.exe test-space-iterator.exe \
-     test-hwut_fsm.exe test-hwut_hocon.exe test-hwut_vterm.exe
+     test-hwut_fsm.exe test-hwucon.exe test-hwut_vterm.exe
 
 clean:
 	rm -rf *.exe *.exe.tmp *.work

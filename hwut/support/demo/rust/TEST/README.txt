@@ -50,7 +50,7 @@ door.pype         a state machine ('hwut_fsm', in the pype); a known-broken
                   version whose GOOD is its violation report
 
 garage.rs         CASES GENERATED, NOT WRITTEN, by the Rust support crate
-garage-space.hocon 'hwut': 'space_iterator', 'hwut_hocon',
+garage-space.conf 'hwut': 'space_iterator', 'hwucon',
                   'DeterministicStream', 'deterministic_timeline' (races
                   drawn as strings); 'HwutRunner' as front end,
                   'interactive: true'

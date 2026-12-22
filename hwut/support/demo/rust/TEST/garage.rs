@@ -4,7 +4,7 @@
 //                caps { platform { linux { timeout_sec: 900 } } } }
 //     interactive: true
 //     choices {
-//         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+//         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
 //         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 //                       tolerance { constraints: ["mismatches == 0"] } }
@@ -26,8 +26,8 @@
 // hwut's helpers for writing tests -- the Rust port, the crate 'hwut'
 // (support/test_writing/rust), linked by the Makefile beside this file:
 //
-// space        'garage-space.hocon' states the tested space, read by
-//              'hwut_hocon'; 'space_iterator::r#do' walks every combination:
+// space        'garage-space.conf' states the tested space, read by
+//              'hwucon'; 'space_iterator::r#do' walks every combination:
 //              3 x 5 x 4 = 60 cases, each one cell of a matrix, checked
 //              against the model.
 // random       'DeterministicStream::new(4711)' draws 1000 cars at a garage
@@ -50,7 +50,7 @@ use std::rc::Rc;
 
 use hwut::deterministic_random::DeterministicStream;
 use hwut::deterministic_timeline::{shared, SharedTrigger, TimelineError, Trigger, TriggerBase, TriggerDispatcher};
-use hwut::hwut_hocon::{self, Node, SourceLine, Value};
+use hwut::hwucon::{self, Node, SourceLine, Value};
 use hwut::hwut_runner::HwutRunner;
 use hwut::space_iterator;
 
@@ -90,16 +90,16 @@ fn here() -> String {
 }
 
 // _____________________________________________________________________________
-// space -- the tested space from HOCON, walked by space_iterator
+// space -- the tested space from HWUCON, walked by space_iterator
 //
 /// RETURN: Vec<(String, Vec<i64>)>, the dimensions of the space in 'path', in
-///         the order written: (name, values). Every fault the HOCON reader
+///         the order written: (name, values). Every fault the HWUCON reader
 ///         found is printed with '!!' first.
 fn read_space(path: &str) -> Vec<(String, Vec<i64>)> {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let line_list: Vec<SourceLine> = text.lines().enumerate()
         .map(|(i, line)| SourceLine::new(line, i as i64 + 1, 0)).collect();
-    let (document, fault_list) = hwut_hocon::parse(&line_list, "garage-space.hocon");
+    let (document, fault_list) = hwucon::parse(&line_list, "garage-space.conf");
     for fault in &fault_list { println!("!! {}", fault); }
     let Some(Node::Object(space)) = document.get("space").map(|e| &e.node) else { return Vec::new(); };
     space.entry_list.iter().map(|entry| {
@@ -121,7 +121,7 @@ fn list_text(value_list: &[i64]) -> String {
 
 /// RETURN: nothing. Prints every case of the space as a matrix cell.
 fn space() {
-    let dimension_list = read_space(&format!("{}/garage-space.hocon", here()));
+    let dimension_list = read_space(&format!("{}/garage-space.conf", here()));
     let value_list: Vec<Vec<i64>> = dimension_list.iter().map(|(_, v)| v.clone()).collect();
     println!("space: {}", dimension_list.iter().map(|(n, v)| format!("{} {}", n, list_text(v)))
                                        .collect::<Vec<_>>().join("  x  "));

@@ -4,7 +4,7 @@
 #     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 #     interactive: true
 #     choices {
-#         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+#         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
 #         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
@@ -25,7 +25,7 @@
 # 'garage.py' of the Python demonstration, in bash, with the bash port of
 # hwut's helpers for writing tests (support/test_writing/bash):
 #
-# space        'garage-space.hocon' read by 'hwut_hocon.sh'; every
+# space        'garage-space.conf' read by 'hwucon.sh'; every
 #              combination walked by 'space_iterator.sh': 3 x 5 x 4 = 60
 #              cases, each a cell of a matrix, checked against the model.
 # random       'dr_stream_new s 4711': 1000 cars arriving and leaving at a
@@ -46,7 +46,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/support.sh"
 source hwut_runner.sh
 source space_iterator.sh
-source hwut_hocon.sh
+source hwucon.sh
 source deterministic_random.sh
 source deterministic_timeline.sh
 
@@ -98,21 +98,21 @@ list_text() {
 }
 
 # _____________________________________________________________________________
-# space -- the tested space from HOCON, walked by space_iterator
+# space -- the tested space from HWUCON, walked by space_iterator
 #
 read_space() {
     #  RETURN: 0; the dimensions of the space in file '$1', in the order
     #          written: their names in the array 'dimension_name', the values
-    #          of the k-th in the array 'dimension_k'. Every fault the HOCON
+    #          of the k-th in the array 'dimension_k'. Every fault the HWUCON
     #          reader found is printed with '!!' first.
     local text i entry item k=0
     text=$(< "$1")
-    hocon_source_lines space_src "$text"
-    hocon_parse space_doc space_src "$(basename "$1")"
+    hwucon_source_lines space_src "$text"
+    hwucon_parse space_doc space_src "$(basename "$1")"
     for (( i = 0; i < ${#space_doc_fault_message[@]}; ++i )); do
-        hocon_fault_text space_doc "$i"; echo "!! $REPLY"
+        hwucon_fault_text space_doc "$i"; echo "!! $REPLY"
     done
-    hocon_get space_doc "${space_doc[root]}" space
+    hwucon_get space_doc "${space_doc[root]}" space
     dimension_name=()
     for entry in ${space_doc_children[REPLY]}; do
         dimension_name+=("${space_doc_key[entry]}")
@@ -126,7 +126,7 @@ read_space() {
 
 space() {
     #  RETURN: 0; prints every case of the space as a matrix cell.
-    read_space "$HERE/garage-space.hocon"
+    read_space "$HERE/garage-space.conf"
     local header="" k mismatch_n=0 case_n=0
     for (( k = 0; k < ${#dimension_name[@]}; ++k )); do
         local -n _dimension=dimension_$k

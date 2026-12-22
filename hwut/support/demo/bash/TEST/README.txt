@@ -47,7 +47,7 @@ door.pype         log's events into a state machine; a known-broken door
                   whose GOOD is its breach report
 
 garage.sh         CASES GENERATED, NOT WRITTEN: 'space_iterator.sh',
-garage-space.hocon 'hwut_hocon.sh', 'dr_stream' (deterministic_random.sh),
+garage-space.conf 'hwucon.sh', 'dr_stream' (deterministic_random.sh),
                   'deterministic_timeline.sh' (races drawn as strings);
                   'hwut_runner.sh' as front end, 'interactive: true'
 

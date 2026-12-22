@@ -50,7 +50,7 @@ door.pype         door's events into a state machine (a pype script is
                   keeps the model, and one whose GOOD is its breaches
 
 garage.erl        CASES GENERATED, NOT WRITTEN: 'space_iterator',
-garage-space.hocon 'hwut_hocon', 'deterministic_random',
+garage-space.conf 'hwucon', 'deterministic_random',
                   'deterministic_timeline' (races drawn as strings);
                   'hwut_runner' as front end, 'interactive: true'
 
@@ -90,10 +90,10 @@ The support written to '<dir>', the Erlang port at '<dir>/erlang':
 
 A test of one's own then imports nothing: Erlang calls a module by its
 name, 'hwut_runner:run(Argv, Title, #{"plain" => fun plain/0})'. The one
-line a test writes is for the records of the HOCON tree, where it reads
+line a test writes is for the records of the HWUCON tree, where it reads
 one:
 
-    -include_lib("erlang/hwut_hocon.hrl").
+    -include_lib("erlang/hwucon.hrl").
 
 'hwut_vterm' builds its port program in '<dir>/erlang' on first use from
 the C port's 'hwut_vterm.c': it wants '<dir>/c' beside it.

@@ -3,7 +3,7 @@
 !     build    { framework: "make", target: "%.exe" }
 !     interactive: true
 !     choices {
-!         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+!         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 !                       tolerance { constraints: ["mismatches == 0"] } }
 !         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 !                       tolerance { constraints: ["mismatches == 0"] } }
@@ -25,8 +25,8 @@
 ! hwut's modules for writing tests in Fortran (the port named in the
 ! Makefile):
 !
-! space        'garage-space.hocon' states the tested space, read by
-!              'hwut_hocon'; 'space_iterator' writes down every combination:
+! space        'garage-space.conf' states the tested space, read by
+!              'hwucon'; 'space_iterator' writes down every combination:
 !              3 x 5 x 4 = 60 cases, each one cell of a matrix, checked
 !              against the model: admitted = min(arriving, capacity), out =
 !              min(leaving, admitted).
@@ -54,7 +54,7 @@
 module garage_cases
     use, intrinsic :: iso_fortran_env, only: int64
     use hwut_text
-    use hwut_hocon
+    use hwucon
     use space_iterator
     use deterministic_random
     use deterministic_timeline
@@ -153,17 +153,17 @@ contains
     end function
 
     ! _________________________________________________________________________
-    ! space -- the tested space from HOCON, written down by space_iterator
+    ! space -- the tested space from HWUCON, written down by space_iterator
     !
     subroutine read_space(path, name, value)
         ! RETURN: nothing; 'name(d)' is the d-th dimension of the space in
         !         'path', in the order written, 'value(d)%i' its values. Every
-        !         fault the HOCON reader found is printed with '!!' first.
+        !         fault the HWUCON reader found is printed with '!!' first.
         character(*), intent(in)                   :: path
         type(string), allocatable, intent(out)     :: name(:)
         type(IntList), allocatable, intent(out)    :: value(:)
         type(SourceLine), allocatable :: line(:)
-        type(HoconDocument)           :: document
+        type(HwuconDocument)          :: document
         type(ParseFault), allocatable :: fault(:)
         character(4096)               :: buffer
         integer                       :: unit, status, n, k, d, i, entry, item
@@ -212,7 +212,7 @@ contains
         character(:), allocatable  :: line, mark
         integer :: p, capacity, arriving, leaving, refused, admitted, i, c, a, mismatch_n
         integer :: expected(2), got(2)
-        call read_space(here() // "garage-space.hocon", name, value)
+        call read_space(here() // "garage-space.conf", name, value)
         line = "space: "
         do i = 1, size(name)
             if( i > 1 ) line = line // "  x  "

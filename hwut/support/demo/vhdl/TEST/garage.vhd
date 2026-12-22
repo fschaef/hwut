@@ -3,7 +3,7 @@
 --     build    { framework: "make", target: "%.exe" }
 --     interactive: true
 --     choices {
---         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+--         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }
 --         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 --                       tolerance { constraints: ["mismatches == 0"] } }
@@ -25,8 +25,8 @@
 -- No choice writes its cases out by hand. Each GENERATES them, with one of
 -- hwut's helpers for writing tests, in VHDL (support/test_writing/vhdl):
 --
--- space        'garage-space.hocon' states the tested space, read by
---              'hwut_hocon'; 'SpaceIterator' walks every combination:
+-- space        'garage-space.conf' states the tested space, read by
+--              'hwucon'; 'SpaceIterator' walks every combination:
 --              3 x 5 x 4 = 60 cases, checked against the model.
 -- random       'DeterministicStream' seeded 4711 draws 1000 cars. The draw is
 --              the same in every language hwut supports, so the GOOD is
@@ -50,7 +50,7 @@ use std.textio.all;
 use work.hwut_vhpi.all;
 use work.hwut_pytext.all;
 use work.hwut_runner.all;
-use work.hwut_hocon.all;
+use work.hwucon.all;
 use work.space_iterator.all;
 use work.deterministic_random.all;
 use work.deterministic_timeline.all;
@@ -121,7 +121,7 @@ architecture test of garage is
     begin return integer'image(value); end function;
 
     -- _________________________________________________________________________
-    -- space -- the tested space from HOCON, walked by SpaceIterator
+    -- space -- the tested space from HWUCON, walked by SpaceIterator
     --
     impure function file_lines(path : string) return str_list is
         -- RETURN: str_list, the lines of the file 'path', each ended by LF.
@@ -138,8 +138,8 @@ architecture test of garage is
 
     procedure run_space is
         -- RETURN: nothing; prints every case of the space as a matrix cell.
-        variable document, space, dimension : HoconNodeAccess;
-        variable faults     : HoconFaultVectorAccess;
+        variable document, space, dimension : HwuconNodeAccess;
+        variable faults     : HwuconFaultVectorAccess;
         variable it         : SpaceIterator;
         variable g          : Garage;
         variable value      : integer_vector(0 to 3 * 16 - 1);    -- 3 dimensions of up to 16 values
@@ -166,7 +166,7 @@ architecture test of garage is
             return result;
         end function;
     begin
-        parse(file_lines(HERE & "/garage-space.hocon"), "garage-space.hocon", document, faults);
+        parse(file_lines(HERE & "/garage-space.conf"), "garage-space.conf", document, faults);
         for i in faults'range loop print("!! " & faults(i).text.all); end loop;
         get(document, "space", space);
         for d in 0 to 2 loop

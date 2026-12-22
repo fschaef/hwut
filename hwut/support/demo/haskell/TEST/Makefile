@@ -33,7 +33,7 @@ CC       ?= cc
 GHCFLAGS ?= -O0 -v0
 SUPPORT   = $(strip $(HWUT_SUPPORT_HASKELL))
 C_PORT    = $(SUPPORT)/../c
-LIBRARY   = $(wildcard $(SUPPORT)/Hwut/*.hs)
+LIBRARY   = $(wildcard $(SUPPORT)/Hwut/*.hs) $(SUPPORT)/Hwucon.hs
 GHC_ALL   = $(GHCFLAGS) -dynamic -package-env - -i$(SUPPORT) -outputdir build-$* -o $@
 
 %.exe: %.hs

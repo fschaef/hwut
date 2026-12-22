@@ -42,7 +42,7 @@ RANDOM   = $(BASE) $(SUPPORT)/deterministic_random.f90
 TIMELINE = $(BASE) $(SUPPORT)/deterministic_timeline.f90
 SPACE    = $(BASE) $(SUPPORT)/space_iterator.f90
 FSM      = $(BASE) $(SUPPORT)/hwut_fsm.f90
-HOCON    = $(BASE) $(SUPPORT)/deterministic_random.f90 $(SUPPORT)/hwut_hocon.f90
+HWUCON    = $(BASE) $(SUPPORT)/deterministic_random.f90 $(SUPPORT)/hwucon.f90
 VTERM    = $(BASE) $(SUPPORT)/hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.c
 VTERM_LIBRARY = -ldl -lutil
 
@@ -54,7 +54,7 @@ test-space-iterator.exe:         $(SPACE)    test-space-iterator.f90
 	$(call build)
 test-hwut_fsm.exe:               $(FSM)      test-hwut_fsm.f90
 	$(call build)
-test-hwut_hocon.exe:             $(HOCON)    test-hwut_hocon.f90
+test-hwucon.exe:                 $(HWUCON)   test-hwucon.f90
 	$(call build)
 test-hwut_vterm.exe:             $(VTERM)    test-hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.h
 	$(call build,,$(VTERM_LIBRARY))
@@ -67,7 +67,7 @@ test-space-iterator.cov.exe:         $(SPACE)    test-space-iterator.f90
 	$(call build,--coverage)
 test-hwut_fsm.cov.exe:               $(FSM)      test-hwut_fsm.f90
 	$(call build,--coverage)
-test-hwut_hocon.cov.exe:             $(HOCON)    test-hwut_hocon.f90
+test-hwucon.cov.exe:                 $(HWUCON)   test-hwucon.f90
 	$(call build,--coverage)
 test-hwut_vterm.cov.exe:             $(VTERM)    test-hwut_vterm.f90 $(C_SUPPORT)/hwut_vterm.h
 	$(call build,--coverage,$(VTERM_LIBRARY))

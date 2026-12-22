@@ -30,10 +30,10 @@ C_SUPPORT  = $(SUPPORT)/../c
 # IN THE ORDER OF ANALYSIS: a package after the packages it uses.
 PACKAGE    = $(SUPPORT)/hwut_vhpi.vhd $(SUPPORT)/hwut_pytext.vhd $(SUPPORT)/hwut_runner.vhd \
              $(SUPPORT)/deterministic_random.vhd $(SUPPORT)/deterministic_timeline.vhd \
-             $(SUPPORT)/space_iterator.vhd $(SUPPORT)/hwut_fsm.vhd $(SUPPORT)/hwut_hocon.vhd \
+             $(SUPPORT)/space_iterator.vhd $(SUPPORT)/hwut_fsm.vhd $(SUPPORT)/hwucon.vhd \
              $(SUPPORT)/hwut_vterm.vhd demo_vhpi.vhd
 GLUE       = $(SUPPORT)/hwut_vhpi.c $(C_SUPPORT)/hwut_pytext.c $(C_SUPPORT)/hwut_fsm.c \
-             $(C_SUPPORT)/hwut_hocon.c $(C_SUPPORT)/hwut_vterm.c demo_vhpi.c
+             $(C_SUPPORT)/hwucon.c $(C_SUPPORT)/hwut_vterm.c demo_vhpi.c
 HEADER     = $(wildcard $(C_SUPPORT)/*.h)
 
 # The shop and its fixture keep their stock in SQLite.

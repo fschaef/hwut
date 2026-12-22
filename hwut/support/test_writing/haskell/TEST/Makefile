@@ -24,7 +24,7 @@ GHCFLAGS ?= -O0 -v0
 GHC_ALL   = $(GHCFLAGS) -dynamic -package-env - -i$(SUPPORT)
 SUPPORT   = ..
 C_PORT    = ../../c
-LIBRARY   = $(wildcard $(SUPPORT)/Hwut/*.hs) $(wildcard $(SUPPORT)/Hwut/*.hsc)
+LIBRARY   = $(SUPPORT)/Hwucon.hs $(wildcard $(SUPPORT)/Hwut/*.hs) $(wildcard $(SUPPORT)/Hwut/*.hsc)
 
 %.exe: %.hs $(LIBRARY)
 	$(GHC) $(GHC_ALL) -outputdir build-$* -o $@ $<
@@ -37,7 +37,7 @@ test-hwut_vterm.exe: test-hwut_vterm.hs $(LIBRARY) $(C_PORT)/hwut_vterm.c $(C_PO
 	       build-test-hwut_vterm/hwut_vterm_c.o -ldl -lutil
 
 all: test-deterministic-random.exe test-deterministic-timeline.exe test-space-iterator.exe \
-     test-hwut_fsm.exe test-hwut_hocon.exe test-hwut_vterm.exe
+     test-hwut_fsm.exe test-hwucon.exe test-hwut_vterm.exe
 
 clean:
 	rm -rf *.exe build-*

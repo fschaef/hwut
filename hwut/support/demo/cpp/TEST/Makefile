@@ -51,7 +51,7 @@ fixture.exe: fixture.cpp
 	$(call build,-lsqlite3)
 
 garage.exe: garage.cpp $(RUNNER) \
-            $(SUPPORT)/hwut_hocon.cpp $(C_SUPPORT)/hwut_hocon.c \
+            $(SUPPORT)/hwucon.cpp $(C_SUPPORT)/hwucon.c \
             $(SUPPORT)/deterministic_random.cpp $(C_SUPPORT)/deterministic_random.c \
             $(SUPPORT)/deterministic_timeline.cpp $(C_SUPPORT)/deterministic_timeline.c \
             $(C_SUPPORT)/space_iterator.c

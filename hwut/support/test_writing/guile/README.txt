@@ -20,7 +20,7 @@ Scheme test author here, with the same behaviour and the same printed words
                                                            a parameter basis
     (hwut fsm)                    hwut_fsm.py              a state machine as
                                                            the test's model
-    (hwut hocon)                  hwut_hocon.py            the HOCON subset, the
+    (hwucon)                      hwucon.py                HWUCON, the
                                                            annotated tree
     (hwut vterm)                  hwut_vterm.py            a terminal's screen,
                                                            read by a test
@@ -50,7 +50,7 @@ A Scheme test starts (hwut runs it by the 'scheme' interpreter of
 The choice map is an association list of name and thunk; a single thunk in
 its place is the choice-less test. Each module's head says how it is used,
 each procedure's docstring what it returns; where a Python README explains a
-module ('../python/README-hwut_fsm.txt', '-hwut_hocon', '-hwut_vterm',
+module ('../python/README-hwut_fsm.txt', '-hwucon', '-hwut_vterm',
 '-hwut_runner'), it explains the Scheme module too.
 
     Python                               Scheme
@@ -60,7 +60,7 @@ module ('../python/README-hwut_fsm.txt', '-hwut_hocon', '-hwut_vterm',
     with m.disallowed("release"): ...    (fsm-disallowed m "release" thunk)
     stream.next_int(0, 9)                (stream-next-int stream 0 9)
     for a, b in space_iterator.do(B):    (space-for-each (lambda (a b) ...) B)
-    document, faults = parse(lines, f)   (call-with-values (lambda () (hocon-parse lines f)) ...)
+    document, faults = parse(lines, f)   (call-with-values (lambda () (hwucon-parse lines f)) ...)
     with Screen(24, 80) as s: ...        (call-with-screen 24 80 (lambda (s) ...))
     class MyTrigger(Trigger)             (make-trigger timeline name #:fire proc)
     asyncio.run(d.run())                 (timeline-run (lambda () (dispatcher-run d)))
@@ -98,7 +98,7 @@ says, module by module, what the language made of each):
                       '&timeout-error', '&not-implemented', '&task-cancelled');
                       the message is Python's text
     None              #f where a procedure answers 'nothing' (a path not
-                      found); in the HOCON tree the symbol 'null' (HOCON's own
+                      found); in the HWUCON tree the symbol 'null' (HWUCON's own
                       word), since #f is a value there
     tuples            a pair for two (the cursor '(row . column)'), a vector
                       for more (a colour '#(r g b)'), a list where Python's

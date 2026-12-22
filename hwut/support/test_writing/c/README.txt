@@ -17,7 +17,7 @@ test author here, with the same behaviour and the same printed words:
                                                      parameter basis
     hwut_fsm.h              hwut_fsm.py              a state machine as the
                                                      test's model
-    hwut_hocon.h            hwut_hocon.py            the HOCON subset, the
+    hwucon.h                hwucon.py                HWUCON, the
                                                      annotated tree
     hwut_vterm.h            hwut_vterm.py            a terminal's screen, read
                                                      by a test (libvterm)
@@ -49,7 +49,7 @@ and beside it a Makefile that builds 'test-x.exe' from 'test-x.c' and the
 support sources it needs. The build runs IN THE TEST DIRECTORY, where the
 Makefile stands (services E-210); 'TEST/Makefile' is the example. The heads
 of the '.h' files say how each module is used; where a Python README
-explains a module ('../python/README-hwut_fsm.txt', '-hwut_hocon',
+explains a module ('../python/README-hwut_fsm.txt', '-hwucon',
 '-hwut_vterm', '-hwut_runner'), it explains the C module too.
 
 THE CLASSES ARE STRUCTS, THE METHODS FUNCTIONS (asked, 2026-10-30): "map oo
@@ -89,7 +89,7 @@ WHERE C DIFFERS FROM PYTHON, and how the port meets it:
     no exceptions          a function that Python lets raise returns NULL or
                            -1; the text stands in 'self->error' (or in the
                            'error' buffer a constructor is given): FsmError's
-                           message, Hocon's faults as a list (it never
+                           message, Hwucon's faults as a list (it never
                            raised), Vterm's 'VtermError' -- 'kind' is
                            Python's exception name, 'message' its text
     no coroutines          a TASK is a step function: one 'Task_step' runs to

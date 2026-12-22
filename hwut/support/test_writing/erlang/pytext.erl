@@ -16,7 +16,7 @@
 %%     integer -> int        float -> float     binary (UTF-8) -> str
 %%     {bytes, Binary} -> bytes                 true/false -> bool
 %%     none -> None          tuple -> tuple     list -> list
-%%     inf, '-inf', nan -> the floats Erlang cannot hold (HOCON's '1e999')
+%%     inf, '-inf', nan -> the floats Erlang cannot hold (HWUCON's '1e999')
 %% An Erlang string (a list of characters) is a LIST here, not a str: text
 %% is a binary throughout the port.
 %%

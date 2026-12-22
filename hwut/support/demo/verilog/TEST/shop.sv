@@ -46,8 +46,8 @@
 // 'stderr_ignored = true': the words there are on purpose, and no error.
 //
 // SQLITE is the C library itself, reached through DPI-C ('shop_db.sv');
-// the delivery note, JSON, is read by 'hwut_hocon' -- HOCON is JSON's
-// superset, the note's outer object bound to a key.
+// the delivery note, JSON, is read by 'hwucon' -- HWUCON reads
+// JSON as it stands, the note's outer object bound to a key.
 //
 // CHOICES
 //
@@ -69,7 +69,7 @@
 //          one transaction.
 // _____________________________________________________________________________
 import hwut_runner::*;
-import hwut_hocon::*;
+import hwucon::*;
 import deterministic_random::*;
 import shop_db::*;
 

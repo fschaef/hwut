@@ -714,3 +714,32 @@ PROBLEM   'hocon_parse doc src f' of the bash port kept its first argument in
           index reads as 0, and the root was node 0.
 DECISION  Every local there begins with '_h', as SH-1 says of the modules.
 COST      None.
+
+T-36  WHAT A TEST AUTHOR IMPORTS IS CALLED 'hwucon'           (2026-12-22)
+PROBLEM   The language is HWUCON since 2026-12-19; its parser stood in every
+          port as 'hwut_hocon', 'Hocon', 'hwuthocon' -- the name of another
+          language.
+DECISION  Ruled 2026-12-22 (intend/67 o-4, a): renamed at once, no old name
+          kept, and before the split of the repository. Module, file,
+          identifiers, page and requirement ids say 'hwucon'; HOCON is
+          written only where the other language is meant ("as in HOCON").
+              Python  hwucon             Haskell     Hwucon
+              C       hwucon.h, Hwucon_  Java        hwucon.Hwucon
+              C++     hwucon::           Perl        Hwucon
+              Go      .../go/hwucon      Guile       (hwucon)
+              Rust    hwut::hwucon       PowerShell  [Hwucon]
+              VHDL, SystemVerilog, Fortran, Erlang, Prolog, bash: hwucon
+          C++, Java, Haskell, Perl and Guile leave the name 'hwut' now, so
+          that the split changes no import in them. In Python it still
+          stands in the package of the test support, in Rust in its crate,
+          in Go below its path, until then. 'garage-space.hocon' of the
+          demonstrations is 'garage-space.conf'. The requirement ids were
+          renamed by 'hwurq.rename'; every ReqIF id is kept.
+          MEASURED: no GOOD text of the page moved by a byte, and all
+          seventeen print the 26 of them.
+COST      A test application that imports 'hwut_hocon' (2.0.0a1 to a3) fails
+          at that line until it is changed. The registers know the pages
+          under their old names. The entries above keep the old names: they
+          speak of their day.
+GRAVEYARD The old names as doors: seventeen of them, to be explained and
+          taken out later.

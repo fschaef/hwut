@@ -42,7 +42,7 @@ door.pype         log's events into 'hwut_fsm'; kept (the transitions
                   'slam', the violation as GOOD)
 
 garage.py         CASES GENERATED, NOT WRITTEN: 'space_iterator',
-garage-space.hocon 'hwut_hocon', 'DeterministicStream',
+garage-space.conf 'hwucon', 'DeterministicStream',
                   'deterministic_timeline' (races drawn as strings);
                   'HwutRunner' as front end, 'interactive: true'
 

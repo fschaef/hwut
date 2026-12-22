@@ -52,7 +52,7 @@ door.pype         events into the door's state machine (the pype is Python
                   that breaks it, whose GOOD is its violation report
 
 garage.hs         CASES GENERATED, NOT WRITTEN: 'Hwut.SpaceIterator',
-garage-space.hocon 'Hwut.Hocon', 'Hwut.DeterministicRandom',
+garage-space.conf 'Hwucon', 'Hwut.DeterministicRandom',
                   'Hwut.DeterministicTimeline' (races drawn as strings);
                   'Hwut.Runner' as front end, 'interactive: true'
 

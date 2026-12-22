@@ -51,7 +51,7 @@ door.pype         'hwut_fsm'; a known-broken version whose GOOD is its
                   violation report
 
 garage.pro        CASES GENERATED, NOT WRITTEN: 'space_point',
-garage-space.hocon 'hwut_hocon', 'dr_stream_new' (the deterministic
+garage-space.conf 'hwucon', 'dr_stream_new' (the deterministic
                   stream), 'deterministic_timeline' (races drawn as
                   strings); 'hwut_runner_run' as front end,
                   'interactive: true'

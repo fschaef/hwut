@@ -3,7 +3,7 @@
  *     build    { framework: "make", target: "%.exe" }
  *     interactive: true
  *     choices {
- *         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+ *         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
  *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
@@ -27,8 +27,8 @@
  * hwut's helpers for writing tests -- the C++ port, 'hwut::' (README.txt,
  * MAKE IT IMPORTABLE; the Makefile names where it stands):
  *
- * space        'garage-space.hocon' states the tested space, read by
- *              'hwut::hocon::parse'; 'hwut::space_iterator::do_' walks every
+ * space        'garage-space.conf' states the tested space, read by
+ *              'hwucon::parse'; 'hwut::space_iterator::do_' walks every
  *              combination: 3 x 5 x 4 = 60 cases, checked against the model:
  *              admitted = min(arriving, capacity), out = min(leaving, admitted).
  *
@@ -69,7 +69,7 @@
 #endif
 
 #include "hwut_runner.hpp"
-#include "hwut_hocon.hpp"
+#include "hwucon.hpp"
 #include "hwut_pytext.hpp"
 #include "deterministic_random.hpp"
 #include "deterministic_timeline.hpp"
@@ -112,18 +112,18 @@ struct Garage {
 };
 
 // _____________________________________________________________________________
-// space -- the tested space from HOCON, walked by space_iterator
+// space -- the tested space from HWUCON, walked by space_iterator
 //
 static std::vector<std::pair<std::string, std::vector<int>>> read_space(const std::string& path)
 /* RETURN: the dimensions of the space in 'path', in the order written:
- *         (name, values). Every fault the HOCON reader found is printed
+ *         (name, values). Every fault the HWUCON reader found is printed
  *         with '!!' first.                                               */
 {
     std::ifstream in(path);
-    std::vector<hwut::hocon::SourceLine> line_list;
+    std::vector<hwucon::SourceLine> line_list;
     std::string text;
     for(int i = 1; std::getline(in, text); ++i) line_list.push_back({ text, i, 0 });
-    auto [document, fault_list] = hwut::hocon::parse(line_list, path.substr(path.rfind('/') + 1));
+    auto [document, fault_list] = hwucon::parse(line_list, path.substr(path.rfind('/') + 1));
     for(const auto& fault : fault_list) std::printf("!! %s\n", fault.to_string().c_str());
     std::vector<std::pair<std::string, std::vector<int>>> dimension_list;
     for(const auto& entry : document.get("space")->node.entry_list()) {
@@ -141,7 +141,7 @@ static std::string rstrip(std::string text)
 static void space()
 /* RETURN: nothing. Prints every case of the space as a matrix cell. */
 {
-    auto dimension_list = read_space(here() + "/garage-space.hocon");
+    auto dimension_list = read_space(here() + "/garage-space.conf");
     std::vector<std::vector<int>> value_list;
     std::string head;
     for(const auto& [name, values] : dimension_list) {

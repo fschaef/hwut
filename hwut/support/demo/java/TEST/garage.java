@@ -3,7 +3,7 @@
  *     build    { framework: "make", target: "%.exe" }
  *     interactive: true
  *     choices {
- *         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+ *         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
  *         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
  *                       tolerance { constraints: ["mismatches == 0"] } }
@@ -23,9 +23,9 @@
  * No choice writes its cases out by hand. Each GENERATES them, with one of
  * hwut's helpers for writing tests -- the Java port, package 'hwut':
  *
- * space        'garage-space.hocon' states the tested space -- capacities,
- *              cars arriving, cars leaving -- in hwut's HOCON, read by
- *              'Hocon.parse'. A reviewer edits the space without reading
+ * space        'garage-space.conf' states the tested space -- capacities,
+ *              cars arriving, cars leaving -- in HWUCON, read by
+ *              'Hwucon.parse'. A reviewer edits the space without reading
  *              Java. 'SpaceIterator.product' walks every combination: 3 x 5 x
  *              4 = 60 cases. Each is printed as one cell of a matrix, and
  *              checked against the model: admitted = min(arriving,
@@ -61,7 +61,7 @@
  */
 import hwut.Async;
 import hwut.DeterministicStream;
-import hwut.Hocon;
+import hwucon.Hwucon;
 import hwut.HwutRunner;
 import hwut.PyText;
 import hwut.SpaceIterator;
@@ -127,28 +127,28 @@ final class Garage {
     }
 
     // _________________________________________________________________________
-    // space -- the tested space from HOCON, walked by SpaceIterator
+    // space -- the tested space from HWUCON, walked by SpaceIterator
     //
     /** One dimension of the space: its name and its values. */
     record Dimension(String name, List<Long> values) {}
 
     /** RETURN: List of Dimension, the dimensions of the space in 'path', in
-     *          the order written. Every fault the HOCON reader found is
+     *          the order written. Every fault the HWUCON reader found is
      *          printed with '!!' first. */
     static List<Dimension> readSpace(Path path) {
         List<String> textList;
         try { textList = Files.readAllLines(path, StandardCharsets.UTF_8); }
         catch (IOException error) { throw new IllegalStateException(error); }
-        List<Hocon.SourceLine> lineList = new ArrayList<>();
-        for (int i = 0; i < textList.size(); ++i) lineList.add(new Hocon.SourceLine(textList.get(i), i + 1, 0));
-        Hocon.Result result = Hocon.parse(lineList, path.getFileName().toString());
-        for (Hocon.ParseFault fault : result.faultList()) System.out.println("!! " + fault);
-        Hocon.ObjectNode space = (Hocon.ObjectNode) result.document().get("space").node();
+        List<Hwucon.SourceLine> lineList = new ArrayList<>();
+        for (int i = 0; i < textList.size(); ++i) lineList.add(new Hwucon.SourceLine(textList.get(i), i + 1, 0));
+        Hwucon.Result result = Hwucon.parse(lineList, path.getFileName().toString());
+        for (Hwucon.ParseFault fault : result.faultList()) System.out.println("!! " + fault);
+        Hwucon.ObjectNode space = (Hwucon.ObjectNode) result.document().get("space").node();
         List<Dimension> dimensionList = new ArrayList<>();
-        for (Hocon.Entry e : space.entryList()) {
+        for (Hwucon.Entry e : space.entryList()) {
             List<Long> values = new ArrayList<>();
-            for (Hocon.Node item : ((Hocon.ListNode) e.node()).itemList())
-                values.add((Long) ((Hocon.ScalarNode) item).value());
+            for (Hwucon.Node item : ((Hwucon.ListNode) e.node()).itemList())
+                values.add((Long) ((Hwucon.ScalarNode) item).value());
             dimensionList.add(new Dimension(e.key(), values));
         }
         return dimensionList;
@@ -156,7 +156,7 @@ final class Garage {
 
     /** RETURN: nothing; every case of the space is printed as a matrix cell. */
     static void space() {
-        List<Dimension> dimensionList = readSpace(here().resolve("garage-space.hocon"));
+        List<Dimension> dimensionList = readSpace(here().resolve("garage-space.conf"));
         List<List<Long>> valueList = new ArrayList<>();
         List<String>     headList  = new ArrayList<>();
         for (Dimension d : dimensionList) {

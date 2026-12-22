@@ -4,7 +4,7 @@
 #     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 #     interactive: true
 #     choices {
-#         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+#         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
 #         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
@@ -26,9 +26,9 @@ REQUIREMENT  The garage admits a car only while a space is free, lets a car
 No choice writes its cases out by hand. Each GENERATES them, with one of
 hwut's helpers for writing tests (hwut/support/test_writing/python):
 
-space        'garage-space.hocon' states the tested space -- capacities,
-             cars arriving, cars leaving -- in hwut's HOCON, read by
-             'hwut_hocon'. A reviewer edits the space without reading
+space        'garage-space.conf' states the tested space -- capacities,
+             cars arriving, cars leaving -- in HWUCON, read by
+             'hwucon'. A reviewer edits the space without reading
              Python. 'space_iterator.do' walks every combination: 3 x 5 x
              4 = 60 cases. Each is printed as one cell of a matrix, and
              checked against the model: admitted = min(arriving,
@@ -66,7 +66,7 @@ import os
 import sys
 
 import hwut.support.test_writing.python.space_iterator as space_iterator
-import hwut.support.test_writing.python.hwut_hocon as hwut_hocon
+import hwut.support.test_writing.python.hwucon as hwucon
 from hwut.support.test_writing.python.deterministic_random   import DeterministicStream
 from hwut.support.test_writing.python.deterministic_timeline import Trigger, TriggerDispatcher
 from hwut.support.test_writing.python.hwut_runner            import HwutRunner
@@ -107,18 +107,18 @@ class Garage:
 
 
 # _____________________________________________________________________________
-# space -- the tested space from HOCON, walked by space_iterator
+# space -- the tested space from HWUCON, walked by space_iterator
 #
 def read_space(path):
     """
     RETURN: list of (str, list), the dimensions of the space in 'path', in
             the order written: (name, values).
-    Every fault the HOCON reader found is printed with '!!' first.
+    Every fault the HWUCON reader found is printed with '!!' first.
     """
     with open(path) as fh:
-        line_list = [hwut_hocon.SourceLine(text.rstrip("\n"), i + 1, 0)
+        line_list = [hwucon.SourceLine(text.rstrip("\n"), i + 1, 0)
                      for i, text in enumerate(fh)]
-    document, fault_list = hwut_hocon.parse(line_list, os.path.basename(path))
+    document, fault_list = hwucon.parse(line_list, os.path.basename(path))
     for fault in fault_list:
         print("!! %s" % fault)
     space = document.get("space").node
@@ -128,7 +128,7 @@ def read_space(path):
 
 def space():
     """RETURN: None. Prints every case of the space as a matrix cell."""
-    dimension_list = read_space(os.path.join(HERE, "garage-space.hocon"))
+    dimension_list = read_space(os.path.join(HERE, "garage-space.conf"))
     name_list  = [name for name, _ in dimension_list]
     value_list = [values for _, values in dimension_list]
     print("space: %s" % "  x  ".join("%s %s" % (n, v) for n, v in dimension_list))

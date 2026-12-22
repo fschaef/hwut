@@ -208,7 +208,7 @@ Bookkeeper('tree/s09-book-stale/TEST').run_id_of('test-app.sh', allocate_f=True)
     $SANITIZE.book tree/n02-choiceless/TEST/test-b.sh x > /dev/null 2>&1
     printf 'b\n<hwut-end>\n' > tree/n02-choiceless/TEST/GOOD/test-b.sh.txt
 
-    #  A LIST THAT MEETS '}' ENDS WITH A FAULT (hwut_hocon).
+    #  A LIST THAT MEETS '}' ENDS WITH A FAULT (hwucon).
     app n03-fault '    ignore: [\n'
 
     #  IDS STAND IN THE ROWS, AND NO '# vut-register' BLOCK BOUNDS THEM.

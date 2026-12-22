@@ -4,7 +4,7 @@
 #     title:    "Demo: a garage's space counter -- a space, a stream and races, generated"
 #     interactive: true
 #     choices {
-#         space       { requirements: ["$p.conf.space_from_hocon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
+#         space       { requirements: ["$p.conf.space_from_hwucon", "$p.conf.space_iterator", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
 #         random      { requirements: ["$p.pype.deterministic_stream", "$p.conf.hwut_runner"]
 #                       tolerance { constraints: ["mismatches == 0"] } }
@@ -25,9 +25,9 @@
 # No choice writes its cases out by hand. Each GENERATES them, with one of
 # hwut's helpers for writing tests (hwut/support/test_writing/perl):
 #
-# space        'garage-space.hocon' states the tested space -- capacities,
-#              cars arriving, cars leaving -- in hwut's HOCON, read by
-#              'Hwut::Hocon'. A reviewer edits the space without reading
+# space        'garage-space.conf' states the tested space -- capacities,
+#              cars arriving, cars leaving -- in HWUCON, read by
+#              'Hwucon'. A reviewer edits the space without reading
 #              Perl. 'Hwut::SpaceIterator' walks every combination: 3 x 5 x
 #              4 = 60 cases. Each is printed as one cell of a matrix, and
 #              checked against the model: admitted = min(arriving,
@@ -66,7 +66,7 @@ use FindBin;
 use lib $FindBin::Bin;
 use SupportPath;
 use Hwut::SpaceIterator qw(space_points);
-use Hwut::Hocon;
+use Hwucon;
 use Hwut::DeterministicRandom;
 use Hwut::DeterministicTimeline;
 use Hwut::Runner;
@@ -113,18 +113,18 @@ sub leave {
 package main;
 
 # _____________________________________________________________________________
-# space -- the tested space from HOCON, walked by Hwut::SpaceIterator
+# space -- the tested space from HWUCON, walked by Hwut::SpaceIterator
 #
 sub read_space {
     # RETURN: list of [name, [values]], the dimensions of the space in 'path',
     #         in the order written.
-    # Every fault the HOCON reader found is printed with '!!' first.
+    # Every fault the HWUCON reader found is printed with '!!' first.
     my ($path) = @_;
     open(my $fh, "<", $path) or die "garage.pl: $path: $!\n";
     my @text = map { s/\n$//r } <$fh>;
     close $fh;
-    my @line = map { Hwut::Hocon::SourceLine->new($text[$_], $_ + 1, 0) } 0 .. $#text;
-    my ($document, $fault_list) = Hwut::Hocon::parse(\@line, "garage-space.hocon");
+    my @line = map { Hwucon::SourceLine->new($text[$_], $_ + 1, 0) } 0 .. $#text;
+    my ($document, $fault_list) = Hwucon::parse(\@line, "garage-space.conf");
     print "!! $_\n" for @$fault_list;
     my $space = $document->get("space")->node;
     return map { [$_->key, [map { $_->value } $_->node->item_list]] } $space->entry_list;
@@ -132,7 +132,7 @@ sub read_space {
 
 sub space {
     # RETURN: nothing. Prints every case of the space as a matrix cell.
-    my @dimension = read_space("$HERE/garage-space.hocon");
+    my @dimension = read_space("$HERE/garage-space.conf");
     my @value     = map { $_->[1] } @dimension;
     print "space: ", join("  x  ", map { "$_->[0] " . Hwut::PyText::list_repr($_->[1]) } @dimension), "\n";
     print "cell: cars inside / cars refused at the gate ('!!' differs from the model)\n";

@@ -22,7 +22,7 @@ printed words:
                                                            a parameter basis
     hwut/FsmMachine.java          hwut_fsm.py              a state machine as
     hwut/FsmError.java                                     the test's model
-    hwut/Hocon.java               hwut_hocon.py            the HOCON subset, the
+    hwucon/Hwucon.java            hwucon.py                HWUCON, the
                                                            annotated tree
     hwut/Vterm.java               hwut_vterm.py            a terminal's screen,
     hwut/VtermScreen.java                                  read by a test
@@ -62,7 +62,7 @@ compiles 'test-x.java' and the support classes it uses into
 CamelCase). The build runs IN THE TEST DIRECTORY, where the Makefile stands
 (services E-210); every target builds into its own directory, so hwut may
 build several at once. Where a Python README explains a module
-('../python/README-hwut_fsm.txt', '-hwut_hocon', '-hwut_vterm',
+('../python/README-hwut_fsm.txt', '-hwucon', '-hwut_vterm',
 '-hwut_runner'), it explains the Java class too; the head of each '.java'
 says how it is used.
 
@@ -75,7 +75,7 @@ THE NAMES ARE JAVA'S, THE PYTHON NAMES RECOGNISABLE: a class keeps its name
     m.path_to("busy", masked=False)     m.pathTo("busy", null, false);
     with m.disallowed("x", state="s"):  try (FsmMachine.Phase p = m.disallowed("x", "s", null)) { ... }
     stream.next_int(0, 9)               stream.nextInt(0, 9);
-    parse(lines, "f.hocon")             Hocon.Result r = Hocon.parse(lines, "f.hocon");
+    parse(lines, "f.hocon")             Hwucon.Result r = Hwucon.parse(lines, "f.hocon");
     with Screen(24, 80) as s: ...       try (VtermScreen s = new VtermScreen(24, 80)) { ... }
     terminal.wait()                     terminal.waitFor()   ('wait' is Object's)
     asyncio.run(d.run())                Async.run(d::run);

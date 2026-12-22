@@ -20,8 +20,8 @@ Python's:
       SpaceIterator ([SpaceIterator]::Do = 'do')         parameter basis
     hwut_fsm.psm1               hwut_fsm.py              a state machine as the
       FsmMachine, FsmError, FsmPhase                     test's model
-    hwut_hocon.psm1             hwut_hocon.py            the HOCON subset, the
-      Hocon (::Parse, ::Cleandoc), SourceLine, ...       annotated tree
+    hwucon.psm1                 hwucon.py                HWUCON, the
+      Hwucon (::Parse, ::Cleandoc), SourceLine, ...       annotated tree
     hwut_vterm.psm1             hwut_vterm.py            a terminal's screen, read
       VtermScreen, VtermTerminal, VtermCell, ...         by a test (libvterm)
     hwut_vterm_native.cs        --                       its native edge (P/Invoke)
@@ -51,7 +51,7 @@ A choice is a script block. What it puts on the pipeline is printed, line by
 line, as it comes; 'Out-Py' prints directly -- the one way that works inside
 a class method too (a method's pipeline output is not heard). The heads of
 the modules say how each is used; where a Python README explains a module
-('../python/README-hwut_fsm.txt', '-hwut_hocon', '-hwut_vterm',
+('../python/README-hwut_fsm.txt', '-hwucon', '-hwut_vterm',
 '-hwut_runner'), it explains the PowerShell module too.
 
 
@@ -96,7 +96,7 @@ WHERE POWERSHELL DIFFERS FROM PYTHON, and how the port meets it:
                        LibraryMissing, IndexError, KeyError, TimeoutError,
                        RuntimeError -- 'Message' is Python's text. A choice
                        runs with $ErrorActionPreference 'Stop': an error ends
-                       it, status 1, as an exception does in Python. HOCON
+                       it, status 1, as an exception does in Python. HWUCON
                        throws nothing, as in Python.
     asyncio            none in PowerShell. A task is a STEP FUNCTION (as in
                        the C port): '$d.Task()' is the run, each step one
@@ -107,7 +107,7 @@ WHERE POWERSHELL DIFFERS FROM PYTHON, and how the port meets it:
                        'asyncio.run(d.run())'. The GOODs' interleavings come
                        out line for line.
     ints and floats    [long] (BigInteger beyond) and [double]; the caller
-                       says which Python printed. HOCON's ScalarNode carries
+                       says which Python printed. HWUCON's ScalarNode carries
                        'py_type' and 'Repr()'. .NET's 'ToString("R")' digits
                        are Python's shortest round-trip ones; only the layout
                        ('1E+16', '1E-05', '-0') is rewritten.
@@ -132,7 +132,7 @@ WHERE POWERSHELL DIFFERS FROM PYTHON, and how the port meets it:
                        slave opened as fd 0 -- its controlling terminal -- and
                        dup'ed to 1, 2; every signal at its default. No helper
                        process.
-    'fuzz' bound       each parse runs in a second runspace (the HOCON classes
+    'fuzz' bound       each parse runs in a second runspace (the HWUCON classes
                        carry [NoRunspaceAffinity()]), waited for 10 s and
                        abandoned past it, where Python sets an interval timer.
 
