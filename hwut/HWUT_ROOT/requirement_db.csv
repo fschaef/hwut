@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2338
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2344
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2330,3 +2330,9 @@ HWUT-2334 ; test_writing_support.python.hocon_relations
 HWUT-2335 ; engine.orchestrator.exploration.cmd_scheme
 HWUT-2336 ; adm.support_layout_vocabulary
 HWUT-2337 ; services.lib.features.old_spellings_refused
+HWUT-2338 ; engine.platforms.host_local
+HWUT-2339 ; engine.platforms.host_ssh
+HWUT-2340 ; engine.platforms.tool_kind
+HWUT-2341 ; engine.platforms.tool_probe
+HWUT-2342 ; engine.platforms.tool_spec
+HWUT-2343 ; engine.platforms.tool_steps

@@ -9,8 +9,9 @@ Status:  plan/50 PF-1, PF-C: the Platform class, 'local' and 'container'
          before the run (a platform not available refuses it), setup,
          launch and shutdown when the scheduler starts them; 'hwut.play'
          walks them itself for its one application.
-Layer:   ENGINE, beside the orchestrator. Imports only the engine and the
-         standard library (TEST: choice 'imports').
+Layer:   ENGINE, beside the orchestrator. Imports nothing of the faces:
+         the engine, the foundation ('auxiliary', 'adm') and the standard
+         library, as adm/LAYERING.txt allows (TEST: choice 'imports').
 
     __init__.py     of(name, spec), entry_faults(name, spec), keys(kind),
                     kind_tuple(), LOCAL
@@ -40,6 +41,13 @@ Layer:   ENGINE, beside the orchestrator. Imports only the engine and the
     identity.py     identity(): version and the sha256 over
                     engine/compare -- the near side and a daemon must
                     answer alike
+    host_wire.py    LocalHost, SshHost: the HOST of intend/63 -- a wire,
+                    not a kind: 'local' by system calls, every other
+                    host by the ssh wire of 'ssh.py' (S-3a: no caller yet)
+    tool_instance.py ToolInstance: a tool on a host -- probe, 'at_once',
+                    its '$( )' scripts once per run, no shell between;
+                    KindTool: a board's or a container's work wrapped
+                    (S-3a: no caller yet)
 
 A PLATFORM IS ONE OBJECT, WALKED THROUGH ITS STEPS
 

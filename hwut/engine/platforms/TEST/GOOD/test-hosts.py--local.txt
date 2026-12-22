@@ -1,0 +1,13 @@
+  ran:       0 one two words
+  pipe:      255 a pipe is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
+  lost:      255 $ nothing-here x
+  found:     witness True, nothing-here False
+  where:     '', name 'local'
+  OK  : a line runs here, a quoted word one word
+  OK  : the program started once, the pipe's never
+  OK  : shell syntax refused, nothing started
+  OK  : a program not found refused
+  OK  : 'found' by hwut's resolver
+  OK  : 'local' names no place
+SUCCESS: 'local' reaches this host by system calls.
+<hwut-end>

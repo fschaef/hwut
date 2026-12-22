@@ -67,8 +67,11 @@ argv       the LAUNCH's engine call for podman and for docker: detached,
 keys       the kinds a conf may name; the keys of 'container'; an
            unknown kind; the reserved 'local'.
 imports    every module of engine/platforms read with 'ast': no import
-           of anything but the engine and the standard library. A
-           planted 'from hwut.services ...' is named (the check sees).
+           of a face -- only the engine, the foundation ('auxiliary',
+           'adm'; adm/LAYERING.txt) and the standard library. A planted
+           'from hwut.services ...' is named (the check sees).
+           MEASURED before (e441d02): 'auxiliary' counted as a face,
+           against LAYERING; 'hwut.adm.version' let through by name.
 ______________________________________________________________________________
 """
 import ast
@@ -544,7 +547,8 @@ def test_keys():
 def foreign_import_list(path, package):
     """
     RETURN: list of str, every import in the module at 'path' that is
-            neither the standard library nor below 'hwut.engine' --
+            neither the standard library nor below 'hwut.engine',
+            'hwut.auxiliary' or 'hwut.adm' --
             relative imports resolved against 'package'. Empty, where
             the module keeps the law.
     """
@@ -567,7 +571,10 @@ def foreign_import_list(path, package):
             top = name.split(".")[0]
             if name == "hwut.engine" or name.startswith("hwut.engine."):
                 continue
-            if name == "hwut.adm.version":                 # A DATUM, NOT A FACE
+            #  THE FOUNDATION IS NO FACE (adm/LAYERING.txt: 'engine/* ->
+            #  adm', 'engine/* -> auxiliary'; spec/42 section 4, amended
+            #  2026-12-22).
+            if name.split(".")[:2] in (["hwut", "auxiliary"], ["hwut", "adm"]):
                 continue
             if top != "hwut" and top in sys.stdlib_module_names:
                 continue
@@ -578,7 +585,8 @@ def foreign_import_list(path, package):
 
 def test_imports():
     """RETURN: None. Every module of engine/platforms read for imports
-    beyond the engine and the standard library; a planted one named."""
+    of a face -- beyond the engine, the foundation ('auxiliary', 'adm')
+    and the standard library; a planted one named."""
     module_list = sorted(f for f in os.listdir(PLATFORMS_DIR)
                          if f.endswith(".py"))
     found = []
@@ -597,8 +605,8 @@ def test_imports():
     for line in seen: print("  planted, named: %s" % line)
     ok = check([
         (len(module_list) >= 3, "the helper's modules were read"),
-        (not found, "no module imports beyond the engine and the "
-                    "standard library"),
+        (not found, "no module imports a face -- only the engine, the "
+                    "foundation and the standard library"),
         (seen == ["planted.py:2: hwut.services.lib",
                   "planted.py:3: hwut.services"],
          "a planted face import is named, relative and absolute alike"),
