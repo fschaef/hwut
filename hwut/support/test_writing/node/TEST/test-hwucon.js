@@ -5,6 +5,7 @@
 //         own-keys  { requirements: ["test_writing_support.node.hwucon"] }
 //         named     { requirements: ["test_writing_support.node.hwucon"] }
 //         binding   { requirements: ["test_writing_support.node.hwucon"] }
+//         blanks    { requirements: ["test_writing_support.node.hwucon"] }
 //         paths     { requirements: ["test_writing_support.node.hwucon"] }
 //         derived   { requirements: ["test_writing_support.node.hwucon"] }
 //         escapes   { requirements: ["test_writing_support.node.hwucon"] }
@@ -8559,6 +8560,92 @@ function testNamed() {
         + "j: !{ {\"k} + 1 }\n");
 }
 
+function testBlanks() {
+    // RETURN: undefined. The choice 'blanks' of the Python test.
+    run("a no-break space, in a key and in a value",
+        "k\u{A0}: 1\n"
+        + "k\u{A0}2: 2\n"
+        + "\u{A0}k3: 3\n"
+        + "caps\u{A0}{\n"
+        + "    log: 1\n"
+        + "}\n"
+        + "v1:\u{A0}1\n"
+        + "v2: 2\u{A0}\n"
+        + "v3: tr\u{A0}ue\n"
+        + "v4: [1,\u{A0}2 ]\n"
+        + "ok: 3\n");
+    run("the first and the last character of every range of the list",
+        "k1\u{1}: 1\n"
+        + "k2\u{8}: 1\n"
+        + "k3\u{B}: 1\n"
+        + "k4\u{C}: 1\n"
+        + "k5\u{E}: 1\n"
+        + "k6\u{1C}: 1\n"
+        + "k7\u{1F}: 1\n"
+        + "k8\u{7F}: 1\n"
+        + "k9\u{9F}: 1\n"
+        + "k10\u{AD}: 1\n"
+        + "k11\u{61C}: 1\n"
+        + "k12\u{1680}: 1\n"
+        + "k13\u{2000}: 1\n"
+        + "k14\u{200B}: 1\n"
+        + "k15\u{200E}: 1\n"
+        + "k16\u{200F}: 1\n"
+        + "k17\u{2028}: 1\n"
+        + "k18\u{202F}: 1\n"
+        + "k19\u{205F}: 1\n"
+        + "k20\u{2060}: 1\n"
+        + "k21\u{2066}: 1\n"
+        + "k22\u{2069}: 1\n"
+        + "k23\u{3000}: 1\n"
+        + "k24\u{FEFF}: 1\n"
+        + "ok: 3\n");
+    run("their neighbours: a blank, and letters of a key",
+        "k1\u{9}: 1\n"
+        + "k2\u{A1}: 1\n"
+        + "k3\u{AC}: 1\n"
+        + "k4\u{AE}: 1\n"
+        + "k5\u{200C}: 1\n"
+        + "k6\u{200D}: 1\n"
+        + "k7\u{2010}: 1\n"
+        + "k8\u{2027}: 1\n"
+        + "k9\u{2030}: 1\n"
+        + "k10\u{205E}: 1\n"
+        + "k11\u{3001}: 1\n");
+    run("no line end but LF, CR LF and CR",
+        "a: 1\u{B}\n"
+        + "b: 1\u{C}\n"
+        + "c: 1\u{85}\n"
+        + "d: 1\u{2028}\n"
+        + "e: 1\u{2029}\n"
+        + "f: 1\n"
+        + "g: x\n");
+    run("quotes and comments keep it",
+        "# a\u{A0}comment\n"
+        + "\"k\u{A0}\": 1    #\u{A0}and one behind a value\n"
+        + "given { \"n\u{A0}\": \"v\", s: \"in\u{A0}side\" }\n"
+        + "t: $\"{\"n\u{A0}\"}\"    //\u{A0}and another\n");
+    run("a name in braces is written as a key is",
+        "given { n: 1, s: \"x\", l: [1] }\n"
+        + "a: !{ {n\u{A0}} + 1 }\n"
+        + "b: !{ 1 +\u{A0}1 }\n"
+        + "c: $\"y{\u{A0}s}\"\n"
+        + "d: ~[ {l\u{A0}} ]\n"
+        + "ok: 3\n");
+    run("variants",
+        "variants\u{A0}[ @OS [ LINUX,\u{A0}BSD ] ]\n"
+        + "a: 1\n"
+        + "@\u{A0}OS.LINUX { a: 2 }\n"
+        + "@OS.BSD\u{A0}: @OS.LINUX { a: 3 }\n");
+    run("a column counts characters, not bytes",
+        "\"\u{FC} \u{20AC} \u{1F600}\": 1, z: 1\n"
+        + "b { \"\u{FC} \u{20AC} \u{1F600}\": 1 } c\n"
+        + "d: $\"\u{FC} \u{20AC} \u{1F600} {nowhere}\"\n"
+        + "e: !{ {\"\u{FC} \u{20AC} \u{1F600}\"} }\n"
+        + "f: [{ \"\u{FC} \u{20AC} \u{1F600}\": 1 }, x]\n"
+        + "k\u{FC} \u{20AC} \u{1F600}\u{A0}: 1\n");
+}
+
 function testBinding() {
     run("':' binds, a brace binds; '=' and '+=' are refused",
         "a: 1\n"
@@ -8825,6 +8912,7 @@ new HwutRunner({
         'own-keys': testOwnkeys,
         named:     testNamed,
         binding:   testBinding,
+        blanks:    testBlanks,
         paths:     testPaths,
         variants:          testVariants,
         'variant-faults':  testVariantFaults,

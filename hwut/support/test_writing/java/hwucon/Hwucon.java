@@ -178,7 +178,17 @@ public final class Hwucon {
     private static final Pattern ROMAN_RE   = Pattern.compile("M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})");
     //  A TOKEN -- a key, or a bare value -- runs to the first character that
     //  binds, opens, closes or separates; blanks end it too.
-    private static final Pattern TOKEN_RE   = Pattern.compile("[^ \t{}\\[\\]=,:\"#]*");   // A BLANK IS ' ' OR TAB (2026-12-20)
+    /** A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM
+     *  (README H-83, ruled 2026-12-22): it ends a token and is a fault where
+     *  it stands. One fixed list, the same in every parser, never
+     *  'Character.isWhitespace'. */
+    private static final int[][] FOREIGN_RANGE_LIST = {
+        { 0x0001, 0x0008 }, { 0x000B, 0x000C }, { 0x000E, 0x001F }, { 0x007F, 0x00A0 },
+        { 0x00AD, 0x00AD }, { 0x061C, 0x061C }, { 0x1680, 0x1680 }, { 0x2000, 0x200B },
+        { 0x200E, 0x200F }, { 0x2028, 0x202F }, { 0x205F, 0x2060 }, { 0x2066, 0x2069 },
+        { 0x3000, 0x3000 }, { 0xFEFF, 0xFEFF }
+    };
+    private static final Pattern TOKEN_RE   = Pattern.compile("[^ \t{}\\[\\]=,:\"#" + foreignSet() + "]*");   // A BLANK IS ' ' OR TAB (2026-12-20)
     private static final Pattern QUOTED_PLAIN_RE = Pattern.compile("([^\"\\\\\\n]*)\"");
 
     //  Returned where a bare token is none of the known forms.
@@ -246,6 +256,8 @@ public final class Hwucon {
         final int              lineN;
         int                    iLine, iCol;
         String                 text;
+        int                    mute;                // > 0: a section's text read a second time
+        int                    foreignLine = -1;    // the line whose foreign character the entry read has named (H-83)
 
         Cursor(List<SourceLine> lineList) {
             this.lineList = lineList;
@@ -494,10 +506,13 @@ public final class Hwucon {
         /* A '}' BEHIND A VALUE is no separator's business: it closes this
          * object, or the body says "unmatched '}'" itself.                  */
         String found = restOfLineFree(cursor, "}");
-        if (found != null) {
+        if (stepForeign(cursor, file, faultList)) {
+            if (restOfLineFree(cursor, "}") != null) cursor.skipEntry("}");
+        } else if (found != null) {
             separatorFault(cursor, file, faultList, "a value", found);
             cursor.skipEntry("}");
         }
+        if (cursor.mute == 0) cursor.foreignLine = -1;
     }
 
     /** The object whose sections stand here, and its path; the object is null
@@ -546,7 +561,6 @@ public final class Hwucon {
         final List<Pending>             pending     = new ArrayList<>();
         final Map<PathName, Integer>    pathDb;                     // AN OBJECT'S PATH IS A NUMBER
         int                             discard   = 0;              // > 0: a statement read into nothing
-        int                             mute      = 0;              // > 0: a section's text read a second time
         Scope                           selfValue = null;           // the general value of the key an entry is read in the place of
         List<Around>                    around    = List.of();      // THE SECTIONS AROUND, outermost first
 
@@ -598,6 +612,7 @@ public final class Hwucon {
                                 Level level) {
             while (true) {
                 skipBlank(cursor);
+                if (stepForeign(cursor, file, faults)) continue;
                 if (cursor.atEnd()) {
                     if (terminator != null) fault(cursor.position(), "unterminated object: '" + terminator + "' missing");
                     done = node;
@@ -632,7 +647,7 @@ public final class Hwucon {
             boolean    bareF = !cursor.peek().equals("\"");
             //  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
             //  ('a.b') or 'given' -- refused as written -- is not checked too.
-            if (key != null && mute == 0 && body.get(key) == null && !(bareF && (key.contains(".") || key.equals("given"))))
+            if (key != null && cursor.mute == 0 && body.get(key) == null && !(bareF && (key.contains(".") || key.equals("given"))))
                 pending.add(new Pending(section.ownerPath, key, peekedObjectF(), cursor.position()));
             int n = body.entryList.size();
             after(() -> entry(body, scope, path, section, owner, level),
@@ -652,6 +667,11 @@ public final class Hwucon {
             if (cursor.peek().equals("@")) return null;
             Place  place = cursor.saved();
             String key   = parseKey(cursor, file, new ArrayList<>());
+            //  A key that a foreign character parts from no binder is none: the
+            //  entry says that alone (H-83).
+            int k = gapEnd(cursor.text, cursor.iCol);
+            if (key != null && k != blankEnd(cursor.text, cursor.iCol)
+                && (k >= cursor.text.length() || ":{".indexOf(cursor.text.charAt(k)) < 0)) key = null;
             cursor.restore(place);
             return key;
         }
@@ -661,8 +681,8 @@ public final class Hwucon {
         boolean peekedObjectF() {
             Place place = cursor.saved();
             parseKey(cursor, file, new ArrayList<>());
-            cursor.iCol = blankEnd(cursor.text, cursor.iCol);
-            if (cursor.peek().equals(":")) { cursor.skip(1); cursor.iCol = blankEnd(cursor.text, cursor.iCol); }
+            cursor.iCol = gapEnd(cursor.text, cursor.iCol);
+            if (cursor.peek().equals(":")) { cursor.skip(1); cursor.iCol = gapEnd(cursor.text, cursor.iCol); }
             boolean objectF = cursor.peek().equals("{");
             cursor.restore(place);
             return objectF;
@@ -712,6 +732,13 @@ public final class Hwucon {
             //  Blanks only: a comment between a key and its binder leaves the
             //  key without one.
             cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+            //  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder
+            //  stands behind it, the entry is read on (README H-83).
+            if (stepForeign(cursor, file, faults) && !cursor.peek().equals(":") && !cursor.peek().equals("{")
+                && !(cursor.peek().equals("[") && key.equals("variants") && !quotedF)) {
+                cursor.skipEntry("}");
+                return;
+            }
             if (!quotedF && key.equals("variants")) {
                 declaration(keyPosition, path == 0 && section == null && around.isEmpty() && discard == 0);
                 return;
@@ -735,7 +762,7 @@ public final class Hwucon {
                 cursor.skipEntry("}");
                 return;
             }
-            boolean    generalF = section == null && mute == 0;
+            boolean    generalF = section == null && cursor.mute == 0;
             boolean    applyF   = vary != null && vary.applyF && discard == 0 && section == null;
             ObjectNode holder   = object;
             Scope      seen     = scope;
@@ -865,9 +892,9 @@ public final class Hwucon {
                 around    = pick.context;
                 selfValue = new Scope(held, null, nameList.get(nameList.size() - 1), false);
                 faults    = new ArrayList<>();
-                mute     += 1;
+                cursor.mute     += 1;
                 after(() -> entry(object, scope, pick.bodyPath, section, new Owner(object, path), new Level()), ignored2 -> {
-                    mute     -= 1;
+                    cursor.mute     -= 1;
                     faults    = loud;
                     selfValue = null;
                     around    = outer;
@@ -877,12 +904,17 @@ public final class Hwucon {
         }
 
         /** RETURN: String, the variant named behind the '@' at the cursor, "" where
-         *          none is; it is stepped over, and the blanks behind it. */
-        private String sectionWord() {
+         *          none is; it is stepped over, and the blanks behind it --
+         *          foreign characters too, behind the '@' only where it is no
+         *          relation's ('baseF'): 'sectionForeignF' is true then. */
+        private boolean sectionForeignF;
+        private String sectionWord(boolean baseF) {
             cursor.skip(1);
+            if (!baseF && stepForeign(cursor, file, faults)) sectionForeignF = true;
             Matcher match = SECTION_PATH_RE.matcher(cursor.text).region(Math.min(cursor.iCol, cursor.text.length()), cursor.text.length());
             String  word  = match.lookingAt() ? match.group() : "";
             cursor.iCol = blankEnd(cursor.text, cursor.iCol + word.length());
+            if (stepForeign(cursor, file, faults)) sectionForeignF = true;
             return word;
         }
 
@@ -920,17 +952,19 @@ public final class Hwucon {
          *          for its faults in every reading (README H-70 .. H-74). */
         void section(Owner owner, int path, Level level, Scope scope) {
             Position position = cursor.position(), basePosition = null;
-            String   word = sectionWord(), base = null;
+            sectionForeignF = false;
+            String   word = sectionWord(false), base = null;
             //  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
             //  here MACOS reads as BSD does, and as its own entries say.
             if (cursor.peek().equals(":")) {
                 cursor.skip(1);
                 cursor.iCol  = blankEnd(cursor.text, cursor.iCol);
+                if (stepForeign(cursor, file, faults)) sectionForeignF = true;
                 basePosition = cursor.position();
-                base         = cursor.peek().equals("@") ? sectionWord() : "";
+                base         = cursor.peek().equals("@") ? sectionWord(true) : "";
             }
             if (!cursor.peek().equals("{")) {
-                fault(cursor.position(), "a variant section is written '@" + (word.isEmpty() ? "<NAMESPACE>.<VARIANT>" : word) + " { ... }'");
+                if (!sectionForeignF) fault(cursor.position(), "a variant section is written '@" + (word.isEmpty() ? "<NAMESPACE>.<VARIANT>" : word) + " { ... }'");
                 cursor.skipEntry("}");
                 return;
             }
@@ -981,11 +1015,11 @@ public final class Hwucon {
             List<ParseFault> loud    = faults;
             cursor.restore(further.place);
             faults = new ArrayList<>();
-            mute  += 1;
+            cursor.mute  += 1;
             after(() -> body(new ObjectNode(position), "}", scope, further.path, owner,
                              new Section(owner.path, new ObjectNode(position), further.path, context.size() - k / 1000.0, context, true)),
                   ignored -> {
-                      mute  -= 1;
+                      cursor.mute  -= 1;
                       faults = loud;
                       related(further.base, k + 1, level, scope, owner, position, context, rest);
                   });
@@ -997,7 +1031,11 @@ public final class Hwucon {
          *          outermost level ('topF'); read for its faults alone, else
          *          (README H-70). */
         void declaration(Position keyPosition, boolean topF) {
-            if (cursor.peek().equals(":")) { cursor.skip(1); cursor.iCol = blankEnd(cursor.text, cursor.iCol); }
+            if (cursor.peek().equals(":")) {
+                cursor.skip(1);
+                cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+                stepForeign(cursor, file, faults);
+            }
             if (!cursor.peek().equals("[")) {
                 fault(keyPosition, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'");
                 cursor.skipEntry("}");
@@ -1016,6 +1054,7 @@ public final class Hwucon {
             Position barePosition = null;
             while (true) {
                 skipBlank(cursor);
+                if (stepForeign(cursor, file, faults)) continue;
                 if (cursor.atEnd()) { fault(cursor.position(), "unterminated declaration: ']' missing"); return; }
                 String   c        = cursor.peek();
                 Position position = cursor.position();
@@ -1040,7 +1079,7 @@ public final class Hwucon {
                 }
                 String  prefix = open.get(open.size() - 1);
                 boolean atF    = c.equals("@");
-                if (atF) cursor.skip(1);
+                if (atF) { cursor.skip(1); stepForeign(cursor, file, faults); }
                 Matcher match = VARIANT_NAME_RE.matcher(cursor.text).region(Math.min(cursor.iCol, cursor.text.length()), cursor.text.length());
                 if (!match.lookingAt()) {
                     String found = cursor.peekCharacter();
@@ -1069,7 +1108,8 @@ public final class Hwucon {
                     if (prefix.isEmpty()) { bare = word; barePosition = position; }
                 }
                 int k = blankEnd(cursor.text, cursor.iCol);
-                if (k < cursor.text.length() && ",[]#".indexOf(cursor.text.charAt(k)) < 0 && !cursor.text.startsWith("//", k)) {
+                if (k < cursor.text.length() && ",[]#".indexOf(cursor.text.charAt(k)) < 0 && !foreignF(cursor.text, k)
+                    && !cursor.text.startsWith("//", k)) {
                     fault(position, "after a name stands ',', '[', ']' or the line's end, not "
                                     + whatItIs(new String(Character.toChars(cursor.text.codePointAt(k)))));
                     cursor.iCol = k;
@@ -1096,9 +1136,12 @@ public final class Hwucon {
 
         /** RETURN: String, "]" or "" where the list ends here -- its ']' stepped
          *          over, or missing (fault recorded); null, an item stands here. */
+        private boolean listForeignF;                 // it stepped over a foreign character
         private String listEnd() {
+            listForeignF = false;
             while (true) {
                 skipBlank(cursor);
+                if (stepForeign(cursor, file, faults)) { listForeignF = true; continue; }
                 if (cursor.atEnd()) { fault(cursor.position(), "unterminated list: ']' missing"); return ""; }
                 String c = cursor.peek();
                 if (c.equals("]")) { cursor.skip(1); return c; }
@@ -1129,6 +1172,11 @@ public final class Hwucon {
          *          (python hwucon, 2026-12-20). */
         private boolean itemEndF() {
             if (cursor.iLine >= cursor.lineN) return true;
+            if (stepForeign(cursor, file, faults)) {
+                String rest = restOfLineFree(cursor, "]");
+                if (rest != null && !rest.equals("}")) cursor.skipUnquoted();
+                return false;
+            }
             String found = restOfLineFree(cursor, "]");
             if (found == null || found.equals("}")) return true;
             separatorFault(cursor, file, faults, "an item", found);
@@ -1145,6 +1193,7 @@ public final class Hwucon {
         private void joined(Position position, List<Node> itemList, Scope scope, int path, boolean faultyF) {
             while (true) {
                 String end = listEnd();
+                if (listForeignF) faultyF = true;
                 if (end != null) {
                     done = faultyF || end.isEmpty() ? null : new ListNode(Collections.unmodifiableList(itemList), position);
                     return;
@@ -1177,11 +1226,11 @@ public final class Hwucon {
     }
 
     /** RETURN: String, the bare key that begins at 'i' -- HOCON's unquoted
-     *          text: up to the first character of KEY_STOP, a '//' or the
+     *          text: up to the first character of KEY_STOP, a foreign one, a '//' or the
      *          line's end, blanks at its end dropped; empty where none. */
     private static String bareKey(String text, int i) {
         int k = Math.min(i, text.length());
-        while (k < text.length() && KEY_STOP.indexOf(text.charAt(k)) < 0 && !text.startsWith("//", k)) ++k;
+        while (k < text.length() && KEY_STOP.indexOf(text.charAt(k)) < 0 && !foreignF(text, k) && !text.startsWith("//", k)) ++k;
         int e = k;
         while (e > i && (text.charAt(e - 1) == ' ' || text.charAt(e - 1) == '\t')) --e;
         return i < e ? text.substring(i, e) : "";
@@ -1241,9 +1290,10 @@ public final class Hwucon {
         String c = cursor.peek();
         if (c.equals(":")) {
             cursor.skip(1);
+            boolean foreignF = stepForeign(cursor, file, faultList);
             if (valueMissing(cursor.text, cursor.iCol)) {
                 //  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
-                faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
+                if (!foreignF) faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
                                              "a value is missing after ':'; nothing is written 'null'"));
                 int k = blankEnd(cursor.text, cursor.iCol);
                 if (k < cursor.text.length() && ",}]".indexOf(cursor.text.charAt(k)) >= 0) cursor.iCol = k;
@@ -1264,7 +1314,7 @@ public final class Hwucon {
             cursor.skipEntry("}");
             return false;
         } else if (!c.isEmpty() && !c.equals("\n") && KEY_STOP.contains(c) && !",}]#".contains(c)) {
-            String written = cursor.text.substring(keyCol).split("[:{=]", 2)[0].strip();
+            String written = cursor.text.substring(keyCol).split("[:{=]", 2)[0].replaceAll("^[ \t]+|[ \t]+$", "");
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
                                          "'" + c + "' cannot stand in a bare key: a key with it carries quotes: \"" + written + "\""));
             cursor.skipEntry("}");
@@ -1511,6 +1561,8 @@ public final class Hwucon {
         if (value == NOT_A_TOKEN) {
             //  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
             cursor.skipUnquoted();
+            int k = foreignIndex(cursor.text, begin, cursor.iCol);
+            if (k != -1) { sayForeign(cursor, k, file, faultList); return null; }
             String shown = cursor.text.substring(begin, cursor.iCol).replaceAll("[ \t]+$", "");
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, position,
                                          "a string is written in double quotes: \"" + shown + "\""));
@@ -1689,6 +1741,11 @@ public final class Hwucon {
         }
         String       shown = text.substring(i + 1, end);
         List<String> path  = null;
+        int          k     = foreignIndex(text, i + 1, end);
+        if (k != -1) {
+            faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeOf.at(k), foreignText(text.charAt(k))));
+            return new Object[] { null, end + 1 };
+        }
         if (shown.length() >= 2 && shown.startsWith("\"") && shown.endsWith("\"")) {
             String key = unescaped(shown.substring(1, shown.length() - 1));
             if (key != null && !key.isEmpty()) path = List.of(key);
@@ -1833,8 +1890,10 @@ public final class Hwucon {
             return value;
         }
 
-        /** RETURN: null; the expression's first fault recorded. */
+        /** RETURN: null; the expression's first fault recorded; where a foreign
+         *          character stands at 'at', that is the fault (H-83). */
         BigInteger fault(int at, String message) {
+            if (foreignF(text, at)) message = foreignText(text.charAt(at));
             if (!faultyF) faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeOf.at(at), message));
             faultyF = true;
             return null;
@@ -1935,7 +1994,7 @@ public final class Hwucon {
                 return BigInteger.valueOf(l);
             }
             int end = i;
-            while (end < text.length() && (Character.isLetterOrDigit(text.charAt(end)) || text.charAt(end) == '_' || text.charAt(end) == '.')) end += 1;
+            while (end < text.length() && (text.charAt(end) < 0x80 && Character.isLetterOrDigit(text.charAt(end)) || text.charAt(end) == '_' || text.charAt(end) == '.')) end += 1;
             if (end == i) return unexpected();
             String raw = text.substring(i, end);
             i = end;
@@ -1975,6 +2034,67 @@ public final class Hwucon {
             previous = Math.max(previous, value);
         }
         return BigInteger.valueOf(total);
+    }
+
+    /** RETURN: String, the ranges of FOREIGN_RANGE_LIST as a pattern's class
+     *          writes them. */
+    private static String foreignSet() {
+        StringBuilder result = new StringBuilder();
+        for (int[] range : FOREIGN_RANGE_LIST) result.append(String.format("\\x{%X}-\\x{%X}", range[0], range[1]));
+        return result.toString();
+    }
+
+    /** RETURN: boolean, the character at 'i' of 'text' is foreign: no blank,
+     *          though it looks like one or like nothing. */
+    private static boolean foreignF(String text, int i) {
+        if (i >= text.length()) return false;
+        char c = text.charAt(i);
+        for (int[] range : FOREIGN_RANGE_LIST) if (c >= range[0] && c <= range[1]) return true;
+        return false;
+    }
+
+    /** RETURN: String, the fault's message for the foreign character 'c'. */
+    private static String foreignText(char c) {
+        return String.format("U+%04X cannot stand outside quotes and comments: a blank is a space or a tab", (int) c);
+    }
+
+    /** RETURN: int, the index of the first character at or after 'i' that is
+     *          neither a blank nor foreign. */
+    private static int gapEnd(String text, int i) {
+        while (i < text.length() && (text.charAt(i) == ' ' || text.charAt(i) == '\t' || foreignF(text, i))) ++i;
+        return i;
+    }
+
+    /** RETURN: int, the index of the first foreign character in [i, end) that
+     *          stands in no double quotes; -1, none. */
+    private static int foreignIndex(String text, int i, int end) {
+        for (; i < end; ++i) {
+            if (foreignF(text, i)) return i;
+            if (text.charAt(i) == '"') for (++i; i < end && text.charAt(i) != '"'; i += text.charAt(i) == '\\' ? 2 : 1) { }
+        }
+        return -1;
+    }
+
+    /** RETURN: nothing; the foreign character at index 'i' of the line is a
+     *          fault at its own place -- where the entry being read has named
+     *          none on this line yet (README H-83). */
+    private static void sayForeign(Cursor cursor, int i, String file, List<ParseFault> faultList) {
+        if (cursor.foreignLine == cursor.iLine) return;
+        if (cursor.mute == 0) cursor.foreignLine = cursor.iLine;
+        faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeAt(cursor, cursor.iLine, i), foreignText(cursor.text.charAt(i))));
+    }
+
+    /** RETURN: boolean, a foreign character stood at the cursor, blanks before
+     *          it passed over: it is named, and the cursor stands behind it,
+     *          further ones and the blanks among them. Where none did, the
+     *          cursor stays. */
+    private static boolean stepForeign(Cursor cursor, String file, List<ParseFault> faultList) {
+        if (cursor.iLine >= cursor.lineN) return false;
+        int k = blankEnd(cursor.text, cursor.iCol);
+        if (!foreignF(cursor.text, k)) return false;
+        sayForeign(cursor, k, file, faultList);
+        cursor.iCol = gapEnd(cursor.text, k);
+        return true;
     }
 
     /** RETURN: String, the token that begins at 'i' in 'text' (possibly

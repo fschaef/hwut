@@ -203,13 +203,31 @@ _NOT_A_TOKEN = object()
 #  cheap. A BLANK IS ' ' OR TAB, as the grammar says: Python's '\s' took
 #  a no-break space or a form feed for one and named no value at all
 #  ("found ''", "after a value" with none read; measured 2026-12-20).
-_TOKEN_RE = re.compile(r'[^ \t{}\[\]=,:"#]*')
+#
+#  A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM
+#  (README H-83, ruled 2026-12-22): it ends a token, a key as well as a
+#  value, and is a fault where it stands. ONE FIXED LIST, the same in every
+#  parser, never the 'isspace' of a language: they differ. U+0000 is not in
+#  it, for no text of C or bash can hold it; U+200C and U+200D are not, for
+#  Persian and Indic words are spelt with them. MEASURED before: 'c<U+00A0>:
+#  1' bound a key 'c<U+00A0>' and said nothing.
+FOREIGN_RANGE_LIST = (
+    (0x0001, 0x0008), (0x000B, 0x000C), (0x000E, 0x001F), (0x007F, 0x00A0),
+    (0x00AD, 0x00AD), (0x061C, 0x061C), (0x1680, 0x1680), (0x2000, 0x200B),
+    (0x200E, 0x200F), (0x2028, 0x202F), (0x205F, 0x2060), (0x2066, 0x2069),
+    (0x3000, 0x3000), (0xFEFF, 0xFEFF))
+_FOREIGN_SET = frozenset(chr(code) for first, last in FOREIGN_RANGE_LIST
+                         for code in range(first, last + 1))
+_TOKEN_RE = re.compile(r'[^ \t{}\[\]=,:"#%s]*'
+                       % "".join("%s-%s" % (chr(first), chr(last))
+                                 for first, last in FOREIGN_RANGE_LIST))
 
 #  A BARE KEY FOLLOWS HOCON'S UNQUOTED TEXT (intend/61 o-10, ruled
 #  2026-12-19): none of these characters, no '//', no line end; a blank
 #  INSIDE it is part of the key ('a b c: 1' is the key "a b c"), a blank
 #  at its ends is not.
 _KEY_STOP_SET = frozenset('$"{}[]:=,+#`^?!@*&\\')
+_KEY_END_SET  = _KEY_STOP_SET | _FOREIGN_SET
 
 #  A string with no backslash in it -- the common case -- is taken whole.
 _QUOTED_PLAIN_RE = re.compile(r'([^"\\\n]*)"')
@@ -332,7 +350,8 @@ class _Cursor:
     __slots__ = ("line_list", "line_n", "i_line", "i_col", "text",
                  "var", "seen", "triggered", "discard", "declared",
                  "declared_f", "own_declared", "section_stack", "path_db",
-                 "general_kind", "pending", "mute", "self_value")
+                 "general_kind", "pending", "mute", "self_value",
+                 "foreign_line")
 
     def __init__(self, line_list, var=None, seen=None, triggered=None,
                  declared=None):
@@ -365,6 +384,9 @@ class _Cursor:
         #  (key, node): the general value of the key a section's entry is
         #  read for, where it is read in its place ('_overridden'); None.
         self.self_value    = None
+        #  The line whose foreign character the entry read has named: it
+        #  names the first of a line, no further one (H-83); -1, none.
+        self.foreign_line  = -1
         #  THE SECTIONS AROUND THE PLACE READ, outermost first: (path,
         #  applies) -- a section applies where all around it apply.
         self.section_stack = []
@@ -771,6 +793,7 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
               "sections": {}}
     while True:
         _skip_blank(cursor)
+        if _step_foreign(cursor, file, fault_list): continue
         if cursor.at_end():
             if terminator is not None:
                 fault_list.append(ParseFault(
@@ -801,7 +824,10 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
                 #  A '}' BEHIND A VALUE is no separator's business: it closes
                 #  this object, or the body says "unmatched '}'" itself.
                 found = _rest_of_line_free(cursor, "}")
-                if found is not None:
+                if _step_foreign(cursor, file, fault_list):
+                    if _rest_of_line_free(cursor, "}") is not None:
+                        cursor.skip_entry()
+                elif found is not None:
                     fault_list.append(ParseFault(
                         E_ParseFault.SYNTAX, file, Position(
                             cursor.position().line,
@@ -811,6 +837,7 @@ def _parse_body(cursor, terminator, file, fault_list, scope, into=None,
                         "after a value stands ',' or the line's end, not "
                         "%s" % _what_it_is(found)))
                     cursor.skip_entry()
+                if not cursor.mute: cursor.foreign_line = -1
 
 
 def _section_entry(cursor, section, file, fault_list, scope, path, owner,
@@ -853,10 +880,10 @@ def _peeked_object_f(cursor):
     'k: { }'); False, else. The cursor stays."""
     place = cursor.saved()
     _parse_key(cursor, "", [])
-    cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    cursor.i_col = _gap_end(cursor.text, cursor.i_col)
     if cursor.peek() == ":":
         cursor.skip(1)
-        cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+        cursor.i_col = _gap_end(cursor.text, cursor.i_col)
     object_f = cursor.peek() == "{"
     cursor.restore(place)
     return object_f
@@ -933,6 +960,15 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
     #  Blanks only: a comment between a key and its binder leaves the
     #  key without one.
     cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    #  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
+    #  behind it, the entry is read on -- 'caps<U+00A0>{' leaves its object
+    #  whole, and one mistake says one fault.
+    if _step_foreign(cursor, file, fault_list) \
+       and cursor.peek() not in (":", "{") \
+       and not (cursor.peek() == "[" and key == "variants"
+                and not quoted_f):
+        cursor.skip_entry()
+        return
 
     if key == "variants" and not quoted_f:
         _declaration(cursor, key_position, path == 0 and not section_f
@@ -943,10 +979,11 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
     match cursor.peek():
         case ":":
             cursor.skip(1)
+            foreign_f = _step_foreign(cursor, file, fault_list)
             if _value_missing(cursor.text, cursor.i_col):
                 #  A BINDER WITH NO VALUE (intend/61 o-10, ruled
                 #  2026-12-19): nothing is written 'null'.
-                fault_list.append(ParseFault(
+                if not foreign_f: fault_list.append(ParseFault(
                     E_ParseFault.SYNTAX, file, cursor.position(),
                     "a value is missing after ':'; nothing is written "
                     "'null'"))
@@ -977,7 +1014,7 @@ def _parse_entry(cursor, object_node, file, fault_list, scope, path=0,
             written = cursor.text[key_position.column - 1
                                   - cursor.line_list[cursor.i_line]
                                       .column_offset:]
-            written = re.split(r"[:{=]", written, maxsplit=1)[0].strip()
+            written = re.split(r"[:{=]", written, maxsplit=1)[0].strip(" \t")
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, cursor.position(),
                 "'%s' cannot stand in a bare key: a key with it carries "
@@ -1185,6 +1222,14 @@ def _peeked_key(cursor):
     place = cursor.saved()
     if cursor.peek() == "@": return None
     key = _parse_key(cursor, "", [])
+    if key is not None:
+        #  A key that a foreign character parts from no binder is none: the
+        #  entry says that alone (H-83).
+        text = cursor.text
+        k    = _gap_end(text, cursor.i_col)
+        if k != _blank_end(text, cursor.i_col) and text[k:k + 1] != ":" \
+           and text[k:k + 1] != "{":
+            key = None
     cursor.restore(place)
     return key
 
@@ -1198,16 +1243,19 @@ def _parse_section(cursor, owner, path, level, file, fault_list, scope):
     '_driven'."""
     position = cursor.position()
     cursor.skip(1)
+    foreign_f = _step_foreign(cursor, file, fault_list)
     match = _SECTION_PATH_RE.match(cursor.text, cursor.i_col)
     word  = match.group(0) if match else ""
     cursor.skip(len(word))
     cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+    if _step_foreign(cursor, file, fault_list): foreign_f = True
     #  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }'
     #  -- here MACOS reads as BSD does, and as its own entries say.
     base, base_position = None, None
     if cursor.peek() == ":":
         cursor.skip(1)
         cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+        if _step_foreign(cursor, file, fault_list): foreign_f = True
         base_position = cursor.position()
         if cursor.peek() == "@":
             cursor.skip(1)
@@ -1217,8 +1265,9 @@ def _parse_section(cursor, owner, path, level, file, fault_list, scope):
         else:
             base = ""
         cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+        if _step_foreign(cursor, file, fault_list): foreign_f = True
     if cursor.peek() != "{":
-        fault_list.append(ParseFault(
+        if not foreign_f: fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, cursor.position(),
             "a variant section is written '@%s { ... }'"
             % (word or "<NAMESPACE>.<VARIANT>")))
@@ -1331,6 +1380,7 @@ def _declaration(cursor, key_position, top_f, file, fault_list):
     if cursor.peek() == ":":
         cursor.skip(1)
         cursor.i_col = _blank_end(cursor.text, cursor.i_col)
+        _step_foreign(cursor, file, fault_list)
     if cursor.peek() != "[":
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, key_position,
@@ -1359,6 +1409,7 @@ def _declaration(cursor, key_position, top_f, file, fault_list):
     stack, last, bare_namespace = [""], None, None
     while True:
         _skip_blank(cursor)
+        if _step_foreign(cursor, file, fault_list): continue
         if cursor.at_end():
             fault("unterminated declaration: ']' missing")
             return
@@ -1383,7 +1434,9 @@ def _declaration(cursor, key_position, top_f, file, fault_list):
             continue
         prefix = stack[-1]
         at_f   = c == "@"
-        if at_f: cursor.skip(1)
+        if at_f:
+            cursor.skip(1)
+            _step_foreign(cursor, file, fault_list)
         match = _VARIANT_NAME_RE.match(cursor.text, cursor.i_col)
         if match is None:
             fault("%s cannot stand in 'variants [ ... ]'"
@@ -1420,7 +1473,7 @@ def _declaration(cursor, key_position, top_f, file, fault_list):
             if prefix == "": bare_namespace = (word, position)
         k = _blank_end(cursor.text, cursor.i_col)
         rest = cursor.text[k:k + 1]
-        if rest and rest not in ",[]#" \
+        if rest and rest not in ",[]#" and rest not in _FOREIGN_SET \
            and not cursor.text.startswith("//", k):
             fault("after a name stands ',', '[', ']' or the line's end, "
                   "not %s" % _what_it_is(rest),
@@ -1519,12 +1572,12 @@ def _parse_key(cursor, file, fault_list):
 def _bare_key(text, i):
     """
     RETURN: str, the bare key that begins at 'i' -- HOCON's unquoted text:
-                 up to the first character of '_KEY_STOP_SET', a '//' or
-                 the line's end, blanks at its end dropped. Empty where none
+                 up to the first character of '_KEY_STOP_SET' or of
+                 '_FOREIGN_SET', a '//' or the line's end, blanks at its end dropped. Empty where none
                  begins there.
     """
     k, n = i, len(text)
-    while k < n and text[k] not in _KEY_STOP_SET \
+    while k < n and text[k] not in _KEY_END_SET \
           and not text.startswith("//", k):
         k += 1
     return text[i:k].rstrip(" \t")
@@ -1600,6 +1653,7 @@ def _parse_list(cursor, position, file, fault_list, scope, path=0):
     item_list = []
     while True:
         _skip_blank(cursor)
+        if _step_foreign(cursor, file, fault_list): continue
         if cursor.at_end():
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, cursor.position(),
@@ -1632,7 +1686,10 @@ def _parse_list(cursor, position, file, fault_list, scope, path=0):
                     cursor.skip(1)
                 elif item is not None and cursor.i_line < cursor.line_n:
                     found = _rest_of_line_free(cursor, "]")
-                    if found is not None and found != "}":
+                    if _step_foreign(cursor, file, fault_list):
+                        if _rest_of_line_free(cursor, "]") not in (None, "}"):
+                            cursor.skip_unquoted()
+                    elif found is not None and found != "}":
                         fault_list.append(ParseFault(
                             E_ParseFault.SYNTAX, file, Position(
                                 cursor.position().line,
@@ -1666,6 +1723,9 @@ def _parse_joined(cursor, position, file, fault_list, scope, path=0):
     item_list, faulty_f = [], False
     while True:
         _skip_blank(cursor)
+        if _step_foreign(cursor, file, fault_list):
+            faulty_f = True
+            continue
         if cursor.at_end():
             fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, file, cursor.position(),
@@ -1720,7 +1780,11 @@ def _parse_joined(cursor, position, file, fault_list, scope, path=0):
             item_list.append(item)
         if cursor.i_line < cursor.line_n:
             found = _rest_of_line_free(cursor, "]")
-            if found is not None and found != "}":
+            if _step_foreign(cursor, file, fault_list):
+                faulty_f = True
+                if _rest_of_line_free(cursor, "]") not in (None, "}"):
+                    cursor.skip_unquoted()
+            elif found is not None and found != "}":
                 fault_list.append(ParseFault(
                     E_ParseFault.SYNTAX, file, Position(
                         cursor.position().line,
@@ -1940,6 +2004,11 @@ def _name_at(text, i, file, position_of, fault_list):
         return None, len(text)
     shown = text[i + 1:end]
     path  = None
+    k     = _foreign_index(text, i + 1, end)
+    if k != -1:
+        fault_list.append(ParseFault(
+            E_ParseFault.SYNTAX, file, position_of(k), _foreign_text(text[k])))
+        return None, end + 1
     if len(shown) >= 2 and shown[0] == '"' and shown[-1] == '"':
         key = _unescaped(shown[1:-1])
         if key: path = (key,)
@@ -2221,7 +2290,10 @@ class _Derived:
         return value
 
     def _fault(self, i, message):
-        """RETURN: None. Records the expression's first fault."""
+        """RETURN: None. Records the expression's first fault; where a
+        foreign character stands at 'i', that is the fault (H-83)."""
+        if self.text[i:i + 1] in _FOREIGN_SET:
+            message = _foreign_text(self.text[i])
         if not self.faulty_f:
             self.fault_list.append(ParseFault(
                 E_ParseFault.SYNTAX, self.file, self.position_of(i),
@@ -2319,7 +2391,8 @@ class _Derived:
             return node.value
         end = i
         while end < len(self.text) \
-              and (self.text[end].isalnum() or self.text[end] in "_."):
+              and (self.text[end].isascii() and self.text[end].isalnum()
+                   or self.text[end] in "_."):
             end += 1
         if end == i: return self._unexpected()
         raw   = self.text[i:end]
@@ -2400,6 +2473,10 @@ def _parse_bare(cursor, position, file, fault_list, in_list_f):
         #  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named
         #  whole: 'a: xx 1' -- "xx 1".
         cursor.skip_unquoted()
+        k = _foreign_index(cursor.text, begin, cursor.i_col)
+        if k != -1:
+            _say_foreign(cursor, k, file, fault_list)
+            return None
         fault_list.append(ParseFault(
             E_ParseFault.SYNTAX, file, position,
             'a string is written in double quotes: "%s"'
@@ -2532,6 +2609,60 @@ def _blank_end(text, i):
     n = len(text)
     while i < n and (text[i] == " " or text[i] == "\t"): i += 1
     return i
+
+
+def _gap_end(text, i):
+    """RETURN: int, the index of the first character at or after 'i' that
+    is neither a blank nor foreign ('_FOREIGN_SET')."""
+    n = len(text)
+    while i < n and (text[i] == " " or text[i] == "\t"
+                     or text[i] in _FOREIGN_SET): i += 1
+    return i
+
+
+def _foreign_index(text, i, end):
+    """RETURN: int, the index of the first foreign character in
+    'text[i:end]' that stands in no double quotes; -1, none."""
+    while i < end:
+        if text[i] in _FOREIGN_SET: return i
+        if text[i] == '"':
+            i += 1
+            while i < end and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+        i += 1
+    return -1
+
+
+def _foreign_text(c):
+    """RETURN: str, the fault's message for the foreign character 'c'."""
+    return "U+%04X cannot stand outside quotes and comments: a blank is a " \
+           "space or a tab" % ord(c)
+
+
+def _say_foreign(cursor, i, file, fault_list):
+    """RETURN: None. Records the foreign character at index 'i' of the
+    current line as a fault at its own place -- where the entry being read
+    has named none on this line yet (README H-83)."""
+    if cursor.foreign_line == cursor.i_line: return
+    if not cursor.mute: cursor.foreign_line = cursor.i_line
+    line = cursor.line_list[cursor.i_line]
+    fault_list.append(ParseFault(
+        E_ParseFault.SYNTAX, file,
+        Position(line.line, line.column_offset + i + 1),
+        _foreign_text(cursor.text[i])))
+
+
+def _step_foreign(cursor, file, fault_list):
+    """RETURN: True, a foreign character stood at the cursor, blanks before
+    it passed over: it is named, and the cursor stands behind it, further
+    ones and the blanks among them; False, none did, the cursor stays."""
+    if cursor.i_line >= cursor.line_n: return False
+    text = cursor.text
+    k    = _blank_end(text, cursor.i_col)
+    if k >= len(text) or text[k] not in _FOREIGN_SET: return False
+    _say_foreign(cursor, k, file, fault_list)
+    cursor.i_col = _gap_end(text, k)
+    return True
 
 
 def _skip_space(cursor):

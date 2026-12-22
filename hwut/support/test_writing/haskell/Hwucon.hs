@@ -63,12 +63,13 @@ import           Control.Monad.State (State, runState, gets, modify)
 import           Data.Array          (Array, listArray, (!))
 import           Data.Array.Unboxed  (UArray, bounds)
 import qualified Data.Array.Unboxed  as U
-import           Data.Char           (isSpace, digitToInt, isAlphaNum)
+import           Data.Char           (isAscii, isSpace, digitToInt, isAlphaNum, ord, toUpper)
 import           Data.List           (find, isInfixOf, isPrefixOf, isSuffixOf, foldl', dropWhileEnd, intercalate, nub, sort, sortOn)
 import qualified Data.Map.Strict     as Map
 import           Data.Maybe          (fromMaybe, isJust, isNothing, listToMaybe)
 import           Data.Ratio          ((%))
 import qualified Data.Set            as Set
+import           Numeric             (showHex)
 
 import           Hwut.PyText         (floatRepr, strRepr, pyBool)
 
@@ -188,6 +189,8 @@ data PState = PState
     , lineN     :: Int
     , iLine     :: Int
     , iCol      :: Int
+    , foreignLine :: Int            -- the line whose foreign character the entry
+                                    -- read has named (H-83); -1, none
     , faultsR   :: [ParseFault]     -- reversed
     , fileName  :: String
     , arena     :: Map.Map Int Builder
@@ -486,6 +489,78 @@ pySpace c = isSpace c || (c >= '\x1c' && c <= '\x1f') || c == '\x85'
 --           opens, closes, separates, or is blank.
 tokenChar :: Char -> Bool
 tokenChar c = c `notElem` " \t{}[]=,:\"#"      -- A BLANK IS ' ' OR TAB (2026-12-20)
+              && not (foreignF c)
+
+-- | A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM (README
+--   H-83, ruled 2026-12-22): it ends a token and is a fault where it stands. One
+--   fixed list, the same in every parser, never 'isSpace'.
+foreignRanges :: [(Char, Char)]
+foreignRanges =
+    [ ('\x0001', '\x0008'), ('\x000B', '\x000C'), ('\x000E', '\x001F'), ('\x007F', '\x00A0'),
+      ('\x00AD', '\x00AD'), ('\x061C', '\x061C'), ('\x1680', '\x1680'), ('\x2000', '\x200B'),
+      ('\x200E', '\x200F'), ('\x2028', '\x202F'), ('\x205F', '\x2060'), ('\x2066', '\x2069'),
+      ('\x3000', '\x3000'), ('\xFEFF', '\xFEFF') ]
+
+-- | RETURN: Bool, 'c' is foreign: no blank, though it looks like one or like
+--           nothing.
+foreignF :: Char -> Bool
+foreignF c = (c < ' ' || c > '~') && any (\(a, b) -> c >= a && c <= b) foreignRanges
+
+-- | RETURN: String, the fault's message for the foreign character 'c'.
+foreignText :: Char -> String
+foreignText c = "U+" ++ replicate (4 - length code) '0' ++ code
+                ++ " cannot stand outside quotes and comments: a blank is a space or a tab"
+  where code = map toUpper (showHex (ord c) "")
+
+-- | RETURN: Maybe Int, the index of the first foreign character of 's' that
+--           stands in no double quotes, counted from 'k'; Nothing, none does.
+foreignIndex :: Int -> String -> Maybe Int
+foreignIndex _ "" = Nothing
+foreignIndex k (c : rest)
+    | foreignF c = Just k
+    | c == '"'   = quoted (k + 1) rest
+    | otherwise  = foreignIndex (k + 1) rest
+  where quoted _ ""              = Nothing
+        quoted j ('"' : s)       = foreignIndex (j + 1) s
+        quoted j ('\\' : s)      = quoted (j + 2) (drop 1 s)
+        quoted j (_ : s)         = quoted (j + 1) s
+
+-- | RETURN: P Int, the first column at or after 'i' that is neither a blank nor
+--           foreign.
+gapEnd :: Int -> P Int
+gapEnd i = do
+    t <- currentText
+    let go j | j < size t && (t U.! j == ' ' || t U.! j == '\t' || foreignF (t U.! j)) = go (j + 1)
+             | otherwise = j
+    return (go i)
+
+-- | RETURN: P (); the foreign character at column 'i' of the line is a fault at
+--           its own place -- where the entry being read has named none on this
+--           line yet (README H-83).
+sayForeign :: Int -> P ()
+sayForeign i = do
+    s <- gets id
+    unless (foreignLine s == iLine s) $ do
+        t <- currentText
+        let current = infoArray s ! iLine s
+        when (vMute s == 0) (modify (\s' -> s' { foreignLine = iLine s }))
+        fault SYNTAX (Position (lineNumber current) (columnOffset current + i + 1)) (foreignText (t U.! i))
+
+-- | RETURN: P Bool, True where a foreign character stood at the cursor, blanks
+--           before it passed over: it is named, and the cursor stands behind it,
+--           further ones and the blanks among them. Where none did, the cursor
+--           stays.
+stepForeign :: P Bool
+stepForeign = do
+    t <- currentText
+    k <- gets iCol >>= blankEnd
+    if k < size t && foreignF (t U.! k)
+        then do
+            sayForeign k
+            j <- gapEnd k
+            modify (\s -> s { iCol = j })
+            return True
+        else return False
 
 -- | RETURN: P String, the token from column 'i': the run of 'tokenChar's.
 tokenAt :: Int -> P String
@@ -604,7 +679,7 @@ parseFor reading sourceLines0 name = do
     start = PState
         { lineArray = listArray (0, n - 1) [ U.listArray (0, length (text l) - 1) (text l) | l <- sourceLines ]
         , infoArray = listArray (0, n - 1) sourceLines
-        , lineN = n, iLine = 0, iCol = 0, faultsR = [], fileName = name
+        , lineN = n, iLine = 0, iCol = 0, foreignLine = -1, faultsR = [], fileName = name
         , arena = tables, nextId = maybe 0 ((+ 1) . fst) (Map.lookupMax tables)
         , scopeR = [ Handed i | i <- handed, let b = tables Map.! i
                               , not (null (bEntries b)) || isJust (bPrivate b) ]   -- else a declaration of variants alone
@@ -632,6 +707,9 @@ parseBodyOf terminator path into owner section = withScope [InObject into] (loop
   where
     loop level = do
         skipBlank
+        foreignSaidF <- stepForeign
+        if foreignSaidF then loop level else loopOn level
+    loopOn level = do
         endF <- atEnd
         if endF
             then forM_' terminator $ \t -> do
@@ -658,7 +736,11 @@ parseBodyOf terminator path into owner section = withScope [InObject into] (loop
                             --  A '}' BEHIND A VALUE is no separator's business: it
                             --  closes this object, or the body says "unmatched '}'".
                             found <- restOfLineFree (Just '}')
-                            forM_' found $ \x -> separatorFault "a value" x >> skipEntry "}"
+                            foreignSaidF <- stepForeign
+                            if foreignSaidF
+                                then restOfLineFree (Just '}') >>= \rest -> forM_' rest (const (skipEntry "}"))
+                                else forM_' found $ \x -> separatorFault "a value" x >> skipEntry "}"
+                            modify (\s -> if vMute s == 0 then s { foreignLine = -1 } else s)
                         loop level'
 
 -- | RETURN: P (), one entry of 'section' read into its body, and its key noted, to
@@ -699,12 +781,17 @@ peekedKey :: P (Maybe (String, Bool))
 peekedKey = do
     begin <- place
     found <- inSilence parseKey
-    skipBlanks
+    behind <- gets iCol >>= blankEnd
+    skipGap
     c <- peek 0
-    when (c == Just ':') (skip 1 >> skipBlanks)
+    --  A key that a foreign character parts from no binder is none: the entry says
+    --  that alone (H-83).
+    lostF <- gets (\s -> iCol s /= behind && c /= Just ':' && c /= Just '{')
+    when (c == Just ':') (skip 1 >> skipGap)
     objectF <- (== Just '{') <$> peek 0
     goTo begin
-    return (fmap (\k -> (k, objectF)) found)
+    return (if lostF then Nothing else fmap (\k -> (k, objectF)) found)
+  where skipGap = gets iCol >>= gapEnd >>= \j -> modify (\s -> s { iCol = j })
 
 -- | RETURN: P (). A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README H-73):
 --           every key a section states must be stated by its object generally, an
@@ -761,11 +848,12 @@ keyStop :: Char -> Bool
 keyStop c = c `elem` "$\"{}[]:=,+#`^?!@*&\\"
 
 -- | RETURN: String, the bare key 'cs' begins with: up to the first stop
---           character, a '//' or the end, blanks at its end dropped.
+--           character, a foreign one, a '//' or the end, blanks at its end
+--           dropped.
 bareKey :: String -> String
 bareKey = dropWhileEnd (`elem` " \t") . go
   where go ('/' : '/' : _)          = []
-        go (c : r) | not (keyStop c) = c : go r
+        go (c : r) | not (keyStop c || foreignF c) = c : go r
         go _                        = []
 
 -- | RETURN: P (), one 'key: value' pair -- or the declaration 'variants [ ... ]'
@@ -785,27 +873,39 @@ parseEntry into path section owner = do
             --  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             fault REFUSED keyAt "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""
             skipEntry "}"
-        Just "variants" | not quotedF -> do
-            skipBlanks
-            topF <- gets (\s -> null (vAround s) && vDiscard s == 0)
-            declaration keyAt (topF && path == 0 && isNothing section)
         Just k -> do
             --  Blanks only: a comment between a key and its binder leaves
-            --  the key without one.
+            --  the key without one. A FOREIGN CHARACTER IS NAMED AND STEPPED
+            --  OVER: where the binder stands behind it, the entry is read on
+            --  (README H-83).
             skipBlanks
+            foreignSaidF <- stepForeign
+            c            <- peek 0
+            if foreignSaidF && c /= Just ':' && c /= Just '{' && not (c == Just '[' && k == "variants" && not quotedF)
+                then skipEntry "}"
+                else bound begin keyAt quotedF keyCol k
+  where
+    strip = dropWhileEnd (`elem` " \t") . dropWhile (`elem` " \t")
+    bound begin keyAt quotedF keyCol key' = case key' of
+        "variants" | not quotedF -> do
+            topF <- gets (\s -> null (vAround s) && vDiscard s == 0)
+            declaration keyAt (topF && path == 0 && isNothing section)
+        k -> do
             c  <- peek 0
             c1 <- peek 1
             p  <- here
             case c of
                 Just ':' -> do
                     skip 1
+                    foreignSaidF <- stepForeign
                     t <- currentText
                     j <- gets iCol >>= blankEnd
                     let n = size t
                     if j >= n || t U.! j `elem` "#,}]" || (t U.! j == '/' && j + 1 < n && t U.! (j + 1) == '/')
                         then do
                             --  A BINDER WITH NO VALUE (intend/61 o-10).
-                            here >>= \q -> fault SYNTAX q "a value is missing after ':'; nothing is written 'null'"
+                            unless foreignSaidF $
+                                here >>= \q -> fault SYNTAX q "a value is missing after ':'; nothing is written 'null'"
                             if j < n && t U.! j `elem` ",}]" then modify (\s -> s { iCol = j }) else skipEntry "}"
                         else skipSpace >> entryPath into k keyAt quotedF path section owner begin
                 Just '{' -> entryPath into k keyAt quotedF path section owner begin
@@ -821,7 +921,6 @@ parseEntry into path section owner = do
                 _ -> do
                     fault SYNTAX p ("expected ':' or '{' after key '" ++ k ++ "'")
                     skipEntry "}"
-  where strip = dropWhileEnd pySpace . dropWhile pySpace
 
 -- | RETURN: P (), the member the key states read into 'into' -- A DOT IN A
 --           BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in
@@ -1011,11 +1110,10 @@ variantPath t = case (first, drop (length first) t) of
     _                                                        -> first
   where first = variantName t
 
--- | RETURN: P String, the variant named behind the '@' at the cursor, "" where none
---           is; it is stepped over, and the blanks behind it.
+-- | RETURN: P String, the variant named at the cursor, which stands behind its
+--           '@'; "" where none is; it is stepped over, and the blanks behind it.
 sectionWord :: P String
 sectionWord = do
-    skip 1
     word <- variantPath <$> (gets iCol >>= \i -> spanFrom i (const True))
     skip (length word)
     skipBlanks
@@ -1067,20 +1165,26 @@ relationWrong word level base
 parseSection :: Owner -> Int -> Level -> P Level
 parseSection owner path level = do
     at   <- here
-    word <- sectionWord
-    c    <- peek 0
+    skip 1
+    foreignF1 <- stepForeign
+    word      <- sectionWord
+    foreignF2 <- stepForeign
+    c         <- peek 0
     --  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' -- here
     --  MACOS reads as BSD does, and as its own entries say.
     when (c == Just ':') (skip 1 >> skipBlanks)
+    foreignF3 <- if c == Just ':' then stepForeign else return False
     baseAt <- here
     named  <- if c /= Just ':' then return Nothing else do
         c' <- peek 0
-        Just <$> if c' == Just '@' then sectionWord else return ""
+        Just <$> if c' == Just '@' then skip 1 >> sectionWord else return ""
+    foreignF4 <- if c == Just ':' then stepForeign else return False
     braceF <- (== Just '{') <$> peek 0
     if not braceF
         then do
             p <- here
-            fault SYNTAX p ("a variant section is written '@" ++ (if null word then "<NAMESPACE>.<VARIANT>" else word) ++ " { ... }'")
+            unless (or [foreignF1, foreignF2, foreignF3, foreignF4]) $
+                fault SYNTAX p ("a variant section is written '@" ++ (if null word then "<NAMESPACE>.<VARIANT>" else word) ++ " { ... }'")
             skipEntry "}"
             return level
         else do
@@ -1130,7 +1234,7 @@ data Named = Named String | Refused
 declaration :: Position -> Bool -> P ()
 declaration keyAt topF = do
     colon <- peek 0
-    when (colon == Just ':') (skip 1 >> skipBlanks)
+    when (colon == Just ':') (skip 1 >> skipBlanks >> stepForeign >> return ())
     c         <- peek 0
     declaredF <- gets vDeclaredF
     if c /= Just '['
@@ -1149,6 +1253,9 @@ declaration keyAt topF = do
     --  'lastName' the name just read; 'bare' a namespace whose '[' has not come yet.
     names keepF open lastName bare = do
         skipBlank
+        foreignSaidF <- stepForeign
+        if foreignSaidF then names keepF open lastName bare else namesOn keepF open lastName bare
+    namesOn keepF open lastName bare = do
         c  <- peek 0
         at <- here
         when (c /= Nothing && c /= Just '[') $ forM_' bare $ \(name, nameAt') ->
@@ -1162,7 +1269,7 @@ declaration keyAt topF = do
                 names keepF (fromMaybe Refused lastName : open) Nothing Nothing
             _ -> do
                 let atF = c == Just '@'
-                when atF (skip 1)
+                when atF (skip 1 >> stepForeign >> return ())
                 word <- variantName <$> (gets iCol >>= \i -> spanFrom i (const True))
                 if null word
                     then do
@@ -1200,7 +1307,7 @@ declaration keyAt topF = do
         c  <- peek 0
         c1 <- peek 1
         case c of
-            Just x | x `notElem` ",[]#\n" && not (x == '/' && c1 == Just '/') -> do
+            Just x | x `notElem` ",[]#\n" && not (foreignF x) && not (x == '/' && c1 == Just '/') -> do
                 fault SYNTAX at ("after a name stands ',', '[', ']' or the line's end, not " ++ whatItIs [x])
                 skipUnquoted
             _ -> modify (\s -> s { iCol = begin })
@@ -1270,6 +1377,9 @@ parseList at path = loop []
   where
     loop items = do
         skipBlank
+        foreignSaidF <- stepForeign
+        if foreignSaidF then loop items else loopOn items
+    loopOn items = do
         endF <- atEnd
         if endF
             then do
@@ -1305,7 +1415,10 @@ itemEndF :: P Bool
 itemEndF = do
     endF  <- atEnd
     found <- if endF then return Nothing else restOfLineFree (Just ']')
+    foreignSaidF <- if endF then return False else stepForeign
+    rest <- if foreignSaidF then restOfLineFree (Just ']') else return Nothing
     case found of
+        _ | foreignSaidF  -> when (rest `notElem` [Nothing, Just "}"]) skipUnquoted >> return False
         Just f | f /= "}" -> separatorFault "an item" f >> skipBlanks >> skipUnquoted >> return False
         _                 -> return True
 
@@ -1318,6 +1431,9 @@ parseJoined at path = loop [] False
   where
     loop items faultyF = do
         skipBlank
+        foreignSaidF <- stepForeign
+        if foreignSaidF then loop items True else loopOn items faultyF
+    loopOn items faultyF = do
         c <- peek 0
         p <- here
         case c of
@@ -1332,7 +1448,7 @@ parseJoined at path = loop [] False
                 a    <- gets arena
                 notFound <- notFoundP
                 more <- case nameAt t i of
-                    Left (next, message) -> fault SYNTAX p message >> modify (\s -> s { iCol = next }) >> return Nothing
+                    Left (next, k, message) -> fault SYNTAX p { column = column p + k - i } message >> modify (\s -> s { iCol = next }) >> return Nothing
                     Right (shown, names, next) -> do
                         modify (\s -> s { iCol = next })
                         case look names of
@@ -1490,8 +1606,11 @@ parseBare at inListF = do
                             skipUnquoted
                             t <- currentText
                             e <- gets iCol
-                            let shown = dropWhileEnd (`elem` " \t") [ t U.! k | k <- [i .. e - 1] ]
-                            fault SYNTAX at ("a string is written in double quotes: \"" ++ shown ++ "\"")
+                            let run   = [ t U.! k | k <- [i .. e - 1] ]
+                                shown = dropWhileEnd (`elem` " \t") run
+                            case foreignIndex i run of
+                              Just k  -> sayForeign k
+                              Nothing -> fault SYNTAX at ("a string is written in double quotes: \"" ++ shown ++ "\"")
                             return Nothing
   where
     retired = [("yes", "true"), ("no", "false"), ("nil", "null"), ("none", "null"), ("nihil", "null")]
@@ -1740,17 +1859,20 @@ namePath shown
         let path = splitDots shown in if any null path then Nothing else Just path
     | otherwise = Nothing
 
--- | RETURN: Either (Int, String) (String, [String], Int), Right the name
+-- | RETURN: Either (Int, Int, String) (String, [String], Int), Right the name
 --           between '{' at 'i' and its '}' as written, the keys it names,
---           and the index behind the '}'; Left (index behind, fault) where
+--           and the index behind the '}'; Left (index behind, the fault's
+--           index, the fault) where
 --           none stands there -- the text's end where it never closes.
-nameAt :: String -> Int -> Either (Int, String) (String, [String], Int)
+nameAt :: String -> Int -> Either (Int, Int, String) (String, [String], Int)
 nameAt t i = case referenceEnd (t !!) (length t) i of
-    Nothing -> Left (length t, "'{' opens no name: '}' missing; a brace is written '{{'")
+    Nothing -> Left (length t, i, "'{' opens no name: '}' missing; a brace is written '{{'")
     Just end ->
         let shown = take (end - i - 1) (drop (i + 1) t)
-        in case namePath shown of
-            Nothing   -> Left (end + 1, "'{" ++ shown ++ "}' names no key: between the braces stands a key and nothing else")
+        in case foreignIndex (i + 1) shown of
+          Just k  -> Left (end + 1, k, foreignText (t !! k))
+          Nothing -> case namePath shown of
+            Nothing   -> Left (end + 1, i, "'{" ++ shown ++ "}' names no key: between the braces stands a key and nothing else")
             Just path -> Right (shown, path, end + 1)
 
 -- | RETURN: String, the key a path names, as a fault says it.
@@ -1789,7 +1911,7 @@ parseTemplate at = do
                     | head rest == '}' = go (i + 1) acc ((i, "a lone '}': a brace is written '}}'") : bad)
                     | head rest /= '{' = go (i + 1) (head rest : acc) bad
                     | otherwise = case nameAt t i of
-                        Left (next, m) -> go next acc ((i, m) : bad)
+                        Left (next, k, m) -> go next acc ((k, m) : bad)
                         Right (name, path, next) -> case look path of
                             Nothing -> go next acc ((i, notFound name path) : bad)
                             Just (PScalar (Str s) _) -> go next (reverse s ++ acc) bad
@@ -1870,7 +1992,12 @@ parseDerived at = do
                         a    <- gets arena
                         case evalDerived look notFound (kindText a) t of
                             Right v     -> return (Just (PScalar (Int v) at))
-                            Left (i, m) -> fault SYNTAX (placeOf i) m >> return Nothing
+                            --  Where a foreign character stands at 'i', that is the
+                            --  fault (README H-83).
+                            Left (i, m) -> do
+                                let foreignAt = take 1 (filter foreignF (take 1 (drop i t)))
+                                fault SYNTAX (placeOf i) (if null foreignAt then m else foreignText (head foreignAt))
+                                return Nothing
 
 -- | RETURN: Either (Int, String) Integer, the value of the expression text,
 --           or its first fault with the index it stands at.
@@ -1921,13 +2048,13 @@ evalDerived look notFound kindOf t = do
             let i2 = blank i1
             if i2 < n && at i2 == ')' then Right (v, i2 + 1) else Left (i2, "'(' is not closed: ')' missing")
         | at i == '{' = case nameAt t i of
-            Left (_, m) -> Left (i, m)
+            Left (_, k, m) -> Left (k, m)
             Right (name, path, next) -> case look path of
                 Nothing -> Left (i, notFound name path)
                 Just (PScalar (Int v) _) -> Right (v, next)
                 Just other -> Left (i, "'{" ++ name ++ "}' holds " ++ kindOf other ++ "; an expression computes with integers only")
         | otherwise =
-            let raw = takeWhile (\c -> isAlphaNum c || c `elem` "_.") (drop i t)
+            let raw = takeWhile (\c -> isAscii c && isAlphaNum c || c `elem` "_.") (drop i t)
             in if null raw then Left (unexpected i) else case number raw of
                 Nothing                -> Left (i, "'" ++ raw ++ "' is no integer")
                 Just (Left m)          -> Left (i, m)

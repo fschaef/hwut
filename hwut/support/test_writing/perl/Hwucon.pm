@@ -76,6 +76,14 @@ package Hwucon::Fault {
 package Hwucon::SourceLine {
     sub new { my ($c, $text, $line, $offset) = @_;
               bless { text => $text, line => $line, column_offset => $offset // 0 }, $c }
+    sub place {
+        # RETURN: Hwucon::Position of the index 'i' of the text. A COLUMN COUNTS
+        #         CODE POINTS (README H-7, ruled 2026-12-22): 'i' counts bytes
+        #         where the text came as bytes.
+        my ($self, $i) = @_;
+        return Hwucon::Position->new($self->{line}, $self->{column_offset}
+                                                    + Hwucon::_code_point_n(substr($self->{text}, 0, $i)) + 1);
+    }
 }
 
 package Hwucon::Scalar {
@@ -209,11 +217,10 @@ package Hwucon::Cursor {
         if ($self->{i_line} >= $self->{line_n}) {
             return Hwucon::Position->new(1, 1) unless @{$self->{line_list}};
             my $last = $self->{line_list}[-1];
-            return Hwucon::Position->new($last->{line},
-                                              $last->{column_offset} + length($last->{text}) + 1);
+            return $last->place(length $last->{text});
         }
         my $line = $self->{line_list}[$self->{i_line}];
-        return Hwucon::Position->new($line->{line}, $line->{column_offset} + $self->{i_col} + 1);
+        return $line->place($self->{i_col});
     }
 }
 
@@ -233,7 +240,15 @@ my %RADIX_DIGIT = (16 => "0123456789abcdefABCDEF", 2 => "01", 8 => "01234567");
 my $ROMAN_RE  = qr/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
 my %ROMAN     = (I => 1, V => 5, X => 10, L => 50, C => 100, D => 500, M => 1000);
 my $NOT_A_TOKEN = \"not a token";
-my $TOKEN_RE  = qr/\G[^ \t{}\[\]=,:"#]*/;   # A BLANK IS ' ' OR TAB (2026-12-20)
+#  A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM (README
+#  H-83, ruled 2026-12-22): it ends a token and is a fault where it stands. One
+#  fixed list, the same in every parser, never '\s'.
+my @FOREIGN_RANGE_LIST = (
+    [0x0001, 0x0008], [0x000B, 0x000C], [0x000E, 0x001F], [0x007F, 0x00A0],
+    [0x00AD, 0x00AD], [0x061C, 0x061C], [0x1680, 0x1680], [0x2000, 0x200B],
+    [0x200E, 0x200F], [0x2028, 0x202F], [0x205F, 0x2060], [0x2066, 0x2069],
+    [0x3000, 0x3000], [0xFEFF, 0xFEFF],
+);
 my $QUOTED_PLAIN_RE = qr/\G([^"\\\n]*)"/;
 my %ESCAPE    = (n => "\n", t => "\t", '"' => '"', "\\" => "\\");
 my $INT64_MIN = Math::BigInt->new("-9223372036854775808");
@@ -286,23 +301,111 @@ sub _fault {
                                          position => $position, message => $message);
 }
 
-sub _token_at {
-    # RETURN: string, the token -- a run of no binder, opener, closer,
-    #         separator or blank -- at column 'i' of 'text'.
+sub _char_at {
+    # RETURN: string, the character at 'i' of 'text' -- all its bytes, where the
+    #         text came as UTF-8 bytes; '' at its end.
     my ($text, $i) = @_;
-    pos($text) = $i;
-    return $text =~ /$TOKEN_RE/gc ? substr($text, $-[0], $+[0] - $-[0]) : "";
+    return "" if $i >= length $text;
+    my $c = substr($text, $i, 1);
+    return $c if ord $c < 0xC2 || utf8::is_utf8($text);
+    return substr($text, $i, 4) =~ /\A([\xC2-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}|[\xF0-\xF4][\x80-\xBF]{3})/ ? $1 : $c;
 }
 
-sub _strip { my ($s) = @_; $s =~ s/^\s+|\s+$//g; return $s }
+sub _code_point_n {
+    # RETURN: integer, the number of characters of 'text', bytes or not.
+    my ($text) = @_;
+    return length $text if $text !~ /[^\x00-\x7F]/ || utf8::is_utf8($text);
+    my ($i, $n) = (0, 0);
+    while ($i < length $text) { $i += length _char_at($text, $i); $n++ }
+    return $n;
+}
+
+sub _foreign_at {
+    # RETURN: integer, the code point of the foreign character at 'i' of 'text';
+    #         0, none stands there.
+    my ($text, $i) = @_;
+    my $c = _char_at($text, $i);
+    return 0 if $c eq "" || $c =~ /\A[ -~\t\r\n]\z/;
+    if    (length $c > 1)                         { utf8::decode($c) }
+    elsif (ord $c > 0x7F && !utf8::is_utf8($text)) { return 0 }     # inside a character, or no UTF-8
+    my $code = ord $c;
+    for my $range (@FOREIGN_RANGE_LIST) { return $code if $code >= $range->[0] && $code <= $range->[1] }
+    return 0;
+}
+
+sub _foreign_text {
+    # RETURN: string, the fault's message for the foreign character 'code'.
+    return sprintf "U+%04X cannot stand outside quotes and comments: a blank is a space or a tab", $_[0];
+}
+
+sub _gap_end {
+    # RETURN: integer, the index of the first character at or after 'i' that is
+    #         neither a blank nor foreign.
+    my ($text, $i) = @_;
+    while ($i < length $text) {
+        if (substr($text, $i, 1) =~ /[ \t]/) { $i++ }
+        elsif (_foreign_at($text, $i))       { $i += length _char_at($text, $i) }
+        else                                 { last }
+    }
+    return $i;
+}
+
+sub _foreign_index {
+    # RETURN: integer, the index of the first foreign character in [i, end) that
+    #         stands in no double quotes; -1, none.
+    my ($text, $i, $end) = @_;
+    for (; $i < $end; $i++) {
+        return $i if _foreign_at($text, $i);
+        next if substr($text, $i, 1) ne '"';
+        for ($i++; $i < $end && substr($text, $i, 1) ne '"'; $i += substr($text, $i, 1) eq "\\" ? 2 : 1) {}
+    }
+    return -1;
+}
+
+sub _say_foreign {
+    # RETURN: nothing; the foreign character at index 'i' of the line is a fault
+    #         at its own place -- where the entry being read has named none on
+    #         this line yet (README H-83).
+    my ($cursor, $i, $file, $fault) = @_;
+    return if ($cursor->{foreign_line} // -1) == $cursor->{i_line};
+    $cursor->{foreign_line} = $cursor->{i_line} unless $cursor->{mute};
+    _fault($fault, "SYNTAX", $file, $cursor->{line_list}[$cursor->{i_line}]->place($i),
+           _foreign_text(_foreign_at($cursor->{text}, $i)));
+}
+
+sub _step_foreign {
+    # RETURN: 1, a foreign character stood at the cursor, blanks before it passed
+    #         over: it is named, and the cursor stands behind it, further ones
+    #         and the blanks among them; 0, none did, the cursor stays.
+    my ($cursor, $file, $fault) = @_;
+    return 0 if $cursor->{i_line} >= $cursor->{line_n};
+    my $k = _blank_end($cursor->{text}, $cursor->{i_col});
+    return 0 unless _foreign_at($cursor->{text}, $k);
+    _say_foreign($cursor, $k, $file, $fault);
+    $cursor->{i_col} = _gap_end($cursor->{text}, $k);
+    return 1;
+}
+
+sub _token_at {
+    # RETURN: string, the token -- a run of no binder, opener, closer,
+    #         separator, blank (' ' or tab, 2026-12-20) or foreign character --
+    #         at column 'i' of 'text'.
+    my ($text, $i) = @_;
+    my $k = $i;
+    $k++ while $k < length $text && substr($text, $k, 1) =~ /[^ \t{}\[\]=,:"#]/ && !_foreign_at($text, $k);
+    return substr($text, $i, $k - $i);
+}
+
+sub _strip { my ($s) = @_; $s =~ s/^[ \t\r\n]+|[ \t\r\n]+$//g; return $s }
 
 sub _bare_key {
     # RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted
-    #         text: up to the first character of $KEY_STOP, a '//' or the
+    #         text: up to the first character of $KEY_STOP, a foreign one, a '//' or the
     #         line's end, blanks at its end dropped; empty where none begins.
     my ($text, $i) = @_;
     my ($k, $n) = ($i, length $text);
-    $k++ while $k < $n && index($KEY_STOP, substr($text, $k, 1)) < 0 && substr($text, $k, 2) ne "//";
+    $k++ while $k < $n && index($KEY_STOP, substr($text, $k, 1)) < 0 && substr($text, $k, 2) ne "//"
+               && !_foreign_at($text, $k);
     my $key = substr($text, $i, $k - $i);
     $key =~ s/[ \t]+$//;
     return $key;
@@ -454,6 +557,7 @@ sub _parse_body {
     my $level = { first => undef, section_db => {} };
     while (1) {
         _skip_blank($cursor);
+        next if _step_foreign($cursor, $file, $fault);
         if ($cursor->at_end) {
             _fault($fault, "SYNTAX", $file, $cursor->position,
                    "unterminated object: '$terminator' missing") if defined $terminator;
@@ -474,10 +578,14 @@ sub _parse_body {
             # A '}' BEHIND A VALUE is no separator's business: it closes this
             # object, or the body says "unmatched '}'" itself.
             my $found = _rest_of_line_free($cursor, "}");
-            if (defined $found) {
+            if (_step_foreign($cursor, $file, $fault)) {
+                $cursor->skip_entry('}') if defined _rest_of_line_free($cursor, "}");
+            }
+            elsif (defined $found) {
                 _separator_fault($cursor, $file, $fault, "a value", $found);
                 $cursor->skip_entry('}');
             }
+            $cursor->{foreign_line} = -1 unless $cursor->{mute};
         }
     }
 }
@@ -520,8 +628,12 @@ sub _peeked_key {
     return (undef, 0) if $cursor->peek eq '@';
     my $place = $cursor->saved;
     my $key   = _parse_key($cursor, "", []);
-    $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
-    if ($cursor->peek eq ":") { $cursor->skip(1); $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col}) }
+    #  A key that a foreign character parts from no binder is none: the entry says
+    #  that alone (H-83).
+    my $k = _gap_end($cursor->{text}, $cursor->{i_col});
+    $key = undef if $k != _blank_end($cursor->{text}, $cursor->{i_col}) && _char_at($cursor->{text}, $k) !~ /[:{]/;
+    $cursor->{i_col} = $k;
+    if ($cursor->peek eq ":") { $cursor->skip(1); $cursor->{i_col} = _gap_end($cursor->{text}, $cursor->{i_col}) }
     my $object_f = $cursor->peek eq "{" ? 1 : 0;
     $cursor->restore($place);
     return ($key, $object_f);
@@ -559,7 +671,7 @@ sub _rest_of_line_free {
     my $c = substr($text, $k, 1);
     return undef if $c eq "#" || $c eq "," || substr($text, $k, 2) eq "//";
     return undef if defined $closer && $c eq $closer;
-    return $c;
+    return _char_at($text, $k);
 }
 
 sub _separator_fault {
@@ -627,6 +739,13 @@ sub _parse_entry {
     #  Blanks only: a comment between a key and its binder leaves the key
     #  without one.
     $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
+    #  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
+    #  behind it, the entry is read on (README H-83).
+    if (_step_foreign($cursor, $file, $fault) && $cursor->peek ne ":" && $cursor->peek ne "{"
+        && !($cursor->peek eq "[" && $key eq "variants" && !$quoted_f)) {
+        $cursor->skip_entry('}');
+        return;
+    }
     if (!$quoted_f && $key eq "variants") {
         _declaration($cursor, $key_position, $path == 0 && !defined $section && !defined $cursor->{around}
                                              && !$cursor->{discard}, $file, $fault);
@@ -635,10 +754,11 @@ sub _parse_entry {
     my $c = $cursor->peek;
     if ($c eq ":") {
         $cursor->skip(1);
+        my $foreign_f = _step_foreign($cursor, $file, $fault);
         if (_value_missing($cursor->{text}, $cursor->{i_col})) {
             #  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
             _fault($fault, "SYNTAX", $file, $cursor->position,
-                   "a value is missing after ':'; nothing is written 'null'");
+                   "a value is missing after ':'; nothing is written 'null'") unless $foreign_f;
             my $k = _blank_end($cursor->{text}, $cursor->{i_col});
             if ($k < length $cursor->{text} && index(",}]", substr($cursor->{text}, $k, 1)) >= 0) { $cursor->{i_col} = $k }
             else { $cursor->skip_entry('}') }
@@ -661,7 +781,7 @@ sub _parse_entry {
     elsif ($c ne "" && $c ne "\n" && index($KEY_STOP, $c) >= 0 && index(",}]#", $c) < 0) {
         my $written = substr($cursor->{text}, $key_col);
         ($written) = split /[:{=]/, $written, 2;
-        $written = _strip($written // "");
+        ($written //= "") =~ s/^[ \t]+|[ \t]+$//g;
         _fault($fault, "SYNTAX", $file, $cursor->position,
                "'$c' cannot stand in a bare key: a key with it carries quotes: \"$written\"");
         $cursor->skip_entry('}');
@@ -823,9 +943,11 @@ sub _overridden {
 
 sub _section_word {
     # RETURN: string, the variant named behind the '@' at the cursor, '' where
-    #         none is; it is stepped over, and the blanks behind it.
-    my ($cursor) = @_;
+    #         none is; it is stepped over, and the blanks behind it. 'step'
+    #         steps over a foreign character behind the '@'.
+    my ($cursor, $step) = @_;
     $cursor->skip(1);
+    $step->();
     my $rest = $cursor->{i_col} < length $cursor->{text} ? substr($cursor->{text}, $cursor->{i_col}) : "";
     my $word = $rest =~ /\A($VARIANT_PATH_RE)/ ? $1 : "";
     $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col} + length $word);
@@ -870,19 +992,24 @@ sub _parse_section {
     #         faults in every reading (README H-70 .. H-74).
     my ($cursor, $owner, $path, $level, $file, $fault, $scope) = @_;
     my $position = $cursor->position;
-    my $word     = _section_word($cursor);
+    my $foreign_f = 0;
+    my $step     = sub { $foreign_f = 1 if _step_foreign($cursor, $file, $fault) };
+    my $word     = _section_word($cursor, $step);
+    $step->();
     #  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
     #  here MACOS reads as BSD does, and as its own entries say.
     my ($base, $base_position);
     if ($cursor->peek eq ":") {
         $cursor->skip(1);
         $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
+        $step->();
         $base_position   = $cursor->position;
-        $base            = $cursor->peek eq '@' ? _section_word($cursor) : "";
+        $base            = $cursor->peek eq '@' ? _section_word($cursor, sub { }) : "";
+        $step->();
     }
     if ($cursor->peek ne "{") {
         _fault($fault, "SYNTAX", $file, $cursor->position,
-               "a variant section is written '\@" . ($word eq "" ? "<NAMESPACE>.<VARIANT>" : $word) . " { ... }'");
+               "a variant section is written '\@" . ($word eq "" ? "<NAMESPACE>.<VARIANT>" : $word) . " { ... }'") unless $foreign_f;
         $cursor->skip_entry('}');
         return;
     }
@@ -943,7 +1070,11 @@ sub _declaration {
     #         level ('top_f'); read for its faults alone, else (README H-70).
     my ($cursor, $key_position, $top_f, $file, $fault) = @_;
     my $say = sub { _fault($fault, "SYNTAX", $file, @_) };
-    if ($cursor->peek eq ":") { $cursor->skip(1); $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col}) }
+    if ($cursor->peek eq ":") {
+        $cursor->skip(1);
+        $cursor->{i_col} = _blank_end($cursor->{text}, $cursor->{i_col});
+        _step_foreign($cursor, $file, $fault);
+    }
     if ($cursor->peek ne "[") {
         $say->($key_position, q('variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'));
         $cursor->skip_entry('}');
@@ -961,6 +1092,7 @@ sub _declaration {
     my ($last, $bare);
     while (1) {
         _skip_blank($cursor);
+        next if _step_foreign($cursor, $file, $fault);
         return $say->($cursor->position, "unterminated declaration: ']' missing") if $cursor->at_end;
         my ($c, $position) = ($cursor->peek, $cursor->position);
         if ($c ne "[" && defined $bare) {
@@ -982,11 +1114,11 @@ sub _declaration {
             next;
         }
         my ($prefix, $at_f) = ($open[-1], $c eq '@');
-        $cursor->skip(1) if $at_f;
+        if ($at_f) { $cursor->skip(1); _step_foreign($cursor, $file, $fault) }
         my $rest = $cursor->{i_col} < length $cursor->{text} ? substr($cursor->{text}, $cursor->{i_col}) : "";
         if ($rest !~ /\A([A-Za-z0-9_]+)/) {
-            $say->($position, _what_it_is(_strip($cursor->peek)) . " cannot stand in 'variants [ ... ]'");
-            $cursor->skip(1);
+            $say->($position, _what_it_is(_strip(_char_at($cursor->{text}, $cursor->{i_col}))) . " cannot stand in 'variants [ ... ]'");
+            $cursor->skip(length(_char_at($cursor->{text}, $cursor->{i_col})) || 1);
             $last = undef;
             next;
         }
@@ -1007,9 +1139,9 @@ sub _declaration {
         }
         my $k = _blank_end($cursor->{text}, $cursor->{i_col});
         if ($k < length $cursor->{text} && index(",[]#", substr($cursor->{text}, $k, 1)) < 0
-            && substr($cursor->{text}, $k, 2) ne "//") {
+            && substr($cursor->{text}, $k, 2) ne "//" && !_foreign_at($cursor->{text}, $k)) {
             $say->($position, "after a name stands ',', '[', ']' or the line's end, not "
-                              . _what_it_is(substr($cursor->{text}, $k, 1)));
+                              . _what_it_is(_char_at($cursor->{text}, $k)));
             $cursor->{i_col} = $k;
             $cursor->skip_unquoted;
         }
@@ -1079,6 +1211,7 @@ sub _parse_list {
     my @item;
     while (1) {
         _skip_blank($cursor);
+        next if _step_foreign($cursor, $file, $fault);
         if ($cursor->at_end) {
             _fault($fault, "SYNTAX", $file, $cursor->position, "unterminated list: ']' missing");
             last;
@@ -1111,6 +1244,10 @@ sub _item_end_f {
     #         hwucon, 2026-12-20).
     my ($cursor, $file, $fault) = @_;
     return 1 if $cursor->{i_line} >= $cursor->{line_n};
+    if (_step_foreign($cursor, $file, $fault)) {
+        $cursor->skip_unquoted if (_rest_of_line_free($cursor, "]") // "}") ne "}";
+        return 0;
+    }
     my $found = _rest_of_line_free($cursor, "]");
     return 1 if !defined $found || $found eq "}";
     _separator_fault($cursor, $file, $fault, "an item", $found);
@@ -1130,6 +1267,7 @@ sub _parse_joined {
     my (@item, $faulty_f);
     while (1) {
         _skip_blank($cursor);
+        if (_step_foreign($cursor, $file, $fault)) { $faulty_f = 1; next }
         return $say->($cursor->position, "unterminated list: ']' missing") if $cursor->at_end;
         my $c = $cursor->peek;
         if ($c eq "]") { $cursor->skip(1); last }
@@ -1138,7 +1276,7 @@ sub _parse_joined {
         if ($c eq "{") {
             my ($at, $line) = ($cursor->position, $cursor->{line_list}[$cursor->{i_line}]);
             my ($name, $next) = _name_at($cursor->{text}, $cursor->{i_col}, $file,
-                sub { Hwucon::Position->new($line->{line}, $line->{column_offset} + $_[0] + 1) }, $fault);
+                sub { $line->place($_[0]) }, $fault);
             my $node = defined $name ? _lookup($name, $scope) : undef;
             $cursor->{i_col} = $next;
             if (defined $node && ref $node eq "Hwucon::List") { push @item, $node->item_list }
@@ -1263,6 +1401,11 @@ sub _name_at {
         _fault($fault, "SYNTAX", $file, $place_of->($i), "'{' opens no name: '}' missing; a brace is written '{{'");
         return (undef, length $text);
     }
+    my $k = _foreign_index($text, $i + 1, $end);
+    if ($k >= 0) {
+        _fault($fault, "SYNTAX", $file, $place_of->($k), _foreign_text(_foreign_at($text, $k)));
+        return (undef, $end + 1);
+    }
     my $shown = substr($text, $i + 1, $end - $i - 1);
     my $path;
     if (length $shown >= 2 && substr($shown, 0, 1) eq '"' && substr($shown, -1) eq '"') {
@@ -1297,7 +1440,7 @@ sub _parse_template {
         $text = _parse_quoted($cursor, $file, $fault, 1);
         my $raw_f = defined $text && @$fault == $before && $cursor->{i_line} == $begin_line
                     && $cursor->{i_col} - $begin_col - 3 == length $text;
-        $place_of = $raw_f ? sub { Hwucon::Position->new($line->{line}, $line->{column_offset} + $begin_col + 3 + $_[0]) }
+        $place_of = $raw_f ? sub { $line->place($begin_col + 2 + $_[0]) }
                            : sub { $position };
     }
     return undef unless defined $text;
@@ -1373,7 +1516,7 @@ sub _parse_derived {
             if ($c eq "{") {
                 my $close = _reference_end($text, $k);
                 if ($close < 0) {
-                    _fault($fault, "SYNTAX", $file, Hwucon::Position->new($line->{line}, $line->{column_offset} + $k + 1),
+                    _fault($fault, "SYNTAX", $file, $line->place($k),
                            "'{' opens no name: '}' missing");
                     $cursor->{i_line} = $i_line;
                     $cursor->skip_line;
@@ -1383,7 +1526,7 @@ sub _parse_derived {
             }
             $k++;
         }
-        push @piece, [length $joined, $line->{line}, $line->{column_offset} + $start + 1];
+        push @piece, [length $joined, $line, $start];
         $joined .= substr($text, $start, ($end >= 0 ? $end : length $text) - $start);
         if ($end >= 0) { @$cursor{qw(i_line i_col text)} = ($i_line, $end + 1, $text); last }
         $joined .= "\n";
@@ -1394,7 +1537,7 @@ sub _parse_derived {
                  place_of => sub {
                      my ($piece) = grep { $_->[0] <= $_[0] } reverse @piece;
                      $piece //= $piece[0];
-                     Hwucon::Position->new($piece->[1], $piece->[2] + $_[0] - $piece->[0]) } };
+                     $piece->[1]->place($piece->[2] + $_[0] - $piece->[0]) } };
     _d_blank($self);
     if ($self->{i} >= length $self->{text}) { _d_fault($self, $self->{i}, "an expression is empty"); return undef }
     my $value = _d_expression($self);
@@ -1405,7 +1548,11 @@ sub _parse_derived {
 }
 
 sub _d_fault {
+    # RETURN: undef; the expression's first fault recorded; where a foreign
+    #         character stands at 'i', that is the fault (README H-83).
     my ($self, $i, $message) = @_;
+    my $code = _foreign_at($self->{text}, $i);
+    $message = _foreign_text($code) if $code;
     _fault($self->{fault}, "SYNTAX", $self->{file}, $self->{place_of}->($i), $message) unless $self->{faulty_f};
     $self->{faulty_f} = 1;
     return undef;
@@ -1416,7 +1563,7 @@ sub _d_blank { my ($self) = @_; $self->{i}++ while $self->{i} < length $self->{t
 sub _d_unexpected {
     my ($self) = @_;
     return _d_fault($self, $self->{i}, "the expression ends too early") if $self->{i} >= length $self->{text};
-    my $c = substr($self->{text}, $self->{i}, 1);
+    my $c = _char_at($self->{text}, $self->{i});
     return _d_fault($self, $self->{i}, "'/' does not exist here: there is no division") if $c eq "/";
     return _d_fault($self, $self->{i}, "'$c' has no place in an expression");
 }
@@ -1577,24 +1724,24 @@ sub _parse_quoted {
         my $c = substr($text, $i, 1);
         if ($c eq '"') { $cursor->{i_col} = $i + 1; return $faulty_f ? undef : $piece }
         if ($c eq "\\" && $i + 1 < length $text) {
-            my $escaped = substr($text, $i + 1, 1);
+            my $escaped = _char_at($text, $i + 1);
             if (exists $ESCAPE{$escaped}) { $piece .= $ESCAPE{$escaped} }
             else {
                 #  NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
                 my $line = $cursor->{line_list}[$cursor->{i_line}];
                 _fault($fault, "SYNTAX", $file,
-                       Hwucon::Position->new($line->{line}, $line->{column_offset} + $i + 1),
+                       $line->place($i),
                        "'\\$escaped' is no escape; a backslash is written '\\\\'");
                 $faulty_f = 1;
             }
-            $i += 2;
+            $i += 1 + length $escaped;
         }
         elsif ($c eq "\\") { $i += 1 }                 # at the line's end: unterminated
         elsif ($c eq "{" && $reference_f && substr($text, $i, 2) ne "{{") {
             my $end = _reference_end($text, $i);
             if ($end < 0) {
                 my $line = $cursor->{line_list}[$cursor->{i_line}];
-                _fault($fault, "SYNTAX", $file, Hwucon::Position->new($line->{line}, $line->{column_offset} + $i + 1),
+                _fault($fault, "SYNTAX", $file, $line->place($i),
                        "'{' opens no name: '}' missing; a brace is written '{{'");
                 $cursor->{i_col} = length $text;
                 return undef;
@@ -1653,6 +1800,8 @@ sub _parse_bare {
     if (_is_not_token($value[0])) {
         # WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
         $cursor->skip_unquoted;
+        my $k = _foreign_index($cursor->{text}, $begin, $cursor->{i_col});
+        if ($k >= 0) { _say_foreign($cursor, $k, $file, $fault); return undef }
         my $shown = substr($cursor->{text}, $begin, $cursor->{i_col} - $begin);
         $shown =~ s/[ \t]+\z//;
         _fault($fault, "SYNTAX", $file, $position, "a string is written in double quotes: \"$shown\"");

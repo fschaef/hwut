@@ -398,6 +398,106 @@ func (self *cursor) position() Position {
 	return Position{line.Line, line.ColumnOffset + self.iCol + 1}
 }
 
+// foreignRangeList: A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS
+// NONE OF THEM (README H-83, ruled 2026-12-22): it ends a token and is a fault
+// where it stands. One fixed list, the same in every parser, never
+// 'unicode.IsSpace'.
+var foreignRangeList = [][2]rune{
+	{0x0001, 0x0008}, {0x000B, 0x000C}, {0x000E, 0x001F}, {0x007F, 0x00A0},
+	{0x00AD, 0x00AD}, {0x061C, 0x061C}, {0x1680, 0x1680}, {0x2000, 0x200B},
+	{0x200E, 0x200F}, {0x2028, 0x202F}, {0x205F, 0x2060}, {0x2066, 0x2069},
+	{0x3000, 0x3000}, {0xFEFF, 0xFEFF},
+}
+
+// foreignF
+//
+// RETURN: bool, the character at 'i' of 'text' is foreign: no blank, though it
+// looks like one or like nothing.
+func foreignF(text []rune, i int) bool {
+	if i >= len(text) {
+		return false
+	}
+	for _, r := range foreignRangeList {
+		if text[i] >= r[0] && text[i] <= r[1] {
+			return true
+		}
+	}
+	return false
+}
+
+// foreignText
+//
+// RETURN: string, the fault's message for the foreign character 'c'.
+func foreignText(c rune) string {
+	return fmt.Sprintf("U+%04X cannot stand outside quotes and comments: a blank is a space or a tab", c)
+}
+
+// gapEnd
+//
+// RETURN: int, the index of the first character at or after 'i' that is neither
+// a blank nor foreign.
+func gapEnd(text []rune, i int) int {
+	for i < len(text) && (text[i] == ' ' || text[i] == '\t' || foreignF(text, i)) {
+		i++
+	}
+	return i
+}
+
+// foreignIndex
+//
+// RETURN: int, the index of the first foreign character in [i, end) that stands
+// in no double quotes; -1, none.
+func foreignIndex(text []rune, i, end int) int {
+	for ; i < end; i++ {
+		if foreignF(text, i) {
+			return i
+		}
+		if text[i] != '"' {
+			continue
+		}
+		for i++; i < end && text[i] != '"'; i++ {
+			if text[i] == '\\' {
+				i++
+			}
+		}
+	}
+	return -1
+}
+
+// sayForeign
+//
+// RETURN: nothing; the foreign character at index 'i' of the line is a fault at
+// its own place -- where the entry being read has named none on this line yet
+// (README H-83).
+func (self *parser) sayForeign(c *cursor, i int) {
+	if self.foreignLine == c.iLine+1 {
+		return
+	}
+	if self.mute == 0 {
+		self.foreignLine = c.iLine + 1
+	}
+	line := c.lineList[c.iLine]
+	self.fault(SYNTAX, Position{line.Line, line.ColumnOffset + i + 1}, foreignText(c.text[i]))
+}
+
+// stepForeign
+//
+// RETURN: bool, a foreign character stood at the cursor, blanks before it passed
+// over: it is named, and the cursor stands behind it, further ones and the
+// blanks among them. Where none did, the cursor stays.
+func (self *parser) stepForeign(c *cursor) bool {
+	if c.atEnd() {
+		return false
+	}
+	k := blankEnd(c.text, c.iCol)
+	if !foreignF(c.text, k) {
+		return false
+	}
+	self.sayForeign(c, k)
+	c.iCol = gapEnd(c.text, k)
+	return true
+}
+
 // tokenAt
 //
 // RETURN: []rune, the TOKEN beginning at 'i' of 'text' -- a key, or a bare
@@ -406,7 +506,7 @@ func (self *cursor) position() Position {
 // BLANK IS ' ' OR TAB, as the grammar says (python hwucon, 2026-12-20).
 func tokenAt(text []rune, i int) []rune {
 	j := i
-	for j < len(text) && text[j] != ' ' && text[j] != '\t' && !strings.ContainsRune(`{}[]=,:"#`, text[j]) {
+	for j < len(text) && text[j] != ' ' && text[j] != '\t' && !strings.ContainsRune(`{}[]=,:"#`, text[j]) && !foreignF(text, j) {
 		j++
 	}
 	if i > len(text) {
@@ -418,14 +518,14 @@ func tokenAt(text []rune, i int) []rune {
 // bareKey
 //
 // RETURN: []rune, the bare key that begins at 'i' -- HOCON's unquoted text:
-// up to the first character of keyStop, a '//' or the line's end, blanks at
+// up to the first character of keyStop, a foreign one, a '//' or the line's end, blanks at
 // its end dropped; empty where none begins there.
 func bareKey(text []rune, i int) []rune {
 	if i > len(text) {
 		return nil
 	}
 	k := i
-	for k < len(text) && !strings.ContainsRune(keyStop, text[k]) && !hasPrefixAt(text, k, "//") {
+	for k < len(text) && !strings.ContainsRune(keyStop, text[k]) && !foreignF(text, k) && !hasPrefixAt(text, k, "//") {
 		k++
 	}
 	for k > i && (text[k-1] == ' ' || text[k-1] == '\t') {
@@ -574,6 +674,7 @@ type parser struct {
 	pathDb      map[pathName]int // AN OBJECT'S PATH IS A NUMBER, both readings'
 	discard     int              // > 0: a statement read into nothing
 	mute        int              // > 0: a section's text read a second time
+	foreignLine int              // 1 + the line whose foreign character the entry read has named (H-83); 0, none
 	selfValue   *scopeLink       // the general value of the key an entry is read in the place of
 	around      *around
 }
@@ -842,6 +943,9 @@ func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode, 
 	defer func() { self.scope = outer }()
 	for {
 		skipBlank(c)
+		if self.stepForeign(c) {
+			continue
+		}
 		if c.atEnd() {
 			if terminator != 0 {
 				self.fault(SYNTAX, c.position(), fmt.Sprintf("unterminated object: '%c' missing", terminator))
@@ -870,9 +974,16 @@ func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode, 
 			}
 			// A '}' BEHIND A VALUE is no separator's business: it closes this
 			// object, or the body says "unmatched '}'" itself.
-			if found, ok := restOfLineFree(c, '}'); ok {
+			if self.stepForeign(c) {
+				if _, ok := restOfLineFree(c, '}'); ok {
+					c.skipEntry("}")
+				}
+			} else if found, ok := restOfLineFree(c, '}'); ok {
 				self.separatorFault(c, "a value", found)
 				c.skipEntry("}")
+			}
+			if self.mute == 0 {
+				self.foreignLine = 0
 			}
 		}
 	}
@@ -921,10 +1032,15 @@ func (self *parser) peekedKey(c *cursor) (string, bool, bool) {
 	self.faultList = nil
 	key, found := self.parseKey(c)
 	self.faultList = loud
-	c.iCol = blankEnd(c.text, c.iCol)
+	if k := gapEnd(c.text, c.iCol); found && k != blankEnd(c.text, c.iCol) && (k >= len(c.text) || (c.text[k] != ':' && c.text[k] != '{')) {
+		//  A key that a foreign character parts from no binder is none: the
+		//  entry says that alone (H-83).
+		found = false
+	}
+	c.iCol = gapEnd(c.text, c.iCol)
 	if c.peek(0) == ':' {
 		c.skip(1)
-		c.iCol = blankEnd(c.text, c.iCol)
+		c.iCol = gapEnd(c.text, c.iCol)
 	}
 	objectF := c.peek(0) == '{'
 	c.restore(begin)
@@ -1057,6 +1173,12 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 	//  Blanks only: a comment between a key and its binder leaves the key
 	//  without one.
 	c.iCol = blankEnd(c.text, c.iCol)
+	//  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
+	//  behind it, the entry is read on (README H-83).
+	if self.stepForeign(c) && c.peek(0) != ':' && c.peek(0) != '{' && !(c.peek(0) == '[' && key == "variants" && !quotedF) {
+		c.skipEntry("}")
+		return
+	}
 	if !quotedF && key == "variants" {
 		self.declaration(c, keyPosition, path == 0 && in == nil && self.around == nil && self.discard == 0)
 		return
@@ -1064,9 +1186,12 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 	switch ch := c.peek(0); {
 	case ch == ':':
 		c.skip(1)
+		foreignSaidF := self.stepForeign(c)
 		if valueMissing(c.text, c.iCol) {
 			//  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
-			self.fault(SYNTAX, c.position(), "a value is missing after ':'; nothing is written 'null'")
+			if !foreignSaidF {
+				self.fault(SYNTAX, c.position(), "a value is missing after ':'; nothing is written 'null'")
+			}
 			if k := blankEnd(c.text, c.iCol); k < len(c.text) && strings.ContainsRune(",}]", c.text[k]) {
 				c.iCol = k
 			} else {
@@ -1091,7 +1216,7 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *
 		if k := strings.IndexAny(written, ":{="); k >= 0 {
 			written = written[:k]
 		}
-		written = pytext.Strip(written)
+		written = strings.Trim(written, " \t")
 		self.fault(SYNTAX, c.position(), fmt.Sprintf("'%c' cannot stand in a bare key: a key with it carries quotes: \"%s\"", ch, written))
 		c.skipEntry("}")
 		return
@@ -1303,9 +1428,11 @@ func (self *parser) overridden(c *cursor, begin place, entryScope *scopeLink, en
 // sectionWord
 //
 // RETURN: string, the variant named behind the '@' at the cursor, "" where none
-// is; it is stepped over, and the blanks behind it.
-func sectionWord(c *cursor) string {
+// is; it is stepped over, and the blanks behind it. 'step' steps over a foreign
+// character behind the '@'.
+func sectionWord(c *cursor, step func()) string {
 	c.skip(1)
+	step()
 	word := ""
 	if c.iCol < len(c.text) {
 		word = sectionPathRe.FindString(string(c.text[c.iCol:]))
@@ -1365,7 +1492,10 @@ func (self *parser) sectionFault(word string, here *level) string {
 // .. H-74).
 func (self *parser) parseSection(c *cursor, own owner, path int, here *level) {
 	position := c.position()
-	word := sectionWord(c)
+	foreignSaidF := false
+	step := func() { foreignSaidF = self.stepForeign(c) || foreignSaidF }
+	word := sectionWord(c, step)
+	step()
 	//  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
 	//  here MACOS reads as BSD does, and as its own entries say.
 	base, relatesF, basePosition := "", false, position
@@ -1373,16 +1503,20 @@ func (self *parser) parseSection(c *cursor, own owner, path int, here *level) {
 		relatesF = true
 		c.skip(1)
 		c.iCol = blankEnd(c.text, c.iCol)
+		step()
 		basePosition = c.position()
 		if c.peek(0) == '@' {
-			base = sectionWord(c)
+			base = sectionWord(c, func() {})
+			step()
 		}
 	}
 	if c.peek(0) != '{' {
 		if word == "" {
 			word = "<NAMESPACE>.<VARIANT>"
 		}
-		self.fault(SYNTAX, c.position(), fmt.Sprintf("a variant section is written '@%s { ... }'", word))
+		if !foreignSaidF {
+			self.fault(SYNTAX, c.position(), fmt.Sprintf("a variant section is written '@%s { ... }'", word))
+		}
 		c.skipEntry("}")
 		return
 	}
@@ -1464,6 +1598,7 @@ func (self *parser) declaration(c *cursor, keyPosition Position, topF bool) {
 	if c.peek(0) == ':' {
 		c.skip(1)
 		c.iCol = blankEnd(c.text, c.iCol)
+		self.stepForeign(c)
 	}
 	if c.peek(0) != '[' {
 		self.fault(SYNTAX, keyPosition, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'")
@@ -1483,6 +1618,9 @@ func (self *parser) declaration(c *cursor, keyPosition Position, topF bool) {
 	open, last, bare, barePosition := []string{""}, "", "", keyPosition
 	for {
 		skipBlank(c)
+		if self.stepForeign(c) {
+			continue
+		}
 		if c.atEnd() {
 			self.fault(SYNTAX, c.position(), "unterminated declaration: ']' missing")
 			return
@@ -1513,6 +1651,7 @@ func (self *parser) declaration(c *cursor, keyPosition Position, topF bool) {
 		prefix := open[len(open)-1]
 		if ch == '@' {
 			c.skip(1)
+			self.stepForeign(c)
 		}
 		word := ""
 		if c.iCol < len(c.text) {
@@ -1551,7 +1690,7 @@ func (self *parser) declaration(c *cursor, keyPosition Position, topF bool) {
 			}
 		}
 		k := blankEnd(c.text, c.iCol)
-		if k < len(c.text) && !strings.ContainsRune(",[]#", c.text[k]) && !hasPrefixAt(c.text, k, "//") {
+		if k < len(c.text) && !strings.ContainsRune(",[]#", c.text[k]) && !foreignF(c.text, k) && !hasPrefixAt(c.text, k, "//") {
 			self.fault(SYNTAX, position, "after a name stands ',', '[', ']' or the line's end, not "+whatItIs(string(c.text[k])))
 			c.iCol = k
 			c.skipUnquoted()
@@ -1670,6 +1809,9 @@ func (self *parser) parseList(c *cursor, position Position, path int) *ListNode 
 	itemList := []Node{}
 	for {
 		skipBlank(c)
+		if self.stepForeign(c) {
+			continue
+		}
 		if c.atEnd() {
 			self.fault(SYNTAX, c.position(), "unterminated list: ']' missing")
 			break
@@ -1710,6 +1852,12 @@ func (self *parser) itemEndF(c *cursor) bool {
 	if c.atEnd() {
 		return true
 	}
+	if self.stepForeign(c) {
+		if found, ok := restOfLineFree(c, ']'); ok && found != '}' {
+			c.skipUnquoted()
+		}
+		return false
+	}
 	found, ok := restOfLineFree(c, ']')
 	if !ok || found == '}' {
 		return true
@@ -1731,6 +1879,10 @@ func (self *parser) parseJoined(c *cursor, position Position, path int) *ListNod
 	itemList, faultyF := []Node{}, false
 	for {
 		skipBlank(c)
+		if self.stepForeign(c) {
+			faultyF = true
+			continue
+		}
 		if c.atEnd() {
 			self.fault(SYNTAX, c.position(), "unterminated list: ']' missing")
 			return nil
@@ -1937,6 +2089,10 @@ func (self *parser) parseBare(c *cursor, position Position, inListF bool) *Scala
 	if value == notAToken {
 		//  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
 		c.skipUnquoted()
+		if k := foreignIndex(c.text, begin, c.iCol); k >= 0 {
+			self.sayForeign(c, k)
+			return nil
+		}
 		shown := strings.TrimRight(string(c.text[begin:c.iCol]), " \t")
 		self.fault(SYNTAX, position, fmt.Sprintf("a string is written in double quotes: \"%s\"", shown))
 		return nil
@@ -2251,6 +2407,10 @@ func (self *parser) nameAt(text []rune, i int, placeOf func(int) Position) (name
 		self.fault(SYNTAX, placeOf(i), "'{' opens no name: '}' missing; a brace is written '{{'")
 		return name{}, false, len(text)
 	}
+	if k := foreignIndex(text, i+1, end); k >= 0 {
+		self.fault(SYNTAX, placeOf(k), foreignText(text[k]))
+		return name{}, false, end + 1
+	}
 	shownRunes := text[i+1 : end]
 	shown := string(shownRunes)
 	var path []string
@@ -2457,8 +2617,12 @@ func (self *derived) result() *big.Int {
 
 // fault
 //
-// RETURN: nil; the expression's first fault recorded.
+// RETURN: nil; the expression's first fault recorded; where a foreign character
+// stands at 'at', that is the fault (README H-83).
 func (self *derived) fault(at int, message string) *big.Int {
+	if foreignF(self.text, at) {
+		message = foreignText(self.text[at])
+	}
 	if !self.faultyF {
 		self.p.fault(SYNTAX, self.placeOf(at), message)
 	}
@@ -2592,7 +2756,7 @@ func (self *derived) factor() *big.Int {
 		return self.fault(at, fmt.Sprintf("'{%s}' holds %s; an expression computes with integers only", n.shown, kindText(node)))
 	}
 	end := at
-	for end < len(self.text) && (unicode.IsLetter(self.text[end]) || unicode.IsDigit(self.text[end]) || self.text[end] == '_' || self.text[end] == '.') {
+	for end < len(self.text) && self.text[end] < 0x80 && (unicode.IsLetter(self.text[end]) || unicode.IsDigit(self.text[end]) || self.text[end] == '_' || self.text[end] == '.') {
 		end++
 	}
 	if end == at {

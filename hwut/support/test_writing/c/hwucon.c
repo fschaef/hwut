@@ -396,6 +396,8 @@ typedef struct {
     HwuconPending*         pending;    size_t pending_n, pending_size;
     int                    discard;    /* > 0: a statement read into nothing */
     int                    mute;       /* > 0: a section's text read again  */
+    size_t                 foreign_line; /* 1 + the line whose foreign character the entry
+                                          * read has named (H-83); 0, none  */
     HwuconFaultList        silent;     /* where a muted reading says faults */
     const char*            self_key;   /* the general value for '{key}' ... */
     const HwuconNode*      self_node;  /* ... where an entry is read in its place */
@@ -635,6 +637,24 @@ HwuconCursor_skip(HwuconCursor* self, size_t n)
 /* RETURN: nothing; 'n' characters WITHIN the line are stepped over.        */
 { self->i_col += n; }
 
+static int
+_code_point_n(const char* text, size_t n)
+/* RETURN: the number of code points that begin in the first 'n' bytes of
+ *         'text', UTF-8: A COLUMN COUNTS CODE POINTS, not bytes (README
+ *         H-7, ruled 2026-12-22). MEASURED before: 'z' in 'ue: 1, z: 1'
+ *         stood one column too far for the two bytes of an umlaut.         */
+{
+    size_t i;
+    int    result = 0;
+    for(i = 0; i < n; ++i) result += ((unsigned char)text[i] & 0xC0) != 0x80;
+    return result;
+}
+
+static int
+_column_at(const HwuconSourceLine* line, size_t i)
+/* RETURN: the file-relative column of the byte 'i' of 'line'.              */
+{ return line->column_offset + _code_point_n(line->text, i) + 1; }
+
 static HwuconPosition
 HwuconCursor_position(const HwuconCursor* self)
 /* RETURN: the file-relative position of the character at the cursor.       */
@@ -645,11 +665,11 @@ HwuconCursor_position(const HwuconCursor* self)
         if( ! self->line_n ) { p.line = 1; p.column = 1; return p; }
         last     = &self->line_list[self->line_n - 1];
         p.line   = last->line;
-        p.column = last->column_offset + (int)strlen(last->text) + 1;
+        p.column = _column_at(last, strlen(last->text));
         return p;
     }
     p.line   = self->line_list[self->i_line].line;
-    p.column = self->line_list[self->i_line].column_offset + (int)self->i_col + 1;
+    p.column = _column_at(&self->line_list[self->i_line], self->i_col);
     return p;
 }
 
@@ -659,6 +679,42 @@ _space_f(int c)
 /* RETURN: 1 for what Python's '\s' is among the ASCII characters.          */
 { return c == ' ' || (c >= '\t' && c <= '\r') || (c >= 0x1c && c <= 0x1f); }
 
+/* A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM
+ * (README H-83, ruled 2026-12-22): it ends a token and is a fault where it
+ * stands. One fixed list, the same in every parser, never 'isspace'.        */
+static const unsigned HWUCON_FOREIGN[][2] = {
+    { 0x0001, 0x0008 }, { 0x000B, 0x000C }, { 0x000E, 0x001F }, { 0x007F, 0x00A0 },
+    { 0x00AD, 0x00AD }, { 0x061C, 0x061C }, { 0x1680, 0x1680 }, { 0x2000, 0x200B },
+    { 0x200E, 0x200F }, { 0x2028, 0x202F }, { 0x205F, 0x2060 }, { 0x2066, 0x2069 },
+    { 0x3000, 0x3000 }, { 0xFEFF, 0xFEFF }
+};
+
+static size_t
+_foreign(const char* text, size_t n, size_t i, unsigned* code)
+/* RETURN: the bytes of the foreign character at 'i', '*code' its code point
+ *         ('code' may be NULL); 0, none stands there.                      */
+{
+    unsigned c, k;
+    size_t   length = 1;
+    if( i >= n ) return 0;
+    c = (unsigned char)text[i];
+    if( c >= 0xC0 ) {
+        length = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : 2;
+        if( length == 4 || i + length > n ) return 0;
+        c &= length == 3 ? 0x0F : 0x1F;
+        for(k = 1; k < length; ++k) {
+            if( ((unsigned char)text[i + k] & 0xC0) != 0x80 ) return 0;
+            c = (c << 6) | ((unsigned char)text[i + k] & 0x3F);
+        }
+    } else if( c >= 0x80 ) return 0;
+    for(k = 0; k < sizeof(HWUCON_FOREIGN) / sizeof(HWUCON_FOREIGN[0]); ++k) {
+        if( c < HWUCON_FOREIGN[k][0] || c > HWUCON_FOREIGN[k][1] ) continue;
+        if( code ) *code = c;
+        return length;
+    }
+    return 0;
+}
+
 static size_t
 _token_length(const char* text, size_t text_n, size_t i)
 /* RETURN: the length of the run '[^ \t{}\[\]=,:"#]*' beginning at 'i'. A
@@ -666,7 +722,8 @@ _token_length(const char* text, size_t text_n, size_t i)
  *         2026-12-20).                                                      */
 {
     size_t k = i;
-    while( k < text_n && text[k] != ' ' && text[k] != '\t' && ! strchr("{}[]=,:\"#", text[k]) ) ++k;
+    while( k < text_n && text[k] != ' ' && text[k] != '\t' && ! strchr("{}[]=,:\"#", text[k])
+           && ! _foreign(text, text_n, k, NULL) ) ++k;
     return k - i;
 }
 
@@ -678,11 +735,12 @@ static const char HWUCON_KEY_STOP[] = "$\"{}[]:=,+#`^?!@*&\\";
 static size_t
 _bare_key_length(const char* text, size_t text_n, size_t i)
 /* RETURN: the length of the bare key that begins at 'i' -- up to the first
- *         character of HWUCON_KEY_STOP, a '//' or the line's end, blanks at
+ *         character of HWUCON_KEY_STOP, a foreign one ('_foreign'), a '//'
+ *         or the line's end, blanks at
  *         its end dropped; 0 where none begins there.                      */
 {
     size_t k = i;
-    while( k < text_n && ! strchr(HWUCON_KEY_STOP, text[k])
+    while( k < text_n && ! strchr(HWUCON_KEY_STOP, text[k]) && ! _foreign(text, text_n, k, NULL)
            && ! (text[k] == '/' && k + 1 < text_n && text[k + 1] == '/') ) ++k;
     while( k > i && (text[k - 1] == ' ' || text[k - 1] == '\t') ) --k;
     return k - i;
@@ -695,6 +753,62 @@ _blank_end(const char* text, size_t text_n, size_t i)
 {
     while( i < text_n && (text[i] == ' ' || text[i] == '\t') ) ++i;
     return i;
+}
+
+static size_t
+_gap_end(const char* text, size_t text_n, size_t i)
+/* RETURN: the index of the first character at or after 'i' that is neither a
+ *         blank nor foreign.                                               */
+{
+    while( 1 ) {
+        size_t k = _foreign(text, text_n, i, NULL);
+        if( k ) i += k;
+        else if( i < text_n && (text[i] == ' ' || text[i] == '\t') ) ++i;
+        else return i;
+    }
+}
+
+static size_t
+_foreign_index(const char* text, size_t i, size_t end)
+/* RETURN: the index of the first foreign character in [i, end) that stands
+ *         in no double quotes; 'end', none.                                */
+{
+    for(; i < end; ++i) {
+        if( _foreign(text, end, i, NULL) ) return i;
+        if( text[i] == '"' ) for(++i; i < end && text[i] != '"'; i += text[i] == '\\' ? 2 : 1) {}
+    }
+    return end;
+}
+
+static const char HWUCON_FOREIGN_TEXT[] = "U+%04X cannot stand outside quotes and comments: a blank is a space or a tab";
+
+static void
+_say_foreign(HwuconCursor* cursor, size_t i)
+/* RETURN: nothing; the foreign character at 'i' of the line is a fault at its
+ *         own place -- where the entry being read has named none on this line
+ *         yet (README H-83).                                               */
+{
+    HwuconPosition at;
+    unsigned       code = 0;
+    if( cursor->foreign_line == cursor->i_line + 1 ) return;
+    if( ! cursor->mute ) cursor->foreign_line = cursor->i_line + 1;
+    at.line   = cursor->line_list[cursor->i_line].line;
+    at.column = _column_at(&cursor->line_list[cursor->i_line], i);
+    _foreign(cursor->text, cursor->text_n, i, &code);
+    _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, at, HWUCON_FOREIGN_TEXT, code);
+}
+
+static int
+_step_foreign(HwuconCursor* cursor)
+/* RETURN: 1, a foreign character stood at the cursor, blanks before it passed
+ *         over: it is named, and the cursor stands behind it, further ones
+ *         and the blanks among them; 0, none did, the cursor stays.        */
+{
+    size_t k = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    if( cursor->i_line >= cursor->line_n || ! _foreign(cursor->text, cursor->text_n, k, NULL) ) return 0;
+    _say_foreign(cursor, k);
+    cursor->i_col = _gap_end(cursor->text, cursor->text_n, k);
+    return 1;
 }
 
 static void
@@ -1088,7 +1202,7 @@ _parse_quoted_reference(HwuconCursor* cursor, int reference_f)
                 /* NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).     */
                 HwuconPosition at;
                 at.line   = cursor->line_list[cursor->i_line].line;
-                at.column = cursor->line_list[cursor->i_line].column_offset + (int)i + 1;
+                at.column = _column_at(&cursor->line_list[cursor->i_line], i);
                 size_t u = _utf8_length(text, n, i + 1);
                 _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, at,
                        "'\\%.*s' is no escape; a backslash is written '\\\\'", (int)u, text + i + 1);
@@ -1105,7 +1219,7 @@ _parse_quoted_reference(HwuconCursor* cursor, int reference_f)
                  * said once, and the line is left.                         */
                 HwuconPosition at;
                 at.line   = cursor->line_list[cursor->i_line].line;
-                at.column = cursor->line_list[cursor->i_line].column_offset + (int)i + 1;
+                at.column = _column_at(&cursor->line_list[cursor->i_line], i);
                 _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, at, "'{' opens no name: '}' missing; a brace is written '{{'");
                 cursor->i_col = n;
                 free(piece);
@@ -1280,10 +1394,13 @@ _parse_bare(HwuconCursor* cursor, HwuconPosition position, int in_list_f)
     {
         int why = 0;
         if( ! (node = _interpret(raw, position, &why)) ) {
-            char message[4200];
+            char   message[4200];
+            size_t at;
             HwuconCursor_skip_unquoted(cursor);
             if( why ) _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, position, "%s",
                              _range_text(message, sizeof(message), raw, why));
+            else if( (at = _foreign_index(text, begin, cursor->i_col)) != cursor->i_col )
+                _say_foreign(cursor, at);
             else {
                 /* WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named
                  * whole: 'a: xx 1' -- "xx 1".                               */
@@ -1386,7 +1503,7 @@ _kind_text(const HwuconNode* node)
  * of the joined text, at 'line' and 'column' (1-based) of the file.        */
 typedef struct { size_t at; int line; int column; } HwuconPiece;
 
-typedef struct { HwuconCursor* cursor; int line; int column; int raw_f; HwuconPosition begin;
+typedef struct { HwuconCursor* cursor; const char* text; int line; int column; int raw_f; HwuconPosition begin;
                  const HwuconPiece* piece; size_t piece_n; } HwuconPlace;
 
 static HwuconPosition
@@ -1398,9 +1515,10 @@ _place_of(const HwuconPlace* place, size_t i)
     if( place->piece_n ) {
         size_t k = place->piece_n - 1;
         while( k > 0 && place->piece[k].at > i ) --k;
-        p.line = place->piece[k].line; p.column = place->piece[k].column + (int)(i - place->piece[k].at);
+        p.line = place->piece[k].line; p.column = place->piece[k].column
+            + _code_point_n(place->text + place->piece[k].at, i - place->piece[k].at);
     }
-    else if( place->raw_f ) { p.line = place->line; p.column = place->column + (int)i; }
+    else if( place->raw_f ) { p.line = place->line; p.column = place->column + _code_point_n(place->text, i); }
     return p;
 }
 
@@ -1446,6 +1564,15 @@ _name_at(const char* text, size_t n, size_t i, const HwuconPlace* place, HwuconN
     shown   = text + i + 1;
     shown_n = (size_t)end - i - 1;
     *next   = (size_t)end + 1;
+    {
+        size_t   k    = _foreign_index(text, i + 1, (size_t)end);
+        unsigned code = 0;
+        if( k != (size_t)end ) {
+            _foreign(text, n, k, &code);
+            _fault(place->cursor->fault, HWUCON_SYNTAX, place->cursor->file, _place_of(place, k), HWUCON_FOREIGN_TEXT, code);
+            return 0;
+        }
+    }
     if( shown_n >= 2 && shown[0] == '"' && shown[shown_n - 1] == '"' ) {
         char* key = _unescaped(shown + 1, shown_n - 2);
         if( key && *key ) {
@@ -1489,7 +1616,7 @@ _parse_template(HwuconCursor* cursor, HwuconPosition position, const HwuconScope
     int        faulty_f = 0;
     place.cursor = cursor; place.begin = position; place.raw_f = 0; place.piece = NULL; place.piece_n = 0;
     place.line   = cursor->line_list[begin_line].line;
-    place.column = cursor->line_list[begin_line].column_offset + (int)begin_col + 3;
+    place.column = _column_at(&cursor->line_list[begin_line], begin_col) + 2;
     HwuconCursor_skip(cursor, 1);                                  /* the '$' */
     if( HwuconCursor_peek(cursor, 1) == '"' && HwuconCursor_peek(cursor, 2) == '"' ) {
         text = _parse_triple_quoted(cursor);
@@ -1499,6 +1626,7 @@ _parse_template(HwuconCursor* cursor, HwuconPosition position, const HwuconScope
                       && cursor->i_col - begin_col - 3 == strlen(text);
     }
     if( ! text ) return NULL;
+    place.text   = text;
     n            = strlen(text);
     out_capacity = n + 1;
     out          = malloc(out_capacity);
@@ -1557,8 +1685,15 @@ typedef struct {
 
 static int
 _derived_fault(HwuconDerived* self, size_t i, const char* format, ...)
-/* RETURN: 0; the expression's first fault recorded.                        */
+/* RETURN: 0; the expression's first fault recorded; where a foreign
+ *         character stands at 'i', that is the fault (README H-83).        */
 {
+    unsigned code;
+    if( ! self->faulty_f && _foreign(self->text, self->n, i, &code) ) {
+        _fault(self->place.cursor->fault, HWUCON_SYNTAX, self->place.cursor->file, _place_of(&self->place, i),
+               HWUCON_FOREIGN_TEXT, code);
+        self->faulty_f = 1;
+    }
     if( ! self->faulty_f ) {
         char    message[4200];
         va_list arg;
@@ -1791,7 +1926,7 @@ _parse_derived(HwuconCursor* cursor, HwuconPosition position, const HwuconScope*
                 long close = _reference_end(line->text, n, k);
                 if( close == -1 ) {
                     HwuconPosition at;
-                    at.line = line->line; at.column = line->column_offset + (int)k + 1;
+                    at.line = line->line; at.column = _column_at(line, k);
                     _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, at, "'{' opens no name: '}' missing");
                     HwuconCursor_goto(cursor, i_line + 1, 0);
                     free(joined); free(piece);
@@ -1805,7 +1940,7 @@ _parse_derived(HwuconCursor* cursor, HwuconPosition position, const HwuconScope*
             size_t stop = end >= 0 ? (size_t)end : n;
             piece  = realloc(piece, (piece_n + 1) * sizeof(HwuconPiece));
             piece[piece_n].at = joined_n; piece[piece_n].line = line->line;
-            piece[piece_n].column = line->column_offset + (int)start + 1;
+            piece[piece_n].column = _column_at(line, start);
             piece_n += 1;
             joined = realloc(joined, joined_n + (stop - start) + 2);
             memcpy(joined + joined_n, line->text + start, stop - start);
@@ -1819,6 +1954,7 @@ _parse_derived(HwuconCursor* cursor, HwuconPosition position, const HwuconScope*
     }
     self.text = joined; self.n = joined_n; self.i = 0;
     self.scope = scope; self.faulty_f = 0;
+    self.place.text   = joined;
     self.place.cursor = cursor; self.place.begin = position; self.place.raw_f = 1;
     self.place.line   = piece[0].line; self.place.column = piece[0].column;
     self.place.piece  = piece; self.place.piece_n = piece_n;
@@ -1936,6 +2072,10 @@ _after_item(HwuconCursor* cursor, HwuconNode* list, HwuconNode* item, size_t lin
     if( ! item && cursor->i_line == line && cursor->i_col == column ) HwuconCursor_skip(cursor, 1);
     else if( item && cursor->i_line < cursor->line_n
              && (found = _rest_of_line_free(cursor, ']', &found_n)) && *found != '}' ) {
+        if( _step_foreign(cursor) ) {
+            if( (found = _rest_of_line_free(cursor, ']', &found_n)) && *found != '}' ) HwuconCursor_skip_unquoted(cursor);
+            return;
+        }
         _separator_fault(cursor, "an item", found, found_n);
         /* THE JUNK IS ONE FAULT: stepped over to the next ',', closer or
          * line end (python hwucon, 2026-12-20).                         */
@@ -2044,6 +2184,7 @@ _declaration(HwuconCursor* cursor, HwuconPosition key_position, int top_f)
     if( HwuconCursor_peek(cursor, 0) == ':' ) {
         HwuconCursor_skip(cursor, 1);
         cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+        _step_foreign(cursor);
     }
     if( HwuconCursor_peek(cursor, 0) != '[' ) {
         _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, key_position,
@@ -2069,6 +2210,7 @@ _declaration(HwuconCursor* cursor, HwuconPosition key_position, int top_f)
         size_t        k;
         char          what[64];
         _skip_blank(cursor);
+        if( _step_foreign(cursor) ) continue;
         if( HwuconCursor_at_end(cursor) ) {
             _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor), "unterminated declaration: ']' missing");
             break;
@@ -2096,7 +2238,7 @@ _declaration(HwuconCursor* cursor, HwuconPosition key_position, int top_f)
         }
         prefix = stack[n - 1];
         at_f   = c == '@';
-        if( at_f ) HwuconCursor_skip(cursor, 1);
+        if( at_f ) { HwuconCursor_skip(cursor, 1); _step_foreign(cursor); }
         rest = cursor->i_col < cursor->text_n ? cursor->text + cursor->i_col : "";
         for(k = 0; isalnum((unsigned char)rest[k]) || rest[k] == '_'; ++k) {}
         last = NULL;
@@ -2146,7 +2288,7 @@ _declaration(HwuconCursor* cursor, HwuconPosition key_position, int top_f)
             if( ! *prefix ) { bare = word; bare_position = position; }
         }
         k = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
-        if( k < cursor->text_n && ! strchr(",[]#", cursor->text[k])
+        if( k < cursor->text_n && ! strchr(",[]#", cursor->text[k]) && ! _foreign(cursor->text, cursor->text_n, k, NULL)
             && ! (cursor->text[k] == '/' && k + 1 < cursor->text_n && cursor->text[k + 1] == '/') ) {
             _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, position,
                    "after a name stands ',', '[', ']' or the line's end, not %s",
@@ -2171,10 +2313,16 @@ _peeked_key(HwuconCursor* cursor, int* object_f)
     cursor->fault = &cursor->silent;
     key           = _parse_key(cursor);
     cursor->fault = fault;
-    cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    if( key && _gap_end(cursor->text, cursor->text_n, cursor->i_col) != _blank_end(cursor->text, cursor->text_n, cursor->i_col) ) {
+        /* A key that a foreign character parts from no binder is none: the
+         * entry says that alone (H-83).                                    */
+        size_t k = _gap_end(cursor->text, cursor->text_n, cursor->i_col);
+        if( k >= cursor->text_n || (cursor->text[k] != ':' && cursor->text[k] != '{') ) { free(key); key = NULL; }
+    }
+    cursor->i_col = _gap_end(cursor->text, cursor->text_n, cursor->i_col);
     if( HwuconCursor_peek(cursor, 0) == ':' ) {
         HwuconCursor_skip(cursor, 1);
-        cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+        cursor->i_col = _gap_end(cursor->text, cursor->text_n, cursor->i_col);
     }
     *object_f = HwuconCursor_peek(cursor, 0) == '{';
     HwuconCursor_goto(cursor, place.i_line, place.i_col);
@@ -2372,10 +2520,13 @@ _after_entry(HwuconCursor* cursor, size_t line_before)
     if( cursor->i_line >= cursor->line_n ) return;
     /* A '}' BEHIND A VALUE is no separator's business: it closes this object,
      * or the body says "unmatched '}'" itself.                              */
-    if( (found = _rest_of_line_free(cursor, '}', &found_n)) ) {
+    if( _step_foreign(cursor) ) {
+        if( _rest_of_line_free(cursor, '}', &found_n) ) HwuconCursor_skip_entry(cursor, "}");
+    } else if( (found = _rest_of_line_free(cursor, '}', &found_n)) ) {
         _separator_fault(cursor, "a value", found, found_n);
         HwuconCursor_skip_entry(cursor, "}");
     }
+    if( ! cursor->mute ) cursor->foreign_line = 0;
 }
 
 static void
@@ -2442,6 +2593,7 @@ _body_step(HwuconParse* p, HwuconFrame* f)
         f->phase = HWUCON_P_BEGIN;
     }
     _skip_blank(cursor);
+    if( _step_foreign(cursor) ) return;
     if( HwuconCursor_at_end(cursor) ) {
         if( f->terminator )
             _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
@@ -2473,6 +2625,7 @@ _list_step(HwuconParse* p, HwuconFrame* f)
         f->phase = HWUCON_P_BEGIN;
     }
     _skip_blank(cursor);
+    if( _step_foreign(cursor) ) return;
     if( HwuconCursor_at_end(cursor) ) {
         _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor), "unterminated list: ']' missing");
         _end(p, f->node);
@@ -2507,7 +2660,8 @@ _joined_name(HwuconCursor* cursor, HwuconFrame* f)
     int              ok;
     memset(&place, 0, sizeof(place));
     place.cursor = cursor; place.begin = at; place.raw_f = 1;
-    place.line   = at.line; place.column = at.column - (int)cursor->i_col;
+    place.text   = cursor->text;
+    place.line   = at.line; place.column = at.column - _code_point_n(cursor->text, cursor->i_col);
     ok = _name_at(cursor->text, cursor->text_n, cursor->i_col, &place, &name, &next);
     cursor->i_col = next;
     if( ! ok ) { f->faulty_f = 1; return; }
@@ -2538,6 +2692,7 @@ _joined_step(HwuconParse* p, HwuconFrame* f)
     if( f->phase == HWUCON_P_BEGIN ) {
         int c, ends_f = 0;
         _skip_blank(cursor);
+        if( _step_foreign(cursor) ) { f->faulty_f = 1; return; }
         c = HwuconCursor_peek(cursor, 0);
         if( HwuconCursor_at_end(cursor) ) {
             _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor), "unterminated list: ']' missing");
@@ -2575,8 +2730,12 @@ _joined_step(HwuconParse* p, HwuconFrame* f)
         _append_item(f->node, p->done);
     }
     if( cursor->i_line < cursor->line_n && (found = _rest_of_line_free(cursor, ']', &found_n)) && *found != '}' ) {
-        _separator_fault(cursor, "an item", found, found_n);
         f->faulty_f   = 1;
+        if( _step_foreign(cursor) ) {
+            if( (found = _rest_of_line_free(cursor, ']', &found_n)) && *found != '}' ) HwuconCursor_skip_unquoted(cursor);
+            return;
+        }
+        _separator_fault(cursor, "an item", found, found_n);
         cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
         HwuconCursor_skip_unquoted(cursor);
     }
@@ -2592,11 +2751,14 @@ _entry_binder(HwuconCursor* cursor, const char* key, size_t key_col)
     if( c == '{' ) return 1;
     if( c == ':' ) {
         size_t k;
+        int    foreign_f;
         HwuconCursor_skip(cursor, 1);
+        foreign_f = _step_foreign(cursor);
         if( ! _value_missing(cursor->text, cursor->text_n, cursor->i_col) ) { _skip_space(cursor); return 1; }
         /* A BINDER WITH NO VALUE (intend/61 o-10, ruled 2026-12-19): nothing
          * is written 'null'.                                               */
-        _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+        if( ! foreign_f )
+            _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
                "a value is missing after ':'; nothing is written 'null'");
         k = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
         if( k < cursor->text_n && strchr(",}]", cursor->text[k]) ) { cursor->i_col = k; return 0; }  /* its closer stays its owner's */
@@ -2610,8 +2772,8 @@ _entry_binder(HwuconCursor* cursor, const char* key, size_t key_col)
     } else if( c && c != '\n' && strchr(HWUCON_KEY_STOP, c) && ! strchr(",}]#", c) ) {
         const char* written = cursor->text + key_col;
         size_t      w_n = strcspn(written, ":{="), b = 0;
-        while( b < w_n && _space_f((unsigned char)written[b]) ) ++b;
-        while( w_n > b && _space_f((unsigned char)written[w_n - 1]) ) --w_n;
+        while( b < w_n && (written[b] == ' ' || written[b] == '\t') ) ++b;
+        while( w_n > b && (written[w_n - 1] == ' ' || written[w_n - 1] == '\t') ) --w_n;
         _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
                "'%c' cannot stand in a bare key: a key with it carries quotes: \"%.*s\"", c, (int)(w_n - b), written + b);
     } else {
@@ -2728,6 +2890,16 @@ _entry_begin(HwuconParse* p, HwuconFrame* f)
     /* Blanks only: a comment between a key and its binder leaves the key
      * without one.                                                         */
     cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    if( _step_foreign(cursor) ) {
+        /* A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder
+         * stands behind it, the entry is read on (README H-83).            */
+        int c = HwuconCursor_peek(cursor, 0);
+        if( c != ':' && c != '{' && ! (c == '[' && ! quoted_f && ! strcmp(f->key, "variants")) ) {
+            HwuconCursor_skip_entry(cursor, "}");
+            _end(p, NULL);
+            return;
+        }
+    }
     if( ! quoted_f && ! strcmp(f->key, "variants") ) {
         _declaration(cursor, f->key_position, f->path == 0 && ! f->section && ! cursor->around && ! cursor->discard);
         _end(p, NULL);
@@ -2980,17 +3152,21 @@ _level_section(const HwuconLevel* level, const char* word)
 }
 
 static const char*
-_section_word(HwuconCursor* cursor)
+_section_word(HwuconCursor* cursor, int base_f, int* foreign_f)
 /* RETURN: the variant named behind the '@' at the cursor, "" where none is;
- *         it is stepped over, and the blanks behind it.                    */
+ *         it is stepped over, and the blanks behind it -- foreign characters
+ *         too, behind the '@' only where it is no relation's ('base_f'):
+ *         '*foreign_f' is 1 then.                                          */
 {
     const char* rest;
     const char* word;
     HwuconCursor_skip(cursor, 1);
+    if( ! base_f && _step_foreign(cursor) ) *foreign_f = 1;
     rest = cursor->i_col < cursor->text_n ? cursor->text + cursor->i_col : "";
     word = _keep_n(cursor, rest, _variant_path_length(rest));
     HwuconCursor_skip(cursor, strlen(word));
     cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    if( _step_foreign(cursor) ) *foreign_f = 1;
     return word;
 }
 
@@ -3006,7 +3182,8 @@ _section_begin(HwuconParse* p, HwuconFrame* f)
     HwuconPosition     position = HwuconCursor_position(cursor), base_position = position;
     HwuconLevelSection* self;
     HwuconAround*      around;
-    const char*        word = _section_word(cursor);
+    int                foreign_f = 0;
+    const char*        word = _section_word(cursor, 0, &foreign_f);
     const char*        base = NULL;
     char*              fault;
     int                ok_f, applies = 0;
@@ -3016,11 +3193,12 @@ _section_begin(HwuconParse* p, HwuconFrame* f)
     if( HwuconCursor_peek(cursor, 0) == ':' ) {
         HwuconCursor_skip(cursor, 1);
         cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+        if( _step_foreign(cursor) ) foreign_f = 1;
         base_position = HwuconCursor_position(cursor);
-        base          = HwuconCursor_peek(cursor, 0) == '@' ? _section_word(cursor) : "";
+        base          = HwuconCursor_peek(cursor, 0) == '@' ? _section_word(cursor, 1, &foreign_f) : "";
     }
     if( HwuconCursor_peek(cursor, 0) != '{' ) {
-        _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
+        if( ! foreign_f ) _fault(cursor->fault, HWUCON_SYNTAX, cursor->file, HwuconCursor_position(cursor),
                "a variant section is written '@%s { ... }'", *word ? word : "<NAMESPACE>.<VARIANT>");
         HwuconCursor_skip_entry(cursor, "}");
         _end(p, NULL);

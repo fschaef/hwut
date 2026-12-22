@@ -1,0 +1,2 @@
+A blank is a space or a tab. A character that looks like a blank, or like nothing -- one fixed list of 95 code points, the same in every parser -- is a fault at its own line and column, named by its code point, in a key as in a value; inside quotes and comments it stays as it is, and it ends no line. A column counts code points.
+README of hwut/hwucon, H-83, H-7; ruled 2026-12-22.

@@ -32,6 +32,11 @@ reaches over a line's end.
     -- A byte order mark (U+FEFF) before the text is no part of it.
 
     blank       = " " | <TAB>
+    foreign     = <a character that looks like a blank, or like nothing: one
+                   of the 95 code points listed in README H-83>
+                  -- It is no blank, ends no line, and has no place outside
+                  -- a string, a text, the content of a template, and a
+                  -- comment: a fault, named by its code point.
     comment     = ( "#" | "//" ) { <any character but the line's end> }
     gap         = { blank }
                   -- within ONE line
@@ -66,7 +71,7 @@ ______________________________________________________________________________
                   -- HOCON's unquoted text; a blank INSIDE belongs to the
                   -- key, a blank at its ends does not.
                   -- not: operator-char { operator-char }
-    key-char    = <any character but a blank, the line's end and
+    key-char    = <any character but a blank, foreign, the line's end and
                    $ " { } [ ] : = , + # ` ^ ? ! @ * & \ >
                   -- and no "//"
     operator-char = "+" | "-" | "*" | "/" | "!" | "%" | "&" | "|" | "^"
@@ -166,8 +171,8 @@ ______________________________________________________________________________
 5  BARE VALUES
 ______________________________________________________________________________
 
-A bare value is a run of characters up to a blank, the line's end, one of
-{ } [ ] = , : " # , or a "//".
+A bare value is a run of characters up to a blank, a foreign character, the
+line's end, one of { } [ ] = , : " # , or a "//".
 
     boolean     = "true" | "false"
     nothing     = "null"
@@ -230,6 +235,7 @@ ______________________________________________________________________________
 ______________________________________________________________________________
 
     '=' as a binder                    a blank that separates
+    a blank but " " and TAB            (a 'foreign' character is a fault)
     'yes', 'no', 'nil', 'none',        a binder with no value
     'nihil'
     the unquoted string                include (bare; "include" is

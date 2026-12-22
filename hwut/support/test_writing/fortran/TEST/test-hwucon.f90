@@ -6,6 +6,7 @@
 !         own-keys  { requirements: ["test_writing_support.fortran.hwucon"] }
 !         named     { requirements: ["test_writing_support.fortran.hwucon"] }
 !         binding   { requirements: ["test_writing_support.fortran.hwucon"] }
+!         blanks    { requirements: ["test_writing_support.fortran.hwucon"] }
 !         paths     { requirements: ["test_writing_support.fortran.hwucon"] }
 !         derived   { requirements: ["test_writing_support.fortran.hwucon"] }
 !         escapes   { requirements: ["test_writing_support.fortran.hwucon"] }
@@ -8662,6 +8663,100 @@ contains
             'j: !{ {"k} + 1 }' // NL)
     end subroutine
 
+    subroutine run_blanks()
+        ! RETURN: nothing; the choice 'blanks' of the Python test.
+        call run("a no-break space, in a key and in a value", &
+            'k' // char(194) // char(160) // ': 1' // NL // &
+            'k' // char(194) // char(160) // '2: 2' // NL // &
+            char(194) // char(160) // 'k3: 3' // NL // &
+            'caps' // char(194) // char(160) // '{' // NL // &
+            '    log: 1' // NL // &
+            '}' // NL // &
+            'v1:' // char(194) // char(160) // '1' // NL // &
+            'v2: 2' // char(194) // char(160) // NL // &
+            'v3: tr' // char(194) // char(160) // 'ue' // NL // &
+            'v4: [1,' // char(194) // char(160) // '2 ]' // NL // &
+            'ok: 3' // NL)
+        call run("the first and the last character of every range of the list", &
+            'k1' // char(1) // ': 1' // NL // &
+            'k2' // char(8) // ': 1' // NL // &
+            'k3' // char(11) // ': 1' // NL // &
+            'k4' // char(12) // ': 1' // NL // &
+            'k5' // char(14) // ': 1' // NL // &
+            'k6' // char(28) // ': 1' // NL // &
+            'k7' // char(31) // ': 1' // NL // &
+            'k8' // char(127) // ': 1' // NL // &
+            'k9' // char(194) // char(159) // ': 1' // NL // &
+            'k10' // char(194) // char(173) // ': 1' // NL // &
+            'k11' // char(216) // char(156) // ': 1' // NL // &
+            'k12' // char(225) // char(154) // char(128) // ': 1' // NL // &
+            'k13' // char(226) // char(128) // char(128) // ': 1' // NL // &
+            'k14' // char(226) // char(128) // char(139) // ': 1' // NL // &
+            'k15' // char(226) // char(128) // char(142) // ': 1' // NL // &
+            'k16' // char(226) // char(128) // char(143) // ': 1' // NL // &
+            'k17' // char(226) // char(128) // char(168) // ': 1' // NL // &
+            'k18' // char(226) // char(128) // char(175) // ': 1' // NL // &
+            'k19' // char(226) // char(129) // char(159) // ': 1' // NL // &
+            'k20' // char(226) // char(129) // char(160) // ': 1' // NL // &
+            'k21' // char(226) // char(129) // char(166) // ': 1' // NL // &
+            'k22' // char(226) // char(129) // char(169) // ': 1' // NL // &
+            'k23' // char(227) // char(128) // char(128) // ': 1' // NL // &
+            'k24' // char(239) // char(187) // char(191) // ': 1' // NL // &
+            'ok: 3' // NL)
+        call run("their neighbours: a blank, and letters of a key", &
+            'k1' // char(9) // ': 1' // NL // &
+            'k2' // char(194) // char(161) // ': 1' // NL // &
+            'k3' // char(194) // char(172) // ': 1' // NL // &
+            'k4' // char(194) // char(174) // ': 1' // NL // &
+            'k5' // char(226) // char(128) // char(140) // ': 1' // NL // &
+            'k6' // char(226) // char(128) // char(141) // ': 1' // NL // &
+            'k7' // char(226) // char(128) // char(144) // ': 1' // NL // &
+            'k8' // char(226) // char(128) // char(167) // ': 1' // NL // &
+            'k9' // char(226) // char(128) // char(176) // ': 1' // NL // &
+            'k10' // char(226) // char(129) // char(158) // ': 1' // NL // &
+            'k11' // char(227) // char(128) // char(129) // ': 1' // NL)
+        call run("no line end but LF, CR LF and CR", &
+            'a: 1' // char(11) // NL // &
+            'b: 1' // char(12) // NL // &
+            'c: 1' // char(194) // char(133) // NL // &
+            'd: 1' // char(226) // char(128) // char(168) // NL // &
+            'e: 1' // char(226) // char(128) // char(169) // NL // &
+            'f: 1' // NL // &
+            'g: x' // NL)
+        call run("quotes and comments keep it", &
+            '# a' // char(194) // char(160) // 'comment' // NL // &
+            '"k' // char(194) // char(160) // '": 1    #' // char(194) // char(160) // 'and one behind a value' // &
+              NL // &
+            'given { "n' // char(194) // char(160) // '": "v", s: "in' // char(194) // char(160) // 'side" }' // &
+              NL // &
+            't: $"{"n' // char(194) // char(160) // '"}"    //' // char(194) // char(160) // 'and another' // NL)
+        call run("a name in braces is written as a key is", &
+            'given { n: 1, s: "x", l: [1] }' // NL // &
+            'a: !{ {n' // char(194) // char(160) // '} + 1 }' // NL // &
+            'b: !{ 1 +' // char(194) // char(160) // '1 }' // NL // &
+            'c: $"y{' // char(194) // char(160) // 's}"' // NL // &
+            'd: ~[ {l' // char(194) // char(160) // '} ]' // NL // &
+            'ok: 3' // NL)
+        call run("variants", &
+            'variants' // char(194) // char(160) // '[ @OS [ LINUX,' // char(194) // char(160) // 'BSD ] ]' // NL // &
+            'a: 1' // NL // &
+            '@' // char(194) // char(160) // 'OS.LINUX { a: 2 }' // NL // &
+            '@OS.BSD' // char(194) // char(160) // ': @OS.LINUX { a: 3 }' // NL)
+        call run("a column counts characters, not bytes", &
+            '"' // char(195) // char(188) // ' ' // char(226) // char(130) // char(172) // ' ' // char(240) // &
+              char(159) // char(152) // char(128) // '": 1, z: 1' // NL // &
+            'b { "' // char(195) // char(188) // ' ' // char(226) // char(130) // char(172) // ' ' // char(240) // &
+              char(159) // char(152) // char(128) // '": 1 } c' // NL // &
+            'd: $"' // char(195) // char(188) // ' ' // char(226) // char(130) // char(172) // ' ' // char(240) // &
+              char(159) // char(152) // char(128) // ' {nowhere}"' // NL // &
+            'e: !{ {"' // char(195) // char(188) // ' ' // char(226) // char(130) // char(172) // ' ' // char(240) // &
+              char(159) // char(152) // char(128) // '"} }' // NL // &
+            'f: [{ "' // char(195) // char(188) // ' ' // char(226) // char(130) // char(172) // ' ' // char(240) // &
+              char(159) // char(152) // char(128) // '": 1 }, x]' // NL // &
+            'k' // char(195) // char(188) // ' ' // char(226) // char(130) // char(172) // ' ' // char(240) // &
+              char(159) // char(152) // char(128) // char(194) // char(160) // ': 1' // NL)
+    end subroutine
+
     subroutine run_binding()
         call run("':' binds, a brace binds; '=' and '+=' are refused", &
             'a: 1' // NL // &
@@ -9020,6 +9115,7 @@ program test_hwucon
                  HwutChoice("symbol-tables", run_symbol_tables), &
                  HwutChoice("relations", run_relations), HwutChoice("relation-faults", run_relation_faults), &
                  HwutChoice("binding", run_binding), &
+                 HwutChoice("blanks", run_blanks), &
                  HwutChoice("named", run_named)])
     call runner%run()
 end program test_hwucon

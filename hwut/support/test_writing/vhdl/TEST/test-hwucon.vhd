@@ -6,6 +6,7 @@
 --         own-keys  { requirements: ["test_writing_support.vhdl.hwucon"] }
 --         named     { requirements: ["test_writing_support.vhdl.hwucon"] }
 --         binding   { requirements: ["test_writing_support.vhdl.hwucon"] }
+--         blanks    { requirements: ["test_writing_support.vhdl.hwucon"] }
 --         paths     { requirements: ["test_writing_support.vhdl.hwucon"] }
 --         derived   { requirements: ["test_writing_support.vhdl.hwucon"] }
 --         escapes   { requirements: ["test_writing_support.vhdl.hwucon"] }
@@ -8648,6 +8649,108 @@ architecture test of test_hwucon is
             "j: !{ {" & Q & "k} + 1 }" & LF);
     end procedure;
 
+    procedure run_blanks is
+    begin
+        run("a no-break space, in a key and in a value",
+            "k" & character'val(194) & character'val(160) & ": 1" & LF &
+            "k" & character'val(194) & character'val(160) & "2: 2" & LF &
+            character'val(194) & character'val(160) & "k3: 3" & LF &
+            "caps" & character'val(194) & character'val(160) & "{" & LF &
+            "    log: 1" & LF &
+            "}" & LF &
+            "v1:" & character'val(194) & character'val(160) & "1" & LF &
+            "v2: 2" & character'val(194) & character'val(160) & LF &
+            "v3: tr" & character'val(194) & character'val(160) & "ue" & LF &
+            "v4: [1," & character'val(194) & character'val(160) & "2 ]" & LF &
+            "ok: 3" & LF);
+        run("the first and the last character of every range of the list",
+            "k1" & character'val(1) & ": 1" & LF &
+            "k2" & character'val(8) & ": 1" & LF &
+            "k3" & character'val(11) & ": 1" & LF &
+            "k4" & character'val(12) & ": 1" & LF &
+            "k5" & character'val(14) & ": 1" & LF &
+            "k6" & character'val(28) & ": 1" & LF &
+            "k7" & character'val(31) & ": 1" & LF &
+            "k8" & character'val(127) & ": 1" & LF &
+            "k9" & character'val(194) & character'val(159) & ": 1" & LF &
+            "k10" & character'val(194) & character'val(173) & ": 1" & LF &
+            "k11" & character'val(216) & character'val(156) & ": 1" & LF &
+            "k12" & character'val(225) & character'val(154) & character'val(128) & ": 1" & LF &
+            "k13" & character'val(226) & character'val(128) & character'val(128) & ": 1" & LF &
+            "k14" & character'val(226) & character'val(128) & character'val(139) & ": 1" & LF &
+            "k15" & character'val(226) & character'val(128) & character'val(142) & ": 1" & LF &
+            "k16" & character'val(226) & character'val(128) & character'val(143) & ": 1" & LF &
+            "k17" & character'val(226) & character'val(128) & character'val(168) & ": 1" & LF &
+            "k18" & character'val(226) & character'val(128) & character'val(175) & ": 1" & LF &
+            "k19" & character'val(226) & character'val(129) & character'val(159) & ": 1" & LF &
+            "k20" & character'val(226) & character'val(129) & character'val(160) & ": 1" & LF &
+            "k21" & character'val(226) & character'val(129) & character'val(166) & ": 1" & LF &
+            "k22" & character'val(226) & character'val(129) & character'val(169) & ": 1" & LF &
+            "k23" & character'val(227) & character'val(128) & character'val(128) & ": 1" & LF &
+            "k24" & character'val(239) & character'val(187) & character'val(191) & ": 1" & LF &
+            "ok: 3" & LF);
+        run("their neighbours: a blank, and letters of a key",
+            "k1" & character'val(9) & ": 1" & LF &
+            "k2" & character'val(194) & character'val(161) & ": 1" & LF &
+            "k3" & character'val(194) & character'val(172) & ": 1" & LF &
+            "k4" & character'val(194) & character'val(174) & ": 1" & LF &
+            "k5" & character'val(226) & character'val(128) & character'val(140) & ": 1" & LF &
+            "k6" & character'val(226) & character'val(128) & character'val(141) & ": 1" & LF &
+            "k7" & character'val(226) & character'val(128) & character'val(144) & ": 1" & LF &
+            "k8" & character'val(226) & character'val(128) & character'val(167) & ": 1" & LF &
+            "k9" & character'val(226) & character'val(128) & character'val(176) & ": 1" & LF &
+            "k10" & character'val(226) & character'val(129) & character'val(158) & ": 1" & LF &
+            "k11" & character'val(227) & character'val(128) & character'val(129) & ": 1" & LF);
+        run("no line end but LF, CR LF and CR",
+            "a: 1" & character'val(11) & LF &
+            "b: 1" & character'val(12) & LF &
+            "c: 1" & character'val(194) & character'val(133) & LF &
+            "d: 1" & character'val(226) & character'val(128) & character'val(168) & LF &
+            "e: 1" & character'val(226) & character'val(128) & character'val(169) & LF &
+            "f: 1" & LF &
+            "g: x" & LF);
+        run("quotes and comments keep it",
+            "# a" & character'val(194) & character'val(160) & "comment" & LF &
+            Q & "k" & character'val(194) & character'val(160) & Q & ": 1    #" & character'val(194) &
+              character'val(160) & "and one behind a value" & LF &
+            "given { " & Q & "n" & character'val(194) & character'val(160) & Q & ": " & Q & "v" & Q & ", s: " & Q &
+              "in" & character'val(194) & character'val(160) & "side" & Q & " }" & LF &
+            "t: $" & Q & "{" & Q & "n" & character'val(194) & character'val(160) & Q & "}" & Q & "    //" &
+              character'val(194) & character'val(160) & "and another" & LF);
+        run("a name in braces is written as a key is",
+            "given { n: 1, s: " & Q & "x" & Q & ", l: [1] }" & LF &
+            "a: !{ {n" & character'val(194) & character'val(160) & "} + 1 }" & LF &
+            "b: !{ 1 +" & character'val(194) & character'val(160) & "1 }" & LF &
+            "c: $" & Q & "y{" & character'val(194) & character'val(160) & "s}" & Q & LF &
+            "d: ~[ {l" & character'val(194) & character'val(160) & "} ]" & LF &
+            "ok: 3" & LF);
+        run("variants",
+            "variants" & character'val(194) & character'val(160) & "[ @OS [ LINUX," & character'val(194) &
+              character'val(160) & "BSD ] ]" & LF &
+            "a: 1" & LF &
+            "@" & character'val(194) & character'val(160) & "OS.LINUX { a: 2 }" & LF &
+            "@OS.BSD" & character'val(194) & character'val(160) & ": @OS.LINUX { a: 3 }" & LF);
+        run("a column counts characters, not bytes",
+            Q & character'val(195) & character'val(188) & " " & character'val(226) & character'val(130) &
+              character'val(172) & " " & character'val(240) & character'val(159) & character'val(152) &
+              character'val(128) & Q & ": 1, z: 1" & LF &
+            "b { " & Q & character'val(195) & character'val(188) & " " & character'val(226) & character'val(130) &
+              character'val(172) & " " & character'val(240) & character'val(159) & character'val(152) &
+              character'val(128) & Q & ": 1 } c" & LF &
+            "d: $" & Q & character'val(195) & character'val(188) & " " & character'val(226) & character'val(130) &
+              character'val(172) & " " & character'val(240) & character'val(159) & character'val(152) &
+              character'val(128) & " {nowhere}" & Q & LF &
+            "e: !{ {" & Q & character'val(195) & character'val(188) & " " & character'val(226) &
+              character'val(130) & character'val(172) & " " & character'val(240) & character'val(159) &
+              character'val(152) & character'val(128) & Q & "} }" & LF &
+            "f: [{ " & Q & character'val(195) & character'val(188) & " " & character'val(226) & character'val(130) &
+              character'val(172) & " " & character'val(240) & character'val(159) & character'val(152) &
+              character'val(128) & Q & ": 1 }, x]" & LF &
+            "k" & character'val(195) & character'val(188) & " " & character'val(226) & character'val(130) &
+              character'val(172) & " " & character'val(240) & character'val(159) & character'val(152) &
+              character'val(128) & character'val(194) & character'val(160) & ": 1" & LF);
+    end procedure;
+
     procedure run_binding is
         variable document : HwuconNodeAccess;
         variable faults   : HwuconFaultVectorAccess;
@@ -8970,7 +9073,7 @@ begin
         runner.add("oneline"); runner.add("comments"); runner.add("refused"); runner.add("triple");
         runner.add("unclosed"); runner.add("fuzz"); runner.add("faults"); runner.add("positions");
         runner.add("range"); runner.add("escapes"); runner.add("operators"); runner.add("template");
-        runner.add("derived"); runner.add("own-keys"); runner.add("named"); runner.add("binding"); runner.add("paths");
+        runner.add("derived"); runner.add("own-keys"); runner.add("named"); runner.add("binding"); runner.add("blanks"); runner.add("paths");
         runner.add("variants"); runner.add("variant-faults"); runner.add("symbol-tables");
         runner.add("relations"); runner.add("relation-faults");
         while runner.dispatch loop
@@ -8994,6 +9097,7 @@ begin
             elsif runner.choice = "own-keys"  then run_ownkeys;
             elsif runner.choice = "named"     then run_named;
             elsif runner.choice = "binding"   then run_binding;
+            elsif runner.choice = "blanks"    then run_blanks;
             elsif runner.choice = "paths"     then run_paths;
             elsif runner.choice = "variants"        then run_variants;
             elsif runner.choice = "variant-faults"  then run_variant_faults;

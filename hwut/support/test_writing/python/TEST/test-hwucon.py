@@ -4,6 +4,7 @@
 #     title:      "HWUCON parser: annotated tree"
 #     choices {
 #         binding   { requirements: ["test_writing_support.python.hwucon_binding_and_separating"] }
+#         blanks    { requirements: ["test_writing_support.python.hwucon_blanks"] }
 #         comments  { requirements: ["test_writing_support.python.hwucon_comments"] }
 #         derived   { requirements: ["test_writing_support.python.hwucon_derived_integers"] }
 #         escapes   { requirements: ["test_writing_support.python.hwucon_strings_quoted"] }
@@ -41,7 +42,7 @@ PURPOSE: The HWUCON parser against HWUCON alone -- no exploration vocabulary
 
 CHOICES: scalars, numbers, range, quoting, escapes, structure, oneline,
          comments, operators, refused, triple, template, derived, own-keys,
-          paths, named, binding,
+          paths, named, binding, blanks,
          faults, positions, unclosed, fuzz, variants, variant-faults,
          relations, relation-faults,
          symbol-tables;
@@ -110,6 +111,15 @@ given    'given { }' HOLDS THE AUTHOR'S OWN KEYS (intend/61 o-7, ruled
            the block and from every object inside it, never from
            outside. 'given' without braces is a fault; a second block
            in one object describes further keys of it (see 'paths').
+
+blanks     A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE
+           OF THEM (README H-83): a no-break space, a zero-width space, a
+           control character is a fault where it stands, named by its code
+           point, in a key as in a value; quotes and comments keep it. It
+           ends no line. MEASURED before (2026-12-22): 'k<U+00A0>: 1' bound
+           a key that no eye tells from 'k', and said nothing. A column
+           counts characters: behind 'ue Euro smiley' it is the editor's
+           (H-7); six ports counted bytes.
 
 binding    COOKED, NOT ASSIGNED (intend/61 o-10, ruled 2026-12-19): only
            ':' binds -- '=' is refused, a brace after a key binds as
@@ -521,6 +531,93 @@ def test_private():
         'given { b: "2" }\n'
         'c: $"{a}"\n'
         'd: $"{b}"\n')
+
+
+def test_blanks():
+    """RETURN: None. A character that looks like a blank, or like nothing, is
+    named where it stands; a column counts characters."""
+    run("a no-break space, in a key and in a value",
+        'k\xa0: 1\n'
+        'k\xa02: 2\n'
+        '\xa0k3: 3\n'
+        'caps\xa0{\n'
+        '    log: 1\n'
+        '}\n'
+        'v1:\xa01\n'
+        'v2: 2\xa0\n'
+        'v3: tr\xa0ue\n'
+        'v4: [1,\xa02 ]\n'
+        'ok: 3\n')
+    run("the first and the last character of every range of the list",
+        'k1\x01: 1\n'
+        'k2\x08: 1\n'
+        'k3\x0b: 1\n'
+        'k4\x0c: 1\n'
+        'k5\x0e: 1\n'
+        'k6\x1c: 1\n'
+        'k7\x1f: 1\n'
+        'k8\x7f: 1\n'
+        'k9\x9f: 1\n'
+        'k10\xad: 1\n'
+        'k11\u061c: 1\n'
+        'k12\u1680: 1\n'
+        'k13\u2000: 1\n'
+        'k14\u200b: 1\n'
+        'k15\u200e: 1\n'
+        'k16\u200f: 1\n'
+        'k17\u2028: 1\n'
+        'k18\u202f: 1\n'
+        'k19\u205f: 1\n'
+        'k20\u2060: 1\n'
+        'k21\u2066: 1\n'
+        'k22\u2069: 1\n'
+        'k23\u3000: 1\n'
+        'k24\ufeff: 1\n'
+        'ok: 3\n')
+    run("their neighbours: a blank, and letters of a key",
+        'k1\t: 1\n'
+        'k2\xa1: 1\n'
+        'k3\xac: 1\n'
+        'k4\xae: 1\n'
+        'k5\u200c: 1\n'
+        'k6\u200d: 1\n'
+        'k7\u2010: 1\n'
+        'k8\u2027: 1\n'
+        'k9\u2030: 1\n'
+        'k10\u205e: 1\n'
+        'k11\u3001: 1\n')
+    run("no line end but LF, CR LF and CR",
+        'a: 1\x0b\n'
+        'b: 1\x0c\n'
+        'c: 1\x85\n'
+        'd: 1\u2028\n'
+        'e: 1\u2029\n'
+        'f: 1\n'
+        'g: x\n')
+    run("quotes and comments keep it",
+        '# a\xa0comment\n'
+        '"k\xa0": 1    #\xa0and one behind a value\n'
+        'given { "n\xa0": "v", s: "in\xa0side" }\n'
+        't: $"{"n\xa0"}"    //\xa0and another\n')
+    run("a name in braces is written as a key is",
+        'given { n: 1, s: "x", l: [1] }\n'
+        'a: !{ {n\xa0} + 1 }\n'
+        'b: !{ 1 +\xa01 }\n'
+        'c: $"y{\xa0s}"\n'
+        'd: ~[ {l\xa0} ]\n'
+        'ok: 3\n')
+    run("variants",
+        'variants\xa0[ @OS [ LINUX,\xa0BSD ] ]\n'
+        'a: 1\n'
+        '@\xa0OS.LINUX { a: 2 }\n'
+        '@OS.BSD\xa0: @OS.LINUX { a: 3 }\n')
+    run("a column counts characters, not bytes",
+        '"\xfc \u20ac \U0001f600": 1, z: 1\n'
+        'b { "\xfc \u20ac \U0001f600": 1 } c\n'
+        'd: $"\xfc \u20ac \U0001f600 {nowhere}"\n'
+        'e: !{ {"\xfc \u20ac \U0001f600"} }\n'
+        'f: [{ "\xfc \u20ac \U0001f600": 1 }, x]\n'
+        'k\xfc \u20ac \U0001f600\xa0: 1\n')
 
 
 def test_binding():
@@ -1080,6 +1177,7 @@ if __name__ == "__main__":
         "own-keys":  test_private,
         "paths":     test_paths,
         "binding":   test_binding,
+        "blanks":    test_blanks,
         "named":     test_named,
         "unclosed":  test_unclosed,
         "fuzz":      test_fuzz,

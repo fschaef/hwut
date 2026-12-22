@@ -158,7 +158,9 @@ class ObjectNode {
 
     <# RETURN: Entry, the entry named 'key' (compared by case); $null, no such entry. #>
     [Entry] Get([string]$key) {
-        foreach ($entry in $this.entry_list) { if ($entry.key -ceq $key) { return $entry } }
+        #  ORDINAL: '-ceq' compares by culture, and U+200D counts for nothing there
+        #  -- 'a' and 'a<U+200D>' were one key (measured 2026-12-22).
+        foreach ($entry in $this.entry_list) { if ([string]::Equals($entry.key, $key)) { return $entry } }
         return $null
     }
 
@@ -207,6 +209,8 @@ class HwuconCursor {
     [int]      $i_line
     [int]      $i_col
     [string]   $text
+    [int]      $mute                    # > 0: a section's text read a second time
+    [int]      $foreign_line = -1       # the line whose foreign character the entry read has named (H-83)
 
     <# RETURN: HwuconCursor at the first character of the SourceLine list 'line_list'. #>
     HwuconCursor([object[]]$line_list) {
@@ -310,7 +314,15 @@ class HwuconCursor {
 
 [NoRunspaceAffinity()]
 class Hwucon {
-    static hidden [regex] $TOKEN_RE        = [regex]::new('\G[^ \t{}\[\]=,:"#]*', 'Compiled')   # A BLANK IS ' ' OR TAB (2026-12-20)
+    #  A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM
+    #  (README H-83, ruled 2026-12-22): it ends a token and is a fault where it
+    #  stands. One fixed list, the same in every parser, never '\s'.
+    static hidden [string] $FOREIGN_SET    = '\u0001-\u0008\u000B-\u000C\u000E-\u001F\u007F-\u00A0' +
+        '\u00AD-\u00AD\u061C-\u061C\u1680-\u1680\u2000-\u200B' +
+        '\u200E-\u200F\u2028-\u202F\u205F-\u2060\u2066-\u2069' +
+        '\u3000-\u3000\uFEFF-\uFEFF'
+    static hidden [regex] $FOREIGN_RE      = [regex]::new('\G[' + [Hwucon]::FOREIGN_SET + ']', 'Compiled')
+    static hidden [regex] $TOKEN_RE        = [regex]::new('\G[^ \t{}\[\]=,:"#' + [Hwucon]::FOREIGN_SET + ']*', 'Compiled')   # A BLANK IS ' ' OR TAB (2026-12-20)
     static hidden [regex] $QUOTED_PLAIN_RE = [regex]::new('\G([^"\\\n]*)"', 'Compiled')
     static hidden [regex] $DECIMAL_RE      = [regex]::new('^[-+]?(?:[0-9](?:_?[0-9])*(?:\.(?:[0-9](?:_?[0-9])*)?)?|\.[0-9](?:_?[0-9])*)(?:[eE][-+]?[0-9](?:_?[0-9])*)?$', 'Compiled')
     static hidden [regex] $ROMAN_RE        = [regex]::new('^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$', 'Compiled')
@@ -352,11 +364,11 @@ class Hwucon {
         return $n
     }
 
-    <# RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted text: up to the first character of KEY_STOP, a '//' or the line's end, blanks at its end dropped; empty where none begins there. #>
+    <# RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted text: up to the first character of KEY_STOP, a foreign one, a '//' or the line's end, blanks at its end dropped; empty where none begins there. #>
     static hidden [string] BareKey([string]$text, [int]$i) {
         $i = [Math]::Min($i, $text.Length)
         $k = $i
-        while ($k -lt $text.Length -and [Hwucon]::KEY_STOP.IndexOf($text[$k]) -lt 0 -and -not ($text[$k] -ceq '/' -and $k + 1 -lt $text.Length -and $text[$k + 1] -ceq '/')) { $k++ }
+        while ($k -lt $text.Length -and [Hwucon]::KEY_STOP.IndexOf($text[$k]) -lt 0 -and -not [Hwucon]::ForeignF($text, $k) -and -not ($text[$k] -ceq '/' -and $k + 1 -lt $text.Length -and $text[$k + 1] -ceq '/')) { $k++ }
         while ($k -gt $i -and ($text[$k - 1] -ceq ' ' -or $text[$k - 1] -ceq "`t")) { $k-- }
         return $text.Substring($i, $k - $i)
     }
@@ -520,7 +532,7 @@ class Hwucon {
     <# RETURN: ObjectNode, the object the member 'name' of 'object_node' holds -- made, and empty, where none stands yet; $null, the member stands and holds no object (fault recorded). #>
     static hidden [object] MemberObject([ObjectNode]$object_node, [string]$name, [bool]$quoted_f, [string]$key,
                                         [Position]$key_position, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
-        if ($name -ceq 'given' -and -not $quoted_f) {
+        if ([string]::Equals($name, 'given') -and -not $quoted_f) {
             if ($null -eq $object_node.private_keys) { $object_node.private_keys = [ObjectNode]::new($key_position) }
             return $object_node.private_keys
         }
@@ -540,9 +552,10 @@ class Hwucon {
         $c = $cursor.Peek()
         if ($c -ceq ':') {
             $cursor.Skip(1)
+            $foreign_f = [Hwucon]::StepForeign($cursor, $file, $fault_list)
             if ([Hwucon]::ValueMissing($cursor.text, $cursor.i_col)) {
                 #  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
-                [Hwucon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "a value is missing after ':'; nothing is written 'null'")
+                if (-not $foreign_f) { [Hwucon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "a value is missing after ':'; nothing is written 'null'") }
                 $k = [Hwucon]::BlankEnd($cursor.text, $cursor.i_col)
                 if ($k -lt $cursor.text.Length -and ',}]'.IndexOf($cursor.text[$k]) -ge 0) { $cursor.i_col = $k } else { $cursor.SkipEntry('}') }
                 return $false
@@ -560,7 +573,7 @@ class Hwucon {
             $cursor.SkipEntry('}')
             return $false
         } elseif ($c -and $c -cne "`n" -and $c.Length -eq 1 -and [Hwucon]::KEY_STOP.IndexOf($c) -ge 0 -and ',}]#'.IndexOf($c) -lt 0) {
-            $written = ($cursor.text.Substring($key_col) -split '[:{=]', 2)[0].Trim()
+            $written = ($cursor.text.Substring($key_col) -split '[:{=]', 2)[0].Trim([char[]]@(' ', "`t"))
             [Hwucon]::Fault($fault_list, 'SYNTAX', $file, $cursor.Position(), "'$c' cannot stand in a bare key: a key with it carries quotes: `"$written`"")
             $cursor.SkipEntry('}')
             return $false
@@ -772,6 +785,51 @@ class Hwucon {
         return $i
     }
 
+    <# RETURN: bool, the character at 'i' of 'text' is foreign: no blank, though it looks like one or like nothing. #>
+    static hidden [bool] ForeignF([string]$text, [int]$i) {
+        if ($i -ge $text.Length) { return $false }
+        $c = [int]$text[$i]
+        return ($c -lt 0x20 -or $c -gt 0x7E) -and [Hwucon]::FOREIGN_RE.Match($text, $i).Success
+    }
+
+    <# RETURN: string, the fault's message for the foreign character 'c'. #>
+    static hidden [string] ForeignText([char]$c) {
+        return 'U+{0:X4} cannot stand outside quotes and comments: a blank is a space or a tab' -f [int]$c
+    }
+
+    <# RETURN: int, the index of the first character at or after 'i' that is neither a blank nor foreign. #>
+    static hidden [int] GapEnd([string]$text, [int]$i) {
+        while ($i -lt $text.Length -and ($text[$i] -eq ' ' -or $text[$i] -eq "`t" -or [Hwucon]::ForeignF($text, $i))) { $i++ }
+        return $i
+    }
+
+    <# RETURN: int, the index of the first foreign character in [i, end) that stands in no double quotes; -1, none. #>
+    static hidden [int] ForeignIndex([string]$text, [int]$i, [int]$end) {
+        for (; $i -lt $end; $i++) {
+            if ([Hwucon]::ForeignF($text, $i)) { return $i }
+            if ($text[$i] -cne '"') { continue }
+            for ($i++; $i -lt $end -and $text[$i] -cne '"'; $i++) { if ($text[$i] -ceq '\') { $i++ } }
+        }
+        return -1
+    }
+
+    <# RETURN: nothing; the foreign character at index 'i' of the line is a fault at its own place -- where the entry being read has named none on this line yet (README H-83). #>
+    static hidden [void] SayForeign([HwuconCursor]$cursor, [int]$i, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
+        if ($cursor.foreign_line -eq $cursor.i_line) { return }
+        if ($cursor.mute -eq 0) { $cursor.foreign_line = $cursor.i_line }
+        [Hwucon]::Fault($fault_list, 'SYNTAX', $file, [Hwucon]::PlaceAt($cursor.line_list[$cursor.i_line], $i), [Hwucon]::ForeignText($cursor.text[$i]))
+    }
+
+    <# RETURN: bool, a foreign character stood at the cursor, blanks before it passed over: it is named, and the cursor stands behind it, further ones and the blanks among them. Where none did, the cursor stays. #>
+    static hidden [bool] StepForeign([HwuconCursor]$cursor, [string]$file, [System.Collections.Generic.List[ParseFault]]$fault_list) {
+        if ($cursor.i_line -ge $cursor.line_n) { return $false }
+        $k = [Hwucon]::BlankEnd($cursor.text, $cursor.i_col)
+        if (-not [Hwucon]::ForeignF($cursor.text, $k)) { return $false }
+        [Hwucon]::SayForeign($cursor, $k, $file, $fault_list)
+        $cursor.i_col = [Hwucon]::GapEnd($cursor.text, $k)
+        return $true
+    }
+
     <#
     RETURN: ScalarNode, the bare token here: a boolean, a number, or
             'null' (an empty value outside a list is null);
@@ -811,7 +869,7 @@ class Hwucon {
             $cursor.SkipUnquoted()
             return $null
         }
-        switch -CaseSensitive ($raw) {
+        switch -CaseSensitive ($(if ($raw -cmatch '^[!-~]+$') { $raw } else { '' })) {      # it compares by culture, too
             'null'  { return [ScalarNode]::new($null, $position, 'NoneType') }
             'true'  { return [ScalarNode]::new($true, $position, 'bool') }
             'false' { return [ScalarNode]::new($false, $position, 'bool') }
@@ -827,6 +885,8 @@ class Hwucon {
         if ($null -eq $number) {
             #  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
             $cursor.SkipUnquoted()
+            $k = [Hwucon]::ForeignIndex($cursor.text, $begin, $cursor.i_col)
+            if ($k -ge 0) { [Hwucon]::SayForeign($cursor, $k, $file, $fault_list); return $null }
             $shown = $cursor.text.Substring($begin, $cursor.i_col - $begin).TrimEnd([char[]]@(' ', "`t"))
             [Hwucon]::Fault($fault_list, 'SYNTAX', $file, $position, "a string is written in double quotes: `"$shown`"")
             return $null
@@ -899,7 +959,7 @@ class Hwucon {
         for ($s = $scope; $null -ne $s; $s = $s.outer) {
             if ($null -ne $s.key) {
                 #  In a section's entry '{key}' of its own key: the GENERAL value.
-                if ($path.Length -eq 1 -and $path[0] -ceq $s.key) { return $s.object }
+                if ($path.Length -eq 1 -and [string]::Equals($path[0], $s.key)) { return $s.object }
                 continue
             }
             $entry = [Hwucon]::Member($s.object, $path[0])
@@ -970,12 +1030,17 @@ class Hwucon {
             [Hwucon]::Fault($fault_list, 'SYNTAX', $file, (& $place_of $i), "'{' opens no name: '}' missing; a brace is written '{{'")
             return @($null, $text.Length, $null)
         }
+        $k = [Hwucon]::ForeignIndex($text, $i + 1, $end)
+        if ($k -ge 0) {
+            [Hwucon]::Fault($fault_list, 'SYNTAX', $file, (& $place_of $k), [Hwucon]::ForeignText($text[$k]))
+            return @($null, ($end + 1), $null)
+        }
         $shown = $text.Substring($i + 1, $end - $i - 1)
         $path = $null
-        if ($shown.Length -ge 2 -and $shown.StartsWith('"') -and $shown.EndsWith('"')) {
+        if ($shown.Length -ge 2 -and $shown[0] -ceq '"' -and $shown[$shown.Length - 1] -ceq '"') {
             $key = [Hwucon]::Unescaped($shown.Substring(1, $shown.Length - 2))
             if ($key) { $path = [string[]]@($key) }
-        } elseif ($shown -and $shown[0] -cne ' ' -and $shown[0] -cne "`t" -and [Hwucon]::BareKey($shown, 0) -ceq $shown -and -not [Hwucon]::AllIn($shown, [Hwucon]::OPERATOR_SET)) {
+        } elseif ($shown -and $shown[0] -cne ' ' -and $shown[0] -cne "`t" -and [string]::Equals([Hwucon]::BareKey($shown, 0), $shown) -and -not [Hwucon]::AllIn($shown, [Hwucon]::OPERATOR_SET)) {
             $parts = [string[]]$shown.Split('.')
             $empty_f = $false
             foreach ($part in $parts) { if (-not $part) { $empty_f = $true } }
@@ -1259,7 +1324,6 @@ class HwuconParse {
     [System.Collections.Generic.HashSet[string]] $own       = [System.Collections.Generic.HashSet[string]]::new()
     [bool]        $declared_f
     [int]         $discard
-    [int]         $mute
     [System.Collections.Generic.Dictionary[int, string]] $general = [System.Collections.Generic.Dictionary[int, string]]::new()
     [System.Collections.Generic.List[object]]            $pending = [System.Collections.Generic.List[object]]::new()
     [System.Collections.Generic.Dictionary[string, int]] $paths   = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::Ordinal)
@@ -1312,6 +1376,9 @@ class HwuconParse {
 
     <# RETURN: nothing; the fault recorded at 'position'. #>
     hidden [void] Fault([Position]$position, [string]$message) { $this.fault_list.Add([ParseFault]::new('SYNTAX', $this.file, $position, $message)) }
+
+    <# RETURN: bool, a foreign character at the cursor was named and stepped over ('Hwucon.StepForeign'). #>
+    hidden [bool] StepForeign() { return [Hwucon]::StepForeign($this.cursor, $this.file, $this.fault_list) }
 
     <# RETURN: nothing; the fault recorded at the cursor. #>
     hidden [void] FaultHere([string]$message) { $this.Fault($this.cursor.Position(), $message) }
@@ -1387,6 +1454,7 @@ class HwuconParse {
         $c = ''
         while ($true) {
             [Hwucon]::SkipBlank($cur)
+            if ($this.StepForeign()) { continue }
             if ($cur.AtEnd()) {
                 if ($null -ne $f.terminator) { $this.FaultHere("unterminated object: '$($f.terminator)' missing") }
                 $this.End($f.node); return
@@ -1412,10 +1480,13 @@ class HwuconParse {
         #  A '}' BEHIND A VALUE is no separator's business: it closes this
         #  object, or the body says "unmatched '}'" itself.
         $found = [Hwucon]::RestOfLineFree($cur, '}')
-        if ($null -ne $found) {
+        if ($this.StepForeign()) {
+            if ($null -ne [Hwucon]::RestOfLineFree($cur, '}')) { $cur.SkipEntry('}') }
+        } elseif ($null -ne $found) {
             [Hwucon]::SeparatorFault($cur, $this.file, $this.fault_list, 'a value', $found)
             $cur.SkipEntry('}')
         }
+        if ($cur.mute -eq 0) { $cur.foreign_line = -1 }
     }
 
     <#
@@ -1427,14 +1498,18 @@ class HwuconParse {
     hidden [void] SectionEntryBegin([HwuconFrame]$f, [bool]$bare_f) {
         $body = $f.section.body
         $f.entry_n = $body.entry_list.Count
-        if ($this.mute -gt 0) { return }
+        if ($this.cursor.mute -gt 0) { return }
         $cur  = $this.cursor
         $key  = [Hwucon]::ParseKey($cur, $this.file, [System.Collections.Generic.List[ParseFault]]::new())
-        $this.SkipBlanks()
-        if ($cur.Peek() -ceq ':') { $cur.Skip(1); $this.SkipBlanks() }
+        #  A key that a foreign character parts from no binder is none: the entry
+        #  says that alone (H-83).
+        $behind = [Hwucon]::BlankEnd($cur.text, $cur.i_col)
+        $cur.i_col = [Hwucon]::GapEnd($cur.text, $cur.i_col)
+        if ($cur.i_col -ne $behind -and $cur.Peek() -cne ':' -and $cur.Peek() -cne '{') { $key = $null }
+        if ($cur.Peek() -ceq ':') { $cur.Skip(1); $cur.i_col = [Hwucon]::GapEnd($cur.text, $cur.i_col) }
         $object_f = $cur.Peek() -ceq '{'
         $this.GoTo($f.line, $f.column)
-        if ($null -eq $key -or $null -ne $body.Get($key) -or ($bare_f -and ($key.IndexOf('.') -ge 0 -or $key -ceq 'given'))) { return }
+        if ($null -eq $key -or $null -ne $body.Get($key) -or ($bare_f -and ($key.IndexOf('.') -ge 0 -or [string]::Equals($key, 'given')))) { return }
         $this.pending.Add(@{ path = $f.section.owner_path; key = $key; object_f = $object_f; position = $cur.Position(); order = $this.pending.Count })
     }
 
@@ -1478,6 +1553,11 @@ class HwuconParse {
     hidden [bool] ItemEnds() {
         $cur = $this.cursor
         if ($cur.AtEnd()) { return $true }
+        if ($this.StepForeign()) {
+            $rest = [Hwucon]::RestOfLineFree($cur, ']')
+            if ($null -ne $rest -and $rest -cne '}') { $cur.SkipUnquoted() }
+            return $false
+        }
         $found = [Hwucon]::RestOfLineFree($cur, ']')
         if ($null -eq $found -or $found -ceq '}') { return $true }
         [Hwucon]::SeparatorFault($cur, $this.file, $this.fault_list, 'an item', $found)
@@ -1497,6 +1577,7 @@ class HwuconParse {
         $cur = $this.cursor
         while ($true) {
             [Hwucon]::SkipBlank($cur)
+            if ($this.StepForeign()) { if ($f.kind -ceq 'joined') { $f.faulty_f = $true }; continue }
             if ($cur.AtEnd()) { $this.FaultHere("unterminated list: ']' missing"); $f.faulty_f = $true; return $false }
             $c = $cur.Peek()
             if ($c -ceq ']') { $cur.Skip(1); return $false }
@@ -1541,7 +1622,8 @@ class HwuconParse {
             }
             if ($cur.Peek() -cne '{') { break }
             $at       = $cur.Position()
-            $place_of = { param($i) $at }.GetNewClosure()
+            $line     = $cur.line_list[$cur.i_line]
+            $place_of = { param($i) [Hwucon]::PlaceAt($line, $i) }.GetNewClosure()
             $found    = [Hwucon]::NameAt($cur.text, $cur.i_col, $this.file, $this.fault_list, $place_of)
             $cur.i_col = $found[1]
             if ($null -eq $found[0]) { $f.faulty_f = $true }
@@ -1569,7 +1651,7 @@ class HwuconParse {
             'begin'     { $this.EntryBegin($f); return }
             'discarded' { $this.Overridden($f); return }
             'picked'    {
-                $this.mute--; $this.fault_list = $f.loud
+                $this.cursor.mute--; $this.fault_list = $f.loud
                 $this.self_key = $null; $this.self_node = $null
                 $this.around   = $f.around
                 $this.GoTo($f.after_line, $f.after_col)
@@ -1616,7 +1698,7 @@ class HwuconParse {
         $f.key          = [Hwucon]::ParseKey($cur, $this.file, $this.fault_list)
         $key            = $f.key
         if ($null -eq $key) { $this.Refused($null, ''); return }
-        if (-not $quoted_f -and $key -ceq 'include') {
+        if (-not $quoted_f -and [string]::Equals($key, 'include')) {
             #  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             [Hwucon]::Fault($this.fault_list, 'REFUSED', $this.file, $f.key_position,
                            "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: `"include`"")
@@ -1624,7 +1706,13 @@ class HwuconParse {
         }
         #  Blanks only: a comment between a key and its binder leaves the key without one.
         $this.SkipBlanks()
-        if (-not $quoted_f -and $key -ceq 'variants') {
+        #  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
+        #  behind it, the entry is read on (README H-83).
+        if ($this.StepForeign()) {
+            $c = $cur.Peek()
+            if ($c -cne ':' -and $c -cne '{' -and -not ($c -ceq '[' -and [string]::Equals($key, 'variants') -and -not $quoted_f)) { $this.Refused($null, ''); return }
+        }
+        if (-not $quoted_f -and [string]::Equals($key, 'variants')) {
             $this.Declaration($f.key_position, $f.path -eq 0 -and $null -eq $f.section -and $null -eq $this.around -and $this.discard -eq 0)
             $this.End($null); return
         }
@@ -1634,18 +1722,18 @@ class HwuconParse {
         [string[]]$path = if ($quoted_f -or $key.IndexOf('.') -lt 0) { ,$key } else { $key.Split('.') }
         foreach ($part in $path) { if (-not $part) { $this.Refused($f.key_position, "'$key' is no path: a name is missing beside a dot"); return } }
         $f.name = $path; $f.name_n = $path.Length
-        if ($null -ne $f.section -and ($path.Length -gt 1 -or (-not $quoted_f -and $key -ceq 'given'))) {
+        if ($null -ne $f.section -and ($path.Length -gt 1 -or (-not $quoted_f -and [string]::Equals($key, 'given')))) {
             #  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
             #  members of the object of that name: written as the object is.
             $this.Refused($f.key_position, $(if ($path.Length -eq 1) { "'given' stands in no variant section" }
                 else { "a variant section states keys as its object does, not '$key': '$($path -join ' { '): ... }'$(' }' * ($path.Length - 2))" }))
             return
         }
-        $f.general_f = $null -eq $f.section -and $this.mute -eq 0
+        $f.general_f = $null -eq $f.section -and $this.cursor.mute -eq 0
         $may_apply_f = $this.apply_f -and $this.discard -eq 0 -and $null -eq $f.section
         for ($k = 0; ; $k++) {
             $last_f = $k + 1 -eq $path.Length
-            if (-not $quoted_f -and $path[$k] -ceq 'given') { $f.member = $this.Child($f.path, 'g') }
+            if (-not $quoted_f -and [string]::Equals($path[$k], 'given')) { $f.member = $this.Child($f.path, 'g') }
             else {
                 $f.member = $this.Child($f.path, 'k' + $path[$k])
                 if ($f.general_f -and -not $last_f) { $this.general[$f.member] = 'object' }
@@ -1670,7 +1758,7 @@ class HwuconParse {
         }
         $name = $path[$path.Length - 1]
 
-        if (-not $quoted_f -and $name -ceq 'given') {
+        if (-not $quoted_f -and [string]::Equals($name, 'given')) {
             # THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
             # expressions below, part of no result.
             if ($cur.Peek() -cne '{') { $f.phase = 'given'; $this.Value($false, $f.scope, 0, -1); return }
@@ -1718,7 +1806,7 @@ class HwuconParse {
             place, the value standing there; $null, none.
     #>
     hidden [object] GeneralValue([HwuconFrame]$f, [string]$name) {
-        if ($null -ne $this.self_key -and $this.self_key -ceq $name) { return $this.self_node }
+        if ($null -ne $this.self_key -and [string]::Equals($this.self_key, $name)) { return $this.self_node }
         $stated = $f.owner
         if ($null -eq $stated) {
             #  An object in a section: its general object is the value the
@@ -1759,16 +1847,15 @@ class HwuconParse {
         $this.around     = $pick.context
         $this.self_key   = $f.name[$f.name_n - 1]; $this.self_node = $held
         $this.fault_list = [System.Collections.Generic.List[ParseFault]]::new()
-        $this.mute++
+        $this.cursor.mute++
         $section = [HwuconSection]::new($f.path, $f.node, $pick.body_path, $pick.depth, $pick.context, $false)
         [void]$this.PushEntry($f.node, $f.scope, $pick.body_path, $f.node, $f.path, $section, [System.Collections.Generic.List[object]]::new())
     }
 
     # ------------------------------------- the variant sections and the declaration
 
-    <# RETURN: string, the variant named behind the '@' at the cursor, '' where none is; it is stepped over, and the blanks behind it. #>
+    <# RETURN: string, the variant named at the cursor, which stands behind its '@'; '' where none is; it is stepped over, and the blanks behind it. #>
     hidden [string] SectionWord() {
-        $this.cursor.Skip(1)
         $word = [Hwucon]::VariantPath($this.cursor.text, $this.cursor.i_col)
         $this.cursor.Skip($word.Length)
         $this.SkipBlanks()
@@ -1830,17 +1917,22 @@ class HwuconParse {
         $cur        = $this.cursor
         $f.position = $cur.Position()
         $base_at    = $null; $base = $null
+        $cur.Skip(1)
+        $foreign_f  = $this.StepForeign()
         $word       = $this.SectionWord()
+        $foreign_f  = $this.StepForeign() -or $foreign_f
         #  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
         #  here MACOS reads as BSD does, and as its own entries say.
         if ($cur.Peek() -ceq ':') {
             $cur.Skip(1); $this.SkipBlanks()
+            $foreign_f = $this.StepForeign() -or $foreign_f
             $base_at = $cur.Position()
-            $base    = if ($cur.Peek() -ceq '@') { $this.SectionWord() } else { '' }
+            $base    = if ($cur.Peek() -ceq '@') { $cur.Skip(1); $this.SectionWord() } else { '' }
+            $foreign_f = $this.StepForeign() -or $foreign_f
         }
         if ($cur.Peek() -cne '{') {
             $shown = if ($word) { $word } else { '<NAMESPACE>.<VARIANT>' }
-            $this.Refused($cur.Position(), "a variant section is written '@$shown { ... }'")
+            $this.Refused($(if ($foreign_f) { $null } else { $cur.Position() }), "a variant section is written '@$shown { ... }'")
             return
         }
         $cur.Skip(1)
@@ -1876,7 +1968,7 @@ class HwuconParse {
         if ($f.phase -ceq 'begin') { $this.SectionBegin($f); return }
         $a = $this.around
         if ($f.phase -ceq 'body') { $this.around = $a.outer; $this.End($null); return }
-        if ($f.base_k -gt 0) { $this.mute--; $this.fault_list = $f.loud }
+        if ($f.base_k -gt 0) { $this.cursor.mute--; $this.fault_list = $f.loud }
         $body = [ObjectNode]::new($f.position)
         if ($null -ne $f.base) {
             $s      = $f.base
@@ -1884,7 +1976,7 @@ class HwuconParse {
             $f.base_k++
             $section = [HwuconSection]::new($f.owner_path, [ObjectNode]::new($f.position), $s.body_path, $a.depth - $f.base_k / 1000.0, $a, $true)
             $this.GoTo($s.line, $s.column)
-            $this.mute++
+            $this.cursor.mute++
             $this.fault_list = [System.Collections.Generic.List[ParseFault]]::new()
             $this.PushSectionBody($body, $f.scope, $s.body_path, $f.owner, $section)
             return
@@ -1903,7 +1995,7 @@ class HwuconParse {
     #>
     hidden [void] Declaration([Position]$key_position, [bool]$top_f) {
         $cur = $this.cursor
-        if ($cur.Peek() -ceq ':') { $cur.Skip(1); $this.SkipBlanks() }
+        if ($cur.Peek() -ceq ':') { $cur.Skip(1); $this.SkipBlanks(); [void]$this.StepForeign() }
         if ($cur.Peek() -cne '[') {
             $this.Fault($key_position, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'")
             $cur.SkipEntry('}')
@@ -1922,6 +2014,7 @@ class HwuconParse {
         $bare = $null; $bare_at = $null                 # a namespace whose '[' has not come yet
         while ($true) {
             [Hwucon]::SkipBlank($cur)
+            if ($this.StepForeign()) { continue }
             $c  = $cur.Peek()
             $at = $cur.Position()
             if ($null -ne $bare -and $c -and $c -cne '[') { $this.Fault($bare_at, "'@$bare' declares no variant: '@$bare [ <NAME>, ... ]'") }
@@ -1942,7 +2035,7 @@ class HwuconParse {
                 continue
             }
             $at_f = $c -ceq '@'
-            if ($at_f) { $cur.Skip(1) }
+            if ($at_f) { $cur.Skip(1); [void]$this.StepForeign() }
             $word = [Hwucon]::VariantName($cur.text, $cur.i_col)
             if (-not $word) {
                 $shown = $cur.Peek()
@@ -1958,7 +2051,7 @@ class HwuconParse {
             $behind = $cur.i_col
             $this.SkipBlanks()
             $c = $cur.Peek()
-            if (-not $c -or ",[]#`n".IndexOf($c, [System.StringComparison]::Ordinal) -ge 0 -or ($c -ceq '/' -and $cur.Peek(1) -ceq '/')) { $cur.i_col = $behind; continue }
+            if (-not $c -or ",[]#`n".IndexOf($c, [System.StringComparison]::Ordinal) -ge 0 -or ($c -ceq '/' -and $cur.Peek(1) -ceq '/') -or [Hwucon]::ForeignF($cur.text, $cur.i_col)) { $cur.i_col = $behind; continue }
             $this.Fault($at, "after a name stands ',', '[', ']' or the line's end, not $([Hwucon]::WhatItIs($c))")
             $cur.SkipUnquoted()
         }
@@ -2009,8 +2102,9 @@ class HwuconDerived {
         return $value
     }
 
-    <# RETURN: $null; the expression's first fault recorded. #>
+    <# RETURN: $null; the expression's first fault recorded; where a foreign character stands at 'at', that is the fault (H-83). #>
     [object] Fault([int]$at, [string]$message) {
+        if ([Hwucon]::ForeignF($this.text, $at)) { $message = [Hwucon]::ForeignText($this.text[$at]) }
         if (-not $this.faulty_f) { $this.fault_list.Add([ParseFault]::new('SYNTAX', $this.file, (& $this.place_of $at), $message)) }
         $this.faulty_f = $true
         return $null
@@ -2019,7 +2113,7 @@ class HwuconDerived {
     <# RETURN: $null; the character here has no place. #>
     [object] Unexpected() {
         if ($this.i -ge $this.text.Length) { return $this.Fault($this.i, 'the expression ends too early') }
-        $c = [string]$this.text[$this.i]
+        $c = if ([char]::IsHighSurrogate($this.text[$this.i]) -and $this.i + 1 -lt $this.text.Length) { $this.text.Substring($this.i, 2) } else { [string]$this.text[$this.i] }
         if ($c -ceq '/') { return $this.Fault($this.i, "'/' does not exist here: there is no division") }
         return $this.Fault($this.i, "'$c' has no place in an expression")
     }
@@ -2114,7 +2208,7 @@ class HwuconDerived {
             return [System.Numerics.BigInteger][long]$node.value
         }
         $end = $at
-        while ($end -lt $this.text.Length -and ([char]::IsLetterOrDigit($this.text[$end]) -or $this.text[$end] -ceq '_' -or $this.text[$end] -ceq '.')) { $end++ }
+        while ($end -lt $this.text.Length -and ([char]::IsAsciiLetterOrDigit($this.text[$end]) -or $this.text[$end] -ceq '_' -or $this.text[$end] -ceq '.')) { $end++ }
         if ($end -eq $at) { return $this.Unexpected() }
         $raw = $this.text.Substring($at, $end - $at)
         $this.i = $end

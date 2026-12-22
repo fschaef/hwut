@@ -247,13 +247,75 @@ const RETIRED_DB: [(&str, &str); 5] = [("yes", "true"), ("no", "false"), ("nil",
 //  characters, no '//', no line end; a blank INSIDE it is part of the key.
 const KEY_STOP: &str = "$\"{}[]:=,+#`^?!@*&\\";
 
+/// A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM
+/// (README H-83, ruled 2026-12-22): it ends a token and is a fault where it
+/// stands. One fixed list, the same in every parser, never
+/// 'char::is_whitespace'.
+const FOREIGN_RANGE_LIST: [(u32, u32); 14] = [
+    (0x0001, 0x0008), (0x000B, 0x000C), (0x000E, 0x001F), (0x007F, 0x00A0),
+    (0x00AD, 0x00AD), (0x061C, 0x061C), (0x1680, 0x1680), (0x2000, 0x200B),
+    (0x200E, 0x200F), (0x2028, 0x202F), (0x205F, 0x2060), (0x2066, 0x2069),
+    (0x3000, 0x3000), (0xFEFF, 0xFEFF),
+];
+
+/// RETURN: bool, 'c' is foreign: no blank, though it looks like one or like
+///         nothing.
+fn foreign_f(c: char) -> bool { FOREIGN_RANGE_LIST.iter().any(|(a, b)| (*a..=*b).contains(&(c as u32))) }
+
+/// RETURN: String, the fault's message for the foreign character 'c'.
+fn foreign_text(c: char) -> String {
+    format!("U+{:04X} cannot stand outside quotes and comments: a blank is a space or a tab", c as u32)
+}
+
+/// RETURN: usize, the index of the first character at or after 'i' that is
+///         neither a blank nor foreign.
+fn gap_end(text: &[char], mut i: usize) -> usize {
+    while i < text.len() && (text[i] == ' ' || text[i] == '\t' || foreign_f(text[i])) { i += 1; }
+    i
+}
+
+/// RETURN: Some(usize), the index of the first foreign character in [i, end)
+///         that stands in no double quotes; None, none does.
+fn foreign_index(text: &[char], mut i: usize, end: usize) -> Option<usize> {
+    while i < end {
+        if foreign_f(text[i]) { return Some(i); }
+        if text[i] == '"' {
+            i += 1;
+            while i < end && text[i] != '"' { i += if text[i] == '\\' { 2 } else { 1 }; }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// RETURN: nothing; the foreign character at index 'i' of the line is a fault at
+///         its own place -- where the entry being read has named none on this
+///         line yet (README H-83).
+fn say_foreign(cursor: &Cursor, p: &mut Parse, i: usize) {
+    if p.foreign_line == Some(cursor.i_line) { return; }
+    if p.mute == 0 { p.foreign_line = Some(cursor.i_line); }
+    let line = &cursor.line_list[cursor.i_line];
+    syntax(p, Position { line: line.line, column: line.column_offset + i as i64 + 1 }, foreign_text(cursor.text()[i]));
+}
+
+/// RETURN: bool, a foreign character stood at the cursor, blanks before it
+///         passed over: it is named, and the cursor stands behind it, further
+///         ones and the blanks among them. Where none did, the cursor stays.
+fn step_foreign(cursor: &mut Cursor, p: &mut Parse) -> bool {
+    let k = blank_end(cursor.text(), cursor.i_col);
+    if !cursor.text().get(k).map_or(false, |c| foreign_f(*c)) { return false; }
+    say_foreign(cursor, p, k);
+    cursor.i_col = gap_end(cursor.text(), k);
+    true
+}
+
 /// RETURN: String, the bare key that begins at 'i' -- HOCON's unquoted text:
-///         up to the first character of KEY_STOP, a '//' or the line's end,
+///         up to the first character of KEY_STOP, a foreign one, a '//' or the line's end,
 ///         blanks at its end dropped; empty where none begins there.
 fn bare_key(text: &[char], i: usize) -> String {
     let i = i.min(text.len());
     let mut k = i;
-    while k < text.len() && !KEY_STOP.contains(text[k]) && !(text[k] == '/' && text.get(k + 1) == Some(&'/')) { k += 1; }
+    while k < text.len() && !KEY_STOP.contains(text[k]) && !foreign_f(text[k]) && !(text[k] == '/' && text.get(k + 1) == Some(&'/')) { k += 1; }
     while k > i && (text[k - 1] == ' ' || text[k - 1] == '\t') { k -= 1; }
     text[i..k].iter().collect()
 }
@@ -263,7 +325,7 @@ fn py_isspace(c: char) -> bool { c.is_whitespace() || ('\x1c'..='\x1f').contains
 
 /// RETURN: bool, true where 'c' ends a token: '[\s{}\[\]=,:"#]'.
 // A BLANK IS ' ' OR TAB, as the grammar says (python hwucon, 2026-12-20).
-fn ends_token(c: char) -> bool { c == ' ' || c == '\t' || "{}[]=,:\"#".contains(c) }
+fn ends_token(c: char) -> bool { c == ' ' || c == '\t' || "{}[]=,:\"#".contains(c) || foreign_f(c) }
 
 /// Walks the lines character by character; every position it reports is
 /// file-relative through the lines' offsets.
@@ -494,6 +556,7 @@ struct Parse<'a> {
     path_db:      HashMap<(usize, String), usize>,
     discard:      usize,                    // > 0: a statement read into nothing
     mute:         usize,                    // > 0: a section's text read a second time
+    foreign_line: Option<usize>,            // the line whose foreign character the entry read has named (H-83)
     self_value:   Option<(String, Option<INode>)>,   // the general value of the key an entry is read in the place of
     around:       Around,
 }
@@ -695,7 +758,7 @@ fn read<'a>(line_list: &[SourceLine], file: &'a str, reading: &mut Reading, vary
             path_db: HashMap<(usize, String), usize>) -> (ObjectNode, Parse<'a>) {
     let mut p = Parse { file, fault_list: Vec::new(), arena: Vec::new(), scope: None, stack: Vec::new(), done: None, vary,
                         seen: BTreeSet::new(), triggered: BTreeSet::new(), declared: Vec::new(), own_declared: HashSet::new(),
-                        declared_f: false, general_kind: HashMap::new(), pending: Vec::new(), path_db, discard: 0, mute: 0,
+                        declared_f: false, general_kind: HashMap::new(), pending: Vec::new(), path_db, discard: 0, mute: 0, foreign_line: None,
                         self_value: None, around: None };
     for table in &reading.given { for path in &table.variants { p.declare(path); } }
     let mut outer: Scope = None;
@@ -776,10 +839,13 @@ fn after_entry(cursor: &mut Cursor, p: &mut Parse, line_before: usize) {
     if cursor.at_end() { return; }
     // A '}' BEHIND A VALUE is no separator's business: it closes this
     // object, or the body says "unmatched '}'" itself.
-    if let Some(found) = rest_of_line_free(cursor, Some('}')) {
+    if step_foreign(cursor, p) {
+        if rest_of_line_free(cursor, Some('}')).is_some() { cursor.skip_entry("}"); }
+    } else if let Some(found) = rest_of_line_free(cursor, Some('}')) {
         separator_fault(cursor, p, "a value", found);
         cursor.skip_entry("}");
     }
+    if p.mute == 0 { p.foreign_line = None; }
 }
 
 /// RETURN: nothing; the entries up to 'terminator' ('}', or None, the text's
@@ -797,6 +863,7 @@ fn body_goes_on(cursor: &mut Cursor, p: &mut Parse, o: usize, terminator: Option
                 section: Option<Rc<Section>>, level: LevelRef) {
     loop {
         skip_blank(cursor);
+        if step_foreign(cursor, p) { continue; }
         if cursor.at_end() {
             if let Some(t) = terminator { syntax(p, cursor.position(), format!("unterminated object: '{}' missing", t)); }
             p.done = Some(INode::Object(o));
@@ -863,10 +930,14 @@ fn peeked_key(cursor: &mut Cursor, p: &mut Parse) -> Option<(String, bool)> {
     if cursor.peek(0) == Some('@') { return None; }
     let (i_line, i_col) = (cursor.i_line, cursor.i_col);
     let loud = std::mem::take(&mut p.fault_list);
-    let key  = parse_key(cursor, p);
+    let mut key = parse_key(cursor, p);
     p.fault_list = loud;
-    cursor.i_col = blank_end(cursor.text(), cursor.i_col);
-    if cursor.peek(0) == Some(':') { cursor.skip(1); cursor.i_col = blank_end(cursor.text(), cursor.i_col); }
+    //  A key that a foreign character parts from no binder is none: the entry
+    //  says that alone (H-83).
+    let k = gap_end(cursor.text(), cursor.i_col);
+    if k != blank_end(cursor.text(), cursor.i_col) && !matches!(cursor.text().get(k), Some(':') | Some('{')) { key = None; }
+    cursor.i_col = k;
+    if cursor.peek(0) == Some(':') { cursor.skip(1); cursor.i_col = gap_end(cursor.text(), cursor.i_col); }
     let object_f = cursor.peek(0) == Some('{');
     cursor.i_line = i_line; cursor.i_col = i_col;
     key.map(|key| (key, object_f))
@@ -949,10 +1020,13 @@ fn bound_f(cursor: &mut Cursor, p: &mut Parse, key: &str, key_col: usize) -> boo
     match cursor.peek(0) {
         Some(':') => {
             cursor.skip(1);
+            let foreign_said_f = step_foreign(cursor, p);
             if value_missing(cursor.text(), cursor.i_col) {
                 //  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
-                p.fault(EParseFault::Syntax, cursor.position(),
-                        "a value is missing after ':'; nothing is written 'null'".to_string());
+                if !foreign_said_f {
+                    p.fault(EParseFault::Syntax, cursor.position(),
+                            "a value is missing after ':'; nothing is written 'null'".to_string());
+                }
                 let k = blank_end(cursor.text(), cursor.i_col);
                 if k < cursor.text().len() && ",}]".contains(cursor.text()[k]) { cursor.i_col = k; } else { cursor.skip_entry("}"); }
                 return false;
@@ -973,7 +1047,7 @@ fn bound_f(cursor: &mut Cursor, p: &mut Parse, key: &str, key_col: usize) -> boo
         }
         Some(c) if c != '\n' && KEY_STOP.contains(c) && !",}]#".contains(c) => {
             let rest: String = cursor.text()[key_col..].iter().collect();
-            let written = rest.split(|x| x == ':' || x == '{' || x == '=').next().unwrap_or("").trim().to_string();
+            let written = rest.split(|x| x == ':' || x == '{' || x == '=').next().unwrap_or("").trim_matches(|c| c == ' ' || c == '\t').to_string();
             p.fault(EParseFault::Syntax, cursor.position(),
                     format!("'{}' cannot stand in a bare key: a key with it carries quotes: \"{}\"", c, written));
             cursor.skip_entry("}");
@@ -1015,6 +1089,13 @@ fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scop
     //  Blanks only: a comment between a key and its binder leaves the key
     //  without one.
     cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+    //  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
+    //  behind it, the entry is read on (README H-83).
+    if step_foreign(cursor, p) && !matches!(cursor.peek(0), Some(':') | Some('{'))
+       && !(cursor.peek(0) == Some('[') && key == "variants" && !quoted_f) {
+        cursor.skip_entry("}");
+        return;
+    }
     if !quoted_f && key == "variants" {
         let top_f = path == 0 && section.is_none() && p.around.is_none() && p.discard == 0;
         declaration(cursor, p, key_position, top_f);
@@ -1185,11 +1266,15 @@ fn overridden(cursor: &mut Cursor, p: &mut Parse, begin: Place, entry_scope: Sco
 }
 
 /// RETURN: String, the variant named behind the '@' at the cursor, '' where
-///         none is; it is stepped over, and the blanks behind it.
-fn section_word(cursor: &mut Cursor) -> String {
+///         none is; it is stepped over, and the blanks behind it -- foreign
+///         characters too, behind the '@' only where it is no relation's
+///         ('base_f'): 'foreign_said_f' is true then.
+fn section_word(cursor: &mut Cursor, p: &mut Parse, base_f: bool, foreign_said_f: &mut bool) -> String {
     cursor.skip(1);
+    if !base_f && step_foreign(cursor, p) { *foreign_said_f = true; }
     let word = section_path(cursor.text().get(cursor.i_col..).unwrap_or(EMPTY));
     cursor.i_col = blank_end(cursor.text(), cursor.i_col + word.len());
+    if step_foreign(cursor, p) { *foreign_said_f = true; }
     word
 }
 
@@ -1235,19 +1320,21 @@ fn section_fault(p: &Parse, word: &str, level: &Level) -> Option<String> {
 ///         faults in every reading (README H-70 .. H-74).
 fn parse_section(cursor: &mut Cursor, p: &mut Parse, owner: Owner, path: usize, level: LevelRef, scope: Scope) {
     let position = cursor.position();
-    let word     = section_word(cursor);
+    let mut foreign_said_f = false;
+    let word     = section_word(cursor, p, false, &mut foreign_said_f);
     //  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
     //  here MACOS reads as BSD does, and as its own entries say.
     let (mut base, mut base_position) = (None, position);
     if cursor.peek(0) == Some(':') {
         cursor.skip(1);
         cursor.i_col  = blank_end(cursor.text(), cursor.i_col);
+        if step_foreign(cursor, p) { foreign_said_f = true; }
         base_position = cursor.position();
-        base          = Some(if cursor.peek(0) == Some('@') { section_word(cursor) } else { String::new() });
+        base          = Some(if cursor.peek(0) == Some('@') { section_word(cursor, p, true, &mut foreign_said_f) } else { String::new() });
     }
     if cursor.peek(0) != Some('{') {
         let shown = if word.is_empty() { "<NAMESPACE>.<VARIANT>" } else { &word };
-        syntax(p, cursor.position(), format!("a variant section is written '@{} {{ ... }}'", shown));
+        if !foreign_said_f { syntax(p, cursor.position(), format!("a variant section is written '@{} {{ ... }}'", shown)); }
         cursor.skip_entry("}");
         return;
     }
@@ -1322,7 +1409,11 @@ fn related(cursor: &mut Cursor, p: &mut Parse, base: Option<String>, k: usize, l
 ///         where it is the text's one declaration at its outermost level
 ///         ('top_f'); read for its faults alone, else (README H-70).
 fn declaration(cursor: &mut Cursor, p: &mut Parse, key_position: Position, top_f: bool) {
-    if cursor.peek(0) == Some(':') { cursor.skip(1); cursor.i_col = blank_end(cursor.text(), cursor.i_col); }
+    if cursor.peek(0) == Some(':') {
+        cursor.skip(1);
+        cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+        step_foreign(cursor, p);
+    }
     if cursor.peek(0) != Some('[') {
         syntax(p, key_position, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'".to_string());
         cursor.skip_entry("}");
@@ -1342,6 +1433,7 @@ fn declaration(cursor: &mut Cursor, p: &mut Parse, key_position: Position, top_f
     let mut bare: Option<(String, Position)> = None;             // a namespace whose '[' has not come yet
     loop {
         skip_blank(cursor);
+        if step_foreign(cursor, p) { continue; }
         if cursor.at_end() { syntax(p, cursor.position(), "unterminated declaration: ']' missing".to_string()); return; }
         let (c, position) = (cursor.peek(0), cursor.position());
         if c != Some('[') {
@@ -1362,7 +1454,7 @@ fn declaration(cursor: &mut Cursor, p: &mut Parse, key_position: Position, top_f
             continue;
         }
         let at_f = c == Some('@');
-        if at_f { cursor.skip(1); }
+        if at_f { cursor.skip(1); step_foreign(cursor, p); }
         let word = variant_name(cursor.text().get(cursor.i_col..).unwrap_or(EMPTY));
         if word.is_empty() {
             syntax(p, position, format!("{} cannot stand in 'variants [ ... ]'", what_it_is(&stripped(cursor.peek(0)))));
@@ -1394,7 +1486,7 @@ fn declaration(cursor: &mut Cursor, p: &mut Parse, key_position: Position, top_f
         }
         let k = blank_end(cursor.text(), cursor.i_col);
         let rest = cursor.text().get(k).copied();
-        if let Some(c) = rest.filter(|c| !",[]#".contains(*c) && !(*c == '/' && cursor.text().get(k + 1) == Some(&'/'))) {
+        if let Some(c) = rest.filter(|c| !",[]#".contains(*c) && !foreign_f(*c) && !(*c == '/' && cursor.text().get(k + 1) == Some(&'/'))) {
             syntax(p, position, format!("after a name stands ',', '[', ']' or the line's end, not {}", what_it_is(&c.to_string())));
             cursor.i_col = k;
             cursor.skip_unquoted();
@@ -1493,9 +1585,11 @@ fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool, scope: Scope
 
 /// RETURN: None, an item stands here; Some(true), the list ends, its ']'
 ///         stepped over; Some(false), it ends without one (fault recorded).
-fn list_end(cursor: &mut Cursor, p: &mut Parse) -> Option<bool> {
+///         'foreign_said_f' is true where a foreign character was stepped over.
+fn list_end(cursor: &mut Cursor, p: &mut Parse, foreign_said_f: &mut bool) -> Option<bool> {
     loop {
         skip_blank(cursor);
+        if step_foreign(cursor, p) { *foreign_said_f = true; continue; }
         match cursor.peek(0) {
             None      => { syntax(p, cursor.position(), "unterminated list: ']' missing".to_string()); return Some(false); }
             Some(']') => { cursor.skip(1); return Some(true); }
@@ -1516,6 +1610,10 @@ fn list_end(cursor: &mut Cursor, p: &mut Parse) -> Option<bool> {
 ///         hwucon, 2026-12-20).
 fn item_end_f(cursor: &mut Cursor, p: &mut Parse) -> bool {
     if cursor.at_end() { return true; }
+    if step_foreign(cursor, p) {
+        if !matches!(rest_of_line_free(cursor, Some(']')), None | Some('}')) { cursor.skip_unquoted(); }
+        return false;
+    }
     match rest_of_line_free(cursor, Some(']')) {
         None | Some('}') => true,
         Some(found) => {
@@ -1530,7 +1628,7 @@ fn item_end_f(cursor: &mut Cursor, p: &mut Parse) -> bool {
 /// RETURN: nothing; the list's items from here on are read behind 'item_list';
 ///         the list is 'p.done'.
 fn parse_list(cursor: &mut Cursor, p: &mut Parse, position: Position, mut item_list: Vec<INode>, scope: Scope, path: usize) {
-    if list_end(cursor, p).is_some() { p.done = Some(INode::List(Rc::new(item_list), position)); return; }
+    if list_end(cursor, p, &mut false).is_some() { p.done = Some(INode::List(Rc::new(item_list), position)); return; }
     let before = (cursor.i_line, cursor.i_col);
     let member = p.child(path, format!("i{}", item_list.len()));
     let scope_in = scope.clone();
@@ -1553,7 +1651,7 @@ fn parse_list(cursor: &mut Cursor, p: &mut Parse, position: Position, mut item_l
 fn parse_joined(cursor: &mut Cursor, p: &mut Parse, position: Position, mut item_list: Vec<INode>, scope: Scope, path: usize,
                 mut faulty_f: bool) {
     loop {
-        if let Some(closed_f) = list_end(cursor, p) {
+        if let Some(closed_f) = list_end(cursor, p, &mut faulty_f) {
             p.done = if faulty_f || !closed_f { None } else { Some(INode::List(Rc::new(item_list), position)) };
             return;
         }
@@ -1725,6 +1823,7 @@ fn parse_bare(cursor: &mut Cursor, position: Position, p: &mut Parse, _in_list_f
         None => {
             // WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
             cursor.skip_unquoted();
+            if let Some(k) = foreign_index(cursor.text(), begin, cursor.i_col) { say_foreign(cursor, p, k); return None; }
             let shown: String = cursor.text()[begin..cursor.i_col].iter().collect();
             let shown = shown.trim_end_matches(|c| c == ' ' || c == '\t');
             p.fault(EParseFault::Syntax, position, format!("a string is written in double quotes: \"{}\"", shown));
@@ -1920,6 +2019,10 @@ fn name_at(text: &[char], i: usize, place_of: &dyn Fn(usize) -> Position, p: &mu
             return (None, text.len());
         }
     };
+    if let Some(k) = foreign_index(text, i + 1, end) {
+        syntax(p, place_of(k), foreign_text(text[k]));
+        return (None, end + 1);
+    }
     let shown_chars = &text[i + 1..end];
     let shown: String = shown_chars.iter().collect();
     let mut path = None;
@@ -2065,9 +2168,14 @@ struct Derived { text: Vec<char>, i: usize, faulty_f: bool }
 type PlaceOf<'a> = dyn Fn(usize) -> Position + 'a;
 
 impl Derived {
-    /// RETURN: None; the expression's first fault recorded.
+    /// RETURN: None; the expression's first fault recorded; where a foreign
+    ///         character stands at 'at', that is the fault (H-83).
     fn fault(&mut self, at: usize, message: &str, place_of: &PlaceOf, p: &mut Parse) -> Option<i128> {
-        if !self.faulty_f { p.fault(EParseFault::Syntax, place_of(at), message.to_string()); }
+        let message = match self.text.get(at) {
+            Some(c) if foreign_f(*c) => foreign_text(*c),
+            _                        => message.to_string(),
+        };
+        if !self.faulty_f { p.fault(EParseFault::Syntax, place_of(at), message); }
         self.faulty_f = true;
         None
     }
@@ -2170,7 +2278,7 @@ impl Derived {
             };
         }
         let mut end = at;
-        while end < self.text.len() && (self.text[end].is_alphanumeric() || self.text[end] == '_' || self.text[end] == '.') { end += 1; }
+        while end < self.text.len() && (self.text[end].is_ascii_alphanumeric() || self.text[end] == '_' || self.text[end] == '.') { end += 1; }
         if end == at { return self.unexpected(place_of, p); }
         let raw: String = self.text[at..end].iter().collect();
         self.i = end;

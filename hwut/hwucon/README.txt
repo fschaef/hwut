@@ -210,10 +210,11 @@ H-81 ORDER IS A LIST'S, ACCESS IS AN OBJECT'S (ruled 2026-12-21: "wer
      mapping, the written order kept)
 
 H-7  EVERY KEY AND EVERY VALUE CARRIES ITS POSITION: the line and column
-     an editor shows, 1-based. Where the text stands inside another file
-     (a comment block), the caller hands over lines that carry their
-     offsets, and every position is that file's.
-     shown by: positions
+     an editor shows, 1-based. A COLUMN COUNTS CODE POINTS, not bytes: in
+     '"ü": 1, z: 1' the 'z' stands in column 9. Where the text stands
+     inside another file (a comment block), the caller hands over lines that
+     carry their offsets, and every position is that file's.
+     shown by: positions, blanks
 
 H-8  A MEMBER STANDS ONCE. Stated twice, the second is a fault and the
      first stands; nothing is overwritten. A later line may DESCRIBE
@@ -245,6 +246,51 @@ H-67 EVERY LINE END IS ONE: CR LF, CR alone, LF -- a text from Windows or
      decodes the file ('source_lines', 'decoded', 'read_text') -- a port
      takes lines its caller has parted.
      shown by: structure; TEST/test-parser-stress.py line-ends, blanks
+
+H-83 A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM.
+     A blank is a space or a tab. A no-break space, a zero-width space, a
+     control character is a FAULT where it stands -- in a key as in a value,
+     before, inside or behind it, in a name between braces -- and is named by
+     its code point, for the eye cannot tell it:
+
+         U+00A0 cannot stand outside quotes and comments: a blank is a
+         space or a tab
+
+     Ruled 2026-12-22. MEASURED before: 'k<U+00A0>: 1' bound a key of two
+     characters that no eye tells from 'k', and said nothing.
+     INSIDE QUOTES AND COMMENTS IT STAYS AS IT IS: a key or a value that is
+     to hold one carries quotes.
+     ONE FIXED LIST, 95 code points, the same in every parser -- never what a
+     language calls white space, for they differ:
+
+         0001-0008   000B-000C   000E-001F   control characters
+         007F-00A0   DEL, control characters (0085 is one), no-break space
+         00AD        soft hyphen
+         061C        Arabic letter mark
+         1680        Ogham space mark
+         2000-200B   spaces of a width, zero-width space
+         200E-200F   marks of the writing direction
+         2028-202F   line and paragraph separator, directions, narrow
+                     no-break space
+         205F-2060   mathematical space, word joiner
+         2066-2069   isolates of the writing direction
+         3000        ideographic space
+         FEFF        zero-width no-break space; before the text it is the
+                     byte order mark, and no part of it (H-67)
+
+     NOT IN IT, each for its reason: 0009, a blank; 000A and 000D, line ends
+     (H-67); U+0000, for no text of C or bash can hold it -- there it ends
+     the text; 200C and 200D (zero-width non-joiner and joiner), for Persian
+     and Indic words are spelt with them: they are letters of a key.
+     NONE OF THEM ENDS A LINE, whatever an editor makes of 000B, 000C, 0085,
+     2028 or 2029: only LF, CR LF and CR do (H-67), and the line numbers
+     behind them stay right.
+     THE READING GOES ON behind it: where the binder follows, the entry
+     stands, and 'caps<U+00A0>{' leaves its object whole. An entry names the
+     first of a line, no further one. A name inside a text of several lines,
+     or beside an escape, is placed where its template begins, as every fault
+     of a name there.
+     shown by: blanks; TEST/test-parser-stress.py blanks
 
 
 3  SEPARATING

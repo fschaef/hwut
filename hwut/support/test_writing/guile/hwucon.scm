@@ -134,14 +134,16 @@ else."
 
 ;;  ------------------------------------------------------------- the cursor
 (define-record-type <cursor>
-  (%make-cursor line-vector line-n i-line i-col text state)
+  (%make-cursor line-vector line-n i-line i-col text state foreign-line)
   cursor?
   (line-vector cursor-line-vector)
   (line-n      cursor-line-n)
   (i-line      cursor-i-line set-cursor-i-line!)
   (i-col       cursor-i-col  set-cursor-i-col!)
   (text        cursor-text   set-cursor-text!)
-  (state       cursor-state))
+  (state       cursor-state)
+  ;;  The line whose foreign character the entry read has named (H-83); #f, none.
+  (foreign-line cursor-foreign-line set-cursor-foreign-line!))
 
 ;;  WHAT ONE READING OF A TEXT KNOWS about variants (README section 16).
 (define-record-type <state>
@@ -242,7 +244,7 @@ text dropped: it is no part of it (python hwucon, ruled 2026-12-20)."
   (let ((v (list->vector line-list)))
     (%make-cursor v (vector-length v) 0 0
                   (if (null? line-list) "" (source-line-text (car line-list)))
-                  state)))
+                  state #f)))
 
 (define (at-end? c)
   "RETURN: #t where no character remains."
@@ -345,13 +347,24 @@ past the end, the place after the last line's last character."
 (define space-set
   (char-set-union char-set:whitespace (ucs-range->char-set #x1c #x20)))
 
+;;  A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM (README
+;;  H-83, ruled 2026-12-22): it ends a token and is a fault where it stands. One
+;;  fixed list, the same in every parser, never 'char-whitespace?'.
+(define foreign-set
+  (apply char-set-union
+         (map (lambda (range) (ucs-range->char-set (car range) (+ (cdr range) 1)))
+              '((#x0001 . #x0008) (#x000B . #x000C) (#x000E . #x001F) (#x007F . #x00A0)
+                (#x00AD . #x00AD) (#x061C . #x061C) (#x1680 . #x1680) (#x2000 . #x200B)
+                (#x200E . #x200F) (#x2028 . #x202F) (#x205F . #x2060) (#x2066 . #x2069)
+                (#x3000 . #x3000) (#xFEFF . #xFEFF)))))
+
 ;;  A BLANK IS ' ' OR TAB, as the grammar says (python hwucon, 2026-12-20).
 (define token-stop-set
-  (string->char-set " \t{}[]=,:\"#"))
+  (char-set-union (string->char-set " \t{}[]=,:\"#") foreign-set))
 
 (define (token-at text i)
   "RETURN: string, the TOKEN at index 'i' of 'text' -- the run up to the
-first blank or character that binds, opens, closes or separates; '' where
+first blank, foreign character, or one that binds, opens, closes or separates; '' where
 none stands there."
   (let ((n (string-length text)))
     (let loop ((j i))
@@ -370,6 +383,56 @@ that is no blank (' ' or tab)."
   (if (and (< i (string-length text)) (memv (string-ref text i) '(#\space #\tab)))
       (blank-end text (+ i 1))
       i))
+
+(define (foreign-at? text i)
+  "RETURN: #t, the character at 'i' of 'text' is foreign: no blank, though it
+looks like one or like nothing."
+  (and (< i (string-length text)) (char-set-contains? foreign-set (string-ref text i))))
+
+(define (foreign-text c)
+  "RETURN: string, the fault's message for the foreign character 'c'."
+  (string-append "U+" (string-pad (string-upcase (number->string (char->integer c) 16)) 4 #\0)
+                 " cannot stand outside quotes and comments: a blank is a space or a tab"))
+
+(define (gap-end text i)
+  "RETURN: exact integer, the index of the first character at or after 'i'
+that is neither a blank nor foreign."
+  (let ((k (blank-end text i)))
+    (if (foreign-at? text k) (gap-end text (+ k 1)) k)))
+
+(define (foreign-index text i end)
+  "RETURN: exact integer, the index of the first foreign character in ['i',
+'end') that stands in no double quotes; #f, none does."
+  (cond ((>= i end) #f)
+        ((foreign-at? text i) i)
+        ((char=? (string-ref text i) #\")
+         (let loop ((k (+ i 1)))
+           (cond ((>= k end) #f)
+                 ((char=? (string-ref text k) #\") (foreign-index text (+ k 1) end))
+                 (else (loop (+ k (if (char=? (string-ref text k) #\\) 2 1)))))))
+        (else (foreign-index text (+ i 1) end))))
+
+(define (say-foreign! cursor i file fault-box)
+  "RETURN: unspecified. The foreign character at index 'i' of the line is a fault
+at its own place -- where the entry being read has named none on this line yet
+(README H-83)."
+  (unless (eqv? (cursor-foreign-line cursor) (cursor-i-line cursor))
+    (when (zero? (state-mute (cursor-state cursor)))
+      (set-cursor-foreign-line! cursor (cursor-i-line cursor)))
+    (let ((line (vector-ref (cursor-line-vector cursor) (cursor-i-line cursor))))
+      (fault! fault-box 'SYNTAX file (cons (source-line-line line) (+ (source-line-column-offset line) i 1))
+              (foreign-text (string-ref (cursor-text cursor) i))))))
+
+(define (step-foreign! cursor file fault-box)
+  "RETURN: #t, a foreign character stood at the cursor, blanks before it passed
+over: it is named, and the cursor stands behind it, further ones and the blanks
+among them; #f, none did, the cursor stays."
+  (let* ((text (cursor-text cursor))
+         (k    (blank-end text (cursor-i-col cursor))))
+    (and (not (at-end? cursor)) (foreign-at? text k)
+         (begin (say-foreign! cursor k file fault-box)
+                (set-cursor-i-col! cursor (gap-end text k))
+                #t))))
 
 (define (fault! fault-box kind file position message)
   "RETURN: unspecified. One fault appended to the faults in 'fault-box'."
@@ -585,6 +648,7 @@ one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
     (let loop ()
       (skip-blank! cursor)
       (cond
+       ((step-foreign! cursor file fault-box) (loop))
        ((at-end? cursor)
         (when terminator
           (fault! fault-box 'SYNTAX file (position cursor)
@@ -607,9 +671,12 @@ one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
             ;;  A '}' BEHIND A VALUE is no separator's business: it closes this
             ;;  object, or the body says "unmatched '}'" itself.
             (let ((found (rest-of-line-free cursor #\})))
-              (when found
-                (separator-fault! cursor file fault-box "a value" found)
-                (skip-entry! cursor "}"))))
+              (cond ((step-foreign! cursor file fault-box)
+                     (when (rest-of-line-free cursor #\}) (skip-entry! cursor "}")))
+                    (found
+                     (separator-fault! cursor file fault-box "a value" found)
+                     (skip-entry! cursor "}"))))
+            (when (zero? (state-mute (cursor-state cursor))) (set-cursor-foreign-line! cursor #f)))
           (loop)))))))
 
 (define (section-entry cursor section file fault-box scope path level)
@@ -647,8 +714,12 @@ stays, no fault is said."
   (and (not (eqv? (peek cursor) #\@))
        (let* ((begin (place cursor))
               (key   (parse-key cursor "" (list '())))
-              (blank (lambda () (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor))))))
-         (blank)
+              (blank (lambda () (set-cursor-i-col! cursor (gap-end (cursor-text cursor) (cursor-i-col cursor)))))
+              (behind (blank-end (cursor-text cursor) (cursor-i-col cursor)))
+              ;;  A key that a foreign character parts from no binder is none: the
+              ;;  entry says that alone (H-83).
+              (key   (let () (blank)
+                            (and (or (= behind (cursor-i-col cursor)) (memv (peek cursor) '(#\: #\{))) key))))
          (when (eqv? (peek cursor) #\:) (skip! cursor 1) (blank))
          (let ((object? (eqv? (peek cursor) #\{)))
            (go-to! cursor begin)
@@ -766,19 +837,27 @@ in directly, #f for none; 'level' says whose sections stand here."
       ;;  Blanks only: a comment between a key and its binder leaves the key
       ;;  without one.
       (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
-      (let ((c (peek cursor)))
+      (let* ((foreign? (step-foreign! cursor file fault-box))
+             (c        (peek cursor)))
         (cond
+         ;;  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder
+         ;;  stands behind it, the entry is read on (README H-83).
+         ((and foreign? (not (memv c '(#\: #\{)))
+               (not (and (eqv? c #\[) (not quoted?) (string=? key "variants"))))
+          (skip-entry! cursor "}"))
          ((and (not quoted?) (string=? key "variants"))
           (declaration cursor key-position (and (eqv? path 0) (not section) (null? (state-around state))
                                                 (zero? (state-discard state)))
                        file fault-box))
          ((eqv? c #\:)
           (skip! cursor 1)
+          (set! foreign? (step-foreign! cursor file fault-box))
           (if (value-missing? (cursor-text cursor) (cursor-i-col cursor))
               ;;  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
               (let ((k (blank-end (cursor-text cursor) (cursor-i-col cursor))))
-                (fault! fault-box 'SYNTAX file (position cursor)
-                        "a value is missing after ':'; nothing is written 'null'")
+                (unless foreign?
+                  (fault! fault-box 'SYNTAX file (position cursor)
+                          "a value is missing after ':'; nothing is written 'null'"))
                 (if (and (< k (string-length (cursor-text cursor)))
                          (memv (string-ref (cursor-text cursor) k) '(#\, #\} #\])))
                     (set-cursor-i-col! cursor k)
@@ -796,7 +875,7 @@ in directly, #f for none; 'level' says whose sections stand here."
          ((and (key-stop? c) (not (memv c '(#\, #\} #\] #\#))))
           (let* ((rest    (substring (cursor-text cursor) key-col))
                  (cut     (string-index rest (string->char-set ":{=")))
-                 (written (string-trim-both (if cut (substring rest 0 cut) rest) space-set)))
+                 (written (string-trim-both (if cut (substring rest 0 cut) rest) (string->char-set " \t"))))
             (fault! fault-box 'SYNTAX file (position cursor)
                     (string-append "'" (string c) "' cannot stand in a bare key: a key with it carries quotes: \""
                                    written "\""))
@@ -959,10 +1038,10 @@ here it is read without a word, '{name}' standing for the general value."
         (go-to! cursor after)))))
 
 (define (section-word cursor)
-  "RETURN: string, the variant named behind the '@' at the cursor, '' where
-none is; it is stepped over, and the blanks behind it."
-  (let ((word (variant-path (cursor-text cursor) (+ (cursor-i-col cursor) 1))))
-    (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (+ (cursor-i-col cursor) 1 (string-length word))))
+  "RETURN: string, the variant named at the cursor, which stands behind its '@';
+'' where none is; it is stepped over, and the blanks behind it."
+  (let ((word (variant-path (cursor-text cursor) (cursor-i-col cursor))))
+    (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (+ (cursor-i-col cursor) (string-length word))))
     word))
 
 (define (section-wrong state word level)
@@ -1014,19 +1093,23 @@ variant is read for and every section around it applies; every section is read
 for its faults in every reading (README H-70 .. H-74)."
   (let* ((state         (cursor-state cursor))
          (start         (position cursor))
-         (word          (section-word cursor))
+         (foreign?      #f)
+         (step!         (lambda () (when (step-foreign! cursor file fault-box) (set! foreign? #t))))
+         (word          (begin (skip! cursor 1) (step!) (section-word cursor)))
          ;;  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }'
          ;;  -- here MACOS reads as BSD does, and as its own entries say.
-         (relates?      (eqv? (peek cursor) #\:))
+         (relates?      (begin (step!) (eqv? (peek cursor) #\:)))
          (base-position (begin
                           (when relates?
-                            (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (+ (cursor-i-col cursor) 1))))
+                            (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (+ (cursor-i-col cursor) 1)))
+                            (step!))
                           (position cursor)))
-         (base          (and relates? (if (eqv? (peek cursor) #\@) (section-word cursor) ""))))
+         (base          (and relates? (if (eqv? (peek cursor) #\@) (begin (skip! cursor 1) (section-word cursor)) ""))))
+    (when relates? (step!))
     (if (not (eqv? (peek cursor) #\{))
         (begin
-          (fault! fault-box 'SYNTAX file (position cursor)
-                  (text-of "a variant section is written '@" (if (string-null? word) "<NAMESPACE>.<VARIANT>" word) " { ... }'"))
+          (unless foreign? (fault! fault-box 'SYNTAX file (position cursor)
+                  (text-of "a variant section is written '@" (if (string-null? word) "<NAMESPACE>.<VARIANT>" word) " { ... }'")))
           (skip-entry! cursor "}"))
         (let* ((begin-place (begin (skip! cursor 1) (place cursor)))
                (wrong       (section-wrong state word level))
@@ -1090,11 +1173,12 @@ variants where it is the text's one declaration at its outermost level
   (define (check-behind! position)
     "RETURN: unspecified. What follows a name on its line is checked."
     (let* ((text (cursor-text cursor)) (k (blank-end text (cursor-i-col cursor))))
-      (unless (or (>= k (string-length text)) (memv (string-ref text k) '(#\, #\[ #\] #\#)) (string-prefix? "//" text 0 2 k))
+      (unless (or (>= k (string-length text)) (memv (string-ref text k) '(#\, #\[ #\] #\#)) (string-prefix? "//" text 0 2 k)
+                  (foreign-at? text k))
         (say position "after a name stands ',', '[', ']' or the line's end, not " (what-it-is (string (string-ref text k))))
         (set-cursor-i-col! cursor k)
         (skip-unquoted! cursor))))
-  (when (eqv? (peek cursor) #\:) (skip! cursor 1) (blank!))
+  (when (eqv? (peek cursor) #\:) (skip! cursor 1) (blank!) (step-foreign! cursor file fault-box))
   (cond
    ((not (eqv? (peek cursor) #\[))
     (say key-position "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'")
@@ -1110,8 +1194,11 @@ variants where it is the text's one declaration at its outermost level
     ;;  whose '[' has not come yet: (name . position).
     (let loop ((open '("")) (last #f) (bare #f))
       (skip-blank! cursor)
-      (if (at-end? cursor)
-          (say (position cursor) "unterminated declaration: ']' missing")
+      (cond
+       ((step-foreign! cursor file fault-box) (loop open last bare))
+       ((at-end? cursor)
+          (say (position cursor) "unterminated declaration: ']' missing"))
+       (else
           (let ((c (peek cursor)) (start (position cursor)))
             (when (and bare (not (eqv? c #\[)))
               (say (cdr bare) "'@" (car bare) "' declares no variant: '@" (car bare) " [ <NAME>, ... ]'"))
@@ -1127,7 +1214,8 @@ variants where it is the text's one declaration at its outermost level
               (let* ((at?    (eqv? c #\@))
                      (text   (cursor-text cursor))
                      (n      (string-length text))
-                     (begin-col (+ (cursor-i-col cursor) (if at? 1 0)))
+                     (begin-col (begin (when at? (skip! cursor 1) (step-foreign! cursor file fault-box))
+                                       (cursor-i-col cursor)))
                      (word   (substring text (min begin-col n)
                                         (word-end text (min begin-col n) variant-character-set)))
                      (prefix (car open)))
@@ -1154,15 +1242,15 @@ variants where it is the text's one declaration at its outermost level
                         (when (string? wrong) (say start wrong))
                         (declare! path start))
                     (check-behind! start)
-                    (loop open path (and (not wrong) (string-null? prefix) (cons word start)))))))))))))))
+                    (loop open path (and (not wrong) (string-null? prefix) (cons word start))))))))))))))))
 
 (define (bare-key text i)
   "RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted text:
-up to the first character of the stop set, a '//' or the line's end, blanks
+up to the first character of the stop set, a foreign one, a '//' or the line's end, blanks
 at its end dropped; '' where none begins there."
   (let* ((n (string-length text)) (i (min i n)))
     (let loop ((k i))
-      (if (and (< k n) (not (key-stop? (string-ref text k))) (not (string-prefix? "//" text 0 2 k)))
+      (if (and (< k n) (not (key-stop? (string-ref text k))) (not (foreign-at? text k)) (not (string-prefix? "//" text 0 2 k)))
           (loop (+ k 1))
           (string-trim-right (substring text i k) (char-set #\space #\tab))))))
 
@@ -1226,6 +1314,7 @@ names it from the document."
   (let loop ((items '()) (n 0))
     (skip-blank! cursor)
     (cond
+     ((step-foreign! cursor file fault-box) (loop items n))
      ((at-end? cursor)
       (fault! fault-box 'SYNTAX file (position cursor) "unterminated list: ']' missing")
       `(list ,start ,@(reverse items)))
@@ -1253,7 +1342,10 @@ names it from the document."
 junk stepped over to the next ',', closer or line end (python hwucon,
 2026-12-20)."
   (let ((found (and (not (at-end? cursor)) (rest-of-line-free cursor #\]))))
-    (cond ((or (not found) (string=? found "}")) #t)
+    (cond ((step-foreign! cursor file fault-box)
+           (unless (member (rest-of-line-free cursor #\]) '(#f "}")) (skip-unquoted! cursor))
+           #f)
+          ((or (not found) (string=? found "}")) #t)
           (else
            (separator-fault! cursor file fault-box "an item" found)
            (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
@@ -1268,6 +1360,7 @@ joins, and nothing else."
   (let loop ((items '()) (n 0) (faulty? #f))
     (skip-blank! cursor)
     (cond
+     ((step-foreign! cursor file fault-box) (loop items n #t))
      ((at-end? cursor)
       (fault! fault-box 'SYNTAX file (position cursor) "unterminated list: ']' missing")
       #f)
@@ -1444,11 +1537,13 @@ value holds (fault recorded)."
           (else
            ;;  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
            (skip-unquoted! cursor)
+           (let ((k (foreign-index (cursor-text cursor) begin-col (cursor-i-col cursor))))
+            (if k (say-foreign! cursor k file fault-box)
            (fault! fault-box 'SYNTAX file start
                    (string-append "a string is written in double quotes: \""
                                   (string-trim-right (substring (cursor-text cursor) begin-col (cursor-i-col cursor))
                                                      (string->char-set " \t"))
-                                  "\""))
+                                  "\""))))
            #f))))))))
 
 ;;  ----------------------------------- '$"..."' and '!{ ... }' (intend/61)
@@ -1558,11 +1653,15 @@ closes."
                        "'{' opens no name: '}' missing; a brace is written '{{'")
                (values #f #f (string-length text)))
         (let* ((shown (substring text (+ i 1) end))
-               (path  (name-path shown)))
+               (k     (foreign-index text (+ i 1) end))
+               (path  (and (not k) (name-path shown))))
           (if (not path)
+              (if k
+              (begin (fault! fault-box 'SYNTAX file (place-of k) (foreign-text (string-ref text k)))
+                     (values #f #f (+ end 1)))
               (begin (fault! fault-box 'SYNTAX file (place-of i)
                              (string-append "'{" shown "}' names no key: between the braces stands a key and nothing else"))
-                     (values #f #f (+ end 1)))
+                     (values #f #f (+ end 1))))
               (values shown path (+ end 1)))))))
 
 (define (path-text path)
@@ -1685,7 +1784,9 @@ There is no division. A line end inside is a blank."
           (let/ec fail
            (let ()
             (define (fault-at! at message)
-              (fault! fault-box 'SYNTAX file (place-of at) message)
+              ;;  Where a foreign character stands at 'at', that is the fault (H-83).
+              (fault! fault-box 'SYNTAX file (place-of at)
+                      (if (foreign-at? text at) (foreign-text (string-ref text at)) message))
               (fail #f))
             (define (blank!) (while (and (< i n) (memv (string-ref text i) '(#\space #\tab #\newline))) (set! i (+ i 1))))
             (define (unexpected!)
@@ -1725,7 +1826,7 @@ There is no division. A line end inside is a blank."
                                                             "; an expression computes with integers only"))))))))
                  (else
                   (let loop ((end at))
-                    (if (and (< end n) (let ((d (string-ref text end))) (or (char-alphabetic? d) (char-numeric? d) (memv d '(#\_ #\.)))))
+                    (if (and (< end n) (let ((d (string-ref text end))) (or (char-set-contains? variant-character-set d) (eqv? d #\.))))
                         (loop (+ end 1))
                         (begin
                           (when (= end at) (unexpected!))

@@ -194,15 +194,18 @@ refuse(Format, Args) :- format(string(M), Format, Args), throw(hwucon_refused(M)
                   member's name: key(K), item(I), given, or section(Variant)
        around     THE SECTIONS AROUND, innermost first: Variant-Applies
        self       the general value of the key an entry is read in the place of:
-                  Key-Node, or none                                             */
+                  Key-Node, or none
+       foreign    the line whose foreign character the entry read has named
+                  (H-83), or none                                               */
 reading_state(Names, Apply, Picks, Paths, Declared,
-              st(Names, Apply, Picks, [], [], [], Declared, none, 0, 0, General, [], Paths, [], none)) :-
+              st(Names, Apply, Picks, [], [], [], Declared, none, 0, 0, General, [], Paths, [], none, none)) :-
     empty_assoc(General).
 
 st_field(names, 1).    st_field(apply, 2).      st_field(picks, 3).     st_field(applied, 4).
 st_field(seen, 5).     st_field(triggered, 6).  st_field(declared, 7).  st_field(own, 8).
 st_field(discard, 9).  st_field(mute, 10).      st_field(general, 11).  st_field(pending, 12).
 st_field(paths, 13).   st_field(around, 14).    st_field(self, 15).
+st_field(foreign, 16).
 
 get_st(St, Field, V) :- st_field(Field, I), !, arg(I, St, V).
 state(ctx(_, _, _, St), Field, V) :- get_st(St, Field, V0), V = V0.
@@ -411,7 +414,67 @@ token([C|Cs]) --> [C], { token_code(C) }, !, token(Cs).
 token([]) --> [].
 
 %   A BLANK IS ' ' OR TAB, as the grammar says (python hwucon, 2026-12-20).
-token_code(C) :- \+ memberchk(C, ` \t\n{}[]=,:"#`).
+token_code(C) :- \+ memberchk(C, ` \t\n{}[]=,:"#`), \+ foreign_code(C).
+
+%   A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM (README
+%   H-83, ruled 2026-12-22): it ends a token and is a fault where it stands. One
+%   fixed list, the same in every parser, never 'code_type(C, space)'.
+foreign_range(0x0001, 0x0008).
+foreign_range(0x000B, 0x000C).
+foreign_range(0x000E, 0x001F).
+foreign_range(0x007F, 0x00A0).
+foreign_range(0x00AD, 0x00AD).
+foreign_range(0x061C, 0x061C).
+foreign_range(0x1680, 0x1680).
+foreign_range(0x2000, 0x200B).
+foreign_range(0x200E, 0x200F).
+foreign_range(0x2028, 0x202F).
+foreign_range(0x205F, 0x2060).
+foreign_range(0x2066, 0x2069).
+foreign_range(0x3000, 0x3000).
+foreign_range(0xFEFF, 0xFEFF).
+
+%   foreign_code(+Code) is semidet: no blank, though it looks like one or like
+%   nothing.
+foreign_code(C) :- \+ ( C >= 0' , C =< 0'~ ), foreign_range(A, B), C >= A, C =< B, !.
+
+%   foreign_text(+Code, -Message): the fault's message for a foreign character.
+foreign_text(C, M) :-
+    format(string(M), "U+~|~`0t~16R~4+ cannot stand outside quotes and comments: a blank is a space or a tab", [C]).
+
+%   foreign_in(+Codes, +I, -J) is semidet: 'J' the index of the first foreign code
+%   that stands in no double quotes, 'Codes' beginning at 'I'.
+foreign_in([C|T], I, J) :-
+    (   foreign_code(C) -> J = I
+    ;   C == 0'" -> string_rest(T, T1), length(T, N), length(T1, N1), I1 is I + 1 + N - N1, foreign_in(T1, I1, J)
+    ;   I1 is I + 1, foreign_in(T, I1, J)
+    ).
+
+%   gap//
+%   RETURN: behind the blanks and the foreign characters here.
+gap --> [C], { blank(C) ; foreign_code(C) }, !, gap.
+gap --> [].
+
+%   say_foreign(+Ctx, +Rest, F0, F) is det: the foreign character 'Rest' begins with
+%   is a fault at its own place -- where the entry being read has named none on
+%   this line yet (README H-83).
+say_foreign(Ctx, Rest, F0, F) :-
+    pos(Ctx, Rest, position(L, C)),
+    (   state(Ctx, foreign, L) -> F0 = F
+    ;   ( state(Ctx, mute, 0) -> set_state(Ctx, foreign, L) ; true ),
+        Rest = [Code|_], foreign_text(Code, M), fault(Ctx, syntax, position(L, C), M, F0, F)
+    ).
+
+%   step_foreign(+Ctx, -Done, F0, F)//
+%   RETURN: Done true, a foreign character stood here, blanks before it passed
+%           over: it is named, and the cursor stands behind it, further ones and
+%           the blanks among them; false, none did, nothing is consumed.
+step_foreign(Ctx, Done, F0, F) -->
+    here(R0), blanks, here(R1),
+    (   { R1 = [C|_], foreign_code(C) }
+    ->  { say_foreign(Ctx, R1, F0, F), Done = true }, gap
+    ;   rest_is(R0), { Done = false, F0 = F }
+    ).
 
 fault(Ctx, Kind, Pos, Message, [parse_fault(Kind, File, Pos, Message)|F], F) :- Ctx = ctx(_, _, File, _).
 
@@ -490,9 +553,11 @@ body_of(Term, Ctx, Outer, Path, B, Owner, Section, F0, F) -->
 
 %   'Level': THE SECTIONS OF THIS LEVEL (README H-71), newest first:
 %   stands(Variant, Rest, BodyPath, Base), Base the section it relates to.
-body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F0, F) -->
-    skip_blank, peek(C),
-    (   { C == end }
+body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F00, F) -->
+    skip_blank, step_foreign(Ctx, Foreign, F00, F0), peek(C),
+    (   { Foreign == true }
+    ->  body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F0, F)
+    ;   { C == end }
     ->  (   { Term == none } -> { F0 = F }
         ;   fault_at(Ctx, syntax, "unterminated object: '}' missing", [], F0, F)
         )
@@ -511,10 +576,13 @@ body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F0, F) -->
         ->  { F1 = F2 }
         ;   %  A '}' BEHIND A VALUE is no separator's business: it closes
             %  this object, or the body says "unmatched '}'" itself.
+            step_foreign(Ctx, Behind, F1, F1a),
             rest_of_line_free(0'}, Found),
-            (   { Found == none } -> { F1 = F2 }
-            ;   separator_fault(Ctx, "a value", Found, F1, F2), skip_entry(`}`)
-            )
+            (   { Found == none } -> { F1a = F2 }
+            ;   { Behind == true } -> skip_entry(`}`), { F1a = F2 }
+            ;   separator_fault(Ctx, "a value", Found, F1a, F2), skip_entry(`}`)
+            ),
+            { state(Ctx, mute, 0) -> set_state(Ctx, foreign, none) ; true }
         ),
         body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level1, F2, F)
     ).
@@ -553,8 +621,11 @@ section_entry(Ctx, Scope, Section, Path, Owner, F0, F) -->
 %   fails where no key begins there. No fault is said.
 peeked_key(Ctx, R0, Key, Kind) :-
     phrase(key(Ctx, Key0, _, []), R0, R1), !, Key0 \== none, Key = Key0,
-    phrase(blanks, R1, R2),
-    ( R2 = [0':|R3] -> phrase(blanks, R3, R4) ; R4 = R2 ),
+    phrase(blanks, R1, R1b), phrase(gap, R1, R2),
+    %  A key that a foreign character parts from no binder is none: the entry says
+    %  that alone (H-83).
+    ( same_length(R1b, R2) -> true ; R2 = [Binder|_], memberchk(Binder, `:{`) ),
+    ( R2 = [0':|R3] -> phrase(gap, R3, R4) ; R4 = R2 ),
     ( R4 = [0'{|_] -> Kind = object ; Kind = value ), !.
 
 %   check_adapted(+Ctx, F0, F) is det. A VARIANT ADAPTS WHAT STANDS (ruled
@@ -618,11 +689,11 @@ separator_fault(Ctx, What, Found, F0, F) -->
 key_stop(C) :- string_codes("$\"{}[]:=,+#`^?!@*&\\", Stops), memberchk(C, Stops).
 
 %   bare_key(+Codes, -Key) is det: the bare key 'Codes' begin with -- up to
-%   the first stop code, a '//', or the line's end -- blanks at its end
+%   the first stop code, a foreign one, a '//', or the line's end -- blanks at its end
 %   dropped.
 bare_key(Cs, Key) :- bare_run(Cs, Run), reverse(Run, R), drop_blanks(R, R1), reverse(R1, Key).
 
-bare_run([C|Cs], [C|Run]) :- C \== 0'\n, \+ key_stop(C), \+ (C == 0'/, Cs = [0'/|_]), !, bare_run(Cs, Run).
+bare_run([C|Cs], [C|Run]) :- C \== 0'\n, \+ key_stop(C), \+ (C == 0'/, Cs = [0'/|_]), \+ foreign_code(C), !, bare_run(Cs, Run).
 bare_run(_, []).
 
 drop_blanks([C|Cs], R) :- blank(C), !, drop_blanks(Cs, R).
@@ -646,21 +717,34 @@ entry(Ctx, Scope, B, Path, Section, Owner, F0, F) -->
                 "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"",
                 F1, F) },
         skip_entry(`}`)
-    ;   { Key == "variants", Quoted == false }
+    ;   %  Blanks only: a comment between a key and its binder leaves the
+        %  key without one. A FOREIGN CHARACTER IS NAMED AND STEPPED OVER:
+        %  where the binder stands behind it, the entry is read on (H-83).
+        blanks, step_foreign(Ctx, Foreign, F1, F1a), peek(Binder),
+        (   { Foreign == true, \+ memberchk(Binder, `:{`),
+              \+ ( Binder == 0'[, Key == "variants", Quoted == false ) }
+        ->  skip_entry(`}`), { F1a = F }
+        ;   bound_entry(Ctx, Scope, B, Path, Section, Key, KeyPos, Quoted, KeyR, Place, F1a, F)
+        )
+    ).
+
+%   bound_entry(...)//
+%   RETURN: as 'entry//8', the key 'Key' read, the cursor at its binder.
+bound_entry(Ctx, Scope, B, Path, Section, Key, KeyPos, Quoted, KeyR, Place, F1, F) -->
+    (   { Key == "variants", Quoted == false }
     ->  blanks,
         { Path == 0, Section == none, state(Ctx, around, []), state(Ctx, discard, 0) -> Top = true ; Top = false },
         declaration(Ctx, KeyPos, Top, F1, F)
-    ;   %  Blanks only: a comment between a key and its binder leaves the
-        %  key without one.
-        blanks, peek2(C, C2),
+    ;   peek2(C, C2),
         (   { C == 0': }
-        ->  skip(1), here(R),
+        ->  skip(1), step_foreign(Ctx, Foreign, F1, F1b), here(R),
             (   { value_missing(R, Stop) }
             ->  %  A BINDER WITH NO VALUE (intend/61 o-10): nothing is
                 %  written 'null'.
-                fault_at(Ctx, syntax, "a value is missing after ':'; nothing is written 'null'", [], F1, F),
+                ( { Foreign == true } -> { F1b = F }
+                ; fault_at(Ctx, syntax, "a value is missing after ':'; nothing is written 'null'", [], F1b, F) ),
                 ( { Stop == true } -> blanks ; skip_entry(`}`) )
-            ;   skip_space, entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F1, F)
+            ;   skip_space, entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F1b, F)
             )
         ;   { C == 0'{ }
         ->  entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F1, F)
@@ -899,9 +983,9 @@ variant_path(Cs, Path, Rest) :-
     Path = Path0, Rest = Rest0.
 
 %   section_word(-Word)//
-%   RETURN: the variant named behind the '@' at the cursor, "" where none is; it is
-%           stepped over, and the blanks behind it.
-section_word(Word) --> skip(1), here(R), { variant_path(R, Cs, R1), string_codes(Word, Cs) }, rest_is(R1), blanks.
+%   RETURN: the variant named at the cursor, which stands behind its '@'; "" where
+%           none is; it is stepped over, and the blanks behind it.
+section_word(Word) --> here(R), { variant_path(R, Cs, R1), string_codes(Word, Cs) }, rest_is(R1), blanks.
 
 %   section_wrong(+Ctx, +Word, +Level, -Message) is semidet: what is wrong with a
 %   section for the variant 'Word' at this place; fails where nothing is.
@@ -946,19 +1030,22 @@ relation_wrong(Word, Level, Base, M) :- \+ memberchk(stands(Base, _, _, _), Leve
 %           'Owner'. It applies where its variant is read for and every section
 %           around it applies; every section is read for its faults in every
 %           reading (README H-70 .. H-74).
-variant_section(Ctx, Scope, Owner, Path, Level, Level1, F0, F) -->
-    position(Ctx, At), section_word(Word), peek(C),
+variant_section(Ctx, Scope, Owner, Path, Level, Level1, Fa, F) -->
+    position(Ctx, At), skip(1), step_foreign(Ctx, Foreign1, Fa, Fb),
+    section_word(Word), step_foreign(Ctx, Foreign2, Fb, Fc), peek(C),
     %  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
     %  here MACOS reads as BSD does, and as its own entries say.
     (   { C == 0': }
-    ->  skip(1), blanks, position(Ctx, BaseAt), peek(C1),
-        ( { C1 == 0'@ } -> section_word(Named) ; { Named = "" } )
-    ;   { Named = none, BaseAt = none }
+    ->  skip(1), blanks, step_foreign(Ctx, Foreign3, Fc, Fd), position(Ctx, BaseAt), peek(C1),
+        ( { C1 == 0'@ } -> skip(1), section_word(Named) ; { Named = "" } ),
+        step_foreign(Ctx, Foreign4, Fd, F0)
+    ;   { Named = none, BaseAt = none, Foreign3 = false, Foreign4 = false, Fc = F0 }
     ),
     peek(Brace),
     (   { Brace \== 0'{ }
     ->  { Word == "" -> Shown = "<NAMESPACE>.<VARIANT>" ; Shown = Word },
-        fault_at(Ctx, syntax, "a variant section is written '@~w { ... }'", [Shown], F0, F),
+        ( { memberchk(true, [Foreign1, Foreign2, Foreign3, Foreign4]) } -> { F0 = F }
+        ; fault_at(Ctx, syntax, "a variant section is written '@~w { ... }'", [Shown], F0, F) ),
         skip_entry(`}`), { Level1 = Level }
     ;   skip(1), here(Begin),
         {   (   section_wrong(Ctx, Word, Level, M)
@@ -1011,8 +1098,8 @@ related(Base, I, Ctx, Scope, Owner, Level, At, Depth, Context) :-
 %           names, '@' before each namespace -- into the declared variants where it
 %           is the text's one declaration at its outermost level ('Top' true); read
 %           for its faults alone, else (README H-70).
-declaration(Ctx, KeyPos, Top, F0, F) -->
-    peek(C0), ( { C0 == 0': } -> skip(1), blanks ; [] ), peek(C),
+declaration(Ctx, KeyPos, Top, Fa, F) -->
+    peek(C0), ( { C0 == 0': } -> skip(1), blanks, step_foreign(Ctx, _, Fa, F0) ; { Fa = F0 } ), peek(C),
     (   { C \== 0'[ }
     ->  { fault(Ctx, syntax, KeyPos, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'", F0, F) },
         skip_entry(`}`)
@@ -1030,8 +1117,13 @@ declaration(Ctx, KeyPos, Top, F0, F) -->
 %   OPEN, innermost first: what they declare members of -- named(Path), or refused,
 %   and so is what the '[' of a refused name holds; 'Last' the name just read;
 %   'Bare' Name-Position, a namespace whose '[' has not come yet.
-declared_names(Ctx, Keep, Open, Last, Bare, F0, F) -->
-    skip_blank, peek(C),
+declared_names(Ctx, Keep, Open, Last, Bare, Fa, F) -->
+    skip_blank, step_foreign(Ctx, Foreign, Fa, Fb),
+    (   { Foreign == true } -> declared_names(Ctx, Keep, Open, Last, Bare, Fb, F)
+    ;   declared_names_on(Ctx, Keep, Open, Last, Bare, Fb, F)
+    ).
+declared_names_on(Ctx, Keep, Open, Last, Bare, F0, F) -->
+    peek(C),
     {   Bare = Name-BareAt, C \== end, C \== 0'[
     ->  format(string(M0), "'@~w' declares no variant: '@~w [ <NAME>, ... ]'", [Name, Name]),
         fault(Ctx, syntax, BareAt, M0, F0, F1)
@@ -1048,14 +1140,14 @@ declared_names(Ctx, Keep, Open, Last, Bare, F0, F) -->
         ),
         skip(1), declared_names(Ctx, Keep, [Of|Open], none, none, F2, F)
     ;   position(Ctx, At),
-        ( { C == 0'@ } -> skip(1), { Marked = true } ; { Marked = false } ),
+        ( { C == 0'@ } -> skip(1), step_foreign(Ctx, _, F1, F1a), { Marked = true } ; { Marked = false, F1 = F1a } ),
         here(R), { variant_name(R, WordCs, R1) },
         (   { WordCs == [] }
         ->  found_text(T), { string_codes(T, TCs), what_it_is(TCs, W),
-                             format(string(M), "~w cannot stand in 'variants [ ... ]'", [W]), fault(Ctx, syntax, At, M, F1, F2) },
+                             format(string(M), "~w cannot stand in 'variants [ ... ]'", [W]), fault(Ctx, syntax, At, M, F1a, F2) },
             skip(1), declared_names(Ctx, Keep, Open, none, none, F2, F)
         ;   rest_is(R1),
-            { string_codes(Word, WordCs), Open = [Of|_], declared_name(Of, Ctx, Keep, At, Word, Marked, Named, F1, F2) },
+            { string_codes(Word, WordCs), Open = [Of|_], declared_name(Of, Ctx, Keep, At, Word, Marked, Named, F1a, F2) },
             behind_name(Ctx, At, F2, F3),
             { Named = named(_), Open = [_] -> Bare1 = Word-At ; Bare1 = none },
             declared_names(Ctx, Keep, Open, Named, Bare1, F3, F)
@@ -1093,7 +1185,7 @@ declared_name(named(Of), Ctx, Keep, At, Word, Marked, Named, F0, F) :-
 %           junk, else (a fault).
 behind_name(Ctx, At, F0, F) -->
     here(R0), blanks, peek2(C, C1),
-    (   { C \== end, \+ memberchk(C, `,[]#\n`), \+ ( C == 0'/, C1 == 0'/ ) }
+    (   { C \== end, \+ memberchk(C, `,[]#\n`), \+ ( C == 0'/, C1 == 0'/ ), \+ foreign_code(C) }
     ->  { what_it_is([C], W), format(string(M), "after a name stands ',', '[', ']' or the line's end, not ~w", [W]),
           fault(Ctx, syntax, At, M, F0, F) },
         skip_unquoted
@@ -1159,9 +1251,11 @@ value(Ctx, Scope, Path, InList, Node, F0, F) -->
 %   RETURN: the items up to ']'.
 list(Ctx, Scope, Path, P, list_node(Items, P), F0, F) --> list_loop(Ctx, Scope, Path, [], Items, F0, F).
 
-list_loop(Ctx, Scope, Path, Acc, Items, F0, F) -->
-    skip_blank, peek(C),
-    (   { C == end }
+list_loop(Ctx, Scope, Path, Acc, Items, F00, F) -->
+    skip_blank, step_foreign(Ctx, Foreign, F00, F0), peek(C),
+    (   { Foreign == true }
+    ->  list_loop(Ctx, Scope, Path, Acc, Items, F0, F)
+    ;   { C == end }
     ->  fault_at(Ctx, syntax, "unterminated list: ']' missing", [], F0, F), { reverse(Acc, Items) }
     ;   { C == 0'] }
     ->  skip(1), { reverse(Acc, Items), F0 = F }
@@ -1188,9 +1282,12 @@ list_loop(Ctx, Scope, Path, Acc, Items, F0, F) -->
 %   RETURN: Ok true, what follows an item on its line may; false, not: one fault,
 %           the junk stepped over to the next ',', closer or line end (python
 %           hwucon, 2026-12-20).
-item_end(Ctx, Ok, F0, F) -->
+item_end(Ctx, Ok, F00, F) -->
+    step_foreign(Ctx, Foreign, F00, F0),
     rest_of_line_free(0'], Found),
-    (   { Found == none ; Found == "}" } -> { Ok = true, F0 = F }
+    (   { Foreign == true }
+    ->  ( { Found == none ; Found == "}" } -> [] ; skip_unquoted ), { Ok = false, F0 = F }
+    ;   { Found == none ; Found == "}" } -> { Ok = true, F0 = F }
     ;   separator_fault(Ctx, "an item", Found, F0, F), blanks, skip_unquoted, { Ok = false }
     ).
 
@@ -1199,9 +1296,11 @@ item_end(Ctx, Ok, F0, F) -->
 %           in the order written, every '{name}' replaced by the items of the LIST
 %           the key 'name' holds above this place; none, where it is faulty (faults
 %           recorded). It joins, and nothing else.
-joined_list(Ctx, Scope, Path, P, Acc, Faulty, Node, F0, F) -->
-    skip_blank, peek(C),
-    (   { C == end }
+joined_list(Ctx, Scope, Path, P, Acc, Faulty, Node, F00, F) -->
+    skip_blank, step_foreign(Ctx, Foreign, F00, F0), peek(C),
+    (   { Foreign == true }
+    ->  joined_list(Ctx, Scope, Path, P, Acc, true, Node, F0, F)
+    ;   { C == end }
     ->  fault_at(Ctx, syntax, "unterminated list: ']' missing", [], F0, F), { Node = none }
     ;   { C == 0'} }
     ->  fault_at(Ctx, syntax, "unterminated list: ']' missing before '}'", [], F0, F), { Node = none }
@@ -1214,7 +1313,8 @@ joined_list(Ctx, Scope, Path, P, Acc, Faulty, Node, F0, F) -->
         { phrase(line_codes(Line), R, _), name_at(Line, 0, Named), joined_items(Named, Scope, Next, Result) },
         skip(Next),
         {   Result = items(Items) -> reverse(Items, Reversed), append(Reversed, Acc, Acc1), F0 = F1, Good = true
-        ;   Result = wrong(M), fault(Ctx, syntax, At, M, F0, F1), Acc1 = Acc, Good = false
+        ;   Result = wrong(I, M), At = position(L0, Col0), Col is Col0 + I,
+            fault(Ctx, syntax, position(L0, Col), M, F0, F1), Acc1 = Acc, Good = false
         },
         item_end(Ctx, Ok, F1, F2),
         { Faulty == false, Good == true, Ok == true -> Faulty1 = false ; Faulty1 = true },
@@ -1234,14 +1334,14 @@ line_codes([C|Cs]) --> [C], { C \== 0'\n }, !, line_codes(Cs).
 line_codes([]) --> [].
 
 %   joined_items(+Named, +Scope, -Next, -Result) is det: what the name 'Named', as
-%   'name_at' says it, joins: items(Items), or wrong(Message); 'Next' is behind it.
-joined_items(bad(Next, M), _, Next, wrong(M)).
+%   'name_at' says it, joins: items(Items), or wrong(Index, Message); 'Next' is behind it.
+joined_items(bad(Next, I, M), _, Next, wrong(I, M)).
 joined_items(ok(Name, Path, Next), Scope, Next, Result) :-
-    (   \+ lookup(Path, Scope, _) -> not_found(Name, Path, Scope, M), Result = wrong(M)
+    (   \+ lookup(Path, Scope, _) -> not_found(Name, Path, Scope, M), Result = wrong(0, M)
     ;   lookup(Path, Scope, Node),
         (   Node = list_node(Items, _) -> Result = items(Items)
         ;   kind_text(Node, K), format(string(M), "'{~w}' holds ~w; a list relation joins lists only", [Name, K]),
-            Result = wrong(M)
+            Result = wrong(0, M)
         )
     ), !.
 
@@ -1381,6 +1481,9 @@ bare(Ctx, P, InList, Node, F0, F) -->
         ;   %  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
             here(R1), skip_unquoted, here(R2),
             {   append(Mid, R2, R1), !, append(Raw, Mid, Whole0),
+                foreign_in(Whole0, 0, At)
+            ->  length(Pre, At), append(Pre, Foreign, R), say_foreign(Ctx, Foreign, F0, F), Node = none
+            ;   append(Mid, R2, R1), !, append(Raw, Mid, Whole0),
                 reverse(Whole0, W0), drop_blanks(W0, W1), reverse(W1, Whole),
                 format(string(M), "a string is written in double quotes: \"~s\"", [Whole]),
                 fault(Ctx, syntax, P, M, F0, F), Node = none }
@@ -1473,17 +1576,19 @@ name_path(Shown, Path) :-
 
 %   name_at(+Codes, +I, -Result): ok(Shown, Path, Next) -- the name between
 %   '{' at 'I' and its '}' as written, the keys it names, 'Next' the index
-%   behind the '}' -- or bad(Next, Message).
+%   behind the '}' -- or bad(Next, J, Message), the fault at index 'J'.
 name_at(Cs, I, R) :-
     length(Pre, I), append(Pre, After, Cs),
     (   ref_end(After, K)
     ->  Next is I + K + 1, K1 is K - 1, After = [_|A1], length(ShownCs, K1), append(ShownCs, _, A1),
-        (   name_path(ShownCs, Path)
+        (   I1 is I + 1, foreign_in(ShownCs, I1, J)
+        ->  nth0(J, Cs, Code), foreign_text(Code, M), R = bad(Next, J, M)
+        ;   name_path(ShownCs, Path)
         ->  string_codes(Shown, ShownCs), R = ok(Shown, Path, Next)
         ;   format(string(M), "'{~s}' names no key: between the braces stands a key and nothing else", [ShownCs]),
-            R = bad(Next, M)
+            R = bad(Next, I, M)
         )
-    ;   length(Cs, N), R = bad(N, "'{' opens no name: '}' missing; a brace is written '{{'")
+    ;   length(Cs, N), R = bad(N, I, "'{' opens no name: '}' missing; a brace is written '{{'")
     ).
 
 %   template(+Ctx, +Scope, +P, -Node, F0, F)//: the string '$"..."' or
@@ -1516,8 +1621,8 @@ fill([0'}|Rest], I, All, Place, Scope, Ctx, Out, true, F0, F) :- !,
     I1 is I + 1, fill(Rest, I1, All, Place, Scope, Ctx, Out, _, F1, F).
 fill([0'{|_], I, All, Place, Scope, Ctx, Out, Bad, F0, F) :- !,
     name_at(All, I, R), place_of(Place, I, Pos),
-    (   R = bad(Next, M)
-    ->  fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
+    (   R = bad(Next, J, M)
+    ->  place_of(Place, J, PosJ), fault(Ctx, syntax, PosJ, M, F0, F1), Piece = [], Here = true
     ;   R = ok(Name, Path, Next),
         (   \+ lookup(Path, Scope, _)
         ->  not_found(Name, Path, Scope, M),
@@ -1574,7 +1679,9 @@ derived(Ctx, Scope, P, Node, F0, F) -->
     ;   catch(( d_result(Cs, Scope, V), Node = scalar_node(V, P), F0 = F ),
               d_fault(I, M),
               ( length(Pre, I), ( append(Pre, RI, R0) -> true ; RI = [] ),
-                pos(Ctx, RI, Pos), fault(Ctx, syntax, Pos, M, F0, F), Node = none ))
+                %  Where a foreign character stands at 'I', that is the fault (H-83).
+                ( nth0(I, Cs, CI), foreign_code(CI) -> foreign_text(CI, Said) ; Said = M ),
+                pos(Ctx, RI, Pos), fault(Ctx, syntax, Pos, Said, F0, F), Node = none ))
     }.
 
 %   expression_codes(-Codes, -Closed)//: the codes up to the closing '}'
@@ -1646,7 +1753,7 @@ d_factor(D, I0, V, J) :-
         ( d_at(D, I3, 0')) -> J is I3 + 1 ; throw(d_fault(I3, "'(' is not closed: ')' missing")) )
     ;   d_at(D, I, 0'{)
     ->  name_at(Cs, I, R),
-        (   R = bad(_, M) -> throw(d_fault(I, M))
+        (   R = bad(_, K, M) -> throw(d_fault(K, M))
         ;   R = ok(Name, Path, J),
             (   \+ lookup(Path, Scope, _)
             ->  not_found(Name, Path, Scope, M), throw(d_fault(I, M))
@@ -1666,7 +1773,7 @@ d_factor(D, I0, V, J) :-
     ;   d_unexpected(D, I)
     ).
 
-d_literal(D, I, [C|Cs]) :- d_at(D, I, C), ( code_type(C, alnum) ; C == 0'_ ; C == 0'. ), !, I1 is I + 1, d_literal(D, I1, Cs).
+d_literal(D, I, [C|Cs]) :- d_at(D, I, C), C < 128, ( code_type(C, alnum) ; C == 0'_ ; C == 0'. ), !, I1 is I + 1, d_literal(D, I1, Cs).
 d_literal(_, _, []).
 
 /* THE NUMBER, in every radix, '_' admitted between digits as a visual helper

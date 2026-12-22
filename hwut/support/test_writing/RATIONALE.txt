@@ -743,3 +743,39 @@ COST      A test application that imports 'hwut_hocon' (2.0.0a1 to a3) fails
           speak of their day.
 GRAVEYARD The old names as doors: seventeen of them, to be explained and
           taken out later.
+
+T-37  WHAT LOOKS LIKE A BLANK IS A FAULT, IN EVERY PORT       (2026-12-22)
+PROBLEM   Two defects of the language, found while it was made ready to stand
+          alone. MEASURED on the pages of all seventeen:
+          1. A no-break space was part of a bare key: 'k<U+00A0>: 1' bound a
+             key no eye tells from 'k', in every one, without a word. In a
+             value it was a fault that named no character.
+          2. A column counted BYTES in six -- C, and C++, SystemVerilog and
+             VHDL, which stand on it, Fortran, Perl: behind three letters
+             of more than one byte 'z' stood in column 25, not 19.
+DECISION  Ruled 2026-12-22 (README of 'hwut/hwucon/', H-83 and H-7). One list
+          of 95 code points stands in every parser, as ranges; none asks its
+          language what white space is. A column counts code points.
+          The new choice 'blanks' shows both, and that 000B, 000C, 0085, 2028
+          and 2029 end no line.
+          THE COMPARISON. 2000 texts, edited at random -- characters of the
+          list, their neighbours and three letters of 2, 3 and 4 bytes among
+          the edits --, read by the reference and by each port, every node,
+          position and message compared: no difference in any of the sixteen.
+          The comparison found three more, mended here. PowerShell compared
+          keys by culture ('-ceq'), where U+200D counts for nothing: 'a' and
+          'a<U+200D>' were one key. Fortran named one byte of a character of
+          several. A word of an expression was made of the letters of every
+          script in some parsers, of ASCII's in others: of ASCII's now, for
+          no number is written with another; only the message moves.
+COST      A text that carried such a character in a key is faulty now; the
+          fault says where. PowerShell compares a few strings by
+          '[string]::Equals', which looks foreign there. VHDL's page stands
+          at hwut's cap of 512 MB: GHDL 4.1 takes 529 at its peak, before
+          this change as after it, and is killed now and then. Run without
+          the cap it prints all 27 GOOD texts.
+GRAVEYARD Taking it for a blank: a copied text would read as its author
+          meant, and the next reader would still not see what stands there.
+          Skipping the rest of the entry behind it: 'caps<U+00A0>{' would
+          lose its object, and every line of it would say a fault of its own.
+          Asking each language for its white space: no two agree.

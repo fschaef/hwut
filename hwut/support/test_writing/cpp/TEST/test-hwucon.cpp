@@ -6,6 +6,7 @@
  *         own-keys  { requirements: ["test_writing_support.cpp.hwucon"] }
  *         named     { requirements: ["test_writing_support.cpp.hwucon"] }
  *         binding   { requirements: ["test_writing_support.cpp.hwucon"] }
+ *         blanks    { requirements: ["test_writing_support.cpp.hwucon"] }
  *         paths     { requirements: ["test_writing_support.cpp.hwucon"] }
  *         derived   { requirements: ["test_writing_support.cpp.hwucon"] }
  *         escapes   { requirements: ["test_writing_support.cpp.hwucon"] }
@@ -8653,6 +8654,94 @@ run_paths()
 }
 
 static void
+run_blanks()
+/* RETURN: nothing; the choice 'blanks' of the Python test.  */
+{
+    run("a no-break space, in a key and in a value",
+        "k\302\240: 1\n"
+        "k\302\2402: 2\n"
+        "\302\240k3: 3\n"
+        "caps\302\240{\n"
+        "    log: 1\n"
+        "}\n"
+        "v1:\302\2401\n"
+        "v2: 2\302\240\n"
+        "v3: tr\302\240ue\n"
+        "v4: [1,\302\2402 ]\n"
+        "ok: 3\n");
+    run("the first and the last character of every range of the list",
+        "k1\001: 1\n"
+        "k2\010: 1\n"
+        "k3\013: 1\n"
+        "k4\014: 1\n"
+        "k5\016: 1\n"
+        "k6\034: 1\n"
+        "k7\037: 1\n"
+        "k8\177: 1\n"
+        "k9\302\237: 1\n"
+        "k10\302\255: 1\n"
+        "k11\330\234: 1\n"
+        "k12\341\232\200: 1\n"
+        "k13\342\200\200: 1\n"
+        "k14\342\200\213: 1\n"
+        "k15\342\200\216: 1\n"
+        "k16\342\200\217: 1\n"
+        "k17\342\200\250: 1\n"
+        "k18\342\200\257: 1\n"
+        "k19\342\201\237: 1\n"
+        "k20\342\201\240: 1\n"
+        "k21\342\201\246: 1\n"
+        "k22\342\201\251: 1\n"
+        "k23\343\200\200: 1\n"
+        "k24\357\273\277: 1\n"
+        "ok: 3\n");
+    run("their neighbours: a blank, and letters of a key",
+        "k1\011: 1\n"
+        "k2\302\241: 1\n"
+        "k3\302\254: 1\n"
+        "k4\302\256: 1\n"
+        "k5\342\200\214: 1\n"
+        "k6\342\200\215: 1\n"
+        "k7\342\200\220: 1\n"
+        "k8\342\200\247: 1\n"
+        "k9\342\200\260: 1\n"
+        "k10\342\201\236: 1\n"
+        "k11\343\200\201: 1\n");
+    run("no line end but LF, CR LF and CR",
+        "a: 1\013\n"
+        "b: 1\014\n"
+        "c: 1\302\205\n"
+        "d: 1\342\200\250\n"
+        "e: 1\342\200\251\n"
+        "f: 1\n"
+        "g: x\n");
+    run("quotes and comments keep it",
+        "# a\302\240comment\n"
+        "\"k\302\240\": 1    #\302\240and one behind a value\n"
+        "given { \"n\302\240\": \"v\", s: \"in\302\240side\" }\n"
+        "t: $\"{\"n\302\240\"}\"    //\302\240and another\n");
+    run("a name in braces is written as a key is",
+        "given { n: 1, s: \"x\", l: [1] }\n"
+        "a: !{ {n\302\240} + 1 }\n"
+        "b: !{ 1 +\302\2401 }\n"
+        "c: $\"y{\302\240s}\"\n"
+        "d: ~[ {l\302\240} ]\n"
+        "ok: 3\n");
+    run("variants",
+        "variants\302\240[ @OS [ LINUX,\302\240BSD ] ]\n"
+        "a: 1\n"
+        "@\302\240OS.LINUX { a: 2 }\n"
+        "@OS.BSD\302\240: @OS.LINUX { a: 3 }\n");
+    run("a column counts characters, not bytes",
+        "\"\303\274 \342\202\254 \360\237\230\200\": 1, z: 1\n"
+        "b { \"\303\274 \342\202\254 \360\237\230\200\": 1 } c\n"
+        "d: $\"\303\274 \342\202\254 \360\237\230\200 {nowhere}\"\n"
+        "e: !{ {\"\303\274 \342\202\254 \360\237\230\200\"} }\n"
+        "f: [{ \"\303\274 \342\202\254 \360\237\230\200\": 1 }, x]\n"
+        "k\303\274 \342\202\254 \360\237\230\200\302\240: 1\n");
+}
+
+static void
 run_binding()
 {
     run("':' binds, a brace binds; '=' and '+=' are refused",
@@ -8938,7 +9027,7 @@ main(int argc, char** argv)
         { "refused", run_refused }, { "triple", run_triple }, { "unclosed", run_unclosed },
         { "fuzz", run_fuzz }, { "faults", run_faults }, { "positions", run_positions },
         { "range", run_range }, { "escapes", run_escapes }, { "operators", run_operators },
-        { "template", run_template }, { "derived", run_derived }, { "own-keys", run_ownkeys }, { "named", run_named }, { "binding", run_binding }, { "paths", run_paths },
+        { "template", run_template }, { "derived", run_derived }, { "own-keys", run_ownkeys }, { "named", run_named }, { "binding", run_binding }, { "blanks", run_blanks }, { "paths", run_paths },
         { "variants", run_variants }, { "variant-faults", run_variant_faults },
         { "symbol-tables", run_symbol_tables },
         { "relations", run_relations }, { "relation-faults", run_relation_faults },

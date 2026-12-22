@@ -1,4 +1,4 @@
-# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2344
+# hwurq: written from HWUT_ROOT/REQUIREMENTS/ -- next ReqIF id: HWUT-2345
 reqif_id ; (requirement)
 HWUT-0001 ; adm
 HWUT-0002 ; adm.bundle_chmod_script
@@ -2336,3 +2336,4 @@ HWUT-2340 ; engine.platforms.tool_kind
 HWUT-2341 ; engine.platforms.tool_probe
 HWUT-2342 ; engine.platforms.tool_spec
 HWUT-2343 ; engine.platforms.tool_steps
+HWUT-2344 ; test_writing_support.python.hwucon_blanks

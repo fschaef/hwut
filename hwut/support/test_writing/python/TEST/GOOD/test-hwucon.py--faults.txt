@@ -65,9 +65,12 @@ FAULT f.hocon:7:6: SYNTAX: unmatched '}'
   key 'c' at 3:1 ->
     [ at 3:4
     ]
+  key 'e' at 5:1 ->
+    1 (int) at 5:4
   key 'f' at 6:1 ->
     [ at 6:4
         1 (int) at 6:5
+        2 (int) at 6:9
     ]
   key 'i' at 9:1 ->
     [ at 9:4
@@ -80,8 +83,8 @@ FAULT f.hocon:1:4: SYNTAX: a string is written in double quotes: "xx 1"
 FAULT f.hocon:2:7: SYNTAX: after an item stands ',' or the line's end, not 'z'
 FAULT f.hocon:3:5: SYNTAX: a string is written in double quotes: "k: 1"
 FAULT f.hocon:4:4: SYNTAX: expected a value, found the operator '='
-FAULT f.hocon:5:3: SYNTAX: a string is written in double quotes: "1"
-FAULT f.hocon:6:7: SYNTAX: a string is written in double quotes: " 2"
+FAULT f.hocon:5:3: SYNTAX: U+000C cannot stand outside quotes and comments: a blank is a space or a tab
+FAULT f.hocon:6:7: SYNTAX: U+000C cannot stand outside quotes and comments: a blank is a space or a tab
 FAULT f.hocon:7:4: SYNTAX: 'yes' is no value here: write true
 FAULT f.hocon:8:4: SYNTAX: '99999999999999999999' lies beyond the 64-bit signed integers (-9223372036854775808 .. 9223372036854775807)
 FAULT f.hocon:9:5: SYNTAX: a string is written in double quotes: "xx yy"

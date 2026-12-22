@@ -70,6 +70,17 @@ module hwucon
     character(*), parameter :: RANGE_TEXT = "(-9223372036854775808 .. 9223372036854775807)"
     character(*), parameter :: OPERATOR_SET = "+-*/!%&|^~<>=", DELIMITER_SET = ",:;[]{}()" 
     character,    parameter :: NONE = achar(0)          ! beyond the last line
+    ! A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM (README
+    ! H-83, ruled 2026-12-22): it ends a token and is a fault where it stands. One
+    ! fixed list, the same in every parser: the first and the last of each range.
+    integer, parameter :: FOREIGN_RANGE(2, 14) = reshape([ &
+        int(z'0001'), int(z'0008'), int(z'000B'), int(z'000C'), int(z'000E'), int(z'001F'), &
+        int(z'007F'), int(z'00A0'), int(z'00AD'), int(z'00AD'), int(z'061C'), int(z'061C'), &
+        int(z'1680'), int(z'1680'), int(z'2000'), int(z'200B'), int(z'200E'), int(z'200F'), &
+        int(z'2028'), int(z'202F'), int(z'205F'), int(z'2060'), int(z'2066'), int(z'2069'), &
+        int(z'3000'), int(z'3000'), int(z'FEFF'), int(z'FEFF') &
+    ], [2, 14])
+    character(*), parameter :: FOREIGN_TEXT = " cannot stand outside quotes and comments: a blank is a space or a tab"
     character(*), parameter :: TRIPLE_QUOTE = '"""'
 
     type :: Position                     ! one place in one file; 1-based
@@ -266,6 +277,7 @@ module hwucon
         logical                       :: declared_f = .false.
         logical                       :: apply_f = .false. ! the second reading: the picks stand
         integer                       :: discard = 0      ! > 0: a statement read into nothing
+        integer                       :: foreign_line = 0 ! the line whose foreign character the entry read has named (H-83)
         integer                       :: mute = 0         ! > 0: a section's text read a second time
         logical                       :: self_f = .false. ! an entry is read in the place of a general key ...
         character(:), allocatable     :: self_key
@@ -581,11 +593,160 @@ contains
         if( at_end(p) ) then
             if( p%line_n == 0 ) return
             at%line   = p%line_list(p%line_n)%line
-            at%column = p%line_list(p%line_n)%column_offset + len(p%line_list(p%line_n)%text) + 1
+            at%column = p%line_list(p%line_n)%column_offset + code_point_n(p%line_list(p%line_n)%text) + 1
             return
         end if
+        at = place(p, p%i_col)
+    end function
+
+    function place(p, i) result(at)
+        ! RETURN: the file-relative position of the 0-based byte 'i' of the
+        !         cursor's line. A COLUMN COUNTS CODE POINTS (README H-7, ruled
+        !         2026-12-22): it counted bytes, and what stood behind a letter
+        !         with an umlaut was placed one column too far.
+        type(Parser), intent(in) :: p
+        integer, intent(in)      :: i
+        type(Position)           :: at
         at%line   = p%line_list(p%i_line)%line
-        at%column = p%line_list(p%i_line)%column_offset + p%i_col + 1
+        at%column = p%line_list(p%i_line)%column_offset + code_point_n(p%text(:min(i, len(p%text)))) + 1
+    end function
+
+    pure integer function code_point_n(text) result(n)
+        ! RETURN: the number of code points that begin in 'text', UTF-8.
+        character(*), intent(in) :: text
+        integer                  :: k
+        n = 0
+        do k = 1, len(text)
+            if( iand(iachar(text(k:k)), int(z'C0')) /= int(z'80') ) n = n + 1
+        end do
+    end function
+
+    pure function character_at(text, i) result(c)
+        ! RETURN: the whole character, UTF-8, that begins at the 0-based 'i' of
+        !         'text'; '' at its end.
+        character(*), intent(in)  :: text
+        integer, intent(in)       :: i
+        character(:), allocatable :: c
+        integer                   :: k
+        c = ""
+        if( i >= len(text) ) return
+        k = i + 1
+        do while( k < len(text) )
+            if( code_point_n(text(k + 1:k + 1)) > 0 ) exit
+            k = k + 1
+        end do
+        c = text(i + 1:k)
+    end function
+
+    pure integer function foreign_code(text, i) result(code)
+        ! RETURN: the code point of the foreign character at the 0-based 'i' of
+        !         'text'; 0, none stands there.
+        character(*), intent(in) :: text
+        integer, intent(in)      :: i
+        integer                  :: k, n, byte
+        code = 0
+        if( i < 0 .or. i >= len(text) ) return
+        byte = iand(iachar(text(i + 1:i + 1)), 255)
+        if( byte < 128 ) then
+            n = 1; code = byte
+        else if( byte >= int(z'C0') .and. byte < int(z'E0') ) then
+            n = 2; code = iand(byte, int(z'1F'))
+        else if( byte >= int(z'E0') .and. byte < int(z'F0') ) then
+            n = 3; code = iand(byte, int(z'0F'))
+        else
+            return
+        end if
+        if( i + n > len(text) ) then
+            code = 0; return
+        end if
+        do k = 2, n
+            byte = iand(iachar(text(i + k:i + k)), 255)
+            if( iand(byte, int(z'C0')) /= int(z'80') ) then
+                code = 0; return
+            end if
+            code = 64 * code + iand(byte, 63)
+        end do
+        do k = 1, size(FOREIGN_RANGE, 2)
+            if( code >= FOREIGN_RANGE(1, k) .and. code <= FOREIGN_RANGE(2, k) ) return
+        end do
+        code = 0
+    end function
+
+    pure integer function foreign_n(code) result(n)
+        ! RETURN: the bytes of the foreign character 'code' in UTF-8.
+        integer, intent(in) :: code
+        n = merge(1, merge(2, 3, code < 2048), code < 128)
+    end function
+
+    pure integer function foreign_index(text, i, end) result(k)
+        ! RETURN: the 0-based index of the first foreign character in [i, end) of
+        !         'text' that stands in no double quotes; 'end', none.
+        character(*), intent(in) :: text
+        integer, intent(in)      :: i, end
+        k = i
+        do while( k < end )
+            if( foreign_code(text(:end), k) /= 0 ) return
+            if( text(k + 1:k + 1) == '"' ) then
+                k = k + 1
+                do while( k < end )
+                    if( text(k + 1:k + 1) == '"' ) exit
+                    k = k + merge(2, 1, text(k + 1:k + 1) == "\")
+                end do
+            end if
+            k = k + 1
+        end do
+        k = end
+    end function
+
+    pure integer function gap_end(text, i) result(k)
+        ! RETURN: the 0-based index of the first character at or after 'i' that is
+        !         neither a blank nor foreign.
+        character(*), intent(in) :: text
+        integer, intent(in)      :: i
+        integer                  :: code
+        k = i
+        do
+            k    = blank_end(text, k)
+            code = foreign_code(text, k)
+            if( code == 0 ) return
+            k = k + foreign_n(code)
+        end do
+    end function
+
+    function foreign_message(code) result(text)
+        ! RETURN: the fault's message for the foreign character 'code'.
+        integer, intent(in)       :: code
+        character(:), allocatable :: text
+        character(8)              :: number
+        write( number, "(z4.4)" ) code
+        text = "U+" // trim(number) // FOREIGN_TEXT
+    end function
+
+    subroutine say_foreign(p, i)
+        ! RETURN: nothing; the foreign character at the 0-based 'i' of the line is a
+        !         fault at its own place -- where the entry being read has named
+        !         none on this line yet (README H-83).
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        if( p%foreign_line == p%i_line .or. p%mute > 0 ) return
+        p%foreign_line = p%i_line
+        call add_fault(p, FAULT_SYNTAX, place(p, i), foreign_message(foreign_code(p%text, i)))
+    end subroutine
+
+    logical function step_foreign(p) result(ok_f)
+        ! RETURN: .true., a foreign character stood at the cursor, blanks before it
+        !         passed over: it is named, and the cursor stands behind it, further
+        !         ones and the blanks among them; .false., none did, the cursor
+        !         stays.
+        type(Parser), intent(inout) :: p
+        integer                     :: k
+        ok_f = .false.
+        if( at_end(p) ) return
+        k = blank_end(p%text, p%i_col)
+        if( foreign_code(p%text, k) == 0 ) return
+        call say_foreign(p, k)
+        p%i_col = gap_end(p%text, k)
+        ok_f = .true.
     end function
 
     function shown(c) result(text)
@@ -616,6 +777,7 @@ contains
         k = i + 1
         do while( k <= len(text) )
             if( text(k:k) == " " .or. text(k:k) == achar(9) .or. index('{}[]=,:"#', text(k:k)) > 0 ) exit
+            if( foreign_code(text, k - 1) /= 0 ) exit
             k = k + 1
         end do
         n = max(0, k - 1 - i)
@@ -1036,8 +1198,7 @@ contains
                 if( e < 0 ) then
                     ! NOTHING BEHIND IT CAN BE TOLD from the string any more:
                     ! said once, and the line is left.
-                    at%line   = p%line_list(p%i_line)%line
-                    at%column = p%line_list(p%i_line)%column_offset + i + 1
+                    at = place(p, i)
                     call add_fault(p, FAULT_SYNTAX, at, "'{' opens no name: '}' missing; a brace is written '{{'")
                     p%i_col = len(p%text)
                     ok_f    = .false.
@@ -1060,8 +1221,7 @@ contains
                     case( '"', "\" );  value = value // escaped
                     case default
                         ! NO ESCAPE: '\q', '\u00e9', 'C:\data' (intend/61 #1).
-                        at%line   = p%line_list(p%i_line)%line
-                        at%column = p%line_list(p%i_line)%column_offset + i + 1
+                        at = place(p, i)
                         call add_fault(p, FAULT_SYNTAX, at, "'\" // escaped // "' is no escape; a backslash is written '\\'")
                         faulty_f = .true.
                     end select
@@ -1095,14 +1255,15 @@ contains
 
     pure integer function bare_key_length(text, i) result(n)
         ! RETURN: the length of the bare key beginning at the 0-based 'i' of
-        !         'text': up to the first stop character, a '//' or the end,
-        !         blanks at its end dropped; 0 where none begins there.
+        !         'text': up to the first stop character, a foreign one, a
+        !         '//' or the end, blanks at its end dropped; 0 where none begins there.
         character(*), intent(in) :: text
         integer, intent(in)      :: i
         integer                  :: k
         k = i
         do while( k < len(text) )
             if( key_stop_f(text(k + 1:k + 1)) ) exit
+            if( foreign_code(text, k) /= 0 ) exit
             if( k + 1 < len(text) ) then
                 if( text(k + 1:k + 2) == "//" ) exit
             end if
@@ -1237,7 +1398,11 @@ contains
             if( kind == NOT_A_TOKEN ) then
                 ! WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
                 call skip_unquoted(p)
-                last = p%i_col
+                last = foreign_index(p%text, begin, p%i_col)
+                if( last < p%i_col ) then
+                    call say_foreign(p, last)
+                    return
+                end if
                 do while( last > begin )
                     if( p%text(last:last) /= " " .and. p%text(last:last) /= achar(9) ) exit
                     last = last - 1
@@ -1350,17 +1515,19 @@ contains
         end if
     end function
 
-    function place_of(raw_f, base, at, i) result(where)
-        ! RETURN: the position of index 'i' (0-based) of a template's or an
-        !         expression's text: 'base' plus 'i' where 'raw_f', 'at' else.
+    function place_of(raw_f, base, at, text, i) result(where)
+        ! RETURN: the position of index 'i' (0-based) of 'text', a template's or an
+        !         expression's: 'base' plus the code points before 'i' where
+        !         'raw_f', 'at' else.
         logical, intent(in)        :: raw_f
+        character(*), intent(in)   :: text
         type(Position), intent(in) :: base, at
         integer, intent(in)        :: i
         type(Position)             :: where
         where = at
         if( raw_f ) then
             where%line   = base%line
-            where%column = base%column + i
+            where%column = base%column + code_point_n(text(:min(i, len(text))))
         end if
     end function
 
@@ -1475,21 +1642,26 @@ contains
         character(:), allocatable, intent(out) :: name
         type(string), allocatable, intent(out) :: path(:)
         integer, intent(out)                   :: next
-        integer                                :: e
+        integer                                :: e, k
         ok_f = .false.
         name = ""
         allocate(path(0))
         e    = reference_end(text, i)
         if( e < 0 ) then
-            call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
+            call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, text, i), &
                            "'{' opens no name: '}' missing; a brace is written '{{'")
             next = len(text)
             return
         end if
         name = text(i + 2:e)
         next = e + 1
+        k    = foreign_index(text, i + 1, e)
+        if( k < e ) then
+            call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, text, k), foreign_message(foreign_code(text, k)))
+            return
+        end if
         if( .not. name_path(name, path) ) then
-            call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
+            call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, text, i), &
                            "'{" // name // "}' names no key: between the braces stands a key and nothing else")
             return
         end if
@@ -1522,8 +1694,8 @@ contains
         if( .not. ok_f ) return
         raw_f = .not. triple_f .and. p%fault_n == before .and. p%i_line == begin_line &
                 .and. p%i_col - begin_col - 3 == len(text)
-        base%line   = p%line_list(begin_line)%line
-        base%column = p%line_list(begin_line)%column_offset + begin_col + 3
+        base        = at
+        base%column = at%column + 2
         out      = ""
         faulty_f = .false.
         i        = 0
@@ -1535,7 +1707,7 @@ contains
                 out = out // "}"; i = i + 2; cycle
             end if
             if( text(i + 1:i + 1) == "}" ) then
-                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), "a lone '}': a brace is written '}}'")
+                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, text, i), "a lone '}': a brace is written '}}'")
                 faulty_f = .true.; i = i + 1; cycle
             end if
             if( text(i + 1:i + 1) /= "{" ) then
@@ -1546,10 +1718,10 @@ contains
             end if
             node = lookup(p, path)
             if( node == 0 ) then
-                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), no_key(p, name, path))
+                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, text, i), no_key(p, name, path))
                 faulty_f = .true.
             else if( p%document%node(node)%kind /= SCALAR_NODE .or. p%document%node(node)%value_kind /= VALUE_STR ) then
-                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), "'{" // name // "}' holds " &
+                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, text, i), "'{" // name // "}' holds " &
                                // kind_text(p%document%node(node)) // "; a template fills in strings only")
                 faulty_f = .true.
             else
@@ -1619,8 +1791,7 @@ contains
                 if( p%text(e + 1:e + 1) == "{" ) then
                     r = reference_end(p%text, e)
                     if( r < 0 ) then
-                        open_at%line   = p%line_list(p%i_line)%line
-                        open_at%column = p%line_list(p%i_line)%column_offset + e + 1
+                        open_at = place(p, e)
                         call add_fault(p, FAULT_SYNTAX, open_at, "'{' opens no name: '}' missing")
                         call skip_line(p)
                         return
@@ -1632,7 +1803,8 @@ contains
             end do
             d%piece_at     = [d%piece_at, len(d%text)]
             d%piece_line   = [d%piece_line, p%line_list(p%i_line)%line]
-            d%piece_column = [d%piece_column, p%line_list(p%i_line)%column_offset + start + 1]
+            open_at        = place(p, start)
+            d%piece_column = [d%piece_column, open_at%column]
             d%text = d%text // p%text(start + 1:e)
             if( e < len(p%text) ) then
                 p%i_col = e + 1
@@ -1675,16 +1847,21 @@ contains
             if( d%piece_at(r) <= i ) q = r
         end do
         base%line   = d%piece_line(q)
-        base%column = d%piece_column(q) - d%piece_at(q)
+        base%column = d%piece_column(q) - code_point_n(d%text(:d%piece_at(q)))
     end function
 
     subroutine d_fault(p, d, i, message)
-        ! RETURN: nothing; the expression's first fault recorded at index 'i'.
+        ! RETURN: nothing; the expression's first fault recorded at index 'i';
+        !         where a foreign character stands there, that is the fault (README
+        !         H-83).
         type(Parser), intent(inout)  :: p
         type(Derived), intent(inout) :: d
         integer, intent(in)          :: i
         character(*), intent(in)     :: message
-        if( .not. d%faulty_f ) call add_fault(p, FAULT_SYNTAX, place_of(.true., d_base(d, i), d%at, i), message)
+        character(:), allocatable    :: text
+        text = message
+        if( foreign_code(d%text, i) /= 0 ) text = foreign_message(foreign_code(d%text, i))
+        if( .not. d%faulty_f ) call add_fault(p, FAULT_SYNTAX, place_of(.true., d_base(d, i), d%at, d%text, i), text)
         d%faulty_f = .true.
     end subroutine
 
@@ -1707,7 +1884,7 @@ contains
         else if( d%text(d%i + 1:d%i + 1) == "/" ) then
             call d_fault(p, d, d%i, "'/' does not exist here: there is no division")
         else
-            call d_fault(p, d, d%i, "'" // d%text(d%i + 1:d%i + 1) // "' has no place in an expression")
+            call d_fault(p, d, d%i, "'" // character_at(d%text, d%i) // "' has no place in an expression")
         end if
     end subroutine
 
@@ -2258,6 +2435,7 @@ contains
         end if
         do
             call skip_blank(p)
+            if( step_foreign(p) ) cycle
             if( at_end(p) ) then
                 if( p%stack(i)%terminator /= NONE ) &
                     call add_fault(p, FAULT_SYNTAX, here(p), "unterminated object: '" // p%stack(i)%terminator // "' missing")
@@ -2296,15 +2474,19 @@ contains
         logical, intent(in)          :: bare_f
         type(StatedKey), allocatable :: grown(:)
         character(:), allocatable    :: key
-        integer                      :: body
+        integer                      :: body, behind
         logical                      :: ok_f, object_f
         body = p%section(p%stack(i)%section)%body
         p%stack(i)%entry_n = size(p%document%node(body)%child)
         if( p%mute > 0 ) return
         p%mute  = 1
         ok_f    = parse_key(p, key)
-        p%i_col = blank_end(p%text, p%i_col)
-        if( peek(p, 0) == ":" ) p%i_col = blank_end(p%text, p%i_col + 1)
+        ! A key that a foreign character parts from no binder is none: the entry says
+        ! that alone (H-83).
+        behind  = blank_end(p%text, p%i_col)
+        p%i_col = gap_end(p%text, p%i_col)
+        if( p%i_col /= behind .and. peek(p, 0) /= ":" .and. peek(p, 0) /= "{" ) ok_f = .false.
+        if( peek(p, 0) == ":" ) p%i_col = gap_end(p%text, p%i_col + 1)
         object_f = peek(p, 0) == "{"
         p%mute  = 0
         call go_to(p, p%stack(i)%line, p%stack(i)%column)
@@ -2392,14 +2574,17 @@ contains
         type(Parser), intent(inout) :: p
         integer, intent(in)         :: line_before
         character(:), allocatable   :: found
+        logical                     :: foreign_f
         if( (p%i_col == 0 .and. p%i_line > line_before) .or. at_end(p) ) return
         ! A '}' BEHIND A VALUE is no separator's business: it closes this
         ! object, or the body says "unmatched '}'" itself.
+        foreign_f = step_foreign(p)
         found = rest_of_line_free(p, "}")
         if( len(found) > 0 ) then
-            call separator_fault(p, "a value", found)
+            if( .not. foreign_f ) call separator_fault(p, "a value", found)
             call skip_entry(p, "}")
         end if
+        if( p%mute == 0 ) p%foreign_line = 0
     end subroutine
 
     logical function list_goes_on(p, i) result(on_f)
@@ -2410,6 +2595,10 @@ contains
         on_f = .false.
         do
             call skip_blank(p)
+            if( step_foreign(p) ) then
+                if( p%stack(i)%kind == FRAME_JOINED ) p%stack(i)%faulty_f = .true.
+                cycle
+            end if
             if( at_end(p) ) then
                 call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing")
                 p%stack(i)%faulty_f = .true.
@@ -2441,6 +2630,12 @@ contains
         character(:), allocatable   :: found
         ok_f = .true.
         if( at_end(p) ) return
+        if( step_foreign(p) ) then
+            ok_f  = .false.
+            found = rest_of_line_free(p, "]")
+            if( len(found) > 0 .and. found /= "}" ) call skip_unquoted(p)
+            return
+        end if
         found = rest_of_line_free(p, "]")
         if( len(found) == 0 .or. found == "}" ) return
         call separator_fault(p, "an item", found)
@@ -2516,7 +2711,7 @@ contains
             if( peek(p, 0) /= "{" ) exit
             at         = here(p)
             p%scope_at = p%stack(i)%scope
-            ok_f       = name_at(p, p%text // "", p%i_col + 0, .false., at, at, name, path, next)
+            ok_f       = name_at(p, p%text // "", p%i_col + 0, .true., place(p, 0), at, name, path, next)
             p%i_col    = next
             if( ok_f ) then
                 node = lookup(p, path)
@@ -2598,15 +2793,18 @@ contains
         character(:), allocatable   :: written
         character                   :: c
         integer                     :: j, stop_at
+        logical                     :: foreign_f
         ok_f = .false.
         c  = peek(p, 0)
         at = here(p)
         if( c == ":" ) then
             call skip(p, 1)
+            foreign_f = step_foreign(p)
             j = blank_end(p%text, p%i_col)
             if( value_missing_f(p%text, p%i_col) ) then
                 ! A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
-                call add_fault(p, FAULT_SYNTAX, here(p), "a value is missing after ':'; nothing is written 'null'")
+                if( .not. foreign_f ) &
+                    call add_fault(p, FAULT_SYNTAX, here(p), "a value is missing after ':'; nothing is written 'null'")
                 if( j < len(p%text) ) then
                     if( index(",}]", p%text(j + 1:j + 1)) > 0 ) then
                         p%i_col = j
@@ -2631,8 +2829,10 @@ contains
             written = p%text(key_col + 1:)
             stop_at = scan(written, ":{=")
             if( stop_at > 0 ) written = written(:stop_at - 1)
+            written = written(blank_end(written, 0) + 1:)
+            stop_at = verify(written, " " // TAB, back=.true.)
             call add_fault(p, FAULT_SYNTAX, at, "'" // c // "' cannot stand in a bare key: a key with it carries " &
-                                               // 'quotes: "' // strip(written) // '"')
+                                               // 'quotes: "' // written(:stop_at) // '"')
             call skip_entry(p, "}")
         else
             call add_fault(p, FAULT_SYNTAX, at, "expected ':' or '{' after key '" // key // "'")
@@ -2681,6 +2881,16 @@ contains
         ! Blanks only: a comment between a key and its binder leaves the key
         ! without one.
         p%i_col = blank_end(p%text, p%i_col)
+        if( step_foreign(p) ) then
+            ! A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
+            ! behind it, the entry is read on (README H-83).
+            if( peek(p, 0) /= ":" .and. peek(p, 0) /= "{" .and. &
+                .not. (peek(p, 0) == "[" .and. .not. quoted_f .and. same_text(key, "variants")) ) then
+                call skip_entry(p, "}")
+                call end_frame(p, 0)
+                return
+            end if
+        end if
         if( .not. quoted_f .and. same_text(key, "variants") ) then
             call declaration(p, key_position, p%stack(i)%path == 0 .and. section == 0 .and. p%around_at == 0 .and. p%discard == 0)
             call end_frame(p, 0)
@@ -2970,12 +3180,12 @@ contains
     end function
 
     subroutine section_word(p, word)
-        ! RETURN: nothing; 'word' is the variant named behind the '@' at the cursor,
-        !         '' where none is; it is stepped over, and the blanks behind it.
+        ! RETURN: nothing; 'word' is the variant named at the cursor, which stands
+        !         behind its '@', '' where none is; it is stepped over, and the blanks
+        !         behind it.
         type(Parser), intent(inout)            :: p
         character(:), allocatable, intent(out) :: word
         integer                                :: n
-        call skip(p, 1)
         n    = variant_path_length(p%text, p%i_col)
         word = p%text(min(p%i_col + 1, len(p%text) + 1):p%i_col + n)
         p%i_col = blank_end(p%text, p%i_col + n)
@@ -3084,22 +3294,31 @@ contains
         character(:), allocatable   :: word, base, wrong
         type(Position)              :: base_at
         integer                     :: level, member
-        logical                     :: base_f, applies
+        logical                     :: base_f, applies, foreign_f
         level = p%stack(i)%level
         p%stack(i)%key_position = here(p)
+        call skip(p, 1)
+        foreign_f = step_foreign(p)
         call section_word(p, word)
+        if( step_foreign(p) ) foreign_f = .true.
         ! A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' -- here
         ! MACOS reads as BSD does, and as its own entries say.
         base   = ""
         base_f = peek(p, 0) == ":"
         if( base_f ) then
             p%i_col = blank_end(p%text, p%i_col + 1)
+            if( step_foreign(p) ) foreign_f = .true.
             base_at = here(p)
-            if( peek(p, 0) == "@" ) call section_word(p, base)
+            if( peek(p, 0) == "@" ) then
+                call skip(p, 1)
+                call section_word(p, base)
+            end if
+            if( step_foreign(p) ) foreign_f = .true.
         end if
         if( peek(p, 0) /= "{" ) then
             if( len(word) == 0 ) word = "<NAMESPACE>.<VARIANT>"
-            call add_fault(p, FAULT_SYNTAX, here(p), "a variant section is written '@" // word // " { ... }'")
+            if( .not. foreign_f ) &
+                call add_fault(p, FAULT_SYNTAX, here(p), "a variant section is written '@" // word // " { ... }'")
             call skip_entry(p, "}")
             call end_frame(p, 0)
             return
@@ -3193,8 +3412,11 @@ contains
         type(Position)              :: at, bare_at
         character                   :: c
         integer                     :: n, behind
-        logical                     :: keep_f, last_f, at_f
-        if( peek(p, 0) == ":" ) p%i_col = blank_end(p%text, p%i_col + 1)
+        logical                     :: keep_f, last_f, at_f, foreign_f
+        if( peek(p, 0) == ":" ) then
+            p%i_col   = blank_end(p%text, p%i_col + 1)
+            foreign_f = step_foreign(p)
+        end if
         if( peek(p, 0) /= "[" ) then
             call add_fault(p, FAULT_SYNTAX, key_position, "'variants' declares the variants of a text: " &
                                                           // "'variants [ @OS [ WINDOWS, LINUX ] ]'")
@@ -3215,6 +3437,7 @@ contains
         bare   = ""                            ! a namespace whose '[' has not come yet
         do
             call skip_blank(p)
+            if( step_foreign(p) ) cycle
             c  = peek(p, 0)
             at = here(p)
             if( len(bare) > 0 .and. c /= NONE .and. c /= "[" ) &
@@ -3240,11 +3463,15 @@ contains
                 cycle
             end if
             at_f = c == "@"
-            if( at_f ) call skip(p, 1)
+            if( at_f ) then
+                call skip(p, 1)
+                foreign_f = step_foreign(p)
+            end if
             n = variant_name_length(p%text, p%i_col)
             if( n == 0 ) then
-                call add_fault(p, FAULT_SYNTAX, at, what_it_is(shown(peek(p, 0))) // " cannot stand in 'variants [ ... ]'")
-                call skip(p, 1)
+                call add_fault(p, FAULT_SYNTAX, at, what_it_is(strip(character_at(p%text, p%i_col))) // " cannot stand in " &
+                                                    // "'variants [ ... ]'")
+                call skip(p, max(1, len(character_at(p%text, p%i_col))))
                 last_f = .false.
                 cycle
             end if
@@ -3259,11 +3486,13 @@ contains
             behind  = p%i_col
             p%i_col = blank_end(p%text, p%i_col)
             c       = peek(p, 0)
-            if( c == NONE .or. c == NL .or. index(",[]", c) > 0 .or. comment_at(p%text, p%i_col) ) then
+            if( c == NONE .or. c == NL .or. index(",[]", c) > 0 .or. comment_at(p%text, p%i_col) &
+                .or. foreign_code(p%text, p%i_col) /= 0 ) then
                 p%i_col = behind
                 cycle
             end if
-            call add_fault(p, FAULT_SYNTAX, at, "after a name stands ',', '[', ']' or the line's end, not " // what_it_is(c))
+            call add_fault(p, FAULT_SYNTAX, at, "after a name stands ',', '[', ']' or the line's end, not " &
+                                                // what_it_is(character_at(p%text, p%i_col)))
             call skip_unquoted(p)
         end do
     end subroutine
@@ -3382,7 +3611,7 @@ contains
         if( k >= len(p%text) ) return
         if( index("#,", p%text(k + 1:k + 1)) > 0 .or. comment_at(p%text, k) ) return
         if( p%text(k + 1:k + 1) == closer ) return
-        found = p%text(k + 1:k + 1)
+        found = character_at(p%text, k)
     end function
 
     subroutine separator_fault(p, what, found)
@@ -3391,8 +3620,7 @@ contains
         type(Parser), intent(inout) :: p
         character(*), intent(in)    :: what, found
         type(Position)              :: at
-        at        = here(p)
-        at%column = at%column + blank_end(p%text, p%i_col) - p%i_col
+        at = place(p, blank_end(p%text, p%i_col))
         call add_fault(p, FAULT_SYNTAX, at, "after " // what // " stands ',' or the line's end, not " // what_it_is(found))
     end subroutine
 
@@ -3507,7 +3735,7 @@ contains
         if( allocated(p%own) )           deallocate(p%own)
         allocate(p%document%node(16), p%fault(8), p%declared(0), p%own(0))
         p%document%node_n = 0; p%fault_n = 0; p%stated_n = 0; p%stack_n = 0
-        p%declared_f = .false.; p%discard = 0; p%mute = 0; p%around_at = 0; p%self_f = .false.
+        p%declared_f = .false.; p%discard = 0; p%mute = 0; p%foreign_line = 0; p%around_at = 0; p%self_f = .false.
         do i = 1, p%path_n
             p%path(i)%general   = STATES_NOTHING
             p%path(i)%applied_f = .false.

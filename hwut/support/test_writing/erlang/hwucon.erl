@@ -32,7 +32,8 @@
 -export([parse/2, parse/3, givens/1, symbol_table/1, get/2, keys/1, position_text/1, fault_text/1, cleandoc/1, as_unsigned64/1]).
 
 -record(cursor, {lines, n, il = 1, ic = 0, text = <<>>, ascii_f = true,
-                 file, faults = [], st}).
+                 file, faults = [], st,
+                 foreign_line = 0}). %% the line whose foreign character the entry read has named (H-83)
 
 %% WHAT ONE READING OF A TEXT KNOWS about variants (README section 16).
 -record(st, {names = [],          %% the variants the text is read for, sorted
@@ -360,7 +361,11 @@ parse_body(C0, Terminator, Outer, Path) ->
 %%         that stands ('unfinished'): the body then DESCRIBES FURTHER
 %%         MEMBERS of it (intend/61 o-10, ruled 2026-12-19).
 body(C0, Terminator, Object, Outer, B) ->
-    C = skip_blank(C0),
+    case step_foreign(skip_blank(C0)) of
+        {true, C}  -> body(C, Terminator, Object, Outer, B);
+        {false, C} -> body_on(C, Terminator, Object, Outer, B)
+    end.
+body_on(C, Terminator, Object, Outer, B) ->
     case at_end(C) of
         true when Terminator == none ->
             {finished(Object), C};
@@ -413,13 +418,20 @@ noted(#cursor{st = #st{mute = 0, pending = Pending} = St} = C, Body, #section{ow
     case parse_key(C) of
         {none, _} -> C;
         {Key, C1} ->
-            RefusedF = lists:keymember(Key, #hwucon_entry.key, Body#hwucon_object.entry_list)
+            %  A key that a foreign character parts from no binder is none: the
+            %  entry says that alone (H-83).
+            C2 = C1#cursor{ic = gap_end(C1#cursor.text, C1#cursor.ic)},
+            LostF    = C2#cursor.ic =/= blank_end(C1#cursor.text, C1#cursor.ic)
+                       andalso peek(C2) =/= $: andalso peek(C2) =/= ${,
+            RefusedF = LostF orelse lists:keymember(Key, #hwucon_entry.key, Body#hwucon_object.entry_list)
                        orelse (BareF andalso (dotted_f(Key) orelse Key == <<"given">>)),
             case RefusedF of
                 true  -> C;
                 false ->
-                    C2 = blank_skipped(C1),
-                    C3 = case peek(C2) of $: -> blank_skipped(skip(1, C2)); _ -> C2 end,
+                    C3 = case peek(C2) of
+                             $: -> C2#cursor{ic = gap_end(C2#cursor.text, C2#cursor.ic + 1)};
+                             _  -> C2
+                         end,
                     st(St#st{pending = [{position(C), length(Pending), OwnerPath, Key, peek(C3) == ${} | Pending]}, C)
             end
     end;
@@ -463,10 +475,14 @@ after_entry(C, C1, _Terminator) ->
         false ->
             %  A '}' BEHIND A VALUE is no separator's business: it closes
             %  this object, or the body says "unmatched '}'" itself.
-            case rest_free(C1, $}) of
-                none  -> C1;
-                Found -> skip_entry("}", separator_fault(C1, "a value", Found))
-            end
+            C3 = case step_foreign(C1) of
+                     {true, C2} -> case rest_free(C2, $}) of none -> C2; _ -> skip_entry("}", C2) end;
+                     _          -> case rest_free(C1, $}) of
+                                       none  -> C1;
+                                       Found -> skip_entry("}", separator_fault(C1, "a value", Found))
+                                   end
+                 end,
+            case C3#cursor.st#st.mute of 0 -> C3#cursor{foreign_line = 0}; _ -> C3 end
     end.
 
 %% RETURN: cursor, past an item of a list -- with a fault where something
@@ -475,6 +491,17 @@ after_item(C1) ->
     case at_end(C1) of
         true  -> C1;
         false ->
+            case step_foreign(C1) of
+                {true, C2} ->
+                    case rest_free(C2, $]) of
+                        none    -> C2;
+                        <<"}">> -> C2;
+                        _       -> skip_unquoted(C2)
+                    end;
+                _ -> after_item_on(C1)
+            end
+    end.
+after_item_on(C1) ->
             case rest_free(C1, $]) of
                 none     -> C1;
                 <<"}">>  -> C1;
@@ -483,8 +510,7 @@ after_item(C1) ->
                     %  or line end (python hwucon, 2026-12-20).
                     C2 = separator_fault(C1, "an item", Found),
                     skip_unquoted(C2#cursor{ic = blank_end(C2#cursor.text, C2#cursor.ic)})
-            end
-    end.
+            end.
 
 %% RETURN: none, what follows the cursor on its line is a ',', the line's
 %%         end, a comment or 'Closer'; else what stands there (binary).
@@ -533,9 +559,18 @@ parse_entry(C0, Object, Scope, #body{section = Section, path = AtPath} = B) ->
         {Key, C1} ->
             %  Blanks only: a comment between a key and its binder leaves the
             %  key without one.
-            C2 = blank_skipped(C1),
+            %  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder
+            %  stands behind it, the entry is read on (README H-83).
+            {ForeignF, C2} = step_foreign(blank_skipped(C1)),
             #st{around = Around, discard = Discard} = C2#cursor.st,
-            case Key == <<"variants">> andalso not QuotedF orelse binder(Key, KeyCol, C2) of
+            VariantsF = Key == <<"variants">> andalso not QuotedF,
+            BinderF   = peek(C2) == $: orelse peek(C2) == ${ orelse VariantsF andalso peek(C2) == $[,
+            Bound = if
+                        ForeignF, not BinderF -> {stop, skip_entry("}", C2)};
+                        VariantsF             -> true;
+                        true                  -> binder(Key, KeyCol, C2)
+                    end,
+            case Bound of
                 true ->
                     TopF = AtPath == 0 andalso Section == none andalso Around == [] andalso Discard == 0,
                     {Object, declaration(C2, KeyPosition, TopF)};
@@ -560,12 +595,15 @@ parse_entry(C0, Object, Scope, #body{section = Section, path = AtPath} = B) ->
 binder(Key, KeyCol, #cursor{text = Text} = C) ->
     case peek(C) of
         $: ->
-            C1 = skip(1, C),
+            {ForeignF, C1} = step_foreign(skip(1, C)),
             case value_missing(Text, C1#cursor.ic) of
                 true ->
                     %  A BINDER WITH NO VALUE (intend/61 o-10): nothing is
                     %  written 'null'.
-                    C2 = fault(syntax, position(C1), "a value is missing after ':'; nothing is written 'null'", C1),
+                    C2 = case ForeignF of
+                             true  -> C1;
+                             false -> fault(syntax, position(C1), "a value is missing after ':'; nothing is written 'null'", C1)
+                         end,
                     K = blank_end(Text, C2#cursor.ic),
                     case Text of
                         <<_:K/binary, B, _/binary>> when B == $,; B == $}; B == $] -> {stop, C2#cursor{ic = K}};
@@ -595,7 +633,7 @@ stop_fault(B, KeyCol, #cursor{text = Text} = C) ->
     <<_:KeyCol/binary, Rest/binary>> = Text,
     [Written | _] = binary:split(Rest, [<<":">>, <<"{">>, <<"=">>]),
     fault(syntax, position(C), ["'", B, "' cannot stand in a bare key: a key with it carries quotes: \"",
-                                trim(Written), "\""], C).
+                                string:trim(Written, both, " \t"), "\""], C).
 
 %% RETURN: true, nothing but blanks, a comment, or a ',', '}' or ']' follows
 %%         'I' on the line: a binder stands without its value.
@@ -815,9 +853,9 @@ section_path(Text) ->
 %% RETURN: {Word, Cursor}, the variant named behind the '@' here, <<>> where none
 %%         is; the cursor behind it and the blanks behind it.
 section_word(#cursor{ic = Ic, text = Text} = C) ->
-    <<_:(Ic + 1)/binary, Rest/binary>> = Text,
+    <<_:Ic/binary, Rest/binary>> = Text,
     Word = section_path(Rest),
-    {Word, blank_skipped(C#cursor{ic = Ic + 1 + byte_size(Word)})}.
+    {Word, blank_skipped(C#cursor{ic = Ic + byte_size(Word)})}.
 
 %% RETURN: {Level, Cursor}, the sections of this level with the variant section
 %%         '@NAMESPACE.NAME { ... }' here, which is read; its entries belong to
@@ -825,15 +863,18 @@ section_word(#cursor{ic = Ic, text = Text} = C) ->
 %%         around it applies; every section is read for its faults in every
 %%         reading (README H-70 .. H-74).
 parse_section(C0, Owner, Scope, #body{level = Level} = B) ->
-    {Word, C1} = section_word(C0),
+    {ForeignF1, C0a} = step_foreign(skip(1, C0)),
+    {Word, C0b}      = section_word(C0a),
+    {ForeignF2, C1}  = step_foreign(C0b),
     %  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
     %  here MACOS reads as BSD does, and as its own entries say.
-    {Base, BasePosition, C2} =
+    {Base, BasePosition, ForeignF3, C2} =
         case peek(C1) of
-            $: -> C1a = blank_skipped(skip(1, C1)),
-                  {Named, C1b} = case peek(C1a) of $@ -> section_word(C1a); _ -> {<<>>, C1a} end,
-                  {Named, position(C1a), C1b};
-            _  -> {none, none, C1}
+            $: -> {ForeignFa, C1a} = step_foreign(blank_skipped(skip(1, C1))),
+                  {Named, C1b}     = case peek(C1a) of $@ -> section_word(skip(1, C1a)); _ -> {<<>>, C1a} end,
+                  {ForeignFb, C1c} = step_foreign(C1b),
+                  {Named, position(C1a), ForeignFa orelse ForeignFb, C1c};
+            _  -> {none, none, false, C1}
         end,
     case peek(C2) of
         ${ ->
@@ -847,7 +888,11 @@ parse_section(C0, Owner, Scope, #body{level = Level} = B) ->
             end;
         _ ->
             Shown = case Word of <<>> -> "<NAMESPACE>.<VARIANT>"; _ -> Word end,
+            case ForeignF1 orelse ForeignF2 orelse ForeignF3 of
+                true  -> {Level, skip_entry("}", C2)};
+                false ->
             {Level, skip_entry("}", fault(syntax, position(C2), ["a variant section is written '@", Shown, " { ... }'"], C2))}
+            end
     end.
 
 %% RETURN: {Level, Cursor}, the section for 'Word' entered into the level, and
@@ -955,7 +1000,7 @@ relation_wrong(Word, Base, Level) ->
 %%         the text's one declaration at its outermost level ('TopF'); read for
 %%         its faults alone, else (README H-70).
 declaration(C0, KeyPosition, TopF) ->
-    C1 = case peek(C0) of $: -> blank_skipped(skip(1, C0)); _ -> C0 end,
+    C1 = case peek(C0) of $: -> element(2, step_foreign(blank_skipped(skip(1, C0)))); _ -> C0 end,
     #st{declared_f = DeclaredF} = St = C1#cursor.st,
     case peek(C1) of
         $[ when not TopF ->
@@ -973,7 +1018,11 @@ declaration(C0, KeyPosition, TopF) ->
 %%         was refused, or is missing. 'Bare' is a namespace whose '[' has not
 %%         come yet: {Name, Position}.
 names(Open, Last, Bare, KeepF, C0) ->
-    C1 = skip_blank(C0),
+    case step_foreign(skip_blank(C0)) of
+        {true, C}  -> names(Open, Last, Bare, KeepF, C);
+        {false, C} -> names_on(Open, Last, Bare, KeepF, C)
+    end.
+names_on(Open, Last, Bare, KeepF, C1) ->
     Position = position(C1),
     C = case {at_end(C1), Bare, peek(C1)} of
             {false, {Name, At}, B} when B =/= $[ ->
@@ -989,7 +1038,7 @@ names(Open, Last, Bare, KeepF, C0) ->
         $[                         -> names([Last | Open], none, none, KeepF, skip(1, C));
         Byte ->
             AtF = Byte == $@,
-            #cursor{text = Text, ic = Ic} = C2 = case AtF of true -> skip(1, C); false -> C end,
+            #cursor{text = Text, ic = Ic} = C2 = case AtF of true -> element(2, step_foreign(skip(1, C))); false -> C end,
             <<_:Ic/binary, Rest/binary>> = Text,
             case variant_name(Rest) of
                 <<>> ->
@@ -1039,8 +1088,11 @@ after_name(Position, #cursor{text = Text} = C0) ->
     case Text of
         <<_:K/binary, "//", _/binary>>                                                -> C;
         <<_:K/binary, B, _/binary>> when B =/= $,, B =/= $[, B =/= $], B =/= $#          ->
-            skip_unquoted(fault(syntax, Position, ["after a name stands ',', '[', ']' or the line's end, not ",
-                                                   what_it_is(peek_text(C))], C));
+            case foreign_at(Text, K) of
+                none -> skip_unquoted(fault(syntax, Position, ["after a name stands ',', '[', ']' or the line's end, not ",
+                                                               what_it_is(peek_text(C))], C));
+                _    -> C
+            end;
         _                                                                             -> C
     end.
 
@@ -1086,7 +1138,7 @@ parse_key(#cursor{text = Text, ic = Ic} = C) ->
     end.
 
 %% RETURN: binary, the bare key that begins at byte 'I' -- HOCON's unquoted
-%%         text: up to the first byte of ?KEY_STOP, a '//' or the line's
+%%         text: up to the first byte of ?KEY_STOP, a foreign character, a '//' or the line's
 %%         end, blanks at its end dropped; <<>> where none begins there.
 bare_key(Text, I) when I >= byte_size(Text) -> <<>>;
 bare_key(Text, I) ->
@@ -1096,10 +1148,10 @@ bare_key(Text, I) ->
 
 %% RETURN: integer, the bytes before the first that ends a bare key, plus 'N'.
 bare_key_n(<<"//", _/binary>>, N) -> N;
-bare_key_n(<<B, Rest/binary>>, N) ->
+bare_key_n(<<B, Rest/binary>> = Text, N) ->
     case lists:member(B, ?KEY_STOP) of
         true  -> N;
-        false -> bare_key_n(Rest, N + 1)
+        false -> case foreign_at(Text, 0) of none -> bare_key_n(Rest, N + 1); _ -> N end
     end;
 bare_key_n(<<>>, N) -> N.
 
@@ -1137,7 +1189,11 @@ parse_list(C, Position, Scope, Path) -> list_items(C, Position, [], 0, Scope, Pa
 
 %% RETURN: {List, Cursor}, the list with the 'N' 'Items' (reversed) and the rest.
 list_items(C0, Position, Items, N, Scope, Path) ->
-    C = skip_blank(C0),
+    case step_foreign(skip_blank(C0)) of
+        {true, C}  -> list_items(C, Position, Items, N, Scope, Path);
+        {false, C} -> list_items_on(C, Position, Items, N, Scope, Path)
+    end.
+list_items_on(C, Position, Items, N, Scope, Path) ->
     Done = fun(Cx) -> {#hwucon_list{position = Position, item_list = lists:reverse(Items)}, Cx} end,
     case at_end(C) of
         true -> Done(fault(syntax, position(C), "unterminated list: ']' missing", C));
@@ -1168,7 +1224,11 @@ list_items(C0, Position, Items, N, Scope, Path) ->
 %%         this place; {none, Cursor}, it is faulty (faults recorded). It joins,
 %%         and nothing else.
 joined_items(C0, Position, Items, N, FaultyF, Scope, Path) ->
-    C = skip_blank(C0),
+    case step_foreign(skip_blank(C0)) of
+        {true, C}  -> joined_items(C, Position, Items, N, true, Scope, Path);
+        {false, C} -> joined_items_on(C, Position, Items, N, FaultyF, Scope, Path)
+    end.
+joined_items_on(C, Position, Items, N, FaultyF, Scope, Path) ->
     case peek(C) of
         eof -> {none, fault(syntax, position(C), "unterminated list: ']' missing", C)};
         $}  -> {none, fault(syntax, position(C), "unterminated list: ']' missing before '}'", C)};
@@ -1359,15 +1419,22 @@ bare_value(Raw, Position, C1) ->
                                     %  fault, named whole.
                                     C2 = skip_unquoted(C1),
                                     Begin = C1#cursor.ic - byte_size(Raw),
+                                    foreign_or(foreign_index(C2#cursor.text, Begin, C2#cursor.ic), C2, fun() ->
                                     Shown = string:trim(binary:part(C2#cursor.text, Begin, C2#cursor.ic - Begin),
                                                         trailing, " \t"),
                                     {none, fault(syntax, Position,
-                                                 ["a string is written in double quotes: \"", Shown, "\""], C2)};
+                                                 ["a string is written in double quotes: \"", Shown, "\""], C2)}
+                                    end);
                                 {range, Message} ->
                                     {none, skip_unquoted(fault(syntax, Position, Message, C1))};
                                 Value ->
                                     {#hwucon_scalar{position = Position, value = Value}, C1}
                             end.
+
+%% RETURN: {none, Cursor}, the foreign character at 'I' named; what 'Else' does,
+%%         where 'I' is none.
+foreign_or(none, _, Else) -> Else();
+foreign_or(I, C, _)       -> {none, say_foreign(I, C)}.
 
 %% RETURN: {ok, Number, Cursor}, a lone sign joined to the number after the
 %%         blanks behind it; no, it is no such sign.
@@ -1565,7 +1632,11 @@ name_at(Text, I, Place, C) ->
              fault(syntax, place_of(Place, I, C), "'{' opens no name: '}' missing; a brace is written '{{'", C)};
         End ->
             Shown = binary:part(Text, I + 1, End - I - 1),
-            case name_path(Shown) of
+            K     = foreign_index(Text, I + 1, End),
+            case K =:= none andalso name_path(Shown) of
+                false ->
+                    {Code, _} = foreign_at(Text, K),
+                    {error, End + 1, fault(syntax, place_of(Place, K, C), foreign_text(Code), C)};
                 none -> {error, End + 1,
                          fault(syntax, place_of(Place, I, C),
                                ["'{", Shown, "}' names no key: between the braces stands a key and nothing else"], C)};
@@ -1733,8 +1804,11 @@ expression_end(Text, I) ->
         _  -> expression_end(Text, I + 1)
     end.
 
-%% RETURN: cursor, with the expression's fault at index 'I' recorded.
-d_fault({_, Place, _}, I, Message, C) -> fault(syntax, place_of(Place, I, C), Message, C).
+%% RETURN: cursor, with the expression's fault at index 'I' recorded; where a
+%%         foreign character stands there, that is the fault (README H-83).
+d_fault({Text, Place, _}, I, Message, C) ->
+    Said = case foreign_at(Text, I) of {Code, _} -> foreign_text(Code); none -> Message end,
+    fault(syntax, place_of(Place, I, C), Said, C).
 
 %% RETURN: integer, the index of the first byte at or after 'I' that is no blank.
 d_blank(Text, I) when I < byte_size(Text) ->
@@ -1945,9 +2019,79 @@ roman_value($I) -> 1;    roman_value($V) -> 5;   roman_value($X) -> 10;
 roman_value($L) -> 50;   roman_value($C) -> 100; roman_value($D) -> 500;
 roman_value($M) -> 1000.
 
+%% ------------------------------------------------------- foreign characters
+%% A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM (README
+%% H-83, ruled 2026-12-22): it ends a token and is a fault where it stands. One
+%% fixed list, the same in every parser, never 'string:is_whitespace'.
+foreign_ranges() ->
+    [{16#0001, 16#0008}, {16#000B, 16#000C}, {16#000E, 16#001F}, {16#007F, 16#00A0},
+     {16#00AD, 16#00AD}, {16#061C, 16#061C}, {16#1680, 16#1680}, {16#2000, 16#200B},
+     {16#200E, 16#200F}, {16#2028, 16#202F}, {16#205F, 16#2060}, {16#2066, 16#2069},
+     {16#3000, 16#3000}, {16#FEFF, 16#FEFF}].
+
+%% RETURN: {Code, Bytes}, the foreign character that begins at byte 'I'; none.
+foreign_at(Text, I) ->
+    case Text of
+        <<_:I/binary, C, _/binary>> when C >= $\s, C < 16#7F -> none;
+        <<_:I/binary, C/utf8, _/binary>> ->
+            case lists:any(fun({A, B}) -> C >= A andalso C =< B end, foreign_ranges()) of
+                true  -> {C, byte_size(<<C/utf8>>)};
+                false -> none
+            end;
+        _ -> none
+    end.
+
+%% RETURN: iodata, the fault's message for the foreign character 'Code'.
+foreign_text(Code) ->
+    io_lib:format("U+~4.16.0B cannot stand outside quotes and comments: a blank is a space or a tab", [Code]).
+
+%% RETURN: integer, the index of the first byte at or after 'I' that begins
+%%         neither a blank nor a foreign character.
+gap_end(Text, I0) ->
+    I = blank_end(Text, I0),
+    case foreign_at(Text, I) of
+        {_, N} -> gap_end(Text, I + N);
+        none   -> I
+    end.
+
+%% RETURN: integer, the index of the first foreign character in ['I', 'End')
+%%         that stands in no double quotes; none, none does.
+foreign_index(_, I, End) when I >= End -> none;
+foreign_index(Text, I, End) ->
+    case foreign_at(Text, I) of
+        none ->
+            case binary:at(Text, I) of
+                $" -> foreign_index(Text, string_end(Text, I + 1), End);
+                _  -> foreign_index(Text, I + 1, End)
+            end;
+        _ -> I
+    end.
+
+%% RETURN: cursor, with the foreign character at byte 'I' of the line recorded as
+%%         a fault at its own place -- where the entry being read has named none
+%%         on this line yet (README H-83).
+say_foreign(_, #cursor{il = Il, foreign_line = Il} = C) -> C;
+say_foreign(I, #cursor{il = Il, text = Text, st = #st{mute = Mute}} = C) ->
+    {Code, _} = foreign_at(Text, I),
+    C1 = fault(syntax, place_at(Il, I, C), foreign_text(Code), C),
+    case Mute of
+        0 -> C1#cursor{foreign_line = Il};
+        _ -> C1
+    end.
+
+%% RETURN: {true, Cursor}, a foreign character stood at the cursor, blanks before
+%%         it passed over: it is named, and the cursor stands behind it, further
+%%         ones and the blanks among them; {false, 'C'}, none did.
+step_foreign(#cursor{text = Text, ic = Ic} = C) ->
+    K = blank_end(Text, Ic),
+    case not at_end(C) andalso foreign_at(Text, K) of
+        {_, _} -> {true, (say_foreign(K, C))#cursor{ic = gap_end(Text, K)}};
+        _      -> {false, C}
+    end.
+
 %% ------------------------------------------------------------------ tokens
 %% RETURN: binary, the token from byte 'I' on: up to the first character
-%%         that binds, opens, closes or separates, or a blank:
+%%         that binds, opens, closes or separates, a foreign one, or a blank:
 %%         '[^ \t{}\[\]=,:"#]*'. A BLANK IS ' ' OR TAB, as the grammar says
 %%         (python hwucon, 2026-12-20).
 token(Text, I) when I >= byte_size(Text) -> <<>>;
@@ -1958,7 +2102,8 @@ token(Text, I) ->
 %% RETURN: integer, the bytes of the token at the start of the text, plus 'N'.
 token_n(<<C, _/binary>>, N) when C == ${; C == $}; C == $[; C == $]; C == $=; C == $,;
                                  C == $:; C == $"; C == $#; C == $\s; C == $\t -> N;
-token_n(<<_, Rest/binary>>, N) -> token_n(Rest, N + 1);
+token_n(<<_, Rest/binary>> = Text, N) ->
+    case foreign_at(Text, 0) of none -> token_n(Rest, N + 1); _ -> N end;
 token_n(<<>>, N) -> N.
 
 %% RETURN: true, the code 'C' is a blank to Python ('str.isspace'); false.

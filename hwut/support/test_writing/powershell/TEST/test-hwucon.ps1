@@ -5,6 +5,7 @@
 #         own-keys  { requirements: ["test_writing_support.powershell.hwucon"] }
 #         named     { requirements: ["test_writing_support.powershell.hwucon"] }
 #         binding   { requirements: ["test_writing_support.powershell.hwucon"] }
+#         blanks    { requirements: ["test_writing_support.powershell.hwucon"] }
 #         paths     { requirements: ["test_writing_support.powershell.hwucon"] }
 #         derived   { requirements: ["test_writing_support.powershell.hwucon"] }
 #         escapes   { requirements: ["test_writing_support.powershell.hwucon"] }
@@ -297,6 +298,17 @@ $named = {
     run 'faults' (L 'k: "v"' 'n: 3' 'a: $"{"nope"}"' 'b: $"{"n"}"' 'c: $"{"k" }"' 'd: $"{""}"' 'e: $"{"a\qb"}"' 'f: $"{k.x}"' 'g: $"{k..x}"' 'h: !{ {"k"} + 1 }' 'i: $"{"k}"' 'j: !{ {"k} + 1 }')
 }
 
+$blanks = {
+    run 'a no-break space, in a key and in a value' (L "k`u{A0}: 1" "k`u{A0}2: 2" "`u{A0}k3: 3" "caps`u{A0}{" '    log: 1' '}' "v1:`u{A0}1" "v2: 2`u{A0}" "v3: tr`u{A0}ue" "v4: [1,`u{A0}2 ]" 'ok: 3')
+    run 'the first and the last character of every range of the list' (L "k1`u{1}: 1" "k2`u{8}: 1" "k3`u{B}: 1" "k4`u{C}: 1" "k5`u{E}: 1" "k6`u{1C}: 1" "k7`u{1F}: 1" "k8`u{7F}: 1" "k9`u{9F}: 1" "k10`u{AD}: 1" "k11`u{61C}: 1" "k12`u{1680}: 1" "k13`u{2000}: 1" "k14`u{200B}: 1" "k15`u{200E}: 1" "k16`u{200F}: 1" "k17`u{2028}: 1" "k18`u{202F}: 1" "k19`u{205F}: 1" "k20`u{2060}: 1" "k21`u{2066}: 1" "k22`u{2069}: 1" "k23`u{3000}: 1" "k24`u{FEFF}: 1" 'ok: 3')
+    run 'their neighbours: a blank, and letters of a key' (L "k1`u{9}: 1" "k2`u{A1}: 1" "k3`u{AC}: 1" "k4`u{AE}: 1" "k5`u{200C}: 1" "k6`u{200D}: 1" "k7`u{2010}: 1" "k8`u{2027}: 1" "k9`u{2030}: 1" "k10`u{205E}: 1" "k11`u{3001}: 1")
+    run 'no line end but LF, CR LF and CR' (L "a: 1`u{B}" "b: 1`u{C}" "c: 1`u{85}" "d: 1`u{2028}" "e: 1`u{2029}" 'f: 1' 'g: x')
+    run 'quotes and comments keep it' (L "# a`u{A0}comment" "`"k`u{A0}`": 1    #`u{A0}and one behind a value" "given { `"n`u{A0}`": `"v`", s: `"in`u{A0}side`" }" "t: `$`"{`"n`u{A0}`"}`"    //`u{A0}and another")
+    run 'a name in braces is written as a key is' (L 'given { n: 1, s: "x", l: [1] }' "a: !{ {n`u{A0}} + 1 }" "b: !{ 1 +`u{A0}1 }" "c: `$`"y{`u{A0}s}`"" "d: ~[ {l`u{A0}} ]" 'ok: 3')
+    run 'variants' (L "variants`u{A0}[ @OS [ LINUX,`u{A0}BSD ] ]" 'a: 1' "@`u{A0}OS.LINUX { a: 2 }" "@OS.BSD`u{A0}: @OS.LINUX { a: 3 }")
+    run 'a column counts characters, not bytes' (L "`"`u{FC} `u{20AC} `u{1F600}`": 1, z: 1" "b { `"`u{FC} `u{20AC} `u{1F600}`": 1 } c" "d: `$`"`u{FC} `u{20AC} `u{1F600} {nowhere}`"" "e: !{ {`"`u{FC} `u{20AC} `u{1F600}`"} }" "f: [{ `"`u{FC} `u{20AC} `u{1F600}`": 1 }, x]" "k`u{FC} `u{20AC} `u{1F600}`u{A0}: 1")
+}
+
 $binding = {
     run ''':'' binds, a brace binds; ''='' and ''+='' are refused' (L 'a: 1' 'b = 2' 'c { x: 1 }' 'd: { y: 2 }' 'f += 1')
     run ''','' and the line''s end separate, a blank never does' (L 'a: 1, b: 2' 'c: 3  d: 4' 'e { x: 1 } f: 2' 'l: [1, 2' '    3]' 'm: [1 2]' 'n: true # comment' 'o: 1 // comment')
@@ -506,6 +518,7 @@ $relationFaults = {
         'own-keys' = $ownkeys
         named      = $named
         binding    = $binding
+        blanks     = $blanks
         paths      = $paths
         variants          = $variants
         'variant-faults'  = $variantFaults

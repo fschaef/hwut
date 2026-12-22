@@ -7,6 +7,7 @@
 #         own-keys  { requirements: ["test_writing_support.perl.hwucon"] }
 #         named     { requirements: ["test_writing_support.perl.hwucon"] }
 #         binding   { requirements: ["test_writing_support.perl.hwucon"] }
+#         blanks    { requirements: ["test_writing_support.perl.hwucon"] }
 #         paths     { requirements: ["test_writing_support.perl.hwucon"] }
 #         derived   { requirements: ["test_writing_support.perl.hwucon"] }
 #         escapes   { requirements: ["test_writing_support.perl.hwucon"] }
@@ -8579,6 +8580,91 @@ sub test_named {
       . "j: !{ {\"k} + 1 }\n");
 }
 
+sub test_blanks {
+    run("a no-break space, in a key and in a value",
+        "k\xC2\xA0: 1\n"
+      . "k\xC2\xA02: 2\n"
+      . "\xC2\xA0k3: 3\n"
+      . "caps\xC2\xA0{\n"
+      . "    log: 1\n"
+      . "}\n"
+      . "v1:\xC2\xA01\n"
+      . "v2: 2\xC2\xA0\n"
+      . "v3: tr\xC2\xA0ue\n"
+      . "v4: [1,\xC2\xA02 ]\n"
+      . "ok: 3\n");
+    run("the first and the last character of every range of the list",
+        "k1\x01: 1\n"
+      . "k2\x08: 1\n"
+      . "k3\x0B: 1\n"
+      . "k4\x0C: 1\n"
+      . "k5\x0E: 1\n"
+      . "k6\x1C: 1\n"
+      . "k7\x1F: 1\n"
+      . "k8\x7F: 1\n"
+      . "k9\xC2\x9F: 1\n"
+      . "k10\xC2\xAD: 1\n"
+      . "k11\xD8\x9C: 1\n"
+      . "k12\xE1\x9A\x80: 1\n"
+      . "k13\xE2\x80\x80: 1\n"
+      . "k14\xE2\x80\x8B: 1\n"
+      . "k15\xE2\x80\x8E: 1\n"
+      . "k16\xE2\x80\x8F: 1\n"
+      . "k17\xE2\x80\xA8: 1\n"
+      . "k18\xE2\x80\xAF: 1\n"
+      . "k19\xE2\x81\x9F: 1\n"
+      . "k20\xE2\x81\xA0: 1\n"
+      . "k21\xE2\x81\xA6: 1\n"
+      . "k22\xE2\x81\xA9: 1\n"
+      . "k23\xE3\x80\x80: 1\n"
+      . "k24\xEF\xBB\xBF: 1\n"
+      . "ok: 3\n");
+    run("their neighbours: a blank, and letters of a key",
+        "k1\x09: 1\n"
+      . "k2\xC2\xA1: 1\n"
+      . "k3\xC2\xAC: 1\n"
+      . "k4\xC2\xAE: 1\n"
+      . "k5\xE2\x80\x8C: 1\n"
+      . "k6\xE2\x80\x8D: 1\n"
+      . "k7\xE2\x80\x90: 1\n"
+      . "k8\xE2\x80\xA7: 1\n"
+      . "k9\xE2\x80\xB0: 1\n"
+      . "k10\xE2\x81\x9E: 1\n"
+      . "k11\xE3\x80\x81: 1\n");
+    run("no line end but LF, CR LF and CR",
+        "a: 1\x0B\n"
+      . "b: 1\x0C\n"
+      . "c: 1\xC2\x85\n"
+      . "d: 1\xE2\x80\xA8\n"
+      . "e: 1\xE2\x80\xA9\n"
+      . "f: 1\n"
+      . "g: x\n");
+    run("quotes and comments keep it",
+        "# a\xC2\xA0comment\n"
+      . "\"k\xC2\xA0\": 1    #\xC2\xA0and one behind a value\n"
+      . "given { \"n\xC2\xA0\": \"v\", s: \"in\xC2\xA0side\" }\n"
+      . "t: \$\"{\"n\xC2\xA0\"}\"    //\xC2\xA0and another\n");
+    run("a name in braces is written as a key is",
+        "given { n: 1, s: \"x\", l: [1] }\n"
+      . "a: !{ {n\xC2\xA0} + 1 }\n"
+      . "b: !{ 1 +\xC2\xA01 }\n"
+      . "c: \$\"y{\xC2\xA0s}\"\n"
+      . "d: ~[ {l\xC2\xA0} ]\n"
+      . "ok: 3\n");
+    run("variants",
+        "variants\xC2\xA0[ \@OS [ LINUX,\xC2\xA0BSD ] ]\n"
+      . "a: 1\n"
+      . "\@\xC2\xA0OS.LINUX { a: 2 }\n"
+      . "\@OS.BSD\xC2\xA0: \@OS.LINUX { a: 3 }\n");
+    run("a column counts characters, not bytes",
+        "\"\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80\": 1, z: 1\n"
+      . "b { \"\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80\": 1 } c\n"
+      . "d: \$\"\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80 {nowhere}\"\n"
+      . "e: !{ {\"\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80\"} }\n"
+      . "f: [{ \"\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80\": 1 }, x]\n"
+      . "k\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80\xC2\xA0: 1\n");
+}
+
 sub test_binding {
     run("':' binds, a brace binds; '=' and '+=' are refused",
         "a: 1\n"
@@ -8851,6 +8937,7 @@ Hwut::Runner->new(
         "own-keys" => \&test_ownkeys,
         named     => \&test_named,
         binding   => \&test_binding,
+        blanks    => \&test_blanks,
         paths     => \&test_paths,
         variants          => \&test_variants,
         "variant-faults"  => \&test_variant_faults,

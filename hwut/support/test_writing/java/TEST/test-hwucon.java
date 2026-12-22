@@ -6,6 +6,7 @@
  *         own-keys  { requirements: ["test_writing_support.java.hwucon"] }
  *         named     { requirements: ["test_writing_support.java.hwucon"] }
  *         binding   { requirements: ["test_writing_support.java.hwucon"] }
+ *         blanks    { requirements: ["test_writing_support.java.hwucon"] }
  *         paths     { requirements: ["test_writing_support.java.hwucon"] }
  *         derived   { requirements: ["test_writing_support.java.hwucon"] }
  *         escapes   { requirements: ["test_writing_support.java.hwucon"] }
@@ -8618,6 +8619,91 @@ final class TestHwucon {
             + "j: !{ {\"k} + 1 }\n");
     }
 
+    static void testBlanks() {
+        run("a no-break space, in a key and in a value",
+            "k\u00A0: 1\n"
+            + "k\u00A02: 2\n"
+            + "\u00A0k3: 3\n"
+            + "caps\u00A0{\n"
+            + "    log: 1\n"
+            + "}\n"
+            + "v1:\u00A01\n"
+            + "v2: 2\u00A0\n"
+            + "v3: tr\u00A0ue\n"
+            + "v4: [1,\u00A02 ]\n"
+            + "ok: 3\n");
+        run("the first and the last character of every range of the list",
+            "k1\u0001: 1\n"
+            + "k2\u0008: 1\n"
+            + "k3\u000B: 1\n"
+            + "k4\u000C: 1\n"
+            + "k5\u000E: 1\n"
+            + "k6\u001C: 1\n"
+            + "k7\u001F: 1\n"
+            + "k8\u007F: 1\n"
+            + "k9\u009F: 1\n"
+            + "k10\u00AD: 1\n"
+            + "k11\u061C: 1\n"
+            + "k12\u1680: 1\n"
+            + "k13\u2000: 1\n"
+            + "k14\u200B: 1\n"
+            + "k15\u200E: 1\n"
+            + "k16\u200F: 1\n"
+            + "k17\u2028: 1\n"
+            + "k18\u202F: 1\n"
+            + "k19\u205F: 1\n"
+            + "k20\u2060: 1\n"
+            + "k21\u2066: 1\n"
+            + "k22\u2069: 1\n"
+            + "k23\u3000: 1\n"
+            + "k24\uFEFF: 1\n"
+            + "ok: 3\n");
+        run("their neighbours: a blank, and letters of a key",
+            "k1\u0009: 1\n"
+            + "k2\u00A1: 1\n"
+            + "k3\u00AC: 1\n"
+            + "k4\u00AE: 1\n"
+            + "k5\u200C: 1\n"
+            + "k6\u200D: 1\n"
+            + "k7\u2010: 1\n"
+            + "k8\u2027: 1\n"
+            + "k9\u2030: 1\n"
+            + "k10\u205E: 1\n"
+            + "k11\u3001: 1\n");
+        run("no line end but LF, CR LF and CR",
+            "a: 1\u000B\n"
+            + "b: 1\u000C\n"
+            + "c: 1\u0085\n"
+            + "d: 1\u2028\n"
+            + "e: 1\u2029\n"
+            + "f: 1\n"
+            + "g: x\n");
+        run("quotes and comments keep it",
+            "# a\u00A0comment\n"
+            + "\"k\u00A0\": 1    #\u00A0and one behind a value\n"
+            + "given { \"n\u00A0\": \"v\", s: \"in\u00A0side\" }\n"
+            + "t: $\"{\"n\u00A0\"}\"    //\u00A0and another\n");
+        run("a name in braces is written as a key is",
+            "given { n: 1, s: \"x\", l: [1] }\n"
+            + "a: !{ {n\u00A0} + 1 }\n"
+            + "b: !{ 1 +\u00A01 }\n"
+            + "c: $\"y{\u00A0s}\"\n"
+            + "d: ~[ {l\u00A0} ]\n"
+            + "ok: 3\n");
+        run("variants",
+            "variants\u00A0[ @OS [ LINUX,\u00A0BSD ] ]\n"
+            + "a: 1\n"
+            + "@\u00A0OS.LINUX { a: 2 }\n"
+            + "@OS.BSD\u00A0: @OS.LINUX { a: 3 }\n");
+        run("a column counts characters, not bytes",
+            "\"\u00FC \u20AC \uD83D\uDE00\": 1, z: 1\n"
+            + "b { \"\u00FC \u20AC \uD83D\uDE00\": 1 } c\n"
+            + "d: $\"\u00FC \u20AC \uD83D\uDE00 {nowhere}\"\n"
+            + "e: !{ {\"\u00FC \u20AC \uD83D\uDE00\"} }\n"
+            + "f: [{ \"\u00FC \u20AC \uD83D\uDE00\": 1 }, x]\n"
+            + "k\u00FC \u20AC \uD83D\uDE00\u00A0: 1\n");
+    }
+
     static void testBinding() {
         run("':' binds, a brace binds; '=' and '+=' are refused",
             "a: 1\n"
@@ -8903,6 +8989,7 @@ final class TestHwucon {
             .choice("own-keys", TestHwucon::testOwnkeys)
             .choice("named",    TestHwucon::testNamed)
             .choice("binding",  TestHwucon::testBinding)
+            .choice("blanks",   TestHwucon::testBlanks)
             .choice("paths",    TestHwucon::testPaths)
             .choice("variants",        TestHwucon::testVariants)
             .choice("variant-faults",  TestHwucon::testVariantFaults)

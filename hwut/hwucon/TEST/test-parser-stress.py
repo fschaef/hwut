@@ -53,7 +53,10 @@ CHOICES: scale       big texts end within a bound: 30 s; a string's
                      back: the same tree, no fault, every position right
          one-fault   one mistake put into a clean text: one fault
          blanks      a blank is ' ' or TAB alone: every other character
-                     of the kind is part of a key or named in a fault
+                     that looks like one is named in a fault, in a key as in
+                     a value (README H-83), and ends no line; a CR the caller
+                     left in a line, a NUL and a ZERO WIDTH JOINER are parts
+                     of a key
          line-ends   every line end is one -- CR LF, CR, LF -- a byte order
                      mark is no part of the text, UTF-16 is read by its mark
 
@@ -63,7 +66,8 @@ MEASURED before (2026-12-20, the stress that made this page):
     one-fault   'a: xx 1', '[1 zz]', '[k: 1]' said two faults; 'a: =1'
                 bound null and said "after a value" of none read.
     blanks      a no-break space ended a bare value (Python's '\\s') and
-                was named "''".
+                was named "''". In a key, until 2026-12-22, it was
+                part of the key, and nothing was said.
     deep        some 330 levels raised RecursionError.
     line-ends   'hwucon.to.json' read a CR LF file as one fault a line; a
                 byte order mark became part of the first key.
@@ -693,7 +697,8 @@ def test_one_fault():
 FOREIGN_DB = {
     "CR": "\r", "FF": "\f", "VT": "\v", "NBSP": "\u00a0", "EMSP": "\u2003",
     "IDSP": "\u3000", "NEL": "\u0085", "LSEP": "\u2028", "BOM": "\ufeff",
-    "ZWSP": "\u200b", "ESC": "\x1b", "NUL": "\x00",
+    "ZWSP": "\u200b", "ESC": "\x1b", "NUL": "\x00", "FS": "\x1c",
+    "DEL": "\x7f", "PSEP": "\u2029", "ZWJ": "\u200d",
 }
 PLACE_DB = {
     "before a key":     "{c}a: 1",
@@ -708,7 +713,8 @@ PLACE_DB = {
 
 def test_blanks():
     """RETURN: None. A blank is ' ' or TAB: every other character is a
-    key's, a string's, or named in a fault -- never dropped unsaid."""
+    string's, or named in a fault, or a letter of a key -- never dropped
+    unsaid. None of them ends a line ('source_lines' parts the text)."""
     for name, c in FOREIGN_DB.items():
         print("%s:" % name)
         for place, pattern in PLACE_DB.items():
@@ -719,6 +725,9 @@ def test_blanks():
             else:
                 said = repr(plain_of(document)).replace(c, "<%s>" % name)
             print("    %-16s %s" % (place, said))
+        document, _ = parse(source_lines("a: 1%s\nb: 2" % c), "f.hocon")
+        print("    %-16s at line %d" % ("the next key",
+              document.get("b").key_position.line))
 
 
 # ------------------------------------------------------------ line ends

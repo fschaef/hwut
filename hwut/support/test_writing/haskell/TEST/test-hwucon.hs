@@ -6,6 +6,7 @@
 --         own-keys  { requirements: ["test_writing_support.haskell.hwucon"] }
 --         named     { requirements: ["test_writing_support.haskell.hwucon"] }
 --         binding   { requirements: ["test_writing_support.haskell.hwucon"] }
+--         blanks    { requirements: ["test_writing_support.haskell.hwucon"] }
 --         paths     { requirements: ["test_writing_support.haskell.hwucon"] }
 --         derived   { requirements: ["test_writing_support.haskell.hwucon"] }
 --         escapes   { requirements: ["test_writing_support.haskell.hwucon"] }
@@ -359,6 +360,26 @@ testNamed = do
     run "faults"
         "k: \"v\"\nn: 3\na: $\"{\"nope\"}\"\nb: $\"{\"n\"}\"\nc: $\"{\"k\" }\"\nd: $\"{\"\"}\"\ne: $\"{\"a\\qb\"}\"\nf: $\"{k.x}\"\ng: $\"{k..x}\"\nh: !{ {\"k\"} + 1 }\ni: $\"{\"k}\"\nj: !{ {\"k} + 1 }\n"
 
+-- | RETURN: IO (); the choice 'blanks' of the Python test.
+testBlanks :: IO ()
+testBlanks = do
+    run "a no-break space, in a key and in a value"
+        "k\160\&: 1\nk\160\&2: 2\n\160\&k3: 3\ncaps\160\&{\n    log: 1\n}\nv1:\160\&1\nv2: 2\160\&\nv3: tr\160\&ue\nv4: [1,\160\&2 ]\nok: 3\n"
+    run "the first and the last character of every range of the list"
+        "k1\1\&: 1\nk2\8\&: 1\nk3\11\&: 1\nk4\12\&: 1\nk5\14\&: 1\nk6\28\&: 1\nk7\31\&: 1\nk8\127\&: 1\nk9\159\&: 1\nk10\173\&: 1\nk11\1564\&: 1\nk12\5760\&: 1\nk13\8192\&: 1\nk14\8203\&: 1\nk15\8206\&: 1\nk16\8207\&: 1\nk17\8232\&: 1\nk18\8239\&: 1\nk19\8287\&: 1\nk20\8288\&: 1\nk21\8294\&: 1\nk22\8297\&: 1\nk23\12288\&: 1\nk24\65279\&: 1\nok: 3\n"
+    run "their neighbours: a blank, and letters of a key"
+        "k1\9\&: 1\nk2\161\&: 1\nk3\172\&: 1\nk4\174\&: 1\nk5\8204\&: 1\nk6\8205\&: 1\nk7\8208\&: 1\nk8\8231\&: 1\nk9\8240\&: 1\nk10\8286\&: 1\nk11\12289\&: 1\n"
+    run "no line end but LF, CR LF and CR"
+        "a: 1\11\&\nb: 1\12\&\nc: 1\133\&\nd: 1\8232\&\ne: 1\8233\&\nf: 1\ng: x\n"
+    run "quotes and comments keep it"
+        "# a\160\&comment\n\"k\160\&\": 1    #\160\&and one behind a value\ngiven { \"n\160\&\": \"v\", s: \"in\160\&side\" }\nt: $\"{\"n\160\&\"}\"    //\160\&and another\n"
+    run "a name in braces is written as a key is"
+        "given { n: 1, s: \"x\", l: [1] }\na: !{ {n\160\&} + 1 }\nb: !{ 1 +\160\&1 }\nc: $\"y{\160\&s}\"\nd: ~[ {l\160\&} ]\nok: 3\n"
+    run "variants"
+        "variants\160\&[ @OS [ LINUX,\160\&BSD ] ]\na: 1\n@\160\&OS.LINUX { a: 2 }\n@OS.BSD\160\&: @OS.LINUX { a: 3 }\n"
+    run "a column counts characters, not bytes"
+        "\"\252\& \8364\& \128512\&\": 1, z: 1\nb { \"\252\& \8364\& \128512\&\": 1 } c\nd: $\"\252\& \8364\& \128512\& {nowhere}\"\ne: !{ {\"\252\& \8364\& \128512\&\"} }\nf: [{ \"\252\& \8364\& \128512\&\": 1 }, x]\nk\252\& \8364\& \128512\&\160\&: 1\n"
+
 -- | RETURN: IO (); the choice 'binding' of the Python test.
 testBinding :: IO ()
 testBinding = do
@@ -602,6 +623,7 @@ main = hwutRunner "HWUCON parser: annotated tree;"
     , ("own-keys", testOwnkeys)
     , ("named",   testNamed)
     , ("binding", testBinding)
+    , ("blanks", testBlanks)
     , ("paths",   testPaths)
     , ("variants",        testVariants)
     , ("variant-faults",  testVariantFaults)

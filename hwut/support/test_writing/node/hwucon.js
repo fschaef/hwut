@@ -180,7 +180,17 @@ const ROMAN_VALUE_DB = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
 
 const NOT_A_TOKEN = Symbol('NOT_A_TOKEN');   // a bare token that is none: an unquoted string
 
-const TOKEN_RE        = /[^ \t{}\[\]=,:"#]*/uy;   // A BLANK IS ' ' OR TAB (2026-12-20)
+//  A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM
+//  (README H-83, ruled 2026-12-22): it ends a token and is a fault where it
+//  stands. One fixed list, the same in every parser, never '\s'.
+const FOREIGN_RANGE_LIST = [
+    [0x0001, 0x0008], [0x000B, 0x000C], [0x000E, 0x001F], [0x007F, 0x00A0],
+    [0x00AD, 0x00AD], [0x061C, 0x061C], [0x1680, 0x1680], [0x2000, 0x200B],
+    [0x200E, 0x200F], [0x2028, 0x202F], [0x205F, 0x2060], [0x2066, 0x2069],
+    [0x3000, 0x3000], [0xFEFF, 0xFEFF]];
+const FOREIGN_SET = FOREIGN_RANGE_LIST.map(([a, b]) => `${String.fromCharCode(a)}-${String.fromCharCode(b)}`).join('');
+const FOREIGN_RE  = new RegExp(`^[${FOREIGN_SET}]`);
+const TOKEN_RE        = new RegExp(`[^ \\t{}\\[\\]=,:"#${FOREIGN_SET}]*`, 'uy');   // A BLANK IS ' ' OR TAB (2026-12-20)
 const QUOTED_PLAIN_RE = /([^"\\\n]*)"/y;
 const ESCAPE_DB       = { n: '\n', t: '\t', '"': '"', '\\': '\\' };
 const TRIPLE_QUOTE    = '"""';
@@ -227,6 +237,16 @@ function signed(raw, big) {
     return new OutOfRange(`'${raw}' lies beyond the 64-bit signed integers ${RANGE_TEXT}`);
 }
 
+/* RETURN: boolean, the character 'c' is foreign: no blank, though it looks
+ *         like one or like nothing (README H-83). */
+function foreignF(c) { return c !== undefined && FOREIGN_RE.test(c); }
+
+/* RETURN: string, the fault's message for the foreign character 'c'. */
+function foreignText(c) {
+    const code = c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0');
+    return `U+${code} cannot stand outside quotes and comments: a blank is a space or a tab`;
+}
+
 /* RETURN: string, the run of token characters in 'text' from index 'i' on
  *         (possibly empty). */
 function tokenAt(text, i) {
@@ -235,11 +255,12 @@ function tokenAt(text, i) {
 }
 
 /* RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted text: up
- *         to the first character of KEY_STOP, a '//' or the line's end,
+ *         to the first character of KEY_STOP, a foreign one, a '//' or the line's end,
  *         blanks at its end dropped; empty where none begins there. */
 function bareKey(text, i) {
     let k = i;
-    while (k < text.length && !KEY_STOP.includes(text[k]) && !text.startsWith('//', k)) k += 1;
+    while (k < text.length && !KEY_STOP.includes(text[k]) && !foreignF(text[k])
+           && !text.startsWith('//', k)) k += 1;
     return text.slice(i, k).replace(/[ \t]+$/, '');
 }
 
@@ -267,6 +288,7 @@ class Cursor {
         this.general_kind = new Map();
         this.pending      = [];                // every key a section states: [owner_path, key, object_f, position]
         this.mute         = 0;                 // > 0: a section's text read a second time
+        this.foreign_line = -1;                // the line whose foreign character the entry read has named (H-83)
         this.self_value   = null;              // the general value of the key an entry is read in the place of
         this.section_stack = [];               // THE SECTIONS AROUND, outermost first: [variant, applies]
         //  AN OBJECT'S PATH IS A NUMBER, given on its first meeting and kept
@@ -564,6 +586,7 @@ function* parseBody(cursor, terminator, file, fault_list, outer, into = null, pa
     const level  = newLevel();
     while (true) {
         skipBlank(cursor);
+        if (stepForeign(cursor, file, fault_list)) continue;
         if (cursor.at_end()) {
             if (terminator !== null)
                 fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
@@ -584,10 +607,13 @@ function* parseBody(cursor, terminator, file, fault_list, outer, into = null, pa
             /* A '}' BEHIND A VALUE is no separator's business: it closes this
              * object, or the body says "unmatched '}'" itself.            */
             const found = restOfLineFree(cursor, '}');
-            if (found !== null) {
+            if (stepForeign(cursor, file, fault_list)) {
+                if (restOfLineFree(cursor, '}') !== null) cursor.skip_entry('}');
+            } else if (found !== null) {
                 separatorFault(cursor, file, fault_list, 'a value', found);
                 cursor.skip_entry('}');
             }
+            if (!cursor.mute) cursor.foreign_line = -1;
         }
     }
 }
@@ -626,8 +652,13 @@ function* sectionEntry(cursor, section, file, fault_list, scope, path, owner, le
 function peekedKey(cursor) {
     if (cursor.peek() === '@') return null;
     const place = cursor.saved(), key = parseKey(cursor, '', []);
+    //  A key that a foreign character parts from no binder is none: the entry
+    //  says that alone (H-83).
+    const k      = gapEnd(cursor.text, cursor.i_col);
+    const lost_f = key !== null && k !== blankEnd(cursor.text, cursor.i_col)
+                   && cursor.text[k] !== ':' && cursor.text[k] !== '{';
     cursor.restore(place);
-    return key;
+    return lost_f ? null : key;
 }
 
 /* RETURN: boolean, the entry at the cursor holds an object ('k { }',
@@ -635,8 +666,8 @@ function peekedKey(cursor) {
 function peekedObjectF(cursor) {
     const place = cursor.saved();
     parseKey(cursor, '', []);
-    cursor.i_col = blankEnd(cursor.text, cursor.i_col);
-    if (cursor.peek() === ':') { cursor.skip(1); cursor.i_col = blankEnd(cursor.text, cursor.i_col); }
+    cursor.i_col = gapEnd(cursor.text, cursor.i_col);
+    if (cursor.peek() === ':') { cursor.skip(1); cursor.i_col = gapEnd(cursor.text, cursor.i_col); }
     const object_f = cursor.peek() === '{';
     cursor.restore(place);
     return object_f;
@@ -740,6 +771,13 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
     //  Blanks only: a comment between a key and its binder leaves the key
     //  without one.
     cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+    //  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
+    //  behind it, the entry is read on (README H-83).
+    if (stepForeign(cursor, file, fault_list) && cursor.peek() !== ':' && cursor.peek() !== '{'
+        && !(cursor.peek() === '[' && key === 'variants' && !quoted_f)) {
+        cursor.skip_entry('}');
+        return;
+    }
     if (!quoted_f && key === 'variants') {
         declaration(cursor, key_position, path === 0 && section === null && !cursor.section_stack.length
                                           && !cursor.discard, file, fault_list);
@@ -748,9 +786,10 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
     const c = cursor.peek();
     if (c === ':') {
         cursor.skip(1);
+        const foreign_f = stepForeign(cursor, file, fault_list);
         if (valueMissing(cursor.text, cursor.i_col)) {
             //  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
-            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
+            if (!foreign_f) fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
                                            "a value is missing after ':'; nothing is written 'null'"));
             const k = blankEnd(cursor.text, cursor.i_col);
             if (k < cursor.text.length && ',}]'.includes(cursor.text[k])) cursor.i_col = k;
@@ -771,7 +810,7 @@ function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, sec
         cursor.skip_entry('}');
         return;
     } else if (c && c !== '\n' && KEY_STOP.includes(c) && !',}]#'.includes(c)) {
-        const written = cursor.text.slice(keyCol).split(/[:{=]/)[0].trim();
+        const written = cursor.text.slice(keyCol).split(/[:{=]/)[0].replace(/^[ \t]+|[ \t]+$/g, '');
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
                                        `'${c}' cannot stand in a bare key: a key with it carries quotes: "${written}"`));
         cursor.skip_entry('}');
@@ -941,9 +980,11 @@ function* overridden(cursor, begin, entry_scope, entry_path, object_node, path, 
 }
 
 /* RETURN: string, the variant named behind the '@' at the cursor, '' where
- *         none is; it is stepped over, and the blanks behind it. */
-function sectionWord(cursor) {
+ *         none is; it is stepped over, and the blanks behind it. 'step' steps
+ *         over a foreign character behind the '@'. */
+function sectionWord(cursor, step) {
     cursor.skip(1);
+    step();
     SECTION_PATH_RE.lastIndex = cursor.i_col;
     const match = SECTION_PATH_RE.exec(cursor.text);
     const word  = match === null ? '' : match[0];
@@ -985,18 +1026,23 @@ function sectionFault(cursor, word, level) {
 function* parseSection(cursor, owner, path, level, file, fault_list, scope) {
     const position = cursor.position();
     const say      = (at, message) => fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, at, message));
-    const word     = sectionWord(cursor);
+    let   foreign_f = false;
+    const step     = () => { if (stepForeign(cursor, file, fault_list)) foreign_f = true; };
+    const word     = sectionWord(cursor, step);
+    step();
     //  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
     //  here MACOS reads as BSD does, and as its own entries say.
     let base = null, base_position = null;
     if (cursor.peek() === ':') {
         cursor.skip(1);
         cursor.i_col  = blankEnd(cursor.text, cursor.i_col);
+        step();
         base_position = cursor.position();
-        base          = cursor.peek() === '@' ? sectionWord(cursor) : '';
+        base          = cursor.peek() === '@' ? sectionWord(cursor, () => {}) : '';
+        step();
     }
     if (cursor.peek() !== '{') {
-        say(cursor.position(), `a variant section is written '@${word || '<NAMESPACE>.<VARIANT>'} { ... }'`);
+        if (!foreign_f) say(cursor.position(), `a variant section is written '@${word || '<NAMESPACE>.<VARIANT>'} { ... }'`);
         cursor.skip_entry('}');
         return;
     }
@@ -1051,7 +1097,11 @@ function* parseSection(cursor, owner, path, level, file, fault_list, scope) {
  *         ('top_f'); read for its faults alone, else (README H-70). */
 function declaration(cursor, key_position, top_f, file, fault_list) {
     const say = (at, message) => fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, at, message));
-    if (cursor.peek() === ':') { cursor.skip(1); cursor.i_col = blankEnd(cursor.text, cursor.i_col); }
+    if (cursor.peek() === ':') {
+        cursor.skip(1);
+        cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+        stepForeign(cursor, file, fault_list);
+    }
     if (cursor.peek() !== '[') {
         say(key_position, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'");
         cursor.skip_entry('}');
@@ -1068,6 +1118,7 @@ function declaration(cursor, key_position, top_f, file, fault_list) {
     let   last  = null, bare_namespace = null;
     while (true) {
         skipBlank(cursor);
+        if (stepForeign(cursor, file, fault_list)) continue;
         if (cursor.at_end()) { say(cursor.position(), "unterminated declaration: ']' missing"); return; }
         const c = cursor.peek(), position = cursor.position();
         if (c !== '[' && bare_namespace !== null) {
@@ -1088,7 +1139,7 @@ function declaration(cursor, key_position, top_f, file, fault_list) {
             continue;
         }
         const prefix = stack[stack.length - 1], at_f = c === '@';
-        if (at_f) cursor.skip(1);
+        if (at_f) { cursor.skip(1); stepForeign(cursor, file, fault_list); }
         VARIANT_NAME_RE.lastIndex = cursor.i_col;
         const match = VARIANT_NAME_RE.exec(cursor.text);
         last = null;
@@ -1121,7 +1172,7 @@ function declaration(cursor, key_position, top_f, file, fault_list) {
             if (prefix === '') bare_namespace = [word, position];
         }
         const k = blankEnd(cursor.text, cursor.i_col);
-        if (k < cursor.text.length && !',[]#'.includes(cursor.text[k]) && !cursor.text.startsWith('//', k)) {
+        if (k < cursor.text.length && !',[]#'.includes(cursor.text[k]) && !foreignF(cursor.text[k]) && !cursor.text.startsWith('//', k)) {
             const rest = String.fromCodePoint(cursor.text.codePointAt(k));
             say(position, `after a name stands ',', '[', ']' or the line's end, not ${whatItIs(rest)}`);
             cursor.i_col = k;
@@ -1207,6 +1258,7 @@ function* parseList(cursor, position, file, fault_list, scope, path) {
     const item_list = [];
     while (true) {
         skipBlank(cursor);
+        if (stepForeign(cursor, file, fault_list)) continue;
         if (cursor.at_end()) {
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, cursor.position(),
                                            "unterminated list: ']' missing"));
@@ -1229,7 +1281,9 @@ function* parseList(cursor, position, file, fault_list, scope, path) {
             cursor.skip(cursor.peek().length);
         } else if (item !== null && cursor.i_line < cursor.line_n) {
             const found = restOfLineFree(cursor, ']');
-            if (found !== null && found !== '}') {
+            if (stepForeign(cursor, file, fault_list)) {
+                if (![null, '}'].includes(restOfLineFree(cursor, ']'))) cursor.skip_unquoted();
+            } else if (found !== null && found !== '}') {
                 separatorFault(cursor, file, fault_list, 'an item', found);
                 //  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
                 //  or line end (python hwucon, 2026-12-20).
@@ -1252,6 +1306,7 @@ function* parseJoined(cursor, position, file, fault_list, scope, path) {
     let   faulty_f  = false;
     while (true) {
         skipBlank(cursor);
+        if (stepForeign(cursor, file, fault_list)) { faulty_f = true; continue; }
         if (cursor.at_end()) { say(cursor.position(), "unterminated list: ']' missing"); return null; }
         const c = cursor.peek();
         if (c === ']') { cursor.skip(1); break; }
@@ -1281,7 +1336,10 @@ function* parseJoined(cursor, position, file, fault_list, scope, path) {
         }
         if (cursor.i_line >= cursor.line_n) continue;
         const found = restOfLineFree(cursor, ']');
-        if (found !== null && found !== '}') {
+        if (stepForeign(cursor, file, fault_list)) {
+            faulty_f = true;
+            if (![null, '}'].includes(restOfLineFree(cursor, ']'))) cursor.skip_unquoted();
+        } else if (found !== null && found !== '}') {
             separatorFault(cursor, file, fault_list, 'an item', found);
             faulty_f     = true;
             cursor.i_col = blankEnd(cursor.text, cursor.i_col);
@@ -1498,6 +1556,11 @@ function nameAt(text, i, file, placeOf, fault_list) {
     }
     const shown = text.slice(i + 1, end);
     let   path  = null;
+    const k     = foreignIndex(text, i + 1, end);
+    if (k !== -1) {
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(k), foreignText(text[k])));
+        return [null, end + 1];
+    }
     if (shown.length >= 2 && shown[0] === '"' && shown[shown.length - 1] === '"') {
         const key = unescaped(shown.slice(1, -1));
         if (key) path = [key];
@@ -1631,8 +1694,10 @@ class Derived {
         return value;
     }
 
-    /* RETURN: null; the expression's first fault recorded. */
+    /* RETURN: null; the expression's first fault recorded; where a foreign
+     *         character stands at 'i', that is the fault (H-83). */
     fault(i, message) {
+        if (foreignF(this.text[i])) message = foreignText(this.text[i]);
         if (!this.faulty_f)
             this.fault_list.push(new ParseFault(E_ParseFault.SYNTAX, this.file, this.placeOf(i), message));
         this.faulty_f = true;
@@ -1735,6 +1800,44 @@ function blankEnd(text, i) {
     return i;
 }
 
+/* RETURN: integer, the index of the first character at or after 'i' that is
+ *         neither a blank nor foreign. */
+function gapEnd(text, i) {
+    while (i < text.length && (text[i] === ' ' || text[i] === '\t' || foreignF(text[i]))) i += 1;
+    return i;
+}
+
+/* RETURN: integer, the index of the first foreign character in [i, end) that
+ *         stands in no double quotes; -1, none. */
+function foreignIndex(text, i, end) {
+    for (; i < end; i += 1) {
+        if (foreignF(text[i])) return i;
+        if (text[i] === '"') for (i += 1; i < end && text[i] !== '"'; i += text[i] === '\\' ? 2 : 1);
+    }
+    return -1;
+}
+
+/* RETURN: undefined. The foreign character at index 'i' of the line is a fault
+ *         at its own place -- where the entry being read has named none on
+ *         this line yet (README H-83). */
+function sayForeign(cursor, i, file, fault_list) {
+    if (cursor.foreign_line === cursor.i_line) return;
+    if (!cursor.mute) cursor.foreign_line = cursor.i_line;
+    fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, columnAt(cursor, i), foreignText(cursor.text[i])));
+}
+
+/* RETURN: boolean, a foreign character stood at the cursor, blanks before it
+ *         passed over: it is named, and the cursor stands behind it, further
+ *         ones and the blanks among them. Where none did, the cursor stays. */
+function stepForeign(cursor, file, fault_list) {
+    if (cursor.i_line >= cursor.line_n) return false;
+    const k = blankEnd(cursor.text, cursor.i_col);
+    if (!foreignF(cursor.text[k])) return false;
+    sayForeign(cursor, k, file, fault_list);
+    cursor.i_col = gapEnd(cursor.text, k);
+    return true;
+}
+
 /* RETURN: ScalarNode, the bare token here: a boolean, a number, or
  *         'null' (an empty value outside a list is null);
  *         null, the token is none of those (fault recorded) -- a string is
@@ -1786,6 +1889,8 @@ function parseBare(cursor, position, file, fault_list, in_list_f) {
     if (value === NOT_A_TOKEN) {
         //  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
         cursor.skip_unquoted();
+        const k = foreignIndex(cursor.text, begin, cursor.i_col);
+        if (k !== -1) { sayForeign(cursor, k, file, fault_list); return null; }
         const shown = cursor.text.slice(begin, cursor.i_col).replace(/[ \t]+$/, '');
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position,
                                        `a string is written in double quotes: "${shown}"`));

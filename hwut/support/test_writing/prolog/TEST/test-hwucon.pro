@@ -5,6 +5,7 @@
 %         own-keys  { requirements: ["test_writing_support.prolog.hwucon"] }
 %         named     { requirements: ["test_writing_support.prolog.hwucon"] }
 %         binding   { requirements: ["test_writing_support.prolog.hwucon"] }
+%         blanks    { requirements: ["test_writing_support.prolog.hwucon"] }
 %         paths     { requirements: ["test_writing_support.prolog.hwucon"] }
 %         derived   { requirements: ["test_writing_support.prolog.hwucon"] }
 %         escapes   { requirements: ["test_writing_support.prolog.hwucon"] }
@@ -311,6 +312,24 @@ test_named :-
     run("faults",
         "k: \"v\"\nn: 3\na: $\"{\"nope\"}\"\nb: $\"{\"n\"}\"\nc: $\"{\"k\" }\"\nd: $\"{\"\"}\"\ne: $\"{\"a\\qb\"}\"\nf: $\"{k.x}\"\ng: $\"{k..x}\"\nh: !{ {\"k\"} + 1 }\ni: $\"{\"k}\"\nj: !{ {\"k} + 1 }\n").
 
+test_blanks :-
+    run("a no-break space, in a key and in a value",
+        "k\xA0\: 1\nk\xA0\2: 2\n\xA0\k3: 3\ncaps\xA0\{\n    log: 1\n}\nv1:\xA0\1\nv2: 2\xA0\\nv3: tr\xA0\ue\nv4: [1,\xA0\2 ]\nok: 3\n"),
+    run("the first and the last character of every range of the list",
+        "k1\x1\: 1\nk2\x8\: 1\nk3\xB\: 1\nk4\xC\: 1\nk5\xE\: 1\nk6\x1C\: 1\nk7\x1F\: 1\nk8\x7F\: 1\nk9\x9F\: 1\nk10\xAD\: 1\nk11\x61C\: 1\nk12\x1680\: 1\nk13\x2000\: 1\nk14\x200B\: 1\nk15\x200E\: 1\nk16\x200F\: 1\nk17\x2028\: 1\nk18\x202F\: 1\nk19\x205F\: 1\nk20\x2060\: 1\nk21\x2066\: 1\nk22\x2069\: 1\nk23\x3000\: 1\nk24\xFEFF\: 1\nok: 3\n"),
+    run("their neighbours: a blank, and letters of a key",
+        "k1\x9\: 1\nk2\xA1\: 1\nk3\xAC\: 1\nk4\xAE\: 1\nk5\x200C\: 1\nk6\x200D\: 1\nk7\x2010\: 1\nk8\x2027\: 1\nk9\x2030\: 1\nk10\x205E\: 1\nk11\x3001\: 1\n"),
+    run("no line end but LF, CR LF and CR",
+        "a: 1\xB\\nb: 1\xC\\nc: 1\x85\\nd: 1\x2028\\ne: 1\x2029\\nf: 1\ng: x\n"),
+    run("quotes and comments keep it",
+        "# a\xA0\comment\n\"k\xA0\\": 1    #\xA0\and one behind a value\ngiven { \"n\xA0\\": \"v\", s: \"in\xA0\side\" }\nt: $\"{\"n\xA0\\"}\"    //\xA0\and another\n"),
+    run("a name in braces is written as a key is",
+        "given { n: 1, s: \"x\", l: [1] }\na: !{ {n\xA0\} + 1 }\nb: !{ 1 +\xA0\1 }\nc: $\"y{\xA0\s}\"\nd: ~[ {l\xA0\} ]\nok: 3\n"),
+    run("variants",
+        "variants\xA0\[ @OS [ LINUX,\xA0\BSD ] ]\na: 1\n@\xA0\OS.LINUX { a: 2 }\n@OS.BSD\xA0\: @OS.LINUX { a: 3 }\n"),
+    run("a column counts characters, not bytes",
+        "\"\xFC\ \x20AC\ \x1F600\\": 1, z: 1\nb { \"\xFC\ \x20AC\ \x1F600\\": 1 } c\nd: $\"\xFC\ \x20AC\ \x1F600\ {nowhere}\"\ne: !{ {\"\xFC\ \x20AC\ \x1F600\\"} }\nf: [{ \"\xFC\ \x20AC\ \x1F600\\": 1 }, x]\nk\xFC\ \x20AC\ \x1F600\\xA0\: 1\n").
+
 test_binding :-
     run("':' binds, a brace binds; '=' and '+=' are refused",
         "a: 1\nb = 2\nc { x: 1 }\nd: { y: 2 }\nf += 1\n"),
@@ -542,6 +561,7 @@ main :-
                       'own-keys'-test_ownkeys,
                       named-test_named,
                       binding-test_binding,
+                      blanks-test_blanks,
                       paths-test_paths,
                       variants-test_variants,
                       'variant-faults'-test_variant_faults,

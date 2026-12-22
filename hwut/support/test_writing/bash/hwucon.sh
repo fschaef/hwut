@@ -56,6 +56,13 @@ _HWUCON_TOKEN_RE=$'^[^][ \t{}=,:"#[]*'      # A BLANK IS ' ' OR TAB (2026-12-20)
 #  INSIDE it is part of the key, a blank at its ends is not.
 _HWUCON_KEY_RE='^[^][$"{}:=,+#`^?!@*&\\]*'
 _HWUCON_KEY_STOP='$"{}[]:=,+#`^?!@*&\\'
+#  A CHARACTER THAT LOOKS LIKE A BLANK, OR LIKE NOTHING, IS NONE OF THEM (README
+#  H-83, ruled 2026-12-22): it ends a token and is a fault where it stands. One
+#  fixed list, the same in every parser, never '[[:space:]]': first, last, ...
+_HWUCON_FOREIGN=(0x0001 0x0008  0x000B 0x000C  0x000E 0x001F  0x007F 0x00A0
+                 0x00AD 0x00AD  0x061C 0x061C  0x1680 0x1680  0x2000 0x200B
+                 0x200E 0x200F  0x2028 0x202F  0x205F 0x2060  0x2066 0x2069
+                 0x3000 0x3000  0xFEFF 0xFEFF)
 _HWUCON_DECIMAL_RE='^[-+]?([0-9](_?[0-9])*(\.([0-9](_?[0-9])*)?)?|\.[0-9](_?[0-9])*)([eE][-+]?[0-9](_?[0-9])*)?$'
 _HWUCON_ROMAN_RE='^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$'
 _HWUCON_QUOTED_PLAIN_RE='^([^"\\]*)"'
@@ -100,14 +107,98 @@ _hwucon_what_it_is() {
     fi
 }
 
+_hwucon_foreign_at() {
+    #  RETURN: 0, REPLY = the foreign character at byte '$2' of the text '$1', as
+    #             'U+00A0', and '_hforeign_n' its bytes;
+    #          1, none stands there.
+    local c=${1:$2:1} code k n
+    [[ -z $c || $c == [$' \t\n\r!-~'] ]] && return 1
+    printf -v code '%d' "'$c"; (( code &= 255 ))
+    if   (( code < 0x80 )); then n=1
+    elif (( code >= 0xC2 && code < 0xE0 )); then n=2; (( code &= 0x1F ))
+    elif (( code >= 0xE0 && code < 0xF0 )); then n=3; (( code &= 0x0F ))
+    else return 1
+    fi
+    for (( k = 1; k < n; ++k )); do
+        c=${1:$2+k:1}
+        [[ $c == [$'\x80'-$'\xbf'] ]] || return 1
+        printf -v c '%d' "'$c"; (( code = code << 6 | c & 0x3F ))
+    done
+    for (( k = 0; k < ${#_HWUCON_FOREIGN[@]}; k += 2 )); do
+        (( code >= _HWUCON_FOREIGN[k] && code <= _HWUCON_FOREIGN[k+1] )) || continue
+        printf -v REPLY 'U+%04X' "$code"; _hforeign_n=$n
+        return 0
+    done
+    return 1
+}
+
+_HWUCON_FOREIGN_TEXT="cannot stand outside quotes and comments: a blank is a space or a tab"
+
+_hwucon_foreign_index() {
+    #  RETURN: 0, REPLY = the index of the first foreign character in the bytes
+    #             '$2' .. '$3'-1 of the text '$1' that stands in no double quotes;
+    #          1, none does.
+    local _hforeign_n i=$2
+    [[ ${1:$2:$3-$2} == *[!$' \t\n!-~']* ]] || return 1
+    while (( i < $3 )); do
+        if _hwucon_foreign_at "$1" "$i"; then REPLY=$i; return 0; fi
+        if [[ ${1:i:1} == '"' ]]; then
+            (( ++i ))
+            while (( i < $3 )) && [[ ${1:i:1} != '"' ]]; do
+                [[ ${1:i:1} == \\ ]] && (( i += 2 )) || (( ++i ))
+            done
+        fi
+        (( ++i ))
+    done
+    return 1
+}
+
+_hwucon_gap() {
+    #  RETURN: 0; the cursor stands behind the blanks and the foreign characters
+    #          here.
+    local _hforeign_n
+    while true; do
+        _hwucon_blanks
+        _hwucon_foreign_at "$_ht" "$_hi_col" || return 0
+        (( _hi_col += _hforeign_n ))
+    done
+}
+
+_hwucon_say_foreign() {
+    #  RETURN: 0; the foreign character at byte '$1' of the line is a fault at its
+    #          own place -- where the entry being read has named none on this line
+    #          yet (README H-83).
+    local _hforeign_n text
+    (( _hforeign_line == _hi_line || _hmute )) && return 0
+    _hforeign_line=$_hi_line
+    _hwucon_foreign_at "$_ht" "$1"; text="$REPLY $_HWUCON_FOREIGN_TEXT"
+    _hwucon_place_at "$_hi_line" "$1"
+    _hwucon_fault SYNTAX "$REPLY" "$text"
+}
+
+_hwucon_step_foreign() {
+    #  RETURN: 0, a foreign character stood at the cursor, blanks before it passed
+    #             over: it is named, and the cursor stands behind it, further ones
+    #             and the blanks among them;
+    #          1, none did, the cursor stays.
+    (( _hi_line < _hl_n )) || return 1
+    local _hforeign_n col=$_hi_col
+    _hwucon_blanks
+    if ! _hwucon_foreign_at "$_ht" "$_hi_col"; then _hi_col=$col; return 1; fi
+    _hwucon_say_foreign "$_hi_col"
+    _hwucon_gap
+}
+
 _hwucon_bare_key() {
     #  RETURN: 0, REPLY = the bare key that begins at byte '$2' of the text
-    #             '$1' -- up to the first character of the stop set, a '//'
-    #             or the line's end, blanks at its end dropped; empty where
+    #             '$1' -- up to the first character of the stop set, a foreign one,
+    #             a '//' or the line's end, blanks at its end dropped; empty where
     #             none begins there.
     [[ ${1:$2} =~ $_HWUCON_KEY_RE ]]
     REPLY=${BASH_REMATCH[0]}
     [[ $REPLY == *//* ]] && REPLY=${REPLY%%//*}
+    local key=$REPLY
+    if _hwucon_foreign_index "$key" 0 ${#key}; then REPLY=${key:0:REPLY}; else REPLY=$key; fi
     REPLY=${REPLY%"${REPLY##*[!$' \t']}"}
 }
 
@@ -231,6 +322,7 @@ hwucon_parse() {
     local -a _hpick_line=() _hpick_col=() _hpick_body=() _hpick_depth=() _hpick_around=()
     local -a _hdeclared _hstated_path _hstated_key _hstated_object _hstated_at _hgeneral _happlied
     local -A _hdeclares _hown
+    local _hforeign_line=-1                             # the line whose foreign character the entry read has named (H-83)
     local _hdeclared_f _hdiscard _hmute _hself_f _hself_key _hself_node _haround _hx_member _hx_name
     _hwucon_reading
     if (( ${#_hdeclared[@]} )); then
@@ -261,7 +353,7 @@ hwucon_parse() {
 _hwucon_reading() {
     #  RETURN: 0; the text is read once, from its beginning, into the tree.
     _hk=() _hv=() _hp=() _hc=() _hkey=() _hkp=() _hprivate=() _hfk=() _hff=() _hfm=() _hfp=()
-    _hdeclared=() _hdeclares=() _hown=() _hdeclared_f=0 _hdiscard=0 _hmute=0 _haround=0
+    _hdeclared=() _hdeclares=() _hown=() _hdeclared_f=0 _hdiscard=0 _hmute=0 _haround=0 _hforeign_line=-1
     _hstated_path=() _hstated_key=() _hstated_object=() _hstated_at=() _hgeneral=() _happlied=()
     _hself_f=0 _hself_key="" _hself_node=""
     _hi_line=-1 _hi_col=0 _ht="" _hn=0 _hwide_f=0
@@ -730,12 +822,15 @@ _hwucon_after_entry() {
     #  RETURN: 0; what follows an entry on its line is checked -- the entry
     #          began on line '$1'.
     if (( _hi_col == 0 && _hi_line > $1 || _hi_line >= _hl_n )); then
-        :                                               # it left its line already
+        return 0                                        # it left its line already
+    elif _hwucon_step_foreign; then
+        _hwucon_rest_free "}" && _hwucon_skip_entry '}'
     elif _hwucon_rest_free "}"; then                     # a '}' BEHIND A VALUE closes this
                                                         # object, or the body says "unmatched '}'"
         _hwucon_separator_fault "a value" "$REPLY"
         _hwucon_skip_entry '}'
     fi
+    (( _hmute )) || _hforeign_line=-1
     return 0
 }
 
@@ -743,6 +838,10 @@ _hwucon_item_ends() {
     #  RETURN: 0, what follows an item on its line may;
     #          1, not: ONE FAULT, the junk stepped over to the next ',', closer
     #             or line end (python hwucon, 2026-12-20).
+    if _hwucon_step_foreign; then
+        _hwucon_rest_free "]" && [[ $REPLY != "}" ]] && _hwucon_skip_unquoted
+        return 1
+    fi
     (( _hi_line < _hl_n )) && _hwucon_rest_free "]" && [[ $REPLY != "}" ]] || return 0
     _hwucon_separator_fault "an item" "$REPLY"
     _hwucon_blanks
@@ -893,6 +992,7 @@ _hwucon_body_step() {
     fi
     while true; do
         _hwucon_skip_blank
+        _hwucon_step_foreign && continue
         if (( _hi_line >= _hl_n )); then
             if [[ -n ${_hf_term[i]} ]]; then
                 _hwucon_position
@@ -923,8 +1023,12 @@ _hwucon_section_entry_begin() {
     (( _hmute )) && return 0
     _hmute=1
     _hwucon_key && { key=$REPLY found_f=1; }
-    _hwucon_blanks
-    [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hwucon_blanks; }
+    #  A key that a foreign character parts from no binder is none: the entry says
+    #  that alone (H-83).
+    _hwucon_blanks; local behind=$_hi_col
+    _hwucon_gap
+    (( _hi_col != behind )) && [[ ${_ht:_hi_col:1} != [:{] ]] && found_f=0
+    [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hwucon_gap; }
     [[ ${_ht:_hi_col:1} == "{" ]] && object_f=1
     _hmute=0
     _hwucon_goto "$line" "$col"
@@ -1001,6 +1105,7 @@ _hwucon_list_goes_on() {
     #          1, it has ended -- faulty, where it never closes.
     while true; do
         _hwucon_skip_blank
+        if _hwucon_step_foreign; then [[ ${_hf_kind[$1]} == joined ]] && _hf_faulty_f[$1]=1; continue; fi
         if (( _hi_line >= _hl_n )); then
             _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "unterminated list: ']' missing"
             _hf_faulty_f[$1]=1; return 1
@@ -1062,7 +1167,7 @@ _hwucon_joined_step() {
             return 0
         fi
         [[ ${_ht:_hi_col:1} == "{" ]] || break
-        _hwucon_position; at=$REPLY _hpl_begin=$REPLY
+        _hwucon_position; at=$REPLY _hpl_begin=$REPLY _hpl_raw=1 _hpl_line=$_hi_line
         if ! _hwucon_name_at "$_ht" "$_hi_col"; then _hf_faulty_f[i]=1
         else
             name=$REPLY
@@ -1148,6 +1253,12 @@ _hwucon_entry_head() {
     #  Blanks only: a comment between a key and its binder leaves the key
     #  without one.
     _hwucon_blanks
+    #  A FOREIGN CHARACTER IS NAMED AND STEPPED OVER: where the binder stands
+    #  behind it, the entry is read on (README H-83).
+    if _hwucon_step_foreign && [[ ${_ht:_hi_col:1} != [:{] ]] \
+       && ! [[ ${_ht:_hi_col:1} == "[" && $key == variants && $quoted_f == 0 ]]; then
+        _hwucon_skip_entry '}'; return 0
+    fi
     if (( ! quoted_f )) && [[ $key == variants ]]; then
         (( at_path == 0 && section == 0 && _haround == 0 && _hdiscard == 0 )); _hwucon_declaration "$key_position" $(( ! $? ))
         return 0
@@ -1156,11 +1267,13 @@ _hwucon_entry_head() {
     c=${_ht:_hi_col:1}
     if [[ $c == : ]]; then
         (( ++_hi_col ))
+        local foreign_f=0
+        _hwucon_step_foreign && foreign_f=1
         rest=${_ht:_hi_col}; blank=${rest%%[!$' \t']*}
         local k=$(( _hi_col + ${#blank} ))
         if [[ -z ${_ht:k:1} || ${_ht:k:1} == [#,}\]] || ${_ht:k:2} == '//' ]]; then
             #  A BINDER WITH NO VALUE (intend/61 o-10): nothing is written 'null'.
-            _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "a value is missing after ':'; nothing is written 'null'"
+            (( foreign_f )) || { _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "a value is missing after ':'; nothing is written 'null'"; }
             if [[ ${_ht:k:1} == [,}\]] ]]; then _hi_col=$k; else _hwucon_skip_entry '}'; fi
             return 0
         fi
@@ -1177,7 +1290,7 @@ _hwucon_entry_head() {
     elif [[ -n $c && $_HWUCON_KEY_STOP == *"$c"* && $c != [,}\]#] ]]; then
         local written=${_ht:key_col}
         written=${written%%[:{=]*}
-        written=${written#"${written%%[![:space:]]*}"}; written=${written%"${written##*[![:space:]]}"}
+        written=${written#"${written%%[!$' \t']*}"}; written=${written%"${written##*[!$' \t']}"}
         _hwucon_position; _hwucon_fault SYNTAX "$REPLY" "'$c' cannot stand in a bare key: a key with it carries quotes: \"$written\""
         _hwucon_skip_entry '}'; return 0
     else
@@ -1337,9 +1450,9 @@ _hwucon_overridden() {
 
 # ------------------------------------- the variant sections and the declaration
 _hwucon_section_word() {
-    #  RETURN: 0, REPLY = the variant named behind the '@' at the cursor, empty
-    #             where none is; it is stepped over, and the blanks behind it.
-    (( ++_hi_col ))
+    #  RETURN: 0, REPLY = the variant named at the cursor, which stands behind its
+    #             '@', empty where none is; it is stepped over, and the blanks
+    #             behind it.
     _hwucon_variant_path "${_ht:_hi_col}"
     (( _hi_col += ${#REPLY} ))
     _hwucon_blanks
@@ -1394,18 +1507,24 @@ _hwucon_section_begin() {
     #          every reading (README H-70 .. H-74).
     local i=$1 level=${_hf_level[$1]} word base="" base_f=0 base_at applies=0 name
     _hwucon_position; _hf_at[i]=$REPLY
+    local foreign_f=0
+    (( ++_hi_col ))
+    _hwucon_step_foreign && foreign_f=1
     _hwucon_section_word; word=$REPLY
+    _hwucon_step_foreign && foreign_f=1
     #  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' -- here
     #  MACOS reads as BSD does, and as its own entries say.
     if [[ ${_ht:_hi_col:1} == : ]]; then
         (( ++_hi_col )); _hwucon_blanks
         base_f=1
+        _hwucon_step_foreign && foreign_f=1
         _hwucon_position; base_at=$REPLY
-        [[ ${_ht:_hi_col:1} == '@' ]] && { _hwucon_section_word; base=$REPLY; }
+        [[ ${_ht:_hi_col:1} == '@' ]] && { (( ++_hi_col )); _hwucon_section_word; base=$REPLY; }
+        _hwucon_step_foreign && foreign_f=1
     fi
     if [[ ${_ht:_hi_col:1} != "{" ]]; then
         _hwucon_position
-        _hwucon_fault SYNTAX "$REPLY" "a variant section is written '@${word:-<NAMESPACE>.<VARIANT>} { ... }'"
+        (( foreign_f )) || _hwucon_fault SYNTAX "$REPLY" "a variant section is written '@${word:-<NAMESPACE>.<VARIANT>} { ... }'"
         _hwucon_skip_entry '}'
         _hwucon_end ""; return 0
     fi
@@ -1466,7 +1585,7 @@ _hwucon_declaration() {
     #          variants where it is the text's one declaration at its outermost level
     #          ('$2' 1); read for its faults alone, else (README H-70).
     local keep_f=0 c at word at_f behind
-    [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hwucon_blanks; }
+    [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hwucon_blanks; _hwucon_step_foreign; }
     if [[ ${_ht:_hi_col:1} != "[" ]]; then
         _hwucon_fault SYNTAX "$1" "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'"
         _hwucon_skip_entry '}'; return 0
@@ -1482,6 +1601,7 @@ _hwucon_declaration() {
     local last_f=0 last=- bare="" bare_at=""            # the name just read; a namespace whose '[' has not come yet
     while true; do
         _hwucon_skip_blank
+        _hwucon_step_foreign && continue
         c=${_ht:_hi_col:1}
         _hwucon_position; at=$REPLY
         [[ -n $bare && -n $c && $c != "[" ]] && _hwucon_fault SYNTAX "$bare_at" "'@$bare' declares no variant: '@$bare [ <NAME>, ... ]'"
@@ -1496,7 +1616,7 @@ _hwucon_declaration() {
                  (( last_f )) || { _hwucon_fault SYNTAX "$at" "'[' follows a name: '<NAME> [ ... ]'"; last=-; }
                  open+=("$last") last_f=0; continue ;;
         esac
-        at_f=0; [[ $c == '@' ]] && { at_f=1; (( ++_hi_col )); }
+        at_f=0; [[ $c == '@' ]] && { at_f=1; (( ++_hi_col )); _hwucon_step_foreign; }
         word=${_ht:_hi_col}; word=${word%%[!A-Za-z0-9_]*}
         if [[ -z $word ]]; then
             _hwucon_char_at "$_ht" "$_hi_col"; c=$REPLY
@@ -1512,7 +1632,10 @@ _hwucon_declaration() {
         behind=$_hi_col
         _hwucon_blanks
         c=${_ht:_hi_col:1}
-        if [[ -z $c || $c == [],[#] || ${_ht:_hi_col:2} == '//' ]]; then _hi_col=$behind; continue; fi
+        local _hforeign_n
+        if [[ -z $c || $c == [],[#] || ${_ht:_hi_col:2} == '//' ]] || _hwucon_foreign_at "$_ht" "$_hi_col"; then
+            _hi_col=$behind; continue
+        fi
         _hwucon_char_at "$_ht" "$_hi_col"; _hwucon_what_it_is "$REPLY"
         _hwucon_fault SYNTAX "$at" "after a name stands ',', '[', ']' or the line's end, not $REPLY"
         _hwucon_skip_unquoted
@@ -1760,6 +1883,12 @@ _hwucon_name_at() {
     shown=${1:$2+1:REPLY-$2-1}
     _hnext=$(( REPLY + 1 ))
     _hname_path=()
+    if _hwucon_foreign_index "$1" $(( $2 + 1 )) $(( _hnext - 1 )); then
+        local _hforeign_n foreign_at=$REPLY text
+        _hwucon_foreign_at "$1" "$foreign_at"; text="$REPLY $_HWUCON_FOREIGN_TEXT"
+        _hwucon_place "$foreign_at"; _hwucon_fault SYNTAX "$REPLY" "$text"
+        return 1
+    fi
     if (( ${#shown} >= 2 )) && [[ $shown == '"'*'"' ]]; then
         local inner=${shown:1:${#shown}-2} key="" k=0 e
         while (( k < ${#inner} )); do
@@ -1906,8 +2035,11 @@ _hwucon_derived() {
 }
 
 _hwucon_d_fault() {
-    #  RETURN: 1; the expression's first fault recorded at index '$1'.
-    if (( ! _hdfault )); then _hwucon_place "$1"; _hwucon_fault SYNTAX "$REPLY" "$2"; fi
+    #  RETURN: 1; the expression's first fault recorded at index '$1'; where a
+    #          foreign character stands there, that is the fault (README H-83).
+    local _hforeign_n text=$2
+    _hwucon_foreign_at "$_hdx" "$1" && text="$REPLY $_HWUCON_FOREIGN_TEXT"
+    if (( ! _hdfault )); then _hwucon_place "$1"; _hwucon_fault SYNTAX "$REPLY" "$text"; fi
     _hdfault=1
     return 1
 }
@@ -2061,6 +2193,15 @@ _hwucon_d_leaf() {
     return 0
 }
 
+_hwucon_token() {
+    #  RETURN: 0, REPLY = the token that begins the text '$1': up to the first
+    #             character that binds, opens, closes or separates, a blank, or a
+    #             foreign one.
+    [[ $1 =~ $_HWUCON_TOKEN_RE ]]
+    local token=${BASH_REMATCH[0]}
+    if _hwucon_foreign_index "$token" 0 ${#token}; then REPLY=${token:0:REPLY}; else REPLY=$token; fi
+}
+
 _hwucon_bare() {
     #  RETURN: 0, REPLY = the scalar node of the bare token at the cursor --
     #             a boolean, a number, a spelling of nothing -- at the
@@ -2069,7 +2210,7 @@ _hwucon_bare() {
     #             value is written in double quotes.
     #  '$2' 1: an empty value is a fault (inside a list), not null.
     local position=$1 in_list_f=$2 raw after blank_end
-    [[ ${_ht:_hi_col} =~ $_HWUCON_TOKEN_RE ]]; raw=${BASH_REMATCH[0]}
+    _hwucon_token "${_ht:_hi_col}"; raw=$REPLY
     #  A SIGN STANDING APART from its digits: '- 0.12'. Where nothing but
     #  blanks lies between it and a number, and the two make ONE number,
     #  they are one ('- -0.12' makes none).
@@ -2077,7 +2218,7 @@ _hwucon_bare() {
         local rest=${_ht:_hi_col+1}
         local blank=${rest%%[!$' \t']*}
         blank_end=$(( _hi_col + 1 + ${#blank} ))
-        [[ ${_ht:blank_end} =~ $_HWUCON_TOKEN_RE ]]; after=${BASH_REMATCH[0]}
+        _hwucon_token "${_ht:blank_end}"; after=$REPLY
         if [[ -n $after ]] && { _hwucon_number "$after"; (( $? != 1 )); } \
                            && { _hwucon_number "$raw$after"; (( $? != 1 )); }; then
             _hi_col=$(( blank_end + ${#after} ))
@@ -2124,6 +2265,7 @@ _hwucon_bare() {
         else
             #  WHAT HOCON READS AS ONE UNQUOTED STRING is one fault, named whole.
             _hwucon_skip_unquoted
+            if _hwucon_foreign_index "$_ht" "$begin" "$_hi_col"; then _hwucon_say_foreign "$REPLY"; return 1; fi
             local shown=${_ht:begin:_hi_col-begin}
             shown=${shown%"${shown##*[!$' \t']}"}
             _hwucon_fault SYNTAX "$position" "a string is written in double quotes: \"$shown\""

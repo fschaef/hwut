@@ -7,6 +7,7 @@
 #         own-keys  { requirements: ["test_writing_support.bash.hwucon"] }
 #         named     { requirements: ["test_writing_support.bash.hwucon"] }
 #         binding   { requirements: ["test_writing_support.bash.hwucon"] }
+#         blanks    { requirements: ["test_writing_support.bash.hwucon"] }
 #         paths     { requirements: ["test_writing_support.bash.hwucon"] }
 #         derived   { requirements: ["test_writing_support.bash.hwucon"] }
 #         escapes   { requirements: ["test_writing_support.bash.hwucon"] }
@@ -325,6 +326,26 @@ $'caps.log: "/var"\ncaps.deep.n: 3\n"caps.log": "one key"\na: $"{caps.log}/x"\nb
 $'k: "v"\nn: 3\na: $"{"nope"}"\nb: $"{"n"}"\nc: $"{"k" }"\nd: $"{""}"\ne: $"{"a\\qb"}"\nf: $"{k.x}"\ng: $"{k..x}"\nh: !{ {"k"} + 1 }\ni: $"{"k}"\nj: !{ {"k} + 1 }\n'
 }
 
+test_blanks() {
+    #  RETURN: 0; the choice 'blanks' of the Python test.
+    run "a no-break space, in a key and in a value" \
+$'k\xC2\xA0: 1\nk\xC2\xA02: 2\n\xC2\xA0k3: 3\ncaps\xC2\xA0{\n    log: 1\n}\nv1:\xC2\xA01\nv2: 2\xC2\xA0\nv3: tr\xC2\xA0ue\nv4: [1,\xC2\xA02 ]\nok: 3\n'
+    run "the first and the last character of every range of the list" \
+$'k1\x01: 1\nk2\x08: 1\nk3\x0B: 1\nk4\x0C: 1\nk5\x0E: 1\nk6\x1C: 1\nk7\x1F: 1\nk8\x7F: 1\nk9\xC2\x9F: 1\nk10\xC2\xAD: 1\nk11\xD8\x9C: 1\nk12\xE1\x9A\x80: 1\nk13\xE2\x80\x80: 1\nk14\xE2\x80\x8B: 1\nk15\xE2\x80\x8E: 1\nk16\xE2\x80\x8F: 1\nk17\xE2\x80\xA8: 1\nk18\xE2\x80\xAF: 1\nk19\xE2\x81\x9F: 1\nk20\xE2\x81\xA0: 1\nk21\xE2\x81\xA6: 1\nk22\xE2\x81\xA9: 1\nk23\xE3\x80\x80: 1\nk24\xEF\xBB\xBF: 1\nok: 3\n'
+    run "their neighbours: a blank, and letters of a key" \
+$'k1\x09: 1\nk2\xC2\xA1: 1\nk3\xC2\xAC: 1\nk4\xC2\xAE: 1\nk5\xE2\x80\x8C: 1\nk6\xE2\x80\x8D: 1\nk7\xE2\x80\x90: 1\nk8\xE2\x80\xA7: 1\nk9\xE2\x80\xB0: 1\nk10\xE2\x81\x9E: 1\nk11\xE3\x80\x81: 1\n'
+    run "no line end but LF, CR LF and CR" \
+$'a: 1\x0B\nb: 1\x0C\nc: 1\xC2\x85\nd: 1\xE2\x80\xA8\ne: 1\xE2\x80\xA9\nf: 1\ng: x\n'
+    run "quotes and comments keep it" \
+$'# a\xC2\xA0comment\n"k\xC2\xA0": 1    #\xC2\xA0and one behind a value\ngiven { "n\xC2\xA0": "v", s: "in\xC2\xA0side" }\nt: $"{"n\xC2\xA0"}"    //\xC2\xA0and another\n'
+    run "a name in braces is written as a key is" \
+$'given { n: 1, s: "x", l: [1] }\na: !{ {n\xC2\xA0} + 1 }\nb: !{ 1 +\xC2\xA01 }\nc: $"y{\xC2\xA0s}"\nd: ~[ {l\xC2\xA0} ]\nok: 3\n'
+    run "variants" \
+$'variants\xC2\xA0[ @OS [ LINUX,\xC2\xA0BSD ] ]\na: 1\n@\xC2\xA0OS.LINUX { a: 2 }\n@OS.BSD\xC2\xA0: @OS.LINUX { a: 3 }\n'
+    run "a column counts characters, not bytes" \
+$'"\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80": 1, z: 1\nb { "\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80": 1 } c\nd: $"\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80 {nowhere}"\ne: !{ {"\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80"} }\nf: [{ "\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80": 1 }, x]\nk\xC3\xBC \xE2\x82\xAC \xF0\x9F\x98\x80\xC2\xA0: 1\n'
+}
+
 test_binding() {
     run "':' binds, a brace binds; '=' and '+=' are refused" \
 $'a: 1\nb = 2\nc { x: 1 }\nd: { y: 2 }\nf += 1\n'
@@ -552,6 +573,7 @@ declare -A choice_map=(
     [own-keys]=test_ownkeys
     [named]=test_named
     [binding]=test_binding
+    [blanks]=test_blanks
     [paths]=test_paths
     [variants]=test_variants
     [variant-faults]=test_variant_faults

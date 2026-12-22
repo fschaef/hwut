@@ -5,6 +5,7 @@
 %%         own-keys  { requirements: ["test_writing_support.erlang.hwucon"] }
 %%         named     { requirements: ["test_writing_support.erlang.hwucon"] }
 %%         binding   { requirements: ["test_writing_support.erlang.hwucon"] }
+%%         blanks    { requirements: ["test_writing_support.erlang.hwucon"] }
 %%         paths     { requirements: ["test_writing_support.erlang.hwucon"] }
 %%         derived   { requirements: ["test_writing_support.erlang.hwucon"] }
 %%         escapes   { requirements: ["test_writing_support.erlang.hwucon"] }
@@ -66,6 +67,7 @@ main(Argv) ->
                       "own-keys"  => fun test_ownkeys/0,
                       "named"     => fun test_named/0,
                       "binding"   => fun test_binding/0,
+                      "blanks"    => fun test_blanks/0,
                       "paths"     => fun test_paths/0,
                       "variants"        => fun test_variants/0,
                       "variant-faults"  => fun test_variant_faults/0,
@@ -307,6 +309,90 @@ test_named() ->
         "h: !{ {\"k\"} + 1 }\n"
         "i: $\"{\"k}\"\n"
         "j: !{ {\"k} + 1 }\n").
+
+test_blanks() ->
+    run("a no-break space, in a key and in a value",
+        "k\x{A0}: 1\n"
+        "k\x{A0}2: 2\n"
+        "\x{A0}k3: 3\n"
+        "caps\x{A0}{\n"
+        "    log: 1\n"
+        "}\n"
+        "v1:\x{A0}1\n"
+        "v2: 2\x{A0}\n"
+        "v3: tr\x{A0}ue\n"
+        "v4: [1,\x{A0}2 ]\n"
+        "ok: 3\n"),
+    run("the first and the last character of every range of the list",
+        "k1\x{1}: 1\n"
+        "k2\x{8}: 1\n"
+        "k3\x{B}: 1\n"
+        "k4\x{C}: 1\n"
+        "k5\x{E}: 1\n"
+        "k6\x{1C}: 1\n"
+        "k7\x{1F}: 1\n"
+        "k8\x{7F}: 1\n"
+        "k9\x{9F}: 1\n"
+        "k10\x{AD}: 1\n"
+        "k11\x{61C}: 1\n"
+        "k12\x{1680}: 1\n"
+        "k13\x{2000}: 1\n"
+        "k14\x{200B}: 1\n"
+        "k15\x{200E}: 1\n"
+        "k16\x{200F}: 1\n"
+        "k17\x{2028}: 1\n"
+        "k18\x{202F}: 1\n"
+        "k19\x{205F}: 1\n"
+        "k20\x{2060}: 1\n"
+        "k21\x{2066}: 1\n"
+        "k22\x{2069}: 1\n"
+        "k23\x{3000}: 1\n"
+        "k24\x{FEFF}: 1\n"
+        "ok: 3\n"),
+    run("their neighbours: a blank, and letters of a key",
+        "k1\x{9}: 1\n"
+        "k2\x{A1}: 1\n"
+        "k3\x{AC}: 1\n"
+        "k4\x{AE}: 1\n"
+        "k5\x{200C}: 1\n"
+        "k6\x{200D}: 1\n"
+        "k7\x{2010}: 1\n"
+        "k8\x{2027}: 1\n"
+        "k9\x{2030}: 1\n"
+        "k10\x{205E}: 1\n"
+        "k11\x{3001}: 1\n"),
+    run("no line end but LF, CR LF and CR",
+        "a: 1\x{B}\n"
+        "b: 1\x{C}\n"
+        "c: 1\x{85}\n"
+        "d: 1\x{2028}\n"
+        "e: 1\x{2029}\n"
+        "f: 1\n"
+        "g: x\n"),
+    run("quotes and comments keep it",
+        "# a\x{A0}comment\n"
+        "\"k\x{A0}\": 1    #\x{A0}and one behind a value\n"
+        "given { \"n\x{A0}\": \"v\", s: \"in\x{A0}side\" }\n"
+        "t: $\"{\"n\x{A0}\"}\"    //\x{A0}and another\n"),
+    run("a name in braces is written as a key is",
+        "given { n: 1, s: \"x\", l: [1] }\n"
+        "a: !{ {n\x{A0}} + 1 }\n"
+        "b: !{ 1 +\x{A0}1 }\n"
+        "c: $\"y{\x{A0}s}\"\n"
+        "d: ~[ {l\x{A0}} ]\n"
+        "ok: 3\n"),
+    run("variants",
+        "variants\x{A0}[ @OS [ LINUX,\x{A0}BSD ] ]\n"
+        "a: 1\n"
+        "@\x{A0}OS.LINUX { a: 2 }\n"
+        "@OS.BSD\x{A0}: @OS.LINUX { a: 3 }\n"),
+    run("a column counts characters, not bytes",
+        "\"\x{FC} \x{20AC} \x{1F600}\": 1, z: 1\n"
+        "b { \"\x{FC} \x{20AC} \x{1F600}\": 1 } c\n"
+        "d: $\"\x{FC} \x{20AC} \x{1F600} {nowhere}\"\n"
+        "e: !{ {\"\x{FC} \x{20AC} \x{1F600}\"} }\n"
+        "f: [{ \"\x{FC} \x{20AC} \x{1F600}\": 1 }, x]\n"
+        "k\x{FC} \x{20AC} \x{1F600}\x{A0}: 1\n").
 
 test_binding() ->
     run("':' binds, a brace binds; '=' and '+=' are refused",
