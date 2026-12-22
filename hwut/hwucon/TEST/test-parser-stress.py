@@ -5,8 +5,7 @@
 #     title:   "HWUCON's reference parser under stress: size, round trip, one fault each, blanks"
 #     choices {
 #         scale      {}
-#         #  100 000 levels of a section adapting every level: some 600 MB
-#         deep       { caps { platform { local { memory_mb: 1024 } } } }
+#         deep       {}
 #         relations  {}
 #         "variants" {}
 #         growth     {}
@@ -28,8 +27,8 @@ PURPOSE: The reference parser ('hwut/auxiliary/hwut_hocon.py') challenged
          to that page by link; this one is the reference's alone.
 
 CHOICES: scale       big texts end within a bound, and in linear time
-         deep        100 000 levels of every kind of nesting are read: the
-                     parse keeps its own stack (ruled 2026-12-20) -- of
+         deep        10 000 levels of every kind of nesting are read with 100
+                     Python frames allowed: the parse keeps its own stack (ruled 2026-12-20) -- of
                      variant sections and relations too
          relations   every way a value relates to others, big: chains of
                      templates and expressions, list relations, names
@@ -40,9 +39,9 @@ CHOICES: scale       big texts end within a bound, and in linear time
                      level, one adapting many keys, many keys it may not
                      adapt, a chain of variant relations, many keys naming
                      their general value, many variants declared
-         growth      EVERY CLASS ABOVE GROWS LINEARLY: read at n and at 4n,
-                     the time grows by less than 8 (4 for a linear parse,
-                     16 for a quadratic one)
+         growth      WITHIN THE RANGE OF A CONFIGURATION every class above
+                     grows linearly: read at n, 2n and 4n, the cost of a
+                     unit stays the same -- judged by a region of 'compare'
          order       ORDER IS A LIST'S, ACCESS IS AN OBJECT'S (README H-81):
                      every order of an object's members reads to the same
                      mapping, written order kept in the tree; a list in
@@ -69,9 +68,21 @@ MEASURED before (2026-12-20, the stress that made this page):
 THE EQUIVALENCE CLASSES (2026-12-21): a class is one mechanism of the parser
 whose cost may grow with one dimension of the text -- its size (scale), its
 depth (deep), the relations between its values (relations), its variant
-sections (variants). One text per class, made by rule; 'growth' reads each
-at two sizes. MEASURED when they were made: every class grew linearly (time
-x3.6 .. x4.9 from n to 4n); none was found quadratic.
+sections (variants). One text per class, made by rule. 'growth' reads each
+at three sizes a configuration can have (T-23); what only shows beyond that
+range is not looked for.
+
+THE REGION. 'growth' prints measured numbers, which differ on every run. It
+puts each class's points (size, time, ms) into a region
+
+    ##! point-cloud constraint={y < 1.7 * x and z < 3000}
+    1 1.00 18.0
+    2 1.97 35.4
+    4 4.11 74.0
+    ####
+
+so the GOOD file states the law and 'compare' judges each point by it; the
+recorded numbers are never compared.
 ______________________________________________________________________________
 """
 import os
@@ -166,55 +177,83 @@ def test_scale():
 
 
 # ----------------------------------------------------------------- deep
+#  (label, text of n levels, the variants it is read for): the classes of
+#  DEPTH, read at DEPTH_N by 'deep' and at n and 4n by 'growth'
+DEPTH_CLASS_LIST = [
+    ("objects, one a line",
+     lambda n: "a {\n" * n + "}\n" * n,
+     None),
+    ("objects on one line",
+     lambda n: "a " + "{ a " * n + "{}" + "}" * n,
+     None),
+    ("lists on one line",
+     lambda n: "a: " + "[" * n + "]" * n,
+     None),
+    ("lists and objects",
+     lambda n: "a: [\n" + "{ a: [\n" * n + "1\n" + "] }\n" * n + "]\n",
+     None),
+    ("brackets of an expression",
+     lambda n: 'a: !{ ' + "(" * n + "1" + ")" * n + ' }',
+     None),
+    ("signs of an expression",
+     lambda n: 'a: !{ ' + "-" * n + "1" + ' }',
+     None),
+    ("objects never closed",
+     lambda n: "a {\n" * n,
+     None),
+    ("lists never closed",
+     lambda n: "a: " + "[" * n,
+     None),
+    ("a name 10 000 levels down",
+     lambda n: "given {\n" + "a {\n" * n + 'x: "found"\n' + "}\n" * n
+         + "}\nz: $\"{" + ".".join(["a"] * n) + '.x}"',
+     None),
+    ("list relation at the bottom",
+     lambda n: _declared(2) + "b: [1]\n" + "a {\n" * n + "x: ~[ {b}, 2 ]\n"
+         + "}\n" * n,
+     None),
+    ("section at the bottom",
+     lambda n: _declared(2) + "a {\n" * n + "x: 1\n@OS.V0 { x: 2 }\n" + "}\n" * n,
+     lambda n: {"OS.V0"}),
+    ("section adapting all levels",
+     lambda n: _declared(2) + "a {\n" * n + "x: 1\n" + "}\n" * n + "@OS.V0 {\n"
+         + "a {\n" * n + "x: 2\n" + "}\n" * n + "}\n",
+     lambda n: {"OS.V0"}),
+    ("general value at the bottom",
+     lambda n: _declared(2) + "a {\n" * n + "x: [1]\n@OS.V0 { x: ~[ {x}, 2 ] }\n"
+         + "}\n" * n,
+     lambda n: {"OS.V0"}),
+]
+DEPTH_N = 10_000
+#  THE PROOF OF NO RECURSION: the interpreter allows this many frames while
+#  a text of DEPTH_N levels is read (its default is 1 000). A parser that
+#  called itself once per level could not get through.
+FRAME_LIMIT = 100
+
+
 def test_deep():
-    """RETURN: None. 100 000 levels of each kind of nesting are read."""
-    n = 100_000
-    case_list = [
-        ("objects, one a line",
-         "a {\n" * n + "}\n" * n),
-        ("objects on one line",
-         "a " + "{ a " * n + "{}" + "}" * n),
-        ("lists on one line",
-         "a: " + "[" * n + "]" * n),
-        ("lists and objects",
-         "a: [\n" + "{ a: [\n" * n + "1\n" + "] }\n" * n + "]\n"),
-        ("brackets of an expression",
-         'a: !{ ' + "(" * n + "1" + ")" * n + ' }'),
-        ("signs of an expression",
-         'a: !{ ' + "-" * n + "1" + ' }'),
-        ("objects never closed",
-         "a {\n" * n),
-        ("lists never closed",
-         "a: " + "[" * n),
-        ("a name 100 000 levels down",
-         "given {\n" + "a {\n" * n + 'x: "found"\n' + "}\n" * n
-         + "}\nz: $\"{" + ".".join(["a"] * n) + '.x}"'),
-        ("list relation at the bottom",
-         _declared(2) + "b: [1]\n" + "a {\n" * n + "x: ~[ {b}, 2 ]\n"
-         + "}\n" * n),
-        ("section at the bottom",
-         _declared(2) + "a {\n" * n + "x: 1\n@OS.V0 { x: 2 }\n" + "}\n" * n,
-         {"OS.V0"}),
-        ("section adapting all levels",
-         _declared(2) + "a {\n" * n + "x: 1\n" + "}\n" * n + "@OS.V0 {\n"
-         + "a {\n" * n + "x: 2\n" + "}\n" * n + "}\n", {"OS.V0"}),
-        ("general value at the bottom",
-         _declared(2) + "a {\n" * n + "x: [1]\n@OS.V0 { x: ~[ {x}, 2 ] }\n"
-         + "}\n" * n, {"OS.V0"}),
-    ]
-    for case in case_list:
-        label, text = case[0], case[1]
-        try:
-            document, fault_list = bounded_parse(
-                text, SCALE_BOUND_S, case[2] if len(case) > 2 else None)
-            bottom = _bottom(document)
-            print("%-28s ends; %d faults%s"
-                  % (label, len(fault_list),
-                     "" if bottom is None else "; x = %s" % bottom))
-        except Hang:
-            print("%-28s HANGS beyond %d s" % (label, SCALE_BOUND_S))
-        except RecursionError:
-            print("%-28s RecursionError" % label)
+    """
+    RETURN: None. DEPTH_N levels of each kind of nesting are read while the
+            interpreter allows FRAME_LIMIT frames.
+    """
+    before = sys.getrecursionlimit()
+    sys.setrecursionlimit(FRAME_LIMIT)
+    try:
+        for label, maker, names in DEPTH_CLASS_LIST:
+            text = maker(DEPTH_N)
+            try:
+                document, fault_list = bounded_parse(
+                    text, SCALE_BOUND_S, names(DEPTH_N) if names else None)
+                bottom = _bottom(document)
+                print("%-28s ends; %d faults%s"
+                      % (label, len(fault_list),
+                         "" if bottom is None else "; x = %s" % bottom))
+            except Hang:
+                print("%-28s HANGS beyond %d s" % (label, SCALE_BOUND_S))
+            except RecursionError:
+                print("%-28s RecursionError" % label)
+    finally:
+        sys.setrecursionlimit(before)
 
 
 def _bottom(document):
@@ -322,70 +361,71 @@ def test_variants():
 
 
 # --------------------------------------------------------------- growth
-GROWTH_N     = 2_000
-GROWTH_LIMIT = 8.0      # n -> 4n: linear x4, quadratic x16
-GROWTH_FLOOR = 0.02     # s: below it, a reading is the machine's noise
+#  THE RANGE A CONFIGURATION CAN HAVE, generously: each class is read at
+#  n, 2n and 4n of its unit -- entries (and what counts like them) up to
+#  4 000, levels of nesting up to 40. Nothing is claimed beyond.
+GROWTH_N       = 1_000
+GROWTH_DEPTH_N = 10
+#  THE LAW, judged by 'compare', not by this page. A point is (x, y, z):
+#  x -- the size over n, y -- the time over the time at n, z -- the time
+#  in milliseconds. Linear is y = x; a quadratic parse is y = x * x.
+GROWTH_LAW     = "y < 1.7 * x and z < 3000"
+SAMPLE_S       = 0.01    # s: a sample repeats the reading until it lasts so
 
 
 def _seconds(text, names):
-    """RETURN: float, the least of three readings' seconds -- the one the
-    machine disturbed least."""
+    """
+    RETURN: float, the seconds of one reading of 'text': the least of five
+            samples, each repeating the reading until it lasts SAMPLE_S.
+    """
     best = None
-    for _ in range(3):
-        begin = time.perf_counter()
-        bounded_parse(text, SCALE_BOUND_S, names)
-        spent = time.perf_counter() - begin
-        best  = spent if best is None else min(best, spent)
+    for _ in range(5):
+        count, begin = 0, time.perf_counter()
+        while True:
+            bounded_parse(text, SCALE_BOUND_S, names)
+            count += 1
+            spent  = time.perf_counter() - begin
+            if spent >= SAMPLE_S: break
+        best = spent / count if best is None else min(best, spent / count)
     return best
 
 
-def _growth_factor(maker, names):
+def _point_list(maker, names, n):
     """
-    RETURN: float, by how much the reading of 'maker' grows from n to 4n --
-            n doubled until a reading takes GROWTH_FLOOR, so that the
-            machine's noise is small beside it.
-
-    THE MACHINE IS NOT THE SUBJECT. A pass runs several cases at once, and
-    a neighbour that allocates (the 'deep' choice takes some 600 MB) can
-    disturb every one of three readings at a stretch -- MEASURED
-    2026-12-21: 'growth' went red once in a directory pass and green alone,
-    while three spinners on two cores moved no factor past x5.4. So the
-    caller judges a class only after a SECOND measurement agrees
-    ('test_growth'); here each is taken on its own.
+    RETURN: list[(int, float, float)], the points of one class that
+            GROWTH_LAW judges, one per size n, 2n, 4n: the size over n, the
+            time over the time at n, the milliseconds of one reading.
     """
-    n = GROWTH_N
-    while True:
-        base = _seconds(maker(n), names(n) if names else None)
-        if base >= GROWTH_FLOOR or n >= (1 << 22): break
-        n *= 2
-    return _seconds(maker(4 * n), names(4 * n) if names else None) \
-           / max(base, 1e-6)
+    t = [_seconds(maker(k * n), names(k * n) if names else None)
+         for k in (1, 2, 4)]
+    return [(k, t_k / t[0], 1000 * t_k) for k, t_k in zip((1, 2, 4), t)]
 
 
 def test_growth():
-    """RETURN: None. Every class of 'scale', 'relations' and 'variants' read
-    at n -- GROWTH_N, doubled until a reading takes GROWTH_FLOOR -- and at
-    4n: the time grows by less than GROWTH_LIMIT, a second measurement
-    deciding where the first exceeds it. Only the verdict is
-    printed -- seconds are the machine's
-    (determinism law); a class that fails prints its factor."""
-    class_list = [(name, maker, None) for name, _, maker
+    """
+    RETURN: None. Every class of 'scale', 'relations', 'variants' and 'deep'
+            read within the range of a configuration; each prints its points
+            into a region of 'compare' that holds GROWTH_LAW.
+
+    The numbers are the machine's and differ from run to run; the region's
+    constraint judges them, so no number of the GOOD file is compared.
+    """
+    class_list = [(name, maker, None, GROWTH_N) for name, _, maker
                   in SCALE_CLASS_LIST] \
-                 + RELATION_CLASS_LIST + VARIANT_CLASS_LIST
-    for label, maker, names in class_list:
+                 + [(name, maker, names, GROWTH_N) for name, maker, names
+                    in RELATION_CLASS_LIST + VARIANT_CLASS_LIST] \
+                 + [("depth: " + name.replace("10 000", "many"), maker,
+                     names, GROWTH_DEPTH_N)
+                    for name, maker, names in DEPTH_CLASS_LIST]
+    for label, maker, names, n in class_list:
+        print("%s:" % label)
+        print("##! point-cloud constraint={%s}" % GROWTH_LAW)
         try:
-            factor = _growth_factor(maker, names)
-            #  A SECOND MEASUREMENT DECIDES, never the first alone: a burst
-            #  of a neighbour's doing is not a mechanism of the parser.
-            if factor >= GROWTH_LIMIT:
-                factor = min(factor, _growth_factor(maker, names))
+            for point in _point_list(maker, names, n):
+                print("%d %.2f %.1f" % point)
         except Hang:
-            print("%-36s HANGS beyond %d s" % (label, SCALE_BOUND_S))
-            continue
-        if factor < GROWTH_LIMIT:
-            print("%-36s grows linearly" % label)
-        else:
-            print("%-36s GROWS FASTER: n -> 4n takes x%.1f" % (label, factor))
+            print("HANGS beyond %d s" % SCALE_BOUND_S)
+        print("####")
 
 
 # ---------------------------------------------------------------- order

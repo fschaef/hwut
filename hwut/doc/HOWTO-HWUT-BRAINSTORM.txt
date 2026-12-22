@@ -1054,3 +1054,16 @@ MEASUREMENT where the first exceeds the limit: a burst of a neighbour's
 doing does not repeat, a quadratic mechanism does. Three directory passes
 green after it. A page that judges by the clock states what it measured
 and what disturbed it, and never prints the seconds (the determinism law).
+
+A TIMED GROWTH LAW TIMES THE SUBJECT, NOT THE RUNTIME. Measured
+2026-12-21: HWUCON's reader seemed to grow faster than linear with
+nesting depth (12 us a level at 12 500, 26 us at 200 000). With CPython's
+cyclic garbage collector off the cost per level was flat (10 .. 13 us):
+the collector rescans everything alive while a tree grows. Time with the
+collector off, and say in the claim that the figure is the subject's.
+
+A MEASURED NUMBER BELONGS IN A REGION, NOT IN A VERDICT OF THE PAGE. Print
+the number inside '##! point-cloud constraint={x < 2.0}': the GOOD file
+states the law, 'compare' judges each run by it, and a failure shows the
+number. Measure in the range the subject meets in use, not as far as the
+machine goes (2026-12-21, HWUCON's growth: 40 levels, not 200 000).
