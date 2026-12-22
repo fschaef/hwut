@@ -1,0 +1,59 @@
+==============================================================================
+notes/66 -- intend/66, THE DEFECT ALONE: a choice's own 'execute' runs
+==============================================================================
+Measured 2026-12-22 on e441d02ffeaf42008f15e01508fac93c872528fd. Sandbox:
+2 cores, no container engine.
+
+------------------------------------------------------------------------------
+1  WHAT WAS WRONG
+------------------------------------------------------------------------------
+  adapter.py took 'execute' from '_root_of', the first choice by name:
+
+    stated                                 ran before       runs now
+    -------------------------------------  ---------------  --------------
+    each choice its own                    the first's      its own
+    root one, 'b' its own                  'b' the root's   'b' its own
+    'a' one, 'b' and the root none         'b' ran 'a's     'b' by its
+                                           call             language
+    under coverage, each its own           the first's      its own
+
+  A GOOD file accepted before may record the wrong call and be green. In
+  this tree no GOOD moved.
+
+------------------------------------------------------------------------------
+2  WHAT IT IS NOW
+------------------------------------------------------------------------------
+  TestChoiceConfiguration.execute    the choice's stated call, root merged
+                                     and a selected variant over it
+  configuration.execute_of           the one place that answers 'which call'
+  TestConfiguration.execute          the application's: the root's, no
+                                     longer the first choice's
+  coverage_dispatcher                the tool is handed the choice's call
+
+  '$file', '$filestem', '$choice', the default target and the appended
+  choice stand as before.
+
+------------------------------------------------------------------------------
+3  FOUND, NOT TOUCHED
+------------------------------------------------------------------------------
+  'build' PER CHOICE goes the same way: with 'target: "two.exe"' in 'slow'
+  and "one.exe" in 'fast', 'slow' ran 'one.exe'. adapter.py ('_build_of',
+  'build_caps') reads '_root_of'; plan/provision_build.py makes ONE build
+  action per file and framework.
+
+  'deploy' PER CHOICE the same: 'slow' ran against what 'fast' flashed.
+  plan/provision_deploy.py makes ONE deploy per file.
+
+  Both need the planner, and a ruling: two actions, or refused per choice.
+
+  COVERAGE, PYTHON: a stated call '$( python3 test-p.py )' is handed to the
+  tool as 'coverage run -- python3 test-p.py'; coverage.py takes 'python3'
+  for the script and the run is 'incomplete'. Same before the fix.
+
+------------------------------------------------------------------------------
+4  FOR THE BINS, WHEN BLESSED
+------------------------------------------------------------------------------
+  exploration RATIONALE R-68: 'root and per-choice' holds since intend/66.
+  services/book: no word changes; what the manual promised is now true.
+  Page: engine/orchestrator/run/TEST/test-execute-per-choice.sh, linked to
+  'engine.orchestrator.exploration.execute_stated'.
