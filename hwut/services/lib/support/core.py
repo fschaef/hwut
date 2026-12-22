@@ -176,15 +176,15 @@ def language_read(root):
                 (ENTRY_KEY_DB) does not know, a value of another kind.
             ({}, []), where the file is absent.
     """
-    from ....auxiliary import hwut_hocon
+    from ....hwucon import parser as hwucon
     from ....auxiliary.command import system_reading
     from ....auxiliary.shown_path import shown_path
     path = os.path.join(root, LANGUAGE_FILE)
     if not os.path.isfile(path): return {}, []
     with open(path, "rb") as fh:
-        text = hwut_hocon.decoded(fh.read())
-    document, parse_fault_list = hwut_hocon.parse(
-        hwut_hocon.source_lines(text), path, **system_reading())
+        text = hwucon.decoded(fh.read())
+    document, parse_fault_list = hwucon.parse(
+        hwucon.source_lines(text), path, **system_reading())
     shown      = shown_path(LANGUAGE_FILE)
     fault_list = ["%s:%i: %s" % (shown, f.position.line, f.message)
                   for f in parse_fault_list]

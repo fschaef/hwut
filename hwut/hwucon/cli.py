@@ -28,7 +28,7 @@ import argparse
 import sys
 
 from .       import plain
-from   hwut.auxiliary import hwut_hocon
+from .       import parser as hwucon
 from .to     import WRITER_DB
 from .from_  import READER_DB
 from .hocon  import hocon_tree
@@ -219,7 +219,7 @@ def main(argv=None, stdin=None, stdout=None, stderr=None):
         else:
             #  UTF-8 OR UTF-16, as the byte order mark says; the mark is no
             #  part of the text (ruled 2026-12-20).
-            text = hwut_hocon.read_text(option.file)
+            text = hwucon.read_text(option.file)
     except (OSError, UnicodeDecodeError) as error:
         stderr.write("error: %s: %s\n" % (option.file, "no UTF-8 or UTF-16 text" if isinstance(
             error, UnicodeDecodeError) else "the file cannot be read"))

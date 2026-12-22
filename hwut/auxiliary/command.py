@@ -56,7 +56,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 
-from .         import hwut_hocon
+from ..hwucon  import parser as hwucon
 from .no_entry import ROOT_CONF_NAME
 
 #  SHELL SYNTAX, each sign by the name a refusal gives it. A word of a
@@ -340,13 +340,13 @@ _SYSTEM_TABLE      = []
 
 
 def system_table():
-    """RETURN: hwut_hocon.ObjectNode, the symbol table that declares the
+    """RETURN: hwucon.ObjectNode, the symbol table that declares the
     systems ('SYSTEM_DECLARATION') and holds no key -- handed to every
     parse of a configuration ('system_reading')."""
     if not _SYSTEM_TABLE:
-        document, _ = hwut_hocon.parse(
-            hwut_hocon.source_lines(SYSTEM_DECLARATION), "<hwut>")
-        _SYSTEM_TABLE.append(hwut_hocon.givens(document))
+        document, _ = hwucon.parse(
+            hwucon.source_lines(SYSTEM_DECLARATION), "<hwut>")
+        _SYSTEM_TABLE.append(hwucon.givens(document))
     return _SYSTEM_TABLE[0]
 
 
@@ -369,12 +369,12 @@ def system_variant(platform=None):
 
 def system_reading(platform=None):
     """
-    RETURN: dict, the keyword arguments of 'hwut_hocon.parse' with which
+    RETURN: dict, the keyword arguments of 'hwucon.parse' with which
             hwut reads a configuration: 'variant_set', this system's
             variant (none where 'system_variant' gives None), 'given',
             the table that declares the systems.
 
-        document, fault_list = hwut_hocon.parse(line_list, file,
+        document, fault_list = hwucon.parse(line_list, file,
                                                 **system_reading())
     """
     variant = system_variant(platform)
@@ -414,13 +414,13 @@ def project_env(root, system=None):
     entry = root_block_entry(root, "env", CommandRefused, reading)
     if entry is None:
         answer = NO_ENV
-    elif not isinstance(entry.node, hwut_hocon.ObjectNode):
+    elif not isinstance(entry.node, hwucon.ObjectNode):
         raise _env_fault(entry.key_position, "TYPE: 'env' is a block: "
                          "'env { path: [\"<directory>\"] }'")
     else:
         variable_db, path_entry = {}, None
         for item in entry.node.entry_list:
-            if isinstance(item.node, hwut_hocon.ObjectNode):
+            if isinstance(item.node, hwucon.ObjectNode):
                 lower = "OS." + item.key.upper() in system_table().variants
                 raise _env_fault(item.key_position,
                                  "TYPE: 'env.%s' is a block; %s" % (item.key,
@@ -432,7 +432,7 @@ def project_env(root, system=None):
                 path_entry = item
                 continue
             value = item.node.value \
-                    if isinstance(item.node, hwut_hocon.ScalarNode) else None
+                    if isinstance(item.node, hwucon.ScalarNode) else None
             if not isinstance(value, str):
                 raise _env_fault(item.key_position,
                                  "TYPE: 'env.%s' is a string" % item.key)
@@ -445,8 +445,8 @@ def project_env(root, system=None):
         if path_entry is not None:
             node  = path_entry.node
             value = [element.value for element in node.item_list
-                     if isinstance(element, hwut_hocon.ScalarNode)] \
-                    if isinstance(node, hwut_hocon.ListNode) else None
+                     if isinstance(element, hwucon.ScalarNode)] \
+                    if isinstance(node, hwucon.ListNode) else None
             if value is None or len(value) != len(node.item_list) \
                or any(not isinstance(v, str) for v in value):
                 raise _env_fault(path_entry.key_position,

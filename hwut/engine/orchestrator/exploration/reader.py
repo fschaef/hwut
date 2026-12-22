@@ -15,7 +15,7 @@ keys that were good and a fault for the one that was not. Whether such a
 record is usable is the explorer's call, not this reader's.
 ______________________________________________________________________________
 """
-from ....auxiliary import hwut_hocon
+from ....hwucon import parser as hwucon
 
 from .      import source_file_detector
 from .      import unwrapper
@@ -36,7 +36,7 @@ def read_header(text, file):
     if region is None: return None, []
 
     line_list             = unwrapper.unwrap(text, region)
-    document, parse_faults = hwut_hocon.parse(line_list, file,
+    document, parse_faults = hwucon.parse(line_list, file,
                                               **system_reading())
     fault_list             = [_converted(f) for f in parse_faults]
 
@@ -55,7 +55,7 @@ def read_conf(text, file):
             [2] list[Fault], every fault found.
     """
     line_list             = unwrapper.plain_lines(text)
-    document, parse_faults = hwut_hocon.parse(line_list, file,
+    document, parse_faults = hwucon.parse(line_list, file,
                                               **system_reading())
     fault_list             = [_converted(f) for f in parse_faults]
 
@@ -81,7 +81,7 @@ def _plain_skip_fault(line_list, file):
                    adapts, is none;
             None, else.
     """
-    document, _fault_list = hwut_hocon.parse(line_list, file,
+    document, _fault_list = hwucon.parse(line_list, file,
                                              **dict(system_reading(),
                                                     variant_set=set()))
     node = validator.document_hwut_node(document, file, [])

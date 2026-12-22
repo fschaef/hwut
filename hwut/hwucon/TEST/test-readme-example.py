@@ -39,7 +39,7 @@ while os.path.basename(_cur) != "hwut":
 sys.path.insert(0, os.path.dirname(_cur))
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner  # noqa: E402
-from hwut.auxiliary.hwut_hocon import parse, source_lines, read_text  # noqa: E402
+from hwut.hwucon.parser import parse, source_lines, read_text  # noqa: E402
 from hwut.hwucon import plain                                      # noqa: E402
 
 README = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",

@@ -42,7 +42,7 @@ import re
 import subprocess
 from dataclasses import dataclass
 
-from .         import hwut_hocon
+from ..hwucon  import parser as hwucon
 from .         import command as command_line
 from .no_entry import ROOT_CONF_NAME
 
@@ -150,7 +150,7 @@ def _value(key, value, root):
 
 def root_block_entry(root, name, refusal, reading=None):
     """
-    RETURN: hwut_hocon entry, the block 'name' in the 'hwut { }' block of
+    RETURN: hwucon entry, the block 'name' in the 'hwut { }' block of
                  '<root>/HWUT_ROOT/setup.conf', read as 'reading' says
                  ('command.system_reading()'; this system's where None)
                  -- its '.node', its '.key_position'; None, where the
@@ -170,13 +170,13 @@ def root_block_entry(root, name, refusal, reading=None):
     #  READ AS HWUCON READS A FILE (README H-67): a byte order mark is no
     #  part of it, UTF-16 is read by its mark, every line end is one.
     try:
-        text = hwut_hocon.read_text(os.path.join(root, ROOT_CONF_NAME))
+        text = hwucon.read_text(os.path.join(root, ROOT_CONF_NAME))
     except (OSError, UnicodeDecodeError) as error:
         raise refusal("%s%s cannot be read -- %s"
                       % (said, ROOT_CONF_NAME, error))
-    line_list = hwut_hocon.source_lines(text)
+    line_list = hwucon.source_lines(text)
     if reading is None: reading = command_line.system_reading()
-    document, fault_list = hwut_hocon.parse(line_list, ROOT_CONF_NAME,
+    document, fault_list = hwucon.parse(line_list, ROOT_CONF_NAME,
                                             **reading)
     if fault_list:
         raise refusal("%s%s does not parse -- %s"
@@ -184,7 +184,7 @@ def root_block_entry(root, name, refusal, reading=None):
                          "; ".join(str(fault) for fault in fault_list)))
     hwut_entry = document.get("hwut") if document is not None else None
     hwut_node  = hwut_entry.node if hwut_entry is not None else None
-    if not isinstance(hwut_node, hwut_hocon.ObjectNode): return None
+    if not isinstance(hwut_node, hwucon.ObjectNode): return None
     return hwut_node.get(name)
 
 
@@ -223,7 +223,7 @@ def _get_data_db(root):
             "REFUSED: %s states no 'get_data { }': no revision, no record "
             "of a verdict\n"
             "         => hwut.sanitize.propose" % ROOT_CONF_NAME)
-    if not isinstance(node, hwut_hocon.ObjectNode):
+    if not isinstance(node, hwucon.ObjectNode):
         raise RevisionRefused("REFUSED: %s:%s: TYPE: 'get_data' is no "
                               "block: %s" % (ROOT_CONF_NAME,
                                              entry.key_position, _USAGE))
@@ -233,7 +233,7 @@ def _get_data_db(root):
         if entry.key not in GET_DATA_KEY_TUPLE:
             raise RevisionRefused("REFUSED: %s: VOCABULARY: 'get_data.%s': %s"
                                   % (where, entry.key, _USAGE))
-        if not isinstance(entry.node, hwut_hocon.ScalarNode) \
+        if not isinstance(entry.node, hwucon.ScalarNode) \
            or not isinstance(entry.node.value, str):
             raise RevisionRefused("REFUSED: %s: TYPE: 'get_data.%s' is a "
                                   "string: %s" % (where, entry.key, _USAGE))

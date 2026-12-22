@@ -20,8 +20,10 @@ PURPOSE: Rewrite HWUCON texts written before the rulings of 2026-12-19
     a character HOCON's unquoted
     text does not admit ('c++')   ->  the key in double quotes
 
-A '.conf' file is read whole; any other file only where it carries an
-'@hwut' region. A file is written only where the rewrite reads back to the
+A '.conf' file is read whole. Any other file is passed over, unless the
+caller of 'main' hands in 'embedded_lines', which finds the HWUCON lines
+inside a file of another language: 'hwut/adm/hwucon_convert.py' does so for
+the '@hwut' headers of tests. A file is written only where the rewrite reads back to the
 SAME TREE as the original did -- every key, every value, every list item --
 and to no fault the original did not have. Else it is left alone and named.
 '--check' writes nothing and names what would change.
@@ -37,9 +39,7 @@ if __name__ == "__main__":
     sys.path.insert(0, os.path.normpath(os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "..")))
 
-from hwut.auxiliary                         import hwut_hocon
-from hwut.engine.orchestrator.exploration   import source_file_detector, \
-                                                   unwrapper
+from hwut.hwucon import parser as hwucon
 
 _OLD_TOKEN_RE = re.compile(r'[^\s{}\[\]=,:"#]*')
 _KEY_STOP_SET = frozenset('$"{}[]:=,+#`^?!@*&\\')
@@ -296,17 +296,22 @@ def converted(text, line_list):
     return "\n".join(file_line_list)
 
 
-def hwucon_lines(path, text):
+def plain_lines(text):
+    """RETURN: list[SourceLine], the whole text as lines, parted at LF alone:
+    'converted' puts its edits back by the same parting."""
+    return [hwucon.SourceLine(line, i, 0)
+            for i, line in enumerate(text.split("\n"), start=1)]
+
+
+def hwucon_lines(path, text, embedded_lines=None):
     """
-    RETURN: list[SourceLine], the HWUCON lines of the file as hwut reads
-            them: a '.conf' whole, else its '@hwut' region.
-            None, the file holds none.
+    RETURN: list[SourceLine], the HWUCON lines of the file: a '.conf' whole,
+            else what 'embedded_lines(text)' finds in it.
+            None, the file holds none, or no 'embedded_lines' is given.
     """
-    if path.endswith(".conf"): return unwrapper.plain_lines(text)
-    if "@hwut" not in text:    return None
-    region = source_file_detector.detect(text)
-    if region is None:         return None
-    return unwrapper.unwrap(text, region)
+    if path.endswith(".conf"): return plain_lines(text)
+    if embedded_lines is None: return None
+    return embedded_lines(text)
 
 
 def tree(node):
@@ -323,14 +328,15 @@ def tree(node):
     return (type(node.value).__name__, node.value)
 
 
-def judged(path, text, old_parse):
+def judged(path, text, old_parse, embedded_lines=None):
     """
     RETURN: [0] str | None, the converted text; None where nothing changes
                 or the file cannot be converted.
             [1] str, what happened, one line.
-    'old_parse(line_list, file)' is the parser the text was written for.
+    'old_parse(line_list, file)' is the parser the text was written for;
+    'embedded_lines' as in 'hwucon_lines'.
     """
-    line_list = hwucon_lines(path, text)
+    line_list = hwucon_lines(path, text, embedded_lines)
     if line_list is None: return None, "no HWUCON"
     old_document, old_fault_list = old_parse(line_list, path)
     if old_fault_list:
@@ -340,8 +346,8 @@ def judged(path, text, old_parse):
     if new_text is None:
         return None, "LEFT ALONE: the walk does not follow it"
     if new_text == text: return None, "unchanged"
-    new_document, new_fault_list = hwut_hocon.parse(
-        hwucon_lines(path, new_text), path)
+    new_document, new_fault_list = hwucon.parse(
+        hwucon_lines(path, new_text, embedded_lines), path)
     if new_fault_list:
         return None, "LEFT ALONE: the rewrite reads with %i faults, " \
                      "first: %s" % (len(new_fault_list), new_fault_list[0])
@@ -364,9 +370,10 @@ def file_list_of(argument_list):
     return result
 
 
-def main(argv, old_parse=None):
+def main(argv, old_parse=None, embedded_lines=None):
     """RETURN: int, 0 where every file holding HWUCON was converted or
-    needed nothing; 1 where one was left alone."""
+    needed nothing; 1 where one was left alone. 'embedded_lines' as in
+    'hwucon_lines'."""
     check_f  = "--check" in argv
     old_parse = old_parse or _parse_old
     left_n   = 0
@@ -375,7 +382,7 @@ def main(argv, old_parse=None):
             with open(path, encoding="utf-8", newline="") as fh: text = fh.read()
         except (UnicodeDecodeError, OSError):
             continue
-        new_text, what = judged(path, text, old_parse)
+        new_text, what = judged(path, text, old_parse, embedded_lines)
         if what in ("no HWUCON", "unchanged"): continue
         print("%-12s %s" % (what.split(":")[0], path)
               + ("" if what == "converted" else "  -- " + what))
@@ -389,14 +396,14 @@ def main(argv, old_parse=None):
 
 
 def _parse_old(line_list, file):
-    """RETURN: as 'hwut_hocon.parse', for the OLD language: the walk itself
+    """RETURN: as 'hwucon.parse', for the OLD language: the walk itself
     is the judge where no old parser is at hand -- a text it follows is
     taken as faultless, and its tree is the new parse of the rewrite."""
     text = "\n".join(line.text for line in line_list)
-    plain = unwrapper.plain_lines(text)
+    plain = plain_lines(text)
     new_text = converted(text, plain)
     if new_text is None: return None, ["the walk does not follow it"]
-    return hwut_hocon.parse(unwrapper.plain_lines(new_text), file)
+    return hwucon.parse(plain_lines(new_text), file)
 
 
 if __name__ == "__main__":

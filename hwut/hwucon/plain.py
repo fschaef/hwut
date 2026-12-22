@@ -24,7 +24,7 @@ ______________________________________________________________________________
 import re
 from   dataclasses import dataclass, field
 
-from   hwut.auxiliary import hwut_hocon
+from .           import parser as hwucon
 
 INT64_MIN, INT64_MAX = -2**63, 2**63 - 1
 RANGE_TEXT           = "(%i .. %i)" % (INT64_MIN, INT64_MAX)
@@ -76,8 +76,8 @@ class Refused(Exception):
 def source_lines(text):
     """RETURN: list[SourceLine], 'text' line by line as the parser takes it:
     numbered from 1, no column removed; every line end one -- CR LF, CR,
-    LF -- and a byte order mark dropped ('hwut_hocon.source_lines')."""
-    return hwut_hocon.source_lines(text)
+    LF -- and a byte order mark dropped ('hwucon.source_lines')."""
+    return hwucon.source_lines(text)
 
 
 def cooked(text, file, variant_set=None, seen=None, triggered=None):
@@ -87,10 +87,10 @@ def cooked(text, file, variant_set=None, seen=None, triggered=None):
             [1] list[str], every fault, 'file:line:column: KIND: message';
                 empty on a clean text.
 
-    'variant_set', 'seen' and 'triggered' as 'hwut_hocon.parse'.
-    RAISES: ValueError, as 'hwut_hocon.parse'.
+    'variant_set', 'seen' and 'triggered' as 'hwucon.parse'.
+    RAISES: ValueError, as 'hwucon.parse'.
     """
-    document, fault_list = hwut_hocon.parse(source_lines(text), file,
+    document, fault_list = hwucon.parse(source_lines(text), file,
                                             variant_set, seen,
                                             triggered=triggered)
     if fault_list: return None, [str(fault) for fault in fault_list]
@@ -100,9 +100,9 @@ def cooked(text, file, variant_set=None, seen=None, triggered=None):
 def _plain(node):
     """RETURN: object, the node as plain data; a 'given' block is no part
     of it."""
-    if isinstance(node, hwut_hocon.ObjectNode):
+    if isinstance(node, hwucon.ObjectNode):
         return Obj((entry.key, _plain(entry.node)) for entry in node.entry_list)
-    if isinstance(node, hwut_hocon.ListNode):
+    if isinstance(node, hwucon.ListNode):
         return [_plain(item) for item in node.item_list]
     return node.value
 

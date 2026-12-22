@@ -6,7 +6,7 @@ This file is the one truth about what a HWUCON text may look like. Where it
 and 'README.txt' differ on SYNTAX, this file holds. What a form MEANS, what
 is a fault and why, stands in 'README.txt', rule by rule (H-n).
 
-Read off the reference parser ('hwut/auxiliary/hwut_hocon.py') and measured
+Read off the reference parser ('hwut/hwucon/parser.py') and measured
 on it, with the rulings of 2026-12-19 built (intend/61 o-10). A text written
 before them is rewritten by 'convert.py' beside this file.
 

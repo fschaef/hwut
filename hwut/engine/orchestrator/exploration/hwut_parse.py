@@ -25,7 +25,7 @@ from .          import finder
 from .          import reader
 from .explorer  import explore
 from .printer   import app_text, value_text
-from ....auxiliary.hwut_hocon import key_text
+from ....hwucon.parser import key_text
 
 
 def text_of_file(directory, name, no_default_f=False,

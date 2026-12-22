@@ -89,32 +89,38 @@ DOOR engine/bookkeeper/api
 #  nothing of hwut names another port is 'adm/support_layout.py' (E-216).
 SEALED auxiliary
 
-#  THE TEST-WRITING SUPPORT RESTS ON 'auxiliary' FOR ONE MODULE (ruled
-#  2026-12-14): the HOCON parser hwut reads its own conf with stands in
-#  'auxiliary/hwut_hocon.py', and the Python port offers it to test
+#  HWUCON, THE LANGUAGE OF EVERY CONF, REACHES NOTHING OF HWUT (intend/67):
+#  its parser stands in 'hwucon/parser.py', below the foundation, so that
+#  'hwucon' can become a repository of its own. Whoever reads a conf may
+#  reach it, 'auxiliary' included. A seal is silent about an import from one
+#  sealed component into another; what refuses 'hwucon -> auxiliary' is that
+#  no rule here permits it.
+SEALED hwucon
+auxiliary            -> hwucon
+
+#  THE TEST-WRITING SUPPORT RESTS ON 'hwucon' FOR ONE MODULE (ruled
+#  2026-12-14): the parser hwut reads its own conf with stands in
+#  'hwucon/parser.py', and the Python port offers it to test
 #  authors by its PACKAGE NAME ('python/hwut_hocon.py' binds the one
 #  module object) -- never a path a moved directory could mislead. No
-#  cycle: 'auxiliary' is sealed and reaches nothing. Stated at both
+#  cycle: 'hwucon' is sealed and reaches nothing. Stated at both
 #  depths the check is read with: at depth 1 'support' is one component.
-support              -> auxiliary
-support/test_writing -> auxiliary
+support              -> hwucon
+support/test_writing -> hwucon
 
 #  THE ADMINISTRATION reads with the foundation: 'adm/support_layout.py'
-#  parses 'LANGUAGES.conf' with the HOCON parser of 'auxiliary', and the
+#  parses 'LANGUAGES.conf' with the parser of 'hwucon', and the
 #  package is built from what it says (E-216).
 adm*                -> support/test_writing
 adm*                -> auxiliary
+adm*                -> hwucon
 adm/packaging       -> adm
-
-#  THE HWUCON CONVERTER (intend/61) reads an old text with the reference
-#  parser of 'auxiliary' and finds a header as the exploration finds it.
-hwucon              -> auxiliary
-hwucon              -> engine/*
 
 #  THE ENGINE rests on the foundation, and its parts rest on one
 #  another in one direction.
 engine/*            -> adm
 engine/*            -> auxiliary
+engine/*            -> hwucon
 engine/*            -> support/test_writing
 
 engine/bookkeeper   -> engine/compare
@@ -154,6 +160,7 @@ engine/orchestrator -> engine/platforms
 #  THE FACES rest on everything, and nothing rests on them.
 services*           -> adm
 services*           -> auxiliary
+services*           -> hwucon
 services*           -> engine/*
 services*           -> support/test_writing
 

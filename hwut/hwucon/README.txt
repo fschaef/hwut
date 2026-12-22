@@ -84,14 +84,15 @@ THESE TWO FILES ARE THE BASIS OF EVERY PARSER of the language (ruled
 that by printing, for every choice named below, the same GOOD file as the
 reference. The parsers themselves stand elsewhere for now:
 
-    hwut/auxiliary/hwut_hocon.py            the reference, in Python
+    hwut/hwucon/parser.py                   the reference, in Python
     hwut/support/test_writing/<language>/   the sixteen others, each with
                                             'TEST/test-hwut_hocon.*'
     hwut/support/test_writing/python/TEST/GOOD/test-hwut_hocon.py--*.txt
                                             the GOOD files
 
-The module is still called 'hwut_hocon'; its rename to 'hwucon' is ruled
-and postponed (adm/WORK/intend/61). The rulings behind the rules:
+The reference moved here as 'parser.py' on 2026-12-22 (intend/67); the
+module offered to test authors, and the sixteen others, are still called
+'hwut_hocon'. The rulings behind the rules:
 'hwut/support/test_writing/RATIONALE.txt' T-3 .. T-19.
 
     shown by: <choice>      a choice of 'test-hwut_hocon.*'; its GOOD file
@@ -614,7 +615,7 @@ USING IT. One call reads a text; the caller then walks the tree. In the
 reference (Python); every other implementation offers the same under its
 own names:
 
-    from hwut.auxiliary.hwut_hocon import parse, SourceLine, as_unsigned64
+    from hwut.hwucon.parser import parse, SourceLine, as_unsigned64
 
     line_list:            [SourceLine(text, line, 0)
                             for line, text in enumerate(lines, start=1)]
@@ -679,7 +680,10 @@ Ruled by Frank-Rene on 2026-12-19 and built (intend/61 o-10):
 
 A TEXT WRITTEN BEFORE is rewritten by
 
-    python3 hwut/hwucon/convert.py [--check] <file or directory> ...
+    python3 hwut/adm/hwucon_convert.py [--check] <file or directory> ...
+
+('hwut/hwucon/convert.py', alone, takes '.conf' files only: finding an
+'@hwut' header in a source file is hwut's.)
 
 It rewrites '=' to ':', parts entries and items by ',', writes 'null',
 'true' and 'false', and puts a bare key with a dot or a forbidden

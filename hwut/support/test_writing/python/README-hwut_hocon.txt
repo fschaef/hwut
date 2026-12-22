@@ -12,7 +12,7 @@ feature texts point to.
 A HWUT specification is written in a subset of HOCON. This file states the
 subset: what it admits, what it refuses, and what each form means. It is
 support for WRITING TESTS, given to every language HWUT supports. The Python
-implementation stands in 'hwut/auxiliary/hwut_hocon.py', where hwut reads its
+implementation stands in 'hwut/hwucon/parser.py', where hwut reads its
 own specifications; 'hwut_hocon.py' here hands it on to tests. The GOOD files
 in 'TEST/' are the description the other ports are measured against.
 

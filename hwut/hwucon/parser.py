@@ -6,8 +6,9 @@ PURPOSE: Parse the HOCON subset of the specification language into the
          file-relative position.
 
 hwut READS ITS OWN CONFIGURATION WITH IT, and it is OFFERED to test
-authors (ruled 2026-12-14): it stands in 'auxiliary', below every layer
-that reads a conf -- exploration, the bookkeeper's revision -- and the
+authors (ruled 2026-12-14): it stands in 'hwucon', which imports nothing of
+hwut (intend/67), below every layer that reads a conf -- exploration, the
+bookkeeper's revision -- and the
 Python port of the test-writing support reaches it by its PACKAGE NAME
 ('support/test_writing/python/hwut_hocon.py'), never by a path. Every
 supported language is given a parser that behaves the same way. It

@@ -45,7 +45,7 @@ this choice's own word (see provenance.py).
                     them.
 ______________________________________________________________________________
 """
-from ....auxiliary.hwut_hocon import key_text
+from ....hwucon.parser import key_text
 from .relation      import RELATION, default_of, doc_of
 from .configuration_tree import E_Origin, NO_LIMIT
 from .configuration_tree import KEY_TO_FIELD, ROOT_ONLY_KEY_SET

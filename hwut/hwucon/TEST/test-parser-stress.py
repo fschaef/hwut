@@ -20,7 +20,7 @@
 """
 ______________________________________________________________________________
 
-PURPOSE: The reference parser ('hwut/auxiliary/hwut_hocon.py') challenged
+PURPOSE: The reference parser ('hwut/hwucon/parser.py') challenged
          beyond the hand-written cases of its own page
          ('support/test_writing/python/TEST/test-hwut_hocon.py'): many
          texts, made by rule, each property counted. The ports are held
@@ -100,8 +100,8 @@ import signal                                                     # noqa: E402
 import time                                                       # noqa: E402
 
 from hwut.support.test_writing.python.hwut_runner import HwutRunner  # noqa: E402
-from hwut.auxiliary.hwut_hocon import (parse, SourceLine, ObjectNode,  # noqa: E402
-                                       ListNode, source_lines, decoded)
+from hwut.hwucon.parser import (parse, SourceLine, ObjectNode,     # noqa: E402
+                                ListNode, source_lines, decoded)
 from hwut.hwucon import plain                                     # noqa: E402
 
 #  A BOUND NO LINEAR PARSE COMES NEAR: 100 000 entries take about a second.

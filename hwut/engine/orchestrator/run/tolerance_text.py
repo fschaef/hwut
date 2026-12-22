@@ -17,7 +17,7 @@ DESCRIPTION
        every key 'tolerance { }' knows, with the value compare will use,
        and '# default' where that is compare's own. What the author
        leaves in the pane is read by the exploration's OWN reader --
-       'hwut_hocon', then the validator's '_tolerance' -- so a key the
+       'hwucon', then the validator's '_tolerance' -- so a key the
        header refuses is refused here with the same words, and nothing
        parses a second grammar.
 
@@ -37,7 +37,7 @@ ______________________________________________________________________________
 """
 import re
 
-from ....auxiliary import hwut_hocon
+from ....hwucon import parser as hwucon
 from ..exploration import validator
 from ..exploration.unwrapper import plain_lines
 #  ONE PRINTER OF VALUES (exploration X-PRINTED): what the pane shows is
@@ -137,7 +137,7 @@ def configuration_of(text, base):
     """
     pane_line_list = _lower_line_stands(text.split("\n"))
     source_list    = plain_lines("\n".join(["hwut {"] + pane_line_list + ["}"]))
-    document, parse_fault_list = hwut_hocon.parse(source_list, PANE_FILE,
+    document, parse_fault_list = hwucon.parse(source_list, PANE_FILE,
                                                   **system_reading())
     if parse_fault_list:
         return None, _fault_text(parse_fault_list[0].position,

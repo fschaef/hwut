@@ -23,10 +23,10 @@ from hwut.auxiliary.requirement_spelling import refusal_text, successor_of
 import re
 
 from .fault         import Fault, E_FaultKind
-from ....auxiliary.hwut_hocon import (ScalarNode,
-                                                      ListNode,
-                                                      ObjectNode,
-                                                      key_place, path_written)
+from ....hwucon.parser import (ScalarNode,
+                               ListNode,
+                               ObjectNode,
+                               key_place, path_written)
 from ...bookkeeper.api import BOOK_FORBIDDEN_IN_NAME
 from ...compare.api import constraint_fault_of
 from ...              import platforms
