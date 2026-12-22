@@ -24,6 +24,11 @@
 #         structure { requirements: ["test_writing_support.bash.hocon"] }
 #         triple    { requirements: ["test_writing_support.bash.hocon"] }
 #         unclosed  { requirements: ["test_writing_support.bash.hocon"] }
+#         relations         { requirements: ["test_writing_support.bash.hocon"] }
+#         relation-faults   { requirements: ["test_writing_support.bash.hocon"] }
+#         symbol-tables     { requirements: ["test_writing_support.bash.hocon"] }
+#         "variants"        { requirements: ["test_writing_support.bash.hocon"] }
+#         variant-faults    { requirements: ["test_writing_support.bash.hocon"] }
 #     }
 #     interactive: true
 # }
@@ -43,25 +48,27 @@ source "$(dirname "$0")/../deterministic_random.sh"
 banner() { echo; echo "--- $1 ---"; }
 
 show() {
-    #  RETURN: 0; the node '$1' of the tree 'doc' printed, positions
+    #  RETURN: 0; the node '$1' of the tree '$3' ('doc') printed, positions
     #          included, indented by '$2' levels.
-    local node=$1 indent=${2:-0} pad child
+    local node=$1 indent=${2:-0} tree=${3:-doc} pad child
+    local -n _t_kind=${tree}_kind _t_position=${tree}_position _t_children=${tree}_children
+    local -n _t_key=${tree}_key _t_key_position=${tree}_key_position
     printf -v pad '%*s' $(( 4 * indent )) ''
-    case ${doc_kind[node]} in
+    case ${_t_kind[node]} in
         object)
-            echo "$pad{ at ${doc_position[node]}"
-            for child in ${doc_children[node]}; do
-                echo "$pad  key '${doc_key[child]}' at ${doc_key_position[child]} ->"
-                show "$child" $(( indent + 1 ))
+            echo "$pad{ at ${_t_position[node]}"
+            for child in ${_t_children[node]}; do
+                echo "$pad  key '${_t_key[child]}' at ${_t_key_position[child]} ->"
+                show "$child" $(( indent + 1 )) "$tree"
             done
             echo "$pad}" ;;
         list)
-            echo "$pad[ at ${doc_position[node]}"
-            for child in ${doc_children[node]}; do show "$child" $(( indent + 1 )); done
+            echo "$pad[ at ${_t_position[node]}"
+            for child in ${_t_children[node]}; do show "$child" $(( indent + 1 )) "$tree"; done
             echo "$pad]" ;;
         *)
-            hocon_value_repr doc "$node"
-            echo "$pad$REPLY (${doc_kind[node]}) at ${doc_position[node]}" ;;
+            hocon_value_repr "$tree" "$node"
+            echo "$pad$REPLY (${_t_kind[node]}) at ${_t_position[node]}" ;;
     esac
 }
 
@@ -73,6 +80,11 @@ run() {
     hocon_source_lines src "$2" "${3:-0}" "${4:-0}"
     hocon_parse doc src f.hocon
     show "${doc[root]}"
+    faults
+}
+
+faults() {
+    #  RETURN: 0; the faults of the tree 'doc' printed.
     local i
     for (( i = 0; i < ${#doc_fault_message[@]}; ++i )); do
         hocon_fault_text doc $i; echo "FAULT $REPLY"
@@ -339,6 +351,193 @@ $'given { r: "R" }\ngiven { s: "S" }\ngiven.t: "T"\nu: $"{r}{s}{t}"\n'
 $'a: 12\na.z: 1\nc..d: 1\n.e: 1\nf.: 1\n"""k""": 1\n"": 2\nok: 3\n'
 }
 
+IFS= read -r -d '' variant_text <<'TEXT'
+variants [
+    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],
+                 LINUX, MACOS, BSD, QNX ]
+    @TRANSPORT [ TCP, UDP, CAN, MOST ]
+]
+# general first, the sections of an object at its end
+env { PYTHON:  "python3"
+      path:    ["adm/tools"]
+      command: $"{PYTHON} -m hwut"
+      @OS.WINDOWS { PYTHON: "python"
+                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: "py -3.9" }
+                                     @OS.WINDOWS.10.DESKTOP { PYTHON: "py" } } }
+      @OS.LINUX   { path: ["/usr/local/bin"] } }
+# an object in a section adapts the members it names, no more
+greeting { x: "Hi", y: "world" }
+@OS.WINDOWS { greeting { x: "Hallo" } }
+line: $"{greeting.x} {greeting.y}"
+# a section above the key it overrides
+@OS.BSD { tmp: "/var/tmp" }
+tmp: "/tmp"
+log: $"{tmp}/hwut.log"
+link { port: 5000, retries: 0
+       @OS.BSD { @TRANSPORT.TCP { port: 7000 }
+                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }
+# an object in a list; a given block
+step: [ { run: "make", @OS.WINDOWS { run: "nmake" } }, { run: "test" } ]
+given { root: "/opt"
+        @OS.WINDOWS { root: "C:/hwut" } }
+bin: $"{root}/bin"
+TEXT
+
+IFS= read -r -d '' variant_fault_text <<'TEXT'
+variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]
+a: 1
+@OS.WINDOWS.12 { a: 2 }
+@WINDOWS { a: 2 }
+@OS.WINDOWS a: 2
+b { x: 0, @TRANSPORT.TCP { x: 1 }
+          @OS.WINDOWS    { x: 2 } }
+c { x: 0, @OS.LINUX { x: 1 }
+          @OS.LINUX { x: 2 } }
+d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }
+e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }
+                @OS.LINUX { given { p: 1 } } }
+# a variant adapts what stands: no new key, an object as an object
+g { x: 1, h { y: 2 } }
+@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }
+variants [ @X [ Y ] ]
+f { variants [ @X [ Y ] ] }
+variants: 5
+TEXT
+
+IFS= read -r -d '' declaration_fault_text <<'TEXT'
+variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]
+TEXT
+
+IFS= read -r -d '' relation_text <<'TEXT'
+variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]
+base:  ["-Wall"]
+extra: ["-g", "-O0"]
+all:   ~[ {base}, "-O2", {extra} ]
+none:  ~[]
+tool {
+    flags: ~[ {base}, "-c" ]
+    exe:   "hwut"
+    @OS.WINDOWS { flags: ~[ {flags}, "/utf-8" ], exe: $"{exe}.exe" }
+    license: "free"
+    shell:   "sh"
+    retries: 1
+    port:    !{ {retries} * 2 }
+    @OS.BSD   { shell: "csh", retries: 3, port: !{ {port} + 1 } }
+    @OS.LINUX : @OS.BSD { }
+    @OS.MACOS : @OS.LINUX { license: "commercial" }
+}
+env { PATH: "/bin" }
+@OS.WINDOWS { env { PATH: $"{PATH};C:/rig" } }
+TEXT
+
+IFS= read -r -d '' relation_fault_text <<'TEXT'
+variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]
+n: 3
+a: ~[ {n} ]
+b: ~[ {nowhere} ]
+c: ~[ "x" "y" ]
+d: ~[ {d} ]
+t { k: 1
+    @OS.LINUX : @OS.BSD { k: 2 }
+    @OS.BSD { k: 3 }
+    @OS.WINDOWS : @CPU.ARM { k: 4 }
+    @OS.MACOS : { k: 5 }
+    @OS.SOLARIS { k: $"{k}", j: $"{j}" }
+    j: "late" }
+TEXT
+
+IFS= read -r -d '' shared_text <<'TEXT'
+variants [ @OS [ WINDOWS, LINUX ] ]
+given { root: "/opt/rig"
+        base: 0x4000_0000
+        @OS.WINDOWS { root: "C:/rig" } }
+title: "shared"
+TEXT
+
+IFS= read -r -d '' using_text <<'TEXT'
+log:   $"{root}/log"
+hsync: !{ {base} + 0x10 }
+run:   $"{test} {choice}"
+given { base: 7 }
+own:   !{ {base} }
+shell: "sh"
+@OS.WINDOWS { shell: "pwsh" }
+lost:  $"{nowhere}"
+TEXT
+
+joined() {
+    #  RETURN: 0, REPLY = the names '$1', parted by blanks, with ', ' between them;
+    #             '$2' where there are none.
+    REPLY=${1// /, }
+    [[ -n $REPLY ]] || REPLY=$2
+}
+
+run_for() {
+    #  RETURN: 0; the text '$2', read for the variants '$3' and with the tables '$4',
+    #          printed as 'run' prints it;
+    #          1, the reading was refused, why is printed.
+    joined "$3" "no variant"; banner "$1$REPLY"
+    hocon_source_lines src "$2"
+    hocon_parse doc src f.hocon variants="$3" given="${4:-}" || { echo "ValueError: $REPLY"; return 1; }
+    show "${doc[root]}"
+    faults
+}
+
+test_variants() {
+    #  RETURN: 0; one text read for no variant and three sets.
+    local names
+    for names in "" "OS.WINDOWS" "OS.WINDOWS OS.WINDOWS.10 OS.WINDOWS.10.SERVER" "OS.BSD TRANSPORT.UDP"; do
+        run_for "read for " "$variant_text" "$names"
+        joined "${doc[triggered]}" none; echo "triggered: $REPLY"
+    done
+}
+
+test_variant_faults() {
+    #  RETURN: 0; the faults of sections and declarations, the sets refused.
+    local names
+    for names in "" "OS.LINUX"; do run_for "faults, read for " "$variant_fault_text" "$names"; done
+    run "faults of a declaration" "$declaration_fault_text"
+    for names in "OS.LINUX OS.WINDOWS" "OS.WINDOWS.12" "WINDOWS"; do run_for "handed in: " "$variant_fault_text" "$names"; done
+    banner "a text that declares nothing, read for OS.WINDOWS"
+    hocon_source_lines src $'a: 1\n'
+    hocon_parse doc src f.hocon variants=OS.WINDOWS
+    show "${doc[root]}"
+    joined "${doc[triggered]}" none; echo "faults: ${#doc_fault_message[@]}; triggered: $REPLY"
+}
+
+test_symbol_tables() {
+    #  RETURN: 0; a text's givens extracted and handed to another parse.
+    local names
+    run "the shared text" "$shared_text"
+    hocon_symbol_table plain  test str test-a.py  choice str fast
+    for names in "" "OS.WINDOWS"; do
+        hocon_source_lines src "$shared_text"
+        hocon_parse doc src shared.conf variants="$names"
+        hocon_givens table doc
+        joined "$names" "no variant"; banner "its givens, read for $REPLY"
+        show "${table[root]}" 0 table
+        joined "${table[variants]}" none; echo "variants declared: $REPLY"
+        run_for "handed in, with {test, choice}, read for " "$using_text" "$names" "table plain"
+    done
+    run "nothing handed in" "$using_text"
+    hocon_source_lines src $'a: 1\n'
+    hocon_parse doc src f.hocon
+    banner "a text without givens"
+    if hocon_givens table doc; then echo "a table"; else echo None; fi
+}
+
+test_relations() {
+    #  RETURN: 0; list and variant relations, read for no variant and each one.
+    local names
+    for names in "" OS.WINDOWS OS.BSD OS.LINUX OS.MACOS; do run_for "read for " "$relation_text" "$names"; done
+}
+
+test_relation_faults() {
+    #  RETURN: 0; the faults of relations, the same for every reading.
+    local names
+    for names in "" OS.LINUX OS.WINDOWS OS.SOLARIS; do run_for "faults, read for " "$relation_fault_text" "$names"; done
+}
+
 
 declare -A choice_map=(
     [scalars]=test_scalars [numbers]=test_numbers [quoting]=test_quoting
@@ -354,6 +553,11 @@ declare -A choice_map=(
     [named]=test_named
     [binding]=test_binding
     [paths]=test_paths
+    [variants]=test_variants
+    [variant-faults]=test_variant_faults
+    [symbol-tables]=test_symbol_tables
+    [relations]=test_relations
+    [relation-faults]=test_relation_faults
 )
 hwut_runner_new runner "HOCON parser: subset (A), annotated tree;" choice_map
 hwut_runner_run runner "$@"

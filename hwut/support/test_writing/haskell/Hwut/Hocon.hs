@@ -10,6 +10,13 @@
 --
 --     let (document, faultList) = parse [SourceLine "a: 1" 1 0] "f.hocon"
 --
+-- VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+--
+--     let reading = Reading ["OS.WINDOWS"] [table, symbolTable [("test", Str "a")]]
+--     case parseFor reading sourceLines "f.hocon" of
+--         Left refused -> ...
+--         Right parsed -> ... document parsed, triggered parsed, givens parsed ...
+--
 -- THE SUBSET: nested objects, lists, numbers in every radix ('_' between
 -- digits a visual helper), true and false, null, '#' and '//' comments, ':'
 -- before a value (or a brace directly after a key; '=' is refused), a dot in
@@ -36,6 +43,13 @@ module Hwut.Hocon
     , Node (..)
     , Entry (..)
     , parse
+    , Reading (..)
+    , Parsed (..)
+    , parseFor
+    , SymbolTable
+    , symbolTable
+    , tableObject
+    , tableVariants
     , get
     , keys
     , typeName
@@ -50,9 +64,11 @@ import           Data.Array          (Array, listArray, (!))
 import           Data.Array.Unboxed  (UArray, bounds)
 import qualified Data.Array.Unboxed  as U
 import           Data.Char           (isSpace, digitToInt, isAlphaNum)
-import           Data.List           (find, isInfixOf, isPrefixOf, foldl', dropWhileEnd, intercalate)
+import           Data.List           (find, isInfixOf, isPrefixOf, isSuffixOf, foldl', dropWhileEnd, intercalate, nub, sort, sortOn)
 import qualified Data.Map.Strict     as Map
+import           Data.Maybe          (fromMaybe, isJust, isNothing, listToMaybe)
 import           Data.Ratio          ((%))
+import qualified Data.Set            as Set
 
 import           Hwut.PyText         (floatRepr, strRepr, pyBool)
 
@@ -179,9 +195,71 @@ data PState = PState
                                     -- a later line describes further members
                                     -- of one that stands (intend/61 o-10)
     , nextId    :: Int
-    , scopeR    :: [Int]            -- the objects around, innermost first:
-                                    -- where '$"..."' and '!{ ... }' look up
+    , scopeR    :: [Seen]           -- what is around, innermost first: where
+                                    -- '$"..."', '!{ ... }' and '~[ ... ]' look up
+    --  WHAT ONE READING OF A TEXT KNOWS about variants (README section 16).
+    , vNames       :: [String]      -- the variants the text is read for
+    , vApplyF      :: Bool          -- the second reading: the picks stand
+    , vPicks       :: Map.Map Int Pick
+                                    -- for every member that a section applying
+                                    -- states a value of, the entry of the deepest
+    , vApplied     :: Set.Set Int   -- the members whose pick stands
+    , vSeen        :: Set.Set String
+    , vTriggered   :: Set.Set String
+    , vDeclared    :: [String]      -- newest first: by the tables, then by the text
+    , vOwnDeclared :: Set.Set String
+    , vDeclaredF   :: Bool          -- the text declared its own
+    , vDiscard     :: Int           -- > 0: a statement read into nothing
+    , vMute        :: Int           -- > 0: a section's text read a second time
+    , vGeneralKind :: Map.Map Int Bool
+                                    -- what the objects state GENERALLY -- what a
+                                    -- variant may adapt (H-73): member path ->
+                                    -- True for an object, False for a value
+    , vPending     :: [(Int, String, Bool, Position)]
+                                    -- every key a section states, newest first:
+                                    -- owner's path, key, an object, its place
+    , vPaths       :: Map.Map (Int, String) Int
+                                    -- AN OBJECT'S PATH IS A NUMBER; a member's
+                                    -- name begins with what it is: 'k' a key, 'i'
+                                    -- a list's index, 'g' the 'given' block, '@'
+                                    -- a section
+    , vAround      :: [(String, Bool)]
+                                    -- THE SECTIONS AROUND, innermost first: the
+                                    -- variant, and whether it applies
+    , vSelfValue   :: Maybe (String, Maybe PNode)
+                                    -- the general value of the key an entry is
+                                    -- read in the place of
     }
+
+-- | What a name may be looked up in: an object of the text; the entry of a
+--   section read for a key, which names its general value (Nothing: none stands
+--   above); a symbol table handed in.
+data Seen = InObject Int | General String (Maybe PNode) | Handed Int
+
+-- | A place of the text: line index, column index.
+type Place = (Int, Int)
+
+-- | Where the entry of a section that applies stands.
+data Pick = Pick { pickPlace :: Place, pickBodyPath :: Int, pickDepth :: Double, pickContext :: [(String, Bool)] }
+
+-- | A section being read -- or an object inside one, which adapts the members of
+--   the general object of its name. 'secRecordF': its entries are picked.
+data Section = Section
+    { secOwnerPath :: Int
+    , secBody      :: Int
+    , secBodyPath  :: Int
+    , secDepth     :: Double
+    , secContext   :: [(String, Bool)]
+    , secRecordF   :: Bool
+    }
+
+-- | Whose sections stand at a place: the object -- Nothing, an object in a
+--   section -- and its path.
+type Owner = (Maybe Int, Int)
+
+-- | THE SECTIONS OF ONE LEVEL (README H-71), newest first: the variant, the place
+--   and path of its body, the section it relates to.
+type Level = [(String, (Place, Int, Maybe String))]
 
 type P = State PState
 
@@ -242,14 +320,51 @@ privateOf i at = do
             modify (\s -> s { arena = Map.adjust (\b' -> b' { bPrivate = Just j }) i (arena s) })
             return j
 
--- | RETURN: P a, 'action' run with the objects 'ids' (innermost first) in
+-- | RETURN: P a, 'action' run with 'ids' (innermost first) in
 --           front of the scope.
-withScope :: [Int] -> P a -> P a
-withScope ids action = do
-    modify (\s -> s { scopeR = ids ++ scopeR s })
+withScope :: [Seen] -> P a -> P a
+withScope ids action = gets scopeR >>= \outer -> inScope (ids ++ outer) action
+
+-- | RETURN: P a, 'action' run in the scope 'scope'.
+inScope :: [Seen] -> P a -> P a
+inScope scope action = do
+    outer <- gets scopeR
+    modify (\s -> s { scopeR = scope })
     r <- action
-    modify (\s -> s { scopeR = drop (length ids) (scopeR s) })
+    modify (\s -> s { scopeR = outer })
     return r
+
+-- | RETURN: P a, 'action' run without a word: its faults are dropped, and what it
+--           reads is no general statement.
+inSilence :: P a -> P a
+inSilence action = do
+    loud <- gets faultsR
+    modify (\s -> s { vMute = vMute s + 1 })
+    r <- action
+    modify (\s -> s { vMute = vMute s - 1, faultsR = loud })
+    return r
+
+-- | RETURN: P Int, the path of the member 'name' of the object at 'path'.
+childPath :: Int -> String -> P Int
+childPath path name = do
+    paths <- gets vPaths
+    case Map.lookup (path, name) paths of
+        Just i  -> return i
+        Nothing -> do
+            let i = Map.size paths + 1
+            modify (\s -> s { vPaths = Map.insert (path, name) i paths })
+            return i
+
+-- | RETURN: P Place, the cursor's; P (), the cursor at 'place'; P (), it behind
+--           the blanks here.
+place :: P Place
+place = gets (\s -> (iLine s, iCol s))
+
+goTo :: Place -> P ()
+goTo (l, c) = modify (\s -> s { iLine = l, iCol = c })
+
+skipBlanks :: P ()
+skipBlanks = gets iCol >>= blankEnd >>= \j -> modify (\s -> s { iCol = j })
 
 -- | RETURN: P (UArray Int Char), the current line's text; empty beyond the
 --           last line.
@@ -383,34 +498,139 @@ tokenAt i = spanFrom i tokenChar
 --           found, in order; [] on a clean parse. 'name' names the file in
 --           the faults.
 parse :: [SourceLine] -> String -> (Node, [ParseFault])
-parse sourceLines0 name = (finished (arena final) (PObj document), reverse (faultsR final))
+parse sourceLines name = case parseFor (Reading [] []) sourceLines name of
+    Right parsed -> (document parsed, faultList parsed)
+    Left refused -> error refused          -- no variant is named that could be
+
+-- | WHAT A TEXT IS READ FOR (README sections 5 and 16): the variants, without
+--   '@', at most one per namespace; the symbol tables handed in, the first looked
+--   at first.
+data Reading = Reading { variantSet :: [String], given :: [SymbolTable] }
+
+-- | What a reading gives: the document and the faults; the variants read for
+--   whose section applied, and every variant the text holds a section for, both
+--   sorted; the SYMBOL TABLE of the text (README H-75) -- the keys of its
+--   outermost 'given { }' block and the variants it declares --, Nothing where it
+--   states neither.
+data Parsed = Parsed
+    { document  :: Node
+    , faultList :: [ParseFault]
+    , triggered :: [String]
+    , seen      :: [String]
+    , givens    :: Maybe SymbolTable
+    }
+
+-- | Keys a parse may name as keys stated before its text: objects by id, the
+--   outermost one's, and the variants declared, in that order.
+data SymbolTable = SymbolTable (Map.Map Int Builder) Int [String]
+
+-- | RETURN: SymbolTable of plain values, every node at 1:1.
+symbolTable :: [(String, Value)] -> SymbolTable
+symbolTable values = SymbolTable (Map.singleton 0 (Builder at (reverse [ (k, at, PScalar v at) | (k, v) <- values ]) Nothing)) 0 []
+  where at = Position 1 1
+
+-- | RETURN: Node, the table's keys and values, as an ObjectNode.
+tableObject :: SymbolTable -> Node
+tableObject (SymbolTable objects root _) = finished objects (PObj root)
+
+-- | RETURN: [String], the variants the table declares: "OS", "OS.WINDOWS".
+tableVariants :: SymbolTable -> [String]
+tableVariants (SymbolTable _ _ variants) = variants
+
+-- | RETURN: (Map, Int), 'objects' with every id counted on by the size of the
+--           arena 'a', beside those of 'a'; and the id 'root' has there.
+takenIn :: Map.Map Int Builder -> SymbolTable -> (Map.Map Int Builder, Int)
+takenIn a (SymbolTable objects root _) = (Map.union a (Map.fromList [ (i + offset, moved b) | (i, b) <- Map.toList objects ]), root + offset)
   where
+    offset = maybe 0 ((+ 1) . fst) (Map.lookupMax a)
+    moved b = b { bEntries = [ (k, at, movedNode n) | (k, at, n) <- bEntries b ], bPrivate = (+ offset) <$> bPrivate b }
+    movedNode (PObj i)     = PObj (i + offset)
+    movedNode (PList xs p) = PList (map movedNode xs) p
+    movedNode n            = n
+
+-- | RETURN: Right Parsed, as 'parse', the text read for 'reading'; Left why not:
+--           it names no variant, two of one namespace, or one that neither the
+--           text nor a symbol table handed in declares. A text that declares
+--           nothing reads as it stands, whatever is named.
+parseFor :: Reading -> [SourceLine] -> String -> Either String Parsed
+parseFor reading sourceLines0 name = do
+    checkNames [] names
+    let (firstRoot, first) = readFor start
+        known   = reverse (vDeclared first)
+        --  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that the
+        --  object does not state as a value is a fault, and applies nowhere.
+        picks   = Map.filterWithKey (\path _ -> Map.lookup path (vGeneralKind first) == Just False) (vPicks first)
+        --  TWO READINGS (README H-73): the first finds where the sections that
+        --  apply stand; where none does, it is the answer. The second puts each
+        --  section's entry where the general one stands, so that every relation
+        --  below it reads the variant's value.
+        (root, final)
+            | Map.null picks = (firstRoot, first)
+            | otherwise      = readFor start { vApplyF = True, vPicks = picks, vPaths = vPaths first }
+        own     = bPrivate (arena final Map.! root)
+    case filter (`notElem` known) names of
+        (lacking : _) | not (null known) ->
+            Left ("'" ++ lacking ++ "' is not declared by the text or a symbol table handed in; declared: "
+                  ++ intercalate ", " [ '@' : v | v <- known, '.' `elem` v ])
+        _ -> return ()
+    return Parsed
+        { document  = finished (arena final) (PObj root)
+        , faultList = reverse (faultsR final)
+        , triggered = Set.toList (vTriggered first)
+        , seen      = Set.toList (vSeen first)
+        , givens    = case own of
+            Just i  -> Just (SymbolTable (arena final) i known)
+            Nothing | null known -> Nothing
+                    | otherwise  -> Just (SymbolTable (Map.singleton 0 (Builder (bPosition (arena final Map.! root)) [] Nothing)) 0 known)
+        }
+  where
+    names = nub (sort (variantSet reading))
+    checkNames _ [] = Right ()
+    checkNames before (x : rest)
+        | namespaceOf x == x || variantPath x /= x =
+            Left ("'" ++ x ++ "' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'")
+        | (other : _) <- [ o | o <- before, namespaceOf o == namespaceOf x ] =
+            Left ("'" ++ other ++ "' and '" ++ x ++ "' lie in one namespace, '" ++ namespaceOf x
+                  ++ "': a reading selects one variant of a namespace")
+        | otherwise = checkNames (x : before) rest
     --  A BYTE ORDER MARK before the first line's text is no part of it
     --  (python hwut_hocon, ruled 2026-12-20).
     sourceLines = case sourceLines0 of
         (l : ls) | take 1 (text l) == "\xFEFF" -> l { text = drop 1 (text l) } : ls
         ls                                      -> ls
-    n     = length sourceLines
+    n = length sourceLines
+    (tables, handed) = foldl' (\(a, roots) table -> let (a', root) = takenIn a table in (a', roots ++ [root]))
+                              (Map.empty, []) (given reading)
     start = PState
         { lineArray = listArray (0, n - 1) [ U.listArray (0, length (text l) - 1) (text l) | l <- sourceLines ]
         , infoArray = listArray (0, n - 1) sourceLines
         , lineN = n, iLine = 0, iCol = 0, faultsR = [], fileName = name
-        , arena = Map.empty, nextId = 0, scopeR = [] }
-    (document, final) = runState (parseBody Nothing) start
+        , arena = tables, nextId = maybe 0 ((+ 1) . fst) (Map.lookupMax tables)
+        , scopeR = [ Handed i | i <- handed, let b = tables Map.! i
+                              , not (null (bEntries b)) || isJust (bPrivate b) ]   -- else a declaration of variants alone
+        , vNames = names, vApplyF = False, vPicks = Map.empty, vApplied = Set.empty, vSeen = Set.empty, vTriggered = Set.empty
+        , vDeclared = reverse (nub (concatMap tableVariants (given reading))), vOwnDeclared = Set.empty, vDeclaredF = False
+        , vDiscard = 0, vMute = 0, vGeneralKind = Map.empty, vPending = [], vPaths = Map.empty, vAround = [], vSelfValue = Nothing }
+    readFor = runState (parseBody Nothing 0 <* checkAdapted)
 
 -- | RETURN: P Int, the id of a new object of the entries up to 'terminator'
---           ('}', or Nothing for the end of the text); its position is where
---           its first entry may begin.
-parseBody :: Maybe Char -> P Int
-parseBody terminator = here >>= newObject >>= parseBodyInto terminator
+--           ('}', or Nothing for the end of the text), named by 'path' from the
+--           document; its position is where its first entry may begin.
+parseBody :: Maybe Char -> Int -> P Int
+parseBody terminator path = here >>= newObject >>= \i -> parseBodyInto terminator path i
 
 -- | RETURN: P Int, 'into', holding the entries up to 'terminator' -- a new
 --           object, or one that stands: the body then DESCRIBES FURTHER
 --           MEMBERS of it (intend/61 o-10, ruled 2026-12-19).
-parseBodyInto :: Maybe Char -> Int -> P Int
-parseBodyInto terminator into = withScope [into] loop >> return into
+parseBodyInto :: Maybe Char -> Int -> Int -> P Int
+parseBodyInto terminator path into = parseBodyOf terminator path into (Just into, path) Nothing
+
+-- | RETURN: P Int, as 'parseBodyInto', where 'owner' says whose sections stand
+--           here, and 'section' the section the body is of.
+parseBodyOf :: Maybe Char -> Int -> Int -> Owner -> Maybe Section -> P Int
+parseBodyOf terminator path into owner section = withScope [InObject into] (loop []) >> return into
   where
-    loop = do
+    loop level = do
         skipBlank
         endF <- atEnd
         if endF
@@ -425,10 +645,13 @@ parseBodyInto terminator into = withScope [into] loop >> return into
                         p <- here
                         fault SYNTAX p "unmatched '}'"
                         skip 1
-                        loop
+                        loop level
                     _ -> do
                         lineBefore <- gets iLine
-                        parseEntry into
+                        level' <- case (c, section) of
+                            (Just '@', _)   -> parseSection owner path level
+                            (_, Nothing)    -> parseEntry into path Nothing owner >> return level
+                            (_, Just inner) -> sectionEntry inner path owner >> return level
                         moved <- gets (\s -> iCol s == 0 && iLine s > lineBefore)
                         endF' <- atEnd
                         unless (moved || endF') $ do
@@ -436,7 +659,72 @@ parseBodyInto terminator into = withScope [into] loop >> return into
                             --  closes this object, or the body says "unmatched '}'".
                             found <- restOfLineFree (Just '}')
                             forM_' found $ \x -> separatorFault "a value" x >> skipEntry "}"
-                        loop
+                        loop level'
+
+-- | RETURN: P (), one entry of 'section' read into its body, and its key noted, to
+--           be checked against what the object states ('checkAdapted'). ITS FAULTS
+--           ARE SAID HERE, in every reading. In the first, a value of a section
+--           that applies is PICKED for its key where no deeper section picks one.
+sectionEntry :: Section -> Int -> Owner -> P ()
+sectionEntry section path owner = do
+    begin  <- place
+    at     <- here
+    bareF  <- (/= Just '"') <$> peek 0
+    muteF  <- gets ((> 0) . vMute)
+    before <- bEntries <$> builder (secBody section)
+    peeked <- peekedKey
+    forM_' peeked $ \(k, objectF) ->
+        --  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+        --  ('a.b') or 'given' -- refused as written -- is not checked too.
+        unless (muteF || any (\(k', _, _) -> k' == k) before || (bareF && ('.' `elem` k || k == "given"))) $
+            modify (\s -> s { vPending = (secOwnerPath section, k, objectF, at) : vPending s })
+    parseEntry (secBody section) path (Just section) owner
+    entries <- bEntries <$> builder (secBody section)
+    case entries of
+        ((k, _, stated) : _) | secRecordF section && length entries > length before && not (objectNode stated) -> do
+            member <- childPath (secOwnerPath section) ('k' : k)
+            modify (\s -> s { vPicks = Map.insertWith (\new old -> if pickDepth old < pickDepth new then new else old) member
+                                           (Pick begin (secBodyPath section) (secDepth section) (secContext section)) (vPicks s) })
+        _ -> return ()
+
+-- | RETURN: Bool, 'n' is an object.
+objectNode :: PNode -> Bool
+objectNode (PObj _) = True
+objectNode _        = False
+
+-- | RETURN: P (Maybe (String, Bool)), the key that begins at the cursor, and
+--           whether its entry holds an object ('k { }', 'k: { }'); Nothing, no key
+--           begins there. The cursor stays, no fault is said.
+peekedKey :: P (Maybe (String, Bool))
+peekedKey = do
+    begin <- place
+    found <- inSilence parseKey
+    skipBlanks
+    c <- peek 0
+    when (c == Just ':') (skip 1 >> skipBlanks)
+    objectF <- (== Just '{') <$> peek 0
+    goTo begin
+    return (fmap (\k -> (k, objectF)) found)
+
+-- | RETURN: P (). A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README H-73):
+--           every key a section states must be stated by its object generally, an
+--           object as an object and a value as a value; a fault each, else -- the
+--           same in every reading.
+checkAdapted :: P ()
+checkAdapted = gets vPending >>= go Set.empty . sortOn (\(_, _, _, p) -> (line p, column p)) . reverse
+  where
+    go _ [] = return ()
+    go refused ((path, k, objectF, at) : rest) = do       -- refused: no second fault below it
+        member <- childPath path ('k' : k)
+        kindOf <- gets (Map.lookup member . vGeneralKind)
+        let underF = Set.member path refused
+            say    = unless underF . fault SYNTAX at
+        case (kindOf, objectF) of
+            (Nothing, _)        -> say ("'" ++ k ++ "': the object states no '" ++ k ++ "'; a variant adapts what stands")
+            (Just True, False)  -> say ("'" ++ k ++ "' is an object; a variant adapts its members: '" ++ k ++ " { ... }'")
+            (Just False, True)  -> say ("'" ++ k ++ "' is a value, not an object; a variant replaces it as a value")
+            _                   -> return ()
+        go (if objectF && (underF || kindOf /= Just True) then Set.insert member refused else refused) rest
 
 -- | RETURN: P (), 'action' run on the value, where there is one.
 forM_' :: Maybe a -> (a -> P ()) -> P ()
@@ -480,10 +768,13 @@ bareKey = dropWhileEnd (`elem` " \t") . go
         go (c : r) | not (keyStop c) = c : go r
         go _                        = []
 
--- | RETURN: P (), one 'key: value' pair read into the object 'into'; a
---           fault recovers at the next line.
-parseEntry :: Int -> P ()
-parseEntry into = do
+-- | RETURN: P (), one 'key: value' pair -- or the declaration 'variants [ ... ]'
+--           -- read into the object 'into', whose path is 'path'; a fault
+--           recovers at the next line. 'section' is the one the entry stands in
+--           directly, 'owner' whose sections stand here.
+parseEntry :: Int -> Int -> Maybe Section -> Owner -> P ()
+parseEntry into path section owner = do
+    begin   <- place
     keyAt   <- here
     quotedF <- (== Just '"') <$> peek 0
     keyCol  <- gets iCol
@@ -494,10 +785,14 @@ parseEntry into = do
             --  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
             fault REFUSED keyAt "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""
             skipEntry "}"
+        Just "variants" | not quotedF -> do
+            skipBlanks
+            topF <- gets (\s -> null (vAround s) && vDiscard s == 0)
+            declaration keyAt (topF && path == 0 && isNothing section)
         Just k -> do
             --  Blanks only: a comment between a key and its binder leaves
             --  the key without one.
-            gets iCol >>= blankEnd >>= \j -> modify (\s -> s { iCol = j })
+            skipBlanks
             c  <- peek 0
             c1 <- peek 1
             p  <- here
@@ -512,8 +807,8 @@ parseEntry into = do
                             --  A BINDER WITH NO VALUE (intend/61 o-10).
                             here >>= \q -> fault SYNTAX q "a value is missing after ':'; nothing is written 'null'"
                             if j < n && t U.! j `elem` ",}]" then modify (\s -> s { iCol = j }) else skipEntry "}"
-                        else skipSpace >> entryPath into k keyAt quotedF
-                Just '{' -> entryPath into k keyAt quotedF
+                        else skipSpace >> entryPath into k keyAt quotedF path section owner begin
+                Just '{' -> entryPath into k keyAt quotedF path section owner begin
                 Just '+' | c1 == Just '=' -> fault REFUSED p "'+=' does not exist here" >> skipEntry "}"
                 --  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
                 Just '=' -> fault REFUSED p "'=' does not exist here: a key is bound with ':'" >> skipEntry "}"
@@ -530,22 +825,41 @@ parseEntry into = do
 
 -- | RETURN: P (), the member the key states read into 'into' -- A DOT IN A
 --           BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in
---           quotes is one key, dots and all.
-entryPath :: Int -> String -> Position -> Bool -> P ()
-entryPath into k keyAt quotedF
+--           quotes is one key, dots and all. The entry began at 'begin'.
+entryPath :: Int -> String -> Position -> Bool -> Int -> Maybe Section -> Owner -> Place -> P ()
+entryPath into k keyAt quotedF path0 section owner begin
     | any null path = do
         fault SYNTAX keyAt ("'" ++ k ++ "' is no path: a name is missing beside a dot")
         skipEntry "}"
-    | otherwise = walk into path []
+    | isJust section && (length path > 1 || (k == "given" && not quotedF)) = do
+        --  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+        --  members of the object of that name: written as the object is.
+        fault SYNTAX keyAt $ if length path == 1 then "'given' stands in no variant section"
+            else "a variant section states keys as its object does, not '" ++ k ++ "': '" ++ intercalate " { " path
+                 ++ ": ... }'" ++ concat (replicate (length path - 2) " }")
+        skipEntry "}"
+    | otherwise = do
+        generalF <- gets (\s -> isNothing section && vMute s == 0)
+        applyF   <- gets (\s -> isNothing section && vApplyF s && vDiscard s == 0)
+        scope    <- gets scopeR
+        walk generalF applyF scope into path [] path0 []
   where
     path = if quotedF || '.' `notElem` k then [k] else splitDots k
-    walk b [name] inner = withScope inner (finalMember b name k keyAt quotedF)
-    walk b (name : rest) inner = do
-        child <- memberObject b name
-        case child of
-            Just c  -> walk c rest (c : inner)
-            Nothing -> skipEntry "}"
-    walk _ [] _ = return ()
+    walk _ _ _ _ [] _ _ _ = return ()
+    walk generalF applyF scope b (name : rest) inner at followed = do
+        let givenF = name == "given" && not quotedF
+        member <- childPath at (if givenF then "g" else 'k' : name)
+        when (generalF && not givenF && not (null rest)) (generalKind member True)
+        pick <- gets (Map.lookup member . vPicks)
+        case pick of
+            Just picked | applyF && not givenF ->
+                overridden picked member begin path0 b at (map InObject inner ++ scope) (reverse (name : followed))
+            _ | null rest -> withScope (map InObject inner) (finalMember b name k keyAt quotedF member section owner generalF)
+              | otherwise -> do
+                child <- memberObject b name
+                case child of
+                    Just c  -> walk generalF applyF scope c rest (c : inner) member (name : followed)
+                    Nothing -> skipEntry "}"
     memberObject b name
         | name == "given" && not quotedF = Just <$> privateOf b keyAt
         | otherwise = do
@@ -568,11 +882,15 @@ splitDots k = case break (== '.') k of
     (a, [])      -> [a]
     (a, _ : r)   -> a : splitDots r
 
--- | RETURN: P (), the member 'name' of the object 'b' read: the private
---           block, further members of an object that stands, or the value
---           of a new key.
-finalMember :: Int -> String -> String -> Position -> Bool -> P ()
-finalMember b name k keyAt quotedF
+-- | RETURN: P (); what an object states generally at 'member' is noted.
+generalKind :: Int -> Bool -> P ()
+generalKind member objectF = modify (\s -> s { vGeneralKind = Map.insert member objectF (vGeneralKind s) })
+
+-- | RETURN: P (), the member 'name' of the object 'b', whose path is 'member',
+--           read: the 'given' block, an object of a section, further members of
+--           an object that stands, or a value.
+finalMember :: Int -> String -> String -> Position -> Bool -> Int -> Maybe Section -> Owner -> Bool -> P ()
+finalMember b name k keyAt quotedF member section owner generalF
     | name == "given" && not quotedF = do
         --  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         --  expressions below, part of no result.
@@ -581,27 +899,311 @@ finalMember b name k keyAt quotedF
             then do
                 own <- privateOf b keyAt
                 skip 1
-                _ <- parseBodyInto (Just '}') own
+                _ <- parseBodyInto (Just '}') member own
                 return ()
             else do
-                _ <- parseValue False
+                _ <- parseValue False 0
                 fault SYNTAX keyAt ("'given' holds the keys that templates and expressions "
                                     ++ "name; it is written 'given { ... }'")
     | otherwise = do
-        entries <- bEntries <$> builder b
-        c <- peek 0
-        let standing = [ n | (k', _, n) <- entries, k' == name ]
-        case (c, standing) of
-            --  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-            (Just '{', PObj o : _) -> skip 1 >> parseBodyInto (Just '}') o >> return ()
+        self     <- traverse (const (General name <$> generalValue name owner)) section
+        when (isJust section) (modify (\s -> s { vSelfValue = Nothing }))
+        standing <- statedValue name b
+        braceF   <- (== Just '{') <$> peek 0
+        let stands   = case standing of { Just (PObj o) -> Just o; _ -> Nothing }
+            enter v
+                | isJust standing = fault SYNTAX keyAt ("duplicate key '" ++ k ++ "'; the first stands, this one is refused")
+                | otherwise       = addEntry b (name, keyAt, v)
+        withScope (maybe [] (: []) self) $ case (section, stands) of
+            (Just outer, _) | braceF -> do
+                --  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object
+                --  of its name (ruled 2026-12-21): read as a section of that object.
+                skip 1
+                into      <- maybe (newObject keyAt) return stands
+                ownerPath <- childPath (secOwnerPath outer) ('k' : name)
+                _ <- parseBodyOf (Just '}') member into (Nothing, ownerPath)
+                                 (Just outer { secOwnerPath = ownerPath, secBody = into, secBodyPath = member })
+                when (isNothing stands) (enter (PObj into))
+            (_, Just o) | braceF -> do
+                --  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+                when generalF (generalKind member True)
+                skip 1
+                _ <- parseBodyInto (Just '}') member o
+                return ()
             _ -> do
-                parsed <- parseValue False
-                case parsed of
-                    Nothing -> return ()
-                    Just v
-                        | not (null standing) ->
-                            fault SYNTAX keyAt ("duplicate key '" ++ k ++ "'; the first stands, this one is refused")
-                        | otherwise -> addEntry b (name, keyAt, v)
+                when generalF (generalKind member (braceF || isJust stands))
+                parsed <- parseValue False member
+                forM_' parsed $ \v -> when generalF (generalKind member (objectNode v)) >> enter v
+
+-- | RETURN: P (Maybe PNode), the value the object 'b' states for 'name'.
+statedValue :: String -> Int -> P (Maybe PNode)
+statedValue name b = do
+    entries <- bEntries <$> builder b
+    return (listToMaybe [ n | (k, _, n) <- entries, k == name ])
+
+-- | RETURN: P (Maybe PNode), the value that '{name}' names in the section's entry
+--           for 'name' (ruled 2026-12-21): what the object states generally ABOVE
+--           the section (H-23) -- or, where the entry is read in the general key's
+--           place, the value standing there; Nothing, none.
+generalValue :: String -> Owner -> P (Maybe PNode)
+generalValue name (owner, _) = do
+    held  <- gets vSelfValue
+    scope <- gets scopeR
+    case held of
+        Just (k, v) | k == name -> return v
+        --  An object in a section: its general object is the value the enclosing
+        --  entry names, the innermost in scope.
+        _ -> maybe (return Nothing) (statedValue name) $ case (owner, [ v | General _ v <- scope ]) of
+            (Just o, _)                 -> Just o
+            (_, Just (PObj o) : _)      -> Just o
+            _                           -> Nothing
+
+-- | RETURN: P (). The entry beginning at 'begin' states the member 'member' of the
+--           object 'b', at 'path', that a section applying overrides: the
+--           statement is read into nothing -- its faults remain faults -- and,
+--           where the member is stated the first time, THE ENTRY OF THE DEEPEST
+--           SECTION THAT APPLIES IS READ HERE, with the scope of this place,
+--           'scope': every relation below sees the variant's value (README H-73).
+--           Its faults were said where the section stands; here it is read without
+--           a word, '{name}' standing for the general value.
+overridden :: Pick -> Int -> Place -> Int -> Int -> Int -> [Seen] -> [String] -> P ()
+overridden pick member begin entryPlace b path scope followed = do
+    goTo begin
+    general <- here >>= newObject
+    modify (\s -> s { vDiscard = vDiscard s + 1 })
+    parseEntry general entryPlace Nothing (Just general, entryPlace)
+    modify (\s -> s { vDiscard = vDiscard s - 1 })
+    appliedF <- gets (Set.member member . vApplied)
+    unless appliedF $ do
+        --  THE GENERAL VALUE: the statement just read into nothing holds it,
+        --  perhaps down a path.
+        let follow (Just (PObj o)) name = statedValue name o
+            follow _               _    = return Nothing
+        held   <- foldl' (\v name -> v >>= \v' -> follow v' name) (return (Just (PObj general))) followed
+        after  <- place
+        around <- gets vAround
+        modify (\s -> s { vApplied = Set.insert member (vApplied s), vAround = pickContext pick
+                        , vSelfValue = Just (last followed, held) })
+        goTo (pickPlace pick)
+        inScope scope $ inSilence $
+            parseEntry b (pickBodyPath pick)
+                       (Just (Section path b (pickBodyPath pick) (pickDepth pick) (pickContext pick) False)) (Just b, path)
+        modify (\s -> s { vAround = around, vSelfValue = Nothing })
+        goTo after
+
+-- | RETURN: String, the namespace of the variant 'name': what stands before its
+--           last dot; all of it, where it has none.
+namespaceOf :: String -> String
+namespaceOf name = case break (== '.') (reverse name) of
+    (_, _ : before) -> reverse before
+    _               -> name
+
+-- | RETURN: String, the letters, digits and '_' that begin the text.
+variantName :: String -> String
+variantName = takeWhile (\c -> isDigitOrLetter c || c == '_')
+  where isDigitOrLetter c = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+
+-- | RETURN: String, the names parted by dots that begin the text -- "OS.WINDOWS" of
+--           "OS.WINDOWS {"; "" where none does.
+variantPath :: String -> String
+variantPath t = case (first, drop (length first) t) of
+    (_ : _, '.' : rest) | further@(_ : _) <- variantPath rest -> first ++ "." ++ further
+    _                                                        -> first
+  where first = variantName t
+
+-- | RETURN: P String, the variant named behind the '@' at the cursor, "" where none
+--           is; it is stepped over, and the blanks behind it.
+sectionWord :: P String
+sectionWord = do
+    skip 1
+    word <- variantPath <$> (gets iCol >>= \i -> spanFrom i (const True))
+    skip (length word)
+    skipBlanks
+    return word
+
+-- | RETURN: Maybe String, what is wrong with a section for the variant 'word' at
+--           this place; Nothing, nothing.
+sectionWrong :: String -> Level -> PState -> Maybe String
+sectionWrong word level s
+    | null word = Just "'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'"
+    | namespace == word = Just (at word ++ " names no variant: a section names a variant with its namespace, "
+        ++ case [ at v | v <- declared, ('.' : word) `isSuffixOf` v ] of
+               []   -> "'@<NAMESPACE>." ++ word ++ "'"
+               full -> intercalate " or " full)
+    | word `notElem` declared = Just (at word ++ " is not declared"
+        ++ case [ '@' : v | v <- declared, '.' `elem` v, namespaceOf v == namespace ] of
+               []      -> ": 'variants [ ... ]' above declares no namespace '" ++ namespace ++ "'"
+               sisters -> "; '" ++ namespace ++ "' has " ++ intercalate ", " sisters)
+    | not (null level) && namespaceOf first /= namespace =
+        Just (at word ++ " stands beside " ++ at first ++ ": the sections of one level select within one namespace")
+    | isJust (lookup word level) = Just (at word ++ " stands twice at this level")
+    | (outer : _) <- [ o | (o, _) <- vAround s, root o == root word ]
+    , not ((outer ++ ".") `isPrefixOf` word) = Just (at word ++ " inside " ++ at outer ++ " can never apply")
+    | otherwise = Nothing
+  where
+    namespace = namespaceOf word
+    declared  = reverse (vDeclared s)
+    first     = fst (last level)
+    root      = takeWhile (/= '.')
+    at v      = "'@" ++ v ++ "'"
+
+-- | RETURN: Maybe String, what is wrong with the relation of a section for 'word'
+--           to 'base'; Nothing, nothing.
+relationWrong :: String -> Level -> String -> Maybe String
+relationWrong word level base
+    | null base = Just ("'@" ++ word ++ " :' relates to a section: '@" ++ word ++ " : @<NAMESPACE>.<VARIANT> { ... }'")
+    | namespaceOf base /= namespaceOf word =
+        Just ("'@" ++ base ++ "' lies in another namespace than '@" ++ word ++ "': a variant relates to one of its own namespace")
+    | isNothing (lookup base level) =
+        Just ("'@" ++ word ++ " : @" ++ base ++ "': no section '@" ++ base
+              ++ "' stands above at this level; a variant relates to one stated before it")
+    | otherwise = Nothing
+
+-- | RETURN: P Level, the sections of this level with the variant section
+--           '@NAMESPACE.NAME { ... }' at the cursor, which is read; its entries
+--           belong to 'owner'. It applies where its variant is read for and every
+--           section around it applies; every section is read for its faults in
+--           every reading (README H-70 .. H-74).
+parseSection :: Owner -> Int -> Level -> P Level
+parseSection owner path level = do
+    at   <- here
+    word <- sectionWord
+    c    <- peek 0
+    --  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' -- here
+    --  MACOS reads as BSD does, and as its own entries say.
+    when (c == Just ':') (skip 1 >> skipBlanks)
+    baseAt <- here
+    named  <- if c /= Just ':' then return Nothing else do
+        c' <- peek 0
+        Just <$> if c' == Just '@' then sectionWord else return ""
+    braceF <- (== Just '{') <$> peek 0
+    if not braceF
+        then do
+            p <- here
+            fault SYNTAX p ("a variant section is written '@" ++ (if null word then "<NAMESPACE>.<VARIANT>" else word) ++ " { ... }'")
+            skipEntry "}"
+            return level
+        else do
+            skip 1
+            begin <- place
+            wrong <- gets (sectionWrong word level)
+            forM_' wrong (fault SYNTAX at)
+            let faulty = if isJust wrong then Nothing else named >>= relationWrong word level
+                base   = if isJust wrong || isJust faulty then Nothing else named
+            forM_' faulty (fault SYNTAX baseAt)
+            bodyPath <- childPath path ('@' : word)
+            around   <- gets vAround
+            appliesF <- gets (\s -> isNothing wrong && vDiscard s == 0 && word `elem` vNames s && all snd (take 1 around))
+            recordF  <- gets (\s -> appliesF && not (vApplyF s))
+            let context = (word, appliesF) : around
+                depth   = fromIntegral (length context) :: Double
+                level'  = if isJust wrong then level else (word, (begin, bodyPath, base)) : level
+                bodyOf i into p d r = parseBodyOf (Just '}') p into owner (Just (Section (snd owner) i p d context r))
+                --  THE SECTIONS IT RELATES TO apply here as well, beneath it: read
+                --  again in silence, picking, each a step shallower than the one
+                --  that names it.
+                related _ Nothing = return ()
+                related i (Just b) = forM_' (lookup b level) $ \(further, furtherPath, next) -> do
+                    goTo further
+                    into <- newObject at
+                    body <- newObject at
+                    _ <- bodyOf body into furtherPath (depth - i / 1000) True
+                    related (i + 1) next
+            modify (\s -> s { vAround    = context
+                            , vSeen      = if isJust wrong then vSeen s else Set.insert word (vSeen s)
+                            , vTriggered = if appliesF then Set.insert word (vTriggered s) else vTriggered s })
+            when recordF (inSilence (related (1 :: Double) base))
+            goTo begin
+            body <- newObject at
+            _ <- bodyOf body body bodyPath depth recordF
+            modify (\s -> s { vAround = around })
+            return level'
+
+-- | What a name of a declaration was: the path it declares; refused, or missing --
+--   and so is what its '[' holds.
+data Named = Named String | Refused
+
+-- | RETURN: P (); 'variants [ ... ]' read at the cursor (behind the key) -- a tree
+--           of names, '@' before each namespace -- into the declared variants where
+--           it is the text's one declaration at its outermost level ('topF'); read
+--           for its faults alone, else (README H-70).
+declaration :: Position -> Bool -> P ()
+declaration keyAt topF = do
+    colon <- peek 0
+    when (colon == Just ':') (skip 1 >> skipBlanks)
+    c         <- peek 0
+    declaredF <- gets vDeclaredF
+    if c /= Just '['
+        then do
+            fault SYNTAX keyAt "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'"
+            skipEntry "}"
+        else do
+            when (not topF) (fault SYNTAX keyAt "'variants' is declared at the outermost level of a text")
+            when (topF && declaredF) (fault SYNTAX keyAt "'variants' is declared once in a text")
+            let keepF = topF && not declaredF
+            when keepF (modify (\s -> s { vDeclaredF = True }))
+            skip 1
+            names keepF [Named ""] Nothing Nothing
+  where
+    --  'open' are THE LISTS OPEN, innermost first: what they declare members of;
+    --  'lastName' the name just read; 'bare' a namespace whose '[' has not come yet.
+    names keepF open lastName bare = do
+        skipBlank
+        c  <- peek 0
+        at <- here
+        when (c /= Nothing && c /= Just '[') $ forM_' bare $ \(name, nameAt') ->
+            fault SYNTAX nameAt' ("'@" ++ name ++ "' declares no variant: '@" ++ name ++ " [ <NAME>, ... ]'")
+        case c of
+            Nothing  -> fault SYNTAX at "unterminated declaration: ']' missing"
+            Just ']' -> skip 1 >> unless (length open == 1) (names keepF (drop 1 open) Nothing Nothing)
+            Just '[' -> do
+                skip 1
+                when (isNothing lastName) (fault SYNTAX at "'[' follows a name: '<NAME> [ ... ]'")
+                names keepF (fromMaybe Refused lastName : open) Nothing Nothing
+            _ -> do
+                let atF = c == Just '@'
+                when atF (skip 1)
+                word <- variantName <$> (gets iCol >>= \i -> spanFrom i (const True))
+                if null word
+                    then do
+                        c' <- peek 0
+                        fault SYNTAX at (whatItIs (stripped c') ++ " cannot stand in 'variants [ ... ]'")
+                        skip 1
+                        names keepF open Nothing Nothing
+                    else do
+                        skip (length word)
+                        named <- case take 1 open of
+                            [Named prefix]
+                                | any (`elem` ['a' .. 'z']) word -> refused at ("'" ++ word ++ "': a variant is written in capitals, digits and '_'")
+                                | null prefix && not atF -> refused at ("'" ++ word ++ "': a namespace is written '@" ++ word ++ "'")
+                                | null prefix            -> declare keepF at word
+                                | atF                    -> refused at ("'@" ++ word ++ "': a member is written without '@'")
+                                | otherwise              -> declare keepF at (prefix ++ "." ++ word)
+                            _ -> return Refused                  -- inside a list already refused
+                        behindName at
+                        names keepF open (Just named) $ case (named, open) of
+                            (Named _, [_]) -> Just (word, at)
+                            _              -> Nothing
+    refused at message = fault SYNTAX at message >> return Refused
+    declare keepF at path = do
+        ownF <- gets (Set.member path . vOwnDeclared)
+        when (keepF && ownF) (fault SYNTAX at ("'@" ++ path ++ "' is declared twice"))
+        --  A NAME A TABLE HANDED IN DECLARES TOO is the same name: the declarations
+        --  meet, they do not collide.
+        when (keepF && not ownF) $ modify (\s -> s
+            { vOwnDeclared = Set.insert path (vOwnDeclared s)
+            , vDeclared    = if path `elem` vDeclared s then vDeclared s else path : vDeclared s })
+        return (Named path)
+    behindName at = do
+        begin <- gets iCol
+        skipBlanks
+        c  <- peek 0
+        c1 <- peek 1
+        case c of
+            Just x | x `notElem` ",[]#\n" && not (x == '/' && c1 == Just '/') -> do
+                fault SYNTAX at ("after a name stands ',', '[', ']' or the line's end, not " ++ whatItIs [x])
+                skipUnquoted
+            _ -> modify (\s -> s { iCol = begin })
 
 -- | RETURN: P (Maybe String), the key here -- quoted, or HOCON's unquoted
 --           text; Nothing where none stands (fault recorded).
@@ -638,16 +1240,18 @@ stripped _                          = ""
 -- | RETURN: P (Maybe PNode), the value here; Nothing where nothing usable
 --           stands (fault recorded). 'inListF': an empty value is a fault,
 --           not null -- inside a list there is no key it could belong to.
-parseValue :: Bool -> P (Maybe PNode)
-parseValue inListF = do
+--           'path' names the value from the document.
+parseValue :: Bool -> Int -> P (Maybe PNode)
+parseValue inListF path = do
     skipSpace
     at <- here
     c  <- peek 0
     c1 <- peek 1
     c2 <- peek 2
     case c of
-        Just '{' -> skip 1 >> Just . PObj <$> parseBody (Just '}')
-        Just '[' -> skip 1 >> Just <$> parseList at
+        Just '{' -> skip 1 >> Just . PObj <$> parseBody (Just '}') path
+        Just '[' -> skip 1 >> Just <$> parseList at path
+        Just '~' | c1 == Just '[' -> skip 2 >> parseJoined at path
         Just '$' | c1 == Just '"' -> parseTemplate at
         Just '!' | c1 == Just '{' -> parseDerived at
         Just '!' | c1 == Just '"' -> refusedQuotedExpression at
@@ -661,8 +1265,8 @@ parseValue inListF = do
 
 -- | RETURN: P PNode, the list of the items up to ']'; a '}' ends it too,
 --           the ']' said missing, the brace left to its object.
-parseList :: Position -> P PNode
-parseList at = loop []
+parseList :: Position -> Int -> P PNode
+parseList at path = loop []
   where
     loop items = do
         skipBlank
@@ -683,25 +1287,69 @@ parseList at = loop []
                         done items
                     _ -> do
                         before <- gets (\s -> (iLine s, iCol s))
-                        item   <- parseValue True
+                        item   <- childPath path ('i' : show (length items)) >>= parseValue True
                         after  <- gets (\s -> (iLine s, iCol s))
                         --  NO VALUE AND NOTHING CONSUMED: step over it, or the
                         --  loop never ends.
                         case item of
                             Just x  -> do
-                                endF' <- atEnd
-                                unless endF' $ do
-                                    found <- restOfLineFree (Just ']')
-                                    case found of
-                                        --  THE JUNK IS ONE FAULT: stepped over to the next
-                                        --  ',', closer or line end (python hwut_hocon, 2026-12-20).
-                                        Just f | f /= "}" -> separatorFault "an item" f
-                                                             >> (gets iCol >>= blankEnd >>= \j -> modify (\s -> s { iCol = j }))
-                                                             >> skipUnquoted
-                                        _                 -> return ()
+                                _ <- itemEndF
                                 loop (x : items)
                             Nothing -> when (before == after) (skip 1) >> loop items
     done items = return (PList (reverse items) at)
+
+-- | RETURN: P Bool, True where what follows an item on its line may; False, not:
+--           one fault, the junk stepped over to the next ',', closer or line end
+--           (python hwut_hocon, 2026-12-20).
+itemEndF :: P Bool
+itemEndF = do
+    endF  <- atEnd
+    found <- if endF then return Nothing else restOfLineFree (Just ']')
+    case found of
+        Just f | f /= "}" -> separatorFault "an item" f >> skipBlanks >> skipUnquoted >> return False
+        _                 -> return True
+
+-- | RETURN: P (Maybe PNode), the LIST RELATION '~[ ... ]' (ruled 2026-12-21): the
+--           items in the order written, every '{name}' replaced by the items of
+--           the LIST the key 'name' holds above this place; Nothing, it is faulty
+--           (faults recorded). It joins, and nothing else.
+parseJoined :: Position -> Int -> P (Maybe PNode)
+parseJoined at path = loop [] False
+  where
+    loop items faultyF = do
+        skipBlank
+        c <- peek 0
+        p <- here
+        case c of
+            Nothing  -> fault SYNTAX p "unterminated list: ']' missing" >> return Nothing
+            Just '}' -> fault SYNTAX p "unterminated list: ']' missing before '}'" >> return Nothing
+            Just ',' -> skip 1 >> loop items faultyF
+            Just ']' -> skip 1 >> return (if faultyF then Nothing else Just (PList (reverse items) at))
+            Just '{' -> do
+                i    <- gets iCol
+                t    <- spanFrom 0 (const True)
+                look <- lookupP
+                a    <- gets arena
+                notFound <- notFoundP
+                more <- case nameAt t i of
+                    Left (next, message) -> fault SYNTAX p message >> modify (\s -> s { iCol = next }) >> return Nothing
+                    Right (shown, names, next) -> do
+                        modify (\s -> s { iCol = next })
+                        case look names of
+                            Just (PList xs _) -> return (Just xs)
+                            Nothing -> fault SYNTAX p (notFound shown names) >> return Nothing
+                            Just n  -> do
+                                fault SYNTAX p ("'{" ++ shown ++ "}' holds " ++ kindText a n ++ "; a list relation joins lists only")
+                                return Nothing
+                okF <- itemEndF
+                loop (reverse (fromMaybe [] more) ++ items) (faultyF || isNothing more || not okF)
+            _ -> do
+                before <- place
+                item   <- childPath path ('i' : show (length items)) >>= parseValue True
+                after  <- place
+                case item of
+                    Just x  -> itemEndF >>= \okF -> loop (x : items) (faultyF || not okF)
+                    Nothing -> when (before == after) (skip 1) >> loop items True
 
 -- | RETURN: P (Maybe String), the text from three double quotes to the next
 --           three, over as many lines as it takes, AS WRITTEN, laid out by
@@ -1016,11 +1664,23 @@ lookupP = do
     let follow n []             = Just n
         follow (PObj i) (k : r) = memberOf a i k >>= \n -> follow n r
         follow _ _              = Nothing
-        look []      = Nothing
-        look (k : r) = case [ n | i <- scope, Just n <- [memberOf a i k] ] of
-                           (n : _) -> follow n r
-                           []      -> Nothing
+        look []         = Nothing
+        look path       = search scope path
+        search (InObject i : outer) path@(k : r) = maybe (search outer path) (`follow` r) (memberOf a i k)
+        search (Handed i : outer)   path@(k : r) = maybe (search outer path) (`follow` r) (memberOf a i k)
+        --  In a section's entry '{key}' of its own key: the GENERAL value.
+        search (General k v : outer) path        = if path == [k] then v else search outer path
+        search _                    _            = Nothing
     return look
+
+-- | RETURN: P (String -> [String] -> String), the fault for a name as written that
+--           no key answers, and the path it states -- naming the symbol tables
+--           handed in where the parse has any.
+notFoundP :: P (String -> [String] -> String)
+notFoundP = do
+    handedF <- gets (\s -> or [ True | Handed _ <- scopeR s ])
+    return (\shown path -> "'{" ++ shown ++ "}': no key '" ++ pathText path ++ "' stands above, in this file"
+                           ++ (if handedF then ", nor in the symbol tables handed in" else ""))
 
 -- | RETURN: String, what a node holds, as a fault names it.
 kindText :: Map.Map Int Builder -> PNode -> String
@@ -1118,6 +1778,7 @@ parseTemplate at = do
             after  <- gets (length . faultsR)
             sameF  <- gets (\s -> iLine s == beginLine && iCol s - beginCol - 3 == length t)
             look   <- lookupP
+            notFound <- notFoundP
             a      <- gets arena
             let rawF = not tripleF && after == before && sameF
                 placeOf i = if rawF then Position (lineNumber lineAt) (columnOffset lineAt + beginCol + 3 + i) else at
@@ -1130,7 +1791,7 @@ parseTemplate at = do
                     | otherwise = case nameAt t i of
                         Left (next, m) -> go next acc ((i, m) : bad)
                         Right (name, path, next) -> case look path of
-                            Nothing -> go next acc ((i, "'{" ++ name ++ "}': no key '" ++ pathText path ++ "' stands above, in this file") : bad)
+                            Nothing -> go next acc ((i, notFound name path) : bad)
                             Just (PScalar (Str s) _) -> go next (reverse s ++ acc) bad
                             Just other -> go next acc ((i, "'{" ++ name ++ "}' holds " ++ kindText a other ++ "; a template fills in strings only") : bad)
                   where rest = drop i t
@@ -1205,8 +1866,9 @@ parseDerived at = do
                                             Just (a, l, c) -> Position l (c + i - a)
                                             Nothing        -> at
                         look <- lookupP
+                        notFound <- notFoundP
                         a    <- gets arena
-                        case evalDerived look (kindText a) t of
+                        case evalDerived look notFound (kindText a) t of
                             Right v     -> return (Just (PScalar (Int v) at))
                             Left (i, m) -> fault SYNTAX (placeOf i) m >> return Nothing
 
@@ -1216,8 +1878,8 @@ parseDerived at = do
 --     expression = term   { ("+" | "-") term }
 --     term       = factor { "*" factor }
 --     factor     = ("+" | "-") factor | "(" expression ")" | "{" name "}" | integer
-evalDerived :: ([String] -> Maybe PNode) -> (PNode -> String) -> String -> Either (Int, String) Integer
-evalDerived look kindOf t = do
+evalDerived :: ([String] -> Maybe PNode) -> (String -> [String] -> String) -> (PNode -> String) -> String -> Either (Int, String) Integer
+evalDerived look notFound kindOf t = do
     let i0 = blank 0
     when (i0 >= n) (Left (i0, "an expression is empty"))
     (v, i1) <- expression i0
@@ -1261,7 +1923,7 @@ evalDerived look kindOf t = do
         | at i == '{' = case nameAt t i of
             Left (_, m) -> Left (i, m)
             Right (name, path, next) -> case look path of
-                Nothing -> Left (i, "'{" ++ name ++ "}': no key '" ++ pathText path ++ "' stands above, in this file")
+                Nothing -> Left (i, notFound name path)
                 Just (PScalar (Int v) _) -> Right (v, next)
                 Just other -> Left (i, "'{" ++ name ++ "}' holds " ++ kindOf other ++ "; an expression computes with integers only")
         | otherwise =

@@ -105,14 +105,12 @@ module offered to test authors, and the sixteen others, are still called
     shown by: NONE          measured on the reference parser on the date
                             given; no test holds it yet (section 14)
 
-State: 2026-12-21. Seventeen implementations: Python (the reference), C,
+State: 2026-12-22. Seventeen implementations: Python (the reference), C,
 C++, SystemVerilog, VHDL, Perl, node, Java, Rust, Go, bash, PowerShell,
 Erlang, Guile, Haskell, Prolog, Fortran. The reference's page has 26
-choices; every implementation prints its GOOD file for 21 of them,
-byte for byte. Five are the reference's alone until the sixteen others
-follow: 'variants' and 'variant-faults' (section 16), 'symbol-tables'
-(H-75), 'relations' and 'relation-faults' (section 17, but for the
-expression, which all seventeen read, H-37).
+choices; every implementation prints its GOOD file for all of them, byte
+for byte. 'hwut/adm/TEST/test-ports-follow.py' shows a port red that lacks
+one.
 
 
 1  THE LAW: COOKED, NOT COOKING
@@ -604,8 +602,14 @@ H-82 READING TAKES TIME IN PROPORTION TO THE TEXT, within the range a
      what a further unit costs, counted in executed instructions of
      Python, differs from the whole by less than 5 % at every step (a
      purely quadratic parse: by 40 %). Measured 2026-12-22: by less than
-     1 %. BEYOND THAT RANGE NOTHING IS CLAIMED. The sixteen others are
-     held to the reference by their GOOD files, not by this page.
+     1 %. BEYOND THAT RANGE NOTHING IS CLAIMED.
+     WHAT IS NOT COUNTED: work a C function does inside one instruction of
+     Python, such as a regular expression. There the slope says nothing,
+     and only the bounds of 'scale' hold: 30 s for each big text. A
+     string's characters are read by C alone; that class is left out of
+     'growth' and held by a coarse bound, 1 000 000 characters within 1 s
+     (measured 2026-12-22: 0.006 s). The sixteen others are held to the
+     reference by their GOOD files, not by this page.
      shown by: stress 'scale', 'deep', 'relations', 'variants', 'growth'
 
 
@@ -684,7 +688,8 @@ A TEXT WRITTEN BEFORE is rewritten by
     python3 hwut/adm/hwucon_convert.py [--check] <file or directory> ...
 
 ('hwut/hwucon/convert.py', alone, takes '.conf' files only: finding an
-'@hwut' header in a source file is hwut's.)
+'@hwut' header in a source file is hwut's.) Both stand in hwut's source
+tree; an installed hwut holds 'convert.py' alone.
 
 It rewrites '=' to ':', parts entries and items by ',', writes 'null',
 'true' and 'false', and puts a bare key with a dot or a forbidden
@@ -997,9 +1002,10 @@ H-74 THE FAULTS OF A TEXT ARE THE SAME FOR EVERY READING: a section that
      quotes: a key.
      shown by: variant-faults; formats 'variants'
 
-NOT YET in the sixteen other parsers: each reads '@' and 'variants' as a
-key would be read, a fault. 'variants' and 'variant-faults' are the
-reference's choices alone until they follow.
+IN EVERY PARSER since 2026-12-22. How the variants and the symbol tables are
+handed in, and what comes back beside the tree, is said at the head of each
+port's module, in the manner of its language. A reading refused (H-73) raises
+where the language raises; it is a return value, else.
 
 
 17 RELATIONS
@@ -1088,7 +1094,5 @@ H-80 THE FAULTS OF A RELATION ARE THE FAULTS OF ITS PLACE: they are said
      missing, as for any faulty value.
      shown by: relation-faults
 
-NOT YET in the sixteen other parsers: '~[' and '@A : @B' read there as
-faults. 'relations' and 'relation-faults' are the reference's choices
-alone until they follow. 'hwucon.from.*' writes no list relation: a list
+IN EVERY PARSER since 2026-12-22. 'hwucon.from.*' writes no list relation: a list
 from another format is a list.

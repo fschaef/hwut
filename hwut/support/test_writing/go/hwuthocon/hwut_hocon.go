@@ -10,6 +10,12 @@
 //	    {Text: "a: 1", Line: 1}, {Text: `b: "x"`, Line: 2}}, "f.hocon")
 //	entry := document.Get("a")          // entry.Node.(*hwuthocon.ScalarNode).Value == int64(1)
 //
+// VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+//
+//	reading := &hwuthocon.Reading{VariantSet: []string{"OS.WINDOWS"},
+//	    Given: []*hwuthocon.ObjectNode{hwuthocon.Givens(other)}}
+//	document, faultList, err := hwuthocon.ParseFor(lineList, "f.hocon", reading)
+//
 // THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
 // (every radix, '_' between digits), 'true'/'false', 'null', '#' and '//'
 // comments, ':' before a value (or a brace directly after a key), ',' or the
@@ -37,6 +43,7 @@ import (
 	"math"
 	"math/big"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode"
@@ -127,6 +134,21 @@ type ObjectNode struct {
 	// private is the object of its 'given { }' block (intend/61 o-7):
 	// keys that templates and expressions name, no entries; nil, none.
 	private *ObjectNode
+	// Variants are the variants declared -- "OS", "OS.WINDOWS" -- in the order
+	// declared: the document's and a symbol table's alone; nil, none.
+	Variants []string
+}
+
+// Reading is WHAT A TEXT IS READ FOR (README sections 5 and 16): 'VariantSet'
+// names the variants, without '@', at most one per namespace; 'Given' HANDS IN
+// SYMBOL TABLES -- of 'Givens' or of 'SymbolTable' --, the first looked at
+// first. 'ParseFor' fills in 'Triggered', the variants whose section applied,
+// and 'Seen', every variant the text holds a section for, both sorted.
+type Reading struct {
+	VariantSet []string
+	Given      []*ObjectNode
+	Triggered  []string
+	Seen       []string
 }
 
 // NodePosition
@@ -437,13 +459,123 @@ func hasPrefixAt(text []rune, i int, prefix string) bool {
 
 // ------------------------------------------------------------------- parse
 
-// parser holds one parse's file name and faults, and the objects around
-// the place being read, outermost first -- where a name of '$"..."' or
-// '!{ ... }' is looked up (intend/61).
+// scopeLink is one of THE OBJECTS AROUND A PLACE, innermost first: where a name
+// of '$"..."', '!{ ... }' or '~[ ... ]' is looked up (intend/61), then the
+// symbol tables handed in ('handedF'). With 'selfF' it is no object: the entry
+// of a section read for 'key' -- '{key}' names its general value 'general';
+// nil, none stands above.
+type scopeLink struct {
+	object  *ObjectNode
+	outer   *scopeLink
+	handedF bool
+	selfF   bool
+	key     string
+	general Node
+}
+
+// place is a place of the text to come back to.
+type place struct{ iLine, iCol int }
+
+// around is one of THE SECTIONS AROUND A PLACE: its variant, whether it applies
+// -- it does where all around it apply -- and how many stand around and with it.
+type around struct {
+	outer   *around
+	word    string
+	applies bool
+	depth   int
+}
+
+// pick is where the entry of a section that applies stands: its place, the path
+// of the section's body, how deep it is, the sections around it.
+type pick struct {
+	begin    place
+	bodyPath int
+	depth    float64
+	context  *around
+}
+
+// pathName is a member's name below an object's path; it begins with what it
+// is: 'k' a key, 'i' a list's index, 'g' the 'given' block, '@' a section.
+type pathName struct {
+	path int
+	name string
+}
+
+// variation is what a parse for the variants 'nameSet' knows: for every member
+// that a section applying states a value of, the entry of the deepest -- found
+// in the first reading, standing in the second ('applyF').
+type variation struct {
+	nameSet map[string]bool
+	applyF  bool
+	pickDb  map[int]*pick
+	applied map[int]bool
+}
+
+// owner is the object whose sections stand at a place, and its path; the object
+// is nil for an object in a section.
+type owner struct {
+	object *ObjectNode
+	path   int
+}
+
+// section is a section being read -- or an object inside one, which adapts the
+// members of the general object of its name. 'recordF': it applies, and its
+// entries are picked.
+type section struct {
+	ownerPath int
+	body      *ObjectNode
+	bodyPath  int
+	depth     float64
+	context   *around
+	recordF   bool
+}
+
+// level holds THE SECTIONS OF ONE LEVEL: the first of them, and every one
+// (README H-71).
+type level struct {
+	first     string
+	sectionDb map[string]levelSection
+}
+type levelSection struct {
+	begin place
+	path  int
+	base  string
+}
+
+func newLevel() *level { return &level{sectionDb: map[string]levelSection{}} }
+
+// pending is a key a section states, checked when the text is read (H-73).
+type pending struct {
+	path     int
+	key      string
+	objectF  bool
+	position Position
+}
+
+// parser holds one reading's file name and faults, and the objects around the
+// place being read -- where a name of '$"..."' or '!{ ... }' is looked up
+// (intend/61).
 type parser struct {
 	file      string
 	faultList []ParseFault
-	scope     []*ObjectNode
+	scope     *scopeLink
+
+	vary        *variation // nil, read for no variant
+	seen        map[string]bool
+	triggered   map[string]bool
+	declared    []string // in the order declared: by the tables, then by the text
+	declaredSet map[string]bool
+	ownDeclared map[string]bool
+	declaredF   bool // the text declared its own
+	// generalKind is what the objects state GENERALLY -- what a variant may
+	// adapt (H-73): member path -> true for an object, false for a value.
+	generalKind map[int]bool
+	pendingList []pending
+	pathDb      map[pathName]int // AN OBJECT'S PATH IS A NUMBER, both readings'
+	discard     int              // > 0: a statement read into nothing
+	mute        int              // > 0: a section's text read a second time
+	selfValue   *scopeLink       // the general value of the key an entry is read in the place of
+	around      *around
 }
 
 // fault
@@ -460,6 +592,39 @@ func (self *parser) fault(kind EParseFault, position Position, message string) {
 // outermost level, possibly none -- and every fault found, none on a clean
 // parse. 'lineList' are the lines, 'file' names the file for faults.
 func Parse(lineList []SourceLine, file string) (*ObjectNode, []ParseFault) {
+	document, faultList, _ := ParseFor(lineList, file, &Reading{})
+	return document, faultList
+}
+
+var handedNameRe = regexp.MustCompile(`^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$`)
+var sectionPathRe = regexp.MustCompile(`^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*`)
+var variantNameRe = regexp.MustCompile(`^[A-Za-z0-9_]+`)
+var variantWrittenRe = regexp.MustCompile(`^[A-Z0-9_]+$`)
+
+// ParseFor
+//
+// RETURN: (*ObjectNode, []ParseFault, nil), as 'Parse', the text read for
+// 'reading'; (nil, nil, error), 'reading' names no variant, two of one
+// namespace, or one that neither the text nor a symbol table handed in
+// declares. A text that declares nothing reads as it stands, whatever is named.
+func ParseFor(lineList []SourceLine, file string, reading *Reading) (*ObjectNode, []ParseFault, error) {
+	nameSet := map[string]bool{}
+	for _, name := range reading.VariantSet {
+		nameSet[name] = true
+	}
+	nameList := sortedNames(nameSet)
+	namespaceDb := map[string]string{}
+	for _, name := range nameList {
+		if !handedNameRe.MatchString(name) {
+			return nil, nil, fmt.Errorf("'%s' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name)
+		}
+		namespace := namespaceOf(name)
+		if other, found := namespaceDb[namespace]; found {
+			return nil, nil, fmt.Errorf("'%s' and '%s' lie in one namespace, '%s': a reading selects one variant of a namespace",
+				other, name, namespace)
+		}
+		namespaceDb[namespace] = name
+	}
 	//  A BYTE ORDER MARK before the first line's text is no part of it
 	//  (python hwut_hocon, ruled 2026-12-20).
 	if len(lineList) > 0 && strings.HasPrefix(lineList[0].Text, "\uFEFF") {
@@ -467,29 +632,214 @@ func Parse(lineList []SourceLine, file string) (*ObjectNode, []ParseFault) {
 		lineList = append([]SourceLine{{strings.TrimPrefix(first.Text, "\uFEFF"), first.Line, first.ColumnOffset}},
 			lineList[1:]...)
 	}
-	p := &parser{file: file}
-	c := newCursor(lineList)
-	document := p.parseBody(c, 0)
-	return document, p.faultList
+	var outer *scopeLink
+	for i := len(reading.Given) - 1; i >= 0; i-- {
+		if table := reading.Given[i]; len(table.EntryList) != 0 || table.private != nil { // else a declaration of variants alone
+			outer = &scopeLink{object: table, outer: outer, handedF: true}
+		}
+	}
+	seen, triggered, pathDb := map[string]bool{}, map[string]bool{}, map[pathName]int{}
+	read := func(vary *variation) (*ObjectNode, *parser) {
+		p := &parser{file: file, scope: outer, vary: vary, seen: seen, triggered: triggered, pathDb: pathDb,
+			declaredSet: map[string]bool{}, ownDeclared: map[string]bool{}, generalKind: map[int]bool{}}
+		for _, table := range reading.Given {
+			for _, path := range table.Variants {
+				p.declare(path)
+			}
+		}
+		c := newCursor(lineList)
+		document := &ObjectNode{Position: c.position()}
+		p.parseBodyInto(c, 0, document, 0, owner{document, 0}, nil)
+		document.Variants = p.declared
+		p.checkAdapted()
+		return document, p
+	}
+	defer func() { reading.Triggered, reading.Seen = sortedNames(triggered), sortedNames(seen) }()
+	if len(nameList) == 0 {
+		document, p := read(nil)
+		return document, p.faultList, nil
+	}
+	//  TWO READINGS (README H-73): the first finds where the sections that
+	//  apply stand; where none does, it is the answer. The second puts each
+	//  section's entry where the general one stands, so that every relation
+	//  below it reads the variant's value.
+	vary := &variation{nameSet: nameSet, pickDb: map[int]*pick{}, applied: map[int]bool{}}
+	document, p := read(vary)
+	for _, name := range nameList {
+		if len(p.declared) != 0 && !p.declaredSet[name] {
+			return nil, nil, fmt.Errorf("'%s' is not declared by the text or a symbol table handed in; declared: %s",
+				name, strings.Join(p.declaredWhere("@", "", func(v string) bool { return strings.Contains(v, ".") }), ", "))
+		}
+	}
+	//  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that the
+	//  object does not state as a value is a fault, and applies nowhere.
+	for path := range vary.pickDb {
+		if objectF, stated := p.generalKind[path]; objectF || !stated {
+			delete(vary.pickDb, path)
+		}
+	}
+	if len(vary.pickDb) == 0 {
+		return document, p.faultList, nil
+	}
+	vary.applyF = true
+	document, p = read(vary)
+	return document, p.faultList, nil
+}
+
+// Givens
+//
+// RETURN: *ObjectNode, the SYMBOL TABLE of the text (README H-75): the keys of
+// its outermost 'given { }' block and the variants it declares, for
+// 'Reading.Given' of another parse; nil, the text states no 'given' block and
+// declares no variant.
+func Givens(document *ObjectNode) *ObjectNode {
+	block := document.private
+	if block == nil {
+		if document.Variants == nil {
+			return nil
+		}
+		block = &ObjectNode{Position: document.Position}
+	}
+	return &ObjectNode{Position: block.Position, EntryList: append([]*Entry{}, block.EntryList...),
+		private: block.private, Variants: document.Variants}
+}
+
+// SymbolTable
+//
+// RETURN: *ObjectNode, a symbol table of 'valueDb' -- of string, int, int64,
+// float64, bool, nil, []any and map[string]any --, its keys sorted, every node
+// at 1:1; it panics for a value of another type.
+func SymbolTable(valueDb map[string]any) *ObjectNode {
+	position := Position{1, 1}
+	table := &ObjectNode{Position: position}
+	keySet := map[string]bool{}
+	for key := range valueDb {
+		keySet[key] = true
+	}
+	for _, key := range sortedNames(keySet) {
+		table.EntryList = append(table.EntryList, &Entry{key, position, symbolNode(valueDb[key], position)})
+	}
+	return table
+}
+
+func symbolNode(value any, position Position) Node {
+	switch v := value.(type) {
+	case nil, bool, string, int64, float64:
+		return &ScalarNode{v, position}
+	case int:
+		return &ScalarNode{int64(v), position}
+	case map[string]any:
+		return SymbolTable(v)
+	case []any:
+		list := &ListNode{Position: position}
+		for _, item := range v {
+			list.ItemList = append(list.ItemList, symbolNode(item, position))
+		}
+		return list
+	}
+	panic(fmt.Sprintf("a symbol table holds no %T", value))
+}
+
+// sortedNames
+//
+// RETURN: []string, the names of the set, sorted; nil, there are none.
+func sortedNames(nameSet map[string]bool) []string {
+	var result []string
+	for name := range nameSet {
+		result = append(result, name)
+	}
+	sort.Strings(result)
+	return result
+}
+
+// namespaceOf
+//
+// RETURN: string, the namespace of the variant 'name': what stands before its
+// last dot; all of it, where it has none.
+func namespaceOf(name string) string {
+	if k := strings.LastIndex(name, "."); k >= 0 {
+		return name[:k]
+	}
+	return name
+}
+
+// declare
+//
+// RETURN: nothing; the variant 'path' is declared.
+func (self *parser) declare(path string) {
+	if !self.declaredSet[path] {
+		self.declaredSet[path] = true
+		self.declared = append(self.declared, path)
+	}
+}
+
+// declaredWhere
+//
+// RETURN: []string, the declared variants for which 'condition' holds, each
+// between 'before' and 'behind'.
+func (self *parser) declaredWhere(before, behind string, condition func(string) bool) []string {
+	var result []string
+	for _, v := range self.declared {
+		if condition(v) {
+			result = append(result, before+v+behind)
+		}
+	}
+	return result
+}
+
+// child
+//
+// RETURN: int, the path of the member 'name' ('pathName') of the object at
+// 'path'.
+func (self *parser) child(path int, name string) int {
+	id := pathName{path, name}
+	result, found := self.pathDb[id]
+	if !found {
+		result = len(self.pathDb) + 1
+		self.pathDb[id] = result
+	}
+	return result
+}
+
+// saved
+//
+// RETURN: place, where the cursor stands, for 'restore'.
+func (self *cursor) saved() place { return place{self.iLine, self.iCol} }
+
+// restore
+//
+// RETURN: nothing; the cursor stands at 'at'.
+func (self *cursor) restore(at place) {
+	if self.iLine != at.iLine {
+		self.iLine = at.iLine
+		self.text = nil
+		if self.iLine < self.lineN {
+			self.text = []rune(self.lineList[self.iLine].Text)
+		}
+	}
+	self.iCol = at.iCol
 }
 
 // parseBody
 //
 // RETURN: *ObjectNode, the entries up to 'terminator' ('}', or 0 for the
-// end of the text).
-func (self *parser) parseBody(c *cursor, terminator rune) *ObjectNode {
-	return self.parseBodyInto(c, terminator, &ObjectNode{Position: c.position()})
+// end of the text); 'path' names it from the document.
+func (self *parser) parseBody(c *cursor, terminator rune, path int) *ObjectNode {
+	node := &ObjectNode{Position: c.position()}
+	return self.parseBodyInto(c, terminator, node, path, owner{node, path}, nil)
 }
 
 // parseBodyInto
 //
 // RETURN: *ObjectNode, 'into' holding the entries up to 'terminator' -- a new
 // object, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
-// (intend/61 o-10, ruled 2026-12-19).
-func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode) *ObjectNode {
-	result := into
-	self.scope = append(self.scope, result)
-	defer func() { self.scope = self.scope[:len(self.scope)-1] }()
+// (intend/61 o-10, ruled 2026-12-19). 'own' is whose sections stand here; 'in'
+// the section the body is of, nil for none: its entries go to 'in.body'.
+func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode, path int, own owner, in *section) *ObjectNode {
+	result, here := into, newLevel()
+	outer := self.scope
+	self.scope = &scopeLink{object: result, outer: outer}
+	defer func() { self.scope = outer }()
 	for {
 		skipBlank(c)
 		if c.atEnd() {
@@ -507,7 +857,11 @@ func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode) 
 			c.skip(1)
 		default:
 			lineBefore := c.iLine
-			self.parseEntry(c, result)
+			if in == nil {
+				self.parseEntry(c, result, path, nil, own, here)
+			} else {
+				self.parseSectionEntry(c, in, path, own, here)
+			}
 			if c.iCol == 0 && c.iLine > lineBefore {
 				continue // it left its line already
 			}
@@ -520,6 +874,93 @@ func (self *parser) parseBodyInto(c *cursor, terminator rune, into *ObjectNode) 
 				self.separatorFault(c, "a value", found)
 				c.skipEntry("}")
 			}
+		}
+	}
+}
+
+// parseSectionEntry
+//
+// RETURN: nothing; one entry of the section 'in' is read into its body, and its
+// key noted, to be checked against what the object states ('checkAdapted').
+// ITS FAULTS ARE SAID HERE, in every reading. In the first, a value of a
+// section that applies is PICKED for its key where no deeper section picks one.
+func (self *parser) parseSectionEntry(c *cursor, in *section, path int, own owner, here *level) {
+	begin := c.saved()
+	bareF := c.peek(0) != '"'
+	key, objectF, found := self.peekedKey(c)
+	//  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+	//  ('a.b') or 'given' -- refused as written -- is not checked too.
+	if found && self.mute == 0 && in.body.Get(key) == nil && !(bareF && (strings.Contains(key, ".") || key == "given")) {
+		self.pendingList = append(self.pendingList, pending{in.ownerPath, key, objectF, c.position()})
+	}
+	n := len(in.body.EntryList)
+	self.parseEntry(c, in.body, path, in, own, here)
+	if !in.recordF || len(in.body.EntryList) <= n {
+		return
+	}
+	entry := in.body.EntryList[len(in.body.EntryList)-1]
+	if _, isObject := entry.Node.(*ObjectNode); isObject {
+		return
+	}
+	member := self.child(in.ownerPath, "k"+entry.Key)
+	if standing := self.vary.pickDb[member]; standing == nil || standing.depth < in.depth {
+		self.vary.pickDb[member] = &pick{begin, in.bodyPath, in.depth, in.context}
+	}
+}
+
+// peekedKey
+//
+// RETURN: (string, bool, true), the key that begins at the cursor and whether
+// its entry holds an object ('k { }', 'k: { }'); ("", false, false), no key
+// begins there. The cursor stays, no fault is said.
+func (self *parser) peekedKey(c *cursor) (string, bool, bool) {
+	if c.peek(0) == '@' {
+		return "", false, false
+	}
+	begin, loud := c.saved(), self.faultList
+	self.faultList = nil
+	key, found := self.parseKey(c)
+	self.faultList = loud
+	c.iCol = blankEnd(c.text, c.iCol)
+	if c.peek(0) == ':' {
+		c.skip(1)
+		c.iCol = blankEnd(c.text, c.iCol)
+	}
+	objectF := c.peek(0) == '{'
+	c.restore(begin)
+	return key, objectF, found
+}
+
+// checkAdapted
+//
+// RETURN: nothing. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README
+// H-73): every key a section states must be stated by its object generally, an
+// object as an object and a value as a value; a fault each, else -- the same in
+// every reading.
+func (self *parser) checkAdapted() {
+	refused := map[int]bool{} // paths below a key refused: no second fault there
+	list := self.pendingList
+	sort.SliceStable(list, func(i, k int) bool {
+		a, b := list[i].position, list[k].position
+		return a.Line < b.Line || (a.Line == b.Line && a.Column < b.Column)
+	})
+	for _, p := range list {
+		member := self.child(p.path, "k"+p.key)
+		if refused[p.path] {
+			refused[member] = refused[member] || p.objectF
+			continue
+		}
+		generalObjectF, stated := self.generalKind[member]
+		if p.objectF && !generalObjectF {
+			refused[member] = true
+		}
+		switch {
+		case !stated:
+			self.fault(SYNTAX, p.position, fmt.Sprintf("'%s': the object states no '%s'; a variant adapts what stands", p.key, p.key))
+		case generalObjectF && !p.objectF:
+			self.fault(SYNTAX, p.position, fmt.Sprintf("'%s' is an object; a variant adapts its members: '%s { ... }'", p.key, p.key))
+		case !generalObjectF && p.objectF:
+			self.fault(SYNTAX, p.position, fmt.Sprintf("'%s' is a value, not an object; a variant replaces it as a value", p.key))
 		}
 	}
 }
@@ -587,11 +1028,18 @@ func (self *parser) memberObject(objectNode *ObjectNode, name string, quotedF bo
 
 // parseEntry
 //
-// RETURN: nothing; one 'key: value' pair was parsed into 'objectNode';
-// faults recover at the next line.
-func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
-	depth := len(self.scope)
-	defer func() { self.scope = self.scope[:depth] }() // the objects of a path stand no more
+// RETURN: nothing; one 'key: value' pair -- or a variant section, or the
+// declaration 'variants [ ... ]' -- was parsed into 'objectNode', whose path is
+// 'path'; faults recover at the next line. 'in' is the section the entry stands
+// in directly (nil: none), 'own' whose sections stand here, 'here' the sections
+// of this level.
+func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode, path int, in *section, own owner, here *level) {
+	if c.peek(0) == '@' {
+		self.parseSection(c, own, path, here)
+		return
+	}
+	begin, entryPath, entryScope := c.saved(), path, self.scope
+	defer func() { self.scope = entryScope }() // the objects of a path stand no more
 	keyPosition := c.position()
 	quotedF := c.peek(0) == '"'
 	keyCol := c.iCol
@@ -609,6 +1057,10 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 	//  Blanks only: a comment between a key and its binder leaves the key
 	//  without one.
 	c.iCol = blankEnd(c.text, c.iCol)
+	if !quotedF && key == "variants" {
+		self.declaration(c, keyPosition, path == 0 && in == nil && self.around == nil && self.discard == 0)
+		return
+	}
 	switch ch := c.peek(0); {
 	case ch == ':':
 		c.skip(1)
@@ -650,30 +1102,63 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 	}
 	//  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
 	//  quotes is one key, dots and all.
-	path := []string{key}
+	nameList := []string{key}
 	if !quotedF && strings.Contains(key, ".") {
-		path = strings.Split(key, ".")
+		nameList = strings.Split(key, ".")
 	}
-	for _, part := range path {
+	for _, part := range nameList {
 		if part == "" {
 			self.fault(SYNTAX, keyPosition, fmt.Sprintf("'%s' is no path: a name is missing beside a dot", key))
 			c.skipEntry("}")
 			return
 		}
 	}
-	for _, part := range path[:len(path)-1] {
-		if objectNode = self.memberObject(objectNode, part, quotedF, key, keyPosition); objectNode == nil {
+	last := len(nameList) - 1
+	if in != nil && (last > 0 || (!quotedF && key == "given")) {
+		//  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+		//  members of the object of that name: written as the object is.
+		message := "'given' stands in no variant section"
+		if last > 0 {
+			message = fmt.Sprintf("a variant section states keys as its object does, not '%s': '%s { %s: ... }'%s",
+				key, strings.Join(nameList[:last], " { "), nameList[last], strings.Repeat(" }", last-1))
+		}
+		self.fault(SYNTAX, keyPosition, message)
+		c.skipEntry("}")
+		return
+	}
+	generalF := in == nil && self.mute == 0
+	applyF := self.vary != nil && self.vary.applyF && self.discard == 0 && in == nil
+	var member int
+	for k := 0; ; k++ {
+		givenF := !quotedF && nameList[k] == "given"
+		if givenF {
+			member = self.child(path, "g")
+		} else {
+			member = self.child(path, "k"+nameList[k])
+			if generalF && k < last {
+				self.generalKind[member] = true
+			}
+			if applyF && self.vary.pickDb[member] != nil {
+				self.overridden(c, begin, entryScope, entryPath, objectNode, path, member, nameList[:k+1])
+				return
+			}
+		}
+		if k == last {
+			break
+		}
+		if objectNode = self.memberObject(objectNode, nameList[k], quotedF, key, keyPosition); objectNode == nil {
 			c.skipEntry("}")
 			return
 		}
-		self.scope = append(self.scope, objectNode)
+		self.scope = &scopeLink{object: objectNode, outer: self.scope}
+		path = member
 	}
-	name := path[len(path)-1]
+	name := nameList[last]
 	if name == "given" && !quotedF {
 		//  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
 		//  expressions below, part of no result.
 		if c.peek(0) != '{' {
-			self.parseValue(c, false)
+			self.parseValue(c, false, 0)
 			self.fault(SYNTAX, keyPosition,
 				"'given' holds the keys that templates and expressions name; it is written 'given { ... }'")
 			return
@@ -682,29 +1167,396 @@ func (self *parser) parseEntry(c *cursor, objectNode *ObjectNode) {
 			objectNode.private = &ObjectNode{Position: keyPosition}
 		}
 		c.skip(1)
-		self.parseBodyInto(c, '}', objectNode.private)
+		self.parseBodyInto(c, '}', objectNode.private, member, owner{objectNode.private, member}, nil)
 		return
 	}
+	if in != nil {
+		self.scope = &scopeLink{selfF: true, key: name, general: self.generalValue(name, own), outer: self.scope}
+		self.selfValue = nil
+	}
 	standing := objectNode.Get(name)
-	if standing != nil && c.peek(0) == '{' {
-		if o, isObject := standing.Node.(*ObjectNode); isObject {
-			//  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-			c.skip(1)
-			self.parseBodyInto(c, '}', o)
+	var stands *ObjectNode
+	if standing != nil {
+		stands, _ = standing.Node.(*ObjectNode)
+	}
+	enter := func(node Node) {
+		if standing != nil {
+			self.fault(SYNTAX, keyPosition, fmt.Sprintf("duplicate key '%s'; the first stands, this one is refused", key))
 			return
 		}
+		objectNode.EntryList = append(objectNode.EntryList, &Entry{name, keyPosition, node})
 	}
-	node := self.parseValue(c, false)
+	if in != nil && c.peek(0) == '{' {
+		//  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
+		//  its name (ruled 2026-12-21): read as a section of that object.
+		c.skip(1)
+		into := stands
+		if into == nil {
+			into = &ObjectNode{Position: keyPosition}
+		}
+		inner := &section{self.child(in.ownerPath, "k"+name), into, member, in.depth, in.context, in.recordF}
+		self.parseBodyInto(c, '}', into, member, owner{nil, inner.ownerPath}, inner)
+		if into != stands {
+			enter(into)
+		}
+		return
+	}
+	if generalF {
+		self.generalKind[member] = c.peek(0) == '{' || stands != nil
+	}
+	if stands != nil && c.peek(0) == '{' {
+		//  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+		c.skip(1)
+		self.parseBodyInto(c, '}', stands, member, owner{stands, member}, nil)
+		return
+	}
+	node := self.parseValue(c, false, member)
 	if node == nil {
 		//  The value parser has recovered already (line skipped or cursor
 		//  at the fault); a second skip here would eat the NEXT line.
 		return
 	}
-	if standing != nil {
-		self.fault(SYNTAX, keyPosition, fmt.Sprintf("duplicate key '%s'; the first stands, this one is refused", key))
+	if generalF {
+		_, self.generalKind[member] = node.(*ObjectNode)
+	}
+	enter(node)
+}
+
+// generalValue
+//
+// RETURN: Node, the value that '{name}' names in the section's entry for 'name'
+// (ruled 2026-12-21): what the object states generally ABOVE the section (H-23)
+// -- or, where the entry is read in the general key's place, the value standing
+// there; nil, none.
+func (self *parser) generalValue(name string, own owner) Node {
+	if self.selfValue != nil && self.selfValue.key == name {
+		return self.selfValue.general
+	}
+	stated := own.object
+	if stated == nil {
+		//  An object in a section: its general object is the value the
+		//  enclosing entry names, the innermost in scope.
+		at := self.scope
+		for at != nil && !at.selfF {
+			at = at.outer
+		}
+		if at != nil {
+			stated, _ = at.general.(*ObjectNode)
+		}
+	}
+	if stated != nil {
+		if entry := stated.Get(name); entry != nil {
+			return entry.Node
+		}
+	}
+	return nil
+}
+
+// overridden
+//
+// RETURN: nothing. The entry beginning at 'begin' states the member 'member' of
+// 'object', at 'path', that a section applying overrides: the statement is read
+// into nothing -- its faults remain faults -- and, where the member is stated
+// the first time, THE ENTRY OF THE DEEPEST SECTION THAT APPLIES IS READ HERE,
+// with the scope of this place: every relation below sees the variant's value
+// (README H-73). Its faults were said where the section stands; here it is read
+// without a word, '{name}' standing for the general value.
+func (self *parser) overridden(c *cursor, begin place, entryScope *scopeLink, entryPath int, object *ObjectNode, path, member int,
+	nameList []string) {
+	scope := self.scope
+	c.restore(begin)
+	self.discard++
+	general := &ObjectNode{Position: c.position()}
+	self.scope = entryScope
+	self.parseEntry(c, general, entryPath, nil, owner{general, entryPath}, newLevel())
+	self.discard--
+	if self.vary.applied[member] {
 		return
 	}
-	objectNode.EntryList = append(objectNode.EntryList, &Entry{name, keyPosition, node})
+	self.vary.applied[member] = true
+	//  THE GENERAL VALUE: the statement just read into nothing holds it,
+	//  perhaps down a path.
+	var held Node = general
+	for _, further := range nameList {
+		object, isObject := held.(*ObjectNode)
+		held = nil
+		if !isObject {
+			break
+		}
+		if entry := object.Get(further); entry != nil {
+			held = entry.Node
+		}
+	}
+	picked := self.vary.pickDb[member]
+	after, loud, outer := c.saved(), self.faultList, self.around
+	c.restore(picked.begin)
+	self.scope, self.around, self.faultList = scope, picked.context, nil
+	self.selfValue = &scopeLink{selfF: true, key: nameList[len(nameList)-1], general: held}
+	self.mute++
+	self.parseEntry(c, object, picked.bodyPath,
+		&section{path, nil, picked.bodyPath, picked.depth, picked.context, false}, owner{object, path}, newLevel())
+	self.mute--
+	self.selfValue, self.around, self.faultList = nil, outer, loud
+	c.restore(after)
+}
+
+// sectionWord
+//
+// RETURN: string, the variant named behind the '@' at the cursor, "" where none
+// is; it is stepped over, and the blanks behind it.
+func sectionWord(c *cursor) string {
+	c.skip(1)
+	word := ""
+	if c.iCol < len(c.text) {
+		word = sectionPathRe.FindString(string(c.text[c.iCol:]))
+	}
+	c.iCol = blankEnd(c.text, c.iCol+len(word))
+	return word
+}
+
+// sectionFault
+//
+// RETURN: string, what is wrong with a section for the variant 'word' at this
+// place; "", nothing.
+func (self *parser) sectionFault(word string, here *level) string {
+	if word == "" {
+		return "'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'"
+	}
+	namespace := namespaceOf(word)
+	if namespace == word {
+		full := self.declaredWhere("'@", "'", func(v string) bool { return strings.HasSuffix(v, "."+word) })
+		if full == nil {
+			full = []string{"'@<NAMESPACE>." + word + "'"}
+		}
+		return fmt.Sprintf("'@%s' names no variant: a section names a variant with its namespace, %s", word, strings.Join(full, " or "))
+	}
+	if !self.declaredSet[word] {
+		member := self.declaredWhere("@", "", func(v string) bool { return strings.Contains(v, ".") && namespaceOf(v) == namespace })
+		if member == nil {
+			return fmt.Sprintf("'@%s' is not declared: 'variants [ ... ]' above declares no namespace '%s'", word, namespace)
+		}
+		return fmt.Sprintf("'@%s' is not declared; '%s' has %s", word, namespace, strings.Join(member, ", "))
+	}
+	if here.first != "" && namespaceOf(here.first) != namespace {
+		return fmt.Sprintf("'@%s' stands beside '@%s': the sections of one level select within one namespace", word, here.first)
+	}
+	if _, stands := here.sectionDb[word]; stands {
+		return fmt.Sprintf("'@%s' stands twice at this level", word)
+	}
+	root, _, _ := strings.Cut(word, ".")
+	for at := self.around; at != nil; at = at.outer {
+		if outerRoot, _, _ := strings.Cut(at.word, "."); outerRoot != root {
+			continue
+		}
+		if !strings.HasPrefix(word, at.word+".") {
+			return fmt.Sprintf("'@%s' inside '@%s' can never apply", word, at.word)
+		}
+		break
+	}
+	return ""
+}
+
+// parseSection
+//
+// RETURN: nothing; the variant section '@NAMESPACE.NAME { ... }' at the cursor
+// was read, at the level 'here' of the body 'path'; its entries belong to
+// 'own'. It applies where its variant is read for and every section around it
+// applies; every section is read for its faults in every reading (README H-70
+// .. H-74).
+func (self *parser) parseSection(c *cursor, own owner, path int, here *level) {
+	position := c.position()
+	word := sectionWord(c)
+	//  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
+	//  here MACOS reads as BSD does, and as its own entries say.
+	base, relatesF, basePosition := "", false, position
+	if c.peek(0) == ':' {
+		relatesF = true
+		c.skip(1)
+		c.iCol = blankEnd(c.text, c.iCol)
+		basePosition = c.position()
+		if c.peek(0) == '@' {
+			base = sectionWord(c)
+		}
+	}
+	if c.peek(0) != '{' {
+		if word == "" {
+			word = "<NAMESPACE>.<VARIANT>"
+		}
+		self.fault(SYNTAX, c.position(), fmt.Sprintf("a variant section is written '@%s { ... }'", word))
+		c.skipEntry("}")
+		return
+	}
+	c.skip(1)
+	begin := c.saved()
+	wrong := self.sectionFault(word, here)
+	if wrong != "" {
+		self.fault(SYNTAX, position, wrong)
+		base = ""
+	} else if relatesF {
+		_, standsF := here.sectionDb[base]
+		faulty := ""
+		switch {
+		case base == "":
+			faulty = fmt.Sprintf("'@%s :' relates to a section: '@%s : @<NAMESPACE>.<VARIANT> { ... }'", word, word)
+		case namespaceOf(base) != namespaceOf(word):
+			faulty = fmt.Sprintf("'@%s' lies in another namespace than '@%s': a variant relates to one of its own namespace", base, word)
+		case !standsF:
+			faulty = fmt.Sprintf("'@%s : @%s': no section '@%s' stands above at this level; a variant relates to one stated before it",
+				word, base, base)
+		}
+		if faulty != "" {
+			self.fault(SYNTAX, basePosition, faulty)
+			base = ""
+		}
+	}
+	bodyPath := self.child(path, "@"+word)
+	if wrong == "" {
+		if here.first == "" {
+			here.first = word
+		}
+		here.sectionDb[word] = levelSection{begin, bodyPath, base}
+		self.seen[word] = true
+	}
+	applies := wrong == "" && self.vary != nil && self.discard == 0 && self.vary.nameSet[word] &&
+		(self.around == nil || self.around.applies)
+	if applies {
+		self.triggered[word] = true
+	}
+	outer, depth := self.around, 1
+	if outer != nil {
+		depth = outer.depth + 1
+	}
+	self.around = &around{outer, word, applies, depth}
+	context := self.around
+	if applies && !self.vary.applyF {
+		//  THE SECTIONS IT RELATES TO apply here as well, beneath it: read again
+		//  in silence, picking, each a step shallower than the one that names it.
+		after, loud := c.saved(), self.faultList
+		self.mute++
+		for k := 1; base != ""; k++ {
+			further := here.sectionDb[base]
+			c.restore(further.begin)
+			self.parseBodyInto(c, '}', &ObjectNode{Position: position}, further.path, own,
+				&section{own.path, &ObjectNode{Position: position}, further.path, float64(depth) - float64(k)/1000, context, true})
+			base = further.base
+		}
+		self.mute--
+		self.faultList = loud
+		c.restore(after)
+	}
+	body := &ObjectNode{Position: position}
+	self.parseBodyInto(c, '}', body, bodyPath, own,
+		&section{own.path, body, bodyPath, float64(depth), context, applies && !self.vary.applyF})
+	self.around = outer
+}
+
+// refusedPrefix marks a list of a declaration whose name was refused, or is
+// missing: its names declare nothing.
+const refusedPrefix = "?"
+
+// declaration
+//
+// RETURN: nothing; 'variants [ ... ]' was read at the cursor (behind the key)
+// -- a tree of names, '@' before each namespace -- into 'declared' where it is
+// the text's one declaration at its outermost level ('topF'); read for its
+// faults alone, else (README H-70).
+func (self *parser) declaration(c *cursor, keyPosition Position, topF bool) {
+	if c.peek(0) == ':' {
+		c.skip(1)
+		c.iCol = blankEnd(c.text, c.iCol)
+	}
+	if c.peek(0) != '[' {
+		self.fault(SYNTAX, keyPosition, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'")
+		c.skipEntry("}")
+		return
+	}
+	if !topF {
+		self.fault(SYNTAX, keyPosition, "'variants' is declared at the outermost level of a text")
+	} else if self.declaredF {
+		self.fault(SYNTAX, keyPosition, "'variants' is declared once in a text")
+	}
+	keepF := topF && !self.declaredF
+	self.declaredF = self.declaredF || keepF
+	c.skip(1)
+	//  THE LISTS OPEN, innermost last: the path they declare members of, "" the
+	//  outermost. 'last' is the name just read, "" where none was.
+	open, last, bare, barePosition := []string{""}, "", "", keyPosition
+	for {
+		skipBlank(c)
+		if c.atEnd() {
+			self.fault(SYNTAX, c.position(), "unterminated declaration: ']' missing")
+			return
+		}
+		ch, position := c.peek(0), c.position()
+		if ch != '[' && bare != "" {
+			self.fault(SYNTAX, barePosition, fmt.Sprintf("'@%s' declares no variant: '@%s [ <NAME>, ... ]'", bare, bare))
+			bare = ""
+		}
+		if ch == ']' {
+			c.skip(1)
+			last = ""
+			if open = open[:len(open)-1]; len(open) == 0 {
+				return
+			}
+			continue
+		}
+		if ch == '[' {
+			c.skip(1)
+			if last == "" {
+				self.fault(SYNTAX, position, "'[' follows a name: '<NAME> [ ... ]'")
+				last = refusedPrefix
+			}
+			open = append(open, last)
+			last, bare = "", ""
+			continue
+		}
+		prefix := open[len(open)-1]
+		if ch == '@' {
+			c.skip(1)
+		}
+		word := ""
+		if c.iCol < len(c.text) {
+			word = variantNameRe.FindString(string(c.text[c.iCol:]))
+		}
+		if word == "" {
+			self.fault(SYNTAX, position, whatItIs(c.peekText())+" cannot stand in 'variants [ ... ]'")
+			c.skip(1)
+			last = ""
+			continue
+		}
+		c.skip(len(word))
+		last = refusedPrefix
+		switch {
+		case prefix == refusedPrefix: // inside a list already refused
+		case !variantWrittenRe.MatchString(word):
+			self.fault(SYNTAX, position, fmt.Sprintf("'%s': a variant is written in capitals, digits and '_'", word))
+		case prefix == "" && ch != '@':
+			self.fault(SYNTAX, position, fmt.Sprintf("'%s': a namespace is written '@%s'", word, word))
+		case prefix != "" && ch == '@':
+			self.fault(SYNTAX, position, fmt.Sprintf("'@%s': a member is written without '@'", word))
+		default:
+			last = word
+			if prefix == "" {
+				bare, barePosition = word, position
+			} else {
+				last = prefix + "." + word
+			}
+			if keepF && self.ownDeclared[last] {
+				self.fault(SYNTAX, position, fmt.Sprintf("'@%s' is declared twice", last))
+			} else if keepF {
+				//  A NAME A TABLE HANDED IN DECLARES TOO is the same name: the
+				//  declarations meet, they do not collide.
+				self.ownDeclared[last] = true
+				self.declare(last)
+			}
+		}
+		k := blankEnd(c.text, c.iCol)
+		if k < len(c.text) && !strings.ContainsRune(",[]#", c.text[k]) && !hasPrefixAt(c.text, k, "//") {
+			self.fault(SYNTAX, position, "after a name stands ',', '[', ']' or the line's end, not "+whatItIs(string(c.text[k])))
+			c.iCol = k
+			c.skipUnquoted()
+		}
+	}
 }
 
 // parseKey
@@ -742,17 +1594,22 @@ func (self *parser) parseKey(c *cursor) (string, bool) {
 //
 // RETURN: Node, the value here -- *ScalarNode, *ListNode or *ObjectNode;
 // nil, nothing usable stands here (fault recorded). 'inListF' says an
-// empty value is a fault rather than null.
-func (self *parser) parseValue(c *cursor, inListF bool) Node {
+// empty value is a fault rather than null; 'path' names it from the document.
+func (self *parser) parseValue(c *cursor, inListF bool, path int) Node {
 	skipSpace(c)
 	position := c.position()
 	switch ch := c.peek(0); {
 	case ch == '{':
 		c.skip(1)
-		return self.parseBody(c, '}')
+		return self.parseBody(c, '}', path)
 	case ch == '[':
 		c.skip(1)
-		return self.parseList(c, position)
+		return self.parseList(c, position, path)
+	case ch == '~' && c.peek(1) == '[':
+		if node := self.parseJoined(c, position, path); node != nil {
+			return node
+		}
+		return nil
 	case ch == '"' && c.peek(1) == '"' && c.peek(2) == '"':
 		if value, found := self.parseTripleQuoted(c); found {
 			return &ScalarNode{value, position}
@@ -809,7 +1666,7 @@ func (self *parser) parseValue(c *cursor, inListF bool) Node {
 // parseList
 //
 // RETURN: *ListNode, the items up to ']'.
-func (self *parser) parseList(c *cursor, position Position) *ListNode {
+func (self *parser) parseList(c *cursor, position Position, path int) *ListNode {
 	itemList := []Node{}
 	for {
 		skipBlank(c)
@@ -831,18 +1688,10 @@ func (self *parser) parseList(c *cursor, position Position) *ListNode {
 			break
 		}
 		beforeLine, beforeCol := c.iLine, c.iCol
-		item := self.parseValue(c, true)
+		item := self.parseValue(c, true, self.child(path, fmt.Sprintf("i%d", len(itemList))))
 		if item != nil {
 			itemList = append(itemList, item)
-			if !c.atEnd() {
-				if found, ok := restOfLineFree(c, ']'); ok && found != '}' {
-					self.separatorFault(c, "an item", found)
-					//  THE JUNK IS ONE FAULT: stepped over to the next ',',
-					//  closer or line end (python hwut_hocon, 2026-12-20).
-					c.iCol = blankEnd(c.text, c.iCol)
-					c.skipUnquoted()
-				}
-			}
+			self.itemEndF(c)
 		} else if c.iLine == beforeLine && c.iCol == beforeCol {
 			//  NO VALUE READ AND NOTHING CONSUMED: step over the character
 			//  the value refused, or the loop never ends.
@@ -850,6 +1699,86 @@ func (self *parser) parseList(c *cursor, position Position) *ListNode {
 		}
 	}
 	return &ListNode{itemList, position}
+}
+
+// itemEndF
+//
+// RETURN: bool, what follows an item on its line may; false, not: one fault, the
+// junk stepped over to the next ',', closer or line end (python hwut_hocon,
+// 2026-12-20).
+func (self *parser) itemEndF(c *cursor) bool {
+	if c.atEnd() {
+		return true
+	}
+	found, ok := restOfLineFree(c, ']')
+	if !ok || found == '}' {
+		return true
+	}
+	self.separatorFault(c, "an item", found)
+	c.iCol = blankEnd(c.text, c.iCol)
+	c.skipUnquoted()
+	return false
+}
+
+// parseJoined
+//
+// RETURN: *ListNode, the LIST RELATION '~[ ... ]' (ruled 2026-12-21): the items
+// in the order written, every '{name}' replaced by the items of the LIST the
+// key 'name' holds above this place; nil, it is faulty (faults recorded). It
+// joins, and nothing else.
+func (self *parser) parseJoined(c *cursor, position Position, path int) *ListNode {
+	c.skip(2)
+	itemList, faultyF := []Node{}, false
+	for {
+		skipBlank(c)
+		if c.atEnd() {
+			self.fault(SYNTAX, c.position(), "unterminated list: ']' missing")
+			return nil
+		}
+		switch ch := c.peek(0); ch {
+		case ']':
+			c.skip(1)
+			if faultyF {
+				return nil
+			}
+			return &ListNode{itemList, position}
+		case ',':
+			c.skip(1)
+			continue
+		case '}':
+			self.fault(SYNTAX, c.position(), "unterminated list: ']' missing before '}'")
+			return nil
+		case '{':
+			at, line := c.position(), c.lineList[c.iLine]
+			n, found, next := self.nameAt(c.text, c.iCol, func(i int) Position { return Position{line.Line, line.ColumnOffset + i + 1} })
+			c.iCol = next
+			if !found {
+				faultyF = true
+			} else if node := self.lookup(n); node == nil {
+				self.fault(SYNTAX, at, self.notFound(n))
+				faultyF = true
+			} else if list, isList := node.(*ListNode); isList {
+				itemList = append(itemList, list.ItemList...)
+			} else {
+				self.fault(SYNTAX, at, fmt.Sprintf("'{%s}' holds %s; a list relation joins lists only", n.shown, kindText(node)))
+				faultyF = true
+			}
+		default:
+			before := c.saved()
+			item := self.parseValue(c, true, self.child(path, fmt.Sprintf("i%d", len(itemList))))
+			if item == nil {
+				faultyF = true
+				if c.saved() == before {
+					c.skip(1)
+				}
+				continue
+			}
+			itemList = append(itemList, item)
+		}
+		if !self.itemEndF(c) {
+			faultyF = true
+		}
+	}
 }
 
 // parseTripleQuoted
@@ -1185,8 +2114,15 @@ func member(objectNode *ObjectNode, key string) *Entry {
 // place, looked up from the innermost object outwards -- THE FIRST NAME
 // decides where the path begins; nil where none stands above.
 func (self *parser) lookup(n name) Node {
-	for k := len(self.scope) - 1; k >= 0; k-- {
-		entry := member(self.scope[k], n.path[0])
+	for at := self.scope; at != nil; at = at.outer {
+		if at.selfF {
+			//  In a section's entry '{key}' of its own key: the GENERAL value.
+			if len(n.path) == 1 && n.path[0] == at.key {
+				return at.general
+			}
+			continue
+		}
+		entry := member(at.object, n.path[0])
 		if entry == nil {
 			continue
 		}
@@ -1202,6 +2138,20 @@ func (self *parser) lookup(n name) Node {
 		return entry.Node
 	}
 	return nil
+}
+
+// notFound
+//
+// RETURN: string, the fault for the name 'n' that no key answers, naming the
+// symbol tables handed in where the parse has any.
+func (self *parser) notFound(n name) string {
+	message := fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", n.shown, n.key())
+	for at := self.scope; at != nil; at = at.outer {
+		if at.handedF {
+			return message + ", nor in the symbol tables handed in"
+		}
+	}
+	return message
 }
 
 // kindText
@@ -1382,7 +2332,7 @@ func (self *parser) parseTemplate(c *cursor, position Position) *ScalarNode {
 		}
 		node := self.lookup(n)
 		if node == nil {
-			self.fault(SYNTAX, placeOf(i), fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", n.shown, n.key()))
+			self.fault(SYNTAX, placeOf(i), self.notFound(n))
 			faultyF = true
 		} else if s, isScalar := node.(*ScalarNode); isScalar {
 			if v, isStr := s.Value.(string); isStr {
@@ -1632,7 +2582,7 @@ func (self *derived) factor() *big.Int {
 		}
 		node := self.p.lookup(n)
 		if node == nil {
-			return self.fault(at, fmt.Sprintf("'{%s}': no key '%s' stands above, in this file", n.shown, n.key()))
+			return self.fault(at, self.p.notFound(n))
 		}
 		if s, isScalar := node.(*ScalarNode); isScalar {
 			if n, isInt := s.Value.(int64); isInt {

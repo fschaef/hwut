@@ -12,6 +12,13 @@
         hocon_lines("a: 1\nb: \"x\"", 0, 0, Lines),
         hocon_parse(Lines, "f.hocon", Document, Faults)
 
+    VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+
+        hocon_symbol_table(["test"-"a.py"], Given),
+        hocon_parse_for(Lines, "f.hocon", [variants(["OS.WINDOWS"]), given([Given])],
+                        Document, Faults, Reading)
+        Reading                         hocon_reading(Triggered, Seen, Givens)
+
     THE TREE, as terms -- the Python dataclasses, field for field:
 
         source_line(Text, Line, ColumnOffset)
@@ -33,6 +40,10 @@
 */
 :- module(hwut_hocon,
           [ hocon_parse/4,              % +Lines, +File, -Document, -Faults
+            hocon_parse_for/6,          % +Lines, +File, +Options, -Document, -Faults, -Reading
+            hocon_symbol_table/2,       % +Pairs, -Table
+            hocon_table_object/2,       % +Table, -ObjectNode
+            hocon_table_variants/2,     % +Table, -Variants
             hocon_lines/4,              % +Text, +LineOffset, +ColumnOffset, -Lines
             hocon_get/3,                % +ObjectNode, +Key, -Entry
             hocon_keys/2,               % +ObjectNode, -Keys
@@ -44,6 +55,8 @@
 :- encoding(utf8).
 :- use_module(library(lists)).
 :- use_module(library(apply)).
+:- use_module(library(assoc)).
+:- use_module(library(option)).
 
 /* ------------------------------------------------------------- the faces */
 
@@ -63,16 +76,155 @@ hocon_lines(Text, LineOffset, ColumnOffset, Lines) :-
 %           (possibly none); Faults, every parse_fault found -- [] on a clean
 %           parse. 'File' names the file in the faults. Never raises; never
 %           fails.
-hocon_parse(Lines0, File, Document, Faults) :-
+hocon_parse(Lines, File, Document, Faults) :- hocon_parse_for(Lines, File, [], Document, Faults, _).
+
+%!  hocon_parse_for(+Lines, +File, +Options, -Document, -Faults, -Reading) is det.
+%
+%   RETURN: Document and Faults, as 'hocon_parse'; Reading, a
+%           hocon_reading(Triggered, Seen, Givens) -- the variants read for
+%           whose section applied, and every variant the text holds a section
+%           for, both sorted; the SYMBOL TABLE of the text (README H-75), the
+%           keys of its outermost 'given { }' block and the variants it
+%           declares, 'none' where it states neither.
+%   THROWS: hocon_refused(Message) -- the options name no variant, two of one
+%           namespace, or one that neither the text nor a symbol table handed in
+%           declares. A text that declares nothing reads as it stands, whatever
+%           is named.
+%
+%   Options (README sections 5 and 16): variants(Names), strings without '@', at
+%   most one per namespace; given(Tables), the first looked at first.
+hocon_parse_for(Lines0, File, Options, Document, Faults, hocon_reading(Triggered, Seen, Givens)) :-
+    option(variants(Names0), Options, []), option(given(Tables), Options, []),
+    maplist([N, S]>>text_to_string(N, S), Names0, Names1), sort(Names1, Names),
+    check_names(Names, []),
     %  A BYTE ORDER MARK before the first line's text is no part of it
     %  (python hwut_hocon, ruled 2026-12-20).
     (   Lines0 = [source_line(T0, L0, O0)|Rest], sub_string(T0, 0, 1, _, "\uFEFF")
     ->  sub_string(T0, 1, _, 0, T1), Lines = [source_line(T1, L0, O0)|Rest]
     ;   Lines = Lines0
     ),
-    context(Lines, File, Ctx, Codes),
-    phrase(body(none, Ctx, [], Obj, Faults, []), Codes, _),
-    finished(Obj, Document).
+    context(Lines, File, ctx(Total, Starts, _, _), Codes),
+    foldl([symbol_table(_, Vs), Ds0, Ds]>>( subtract(Vs, Ds0, New), append(Ds0, New, Ds) ), Tables, [], Declared),
+    findall(I, ( nth0(I, Tables, symbol_table(obj(_, Es, Own), _)), \+ ( Es == [], Own == none ) ), Is),
+    maplist([I, handed(B)]>>nth0(I, Tables, symbol_table(B, _)), Is, Outer),     % else a declaration of variants alone
+    empty_assoc(Empty),
+    reading_state(Names, false, Empty, Empty, Declared, First),
+    once(phrase(text(ctx(Total, Starts, File, First), Outer, Obj1, Faults1, []), Codes, _)),
+    get_st(First, declared, Known),
+    (   Known \== [], member(Lacking, Names), \+ memberchk(Lacking, Known)
+    ->  include([V]>>once(sub_string(V, _, _, _, ".")), Known, Full), at_list(Full, List),
+        refuse("'~w' is not declared by the text or a symbol table handed in; declared: ~w", [Lacking, List])
+    ;   true
+    ),
+    %  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that the
+    %  object does not state as a value is a fault, and applies nowhere.
+    get_st(First, picks, Picks0), get_st(First, general, Kinds),
+    assoc_to_list(Picks0, PickList0),
+    include([Member-_]>>get_assoc(Member, Kinds, value), PickList0, PickList),
+    %  TWO READINGS (README H-73): the first finds where the sections that apply
+    %  stand; where none does, it is the answer. The second puts each section's
+    %  entry where the general one stands, so that every relation below it reads
+    %  the variant's value.
+    (   PickList == []
+    ->  Obj = Obj1, Faults = Faults1
+    ;   list_to_assoc(PickList, Picks), get_st(First, paths, Paths),
+        reading_state(Names, true, Picks, Paths, Declared, Second),
+        once(phrase(text(ctx(Total, Starts, File, Second), Outer, Obj, Faults, []), Codes, _))
+    ),
+    finished(Obj, Document),
+    get_st(First, triggered, Triggered0), sort(Triggered0, Triggered),
+    get_st(First, seen, Seen0), sort(Seen0, Seen),
+    Obj = obj(P, _, Private),
+    (   Private \== none -> Givens = symbol_table(Private, Known)
+    ;   Known == []      -> Givens = none
+    ;   Givens = symbol_table(obj(P, [], none), Known)
+    ).
+
+%!  hocon_symbol_table(+Pairs, -Table) is det.
+%
+%   RETURN: Table, a symbol table of the plain values of 'Pairs', a list of
+%           Key-Value, every node at 1:1 -- keys a parse may name as keys stated
+%           before its text.
+hocon_symbol_table(Pairs, symbol_table(obj(At, Entries, none), [])) :-
+    At = position(1, 1),
+    maplist({At}/[K0-V, entry(K, At, scalar_node(V, At))]>>text_to_string(K0, K), Pairs, Written),
+    reverse(Written, Entries).
+
+%!  hocon_table_object(+Table, -ObjectNode) is det.
+%
+%   RETURN: ObjectNode, the table's keys and values.
+hocon_table_object(symbol_table(B, _), Node) :- finished(B, Node).
+
+%!  hocon_table_variants(+Table, -Variants) is det.
+%
+%   RETURN: Variants, those the table declares: "OS", "OS.WINDOWS".
+hocon_table_variants(symbol_table(_, Variants), Variants).
+
+%   check_names(+Names, +Before) is det: every one a variant with its namespace,
+%   no two of one namespace; hocon_refused is thrown, else.
+check_names([], _).
+check_names([X|Rest], Before) :-
+    string_codes(X, Cs), namespace_of(X, Ns),
+    (   ( Ns == X ; \+ variant_path(Cs, Cs, []) )
+    ->  refuse("'~w' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", [X])
+    ;   member(Other, Before), namespace_of(Other, Ns)
+    ->  refuse("'~w' and '~w' lie in one namespace, '~w': a reading selects one variant of a namespace", [Other, X, Ns])
+    ;   check_names(Rest, [X|Before])
+    ).
+
+refuse(Format, Args) :- format(string(M), Format, Args), throw(hocon_refused(M)).
+
+/* WHAT ONE READING OF A TEXT KNOWS about variants (README section 16): a term
+   changed in place, the last argument of the context.
+
+       names      the variants the text is read for
+       apply      true in the second reading: the picks stand
+       picks      for every member that a section applying states a value of, the
+                  entry of the deepest: pick(Rest, BodyPath, Depth, Context)
+       applied    the members whose pick stands
+       seen, triggered
+       declared   by the tables handed in, then by the text
+       own        declared by the text; 'none', it declares nothing yet
+       discard    > 0: a statement read into nothing
+       mute       > 0: a section's text read a second time
+       general    what the objects state GENERALLY -- what a variant may adapt
+                  (H-73): member path -> 'object' or 'value'
+       pending    every key a section states: stated(OwnerPath, Key, Kind, Position)
+       paths      AN OBJECT'S PATH IS A NUMBER, made of its owner's and the
+                  member's name: key(K), item(I), given, or section(Variant)
+       around     THE SECTIONS AROUND, innermost first: Variant-Applies
+       self       the general value of the key an entry is read in the place of:
+                  Key-Node, or none                                             */
+reading_state(Names, Apply, Picks, Paths, Declared,
+              st(Names, Apply, Picks, [], [], [], Declared, none, 0, 0, General, [], Paths, [], none)) :-
+    empty_assoc(General).
+
+st_field(names, 1).    st_field(apply, 2).      st_field(picks, 3).     st_field(applied, 4).
+st_field(seen, 5).     st_field(triggered, 6).  st_field(declared, 7).  st_field(own, 8).
+st_field(discard, 9).  st_field(mute, 10).      st_field(general, 11).  st_field(pending, 12).
+st_field(paths, 13).   st_field(around, 14).    st_field(self, 15).
+
+get_st(St, Field, V) :- st_field(Field, I), !, arg(I, St, V).
+state(ctx(_, _, _, St), Field, V) :- get_st(St, Field, V0), V = V0.
+set_state(ctx(_, _, _, St), Field, V) :- st_field(Field, I), !, setarg(I, St, V).
+count_state(Ctx, Field, D) :- state(Ctx, Field, N0), N is N0 + D, set_state(Ctx, Field, N).
+push_state(Ctx, Field, X) :- state(Ctx, Field, L), set_state(Ctx, Field, [X|L]).
+
+%   at_list(+Variants, -Text) is det: '@' before each, ', ' between them.
+at_list(Variants, Text) :-
+    maplist([V, A]>>string_concat("@", V, A), Variants, As), atomic_list_concat(As, ', ', A), atom_string(A, Text).
+
+%   child_path(+Ctx, +Path, +Name, -Child) is det: the path of the member 'Name'
+%   of the object at 'Path'.
+child_path(Ctx, Path, Name, Child) :-
+    state(Ctx, paths, Paths),
+    (   get_assoc(Path-Name, Paths, Child0) -> Child = Child0
+    ;   ( max_path(Paths, N) -> true ; N = 0 ), Child is N + 1,
+        put_assoc(Path-Name, Paths, Child, Paths1), put_assoc(count, Paths1, Child, Paths2),
+        set_state(Ctx, paths, Paths2)
+    ).
+
+max_path(Paths, N) :- get_assoc(count, Paths, N).
 
 %   hocon_as_unsigned64(+Value, -Unsigned) is semidet: the UNSIGNED reading
 %   of a 64-bit integer -- its two's complement pattern, -1 reads
@@ -136,10 +288,11 @@ hocon_type_name(_, bool).
 
 /* -------------------------------------------------------------- the cursor
 
-   ctx(Total, Starts, File): Total the codes laid out, Starts one
-   line(StartIndex, Line, ColumnOffset, Length) per line, the LAST first.  */
+   ctx(Total, Starts, File, State): Total the codes laid out, Starts one
+   line(StartIndex, Line, ColumnOffset, Length) per line, the LAST first;
+   State what the reading knows about variants.                            */
 
-context(Lines, File, ctx(Total, Starts, File), Codes) :-
+context(Lines, File, ctx(Total, Starts, File, _), Codes) :-
     foldl(lay, Lines, 0-[], Total-Starts),
     foldl([source_line(T, _, _), C0, C]>>( string_codes(T, Cs), append(Cs, [0'\n], L),
                                            append(C0, L, C) ), Lines, [], Codes).
@@ -153,8 +306,8 @@ here(R, R, R).
 %   pos(+Ctx, +Rest, -Position)
 %   RETURN: the file-relative position of the cursor
 %           that has 'Rest' left -- past the last line: the place after its end.
-pos(ctx(_, [], _), _, position(1, 1)) :- !.
-pos(ctx(Total, Starts, _), Rest, position(L, C)) :-
+pos(ctx(_, [], _, _), _, position(1, 1)) :- !.
+pos(ctx(Total, Starts, _, _), Rest, position(L, C)) :-
     length(Rest, N), I is Total - N,
     (   N =:= 0
     ->  Starts = [line(_, L, O, Len)|_], C is O + Len + 1
@@ -260,7 +413,7 @@ token([]) --> [].
 %   A BLANK IS ' ' OR TAB, as the grammar says (python hwut_hocon, 2026-12-20).
 token_code(C) :- \+ memberchk(C, ` \t\n{}[]=,:"#`).
 
-fault(Ctx, Kind, Pos, Message, [parse_fault(Kind, File, Pos, Message)|F], F) :- Ctx = ctx(_, _, File).
+fault(Ctx, Kind, Pos, Message, [parse_fault(Kind, File, Pos, Message)|F], F) :- Ctx = ctx(_, _, File, _).
 
 fault_at(Ctx, Kind, Format, Args, F0, F) -->
     position(Ctx, P), { format(string(M), Format, Args), fault(Ctx, Kind, P, M, F0, F) }.
@@ -305,20 +458,39 @@ member_of(B, Name, N) :-
     ;   arg(3, B, Own), Own \== none, own_member(Own, Name, N)
     ).
 
-%   body(+Terminator, +Ctx, +Outer, -Obj, F0, F)//
-%   RETURN: a new obj of the entries up to 'Terminator' ('}', or none for
-%           the end of the text). 'Outer' are the objects around, the
-%           innermost first: where a name of '$"..."' or '!{ ... }' is looked up.
-body(Term, Ctx, Outer, B, F0, F) -->
-    position(Ctx, P), { B = obj(P, [], none) }, body_into(Term, Ctx, Outer, B, F0, F).
+%   text(+Ctx, +Outer, -Obj, F0, F)//
+%   RETURN: the whole text's obj, every key of its sections checked.
+text(Ctx, Outer, B, F0, F) --> body(none, Ctx, Outer, 0, B, F0, F1), { check_adapted(Ctx, F1, F) }.
 
-%   body_into(+Terminator, +Ctx, +Outer, +Obj, F0, F)//
+%   body(+Terminator, +Ctx, +Outer, +Path, -Obj, F0, F)//
+%   RETURN: a new obj of the entries up to 'Terminator' ('}', or none for
+%           the end of the text), named by 'Path' from the document. 'Outer' is
+%           what is around, the innermost first, where a name of '$"..."',
+%           '!{ ... }' and '~[ ... ]' is looked up: an obj of the text;
+%           general(Key, Node), the entry of a section read for 'Key' and its
+%           general value ('none': none stands above); handed(Obj), a symbol
+%           table's.
+body(Term, Ctx, Outer, Path, B, F0, F) -->
+    position(Ctx, P), { B = obj(P, [], none) }, body_into(Term, Ctx, Outer, Path, B, F0, F).
+
+%   body_into(+Terminator, +Ctx, +Outer, +Path, +Obj, F0, F)//
 %   RETURN: the entries up to 'Terminator' read into 'Obj' -- a new one, or
 %           one that stands: the body then DESCRIBES FURTHER MEMBERS of it
 %           (intend/61 o-10, ruled 2026-12-19).
-body_into(Term, Ctx, Outer, B, F0, F) --> body_loop(Term, Ctx, [B|Outer], B, F0, F).
+body_into(Term, Ctx, Outer, Path, B, F0, F) --> body_of(Term, Ctx, Outer, Path, B, owner(B, Path), none, F0, F).
 
-body_loop(Term, Ctx, Scope, B, F0, F) -->
+%   body_of(+Terminator, +Ctx, +Outer, +Path, +Obj, +Owner, +Section, F0, F)//
+%   RETURN: as 'body_into', where 'Owner' says whose sections stand here --
+%           owner(Obj, Path), Obj 'none' for an object in a section -- and
+%           'Section' the one the body is of, or none: section(OwnerPath, Body,
+%           BodyPath, Depth, Context, Record), or an object inside one, which
+%           adapts the members of the general object of its name.
+body_of(Term, Ctx, Outer, Path, B, Owner, Section, F0, F) -->
+    body_loop(Term, Ctx, [B|Outer], Path, B, Owner, Section, [], F0, F).
+
+%   'Level': THE SECTIONS OF THIS LEVEL (README H-71), newest first:
+%   stands(Variant, Rest, BodyPath, Base), Base the section it relates to.
+body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F0, F) -->
     skip_blank, peek(C),
     (   { C == end }
     ->  (   { Term == none } -> { F0 = F }
@@ -328,8 +500,13 @@ body_loop(Term, Ctx, Scope, B, F0, F) -->
     ->  skip(1), { F0 = F }
     ;   { C == 0'} }
     ->  fault_at(Ctx, syntax, "unmatched '}'", [], F0, F1), skip(1),
-        body_loop(Term, Ctx, Scope, B, F1, F)
-    ;   here(R0), entry(Ctx, Scope, B, F0, F1), here(R1),
+        body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level, F1, F)
+    ;   here(R0),
+        (   { C == 0'@ } -> variant_section(Ctx, Scope, Owner, Path, Level, Level1, F0, F1)
+        ;   { Section == none } -> entry(Ctx, Scope, B, Path, none, Owner, F0, F1), { Level1 = Level }
+        ;   section_entry(Ctx, Scope, Section, Path, Owner, F0, F1), { Level1 = Level }
+        ),
+        here(R1),
         (   { R1 == [] ; moved_to_next_line(R0, R1) }
         ->  { F1 = F2 }
         ;   %  A '}' BEHIND A VALUE is no separator's business: it closes
@@ -339,8 +516,68 @@ body_loop(Term, Ctx, Scope, B, F0, F) -->
             ;   separator_fault(Ctx, "a value", Found, F1, F2), skip_entry(`}`)
             )
         ),
-        body_loop(Term, Ctx, Scope, B, F2, F)
+        body_loop(Term, Ctx, Scope, Path, B, Owner, Section, Level1, F2, F)
     ).
+
+%   section_entry(+Ctx, +Scope, +Section, +Path, +Owner, F0, F)//
+%   RETURN: one entry of 'Section' read into its body, and its key noted, to be
+%           checked against what the object states ('check_adapted'). ITS FAULTS
+%           ARE SAID HERE, in every reading. In the first, a value of a section
+%           that applies is PICKED for its key where no deeper section picks one.
+section_entry(Ctx, Scope, Section, Path, Owner, F0, F) -->
+    here(Begin), peek(C),
+    {   Section = section(OwnerPath, Body, BodyPath, Depth, Context, Record),
+        arg(2, Body, Before),
+        (   state(Ctx, mute, 0), peeked_key(Ctx, Begin, Key, Kind), \+ own_member(Body, Key, _),
+            %  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+            %  ('a.b') or 'given' -- refused as written -- is not checked too.
+            \+ ( C \== 0'", ( Key == "given" ; sub_string(Key, _, _, _, ".") ) )
+        ->  pos(Ctx, Begin, At), push_state(Ctx, pending, stated(OwnerPath, Key, Kind, At))
+        ;   true
+        )
+    },
+    entry(Ctx, Scope, Body, Path, Section, Owner, F0, F),
+    {   arg(2, Body, After),
+        (   Record == true, After \== Before, After = [entry(K, _, N)|_], \+ functor(N, obj, 3)
+        ->  child_path(Ctx, OwnerPath, key(K), Member), state(Ctx, picks, Picks),
+            (   get_assoc(Member, Picks, pick(_, _, Deeper, _)), Deeper >= Depth -> true
+            ;   put_assoc(Member, Picks, pick(Begin, BodyPath, Depth, Context), Picks1),
+                set_state(Ctx, picks, Picks1)
+            )
+        ;   true
+        )
+    }.
+
+%   peeked_key(+Ctx, +Rest, -Key, -Kind) is semidet: the key that begins at
+%   'Rest', and what its entry holds: 'object' ('k { }', 'k: { }') or 'value';
+%   fails where no key begins there. No fault is said.
+peeked_key(Ctx, R0, Key, Kind) :-
+    phrase(key(Ctx, Key0, _, []), R0, R1), !, Key0 \== none, Key = Key0,
+    phrase(blanks, R1, R2),
+    ( R2 = [0':|R3] -> phrase(blanks, R3, R4) ; R4 = R2 ),
+    ( R4 = [0'{|_] -> Kind = object ; Kind = value ), !.
+
+%   check_adapted(+Ctx, F0, F) is det. A VARIANT ADAPTS WHAT STANDS (ruled
+%   2026-12-21, README H-73): every key a section states must be stated by its
+%   object generally, an object as an object and a value as a value; a fault each,
+%   else -- the same in every reading.
+check_adapted(Ctx, F0, F) :-
+    state(Ctx, pending, Newest), reverse(Newest, Written),
+    maplist([S, At-S]>>arg(4, S, At), Written, Keyed), keysort(Keyed, Sorted),
+    check_stated(Sorted, Ctx, [], F0, F).
+
+check_stated([], _, _, F, F).
+check_stated([At-stated(Path, K, Kind, _)|Rest], Ctx, Refused, F0, F) :-     % 'Refused': no second fault below it
+    child_path(Ctx, Path, key(K), Member), state(Ctx, general, Kinds),
+    ( get_assoc(Member, Kinds, Is) -> true ; Is = none ),
+    ( memberchk(Path, Refused) -> Under = true ; Under = false ),
+    (   Under == false, adapts_nothing(Is, Kind, K, M) -> fault(Ctx, syntax, At, M, F0, F1) ; F1 = F0 ),
+    (   Kind == object, \+ ( Under == false, Is == object ) -> Refused1 = [Member|Refused] ; Refused1 = Refused ),
+    check_stated(Rest, Ctx, Refused1, F1, F).
+
+adapts_nothing(none, _, K, M) :- format(string(M), "'~w': the object states no '~w'; a variant adapts what stands", [K, K]).
+adapts_nothing(object, value, K, M) :- format(string(M), "'~w' is an object; a variant adapts its members: '~w { ... }'", [K, K]).
+adapts_nothing(value, object, K, M) :- format(string(M), "'~w' is a value, not an object; a variant replaces it as a value", [K]).
 
 %   moved_to_next_line(+Before, +After) is semidet: the codes read between
 %   'Before' and 'After' end with a line's end.
@@ -391,11 +628,14 @@ bare_run(_, []).
 drop_blanks([C|Cs], R) :- blank(C), !, drop_blanks(Cs, R).
 drop_blanks(Cs, Cs).
 
-%   entry(+Ctx, +Scope, +Obj, F0, F)//
-%   RETURN: one 'key: value' pair read into 'Obj'; faults recover at the
-%           next line.
-entry(Ctx, Scope, B, F0, F) -->
+%   entry(+Ctx, +Scope, +Obj, +Path, +Section, +Owner, F0, F)//
+%   RETURN: one 'key: value' pair -- or the declaration 'variants [ ... ]' --
+%           read into 'Obj', whose path is 'Path'; faults recover at the next
+%           line. 'Section' is the one the entry stands in directly, 'Owner'
+%           whose sections stand here.
+entry(Ctx, Scope, B, Path, Section, Owner, F0, F) -->
     position(Ctx, KeyPos), peek(C0), here(KeyR),
+    { Place = place(Path, Section, Owner, KeyR) },
     { C0 == 0'" -> Quoted = true ; Quoted = false },
     key(Ctx, Key, F0, F1),
     (   { Key == none }
@@ -406,6 +646,10 @@ entry(Ctx, Scope, B, F0, F) -->
                 "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"",
                 F1, F) },
         skip_entry(`}`)
+    ;   { Key == "variants", Quoted == false }
+    ->  blanks,
+        { Path == 0, Section == none, state(Ctx, around, []), state(Ctx, discard, 0) -> Top = true ; Top = false },
+        declaration(Ctx, KeyPos, Top, F1, F)
     ;   %  Blanks only: a comment between a key and its binder leaves the
         %  key without one.
         blanks, peek2(C, C2),
@@ -416,10 +660,10 @@ entry(Ctx, Scope, B, F0, F) -->
                 %  written 'null'.
                 fault_at(Ctx, syntax, "a value is missing after ':'; nothing is written 'null'", [], F1, F),
                 ( { Stop == true } -> blanks ; skip_entry(`}`) )
-            ;   skip_space, entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F1, F)
+            ;   skip_space, entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F1, F)
             )
         ;   { C == 0'{ }
-        ->  entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F1, F)
+        ->  entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F1, F)
         ;   { C == 0'+, C2 == 0'= }
         ->  fault_at(Ctx, refused, "'+=' does not exist here", [], F1, F), skip_entry(`}`)
         ;   { C == 0'= }
@@ -454,28 +698,64 @@ value_missing(R, Stop) :-
         )
     ).
 
-%   entry_path(+Ctx, +Scope, +Obj, +Key, +KeyPos, +Quoted, F0, F)//
+%   entry_path(+Ctx, +Scope, +Obj, +Key, +KeyPos, +Quoted, +Place, F0, F)//
 %   RETURN: the member the key states read into 'Obj' -- A DOT IN A BARE
 %           KEY IS A PATH, as in HOCON (intend/61 o-10); a key in quotes is
-%           one key, dots and all.
-entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) -->
+%           one key, dots and all. 'Place' is place(Path, Section, Owner, Begin):
+%           those of 'entry', and what was left where the entry began.
+entry_path(Ctx, Scope, B, Key, KeyPos, Quoted, Place, F0, F) -->
     {   ( Quoted == true ; \+ sub_string(Key, _, _, _, ".") ) -> Path = [Key]
     ;   split_string(Key, ".", "", Path)
     },
+    { Place = place(At, Section, _, _) },
     (   { memberchk("", Path) }
     ->  { format(string(M), "'~w' is no path: a name is missing beside a dot", [Key]),
           fault(Ctx, syntax, KeyPos, M, F0, F) },
         skip_entry(`}`)
-    ;   walk(Path, Ctx, Scope, B, Key, KeyPos, Quoted, F0, F)
+    ;   { Section \== none, ( Path = [_, _|_] ; Path == ["given"], Quoted == false ) }
+    ->  %  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+        %  members of the object of that name: written as the object is.
+        {   Path = [_] -> fault(Ctx, syntax, KeyPos, "'given' stands in no variant section", F0, F)
+        ;   atomic_list_concat(Path, ' { ', Opened), Path = [_, _|More],
+            maplist([_, " }"]>>true, More, Closers), atomic_list_concat(Closers, Closed),
+            format(string(M), "a variant section states keys as its object does, not '~w': '~w: ... }'~w",
+                   [Key, Opened, Closed]),
+            fault(Ctx, syntax, KeyPos, M, F0, F)
+        },
+        skip_entry(`}`)
+    ;   {   Section == none, state(Ctx, mute, 0) -> General = true ; General = false },
+        {   Section == none, state(Ctx, apply, true), state(Ctx, discard, 0) -> Apply = true ; Apply = false },
+        walk(Path, Ctx, Scope, B, At, [], walk(Key, KeyPos, Quoted, Place, Scope, General, Apply), F0, F)
     ).
 
-walk([Name], Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) --> !,
-    final_member(Ctx, Scope, B, Name, Key, KeyPos, Quoted, F0, F).
-walk([Name|Rest], Ctx, Scope, B, Key, KeyPos, Quoted, F0, F) -->
-    { member_object(Ctx, B, Name, Quoted, Key, KeyPos, Child, F0, F1) },
-    (   { Child == none } -> skip_entry(`}`), { F1 = F }
-    ;   walk(Rest, Ctx, [Child|Scope], Child, Key, KeyPos, Quoted, F1, F)
+%   walk(+Path, +Ctx, +Scope, +Obj, +ObjPath, +Followed, +Entry, F0, F)//
+%   RETURN: the member at the end of 'Path' read, from the obj 'Obj' at 'ObjPath'
+%           on; 'Followed' the names behind it, newest first, 'Entry' what does
+%           not change on the way. A member that a section applying overrides is
+%           read from there.
+walk([Name|Rest], Ctx, Scope, B, At, Followed, Entry, F0, F) -->
+    {   Entry = walk(Key, KeyPos, Quoted, Place, Scope0, General, Apply),
+        ( Name == "given", Quoted == false -> Given = true, As = given ; Given = false, As = key(Name) ),
+        child_path(Ctx, At, As, Member),
+        ( General == true, Given == false, Rest \== [] -> general_kind(Ctx, Member, object) ; true )
+    },
+    (   { Apply == true, Given == false, state(Ctx, picks, Picks), get_assoc(Member, Picks, Pick) }
+    ->  { reverse([Name|Followed], Names) },
+        overridden(Ctx, Pick, Member, Place, Scope0, Scope, B, At, Names, F0, F)
+    ;   { Rest == [] }
+    ->  final_member(Ctx, Scope, B, Name, Key, KeyPos, Quoted, Member, Place, General, F0, F)
+    ;   { member_object(Ctx, B, Name, Quoted, Key, KeyPos, Child, F0, F1) },
+        (   { Child == none } -> skip_entry(`}`), { F1 = F }
+        ;   walk(Rest, Ctx, [Child|Scope], Child, Member, [Name|Followed], Entry, F1, F)
+        )
     ).
+
+%   general_kind(+Ctx, +Member, +Kind) is det: what an object states generally at
+%   'Member', 'object' or 'value', is noted.
+general_kind(Ctx, Member, Kind) :-
+    state(Ctx, general, Kinds), put_assoc(Member, Kinds, Kind, Kinds1), set_state(Ctx, general, Kinds1).
+
+node_kind(N, Kind) :- ( functor(N, obj, 3) -> Kind = object ; Kind = value ).
 
 %   member_object(+Ctx, +B, +Name, +Quoted, +Key, +KeyPos, -Child, F0, F)
 %   RETURN: the obj the member 'Name' of 'B' holds -- made, and empty,
@@ -493,34 +773,331 @@ member_object(Ctx, B, Name, Quoted, Key, KeyPos, Child, F0, F) :-
     ;   Child = obj(KeyPos, [], none), add_entry(B, entry(Name, KeyPos, Child)), F0 = F
     ).
 
-%   final_member(+Ctx, +Scope, +B, +Name, +Key, +KeyPos, +Quoted, F0, F)//
-%   RETURN: the member 'Name' of 'B' read: the private block, further
-%           members of an object that stands, or the value of a new key.
-final_member(Ctx, Scope, B, Name, Key, KeyPos, Quoted, F0, F) -->
+%   final_member(+Ctx, +Scope, +B, +Name, +Key, +KeyPos, +Quoted, +Member, +Place, +General, F0, F)//
+%   RETURN: the member 'Name' of 'B', whose path is 'Member', read: the 'given'
+%           block, an object of a section, further members of an object that
+%           stands, or a value.
+final_member(Ctx, Scope, B, "given", _, KeyPos, false, Member, _, _, F0, F) --> !,
+    %  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+    %  expressions below, part of no result.
     peek(C),
-    (   { Name == "given", Quoted == false }
-    ->  %  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
-        %  expressions below, part of no result.
-        (   { C == 0'{ }
-        ->  { private_of(B, KeyPos, Own) }, skip(1), body_into(0'}, Ctx, Scope, Own, F0, F)
-        ;   value(Ctx, Scope, false, _, F0, F1),
-            { fault(Ctx, syntax, KeyPos,
-                    "'given' holds the keys that templates and expressions name; it is written 'given { ... }'",
-                    F1, F) }
+    (   { C == 0'{ }
+    ->  { private_of(B, KeyPos, Own) }, skip(1), body_into(0'}, Ctx, Scope, Member, Own, F0, F)
+    ;   value(Ctx, Scope, 0, false, _, F0, F1),
+        { fault(Ctx, syntax, KeyPos,
+                "'given' holds the keys that templates and expressions name; it is written 'given { ... }'",
+                F1, F) }
+    ).
+final_member(Ctx, Scope0, B, Name, Key, KeyPos, _, Member, place(_, Section, Owner, _), General, F0, F) -->
+    peek(C),
+    {   Section == none -> Scope = Scope0
+    ;   general_value(Ctx, Scope0, Name, Owner, Value), set_state(Ctx, self, none),
+        Scope = [general(Name, Value)|Scope0]
+    },
+    { own_member(B, Name, Standing) -> true ; Standing = none },
+    { functor(Standing, obj, 3) -> Stands = true ; Stands = false },
+    (   { C == 0'{, Section = section(OwnerPath, _, _, Depth, Context, Record) }
+    ->  %  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of its
+        %  name (ruled 2026-12-21): read as a section of that object.
+        skip(1),
+        { ( Stands == true -> Into = Standing ; Into = obj(KeyPos, [], none) ),
+          child_path(Ctx, OwnerPath, key(Name), InnerPath) },
+        body_of(0'}, Ctx, Scope, Member, Into, owner(none, InnerPath),
+                section(InnerPath, Into, Member, Depth, Context, Record), F0, F1),
+        { Stands == true -> F1 = F ; enter(Ctx, B, Name, Key, KeyPos, Standing, Into, F1, F) }
+    ;   { C == 0'{, Stands == true }
+    ->  %  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+        { General == true -> general_kind(Ctx, Member, object) ; true },
+        skip(1), body_into(0'}, Ctx, Scope, Member, Standing, F0, F)
+    ;   {   General == true
+        ->  ( ( C == 0'{ ; Stands == true ) -> Kind = object ; Kind = value ), general_kind(Ctx, Member, Kind)
+        ;   true
+        },
+        value(Ctx, Scope, Member, false, Node, F0, F1),
+        {   Node == none
+        ->  F1 = F              % the value recovered already
+        ;   ( General == true -> node_kind(Node, Is), general_kind(Ctx, Member, Is) ; true ),
+            enter(Ctx, B, Name, Key, KeyPos, Standing, Node, F1, F)
+        }
+    ).
+
+%   enter(+Ctx, +B, +Name, +Key, +KeyPos, +Standing, +Node, F0, F) is det: 'Node'
+%   the value of 'Name' in 'B', which holds 'Standing' for it: none, or a fault.
+enter(Ctx, B, Name, Key, KeyPos, Standing, Node, F0, F) :-
+    (   Standing == none -> add_entry(B, entry(Name, KeyPos, Node)), F0 = F
+    ;   format(string(M), "duplicate key '~w'; the first stands, this one is refused", [Key]),
+        fault(Ctx, syntax, KeyPos, M, F0, F)
+    ).
+
+%   general_value(+Ctx, +Scope, +Name, +Owner, -Node) is det: the value that
+%   '{name}' names in the section's entry for 'Name' (ruled 2026-12-21): what the
+%   object states generally ABOVE the section (H-23) -- or, where the entry is read
+%   in the general key's place, the value standing there; none, where none is.
+general_value(Ctx, Scope, Name, owner(Obj, _), Node) :-
+    (   state(Ctx, self, Name-Held) -> Node = Held
+    ;   %  An object in a section: its general object is the value the enclosing
+        %  entry names, the innermost in scope.
+        ( Obj \== none -> O = Obj ; memberchk(general(_, O), Scope) ),
+        functor(O, obj, 3), own_member(O, Name, N)
+    ->  Node = N
+    ;   Node = none
+    ).
+
+%   overridden(+Ctx, +Pick, +Member, +Place, +Scope0, +Scope, +B, +At, +Names, F0, F)//
+%   RETURN: the cursor behind the entry that began at the 'Begin' of 'Place'. It
+%           states the member 'Member' of the obj 'B', at 'At', that a section
+%           applying overrides: the statement is read into nothing -- its faults
+%           remain faults -- and, where the member is stated the first time, THE
+%           ENTRY OF THE DEEPEST SECTION THAT APPLIES IS READ HERE, with the scope
+%           of this place, 'Scope': every relation below sees the variant's value
+%           (README H-73). Its faults were said where the section stands; here it
+%           is read without a word, '{name}' standing for the general value.
+overridden(Ctx, pick(Entry, BodyPath, Depth, Context), Member, place(Path, _, _, Begin), Scope0, Scope, B, At, Names, F0, F) -->
+    rest_is(Begin),
+    { pos(Ctx, Begin, P), Void = obj(P, [], none), count_state(Ctx, discard, 1) },
+    entry(Ctx, Scope0, Void, Path, none, owner(Void, Path), F0, F),
+    {   count_state(Ctx, discard, -1), state(Ctx, applied, Applied),
+        (   memberchk(Member, Applied) -> true
+        ;   %  THE GENERAL VALUE: the statement just read into nothing holds it,
+            %  perhaps down a path.
+            ( stated_down(Names, Void, Held) -> true ; Held = none ),
+            last(Names, Name), state(Ctx, around, Around),
+            set_state(Ctx, applied, [Member|Applied]), set_state(Ctx, around, Context), set_state(Ctx, self, Name-Held),
+            count_state(Ctx, mute, 1),
+            once(phrase(entry(Ctx, Scope, B, BodyPath, section(At, B, BodyPath, Depth, Context, false), owner(B, At), _, []),
+                        Entry, _)),
+            count_state(Ctx, mute, -1), set_state(Ctx, around, Around), set_state(Ctx, self, none)
         )
-    ;   { own_member(B, Name, Standing) -> true ; Standing = none },
-        (   { C == 0'{, functor(Standing, obj, 3) }
-        ->  %  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-            skip(1), body_into(0'}, Ctx, Scope, Standing, F0, F)
-        ;   value(Ctx, Scope, false, Node, F0, F1),
-            {   Node == none
-            ->  F1 = F              % the value recovered already
-            ;   Standing \== none
-            ->  format(string(M), "duplicate key '~w'; the first stands, this one is refused", [Key]),
-                fault(Ctx, syntax, KeyPos, M, F1, F)
-            ;   add_entry(B, entry(Name, KeyPos, Node)), F1 = F
-            }
+    }.
+
+stated_down([], N, N).
+stated_down([K|Ks], B, N) :- functor(B, obj, 3), own_member(B, K, M), stated_down(Ks, M, N).
+
+/* THE VARIANT SECTIONS and the declaration (README section 16) ------------- */
+
+%   namespace_of(+Name, -Namespace) is det: what stands before the last dot of the
+%   variant's name; all of it, where it has none.
+namespace_of(Name, Ns) :-
+    split_string(Name, ".", "", Parts),
+    (   append([I|Is], [_], Parts) -> atomic_list_concat([I|Is], '.', A), atom_string(A, Ns)
+    ;   Ns = Name
+    ).
+
+%   variant_name(+Codes, -Name, -Rest) is det: the letters, digits and '_' that
+%   begin 'Codes', and what follows.
+variant_name([C|Cs], [C|Name], Rest) :- C < 128, ( code_type(C, alnum) ; C == 0'_ ), !, variant_name(Cs, Name, Rest).
+variant_name(Cs, [], Cs).
+
+%   variant_path(+Codes, -Path, -Rest) is det: the names parted by dots that begin
+%   'Codes' -- "OS.WINDOWS" of "OS.WINDOWS {" --, [] where none does.
+variant_path(Cs, Path, Rest) :-
+    variant_name(Cs, First, R),
+    (   First \== [], R = [0'.|R1], variant_path(R1, Further, R2), Further \== []
+    ->  append(First, [0'.|Further], Path0), Rest0 = R2
+    ;   Path0 = First, Rest0 = R
+    ),
+    Path = Path0, Rest = Rest0.
+
+%   section_word(-Word)//
+%   RETURN: the variant named behind the '@' at the cursor, "" where none is; it is
+%           stepped over, and the blanks behind it.
+section_word(Word) --> skip(1), here(R), { variant_path(R, Cs, R1), string_codes(Word, Cs) }, rest_is(R1), blanks.
+
+%   section_wrong(+Ctx, +Word, +Level, -Message) is semidet: what is wrong with a
+%   section for the variant 'Word' at this place; fails where nothing is.
+section_wrong(_, "", _, "'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'") :- !.
+section_wrong(Ctx, Word, _, M) :- namespace_of(Word, Word), !,
+    state(Ctx, declared, Known), string_concat(".", Word, End),
+    findall(T, ( member(V, Known), once(sub_string(V, _, _, 0, End)), format(string(T), "'@~w'", [V]) ), Full),
+    ( Full == [] -> format(string(S), "'@<NAMESPACE>.~w'", [Word]) ; atomic_list_concat(Full, ' or ', S) ),
+    format(string(M), "'@~w' names no variant: a section names a variant with its namespace, ~w", [Word, S]).
+section_wrong(Ctx, Word, _, M) :- state(Ctx, declared, Known), \+ memberchk(Word, Known), !,
+    namespace_of(Word, Ns),
+    include([V]>>( once(sub_string(V, _, _, _, ".")), namespace_of(V, Ns) ), Known, Sisters),
+    (   Sisters == []
+    ->  format(string(M), "'@~w' is not declared: 'variants [ ... ]' above declares no namespace '~w'", [Word, Ns])
+    ;   at_list(Sisters, List), format(string(M), "'@~w' is not declared; '~w' has ~w", [Word, Ns, List])
+    ).
+section_wrong(_, Word, Level, M) :- last(Level, stands(First, _, _, _)), \+ same_namespace(First, Word), !,
+    format(string(M), "'@~w' stands beside '@~w': the sections of one level select within one namespace", [Word, First]).
+section_wrong(_, Word, Level, M) :- memberchk(stands(Word, _, _, _), Level), !,
+    format(string(M), "'@~w' stands twice at this level", [Word]).
+section_wrong(Ctx, Word, _, M) :-
+    state(Ctx, around, Around), split_string(Word, ".", "", [Root|_]),
+    member(Outer-_, Around), split_string(Outer, ".", "", [Root|_]), !,
+    string_concat(Outer, ".", Begin), \+ sub_string(Word, 0, _, _, Begin),
+    format(string(M), "'@~w' inside '@~w' can never apply", [Word, Outer]).
+
+same_namespace(A, B) :- namespace_of(A, Ns), namespace_of(B, Ns).
+
+%   relation_wrong(+Word, +Level, +Base, -Message) is semidet: what is wrong with
+%   the relation of a section for 'Word' to 'Base'; fails where nothing is.
+relation_wrong(Word, _, "", M) :- !,
+    format(string(M), "'@~w :' relates to a section: '@~w : @<NAMESPACE>.<VARIANT> { ... }'", [Word, Word]).
+relation_wrong(Word, _, Base, M) :- \+ same_namespace(Word, Base), !,
+    format(string(M), "'@~w' lies in another namespace than '@~w': a variant relates to one of its own namespace", [Base, Word]).
+relation_wrong(Word, Level, Base, M) :- \+ memberchk(stands(Base, _, _, _), Level),
+    format(string(M), "'@~w : @~w': no section '@~w' stands above at this level; a variant relates to one stated before it",
+           [Word, Base, Base]).
+
+%   variant_section(+Ctx, +Scope, +Owner, +Path, +Level, -Level1, F0, F)//
+%   RETURN: the sections of this level with the one at the cursor,
+%           '@NAMESPACE.NAME { ... }', which is read; its entries belong to
+%           'Owner'. It applies where its variant is read for and every section
+%           around it applies; every section is read for its faults in every
+%           reading (README H-70 .. H-74).
+variant_section(Ctx, Scope, Owner, Path, Level, Level1, F0, F) -->
+    position(Ctx, At), section_word(Word), peek(C),
+    %  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
+    %  here MACOS reads as BSD does, and as its own entries say.
+    (   { C == 0': }
+    ->  skip(1), blanks, position(Ctx, BaseAt), peek(C1),
+        ( { C1 == 0'@ } -> section_word(Named) ; { Named = "" } )
+    ;   { Named = none, BaseAt = none }
+    ),
+    peek(Brace),
+    (   { Brace \== 0'{ }
+    ->  { Word == "" -> Shown = "<NAMESPACE>.<VARIANT>" ; Shown = Word },
+        fault_at(Ctx, syntax, "a variant section is written '@~w { ... }'", [Shown], F0, F),
+        skip_entry(`}`), { Level1 = Level }
+    ;   skip(1), here(Begin),
+        {   (   section_wrong(Ctx, Word, Level, M)
+            ->  Wrong = true, Base = none, fault(Ctx, syntax, At, M, F0, F1)
+            ;   Wrong = false,
+                (   Named \== none, relation_wrong(Word, Level, Named, M)
+                ->  Base = none, fault(Ctx, syntax, BaseAt, M, F0, F1)
+                ;   Base = Named, F1 = F0
+                )
+            ),
+            child_path(Ctx, Path, section(Word), BodyPath),
+            state(Ctx, around, Around), state(Ctx, names, Names),
+            (   Wrong == false, state(Ctx, discard, 0), memberchk(Word, Names), \+ Around = [_-false|_]
+            ->  Applies = true, push_state(Ctx, triggered, Word)
+            ;   Applies = false
+            ),
+            ( Applies == true, state(Ctx, apply, false) -> Record = true ; Record = false ),
+            Context = [Word-Applies|Around], length(Context, Depth),
+            (   Wrong == true -> Level1 = Level
+            ;   Level1 = [stands(Word, Begin, BodyPath, Base)|Level], push_state(Ctx, seen, Word)
+            ),
+            set_state(Ctx, around, Context),
+            Owner = owner(_, OwnerPath),
+            %  THE SECTIONS IT RELATES TO apply here as well, beneath it: read
+            %  again in silence, picking, each a step shallower than the one that
+            %  names it.
+            (   Record == true
+            ->  count_state(Ctx, mute, 1),
+                related(Base, 1, Ctx, Scope, Owner, Level, At, Depth, Context),
+                count_state(Ctx, mute, -1)
+            ;   true
+            ),
+            Body = obj(At, [], none)
+        },
+        body_of(0'}, Ctx, Scope, BodyPath, Body, Owner, section(OwnerPath, Body, BodyPath, Depth, Context, Record), F1, F),
+        { set_state(Ctx, around, Around) }
+    ).
+
+related(Base, I, Ctx, Scope, Owner, Level, At, Depth, Context) :-
+    (   memberchk(stands(Base, Begin, BodyPath, Next), Level)
+    ->  Body = obj(At, [], none), Into = obj(At, [], none), Owner = owner(_, OwnerPath), Shallower is Depth - I / 1000.0,
+        once(phrase(body_of(0'}, Ctx, Scope, BodyPath, Into, Owner,
+                            section(OwnerPath, Body, BodyPath, Shallower, Context, true), _, []), Begin, _)),
+        I1 is I + 1, related(Next, I1, Ctx, Scope, Owner, Level, At, Depth, Context)
+    ;   true
+    ).
+
+%   declaration(+Ctx, +KeyPos, +Top, F0, F)//
+%   RETURN: 'variants [ ... ]' read at the cursor (behind the key) -- a tree of
+%           names, '@' before each namespace -- into the declared variants where it
+%           is the text's one declaration at its outermost level ('Top' true); read
+%           for its faults alone, else (README H-70).
+declaration(Ctx, KeyPos, Top, F0, F) -->
+    peek(C0), ( { C0 == 0': } -> skip(1), blanks ; [] ), peek(C),
+    (   { C \== 0'[ }
+    ->  { fault(Ctx, syntax, KeyPos, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'", F0, F) },
+        skip_entry(`}`)
+    ;   skip(1),
+        {   Top == false
+        ->  Keep = false, fault(Ctx, syntax, KeyPos, "'variants' is declared at the outermost level of a text", F0, F1)
+        ;   \+ state(Ctx, own, none)
+        ->  Keep = false, fault(Ctx, syntax, KeyPos, "'variants' is declared once in a text", F0, F1)
+        ;   Keep = true, set_state(Ctx, own, []), F0 = F1
+        },
+        declared_names(Ctx, Keep, [named("")], none, none, F1, F)
+    ).
+
+%   declared_names(+Ctx, +Keep, +Open, +Last, +Bare, F0, F)//: 'Open' are THE LISTS
+%   OPEN, innermost first: what they declare members of -- named(Path), or refused,
+%   and so is what the '[' of a refused name holds; 'Last' the name just read;
+%   'Bare' Name-Position, a namespace whose '[' has not come yet.
+declared_names(Ctx, Keep, Open, Last, Bare, F0, F) -->
+    skip_blank, peek(C),
+    {   Bare = Name-BareAt, C \== end, C \== 0'[
+    ->  format(string(M0), "'@~w' declares no variant: '@~w [ <NAME>, ... ]'", [Name, Name]),
+        fault(Ctx, syntax, BareAt, M0, F0, F1)
+    ;   F0 = F1
+    },
+    (   { C == end }
+    ->  fault_at(Ctx, syntax, "unterminated declaration: ']' missing", [], F1, F)
+    ;   { C == 0'] }
+    ->  skip(1), ( { Open = [_, _|_] } -> { Open = [_|Outer] }, declared_names(Ctx, Keep, Outer, none, none, F1, F) ; { F1 = F } )
+    ;   { C == 0'[ }
+    ->  (   { Last == none }
+        ->  fault_at(Ctx, syntax, "'[' follows a name: '<NAME> [ ... ]'", [], F1, F2), { Of = refused }
+        ;   { Of = Last, F1 = F2 }
+        ),
+        skip(1), declared_names(Ctx, Keep, [Of|Open], none, none, F2, F)
+    ;   position(Ctx, At),
+        ( { C == 0'@ } -> skip(1), { Marked = true } ; { Marked = false } ),
+        here(R), { variant_name(R, WordCs, R1) },
+        (   { WordCs == [] }
+        ->  found_text(T), { string_codes(T, TCs), what_it_is(TCs, W),
+                             format(string(M), "~w cannot stand in 'variants [ ... ]'", [W]), fault(Ctx, syntax, At, M, F1, F2) },
+            skip(1), declared_names(Ctx, Keep, Open, none, none, F2, F)
+        ;   rest_is(R1),
+            { string_codes(Word, WordCs), Open = [Of|_], declared_name(Of, Ctx, Keep, At, Word, Marked, Named, F1, F2) },
+            behind_name(Ctx, At, F2, F3),
+            { Named = named(_), Open = [_] -> Bare1 = Word-At ; Bare1 = none },
+            declared_names(Ctx, Keep, Open, Named, Bare1, F3, F)
         )
+    ).
+
+%   declared_name(+Of, +Ctx, +Keep, +At, +Word, +Marked, -Named, F0, F) is det:
+%   'Word' declared as a member of 'Of', named(Path); refused, with a fault, where
+%   it is written wrongly or stands in a list already refused.
+declared_name(refused, _, _, _, _, _, refused, F, F) :- !.
+declared_name(named(Of), Ctx, Keep, At, Word, Marked, Named, F0, F) :-
+    string_codes(Word, Cs),
+    (   ( member(C, Cs), C >= 0'a, C =< 0'z
+        ->  format(string(M), "'~w': a variant is written in capitals, digits and '_'", [Word])
+        ;   Of == "", Marked == false
+        ->  format(string(M), "'~w': a namespace is written '@~w'", [Word, Word])
+        ;   Of \== "", Marked == true
+        ->  format(string(M), "'@~w': a member is written without '@'", [Word])
+        )
+    ->  Named = refused, fault(Ctx, syntax, At, M, F0, F)
+    ;   ( Of == "" -> Path = Word ; format(string(Path), "~w.~w", [Of, Word]) ), Named = named(Path),
+        (   Keep == false -> F0 = F
+        ;   state(Ctx, own, Own), memberchk(Path, Own)
+        ->  format(string(M), "'@~w' is declared twice", [Path]), fault(Ctx, syntax, At, M, F0, F)
+        ;   %  A NAME A TABLE HANDED IN DECLARES TOO is the same name: the
+            %  declarations meet, they do not collide.
+            push_state(Ctx, own, Path), state(Ctx, declared, Known),
+            ( memberchk(Path, Known) -> true ; append(Known, [Path], Known1), set_state(Ctx, declared, Known1) ),
+            F0 = F
+        )
+    ).
+
+%   behind_name(+Ctx, +At, F0, F)//
+%   RETURN: the cursor where it is, what follows the name at 'At' may; behind the
+%           junk, else (a fault).
+behind_name(Ctx, At, F0, F) -->
+    here(R0), blanks, peek2(C, C1),
+    (   { C \== end, \+ memberchk(C, `,[]#\n`), \+ ( C == 0'/, C1 == 0'/ ) }
+    ->  { what_it_is([C], W), format(string(M), "after a name stands ',', '[', ']' or the line's end, not ~w", [W]),
+          fault(Ctx, syntax, At, M, F0, F) },
+        skip_unquoted
+    ;   rest_is(R0), { F0 = F }
     ).
 
 %   key(+Ctx, -Key, F0, F)//
@@ -547,16 +1124,19 @@ key(Ctx, Key, F0, F) -->
         )
     ).
 
-%   value(+Ctx, +InList, -Node, F0, F)//
+%   value(+Ctx, +Scope, +Path, +InList, -Node, F0, F)//
 %   RETURN: the value here; none where nothing
 %           usable stands (fault recorded). 'InList': an empty value is a fault, not
-%           null -- in a list there is no key it could belong to.
-value(Ctx, Scope, InList, Node, F0, F) -->
+%           null -- in a list there is no key it could belong to. 'Path' names
+%           the value from the document.
+value(Ctx, Scope, Path, InList, Node, F0, F) -->
     skip_space, position(Ctx, P), peek3(C, C2, C3),
     (   { C == 0'{ }
-    ->  skip(1), body(0'}, Ctx, Scope, Node, F0, F)
+    ->  skip(1), body(0'}, Ctx, Scope, Path, Node, F0, F)
     ;   { C == 0'[ }
-    ->  skip(1), list(Ctx, Scope, P, Node, F0, F)
+    ->  skip(1), list(Ctx, Scope, Path, P, Node, F0, F)
+    ;   { C == 0'~, C2 == 0'[ }
+    ->  skip(2), joined_list(Ctx, Scope, Path, P, [], false, Node, F0, F)
     ;   { C == 0'$, C2 == 0'" }
     ->  template(Ctx, Scope, P, Node, F0, F)
     ;   { C == 0'!, C2 == 0'{ }
@@ -575,41 +1155,95 @@ value(Ctx, Scope, InList, Node, F0, F) -->
     ;   bare(Ctx, P, InList, Node, F0, F)
     ).
 
-%   list(+Ctx, +Position, -ListNode, F0, F)//
+%   list(+Ctx, +Scope, +Path, +Position, -ListNode, F0, F)//
 %   RETURN: the items up to ']'.
-list(Ctx, Scope, P, list_node(Items, P), F0, F) --> list_loop(Ctx, Scope, [], Items, F0, F).
+list(Ctx, Scope, Path, P, list_node(Items, P), F0, F) --> list_loop(Ctx, Scope, Path, [], Items, F0, F).
 
-list_loop(Ctx, Scope, Acc, Items, F0, F) -->
+list_loop(Ctx, Scope, Path, Acc, Items, F0, F) -->
     skip_blank, peek(C),
     (   { C == end }
     ->  fault_at(Ctx, syntax, "unterminated list: ']' missing", [], F0, F), { reverse(Acc, Items) }
     ;   { C == 0'] }
     ->  skip(1), { reverse(Acc, Items), F0 = F }
     ;   { C == 0', }
-    ->  skip(1), list_loop(Ctx, Scope, Acc, Items, F0, F)
+    ->  skip(1), list_loop(Ctx, Scope, Path, Acc, Items, F0, F)
     ;   { C == 0'} }
     ->  %  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was forgotten.
         %  Said once, the brace left to its owner.
         fault_at(Ctx, syntax, "unterminated list: ']' missing before '}'", [], F0, F),
         { reverse(Acc, Items) }
-    ;   here(Before), value(Ctx, Scope, true, Item, F0, F1), here(After),
+    ;   { length(Acc, I), child_path(Ctx, Path, item(I), Member) },
+        here(Before), value(Ctx, Scope, Member, true, Item, F0, F1), here(After),
         (   { Item == none }
         ->  %  NO VALUE READ AND NOTHING CONSUMED: step over the code the
             %  value refused, or the loop never ends.
             ( { same_length(Before, After) } -> skip(1) ; [] ),
-            list_loop(Ctx, Scope, Acc, Items, F1, F)
-        ;   here(R),
-            (   { R == [] } -> { F1 = F2 }
-            ;   rest_of_line_free(0'], Found),
-                (   { Found == none ; Found == "}" } -> { F1 = F2 }
-                ;   %  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
-                    %  or line end (python hwut_hocon, 2026-12-20).
-                    separator_fault(Ctx, "an item", Found, F1, F2), blanks, skip_unquoted
-                )
-            ),
-            list_loop(Ctx, Scope, [Item|Acc], Items, F2, F)
+            list_loop(Ctx, Scope, Path, Acc, Items, F1, F)
+        ;   item_end(Ctx, _, F1, F2),
+            list_loop(Ctx, Scope, Path, [Item|Acc], Items, F2, F)
         )
     ).
+
+%   item_end(+Ctx, -Ok, F0, F)//
+%   RETURN: Ok true, what follows an item on its line may; false, not: one fault,
+%           the junk stepped over to the next ',', closer or line end (python
+%           hwut_hocon, 2026-12-20).
+item_end(Ctx, Ok, F0, F) -->
+    rest_of_line_free(0'], Found),
+    (   { Found == none ; Found == "}" } -> { Ok = true, F0 = F }
+    ;   separator_fault(Ctx, "an item", Found, F0, F), blanks, skip_unquoted, { Ok = false }
+    ).
+
+%   joined_list(+Ctx, +Scope, +Path, +P, +Acc, +Faulty, -Node, F0, F)//
+%   RETURN: the LIST RELATION '~[ ... ]' (ruled 2026-12-21): the list of the items
+%           in the order written, every '{name}' replaced by the items of the LIST
+%           the key 'name' holds above this place; none, where it is faulty (faults
+%           recorded). It joins, and nothing else.
+joined_list(Ctx, Scope, Path, P, Acc, Faulty, Node, F0, F) -->
+    skip_blank, peek(C),
+    (   { C == end }
+    ->  fault_at(Ctx, syntax, "unterminated list: ']' missing", [], F0, F), { Node = none }
+    ;   { C == 0'} }
+    ->  fault_at(Ctx, syntax, "unterminated list: ']' missing before '}'", [], F0, F), { Node = none }
+    ;   { C == 0', }
+    ->  skip(1), joined_list(Ctx, Scope, Path, P, Acc, Faulty, Node, F0, F)
+    ;   { C == 0'] }
+    ->  skip(1), { F0 = F, ( Faulty == true -> Node = none ; reverse(Acc, Items), Node = list_node(Items, P) ) }
+    ;   { C == 0'{ }
+    ->  position(Ctx, At), here(R),
+        { phrase(line_codes(Line), R, _), name_at(Line, 0, Named), joined_items(Named, Scope, Next, Result) },
+        skip(Next),
+        {   Result = items(Items) -> reverse(Items, Reversed), append(Reversed, Acc, Acc1), F0 = F1, Good = true
+        ;   Result = wrong(M), fault(Ctx, syntax, At, M, F0, F1), Acc1 = Acc, Good = false
+        },
+        item_end(Ctx, Ok, F1, F2),
+        { Faulty == false, Good == true, Ok == true -> Faulty1 = false ; Faulty1 = true },
+        joined_list(Ctx, Scope, Path, P, Acc1, Faulty1, Node, F2, F)
+    ;   { length(Acc, I), child_path(Ctx, Path, item(I), Member) },
+        here(Before), value(Ctx, Scope, Member, true, Item, F0, F1), here(After),
+        (   { Item == none }
+        ->  ( { same_length(Before, After) } -> skip(1) ; [] ),
+            joined_list(Ctx, Scope, Path, P, Acc, true, Node, F1, F)
+        ;   item_end(Ctx, Ok, F1, F2),
+            { Faulty == false, Ok == true -> Faulty1 = false ; Faulty1 = true },
+            joined_list(Ctx, Scope, Path, P, [Item|Acc], Faulty1, Node, F2, F)
+        )
+    ).
+
+line_codes([C|Cs]) --> [C], { C \== 0'\n }, !, line_codes(Cs).
+line_codes([]) --> [].
+
+%   joined_items(+Named, +Scope, -Next, -Result) is det: what the name 'Named', as
+%   'name_at' says it, joins: items(Items), or wrong(Message); 'Next' is behind it.
+joined_items(bad(Next, M), _, Next, wrong(M)).
+joined_items(ok(Name, Path, Next), Scope, Next, Result) :-
+    (   \+ lookup(Path, Scope, _) -> not_found(Name, Path, Scope, M), Result = wrong(M)
+    ;   lookup(Path, Scope, Node),
+        (   Node = list_node(Items, _) -> Result = items(Items)
+        ;   kind_text(Node, K), format(string(M), "'{~w}' holds ~w; a list relation joins lists only", [Name, K]),
+            Result = wrong(M)
+        )
+    ), !.
 
 %   triple(+Ctx, -Value, F0, F)//
 %   RETURN: the text from three double quotes to the
@@ -772,8 +1406,20 @@ retired(yes, true). retired(no, false). retired(nil, null). retired(none, null).
 %   lookup(+Path, +Scope, -Node) is semidet: the node of the key the names
 %   'Path' stand for, stated ABOVE this place, looked up from the innermost
 %   object outwards -- THE FIRST NAME decides where the path begins.
-lookup([Name|Rest], Scope, Node) :-
-    member(B, Scope), member_of(B, Name, N), !, follow(N, Rest, Node).
+lookup(Path, [general(K, V)|Outer], Node) :- !,
+    %  In a section's entry '{key}' of its own key: the GENERAL value.
+    ( Path == [K] -> V \== none, Node = V ; lookup(Path, Outer, Node) ).
+lookup([Name|Rest], [Around|Outer], Node) :-
+    ( Around = handed(B) -> true ; B = Around ),
+    ( member_of(B, Name, N) -> follow(N, Rest, Node) ; lookup([Name|Rest], Outer, Node) ).
+
+%   not_found(+Name, +Path, +Scope, -Message) is det: the fault for the name as
+%   written that no key answers -- naming the symbol tables handed in where the
+%   parse has any.
+not_found(Name, Path, Scope, M) :-
+    atomic_list_concat(Path, '.', PathText),
+    ( memberchk(handed(_), Scope) -> Tables = ", nor in the symbol tables handed in" ; Tables = "" ),
+    format(string(M), "'{~w}': no key '~w' stands above, in this file~w", [Name, PathText, Tables]).
 
 follow(N, [], N).
 follow(N, [K|R], X) :- functor(N, obj, 3), member_of(N, K, N1), follow(N1, R, X).
@@ -874,8 +1520,7 @@ fill([0'{|_], I, All, Place, Scope, Ctx, Out, Bad, F0, F) :- !,
     ->  fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
     ;   R = ok(Name, Path, Next),
         (   \+ lookup(Path, Scope, _)
-        ->  atomic_list_concat(Path, '.', PathText),
-            format(string(M), "'{~w}': no key '~w' stands above, in this file", [Name, PathText]),
+        ->  not_found(Name, Path, Scope, M),
             fault(Ctx, syntax, Pos, M, F0, F1), Piece = [], Here = true
         ;   lookup(Path, Scope, scalar_node(S, _)), string(S)
         ->  string_codes(S, Piece), F1 = F0, Here = false
@@ -1004,8 +1649,7 @@ d_factor(D, I0, V, J) :-
         (   R = bad(_, M) -> throw(d_fault(I, M))
         ;   R = ok(Name, Path, J),
             (   \+ lookup(Path, Scope, _)
-            ->  atomic_list_concat(Path, '.', PathText),
-                format(string(M), "'{~w}': no key '~w' stands above, in this file", [Name, PathText]), throw(d_fault(I, M))
+            ->  not_found(Name, Path, Scope, M), throw(d_fault(I, M))
             ;   lookup(Path, Scope, scalar_node(V, _)), integer(V) -> true
             ;   lookup(Path, Scope, Node), kind_text(Node, K),
                 format(string(M), "'{~w}' holds ~w; an expression computes with integers only", [Name, K]),

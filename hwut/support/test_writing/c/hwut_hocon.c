@@ -70,9 +70,12 @@ _fault(HoconFaultList* list, HoconFaultKind kind, const char* file, HoconPositio
        const char* format, ...)
 /* RETURN: nothing; one fault more stands at the list's end.                */
 {
-    char    message[1024];
+    char*   message;
+    int     message_n;
     va_list arg;
-    va_start(arg, format); vsnprintf(message, sizeof(message), format, arg); va_end(arg);
+    va_start(arg, format); message_n = vsnprintf(NULL, 0, format, arg); va_end(arg);
+    message = malloc((size_t)message_n + 1);
+    va_start(arg, format); vsnprintf(message, (size_t)message_n + 1, format, arg); va_end(arg);
     if( list->n == list->capacity ) {
         list->capacity = list->capacity ? 2 * list->capacity : 8;
         list->fault    = realloc(list->fault, list->capacity * sizeof(HoconFault));
@@ -80,7 +83,7 @@ _fault(HoconFaultList* list, HoconFaultKind kind, const char* file, HoconPositio
     list->fault[list->n].kind     = kind;
     list->fault[list->n].file     = file;
     list->fault[list->n].position = position;
-    list->fault[list->n].message  = strdup(message);
+    list->fault[list->n].message  = message;
     list->n += 1;
 }
 
@@ -117,6 +120,8 @@ HoconNode_free(HoconNode* self)
         for(i = 0; i < node->item_n; ++i) HOCON_FREE_PUSH(node->item[i]);
         for(i = 0; i < node->entry_n; ++i) { free(node->entry[i].key); HOCON_FREE_PUSH(node->entry[i].node); }
         HOCON_FREE_PUSH(node->private_keys);
+        for(i = 0; i < node->variant_n; ++i) free(node->variant[i]);
+        free(node->variant);
         free(node->item); free(node->entry); free(node);
     }
 #   undef HOCON_FREE_PUSH
@@ -185,9 +190,190 @@ _append_entry(HoconNode* object, char* key, HoconPosition key_position, HoconNod
     object->entry_n += 1;
 }
 
-/* THE OBJECTS AROUND A PLACE, innermost first: where a name of '$"..."' or
- * '!{ ... }' is looked up -- keys stated above, in this file (intend/61).    */
-typedef struct HoconScope { HoconNode* object; const struct HoconScope* outer; } HoconScope;
+static HoconNode*
+_node_copy(const HoconNode* node)
+/* RETURN: a new tree, 'node' and all below it, positions included: a node has
+ *         one owner in C, where Python's lists share theirs. On its own
+ *         stack, as 'HoconNode_free'.                                      */
+{
+    typedef struct { const HoconNode* from; HoconNode** to; } Pair;
+    Pair*      stack = malloc(16 * sizeof(Pair));
+    size_t     n = 1, size = 16, i;
+    HoconNode* result = NULL;
+    stack[0].from = node; stack[0].to = &result;
+    while( n ) {
+        const HoconNode* from = stack[--n].from;
+        HoconNode**      to   = stack[n].to;
+        HoconNode*       copy = malloc(sizeof(HoconNode));
+        *copy = *from; *to = copy;
+        if( from->kind == HOCON_SCALAR && from->value_kind == HOCON_STR ) copy->value.s = strdup(from->value.s);
+        copy->item  = from->item_n ? malloc(from->item_n * sizeof(HoconNode*)) : NULL;
+        copy->entry = from->entry_n ? malloc(from->entry_n * sizeof(HoconEntry)) : NULL;
+        copy->variant = from->variant_n ? malloc(from->variant_n * sizeof(char*)) : NULL;
+        copy->item_capacity = from->item_n; copy->entry_capacity = from->entry_n;
+        for(i = 0; i < from->variant_n; ++i) copy->variant[i] = strdup(from->variant[i]);
+        if( n + from->item_n + from->entry_n + 1 > size ) {
+            size  = 2 * (n + from->item_n + from->entry_n + 1);
+            stack = realloc(stack, size * sizeof(Pair));
+        }
+        for(i = 0; i < from->item_n; ++i) { stack[n].from = from->item[i]; stack[n++].to = &copy->item[i]; }
+        for(i = 0; i < from->entry_n; ++i) {
+            copy->entry[i]     = from->entry[i];
+            copy->entry[i].key = strdup(from->entry[i].key);
+            stack[n].from = from->entry[i].node; stack[n++].to = &copy->entry[i].node;
+        }
+        if( from->private_keys ) { stack[n].from = from->private_keys; stack[n++].to = &copy->private_keys; }
+    }
+    free(stack);
+    return result;
+}
+
+HoconNode*
+Hocon_givens(const HoconNode* document)
+/* RETURN: a new object, the SYMBOL TABLE of the text (README H-75): the keys
+ *         of its outermost 'given { }' block and the variants it declares,
+ *         ready to be handed to another parse; the caller frees it. NULL,
+ *         the text states no 'given' block and declares no variant.        */
+{
+    HoconNode* result;
+    size_t     i;
+    if( ! document->private_keys && ! document->variant_n ) return NULL;
+    result = document->private_keys ? _node_copy(document->private_keys) : _node(HOCON_OBJECT, document->position);
+    result->variant_n = document->variant_n;
+    result->variant   = document->variant_n ? malloc(document->variant_n * sizeof(char*)) : NULL;
+    for(i = 0; i < document->variant_n; ++i) result->variant[i] = strdup(document->variant[i]);
+    return result;
+}
+
+HoconNode*
+Hocon_symbol_table(void)
+/* RETURN: a new, empty symbol table of plain values, for the setters below;
+ *         every node of it stands at 1:1. The caller frees it.            */
+{ HoconPosition p; p.line = 1; p.column = 1; return _node(HOCON_OBJECT, p); }
+
+static HoconNode*
+_table_scalar(HoconNode* table, const char* key, HoconValueKind kind)
+/* RETURN: the scalar of 'kind' that 'key' now names in 'table'.            */
+{
+    HoconNode* node = _scalar(kind, table->position);
+    _append_entry(table, strdup(key), table->position, node);
+    return node;
+}
+
+void Hocon_symbol_str(HoconNode* table, const char* key, const char* value)
+/* RETURN: nothing; 'key' names the string 'value'.                         */
+{ _table_scalar(table, key, HOCON_STR)->value.s = strdup(value); }
+
+void Hocon_symbol_int(HoconNode* table, const char* key, long long value)
+/* RETURN: nothing; 'key' names the integer 'value'.                        */
+{ _table_scalar(table, key, HOCON_INT)->value.i = value; }
+
+void Hocon_symbol_float(HoconNode* table, const char* key, double value)
+/* RETURN: nothing; 'key' names the float 'value'.                          */
+{ _table_scalar(table, key, HOCON_FLOAT)->value.f = value; }
+
+void Hocon_symbol_bool(HoconNode* table, const char* key, int value)
+/* RETURN: nothing; 'key' names the boolean 'value'.                        */
+{ _table_scalar(table, key, HOCON_BOOL)->value.b = value != 0; }
+
+void
+HoconNameList_init(HoconNameList* self)
+/* RETURN: nothing; the list is empty.                                      */
+{ self->name = NULL; self->n = 0; }
+
+void
+HoconNameList_free(HoconNameList* self)
+/* RETURN: nothing; the names are given back, the list empty.               */
+{
+    size_t i;
+    for(i = 0; i < self->n; ++i) free(self->name[i]);
+    free(self->name);
+    HoconNameList_init(self);
+}
+
+static void
+_name_list_add(HoconNameList* self, const char* name)
+/* RETURN: nothing; 'name' stands in the list, once, the list sorted.       */
+{
+    size_t i = 0;
+    if( ! self ) return;
+    while( i < self->n && strcmp(self->name[i], name) < 0 ) ++i;
+    if( i < self->n && ! strcmp(self->name[i], name) ) return;
+    self->name = realloc(self->name, (self->n + 1) * sizeof(char*));
+    memmove(self->name + i + 1, self->name + i, (self->n - i) * sizeof(char*));
+    self->name[i] = strdup(name);
+    self->n += 1;
+}
+
+/* THE OBJECTS AROUND A PLACE, innermost first: where a name of '$"..."',
+ * '!{ ... }' or '~[ ... ]' is looked up -- keys stated above, in this file
+ * (intend/61), then the symbol tables handed in. With 'self_key', no object:
+ * the entry of a section read for that key -- '{self_key}' names its general
+ * value 'object'; NULL, none stands above.                                 */
+typedef struct HoconScope {
+    const HoconNode*         object;
+    const struct HoconScope* outer;
+    const char*              self_key;
+} HoconScope;
+
+/* A place of the text to come back to.                                     */
+typedef struct { size_t i_line, i_col; } HoconSpot;
+
+/* THE SECTIONS AROUND A PLACE, innermost first (README section 16): the
+ * variant, whether it applies -- it does where all around it apply -- and
+ * how many stand around and with it.                                       */
+typedef struct HoconAround {
+    const struct HoconAround* outer;
+    const char*               word;
+    int                       applies;
+    int                       depth;
+} HoconAround;
+
+/* Where the entry of a section that applies stands: its place, the path of
+ * the section's body, its depth, the sections around it.                   */
+typedef struct { HoconSpot place; int body_path; double depth; const HoconAround* context; } HoconPick;
+
+/* AN OBJECT'S PATH IS A NUMBER, given on its first meeting and kept for the
+ * second reading: the index of its record. 'name' begins with what it is:
+ * 'k' a key, 'i' a list's index, 'g' the 'given' block, '@' a section.     */
+typedef enum { HOCON_KIND_NONE, HOCON_KIND_VALUE, HOCON_KIND_OBJECT } HoconGeneralKind;
+typedef struct {
+    int              parent;
+    char*            name;
+    size_t           next;             /* in its bucket; 0, the last        */
+    HoconGeneralKind general_kind;     /* what its object states GENERALLY  */
+    HoconPick*       pick;             /* the entry of a section over it    */
+    int              applied_f;        /* that entry stands in the tree     */
+    int              refused_f;        /* no second fault below it          */
+} HoconPath;
+
+/* A key a section states, checked when the text is read (H-73).            */
+typedef struct { int owner_path; const char* key; int object_f; HoconPosition position; size_t order; } HoconPending;
+
+typedef struct { const char* path; int own_f; } HoconDeclared;
+
+/* A section being read -- or an object inside one, which adapts the members
+ * of the general object of its name.                                       */
+typedef struct {
+    int                owner_path;     /* the object adapted                */
+    HoconNode*         body;
+    int                body_path;
+    double             depth;
+    const HoconAround* context;
+    int                record_f;       /* it applies: its entries are picked */
+} HoconSection;
+
+/* THE SECTIONS OF ONE LEVEL (README H-71).                                 */
+typedef struct HoconLevelSection {
+    struct HoconLevelSection* next;
+    const char*               word;
+    HoconSpot                 place;   /* behind its '{'                    */
+    int                       body_path;
+    const char*               base;    /* the section it relates to, NULL   */
+} HoconLevelSection;
+typedef struct { const char* space; const char* first; HoconLevelSection* section; } HoconLevel;
+
+typedef struct HoconBlock { struct HoconBlock* next; size_t used, size; } HoconBlock;
 
 /* ------------------------------------------------------------- the cursor */
 typedef struct {
@@ -197,16 +383,168 @@ typedef struct {
     size_t                 text_n;
     const char*            file;
     HoconFaultList*        fault;
+    /* the variants */
+    const char* const*     name;       /* those the text is read for        */
+    size_t                 name_n;
+    int                    apply_f;    /* the second reading: picks stand   */
+    HoconNameList*         seen;
+    HoconNameList*         triggered;
+    HoconDeclared*         declared;   size_t declared_n;
+    int                    declared_f; /* the text declared its own         */
+    HoconPath*             path;       size_t path_n, path_size;
+    size_t*                bucket;     size_t bucket_n;
+    HoconPending*          pending;    size_t pending_n, pending_size;
+    int                    discard;    /* > 0: a statement read into nothing */
+    int                    mute;       /* > 0: a section's text read again  */
+    HoconFaultList         silent;     /* where a muted reading says faults */
+    const char*            self_key;   /* the general value for '{key}' ... */
+    const HoconNode*       self_node;  /* ... where an entry is read in its place */
+    const HoconAround*     around;
+    int                    handed_f;   /* symbol tables are handed in       */
+    /* what lives as long as the parse */
+    HoconBlock*            block;
+    HoconNode**            trash;      size_t trash_n, trash_size;
 } HoconCursor;
+
+static void*
+_keep(HoconCursor* self, size_t size)
+/* RETURN: zeroed memory of 'size' bytes that lives as long as the parse.   */
+{
+    HoconBlock* block = self->block;
+    void*       result;
+    size = (size + 15) & ~(size_t)15;
+    if( ! block || block->used + size > block->size ) {
+        size_t n = size > 65536 ? size : 65536;
+        block = calloc(1, ((sizeof(HoconBlock) + 15) & ~(size_t)15) + n);
+        block->next = self->block; block->size = n;
+        self->block = block;
+    }
+    result = (char*)block + ((sizeof(HoconBlock) + 15) & ~(size_t)15) + block->used;
+    block->used += size;
+    return result;
+}
+
+static const char*
+_keep_n(HoconCursor* self, const char* text, size_t n)
+/* RETURN: the first 'n' characters of 'text', living as long as the parse. */
+{ char* result = _keep(self, n + 1); memcpy(result, text, n); return result; }
+
+static HoconNode*
+_discarded(HoconCursor* self, HoconNode* node)
+/* RETURN: 'node', which stands in no tree: given back with the parse.      */
+{
+    if( ! node ) return NULL;
+    if( self->trash_n == self->trash_size ) {
+        self->trash_size = self->trash_size ? 2 * self->trash_size : 16;
+        self->trash      = realloc(self->trash, self->trash_size * sizeof(HoconNode*));
+    }
+    self->trash[self->trash_n++] = node;
+    return node;
+}
+
+static const HoconScope*
+_scope(HoconCursor* self, const HoconNode* object, const HoconScope* outer, const char* self_key)
+/* RETURN: the scope of 'object' inside 'outer'.                            */
+{
+    HoconScope* scope = _keep(self, sizeof(HoconScope));
+    scope->object = object; scope->outer = outer; scope->self_key = self_key;
+    return scope;
+}
+
+static int
+_child(HoconCursor* self, int parent, char kind, const char* name)
+/* RETURN: the path of the member 'name' of the object at 'parent'; 'kind' as
+ *         'HoconPath.name' begins.                                         */
+{
+    unsigned long hash = 2166136261u ^ (unsigned long)parent;
+    const char*   p;
+    size_t        i;
+    hash = (hash * 16777619u) ^ (unsigned char)kind;
+    for(p = name; *p; ++p) hash = ((hash * 16777619u) ^ (unsigned char)*p) & 0xffffffffu;
+    if( self->path_n >= self->bucket_n ) {
+        /* The table grows with the paths: every record is put in anew.     */
+        size_t* old = self->bucket;
+        size_t  k, old_n = self->bucket_n;
+        self->bucket_n = old_n ? 4 * old_n : 256;
+        self->bucket   = calloc(self->bucket_n, sizeof(size_t));
+        free(old);
+        for(k = 1; k < self->path_n; ++k) {
+            unsigned long h = 2166136261u ^ (unsigned long)self->path[k].parent;
+            for(p = self->path[k].name; *p; ++p) h = ((h * 16777619u) ^ (unsigned char)*p) & 0xffffffffu;
+            self->path[k].next = self->bucket[h % self->bucket_n];
+            self->bucket[h % self->bucket_n] = k;
+        }
+    }
+    for(i = self->bucket[hash % self->bucket_n]; i; i = self->path[i].next)
+        if( self->path[i].parent == parent && self->path[i].name[0] == kind && ! strcmp(self->path[i].name + 1, name) )
+            return (int)i;
+    if( self->path_n >= self->path_size ) {
+        self->path_size = self->path_size ? 2 * self->path_size : 256;
+        self->path      = realloc(self->path, self->path_size * sizeof(HoconPath));
+        if( ! self->path_n ) { memset(&self->path[0], 0, sizeof(HoconPath)); self->path_n = 1; }
+    }
+    i = self->path_n++;
+    memset(&self->path[i], 0, sizeof(HoconPath));
+    self->path[i].parent  = parent;
+    self->path[i].name    = _keep(self, strlen(name) + 2);
+    self->path[i].name[0] = kind;
+    memcpy(self->path[i].name + 1, name, strlen(name));
+    self->path[i].next    = self->bucket[hash % self->bucket_n];
+    self->bucket[hash % self->bucket_n] = i;
+    return (int)i;
+}
+
+static int
+_child_item(HoconCursor* self, int parent, size_t i)
+/* RETURN: the path of the i-th item of the list at 'parent'.               */
+{ char name[32]; snprintf(name, sizeof(name), "%lu", (unsigned long)i); return _child(self, parent, 'i', name); }
+
+static const char*
+_declared(const HoconCursor* self, const char* path)
+/* RETURN: 'path', where a variant of that path is declared; NULL, else.    */
+{
+    size_t i;
+    for(i = 0; i < self->declared_n; ++i) if( ! strcmp(self->declared[i].path, path) ) return self->declared[i].path;
+    return NULL;
+}
+
+static void
+_declare(HoconCursor* self, const char* path, int own_f)
+/* RETURN: nothing; the variant 'path' is declared -- 'own_f' by the text
+ *         itself, else by a symbol table handed in.                        */
+{
+    size_t i;
+    for(i = 0; i < self->declared_n; ++i)
+        if( ! strcmp(self->declared[i].path, path) ) { self->declared[i].own_f |= own_f; return; }
+    self->declared = realloc(self->declared, (self->declared_n + 1) * sizeof(HoconDeclared));
+    self->declared[self->declared_n].path  = _keep_n(self, path, strlen(path));
+    self->declared[self->declared_n].own_f = own_f;
+    self->declared_n += 1;
+}
 
 static void
 HoconCursor_init(HoconCursor* self, const HoconSourceLine* line, size_t line_n, const char* file, HoconFaultList* fault)
 /* RETURN: nothing; the cursor stands at the first character.               */
 {
+    memset(self, 0, sizeof(*self));
     self->line_list = line; self->line_n = line_n; self->i_line = 0; self->i_col = 0;
     self->text      = line_n ? line[0].text : "";
     self->text_n    = strlen(self->text);
     self->file      = file; self->fault = fault;
+}
+
+static HoconSpot
+HoconCursor_spot(const HoconCursor* self)
+/* RETURN: the cursor's place, for 'HoconCursor_goto'.                      */
+{ HoconSpot spot; spot.i_line = self->i_line; spot.i_col = self->i_col; return spot; }
+
+static void
+HoconCursor_goto(HoconCursor* self, size_t i_line, size_t i_col)
+/* RETURN: nothing; the cursor stands at column 'i_col' of line 'i_line'.    */
+{
+    self->i_line = i_line; self->i_col = i_col;
+    self->text   = i_line < self->line_n ? self->line_list[i_line].text : "";
+    self->text_n = strlen(self->text);
 }
 
 static int
@@ -988,25 +1326,31 @@ HoconName_key(const HoconName* self, char* buffer, size_t size)
 }
 
 static HoconEntry*
-_member(HoconNode* object, const char* name)
+_member(const HoconNode* object, const char* name)
 /* RETURN: the member 'name' of 'object': an entry of it first, then a key of
  *         its 'given { }' block; NULL, neither.                          */
 {
-    HoconEntry* entry = HoconNode_get(object, name);
+    HoconEntry* entry = HoconNode_get((HoconNode*)object, name);
     if( ! entry && object->private_keys ) entry = HoconNode_get(object->private_keys, name);
     return entry;
 }
 
-static HoconNode*
+static const HoconNode*
 _lookup(const HoconName* name, const HoconScope* scope)
 /* RETURN: the value of the key the name stands for, stated ABOVE this place,
  *         looked up from the innermost object outwards -- THE FIRST NAME
  *         decides where the path begins, the rest is followed from there,
- *         member by member; NULL, none stands above, in this file.         */
+ *         member by member; in a section's entry '{key}' of its own key is
+ *         the GENERAL value; NULL, none stands above, in this file.        */
 {
     for(; scope; scope = scope->outer) {
-        HoconEntry* entry = _member(scope->object, name->path[0]);
+        HoconEntry* entry;
         size_t      k;
+        if( scope->self_key ) {
+            if( name->path_n == 1 && ! strcmp(name->path[0], scope->self_key) ) return scope->object;
+            continue;
+        }
+        entry = _member(scope->object, name->path[0]);
         if( ! entry ) continue;
         for(k = 1; k < name->path_n; ++k) {
             if( entry->node->kind != HOCON_OBJECT ) return NULL;
@@ -1016,6 +1360,12 @@ _lookup(const HoconName* name, const HoconScope* scope)
     }
     return NULL;
 }
+
+static const char*
+_nor_handed(const HoconCursor* cursor)
+/* RETURN: what the fault of a name not found adds where symbol tables are
+ *         handed in; "", else.                                             */
+{ return cursor->handed_f ? ", nor in the symbol tables handed in" : ""; }
 
 static const char*
 _kind_text(const HoconNode* node)
@@ -1170,7 +1520,8 @@ _parse_template(HoconCursor* cursor, HoconPosition position, const HoconScope* s
             node = _lookup(&name, scope);
             if( ! node ) {
                 _fault(cursor->fault, HOCON_SYNTAX, cursor->file, _place_of(&place, i),
-                       "'{%s}': no key '%s' stands above, in this file", name.shown, HoconName_key(&name, key, sizeof(key)));
+                       "'{%s}': no key '%s' stands above, in this file%s", name.shown, HoconName_key(&name, key, sizeof(key)),
+                       _nor_handed(cursor));
                 faulty_f = 1;
             } else if( node->kind != HOCON_SCALAR || node->value_kind != HOCON_STR ) {
                 _fault(cursor->fault, HOCON_SYNTAX, cursor->file, _place_of(&place, i),
@@ -1267,7 +1618,8 @@ _derived_leaf(HoconDerived* self, long long* value)
         if( ! ok ) { self->faulty_f = 1; return 0; }
         node = _lookup(&name, self->scope);
         if( ! node ) {
-            _derived_fault(self, i, "'{%s}': no key '%s' stands above, in this file", name.shown, HoconName_key(&name, key, sizeof(key)));
+            _derived_fault(self, i, "'{%s}': no key '%s' stands above, in this file%s", name.shown,
+                           HoconName_key(&name, key, sizeof(key)), _nor_handed(self->place.cursor));
             HoconName_free(&name);
             return 0;
         }
@@ -1406,15 +1758,6 @@ _derived_expression(HoconDerived* self, long long* out)
     return ok;
 }
 
-static void
-HoconCursor_goto(HoconCursor* self, size_t i_line, size_t i_col)
-/* RETURN: nothing; the cursor stands at column 'i_col' of line 'i_line'.    */
-{
-    self->i_line = i_line; self->i_col = i_col;
-    self->text   = i_line < self->line_n ? self->line_list[i_line].text : "";
-    self->text_n = strlen(self->text);
-}
-
 static HoconNode*
 _parse_derived(HoconCursor* cursor, HoconPosition position, const HoconScope* scope)
 /* RETURN: the INTEGER '!{ ... }' computes -- '+', '-', '*' and parentheses
@@ -1526,14 +1869,15 @@ _separator_fault(HoconCursor* cursor, const char* what, const char* found, size_
 
 /* WHAT A VALUE ASKS OF THE STACK: nothing (it is read), or a frame for the
  * object or the list it opens.                                            */
-typedef enum { HOCON_VALUE_READ, HOCON_VALUE_OBJECT, HOCON_VALUE_LIST } HoconValueStep;
+typedef enum { HOCON_VALUE_READ, HOCON_VALUE_OBJECT, HOCON_VALUE_LIST, HOCON_VALUE_JOINED } HoconValueStep;
 
 static HoconValueStep
 _value_begin(HoconCursor* cursor, int in_list_f, const HoconScope* scope, HoconNode** node, HoconPosition* position)
 /* RETURN: HOCON_VALUE_READ, '*node' the value here -- a scalar -- or NULL,
  *         nothing usable stands here (fault recorded); HOCON_VALUE_OBJECT
- *         or HOCON_VALUE_LIST, a '{' or '[' opens one, stepped over: the
- *         caller pushes its frame. '*position' is where the value begins. */
+ *         or HOCON_VALUE_LIST, a '{' or '[' opens one, HOCON_VALUE_JOINED, a
+ *         '~[' opens a list relation, stepped over: the caller pushes its
+ *         frame. '*position' is where the value begins. */
 {
     int c;
     _skip_space(cursor);
@@ -1542,6 +1886,7 @@ _value_begin(HoconCursor* cursor, int in_list_f, const HoconScope* scope, HoconN
     c = HoconCursor_peek(cursor, 0);
     if( c == '{' ) { HoconCursor_skip(cursor, 1); return HOCON_VALUE_OBJECT; }
     if( c == '[' ) { HoconCursor_skip(cursor, 1); return HOCON_VALUE_LIST; }
+    if( c == '~' && HoconCursor_peek(cursor, 1) == '[' ) { HoconCursor_skip(cursor, 2); return HOCON_VALUE_JOINED; }
     if( c == '$' && HoconCursor_peek(cursor, 1) == '"' ) { *node = _parse_template(cursor, *position, scope); return HOCON_VALUE_READ; }
     if( c == '!' && HoconCursor_peek(cursor, 1) == '{' ) { *node = _parse_derived(cursor, *position, scope); return HOCON_VALUE_READ; }
     if( c == '!' && HoconCursor_peek(cursor, 1) == '"' ) {
@@ -1632,199 +1977,388 @@ _member_object(HoconCursor* cursor, HoconNode* object, const char* name, int quo
     return NULL;
 }
 
-/* WHAT AN ENTRY ASKS OF THE STACK: nothing (it is done), its value, a body
- * read into an object that stands ('into'), or the value 'given' must
- * not have.                                                               */
-typedef enum { HOCON_ENTRY_DONE, HOCON_ENTRY_VALUE, HOCON_ENTRY_INTO, HOCON_ENTRY_PRIVATE_VALUE } HoconEntryStep;
-
-/* AN ENTRY WAITING FOR WHAT ITS VALUE OR BODY READS: kept on the heap while
- * the frames above it run.                                                */
-typedef struct {
-    HoconPosition     key_position;
-    char*             key;
-    char**            path;
-    size_t            path_n;
-    HoconScope*       chain;
-    HoconNode*        object;          /* where the member is entered      */
-    const char*       name;            /* the member's name, in 'path'     */
-    int               standing_f;      /* the member stands already        */
-    const HoconScope* scope;           /* what the value sees              */
-    HoconNode*        into;            /* HOCON_ENTRY_INTO: the object     */
-} HoconEntryState;
-
-static void
-_entry_free(HoconEntryState* e)
-/* RETURN: nothing; what the entry held is freed, 'e' itself too.           */
+/* ------------------------------------------------------------ the variants */
+static size_t
+_variant_path_length(const char* text)
+/* RETURN: the length of the names parted by dots that begin 'text' --
+ *         'OS.WINDOWS' of 'OS.WINDOWS {'; 0, none begins there.            */
 {
-    size_t k;
-    for(k = 0; k < e->path_n; ++k) free(e->path[k]);
-    free(e->path); free(e->chain); free(e->key); free(e);
+    size_t k = 0, end = 0;
+    while( 1 ) {
+        size_t from = k;
+        while( isalnum((unsigned char)text[k]) || text[k] == '_' ) ++k;
+        if( k == from ) return end;
+        end = k;
+        if( text[k] != '.' ) return end;
+        ++k;
+    }
 }
 
-static HoconEntryStep
-_entry_begin(HoconCursor* cursor, HoconNode* object, const HoconScope* scope, HoconEntryState** state)
-/* RETURN: HOCON_ENTRY_DONE, the entry is done -- a fault recorded and the
- *         parse recovers at the next line -- and '*state' NULL; else what
- *         the entry waits for, '*state' its state for '_entry_end': its
- *         value (the cursor before it), or a body into '(*state)->into'
- *         (the cursor behind its '{').                                    */
+static size_t
+_namespace_length(const char* word)
+/* RETURN: the length of the namespace of the variant 'word' -- what stands
+ *         before its last dot; all of it, where it has none.               */
+{ const char* dot = strrchr(word, '.'); return dot ? (size_t)(dot - word) : strlen(word); }
+
+static int
+_same_namespace_f(const char* a, const char* b)
+/* RETURN: 1, the variants 'a' and 'b' lie in one namespace; 0 else.        */
+{ size_t n = _namespace_length(a); return n == _namespace_length(b) && ! strncmp(a, b, n); }
+
+/* A text that grows: the lists of variants a fault names.                  */
+typedef struct { char* text; size_t n, size; } HoconText;
+
+static void
+HoconText_add(HoconText* self, const char* format, ...)
+/* RETURN: nothing; the formatted text stands at the end of 'self->text'.   */
 {
-    HoconPosition key_position = HoconCursor_position(cursor);
-    int           quoted_f     = HoconCursor_peek(cursor, 0) == '"';
-    size_t        key_col      = cursor->i_col;
-    char*         key          = _parse_key(cursor);
-    HoconEntry*   standing = NULL;
-    HoconScope*   chain = NULL;
-    const char*   name;
-    char**        path = NULL;
-    size_t        path_n = 0, k;
-    int           c;
-    HoconEntryStep step = HOCON_ENTRY_DONE;
-    *state = NULL;
-    if( ! key ) { HoconCursor_skip_entry(cursor, "}"); return HOCON_ENTRY_DONE; }
-    if( ! quoted_f && ! strcmp(key, "include") ) {
-        /* 'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20). */
-        _fault(cursor->fault, HOCON_REFUSED, cursor->file, key_position,
-               "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"");
-        HoconCursor_skip_entry(cursor, "}");
-        free(key);
-        return HOCON_ENTRY_DONE;
+    va_list arg;
+    int     n;
+    va_start(arg, format); n = vsnprintf(NULL, 0, format, arg); va_end(arg);
+    if( self->n + (size_t)n + 1 > self->size ) {
+        self->size = 2 * (self->n + (size_t)n + 1);
+        self->text = realloc(self->text, self->size);
     }
-    /* Blanks only: a comment between a key and its binder leaves the key
-     * without one.                                                         */
+    va_start(arg, format); vsnprintf(self->text + self->n, (size_t)n + 1, format, arg); va_end(arg);
+    self->n += (size_t)n;
+}
+
+static void
+_declaration(HoconCursor* cursor, HoconPosition key_position, int top_f)
+/* RETURN: nothing; 'variants [ ... ]' is read at the cursor (behind the
+ *         key) -- a tree of names, '@' before each namespace -- into
+ *         'cursor->declared' where it is the text's one declaration at its
+ *         outermost level ('top_f'); read for its faults alone, else
+ *         (README H-70).                                                   */
+{
+    /* THE LISTS OPEN, innermost last: the path they declare members of ("":
+     * the outermost; NULL: one that follows no name). 'last' is the name
+     * just read, 'FAULTY' where it was refused: its '[' too.              */
+    static const char FAULTY[] = "?";
+    const char**      stack;
+    size_t            n = 1, size = 16;
+    const char*       last = NULL;
+    const char*       bare = NULL;                 /* a namespace without '[' yet */
+    HoconPosition     bare_position = key_position;
+    int               keep_f;
+    if( HoconCursor_peek(cursor, 0) == ':' ) {
+        HoconCursor_skip(cursor, 1);
+        cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    }
+    if( HoconCursor_peek(cursor, 0) != '[' ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position,
+               "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'");
+        HoconCursor_skip_entry(cursor, "}");
+        return;
+    }
+    if( ! top_f )
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position, "'variants' is declared at the outermost level of a text");
+    else if( cursor->declared_f )
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position, "'variants' is declared once in a text");
+    keep_f = top_f && ! cursor->declared_f;
+    if( keep_f ) cursor->declared_f = 1;
+    HoconCursor_skip(cursor, 1);
+    stack = malloc(size * sizeof(char*));
+    stack[0] = "";
+    while( 1 ) {
+        int           c, at_f;
+        const char*   prefix;
+        const char*   word;
+        const char*   rest;
+        HoconPosition position;
+        size_t        k;
+        char          what[64];
+        _skip_blank(cursor);
+        if( HoconCursor_at_end(cursor) ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor), "unterminated declaration: ']' missing");
+            break;
+        }
+        c        = HoconCursor_peek(cursor, 0);
+        position = HoconCursor_position(cursor);
+        if( c != '[' && bare ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, bare_position,
+                   "'@%s' declares no variant: '@%s [ <NAME>, ... ]'", bare, bare);
+            bare = NULL;
+        }
+        if( c == ']' ) {
+            HoconCursor_skip(cursor, 1);
+            last = NULL;
+            if( --n == 0 ) break;
+            continue;
+        }
+        if( c == '[' ) {
+            HoconCursor_skip(cursor, 1);
+            if( ! last ) _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "'[' follows a name: '<NAME> [ ... ]'");
+            if( n == size ) { size *= 2; stack = realloc(stack, size * sizeof(char*)); }
+            stack[n++] = last == FAULTY ? NULL : last;
+            last = NULL; bare = NULL;
+            continue;
+        }
+        prefix = stack[n - 1];
+        at_f   = c == '@';
+        if( at_f ) HoconCursor_skip(cursor, 1);
+        rest = cursor->i_col < cursor->text_n ? cursor->text + cursor->i_col : "";
+        for(k = 0; isalnum((unsigned char)rest[k]) || rest[k] == '_'; ++k) {}
+        last = NULL;
+        if( ! k ) {
+            char        found[2];
+            const char* shown = rest;
+            size_t      shown_n = _utf8_length(rest, strlen(rest), 0);
+            _strip_char(found, (unsigned char)*rest);
+            if( ! *found ) { shown = ""; shown_n = 0; }
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "%s cannot stand in 'variants [ ... ]'",
+                   _what_it_is(shown, shown_n, what, sizeof(what)));
+            HoconCursor_skip(cursor, shown_n ? shown_n : 1);
+            continue;
+        }
+        word = _keep_n(cursor, rest, k);
+        HoconCursor_skip(cursor, k);
+        if( ! prefix )
+            last = FAULTY;                         /* inside a list already refused */
+        else if( strpbrk(word, "abcdefghijklmnopqrstuvwxyz") ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position,
+                   "'%s': a variant is written in capitals, digits and '_'", word);
+            last = FAULTY;
+        } else if( ! *prefix && ! at_f ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "'%s': a namespace is written '@%s'", word, word);
+            last = FAULTY;
+        } else if( *prefix && at_f ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "'@%s': a member is written without '@'", word);
+            last = FAULTY;
+        } else {
+            const char* path = word;
+            size_t      i;
+            int         own_f = 0;
+            if( *prefix ) {
+                char* joined = _keep(cursor, strlen(prefix) + k + 2);
+                sprintf(joined, "%s.%s", prefix, word);
+                path = joined;
+            }
+            for(i = 0; i < cursor->declared_n; ++i)
+                if( cursor->declared[i].own_f && ! strcmp(cursor->declared[i].path, path) ) own_f = 1;
+            if( own_f && keep_f )
+                _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "'@%s' is declared twice", path);
+            else if( keep_f )
+                /* A NAME A TABLE HANDED IN DECLARES TOO is the same name:
+                 * the declarations meet, they do not collide.              */
+                _declare(cursor, path, 1);
+            last = path;
+            if( ! *prefix ) { bare = word; bare_position = position; }
+        }
+        k = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+        if( k < cursor->text_n && ! strchr(",[]#", cursor->text[k])
+            && ! (cursor->text[k] == '/' && k + 1 < cursor->text_n && cursor->text[k + 1] == '/') ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position,
+                   "after a name stands ',', '[', ']' or the line's end, not %s",
+                   _what_it_is(cursor->text + k, _utf8_length(cursor->text, cursor->text_n, k), what, sizeof(what)));
+            cursor->i_col = k;
+            HoconCursor_skip_unquoted(cursor);
+        }
+    }
+    free(stack);
+}
+
+static char*
+_peeked_key(HoconCursor* cursor, int* object_f)
+/* RETURN: a new text, the key that begins at the cursor, '*object_f' 1 where
+ *         its entry holds an object ('k { }', 'k: { }'); NULL, no key
+ *         begins there. The cursor stays, no fault is said.                */
+{
+    HoconSpot       place = HoconCursor_spot(cursor);
+    HoconFaultList* fault = cursor->fault;
+    char*           key;
+    if( HoconCursor_peek(cursor, 0) == '@' ) return NULL;
+    cursor->fault = &cursor->silent;
+    key           = _parse_key(cursor);
+    cursor->fault = fault;
     cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
-    c = HoconCursor_peek(cursor, 0);
-    if( c == ':' ) {
+    if( HoconCursor_peek(cursor, 0) == ':' ) {
         HoconCursor_skip(cursor, 1);
-        if( _value_missing(cursor->text, cursor->text_n, cursor->i_col) ) {
-            /* A BINDER WITH NO VALUE (intend/61 o-10, ruled 2026-12-19):
-             * nothing is written 'null'.                                   */
-            size_t m;
-            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
-                   "a value is missing after ':'; nothing is written 'null'");
-            m = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
-            if( m < cursor->text_n && strchr(",}]", cursor->text[m]) ) cursor->i_col = m;  /* its closer stays its owner's */
-            else                                                       HoconCursor_skip_entry(cursor, "}");
-            free(key);
-            return HOCON_ENTRY_DONE;
-        }
-        _skip_space(cursor);
-    } else if( c == '{' ) {
-        /* a brace binds without a sign */
-    } else if( c == '+' && HoconCursor_peek(cursor, 1) == '=' ) {
-        _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor), "'+=' does not exist here");
-        HoconCursor_skip_entry(cursor, "}");
-        free(key);
-        return HOCON_ENTRY_DONE;
-    } else if( c == '=' ) {
-        /* ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19): a key is bound
-         * once to what holds; nothing is assigned.                         */
-        _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor),
-               "'=' does not exist here: a key is bound with ':'");
-        HoconCursor_skip_entry(cursor, "}");
-        free(key);
-        return HOCON_ENTRY_DONE;
-    } else if( c && c != '\n' && strchr(HOCON_KEY_STOP, c) && ! strchr(",}]#", c) ) {
-        const char* written = cursor->text + key_col;
-        size_t      w_n = strcspn(written, ":{="), b = 0;
-        while( b < w_n && _space_f((unsigned char)written[b]) ) ++b;
-        while( w_n > b && _space_f((unsigned char)written[w_n - 1]) ) --w_n;
-        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
-               "'%c' cannot stand in a bare key: a key with it carries quotes: \"%.*s\"", c, (int)(w_n - b), written + b);
-        HoconCursor_skip_entry(cursor, "}");
-        free(key);
-        return HOCON_ENTRY_DONE;
-    } else {
-        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
-               "expected ':' or '{' after key '%s'", key);
-        HoconCursor_skip_entry(cursor, "}");
-        free(key);
-        return HOCON_ENTRY_DONE;
+        cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
     }
+    *object_f = HoconCursor_peek(cursor, 0) == '{';
+    HoconCursor_goto(cursor, place.i_line, place.i_col);
+    return key;
+}
 
-    /* A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10, ruled
-     * 2026-12-19): 'a.b.c: 1' states the member 'c' of 'b' of 'a'. A key in
-     * quotes is one key, dots and all.                                     */
-    if( quoted_f || ! strchr(key, '.') ) {
-        path = malloc(sizeof(char*)); path[0] = strdup(key); path_n = 1;
-    } else {
-        size_t from = 0, n = strlen(key), empty_f = 0;
-        path = malloc((n + 1) * sizeof(char*));
-        for(k = 0; k <= n; ++k) {
-            if( k < n && key[k] != '.' ) continue;
-            if( k == from ) empty_f = 1;
-            path[path_n++] = _copy_n(key + from, k - from);
-            from = k + 1;
-        }
-        if( empty_f ) {
-            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, key_position, "'%s' is no path: a name is missing beside a dot", key);
-            HoconCursor_skip_entry(cursor, "}");
-            goto done;
-        }
-    }
-    chain = malloc(path_n * sizeof(HoconScope));
-    for(k = 0; k + 1 < path_n; ++k) {
-        object = _member_object(cursor, object, path[k], quoted_f, key, key_position);
-        if( ! object ) { HoconCursor_skip_entry(cursor, "}"); goto done; }
-        chain[k].object = object; chain[k].outer = scope;
-        scope = &chain[k];
-    }
-    name = path[path_n - 1];
-
-    if( ! strcmp(name, "given") && ! quoted_f ) {
-        /* THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
-         * expressions below, part of no result.                            */
-        if( HoconCursor_peek(cursor, 0) != '{' ) { step = HOCON_ENTRY_PRIVATE_VALUE; goto waits; }
-        if( ! object->private_keys ) object->private_keys = _node(HOCON_OBJECT, key_position);
-        HoconCursor_skip(cursor, 1);
-        step = HOCON_ENTRY_INTO;
-        object = object->private_keys;
-        goto waits;
-    }
-
-    standing = HoconNode_get(object, name);
-    if( HoconCursor_peek(cursor, 0) == '{' && standing && standing->node->kind == HOCON_OBJECT ) {
-        /* FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged; a
-         * member stated twice is refused inside, as any key is.            */
-        HoconCursor_skip(cursor, 1);
-        step   = HOCON_ENTRY_INTO;
-        object = standing->node;
-        goto waits;
-    }
-    step = HOCON_ENTRY_VALUE;
-waits:
-    *state = malloc(sizeof(HoconEntryState));
-    (*state)->key_position = key_position; (*state)->key = key;
-    (*state)->path = path; (*state)->path_n = path_n; (*state)->chain = chain;
-    (*state)->object = object; (*state)->name = name;
-    (*state)->standing_f = step == HOCON_ENTRY_VALUE && standing != NULL;
-    (*state)->scope = scope; (*state)->into = step == HOCON_ENTRY_INTO ? object : NULL;
-    return step;
-done:
-    for(k = 0; k < path_n; ++k) free(path[k]);
-    free(path); free(chain); free(key);
-    return HOCON_ENTRY_DONE;
+static int
+_pending_cmp(const void* a, const void* b)
+/* RETURN: the order of two keys stated in sections: by place, then as read. */
+{
+    const HoconPending* x = a;
+    const HoconPending* y = b;
+    if( x->position.line   != y->position.line )   return x->position.line   < y->position.line   ? -1 : 1;
+    if( x->position.column != y->position.column ) return x->position.column < y->position.column ? -1 : 1;
+    return x->order < y->order ? -1 : x->order > y->order;
 }
 
 static void
-_entry_end(HoconCursor* cursor, HoconEntryStep step, HoconEntryState* e, HoconNode* node)
-/* RETURN: nothing; what the entry waited for is entered -- 'node' its value
- *         (NULL: the value parser recorded a fault and recovered) -- and
- *         'e' freed.                                                      */
+_check_adapted(HoconCursor* cursor)
+/* RETURN: nothing. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README
+ *         H-73): every key a section states must be stated by its object
+ *         generally, an object as an object and a value as a value; a fault
+ *         each, else -- the same in every reading.                         */
 {
-    if( step == HOCON_ENTRY_PRIVATE_VALUE ) {
-        HoconNode_free(node);
-        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, e->key_position,
-               "'given' holds the keys that templates and expressions name; it is written 'given { ... }'");
-    } else if( step == HOCON_ENTRY_VALUE && node ) {
-        if( e->standing_f ) {
-            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, e->key_position,
-                   "duplicate key '%s'; the first stands, this one is refused", e->key);
-            HoconNode_free(node);
-        } else
-            _append_entry(e->object, strdup(e->name), e->key_position, node);
+    size_t i;
+    if( cursor->pending_n ) qsort(cursor->pending, cursor->pending_n, sizeof(HoconPending), _pending_cmp);
+    for(i = 0; i < cursor->pending_n; ++i) {
+        const HoconPending* p      = &cursor->pending[i];
+        int                 member = _child(cursor, p->owner_path, 'k', p->key);
+        HoconGeneralKind    kind   = cursor->path[member].general_kind;
+        if( cursor->path[p->owner_path].refused_f ) {
+            if( p->object_f ) cursor->path[member].refused_f = 1;
+            continue;
+        }
+        if( p->object_f && kind != HOCON_KIND_OBJECT ) cursor->path[member].refused_f = 1;
+        if( kind == HOCON_KIND_NONE )
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, p->position,
+                   "'%s': the object states no '%s'; a variant adapts what stands", p->key, p->key);
+        else if( kind == HOCON_KIND_OBJECT && ! p->object_f )
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, p->position,
+                   "'%s' is an object; a variant adapts its members: '%s { ... }'", p->key, p->key);
+        else if( kind == HOCON_KIND_VALUE && p->object_f )
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, p->position,
+                   "'%s' is a value, not an object; a variant replaces it as a value", p->key);
     }
-    _entry_free(e);
+}
+
+/* ----------------------------------------------------------------- the parse */
+/* THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+ * 'stack' instead of recursion ... so that I would not rely on the call
+ * stack size"): one frame per object, list, entry or section being read, on
+ * the heap. What a frame needs read first it pushes, and ends its step; when
+ * that frame has ended, 'HoconParse.done' holds what it read and the frame
+ * below goes on in its next 'phase'. Nesting is bounded by memory, not by
+ * the call stack. MEASURED before: 10 000 nested objects ended in a
+ * segmentation fault.                                                      */
+typedef enum { HOCON_FRAME_BODY, HOCON_FRAME_ENTRY, HOCON_FRAME_SECTION, HOCON_FRAME_LIST,
+               HOCON_FRAME_JOINED } HoconFrameKind;
+
+typedef enum {
+    HOCON_P_BEGIN,
+    HOCON_P_READ,              /* BODY, LIST, JOINED: the entry or item ended */
+    HOCON_P_DONE,              /* ENTRY: nothing is left to do               */
+    HOCON_P_VALUE,             /* ENTRY: its value                           */
+    HOCON_P_GIVEN_VALUE,       /* ENTRY: the value 'given' must not have     */
+    HOCON_P_SECTION_OBJECT,    /* ENTRY: an object in a section              */
+    HOCON_P_DISCARDED,         /* ENTRY: overridden, its statement           */
+    HOCON_P_PICKED,            /* ENTRY: overridden, the section's entry     */
+    HOCON_P_BASE,              /* SECTION: one it relates to                 */
+    HOCON_P_BODY               /* SECTION: its own body                      */
+} HoconPhase;
+
+typedef struct {
+    HoconFrameKind      kind;
+    HoconPhase          phase;
+    HoconNode*          node;            /* what is read; ENTRY: the object the member is entered in */
+    const HoconScope*   scope;           /* what is seen from here          */
+    int                 path;
+    HoconNode*          owner;           /* whose sections stand here       */
+    int                 owner_path;
+    const HoconSection* section;         /* the one read, or read in; NULL  */
+    HoconLevel*         level;
+    size_t              line, column;    /* where the entry or item began   */
+    int                 terminator;      /* BODY: '}', or 0, the text's end */
+    HoconSpot           begin;           /* BODY of a section: its entry's  */
+    size_t              entry_n;         /* and the entries before it       */
+    int                 faulty_f;        /* JOINED                          */
+    /* ENTRY */
+    HoconPosition       key_position;
+    const char*         key;
+    const char**        name;            /* the key's path ...              */
+    size_t              name_n;          /* ... as far as it is followed    */
+    int                 member;          /* the path of what it states      */
+    int                 general_f;
+    HoconNode*          standing;        /* what the member holds already   */
+    HoconNode*          into;
+    /* what a silent reading puts back; SECTION: its body                   */
+    HoconSpot           after;
+    HoconFaultList*     fault;
+    const HoconAround*  around;
+    const HoconLevelSection* base;
+    HoconPosition       position;
+    int                 base_k;
+} HoconFrame;
+
+typedef struct { HoconCursor cursor; HoconFrame* stack; size_t n, size; HoconNode* done; } HoconParse;
+
+static HoconFrame*
+_push(HoconParse* p, HoconFrameKind kind, HoconNode* node, const HoconScope* scope, int path)
+/* RETURN: the new top frame, zeroed but for what is given; every pointer to
+ *         another frame is void from here on.                              */
+{
+    HoconFrame* f;
+    if( p->n == p->size ) { p->size = p->size ? 2 * p->size : 16; p->stack = realloc(p->stack, p->size * sizeof(HoconFrame)); }
+    f = &p->stack[p->n++];
+    memset(f, 0, sizeof(*f));
+    f->kind = kind; f->node = node; f->scope = scope; f->path = path;
+    return f;
+}
+
+static HoconFrame*
+_push_body(HoconParse* p, HoconNode* node, int terminator, const HoconScope* outer, int path)
+/* RETURN: the new top frame: the entries up to 'terminator' into 'node',
+ *         whose sections are its own.                                      */
+{
+    HoconFrame* f = _push(p, HOCON_FRAME_BODY, node, _scope(&p->cursor, node, outer, NULL), path);
+    f->terminator = terminator; f->owner = node; f->owner_path = path;
+    f->level      = _keep(&p->cursor, sizeof(HoconLevel));
+    return f;
+}
+
+static HoconFrame*
+_push_section_body(HoconParse* p, HoconNode* node, const HoconScope* outer, int path,
+                   HoconNode* owner, const HoconSection* section)
+/* RETURN: the new top frame: the entries of the body of 'section'.         */
+{
+    HoconFrame* f = _push_body(p, node, '}', outer, path);
+    f->owner = owner; f->owner_path = section->owner_path; f->section = section;
+    return f;
+}
+
+static HoconFrame*
+_push_entry(HoconParse* p, HoconNode* object, const HoconScope* scope, int path, HoconNode* owner,
+            int owner_path, const HoconSection* section, HoconLevel* level)
+/* RETURN: the new top frame: one entry -- a key's, a section, or the
+ *         declaration -- into 'object'.                                    */
+{
+    HoconFrame* f = _push(p, HOCON_FRAME_ENTRY, object, scope, path);
+    f->owner = owner; f->owner_path = owner_path; f->section = section; f->level = level;
+    return f;
+}
+
+static void
+_end(HoconParse* p, HoconNode* done)
+/* RETURN: nothing; the top frame has ended, 'done' is what it read.        */
+{ p->n -= 1; p->done = done; }
+
+static const HoconSection*
+_section(HoconCursor* cursor, int owner_path, HoconNode* body, int body_path, double depth,
+         const HoconAround* context, int record_f)
+/* RETURN: the section so described, living as long as the parse.           */
+{
+    HoconSection* s = _keep(cursor, sizeof(HoconSection));
+    s->owner_path = owner_path; s->body = body; s->body_path = body_path;
+    s->depth = depth; s->context = context; s->record_f = record_f;
+    return s;
+}
+
+static void
+_value(HoconParse* p, int in_list_f, const HoconScope* scope, int path, long item)
+/* RETURN: nothing; the value here is 'p->done' -- NULL, nothing usable -- or
+ *         a frame that reads it stands on top. It is the member at 'path';
+ *         with 'item' >= 0, that item of the list there.                   */
+{
+    HoconNode*     node;
+    HoconPosition  position;
+    HoconValueStep step = _value_begin(&p->cursor, in_list_f, scope, &node, &position);
+    if( step == HOCON_VALUE_READ ) { p->done = node; return; }
+    if( item >= 0 ) path = _child_item(&p->cursor, path, (size_t)item);
+    if( step == HOCON_VALUE_OBJECT )
+        _push_body(p, _node(HOCON_OBJECT, HoconCursor_position(&p->cursor)), '}', scope, path);
+    else
+        _push(p, step == HOCON_VALUE_LIST ? HOCON_FRAME_LIST : HOCON_FRAME_JOINED,
+              _node(HOCON_LIST, position), scope, path);
 }
 
 static void
@@ -1844,152 +2378,877 @@ _after_entry(HoconCursor* cursor, size_t line_before)
     }
 }
 
-/* THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
- * 'stack' instead of recursion ... so that I would not rely on the call
- * stack size"): one frame per object or list being read, on the heap. A
- * value that opens one pushes its frame; the frame below waits -- a body
- * with its entry, a list with its item -- and takes what it reads. Nesting
- * is bounded by memory, not by the call stack. MEASURED before: 10 000
- * nested objects ended in a segmentation fault.                            */
-typedef enum { HOCON_FRAME_BODY, HOCON_FRAME_LIST } HoconFrameKind;
-typedef struct {
-    HoconFrameKind    kind;
-    HoconNode*        node;            /* the object or list being read     */
-    int               terminator;      /* BODY: '}', or 0 for the text's end */
-    HoconScope*       scope;           /* BODY: itself and the objects out  */
-    const HoconScope* outer;           /* LIST: what its items see          */
-    HoconEntryState*  entry;           /* BODY: the entry that waits        */
-    HoconEntryStep    entry_step;
-    size_t            line, column;    /* where the waiting entry/item began */
-} HoconFrame;
+static void
+_section_entry_begin(HoconCursor* cursor, HoconFrame* f)
+/* RETURN: nothing; the key of the section's entry at the cursor is noted, to
+ *         be checked against what the object states ('_check_adapted'). ONE
+ *         MISTAKE, ONE FAULT: a key stated twice in the section, a path
+ *         ('a.b') or 'given' -- refused as written -- is not checked.      */
+{
+    int   bare_f   = HoconCursor_peek(cursor, 0) != '"';
+    int   object_f = 0;
+    char* key      = _peeked_key(cursor, &object_f);
+    f->begin   = HoconCursor_spot(cursor);
+    f->entry_n = f->section->body->entry_n;
+    if( key && ! cursor->mute && ! HoconNode_get(f->section->body, key)
+        && ! (bare_f && (strchr(key, '.') || ! strcmp(key, "given"))) ) {
+        HoconPending* pending;
+        if( cursor->pending_n == cursor->pending_size ) {
+            cursor->pending_size = cursor->pending_size ? 2 * cursor->pending_size : 16;
+            cursor->pending      = realloc(cursor->pending, cursor->pending_size * sizeof(HoconPending));
+        }
+        pending = &cursor->pending[cursor->pending_n];
+        pending->owner_path = f->section->owner_path;
+        pending->key        = _keep_n(cursor, key, strlen(key));
+        pending->object_f   = object_f;
+        pending->position   = HoconCursor_position(cursor);
+        pending->order      = cursor->pending_n++;
+    }
+    free(key);
+}
 
 static void
-_frame_push(HoconFrame** stack, size_t* n, size_t* size, HoconFrameKind kind, HoconNode* node,
-            int terminator, const HoconScope* outer)
-/* RETURN: nothing; a frame reading 'node' on top of the stack.             */
+_section_entry_end(HoconCursor* cursor, const HoconFrame* f)
+/* RETURN: nothing; a value the section's entry stated is PICKED for its key,
+ *         where the section applies and no deeper one picks it.            */
 {
-    HoconFrame* f;
-    if( *n == *size ) { *size = *size ? 2 * *size : 16; *stack = realloc(*stack, *size * sizeof(**stack)); }
-    f = &(*stack)[(*n)++];
-    memset(f, 0, sizeof(*f));
-    f->kind = kind; f->node = node; f->terminator = terminator; f->outer = outer;
-    if( kind == HOCON_FRAME_BODY ) {
-        f->scope = malloc(sizeof(HoconScope));
-        f->scope->object = node; f->scope->outer = outer;
+    const HoconSection* section = f->section;
+    const HoconNode*    body    = section->body;
+    const HoconEntry*   entry;
+    int                 member;
+    HoconPick*          pick;
+    if( ! section->record_f || body->entry_n <= f->entry_n ) return;
+    entry = &body->entry[body->entry_n - 1];
+    if( entry->node->kind == HOCON_OBJECT ) return;
+    member = _child(cursor, section->owner_path, 'k', entry->key);
+    pick   = cursor->path[member].pick;
+    if( pick && pick->depth >= section->depth ) return;
+    pick = _keep(cursor, sizeof(HoconPick));
+    pick->place = f->begin; pick->body_path = section->body_path;
+    pick->depth = section->depth; pick->context = section->context;
+    cursor->path[member].pick = pick;
+}
+
+static void
+_body_step(HoconParse* p, HoconFrame* f)
+/* RETURN: nothing; the body has read on: an entry waits on top, or the body
+ *         has ended.                                                       */
+{
+    HoconCursor* cursor = &p->cursor;
+    int          c;
+    if( f->phase == HOCON_P_READ ) {
+        if( f->section ) _section_entry_end(cursor, f);
+        _after_entry(cursor, f->line);
+        f->phase = HOCON_P_BEGIN;
     }
+    _skip_blank(cursor);
+    if( HoconCursor_at_end(cursor) ) {
+        if( f->terminator )
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+                   "unterminated object: '%c' missing", f->terminator);
+        _end(p, f->node);
+        return;
+    }
+    c = HoconCursor_peek(cursor, 0);
+    if( f->terminator && c == f->terminator ) { HoconCursor_skip(cursor, 1); _end(p, f->node); return; }
+    if( c == '}' ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor), "unmatched '}'");
+        HoconCursor_skip(cursor, 1);
+        return;
+    }
+    f->line  = cursor->i_line;
+    f->phase = HOCON_P_READ;
+    if( f->section ) _section_entry_begin(cursor, f);
+    _push_entry(p, f->section ? f->section->body : f->node, f->scope, f->path, f->owner, f->owner_path, f->section, f->level);
+}
+
+static void
+_list_step(HoconParse* p, HoconFrame* f)
+/* RETURN: nothing; the list has read on: an item waits, or the list ended. */
+{
+    HoconCursor* cursor = &p->cursor;
+    int          c;
+    if( f->phase == HOCON_P_READ ) {
+        _after_item(cursor, f->node, p->done, f->line, f->column);
+        f->phase = HOCON_P_BEGIN;
+    }
+    _skip_blank(cursor);
+    if( HoconCursor_at_end(cursor) ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor), "unterminated list: ']' missing");
+        _end(p, f->node);
+        return;
+    }
+    c = HoconCursor_peek(cursor, 0);
+    if( c == ']' ) { HoconCursor_skip(cursor, 1); _end(p, f->node); return; }
+    if( c == ',' ) { HoconCursor_skip(cursor, 1); return; }
+    if( c == '}' ) {
+        /* A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' forgotten.     */
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+               "unterminated list: ']' missing before '}'");
+        _end(p, f->node);
+        return;
+    }
+    f->line  = cursor->i_line; f->column = cursor->i_col;
+    f->phase = HOCON_P_READ;
+    _value(p, 1, f->scope, f->path, (long)f->node->item_n);
+}
+
+static void
+_joined_name(HoconCursor* cursor, HoconFrame* f)
+/* RETURN: nothing; the items of the list that the '{name}' here names stand
+ *         in the list relation; it is faulty (fault recorded), else.       */
+{
+    HoconPosition    at    = HoconCursor_position(cursor);
+    HoconPlace       place;
+    HoconName        name;
+    size_t           next = 0, i;
+    char             key[4096];
+    const HoconNode* node;
+    int              ok;
+    memset(&place, 0, sizeof(place));
+    place.cursor = cursor; place.begin = at; place.raw_f = 1;
+    place.line   = at.line; place.column = at.column - (int)cursor->i_col;
+    ok = _name_at(cursor->text, cursor->text_n, cursor->i_col, &place, &name, &next);
+    cursor->i_col = next;
+    if( ! ok ) { f->faulty_f = 1; return; }
+    node = _lookup(&name, f->scope);
+    if( ! node ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, at, "'{%s}': no key '%s' stands above, in this file%s",
+               name.shown, HoconName_key(&name, key, sizeof(key)), _nor_handed(cursor));
+        f->faulty_f = 1;
+    } else if( node->kind != HOCON_LIST ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, at, "'{%s}' holds %s; a list relation joins lists only",
+               name.shown, _kind_text(node));
+        f->faulty_f = 1;
+    } else
+        for(i = 0; i < node->item_n; ++i) _append_item(f->node, _node_copy(node->item[i]));
+    HoconName_free(&name);
+}
+
+static void
+_joined_step(HoconParse* p, HoconFrame* f)
+/* RETURN: nothing; the LIST RELATION '~[ ... ]' has read on (ruled
+ *         2026-12-21): its items in the order written, every '{name}'
+ *         replaced by the items of the LIST the key 'name' holds above. It
+ *         joins, and nothing else. It ends in NULL where it is faulty.     */
+{
+    HoconCursor* cursor = &p->cursor;
+    size_t       found_n = 0;
+    const char*  found;
+    if( f->phase == HOCON_P_BEGIN ) {
+        int c, ends_f = 0;
+        _skip_blank(cursor);
+        c = HoconCursor_peek(cursor, 0);
+        if( HoconCursor_at_end(cursor) ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor), "unterminated list: ']' missing");
+            ends_f = f->faulty_f = 1;
+        } else if( c == ']' ) {
+            HoconCursor_skip(cursor, 1);
+            ends_f = 1;
+        } else if( c == ',' ) {
+            HoconCursor_skip(cursor, 1);
+            return;
+        } else if( c == '}' ) {
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+                   "unterminated list: ']' missing before '}'");
+            ends_f = f->faulty_f = 1;
+        }
+        if( ends_f ) {
+            if( f->faulty_f ) { _discarded(cursor, f->node); _end(p, NULL); }
+            else              _end(p, f->node);
+            return;
+        }
+        if( c != '{' ) {
+            f->line  = cursor->i_line; f->column = cursor->i_col;
+            f->phase = HOCON_P_READ;
+            _value(p, 1, f->scope, f->path, (long)f->node->item_n);
+            return;
+        }
+        _joined_name(cursor, f);
+    } else {
+        f->phase = HOCON_P_BEGIN;
+        if( ! p->done ) {
+            f->faulty_f = 1;
+            if( cursor->i_line == f->line && cursor->i_col == f->column ) HoconCursor_skip(cursor, 1);
+            return;
+        }
+        _append_item(f->node, p->done);
+    }
+    if( cursor->i_line < cursor->line_n && (found = _rest_of_line_free(cursor, ']', &found_n)) && *found != '}' ) {
+        _separator_fault(cursor, "an item", found, found_n);
+        f->faulty_f   = 1;
+        cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+        HoconCursor_skip_unquoted(cursor);
+    }
+}
+
+static int
+_entry_binder(HoconCursor* cursor, const char* key, size_t key_col)
+/* RETURN: 1, the key is bound: the cursor stands before its value, or at
+ *         the brace that binds without a sign; 0, it is not (fault
+ *         recorded, the parse recovered).                                  */
+{
+    int c = HoconCursor_peek(cursor, 0);
+    if( c == '{' ) return 1;
+    if( c == ':' ) {
+        size_t k;
+        HoconCursor_skip(cursor, 1);
+        if( ! _value_missing(cursor->text, cursor->text_n, cursor->i_col) ) { _skip_space(cursor); return 1; }
+        /* A BINDER WITH NO VALUE (intend/61 o-10, ruled 2026-12-19): nothing
+         * is written 'null'.                                               */
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+               "a value is missing after ':'; nothing is written 'null'");
+        k = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+        if( k < cursor->text_n && strchr(",}]", cursor->text[k]) ) { cursor->i_col = k; return 0; }  /* its closer stays its owner's */
+    } else if( c == '+' && HoconCursor_peek(cursor, 1) == '=' ) {
+        _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor), "'+=' does not exist here");
+    } else if( c == '=' ) {
+        /* ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19): a key is bound
+         * once to what holds; nothing is assigned.                         */
+        _fault(cursor->fault, HOCON_REFUSED, cursor->file, HoconCursor_position(cursor),
+               "'=' does not exist here: a key is bound with ':'");
+    } else if( c && c != '\n' && strchr(HOCON_KEY_STOP, c) && ! strchr(",}]#", c) ) {
+        const char* written = cursor->text + key_col;
+        size_t      w_n = strcspn(written, ":{="), b = 0;
+        while( b < w_n && _space_f((unsigned char)written[b]) ) ++b;
+        while( w_n > b && _space_f((unsigned char)written[w_n - 1]) ) --w_n;
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+               "'%c' cannot stand in a bare key: a key with it carries quotes: \"%.*s\"", c, (int)(w_n - b), written + b);
+    } else {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+               "expected ':' or '{' after key '%s'", key);
+    }
+    HoconCursor_skip_entry(cursor, "}");
+    return 0;
+}
+
+static size_t
+_key_path(HoconCursor* cursor, const char* key, int quoted_f, const char*** name)
+/* RETURN: the number of names of the path 'key' is, '*name' the names; 0, a
+ *         name is missing beside a dot. A DOT IN A BARE KEY IS A PATH, as in
+ *         HOCON (intend/61 o-10, ruled 2026-12-19): 'a.b.c: 1' states the
+ *         member 'c' of 'b' of 'a'. A key in quotes is one key, dots and
+ *         all.                                                             */
+{
+    size_t      n = 1, i = 0;
+    const char* k;
+    if( ! quoted_f ) for(k = key; *k; ++k) n += *k == '.';
+    *name = _keep(cursor, n * sizeof(char*));
+    if( n == 1 ) { (*name)[0] = key; return 1; }
+    for(k = key; ; ++k) {
+        size_t length = strcspn(k, ".");
+        if( ! length ) return 0;
+        (*name)[i++] = _keep_n(cursor, k, length);
+        k += length;
+        if( ! *k ) return n;
+    }
+}
+
+static void
+_section_path_fault(HoconCursor* cursor, const HoconFrame* f)
+/* RETURN: nothing; the fault of a path, or of 'given', in a section. A
+ *         SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+ *         members of the object of that name: written as the object is.    */
+{
+    HoconText remedy = { NULL, 0, 0 };
+    size_t    k;
+    if( f->name_n == 1 ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, f->key_position, "'given' stands in no variant section");
+        return;
+    }
+    for(k = 0; k + 1 < f->name_n; ++k) HoconText_add(&remedy, "%s { ", f->name[k]);
+    HoconText_add(&remedy, "%s: ... }'", f->name[k]);
+    for(k = 2; k < f->name_n; ++k) HoconText_add(&remedy, " }");
+    _fault(cursor->fault, HOCON_SYNTAX, cursor->file, f->key_position,
+           "a variant section states keys as its object does, not '%s': '%s", f->key, remedy.text);
+    free(remedy.text);
+}
+
+static const HoconNode*
+_general_value(HoconCursor* cursor, const HoconFrame* f, const HoconScope* scope, const char* name)
+/* RETURN: the value that '{name}' names in the section's entry for 'name'
+ *         (ruled 2026-12-21): what the object states generally ABOVE the
+ *         section (H-23) -- or, where the entry is read in the general
+ *         key's place, the value standing there; NULL, none.               */
+{
+    const HoconNode* stated = f->owner;
+    HoconEntry*      entry;
+    if( cursor->self_key && ! strcmp(cursor->self_key, name) ) return cursor->self_node;
+    if( ! stated ) {
+        /* An object in a section: its general object is the value the
+         * enclosing entry names, the innermost in scope.                   */
+        while( scope && ! scope->self_key ) scope = scope->outer;
+        if( scope && scope->object && scope->object->kind == HOCON_OBJECT ) stated = scope->object;
+    }
+    entry = stated ? HoconNode_get((HoconNode*)stated, name) : NULL;
+    return entry ? entry->node : NULL;
+}
+
+static void
+_entry_begin(HoconParse* p, HoconFrame* f)
+/* RETURN: nothing; the entry at the cursor is begun: it has ended -- a fault
+ *         recorded, the parse recovered -- or it waits for what it needs
+ *         read, in the phase that takes it.                                */
+{
+    HoconCursor*      cursor      = &p->cursor;
+    const HoconSpot   begin       = HoconCursor_spot(cursor);
+    const HoconScope* entry_scope = f->scope;
+    const int         entry_path  = f->path;
+    int               quoted_f    = HoconCursor_peek(cursor, 0) == '"';
+    char*             key;
+    const char*       name;
+    HoconEntry*       standing;
+    int               apply_f;
+    size_t            k, name_n;
+
+    if( HoconCursor_peek(cursor, 0) == '@' ) {
+        HoconNode*  owner = f->owner;
+        int         owner_path = f->owner_path, path = f->path;
+        HoconLevel* level = f->level;
+        HoconFrame* s;
+        const HoconScope* scope = f->scope;
+        f->phase = HOCON_P_DONE;
+        s = _push(p, HOCON_FRAME_SECTION, NULL, scope, path);
+        s->owner = owner; s->owner_path = owner_path; s->level = level;
+        return;
+    }
+    f->key_position = HoconCursor_position(cursor);
+    key             = _parse_key(cursor);
+    if( ! key ) { HoconCursor_skip_entry(cursor, "}"); _end(p, NULL); return; }
+    f->key = _keep_n(cursor, key, strlen(key));
+    free(key);
+    if( ! quoted_f && ! strcmp(f->key, "include") ) {
+        /* 'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20). */
+        _fault(cursor->fault, HOCON_REFUSED, cursor->file, f->key_position,
+               "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"");
+        HoconCursor_skip_entry(cursor, "}");
+        _end(p, NULL);
+        return;
+    }
+    /* Blanks only: a comment between a key and its binder leaves the key
+     * without one.                                                         */
+    cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    if( ! quoted_f && ! strcmp(f->key, "variants") ) {
+        _declaration(cursor, f->key_position, f->path == 0 && ! f->section && ! cursor->around && ! cursor->discard);
+        _end(p, NULL);
+        return;
+    }
+    if( ! _entry_binder(cursor, f->key, begin.i_col) ) { _end(p, NULL); return; }
+    name_n = _key_path(cursor, f->key, quoted_f, &f->name);
+    if( ! name_n ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, f->key_position, "'%s' is no path: a name is missing beside a dot", f->key);
+        HoconCursor_skip_entry(cursor, "}");
+        _end(p, NULL);
+        return;
+    }
+    f->name_n = name_n;
+    if( f->section && (name_n > 1 || (! quoted_f && ! strcmp(f->key, "given"))) ) {
+        _section_path_fault(cursor, f);
+        HoconCursor_skip_entry(cursor, "}");
+        _end(p, NULL);
+        return;
+    }
+
+    f->general_f = ! f->section && ! cursor->mute;
+    apply_f      = cursor->apply_f && ! cursor->discard && ! f->section;
+    for(k = 0; ; ++k) {
+        int given_f = ! quoted_f && ! strcmp(f->name[k], "given");
+        if( given_f ) f->member = _child(cursor, f->path, 'g', "");
+        else {
+            f->member = _child(cursor, f->path, 'k', f->name[k]);
+            if( f->general_f && k + 1 < name_n ) cursor->path[f->member].general_kind = HOCON_KIND_OBJECT;
+            if( apply_f && cursor->path[f->member].pick ) {
+                /* A SECTION THAT APPLIES OVERRIDES IT: the statement is read
+                 * into nothing -- its faults remain faults.                */
+                HoconCursor_goto(cursor, begin.i_line, begin.i_col);
+                cursor->discard += 1;
+                f->name_n = k + 1;
+                f->into   = _discarded(cursor, _node(HOCON_OBJECT, HoconCursor_position(cursor)));
+                f->phase  = HOCON_P_DISCARDED;
+                _push_entry(p, f->into, entry_scope, entry_path, f->into, entry_path, NULL, _keep(cursor, sizeof(HoconLevel)));
+                return;
+            }
+        }
+        if( k + 1 == name_n ) break;
+        f->node = _member_object(cursor, f->node, f->name[k], quoted_f, f->key, f->key_position);
+        if( ! f->node ) { HoconCursor_skip_entry(cursor, "}"); _end(p, NULL); return; }
+        f->scope = _scope(cursor, f->node, f->scope, NULL);
+        f->path  = f->member;
+    }
+    name = f->name[name_n - 1];
+
+    if( ! quoted_f && ! strcmp(name, "given") ) {
+        /* THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+         * expressions below, part of no result.                            */
+        if( HoconCursor_peek(cursor, 0) != '{' ) {
+            f->phase = HOCON_P_GIVEN_VALUE;
+            _value(p, 0, f->scope, 0, -1);
+            return;
+        }
+        if( ! f->node->private_keys ) f->node->private_keys = _node(HOCON_OBJECT, f->key_position);
+        HoconCursor_skip(cursor, 1);
+        f->phase = HOCON_P_DONE;
+        _push_body(p, f->node->private_keys, '}', f->scope, f->member);
+        return;
+    }
+    if( f->section ) {
+        f->scope = _scope(cursor, _general_value(cursor, f, f->scope, name), f->scope, name);
+        cursor->self_key = NULL; cursor->self_node = NULL;
+    }
+    standing    = HoconNode_get(f->node, name);
+    f->standing = standing ? standing->node : NULL;
+    if( f->section && HoconCursor_peek(cursor, 0) == '{' ) {
+        /* AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
+         * its name (ruled 2026-12-21): read as a section of that object.   */
+        const HoconSection* outer = f->section;
+        const HoconSection* inner;
+        HoconCursor_skip(cursor, 1);
+        f->into  = f->standing && f->standing->kind == HOCON_OBJECT ? f->standing : _node(HOCON_OBJECT, f->key_position);
+        f->phase = HOCON_P_SECTION_OBJECT;
+        inner    = _section(cursor, _child(cursor, outer->owner_path, 'k', name), f->into, f->member,
+                            outer->depth, outer->context, outer->record_f);
+        _push_section_body(p, f->into, f->scope, inner->body_path, NULL, inner);
+        return;
+    }
+    if( f->general_f )
+        cursor->path[f->member].general_kind = HoconCursor_peek(cursor, 0) == '{'
+            || (f->standing && f->standing->kind == HOCON_OBJECT) ? HOCON_KIND_OBJECT : HOCON_KIND_VALUE;
+    if( HoconCursor_peek(cursor, 0) == '{' && f->standing && f->standing->kind == HOCON_OBJECT ) {
+        /* FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged; a
+         * member stated twice is refused inside, as any key is.            */
+        HoconCursor_skip(cursor, 1);
+        f->phase = HOCON_P_DONE;
+        _push_body(p, f->standing, '}', f->scope, f->member);
+        return;
+    }
+    f->phase = HOCON_P_VALUE;
+    _value(p, 0, f->scope, f->member, -1);
+}
+
+static void
+_enter(HoconCursor* cursor, HoconFrame* f, HoconNode* node)
+/* RETURN: nothing; 'node' is the value of the entry's member -- or refused,
+ *         where one stands already: the first stands.                      */
+{
+    if( f->standing ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, f->key_position,
+               "duplicate key '%s'; the first stands, this one is refused", f->key);
+        _discarded(cursor, node);
+    } else
+        _append_entry(f->node, strdup(f->name[f->name_n - 1]), f->key_position, node);
+}
+
+static void
+_overridden(HoconParse* p, HoconFrame* f)
+/* RETURN: nothing; the general statement is read into nothing, and, where it
+ *         states its key the first time, THE ENTRY OF THE DEEPEST SECTION
+ *         THAT APPLIES IS READ HERE, with the scope of this place: every
+ *         relation below sees the variant's value (README H-73). Its faults
+ *         were said where the section stands; here it is read without a
+ *         word, '{name}' standing for the general value.                   */
+{
+    HoconCursor*        cursor = &p->cursor;
+    const HoconPick*    pick   = cursor->path[f->member].pick;
+    const HoconNode*    held   = f->into;
+    const HoconSection* section;
+    size_t              k;
+    cursor->discard -= 1;
+    if( cursor->path[f->member].applied_f ) { _end(p, NULL); return; }
+    cursor->path[f->member].applied_f = 1;
+    /* THE GENERAL VALUE: the statement just read into nothing holds it,
+     * perhaps down a path.                                                 */
+    for(k = 0; k < f->name_n && held; ++k) {
+        const HoconEntry* entry = held->kind == HOCON_OBJECT ? HoconNode_get((HoconNode*)held, f->name[k]) : NULL;
+        held = entry ? entry->node : NULL;
+    }
+    f->after  = HoconCursor_spot(cursor);
+    f->around = cursor->around;
+    f->fault  = cursor->fault;
+    f->phase  = HOCON_P_PICKED;
+    HoconCursor_goto(cursor, pick->place.i_line, pick->place.i_col);
+    cursor->around   = pick->context;
+    cursor->self_key = f->name[f->name_n - 1]; cursor->self_node = held;
+    cursor->fault    = &cursor->silent;
+    cursor->mute    += 1;
+    section = _section(cursor, f->path, NULL, pick->body_path, pick->depth, pick->context, 0);
+    _push_entry(p, f->node, f->scope, pick->body_path, f->node, f->path, section, _keep(cursor, sizeof(HoconLevel)));
+}
+
+static void
+_unmuted(HoconCursor* cursor, const HoconFrame* f)
+/* RETURN: nothing; a silent reading has ended: what was found is said again. */
+{ cursor->mute -= 1; cursor->fault = f->fault; }
+
+static void
+_entry_step(HoconParse* p, HoconFrame* f)
+/* RETURN: nothing; the entry has gone on, or ended.                        */
+{
+    HoconCursor* cursor = &p->cursor;
+    switch( f->phase ) {
+    case HOCON_P_BEGIN:     _entry_begin(p, f); return;
+    case HOCON_P_DISCARDED: _overridden(p, f);  return;
+    case HOCON_P_PICKED:
+        _unmuted(cursor, f);
+        cursor->self_key = NULL; cursor->self_node = NULL;
+        cursor->around   = f->around;
+        HoconCursor_goto(cursor, f->after.i_line, f->after.i_col);
+        break;
+    case HOCON_P_GIVEN_VALUE:
+        _discarded(cursor, p->done);
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, f->key_position,
+               "'given' holds the keys that templates and expressions name; it is written 'given { ... }'");
+        break;
+    case HOCON_P_SECTION_OBJECT:
+        if( f->standing != f->into ) _enter(cursor, f, f->into);
+        break;
+    case HOCON_P_VALUE:
+        /* NULL: the value parser has recovered already.                    */
+        if( ! p->done ) break;
+        if( f->general_f )
+            cursor->path[f->member].general_kind = p->done->kind == HOCON_OBJECT ? HOCON_KIND_OBJECT : HOCON_KIND_VALUE;
+        _enter(cursor, f, p->done);
+        break;
+    default:
+        break;
+    }
+    _end(p, NULL);
+}
+
+static char*
+_section_fault(HoconCursor* cursor, const char* word, const HoconLevel* level)
+/* RETURN: a new text, what is wrong with a section for the variant 'word' at
+ *         this place; NULL, nothing.                                       */
+{
+    HoconText                text = { NULL, 0, 0 };
+    size_t                   i, n = strlen(word), space_n = _namespace_length(word);
+    const HoconLevelSection* s;
+    const HoconAround*       around;
+    int                      found_f = 0;
+    if( ! *word ) {
+        HoconText_add(&text, "'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'");
+        return text.text;
+    }
+    if( space_n == n ) {
+        HoconText_add(&text, "'@%s' names no variant: a section names a variant with its namespace, ", word);
+        for(i = 0; i < cursor->declared_n; ++i) {
+            const char* v   = cursor->declared[i].path;
+            size_t      v_n = strlen(v);
+            if( v_n <= n || v[v_n - n - 1] != '.' || strcmp(v + v_n - n, word) ) continue;
+            HoconText_add(&text, "%s'@%s'", found_f ? " or " : "", v);
+            found_f = 1;
+        }
+        if( ! found_f ) HoconText_add(&text, "'@<NAMESPACE>.%s'", word);
+        return text.text;
+    }
+    if( ! _declared(cursor, word) ) {
+        HoconText_add(&text, "'@%s' is not declared", word);
+        for(i = 0; i < cursor->declared_n; ++i) {
+            const char* v = cursor->declared[i].path;
+            if( ! strchr(v, '.') || ! _same_namespace_f(v, word) ) continue;
+            if( ! found_f ) HoconText_add(&text, "; '%.*s' has ", (int)space_n, word);
+            HoconText_add(&text, "%s@%s", found_f ? ", " : "", v);
+            found_f = 1;
+        }
+        if( ! found_f ) HoconText_add(&text, ": 'variants [ ... ]' above declares no namespace '%.*s'", (int)space_n, word);
+        return text.text;
+    }
+    if( level->first && ! _same_namespace_f(level->first, word) ) {
+        HoconText_add(&text, "'@%s' stands beside '@%s': the sections of one level select within one namespace", word, level->first);
+        return text.text;
+    }
+    for(s = level->section; s; s = s->next) if( ! strcmp(s->word, word) ) {
+        HoconText_add(&text, "'@%s' stands twice at this level", word);
+        return text.text;
+    }
+    for(around = cursor->around; around; around = around->outer) {
+        size_t root_n = strcspn(word, "."), outer_n = strlen(around->word);
+        if( strcspn(around->word, ".") != root_n || strncmp(around->word, word, root_n) ) continue;
+        if( strncmp(word, around->word, outer_n) || word[outer_n] != '.' )
+            HoconText_add(&text, "'@%s' inside '@%s' can never apply", word, around->word);
+        break;
+    }
+    return text.text;
+}
+
+static const HoconLevelSection*
+_level_section(const HoconLevel* level, const char* word)
+/* RETURN: the section for 'word' that stands at this level; NULL, none.    */
+{
+    const HoconLevelSection* s;
+    for(s = level->section; s && strcmp(s->word, word); s = s->next) {}
+    return s;
+}
+
+static const char*
+_section_word(HoconCursor* cursor)
+/* RETURN: the variant named behind the '@' at the cursor, "" where none is;
+ *         it is stepped over, and the blanks behind it.                    */
+{
+    const char* rest;
+    const char* word;
+    HoconCursor_skip(cursor, 1);
+    rest = cursor->i_col < cursor->text_n ? cursor->text + cursor->i_col : "";
+    word = _keep_n(cursor, rest, _variant_path_length(rest));
+    HoconCursor_skip(cursor, strlen(word));
+    cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+    return word;
+}
+
+static void
+_section_begin(HoconParse* p, HoconFrame* f)
+/* RETURN: nothing; the head of the variant section '@NAMESPACE.NAME { ... }'
+ *         at the cursor is read: the frame has ended (fault recorded), or
+ *         waits to read its bodies. It applies where its variant is handed
+ *         in and every section around it applies; every section is read for
+ *         its faults in every reading (README H-70 .. H-74).               */
+{
+    HoconCursor*       cursor   = &p->cursor;
+    HoconPosition      position = HoconCursor_position(cursor), base_position = position;
+    HoconLevelSection* self;
+    HoconAround*       around;
+    const char*        word = _section_word(cursor);
+    const char*        base = NULL;
+    char*              fault;
+    int                ok_f, applies = 0;
+    size_t             i;
+    /* A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
+     * here MACOS reads as BSD does, and as its own entries say.            */
+    if( HoconCursor_peek(cursor, 0) == ':' ) {
+        HoconCursor_skip(cursor, 1);
+        cursor->i_col = _blank_end(cursor->text, cursor->text_n, cursor->i_col);
+        base_position = HoconCursor_position(cursor);
+        base          = HoconCursor_peek(cursor, 0) == '@' ? _section_word(cursor) : "";
+    }
+    if( HoconCursor_peek(cursor, 0) != '{' ) {
+        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
+               "a variant section is written '@%s { ... }'", *word ? word : "<NAMESPACE>.<VARIANT>");
+        HoconCursor_skip_entry(cursor, "}");
+        _end(p, NULL);
+        return;
+    }
+    HoconCursor_skip(cursor, 1);
+    f->position = position;
+    f->after    = HoconCursor_spot(cursor);
+    fault       = _section_fault(cursor, word, f->level);
+    ok_f        = ! fault;
+    if( fault ) _fault(cursor->fault, HOCON_SYNTAX, cursor->file, position, "%s", fault);
+    free(fault);
+    if( ok_f && base ) {
+        const char* faulty = base;
+        base = NULL;
+        if( ! *faulty )
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, base_position,
+                   "'@%s :' relates to a section: '@%s : @<NAMESPACE>.<VARIANT> { ... }'", word, word);
+        else if( ! _same_namespace_f(faulty, word) )
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, base_position,
+                   "'@%s' lies in another namespace than '@%s': a variant relates to one of its own namespace", faulty, word);
+        else if( ! _level_section(f->level, faulty) )
+            _fault(cursor->fault, HOCON_SYNTAX, cursor->file, base_position,
+                   "'@%s : @%s': no section '@%s' stands above at this level; a variant relates to one stated before it",
+                   word, faulty, faulty);
+        else
+            base = faulty;
+    }
+    f->member = _child(cursor, f->path, '@', word);
+    if( ok_f ) {
+        if( ! f->level->first ) f->level->first = word;
+        _name_list_add(cursor->seen, word);
+        self = _keep(cursor, sizeof(HoconLevelSection));
+        self->word = word; self->place = f->after; self->body_path = f->member; self->base = base;
+        self->next = f->level->section;
+        f->base    = base ? _level_section(f->level, base) : NULL;
+        f->level->section = self;
+        if( ! cursor->discard && (! cursor->around || cursor->around->applies) )
+            for(i = 0; i < cursor->name_n; ++i) applies |= ! strcmp(cursor->name[i], word);
+        if( applies ) _name_list_add(cursor->triggered, word);
+    }
+    around = _keep(cursor, sizeof(HoconAround));
+    around->outer = cursor->around; around->word = word; around->applies = applies;
+    around->depth = cursor->around ? cursor->around->depth + 1 : 1;
+    cursor->around = around;
+    /* THE SECTIONS IT RELATES TO apply here as well, beneath it, in the
+     * reading that picks.                                                  */
+    if( ! applies || cursor->apply_f ) f->base = NULL;
+    f->phase = HOCON_P_BASE;
+    f->fault = cursor->fault;
+}
+
+static void
+_section_step(HoconParse* p, HoconFrame* f)
+/* RETURN: nothing; the section has gone on: a body waits on top -- of one it
+ *         relates to, read again in silence, picking, each a step shallower
+ *         than the one that names it; then its own -- or it has ended.     */
+{
+    HoconCursor*       cursor = &p->cursor;
+    const HoconAround* around;
+    HoconNode*         body;
+    if( f->phase == HOCON_P_BEGIN ) { _section_begin(p, f); return; }
+    around = cursor->around;
+    if( f->phase == HOCON_P_BODY ) { cursor->around = around->outer; _end(p, NULL); return; }
+    if( f->base_k ) _unmuted(cursor, f);
+    body = _discarded(cursor, _node(HOCON_OBJECT, f->position));
+    if( f->base ) {
+        const HoconLevelSection* base = f->base;
+        const HoconSection*      section;
+        f->base    = base->base ? _level_section(f->level, base->base) : NULL;
+        f->base_k += 1;
+        section    = _section(cursor, f->owner_path, _discarded(cursor, _node(HOCON_OBJECT, f->position)),
+                              base->body_path, around->depth - f->base_k / 1000.0, around, 1);
+        HoconCursor_goto(cursor, base->place.i_line, base->place.i_col);
+        cursor->mute += 1;
+        cursor->fault = &cursor->silent;
+        _push_section_body(p, body, f->scope, base->body_path, f->owner, section);
+        return;
+    }
+    HoconCursor_goto(cursor, f->after.i_line, f->after.i_col);
+    f->phase = HOCON_P_BODY;
+    _push_section_body(p, body, f->scope, f->member, f->owner,
+                       _section(cursor, f->owner_path, body, f->member, around->depth, around,
+                                around->applies && ! cursor->apply_f));
 }
 
 static HoconNode*
-_parse_document(HoconCursor* cursor)
-/* RETURN: the object of every entry up to the text's end -- the document. */
+_parse_document(HoconParse* p, const HoconScope* outer)
+/* RETURN: the object of every entry up to the text's end -- the document --
+ *         read inside 'outer', the symbol tables handed in.                */
 {
-    HoconFrame* stack = NULL;
-    size_t      n = 0, size = 0;
-    HoconNode*  done = NULL;           /* what the frame that ended read    */
-    int         ended_f = 0;           /* a frame ended, its waiter takes it */
-    _frame_push(&stack, &n, &size, HOCON_FRAME_BODY, _node(HOCON_OBJECT, HoconCursor_position(cursor)), 0, NULL);
-    while( 1 ) {
-        HoconFrame*       f = &stack[n - 1];
-        HoconNode*        node;
-        HoconPosition     position;
-        HoconValueStep    value_step;
-        const HoconScope* seen;
-        int               c;
-        if( f->kind == HOCON_FRAME_BODY ) {
-            if( ended_f ) {
-                ended_f = 0;
-                _entry_end(cursor, f->entry_step, f->entry, done);
-                f->entry = NULL;
-                _after_entry(cursor, f->line);
-            }
-            while( 1 ) {
-                HoconEntryState* e;
-                HoconEntryStep   step;
-                _skip_blank(cursor);
-                if( HoconCursor_at_end(cursor) ) {
-                    if( f->terminator )
-                        _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
-                               "unterminated object: '%c' missing", f->terminator);
-                    goto ends;
-                }
-                c = HoconCursor_peek(cursor, 0);
-                if( f->terminator && c == f->terminator ) { HoconCursor_skip(cursor, 1); goto ends; }
-                if( c == '}' ) {
-                    _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor), "unmatched '}'");
-                    HoconCursor_skip(cursor, 1);
-                    continue;
-                }
-                f->line = cursor->i_line;
-                step    = _entry_begin(cursor, f->node, f->scope, &e);
-                if( step == HOCON_ENTRY_DONE ) { _after_entry(cursor, f->line); continue; }
-                f->entry = e; f->entry_step = step;
-                if( step == HOCON_ENTRY_INTO ) {
-                    _frame_push(&stack, &n, &size, HOCON_FRAME_BODY, e->into, '}', e->scope);
-                    goto next;
-                }
-                seen       = e->scope;
-                value_step = _value_begin(cursor, 0, seen, &node, &position);
-                if( value_step == HOCON_VALUE_READ ) {
-                    _entry_end(cursor, step, e, node);
-                    f->entry = NULL;
-                    _after_entry(cursor, f->line);
-                    continue;
-                }
-                goto opens;
-            }
-        } else {
-            if( ended_f ) { ended_f = 0; _after_item(cursor, f->node, done, f->line, f->column); }
-            while( 1 ) {
-                _skip_blank(cursor);
-                if( HoconCursor_at_end(cursor) ) {
-                    _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor), "unterminated list: ']' missing");
-                    goto ends;
-                }
-                c = HoconCursor_peek(cursor, 0);
-                if( c == ']' ) { HoconCursor_skip(cursor, 1); goto ends; }
-                if( c == ',' ) { HoconCursor_skip(cursor, 1); continue; }
-                if( c == '}' ) {
-                    /* A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' forgotten. */
-                    _fault(cursor->fault, HOCON_SYNTAX, cursor->file, HoconCursor_position(cursor),
-                           "unterminated list: ']' missing before '}'");
-                    goto ends;
-                }
-                f->line = cursor->i_line; f->column = cursor->i_col;
-                seen       = f->outer;
-                value_step = _value_begin(cursor, 1, seen, &node, &position);
-                if( value_step == HOCON_VALUE_READ ) { _after_item(cursor, f->node, node, f->line, f->column); continue; }
-                goto opens;
-            }
+    HoconCursor* cursor = &p->cursor;
+    HoconNode*   document;
+    size_t       i;
+    _push_body(p, _node(HOCON_OBJECT, HoconCursor_position(cursor)), 0, outer, 0);
+    while( p->n ) {
+        HoconFrame* f = &p->stack[p->n - 1];
+        switch( f->kind ) {
+        case HOCON_FRAME_BODY:    _body_step(p, f);    break;
+        case HOCON_FRAME_ENTRY:   _entry_step(p, f);   break;
+        case HOCON_FRAME_SECTION: _section_step(p, f); break;
+        case HOCON_FRAME_LIST:    _list_step(p, f);    break;
+        case HOCON_FRAME_JOINED:  _joined_step(p, f);  break;
         }
-    opens:
-        /* THE VALUE OPENS AN OBJECT OR A LIST: its frame goes on top.       */
-        if( value_step == HOCON_VALUE_OBJECT )
-            _frame_push(&stack, &n, &size, HOCON_FRAME_BODY, _node(HOCON_OBJECT, HoconCursor_position(cursor)), '}', seen);
-        else
-            _frame_push(&stack, &n, &size, HOCON_FRAME_LIST, _node(HOCON_LIST, position), 0, seen);
-        goto next;
-    ends:
-        /* THE FRAME ENDS: what it read goes to the frame below.            */
-        done = f->node;
-        free(f->scope);
-        if( --n == 0 ) break;
-        ended_f = 1;
-    next:
-        ;
     }
-    free(stack);
-    return done;
+    document = p->done;
+    if( cursor->declared_n ) {
+        document->variant   = malloc(cursor->declared_n * sizeof(char*));
+        document->variant_n = cursor->declared_n;
+        for(i = 0; i < cursor->declared_n; ++i) document->variant[i] = strdup(cursor->declared[i].path);
+    }
+    _check_adapted(cursor);
+    return document;
 }
 
-HoconNode*
-Hocon_parse(const HoconSourceLine* line, size_t line_n, const char* file, HoconFaultList* fault)
-/* RETURN: the document -- an object holding every entry of the outermost
- *         level, possibly none; every fault found appended to 'fault',
- *         none on a clean parse. 'file' names the file in the faults.     */
+static int
+_name_cmp(const void* a, const void* b)
+/* RETURN: the order of two names.                                          */
+{ return strcmp(*(const char* const*)a, *(const char* const*)b); }
+
+static int
+_names_ok(const char** name, size_t name_n, char* error, size_t error_size)
+/* RETURN: 1, every one of the sorted names is one of a variant, no two of
+ *         one namespace; 0, not ('error' says why).                        */
 {
-    HoconCursor      cursor;
-    HoconNode*       document;
-    HoconSourceLine* copy = NULL;
+    size_t i, k;
+    for(i = 0; i < name_n; ++i) {
+        size_t n = strlen(name[i]);
+        if( ! n || _variant_path_length(name[i]) != n || ! strchr(name[i], '.') ) {
+            snprintf(error, error_size, "'%s' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name[i]);
+            return 0;
+        }
+        for(k = 0; k < i; ++k) if( _same_namespace_f(name[k], name[i]) ) {
+            snprintf(error, error_size, "'%s' and '%s' lie in one namespace, '%.*s': a reading selects one variant of a namespace",
+                     name[k], name[i], (int)_namespace_length(name[i]), name[i]);
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int
+_names_declared(const HoconCursor* cursor, char* error, size_t error_size)
+/* RETURN: 1, every variant the text is read for is declared -- or the text
+ *         declares nothing; 0, not ('error' says why).                     */
+{
+    HoconText text = { NULL, 0, 0 };
+    size_t    i, k;
+    if( ! cursor->declared_n ) return 1;
+    for(i = 0; i < cursor->name_n && _declared(cursor, cursor->name[i]); ++i) {}
+    if( i == cursor->name_n ) return 1;
+    HoconText_add(&text, "'%s' is not declared by the text or a symbol table handed in; declared: ", cursor->name[i]);
+    for(k = 0, i = 0; i < cursor->declared_n; ++i)
+        if( strchr(cursor->declared[i].path, '.') ) HoconText_add(&text, "%s@%s", k++ ? ", " : "", cursor->declared[i].path);
+    snprintf(error, error_size, "%s", text.text);
+    free(text.text);
+    return 0;
+}
+
+static void
+_reading_begin(HoconCursor* cursor, const HoconReading* reading)
+/* RETURN: nothing; the cursor stands at the text's beginning, and of what an
+ *         earlier reading found only the picks are left.                   */
+{
+    size_t i, k;
+    HoconCursor_goto(cursor, 0, 0);
+    cursor->declared_n = 0; cursor->declared_f = 0; cursor->pending_n = 0;
+    for(i = 0; i < reading->given_n; ++i)
+        for(k = 0; k < reading->given[i]->variant_n; ++k) _declare(cursor, reading->given[i]->variant[k], 0);
+    for(i = 0; i < cursor->path_n; ++i) {
+        cursor->path[i].general_kind = HOCON_KIND_NONE;
+        cursor->path[i].applied_f    = 0;
+        cursor->path[i].refused_f    = 0;
+    }
+}
+
+static int
+_picks_that_stand(HoconCursor* cursor)
+/* RETURN: 1, a section's entry is picked for a value some object states; 0,
+ *         none. A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a
+ *         key its object does not state as a value is a fault, and applies
+ *         nowhere.                                                         */
+{
+    size_t i;
+    int    result = 0;
+    for(i = 0; i < cursor->path_n; ++i) {
+        if( cursor->path[i].general_kind != HOCON_KIND_VALUE ) cursor->path[i].pick = NULL;
+        if( cursor->path[i].pick ) result = 1;
+    }
+    return result;
+}
+
+static void
+_faults_cut(HoconFaultList* self, size_t n)
+/* RETURN: nothing; the first 'n' faults stand, the others are given back.  */
+{ while( self->n > n ) free(self->fault[--self->n].message); }
+
+HoconNode*
+Hocon_parse_for(const HoconSourceLine* line, size_t line_n, const char* file, HoconFaultList* fault,
+                const HoconReading* reading, char* error, size_t error_size)
+/* RETURN: the document, read for the variants and with the symbol tables of
+ *         'reading' ('HoconReading'); every fault found appended to 'fault'.
+ *         NULL, 'reading' names no variant, two of one namespace, or one
+ *         that neither the text nor a symbol table handed in declares:
+ *         'error' says which. A text that declares nothing reads as it
+ *         stands, whatever is named.                                       */
+{
+    static const HoconReading nothing;
+    HoconParse        p;
+    HoconCursor*      cursor   = &p.cursor;
+    HoconNode*        document = NULL;
+    HoconSourceLine*  copy     = NULL;
+    const HoconScope* outer    = NULL;
+    const char**      name     = NULL;
+    size_t            i, name_n = 0, fault_n = fault->n;
+    char              ignored[1];
+    if( ! reading ) reading = &nothing;
+    if( ! error )   { error = ignored; error_size = sizeof(ignored); }
+    if( error_size ) error[0] = '\0';
+    if( reading->variant_n ) {
+        const char** sorted = malloc(reading->variant_n * sizeof(char*));
+        for(i = 0; i < reading->variant_n; ++i) sorted[i] = reading->variant[i];
+        qsort(sorted, reading->variant_n, sizeof(char*), _name_cmp);
+        for(i = 0; i < reading->variant_n; ++i)
+            if( ! name_n || strcmp(sorted[name_n - 1], sorted[i]) ) sorted[name_n++] = sorted[i];
+        name = sorted;
+        if( ! _names_ok(name, name_n, error, error_size) ) { free(name); return NULL; }
+    }
     /* A BYTE ORDER MARK before the first line's text is no part of it
      * (python hwut_hocon, ruled 2026-12-20).                               */
     if( line_n && ! strncmp(line[0].text, "\xEF\xBB\xBF", 3) ) {
@@ -1998,8 +3257,49 @@ Hocon_parse(const HoconSourceLine* line, size_t line_n, const char* file, HoconF
         copy[0].text += 3;
         line = copy;
     }
-    HoconCursor_init(&cursor, line, line_n, file, fault);
-    document = _parse_document(&cursor);
-    free(copy);
+    memset(&p, 0, sizeof(p));
+    HoconCursor_init(cursor, line, line_n, file, fault);
+    cursor->name = name; cursor->name_n = name_n;
+    cursor->seen = reading->seen; cursor->triggered = reading->triggered;
+    HoconFaultList_init(&cursor->silent);
+    (void)_child(cursor, 0, 'g', "");                  /* the document is path 0 */
+    for(i = reading->given_n; i > 0; --i) {
+        const HoconNode* table = reading->given[i - 1];
+        if( ! table->entry_n && ! table->private_keys ) continue;   /* a declaration of variants alone */
+        outer = _scope(cursor, table, outer, NULL);
+        cursor->handed_f = 1;
+    }
+    _reading_begin(cursor, reading);
+    document = _parse_document(&p, outer);
+    if( name_n ) {
+        /* TWO READINGS (README H-73): the first finds where the sections
+         * that apply stand; where none does, it is the answer. The second
+         * puts each section's entry where the general one stands, so that
+         * every relation below it reads the variant's value.              */
+        if( ! _names_declared(cursor, error, error_size) ) {
+            HoconNode_free(document);
+            _faults_cut(fault, fault_n);
+            document = NULL;
+        } else if( _picks_that_stand(cursor) ) {
+            HoconNode_free(document);
+            _faults_cut(fault, fault_n);
+            cursor->apply_f = 1;
+            _reading_begin(cursor, reading);
+            document = _parse_document(&p, outer);
+        }
+    }
+    for(i = 0; i < cursor->trash_n; ++i) HoconNode_free(cursor->trash[i]);
+    while( cursor->block ) { HoconBlock* next = cursor->block->next; free(cursor->block); cursor->block = next; }
+    HoconFaultList_free(&cursor->silent);
+    free(cursor->trash); free(cursor->path); free(cursor->bucket); free(cursor->declared); free(cursor->pending);
+    free(p.stack); free(name); free(copy);
     return document;
 }
+
+HoconNode*
+Hocon_parse(const HoconSourceLine* line, size_t line_n, const char* file, HoconFaultList* fault)
+/* RETURN: the document -- an object holding every entry of the outermost
+ *         level, possibly none; every fault found appended to 'fault',
+ *         none on a clean parse. 'file' names the file in the faults. Read
+ *         for no variant, no symbol table handed in.                       */
+{ return Hocon_parse_for(line, line_n, file, fault, NULL, NULL, 0); }

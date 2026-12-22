@@ -11,6 +11,12 @@
 //     const [document, faultList] = parse(lineList, 'f.hocon');
 //     document.get('a').node.value;  String(faultList[0]);  // 'f.hocon:3:5: SYNTAX: ...'
 //
+// VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+//
+//     const triggered = new Set();
+//     parse(lineList, 'f.hocon', { variant_set: ['OS.WINDOWS'], triggered,
+//                                  given: [givens(other), { test: 'test-a.js' }] });
+//
 // THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
 // (decimal, 0x, 0b, 0o, roman 0r, '_' between digits), 'true'/'false',
 // 'null', '#' and '//' comments, ':' before a value (or a brace directly after
@@ -20,7 +26,7 @@
 // double quotes; a text of several lines in triple quotes, laid out as a
 // docstring ('inspect.cleandoc'). 'include', '${...}' and '+=' are REFUSED by
 // name. The parser accumulates faults and recovers at the next line; it
-// never throws.
+// never throws for a text -- only for variants no text can be read for.
 //
 // PYTHON'S TYPES IN JS (where node differs): JS has one number. A
 // ScalarNode therefore carries 'py_type' -- 'str', 'int', 'float', 'bool' or
@@ -118,6 +124,8 @@ class ObjectNode {
         this.position   = position;
         this.entry_list = entry_list;
         this.private    = null;      // the object of its 'given { }' block, no entry; null, none
+        this.variants   = null;      // the variants declared -- 'OS', 'OS.WINDOWS' --, the document's
+                                     // and a symbol table's alone; null, none
     }
 
     /* RETURN: Entry, the entry named 'key'; null, no such entry. */
@@ -129,6 +137,26 @@ class ObjectNode {
     /* RETURN: array of strings, the keys in written order. */
     keys() { return this.entry_list.map(entry => entry.key); }
 }
+
+/* A symbol table handed in by the caller of 'parse': the outermost scope,
+ * below every object of the text. */
+class Handed extends ObjectNode {}
+
+class SelfValue {
+    /* RETURN: SelfValue, in a scope: the entry of a section being read for
+     *         'key' -- '{key}' names the general value 'node'; null, where
+     *         none stands above. */
+    constructor(key, node) { this.key = key; this.node = node; }
+}
+
+/*  VARIANTS (ruled 2026-12-20, README section 16): '@' and a path of names
+ *  opens a section -- '@OS.WINDOWS' -- which applies where the caller reads
+ *  for that variant.                                                       */
+const SECTION_PATH_RE    = /[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*/y;
+const VARIANT_NAME_RE    = /[A-Za-z0-9_]+/y;
+const VARIANT_WRITTEN_RE = /^[A-Z0-9_]+$/;
+const HANDED_NAME_RE     = /^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/;
+const FAULTY             = Symbol('FAULTY');  // a declared name refused: its '[' too
 
 const BOOL_DB  = { true: true, false: false };
 const NULL_SET = ['null'];
@@ -217,13 +245,52 @@ function bareKey(text, i) {
 
 class Cursor {
     /* RETURN: Cursor at the first character of the SourceLine list
-     *         'line_list'; every position it reports is file-relative. */
-    constructor(line_list) {
+     *         'line_list'; every position it reports is file-relative. 'vary'
+     *         is the Variation of the parse, null where no variant is handed
+     *         in; 'declared' the variants the symbol tables declare; 'seen'
+     *         and 'triggered' Sets, or null. */
+    constructor(line_list, vary = null, declared = [], seen = null, triggered = null) {
         this.line_list = line_list;
         this.line_n    = line_list.length;
         this.i_line    = 0;
         this.i_col     = 0;
         this.text      = line_list.length ? line_list[0].text : '';
+        this.vary      = vary;
+        this.seen      = seen;
+        this.triggered = triggered;
+        this.discard   = 0;                    // > 0: a statement read into nothing
+        this.declared  = new Set(declared);    // in the order declared: by the tables, then by the text
+        this.declared_f   = false;             // the text declared its own
+        this.own_declared = new Set();
+        //  What the objects state GENERALLY -- what a variant may adapt (H-73):
+        //  member path -> true for an object, false for a value.
+        this.general_kind = new Map();
+        this.pending      = [];                // every key a section states: [owner_path, key, object_f, position]
+        this.mute         = 0;                 // > 0: a section's text read a second time
+        this.self_value   = null;              // the general value of the key an entry is read in the place of
+        this.section_stack = [];               // THE SECTIONS AROUND, outermost first: [variant, applies]
+        //  AN OBJECT'S PATH IS A NUMBER, given on its first meeting and kept
+        //  by the variation for the second reading.
+        this.path_db = vary === null ? new Map() : vary.path_db;
+    }
+
+    /* RETURN: integer, the path of the member 'name' of the object at 'path';
+     *         'name' begins with what it is: 'k' a key, 'i' a list's index,
+     *         'g' the 'given' block, '@' a section. */
+    child(path, name) {
+        const id = `${path} ${name}`;
+        let result = this.path_db.get(id);
+        if (result === undefined) { result = this.path_db.size + 1; this.path_db.set(id, result); }
+        return result;
+    }
+
+    /* RETURN: [line index, column index], the cursor's place, for 'restore'. */
+    saved() { return [this.i_line, this.i_col]; }
+
+    /* RETURN: undefined. The cursor stands at 'place', from 'saved'. */
+    restore(place) {
+        [this.i_line, this.i_col] = place;
+        this.text = this.i_line < this.line_n ? this.line_list[this.i_line].text : '';
     }
 
     /* RETURN: boolean, no character remains. */
@@ -329,10 +396,6 @@ function codePointLength(s) {
     return n;
 }
 
-/* RETURN: [ObjectNode, array of ParseFault] -- the document, every entry of
- *         the outermost level (possibly empty), and every fault found (empty
- *         on a clean parse). 'line_list' are SourceLines; 'file' names the
- *         file for faults. Never throws on any text. */
 /* RETURN: what 'generator' returns: it is run to its end, and every
  *         generator it yields is run first, its result sent back.
  *
@@ -357,17 +420,131 @@ function driven(generator) {
     }
 }
 
-function parse(line_list, file) {
+class Variation {
+    /* RETURN: Variation, what a parse for the variants 'name_set' knows: for
+     *         every member that a section applying states a value of, the
+     *         entry of the deepest -- recorded in the first reading, standing
+     *         in the second ('apply_f'). */
+    constructor(name_set) {
+        this.name_set   = name_set;
+        this.apply_f    = false;
+        this.pick_db    = new Map();    // member path -> { place, body_path, depth, context }
+        this.applied    = new Set();    // members whose section entry stands
+        this.path_db    = new Map();    // both readings'
+    }
+}
+
+/* RETURN: [ObjectNode, array of ParseFault] -- the document, every entry of
+ *         the outermost level (possibly empty), and every fault found (empty
+ *         on a clean parse). 'line_list' are SourceLines; 'file' names the
+ *         file for faults. Never throws on any text; throws an Error where
+ *         'variant_set' names no variant, two of one namespace, or one that
+ *         neither the text nor a symbol table handed in declares.
+ *
+ * 'variant_set' names the VARIANTS the text is read for (README section 16):
+ * without '@', at most one per namespace. 'given' HANDS IN SYMBOL TABLES
+ * (README H-75): what 'givens' gives of another text, an object of plain
+ * values, or an array of these, the first looked at first. 'triggered', a Set,
+ * collects the variants whose section applied; 'seen' every variant the text
+ * holds a section for. */
+function parse(line_list, file, { variant_set = [], given = null, seen = null, triggered = null } = {}) {
+    const name_list    = [...new Set(variant_set)].sort();
+    const namespace_db = new Map();
+    for (const name of name_list) {
+        if (!HANDED_NAME_RE.test(name))
+            throw new Error(`'${name}' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'`);
+        const namespace = namespaceOf(name);
+        if (namespace_db.has(namespace))
+            throw new Error(`'${namespace_db.get(namespace)}' and '${name}' lie in one namespace, '${namespace}': `
+                            + 'a reading selects one variant of a namespace');
+        namespace_db.set(namespace, name);
+    }
     //  A BYTE ORDER MARK before the first line's text is no part of it
     //  (python hwut_hocon, ruled 2026-12-20).
     if (line_list.length && line_list[0].text.startsWith('\uFEFF')) {
         const first = line_list[0];
         line_list = [new SourceLine(first.text.slice(1), first.line, first.column_offset), ...line_list.slice(1)];
     }
-    const fault_list = [];
-    const cursor     = new Cursor(line_list);
-    const document   = driven(parseBody(cursor, null, file, fault_list, null));
-    return [document, fault_list];
+    const table_list = (given === null ? [] : Array.isArray(given) ? given : [given])
+                       .map(table => (table instanceof ObjectNode ? table : symbolTable(table)));
+    let   outer      = null;
+    for (const table of [...table_list].reverse()) {
+        if (!table.entry_list.length && table.private === null) continue;   // a declaration of variants alone
+        const handed = new Handed(table.position, table.entry_list);
+        handed.private = table.private;
+        outer = { object: handed, outer };
+    }
+    const declared = table_list.flatMap(table => table.variants || []);
+
+    const read = vary => {
+        const fault_list = [];
+        const cursor     = new Cursor(line_list, vary, declared, seen, triggered);
+        const document   = driven(parseBody(cursor, null, file, fault_list, outer));
+        document.variants = cursor.declared.size ? [...cursor.declared] : null;
+        checkAdapted(cursor, file, fault_list);
+        return [document, fault_list, cursor];
+    };
+    if (!name_list.length) return read(null).slice(0, 2);
+    //  TWO READINGS (README H-73): the first finds where the sections that
+    //  apply stand; where none does, it is the answer. The second puts each
+    //  section's entry where the general one stands, so that every relation
+    //  below it reads the variant's value.
+    const vary = new Variation(new Set(name_list));
+    const [document, fault_list, cursor] = read(vary);
+    const lacking = cursor.declared.size ? name_list.find(name => !cursor.declared.has(name)) : undefined;
+    if (lacking !== undefined)
+        throw new Error(`'${lacking}' is not declared by the text or a symbol table handed in; declared: `
+                        + [...cursor.declared].filter(v => v.includes('.')).map(v => `@${v}`).join(', '));
+    //  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that the
+    //  object does not state as a value is a fault, and applies nowhere.
+    for (const path of [...vary.pick_db.keys()])
+        if (cursor.general_kind.get(path) !== false) vary.pick_db.delete(path);
+    if (!vary.pick_db.size) return [document, fault_list];
+    vary.apply_f = true;
+    return read(vary).slice(0, 2);
+}
+
+/* RETURN: ObjectNode, the SYMBOL TABLE of the text: the keys of its outermost
+ *         'given { }' block and the variants it declares, for the 'given' of
+ *         another parse; null, the text states no 'given' block and declares
+ *         no variant. */
+function givens(document) {
+    const block = document.private;
+    if (block === null && document.variants === null) return null;
+    const table = new ObjectNode(block === null ? document.position : block.position,
+                                 block === null ? [] : [...block.entry_list]);
+    table.private  = block === null ? null : block.private;
+    table.variants = document.variants;
+    return table;
+}
+
+/* RETURN: ObjectNode, a symbol table of the plain object 'value_db' -- of
+ *         strings, numbers, BigInts, booleans, null, arrays and objects; a
+ *         ScalarNode says a float that is whole -- every node at 'position'.
+ *         Throws a TypeError for a value of another type. */
+function symbolTable(value_db, position = new Position(1, 1)) {
+    const nodeOf = value => {
+        if (value instanceof ScalarNode || value instanceof ListNode || value instanceof ObjectNode) return value;
+        if (Array.isArray(value)) return new ListNode(value.map(nodeOf), position);
+        if (value !== null && typeof value === 'object') return symbolTable(value, position);
+        if (value === null || ['string', 'number', 'bigint', 'boolean'].includes(typeof value))
+            return new ScalarNode(value, position);
+        throw new TypeError(`a symbol table holds no ${typeof value}`);
+    };
+    return new ObjectNode(position, Object.entries(value_db).map(([key, value]) => new Entry(key, position, nodeOf(value))));
+}
+
+/* RETURN: string, the namespace of the variant 'name': what stands before its
+ *         last dot; all of it, where it has none. */
+function namespaceOf(name) { return name.includes('.') ? name.slice(0, name.lastIndexOf('.')) : name; }
+
+/* RETURN: string, the fault for the name 'name' that no key answers, naming
+ *         the handed-in symbol tables where the parse has any. */
+function notFound(name, scope) {
+    let handed_f = false;
+    for (; scope; scope = scope.outer) handed_f = handed_f || scope.object instanceof Handed;
+    return `'{${name}}': no key '${name.key()}' stands above, in this file`
+           + (handed_f ? ', nor in the symbol tables handed in' : '');
 }
 
 /* RETURN: ObjectNode, the entries up to 'terminator' ('}', or null for the
@@ -375,11 +552,16 @@ function parse(line_list, file) {
  *         DESCRIBES FURTHER MEMBERS of an object that stands (intend/61
  *         o-10, ruled 2026-12-19). 'outer' are the objects around it, a
  *         chain { object, outer } innermost first, null outside: where a name
- *         of '$"..."' or '!{ ... }' is looked up. A generator, run by 'driven'. */
-function* parseBody(cursor, terminator, file, fault_list, outer, into = null) {
+ *         of '$"..."' or '!{ ... }' is looked up. 'path' names the body from
+ *         the document; 'owner', { object, path }, the object whose sections
+ *         stand here -- the body's own where null; 'section' the section the
+ *         body is of. A generator, run by 'driven'. */
+function* parseBody(cursor, terminator, file, fault_list, outer, into = null, path = 0, owner = null, section = null) {
     const result = into !== null ? into : new ObjectNode(cursor.position());
     //  A CHAIN, innermost first: a level costs one pair, not a copy.
     const scope  = { object: result, outer };
+    if (owner === null) owner = { object: result, path };
+    const level  = newLevel();
     while (true) {
         skipBlank(cursor);
         if (cursor.at_end()) {
@@ -395,7 +577,8 @@ function* parseBody(cursor, terminator, file, fault_list, outer, into = null) {
             cursor.skip(1);
         } else {
             const lineBefore = cursor.i_line;
-            yield parseEntry(cursor, result, file, fault_list, scope);
+            if (section === null) yield parseEntry(cursor, result, file, fault_list, scope, path, null, owner, level);
+            else                  yield sectionEntry(cursor, section, file, fault_list, scope, path, owner, level);
             if (cursor.i_col === 0 && cursor.i_line > lineBefore) continue;   // it left its line already
             if (cursor.i_line >= cursor.line_n) continue;
             /* A '}' BEHIND A VALUE is no separator's business: it closes this
@@ -406,6 +589,77 @@ function* parseBody(cursor, terminator, file, fault_list, outer, into = null) {
                 cursor.skip_entry('}');
             }
         }
+    }
+}
+
+/* RETURN: object, THE SECTIONS OF A LEVEL, none yet: the first of them and,
+ *         by variant, every one: { place, path, base } (README H-71). */
+function newLevel() { return { first: null, section_db: new Map() }; }
+
+/* RETURN: undefined. Reads one entry of the section 'section' into its body
+ *         and notes its key, to be checked against what the object states
+ *         ('checkAdapted'). ITS FAULTS ARE SAID HERE, in every reading. In the
+ *         first reading, a value of a section that applies is PICKED for its
+ *         key where no deeper section picks one. */
+function* sectionEntry(cursor, section, file, fault_list, scope, path, owner, level) {
+    const begin = cursor.saved(), body = section.body;
+    const key   = peekedKey(cursor);
+    const bareF = cursor.peek() !== '"';
+    //  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+    //  ('a.b') or 'given' -- refused as written -- is not checked too.
+    if (key !== null && !cursor.mute && body.get(key) === null && !(bareF && (key.includes('.') || key === 'given')))
+        cursor.pending.push([section.owner_path, key, peekedObjectF(cursor), cursor.position()]);
+    const n = body.entry_list.length;
+    yield parseEntry(cursor, body, file, fault_list, scope, path, section, owner, level);
+    if (!section.record_f || body.entry_list.length <= n) return;
+    const entry = body.entry_list[body.entry_list.length - 1];
+    if (entry.node instanceof ObjectNode) return;
+    const member_path = cursor.child(section.owner_path, `k${entry.key}`);
+    const standing    = cursor.vary.pick_db.get(member_path);
+    if (standing === undefined || standing.depth < section.depth)
+        cursor.vary.pick_db.set(member_path, { place: begin, body_path: section.body_path,
+                                               depth: section.depth, context: section.context });
+}
+
+/* RETURN: string, the key that begins at the cursor; null, none does. The
+ *         cursor stays. */
+function peekedKey(cursor) {
+    if (cursor.peek() === '@') return null;
+    const place = cursor.saved(), key = parseKey(cursor, '', []);
+    cursor.restore(place);
+    return key;
+}
+
+/* RETURN: boolean, the entry at the cursor holds an object ('k { }',
+ *         'k: { }'). The cursor stays. */
+function peekedObjectF(cursor) {
+    const place = cursor.saved();
+    parseKey(cursor, '', []);
+    cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+    if (cursor.peek() === ':') { cursor.skip(1); cursor.i_col = blankEnd(cursor.text, cursor.i_col); }
+    const object_f = cursor.peek() === '{';
+    cursor.restore(place);
+    return object_f;
+}
+
+/* RETURN: undefined. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README
+ *         H-73): every key a section states must be stated by its object
+ *         generally, an object as an object and a value as a value; a fault
+ *         each, else -- the same in every reading. */
+function checkAdapted(cursor, file, fault_list) {
+    const refused = new Set();          // paths below a key refused: no second fault there
+    cursor.pending.sort((a, b) => a[3].line - b[3].line || a[3].column - b[3].column);
+    for (const [path, key, object_f, position] of cursor.pending) {
+        const member_path = cursor.child(path, `k${key}`);
+        if (refused.has(path)) { if (object_f) refused.add(member_path); continue; }
+        const kind = cursor.general_kind.get(member_path);
+        if (object_f && kind !== true) refused.add(member_path);
+        let message;
+        if (kind === undefined)      message = `'${key}': the object states no '${key}'; a variant adapts what stands`;
+        else if (kind && !object_f)  message = `'${key}' is an object; a variant adapts its members: '${key} { ... }'`;
+        else if (!kind && object_f)  message = `'${key}' is a value, not an object; a variant replaces it as a value`;
+        else continue;
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, position, message));
     }
 }
 
@@ -457,9 +711,18 @@ function memberObject(object_node, name, quoted_f, key, key_position, file, faul
     return null;
 }
 
-/* RETURN: undefined. Parses one 'key: value' pair into 'object_node';
- *         faults recover at the next line. */
-function* parseEntry(cursor, object_node, file, fault_list, scope) {
+/* RETURN: undefined. Parses one 'key: value' pair -- or a variant section, or
+ *         the declaration 'variants [ ... ]' -- into 'object_node', whose path
+ *         is 'path'; faults recover at the next line. 'section': the one the
+ *         entry stands in directly; 'owner', { object, path }: whose sections
+ *         stand here; 'level': the sections of this level. */
+function* parseEntry(cursor, object_node, file, fault_list, scope, path = 0, section = null,
+                     owner = { object: object_node, path }, level = newLevel()) {
+    if (cursor.peek() === '@') {
+        yield parseSection(cursor, owner, path, level, file, fault_list, scope);
+        return;
+    }
+    const begin        = cursor.saved(), entry_scope = scope, entry_path = path;
     const key_position = cursor.position();
     const quoted_f     = cursor.peek() === '"';
     const keyCol       = cursor.i_col;
@@ -477,6 +740,11 @@ function* parseEntry(cursor, object_node, file, fault_list, scope) {
     //  Blanks only: a comment between a key and its binder leaves the key
     //  without one.
     cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+    if (!quoted_f && key === 'variants') {
+        declaration(cursor, key_position, path === 0 && section === null && !cursor.section_stack.length
+                                          && !cursor.discard, file, fault_list);
+        return;
+    }
     const c = cursor.peek();
     if (c === ':') {
         cursor.skip(1);
@@ -517,51 +785,349 @@ function* parseEntry(cursor, object_node, file, fault_list, scope) {
 
     //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
     //  quotes is one key, dots and all.
-    const path = quoted_f || !key.includes('.') ? [key] : key.split('.');
-    if (!path.every(part => part.length > 0)) {
+    const name_list = quoted_f || !key.includes('.') ? [key] : key.split('.');
+    if (!name_list.every(part => part.length > 0)) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
                                        `'${key}' is no path: a name is missing beside a dot`));
         cursor.skip_entry('}');
         return;
     }
-    for (const part of path.slice(0, -1)) {
-        object_node = memberObject(object_node, part, quoted_f, key, key_position, file, fault_list);
+    if (section !== null && (name_list.length > 1 || (key === 'given' && !quoted_f))) {
+        //  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+        //  members of the object of that name: written as the object is.
+        fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
+            name_list.length === 1 ? "'given' stands in no variant section"
+            : `a variant section states keys as its object does, not '${key}': `
+              + `'${name_list.slice(0, -1).join(' { ')} { ${name_list[name_list.length - 1]}: ... }'`
+              + ' }'.repeat(name_list.length - 2)));
+        cursor.skip_entry('}');
+        return;
+    }
+
+    const general_f = section === null && !cursor.mute;
+    const apply_f   = cursor.vary !== null && cursor.vary.apply_f && !cursor.discard && section === null;
+    const last      = name_list.length - 1;
+    let   member_path;
+    for (let k = 0; ; k += 1) {
+        const given_f = name_list[k] === 'given' && !quoted_f;
+        member_path = cursor.child(path, given_f ? 'g' : `k${name_list[k]}`);
+        if (!given_f) {
+            if (general_f && k < last) cursor.general_kind.set(member_path, true);
+            if (apply_f && cursor.vary.pick_db.has(member_path)) {
+                yield overridden(cursor, begin, entry_scope, entry_path, object_node, path, member_path,
+                                 file, fault_list, scope, name_list.slice(0, k + 1));
+                return;
+            }
+        }
+        if (k === last) break;
+        object_node = memberObject(object_node, name_list[k], quoted_f, key, key_position, file, fault_list);
         if (object_node === null) { cursor.skip_entry('}'); return; }
         scope = { object: object_node, outer: scope };
+        path  = member_path;
     }
-    const name = path[path.length - 1];
+    const name = name_list[last];
 
     if (name === 'given' && !quoted_f) {
         // THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         // expressions below, part of no result.
         if (cursor.peek() !== '{') {
-            yield parseValue(cursor, file, fault_list, false, scope);
+            yield parseValue(cursor, file, fault_list, false, scope, 0);
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
                 "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"));
             return;
         }
         if (object_node.private === null) object_node.private = new ObjectNode(key_position);
         cursor.skip(1);
-        yield parseBody(cursor, '}', file, fault_list, scope, object_node.private);
+        yield parseBody(cursor, '}', file, fault_list, scope, object_node.private, member_path);
         return;
     }
 
+    if (section !== null) {
+        scope = { object: new SelfValue(name, generalValue(cursor, name, owner, scope)), outer: scope };
+        cursor.self_value = null;
+    }
     const standing = object_node.get(name);
+    if (section !== null && cursor.peek() === '{') {
+        //  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
+        //  its name (ruled 2026-12-21): read as a section of that object.
+        cursor.skip(1);
+        const into  = standing !== null && standing.node instanceof ObjectNode ? standing.node : new ObjectNode(key_position);
+        const inner = { ...section, owner_path: cursor.child(section.owner_path, `k${name}`), body: into, body_path: member_path };
+        yield parseBody(cursor, '}', file, fault_list, scope, into, member_path, { object: null, path: inner.owner_path }, inner);
+        if (standing === null) object_node.entry_list.push(new Entry(name, key_position, into));
+        else if (standing.node !== into)
+            fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
+                                           `duplicate key '${key}'; the first stands, this one is refused`));
+        return;
+    }
+    if (general_f)
+        cursor.general_kind.set(member_path, cursor.peek() === '{'
+                                             || (standing !== null && standing.node instanceof ObjectNode));
     if (cursor.peek() === '{' && standing !== null && standing.node instanceof ObjectNode) {
         //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
         cursor.skip(1);
-        yield parseBody(cursor, '}', file, fault_list, scope, standing.node);
+        yield parseBody(cursor, '}', file, fault_list, scope, standing.node, member_path);
         return;
     }
 
-    const node = yield parseValue(cursor, file, fault_list, false, scope);
+    const node = yield parseValue(cursor, file, fault_list, false, scope, member_path);
     if (node === null) return;          // the value parser has recovered already
+    if (general_f) cursor.general_kind.set(member_path, node instanceof ObjectNode);
     if (standing !== null) {
         fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, key_position,
                                        `duplicate key '${key}'; the first stands, this one is refused`));
         return;
     }
     object_node.entry_list.push(new Entry(name, key_position, node));
+}
+
+/* RETURN: node | null, the value that '{name}' names in the section's entry
+ *         for 'name' (ruled 2026-12-21): what the object states generally
+ *         ABOVE the section (H-23) -- or, where the entry is read in the
+ *         general key's place, the value standing there; null, none. */
+function generalValue(cursor, name, owner, scope) {
+    const held = cursor.self_value;
+    if (held !== null && held.key === name) return held.node;
+    let stated = owner.object;
+    if (stated === null) {
+        //  An object in a section: its general object is the value the
+        //  enclosing entry names, the innermost in scope.
+        while (scope && !(scope.object instanceof SelfValue)) scope = scope.outer;
+        if (scope && scope.object.node instanceof ObjectNode) stated = scope.object.node;
+    }
+    const entry = stated !== null ? stated.get(name) : null;
+    return entry !== null ? entry.node : null;
+}
+
+/* RETURN: undefined. The entry beginning at 'begin' states a member of the
+ *         object at 'path' that a section applying overrides: the statement is
+ *         read into nothing -- its faults remain faults -- and, where the
+ *         member is stated the first time, THE ENTRY OF THE DEEPEST SECTION
+ *         THAT APPLIES IS READ HERE, with the scope of this place: every
+ *         relation below sees the variant's value (README H-73). Its faults
+ *         were said where the section stands; here it is read without a word,
+ *         '{name}' standing for the general value. */
+function* overridden(cursor, begin, entry_scope, entry_path, object_node, path, member_path, file, fault_list,
+                     scope, name_list) {
+    const vary = cursor.vary;
+    cursor.restore(begin);
+    cursor.discard += 1;
+    let held = new ObjectNode(cursor.position());
+    yield parseEntry(cursor, held, file, fault_list, entry_scope, entry_path);
+    cursor.discard -= 1;
+    if (vary.applied.has(member_path)) return;
+    vary.applied.add(member_path);
+    //  THE GENERAL VALUE: the statement just read into nothing holds it,
+    //  perhaps down a path.
+    for (const further of name_list) {
+        const entry = held instanceof ObjectNode ? held.get(further) : null;
+        held = entry !== null ? entry.node : null;
+        if (held === null) break;
+    }
+    const pick  = vary.pick_db.get(member_path);
+    const after = cursor.saved(), stack = cursor.section_stack;
+    cursor.restore(pick.place);
+    cursor.section_stack = [...pick.context];
+    cursor.self_value    = new SelfValue(name_list[name_list.length - 1], held);
+    cursor.mute         += 1;
+    yield parseEntry(cursor, object_node, file, [], scope, pick.body_path,
+                     { owner_path: path, body: null, body_path: pick.body_path, depth: pick.depth,
+                       context: pick.context, record_f: false },
+                     { object: object_node, path });
+    cursor.mute         -= 1;
+    cursor.self_value    = null;
+    cursor.section_stack = stack;
+    cursor.restore(after);
+}
+
+/* RETURN: string, the variant named behind the '@' at the cursor, '' where
+ *         none is; it is stepped over, and the blanks behind it. */
+function sectionWord(cursor) {
+    cursor.skip(1);
+    SECTION_PATH_RE.lastIndex = cursor.i_col;
+    const match = SECTION_PATH_RE.exec(cursor.text);
+    const word  = match === null ? '' : match[0];
+    cursor.i_col = blankEnd(cursor.text, cursor.i_col + word.length);
+    return word;
+}
+
+/* RETURN: string, what is wrong with a section for the variant 'word' at this
+ *         place; null, nothing. */
+function sectionFault(cursor, word, level) {
+    if (!word) return "'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'";
+    const declared = [...cursor.declared], namespace = namespaceOf(word);
+    if (namespace === word) {
+        const full_list = declared.filter(v => v.endsWith(`.${word}`)).map(v => `'@${v}'`);
+        return `'@${word}' names no variant: a section names a variant with its namespace, `
+               + (full_list.length ? full_list.join(' or ') : `'@<NAMESPACE>.${word}'`);
+    }
+    if (!cursor.declared.has(word)) {
+        const member_list = declared.filter(v => v.includes('.') && namespaceOf(v) === namespace).map(v => `@${v}`);
+        return `'@${word}' is not declared`
+               + (member_list.length ? `; '${namespace}' has ${member_list.join(', ')}`
+                                     : `: 'variants [ ... ]' above declares no namespace '${namespace}'`);
+    }
+    if (level.first !== null && namespaceOf(level.first) !== namespace)
+        return `'@${word}' stands beside '@${level.first}': the sections of one level select within one namespace`;
+    if (level.section_db.has(word)) return `'@${word}' stands twice at this level`;
+    for (const [outer] of [...cursor.section_stack].reverse()) {
+        if (outer.split('.')[0] !== word.split('.')[0]) continue;
+        return word.startsWith(`${outer}.`) ? null : `'@${word}' inside '@${outer}' can never apply`;
+    }
+    return null;
+}
+
+/* RETURN: undefined. Reads the variant section '@NAMESPACE.NAME { ... }' at the
+ *         cursor, at the level 'level' of the body 'path'; its entries belong
+ *         to 'owner'. It applies where its variant is handed in and every
+ *         section around it applies; every section is read for its faults in
+ *         every reading (README H-70 .. H-74). */
+function* parseSection(cursor, owner, path, level, file, fault_list, scope) {
+    const position = cursor.position();
+    const say      = (at, message) => fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, at, message));
+    const word     = sectionWord(cursor);
+    //  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
+    //  here MACOS reads as BSD does, and as its own entries say.
+    let base = null, base_position = null;
+    if (cursor.peek() === ':') {
+        cursor.skip(1);
+        cursor.i_col  = blankEnd(cursor.text, cursor.i_col);
+        base_position = cursor.position();
+        base          = cursor.peek() === '@' ? sectionWord(cursor) : '';
+    }
+    if (cursor.peek() !== '{') {
+        say(cursor.position(), `a variant section is written '@${word || '<NAMESPACE>.<VARIANT>'} { ... }'`);
+        cursor.skip_entry('}');
+        return;
+    }
+    cursor.skip(1);
+    const place = cursor.saved(), fault = sectionFault(cursor, word, level);
+    if (fault !== null) say(position, fault);
+    else if (base !== null) {
+        const wrong = base === '' ? `'@${word} :' relates to a section: '@${word} : @<NAMESPACE>.<VARIANT> { ... }'`
+            : namespaceOf(base) !== namespaceOf(word)
+            ? `'@${base}' lies in another namespace than '@${word}': a variant relates to one of its own namespace`
+            : !level.section_db.has(base)
+            ? `'@${word} : @${base}': no section '@${base}' stands above at this level; a variant relates to one stated before it`
+            : null;
+        if (wrong !== null) { say(base_position, wrong); base = null; }
+    }
+    const body_path = cursor.child(path, `@${word}`), vary = cursor.vary;
+    if (fault === null) {
+        if (level.first === null) level.first = word;
+        level.section_db.set(word, { place, path: body_path, base });
+        if (cursor.seen !== null) cursor.seen.add(word);
+    }
+    const applies = fault === null && vary !== null && !cursor.discard && vary.name_set.has(word)
+                    && cursor.section_stack.every(([, f]) => f);
+    if (applies && cursor.triggered !== null) cursor.triggered.add(word);
+    cursor.section_stack.push([word, applies]);
+    const depth = cursor.section_stack.length, context = [...cursor.section_stack];
+    if (applies && !vary.apply_f) {
+        //  THE SECTIONS IT RELATES TO apply here as well, beneath it: read again
+        //  in silence, picking, each a step shallower than the one that names it.
+        const after = cursor.saved();
+        for (let k = 1; base !== null; k += 1) {
+            const further = level.section_db.get(base);
+            cursor.restore(further.place);
+            cursor.mute += 1;
+            yield parseBody(cursor, '}', file, [], scope, new ObjectNode(position), further.path, owner,
+                            { owner_path: owner.path, body: new ObjectNode(position), body_path: further.path,
+                              depth: depth - k / 1000, context, record_f: true });
+            cursor.mute -= 1;
+            base = further.base;
+        }
+        cursor.restore(after);
+    }
+    const body = new ObjectNode(position);
+    yield parseBody(cursor, '}', file, fault_list, scope, body, body_path, owner,
+                    { owner_path: owner.path, body, body_path, depth, context, record_f: applies && !vary.apply_f });
+    cursor.section_stack.pop();
+}
+
+/* RETURN: undefined. Reads 'variants [ ... ]' at the cursor (behind the key) --
+ *         a tree of names, '@' before each namespace -- into 'cursor.declared'
+ *         where it is the text's one declaration at its outermost level
+ *         ('top_f'); read for its faults alone, else (README H-70). */
+function declaration(cursor, key_position, top_f, file, fault_list) {
+    const say = (at, message) => fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, at, message));
+    if (cursor.peek() === ':') { cursor.skip(1); cursor.i_col = blankEnd(cursor.text, cursor.i_col); }
+    if (cursor.peek() !== '[') {
+        say(key_position, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'");
+        cursor.skip_entry('}');
+        return;
+    }
+    if (!top_f)                 say(key_position, "'variants' is declared at the outermost level of a text");
+    else if (cursor.declared_f) say(key_position, "'variants' is declared once in a text");
+    const keep_f = top_f && !cursor.declared_f;
+    if (keep_f) cursor.declared_f = true;
+    cursor.skip(1);
+    //  THE LISTS OPEN, innermost last: the path they declare members of ('' the
+    //  outermost, null one that follows no name).
+    const stack = [''];
+    let   last  = null, bare_namespace = null;
+    while (true) {
+        skipBlank(cursor);
+        if (cursor.at_end()) { say(cursor.position(), "unterminated declaration: ']' missing"); return; }
+        const c = cursor.peek(), position = cursor.position();
+        if (c !== '[' && bare_namespace !== null) {
+            const [name, at] = bare_namespace;
+            say(at, `'@${name}' declares no variant: '@${name} [ <NAME>, ... ]'`);
+            bare_namespace = null;
+        }
+        if (c === ']') {
+            cursor.skip(1); stack.pop(); last = null;
+            if (!stack.length) return;
+            continue;
+        }
+        if (c === '[') {
+            cursor.skip(1);
+            if (last === null) say(position, "'[' follows a name: '<NAME> [ ... ]'");
+            stack.push(last === FAULTY ? null : last);
+            last = null; bare_namespace = null;
+            continue;
+        }
+        const prefix = stack[stack.length - 1], at_f = c === '@';
+        if (at_f) cursor.skip(1);
+        VARIANT_NAME_RE.lastIndex = cursor.i_col;
+        const match = VARIANT_NAME_RE.exec(cursor.text);
+        last = null;
+        if (match === null) {
+            say(position, `${whatItIs(cursor.peek().trim())} cannot stand in 'variants [ ... ]'`);
+            cursor.skip(cursor.peek().length || 1);
+            continue;
+        }
+        const word = match[0];
+        cursor.skip(word.length);
+        if (prefix === null) last = FAULTY;             // inside a list already refused
+        else if (!VARIANT_WRITTEN_RE.test(word)) {
+            say(position, `'${word}': a variant is written in capitals, digits and '_'`);
+            last = FAULTY;
+        } else if (prefix === '' && !at_f) {
+            say(position, `'${word}': a namespace is written '@${word}'`);
+            last = FAULTY;
+        } else if (prefix !== '' && at_f) {
+            say(position, `'@${word}': a member is written without '@'`);
+            last = FAULTY;
+        } else {
+            last = prefix === '' ? word : `${prefix}.${word}`;
+            if (keep_f && cursor.own_declared.has(last)) say(position, `'@${last}' is declared twice`);
+            else if (keep_f) {
+                //  A NAME A TABLE HANDED IN DECLARES TOO is the same name: the
+                //  declarations meet, they do not collide.
+                cursor.own_declared.add(last);
+                cursor.declared.add(last);
+            }
+            if (prefix === '') bare_namespace = [word, position];
+        }
+        const k = blankEnd(cursor.text, cursor.i_col);
+        if (k < cursor.text.length && !',[]#'.includes(cursor.text[k]) && !cursor.text.startsWith('//', k)) {
+            const rest = String.fromCodePoint(cursor.text.codePointAt(k));
+            say(position, `after a name stands ',', '[', ']' or the line's end, not ${whatItIs(rest)}`);
+            cursor.i_col = k;
+            cursor.skip_unquoted();
+        }
+    }
 }
 
 /* RETURN: string, the key; null, no key stands here (fault recorded). */
@@ -593,12 +1159,13 @@ function parseKey(cursor, file, fault_list) {
 /* RETURN: ScalarNode | ListNode | ObjectNode, the value here; null, nothing
  *         usable stands here (fault recorded). 'in_list_f' says an empty
  *         value is a fault rather than null. */
-function* parseValue(cursor, file, fault_list, in_list_f, scope) {
+function* parseValue(cursor, file, fault_list, in_list_f, scope, path) {
     skipSpace(cursor);
     const position = cursor.position();
     const c = cursor.peek();
-    if (c === '{') { cursor.skip(1); return yield parseBody(cursor, '}', file, fault_list, scope); }
-    if (c === '[') { cursor.skip(1); return yield parseList(cursor, position, file, fault_list, scope); }
+    if (c === '{') { cursor.skip(1); return yield parseBody(cursor, '}', file, fault_list, scope, null, path); }
+    if (c === '[') { cursor.skip(1); return yield parseList(cursor, position, file, fault_list, scope, path); }
+    if (c === '~' && cursor.peek(1) === '[') return yield parseJoined(cursor, position, file, fault_list, scope, path);
     if (c === '$' && cursor.peek(1) === '"') return parseTemplate(cursor, position, file, fault_list, scope);
     if (c === '!' && cursor.peek(1) === '{') return parseDerived(cursor, position, file, fault_list, scope);
     if (c === '!' && cursor.peek(1) === '"') {
@@ -636,7 +1203,7 @@ function* parseValue(cursor, file, fault_list, in_list_f, scope) {
 }
 
 /* RETURN: ListNode, the items up to ']' (a fault where it is missing). */
-function* parseList(cursor, position, file, fault_list, scope) {
+function* parseList(cursor, position, file, fault_list, scope, path) {
     const item_list = [];
     while (true) {
         skipBlank(cursor);
@@ -655,7 +1222,7 @@ function* parseList(cursor, position, file, fault_list, scope) {
             break;
         }
         const beforeLine = cursor.i_line, beforeCol = cursor.i_col;
-        const item = yield parseValue(cursor, file, fault_list, true, scope);
+        const item = yield parseValue(cursor, file, fault_list, true, scope, cursor.child(path, `i${item_list.length}`));
         if (item !== null) item_list.push(item);
         //  NO VALUE READ AND NOTHING CONSUMED: step over the refused character.
         if (item === null && cursor.i_line === beforeLine && cursor.i_col === beforeCol) {
@@ -672,6 +1239,56 @@ function* parseList(cursor, position, file, fault_list, scope) {
         }
     }
     return new ListNode(item_list, position);
+}
+
+/* RETURN: ListNode, the LIST RELATION '~[ ... ]' (ruled 2026-12-21): the items
+ *         in the order written, every '{name}' replaced by the items of the
+ *         LIST the key 'name' holds above this place; null, faulty (faults
+ *         recorded). It joins, and nothing else. */
+function* parseJoined(cursor, position, file, fault_list, scope, path) {
+    const say = (at, message) => fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, at, message));
+    cursor.skip(2);
+    const item_list = [];
+    let   faulty_f  = false;
+    while (true) {
+        skipBlank(cursor);
+        if (cursor.at_end()) { say(cursor.position(), "unterminated list: ']' missing"); return null; }
+        const c = cursor.peek();
+        if (c === ']') { cursor.skip(1); break; }
+        if (c === ',') { cursor.skip(1); continue; }
+        if (c === '}') { say(cursor.position(), "unterminated list: ']' missing before '}'"); return null; }
+        const beforeLine = cursor.i_line, beforeCol = cursor.i_col;
+        if (c === '{') {
+            const at = cursor.position();
+            const [name, next] = nameAt(cursor.text, cursor.i_col, file, i => columnAt(cursor, i), fault_list);
+            const node = name === null ? null : lookup(name, scope);
+            cursor.i_col = next;
+            if (node instanceof ListNode) item_list.push(...node.item_list);
+            else {
+                faulty_f = true;
+                if (name !== null)
+                    say(at, node === null ? notFound(name, scope)
+                                          : `'{${name}}' holds ${kindText(node)}; a list relation joins lists only`);
+            }
+        } else {
+            const item = yield parseValue(cursor, file, fault_list, true, scope, cursor.child(path, `i${item_list.length}`));
+            if (item === null) {
+                faulty_f = true;
+                if (cursor.i_line === beforeLine && cursor.i_col === beforeCol) cursor.skip(cursor.peek().length);
+                continue;
+            }
+            item_list.push(item);
+        }
+        if (cursor.i_line >= cursor.line_n) continue;
+        const found = restOfLineFree(cursor, ']');
+        if (found !== null && found !== '}') {
+            separatorFault(cursor, file, fault_list, 'an item', found);
+            faulty_f     = true;
+            cursor.i_col = blankEnd(cursor.text, cursor.i_col);
+            cursor.skip_unquoted();
+        }
+    }
+    return faulty_f ? null : new ListNode(item_list, position);
 }
 
 /* RETURN: string, 'line' with every tab expanded to the next multiple of 8
@@ -811,6 +1428,11 @@ function member(object_node, name) {
  *         FIRST NAME decides where the path begins; null where none stands. */
 function lookup(name, scope) {
     for (; scope; scope = scope.outer) {
+        if (scope.object instanceof SelfValue) {
+            //  In a section's entry '{key}' of its own key: the GENERAL value.
+            if (name.path.length === 1 && name.path[0] === scope.object.key) return scope.object.node;
+            continue;
+        }
         let entry = member(scope.object, name.path[0]);
         if (entry === null) continue;
         for (const further of name.path.slice(1)) {
@@ -925,7 +1547,7 @@ function parseTemplate(cursor, position, file, fault_list, scope) {
         const node = lookup(name, scope);
         if (node === null) {
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
-                                           `'{${name}}': no key '${name.key()}' stands above, in this file`));
+                                           notFound(name, scope)));
             faulty_f = true;
         } else if (!(node instanceof ScalarNode) || node.py_type !== 'str') {
             fault_list.push(new ParseFault(E_ParseFault.SYNTAX, file, placeOf(i),
@@ -1088,7 +1710,7 @@ class Derived {
             this.i = next;
             if (name === null) { this.faulty_f = true; return null; }
             const node = lookup(name, this.scope);
-            if (node === null) return this.fault(i, `'{${name}}': no key '${name.key()}' stands above, in this file`);
+            if (node === null) return this.fault(i, notFound(name, this.scope));
             if (!(node instanceof ScalarNode) || node.py_type !== 'int')
                 return this.fault(i, `'{${name}}' holds ${kindText(node)}; an expression computes with integers only`);
             return BigInt(node.value);
@@ -1282,5 +1904,5 @@ function skipBlank(cursor) {
     }
 }
 
-module.exports = { parse, E_ParseFault, Position, ParseFault, SourceLine,
+module.exports = { parse, givens, symbolTable, E_ParseFault, Position, ParseFault, SourceLine,
                    ScalarNode, ListNode, Entry, ObjectNode, cleandoc, asUnsigned64 };

@@ -13,6 +13,13 @@
 #         hocon_fault_text doc $i; echo "FAULT $REPLY"
 #     done
 #
+# VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+#
+#     hocon_symbol_table run  test str a.py  choice str fast
+#     hocon_parse doc src f.hocon variants="OS.WINDOWS" given="shared run"
+#     echo "${doc[triggered]}; ${doc[seen]}; ${doc[variants]}"
+#     hocon_givens table doc && hocon_get table "${table[root]}" key
+#
 # THE SOURCE LINES are three arrays: '<src>_text', '<src>_line' and
 # '<src>_column_offset' (what was removed before the text) -- Python's
 # SourceLine.
@@ -23,7 +30,11 @@
 # '<doc>_value' (a scalar's: the text, the decimal, the float as written
 # without '_', 'True'/'False'), '<doc>_position' ('line:column'),
 # '<doc>_children' (an object's entries, a list's items: node numbers),
-# and for an entry's value '<doc>_key', '<doc>_key_position'. The faults:
+# and for an entry's value '<doc>_key', '<doc>_key_position'; '<doc>_private',
+# the node of an object's 'given { }' block. '<doc>' holds beside 'root' names
+# parted by blanks: 'triggered', the variants read for whose section applied,
+# and 'seen', those the text holds a section for, both sorted; 'variants',
+# those the text and the tables handed in declare. The faults:
 # '<doc>_fault_kind' ('SYNTAX', 'REFUSED'), '_fault_file',
 # '_fault_position', '_fault_message'.
 #
@@ -157,36 +168,253 @@ hocon_parse() {
     #             lines '$2' hold -- every entry of the outermost level,
     #             possibly none -- and its faults name the file '$3';
     #          2, the option 'bound_s=<seconds>' was given and the parse ran
-    #             past it: the tree stands as far as it was read.
-    local doc=$1 src=$2 file=$3 option bound_s=""
-    for option in "${@:4}"; do [[ $option == bound_s=* ]] && bound_s=${option#bound_s=}; done
+    #             past it: the tree stands as far as it was read;
+    #          3, REPLY = why the text cannot be read so: the options name no
+    #             variant, two of one namespace, or one that neither the text
+    #             nor a symbol table handed in declares. A text that declares
+    #             nothing reads as it stands, whatever is named.
+    #  'variants=<names>', parted by blanks, without '@': the variants the
+    #  text is read for, at most one per namespace. 'given=<tables>': the
+    #  symbol tables handed in, the first looked at first.
+    #  A TREE'S NAME IS THE CALLER'S: every name here that is no '_h...' would
+    #  shadow it. MEASURED 2026-12-22: 'doc=$1' made '_hd[root]' of a tree called
+    #  'doc' an element of that local -- 'root' stayed empty in the caller's.
+    local _hx_doc=$1 _hx_src=$2 _hx_file=$3 _hx_option _hx_bound_s="" _hnames="" _hgiven=""
+    for _hx_option in "${@:4}"; do
+        case $_hx_option in
+            bound_s=*)  _hx_bound_s=${_hx_option#bound_s=} ;;
+            variants=*) _hnames=${_hx_option#variants=} ;;
+            given=*)    _hgiven=${_hx_option#given=} ;;
+        esac
+    done
     [[ ${LC_ALL-} == C ]] || local LC_ALL=C
-    declare -gA "$doc"
-    declare -ga "${doc}_kind" "${doc}_value" "${doc}_position" "${doc}_children" \
-                "${doc}_key" "${doc}_key_position" \
-                "${doc}_fault_kind" "${doc}_fault_file" "${doc}_fault_position" "${doc}_fault_message"
-    local -n _hd=$doc _hk=${doc}_kind _hv=${doc}_value _hp=${doc}_position _hc=${doc}_children
-    local -n _hkey=${doc}_key _hkp=${doc}_key_position
-    local -n _hfk=${doc}_fault_kind _hff=${doc}_fault_file _hfp=${doc}_fault_position _hfm=${doc}_fault_message
-    local -n _hlt=${src}_text _hll=${src}_line _hlo=${src}_column_offset
-    _hd=() _hk=() _hv=() _hp=() _hc=() _hkey=() _hkp=() _hfk=() _hff=() _hfm=() _hfp=()
+    local -a _hvname=()                                 # the variants, sorted, each once
+    _hocon_sorted $_hnames; read -ra _hvname <<< "$REPLY"
+    _hocon_names_checked || return 3
+    declare -gA "$_hx_doc"
+    declare -ga "${_hx_doc}_kind" "${_hx_doc}_value" "${_hx_doc}_position" "${_hx_doc}_children" \
+                "${_hx_doc}_key" "${_hx_doc}_key_position" "${_hx_doc}_private" \
+                "${_hx_doc}_fault_kind" "${_hx_doc}_fault_file" "${_hx_doc}_fault_position" "${_hx_doc}_fault_message"
+    local -n _hd=$_hx_doc _hk=${_hx_doc}_kind _hv=${_hx_doc}_value _hp=${_hx_doc}_position _hc=${_hx_doc}_children
+    local -n _hkey=${_hx_doc}_key _hkp=${_hx_doc}_key_position _hprivate=${_hx_doc}_private
+    local -n _hfk=${_hx_doc}_fault_kind _hff=${_hx_doc}_fault_file _hfp=${_hx_doc}_fault_position _hfm=${_hx_doc}_fault_message
+    local -n _hlt=${_hx_src}_text _hll=${_hx_src}_line _hlo=${_hx_src}_column_offset
+    _hd=()
     #  THE CURSOR: line, column (a byte index into the line), the line's text.
-    local _hl_n=${#_hlt[@]} _hi_line=-1 _hi_col=0 _ht="" _hn=0 _hfile=$file _hwide_f=0
-    local -A _hkeys=()                                  # object|key -> 1
-    local -A _hprivate=()                               # object -> the node of its 'given { }' block
-    local -a _hscope=()                                 # the objects around, outermost first
-    local _hdeadline=0 _hhang_f=0 _hocon_kind=""
-    if [[ -n $bound_s ]]; then
-        local micro
-        printf -v micro '%.0f' "${bound_s}e6" 2>/dev/null || micro=$(( ${bound_s%.*} * 1000000 ))
-        _hdeadline=$(( ${EPOCHREALTIME/./} + micro ))
+    local _hl_n=${#_hlt[@]} _hi_line _hi_col _ht _hn _hfile=$_hx_file _hwide_f
+    local _hdeadline=0 _hhang_f=0 _hocon_kind="" _hv_position=""
+    if [[ -n $_hx_bound_s ]]; then
+        local _hx_micro
+        printf -v _hx_micro '%.0f' "${_hx_bound_s}e6" 2>/dev/null || _hx_micro=$(( ${_hx_bound_s%.*} * 1000000 ))
+        _hdeadline=$(( ${EPOCHREALTIME/./} + _hx_micro ))
     fi
-    _hocon_skip_line                                    # onto the first line
-    local _hv_position=""
-    _hocon_document
-    _hd[root]=$REPLY
+    #  WHAT A READING KNOWS ABOUT VARIANTS (README of 'hwut/hwucon/', section 16):
+    #    _happly_f    1, the second reading: the picks stand
+    #    _hpick_*     by member: the entry of the deepest section applying that
+    #                 states a value of it -- its line, column, the path of its
+    #                 body, its depth, the sections around it
+    #    _happlied    by member: its pick stands
+    #    _hdeclared   the variants declared, in order; '_hdeclares' to look up
+    #    _hown        those the text declares itself
+    #    _hdiscard    > 0, a statement read into nothing
+    #    _hmute       > 0, a section's text read a second time, without a word
+    #    _hgeneral    by member, what the objects state GENERALLY -- what a
+    #                 variant may adapt (H-73): 'object' or 'value'
+    #    _hstated_*   every key a section states, to be checked against it
+    #    _hpaths      AN OBJECT'S PATH IS A NUMBER, made of its owner's and the
+    #                 member's name, which begins with what it is: 'k' a key, 'i'
+    #                 a list's index, 'g' the 'given' block, '@' a section
+    #    _hself_*     the key an entry is read in the place of, and its general
+    #                 value (empty: none)
+    local _happly_f=0 _hpath_n=0
+    local -A _hpaths=() _hseen=() _htriggered=()
+    local -a _hpick_line=() _hpick_col=() _hpick_body=() _hpick_depth=() _hpick_around=()
+    local -a _hdeclared _hstated_path _hstated_key _hstated_object _hstated_at _hgeneral _happlied
+    local -A _hdeclares _hown
+    local _hdeclared_f _hdiscard _hmute _hself_f _hself_key _hself_node _haround _hx_member _hx_name
+    _hocon_reading
+    if (( ${#_hdeclared[@]} )); then
+        for _hx_name in "${_hvname[@]}"; do
+            [[ -n ${_hdeclares[$_hx_name]+x} ]] && continue
+            _hocon_at_list "${_hdeclared[@]}"
+            REPLY="'$_hx_name' is not declared by the text or a symbol table handed in; declared: $REPLY"
+            return 3
+        done
+    fi
+    _hocon_sorted "${!_htriggered[@]}"; local _hx_triggered=$REPLY
+    _hocon_sorted "${!_hseen[@]}";      local _hx_seen=$REPLY
+    #  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that its
+    #  object does not state as a value is a fault, and applies nowhere.
+    for _hx_member in "${!_hpick_line[@]}"; do
+        [[ ${_hgeneral[_hx_member]-} == value ]] || unset '_hpick_line[_hx_member]'
+    done
+    #  TWO READINGS (README H-73): the first finds where the sections that apply
+    #  stand; where none does, it is the answer. The second puts each section's
+    #  entry where the general one stands, so that every relation below it reads
+    #  the variant's value.
+    if (( ${#_hpick_line[@]} && ! _hhang_f )); then _happly_f=1; _hocon_reading; fi
+    _hd[triggered]=$_hx_triggered _hd[seen]=$_hx_seen _hd[variants]="${_hdeclared[*]}"
     (( _hhang_f )) && return 2
     return 0
+}
+
+_hocon_reading() {
+    #  RETURN: 0; the text is read once, from its beginning, into the tree.
+    _hk=() _hv=() _hp=() _hc=() _hkey=() _hkp=() _hprivate=() _hfk=() _hff=() _hfm=() _hfp=()
+    _hdeclared=() _hdeclares=() _hown=() _hdeclared_f=0 _hdiscard=0 _hmute=0 _haround=0
+    _hstated_path=() _hstated_key=() _hstated_object=() _hstated_at=() _hgeneral=() _happlied=()
+    _hself_f=0 _hself_key="" _hself_node=""
+    _hi_line=-1 _hi_col=0 _ht="" _hn=0 _hwide_f=0
+    local -A _hkeys=()                                  # object|key -> 1
+    #  WHAT A NAME MAY BE LOOKED UP IN, and what is around it ('_hs_outer', 0:
+    #  nothing): an 'object' of the text; 'general', the entry of a section read
+    #  for the key '_hs_key', '_hs_object' its general value (empty: none stands
+    #  above); 'handed', a symbol table.
+    local -a _hs_kind=("") _hs_outer=(0) _hs_object=("") _hs_key=("")
+    #  THE SECTIONS AROUND: the variant, whether it applies, how deep it lies.
+    local -a _ha_outer=(0) _ha_word=("") _ha_applies=(1) _ha_depth=(0)
+    #  A SECTION BEING READ -- or an object inside one, which adapts the members of
+    #  the general object of its name: the path of the object it adapts, the node its
+    #  entries go to and its path, how deep it lies (in thousandths), the sections
+    #  around it, and whether its entries are picked.
+    local -a _hse_owner=("") _hse_body=("") _hse_path=("") _hse_depth=("") _hse_around=("") _hse_record_f=("")
+    #  THE SECTIONS OF ONE LEVEL (README H-71): level|variant -> where its body
+    #  begins, its path, and the one it relates to.
+    local -A _hl_line=() _hl_col=() _hl_path=() _hl_base=()
+    local -a _hl_first=("")
+    local _hx_table _hx_k _hx_scope=0
+    local -a _hx_tables; read -ra _hx_tables <<< "$_hgiven"
+    for _hx_table in "${_hx_tables[@]}"; do
+        local -n _htab=$_hx_table
+        for _hx_k in ${_htab[variants]-}; do _hocon_declare "$_hx_k"; done
+        unset -n _htab
+    done
+    for (( _hx_k = ${#_hx_tables[@]} - 1; _hx_k >= 0; --_hx_k )); do
+        _hocon_take_in "${_hx_tables[_hx_k]}"
+        [[ -z ${_hc[REPLY]} && -z ${_hprivate[REPLY]+x} ]] && continue    # a declaration of variants alone
+        _hocon_scope "$_hx_scope" handed "$REPLY"; _hx_scope=$REPLY
+    done
+    _hocon_skip_line                                    # onto the first line
+    _hocon_document "$_hx_scope"
+    _hd[root]=$REPLY
+    (( _hhang_f )) || _hocon_check_adapted
+    return 0
+}
+
+_hocon_take_in() {
+    #  RETURN: 0, REPLY = the node of the tree read that stands for the root of
+    #             the tree '$1', all of whose nodes are copied into it.
+    local -n _ht_tree=$1 _ht_k=$1_kind _ht_v=$1_value _ht_p=$1_position _ht_c=$1_children
+    local -n _ht_key=$1_key _ht_kp=$1_key_position _ht_own=$1_private
+    local _hx_root=${_ht_tree[root]}
+    local i child offset=$_hn
+    for i in "${!_ht_k[@]}"; do
+        _hk[offset+i]=${_ht_k[i]} _hv[offset+i]=${_ht_v[i]} _hp[offset+i]=${_ht_p[i]} _hc[offset+i]=""
+        for child in ${_ht_c[i]}; do _hc[offset+i]+="${_hc[offset+i]:+ }$(( offset + child ))"; done
+        [[ -n ${_ht_key[i]+x} ]] && _hkey[offset+i]=${_ht_key[i]} _hkp[offset+i]=${_ht_kp[i]}
+        [[ -n ${_ht_own[i]+x} ]] && _hprivate[offset+i]=$(( offset + _ht_own[i] ))
+        (( offset + i >= _hn )) && _hn=$(( offset + i + 1 ))
+    done
+    REPLY=$(( offset + _hx_root ))
+}
+
+hocon_givens() {
+    #  RETURN: 0, the tree '$1' is the SYMBOL TABLE of the text the tree '$2' was
+    #             read from (README H-75): its root holds the keys of the
+    #             outermost 'given { }' block, '[variants]' names those the text
+    #             declares;
+    #          1, the text states neither.
+    local -n _hg_from=$2 _hg_own=$2_private
+    local _hx_root=${_hg_from[root]} _hx_variants=${_hg_from[variants]-}
+    [[ -n ${_hg_own[_hx_root]+x} || -n $_hx_variants ]] || return 1
+    _hocon_empty_tree "$1"
+    local -n _hd=$1 _hk=$1_kind _hv=$1_value _hp=$1_position _hc=$1_children _hkey=$1_key _hkp=$1_key_position _hprivate=$1_private
+    local _hn=0 _hx_private=${_hg_own[_hx_root]-}
+    _hocon_take_in "$2"
+    if [[ -n $_hx_private ]]; then _hd[root]=$_hx_private
+    else _hocon_node object "" "${_hp[REPLY]}"; _hd[root]=$REPLY
+    fi
+    _hd[variants]=$_hx_variants
+}
+
+hocon_symbol_table() {
+    #  RETURN: 0; the tree '$1' is a symbol table of plain values, three words
+    #          each -- key, kind ('str', 'int', 'float', 'bool', 'NoneType'), value
+    #          -- every node at 1:1.
+    _hocon_empty_tree "$1"
+    local -n _hd=$1 _hk=$1_kind _hv=$1_value _hp=$1_position _hc=$1_children _hkey=$1_key _hkp=$1_key_position
+    local _hn=0
+    _hocon_node object "" 1:1; _hd[root]=$REPLY _hd[variants]=""
+    shift
+    while (( $# >= 3 )); do
+        _hocon_node "$2" "$3" 1:1
+        _hkey[REPLY]=$1 _hkp[REPLY]=1:1 _hc[0]+="${_hc[0]:+ }$REPLY"
+        shift 3
+    done
+}
+
+_hocon_empty_tree() {
+    #  RETURN: 0; the tree '$1' holds nothing.
+    declare -gA "$1"; declare -ga "$1_kind" "$1_value" "$1_position" "$1_children" "$1_key" "$1_key_position" "$1_private"
+    local -n _he_t=$1 _he_k=$1_kind _he_v=$1_value _he_p=$1_position _he_c=$1_children _he_ke=$1_key _he_kp=$1_key_position _he_o=$1_private
+    _he_t=() _he_k=() _he_v=() _he_p=() _he_c=() _he_ke=() _he_kp=() _he_o=()
+}
+
+# --------------------------------------------------------- the variants' names
+_hocon_sorted() {
+    #  RETURN: 0, REPLY = the words sorted by their bytes, each once, parted by
+    #             blanks.
+    local -a list=()
+    local word k
+    for word in "$@"; do
+        for (( k = ${#list[@]}; k > 0; --k )); do [[ ${list[k-1]} > $word ]] || break; done
+        (( k > 0 )) && [[ ${list[k-1]} == "$word" ]] && continue
+        list=("${list[@]:0:k}" "$word" "${list[@]:k}")
+    done
+    local IFS=' '
+    REPLY="${list[*]}"
+}
+
+_hocon_names_checked() {
+    #  RETURN: 0, every variant of '_hvname' is one with its namespace, no two of
+    #             one namespace;
+    #          1, REPLY = what is wrong.
+    local i k
+    for (( i = 0; i < ${#_hvname[@]}; ++i )); do
+        local name=${_hvname[i]}
+        local namespace=${name%.*}
+        _hocon_variant_path "$name"
+        if [[ $namespace == "$name" || $REPLY != "$name" ]]; then
+            REPLY="'$name' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'"; return 1
+        fi
+        for (( k = 0; k < i; ++k )); do
+            [[ ${_hvname[k]%.*} == "$namespace" ]] || continue
+            REPLY="'${_hvname[k]}' and '$name' lie in one namespace, '$namespace': a reading selects one variant of a namespace"
+            return 1
+        done
+    done
+    return 0
+}
+
+_hocon_variant_path() {
+    #  RETURN: 0, REPLY = the names parted by dots that begin the text '$1' --
+    #             "OS.WINDOWS" of "OS.WINDOWS {" --, empty where none does.
+    if [[ $1 =~ ^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)* ]]; then REPLY=${BASH_REMATCH[0]}; else REPLY=""; fi
+}
+
+_hocon_at_list() {
+    #  RETURN: 0, REPLY = the variants among the names -- no namespace alone --,
+    #             '@' before each, ', ' between them.
+    local v out=""
+    for v in "$@"; do [[ $v == *.* ]] && out+="${out:+, }@$v"; done
+    REPLY=$out
+}
+
+_hocon_declare() {
+    #  RETURN: 0; the variant '$1' is declared. A NAME DECLARED BY A TABLE HANDED IN
+    #          TOO is the same name: the declarations meet, they do not collide.
+    [[ -n ${_hdeclares[$1]+x} ]] && return 0
+    _hdeclares[$1]=1; _hdeclared+=("$1")
 }
 
 hocon_fault_text() {
@@ -366,7 +594,9 @@ _hocon_position() {
 
 _hocon_fault() {
     #  RETURN: 0; the fault of kind '$1' at the position '$2' saying '$3' is
-    #          recorded.
+    #          recorded -- or dropped, where a section's text is read a second
+    #          time.
+    (( _hmute )) && return 0
     _hfk+=("$1"); _hff+=("$_hfile"); _hfp+=("$2"); _hfm+=("$3")
 }
 
@@ -490,11 +720,11 @@ _hocon_member_object() {
 # ---------------------------------------------------------------- the parse
 #  THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
 #  'stack' instead of recursion ... so that I would not rely on the call
-#  stack size"): one frame per object or list being read, held in the
-#  arrays '_hf_*' of '_hocon_document'. A value that opens one pushes its
-#  frame; the frame below waits -- a body with its entry, a list with its
-#  item -- and takes what it reads. MEASURED before: 1000 nested objects
-#  ended in a segmentation fault.
+#  stack size"): one frame per object, list, entry or section being read, held
+#  in the arrays '_hf_*' of '_hocon_document'. What a frame needs read first it
+#  pushes, and ends its step; when that frame has ended, '_hdone' is the node it
+#  read (empty: none), and the frame below goes on in its phase. MEASURED before:
+#  1000 nested objects ended in a segmentation fault.
 
 _hocon_after_entry() {
     #  RETURN: 0; what follows an entry on its line is checked -- the entry
@@ -509,186 +739,403 @@ _hocon_after_entry() {
     return 0
 }
 
-_hocon_after_item() {
-    #  RETURN: 0; the item read entered the list node '$1' -- '$2' 0: the
-    #          item is REPLY; else none (fault recorded) -- and what follows
-    #          it on its line checked; it began at line '$3', column '$4'.
-    if (( $2 == 0 )); then
-        _hc[$1]+="${_hc[$1]:+ }$REPLY"
-        if (( _hi_line < _hl_n )) && _hocon_rest_free "]" && [[ $REPLY != "}" ]]; then
-            _hocon_separator_fault "an item" "$REPLY"
-            #  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
-            #  or line end (python hwut_hocon, 2026-12-20).
-            local item_rest=${_ht:_hi_col} item_blank
-            item_blank=${item_rest%%[!$' \t']*}; (( _hi_col += ${#item_blank} ))
-            _hocon_skip_unquoted
-        fi
-    elif (( $3 == _hi_line && $4 == _hi_col )); then
-        #  NO VALUE READ AND NOTHING CONSUMED: step over the character the
-        #  value refused, or the loop never ends.
-        (( ++_hi_col ))
-    fi
+_hocon_item_ends() {
+    #  RETURN: 0, what follows an item on its line may;
+    #          1, not: ONE FAULT, the junk stepped over to the next ',', closer
+    #             or line end (python hwut_hocon, 2026-12-20).
+    (( _hi_line < _hl_n )) && _hocon_rest_free "]" && [[ $REPLY != "}" ]] || return 0
+    _hocon_separator_fault "an item" "$REPLY"
+    _hocon_blanks
+    _hocon_skip_unquoted
+    return 1
+}
+
+_hocon_blanks() {
+    #  RETURN: 0; the cursor stands behind the blanks here.
+    local rest=${_ht:_hi_col} blank
+    blank=${rest%%[!$' \t']*}
+    (( _hi_col += ${#blank} ))
     return 0
+}
+
+_hocon_goto() {
+    #  RETURN: 0; the cursor stands at byte '$2' of line '$1'.
+    if (( _hi_line != $1 )); then _hi_line=$(( $1 - 1 )); _hocon_skip_line; fi
+    _hi_col=$2
+}
+
+_hocon_scope() {
+    #  RETURN: 0, REPLY = a new scope inside the scope '$1', of the kind '$2', the
+    #             object '$3' and the key '$4'.
+    REPLY=${#_hs_kind[@]}
+    _hs_kind[REPLY]=$2 _hs_outer[REPLY]=$1 _hs_object[REPLY]=$3 _hs_key[REPLY]=${4-}
+}
+
+_hocon_child() {
+    #  RETURN: 0, REPLY = the path of the member '$2' of the object at the path
+    #             '$1'.
+    local name="$1 $2"
+    REPLY=${_hpaths[$name]-}
+    [[ -n $REPLY ]] && return 0
+    REPLY=$(( ++_hpath_n ))
+    _hpaths[$name]=$REPLY
+}
+
+_hocon_section() {
+    #  RETURN: 0, REPLY = the section that adapts the object at the path '$1',
+    #             its entries read into the node '$2' at the path '$3', '$4'
+    #             thousandths deep, inside the sections '$5', picked with '$6' 1.
+    REPLY=${#_hse_owner[@]}
+    _hse_owner[REPLY]=$1 _hse_body[REPLY]=$2 _hse_path[REPLY]=$3 _hse_depth[REPLY]=$4 _hse_around[REPLY]=$5 _hse_record_f[REPLY]=$6
 }
 
 _hocon_document() {
     #  RETURN: 0, REPLY = the object node of every entry up to the text's
-    #          end -- the document.
-    local -a _hf_kind=() _hf_id=() _hf_term=() _hf_line=() _hf_col=() _hf_step=() \
-             _hf_key=() _hf_kp=() _hf_obj=() _hf_name=() _hf_stand=() _hf_depth=()
-    local n=0 i c done_node="" ended=0 ends opens rc position
-    local _he_step _he_key _he_kp _he_object _he_name _he_standing _he_depth _he_into
+    #          end -- the document -- read inside the scope '$1'.
+    #  A frame: what is read ('body', 'list', 'joined', 'entry', 'section') and
+    #  the phase its reading is in; its node -- an entry's: the object the member
+    #  is entered in --, its scope and path; whose sections stand here (a node,
+    #  empty for an object in a section; its path), the section read, or read in
+    #  (0: none), and the level its sections stand at.
+    local -a _hf_kind=() _hf_phase=() _hf_node=() _hf_scope=() _hf_path=() \
+             _hf_owner=() _hf_owner_path=() _hf_section=() _hf_level=() \
+             _hf_line=() _hf_col=() _hf_term=() _hf_before=() _hf_faulty_f=() \
+             _hf_key=() _hf_kp=() _hf_name=() _hf_name_n=() _hf_quoted_f=() _hf_member=() _hf_general_f=() \
+             _hf_standing=() _hf_into=() _hf_after_line=() _hf_after_col=() _hf_around=() \
+             _hf_base=() _hf_base_k=() _hf_at=()
+    local _hfn=0 _hfi _hdone=""
     _hocon_position; _hocon_node object "" "$REPLY"
-    _hf_kind[0]=body _hf_id[0]=$REPLY _hf_term[0]="" _hf_step[0]=""; n=1
-    _hscope+=("$REPLY")
-    while true; do
-        i=$(( n - 1 )) ends=0 opens=""
-        if [[ ${_hf_kind[i]} == body ]]; then
-            if (( ended )); then
-                ended=0
-                _hocon_entry_end "${_hf_step[i]}" "${_hf_key[i]}" "${_hf_kp[i]}" "${_hf_obj[i]}" \
-                                 "${_hf_name[i]}" "${_hf_stand[i]}" "${_hf_depth[i]}" 0 "$done_node"
-                _hf_step[i]=""
-                _hocon_after_entry "${_hf_line[i]}"
-            fi
-            while true; do
-                _hocon_skip_blank
-                if (( _hi_line >= _hl_n )); then
-                    if [[ -n ${_hf_term[i]} ]]; then
-                        _hocon_position
-                        _hocon_fault SYNTAX "$REPLY" "unterminated object: '${_hf_term[i]}' missing"
-                    fi
-                    ends=1; break
-                fi
-                c=${_ht:_hi_col:1}
-                if [[ -n ${_hf_term[i]} && $c == "${_hf_term[i]}" ]]; then (( ++_hi_col )); ends=1; break; fi
-                if [[ $c == "}" ]]; then
-                    _hocon_position; _hocon_fault SYNTAX "$REPLY" "unmatched '}'"
-                    (( ++_hi_col ))
-                    continue
-                fi
-                _hf_line[i]=$_hi_line
-                _hocon_entry_begin "${_hf_id[i]}"
-                if [[ $_he_step == done ]]; then
-                    _hocon_after_entry "${_hf_line[i]}"
-                    (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
-                    continue
-                fi
-                if [[ $_he_step == into ]]; then
-                    _hocon_entry_wait "$i"
-                    opens=into; break
-                fi
-                _hocon_value_begin 0; rc=$?
-                if (( rc <= 1 )); then
-                    _hocon_entry_end "$_he_step" "$_he_key" "$_he_kp" "$_he_object" "$_he_name" \
-                                     "$_he_standing" "$_he_depth" "$rc" "$REPLY"
-                    _hocon_after_entry "${_hf_line[i]}"
-                    (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
-                    continue
-                fi
-                _hocon_entry_wait "$i"
-                opens=$rc position=$_hv_position; break
-            done
-        else
-            if (( ended )); then
-                ended=0
-                REPLY=$done_node
-                _hocon_after_item "${_hf_id[i]}" 0 "${_hf_line[i]}" "${_hf_col[i]}"
-            fi
-            while true; do
-                _hocon_skip_blank
-                if (( _hi_line >= _hl_n )); then
-                    _hocon_position; _hocon_fault SYNTAX "$REPLY" "unterminated list: ']' missing"
-                    ends=1; break
-                fi
-                case ${_ht:_hi_col:1} in
-                    "]") (( ++_hi_col )); ends=1; break ;;
-                    ",") (( ++_hi_col )); continue ;;
-                    "}")
-                        #  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was
-                        #  forgotten. Said once, and the brace left to its owner.
-                        _hocon_position; _hocon_fault SYNTAX "$REPLY" "unterminated list: ']' missing before '}'"
-                        ends=1; break ;;
-                esac
-                _hf_line[i]=$_hi_line _hf_col[i]=$_hi_col
-                _hocon_value_begin 1; rc=$?
-                if (( rc <= 1 )); then
-                    _hocon_after_item "${_hf_id[i]}" "$rc" "${_hf_line[i]}" "${_hf_col[i]}"
-                    (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
-                    continue
-                fi
-                opens=$rc position=$_hv_position; break
-            done
-        fi
-        if (( ends )); then
-            #  THE FRAME ENDS: what it read goes to the frame below.
-            done_node=${_hf_id[i]}
-            [[ ${_hf_kind[i]} == body ]] && unset '_hscope[-1]'
-            (( --n ))
-            (( n == 0 )) && break
-            ended=1
-            continue
-        fi
-        #  THE VALUE OPENS AN OBJECT OR A LIST, or the entry a body: its frame
-        #  goes on top.
-        case $opens in
-            into) _hf_kind[n]=body _hf_id[n]=$_he_into _hf_term[n]="}" ;;
-            2)    _hocon_position; _hocon_node object "" "$REPLY"
-                  _hf_kind[n]=body _hf_id[n]=$REPLY _hf_term[n]="}" ;;
-            3)    _hocon_node list "" "$position"
-                  _hf_kind[n]=list _hf_id[n]=$REPLY _hf_term[n]="" ;;
+    _hocon_push_body "$REPLY" "" "$1" 0
+    while (( _hfn )); do
+        _hfi=$(( _hfn - 1 ))
+        case ${_hf_kind[_hfi]} in
+            body)    _hocon_body_step "$_hfi" ;;
+            entry)   _hocon_entry_step "$_hfi" ;;
+            list)    _hocon_list_step "$_hfi" ;;
+            joined)  _hocon_joined_step "$_hfi" ;;
+            section) _hocon_section_step "$_hfi" ;;
         esac
-        _hf_step[n]=""
-        [[ ${_hf_kind[n]} == body ]] && _hscope+=("${_hf_id[n]}")
-        (( ++n ))
+        (( _hdeadline && ${EPOCHREALTIME/./} > _hdeadline )) && _hocon_hang
     done
-    REPLY=$done_node
+    REPLY=$_hdone
 }
 
-_hocon_entry_wait() {
-    #  RETURN: 0; the entry of '_hocon_entry_begin' waits in frame '$1'.
-    _hf_step[$1]=$_he_step _hf_key[$1]=$_he_key _hf_kp[$1]=$_he_kp _hf_obj[$1]=$_he_object
-    _hf_name[$1]=$_he_name _hf_stand[$1]=$_he_standing _hf_depth[$1]=$_he_depth
+_hocon_push() {
+    #  RETURN: 0; the frame '_hfi' stands on top: kind '$1', node '$2', scope '$3',
+    #          path '$4'.
+    _hfi=$_hfn
+    _hf_kind[_hfi]=$1 _hf_phase[_hfi]=begin _hf_node[_hfi]=$2 _hf_scope[_hfi]=$3 _hf_path[_hfi]=$4
+    _hf_section[_hfi]=0 _hf_faulty_f[_hfi]=0 _hf_base_k[_hfi]=0
+    (( ++_hfn ))
 }
 
-_hocon_entry_end() {
-    #  RETURN: 0; what the entry waited for is entered -- step '$1', key
-    #          '$2' at '$3', the member '$5' of the object '$4', standing
-    #          '$6' (empty: none), the scope's depth before it '$7'; '$8' 0:
-    #          the value node is '$9', else none (the value parser recorded
-    #          a fault and recovered) -- and the objects of its path leave the
-    #          scope.
-    if [[ $1 == private ]]; then
-        _hocon_fault SYNTAX "$3" \
-            "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"
-    elif [[ $1 == value ]] && (( $8 == 0 )); then
-        if [[ -n $6 ]]; then
-            _hocon_fault SYNTAX "$3" "duplicate key '$2'; the first stands, this one is refused"
-        else
-            _hkeys[$4|$5]=1
-            _hkey[$9]=$5; _hkp[$9]=$3
-            _hc[$4]+="${_hc[$4]:+ }$9"
-        fi
+_hocon_push_body() {
+    #  RETURN: 0; the frame '_hfi' stands on top: the entries up to '$2' ('}', or
+    #          empty, the text's end) into the object '$1', whose sections are its
+    #          own, inside the scope '$3', at the path '$4'.
+    _hocon_scope "$3" object "$1"
+    _hocon_push body "$1" "$REPLY" "$4"
+    _hocon_new_level
+    _hf_term[_hfi]=$2 _hf_owner[_hfi]=$1 _hf_owner_path[_hfi]=$4 _hf_level[_hfi]=$REPLY
+}
+
+_hocon_new_level() {
+    #  RETURN: 0, REPLY = a new level, no section stands at it.
+    REPLY=${#_hl_first[@]}; _hl_first[REPLY]=""
+}
+
+_hocon_push_section_body() {
+    #  RETURN: 0; on top a frame of the entries of the body of the section '$5'
+    #          into the node '$1', inside the scope '$2', at the path '$3', the
+    #          sections there '$4's.
+    _hocon_push_body "$1" "}" "$2" "$3"
+    _hf_owner[_hfi]=$4 _hf_owner_path[_hfi]=${_hse_owner[$5]} _hf_section[_hfi]=$5
+}
+
+_hocon_push_entry() {
+    #  RETURN: 0; on top a frame of one entry -- a key's, a section, or the
+    #          declaration -- into the object '$1', inside the scope '$2', at the
+    #          path '$3', the owner '$4' at '$5', the section '$6', the level '$7'.
+    _hocon_push entry "$1" "$2" "$3"
+    _hf_owner[_hfi]=$4 _hf_owner_path[_hfi]=$5 _hf_section[_hfi]=$6 _hf_level[_hfi]=$7
+}
+
+_hocon_end() {
+    #  RETURN: 0; the top frame has ended, the node '$1' is what it read.
+    _hfn=$(( _hfn - 1 )) _hdone=${1-}
+}
+
+_hocon_value() {
+    #  RETURN: 0; the value here is '_hdone' -- empty, nothing usable -- or a frame
+    #          that reads it stands on top. '$1' 1: inside a list; '$2' its scope,
+    #          '$3' its path -- with '$4', that item of the list there.
+    local path=$3 rc
+    _hocon_value_begin "$1" "$2"; rc=$?
+    case $rc in
+        0) _hdone=$REPLY; return 0 ;;
+        1) _hdone="";     return 0 ;;
+    esac
+    [[ -n ${4-} ]] && { _hocon_child "$path" "i$4"; path=$REPLY; }
+    case $rc in
+        2) _hocon_position; _hocon_node object "" "$REPLY"; _hocon_push_body "$REPLY" "}" "$2" "$path" ;;
+        3) _hocon_node list "" "$_hv_position"; _hocon_push list   "$REPLY" "$2" "$path" ;;
+        4) _hocon_node list "" "$_hv_position"; _hocon_push joined "$REPLY" "$2" "$path" ;;
+    esac
+}
+
+_hocon_body_step() {
+    #  RETURN: 0; the body of frame '$1' has read on: an entry waits on top, or the
+    #          body has ended.
+    local i=$1 c section=${_hf_section[$1]} into=${_hf_node[$1]}
+    if [[ ${_hf_phase[i]} == read ]]; then
+        (( section )) && _hocon_section_entry_end "$i"
+        _hocon_after_entry "${_hf_line[i]}"
     fi
-    while (( ${#_hscope[@]} > $7 )); do unset '_hscope[-1]'; done    # the objects of a path stand no more
+    while true; do
+        _hocon_skip_blank
+        if (( _hi_line >= _hl_n )); then
+            if [[ -n ${_hf_term[i]} ]]; then
+                _hocon_position
+                _hocon_fault SYNTAX "$REPLY" "unterminated object: '${_hf_term[i]}' missing"
+            fi
+            _hocon_end "$into"; return 0
+        fi
+        c=${_ht:_hi_col:1}
+        [[ $c == "}" ]] || break
+        if [[ -n ${_hf_term[i]} ]]; then (( ++_hi_col )); _hocon_end "$into"; return 0; fi
+        _hocon_position; _hocon_fault SYNTAX "$REPLY" "unmatched '}'"
+        (( ++_hi_col ))
+    done
+    _hf_line[i]=$_hi_line _hf_col[i]=$_hi_col _hf_phase[i]=read
+    if (( section )); then into=${_hse_body[section]}; _hocon_section_entry_begin "$i" "$c"; fi
+    _hocon_push_entry "$into" "${_hf_scope[i]}" "${_hf_path[i]}" "${_hf_owner[i]}" "${_hf_owner_path[i]}" \
+                      "$section" "${_hf_level[i]}"
+}
+
+_hocon_section_entry_begin() {
+    #  RETURN: 0; the key of the section's entry at the cursor is noted, to be
+    #          checked against what the object states ('_hocon_check_adapted'); it
+    #          begins with '$2'. ONE MISTAKE, ONE FAULT: a key stated twice in the
+    #          section, a path ('a.b') or 'given' -- refused as written -- is not
+    #          checked.
+    local body=${_hse_body[_hf_section[$1]]} key object_f=0 line=$_hi_line col=$_hi_col found_f=0
+    _hf_before[$1]=${_hc[body]}
+    (( _hmute )) && return 0
+    _hmute=1
+    _hocon_key && { key=$REPLY found_f=1; }
+    _hocon_blanks
+    [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hocon_blanks; }
+    [[ ${_ht:_hi_col:1} == "{" ]] && object_f=1
+    _hmute=0
+    _hocon_goto "$line" "$col"
+    (( found_f )) || return 0
+    _hocon_get "$body" "$key" && return 0
+    [[ $2 != '"' && ( $key == *.* || $key == given ) ]] && return 0
+    _hocon_position
+    _hstated_path+=("${_hse_owner[_hf_section[$1]]}") _hstated_key+=("$key") _hstated_object+=("$object_f") _hstated_at+=("$REPLY")
+}
+
+_hocon_section_entry_end() {
+    #  RETURN: 0; a value that the section's entry stated is PICKED for its key,
+    #          where the section applies and no deeper one picks it.
+    local section=${_hf_section[$1]}
+    local body=${_hse_body[section]} entry
+    (( _hse_record_f[section] )) || return 0
+    [[ ${_hc[body]} == "${_hf_before[$1]}" ]] && return 0
+    entry=${_hc[body]##* }
+    [[ ${_hk[entry]} == object ]] && return 0
+    _hocon_child "${_hse_owner[section]}" "k${_hkey[entry]}"
+    [[ -n ${_hpick_line[REPLY]+x} ]] && (( _hpick_depth[REPLY] >= _hse_depth[section] )) && return 0
+    _hpick_line[REPLY]=${_hf_line[$1]} _hpick_col[REPLY]=${_hf_col[$1]}
+    _hpick_body[REPLY]=${_hse_path[section]} _hpick_depth[REPLY]=${_hse_depth[section]}
+    #  THE SECTIONS AROUND IT, as the second reading finds them again: outermost
+    #  first, the variant and whether it applies.
+    local a=${_hse_around[section]} around=""
+    while (( a )); do around="${_ha_word[a]}=${_ha_applies[a]} $around"; a=${_ha_outer[a]}; done
+    _hpick_around[REPLY]=$around
+}
+
+_hocon_new_around() {
+    #  RETURN: 0; the sections around are those around so far and one for the
+    #          variant '$1', which applies with '$2' 1.
+    local outer=$_haround
+    _haround=${#_ha_word[@]}
+    _ha_outer[_haround]=$outer _ha_word[_haround]=$1 _ha_applies[_haround]=$2 _ha_depth[_haround]=$(( _ha_depth[outer] + 1 ))
+}
+
+_hocon_check_adapted() {
+    #  RETURN: 0. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README H-73):
+    #          every key a section states must be stated by its object generally,
+    #          an object as an object and a value as a value; a fault each, else
+    #          -- the same in every reading.
+    local -a order=()
+    local -A refused=()                                 # no second fault below it
+    local q k at
+    #  In the order of the text: near it already, two readings of one section apart.
+    for (( q = 0; q < ${#_hstated_key[@]}; ++q )); do
+        at=${_hstated_at[q]}
+        for (( k = q; k > 0; --k )); do
+            local before=${_hstated_at[order[k-1]]}
+            (( ${before%:*} > ${at%:*} || ${before%:*} == ${at%:*} && ${before#*:} > ${at#*:} )) || break
+            order[k]=${order[k-1]}
+        done
+        order[k]=$q
+    done
+    for q in "${order[@]}"; do
+        local key=${_hstated_key[q]} owner=${_hstated_path[q]} object_f=${_hstated_object[q]} message="" under_f=0
+        _hocon_child "$owner" "k$key"; local member=$REPLY
+        local kind=${_hgeneral[member]-}
+        [[ -n ${refused[$owner]+x} ]] && under_f=1
+        if   [[ -z $kind ]];                          then message="'$key': the object states no '$key'; a variant adapts what stands"
+        elif [[ $kind == object && $object_f == 0 ]]; then message="'$key' is an object; a variant adapts its members: '$key { ... }'"
+        elif [[ $kind == value && $object_f == 1 ]];  then message="'$key' is a value, not an object; a variant replaces it as a value"
+        fi
+        [[ -n $message && $under_f == 0 ]] && _hocon_fault SYNTAX "${_hstated_at[q]}" "$message"
+        [[ $object_f == 1 && ( $under_f == 1 || $kind != object ) ]] && refused[$member]=1
+    done
     return 0
 }
 
+_hocon_list_goes_on() {
+    #  RETURN: 0, the list of frame '$1' goes on;
+    #          1, it has ended -- faulty, where it never closes.
+    while true; do
+        _hocon_skip_blank
+        if (( _hi_line >= _hl_n )); then
+            _hocon_position; _hocon_fault SYNTAX "$REPLY" "unterminated list: ']' missing"
+            _hf_faulty_f[$1]=1; return 1
+        fi
+        case ${_ht:_hi_col:1} in
+            "]") (( ++_hi_col )); return 1 ;;
+            ",") (( ++_hi_col )) ;;
+            "}")
+                #  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was
+                #  forgotten. Said once, and the brace left to its owner.
+                _hocon_position; _hocon_fault SYNTAX "$REPLY" "unterminated list: ']' missing before '}'"
+                _hf_faulty_f[$1]=1; return 1 ;;
+            *)   return 0 ;;
+        esac
+    done
+}
+
+_hocon_add_item() {
+    #  RETURN: 0; '_hdone' entered the list of frame '$1';
+    #          1, there was none, or what follows it on its line may not (fault
+    #             recorded). NO VALUE READ AND NOTHING CONSUMED: the character the
+    #             value refused is stepped over, or the loop never ends.
+    if [[ -z $_hdone ]]; then
+        (( _hf_line[$1] == _hi_line && _hf_col[$1] == _hi_col )) && (( ++_hi_col ))
+        return 1
+    fi
+    local list=${_hf_node[$1]}
+    _hc[list]+="${_hc[list]:+ }$_hdone"
+    _hocon_item_ends
+}
+
+_hocon_next_item() {
+    #  RETURN: 0; the item at the cursor is begun: a frame waits on top, or
+    #          '_hdone' is the item.
+    local i=$1
+    local -a items=(${_hc[_hf_node[i]]})
+    _hf_line[i]=$_hi_line _hf_col[i]=$_hi_col _hf_phase[i]=read
+    _hocon_value 1 "${_hf_scope[i]}" "${_hf_path[i]}" "${#items[@]}"
+}
+
+_hocon_list_step() {
+    #  RETURN: 0; the list of frame '$1' has read on: an item waits, or it has ended.
+    [[ ${_hf_phase[$1]} == read ]] && _hocon_add_item "$1"
+    if _hocon_list_goes_on "$1"; then _hocon_next_item "$1"; else _hocon_end "${_hf_node[$1]}"; fi
+}
+
+_hocon_joined_step() {
+    #  RETURN: 0; the LIST RELATION '~[ ... ]' of frame '$1' has read on (ruled
+    #          2026-12-21): its items in the order written, every '{name}' replaced
+    #          by the items of the LIST the key 'name' holds above. It joins, and
+    #          nothing else. It is no value where it is faulty.
+    local i=$1 name node at list=${_hf_node[$1]}
+    local _hpl_raw=0 _hpl_line=0 _hpl_col=0 _hpl_begin _hnext _hname_key
+    local -a _hname_path
+    if [[ ${_hf_phase[i]} == read ]]; then _hf_phase[i]=begin; _hocon_add_item "$i" || _hf_faulty_f[i]=1; fi
+    while true; do
+        if ! _hocon_list_goes_on "$i"; then
+            if (( _hf_faulty_f[i] )); then _hocon_end ""; else _hocon_end "$list"; fi
+            return 0
+        fi
+        [[ ${_ht:_hi_col:1} == "{" ]] || break
+        _hocon_position; at=$REPLY _hpl_begin=$REPLY
+        if ! _hocon_name_at "$_ht" "$_hi_col"; then _hf_faulty_f[i]=1
+        else
+            name=$REPLY
+            if ! _hocon_lookup "${_hf_scope[i]}"; then
+                _hf_faulty_f[i]=1
+                _hocon_no_key "$name" "${_hf_scope[i]}"; _hocon_fault SYNTAX "$at" "$REPLY"
+            elif [[ ${_hk[REPLY]} != list ]]; then
+                _hf_faulty_f[i]=1
+                _hocon_kind_text "$REPLY"; _hocon_fault SYNTAX "$at" "'{$name}' holds $REPLY; a list relation joins lists only"
+            elif [[ -n ${_hc[REPLY]} ]]; then _hc[list]+="${_hc[list]:+ }${_hc[REPLY]}"
+            fi
+        fi
+        _hi_col=$_hnext
+        _hocon_item_ends || _hf_faulty_f[i]=1
+    done
+    _hocon_next_item "$i"
+}
+
+_hocon_entry_step() {
+    #  RETURN: 0; the entry of frame '$1' has gone on, or ended.
+    local i=$1
+    case ${_hf_phase[i]} in
+        begin)     _hocon_entry_begin "$i"; return 0 ;;
+        discarded) _hocon_overridden "$i";  return 0 ;;
+        picked)    #  The silent reading has ended.
+                   (( --_hmute )); _hself_f=0 _haround=${_hf_around[i]}
+                   _hocon_goto "${_hf_after_line[i]}" "${_hf_after_col[i]}" ;;
+        given)     _hocon_fault SYNTAX "${_hf_kp[i]}" \
+                       "'given' holds the keys that templates and expressions name; it is written 'given { ... }'" ;;
+        object)    [[ ${_hf_standing[i]} == "${_hf_into[i]}" ]] || _hocon_enter "$i" "${_hf_into[i]}" ;;
+        value)     if [[ -n $_hdone ]]; then            # else the value parser has recovered already
+                       if (( _hf_general_f[i] )); then
+                           [[ ${_hk[_hdone]} == object ]] && _hgeneral[_hf_member[i]]=object || _hgeneral[_hf_member[i]]=value
+                       fi
+                       _hocon_enter "$i" "$_hdone"
+                   fi ;;
+    esac
+    _hocon_end ""
+}
+
+_hocon_enter() {
+    #  RETURN: 0; the node '$2' is the value of the member of the entry of frame
+    #          '$1' -- or refused, where one stands already: the first stands.
+    local object=${_hf_node[$1]} name=${_hf_name[$1]}
+    if [[ -n ${_hf_standing[$1]} ]]; then
+        _hocon_fault SYNTAX "${_hf_kp[$1]}" "duplicate key '${_hf_key[$1]}'; the first stands, this one is refused"
+        return 0
+    fi
+    _hkeys[$object|$name]=1
+    _hkey[$2]=$name; _hkp[$2]=${_hf_kp[$1]}
+    _hc[object]+="${_hc[object]:+ }$2"
+}
+
 _hocon_entry_begin() {
-    #  RETURN: 0; '_he_step' says what the entry in the object node '$1'
-    #          waits for -- 'done' (a fault recorded, the parse recovers at
-    #          the next line), 'value' or 'private' (its value, the cursor
-    #          before it), 'into' (a body read into '_he_into', the cursor
-    #          behind its '{') -- the other '_he_*' its state for
-    #          '_hocon_entry_end'.
-    _he_depth=${#_hscope[@]} _he_step=done
+    #  RETURN: 0; the entry at the cursor is begun: the frame '$1' has ended -- a
+    #          fault recorded, the parse recovered -- or it waits for what it needs
+    #          read, in the phase that takes it.
+    if [[ ${_ht:_hi_col:1} == '@' ]]; then
+        _hf_phase[$1]=done
+        _hocon_push section "" "${_hf_scope[$1]}" "${_hf_path[$1]}"
+        _hf_owner[_hfi]=${_hf_owner[$1]} _hf_owner_path[_hfi]=${_hf_owner_path[$1]} _hf_level[_hfi]=${_hf_level[$1]}
+        return 0
+    fi
     _hocon_entry_head "$1"
-    [[ $_he_step == done ]] && while (( ${#_hscope[@]} > _he_depth )); do unset '_hscope[-1]'; done
+    [[ ${_hf_phase[$1]} == begin ]] && _hocon_end ""
     return 0
 }
 
 _hocon_entry_head() {
-    local object=$1 key key_position c quoted_f=0 key_col=$_hi_col
+    #  RETURN: 0; the key's entry at the cursor is begun, the frame '$1' in the
+    #          phase that takes what it needs read -- 'begin' still: it has ended.
+    local i=$1 key key_position c quoted_f=0 key_line=$_hi_line key_col=$_hi_col
+    local object=${_hf_node[$1]} section=${_hf_section[$1]} scope=${_hf_scope[$1]} at_path=${_hf_path[$1]}
     _hocon_position; key_position=$REPLY
     [[ ${_ht:_hi_col:1} == '"' ]] && quoted_f=1
     if ! _hocon_key; then _hocon_skip_entry '}'; return 0; fi
@@ -700,8 +1147,12 @@ _hocon_entry_head() {
     fi
     #  Blanks only: a comment between a key and its binder leaves the key
     #  without one.
-    local rest=${_ht:_hi_col} blank
-    blank=${rest%%[!$' \t']*}; (( _hi_col += ${#blank} ))
+    _hocon_blanks
+    if (( ! quoted_f )) && [[ $key == variants ]]; then
+        (( at_path == 0 && section == 0 && _haround == 0 && _hdiscard == 0 )); _hocon_declaration "$key_position" $(( ! $? ))
+        return 0
+    fi
+    local rest blank
     c=${_ht:_hi_col:1}
     if [[ $c == : ]]; then
         (( ++_hi_col ))
@@ -752,32 +1203,339 @@ _hocon_entry_head() {
             _hocon_skip_entry '}'; return 0
         fi
     done
-    local k
-    for (( k = 0; k + 1 < ${#path[@]}; ++k )); do
+    local k name=${path[-1]} name_n=${#path[@]} member inner
+    _hf_key[i]=$key _hf_kp[i]=$key_position _hf_name[i]=$name _hf_name_n[i]=$name_n _hf_quoted_f[i]=$quoted_f _hf_standing[i]=""
+    if (( section )) && { (( name_n > 1 )) || [[ $key == given && $quoted_f == 0 ]]; }; then
+        #  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+        #  members of the object of that name: written as the object is.
+        if (( name_n == 1 )); then _hocon_fault SYNTAX "$key_position" "'given' stands in no variant section"
+        else
+            local opened="" closed=""
+            for (( k = 0; k < name_n; ++k )); do opened+="${opened:+ { }${path[k]}"; (( k > 1 )) && closed+=" }"; done
+            _hocon_fault SYNTAX "$key_position" \
+                "a variant section states keys as its object does, not '$key': '$opened: ... }'$closed"
+        fi
+        _hocon_skip_entry '}'; return 0
+    fi
+    local general_f=$(( section == 0 && _hmute == 0 )) apply_f=$(( _happly_f && _hdiscard == 0 && section == 0 ))
+    _hf_general_f[i]=$general_f
+    local entry_scope=$scope entry_path=$at_path
+    for (( k = 0; ; ++k )); do
+        if [[ ${path[k]} == given && $quoted_f == 0 ]]; then _hocon_child "$at_path" g; member=$REPLY
+        else
+            _hocon_child "$at_path" "k${path[k]}"; member=$REPLY
+            (( general_f && k + 1 < name_n )) && _hgeneral[member]=object
+            if (( apply_f )) && [[ -n ${_hpick_line[member]+x} ]]; then
+                #  A SECTION THAT APPLIES OVERRIDES IT: the statement is read into
+                #  nothing -- its faults remain faults.
+                _hocon_goto "$key_line" "$key_col"
+                (( ++_hdiscard ))
+                _hocon_node object "" "$key_position"
+                _hf_node[i]=$object _hf_scope[i]=$scope _hf_path[i]=$at_path _hf_member[i]=$member
+                _hf_name[i]=${path[k]} _hf_name_n[i]=$(( k + 1 )) _hf_into[i]=$REPLY _hf_phase[i]=discarded
+                _hocon_new_level
+                _hocon_push_entry "${_hf_into[i]}" "$entry_scope" "$entry_path" "${_hf_into[i]}" "$entry_path" 0 "$REPLY"
+                return 0
+            fi
+        fi
+        (( k + 1 == name_n )) && break
         _hocon_member_object "$object" "${path[k]}" "$quoted_f" "$key" "$key_position" || { _hocon_skip_entry '}'; return 0; }
-        object=$REPLY
-        _hscope+=("$object")
+        object=$REPLY at_path=$member
+        _hocon_scope "$scope" object "$object"; scope=$REPLY
     done
-    local name=${path[-1]}
-    _he_key=$key _he_kp=$key_position _he_object=$object _he_name=$name _he_standing="" _he_into=""
+    _hf_node[i]=$object _hf_scope[i]=$scope _hf_path[i]=$at_path _hf_member[i]=$member
     if [[ $name == given && $quoted_f == 0 ]]; then
         #  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         #  expressions below, part of no result.
-        if [[ ${_ht:_hi_col:1} != "{" ]]; then _he_step=private; return 0; fi
+        if [[ ${_ht:_hi_col:1} != "{" ]]; then _hf_phase[i]=given; _hocon_value 0 "$scope" 0; return 0; fi
         _hocon_private_of "$object" "$key_position"
         (( ++_hi_col ))
-        _he_into=$REPLY _he_step=into
+        _hf_phase[i]=done
+        _hocon_push_body "$REPLY" "}" "$scope" "$member"
         return 0
     fi
-    local standing=""
+    if (( section )); then
+        _hocon_general_value "$i" "$name"
+        _hself_f=0
+        _hocon_scope "$scope" general "$REPLY" "$name"; scope=$REPLY
+    fi
+    local standing="" stands_f=0 brace_f=0
     _hocon_get "$object" "$name" && standing=$REPLY
-    if [[ -n $standing && ${_ht:_hi_col:1} == "{" && ${_hk[standing]} == object ]]; then
+    _hf_standing[i]=$standing
+    [[ -n $standing && ${_hk[${standing:-0}]} == object ]] && stands_f=1
+    [[ ${_ht:_hi_col:1} == "{" ]] && brace_f=1
+    if (( section && brace_f )); then
+        #  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of its
+        #  name (ruled 2026-12-21): read as a section of that object.
+        (( ++_hi_col ))
+        local into=$standing
+        (( stands_f )) || { _hocon_node object "" "$key_position"; into=$REPLY; }
+        _hf_into[i]=$into _hf_phase[i]=object
+        _hocon_child "${_hse_owner[section]}" "k$name"
+        _hocon_section "$REPLY" "$into" "$member" "${_hse_depth[section]}" "${_hse_around[section]}" "${_hse_record_f[section]}"
+        _hocon_push_section_body "$into" "$scope" "$member" "" "$REPLY"
+        return 0
+    fi
+    if (( general_f )); then (( brace_f || stands_f )) && _hgeneral[member]=object || _hgeneral[member]=value; fi
+    if (( brace_f && stands_f )); then
         #  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
         (( ++_hi_col ))
-        _he_into=$standing _he_step=into
+        _hf_phase[i]=done
+        _hocon_push_body "$standing" "}" "$scope" "$member"
         return 0
     fi
-    _he_standing=$standing _he_step=value
+    _hf_phase[i]=value
+    _hocon_value 0 "$scope" "$member"
+}
+
+_hocon_general_value() {
+    #  RETURN: 0, REPLY = the node of the value that '{name}' names in the section's
+    #             entry for 'name', '$2', of the frame '$1' (ruled 2026-12-21): what
+    #             the object states generally ABOVE the section (H-23) -- or, where
+    #             the entry is read in the general key's place, the value standing
+    #             there; empty, none.
+    if (( _hself_f )) && [[ $_hself_key == "$2" ]]; then REPLY=$_hself_node; return 0; fi
+    local stated=${_hf_owner[$1]} s=${_hf_scope[$1]}
+    if [[ -z $stated ]]; then
+        #  An object in a section: its general object is the value the enclosing
+        #  entry names, the innermost in scope.
+        while (( s )) && [[ ${_hs_kind[s]} != general ]]; do s=${_hs_outer[s]}; done
+        stated=${_hs_object[s]}
+        [[ -n $stated && ${_hk[${stated:-0}]} == object ]] || { REPLY=""; return 0; }
+    fi
+    _hocon_get "$stated" "$2" || REPLY=""
+    return 0
+}
+
+_hocon_overridden() {
+    #  RETURN: 0; the general statement of the entry of frame '$1' is read into
+    #          nothing, and, where it states its key the first time, THE ENTRY OF
+    #          THE DEEPEST SECTION THAT APPLIES IS READ HERE, with the scope of this
+    #          place: every relation below sees the variant's value (README H-73).
+    #          Its faults were said where the section stands; here it is read
+    #          without a word, '{name}' standing for the general value.
+    local i=$1 member=${_hf_member[$1]} held=${_hf_into[$1]} k rest=${_hf_key[$1]} part word section
+    (( --_hdiscard ))
+    if [[ -n ${_happlied[member]+x} ]]; then _hocon_end ""; return 0; fi
+    _happlied[member]=1
+    #  THE GENERAL VALUE: the statement just read into nothing holds it, perhaps
+    #  down a path.
+    for (( k = 0; k < _hf_name_n[i]; ++k )); do
+        if (( _hf_quoted_f[i] )); then part=$rest; else part=${rest%%.*}; rest=${rest#*.}; fi
+        if [[ -n $held && ${_hk[${held:-0}]} == object ]] && _hocon_get "$held" "$part"; then held=$REPLY; else held=""; fi
+    done
+    _hf_after_line[i]=$_hi_line _hf_after_col[i]=$_hi_col _hf_around[i]=$_haround _hf_phase[i]=picked
+    _hocon_goto "${_hpick_line[member]}" "${_hpick_col[member]}"
+    _haround=0
+    for word in ${_hpick_around[member]}; do _hocon_new_around "${word%=*}" "${word#*=}"; done
+    _hself_f=1 _hself_key=${_hf_name[i]} _hself_node=$held
+    (( ++_hmute ))
+    _hocon_section "${_hf_path[i]}" "${_hf_node[i]}" "${_hpick_body[member]}" "${_hpick_depth[member]}" "$_haround" 0; section=$REPLY
+    _hocon_new_level
+    _hocon_push_entry "${_hf_node[i]}" "${_hf_scope[i]}" "${_hpick_body[member]}" "${_hf_node[i]}" "${_hf_path[i]}" "$section" "$REPLY"
+}
+
+# ------------------------------------- the variant sections and the declaration
+_hocon_section_word() {
+    #  RETURN: 0, REPLY = the variant named behind the '@' at the cursor, empty
+    #             where none is; it is stepped over, and the blanks behind it.
+    (( ++_hi_col ))
+    _hocon_variant_path "${_ht:_hi_col}"
+    (( _hi_col += ${#REPLY} ))
+    _hocon_blanks
+}
+
+_hocon_section_wrong() {
+    #  RETURN: 0, REPLY = what is wrong with a section for the variant '$1' at the
+    #             level '$2' of this place; 1, nothing.
+    local word=$1 level=$2 v out="" a
+    local namespace=${word%.*}
+    if [[ -z $word ]]; then REPLY="'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'"; return 0; fi
+    if [[ $namespace == "$word" ]]; then
+        for v in "${_hdeclared[@]}"; do [[ $v == *".$word" ]] && out+="${out:+ or }'@$v'"; done
+        REPLY="'@$word' names no variant: a section names a variant with its namespace, ${out:-"'@<NAMESPACE>.$word'"}"
+        return 0
+    fi
+    if [[ -z ${_hdeclares[$word]+x} ]]; then
+        for v in "${_hdeclared[@]}"; do [[ $v == *.* && ${v%.*} == "$namespace" ]] && out+="${out:+, }@$v"; done
+        if [[ -n $out ]]; then REPLY="'@$word' is not declared; '$namespace' has $out"
+        else                   REPLY="'@$word' is not declared: 'variants [ ... ]' above declares no namespace '$namespace'"
+        fi
+        return 0
+    fi
+    local first=${_hl_first[level]}
+    if [[ -n $first && ${first%.*} != "$namespace" ]]; then
+        REPLY="'@$word' stands beside '@$first': the sections of one level select within one namespace"; return 0
+    fi
+    [[ -n ${_hl_line[$level|$word]+x} ]] && { REPLY="'@$word' stands twice at this level"; return 0; }
+    for (( a = _haround; a; a = _ha_outer[a] )); do
+        [[ ${_ha_word[a]%%.*} == "${word%%.*}" ]] || continue
+        [[ $word == "${_ha_word[a]}."* ]] && return 1
+        REPLY="'@$word' inside '@${_ha_word[a]}' can never apply"; return 0
+    done
+    return 1
+}
+
+_hocon_relation_wrong() {
+    #  RETURN: 0, REPLY = what is wrong with the relation of a section for '$1' at
+    #             the level '$2' to '$3'; 1, nothing.
+    if   [[ -z $3 ]];                      then REPLY="'@$1 :' relates to a section: '@$1 : @<NAMESPACE>.<VARIANT> { ... }'"
+    elif [[ ${3%.*} != "${1%.*}" ]]; then REPLY="'@$3' lies in another namespace than '@$1': a variant relates to one of its own namespace"
+    elif [[ -z ${_hl_line[$2|$3]+x} ]];    then REPLY="'@$1 : @$3': no section '@$3' stands above at this level; a variant relates to one stated before it"
+    else return 1
+    fi
+}
+
+_hocon_section_begin() {
+    #  RETURN: 0; the head of the variant section '@NAMESPACE.NAME { ... }' at the
+    #          cursor is read: the frame '$1' has ended (fault recorded), or waits to
+    #          read its bodies. It applies where its variant is read for and every
+    #          section around it applies; every section is read for its faults in
+    #          every reading (README H-70 .. H-74).
+    local i=$1 level=${_hf_level[$1]} word base="" base_f=0 base_at applies=0 name
+    _hocon_position; _hf_at[i]=$REPLY
+    _hocon_section_word; word=$REPLY
+    #  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' -- here
+    #  MACOS reads as BSD does, and as its own entries say.
+    if [[ ${_ht:_hi_col:1} == : ]]; then
+        (( ++_hi_col )); _hocon_blanks
+        base_f=1
+        _hocon_position; base_at=$REPLY
+        [[ ${_ht:_hi_col:1} == '@' ]] && { _hocon_section_word; base=$REPLY; }
+    fi
+    if [[ ${_ht:_hi_col:1} != "{" ]]; then
+        _hocon_position
+        _hocon_fault SYNTAX "$REPLY" "a variant section is written '@${word:-<NAMESPACE>.<VARIANT>} { ... }'"
+        _hocon_skip_entry '}'
+        _hocon_end ""; return 0
+    fi
+    (( ++_hi_col ))
+    _hf_after_line[i]=$_hi_line _hf_after_col[i]=$_hi_col
+    _hocon_child "${_hf_path[i]}" "@$word"; _hf_member[i]=$REPLY
+    if _hocon_section_wrong "$word" "$level"; then _hocon_fault SYNTAX "${_hf_at[i]}" "$REPLY"; base=""
+    else
+        (( base_f )) && _hocon_relation_wrong "$word" "$level" "$base" && { _hocon_fault SYNTAX "$base_at" "$REPLY"; base=""; }
+        [[ -z ${_hl_first[level]} ]] && _hl_first[level]=$word
+        _hl_line[$level|$word]=$_hi_line _hl_col[$level|$word]=$_hi_col
+        _hl_path[$level|$word]=${_hf_member[i]} _hl_base[$level|$word]=$base
+        _hseen[$word]=1
+        if (( ! _hdiscard && _ha_applies[_haround] )); then
+            for name in "${_hvname[@]}"; do [[ $name == "$word" ]] && applies=1; done
+        fi
+        (( applies )) && _htriggered[$word]=1
+    fi
+    _hocon_new_around "$word" "$applies"
+    #  THE SECTIONS IT RELATES TO apply here as well, beneath it, in the reading
+    #  that picks.
+    (( applies && ! _happly_f )) || base=""
+    _hf_base[i]=$base _hf_phase[i]=base
+}
+
+_hocon_section_step() {
+    #  RETURN: 0; the section of frame '$1' has gone on: a body waits on top -- of
+    #          one it relates to, read again in silence, picking, each a step
+    #          shallower than the one that names it; then its own -- or it has ended.
+    local i=$1 body into base=${_hf_base[$1]-} level=${_hf_level[$1]} a=$_haround
+    case ${_hf_phase[i]} in
+        begin) _hocon_section_begin "$i"; return 0 ;;
+        body)  _haround=${_ha_outer[a]}; _hocon_end ""; return 0 ;;
+    esac
+    (( _hf_base_k[i] )) && (( --_hmute ))
+    _hocon_node object "" "${_hf_at[i]}"; body=$REPLY
+    if [[ -n $base ]]; then
+        _hf_base[i]=${_hl_base[$level|$base]}
+        (( ++_hf_base_k[i] ))
+        _hocon_node object "" "${_hf_at[i]}"; into=$REPLY
+        _hocon_section "${_hf_owner_path[i]}" "$into" "${_hl_path[$level|$base]}" \
+                       $(( _ha_depth[a] * 1000 - _hf_base_k[i] )) "$a" 1
+        _hocon_goto "${_hl_line[$level|$base]}" "${_hl_col[$level|$base]}"
+        (( ++_hmute ))
+        _hocon_push_section_body "$body" "${_hf_scope[i]}" "${_hl_path[$level|$base]}" "${_hf_owner[i]}" "$REPLY"
+        return 0
+    fi
+    _hocon_goto "${_hf_after_line[i]}" "${_hf_after_col[i]}"
+    _hf_phase[i]=body
+    _hocon_section "${_hf_owner_path[i]}" "$body" "${_hf_member[i]}" $(( _ha_depth[a] * 1000 )) "$a" \
+                   $(( _ha_applies[a] && ! _happly_f ))
+    _hocon_push_section_body "$body" "${_hf_scope[i]}" "${_hf_member[i]}" "${_hf_owner[i]}" "$REPLY"
+}
+
+_hocon_declaration() {
+    #  RETURN: 0; 'variants [ ... ]' is read at the cursor (behind the key at '$1')
+    #          -- a tree of names, '@' before each namespace -- into the declared
+    #          variants where it is the text's one declaration at its outermost level
+    #          ('$2' 1); read for its faults alone, else (README H-70).
+    local keep_f=0 c at word at_f behind
+    [[ ${_ht:_hi_col:1} == : ]] && { (( ++_hi_col )); _hocon_blanks; }
+    if [[ ${_ht:_hi_col:1} != "[" ]]; then
+        _hocon_fault SYNTAX "$1" "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'"
+        _hocon_skip_entry '}'; return 0
+    fi
+    if   (( ! $2 ));         then _hocon_fault SYNTAX "$1" "'variants' is declared at the outermost level of a text"
+    elif (( _hdeclared_f )); then _hocon_fault SYNTAX "$1" "'variants' is declared once in a text"
+    else keep_f=1 _hdeclared_f=1
+    fi
+    (( ++_hi_col ))
+    #  THE LISTS OPEN: what the innermost declares members of -- a path, '' the
+    #  outermost; '-', the name was refused, and so is what its '[' holds.
+    local -a open=("")
+    local last_f=0 last=- bare="" bare_at=""            # the name just read; a namespace whose '[' has not come yet
+    while true; do
+        _hocon_skip_blank
+        c=${_ht:_hi_col:1}
+        _hocon_position; at=$REPLY
+        [[ -n $bare && -n $c && $c != "[" ]] && _hocon_fault SYNTAX "$bare_at" "'@$bare' declares no variant: '@$bare [ <NAME>, ... ]'"
+        bare=""
+        case $c in
+            "")  _hocon_fault SYNTAX "$at" "unterminated declaration: ']' missing"; return 0 ;;
+            "]") (( ++_hi_col ))
+                 unset 'open[-1]'
+                 (( ${#open[@]} )) || return 0
+                 last_f=0; continue ;;
+            "[") (( ++_hi_col ))
+                 (( last_f )) || { _hocon_fault SYNTAX "$at" "'[' follows a name: '<NAME> [ ... ]'"; last=-; }
+                 open+=("$last") last_f=0; continue ;;
+        esac
+        at_f=0; [[ $c == '@' ]] && { at_f=1; (( ++_hi_col )); }
+        word=${_ht:_hi_col}; word=${word%%[!A-Za-z0-9_]*}
+        if [[ -z $word ]]; then
+            _hocon_char_at "$_ht" "$_hi_col"; c=$REPLY
+            (( _hi_col += ${#c} ))
+            [[ $c == [[:space:]] ]] && c=""
+            _hocon_what_it_is "$c"
+            _hocon_fault SYNTAX "$at" "$REPLY cannot stand in 'variants [ ... ]'"
+            last_f=0; continue
+        fi
+        (( _hi_col += ${#word} ))
+        _hocon_declared_name "${open[-1]}" "$word" "$at_f" "$keep_f" "$at"; last=$REPLY last_f=1
+        [[ $last != - && ${#open[@]} == 1 ]] && bare=$word bare_at=$at
+        behind=$_hi_col
+        _hocon_blanks
+        c=${_ht:_hi_col:1}
+        if [[ -z $c || $c == [],[#] || ${_ht:_hi_col:2} == '//' ]]; then _hi_col=$behind; continue; fi
+        _hocon_char_at "$_ht" "$_hi_col"; _hocon_what_it_is "$REPLY"
+        _hocon_fault SYNTAX "$at" "after a name stands ',', '[', ']' or the line's end, not $REPLY"
+        _hocon_skip_unquoted
+    done
+}
+
+_hocon_declared_name() {
+    #  RETURN: 0, REPLY = the path that '$2' declares as a member of '$1' -- '$3' 1:
+    #             an '@' stands before it, '$4' 1: it is declared, not only checked,
+    #             '$5' its position --, or '-', it is written wrongly (fault
+    #             recorded) or stands in a list already refused.
+    local path=$1${1:+.}$2
+    REPLY=-
+    [[ $1 == - ]] && return 0
+    if [[ $2 == *[a-z]* ]];      then _hocon_fault SYNTAX "$5" "'$2': a variant is written in capitals, digits and '_'"; REPLY=-; return 0; fi
+    if [[ -z $1 && $3 == 0 ]];   then _hocon_fault SYNTAX "$5" "'$2': a namespace is written '@$2'"; REPLY=-; return 0; fi
+    if [[ -n $1 && $3 == 1 ]];   then _hocon_fault SYNTAX "$5" "'@$2': a member is written without '@'"; REPLY=-; return 0; fi
+    if (( $4 )); then
+        if [[ -n ${_hown[$path]+x} ]]; then _hocon_fault SYNTAX "$5" "'@$path' is declared twice"
+        else _hown[$path]=1; _hocon_declare "$path"
+        fi
+    fi
+    REPLY=$path
 }
 
 _hocon_key() {
@@ -813,17 +1571,19 @@ _hocon_key() {
 _hocon_value_begin() {
     #  RETURN: 0, REPLY = the node of the value at the cursor -- a scalar;
     #          1, nothing usable stands here (fault recorded);
-    #          2, a '{' opens an object; 3, a '[' opens a list, which
-    #             begins at '_hv_position' -- each stepped over: the caller
-    #             pushes its frame.
+    #          2, a '{' opens an object; 3, a '[' a list, 4, a '~[' a list
+    #             relation, which begins at '_hv_position' -- each stepped
+    #             over: the caller pushes its frame. '$2' is its scope.
     #  '$1' 1 says an empty value is a fault rather than null: inside a
     #  list there is no key it could belong to.
-    local position
+    local position _hvscope=$2
     _hocon_skip_space
     _hocon_position; position=$REPLY
     case ${_ht:_hi_col:1} in
         "{") (( ++_hi_col )); return 2 ;;
         "[") (( ++_hi_col )); _hv_position=$position; return 3 ;;
+        "~") if [[ ${_ht:_hi_col+1:1} == "[" ]]; then (( _hi_col += 2 )); _hv_position=$position; return 4; fi
+             _hocon_bare "$position" "$1" ;;
         '"')
             if [[ ${_ht:_hi_col:3} == "$_HOCON_TRIPLE" ]]; then _hocon_triple_quoted || return 1
             else                                              _hocon_quoted        || return 1
@@ -925,12 +1685,18 @@ _hocon_quoted() {
 _hocon_lookup() {
     #  RETURN: 0, REPLY = the node of the key the name in '_hname_path'
     #             stands for, stated ABOVE this place, looked up from the
-    #             innermost object outwards -- THE FIRST NAME decides where
-    #             the path begins;
+    #             scope '$1' outwards -- THE FIRST NAME decides where the
+    #             path begins;
     #          1, none stands above.
-    local k j node
-    for (( k = ${#_hscope[@]} - 1; k >= 0; --k )); do
-        _hocon_member "${_hscope[k]}" "${_hname_path[0]}" || continue
+    local s j node
+    for (( s = $1; s; s = _hs_outer[s] )); do
+        if [[ ${_hs_kind[s]} == general ]]; then
+            #  In a section's entry '{key}' of its own key: the GENERAL value.
+            [[ ${#_hname_path[@]} == 1 && ${_hname_path[0]} == "${_hs_key[s]}" ]] || continue
+            REPLY=${_hs_object[s]}
+            [[ -n $REPLY ]]; return
+        fi
+        _hocon_member "${_hs_object[s]}" "${_hname_path[0]}" || continue
         for (( j = 1; j < ${#_hname_path[@]}; ++j )); do
             node=$REPLY
             [[ ${_hk[node]} == object ]] || return 1
@@ -939,6 +1705,17 @@ _hocon_lookup() {
         return 0
     done
     return 1
+}
+
+_hocon_no_key() {
+    #  RETURN: 0, REPLY = the fault for the name '$1' that no key in the scope '$2'
+    #             answers, naming the symbol tables handed in where the parse has
+    #             any.
+    local s=$2
+    while (( s )) && [[ ${_hs_kind[s]} != handed ]]; do s=${_hs_outer[s]}; done
+    REPLY="'{$1}': no key '$_hname_key' stands above, in this file"
+    (( s )) && REPLY+=", nor in the symbol tables handed in"
+    return 0
 }
 
 _hocon_kind_text() {
@@ -1044,8 +1821,9 @@ _hocon_template() {
         if [[ $c != "{" ]]; then out+=$c; (( ++i )); continue; fi
         if ! _hocon_name_at "$text" "$i"; then faulty_f=1; i=$_hnext; continue; fi
         name=$REPLY
-        if ! _hocon_lookup "$name"; then
-            _hocon_place "$i"; _hocon_fault SYNTAX "$REPLY" "'{$name}': no key '$_hname_key' stands above, in this file"
+        if ! _hocon_lookup "$_hvscope"; then
+            _hocon_place "$i"; local at=$REPLY
+            _hocon_no_key "$name" "$_hvscope"; _hocon_fault SYNTAX "$at" "$REPLY"
             faulty_f=1
         elif [[ ${_hk[REPLY]} != str ]]; then
             node=$REPLY; _hocon_kind_text "$node"; local what=$REPLY
@@ -1262,8 +2040,8 @@ _hocon_d_leaf() {
         if ! _hocon_name_at "$_hdx" "$at"; then _hdi=$_hnext; _hdfault=1; return 1; fi
         _hdi=$_hnext
         local name=$REPLY
-        if ! _hocon_lookup "$name"; then
-            _hocon_d_fault "$at" "'{$name}': no key '$_hname_key' stands above, in this file"; return 1
+        if ! _hocon_lookup "$_hvscope"; then
+            _hocon_no_key "$name" "$_hvscope"; _hocon_d_fault "$at" "$REPLY"; return 1
         fi
         if [[ ${_hk[REPLY]} != int ]]; then
             _hocon_kind_text "$REPLY"

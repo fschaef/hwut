@@ -8,7 +8,13 @@
  *
  *     Hocon.Result r = Hocon.parse(List.of(new Hocon.SourceLine("a: 1", 1, 0)), "f.hocon");
  *     r.document()     the outermost object, entries in written order
- *     r.faultList()    every fault; empty on a clean parse -- it NEVER throws
+ *     r.faultList()    every fault; empty on a clean parse -- no text makes it throw
+ *
+ * VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+ *
+ *     Hocon.Reading reading = new Hocon.Reading().variant("OS.WINDOWS")
+ *                                 .given(Hocon.givens(other)).given(Hocon.symbolTable(Map.of("test", "a")));
+ *     Hocon.parse(lines, "f.hocon", reading);     reading.triggered()
  *
  * THE SUBSET: nested objects, lists, numbers in every radix ('0x', '0b',
  * '0o', '0r' roman; '_' between digits), 'true'/'false', 'null', '#' and
@@ -30,10 +36,18 @@ package hwut;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -83,6 +97,8 @@ public final class Hocon {
         private final List<Entry> entryList = new ArrayList<>();
         /** The object of its 'given { }' block, no entry of it; null, none. */
         private ObjectNode        privateKeys = null;
+        /** The variants declared, the document's and a symbol table's alone. */
+        private List<String>      variantList = List.of();
 
         /** RETURN: ObjectNode at 'position', without entries. */
         public ObjectNode(Position position) { this.position = position; }
@@ -92,6 +108,11 @@ public final class Hocon {
 
         /** RETURN: List of Entry, the entries in written order; unmodifiable. */
         public List<Entry> entryList() { return Collections.unmodifiableList(entryList); }
+
+        /** RETURN: List of String, the variants declared -- "OS", "OS.WINDOWS" --
+         *          in the order declared; empty for an object that is no
+         *          document and no symbol table, or where none is. */
+        public List<String> variants() { return variantList; }
 
         /** RETURN: Entry, the entry named 'key'; null where there is none. */
         public Entry get(String key) {
@@ -109,6 +130,37 @@ public final class Hocon {
 
     /** What 'parse' returns: the document and every fault. */
     public record Result(ObjectNode document, List<ParseFault> faultList) {}
+
+    /** WHAT A TEXT IS READ FOR (README sections 5 and 16): the variants, without
+     *  '@', at most one per namespace, and the symbol tables handed in, the
+     *  first looked at first. The parse fills in which variants 'triggered' --
+     *  their section applied -- and which the text holds a section for. */
+    public static final class Reading {
+        private final Set<String>      variantSet = new TreeSet<>();
+        private final List<ObjectNode> given      = new ArrayList<>();
+        private final Set<String>      triggered  = new TreeSet<>();
+        private final Set<String>      seen       = new TreeSet<>();
+
+        /** RETURN: Reading, this one, for the variant 'name' too. */
+        public Reading variant(String name) { variantSet.add(name); return this; }
+
+        /** RETURN: Reading, this one, with 'table' -- of 'givens' or of
+         *          'symbolTable' -- behind those handed in before. */
+        public Reading given(ObjectNode table) { given.add(table); return this; }
+
+        /** RETURN: Set of String, the variants read for whose section applied. */
+        public Set<String> triggered() { return Collections.unmodifiableSet(triggered); }
+
+        /** RETURN: Set of String, every variant the text holds a section for. */
+        public Set<String> seen() { return Collections.unmodifiableSet(seen); }
+    }
+
+    //  VARIANTS (ruled 2026-12-20, README section 16): '@' and a path of names
+    //  opens a section -- '@OS.WINDOWS'.
+    private static final Pattern SECTION_PATH_RE    = Pattern.compile("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*");
+    private static final Pattern VARIANT_NAME_RE    = Pattern.compile("[A-Za-z0-9_]+");
+    private static final Pattern VARIANT_WRITTEN_RE = Pattern.compile("[A-Z0-9_]+");
+    private static final Pattern HANDED_NAME_RE     = Pattern.compile("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+");
 
     private static final Map<String, Boolean> BOOL_DB  = Map.of("true", true, "false", false);
     private static final Set<String>          NULL_SET = Set.of("null");
@@ -221,6 +273,16 @@ public final class Hocon {
             return iCol < text.length() ? new String(Character.toChars(text.codePointAt(iCol))) : "\n";
         }
 
+        /** RETURN: Place, where the cursor stands, for 'restore'. */
+        Place saved() { return new Place(iLine, iCol); }
+
+        /** RETURN: nothing; the cursor stands at 'place'. */
+        void restore(Place place) {
+            iLine = place.iLine();
+            iCol  = place.iCol();
+            text  = iLine < lineN ? lineList.get(iLine).text() : "";
+        }
+
         /** RETURN: nothing; 'n' characters skipped WITHIN the current line. */
         void skip(int n) { iCol += n; }
 
@@ -297,7 +359,23 @@ public final class Hocon {
      *          level, possibly none; [1] every fault found, empty on a clean
      *          parse. Never throws on any text. 'file' names the file for
      *          faults. */
-    public static Result parse(List<SourceLine> lineList, String file) {
+    public static Result parse(List<SourceLine> lineList, String file) { return parse(lineList, file, new Reading()); }
+
+    /** RETURN: Result, as above, the text read for 'reading'.
+     *  THROWS: IllegalArgumentException, 'reading' names no variant, two of one
+     *          namespace, or one that neither the text nor a symbol table
+     *          handed in declares. A text that declares nothing reads as it
+     *          stands, whatever is named. */
+    public static Result parse(List<SourceLine> lineList, String file, Reading reading) {
+        Map<String, String> namespaceDb = new HashMap<>();
+        for (String name : reading.variantSet) {
+            if (!HANDED_NAME_RE.matcher(name).matches())
+                throw new IllegalArgumentException("'" + name + "' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'");
+            String other = namespaceDb.put(namespaceOf(name), name);
+            if (other != null)
+                throw new IllegalArgumentException("'" + other + "' and '" + name + "' lie in one namespace, '" + namespaceOf(name)
+                                                   + "': a reading selects one variant of a namespace");
+        }
         //  A BYTE ORDER MARK before the first line's text is no part of it
         //  (python hwut_hocon, ruled 2026-12-20).
         if (!lineList.isEmpty() && lineList.get(0).text().startsWith("\uFEFF")) {
@@ -306,16 +384,106 @@ public final class Hocon {
             rest.set(0, new SourceLine(first.text().substring(1), first.line(), first.columnOffset()));
             lineList = rest;
         }
-        List<ParseFault> faultList = new ArrayList<>();
-        Cursor           cursor    = new Cursor(lineList);
-        ObjectNode       document  = parseDocument(cursor, file, faultList);
-        return new Result(document, faultList);
+        reading.triggered.clear();
+        reading.seen.clear();
+        Variation vary       = reading.variantSet.isEmpty() ? null : new Variation(reading.variantSet);
+        Parse     parse      = new Parse(lineList, file, reading, vary);
+        Result    result     = parse.result();
+        if (vary == null) return result;
+        //  TWO READINGS (README H-73): the first finds where the sections that
+        //  apply stand; where none does, it is the answer. The second puts each
+        //  section's entry where the general one stands, so that every relation
+        //  below it reads the variant's value.
+        if (!parse.declared.isEmpty())
+            for (String name : reading.variantSet)
+                if (!parse.declared.contains(name))
+                    throw new IllegalArgumentException("'" + name + "' is not declared by the text or a symbol table handed in; declared: "
+                        + String.join(", ", parse.declared.stream().filter(v -> v.contains(".")).map(v -> "@" + v).toList()));
+        //  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that
+        //  the object does not state as a value is a fault, and applies nowhere.
+        vary.pickDb.keySet().removeIf(path -> !Boolean.FALSE.equals(parse.generalKind.get(path)));
+        if (vary.pickDb.isEmpty()) return result;
+        vary.applyF = true;
+        return new Parse(lineList, file, reading, vary).result();
     }
 
-    /** THE OBJECTS AROUND A PLACE, innermost first: where a name of '$"..."'
-     *  or '!{ ... }' is looked up (intend/61). A chain, not a list copied per
-     *  level: a level costs one link. */
-    record Scope(ObjectNode object, Scope outer) {}
+    /** RETURN: ObjectNode, the SYMBOL TABLE of the text (README H-75): the keys
+     *          of its outermost 'given { }' block and the variants it declares,
+     *          for 'Reading.given' of another parse; null, the text states no
+     *          'given' block and declares no variant. */
+    public static ObjectNode givens(ObjectNode document) {
+        ObjectNode block = document.privateKeys;
+        if (block == null && document.variantList.isEmpty()) return null;
+        ObjectNode table = new ObjectNode(block == null ? document.position : block.position);
+        if (block != null) { table.entryList.addAll(block.entryList); table.privateKeys = block.privateKeys; }
+        table.variantList = document.variantList;
+        return table;
+    }
+
+    /** RETURN: ObjectNode, a symbol table of 'valueDb' -- of String, Integer,
+     *          Long, Float, Double, Boolean, null, Collection and Map, its
+     *          order the map's -- every node at 1:1.
+     *  THROWS: IllegalArgumentException, a value of another type. */
+    public static ObjectNode symbolTable(Map<String, ?> valueDb) {
+        Position   position = new Position(1, 1);
+        ObjectNode table    = new ObjectNode(position);
+        valueDb.forEach((key, value) -> table.entryList.add(new Entry(key, position, symbolNode(value, position))));
+        return table;
+    }
+
+    private static Node symbolNode(Object value, Position position) {
+        if (value instanceof Map<?, ?> map) {
+            ObjectNode result = new ObjectNode(position);
+            map.forEach((key, v) -> result.entryList.add(new Entry(String.valueOf(key), position, symbolNode(v, position))));
+            return result;
+        }
+        if (value instanceof Collection<?> list) return new ListNode(list.stream().map(v -> symbolNode(v, position)).toList(), position);
+        if (value instanceof Integer i) return new ScalarNode(i.longValue(), position);
+        if (value instanceof Float x)   return new ScalarNode(x.doubleValue(), position);
+        if (value == null || value instanceof String || value instanceof Long || value instanceof Double || value instanceof Boolean)
+            return new ScalarNode(value, position);
+        throw new IllegalArgumentException("a symbol table holds no " + value.getClass().getSimpleName());
+    }
+
+    /** RETURN: String, the namespace of the variant 'name': what stands before
+     *          its last dot; all of it, where it has none. */
+    private static String namespaceOf(String name) { return name.contains(".") ? name.substring(0, name.lastIndexOf('.')) : name; }
+
+    /** A place of the text to come back to. */
+    private record Place(int iLine, int iCol) {}
+
+    /** A section around a place: its variant, and whether it applies. */
+    private record Around(String word, boolean applies) {}
+
+    /** Where the entry of a section that applies stands: its place, the path of
+     *  the section's body, how deep it is, the sections around it. */
+    private record Pick(Place place, int bodyPath, double depth, List<Around> context) {}
+
+    /** A member's name below an object's path; it begins with what it is: 'k' a
+     *  key, 'i' a list's index, 'g' the 'given' block, '@' a section. */
+    private record PathName(int path, String name) {}
+
+    /** What a parse for the variants 'nameSet' knows: for every member that a
+     *  section applying states a value of, the entry of the deepest -- found in
+     *  the first reading, standing in the second ('applyF'). */
+    private static final class Variation {
+        final Set<String>            nameSet;
+        boolean                      applyF  = false;
+        final Map<Integer, Pick>     pickDb  = new HashMap<>();
+        final Set<Integer>           applied = new HashSet<>();
+        final Map<PathName, Integer> pathDb  = new HashMap<>();     // both readings'
+        Variation(Set<String> nameSet) { this.nameSet = nameSet; }
+    }
+
+    /** THE OBJECTS AROUND A PLACE, innermost first: where a name of '$"..."',
+     *  '!{ ... }' or '~[ ... ]' is looked up (intend/61), then the symbol tables
+     *  handed in ('handedF'). A chain, not a list copied per level: a level
+     *  costs one link. With 'selfKey', no object: the entry of a section read
+     *  for that key -- '{selfKey}' names its general value 'node'; null, none
+     *  stands above. */
+    record Scope(Node node, Scope outer, String selfKey, boolean handedF) {
+        Scope(ObjectNode object, Scope outer) { this(object, outer, null, false); }
+    }
 
     /** RETURN: nothing; what follows an entry on its line is checked -- the
      *          entry began on line 'lineBefore'. */
@@ -331,119 +499,679 @@ public final class Hocon {
         }
     }
 
-    /** THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
-     *  'stack' instead of recursion ... so that I would not rely on the call
-     *  stack size"): one frame per object or list being read, on the heap. A
-     *  value that opens one pushes its frame; the frame below waits -- a body
-     *  with its entry, a list with its item -- and takes what it reads.
-     *  MEASURED before: 1000 nested objects threw StackOverflowError. */
-    private static final class Frame {
-        final boolean    bodyF;
-        final ObjectNode result;               // BODY: the object being read
-        final String     terminator;           // BODY: "}", or null for the end
-        final Scope      scope;                // BODY: itself and the objects out
-        EntryWait        waiting;              // BODY: the entry that waits
-        int              line;                 // BODY: where the waiting entry began
-        final List<Node> itemList;             // LIST: the items read
-        final Position   position;             // LIST: where it begins
-        final Scope      outer;                // LIST: what its items see
-        int              beforeLine, beforeCol;
+    /** The object whose sections stand here, and its path; the object is null
+     *  for an object in a section. */
+    private record Owner(ObjectNode object, int path) {}
 
-        Frame(ObjectNode result, String terminator, Scope outer) {
-            this.bodyF = true; this.result = result; this.terminator = terminator;
-            this.scope = new Scope(result, outer); this.itemList = null; this.position = null; this.outer = outer;
-        }
-        Frame(Position position, Scope outer) {
-            this.bodyF = false; this.result = null; this.terminator = null; this.scope = null;
-            this.itemList = new ArrayList<>(); this.position = position; this.outer = outer;
-        }
-        /** RETURN: Node, what the frame read. */
-        Node node() { return bodyF ? result : new ListNode(Collections.unmodifiableList(itemList), position); }
+    /** A section being read -- or an object inside one, which adapts the members
+     *  of the general object of its name. 'recordF': it applies, and its entries
+     *  are picked. */
+    private record Section(int ownerPath, ObjectNode body, int bodyPath, double depth, List<Around> context, boolean recordF) {}
+
+    /** THE SECTIONS OF ONE LEVEL: the first of them, and every one (H-71). */
+    private static final class Level {
+        String                          first = null;
+        final Map<String, LevelSection> sectionDb = new HashMap<>();
     }
+    private record LevelSection(Place place, int path, String base) {}
 
-    /** RETURN: ObjectNode, the document -- every entry up to the text's end. */
-    private static ObjectNode parseDocument(Cursor cursor, String file, List<ParseFault> faultList) {
-        ArrayList<Frame> stack = new ArrayList<>();
-        stack.add(new Frame(new ObjectNode(cursor.position()), null, null));
-        Node    done   = null;                 // what the frame that ended read
-        boolean endedF = false;                // a frame ended, its waiter takes it
-        while (true) {
-            Frame      f = stack.get(stack.size() - 1);
-            ValueBegin v = null;
-            Scope      seen = null;
-            boolean    endsF = false;
-            if (f.bodyF) {
-                if (endedF) {
-                    endedF = false;
-                    entryEnd(f.waiting, done, file, faultList);
-                    f.waiting = null;
-                    afterEntry(cursor, file, faultList, f.line);
+    /** A key a section states, checked when the text is read (H-73). */
+    private record Pending(int path, String key, boolean objectF, Position position) {}
+
+    /** ONE READING OF A TEXT.
+     *
+     *  THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+     *  'stack' instead of recursion ... so that I would not rely on the call
+     *  stack size"): what is left to do lies on the heap, innermost last. A
+     *  method that needs something read first says 'after(read, rest)' and
+     *  returns: 'read' runs next, and 'rest' takes what it left in 'done'.
+     *  MEASURED before: 1000 nested objects threw StackOverflowError. */
+    private static final class Parse {
+        final Cursor                    cursor;
+        final String                    file;
+        final Reading                   reading;
+        final Variation                 vary;                       // null, read for no variant
+        final ArrayList<Consumer<Node>> stack     = new ArrayList<>();
+        Node                            done      = null;
+        final List<ParseFault>          faultList = new ArrayList<>();
+        List<ParseFault>                faults    = faultList;      // where faults are said; a list nobody reads, else
+        Scope                           handed    = null;
+        final Set<String>               declared    = new LinkedHashSet<>();
+        final Set<String>               ownDeclared = new HashSet<>();
+        boolean                         declaredF = false;          // the text declared its own
+        //  What the objects state GENERALLY -- what a variant may adapt (H-73):
+        //  member path -> true for an object, false for a value.
+        final Map<Integer, Boolean>     generalKind = new HashMap<>();
+        final List<Pending>             pending     = new ArrayList<>();
+        final Map<PathName, Integer>    pathDb;                     // AN OBJECT'S PATH IS A NUMBER
+        int                             discard   = 0;              // > 0: a statement read into nothing
+        int                             mute      = 0;              // > 0: a section's text read a second time
+        Scope                           selfValue = null;           // the general value of the key an entry is read in the place of
+        List<Around>                    around    = List.of();      // THE SECTIONS AROUND, outermost first
+
+        Parse(List<SourceLine> lineList, String file, Reading reading, Variation vary) {
+            this.cursor  = new Cursor(lineList);
+            this.file    = file;
+            this.reading = reading;
+            this.vary    = vary;
+            this.pathDb  = vary == null ? new HashMap<>() : vary.pathDb;
+            for (int i = reading.given.size() - 1; i >= 0; --i) {
+                ObjectNode table = reading.given.get(i);
+                if (table.entryList.isEmpty() && table.privateKeys == null) continue;   // a declaration of variants alone
+                handed = new Scope(table, handed, null, true);
+            }
+            for (ObjectNode table : reading.given) declared.addAll(table.variantList);
+        }
+
+        /** RETURN: Result, the document -- every entry up to the text's end -- and
+         *          every fault. */
+        Result result() {
+            ObjectNode document = new ObjectNode(cursor.position());
+            body(document, null, handed, 0, new Owner(document, 0), null);
+            while (!stack.isEmpty()) stack.remove(stack.size() - 1).accept(done);
+            document.variantList = List.copyOf(declared);
+            checkAdapted();
+            return new Result(document, faultList);
+        }
+
+        /** RETURN: nothing; 'read' runs next, then 'rest' with what it read. */
+        void after(Runnable read, Consumer<Node> rest) { stack.add(rest); stack.add(ignored -> read.run()); }
+
+        /** RETURN: nothing; a syntax fault is said at 'position'. */
+        void fault(Position position, String message) { faults.add(new ParseFault(FaultKind.SYNTAX, file, position, message)); }
+
+        /** RETURN: int, the path of the member 'name' of the object at 'path'
+         *          ('PathName'). */
+        int child(int path, String name) { return pathDb.computeIfAbsent(new PathName(path, name), k -> pathDb.size() + 1); }
+
+        /** RETURN: nothing; the entries up to 'terminator' ("}", or null, the
+         *          text's end) are read into 'node', which is what is 'done'.
+         *          'outer' are the objects around it, 'path' names the body from
+         *          the document, 'owner' is whose sections stand here, 'section'
+         *          the section the body is of (null: none). */
+        void body(ObjectNode node, String terminator, Scope outer, int path, Owner owner, Section section) {
+            bodyGoesOn(node, terminator, new Scope(node, outer), path, owner, section, new Level());
+        }
+
+        private void bodyGoesOn(ObjectNode node, String terminator, Scope scope, int path, Owner owner, Section section,
+                                Level level) {
+            while (true) {
+                skipBlank(cursor);
+                if (cursor.atEnd()) {
+                    if (terminator != null) fault(cursor.position(), "unterminated object: '" + terminator + "' missing");
+                    done = node;
+                    return;
                 }
-                while (true) {
-                    skipBlank(cursor);
-                    if (cursor.atEnd()) {
-                        if (f.terminator != null)
-                            faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
-                                                         "unterminated object: '" + f.terminator + "' missing"));
-                        endsF = true; break;
+                String c = cursor.peek();
+                if (c.equals(terminator)) { cursor.skip(1); done = node; return; }
+                if (!c.equals("}")) break;
+                fault(cursor.position(), "unmatched '}'");
+                cursor.skip(1);
+            }
+            int line = cursor.iLine;
+            after(() -> {
+                      if (section == null) entry(node, scope, path, null, owner, level);
+                      else                 sectionEntry(section, scope, path, owner, level);
+                  },
+                  ignored -> {
+                      afterEntry(cursor, file, faults, line);
+                      bodyGoesOn(node, terminator, scope, path, owner, section, level);
+                  });
+        }
+
+        /** RETURN: nothing; one entry of 'section' is read into its body, and its
+         *          key noted, to be checked against what the object states
+         *          ('checkAdapted'). ITS FAULTS ARE SAID HERE, in every reading.
+         *          In the first, a value of a section that applies is PICKED for
+         *          its key where no deeper section picks one. */
+        void sectionEntry(Section section, Scope scope, int path, Owner owner, Level level) {
+            Place      begin = cursor.saved();
+            ObjectNode body  = section.body;
+            String     key   = peekedKey();
+            boolean    bareF = !cursor.peek().equals("\"");
+            //  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+            //  ('a.b') or 'given' -- refused as written -- is not checked too.
+            if (key != null && mute == 0 && body.get(key) == null && !(bareF && (key.contains(".") || key.equals("given"))))
+                pending.add(new Pending(section.ownerPath, key, peekedObjectF(), cursor.position()));
+            int n = body.entryList.size();
+            after(() -> entry(body, scope, path, section, owner, level),
+                  ignored -> {
+                      if (!section.recordF || body.entryList.size() <= n) return;
+                      Entry last = body.entryList.get(body.entryList.size() - 1);
+                      if (last.node() instanceof ObjectNode) return;
+                      vary.pickDb.merge(child(section.ownerPath, "k" + last.key()),
+                                        new Pick(begin, section.bodyPath, section.depth, section.context),
+                                        (standing, pick) -> standing.depth < pick.depth ? pick : standing);
+                  });
+        }
+
+        /** RETURN: String, the key that begins at the cursor; null, none does. The
+         *          cursor stays. */
+        String peekedKey() {
+            if (cursor.peek().equals("@")) return null;
+            Place  place = cursor.saved();
+            String key   = parseKey(cursor, file, new ArrayList<>());
+            cursor.restore(place);
+            return key;
+        }
+
+        /** RETURN: boolean, the entry at the cursor holds an object ('k { }',
+         *          'k: { }'). The cursor stays. */
+        boolean peekedObjectF() {
+            Place place = cursor.saved();
+            parseKey(cursor, file, new ArrayList<>());
+            cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+            if (cursor.peek().equals(":")) { cursor.skip(1); cursor.iCol = blankEnd(cursor.text, cursor.iCol); }
+            boolean objectF = cursor.peek().equals("{");
+            cursor.restore(place);
+            return objectF;
+        }
+
+        /** RETURN: nothing. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README
+         *          H-73): every key a section states must be stated by its object
+         *          generally, an object as an object and a value as a value; a
+         *          fault each, else -- the same in every reading. */
+        void checkAdapted() {
+            Set<Integer> refused = new HashSet<>();        // paths below a key refused: no second fault there
+            pending.sort(Comparator.comparingInt((Pending p) -> p.position.line()).thenComparingInt(p -> p.position.column()));
+            for (Pending p : pending) {
+                int member = child(p.path, "k" + p.key);
+                if (refused.contains(p.path)) { if (p.objectF) refused.add(member); continue; }
+                Boolean kind = generalKind.get(member);
+                if (p.objectF && !Boolean.TRUE.equals(kind)) refused.add(member);
+                if (kind == null)
+                    fault(p.position, "'" + p.key + "': the object states no '" + p.key + "'; a variant adapts what stands");
+                else if (kind && !p.objectF)
+                    fault(p.position, "'" + p.key + "' is an object; a variant adapts its members: '" + p.key + " { ... }'");
+                else if (!kind && p.objectF)
+                    fault(p.position, "'" + p.key + "' is a value, not an object; a variant replaces it as a value");
+            }
+        }
+
+        /** RETURN: nothing; one 'key: value' pair -- or a variant section, or the
+         *          declaration 'variants [ ... ]' -- is read into 'object', whose
+         *          path is 'path'; faults recover at the next line. 'section' is
+         *          the one the entry stands in directly, 'owner' whose sections
+         *          stand here, 'level' the sections of this level. */
+        void entry(ObjectNode object, Scope scope, int path, Section section, Owner owner, Level level) {
+            if (cursor.peek().equals("@")) { section(owner, path, level, scope); return; }
+            Place    begin       = cursor.saved();
+            Position keyPosition = cursor.position();
+            boolean  quotedF     = cursor.peek().equals("\"");
+            int      keyCol      = cursor.iCol;
+            String   key         = parseKey(cursor, file, faults);
+            if (key == null) { cursor.skipEntry("}"); return; }
+            if (!quotedF && key.equals("include")) {
+                //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
+                faults.add(new ParseFault(FaultKind.REFUSED, file, keyPosition,
+                                          "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""));
+                cursor.skipEntry("}");
+                return;
+            }
+            //  Blanks only: a comment between a key and its binder leaves the
+            //  key without one.
+            cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+            if (!quotedF && key.equals("variants")) {
+                declaration(keyPosition, path == 0 && section == null && around.isEmpty() && discard == 0);
+                return;
+            }
+            if (!boundF(cursor, key, keyCol, file, faults)) return;
+            //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key
+            //  in quotes is one key, dots and all.
+            List<String> nameList = quotedF || key.indexOf('.') < 0 ? List.of(key) : List.of(key.split("\\.", -1));
+            if (nameList.contains("")) {
+                fault(keyPosition, "'" + key + "' is no path: a name is missing beside a dot");
+                cursor.skipEntry("}");
+                return;
+            }
+            int last = nameList.size() - 1;
+            if (section != null && (last > 0 || (!quotedF && key.equals("given")))) {
+                //  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+                //  members of the object of that name: written as the object is.
+                fault(keyPosition, last == 0 ? "'given' stands in no variant section"
+                      : "a variant section states keys as its object does, not '" + key + "': '"
+                        + String.join(" { ", nameList.subList(0, last)) + " { " + nameList.get(last) + ": ... }'" + " }".repeat(last - 1));
+                cursor.skipEntry("}");
+                return;
+            }
+            boolean    generalF = section == null && mute == 0;
+            boolean    applyF   = vary != null && vary.applyF && discard == 0 && section == null;
+            ObjectNode holder   = object;
+            Scope      seen     = scope;
+            int        member;
+            for (int k = 0, at = path; ; ++k) {
+                boolean givenF = !quotedF && nameList.get(k).equals("given");
+                member = child(at, givenF ? "g" : "k" + nameList.get(k));
+                if (!givenF) {
+                    if (generalF && k < last) generalKind.put(member, true);
+                    if (applyF && vary.pickDb.containsKey(member)) {
+                        overridden(begin, scope, path, holder, at, member, seen, nameList.subList(0, k + 1));
+                        return;
                     }
-                    String c = cursor.peek();
-                    if (c.equals(f.terminator)) { cursor.skip(1); endsF = true; break; }
-                    if (c.equals("}")) {
-                        faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(), "unmatched '}'"));
-                        cursor.skip(1);
-                        continue;
-                    }
-                    f.line = cursor.iLine;
-                    EntryWait e = entryBegin(cursor, f.result, file, faultList, f.scope);
-                    if (e == null) { afterEntry(cursor, file, faultList, f.line); continue; }
-                    if (e.step == ENTRY_INTO) {
-                        f.waiting = e;
-                        stack.add(new Frame(e.into, "}", e.scope));
-                        break;
-                    }
-                    seen = e.scope;
-                    v    = valueBegin(cursor, file, faultList, false, seen);
-                    if (v.step == VALUE_READ) { entryEnd(e, v.node, file, faultList); afterEntry(cursor, file, faultList, f.line); v = null; continue; }
-                    f.waiting = e;
-                    break;
                 }
-            } else {
-                if (endedF) { endedF = false; afterItem(cursor, file, faultList, f, done); }
-                while (true) {
-                    skipBlank(cursor);
-                    if (cursor.atEnd()) {
-                        faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(), "unterminated list: ']' missing"));
-                        endsF = true; break;
-                    }
-                    String c = cursor.peek();
-                    if (c.equals("]")) { cursor.skip(1); endsF = true; break; }
-                    if (c.equals(",")) { cursor.skip(1); continue; }
-                    if (c.equals("}")) {
-                        //  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was
-                        //  forgotten. Said once, the brace left to its owner.
-                        faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
-                                                     "unterminated list: ']' missing before '}'"));
-                        endsF = true; break;
-                    }
-                    f.beforeLine = cursor.iLine; f.beforeCol = cursor.iCol;
-                    seen = f.outer;
-                    v    = valueBegin(cursor, file, faultList, true, seen);
-                    if (v.step == VALUE_READ) { afterItem(cursor, file, faultList, f, v.node); v = null; continue; }
-                    break;
+                if (k == last) break;
+                holder = memberObject(holder, nameList.get(k), quotedF, key, keyPosition, file, faults);
+                if (holder == null) { cursor.skipEntry("}"); return; }
+                seen = new Scope(holder, seen);
+                at   = member;
+            }
+            stated(holder, nameList.get(last), key, quotedF, keyPosition, seen, member, section, owner, generalF);
+        }
+
+        /** RETURN: nothing; the value of 'name' -- a member of 'object', at the path
+         *          'member' -- is read and entered. The cursor stands before it. */
+        private void stated(ObjectNode object, String name, String key, boolean quotedF, Position keyPosition, Scope scope,
+                            int member, Section section, Owner owner, boolean generalF) {
+            boolean braceF = cursor.peek().equals("{");
+            if (!quotedF && name.equals("given")) {
+                //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
+                //  expressions below, part of no result.
+                if (!braceF) {
+                    after(() -> value(false, scope, 0),
+                          ignored -> fault(keyPosition, "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"));
+                    return;
+                }
+                if (object.privateKeys == null) object.privateKeys = new ObjectNode(keyPosition);
+                cursor.skip(1);
+                body(object.privateKeys, "}", scope, member, new Owner(object.privateKeys, member), null);
+                return;
+            }
+            Entry      standing = object.get(name);
+            ObjectNode stands   = standing != null && standing.node() instanceof ObjectNode o ? o : null;
+            Consumer<Node> enter = node -> {
+                if (standing != null) fault(keyPosition, "duplicate key '" + key + "'; the first stands, this one is refused");
+                else                  object.entryList.add(new Entry(name, keyPosition, node));
+            };
+            Scope seen = scope;
+            if (section != null) {
+                seen      = new Scope(generalValue(name, owner, scope), scope, name, false);
+                selfValue = null;
+            }
+            if (section != null && braceF) {
+                //  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
+                //  its name (ruled 2026-12-21): read as a section of that object.
+                cursor.skip(1);
+                ObjectNode into  = stands != null ? stands : new ObjectNode(keyPosition);
+                Section    inner = new Section(child(section.ownerPath, "k" + name), into, member, section.depth, section.context, section.recordF);
+                Scope      inside = seen;
+                after(() -> body(into, "}", inside, member, new Owner(null, inner.ownerPath), inner),
+                      ignored -> { if (stands != into) enter.accept(into); });
+                return;
+            }
+            if (generalF) generalKind.put(member, braceF || stands != null);
+            if (braceF && stands != null) {
+                //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+                cursor.skip(1);
+                body(stands, "}", seen, member, new Owner(stands, member), null);
+                return;
+            }
+            Scope at = seen;
+            after(() -> value(false, at, member),
+                  node -> {
+                      if (node == null) return;              // the value parser has recovered already
+                      if (generalF) generalKind.put(member, node instanceof ObjectNode);
+                      enter.accept(node);
+                  });
+        }
+
+        /** RETURN: Node, the value that '{name}' names in the section's entry for
+         *          'name' (ruled 2026-12-21): what the object states generally
+         *          ABOVE the section (H-23) -- or, where the entry is read in the
+         *          general key's place, the value standing there; null, none. */
+        private Node generalValue(String name, Owner owner, Scope scope) {
+            if (selfValue != null && selfValue.selfKey.equals(name)) return selfValue.node;
+            ObjectNode stated = owner.object;
+            if (stated == null) {
+                //  An object in a section: its general object is the value the
+                //  enclosing entry names, the innermost in scope.
+                while (scope != null && scope.selfKey == null) scope = scope.outer;
+                if (scope != null && scope.node instanceof ObjectNode o) stated = o;
+            }
+            Entry entry = stated == null ? null : stated.get(name);
+            return entry == null ? null : entry.node();
+        }
+
+        /** RETURN: nothing. The entry beginning at 'begin' states the member
+         *          'member' of 'object', at 'path', that a section applying
+         *          overrides: the statement is read into nothing -- its faults
+         *          remain faults -- and, where the member is stated the first time,
+         *          THE ENTRY OF THE DEEPEST SECTION THAT APPLIES IS READ HERE, with
+         *          the scope of this place: every relation below sees the variant's
+         *          value (README H-73). Its faults were said where the section
+         *          stands; here it is read without a word, '{name}' standing for
+         *          the general value. */
+        private void overridden(Place begin, Scope entryScope, int entryPath, ObjectNode object, int path, int member,
+                                Scope scope, List<String> nameList) {
+            cursor.restore(begin);
+            discard += 1;
+            ObjectNode general = new ObjectNode(cursor.position());
+            after(() -> entry(general, entryScope, entryPath, null, new Owner(general, entryPath), new Level()), ignored -> {
+                discard -= 1;
+                if (!vary.applied.add(member)) return;
+                //  THE GENERAL VALUE: the statement just read into nothing holds it,
+                //  perhaps down a path.
+                Node held = general;
+                for (String further : nameList) {
+                    Entry e = held instanceof ObjectNode o ? o.get(further) : null;
+                    held = e == null ? null : e.node();
+                }
+                Pick             pick    = vary.pickDb.get(member);
+                Place            behind  = cursor.saved();
+                List<Around>     outer   = around;
+                List<ParseFault> loud    = faults;
+                Section          section = new Section(path, null, pick.bodyPath, pick.depth, pick.context, false);
+                cursor.restore(pick.place);
+                around    = pick.context;
+                selfValue = new Scope(held, null, nameList.get(nameList.size() - 1), false);
+                faults    = new ArrayList<>();
+                mute     += 1;
+                after(() -> entry(object, scope, pick.bodyPath, section, new Owner(object, path), new Level()), ignored2 -> {
+                    mute     -= 1;
+                    faults    = loud;
+                    selfValue = null;
+                    around    = outer;
+                    cursor.restore(behind);
+                });
+            });
+        }
+
+        /** RETURN: String, the variant named behind the '@' at the cursor, "" where
+         *          none is; it is stepped over, and the blanks behind it. */
+        private String sectionWord() {
+            cursor.skip(1);
+            Matcher match = SECTION_PATH_RE.matcher(cursor.text).region(Math.min(cursor.iCol, cursor.text.length()), cursor.text.length());
+            String  word  = match.lookingAt() ? match.group() : "";
+            cursor.iCol = blankEnd(cursor.text, cursor.iCol + word.length());
+            return word;
+        }
+
+        /** RETURN: String, what is wrong with a section for the variant 'word' at
+         *          this place; null, nothing. */
+        private String sectionFault(String word, Level level) {
+            if (word.isEmpty()) return "'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'";
+            String namespace = namespaceOf(word);
+            if (namespace.equals(word)) {
+                List<String> full = declared.stream().filter(v -> v.endsWith("." + word)).map(v -> "'@" + v + "'").toList();
+                return "'@" + word + "' names no variant: a section names a variant with its namespace, "
+                       + (full.isEmpty() ? "'@<NAMESPACE>." + word + "'" : String.join(" or ", full));
+            }
+            if (!declared.contains(word)) {
+                List<String> member = declared.stream().filter(v -> v.contains(".") && namespaceOf(v).equals(namespace)).map(v -> "@" + v).toList();
+                return "'@" + word + "' is not declared"
+                       + (member.isEmpty() ? ": 'variants [ ... ]' above declares no namespace '" + namespace + "'"
+                                           : "; '" + namespace + "' has " + String.join(", ", member));
+            }
+            if (level.first != null && !namespaceOf(level.first).equals(namespace))
+                return "'@" + word + "' stands beside '@" + level.first + "': the sections of one level select within one namespace";
+            if (level.sectionDb.containsKey(word)) return "'@" + word + "' stands twice at this level";
+            for (int i = around.size() - 1; i >= 0; --i) {
+                String outer = around.get(i).word;
+                if (!outer.split("\\.")[0].equals(word.split("\\.")[0])) continue;
+                return word.startsWith(outer + ".") ? null : "'@" + word + "' inside '@" + outer + "' can never apply";
+            }
+            return null;
+        }
+
+        /** RETURN: nothing; the variant section '@NAMESPACE.NAME { ... }' at the
+         *          cursor is read, at the level 'level' of the body 'path'; its
+         *          entries belong to 'owner'. It applies where its variant is read
+         *          for and every section around it applies; every section is read
+         *          for its faults in every reading (README H-70 .. H-74). */
+        void section(Owner owner, int path, Level level, Scope scope) {
+            Position position = cursor.position(), basePosition = null;
+            String   word = sectionWord(), base = null;
+            //  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
+            //  here MACOS reads as BSD does, and as its own entries say.
+            if (cursor.peek().equals(":")) {
+                cursor.skip(1);
+                cursor.iCol  = blankEnd(cursor.text, cursor.iCol);
+                basePosition = cursor.position();
+                base         = cursor.peek().equals("@") ? sectionWord() : "";
+            }
+            if (!cursor.peek().equals("{")) {
+                fault(cursor.position(), "a variant section is written '@" + (word.isEmpty() ? "<NAMESPACE>.<VARIANT>" : word) + " { ... }'");
+                cursor.skipEntry("}");
+                return;
+            }
+            cursor.skip(1);
+            Place  place = cursor.saved();
+            String wrong = sectionFault(word, level);
+            if (wrong != null) { fault(position, wrong); base = null; }
+            else if (base != null) {
+                String faulty = base.isEmpty() ? "'@" + word + " :' relates to a section: '@" + word + " : @<NAMESPACE>.<VARIANT> { ... }'"
+                    : !namespaceOf(base).equals(namespaceOf(word))
+                    ? "'@" + base + "' lies in another namespace than '@" + word + "': a variant relates to one of its own namespace"
+                    : !level.sectionDb.containsKey(base)
+                    ? "'@" + word + " : @" + base + "': no section '@" + base + "' stands above at this level; a variant relates to one stated before it"
+                    : null;
+                if (faulty != null) { fault(basePosition, faulty); base = null; }
+            }
+            int bodyPath = child(path, "@" + word);
+            if (wrong == null) {
+                if (level.first == null) level.first = word;
+                level.sectionDb.put(word, new LevelSection(place, bodyPath, base));
+                reading.seen.add(word);
+            }
+            boolean applies = wrong == null && vary != null && discard == 0 && vary.nameSet.contains(word)
+                              && around.stream().allMatch(Around::applies);
+            if (applies) reading.triggered.add(word);
+            List<Around> outer   = around;
+            List<Around> context = new ArrayList<>(around);
+            context.add(new Around(word, applies));
+            around = Collections.unmodifiableList(context);
+            Runnable own = () -> {
+                cursor.restore(place);
+                ObjectNode body = new ObjectNode(position);
+                after(() -> body(body, "}", scope, bodyPath, owner,
+                                 new Section(owner.path, body, bodyPath, context.size(), context, applies && !vary.applyF)),
+                      ignored -> around = outer);
+            };
+            if (applies && !vary.applyF) related(base, 1, level, scope, owner, position, context, own);
+            else                         own.run();
+        }
+
+        /** RETURN: nothing. THE SECTIONS 'base' RELATES TO, and it, apply here as
+         *          well, beneath the one that names them: read again in silence,
+         *          picking, each a step shallower than the one before; then 'rest'. */
+        private void related(String base, int k, Level level, Scope scope, Owner owner, Position position, List<Around> context,
+                             Runnable rest) {
+            if (base == null) { rest.run(); return; }
+            LevelSection     further = level.sectionDb.get(base);
+            List<ParseFault> loud    = faults;
+            cursor.restore(further.place);
+            faults = new ArrayList<>();
+            mute  += 1;
+            after(() -> body(new ObjectNode(position), "}", scope, further.path, owner,
+                             new Section(owner.path, new ObjectNode(position), further.path, context.size() - k / 1000.0, context, true)),
+                  ignored -> {
+                      mute  -= 1;
+                      faults = loud;
+                      related(further.base, k + 1, level, scope, owner, position, context, rest);
+                  });
+        }
+
+        /** RETURN: nothing; 'variants [ ... ]' is read at the cursor (behind the
+         *          key) -- a tree of names, '@' before each namespace -- into
+         *          'declared' where it is the text's one declaration at its
+         *          outermost level ('topF'); read for its faults alone, else
+         *          (README H-70). */
+        void declaration(Position keyPosition, boolean topF) {
+            if (cursor.peek().equals(":")) { cursor.skip(1); cursor.iCol = blankEnd(cursor.text, cursor.iCol); }
+            if (!cursor.peek().equals("[")) {
+                fault(keyPosition, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'");
+                cursor.skipEntry("}");
+                return;
+            }
+            if (!topF)          fault(keyPosition, "'variants' is declared at the outermost level of a text");
+            else if (declaredF) fault(keyPosition, "'variants' is declared once in a text");
+            boolean keepF = topF && !declaredF;
+            if (keepF) declaredF = true;
+            cursor.skip(1);
+            //  THE LISTS OPEN, innermost last: the path they declare members of (""
+            //  the outermost, FAULTY one whose name was refused or is missing).
+            final String FAULTY = "?";
+            ArrayList<String> open = new ArrayList<>(List.of(""));
+            String   last = null, bare = null;
+            Position barePosition = null;
+            while (true) {
+                skipBlank(cursor);
+                if (cursor.atEnd()) { fault(cursor.position(), "unterminated declaration: ']' missing"); return; }
+                String   c        = cursor.peek();
+                Position position = cursor.position();
+                if (!c.equals("[") && bare != null) {
+                    fault(barePosition, "'@" + bare + "' declares no variant: '@" + bare + " [ <NAME>, ... ]'");
+                    bare = null;
+                }
+                if (c.equals("]")) {
+                    cursor.skip(1);
+                    open.remove(open.size() - 1);
+                    last = null;
+                    if (open.isEmpty()) return;
+                    continue;
+                }
+                if (c.equals("[")) {
+                    cursor.skip(1);
+                    if (last == null) fault(position, "'[' follows a name: '<NAME> [ ... ]'");
+                    open.add(last == null ? FAULTY : last);
+                    last = null;
+                    bare = null;
+                    continue;
+                }
+                String  prefix = open.get(open.size() - 1);
+                boolean atF    = c.equals("@");
+                if (atF) cursor.skip(1);
+                Matcher match = VARIANT_NAME_RE.matcher(cursor.text).region(Math.min(cursor.iCol, cursor.text.length()), cursor.text.length());
+                if (!match.lookingAt()) {
+                    String found = cursor.peekCharacter();
+                    fault(position, whatItIs(found.strip()) + " cannot stand in 'variants [ ... ]'");
+                    cursor.skip(Math.max(1, found.length()));
+                    last = null;
+                    continue;
+                }
+                String word = match.group();
+                cursor.skip(word.length());
+                last = FAULTY;
+                if (prefix.equals(FAULTY)) {
+                    //  inside a list already refused
+                } else if (!VARIANT_WRITTEN_RE.matcher(word).matches())
+                    fault(position, "'" + word + "': a variant is written in capitals, digits and '_'");
+                else if (prefix.isEmpty() && !atF)
+                    fault(position, "'" + word + "': a namespace is written '@" + word + "'");
+                else if (!prefix.isEmpty() && atF)
+                    fault(position, "'@" + word + "': a member is written without '@'");
+                else {
+                    last = prefix.isEmpty() ? word : prefix + "." + word;
+                    if (keepF && !ownDeclared.add(last)) fault(position, "'@" + last + "' is declared twice");
+                    //  A NAME A TABLE HANDED IN DECLARES TOO is the same name: the
+                    //  declarations meet, they do not collide.
+                    else if (keepF) declared.add(last);
+                    if (prefix.isEmpty()) { bare = word; barePosition = position; }
+                }
+                int k = blankEnd(cursor.text, cursor.iCol);
+                if (k < cursor.text.length() && ",[]#".indexOf(cursor.text.charAt(k)) < 0 && !cursor.text.startsWith("//", k)) {
+                    fault(position, "after a name stands ',', '[', ']' or the line's end, not "
+                                    + whatItIs(new String(Character.toChars(cursor.text.codePointAt(k)))));
+                    cursor.iCol = k;
+                    cursor.skipUnquoted();
                 }
             }
-            if (endsF) {
-                //  THE FRAME ENDS: what it read goes to the frame below.
-                stack.remove(stack.size() - 1);
-                done = f.node();
-                if (stack.isEmpty()) return (ObjectNode) done;
-                endedF = true;
-            } else if (v != null) {
-                //  THE VALUE OPENS AN OBJECT OR A LIST: its frame goes on top.
-                stack.add(v.step == VALUE_OBJECT ? new Frame(new ObjectNode(cursor.position()), "}", seen)
-                                                 : new Frame(v.position, seen));
+        }
+
+        /** RETURN: nothing; the value here is read, 'done' -- null where nothing
+         *          usable stands here (fault recorded). It is the member at 'path';
+         *          'inListF': an empty value has no key it could belong to. */
+        void value(boolean inListF, Scope scope, int path) {
+            ValueBegin v = valueBegin(cursor, file, faults, inListF, scope);
+            switch (v.step) {
+                case VALUE_OBJECT -> {
+                    ObjectNode node = new ObjectNode(cursor.position());
+                    body(node, "}", scope, path, new Owner(node, path), null);
+                }
+                case VALUE_LIST   -> list(v.position, new ArrayList<>(), scope, path);
+                case VALUE_JOINED -> joined(v.position, new ArrayList<>(), scope, path, false);
+                default           -> done = v.node;
             }
+        }
+
+        /** RETURN: String, "]" or "" where the list ends here -- its ']' stepped
+         *          over, or missing (fault recorded); null, an item stands here. */
+        private String listEnd() {
+            while (true) {
+                skipBlank(cursor);
+                if (cursor.atEnd()) { fault(cursor.position(), "unterminated list: ']' missing"); return ""; }
+                String c = cursor.peek();
+                if (c.equals("]")) { cursor.skip(1); return c; }
+                //  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was forgotten.
+                //  Said once, the brace left to its owner.
+                if (c.equals("}")) { fault(cursor.position(), "unterminated list: ']' missing before '}'"); return ""; }
+                if (!c.equals(",")) return null;
+                cursor.skip(1);
+            }
+        }
+
+        /** RETURN: nothing; the list's items from here on are read behind
+         *          'itemList', the ListNode 'done'. */
+        private void list(Position position, List<Node> itemList, Scope scope, int path) {
+            if (listEnd() != null) { done = new ListNode(Collections.unmodifiableList(itemList), position); return; }
+            Place before = cursor.saved();
+            after(() -> value(true, scope, child(path, "i" + itemList.size())), item -> {
+                if (item != null) { itemList.add(item); itemEndF(); }
+                //  NO VALUE READ AND NOTHING CONSUMED: step over the character the
+                //  value refused, or the loop never ends.
+                else if (cursor.saved().equals(before)) cursor.skip(1);
+                list(position, itemList, scope, path);
+            });
+        }
+
+        /** RETURN: boolean, what follows an item on its line may; false, not: one
+         *          fault, the junk stepped over to the next ',', closer or line end
+         *          (python hwut_hocon, 2026-12-20). */
+        private boolean itemEndF() {
+            if (cursor.iLine >= cursor.lineN) return true;
+            String found = restOfLineFree(cursor, "]");
+            if (found == null || found.equals("}")) return true;
+            separatorFault(cursor, file, faults, "an item", found);
+            cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+            cursor.skipUnquoted();
+            return false;
+        }
+
+        /** RETURN: nothing; the LIST RELATION '~[ ... ]' is read from here on (ruled
+         *          2026-12-21): its items in the order written, every '{name}'
+         *          replaced by the items of the LIST the key 'name' holds above.
+         *          'done' the ListNode; null, faulty (faults recorded). It joins,
+         *          and nothing else. */
+        private void joined(Position position, List<Node> itemList, Scope scope, int path, boolean faultyF) {
+            while (true) {
+                String end = listEnd();
+                if (end != null) {
+                    done = faultyF || end.isEmpty() ? null : new ListNode(Collections.unmodifiableList(itemList), position);
+                    return;
+                }
+                if (!cursor.peek().equals("{")) break;
+                Position at    = cursor.position();
+                int      iLine = cursor.iLine;
+                Object[] found = nameAt(cursor.text, cursor.iCol, file, i -> placeAt(cursor, iLine, i), faults);
+                Name     name  = (Name) found[0];
+                Node     node  = name == null ? null : lookup(name, scope);
+                cursor.iCol = (Integer) found[1];
+                if (node instanceof ListNode list) itemList.addAll(list.itemList());
+                else {
+                    faultyF = true;
+                    if (name != null)
+                        fault(at, node == null ? notFound(name, scope)
+                                  : "'{" + name + "}' holds " + kindText(node) + "; a list relation joins lists only");
+                }
+                if (!itemEndF()) faultyF = true;
+            }
+            Place   before = cursor.saved();
+            boolean soFar  = faultyF;
+            after(() -> value(true, scope, child(path, "i" + itemList.size())), item -> {
+                boolean okF = item != null;
+                if (okF) { itemList.add(item); okF = itemEndF(); }
+                else if (cursor.saved().equals(before)) cursor.skip(1);
+                joined(position, itemList, scope, path, soFar || !okF);
+            });
         }
     }
 
@@ -505,52 +1233,10 @@ public final class Hocon {
         return null;
     }
 
-    /** What an entry waits for: its value, a body read into an object that
-     *  stands, or the value 'given' must not have. */
-    private static final int ENTRY_VALUE = 0, ENTRY_INTO = 1, ENTRY_PRIVATE_VALUE = 2;
-
-    /** AN ENTRY WAITING FOR WHAT ITS VALUE OR BODY READS. */
-    private record EntryWait(int step, String key, Position keyPosition, ObjectNode objectNode, String name,
-                             boolean standingF, Scope scope, ObjectNode into) {}
-
-    /** RETURN: nothing; what the entry waited for is entered -- 'node' its
-     *          value (null: the value parser recorded a fault and recovered). */
-    private static void entryEnd(EntryWait e, Node node, String file, List<ParseFault> faultList) {
-        if (e.step == ENTRY_PRIVATE_VALUE) {
-            faultList.add(new ParseFault(FaultKind.SYNTAX, file, e.keyPosition,
-                "'given' holds the keys that templates and expressions name; it is written 'given { ... }'"));
-        } else if (e.step == ENTRY_VALUE && node != null) {
-            if (e.standingF)
-                faultList.add(new ParseFault(FaultKind.SYNTAX, file, e.keyPosition,
-                                             "duplicate key '" + e.key + "'; the first stands, this one is refused"));
-            else
-                e.objectNode.entryList.add(new Entry(e.name, e.keyPosition, node));
-        }
-    }
-
-    /** RETURN: EntryWait, what the entry waits for -- its value (the cursor
-     *          before it) or a body (behind its '{'); null, the entry is done:
-     *          a fault recorded and the parse recovers at the next line. */
-    private static EntryWait entryBegin(Cursor cursor, ObjectNode objectNode, String file, List<ParseFault> faultList,
-                                        Scope scope) {
-        Position keyPosition = cursor.position();
-        boolean  quotedF     = cursor.peek().equals("\"");
-        int      keyCol      = cursor.iCol;
-        String   key         = parseKey(cursor, file, faultList);
-        if (key == null) {
-            cursor.skipEntry("}");
-            return null;
-        }
-        if (!quotedF && key.equals("include")) {
-            //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
-            faultList.add(new ParseFault(FaultKind.REFUSED, file, keyPosition,
-                                         "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\""));
-            cursor.skipEntry("}");
-            return null;
-        }
-        //  Blanks only: a comment between a key and its binder leaves the key
-        //  without one.
-        cursor.iCol = blankEnd(cursor.text, cursor.iCol);
+    /** RETURN: boolean, the key is bound: the cursor stands before its value, or
+     *          at the brace that binds without a sign; false, it is not (fault
+     *          recorded, the parse recovered). 'keyCol': where the key began. */
+    private static boolean boundF(Cursor cursor, String key, int keyCol, String file, List<ParseFault> faultList) {
         String c = cursor.peek();
         if (c.equals(":")) {
             cursor.skip(1);
@@ -561,7 +1247,7 @@ public final class Hocon {
                 int k = blankEnd(cursor.text, cursor.iCol);
                 if (k < cursor.text.length() && ",}]".indexOf(cursor.text.charAt(k)) >= 0) cursor.iCol = k;
                 else cursor.skipEntry("}");
-                return null;
+                return false;
             }
             skipSpace(cursor);
         } else if (c.equals("{")) {
@@ -569,58 +1255,26 @@ public final class Hocon {
         } else if (c.equals("+") && cursor.peek(1).equals("=")) {
             faultList.add(new ParseFault(FaultKind.REFUSED, file, cursor.position(), "'+=' does not exist here"));
             cursor.skipEntry("}");
-            return null;
+            return false;
         } else if (c.equals("=")) {
             //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
             faultList.add(new ParseFault(FaultKind.REFUSED, file, cursor.position(),
                                          "'=' does not exist here: a key is bound with ':'"));
             cursor.skipEntry("}");
-            return null;
+            return false;
         } else if (!c.isEmpty() && !c.equals("\n") && KEY_STOP.contains(c) && !",}]#".contains(c)) {
             String written = cursor.text.substring(keyCol).split("[:{=]", 2)[0].strip();
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
                                          "'" + c + "' cannot stand in a bare key: a key with it carries quotes: \"" + written + "\""));
             cursor.skipEntry("}");
-            return null;
+            return false;
         } else {
             faultList.add(new ParseFault(FaultKind.SYNTAX, file, cursor.position(),
                                          "expected ':' or '{' after key '" + key + "'"));
             cursor.skipEntry("}");
-            return null;
+            return false;
         }
-        //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key
-        //  in quotes is one key, dots and all.
-        String[] path = quotedF || key.indexOf('.') < 0 ? new String[] { key } : key.split("\\.", -1);
-        for (String part : path) {
-            if (part.isEmpty()) {
-                faultList.add(new ParseFault(FaultKind.SYNTAX, file, keyPosition,
-                                             "'" + key + "' is no path: a name is missing beside a dot"));
-                cursor.skipEntry("}");
-                return null;
-            }
-        }
-        for (int k = 0; k + 1 < path.length; ++k) {
-            objectNode = memberObject(objectNode, path[k], quotedF, key, keyPosition, file, faultList);
-            if (objectNode == null) { cursor.skipEntry("}"); return null; }
-            scope = new Scope(objectNode, scope);
-        }
-        String name = path[path.length - 1];
-        if (name.equals("given") && !quotedF) {
-            //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
-            //  expressions below, part of no result.
-            if (!cursor.peek().equals("{"))
-                return new EntryWait(ENTRY_PRIVATE_VALUE, key, keyPosition, objectNode, name, false, scope, null);
-            if (objectNode.privateKeys == null) objectNode.privateKeys = new ObjectNode(keyPosition);
-            cursor.skip(1);
-            return new EntryWait(ENTRY_INTO, key, keyPosition, objectNode, name, false, scope, objectNode.privateKeys);
-        }
-        Entry standing = objectNode.get(name);
-        if (cursor.peek().equals("{") && standing != null && standing.node() instanceof ObjectNode o) {
-            //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-            cursor.skip(1);
-            return new EntryWait(ENTRY_INTO, key, keyPosition, objectNode, name, false, scope, o);
-        }
-        return new EntryWait(ENTRY_VALUE, key, keyPosition, objectNode, name, standing != null, scope, null);
+        return true;
     }
 
     /** RETURN: String, the key here; null where no key stands here (fault
@@ -650,15 +1304,15 @@ public final class Hocon {
         return text;
     }
 
-    /** What a value asks of the stack: nothing (it is read), or a frame for
-     *  the object or the list it opens. */
-    private static final int VALUE_READ = 0, VALUE_OBJECT = 1, VALUE_LIST = 2;
+    /** What a value is here: read, or the beginning of an object, a list, or a
+     *  list relation. */
+    private static final int VALUE_READ = 0, VALUE_OBJECT = 1, VALUE_LIST = 2, VALUE_JOINED = 3;
     private record ValueBegin(int step, Node node, Position position) {}
 
     /** RETURN: ValueBegin -- VALUE_READ with the value here, a scalar, or
      *          null where nothing usable stands here (fault recorded);
-     *          VALUE_OBJECT or VALUE_LIST, a '{' or '[' opens one, stepped
-     *          over: the caller pushes its frame. 'inListF': an empty value
+     *          VALUE_OBJECT, VALUE_LIST or VALUE_JOINED, a '{', '[' or '~[' opens
+     *          one, stepped over: the caller reads it. 'inListF': an empty value
      *          has no key it could belong to. */
     private static ValueBegin valueBegin(Cursor cursor, String file, List<ParseFault> faultList, boolean inListF,
                                          Scope scope) {
@@ -672,6 +1326,9 @@ public final class Hocon {
         } else if (c.equals("[")) {
             cursor.skip(1);
             return new ValueBegin(VALUE_LIST, null, position);
+        } else if (c.equals("~") && cursor.peek(1).equals("[")) {
+            cursor.skip(2);
+            return new ValueBegin(VALUE_JOINED, null, position);
         } else if (c.equals("$") && cursor.peek(1).equals("\"")) {
             node = parseTemplate(cursor, position, file, faultList, scope);
         } else if (c.equals("!") && cursor.peek(1).equals("{")) {
@@ -707,25 +1364,6 @@ public final class Hocon {
             node = parseBare(cursor, position, file, faultList, inListF);
         }
         return new ValueBegin(VALUE_READ, node, position);
-    }
-
-    /** RETURN: nothing; the item read (null: none) entered the list of frame
-     *          'f', and what follows it on its line checked. */
-    private static void afterItem(Cursor cursor, String file, List<ParseFault> faultList, Frame f, Node item) {
-        if (item != null) f.itemList.add(item);
-        //  NO VALUE READ AND NOTHING CONSUMED: step over the character the
-        //  value refused, or the loop never ends.
-        if (item == null && cursor.iLine == f.beforeLine && cursor.iCol == f.beforeCol) cursor.skip(1);
-        else if (item != null && cursor.iLine < cursor.lineN) {
-            String found = restOfLineFree(cursor, "]");
-            if (found != null && !found.equals("}")) {
-                separatorFault(cursor, file, faultList, "an item", found);
-                //  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
-                //  or line end (python hwut_hocon, 2026-12-20).
-                cursor.iCol = blankEnd(cursor.text, cursor.iCol);
-                cursor.skipUnquoted();
-            }
-        }
     }
 
     /** RETURN: String, the text between three double quotes and the next
@@ -943,6 +1581,15 @@ public final class Hocon {
         @Override public String toString() { return shown; }
     }
 
+    /** RETURN: String, the fault for the name 'name' that no key answers, naming
+     *          the symbol tables handed in where the parse has any. */
+    private static String notFound(Name name, Scope scope) {
+        boolean handedF = false;
+        for (; scope != null; scope = scope.outer()) handedF |= scope.handedF();
+        return "'{" + name + "}': no key '" + name.key() + "' stands above, in this file"
+               + (handedF ? ", nor in the symbol tables handed in" : "");
+    }
+
     /** RETURN: Entry, the member 'name' of 'objectNode' -- an entry of it
      *          first, then a key of its 'given { }' block; null, neither. */
     private static Entry member(ObjectNode objectNode, String name) {
@@ -956,7 +1603,12 @@ public final class Hocon {
      *          THE FIRST NAME decides where the path begins; null where none. */
     private static Node lookup(Name name, Scope scope) {
         for (; scope != null; scope = scope.outer()) {
-            Entry entry = member(scope.object(), name.path().get(0));
+            if (scope.selfKey() != null) {
+                //  In a section's entry '{key}' of its own key: the GENERAL value.
+                if (name.path().equals(List.of(scope.selfKey()))) return scope.node();
+                continue;
+            }
+            Entry entry = member((ObjectNode) scope.node(), name.path().get(0));
             if (entry == null) continue;
             for (String further : name.path().subList(1, name.path().size())) {
                 if (!(entry.node() instanceof ObjectNode o)) return null;
@@ -1090,7 +1742,7 @@ public final class Hocon {
             Node node = lookup(name, scope);
             if (node == null) {
                 faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeOf.at(i),
-                                             "'{" + name + "}': no key '" + name.key() + "' stands above, in this file"));
+                                             notFound(name, scope)));
                 faultyF = true;
             } else if (!(node instanceof ScalarNode s) || !(s.value() instanceof String)) {
                 faultList.add(new ParseFault(FaultKind.SYNTAX, file, placeOf.at(i),
@@ -1276,7 +1928,7 @@ public final class Hocon {
                 i = (Integer) found[1];
                 if (name == null) { faultyF = true; return null; }
                 Node node = lookup(name, scope);
-                if (node == null) return fault(at, "'{" + name + "}': no key '" + name.key() + "' stands above, in this file");
+                if (node == null) return fault(at, notFound(name, scope));
                 if (!(node instanceof ScalarNode s) || !(s.value() instanceof Long l))
                     return fault(at, "'{" + name + "}' holds " + kindText(node) + "; an expression computes with integers only");
                 return BigInteger.valueOf(l);

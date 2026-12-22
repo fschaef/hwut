@@ -13,6 +13,16 @@
 !     k = document%get(document%root, "a")           -- a node's position, 0: none
 !     document%node(k)%i                             -- its value, an int
 !
+! VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+!
+!     type(HoconReading) :: reading                   -- variants, given
+!     call table%add("test", "a.py")                  -- a symbol table is a document
+!     reading%variants = [string("OS.WINDOWS")]
+!     reading%given    = [table]
+!     call parse_for(line, "f.hocon", reading, document, fault, error)
+!     if( len(error) > 0 ) ...                        -- refused, and why
+!     reading%triggered, reading%seen; givens(document, table)
+!
 ! THE SUBSET, word for word Python's: nested objects, lists, numbers in every
 ! radix (with '_' as a visual helper, and roman '0rIV'), true and false,
 ! null, '#' and '//' comments, ':' before a value (or a brace directly after
@@ -35,8 +45,9 @@
 ! array grows without invalidating one, and nothing is freed node by node.
 !
 ! THE PARSE NEVER RAISES: faults accumulate and the parse recovers at the
-! next line. AND IT ENDS: a parse that walks far longer than its text could
-! need is stopped -- the text treated as ended -- and says so in 'hung'.
+! next line. AND IT ENDS: a parse that stands at one place more often than its
+! text could need is stopped -- the text treated as ended -- and says so in
+! 'hung'.
 ! Python bounds the fuzz's parse by a timer; Fortran has no signal to raise
 ! one with, and the bound is the parser's own, deterministic.
 ! _____________________________________________________________________________
@@ -50,7 +61,7 @@ module hwut_hocon
     public :: parse, cleandoc, Position, ParseFault, SourceLine, HoconNode, HoconDocument
     public :: FAULT_SYNTAX, FAULT_REFUSED, SCALAR_NODE, LIST_NODE, OBJECT_NODE
     public :: VALUE_NULL, VALUE_BOOL, VALUE_INT, VALUE_FLOAT, VALUE_STR
-    public :: as_unsigned64
+    public :: as_unsigned64, parse_for, givens, HoconReading
 
     integer, parameter :: FAULT_SYNTAX = 1, FAULT_REFUSED = 2
     integer, parameter :: SCALAR_NODE = 1, LIST_NODE = 2, OBJECT_NODE = 3
@@ -105,7 +116,10 @@ module hwut_hocon
         type(HoconNode), allocatable :: node(:)
         integer                      :: node_n = 0
         integer                      :: root   = 0
+        type(string), allocatable    :: variants(:)          ! those it declares: 'OS', 'OS.WINDOWS'
     contains
+        procedure, private :: add_str, add_int, add_float, add_bool, add_null
+        generic   :: add  => add_str, add_int, add_float, add_bool, add_null
         procedure :: get  => document_get
         procedure :: keys => document_keys
     end type
@@ -120,35 +134,146 @@ module hwut_hocon
         integer, allocatable      :: piece_at(:), piece_line(:), piece_column(:)
     end type
 
-    type :: Parser                       ! the cursor, and what the parse built
+    ! WHAT A TEXT IS READ FOR (README of 'hwut/hwucon/', sections 5 and 16) --
+    ! the variants, without '@', at most one per namespace; the symbol tables
+    ! handed in, the first looked at first -- and what that made of it: the
+    ! variants read for whose section applied, and every variant the text holds a
+    ! section for, both sorted.
+    type :: HoconReading
+        type(string), allocatable        :: variants(:)
+        type(HoconDocument), allocatable :: given(:)
+        type(string), allocatable        :: triggered(:), seen(:)
+    end type
+
+    ! WHAT A NAME MAY BE LOOKED UP IN, and what is around it ('outer', 0:
+    ! nothing): an object of the text; the entry of a section read for 'key',
+    ! 'object' its general value (0: none stands above); a symbol table.
+    integer, parameter :: SCOPE_OBJECT = 0, SCOPE_GENERAL = 1, SCOPE_HANDED = 2
+    type :: Scope
+        integer                   :: kind = SCOPE_OBJECT, outer = 0, object = 0
+        character(:), allocatable :: key
+    end type
+
+    ! AN OBJECT'S PATH IS A NUMBER, made of its owner's and the member's name,
+    ! which begins with what it is: 'k' a key, 'i' a list's index, 'g' the
+    ! 'given' block, '@' a section. With it stands what is known of the member:
+    ! what the objects state GENERALLY for it -- what a variant may adapt (H-73)
+    ! --, and the entry of the deepest section applying that states a value of
+    ! it: where it stands, the path of its body, its depth, the sections around.
+    integer, parameter :: STATES_NOTHING = 0, STATES_VALUE = 1, STATES_OBJECT = 2
+    type :: PathRecord
+        integer                   :: owner = 0, next = 0
+        character(:), allocatable :: name
+        integer                   :: general = STATES_NOTHING
+        logical                   :: pick_f = .false., applied_f = .false., refused_f = .false.
+        integer                   :: pick_line = 0, pick_col = 0, pick_body = 0, pick_depth = 0, pick_around = 0
+    end type
+
+    ! THE SECTIONS AROUND a place, innermost first: the variant, whether it
+    ! applies, how deep it lies.
+    type :: AroundRecord
+        integer                   :: outer = 0, depth = 0
+        character(:), allocatable :: word
+        logical                   :: applies = .false.
+    end type
+
+    ! A SECTION BEING READ -- or an object inside one, which adapts the members of
+    ! the general object of its name: the path of the object it adapts; where its
+    ! entries go, and their path; its depth, in thousandths; whether its entries
+    ! are picked.
+    type :: SectionRecord
+        integer :: owner_path = 0, body = 0, body_path = 0, depth = 0, around = 0
+        logical :: record_f = .false.
+    end type
+
+    ! THE SECTIONS OF ONE LEVEL (README H-71): 'next' the one stated before it at
+    ! its level (0: the first), where its body begins, the one it relates to.
+    type :: LevelSection
+        integer                   :: next = 0, line = 0, column = 0, body_path = 0
+        character(:), allocatable :: word, base
+    end type
+
+    ! A KEY THAT A SECTION STATES, to be checked against what the object states.
+    type :: StatedKey
+        integer                   :: owner_path = 0
+        character(:), allocatable :: key
+        logical                   :: object_f = .false.
+        type(Position)            :: at
+    end type
+
+    ! THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+    ! 'stack' instead of recursion ... so that I would not rely on the call stack
+    ! size"): one frame per object, list, entry or section being read, on the heap.
+    ! What a frame needs read first it pushes, and ends its step; when that frame
+    ! has ended, 'done' is the node it read (0: none), and the frame below goes on
+    ! in its phase.
+    integer, parameter :: FRAME_BODY = 1, FRAME_LIST = 2, FRAME_JOINED = 3, FRAME_ENTRY = 4, FRAME_SECTION = 5
+    integer, parameter :: AT_BEGIN = 0, AT_READ = 1, AT_DONE = 2
+    integer, parameter :: AT_VALUE = 3, AT_GIVEN_VALUE = 4, AT_SECTION_OBJECT = 5, AT_DISCARDED = 6, AT_PICKED = 7
+    integer, parameter :: AT_BASE = 8, AT_BODY = 9
+    type :: Frame
+        integer                   :: kind = FRAME_BODY, phase = AT_BEGIN
+        integer                   :: node = 0            ! an entry's: the object the member is entered in
+        integer                   :: scope = 0, path = 0
+        integer                   :: owner = 0           ! whose sections stand here; 0, an object in a section
+        integer                   :: owner_path = 0
+        integer                   :: section = 0         ! the one read, or read in; 0, none
+        integer                   :: level = 0
+        integer                   :: line = 0, column = 0, entry_n = 0
+        character                 :: terminator = achar(0)
+        logical                   :: faulty_f = .false., general_f = .false.
+        type(Position)            :: key_position
+        character(:), allocatable :: key
+        type(string), allocatable :: name(:)
+        integer                   :: name_n = 0, member = 0, standing = 0, into = 0
+        integer                   :: after_line = 0, after_col = 0, around = 0     ! what a silent reading puts back
+        integer                   :: base = 0, base_k = 0
+    end type
+
+    ! THE CURSOR, WHAT THE PARSE BUILT, and what a reading knows about variants
+    ! (README of 'hwut/hwucon/', section 16).
+    type :: Parser
         type(SourceLine), allocatable :: line_list(:)
         integer                       :: line_n = 0, i_line = 1, i_col = 0     ! i_col: 0-based
         character(:), allocatable     :: text, file
         type(HoconDocument)           :: document
         type(ParseFault), allocatable :: fault(:)
-        integer                       :: fault_n = 0, step_n = 0, step_max = 0
+        integer                       :: fault_n = 0
+        integer                       :: step_n = 0, step_max = 0, step_line = 0, step_col = 0
         logical                       :: hung_f = .false.
-        integer, allocatable          :: scope(:)    ! the objects around, outermost first
-        integer                       :: scope_n = 0 ! how many of 'scope' stand
+        type(Frame), allocatable      :: stack(:)
+        integer                       :: stack_n = 0, done = 0
+        type(Scope), allocatable      :: scope(:)
+        integer                       :: scope_n = 0
+        integer                       :: scope_at = 0     ! where a value looks its names up
+        type(PathRecord), allocatable :: path(:)
+        integer                       :: path_n = 0
+        integer                       :: bucket(0:4095) = 0
+        type(AroundRecord), allocatable  :: around(:)
+        integer                       :: around_n = 0, around_at = 0
+        type(SectionRecord), allocatable :: section(:)
+        integer                       :: section_n = 0
+        type(LevelSection), allocatable  :: level_section(:)
+        integer                       :: level_section_n = 0
+        integer, allocatable          :: level(:)         ! its section stated last
+        integer                       :: level_n = 0
+        type(StatedKey), allocatable  :: stated(:)
+        integer                       :: stated_n = 0
+        type(string), allocatable     :: name(:)          ! the variants the text is read for
+        type(string), allocatable     :: declared(:)      ! by the tables handed in, then by the text
+        type(string), allocatable     :: own(:)           ! by the text
+        type(string), allocatable     :: seen(:), triggered(:)
+        logical                       :: declared_f = .false.
+        logical                       :: apply_f = .false. ! the second reading: the picks stand
+        integer                       :: discard = 0      ! > 0: a statement read into nothing
+        integer                       :: mute = 0         ! > 0: a section's text read a second time
+        logical                       :: self_f = .false. ! an entry is read in the place of a general key ...
+        character(:), allocatable     :: self_key
+        integer                       :: self_node = 0    ! ... whose value this is; 0, none
     end type
 
-    ! WHAT A VALUE AND AN ENTRY ASK OF THE PARSE'S OWN STACK (2026-12-20).
-    integer, parameter :: STEP_READ = 0, STEP_OBJECT = 1, STEP_LIST = 2
-    integer, parameter :: ENTRY_DONE = 0, ENTRY_VALUE = 1, ENTRY_INTO = 2, ENTRY_PRIVATE_VALUE = 3
+    integer, parameter :: STEP_READ = 0, STEP_OBJECT = 1, STEP_LIST = 2, STEP_JOINED = 3
     integer, parameter :: D_SUM = 1, D_PRODUCT = 2, D_SIGN = 3, D_BRACKET = 4
-
-    type :: EntryWait                    ! an entry waiting for what its value or body reads
-        character(:), allocatable :: key, name
-        type(Position)            :: key_position
-        integer                   :: object = 0, standing = 0, into = 0, pushed = 0
-    end type
-
-    type :: Frame                        ! one object or list being read
-        logical         :: body_f = .true.
-        integer         :: node = 0, step = 0, line = 0, column = 0
-        character       :: terminator = " "
-        type(EntryWait) :: w
-    end type
 
 contains
 
@@ -305,6 +430,7 @@ contains
         type(Position), intent(in)    :: at
         character(*), intent(in)      :: message
         type(ParseFault), allocatable :: grown(:)
+        if( p%mute > 0 ) return                    ! read a second time, without a word
         if( p%fault_n == size(p%fault) ) then
             allocate(grown(max(8, 2 * p%fault_n)))
             grown(1:p%fault_n) = p%fault(1:p%fault_n)
@@ -531,11 +657,15 @@ contains
 
     subroutine skip_blank(p)
         ! RETURN: nothing; blanks, newlines, commas and comments were skipped.
-        !         THE BOUND: past 'step_max' calls the text counts as ended
-        !         and 'hung_f' says so.
+        !         THE BOUND: past 'step_max' calls at ONE place the text
+        !         counts as ended and 'hung_f' says so -- a section's text may
+        !         be read more than once, so all calls bound nothing.
         type(Parser), intent(inout) :: p
         integer                     :: i
-        p%step_n = p%step_n + 1
+        if( p%step_line /= p%i_line .or. p%step_col /= p%i_col ) p%step_n = 0
+        p%step_line = p%i_line
+        p%step_col  = p%i_col
+        p%step_n    = p%step_n + 1
         if( p%step_n > p%step_max ) then
             p%hung_f = .true.
             p%i_line = p%line_n + 1
@@ -1142,15 +1272,27 @@ contains
     integer function lookup(p, path) result(k)
         ! RETURN: the position of the node of the key the names 'path' stand
         !         for, stated ABOVE this place, looked up from the innermost
-        !         object outwards -- THE FIRST NAME decides where the path
+        !         scope outwards -- THE FIRST NAME decides where the path
         !         begins; 0, none stands above.
         type(Parser), intent(in) :: p
         type(string), intent(in) :: path(:)
-        integer                  :: j, m
+        integer                  :: s, m
         k = 0
-        do j = p%scope_n, 1, -1
-            k = member_of(p, p%scope(j), path(1)%s)
-            if( k /= 0 ) exit
+        s = p%scope_at
+        do while( s /= 0 )
+            if( p%scope(s)%kind == SCOPE_GENERAL ) then
+                ! In a section's entry '{key}' of its own key: the GENERAL value.
+                if( size(path) == 1 ) then
+                    if( same_text(path(1)%s, p%scope(s)%key) ) then
+                        k = p%scope(s)%object
+                        return
+                    end if
+                end if
+            else
+                k = member_of(p, p%scope(s)%object, path(1)%s)
+                if( k /= 0 ) exit
+            end if
+            s = p%scope(s)%outer
         end do
         if( k == 0 ) return
         do m = 2, size(path)
@@ -1161,6 +1303,32 @@ contains
             k = member_of(p, k, path(m)%s)
             if( k == 0 ) return
         end do
+    end function
+
+    function no_key(p, name, path) result(message)
+        ! RETURN: the fault for the name as written that no key answers -- naming
+        !         the symbol tables handed in where the parse has any.
+        type(Parser), intent(in)  :: p
+        character(*), intent(in)  :: name
+        type(string), intent(in)  :: path(:)
+        character(:), allocatable :: message
+        integer                   :: s
+        message = "'{" // name // "}': no key '" // join(path, ".") // "' stands above, in this file"
+        s = p%scope_at
+        do while( s /= 0 )
+            if( p%scope(s)%kind == SCOPE_HANDED ) then
+                message = message // ", nor in the symbol tables handed in"
+                return
+            end if
+            s = p%scope(s)%outer
+        end do
+    end function
+
+    pure logical function same_text(a, b)
+        ! RETURN: .true., the texts are the same, blanks at their ends too.
+        character(*), intent(in) :: a, b
+        same_text = len(a) == len(b)
+        if( same_text ) same_text = a == b
     end function
 
     function kind_text(node) result(text)
@@ -1378,8 +1546,7 @@ contains
             end if
             node = lookup(p, path)
             if( node == 0 ) then
-                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), &
-                               "'{" // name // "}': no key '" // join(path, ".") // "' stands above, in this file")
+                call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), no_key(p, name, path))
                 faulty_f = .true.
             else if( p%document%node(node)%kind /= SCALAR_NODE .or. p%document%node(node)%value_kind /= VALUE_STR ) then
                 call add_fault(p, FAULT_SYNTAX, place_of(raw_f, base, at, i), "'{" // name // "}' holds " &
@@ -1732,7 +1899,7 @@ contains
             d%i  = next
             node = lookup(p, path)
             if( node == 0 ) then
-                call d_fault(p, d, at, "'{" // name // "}': no key '" // join(path, ".") // "' stands above, in this file")
+                call d_fault(p, d, at, no_key(p, name, path))
             else if( p%document%node(node)%kind /= SCALAR_NODE .or. p%document%node(node)%value_kind /= VALUE_INT ) then
                 call d_fault(p, d, at, "'{" // name // "}' holds " // kind_text(p%document%node(node)) &
                                        // "; an expression computes with integers only")
@@ -1760,30 +1927,151 @@ contains
         end if
     end subroutine
 
-    ! THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
-    ! 'stack' instead of recursion ... so that I would not rely on the call
-    ! stack size"): one frame per object or list being read, on the heap. A
-    ! value that opens one pushes its frame; the frame below waits -- a body
-    ! with its entry, a list with its item -- and takes what it reads.
-
-    subroutine scope_push(p, k)
-        ! RETURN: nothing; the object 'k' is the innermost of the scope.
-        type(Parser), intent(inout) :: p
-        integer, intent(in)         :: k
-        integer, allocatable        :: wider(:)
+    ! ========================================== what a parse keeps, by number
+    integer function new_scope(p, outer, kind, object, key) result(s)
+        ! RETURN: the number of a new scope inside 'outer'.
+        type(Parser), intent(inout)        :: p
+        integer, intent(in)                :: outer, kind, object
+        character(*), intent(in), optional :: key
+        type(Scope), allocatable           :: grown(:)
         if( p%scope_n == size(p%scope) ) then
-            allocate(wider(max(16, 2 * size(p%scope))))
-            wider(1:p%scope_n) = p%scope(1:p%scope_n)
-            call move_alloc(wider, p%scope)
+            allocate(grown(2 * p%scope_n))
+            grown(1:p%scope_n) = p%scope
+            call move_alloc(grown, p%scope)
         end if
         p%scope_n = p%scope_n + 1
-        p%scope(p%scope_n) = k
+        s = p%scope_n
+        p%scope(s)%kind = kind; p%scope(s)%outer = outer; p%scope(s)%object = object
+        p%scope(s)%key  = ""
+        if( present(key) ) p%scope(s)%key = key
+    end function
+
+    integer function child_path(p, owner, name) result(k)
+        ! RETURN: the path of the member 'name' of the object at the path 'owner'.
+        type(Parser), intent(inout)   :: p
+        integer, intent(in)           :: owner
+        character(*), intent(in)      :: name
+        type(PathRecord), allocatable :: grown(:)
+        integer                       :: h, i
+        h = owner * 31 + 7
+        do i = 1, len(name)
+            h = iand(h * 33 + iachar(name(i:i)), 16777215)
+        end do
+        h = iand(h, size(p%bucket) - 1)
+        k = p%bucket(h)
+        do while( k /= 0 )
+            if( p%path(k)%owner == owner ) then
+                if( same_text(p%path(k)%name, name) ) return
+            end if
+            k = p%path(k)%next
+        end do
+        if( p%path_n == size(p%path) ) then
+            allocate(grown(2 * p%path_n))
+            grown(1:p%path_n) = p%path
+            call move_alloc(grown, p%path)
+        end if
+        p%path_n = p%path_n + 1
+        k = p%path_n
+        p%path(k)%owner = owner
+        p%path(k)%name  = name
+        p%path(k)%next  = p%bucket(h)
+        p%bucket(h)     = k
+    end function
+
+    integer function new_around(p, outer, word, applies) result(a)
+        ! RETURN: the number of the sections 'outer' and, innermost, one for the
+        !         variant 'word'.
+        type(Parser), intent(inout)     :: p
+        integer, intent(in)             :: outer
+        character(*), intent(in)        :: word
+        logical, intent(in)             :: applies
+        type(AroundRecord), allocatable :: grown(:)
+        if( p%around_n == size(p%around) ) then
+            allocate(grown(2 * p%around_n))
+            grown(1:p%around_n) = p%around
+            call move_alloc(grown, p%around)
+        end if
+        p%around_n = p%around_n + 1
+        a = p%around_n
+        p%around(a)%outer = outer; p%around(a)%word = word; p%around(a)%applies = applies
+        p%around(a)%depth = 1
+        if( outer /= 0 ) p%around(a)%depth = p%around(outer)%depth + 1
+    end function
+
+    integer function new_section(p, owner_path, body, body_path, depth, around, record_f) result(s)
+        ! RETURN: the number of the section so described.
+        type(Parser), intent(inout)      :: p
+        integer, intent(in)              :: owner_path, body, body_path, depth, around
+        logical, intent(in)              :: record_f
+        type(SectionRecord), allocatable :: grown(:)
+        if( p%section_n == size(p%section) ) then
+            allocate(grown(2 * p%section_n))
+            grown(1:p%section_n) = p%section
+            call move_alloc(grown, p%section)
+        end if
+        p%section_n = p%section_n + 1
+        s = p%section_n
+        p%section(s) = SectionRecord(owner_path, body, body_path, depth, around, record_f)
+    end function
+
+    integer function new_level(p) result(k)
+        ! RETURN: the number of a new level, no section stands at it.
+        type(Parser), intent(inout) :: p
+        integer, allocatable        :: grown(:)
+        if( p%level_n == size(p%level) ) then
+            allocate(grown(2 * p%level_n))
+            grown(1:p%level_n) = p%level
+            call move_alloc(grown, p%level)
+        end if
+        p%level_n = p%level_n + 1
+        k = p%level_n
+        p%level(k) = 0
+    end function
+
+    integer function of_level(p, level, word) result(s)
+        ! RETURN: the section for 'word' that stands at 'level'; 0, none.
+        type(Parser), intent(in) :: p
+        integer, intent(in)      :: level
+        character(*), intent(in) :: word
+        s = p%level(level)
+        do while( s /= 0 )
+            if( same_text(p%level_section(s)%word, word) ) return
+            s = p%level_section(s)%next
+        end do
+    end function
+
+    subroutine add_level_section(p, level, word, body_path, base)
+        ! RETURN: nothing; the section for 'word', whose body begins at the
+        !         cursor, stands at 'level'.
+        type(Parser), intent(inout)     :: p
+        integer, intent(in)             :: level, body_path
+        character(*), intent(in)        :: word, base
+        type(LevelSection), allocatable :: grown(:)
+        if( p%level_section_n == size(p%level_section) ) then
+            allocate(grown(2 * p%level_section_n))
+            grown(1:p%level_section_n) = p%level_section
+            call move_alloc(grown, p%level_section)
+        end if
+        p%level_section_n = p%level_section_n + 1
+        p%level_section(p%level_section_n) = LevelSection(p%level(level), p%i_line, p%i_col, body_path, word, base)
+        p%level(level) = p%level_section_n
+    end subroutine
+
+    subroutine go_to(p, line, column)
+        ! RETURN: nothing; the cursor stands at 'column' (0-based) of 'line'.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: line, column
+        if( line /= p%i_line ) then
+            p%i_line = line - 1
+            call skip_line(p)
+        end if
+        p%i_col = column
     end subroutine
 
     integer function value_begin(p, in_list_f, k, at) result(step)
         ! RETURN: STEP_READ, 'k' the position of the value here -- a scalar
         !         -- or 0, nothing usable stands here (fault recorded);
-        !         STEP_OBJECT or STEP_LIST, a '{' or '[' opens one,
+        !         STEP_OBJECT, STEP_LIST or STEP_JOINED, a '{', '[' or '~[' opens one,
         !         stepped over: the caller pushes its frame. 'at' is where the
         !         value begins; 'in_list_f': an empty value is a fault.
         type(Parser), intent(inout)  :: p
@@ -1804,6 +2092,9 @@ contains
         else if( c == "[" ) then
             call skip(p, 1)
             step = STEP_LIST
+        else if( c == "~" .and. peek(p, 1) == "[" ) then
+            call skip(p, 2)
+            step = STEP_JOINED
         else if( c == '"' ) then
             if( peek(p, 1) == '"' .and. peek(p, 2) == '"' ) then
                 ok_f = parse_triple_quoted(p, value)
@@ -1828,63 +2119,486 @@ contains
         end if
     end function
 
-    subroutine after_item(p, list, item, line, column)
-        ! RETURN: nothing; the item read ('item', 0: none) entered the list
-        !         'list', and what follows it on its line checked -- the item
-        !         began at 'line' and 'column'.
+    ! =========================================================== the stack
+    ! AN ARGUMENT WRITTEN 'x + 0' IS A COPY: 'x' lies in an array that the call may
+    ! move, and a dummy bound to it would name what is gone.
+    subroutine push_frame(p, kind, node, scope_at, path)
+        ! RETURN: nothing; the frame 'p%stack(p%stack_n)' stands on top.
         type(Parser), intent(inout) :: p
-        integer, intent(in)         :: list, item, line, column
-        character(:), allocatable   :: found
-        if( item > 0 ) then
-            p%document%node(list)%child = [p%document%node(list)%child, item]
-            if( .not. at_end(p) ) then
-                found = rest_of_line_free(p, "]")
-                if( len(found) > 0 .and. found /= "}" ) then
-                    call separator_fault(p, "an item", found)
-                    ! THE JUNK IS ONE FAULT: stepped over to the next ',',
-                    ! closer or line end (python hwut_hocon, 2026-12-20).
-                    p%i_col = blank_end(p%text, p%i_col)
-                    call skip_unquoted(p)
+        integer, intent(in)         :: kind, node, scope_at, path
+        type(Frame), allocatable    :: grown(:)
+        integer                     :: i
+        if( p%stack_n == size(p%stack) ) then
+            allocate(grown(2 * p%stack_n))
+            do i = 1, p%stack_n
+                grown(i) = p%stack(i)
+            end do
+            call move_alloc(grown, p%stack)
+        end if
+        p%stack_n = p%stack_n + 1
+        p%stack(p%stack_n)       = Frame()
+        p%stack(p%stack_n)%kind  = kind
+        p%stack(p%stack_n)%node  = node
+        p%stack(p%stack_n)%scope = scope_at
+        p%stack(p%stack_n)%path  = path
+    end subroutine
+
+    subroutine push_body(p, node, terminator, outer, path)
+        ! RETURN: nothing; on top a frame of the entries up to 'terminator' ('}',
+        !         or NONE, the text's end) into the object 'node', whose sections
+        !         are its own, inside the scope 'outer'.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: node, outer, path
+        character, intent(in)       :: terminator
+        integer                     :: s, k
+        s = new_scope(p, outer, SCOPE_OBJECT, node)
+        k = new_level(p)
+        call push_frame(p, FRAME_BODY, node, s, path)
+        p%stack(p%stack_n)%terminator = terminator
+        p%stack(p%stack_n)%owner      = node
+        p%stack(p%stack_n)%owner_path = path
+        p%stack(p%stack_n)%level      = k
+    end subroutine
+
+    subroutine push_section_body(p, node, outer, path, owner, section)
+        ! RETURN: nothing; on top a frame of the entries of the body of 'section'
+        !         into the object 'node', the sections there 'owner's.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: node, outer, path, owner, section
+        call push_body(p, node, "}", outer, path)
+        p%stack(p%stack_n)%owner      = owner
+        p%stack(p%stack_n)%owner_path = p%section(section)%owner_path
+        p%stack(p%stack_n)%section    = section
+    end subroutine
+
+    subroutine push_entry(p, object, scope_at, path, owner, owner_path, section, level)
+        ! RETURN: nothing; on top a frame of one entry -- a key's, a section, or
+        !         the declaration -- into 'object'.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: object, scope_at, path, owner, owner_path, section, level
+        call push_frame(p, FRAME_ENTRY, object, scope_at, path)
+        p%stack(p%stack_n)%owner      = owner
+        p%stack(p%stack_n)%owner_path = owner_path
+        p%stack(p%stack_n)%section    = section
+        p%stack(p%stack_n)%level      = level
+    end subroutine
+
+    subroutine end_frame(p, done)
+        ! RETURN: nothing; the top frame has ended, 'done' is the node it read
+        !         (0: none).
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: done
+        p%stack_n = p%stack_n - 1
+        p%done    = done
+    end subroutine
+
+    subroutine read_value(p, in_list_f, scope_at, path, item)
+        ! RETURN: nothing; the value here is 'p%done' -- 0, nothing usable -- or a
+        !         frame that reads it stands on top. It is the member at 'path';
+        !         with 'item' >= 0, that item of the list there.
+        type(Parser), intent(inout) :: p
+        logical, intent(in)         :: in_list_f
+        integer, intent(in)         :: scope_at, path, item
+        integer                     :: step, k, at_path
+        type(Position)              :: at
+        p%scope_at = scope_at
+        step       = value_begin(p, in_list_f, k, at)
+        if( step == STEP_READ ) then
+            p%done = k
+            return
+        end if
+        at_path = path
+        if( item >= 0 ) at_path = child_path(p, path, "i" // str(item))
+        select case( step )
+        case( STEP_OBJECT )
+            k = new_node(p, OBJECT_NODE, here(p))
+            call push_body(p, k, "}", scope_at, at_path)
+        case( STEP_LIST )
+            k = new_node(p, LIST_NODE, at)
+            call push_frame(p, FRAME_LIST, k, scope_at, at_path)
+        case( STEP_JOINED )
+            k = new_node(p, LIST_NODE, at)
+            call push_frame(p, FRAME_JOINED, k, scope_at, at_path)
+        end select
+    end subroutine
+
+    integer function parse_document(p, outer) result(root)
+        ! RETURN: the position of the document -- the object of every entry up to
+        !         the text's end -- read inside the scope 'outer'; every key of its
+        !         sections is checked.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: outer
+        integer                     :: k
+        k = new_node(p, OBJECT_NODE, here(p))
+        call push_body(p, k, NONE, outer, 0)
+        do while( p%stack_n > 0 )
+            select case( p%stack(p%stack_n)%kind )
+            case( FRAME_BODY );    call body_step(p, p%stack_n + 0)
+            case( FRAME_ENTRY );   call entry_step(p, p%stack_n + 0)
+            case( FRAME_LIST );    call list_step(p, p%stack_n + 0)
+            case( FRAME_JOINED );  call joined_step(p, p%stack_n + 0)
+            case( FRAME_SECTION ); call section_step(p, p%stack_n + 0)
+            end select
+        end do
+        root = p%done
+        if( .not. p%hung_f ) call check_adapted(p)
+    end function
+
+    ! ========================================================= body and lists
+    subroutine body_step(p, i)
+        ! RETURN: nothing; the body of frame 'i' has read on: an entry waits on
+        !         top, or the body has ended.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        character                   :: c
+        integer                     :: into
+        if( p%stack(i)%phase == AT_READ ) then
+            if( p%stack(i)%section /= 0 ) call section_entry_end(p, i)
+            call after_entry(p, p%stack(i)%line)
+        end if
+        do
+            call skip_blank(p)
+            if( at_end(p) ) then
+                if( p%stack(i)%terminator /= NONE ) &
+                    call add_fault(p, FAULT_SYNTAX, here(p), "unterminated object: '" // p%stack(i)%terminator // "' missing")
+                call end_frame(p, p%stack(i)%node)
+                return
+            end if
+            c = peek(p, 0)
+            if( c /= "}" ) exit
+            if( p%stack(i)%terminator == "}" ) then
+                call skip(p, 1)
+                call end_frame(p, p%stack(i)%node)
+                return
+            end if
+            call add_fault(p, FAULT_SYNTAX, here(p), "unmatched '}'")
+            call skip(p, 1)
+        end do
+        p%stack(i)%line   = p%i_line
+        p%stack(i)%column = p%i_col
+        p%stack(i)%phase  = AT_READ
+        into = p%stack(i)%node
+        if( p%stack(i)%section /= 0 ) then
+            into = p%section(p%stack(i)%section)%body
+            call section_entry_begin(p, i, c /= '"')
+        end if
+        call push_entry(p, into, p%stack(i)%scope + 0, p%stack(i)%path + 0, p%stack(i)%owner + 0, &
+                        p%stack(i)%owner_path + 0, p%stack(i)%section + 0, p%stack(i)%level + 0)
+    end subroutine
+
+    subroutine section_entry_begin(p, i, bare_f)
+        ! RETURN: nothing; the key of the section's entry at the cursor is noted,
+        !         to be checked against what the object states ('check_adapted').
+        !         ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+        !         ('a.b') or 'given' -- refused as written -- is not checked.
+        type(Parser), intent(inout)  :: p
+        integer, intent(in)          :: i
+        logical, intent(in)          :: bare_f
+        type(StatedKey), allocatable :: grown(:)
+        character(:), allocatable    :: key
+        integer                      :: body
+        logical                      :: ok_f, object_f
+        body = p%section(p%stack(i)%section)%body
+        p%stack(i)%entry_n = size(p%document%node(body)%child)
+        if( p%mute > 0 ) return
+        p%mute  = 1
+        ok_f    = parse_key(p, key)
+        p%i_col = blank_end(p%text, p%i_col)
+        if( peek(p, 0) == ":" ) p%i_col = blank_end(p%text, p%i_col + 1)
+        object_f = peek(p, 0) == "{"
+        p%mute  = 0
+        call go_to(p, p%stack(i)%line, p%stack(i)%column)
+        if( .not. ok_f ) return
+        if( p%document%get(body, key) /= 0 ) return
+        if( bare_f .and. (index(key, ".") > 0 .or. same_text(key, "given")) ) return
+        if( p%stated_n == size(p%stated) ) then
+            allocate(grown(2 * p%stated_n))
+            grown(1:p%stated_n) = p%stated
+            call move_alloc(grown, p%stated)
+        end if
+        p%stated_n = p%stated_n + 1
+        p%stated(p%stated_n) = StatedKey(p%section(p%stack(i)%section)%owner_path, key, object_f, here(p))
+    end subroutine
+
+    subroutine section_entry_end(p, i)
+        ! RETURN: nothing; a value that the section's entry stated is PICKED for
+        !         its key, where the section applies and no deeper one picks it.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        type(SectionRecord)         :: s
+        integer                     :: n, node, m
+        s = p%section(p%stack(i)%section)
+        n = size(p%document%node(s%body)%child)
+        if( .not. s%record_f .or. n <= p%stack(i)%entry_n ) return
+        node = p%document%node(s%body)%child(n)
+        if( p%document%node(node)%kind == OBJECT_NODE ) return
+        m = child_path(p, s%owner_path, "k" // p%document%node(node)%key)
+        if( p%path(m)%pick_f .and. p%path(m)%pick_depth >= s%depth ) return
+        p%path(m)%pick_f      = .true.
+        p%path(m)%pick_line   = p%stack(i)%line
+        p%path(m)%pick_col    = p%stack(i)%column
+        p%path(m)%pick_body   = s%body_path
+        p%path(m)%pick_depth  = s%depth
+        p%path(m)%pick_around = s%around
+    end subroutine
+
+    subroutine check_adapted(p)
+        ! RETURN: nothing. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README
+        !         H-73): every key a section states must be stated by its object
+        !         generally, an object as an object and a value as a value; a fault
+        !         each, else -- the same in every reading.
+        type(Parser), intent(inout) :: p
+        integer, allocatable        :: order(:)
+        integer                     :: q, k, m
+        logical                     :: under_f, later_f
+        type(StatedKey)             :: s
+        allocate(order(p%stated_n))
+        do q = 1, p%stated_n                   ! in the order of the text: near it already
+            k = q
+            do while( k > 1 )
+                m       = order(k - 1)
+                later_f = p%stated(m)%at%line > p%stated(q)%at%line .or. (p%stated(m)%at%line == p%stated(q)%at%line &
+                          .and. p%stated(m)%at%column > p%stated(q)%at%column)
+                if( .not. later_f ) exit
+                order(k) = m
+                k        = k - 1
+            end do
+            order(k) = q
+        end do
+        do q = 1, p%stated_n
+            s       = p%stated(order(q))
+            m       = child_path(p, s%owner_path, "k" // s%key)
+            under_f = .false.                  ! no second fault below one refused
+            if( s%owner_path /= 0 ) under_f = p%path(s%owner_path)%refused_f
+            if( .not. under_f ) then
+                if( p%path(m)%general == STATES_NOTHING ) then
+                    call add_fault(p, FAULT_SYNTAX, s%at, "'" // s%key // "': the object states no '" // s%key &
+                                                          // "'; a variant adapts what stands")
+                else if( p%path(m)%general == STATES_OBJECT .and. .not. s%object_f ) then
+                    call add_fault(p, FAULT_SYNTAX, s%at, "'" // s%key // "' is an object; a variant adapts its members: '" &
+                                                          // s%key // " { ... }'")
+                else if( p%path(m)%general == STATES_VALUE .and. s%object_f ) then
+                    call add_fault(p, FAULT_SYNTAX, s%at, "'" // s%key &
+                                                          // "' is a value, not an object; a variant replaces it as a value")
                 end if
             end if
-        else if( p%i_line == line .and. p%i_col == column ) then
-            call skip(p, 1)           ! NOTHING CONSUMED: step over what was refused
+            if( s%object_f .and. (under_f .or. p%path(m)%general /= STATES_OBJECT) ) p%path(m)%refused_f = .true.
+        end do
+    end subroutine
+
+    subroutine after_entry(p, line_before)
+        ! RETURN: nothing; what follows an entry on its line is checked --
+        !         the entry began on 'line_before'.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: line_before
+        character(:), allocatable   :: found
+        if( (p%i_col == 0 .and. p%i_line > line_before) .or. at_end(p) ) return
+        ! A '}' BEHIND A VALUE is no separator's business: it closes this
+        ! object, or the body says "unmatched '}'" itself.
+        found = rest_of_line_free(p, "}")
+        if( len(found) > 0 ) then
+            call separator_fault(p, "a value", found)
+            call skip_entry(p, "}")
         end if
     end subroutine
 
-    integer function entry_begin(p, object, w) result(step)
-        ! RETURN: ENTRY_DONE, the entry is done -- a fault recorded and the
-        !         parse recovers at the next line; else what it waits for,
-        !         'w' its state for 'entry_end': its value (ENTRY_VALUE,
-        !         ENTRY_PRIVATE_VALUE: the cursor before it) or a body read
-        !         into 'w%into' (ENTRY_INTO: the cursor behind its '{').
-        type(Parser), intent(inout)   :: p
-        integer, intent(in)           :: object
-        type(EntryWait), intent(out)  :: w
-        type(Position)                :: key_position, at
-        character(:), allocatable     :: key, written
-        character                     :: c
-        integer                       :: key_col, j, stop_at
-        logical                       :: quoted_f
-        step         = ENTRY_DONE
-        key_position = here(p)
-        quoted_f     = peek(p, 0) == '"'
-        key_col      = p%i_col
-        if( .not. parse_key(p, key) ) then
-            call skip_entry(p, "}")
-            return
-        end if
-        if( key == "include" .and. len(key) == 7 .and. .not. quoted_f ) then
-            ! 'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
-            call add_fault(p, FAULT_REFUSED, key_position, "'include' is not supported: a specification " &
-                           // "refers to nothing outside its file; a key of that name carries quotes: " &
-                           // '"include"')
-            call skip_entry(p, "}")
-            return
-        end if
-        ! Blanks only: a comment between a key and its binder leaves the key
-        ! without one.
+    logical function list_goes_on(p, i) result(on_f)
+        ! RETURN: .true., an item of the list of frame 'i' begins at the cursor;
+        !         .false., the list has ended -- faulty, where it never closes.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        on_f = .false.
+        do
+            call skip_blank(p)
+            if( at_end(p) ) then
+                call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing")
+                p%stack(i)%faulty_f = .true.
+                return
+            end if
+            select case( peek(p, 0) )
+            case( "]" )
+                call skip(p, 1)
+                return
+            case( "," )
+                call skip(p, 1)
+            case( "}" )
+                ! A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' forgotten.
+                call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing before '}'")
+                p%stack(i)%faulty_f = .true.
+                return
+            case default
+                on_f = .true.
+                return
+            end select
+        end do
+    end function
+
+    logical function item_ends(p) result(ok_f)
+        ! RETURN: .true., what follows an item on its line may; .false., not: ONE
+        !         FAULT, the junk stepped over to the next ',', closer or line end
+        !         (python hwut_hocon, 2026-12-20).
+        type(Parser), intent(inout) :: p
+        character(:), allocatable   :: found
+        ok_f = .true.
+        if( at_end(p) ) return
+        found = rest_of_line_free(p, "]")
+        if( len(found) == 0 .or. found == "}" ) return
+        call separator_fault(p, "an item", found)
         p%i_col = blank_end(p%text, p%i_col)
+        call skip_unquoted(p)
+        ok_f = .false.
+    end function
+
+    logical function item_added(p, i) result(ok_f)
+        ! RETURN: .true., the item read, 'p%done', entered the list of frame 'i';
+        !         .false., there was none, or what follows it may not (fault
+        !         recorded). NOTHING CONSUMED: what was refused is stepped over.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        integer                     :: list
+        ok_f = .false.
+        if( p%done == 0 ) then
+            if( p%i_line == p%stack(i)%line .and. p%i_col == p%stack(i)%column ) call skip(p, 1)
+            return
+        end if
+        list = p%stack(i)%node
+        p%document%node(list)%child = [p%document%node(list)%child, p%done]
+        ok_f = item_ends(p)
+    end function
+
+    subroutine next_item(p, i)
+        ! RETURN: nothing; the item at the cursor is begun: a frame waits on top,
+        !         or 'p%done' is the item.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        p%stack(i)%line   = p%i_line
+        p%stack(i)%column = p%i_col
+        p%stack(i)%phase  = AT_READ
+        call read_value(p, .true., p%stack(i)%scope + 0, p%stack(i)%path + 0, size(p%document%node(p%stack(i)%node)%child))
+    end subroutine
+
+    subroutine list_step(p, i)
+        ! RETURN: nothing; the list of frame 'i' has read on: an item waits, or the
+        !         list has ended.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        logical                     :: ok_f
+        if( p%stack(i)%phase == AT_READ ) ok_f = item_added(p, i)
+        if( list_goes_on(p, i) ) then
+            call next_item(p, i)
+        else
+            call end_frame(p, p%stack(i)%node)
+        end if
+    end subroutine
+
+    subroutine joined_step(p, i)
+        ! RETURN: nothing; the LIST RELATION '~[ ... ]' of frame 'i' has read on
+        !         (ruled 2026-12-21): its items in the order written, every '{name}'
+        !         replaced by the items of the LIST the key 'name' holds above. It
+        !         joins, and nothing else. It is no value where it is faulty.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        character(:), allocatable   :: name
+        type(string), allocatable   :: path(:)
+        type(Position)              :: at
+        integer                     :: list, node, next
+        logical                     :: ok_f
+        list = p%stack(i)%node
+        if( p%stack(i)%phase == AT_READ ) then
+            p%stack(i)%phase = AT_BEGIN
+            if( .not. item_added(p, i) ) p%stack(i)%faulty_f = .true.
+        end if
+        do
+            if( .not. list_goes_on(p, i) ) then
+                call end_frame(p, merge(0, list, p%stack(i)%faulty_f))
+                return
+            end if
+            if( peek(p, 0) /= "{" ) exit
+            at         = here(p)
+            p%scope_at = p%stack(i)%scope
+            ok_f       = name_at(p, p%text // "", p%i_col + 0, .false., at, at, name, path, next)
+            p%i_col    = next
+            if( ok_f ) then
+                node = lookup(p, path)
+                if( node == 0 ) then
+                    call add_fault(p, FAULT_SYNTAX, at, no_key(p, name, path))
+                    ok_f = .false.
+                else if( p%document%node(node)%kind /= LIST_NODE ) then
+                    call add_fault(p, FAULT_SYNTAX, at, "'{" // name // "}' holds " // kind_text(p%document%node(node)) &
+                                                        // "; a list relation joins lists only")
+                    ok_f = .false.
+                else
+                    p%document%node(list)%child = [p%document%node(list)%child, p%document%node(node)%child]
+                end if
+            end if
+            if( .not. ok_f ) p%stack(i)%faulty_f = .true.
+            if( .not. item_ends(p) ) p%stack(i)%faulty_f = .true.
+        end do
+        call next_item(p, i)
+    end subroutine
+
+    ! ============================================================== the entry
+    subroutine entry_step(p, i)
+        ! RETURN: nothing; the entry of frame 'i' has gone on, or ended.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        select case( p%stack(i)%phase )
+        case( AT_BEGIN )
+            call entry_begin(p, i)
+            return
+        case( AT_DISCARDED )
+            call overridden(p, i)
+            return
+        case( AT_PICKED )
+            p%mute      = p%mute - 1
+            p%self_f    = .false.
+            p%around_at = p%stack(i)%around
+            call go_to(p, p%stack(i)%after_line, p%stack(i)%after_col)
+        case( AT_GIVEN_VALUE )
+            call add_fault(p, FAULT_SYNTAX, p%stack(i)%key_position, "'given' holds the keys that templates and " &
+                           // "expressions name; it is written 'given { ... }'")
+        case( AT_SECTION_OBJECT )
+            if( p%stack(i)%standing /= p%stack(i)%into ) call enter(p, i, p%stack(i)%into + 0)
+        case( AT_VALUE )
+            if( p%done /= 0 ) then             ! else the value parser has recovered already
+                if( p%stack(i)%general_f ) p%path(p%stack(i)%member)%general = &
+                    merge(STATES_OBJECT, STATES_VALUE, p%document%node(p%done)%kind == OBJECT_NODE)
+                call enter(p, i, p%done + 0)
+            end if
+        end select
+        call end_frame(p, 0)
+    end subroutine
+
+    subroutine enter(p, i, node)
+        ! RETURN: nothing; 'node' is the value of the member of the entry of frame
+        !         'i' -- or refused, where one stands already: the first stands.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i, node
+        integer                     :: object
+        if( p%stack(i)%standing /= 0 ) then
+            call add_fault(p, FAULT_SYNTAX, p%stack(i)%key_position, "duplicate key '" // p%stack(i)%key &
+                                                                     // "'; the first stands, this one is refused")
+            return
+        end if
+        object = p%stack(i)%node
+        p%document%node(node)%key          = p%stack(i)%name(p%stack(i)%name_n)%s
+        p%document%node(node)%key_position = p%stack(i)%key_position
+        p%document%node(object)%child      = [p%document%node(object)%child, node]
+    end subroutine
+
+    logical function entry_binder(p, key, key_col) result(ok_f)
+        ! RETURN: .true., the key 'key', which began at 'key_col', is bound: the
+        !         cursor stands before its value, or at the brace that binds
+        !         without a sign; .false., it is not (fault recorded, the parse
+        !         recovered).
+        type(Parser), intent(inout) :: p
+        character(*), intent(in)    :: key
+        integer, intent(in)         :: key_col
+        type(Position)              :: at
+        character(:), allocatable   :: written
+        character                   :: c
+        integer                     :: j, stop_at
+        ok_f = .false.
         c  = peek(p, 0)
         at = here(p)
         if( c == ":" ) then
@@ -1903,9 +2617,9 @@ contains
                 return
             end if
             call skip_space(p)
-            step = entry_path_begin(p, object, key, key_position, quoted_f, w)
+            ok_f = .true.
         else if( c == "{" ) then
-            step = entry_path_begin(p, object, key, key_position, quoted_f, w)
+            ok_f = .true.
         else if( c == "+" .and. peek(p, 1) == "=" ) then
             call add_fault(p, FAULT_REFUSED, at, "'+=' does not exist here")
             call skip_entry(p, "}")
@@ -1926,256 +2640,664 @@ contains
         end if
     end function
 
-    integer function entry_path_begin(p, object, key, key_position, quoted_f, w) result(step)
-        ! RETURN: as 'entry_begin', for the member the key states -- A DOT IN
-        !         A BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in
-        !         quotes is one key, dots and all. The objects of the path
-        !         stand in the scope until 'entry_end'.
-        type(Parser), intent(inout)   :: p
-        integer, intent(in)           :: object
-        character(*), intent(in)      :: key
-        type(Position), intent(in)    :: key_position
-        logical, intent(in)           :: quoted_f
-        type(EntryWait), intent(out)  :: w
-        type(string), allocatable     :: path(:)
-        integer                       :: b, child, m, standing
-        step = ENTRY_DONE
+    subroutine entry_begin(p, i)
+        ! RETURN: nothing; the entry at the cursor is begun: the frame 'i' has
+        !         ended -- a fault recorded, the parse recovered -- or it waits for
+        !         what it needs read, in the phase that takes it.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        type(Position)              :: key_position
+        character(:), allocatable   :: key, shown_path, closed
+        type(string), allocatable   :: path(:)
+        integer                     :: begin_line, begin_col, k, m, s, node, section, inner, around, entry_scope, entry_path, level
+        logical                     :: quoted_f, given_f, apply_f, brace_f, stands_f
+        if( peek(p, 0) == "@" ) then
+            p%stack(i)%phase = AT_DONE
+            call push_frame(p, FRAME_SECTION, 0, p%stack(i)%scope + 0, p%stack(i)%path + 0)
+            p%stack(i + 1)%owner      = p%stack(i)%owner
+            p%stack(i + 1)%owner_path = p%stack(i)%owner_path
+            p%stack(i + 1)%level      = p%stack(i)%level
+            return
+        end if
+        quoted_f     = peek(p, 0) == '"'
+        begin_line   = p%i_line
+        begin_col    = p%i_col
+        key_position = here(p)
+        section      = p%stack(i)%section
+        if( .not. parse_key(p, key) ) then
+            call skip_entry(p, "}")
+            call end_frame(p, 0)
+            return
+        end if
+        if( .not. quoted_f .and. same_text(key, "include") ) then
+            ! 'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
+            call add_fault(p, FAULT_REFUSED, key_position, "'include' is not supported: a specification " &
+                           // "refers to nothing outside its file; a key of that name carries quotes: " &
+                           // '"include"')
+            call skip_entry(p, "}")
+            call end_frame(p, 0)
+            return
+        end if
+        ! Blanks only: a comment between a key and its binder leaves the key
+        ! without one.
+        p%i_col = blank_end(p%text, p%i_col)
+        if( .not. quoted_f .and. same_text(key, "variants") ) then
+            call declaration(p, key_position, p%stack(i)%path == 0 .and. section == 0 .and. p%around_at == 0 .and. p%discard == 0)
+            call end_frame(p, 0)
+            return
+        end if
+        if( .not. entry_binder(p, key, begin_col) ) then
+            call end_frame(p, 0)
+            return
+        end if
+
+        ! A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in
+        ! quotes is one key, dots and all.
         if( quoted_f .or. index(key, ".") == 0 ) then
-            allocate(path(1))
-            path(1)%s = key
+            path = [string(key)]
         else
             path = split_dots(key)
         end if
         do m = 1, size(path)
-            if( len(path(m)%s) == 0 ) then
-                call add_fault(p, FAULT_SYNTAX, key_position, "'" // key // "' is no path: a name is missing beside a dot")
+            if( len(path(m)%s) > 0 ) cycle
+            call add_fault(p, FAULT_SYNTAX, key_position, "'" // key // "' is no path: a name is missing beside a dot")
+            call skip_entry(p, "}")
+            call end_frame(p, 0)
+            return
+        end do
+        if( section /= 0 .and. (size(path) > 1 .or. (.not. quoted_f .and. same_text(key, "given"))) ) then
+            ! A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+            ! members of the object of that name: written as the object is.
+            if( size(path) == 1 ) then
+                call add_fault(p, FAULT_SYNTAX, key_position, "'given' stands in no variant section")
+            else
+                shown_path = join(path, " { ")
+                closed     = repeat(" }", size(path) - 2)
+                call add_fault(p, FAULT_SYNTAX, key_position, "a variant section states keys as its object does, not '" &
+                                                              // key // "': '" // shown_path // ": ... }'" // closed)
+            end if
+            call skip_entry(p, "}")
+            call end_frame(p, 0)
+            return
+        end if
+        p%stack(i)%key          = key
+        p%stack(i)%key_position = key_position
+        p%stack(i)%name         = path
+        p%stack(i)%name_n       = size(path)
+        p%stack(i)%general_f    = section == 0 .and. p%mute == 0
+        apply_f     = p%apply_f .and. p%discard == 0 .and. section == 0
+        entry_scope = p%stack(i)%scope
+        entry_path  = p%stack(i)%path
+        do m = 1, size(path)
+            given_f = .not. quoted_f .and. same_text(path(m)%s, "given")
+            if( given_f ) then
+                k = child_path(p, p%stack(i)%path + 0, "g")
+            else
+                k = child_path(p, p%stack(i)%path + 0, "k" // path(m)%s)
+                if( p%stack(i)%general_f .and. m < size(path) ) p%path(k)%general = STATES_OBJECT
+                if( apply_f .and. p%path(k)%pick_f ) then
+                    ! A SECTION THAT APPLIES OVERRIDES IT: the statement is read into
+                    ! nothing -- its faults remain faults.
+                    call go_to(p, begin_line, begin_col)
+                    p%discard = p%discard + 1
+                    node      = new_node(p, OBJECT_NODE, key_position)
+                    level     = new_level(p)
+                    p%stack(i)%member = k
+                    p%stack(i)%name_n = m
+                    p%stack(i)%into   = node
+                    p%stack(i)%phase  = AT_DISCARDED
+                    call push_entry(p, node, entry_scope, entry_path, node, entry_path, 0, level)
+                    return
+                end if
+            end if
+            p%stack(i)%member = k
+            if( m == size(path) ) exit
+            node = member_object(p, p%stack(i)%node + 0, path(m)%s, quoted_f, key, key_position)
+            if( node == 0 ) then
                 call skip_entry(p, "}")
+                call end_frame(p, 0)
                 return
             end if
+            s = new_scope(p, p%stack(i)%scope + 0, SCOPE_OBJECT, node)
+            p%stack(i)%node  = node
+            p%stack(i)%scope = s
+            p%stack(i)%path  = k
         end do
-        b        = object
-        w%pushed = 0
-        do m = 1, size(path) - 1
-            child = member_object(p, b, path(m)%s, quoted_f, key, key_position)
-            if( child == 0 ) then
-                call skip_entry(p, "}")
-                p%scope_n = p%scope_n - w%pushed
-                return
-            end if
-            call scope_push(p, child)
-            w%pushed = w%pushed + 1
-            b        = child
-        end do
-        w%key          = key
-        w%name         = path(size(path))%s
-        w%key_position = key_position
-        w%object       = b
-        w%standing     = 0
-        w%into         = 0
-        if( w%name == "given" .and. len(w%name) == 5 .and. .not. quoted_f ) then
+        m    = size(path)
+        node = p%stack(i)%node
+        brace_f = peek(p, 0) == "{"
+        if( given_f ) then
             ! THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
             ! expressions below, part of no result.
-            if( peek(p, 0) == "{" ) then
-                w%into = private_of(p, b, key_position)
-                call skip(p, 1)
-                step = ENTRY_INTO
+            if( .not. brace_f ) then
+                p%stack(i)%phase = AT_GIVEN_VALUE
+                call read_value(p, .false., p%stack(i)%scope + 0, 0, -1)
+                return
+            end if
+            k = private_of(p, node, key_position)
+            call skip(p, 1)
+            p%stack(i)%phase = AT_DONE
+            call push_body(p, k, "}", p%stack(i)%scope + 0, p%stack(i)%member + 0)
+            return
+        end if
+        if( section /= 0 ) then
+            k = general_value(p, i, path(m)%s)
+            p%self_f = .false.
+            s = new_scope(p, p%stack(i)%scope + 0, SCOPE_GENERAL, k, path(m)%s)
+            p%stack(i)%scope = s
+        end if
+        k = p%document%get(node, path(m)%s)
+        p%stack(i)%standing = k
+        stands_f = .false.
+        if( k /= 0 ) stands_f = p%document%node(k)%kind == OBJECT_NODE
+        if( section /= 0 .and. brace_f ) then
+            ! AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
+            ! its name (ruled 2026-12-21): read as a section of that object.
+            call skip(p, 1)
+            if( .not. stands_f ) k = new_node(p, OBJECT_NODE, key_position)
+            p%stack(i)%into  = k
+            p%stack(i)%phase = AT_SECTION_OBJECT
+            inner  = child_path(p, p%section(section)%owner_path + 0, "k" // path(m)%s)
+            around = p%section(section)%around
+            inner  = new_section(p, inner, k, p%stack(i)%member + 0, p%section(section)%depth + 0, around, &
+                                 merge(.true., .false., p%section(section)%record_f))
+            call push_section_body(p, k, p%stack(i)%scope + 0, p%stack(i)%member + 0, 0, inner)
+            return
+        end if
+        if( p%stack(i)%general_f ) &
+            p%path(p%stack(i)%member)%general = merge(STATES_OBJECT, STATES_VALUE, brace_f .or. stands_f)
+        if( brace_f .and. stands_f ) then
+            ! FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+            call skip(p, 1)
+            p%stack(i)%phase = AT_DONE
+            call push_body(p, k, "}", p%stack(i)%scope + 0, p%stack(i)%member + 0)
+            return
+        end if
+        p%stack(i)%phase = AT_VALUE
+        call read_value(p, .false., p%stack(i)%scope + 0, p%stack(i)%member + 0, -1)
+    end subroutine
+
+    integer function general_value(p, i, name) result(k)
+        ! RETURN: the node of the value that '{name}' names in the section's entry
+        !         for 'name' (ruled 2026-12-21): what the object states generally
+        !         ABOVE the section (H-23) -- or, where the entry is read in the
+        !         general key's place, the value standing there; 0, none.
+        type(Parser), intent(in) :: p
+        integer, intent(in)      :: i
+        character(*), intent(in) :: name
+        integer                  :: s
+        if( p%self_f ) then
+            if( same_text(p%self_key, name) ) then
+                k = p%self_node
+                return
+            end if
+        end if
+        k = p%stack(i)%owner
+        if( k == 0 ) then
+            ! An object in a section: its general object is the value the
+            ! enclosing entry names, the innermost in scope.
+            s = p%stack(i)%scope
+            do while( s /= 0 )
+                if( p%scope(s)%kind == SCOPE_GENERAL ) exit
+                s = p%scope(s)%outer
+            end do
+            if( s /= 0 ) k = p%scope(s)%object
+            if( k == 0 ) return
+        end if
+        if( p%document%node(k)%kind /= OBJECT_NODE ) then
+            k = 0
+            return
+        end if
+        k = p%document%get(k, name)
+    end function
+
+    subroutine overridden(p, i)
+        ! RETURN: nothing; the general statement of the entry of frame 'i' is read
+        !         into nothing, and, where it states its key the first time, THE
+        !         ENTRY OF THE DEEPEST SECTION THAT APPLIES IS READ HERE, with the
+        !         scope of this place: every relation below sees the variant's value
+        !         (README H-73). Its faults were said where the section stands; here
+        !         it is read without a word, '{name}' standing for the general value.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        type(PathRecord)            :: r
+        integer                     :: held, m, section, level, node
+        p%discard = p%discard - 1
+        r = p%path(p%stack(i)%member)
+        if( r%applied_f ) then
+            call end_frame(p, 0)
+            return
+        end if
+        p%path(p%stack(i)%member)%applied_f = .true.
+        ! THE GENERAL VALUE: the statement just read into nothing holds it, perhaps
+        ! down a path.
+        held = p%stack(i)%into
+        do m = 1, p%stack(i)%name_n
+            if( p%document%node(held)%kind /= OBJECT_NODE ) then
+                held = 0
             else
-                step = ENTRY_PRIVATE_VALUE
+                held = p%document%get(held, p%stack(i)%name(m)%s)
+            end if
+            if( held == 0 ) exit
+        end do
+        p%stack(i)%after_line = p%i_line
+        p%stack(i)%after_col  = p%i_col
+        p%stack(i)%around     = p%around_at
+        p%stack(i)%phase      = AT_PICKED
+        call go_to(p, r%pick_line, r%pick_col)
+        p%around_at = r%pick_around
+        p%self_f    = .true.
+        p%self_key  = p%stack(i)%name(p%stack(i)%name_n)%s
+        p%self_node = held
+        p%mute      = p%mute + 1
+        node    = p%stack(i)%node
+        section = new_section(p, p%stack(i)%path + 0, node, r%pick_body, r%pick_depth, r%pick_around, .false.)
+        level   = new_level(p)
+        call push_entry(p, node, p%stack(i)%scope + 0, r%pick_body, node, p%stack(i)%path + 0, section, level)
+    end subroutine
+
+    ! ======================================= the variant sections, the declaration
+    pure function namespace_of(name) result(text)
+        ! RETURN: what stands before the last dot of the variant's name; all of it,
+        !         where it has none.
+        character(*), intent(in)  :: name
+        character(:), allocatable :: text
+        integer                   :: k
+        k = index(name, ".", back=.true.)
+        if( k == 0 ) then
+            text = name
+        else
+            text = name(:k - 1)
+        end if
+    end function
+
+    pure integer function variant_name_length(text, i) result(n)
+        ! RETURN: the number of letters, digits and '_' that stand from the 0-based
+        !         'i' on.
+        character(*), intent(in) :: text
+        integer, intent(in)      :: i
+        n = 0
+        if( i >= len(text) ) return
+        n = verify(text(i + 1:), "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_") - 1
+        if( n < 0 ) n = len(text) - i
+    end function
+
+    pure integer function variant_path_length(text, i) result(n)
+        ! RETURN: the length of the names parted by dots that stand from the 0-based
+        !         'i' on -- of 'OS.WINDOWS' in 'OS.WINDOWS {'; 0 where none does.
+        character(*), intent(in) :: text
+        integer, intent(in)      :: i
+        integer                  :: more
+        n = variant_name_length(text, i)
+        if( n == 0 ) return
+        do
+            if( i + n >= len(text) ) return
+            if( text(i + n + 1:i + n + 1) /= "." ) return
+            more = variant_name_length(text, i + n + 1)
+            if( more == 0 ) return
+            n = n + 1 + more
+        end do
+    end function
+
+    pure function at_list(names, namespace) result(text)
+        ! RETURN: the variants among 'names' -- no namespace alone; with
+        !         'namespace', of that one --, '@' before each, ', ' between them.
+        type(string), intent(in)           :: names(:)
+        character(*), intent(in), optional :: namespace
+        character(:), allocatable          :: text
+        integer                            :: k
+        text = ""
+        do k = 1, size(names)
+            if( index(names(k)%s, ".") == 0 ) cycle
+            if( present(namespace) ) then
+                if( .not. same_text(namespace_of(names(k)%s), namespace) ) cycle
+            end if
+            if( len(text) > 0 ) text = text // ", "
+            text = text // "@" // names(k)%s
+        end do
+    end function
+
+    pure logical function among_f(names, name)
+        ! RETURN: .true., 'name' is one of 'names'.
+        type(string), intent(in) :: names(:)
+        character(*), intent(in) :: name
+        integer                  :: k
+        among_f = .true.
+        do k = 1, size(names)
+            if( same_text(names(k)%s, name) ) return
+        end do
+        among_f = .false.
+    end function
+
+    subroutine section_word(p, word)
+        ! RETURN: nothing; 'word' is the variant named behind the '@' at the cursor,
+        !         '' where none is; it is stepped over, and the blanks behind it.
+        type(Parser), intent(inout)            :: p
+        character(:), allocatable, intent(out) :: word
+        integer                                :: n
+        call skip(p, 1)
+        n    = variant_path_length(p%text, p%i_col)
+        word = p%text(min(p%i_col + 1, len(p%text) + 1):p%i_col + n)
+        p%i_col = blank_end(p%text, p%i_col + n)
+    end subroutine
+
+    function section_wrong(p, word, level) result(text)
+        ! RETURN: what is wrong with a section for the variant 'word' at this place;
+        !         '', nothing.
+        type(Parser), intent(in)  :: p
+        character(*), intent(in)  :: word
+        integer, intent(in)       :: level
+        character(:), allocatable :: text, namespace, full, outer
+        integer                   :: k, s
+        text = ""
+        if( len(word) == 0 ) then
+            text = "'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'"
+            return
+        end if
+        namespace = namespace_of(word)
+        if( same_text(namespace, word) ) then
+            full = ""
+            do k = 1, size(p%declared)
+                s = len(p%declared(k)%s) - len(word)
+                if( s < 1 ) cycle
+                if( p%declared(k)%s(s:) /= "." // word ) cycle
+                if( len(full) > 0 ) full = full // " or "
+                full = full // "'@" // p%declared(k)%s // "'"
+            end do
+            if( len(full) == 0 ) full = "'@<NAMESPACE>." // word // "'"
+            text = "'@" // word // "' names no variant: a section names a variant with its namespace, " // full
+            return
+        end if
+        if( .not. among_f(p%declared, word) ) then
+            full = at_list(p%declared, namespace)
+            if( len(full) > 0 ) then
+                text = "'@" // word // "' is not declared; '" // namespace // "' has " // full
+            else
+                text = "'@" // word // "' is not declared: 'variants [ ... ]' above declares no namespace '" // namespace // "'"
             end if
             return
         end if
-        standing = p%document%get(b, w%name)
-        if( peek(p, 0) == "{" .and. standing /= 0 ) then
-            if( p%document%node(standing)%kind == OBJECT_NODE ) then
-                ! FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-                call skip(p, 1)
-                w%into = standing
-                step   = ENTRY_INTO
+        s = p%level(level)
+        do while( s /= 0 )
+            if( p%level_section(s)%next == 0 ) exit
+            s = p%level_section(s)%next
+        end do
+        if( s /= 0 ) then
+            if( .not. same_text(namespace_of(p%level_section(s)%word), namespace) ) then
+                text = "'@" // word // "' stands beside '@" // p%level_section(s)%word &
+                       // "': the sections of one level select within one namespace"
                 return
             end if
         end if
-        w%standing = standing
-        step       = ENTRY_VALUE
+        if( of_level(p, level, word) /= 0 ) then
+            text = "'@" // word // "' stands twice at this level"
+            return
+        end if
+        k = p%around_at
+        do while( k /= 0 )
+            outer = p%around(k)%word
+            if( same_text(root_of(outer), root_of(word)) ) then
+                if( .not. starts_with(word, outer // ".") ) text = "'@" // word // "' inside '@" // outer // "' can never apply"
+                return
+            end if
+            k = p%around(k)%outer
+        end do
+    contains
+        pure function root_of(name) result(first)
+            ! RETURN: what stands before the first dot of 'name'.
+            character(*), intent(in)  :: name
+            character(:), allocatable :: first
+            integer                   :: dot
+            dot = index(name, ".")
+            if( dot == 0 ) dot = len(name) + 1
+            first = name(:dot - 1)
+        end function
     end function
 
-    subroutine entry_end(p, step, w, node)
-        ! RETURN: nothing; what the entry waited for is entered -- 'node' its
-        !         value (0: the value parser recorded a fault and recovered)
-        !         -- and the objects of its path leave the scope.
-        type(Parser), intent(inout)   :: p
-        integer, intent(in)           :: step, node
-        type(EntryWait), intent(in)   :: w
-        if( step == ENTRY_PRIVATE_VALUE ) then
-            call add_fault(p, FAULT_SYNTAX, w%key_position, "'given' holds the keys that templates and " &
-                           // "expressions name; it is written 'given { ... }'")
-        else if( step == ENTRY_VALUE .and. node /= 0 ) then
-            if( w%standing /= 0 ) then
-                call add_fault(p, FAULT_SYNTAX, w%key_position, "duplicate key '" // w%key &
-                                                                // "'; the first stands, this one is refused")
-            else
-                p%document%node(node)%key          = w%name
-                p%document%node(node)%key_position = w%key_position
-                p%document%node(w%object)%child    = [p%document%node(w%object)%child, node]
-            end if
+    function relation_wrong(p, word, level, base) result(text)
+        ! RETURN: what is wrong with the relation of a section for 'word' to 'base';
+        !         '', nothing.
+        type(Parser), intent(in)  :: p
+        character(*), intent(in)  :: word, base
+        integer, intent(in)       :: level
+        character(:), allocatable :: text
+        text = ""
+        if( len(base) == 0 ) then
+            text = "'@" // word // " :' relates to a section: '@" // word // " : @<NAMESPACE>.<VARIANT> { ... }'"
+        else if( .not. same_text(namespace_of(base), namespace_of(word)) ) then
+            text = "'@" // base // "' lies in another namespace than '@" // word &
+                   // "': a variant relates to one of its own namespace"
+        else if( of_level(p, level, base) == 0 ) then
+            text = "'@" // word // " : @" // base // "': no section '@" // base &
+                   // "' stands above at this level; a variant relates to one stated before it"
         end if
-        p%scope_n = p%scope_n - w%pushed
-    end subroutine
+    end function
 
-    subroutine after_entry(p, line_before)
-        ! RETURN: nothing; what follows an entry on its line is checked --
-        !         the entry began on 'line_before'.
+    subroutine section_begin(p, i)
+        ! RETURN: nothing; the head of the variant section '@NAMESPACE.NAME { ... }'
+        !         at the cursor is read: the frame 'i' has ended (fault recorded), or
+        !         waits to read its bodies. It applies where its variant is read for
+        !         and every section around it applies; every section is read for its
+        !         faults in every reading (README H-70 .. H-74).
         type(Parser), intent(inout) :: p
-        integer, intent(in)         :: line_before
-        character(:), allocatable   :: found
-        if( (p%i_col == 0 .and. p%i_line > line_before) .or. at_end(p) ) return
-        ! A '}' BEHIND A VALUE is no separator's business: it closes this
-        ! object, or the body says "unmatched '}'" itself.
-        found = rest_of_line_free(p, "}")
-        if( len(found) > 0 ) then
-            call separator_fault(p, "a value", found)
-            call skip_entry(p, "}")
+        integer, intent(in)         :: i
+        character(:), allocatable   :: word, base, wrong
+        type(Position)              :: base_at
+        integer                     :: level, member
+        logical                     :: base_f, applies
+        level = p%stack(i)%level
+        p%stack(i)%key_position = here(p)
+        call section_word(p, word)
+        ! A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' -- here
+        ! MACOS reads as BSD does, and as its own entries say.
+        base   = ""
+        base_f = peek(p, 0) == ":"
+        if( base_f ) then
+            p%i_col = blank_end(p%text, p%i_col + 1)
+            base_at = here(p)
+            if( peek(p, 0) == "@" ) call section_word(p, base)
         end if
+        if( peek(p, 0) /= "{" ) then
+            if( len(word) == 0 ) word = "<NAMESPACE>.<VARIANT>"
+            call add_fault(p, FAULT_SYNTAX, here(p), "a variant section is written '@" // word // " { ... }'")
+            call skip_entry(p, "}")
+            call end_frame(p, 0)
+            return
+        end if
+        call skip(p, 1)
+        p%stack(i)%after_line = p%i_line
+        p%stack(i)%after_col  = p%i_col
+        member = child_path(p, p%stack(i)%path + 0, "@" // word)
+        p%stack(i)%member = member
+        applies = .false.
+        wrong   = section_wrong(p, word, level)
+        if( len(wrong) > 0 ) then
+            call add_fault(p, FAULT_SYNTAX, p%stack(i)%key_position, wrong)
+        else
+            if( base_f ) then
+                wrong = relation_wrong(p, word, level, base)
+                if( len(wrong) > 0 ) then
+                    call add_fault(p, FAULT_SYNTAX, base_at, wrong)
+                    base = ""
+                end if
+            end if
+            ! THE SECTIONS IT RELATES TO apply here as well, beneath it, in the
+            ! reading that picks.
+            if( len(base) > 0 ) p%stack(i)%base = of_level(p, level, base)
+            call add_level_section(p, level, word, member, base)
+            if( .not. among_f(p%seen, word) ) call push(p%seen, word)
+            applies = p%discard == 0 .and. among_f(p%name, word)
+            if( p%around_at /= 0 ) applies = applies .and. p%around(p%around_at)%applies
+            if( applies ) then
+                if( .not. among_f(p%triggered, word) ) call push(p%triggered, word)
+            end if
+        end if
+        if( .not. applies .or. p%apply_f ) p%stack(i)%base = 0
+        p%around_at = new_around(p, p%around_at + 0, word, applies)
+        p%stack(i)%phase = AT_BASE
     end subroutine
 
-    integer function parse_document(p) result(root)
-        ! RETURN: the position of the document -- the object of every entry
-        !         up to the text's end.
-        type(Parser), intent(inout)  :: p
-        type(Frame), allocatable     :: stack(:), wider(:)
-        type(EntryWait)              :: w
-        type(Position)               :: at
-        integer                      :: n, done, node, step, value_step
-        logical                      :: ended_f, ends_f
-        character                    :: c
-        allocate(stack(16))
-        n       = 0
-        done    = 0
-        ended_f = .false.
-        call frame_push(.true., new_node(p, OBJECT_NODE, here(p)), NONE)
+    subroutine section_step(p, i)
+        ! RETURN: nothing; the section of frame 'i' has gone on: a body waits on top
+        !         -- of one it relates to, read again in silence, picking, each a step
+        !         shallower than the one that names it; then its own -- or it has
+        !         ended.
+        type(Parser), intent(inout) :: p
+        integer, intent(in)         :: i
+        type(LevelSection)          :: s
+        integer                     :: a, body, into, depth, section
+        if( p%stack(i)%phase == AT_BEGIN ) then
+            call section_begin(p, i)
+            return
+        end if
+        a = p%around_at
+        if( p%stack(i)%phase == AT_BODY ) then
+            p%around_at = p%around(a)%outer
+            call end_frame(p, 0)
+            return
+        end if
+        if( p%stack(i)%base_k > 0 ) p%mute = p%mute - 1
+        body  = new_node(p, OBJECT_NODE, p%stack(i)%key_position)
+        depth = 1000 * p%around(a)%depth
+        if( p%stack(i)%base /= 0 ) then
+            s = p%level_section(p%stack(i)%base)
+            p%stack(i)%base = 0
+            if( len(s%base) > 0 ) p%stack(i)%base = of_level(p, p%stack(i)%level + 0, s%base)
+            p%stack(i)%base_k = p%stack(i)%base_k + 1
+            into    = new_node(p, OBJECT_NODE, p%stack(i)%key_position)
+            section = new_section(p, p%stack(i)%owner_path + 0, into, s%body_path, depth - p%stack(i)%base_k, a, .true.)
+            call go_to(p, s%line, s%column)
+            p%mute = p%mute + 1
+            call push_section_body(p, body, p%stack(i)%scope + 0, s%body_path, p%stack(i)%owner + 0, section)
+            return
+        end if
+        call go_to(p, p%stack(i)%after_line, p%stack(i)%after_col)
+        p%stack(i)%phase = AT_BODY
+        section = new_section(p, p%stack(i)%owner_path + 0, body, p%stack(i)%member + 0, depth, a, &
+                              p%around(a)%applies .and. .not. p%apply_f)
+        call push_section_body(p, body, p%stack(i)%scope + 0, p%stack(i)%member + 0, p%stack(i)%owner + 0, section)
+    end subroutine
+
+    subroutine declaration(p, key_position, top_f)
+        ! RETURN: nothing; 'variants [ ... ]' is read at the cursor (behind the key)
+        !         -- a tree of names, '@' before each namespace -- into the declared
+        !         variants where it is the text's one declaration at its outermost
+        !         level ('top_f'); read for its faults alone, else (README H-70).
+        type(Parser), intent(inout) :: p
+        type(Position), intent(in)  :: key_position
+        logical, intent(in)         :: top_f
+        ! THE LISTS OPEN: what the innermost declares members of -- a path, '' the
+        ! outermost; '-', the name was refused, and so is what its '[' holds.
+        type(string), allocatable   :: open_list(:)
+        character(:), allocatable   :: word, last, bare
+        type(Position)              :: at, bare_at
+        character                   :: c
+        integer                     :: n, behind
+        logical                     :: keep_f, last_f, at_f
+        if( peek(p, 0) == ":" ) p%i_col = blank_end(p%text, p%i_col + 1)
+        if( peek(p, 0) /= "[" ) then
+            call add_fault(p, FAULT_SYNTAX, key_position, "'variants' declares the variants of a text: " &
+                                                          // "'variants [ @OS [ WINDOWS, LINUX ] ]'")
+            call skip_entry(p, "}")
+            return
+        end if
+        keep_f = top_f .and. .not. p%declared_f
+        if( .not. top_f ) then
+            call add_fault(p, FAULT_SYNTAX, key_position, "'variants' is declared at the outermost level of a text")
+        else if( p%declared_f ) then
+            call add_fault(p, FAULT_SYNTAX, key_position, "'variants' is declared once in a text")
+        end if
+        if( keep_f ) p%declared_f = .true.
+        call skip(p, 1)
+        open_list = [string("")]
+        last_f = .false.                       ! a name was just read ...
+        last   = "-"                           ! ... which declares this path
+        bare   = ""                            ! a namespace whose '[' has not come yet
         do
-            ends_f     = .false.
-            value_step = STEP_READ
-            if( stack(n)%body_f ) then
-                if( ended_f ) then
-                    ended_f = .false.
-                    call entry_end(p, stack(n)%step, stack(n)%w, done)
-                    stack(n)%step = ENTRY_DONE
-                    call after_entry(p, stack(n)%line)
+            call skip_blank(p)
+            c  = peek(p, 0)
+            at = here(p)
+            if( len(bare) > 0 .and. c /= NONE .and. c /= "[" ) &
+                call add_fault(p, FAULT_SYNTAX, bare_at, "'@" // bare // "' declares no variant: '@" // bare // " [ <NAME>, ... ]'")
+            bare = ""
+            if( c == NONE ) then
+                call add_fault(p, FAULT_SYNTAX, at, "unterminated declaration: ']' missing")
+                return
+            else if( c == "]" ) then
+                call skip(p, 1)
+                open_list = open_list(:size(open_list) - 1)
+                if( size(open_list) == 0 ) return
+                last_f = .false.
+                cycle
+            else if( c == "[" ) then
+                call skip(p, 1)
+                if( .not. last_f ) then
+                    call add_fault(p, FAULT_SYNTAX, at, "'[' follows a name: '<NAME> [ ... ]'")
+                    last = "-"
                 end if
-                do
-                    call skip_blank(p)
-                    if( at_end(p) ) then
-                        if( stack(n)%terminator /= NONE ) &
-                            call add_fault(p, FAULT_SYNTAX, here(p), "unterminated object: '" // stack(n)%terminator &
-                                                                     // "' missing")
-                        ends_f = .true.
-                        exit
-                    end if
-                    c = peek(p, 0)
-                    if( stack(n)%terminator /= NONE .and. c == stack(n)%terminator ) then
-                        call skip(p, 1)
-                        ends_f = .true.
-                        exit
-                    end if
-                    if( c == "}" ) then
-                        call add_fault(p, FAULT_SYNTAX, here(p), "unmatched '}'")
-                        call skip(p, 1)
-                        cycle
-                    end if
-                    stack(n)%line = p%i_line
-                    step = entry_begin(p, stack(n)%node, w)
-                    if( step == ENTRY_DONE ) then
-                        call after_entry(p, stack(n)%line)
-                        cycle
-                    end if
-                    if( step == ENTRY_INTO ) then
-                        stack(n)%step = step
-                        stack(n)%w    = w
-                        call frame_push(.true., w%into, "}")
-                        exit
-                    end if
-                    value_step = value_begin(p, .false., node, at)
-                    if( value_step == STEP_READ ) then
-                        call entry_end(p, step, w, node)
-                        call after_entry(p, stack(n)%line)
-                        cycle
-                    end if
-                    stack(n)%step = step
-                    stack(n)%w    = w
-                    exit
-                end do
-            else
-                if( ended_f ) then
-                    ended_f = .false.
-                    call after_item(p, stack(n)%node, done, stack(n)%line, stack(n)%column)
-                end if
-                do
-                    call skip_blank(p)
-                    if( at_end(p) ) then
-                        call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing")
-                        ends_f = .true.
-                        exit
-                    end if
-                    c = peek(p, 0)
-                    if( c == "]" ) then
-                        call skip(p, 1)
-                        ends_f = .true.
-                        exit
-                    else if( c == "," ) then
-                        call skip(p, 1)
-                        cycle
-                    else if( c == "}" ) then
-                        ! A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' forgotten.
-                        call add_fault(p, FAULT_SYNTAX, here(p), "unterminated list: ']' missing before '}'")
-                        ends_f = .true.
-                        exit
-                    end if
-                    stack(n)%line   = p%i_line
-                    stack(n)%column = p%i_col
-                    value_step = value_begin(p, .true., node, at)
-                    if( value_step == STEP_READ ) then
-                        call after_item(p, stack(n)%node, node, stack(n)%line, stack(n)%column)
-                        cycle
-                    end if
-                    exit
-                end do
+                call push(open_list, last)
+                last_f = .false.
+                cycle
             end if
-            if( ends_f ) then
-                ! THE FRAME ENDS: what it read goes to the frame below.
-                done = stack(n)%node
-                if( stack(n)%body_f ) p%scope_n = p%scope_n - 1
-                n = n - 1
-                if( n == 0 ) exit
-                ended_f = .true.
-            else if( value_step == STEP_OBJECT ) then
-                ! THE VALUE OPENS AN OBJECT OR A LIST: its frame goes on top.
-                call frame_push(.true., new_node(p, OBJECT_NODE, here(p)), "}")
-            else if( value_step == STEP_LIST ) then
-                call frame_push(.false., new_node(p, LIST_NODE, at), NONE)
+            at_f = c == "@"
+            if( at_f ) call skip(p, 1)
+            n = variant_name_length(p%text, p%i_col)
+            if( n == 0 ) then
+                call add_fault(p, FAULT_SYNTAX, at, what_it_is(shown(peek(p, 0))) // " cannot stand in 'variants [ ... ]'")
+                call skip(p, 1)
+                last_f = .false.
+                cycle
             end if
+            word = p%text(p%i_col + 1:p%i_col + n)
+            call skip(p, n)
+            last_f = .true.
+            last   = declared_name(p, open_list(size(open_list))%s, word, at_f, keep_f, at)
+            if( .not. same_text(last, "-") .and. size(open_list) == 1 ) then
+                bare    = word
+                bare_at = at
+            end if
+            behind  = p%i_col
+            p%i_col = blank_end(p%text, p%i_col)
+            c       = peek(p, 0)
+            if( c == NONE .or. c == NL .or. index(",[]", c) > 0 .or. comment_at(p%text, p%i_col) ) then
+                p%i_col = behind
+                cycle
+            end if
+            call add_fault(p, FAULT_SYNTAX, at, "after a name stands ',', '[', ']' or the line's end, not " // what_it_is(c))
+            call skip_unquoted(p)
         end do
-        root = done
-    contains
-        subroutine frame_push(body_f, k, terminator)
-            ! RETURN: nothing; a frame reading the node 'k' on top.
-            logical, intent(in)   :: body_f
-            integer, intent(in)   :: k
-            character, intent(in) :: terminator
-            integer               :: i
-            if( n == size(stack) ) then
-                allocate(wider(2 * size(stack)))
-                do i = 1, n
-                    wider(i) = stack(i)
-                end do
-                call move_alloc(wider, stack)
+    end subroutine
+
+    function declared_name(p, of, word, at_f, keep_f, at) result(path)
+        ! RETURN: the path that 'word' declares as a member of 'of'; '-', it is
+        !         written wrongly (fault recorded) or stands in a list already
+        !         refused.
+        type(Parser), intent(inout) :: p
+        character(*), intent(in)    :: of, word
+        logical, intent(in)         :: at_f, keep_f
+        type(Position), intent(in)  :: at
+        character(:), allocatable   :: path
+        path = "-"
+        if( same_text(of, "-") ) return
+        if( scan(word, "abcdefghijklmnopqrstuvwxyz") > 0 ) then
+            call add_fault(p, FAULT_SYNTAX, at, "'" // word // "': a variant is written in capitals, digits and '_'")
+        else if( len(of) == 0 .and. .not. at_f ) then
+            call add_fault(p, FAULT_SYNTAX, at, "'" // word // "': a namespace is written '@" // word // "'")
+        else if( len(of) > 0 .and. at_f ) then
+            call add_fault(p, FAULT_SYNTAX, at, "'@" // word // "': a member is written without '@'")
+        else
+            path = word
+            if( len(of) > 0 ) path = of // "." // word
+            if( .not. keep_f ) return
+            if( among_f(p%own, path) ) then
+                call add_fault(p, FAULT_SYNTAX, at, "'@" // path // "' is declared twice")
+                return
             end if
-            n = n + 1
-            stack(n)%body_f     = body_f
-            stack(n)%node       = k
-            stack(n)%terminator = terminator
-            stack(n)%step       = ENTRY_DONE
-            if( body_f ) call scope_push(p, k)
-        end subroutine
+            call push(p%own, path)
+            ! A NAME A TABLE HANDED IN DECLARES TOO is the same name: the
+            ! declarations meet, they do not collide.
+            if( .not. among_f(p%declared, path) ) call push(p%declared, path)
+        end if
     end function
 
     logical function value_missing_f(text, i)
@@ -2286,12 +3408,46 @@ contains
         type(HoconDocument), intent(out)           :: document
         type(ParseFault), allocatable, intent(out) :: fault_list(:)
         logical, intent(out), optional             :: hung
+        type(HoconReading)                         :: reading
+        character(:), allocatable                  :: error
+        call parse_for(line_list, file, reading, document, fault_list, error, hung)
+    end subroutine
+
+    subroutine parse_for(line_list, file, reading, document, fault_list, error, hung)
+        ! RETURN: nothing; as 'parse', the text read for 'reading', whose
+        !         'triggered' and 'seen' are filled in; 'error' is ''. Else
+        !         'error' says why the text cannot be read so: 'reading' names no
+        !         variant, two of one namespace, or one that neither the text nor
+        !         a symbol table handed in declares -- the document is empty. A
+        !         text that declares nothing reads as it stands, whatever is
+        !         named.
+        type(SourceLine), intent(in)               :: line_list(:)
+        character(*), intent(in)                   :: file
+        type(HoconReading), intent(inout)          :: reading
+        type(HoconDocument), intent(out)           :: document
+        type(ParseFault), allocatable, intent(out) :: fault_list(:)
+        character(:), allocatable, intent(out)     :: error
+        logical, intent(out), optional             :: hung
         type(Parser)                               :: p
         integer                                    :: i, n
+        logical                                    :: picked_f
+        if( present(hung) ) hung = .false.
+        allocate(fault_list(0), document%variants(0))
+        if( allocated(reading%triggered) ) deallocate(reading%triggered)
+        if( allocated(reading%seen) )      deallocate(reading%seen)
+        allocate(reading%triggered(0), reading%seen(0), p%name(0), p%seen(0), p%triggered(0))
+        if( allocated(reading%variants) ) then
+            do i = 1, size(reading%variants)
+                if( .not. among_f(p%name, reading%variants(i)%s) ) call push(p%name, reading%variants(i)%s)
+            end do
+        end if
+        call sort_strings(p%name)
+        error = names_wrong(p%name)
+        if( len(error) > 0 ) return
+
         p%line_list = line_list
         p%line_n    = size(line_list)
         p%file      = file
-        p%text      = ""
         ! A BYTE ORDER MARK before the first line's text is no part of it
         ! (python hwut_hocon, ruled 2026-12-20).
         if( p%line_n > 0 ) then
@@ -2299,18 +3455,216 @@ contains
                 if( p%line_list(1)%text(1:3) == achar(239) // achar(187) // achar(191) ) &
                     p%line_list(1)%text = p%line_list(1)%text(4:)
             end if
-            p%text = p%line_list(1)%text
         end if
         n = 0
         do i = 1, p%line_n
             n = n + len(line_list(i)%text) + 1
         end do
-        p%step_max = 16 * n + 64
-        allocate(p%document%node(16), p%fault(8), p%scope(16))
-        p%document%root = parse_document(p)
-        document   = p%document
-        fault_list = p%fault(1:p%fault_n)
+        p%step_max = n + 64
+        allocate(p%stack(16), p%scope(16), p%path(64), p%around(16), p%section(16), p%level_section(16), p%level(16), p%stated(16))
+        call read_once(p, reading)
+        if( size(p%declared) > 0 ) then
+            do i = 1, size(p%name)
+                if( among_f(p%declared, p%name(i)%s) ) cycle
+                error = "'" // p%name(i)%s // "' is not declared by the text or a symbol table handed in; declared: " &
+                        // at_list(p%declared)
+                return
+            end do
+        end if
+        reading%triggered = p%triggered
+        reading%seen      = p%seen
+        call sort_strings(reading%triggered)
+        call sort_strings(reading%seen)
+        ! TWO READINGS (README H-73): the first finds where the sections that apply
+        ! stand; where none does, it is the answer. The second puts each section's
+        ! entry where the general one stands, so that every relation below it reads
+        ! the variant's value. A VARIANT ADAPTS WHAT STANDS: an entry picked for a key
+        ! that its object does not state as a value is a fault, and applies nowhere.
+        picked_f = .false.
+        do i = 1, p%path_n
+            p%path(i)%pick_f = p%path(i)%pick_f .and. p%path(i)%general == STATES_VALUE
+            picked_f         = picked_f .or. p%path(i)%pick_f
+        end do
+        if( picked_f .and. .not. p%hung_f ) then
+            p%apply_f = .true.
+            call read_once(p, reading)
+        end if
+        document          = p%document
+        document%variants = p%declared
+        fault_list        = p%fault(1:p%fault_n)
         if( present(hung) ) hung = p%hung_f
+    end subroutine
+
+    subroutine read_once(p, reading)
+        ! RETURN: nothing; the text is read from its beginning into 'p%document'. Of
+        !         an earlier reading the paths, and their picks, are left.
+        type(Parser), intent(inout)    :: p
+        type(HoconReading), intent(in) :: reading
+        integer                        :: i, k, m, outer
+        if( allocated(p%document%node) ) deallocate(p%document%node)
+        if( allocated(p%fault) )         deallocate(p%fault)
+        if( allocated(p%declared) )      deallocate(p%declared)
+        if( allocated(p%own) )           deallocate(p%own)
+        allocate(p%document%node(16), p%fault(8), p%declared(0), p%own(0))
+        p%document%node_n = 0; p%fault_n = 0; p%stated_n = 0; p%stack_n = 0
+        p%declared_f = .false.; p%discard = 0; p%mute = 0; p%around_at = 0; p%self_f = .false.
+        do i = 1, p%path_n
+            p%path(i)%general   = STATES_NOTHING
+            p%path(i)%applied_f = .false.
+            p%path(i)%refused_f = .false.
+        end do
+        p%i_line = 0
+        call skip_line(p)
+        outer = 0
+        if( allocated(reading%given) ) then
+            do i = 1, size(reading%given)
+                if( .not. allocated(reading%given(i)%variants) ) cycle
+                do k = 1, size(reading%given(i)%variants)
+                    if( .not. among_f(p%declared, reading%given(i)%variants(k)%s) ) &
+                        call push(p%declared, reading%given(i)%variants(k)%s)
+                end do
+            end do
+            do i = size(reading%given), 1, -1
+                if( reading%given(i)%root == 0 ) cycle
+                m = taken_in(p%document, reading%given(i))
+                if( size(p%document%node(m)%child) == 0 .and. p%document%node(m)%private_keys == 0 ) cycle   ! variants alone
+                outer = new_scope(p, outer, SCOPE_HANDED, m)
+            end do
+        end if
+        p%document%root = parse_document(p, outer)
+    end subroutine
+
+    integer function taken_in(document, table) result(root)
+        ! RETURN: the position in 'document' of the root of 'table', all of whose
+        !         nodes are copied into it.
+        type(HoconDocument), intent(inout) :: document
+        type(HoconDocument), intent(in)    :: table
+        type(HoconNode), allocatable       :: grown(:)
+        integer                            :: n, i
+        n = document%node_n
+        allocate(grown(2 * (n + table%node_n) + 16))
+        grown(1:n) = document%node(1:n)
+        do i = 1, table%node_n
+            grown(n + i) = table%node(i)
+            grown(n + i)%child = grown(n + i)%child + n
+            if( grown(n + i)%private_keys /= 0 ) grown(n + i)%private_keys = grown(n + i)%private_keys + n
+        end do
+        call move_alloc(grown, document%node)
+        document%node_n = n + table%node_n
+        root            = n + table%root
+    end function
+
+    function names_wrong(name) result(text)
+        ! RETURN: '', every one of the sorted names is a variant with its namespace,
+        !         no two of one namespace; what is wrong, else.
+        type(string), intent(in)  :: name(:)
+        character(:), allocatable :: text, namespace
+        integer                   :: i, k
+        text = ""
+        do i = 1, size(name)
+            namespace = namespace_of(name(i)%s)
+            if( same_text(namespace, name(i)%s) .or. variant_path_length(name(i)%s, 0) /= len(name(i)%s) ) then
+                text = "'" // name(i)%s // "' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'"
+                return
+            end if
+            do k = 1, i - 1
+                if( .not. same_text(namespace_of(name(k)%s), namespace) ) cycle
+                text = "'" // name(k)%s // "' and '" // name(i)%s // "' lie in one namespace, '" // namespace &
+                       // "': a reading selects one variant of a namespace"
+                return
+            end do
+        end do
+    end function
+
+    logical function givens(document, table) result(ok_f)
+        ! RETURN: .true., 'table' is the SYMBOL TABLE of the text 'document' was read
+        !         from (README H-75): its root the keys of the outermost 'given { }'
+        !         block, 'variants' those the text declares; .false., the text states
+        !         neither.
+        type(HoconDocument), intent(in)  :: document
+        type(HoconDocument), intent(out) :: table
+        type(Parser)                     :: p
+        integer                          :: own
+        own  = document%node(document%root)%private_keys
+        ok_f = own /= 0 .or. size(document%variants) > 0
+        if( .not. ok_f ) return
+        p%document = document
+        if( own == 0 ) own = new_node(p, OBJECT_NODE, document%node(document%root)%position)
+        table      = p%document
+        table%root = own
+    end function
+
+    ! A SYMBOL TABLE OF PLAIN VALUES: 'call table%add(key, value)' on a document that
+    ! is new, every node at 1:1.
+    integer function added(self, key, value_kind) result(k)
+        ! RETURN: the position of a new scalar, the entry 'key' of the table's root.
+        class(HoconDocument), intent(inout) :: self
+        character(*), intent(in)            :: key
+        integer, intent(in)                 :: value_kind
+        type(HoconNode)                     :: node
+        if( self%root == 0 ) then
+            allocate(node%child(0))
+            node%kind   = OBJECT_NODE
+            self%node   = [node]
+            self%node_n = 1
+            self%root   = 1
+            if( .not. allocated(self%variants) ) allocate(self%variants(0))
+        end if
+        node = HoconNode()
+        allocate(node%child(0))
+        node%key        = key
+        node%value_kind = value_kind
+        self%node       = [self%node(1:self%node_n), node]
+        self%node_n     = self%node_n + 1
+        k = self%node_n
+        self%node(self%root)%child = [self%node(self%root)%child, k]
+    end function
+
+    subroutine add_str(self, key, value)
+        ! RETURN: nothing; 'key' holds the string 'value'.
+        class(HoconDocument), intent(inout) :: self
+        character(*), intent(in)            :: key, value
+        integer                             :: k
+        k = added(self, key, VALUE_STR)
+        self%node(k)%s = value
+    end subroutine
+
+    subroutine add_int(self, key, value)
+        ! RETURN: nothing; 'key' holds the integer 'value'.
+        class(HoconDocument), intent(inout) :: self
+        character(*), intent(in)            :: key
+        integer(int64), intent(in)          :: value
+        integer                             :: k
+        k = added(self, key, VALUE_INT)
+        self%node(k)%i = value
+    end subroutine
+
+    subroutine add_float(self, key, value)
+        ! RETURN: nothing; 'key' holds the float 'value'.
+        class(HoconDocument), intent(inout) :: self
+        character(*), intent(in)            :: key
+        real(real64), intent(in)            :: value
+        integer                             :: k
+        k = added(self, key, VALUE_FLOAT)
+        self%node(k)%f = value
+    end subroutine
+
+    subroutine add_bool(self, key, value)
+        ! RETURN: nothing; 'key' holds the boolean 'value'.
+        class(HoconDocument), intent(inout) :: self
+        character(*), intent(in)            :: key
+        logical, intent(in)                 :: value
+        integer                             :: k
+        k = added(self, key, VALUE_BOOL)
+        self%node(k)%b = value
+    end subroutine
+
+    subroutine add_null(self, key)
+        ! RETURN: nothing; 'key' holds null.
+        class(HoconDocument), intent(inout) :: self
+        character(*), intent(in)            :: key
+        integer                             :: k
+        k = added(self, key, VALUE_NULL)
     end subroutine
 
 end module hwut_hocon

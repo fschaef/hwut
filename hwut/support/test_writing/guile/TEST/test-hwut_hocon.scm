@@ -22,6 +22,11 @@
 ;;         structure { requirements: ["test_writing_support.guile.hocon"] }
 ;;         triple    { requirements: ["test_writing_support.guile.hocon"] }
 ;;         unclosed  { requirements: ["test_writing_support.guile.hocon"] }
+;;         relations         { requirements: ["test_writing_support.guile.hocon"] }
+;;         relation-faults   { requirements: ["test_writing_support.guile.hocon"] }
+;;         symbol-tables     { requirements: ["test_writing_support.guile.hocon"] }
+;;         "variants"        { requirements: ["test_writing_support.guile.hocon"] }
+;;         variant-faults    { requirements: ["test_writing_support.guile.hocon"] }
 ;;     }
 ;;     interactive: true
 ;; }
@@ -8659,6 +8664,191 @@ in a larger file, as an unwrapped header would be."
                       "\"\": 2\n"
                       "ok: 3\n")))
 
+(define variant-text
+  (string-append
+   "variants [\n"
+   "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n"
+   "                 LINUX, MACOS, BSD, QNX ]\n"
+   "    @TRANSPORT [ TCP, UDP, CAN, MOST ]\n"
+   "]\n"
+   "# general first, the sections of an object at its end\n"
+   "env { PYTHON:  \"python3\"\n"
+   "      path:    [\"adm/tools\"]\n"
+   "      command: $\"{PYTHON} -m hwut\"\n"
+   "      @OS.WINDOWS { PYTHON: \"python\"\n"
+   "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }\n"
+   "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }\n"
+   "      @OS.LINUX   { path: [\"/usr/local/bin\"] } }\n"
+   "# an object in a section adapts the members it names, no more\n"
+   "greeting { x: \"Hi\", y: \"world\" }\n"
+   "@OS.WINDOWS { greeting { x: \"Hallo\" } }\n"
+   "line: $\"{greeting.x} {greeting.y}\"\n"
+   "# a section above the key it overrides\n"
+   "@OS.BSD { tmp: \"/var/tmp\" }\n"
+   "tmp: \"/tmp\"\n"
+   "log: $\"{tmp}/hwut.log\"\n"
+   "link { port: 5000, retries: 0\n"
+   "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }\n"
+   "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }\n"
+   "# an object in a list; a given block\n"
+   "step: [ { run: \"make\", @OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]\n"
+   "given { root: \"/opt\"\n"
+   "        @OS.WINDOWS { root: \"C:/hwut\" } }\n"
+   "bin: $\"{root}/bin\"\n"))
+
+(define variant-fault-text
+  (string-append
+   "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]\n"
+   "a: 1\n"
+   "@OS.WINDOWS.12 { a: 2 }\n"
+   "@WINDOWS { a: 2 }\n"
+   "@OS.WINDOWS a: 2\n"
+   "b { x: 0, @TRANSPORT.TCP { x: 1 }\n"
+   "          @OS.WINDOWS    { x: 2 } }\n"
+   "c { x: 0, @OS.LINUX { x: 1 }\n"
+   "          @OS.LINUX { x: 2 } }\n"
+   "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }\n"
+   "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }\n"
+   "                @OS.LINUX { given { p: 1 } } }\n"
+   "# a variant adapts what stands: no new key, an object as an object\n"
+   "g { x: 1, h { y: 2 } }\n"
+   "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }\n"
+   "variants [ @X [ Y ] ]\n"
+   "f { variants [ @X [ Y ] ] }\n"
+   "variants: 5\n"))
+
+(define declaration-fault-text
+  (string-append
+   "variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]\n"))
+
+(define relation-text
+  (string-append
+   "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n"
+   "base:  [\"-Wall\"]\n"
+   "extra: [\"-g\", \"-O0\"]\n"
+   "all:   ~[ {base}, \"-O2\", {extra} ]\n"
+   "none:  ~[]\n"
+   "tool {\n"
+   "    flags: ~[ {base}, \"-c\" ]\n"
+   "    exe:   \"hwut\"\n"
+   "    @OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: $\"{exe}.exe\" }\n"
+   "    license: \"free\"\n"
+   "    shell:   \"sh\"\n"
+   "    retries: 1\n"
+   "    port:    !{ {retries} * 2 }\n"
+   "    @OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }\n"
+   "    @OS.LINUX : @OS.BSD { }\n"
+   "    @OS.MACOS : @OS.LINUX { license: \"commercial\" }\n"
+   "}\n"
+   "env { PATH: \"/bin\" }\n"
+   "@OS.WINDOWS { env { PATH: $\"{PATH};C:/rig\" } }\n"))
+
+(define relation-fault-text
+  (string-append
+   "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]\n"
+   "n: 3\n"
+   "a: ~[ {n} ]\n"
+   "b: ~[ {nowhere} ]\n"
+   "c: ~[ \"x\" \"y\" ]\n"
+   "d: ~[ {d} ]\n"
+   "t { k: 1\n"
+   "    @OS.LINUX : @OS.BSD { k: 2 }\n"
+   "    @OS.BSD { k: 3 }\n"
+   "    @OS.WINDOWS : @CPU.ARM { k: 4 }\n"
+   "    @OS.MACOS : { k: 5 }\n"
+   "    @OS.SOLARIS { k: $\"{k}\", j: $\"{j}\" }\n"
+   "    j: \"late\" }\n"))
+
+(define shared-text
+  (string-append
+   "variants [ @OS [ WINDOWS, LINUX ] ]\n"
+   "given { root: \"/opt/rig\"\n"
+   "        base: 0x4000_0000\n"
+   "        @OS.WINDOWS { root: \"C:/rig\" } }\n"
+   "title: \"shared\"\n"))
+
+(define using-text
+  (string-append
+   "log:   $\"{root}/log\"\n"
+   "hsync: !{ {base} + 0x10 }\n"
+   "run:   $\"{test} {choice}\"\n"
+   "given { base: 7 }\n"
+   "own:   !{ {base} }\n"
+   "shell: \"sh\"\n"
+   "@OS.WINDOWS { shell: \"pwsh\" }\n"
+   "lost:  $\"{nowhere}\"\n"))
+
+(define (joined name-list none)
+  "RETURN: string, the names, ', ' between them; 'none' where there are none."
+  (if (null? name-list) none (string-join name-list ", ")))
+
+(define* (run-for label text name-list #:optional (given '()))
+  "RETURN: reading, filled in: 'text' was read for the variants 'name-list' and
+with the tables 'given', and printed as 'run' prints it."
+  (let ((reading (make-hocon-reading name-list given)))
+    (banner (string-append label (joined name-list "no variant")))
+    (catch 'hocon-refused
+      (lambda ()
+        (call-with-values (lambda () (hocon-parse-for (lines text) "f.hocon" reading))
+          (lambda (document fault-list)
+            (show document)
+            (for-each (lambda (f) (say "FAULT " (hocon-fault->string f))) fault-list))))
+      (lambda (key message) (say "ValueError: " message)))
+    reading))
+
+(define (test-variants)
+  "RETURN: unspecified. One text read for no variant and three sets."
+  (for-each (lambda (name-list)
+              (say "triggered: "
+                   (joined (hocon-reading-triggered (run-for "read for " variant-text name-list)) "none")))
+            '(() ("OS.WINDOWS") ("OS.WINDOWS" "OS.WINDOWS.10" "OS.WINDOWS.10.SERVER") ("OS.BSD" "TRANSPORT.UDP"))))
+
+(define (test-variant-faults)
+  "RETURN: unspecified. The faults of sections and declarations; the sets
+refused."
+  (for-each (lambda (name-list) (run-for "faults, read for " variant-fault-text name-list)) '(() ("OS.LINUX")))
+  (run "faults of a declaration" declaration-fault-text)
+  (for-each (lambda (name-list) (run-for "handed in: " variant-fault-text name-list))
+            '(("OS.LINUX" "OS.WINDOWS") ("OS.WINDOWS.12") ("WINDOWS")))
+  (banner "a text that declares nothing, read for OS.WINDOWS")
+  (let ((reading (make-hocon-reading '("OS.WINDOWS") '())))
+    (call-with-values (lambda () (hocon-parse-for (lines "a: 1\n") "f.hocon" reading))
+      (lambda (document fault-list)
+        (show document)
+        (say "faults: " (number->string (length fault-list))
+             "; triggered: " (joined (hocon-reading-triggered reading) "none"))))))
+
+(define (table-of text name-list)
+  "RETURN: the symbol table of 'text', read for the variants 'name-list'."
+  (let ((reading (make-hocon-reading name-list '())))
+    (hocon-parse-for (lines text) "shared.conf" reading)
+    (hocon-reading-table reading)))
+
+(define (test-symbol-tables)
+  "RETURN: unspecified. A text's givens extracted and handed to another parse."
+  (run "the shared text" shared-text)
+  (for-each (lambda (name-list)
+              (let ((table (table-of shared-text name-list)))
+                (banner (string-append "its givens, read for " (joined name-list "no variant")))
+                (show (hocon-table-object table))
+                (say "variants declared: " (joined (hocon-table-variants table) "none"))
+                (run-for "handed in, with {test, choice}, read for " using-text name-list
+                         (list table (hocon-symbol-table '(("test" . "test-a.py") ("choice" . "fast")))))))
+            '(() ("OS.WINDOWS")))
+  (run "nothing handed in" using-text)
+  (banner "a text without givens")
+  (say (if (table-of "a: 1\n" '()) "a table" "None")))
+
+(define (test-relations)
+  "RETURN: unspecified. List and variant relations, read for none and each."
+  (for-each (lambda (name-list) (run-for "read for " relation-text name-list))
+            '(() ("OS.WINDOWS") ("OS.BSD") ("OS.LINUX") ("OS.MACOS"))))
+
+(define (test-relation-faults)
+  "RETURN: unspecified. The faults of relations, the same for every reading."
+  (for-each (lambda (name-list) (run-for "faults, read for " relation-fault-text name-list))
+            '(() ("OS.LINUX") ("OS.WINDOWS") ("OS.SOLARIS"))))
+
 
 (hwut-runner-run
  (make-hwut-runner (command-line) "HOCON parser: subset (A), annotated tree;"
@@ -8682,4 +8872,9 @@ in a larger file, as an unwrapped header would be."
                      ("named"     . ,test-named)
                      ("binding"   . ,test-binding)
                      ("paths"     . ,test-paths)
+                     ("variants"        . ,test-variants)
+                     ("variant-faults"  . ,test-variant-faults)
+                     ("symbol-tables"   . ,test-symbol-tables)
+                     ("relations"       . ,test-relations)
+                     ("relation-faults" . ,test-relation-faults)
                      ("derived"   . ,test-derived))))

@@ -26,7 +26,8 @@ PURPOSE: The reference parser ('hwut/hwucon/parser.py') challenged
          texts, made by rule, each property counted. The ports are held
          to that page by link; this one is the reference's alone.
 
-CHOICES: scale       big texts end within a bound, and in linear time
+CHOICES: scale       big texts end within a bound: 30 s; a string's
+                     characters within 1 s
          deep        10 000 levels of every kind of nesting are read with 100
                      Python frames allowed: the parse keeps its own stack (ruled 2026-12-20) -- of
                      variant sections and relations too
@@ -42,7 +43,8 @@ CHOICES: scale       big texts end within a bound, and in linear time
          growth      WITHIN THE RANGE OF A CONFIGURATION every class above
                      grows linearly: read at n, 2n, 3n and 4n, the slope --
                      the work a further unit costs -- is constant; judged
-                     by a region of 'compare'
+                     by a region of 'compare'. Not a string's characters,
+                     which C reads: 'scale' holds them
          order       ORDER IS A LIST'S, ACCESS IS AN OBJECT'S (README H-81):
                      every order of an object's members reads to the same
                      mapping, written order kept in the tree; a list in
@@ -72,6 +74,12 @@ depth (deep), the relations between its values (relations), its variant
 sections (variants). One text per class, made by rule. 'growth' reads each
 at four sizes a configuration can have (T-26); what only shows beyond that
 range is not looked for.
+
+WHAT 'growth' CANNOT SEE (2026-12-22): it counts Python's instructions, and
+what a C function does inside one of them -- a regular expression, a copy --
+counts as one. A string's characters are read by one regular expression: the
+count was 0 whatever the length, and a slow expression put there on purpose
+left 'growth' green. So 'scale' alone holds that class, by a bound of its own.
 
 THE REGION. 'growth' prints counted instructions, which differ with every
 change of the parser. It puts each class's points (size, slope of the step
@@ -107,6 +115,9 @@ from hwut.hwucon import plain                                     # noqa: E402
 
 #  A BOUND NO LINEAR PARSE COMES NEAR: 100 000 entries take about a second.
 SCALE_BOUND_S = 30
+#  THE BOUND OF WHAT C READS: 1 000 000 characters of a string take about
+#  0.006 s; an expression that is quadratic in them, minutes.
+C_BOUND_S     = 1
 
 
 class Hang(Exception):
@@ -164,17 +175,22 @@ SCALE_CLASS_LIST = [
      lambda n: "\n".join("k%d: x" % i for i in range(n))),
 ]
 
+#  READ BY C, NOT BY PYTHON: 'growth' would count nothing, and leaves them out.
+C_CLASS_SET = {"a string's characters"}
+
 
 def test_scale():
-    """RETURN: None. Big texts end within SCALE_BOUND_S."""
+    """RETURN: None. Big texts end within SCALE_BOUND_S, those of
+    C_CLASS_SET within C_BOUND_S."""
     n = 100_000
-    for _, label, maker in SCALE_CLASS_LIST:
+    for name, label, maker in SCALE_CLASS_LIST:
+        bound_s = C_BOUND_S if name in C_CLASS_SET else SCALE_BOUND_S
         try:
-            document, fault_list = bounded_parse(maker(n), SCALE_BOUND_S)
+            document, fault_list = bounded_parse(maker(n), bound_s)
             print("%-36s ends; %d entries at the top, %d faults"
                   % (label(n), len(document.entry_list), len(fault_list)))
         except Hang:
-            print("%-36s HANGS beyond %d s" % (label(n), SCALE_BOUND_S))
+            print("%-36s HANGS beyond %d s" % (label(n), bound_s))
 
 
 # ----------------------------------------------------------------- deep
@@ -384,7 +400,7 @@ def _work(text, names):
             executes: the parser's work, the same on every machine and
             under every load. What a C function does inside one
             instruction ('x in a_list', a regular expression) counts as
-            one; 'scale' holds that by its bound in seconds.
+            one; 'scale' holds that by its bounds in seconds.
     """
     work = 0
 
@@ -425,15 +441,16 @@ def _point_list(maker, names, n):
 def test_growth():
     """
     RETURN: None. Every class of 'scale', 'relations', 'variants' and 'deep'
-            read within the range of a configuration; each prints its points
-            into a region of 'compare' that holds GROWTH_LAW.
+            but those of C_CLASS_SET read within the range of a
+            configuration; each prints its points into a region of 'compare'
+            that holds GROWTH_LAW.
 
     The numbers depend on the Python version and on every change of the
     parser; the region's constraint judges them, so no number of the GOOD
     file is compared.
     """
     class_list = [(name, maker, None, GROWTH_N) for name, _, maker
-                  in SCALE_CLASS_LIST] \
+                  in SCALE_CLASS_LIST if name not in C_CLASS_SET] \
                  + [(name, maker, names, GROWTH_N) for name, maker, names
                     in RELATION_CLASS_LIST + VARIANT_CLASS_LIST] \
                  + [("depth: " + name.replace("10 000", "many"), maker,

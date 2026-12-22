@@ -24,6 +24,11 @@
 #         structure { requirements: ["test_writing_support.perl.hocon"] }
 #         triple    { requirements: ["test_writing_support.perl.hocon"] }
 #         unclosed  { requirements: ["test_writing_support.perl.hocon"] }
+#         relations         { requirements: ["test_writing_support.perl.hocon"] }
+#         relation-faults   { requirements: ["test_writing_support.perl.hocon"] }
+#         symbol-tables     { requirements: ["test_writing_support.perl.hocon"] }
+#         "variants"        { requirements: ["test_writing_support.perl.hocon"] }
+#         variant-faults    { requirements: ["test_writing_support.perl.hocon"] }
 #     }
 #     interactive: true
 # }
@@ -8648,6 +8653,179 @@ sub test_paths {
       . "ok: 3\n");
 }
 
+my $VARIANT_TEXT =
+    "variants [\n" .
+    "    \@OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n" .
+    "                 LINUX, MACOS, BSD, QNX ]\n" .
+    "    \@TRANSPORT [ TCP, UDP, CAN, MOST ]\n" .
+    "]\n" .
+    "# general first, the sections of an object at its end\n" .
+    "env { PYTHON:  \"python3\"\n" .
+    "      path:    [\"adm/tools\"]\n" .
+    "      command: \$\"{PYTHON} -m hwut\"\n" .
+    "      \@OS.WINDOWS { PYTHON: \"python\"\n" .
+    "                    \@OS.WINDOWS.10 { \@OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }\n" .
+    "                                     \@OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }\n" .
+    "      \@OS.LINUX   { path: [\"/usr/local/bin\"] } }\n" .
+    "# an object in a section adapts the members it names, no more\n" .
+    "greeting { x: \"Hi\", y: \"world\" }\n" .
+    "\@OS.WINDOWS { greeting { x: \"Hallo\" } }\n" .
+    "line: \$\"{greeting.x} {greeting.y}\"\n" .
+    "# a section above the key it overrides\n" .
+    "\@OS.BSD { tmp: \"/var/tmp\" }\n" .
+    "tmp: \"/tmp\"\n" .
+    "log: \$\"{tmp}/hwut.log\"\n" .
+    "link { port: 5000, retries: 0\n" .
+    "       \@OS.BSD { \@TRANSPORT.TCP { port: 7000 }\n" .
+    "                 \@TRANSPORT.UDP { port: 7001, retries: 3 } } }\n" .
+    "# an object in a list; a given block\n" .
+    "step: [ { run: \"make\", \@OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]\n" .
+    "given { root: \"/opt\"\n" .
+    "        \@OS.WINDOWS { root: \"C:/hwut\" } }\n" .
+    "bin: \$\"{root}/bin\"\n";
+
+my $VARIANT_FAULT_TEXT =
+    "variants [ \@OS [ WINDOWS [ 10, 11 ], LINUX ], \@TRANSPORT [ TCP, UDP ] ]\n" .
+    "a: 1\n" .
+    "\@OS.WINDOWS.12 { a: 2 }\n" .
+    "\@WINDOWS { a: 2 }\n" .
+    "\@OS.WINDOWS a: 2\n" .
+    "b { x: 0, \@TRANSPORT.TCP { x: 1 }\n" .
+    "          \@OS.WINDOWS    { x: 2 } }\n" .
+    "c { x: 0, \@OS.LINUX { x: 1 }\n" .
+    "          \@OS.LINUX { x: 2 } }\n" .
+    "d { x: 0, \@OS.LINUX { \@OS.WINDOWS.10 { x: 1 } } }\n" .
+    "e { b { c: 0 }, \@OS.WINDOWS { b.c: 1 }\n" .
+    "                \@OS.LINUX { given { p: 1 } } }\n" .
+    "# a variant adapts what stands: no new key, an object as an object\n" .
+    "g { x: 1, h { y: 2 } }\n" .
+    "\@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }\n" .
+    "variants [ \@X [ Y ] ]\n" .
+    "f { variants [ \@X [ Y ] ] }\n" .
+    "variants: 5\n";
+
+my $DECLARATION_FAULT_TEXT =
+    "variants [ \@os [ windows ], OS [ A ], \@B, \@C [ D, D, \@E ] ]\n";
+
+my $RELATION_TEXT =
+    "variants [ \@OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n" .
+    "base:  [\"-Wall\"]\n" .
+    "extra: [\"-g\", \"-O0\"]\n" .
+    "all:   ~[ {base}, \"-O2\", {extra} ]\n" .
+    "none:  ~[]\n" .
+    "tool {\n" .
+    "    flags: ~[ {base}, \"-c\" ]\n" .
+    "    exe:   \"hwut\"\n" .
+    "    \@OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: \$\"{exe}.exe\" }\n" .
+    "    license: \"free\"\n" .
+    "    shell:   \"sh\"\n" .
+    "    retries: 1\n" .
+    "    port:    !{ {retries} * 2 }\n" .
+    "    \@OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }\n" .
+    "    \@OS.LINUX : \@OS.BSD { }\n" .
+    "    \@OS.MACOS : \@OS.LINUX { license: \"commercial\" }\n" .
+    "}\n" .
+    "env { PATH: \"/bin\" }\n" .
+    "\@OS.WINDOWS { env { PATH: \$\"{PATH};C:/rig\" } }\n";
+
+my $RELATION_FAULT_TEXT =
+    "variants [ \@OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], \@CPU [ ARM ] ]\n" .
+    "n: 3\n" .
+    "a: ~[ {n} ]\n" .
+    "b: ~[ {nowhere} ]\n" .
+    "c: ~[ \"x\" \"y\" ]\n" .
+    "d: ~[ {d} ]\n" .
+    "t { k: 1\n" .
+    "    \@OS.LINUX : \@OS.BSD { k: 2 }\n" .
+    "    \@OS.BSD { k: 3 }\n" .
+    "    \@OS.WINDOWS : \@CPU.ARM { k: 4 }\n" .
+    "    \@OS.MACOS : { k: 5 }\n" .
+    "    \@OS.SOLARIS { k: \$\"{k}\", j: \$\"{j}\" }\n" .
+    "    j: \"late\" }\n";
+
+my $SHARED_TEXT =
+    "variants [ \@OS [ WINDOWS, LINUX ] ]\n" .
+    "given { root: \"/opt/rig\"\n" .
+    "        base: 0x4000_0000\n" .
+    "        \@OS.WINDOWS { root: \"C:/rig\" } }\n" .
+    "title: \"shared\"\n";
+
+my $USING_TEXT =
+    "log:   \$\"{root}/log\"\n" .
+    "hsync: !{ {base} + 0x10 }\n" .
+    "run:   \$\"{test} {choice}\"\n" .
+    "given { base: 7 }\n" .
+    "own:   !{ {base} }\n" .
+    "shell: \"sh\"\n" .
+    "\@OS.WINDOWS { shell: \"pwsh\" }\n" .
+    "lost:  \$\"{nowhere}\"\n";
+
+sub joined {
+    # RETURN: string, the names sorted, ', ' between them; 'none' for none.
+    my ($name_list, $none) = @_;
+    return @$name_list ? join(", ", sort @$name_list) : $none;
+}
+
+sub run_for {
+    # RETURN: nothing; as 'run', 'text' read for the variants 'name_list' and
+    #         what else '%reading' names.
+    my ($label, $text, $name_list, %reading) = @_;
+    banner($label . joined($name_list, "no variant"));
+    my ($document, $fault_list) = Hwut::Hocon::parse(lines($text), "f.hocon", variant_set => $name_list, %reading);
+    show($document);
+    print "FAULT $_\n" for @$fault_list;
+}
+
+sub test_variants {
+    for my $name_list ([], ["OS.WINDOWS"], ["OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER"],
+                       ["OS.BSD", "TRANSPORT.UDP"]) {
+        my %triggered;
+        run_for("read for ", $VARIANT_TEXT, $name_list, triggered => \%triggered);
+        print "triggered: ", joined([keys %triggered], "none"), "\n";
+    }
+}
+
+sub test_variant_faults {
+    run_for("faults, read for ", $VARIANT_FAULT_TEXT, $_) for [], ["OS.LINUX"];
+    run("faults of a declaration", $DECLARATION_FAULT_TEXT);
+    for my $name_list (["OS.WINDOWS", "OS.LINUX"], ["OS.WINDOWS.12"], ["WINDOWS"]) {
+        banner("handed in: " . joined($name_list, ""));
+        eval { Hwut::Hocon::parse(lines($VARIANT_FAULT_TEXT), "f.hocon", variant_set => $name_list); 1 }
+            and print("read\n") or print("ValueError: $@");
+    }
+    banner("a text that declares nothing, read for OS.WINDOWS");
+    my %triggered;
+    my ($document, $fault_list) = Hwut::Hocon::parse(lines("a: 1\n"), "f.hocon", variant_set => ["OS.WINDOWS"],
+                                                     triggered => \%triggered);
+    show($document);
+    print "faults: ", scalar @$fault_list, "; triggered: ", joined([keys %triggered], "none"), "\n";
+}
+
+sub test_symbol_tables {
+    run("the shared text", $SHARED_TEXT);
+    for my $name_list ([], ["OS.WINDOWS"]) {
+        my ($shared) = Hwut::Hocon::parse(lines($SHARED_TEXT), "shared.conf", variant_set => $name_list);
+        my $table    = Hwut::Hocon::givens($shared);
+        banner("its givens, read for " . joined($name_list, "no variant"));
+        show($table);
+        print "variants declared: ", join(", ", $table->variants), "\n";
+        run_for("handed in, with {test, choice}, read for ", $USING_TEXT, $name_list,
+                given => [$table, Hwut::Hocon::symbol_table([test => "test-a.py", choice => "fast"])]);
+    }
+    run("nothing handed in", $USING_TEXT);
+    my ($document) = Hwut::Hocon::parse(lines("a: 1\n"), "f.hocon");
+    banner("a text without givens");
+    print defined Hwut::Hocon::givens($document) ? "a table\n" : "None\n";
+}
+
+sub test_relations {
+    run_for("read for ", $RELATION_TEXT, $_) for [], ["OS.WINDOWS"], ["OS.BSD"], ["OS.LINUX"], ["OS.MACOS"];
+}
+
+sub test_relation_faults {
+    run_for("faults, read for ", $RELATION_FAULT_TEXT, $_) for [], ["OS.LINUX"], ["OS.WINDOWS"], ["OS.SOLARIS"];
+}
+
 
 Hwut::Runner->new(
     argv       => \@ARGV,
@@ -8674,5 +8852,10 @@ Hwut::Runner->new(
         named     => \&test_named,
         binding   => \&test_binding,
         paths     => \&test_paths,
+        variants          => \&test_variants,
+        "variant-faults"  => \&test_variant_faults,
+        "symbol-tables"   => \&test_symbol_tables,
+        relations         => \&test_relations,
+        "relation-faults" => \&test_relation_faults,
     },
 )->run;

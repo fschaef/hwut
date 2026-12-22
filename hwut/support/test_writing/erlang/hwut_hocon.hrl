@@ -10,8 +10,10 @@
 -record(source_line,  {text          :: binary(),        %% one line as read
                        line          :: pos_integer(),   %% its number in the file
                        column_offset :: non_neg_integer()}). %% removed before 'text'
-%% 'private': the #hocon_object{} of its 'private { }' block, no entry; none, none.
--record(hocon_object, {position, entry_list = [] :: list(), private = none}).
+%% 'private': the #hocon_object{} of its 'given { }' block, no entry; none, none.
+%% 'variants': the variants declared -- <<"OS">>, <<"OS.WINDOWS">> --, in the order
+%% declared: the document's and a symbol table's alone.
+-record(hocon_object, {position, entry_list = [] :: list(), private = none, variants = [] :: list()}).
 -record(hocon_list,   {position, item_list  = [] :: list()}).
 -record(hocon_scalar, {position, value}).
 -record(hocon_entry,  {key :: binary(), key_position, node}).

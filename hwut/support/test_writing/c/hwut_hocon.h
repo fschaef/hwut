@@ -24,7 +24,8 @@
  * '${...}' and '+=' are refused by name. Every integer is 64-bit signed;
  * hexadecimal, binary and octal are 64-bit patterns (0xFFFF_FFFF_FFFF_FFFF is
  * -1). '$"..."' fills in the strings of keys above, '!{ ... }' computes an
- * integer from them (intend/61).
+ * integer from them (intend/61), '~[ ... ]' joins lists. '@OS.WINDOWS { }'
+ * adapts its object where the text is read for that variant.
  *
  * The parser accumulates faults and recovers at the next line; it never
  * fails. The fault messages are Python's, character for character.
@@ -73,8 +74,31 @@ typedef struct HoconNode {
     struct HoconNode** item;   size_t item_n, item_capacity;
     /* HOCON_OBJECT */
     HoconEntry*        entry;  size_t entry_n, entry_capacity;
-    struct HoconNode*  private_keys;   /* its 'private { }' block, no entry of it; NULL, none */
+    struct HoconNode*  private_keys;   /* its 'given { }' block, no entry of it; NULL, none */
+    /* THE VARIANTS DECLARED, the document's and a symbol table's: paths
+     * without '@' -- "OS", "OS.WINDOWS" -- in the order declared.          */
+    char**             variant;  size_t variant_n;
 } HoconNode;
+
+/* Names, sorted, each once.                                                */
+typedef struct { char** name; size_t n; } HoconNameList;
+
+/* WHAT A TEXT IS READ FOR (README sections 5 and 16); all zero, nothing.
+ * 'variant' names the variants the caller reads for, without '@', at most one
+ * per namespace: { "OS.WINDOWS", "TRANSPORT.TCP" }. 'given' HANDS IN SYMBOL
+ * TABLES, the first looked at first: 'Hocon_givens' of another text, or
+ * 'Hocon_symbol_table' of plain values; they stay the caller's and are no
+ * part of the tree. 'triggered', where not NULL, takes the variants whose
+ * section applied, 'seen' every variant the text holds a section for.      */
+typedef struct {
+    const char* const*      variant;   size_t variant_n;
+    const HoconNode* const* given;     size_t given_n;
+    HoconNameList*          triggered;
+    HoconNameList*          seen;
+} HoconReading;
+
+void        HoconNameList_init(HoconNameList* self);
+void        HoconNameList_free(HoconNameList* self);
 
 void        HoconFaultList_init(HoconFaultList* self);
 void        HoconFaultList_free(HoconFaultList* self);
@@ -82,6 +106,14 @@ char*       HoconFault_to_string(const HoconFault* self, char* buffer, size_t si
 char*       HoconPosition_to_string(HoconPosition self, char* buffer, size_t size);
 
 HoconNode*  Hocon_parse(const HoconSourceLine* line, size_t line_n, const char* file, HoconFaultList* fault);
+HoconNode*  Hocon_parse_for(const HoconSourceLine* line, size_t line_n, const char* file, HoconFaultList* fault,
+                            const HoconReading* reading, char* error, size_t error_size);
+HoconNode*  Hocon_givens(const HoconNode* document);
+HoconNode*  Hocon_symbol_table(void);
+void        Hocon_symbol_str(HoconNode* table, const char* key, const char* value);
+void        Hocon_symbol_int(HoconNode* table, const char* key, long long value);
+void        Hocon_symbol_float(HoconNode* table, const char* key, double value);
+void        Hocon_symbol_bool(HoconNode* table, const char* key, int value);
 void        HoconNode_free(HoconNode* self);
 HoconEntry* HoconNode_get(HoconNode* self, const char* key);
 const char* HoconNode_type_name(const HoconNode* self);

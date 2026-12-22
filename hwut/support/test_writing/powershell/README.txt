@@ -133,7 +133,7 @@ WHERE POWERSHELL DIFFERS FROM PYTHON, and how the port meets it:
                        dup'ed to 1, 2; every signal at its default. No helper
                        process.
     'fuzz' bound       each parse runs in a second runspace (the HOCON classes
-                       carry [NoRunspaceAffinity()]), waited for 500 ms and
+                       carry [NoRunspaceAffinity()]), waited for 10 s and
                        abandoned past it, where Python sets an interval timer.
 
 

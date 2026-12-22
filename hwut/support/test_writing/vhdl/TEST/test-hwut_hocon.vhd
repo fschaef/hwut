@@ -23,6 +23,11 @@
 --         structure { requirements: ["test_writing_support.vhdl.hocon"] }
 --         triple    { requirements: ["test_writing_support.vhdl.hocon"] }
 --         unclosed  { requirements: ["test_writing_support.vhdl.hocon"] }
+--         relations         { requirements: ["test_writing_support.vhdl.hocon"] }
+--         relation-faults   { requirements: ["test_writing_support.vhdl.hocon"] }
+--         symbol-tables     { requirements: ["test_writing_support.vhdl.hocon"] }
+--         "variants"        { requirements: ["test_writing_support.vhdl.hocon"] }
+--         variant-faults    { requirements: ["test_writing_support.vhdl.hocon"] }
 --     }
 --     interactive: true
 -- }
@@ -8723,6 +8728,238 @@ architecture test of test_hwut_hocon is
             "ok: 3" & LF);
     end procedure;
 
+    constant VARIANT_TEXT : string :=
+        "variants [" & LF &
+        "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ]," & LF &
+        "                 LINUX, MACOS, BSD, QNX ]" & LF &
+        "    @TRANSPORT [ TCP, UDP, CAN, MOST ]" & LF &
+        "]" & LF &
+        "# general first, the sections of an object at its end" & LF &
+        "env { PYTHON:  ""python3""" & LF &
+        "      path:    [""adm/tools""]" & LF &
+        "      command: $""{PYTHON} -m hwut""" & LF &
+        "      @OS.WINDOWS { PYTHON: ""python""" & LF &
+        "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: ""py -3.9"" }" & LF &
+        "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: ""py"" } } }" & LF &
+        "      @OS.LINUX   { path: [""/usr/local/bin""] } }" & LF &
+        "# an object in a section adapts the members it names, no more" & LF &
+        "greeting { x: ""Hi"", y: ""world"" }" & LF &
+        "@OS.WINDOWS { greeting { x: ""Hallo"" } }" & LF &
+        "line: $""{greeting.x} {greeting.y}""" & LF &
+        "# a section above the key it overrides" & LF &
+        "@OS.BSD { tmp: ""/var/tmp"" }" & LF &
+        "tmp: ""/tmp""" & LF &
+        "log: $""{tmp}/hwut.log""" & LF &
+        "link { port: 5000, retries: 0" & LF &
+        "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }" & LF &
+        "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }" & LF &
+        "# an object in a list; a given block" & LF &
+        "step: [ { run: ""make"", @OS.WINDOWS { run: ""nmake"" } }, { run: ""test"" } ]" & LF &
+        "given { root: ""/opt""" & LF &
+        "        @OS.WINDOWS { root: ""C:/hwut"" } }" & LF &
+        "bin: $""{root}/bin""" & LF;
+
+    constant VARIANT_FAULT_TEXT : string :=
+        "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]" & LF &
+        "a: 1" & LF &
+        "@OS.WINDOWS.12 { a: 2 }" & LF &
+        "@WINDOWS { a: 2 }" & LF &
+        "@OS.WINDOWS a: 2" & LF &
+        "b { x: 0, @TRANSPORT.TCP { x: 1 }" & LF &
+        "          @OS.WINDOWS    { x: 2 } }" & LF &
+        "c { x: 0, @OS.LINUX { x: 1 }" & LF &
+        "          @OS.LINUX { x: 2 } }" & LF &
+        "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }" & LF &
+        "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }" & LF &
+        "                @OS.LINUX { given { p: 1 } } }" & LF &
+        "# a variant adapts what stands: no new key, an object as an object" & LF &
+        "g { x: 1, h { y: 2 } }" & LF &
+        "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }" & LF &
+        "variants [ @X [ Y ] ]" & LF &
+        "f { variants [ @X [ Y ] ] }" & LF &
+        "variants: 5" & LF;
+
+    constant DECLARATION_FAULT_TEXT : string :=
+        "variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]" & LF;
+
+    constant RELATION_TEXT : string :=
+        "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]" & LF &
+        "base:  [""-Wall""]" & LF &
+        "extra: [""-g"", ""-O0""]" & LF &
+        "all:   ~[ {base}, ""-O2"", {extra} ]" & LF &
+        "none:  ~[]" & LF &
+        "tool {" & LF &
+        "    flags: ~[ {base}, ""-c"" ]" & LF &
+        "    exe:   ""hwut""" & LF &
+        "    @OS.WINDOWS { flags: ~[ {flags}, ""/utf-8"" ], exe: $""{exe}.exe"" }" & LF &
+        "    license: ""free""" & LF &
+        "    shell:   ""sh""" & LF &
+        "    retries: 1" & LF &
+        "    port:    !{ {retries} * 2 }" & LF &
+        "    @OS.BSD   { shell: ""csh"", retries: 3, port: !{ {port} + 1 } }" & LF &
+        "    @OS.LINUX : @OS.BSD { }" & LF &
+        "    @OS.MACOS : @OS.LINUX { license: ""commercial"" }" & LF &
+        "}" & LF &
+        "env { PATH: ""/bin"" }" & LF &
+        "@OS.WINDOWS { env { PATH: $""{PATH};C:/rig"" } }" & LF;
+
+    constant RELATION_FAULT_TEXT : string :=
+        "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]" & LF &
+        "n: 3" & LF &
+        "a: ~[ {n} ]" & LF &
+        "b: ~[ {nowhere} ]" & LF &
+        "c: ~[ ""x"" ""y"" ]" & LF &
+        "d: ~[ {d} ]" & LF &
+        "t { k: 1" & LF &
+        "    @OS.LINUX : @OS.BSD { k: 2 }" & LF &
+        "    @OS.BSD { k: 3 }" & LF &
+        "    @OS.WINDOWS : @CPU.ARM { k: 4 }" & LF &
+        "    @OS.MACOS : { k: 5 }" & LF &
+        "    @OS.SOLARIS { k: $""{k}"", j: $""{j}"" }" & LF &
+        "    j: ""late"" }" & LF;
+
+    constant SHARED_TEXT : string :=
+        "variants [ @OS [ WINDOWS, LINUX ] ]" & LF &
+        "given { root: ""/opt/rig""" & LF &
+        "        base: 0x4000_0000" & LF &
+        "        @OS.WINDOWS { root: ""C:/rig"" } }" & LF &
+        "title: ""shared""" & LF;
+
+    constant USING_TEXT : string :=
+        "log:   $""{root}/log""" & LF &
+        "hsync: !{ {base} + 0x10 }" & LF &
+        "run:   $""{test} {choice}""" & LF &
+        "given { base: 7 }" & LF &
+        "own:   !{ {base} }" & LF &
+        "shell: ""sh""" & LF &
+        "@OS.WINDOWS { shell: ""pwsh"" }" & LF &
+        "lost:  $""{nowhere}""" & LF;
+
+    function written(names : string; none : string) return string is
+        -- RETURN: string, the names -- ',' between them -- with ', ' between
+        --         them; 'none' where there are none.
+    begin
+        if names'length = 0 then return none; end if;
+        for i in names'range loop
+            if names(i) = ',' then
+                return names(names'left to i) & " " & written(names(i + 1 to names'right), "");
+            end if;
+        end loop;
+        return names;
+    end function;
+
+    procedure run_for(label_text : string; text : string; variant_set : string; given : HoconTableVector := NO_TABLES;
+                      triggered_f : boolean := false) is
+        -- RETURN: nothing; as 'run', 'text' read for 'variant_set' with the
+        --         tables 'given'; with 'triggered_f' what triggered, too.
+        variable document         : HoconNodeAccess;
+        variable faults           : HoconFaultVectorAccess;
+        variable triggered, error : line;
+        variable table            : HoconTable;
+    begin
+        banner(label_text & written(variant_set, "no variant"));
+        parse_for(text & LF, "f.hocon", variant_set, given, document, faults, triggered, table, error);
+        show(document);
+        for i in faults'range loop print("FAULT " & faults(i).text.all); end loop;
+        if triggered_f then print("triggered: " & written(triggered.all, "none")); end if;
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+    end procedure;
+
+    procedure run_variants is
+    begin
+        run_for("read for ", VARIANT_TEXT, "", NO_TABLES, true);
+        run_for("read for ", VARIANT_TEXT, "OS.WINDOWS", NO_TABLES, true);
+        run_for("read for ", VARIANT_TEXT, "OS.WINDOWS,OS.WINDOWS.10,OS.WINDOWS.10.SERVER", NO_TABLES, true);
+        run_for("read for ", VARIANT_TEXT, "OS.BSD,TRANSPORT.UDP", NO_TABLES, true);
+    end procedure;
+
+    procedure run_refused(variant_set : string) is
+        -- RETURN: nothing; why the reading is refused is printed.
+        variable document         : HoconNodeAccess;
+        variable faults           : HoconFaultVectorAccess;
+        variable triggered, error : line;
+        variable table            : HoconTable;
+    begin
+        banner("handed in: " & written(variant_set, ""));
+        parse_for(VARIANT_FAULT_TEXT & LF, "f.hocon", variant_set, NO_TABLES, document, faults, triggered, table, error);
+        if document /= null then print("read"); else print("ValueError: " & error.all); end if;
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+    end procedure;
+
+    procedure run_variant_faults is
+        variable document         : HoconNodeAccess;
+        variable faults           : HoconFaultVectorAccess;
+        variable triggered, error : line;
+        variable table            : HoconTable;
+    begin
+        run_for("faults, read for ", VARIANT_FAULT_TEXT, "");
+        run_for("faults, read for ", VARIANT_FAULT_TEXT, "OS.LINUX");
+        run("faults of a declaration", DECLARATION_FAULT_TEXT);
+        run_refused("OS.LINUX,OS.WINDOWS");
+        run_refused("OS.WINDOWS.12");
+        run_refused("WINDOWS");
+        banner("a text that declares nothing, read for OS.WINDOWS");
+        parse_for("a: 1" & LF & LF, "f.hocon", "OS.WINDOWS", NO_TABLES, document, faults, triggered, table, error);
+        show(document);
+        print("faults: " & integer'image(faults'length) & "; triggered: " & written(triggered.all, "none"));
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+    end procedure;
+
+    procedure run_symbol_table(variant_set : string) is
+        -- RETURN: nothing; the shared text's givens printed and handed to
+        --         the parse of 'USING_TEXT', both read for 'variant_set'.
+        variable document         : HoconNodeAccess;
+        variable faults           : HoconFaultVectorAccess;
+        variable triggered, error : line;
+        variable table, plain     : HoconTable;
+    begin
+        parse_for(SHARED_TEXT & LF, "shared.conf", variant_set, NO_TABLES, document, faults, triggered, table, error);
+        free(document); free(faults); deallocate(triggered); deallocate(error);
+        banner("its givens, read for " & written(variant_set, "no variant"));
+        tree_of(table, document);
+        show(document);
+        free(document);
+        print("variants declared: " & written(variants_of(table), "none"));
+        symbol_table(plain);
+        add_str(plain, "test", "test-a.py");
+        add_str(plain, "choice", "fast");
+        run_for("handed in, with {test, choice}, read for ", USING_TEXT, variant_set, (table, plain));
+        free_table(table); free_table(plain);
+    end procedure;
+
+    procedure run_symbol_tables is
+        variable document         : HoconNodeAccess;
+        variable faults           : HoconFaultVectorAccess;
+        variable triggered, error : line;
+        variable table            : HoconTable;
+    begin
+        run("the shared text", SHARED_TEXT);
+        run_symbol_table("");
+        run_symbol_table("OS.WINDOWS");
+        run("nothing handed in", USING_TEXT);
+        parse_for("a: 1" & LF & LF, "f.hocon", "", NO_TABLES, document, faults, triggered, table, error);
+        banner("a text without givens");
+        if table = NO_TABLE then print("None"); else print("a table"); end if;
+        free(document); free(faults); free_table(table); deallocate(triggered); deallocate(error);
+    end procedure;
+
+    procedure run_relations is
+    begin
+        run_for("read for ", RELATION_TEXT, "");
+        run_for("read for ", RELATION_TEXT, "OS.WINDOWS");
+        run_for("read for ", RELATION_TEXT, "OS.BSD");
+        run_for("read for ", RELATION_TEXT, "OS.LINUX");
+        run_for("read for ", RELATION_TEXT, "OS.MACOS");
+    end procedure;
+
+    procedure run_relation_faults is
+    begin
+        run_for("faults, read for ", RELATION_FAULT_TEXT, "");
+        run_for("faults, read for ", RELATION_FAULT_TEXT, "OS.LINUX");
+        run_for("faults, read for ", RELATION_FAULT_TEXT, "OS.WINDOWS");
+        run_for("faults, read for ", RELATION_FAULT_TEXT, "OS.SOLARIS");
+    end procedure;
+
 
 begin
     main : process
@@ -8734,6 +8971,8 @@ begin
         runner.add("unclosed"); runner.add("fuzz"); runner.add("faults"); runner.add("positions");
         runner.add("range"); runner.add("escapes"); runner.add("operators"); runner.add("template");
         runner.add("derived"); runner.add("own-keys"); runner.add("named"); runner.add("binding"); runner.add("paths");
+        runner.add("variants"); runner.add("variant-faults"); runner.add("symbol-tables");
+        runner.add("relations"); runner.add("relation-faults");
         while runner.dispatch loop
             if    runner.choice = "scalars"   then run_scalars;
             elsif runner.choice = "numbers"   then run_numbers;
@@ -8756,6 +8995,11 @@ begin
             elsif runner.choice = "named"     then run_named;
             elsif runner.choice = "binding"   then run_binding;
             elsif runner.choice = "paths"     then run_paths;
+            elsif runner.choice = "variants"        then run_variants;
+            elsif runner.choice = "variant-faults"  then run_variant_faults;
+            elsif runner.choice = "symbol-tables"   then run_symbol_tables;
+            elsif runner.choice = "relations"       then run_relations;
+            elsif runner.choice = "relation-faults" then run_relation_faults;
             end if;
             runner.choice_done;
         end loop;

@@ -23,6 +23,11 @@
 --         structure { requirements: ["test_writing_support.haskell.hocon"] }
 --         triple    { requirements: ["test_writing_support.haskell.hocon"] }
 --         unclosed  { requirements: ["test_writing_support.haskell.hocon"] }
+--         relations         { requirements: ["test_writing_support.haskell.hocon"] }
+--         relation-faults   { requirements: ["test_writing_support.haskell.hocon"] }
+--         symbol-tables     { requirements: ["test_writing_support.haskell.hocon"] }
+--         "variants"        { requirements: ["test_writing_support.haskell.hocon"] }
+--         variant-faults    { requirements: ["test_writing_support.haskell.hocon"] }
 --     }
 --     interactive: true
 -- }
@@ -41,7 +46,7 @@ module Main (main) where
 import           Control.Exception   (SomeException, evaluate, try)
 import           Control.Monad       (forM_, replicateM)
 import           Control.Monad.State (runState)
-import           Data.List           (foldl')
+import           Data.List           (foldl', intercalate)
 import qualified Data.Map.Strict     as Map
 import           System.Timeout      (timeout)
 import           Text.Printf         (printf)
@@ -382,6 +387,198 @@ testPaths = do
     run "faults: no object there, a name missing, three quotes, empty"
         "a: 12\na.z: 1\nc..d: 1\n.e: 1\nf.: 1\n\"\"\"k\"\"\": 1\n\"\": 2\nok: 3\n"
 
+-- | RETURN: String, the text 'VARIANT_TEXT' of the Python test.
+variantText :: String
+variantText = unlines
+    [ "variants ["
+    , "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],"
+    , "                 LINUX, MACOS, BSD, QNX ]"
+    , "    @TRANSPORT [ TCP, UDP, CAN, MOST ]"
+    , "]"
+    , "# general first, the sections of an object at its end"
+    , "env { PYTHON:  \"python3\""
+    , "      path:    [\"adm/tools\"]"
+    , "      command: $\"{PYTHON} -m hwut\""
+    , "      @OS.WINDOWS { PYTHON: \"python\""
+    , "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }"
+    , "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }"
+    , "      @OS.LINUX   { path: [\"/usr/local/bin\"] } }"
+    , "# an object in a section adapts the members it names, no more"
+    , "greeting { x: \"Hi\", y: \"world\" }"
+    , "@OS.WINDOWS { greeting { x: \"Hallo\" } }"
+    , "line: $\"{greeting.x} {greeting.y}\""
+    , "# a section above the key it overrides"
+    , "@OS.BSD { tmp: \"/var/tmp\" }"
+    , "tmp: \"/tmp\""
+    , "log: $\"{tmp}/hwut.log\""
+    , "link { port: 5000, retries: 0"
+    , "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }"
+    , "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }"
+    , "# an object in a list; a given block"
+    , "step: [ { run: \"make\", @OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]"
+    , "given { root: \"/opt\""
+    , "        @OS.WINDOWS { root: \"C:/hwut\" } }"
+    , "bin: $\"{root}/bin\""
+    ]
+
+-- | RETURN: String, the text 'VARIANT_FAULT_TEXT' of the Python test.
+variantFaultText :: String
+variantFaultText = unlines
+    [ "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]"
+    , "a: 1"
+    , "@OS.WINDOWS.12 { a: 2 }"
+    , "@WINDOWS { a: 2 }"
+    , "@OS.WINDOWS a: 2"
+    , "b { x: 0, @TRANSPORT.TCP { x: 1 }"
+    , "          @OS.WINDOWS    { x: 2 } }"
+    , "c { x: 0, @OS.LINUX { x: 1 }"
+    , "          @OS.LINUX { x: 2 } }"
+    , "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }"
+    , "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }"
+    , "                @OS.LINUX { given { p: 1 } } }"
+    , "# a variant adapts what stands: no new key, an object as an object"
+    , "g { x: 1, h { y: 2 } }"
+    , "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }"
+    , "variants [ @X [ Y ] ]"
+    , "f { variants [ @X [ Y ] ] }"
+    , "variants: 5"
+    ]
+
+-- | RETURN: String, the text 'DECLARATION_FAULT_TEXT' of the Python test.
+declarationFaultText :: String
+declarationFaultText = unlines
+    [ "variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]"
+    ]
+
+-- | RETURN: String, the text 'RELATION_TEXT' of the Python test.
+relationText :: String
+relationText = unlines
+    [ "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]"
+    , "base:  [\"-Wall\"]"
+    , "extra: [\"-g\", \"-O0\"]"
+    , "all:   ~[ {base}, \"-O2\", {extra} ]"
+    , "none:  ~[]"
+    , "tool {"
+    , "    flags: ~[ {base}, \"-c\" ]"
+    , "    exe:   \"hwut\""
+    , "    @OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: $\"{exe}.exe\" }"
+    , "    license: \"free\""
+    , "    shell:   \"sh\""
+    , "    retries: 1"
+    , "    port:    !{ {retries} * 2 }"
+    , "    @OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }"
+    , "    @OS.LINUX : @OS.BSD { }"
+    , "    @OS.MACOS : @OS.LINUX { license: \"commercial\" }"
+    , "}"
+    , "env { PATH: \"/bin\" }"
+    , "@OS.WINDOWS { env { PATH: $\"{PATH};C:/rig\" } }"
+    ]
+
+-- | RETURN: String, the text 'RELATION_FAULT_TEXT' of the Python test.
+relationFaultText :: String
+relationFaultText = unlines
+    [ "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]"
+    , "n: 3"
+    , "a: ~[ {n} ]"
+    , "b: ~[ {nowhere} ]"
+    , "c: ~[ \"x\" \"y\" ]"
+    , "d: ~[ {d} ]"
+    , "t { k: 1"
+    , "    @OS.LINUX : @OS.BSD { k: 2 }"
+    , "    @OS.BSD { k: 3 }"
+    , "    @OS.WINDOWS : @CPU.ARM { k: 4 }"
+    , "    @OS.MACOS : { k: 5 }"
+    , "    @OS.SOLARIS { k: $\"{k}\", j: $\"{j}\" }"
+    , "    j: \"late\" }"
+    ]
+
+-- | RETURN: String, the text 'SHARED_TEXT' of the Python test.
+sharedText :: String
+sharedText = unlines
+    [ "variants [ @OS [ WINDOWS, LINUX ] ]"
+    , "given { root: \"/opt/rig\""
+    , "        base: 0x4000_0000"
+    , "        @OS.WINDOWS { root: \"C:/rig\" } }"
+    , "title: \"shared\""
+    ]
+
+-- | RETURN: String, the text 'USING_TEXT' of the Python test.
+usingText :: String
+usingText = unlines
+    [ "log:   $\"{root}/log\""
+    , "hsync: !{ {base} + 0x10 }"
+    , "run:   $\"{test} {choice}\""
+    , "given { base: 7 }"
+    , "own:   !{ {base} }"
+    , "shell: \"sh\""
+    , "@OS.WINDOWS { shell: \"pwsh\" }"
+    , "lost:  $\"{nowhere}\""
+    ]
+
+-- | RETURN: String, the names, ', ' between them; 'none' where there are none.
+joined :: [String] -> String -> String
+joined names none = if null names then none else intercalate ", " names
+
+-- | RETURN: IO [String], the variants that triggered -- [] where the reading was
+--           refused; 't' is read for 'reading' and printed as 'run' prints it.
+runFor :: String -> String -> Reading -> IO [String]
+runFor label t reading = do
+    banner (label ++ joined (variantSet reading) "no variant")
+    case parseFor reading (sourceLines 0 0 t) "f.hocon" of
+        Left refused -> putStrLn ("ValueError: " ++ refused) >> return []
+        Right parsed -> do
+            showTree 0 (document parsed)
+            mapM_ (\f -> putStrLn ("FAULT " ++ show f)) (faultList parsed)
+            return (triggered parsed)
+
+-- | RETURN: Parsed, 't' read for 'names', which it may be.
+parsedFor :: [String] -> String -> String -> Parsed
+parsedFor names t name = either error id (parseFor (Reading names []) (sourceLines 0 0 t) name)
+
+-- | RETURN: IO (); one text read for no variant and three sets.
+testVariants :: IO ()
+testVariants =
+    forM_ [[], ["OS.WINDOWS"], ["OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER"], ["OS.BSD", "TRANSPORT.UDP"]] $ \names -> do
+        found <- runFor "read for " variantText (Reading names [])
+        putStrLn ("triggered: " ++ joined found "none")
+
+-- | RETURN: IO (); the faults of sections and declarations, the sets refused.
+testVariantFaults :: IO ()
+testVariantFaults = do
+    forM_ [[], ["OS.LINUX"]] $ \names -> runFor "faults, read for " variantFaultText (Reading names [])
+    run "faults of a declaration" declarationFaultText
+    forM_ [["OS.LINUX", "OS.WINDOWS"], ["OS.WINDOWS.12"], ["WINDOWS"]] $ \names ->
+        runFor "handed in: " variantFaultText (Reading names [])
+    banner "a text that declares nothing, read for OS.WINDOWS"
+    let parsed = parsedFor ["OS.WINDOWS"] "a: 1\n" "f.hocon"
+    showTree 0 (document parsed)
+    putStrLn ("faults: " ++ show (length (faultList parsed)) ++ "; triggered: " ++ joined (triggered parsed) "none")
+
+-- | RETURN: IO (); a text's givens extracted and handed to another parse.
+testSymbolTables :: IO ()
+testSymbolTables = do
+    run "the shared text" sharedText
+    forM_ [[], ["OS.WINDOWS"]] $ \names -> do
+        let table = maybe (error "no givens") id (givens (parsedFor names sharedText "shared.conf"))
+        banner ("its givens, read for " ++ joined names "no variant")
+        showTree 0 (tableObject table)
+        putStrLn ("variants declared: " ++ joined (tableVariants table) "none")
+        runFor "handed in, with {test, choice}, read for " usingText
+               (Reading names [table, symbolTable [("test", Str "test-a.py"), ("choice", Str "fast")]])
+    run "nothing handed in" usingText
+    banner "a text without givens"
+    putStrLn (maybe "None" (const "a table") (givens (parsedFor [] "a: 1\n" "f.hocon")))
+
+-- | RETURN: IO (); list and variant relations, read for no variant and each one.
+testRelations :: IO ()
+testRelations = forM_ [[], ["OS.WINDOWS"], ["OS.BSD"], ["OS.LINUX"], ["OS.MACOS"]] $ \names ->
+    runFor "read for " relationText (Reading names [])
+
+-- | RETURN: IO (); the faults of relations, the same for every reading.
+testRelationFaults :: IO ()
+testRelationFaults = forM_ [[], ["OS.LINUX"], ["OS.WINDOWS"], ["OS.SOLARIS"]] $ \names ->
+    runFor "faults, read for " relationFaultText (Reading names [])
+
 
 main :: IO ()
 main = hwutRunner "HOCON parser: subset (A), annotated tree;"
@@ -406,4 +603,9 @@ main = hwutRunner "HOCON parser: subset (A), annotated tree;"
     , ("named",   testNamed)
     , ("binding", testBinding)
     , ("paths",   testPaths)
+    , ("variants",        testVariants)
+    , ("variant-faults",  testVariantFaults)
+    , ("symbol-tables",   testSymbolTables)
+    , ("relations",       testRelations)
+    , ("relation-faults", testRelationFaults)
     ]

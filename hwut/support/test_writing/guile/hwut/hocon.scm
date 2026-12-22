@@ -10,6 +10,14 @@
 ;;;         (lambda () (hocon-parse (list (make-source-line "a: 1" 1 0)) "f.hocon"))
 ;;;       (lambda (document fault-list) ...))
 ;;;
+;;; VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+;;;
+;;;     (define reading (make-hocon-reading '("OS.WINDOWS" "TRANSPORT.TCP")
+;;;                                         (list table (hocon-symbol-table '(("n" . 3))))))
+;;;     (hocon-parse-for line-list "f.hocon" reading)
+;;;     (hocon-reading-triggered reading)      ; the variants whose section applied
+;;;     (hocon-reading-table reading)          ; the text's own symbol table, or #f
+;;;
 ;;; THE TREE IS AN S-EXPRESSION -- HOCON is a tree of data, and so is a list:
 ;;;
 ;;;     (object (1 . 1)                         ; position: (line . column)
@@ -33,7 +41,9 @@
   #:use-module (ice-9 control)
   #:export (make-source-line source-line? source-line-text source-line-line
             source-line-column-offset
-            hocon-parse
+            hocon-parse hocon-parse-for
+            make-hocon-reading hocon-reading-triggered hocon-reading-seen hocon-reading-table
+            hocon-symbol-table hocon-table-object hocon-table-variants
             hocon-object? hocon-list? hocon-scalar? hocon-node-position
             hocon-object-entries hocon-object-get hocon-object-keys
             hocon-entry-key hocon-entry-key-position hocon-entry-node
@@ -124,13 +134,96 @@ else."
 
 ;;  ------------------------------------------------------------- the cursor
 (define-record-type <cursor>
-  (%make-cursor line-vector line-n i-line i-col text)
+  (%make-cursor line-vector line-n i-line i-col text state)
   cursor?
   (line-vector cursor-line-vector)
   (line-n      cursor-line-n)
   (i-line      cursor-i-line set-cursor-i-line!)
   (i-col       cursor-i-col  set-cursor-i-col!)
-  (text        cursor-text   set-cursor-text!))
+  (text        cursor-text   set-cursor-text!)
+  (state       cursor-state))
+
+;;  WHAT ONE READING OF A TEXT KNOWS about variants (README section 16).
+(define-record-type <state>
+  (make-state vary seen triggered declared own-declared declared? discard mute general-kind pending path-db around self-value)
+  state?
+  (vary         state-vary)                             ; <variation>; #f, read for no variant
+  (seen         state-seen         set-state-seen!)     ; the variants the text holds a section for
+  (triggered    state-triggered    set-state-triggered!) ; those whose section applied
+  (declared     state-declared     set-state-declared!) ; newest first: by the tables, then by the text
+  (own-declared state-own-declared set-state-own-declared!)
+  (declared?    state-declared?    set-state-declared?!) ; the text declared its own
+  (discard      state-discard      set-state-discard!)  ; > 0: a statement read into nothing
+  (mute         state-mute         set-state-mute!)     ; > 0: a section's text read a second time
+  ;;  What the objects state GENERALLY -- what a variant may adapt (H-73):
+  ;;  member path -> 'object or 'value.
+  (general-kind state-general-kind)
+  ;;  Every key a section states: (owner-path key object? position).
+  (pending      state-pending      set-state-pending!)
+  ;;  AN OBJECT'S PATH IS A NUMBER: (path . name) -> path, both readings'.
+  (path-db      state-path-db)
+  ;;  THE SECTIONS AROUND THE PLACE READ, innermost first: (variant . applies?).
+  (around       state-around       set-state-around!)
+  ;;  (key . node): the general value of the key an entry is read in the place
+  ;;  of; #f, none is.
+  (self-value   state-self-value   set-state-self-value!))
+
+;;  What a parse for the variants 'name-list' knows: 'pick-db' holds for every
+;;  member that a section applying states a value of the entry of the deepest --
+;;  (place body-path depth context) --, found in the first reading, standing in
+;;  the second ('apply?').
+(define-record-type <variation>
+  (make-variation name-list apply? pick-db applied)
+  variation?
+  (name-list variation-name-list)
+  (apply?    variation-apply?)
+  (pick-db   variation-pick-db)
+  (applied   variation-applied))
+
+;;  A section being read -- or an object inside one, which adapts the members of
+;;  the general object of its name. 'record?': its entries are picked.
+(define-record-type <section>
+  (make-section owner-path body body-path depth context record?)
+  section?
+  (owner-path section-owner-path)
+  (body       section-body)
+  (body-path  section-body-path)
+  (depth      section-depth)
+  (context    section-context)
+  (record?    section-record?))
+
+;;  Whose sections stand at a place: the builder -- #f, an object in a section --
+;;  and its path; and THE SECTIONS OF THIS LEVEL (README H-71), newest first:
+;;  (variant place body-path base).
+(define-record-type <level>
+  (make-level owner owner-path sections)
+  level?
+  (owner      level-owner)
+  (owner-path level-owner-path)
+  (sections   level-sections set-level-sections!))
+
+(define (child-path cursor path name)
+  "RETURN: exact integer, the path of the member 'name' of the object at
+'path': a string, a key; an integer, a list's index; 'given, the 'given'
+block; (@ . variant), a section."
+  (let ((db (state-path-db (cursor-state cursor))) (id (cons path name)))
+    (or (hash-ref db id)
+        (let ((next (+ 1 (hash-ref db 'last 0))))
+          (hash-set! db 'last next)
+          (hash-set! db id next)
+          next))))
+
+(define (place c)
+  "RETURN: (line index . column index), the cursor's place, for 'go-to!'."
+  (cons (cursor-i-line c) (cursor-i-col c)))
+
+(define (go-to! c place)
+  "RETURN: unspecified. The cursor stands at 'place'."
+  (set-cursor-i-line! c (car place))
+  (set-cursor-i-col! c (cdr place))
+  (set-cursor-text! c (if (at-end? c)
+                          ""
+                          (source-line-text (vector-ref (cursor-line-vector c) (car place))))))
 
 (define (without-byte-order-mark line-list)
   "RETURN: list, 'line-list' with a BYTE ORDER MARK before the first line's
@@ -144,11 +237,12 @@ text dropped: it is no part of it (python hwut_hocon, ruled 2026-12-20)."
               (cdr line-list)))
       line-list))
 
-(define (make-cursor line-list)
+(define (make-cursor line-list state)
   "RETURN: cursor at the first character of the source lines 'line-list'."
   (let ((v (list->vector line-list)))
     (%make-cursor v (vector-length v) 0 0
-                  (if (null? line-list) "" (source-line-text (car line-list))))))
+                  (if (null? line-list) "" (source-line-text (car line-list)))
+                  state)))
 
 (define (at-end? c)
   "RETURN: #t where no character remains."
@@ -282,17 +376,6 @@ that is no blank (' ' or tab)."
   (set-car! fault-box (cons (list 'fault kind file position message) (car fault-box))))
 
 ;;  ---------------------------------------------------------------- parsing
-(define (hocon-parse line-list file)
-  "RETURN: (values document fault-list): 'document' the object node of every
-entry of the outermost level, possibly empty; 'fault-list' every fault in
-the order found, '() for a clean parse. 'line-list' are source lines,
-'file' names the file for the faults. Never raises on any text."
-  (let* ((line-list (without-byte-order-mark line-list))
-         (cursor    (make-cursor line-list))
-         (fault-box (list '()))
-         (document  (parse-body cursor #f file fault-box '())))
-    (values (finished document) (reverse (car fault-box)))))
-
 ;;  THE OBJECT WHILE IT IS READ: a builder, so that a later line can describe
 ;;  further members of an object that stands and a path can reach into it
 ;;  (intend/61 o-10); the s-expression is made from it at the end. Its
@@ -303,6 +386,154 @@ the order found, '() for a clean parse. 'line-list' are source lines,
   (position builder-position)
   (entries  builder-entries set-builder-entries!)
   (private  builder-private set-builder-private!))
+
+(define (hocon-parse line-list file)
+  "RETURN: (values document fault-list): 'document' the object node of every
+entry of the outermost level, possibly empty; 'fault-list' every fault in
+the order found, '() for a clean parse. 'line-list' are source lines,
+'file' names the file for the faults. Never raises on any text."
+  (hocon-parse-for line-list file (make-hocon-reading '() '())))
+
+;;  WHAT A TEXT IS READ FOR (README sections 5 and 16).
+(define-record-type <reading>
+  (%make-reading variant-set given triggered seen table)
+  hocon-reading?
+  (variant-set reading-variant-set)
+  (given       reading-given)
+  (triggered   hocon-reading-triggered set-reading-triggered!)
+  (seen        hocon-reading-seen      set-reading-seen!)
+  (table       hocon-reading-table     set-reading-table!))
+
+(define (make-hocon-reading variant-set given)
+  "RETURN: reading, for the variants 'variant-set' -- strings without '@', at
+most one per namespace -- and with the symbol tables 'given' handed in, the
+first looked at first. 'hocon-parse-for' fills in 'hocon-reading-triggered',
+the variants whose section applied, and 'hocon-reading-seen', every variant
+the text holds a section for, both sorted; and 'hocon-reading-table', the
+SYMBOL TABLE of the text (README H-75) -- the keys of its outermost
+'given { }' block and the variants it declares --, #f where it states
+neither."
+  (%make-reading variant-set given '() '() #f))
+
+;;  A symbol table: a builder, and the variants declared, in that order.
+(define-record-type <table>
+  (make-table builder variants)
+  table?
+  (builder  table-builder)
+  (variants hocon-table-variants))
+
+(define (hocon-table-object table)
+  "RETURN: object node, the keys and values of the symbol table 'table'."
+  (finished (table-builder table)))
+
+(define (hocon-symbol-table alist)
+  "RETURN: symbol table of plain values, (key . value) each -- a value as a
+scalar node holds it: a string, a number, a boolean, 'null --, every node at
+1:1."
+  (make-table (make-builder '(1 . 1)
+                            (reverse (map (lambda (pair) (list 'entry (car pair) '(1 . 1) `(scalar (1 . 1) ,(cdr pair)))) alist))
+                            #f)
+              '()))
+
+(define (word-end text i word-character?)
+  "RETURN: exact integer, the index of the first character at or after 'i'
+for which 'word-character?' does not hold."
+  (or (string-skip text word-character? i) (string-length text)))
+
+(define variant-character-set
+  (string->char-set "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_"))
+
+(define (variant-path text i)
+  "RETURN: string, the names parted by dots that begin at 'i' of 'text' --
+'OS.WINDOWS' of 'OS.WINDOWS {'; '' where none does."
+  (let* ((n (string-length text)) (i (min i n)))
+    (let loop ((end (word-end text i variant-character-set)))
+      (let ((next (and (> end i) (< end n) (char=? (string-ref text end) #\.)
+                       (word-end text (+ end 1) variant-character-set))))
+        (if (and next (> next (+ end 1)))
+            (loop next)
+            (substring text i end))))))
+
+(define (namespace-of name)
+  "RETURN: string, the namespace of the variant 'name': what stands before its
+last dot; all of it, where it has none."
+  (let ((k (string-rindex name #\.))) (if k (substring name 0 k) name)))
+
+(define (text-of . part-list) "RETURN: string, the parts joined." (string-concatenate part-list))
+
+(define (refuse . part-list)
+  "RETURN: nothing. Raises 'hocon-refused' with the parts joined as its message."
+  (throw 'hocon-refused (string-concatenate part-list)))
+
+(define (check-names name-list)
+  "RETURN: unspecified. Raises where one of the sorted 'name-list' names no
+variant, or two lie in one namespace."
+  (let loop ((rest name-list) (before '()))
+    (when (pair? rest)
+      (let* ((name (car rest)) (namespace (namespace-of name)))
+        (when (or (string-null? name) (string=? namespace name) (not (string=? (variant-path name 0) name)))
+          (refuse "'" name "' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'"))
+        (let ((other (find (lambda (o) (string=? (namespace-of o) namespace)) before)))
+          (when other
+            (refuse "'" other "' and '" name "' lie in one namespace, '" namespace
+                    "': a reading selects one variant of a namespace")))
+        (loop (cdr rest) (cons name before))))))
+
+(define (hocon-parse-for line-list file reading)
+  "RETURN: (values document fault-list), as 'hocon-parse', the text read for
+'reading' ('make-hocon-reading'), which is filled in.
+RAISES: 'hocon-refused message, 'reading' names no variant, two of one
+namespace, or one that neither the text nor a symbol table handed in
+declares. A text that declares nothing reads as it stands, whatever is named."
+  (let* ((line-list (without-byte-order-mark line-list))
+         (name-list (sort (delete-duplicates (reading-variant-set reading)) string<?))
+         (given     (reading-given reading))
+         (declared  (reverse (delete-duplicates (append-map hocon-table-variants given))))
+         (outer     (filter-map (lambda (table)            ; #f: a declaration of variants alone
+                                  (let ((b (table-builder table)))
+                                    (and (or (pair? (builder-entries b)) (builder-private b)) (list 'handed b))))
+                                given))
+         (path-db   (make-hash-table)))
+    (define (read vary)
+      "RETURN: (state document fault-list) of one reading."
+      (let* ((state     (make-state vary '() '() declared '() #f 0 0 (make-hash-table) '() path-db '() #f))
+             (cursor    (make-cursor line-list state))
+             (fault-box (list '()))
+             (document  (parse-body cursor #f file fault-box outer 0)))
+        (check-adapted! state cursor file fault-box)
+        (list state document (reverse (car fault-box)))))
+    (define (answer result)
+      "RETURN: as the whole; 'reading' is filled in."
+      (let* ((state (car result)) (document (cadr result)) (variants (reverse (state-declared state)))
+             (own   (builder-private document)))
+        (set-reading-triggered! reading (sort (state-triggered state) string<?))
+        (set-reading-seen!      reading (sort (state-seen state) string<?))
+        (set-reading-table!     reading (and (or own (pair? variants))
+                                             (make-table (or own (make-builder (builder-position document) '() #f)) variants)))
+        (values (finished document) (caddr result))))
+    (check-names name-list)
+    (if (null? name-list)
+        (answer (read #f))
+        ;;  TWO READINGS (README H-73): the first finds where the sections that
+        ;;  apply stand; where none does, it is the answer. The second puts each
+        ;;  section's entry where the general one stands, so that every relation
+        ;;  below it reads the variant's value.
+        (let* ((pick-db (make-hash-table))
+               (result  (read (make-variation name-list #f pick-db (make-hash-table))))
+               (state   (car result))
+               (known   (reverse (state-declared state)))
+               (lacking (and (pair? known) (find (lambda (name) (not (member name known))) name-list))))
+          (when lacking
+            (refuse "'" lacking "' is not declared by the text or a symbol table handed in; declared: "
+                    (string-join (filter-map (lambda (v) (and (string-index v #\.) (text-of "@" v))) known) ", ")))
+          ;;  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that
+          ;;  the object does not state as a value is a fault, and applies nowhere.
+          (for-each (lambda (path)
+                      (unless (eq? (hash-ref (state-general-kind state) path) 'value) (hash-remove! pick-db path)))
+                    (hash-map->list (lambda (path pick) path) pick-db))
+          (answer (if (zero? (hash-count (const #t) pick-db))
+                      result
+                      (read (make-variation name-list #t pick-db (make-hash-table)))))))))
 
 (define (finished node)
   "RETURN: node, 'node' as the tree holds it: a builder made an object node
@@ -335,17 +566,21 @@ first, then a key of its 'given { }' block; #f, neither."
         (set-builder-private! b own)
         own)))
 
-(define (parse-body cursor terminator file fault-box outer)
+(define (parse-body cursor terminator file fault-box outer path)
   "RETURN: builder, the entries up to 'terminator' (#\\} or #f for the end of
-the text). 'outer' are the builders around it, the innermost first: where a
-name of '$\"...\"' or '!{ ... }' is looked up (intend/61)."
+the text). 'outer' is what a name of '$\"...\"' or '!{ ... }' is looked up in
+(intend/61), the innermost first: the builders around it; (self key node), the
+entry of a section read for 'key', whose general value is 'node'; and
+(handed builder), a symbol table handed in. 'path' names it from the document."
   (parse-body-into cursor terminator file fault-box outer
-                   (make-builder (position cursor) '() #f)))
+                   (make-builder (position cursor) '() #f) path))
 
-(define (parse-body-into cursor terminator file fault-box outer into)
+(define* (parse-body-into cursor terminator file fault-box outer into path
+                          #:optional (level (make-level into path '())) section)
   "RETURN: builder 'into', holding the entries up to 'terminator' -- a new
 one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
-(intend/61 o-10, ruled 2026-12-19)."
+(intend/61 o-10, ruled 2026-12-19). 'level' says whose sections stand here;
+'section' is the section the body is of, #f for none."
   (let ((scope (cons into outer)))
     (let loop ()
       (skip-blank! cursor)
@@ -364,7 +599,9 @@ one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
         (loop))
        (else
         (let ((line-before (cursor-i-line cursor)))
-          (parse-entry cursor into file fault-box scope)
+          (if section
+              (section-entry cursor section file fault-box scope path level)
+              (parse-entry cursor into file fault-box scope path #f level))
           (unless (or (and (zero? (cursor-i-col cursor)) (> (cursor-i-line cursor) line-before))
                       (at-end? cursor))
             ;;  A '}' BEHIND A VALUE is no separator's business: it closes this
@@ -374,6 +611,78 @@ one, or one that stands: the body then DESCRIBES FURTHER MEMBERS of it
                 (separator-fault! cursor file fault-box "a value" found)
                 (skip-entry! cursor "}"))))
           (loop)))))))
+
+(define (section-entry cursor section file fault-box scope path level)
+  "RETURN: unspecified. One entry of 'section' is read into its body, and its
+key noted, to be checked against what the object states ('check-adapted!').
+ITS FAULTS ARE SAID HERE, in every reading. In the first, a value of a section
+that applies is PICKED for its key where no deeper section picks one."
+  (let* ((state  (cursor-state cursor))
+         (begin  (place cursor))
+         (body   (section-body section))
+         (before (builder-entries body))
+         (bare?  (not (eqv? (peek cursor) #\")))
+         (peeked (peeked-key cursor)))
+    ;;  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+    ;;  ('a.b') or 'given' -- refused as written -- is not checked too.
+    (when (and peeked (zero? (state-mute state)) (not (builder-get body (car peeked)))
+               (not (and bare? (or (string-index (car peeked) #\.) (string=? (car peeked) "given")))))
+      (set-state-pending! state (cons (list (section-owner-path section) (car peeked) (cdr peeked) (position cursor))
+                                      (state-pending state))))
+    (parse-entry cursor body file fault-box scope path section level)
+    (when (and (section-record? section) (not (eq? (builder-entries body) before)))
+      (let ((entry (car (builder-entries body))))
+        (unless (builder? (cadddr entry))
+          (let* ((member   (child-path cursor (section-owner-path section) (cadr entry)))
+                 (pick-db  (variation-pick-db (state-vary state)))
+                 (standing (hash-ref pick-db member)))
+            (when (or (not standing) (< (caddr standing) (section-depth section)))
+              (hash-set! pick-db member (list begin (section-body-path section) (section-depth section)
+                                              (section-context section))))))))))
+
+(define (peeked-key cursor)
+  "RETURN: (key . object?), the key that begins at the cursor and whether its
+entry holds an object ('k { }', 'k: { }'); #f, no key begins there. The cursor
+stays, no fault is said."
+  (and (not (eqv? (peek cursor) #\@))
+       (let* ((begin (place cursor))
+              (key   (parse-key cursor "" (list '())))
+              (blank (lambda () (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor))))))
+         (blank)
+         (when (eqv? (peek cursor) #\:) (skip! cursor 1) (blank))
+         (let ((object? (eqv? (peek cursor) #\{)))
+           (go-to! cursor begin)
+           (and key (cons key object?))))))
+
+(define (check-adapted! state cursor file fault-box)
+  "RETURN: unspecified. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README
+H-73): every key a section states must be stated by its object generally, an
+object as an object and a value as a value; a fault each, else -- the same in
+every reading."
+  (let ((refused (make-hash-table)))        ; paths below a key refused: no second fault there
+    (define (earlier? a b)
+      (let ((a (cadddr a)) (b (cadddr b)))
+        (or (< (car a) (car b)) (and (= (car a) (car b)) (< (cdr a) (cdr b))))))
+    (for-each
+     (lambda (pending)
+       (let* ((path    (car pending))
+              (key     (cadr pending))
+              (object? (caddr pending))
+              (member  (child-path cursor path key))
+              (kind    (hash-ref (state-general-kind state) member))
+              (say     (lambda part-list
+                         (fault! fault-box 'SYNTAX file (cadddr pending) (string-concatenate part-list)))))
+         (cond
+          ((hash-ref refused path) (when object? (hash-set! refused member #t)))
+          (else
+           (when (and object? (not (eq? kind 'object))) (hash-set! refused member #t))
+           (cond
+            ((not kind) (say "'" key "': the object states no '" key "'; a variant adapts what stands"))
+            ((and (eq? kind 'object) (not object?))
+             (say "'" key "' is an object; a variant adapts its members: '" key " { ... }'"))
+            ((and (eq? kind 'value) object?)
+             (say "'" key "' is a value, not an object; a variant replaces it as a value")))))))
+     (stable-sort (reverse (state-pending state)) earlier?))))
 
 (define (rest-of-line-free cursor closer)
   "RETURN: #f, what follows a value on its line is a ',', the line's end, a
@@ -425,10 +734,22 @@ the path 'key' cannot describe a member of it (fault recorded)."
   "RETURN: #t, 'c' ends a bare key."
   (and (char? c) (string-index key-stop-text c) #t))
 
-(define (parse-entry cursor b file fault-box scope)
-  "RETURN: unspecified. One 'key: value' pair is read into the builder 'b';
-faults recover at the next line."
-  (let* ((key-position (position cursor))
+(define (parse-entry cursor b file fault-box scope path section level)
+  "RETURN: unspecified. One 'key: value' pair -- or a variant section, or the
+declaration 'variants [ ... ]' -- is read into the builder 'b', whose path is
+'path'; faults recover at the next line. 'section' is the one the entry stands
+in directly, #f for none; 'level' says whose sections stand here."
+  (if (eqv? (peek cursor) #\@)
+      (parse-section cursor level path file fault-box scope)
+      (parse-key-entry cursor b file fault-box scope path section level)))
+
+(define (parse-key-entry cursor b file fault-box scope path section level)
+  "RETURN: unspecified. As 'parse-entry', where no section stands."
+  (let* ((begin-place  (place cursor))
+         (state        (cursor-state cursor))
+         (go-on        (lambda (key key-position quoted?)
+                         (entry-path cursor b key key-position quoted? file fault-box scope path section level begin-place)))
+         (key-position (position cursor))
          (quoted?      (eqv? (peek cursor) #\"))
          (key-col      (cursor-i-col cursor))
          (key          (parse-key cursor file fault-box)))
@@ -447,6 +768,10 @@ faults recover at the next line."
       (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
       (let ((c (peek cursor)))
         (cond
+         ((and (not quoted?) (string=? key "variants"))
+          (declaration cursor key-position (and (eqv? path 0) (not section) (null? (state-around state))
+                                                (zero? (state-discard state)))
+                       file fault-box))
          ((eqv? c #\:)
           (skip! cursor 1)
           (if (value-missing? (cursor-text cursor) (cursor-i-col cursor))
@@ -459,8 +784,8 @@ faults recover at the next line."
                     (set-cursor-i-col! cursor k)
                     (skip-entry! cursor "}")))
               (begin (skip-space! cursor)
-                     (entry-path cursor b key key-position quoted? file fault-box scope))))
-         ((eqv? c #\{) (entry-path cursor b key key-position quoted? file fault-box scope))
+                     (go-on key key-position quoted?))))
+         ((eqv? c #\{) (go-on key key-position quoted?))
          ((and (eqv? c #\+) (eqv? (peek cursor 1) #\=))
           (fault! fault-box 'REFUSED file (position cursor) "'+=' does not exist here")
           (skip-entry! cursor "}"))
@@ -481,54 +806,355 @@ faults recover at the next line."
                   (string-append "expected ':' or '{' after key '" key "'"))
           (skip-entry! cursor "}"))))))))
 
-(define (entry-path cursor b key key-position quoted? file fault-box scope)
+(define (entry-path cursor b key key-position quoted? file fault-box scope path section level begin-place)
   "RETURN: unspecified. The member the key states read into 'b' -- A DOT IN
 A BARE KEY IS A PATH, as in HOCON (intend/61 o-10); a key in quotes is one
-key, dots and all."
-  (let ((path (if (or quoted? (not (string-index key #\.))) (list key) (string-split key #\.))))
-    (if (member "" path)
-        (begin (fault! fault-box 'SYNTAX file key-position
-                       (string-append "'" key "' is no path: a name is missing beside a dot"))
-               (skip-entry! cursor "}"))
-        (let walk ((b b) (path path) (scope scope))
-          (if (pair? (cdr path))
-              (let ((child (member-object b (car path) quoted? key key-position file fault-box)))
-                (if child
-                    (walk child (cdr path) (cons child scope))
-                    (skip-entry! cursor "}")))
-              (final-member cursor b (car path) key key-position quoted? file fault-box scope))))))
+key, dots and all. The entry began at 'begin-place'."
+  (let* ((name-list (if (or quoted? (not (string-index key #\.))) (list key) (string-split key #\.)))
+         (state     (cursor-state cursor))
+         (vary      (state-vary state))
+         (general?  (and (not section) (zero? (state-mute state))))
+         (apply?    (and vary (variation-apply? vary) (zero? (state-discard state)) (not section))))
+    (cond
+     ((member "" name-list)
+      (fault! fault-box 'SYNTAX file key-position
+              (string-append "'" key "' is no path: a name is missing beside a dot"))
+      (skip-entry! cursor "}"))
+     ((and section (or (pair? (cdr name-list)) (and (not quoted?) (string=? key "given"))))
+      ;;  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+      ;;  members of the object of that name: written as the object is.
+      (fault! fault-box 'SYNTAX file key-position
+              (if (null? (cdr name-list))
+                  "'given' stands in no variant section"
+                  (text-of "a variant section states keys as its object does, not '" key "': '"
+                           (string-join name-list " { ") ": ... }'"
+                           (string-concatenate (make-list (- (length name-list) 2) " }")))))
+      (skip-entry! cursor "}"))
+     (else
+      (let walk ((b b) (rest name-list) (inner scope) (at path) (followed '()))
+        (let* ((name     (car rest))
+               (last?    (null? (cdr rest)))
+               (given?   (and (not quoted?) (string=? name "given")))
+               (member   (child-path cursor at (if given? 'given name)))
+               (followed (cons name followed)))
+          (when (and general? (not given?) (not last?)) (hash-set! (state-general-kind state) member 'object))
+          (cond
+           ((and apply? (not given?) (hash-ref (variation-pick-db vary) member))
+            => (lambda (pick)
+                 (overridden cursor begin-place scope path b at member file fault-box inner (reverse followed) pick)))
+           (last?
+            (final-member cursor b name key key-position quoted? file fault-box inner member section level general?))
+           ((member-object b name quoted? key key-position file fault-box)
+            => (lambda (child) (walk child (cdr rest) (cons child inner) member followed)))
+           (else (skip-entry! cursor "}")))))))))
 
-(define (final-member cursor b name key key-position quoted? file fault-box scope)
-  "RETURN: unspecified. The member 'name' of 'b' read: the private block,
-further members of an object that stands, or a value of a new key."
+(define (final-member cursor b name key key-position quoted? file fault-box scope member section level general?)
+  "RETURN: unspecified. The member 'name' of 'b', whose path is 'member', read:
+the 'given' block, an object of a section, further members of an object that
+stands, or a value of a new key."
+  (define state (cursor-state cursor))
+  (define brace? (eqv? (peek cursor) #\{))
+  (define (enter! standing node)
+    "RETURN: unspecified. 'node' is the member's value -- or refused."
+    (if standing
+        (fault! fault-box 'SYNTAX file key-position
+                (string-append "duplicate key '" key "'; the first stands, this one is refused"))
+        (builder-add! b (list 'entry name key-position node))))
+  (define (general-kind! object?)
+    (when general? (hash-set! (state-general-kind state) member (if object? 'object 'value))))
   (cond
    ((and (string=? name "given") (not quoted?))
     ;;  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
     ;;  expressions below, part of no result.
-    (if (eqv? (peek cursor) #\{)
+    (if brace?
         (let ((own (private-of! b key-position)))
           (skip! cursor 1)
-          (parse-body-into cursor #\} file fault-box scope own))
+          (parse-body-into cursor #\} file fault-box scope own member))
         (begin
-          (parse-value cursor file fault-box #f scope)
+          (parse-value cursor file fault-box #f scope 0)
           (fault! fault-box 'SYNTAX file key-position
                   (string-append "'given' holds the keys that templates and expressions name; "
                                  "it is written 'given { ... }'")))))
    (else
-    (let ((standing (builder-get b name)))
-      (if (and (eqv? (peek cursor) #\{) standing (builder? (cadddr standing)))
-          ;;  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-          (begin (skip! cursor 1)
-                 (parse-body-into cursor #\} file fault-box scope (cadddr standing)))
-          (let ((node (parse-value cursor file fault-box #f scope)))
-            ;;  The value parser has recovered already; a second skip would
-            ;;  eat the NEXT line.
+    (let* ((scope    (if section
+                         (cons (list 'self name (general-value state name level scope)) scope)
+                         scope))
+           (standing (builder-get b name))
+           (stands   (and standing (builder? (cadddr standing)) (cadddr standing))))
+      (when section (set-state-self-value! state #f))
+      (cond
+       ((and section brace?)
+        ;;  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
+        ;;  its name (ruled 2026-12-21): read as a section of that object.
+        (skip! cursor 1)
+        (let* ((into       (or stands (make-builder key-position '() #f)))
+               (owner-path (child-path cursor (section-owner-path section) name))
+               (inner      (make-section owner-path into member (section-depth section)
+                                         (section-context section) (section-record? section))))
+          (parse-body-into cursor #\} file fault-box scope into member (make-level #f owner-path '()) inner)
+          (unless stands (enter! standing into))))
+       ((and brace? stands)
+        ;;  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+        (general-kind! #t)
+        (skip! cursor 1)
+        (parse-body-into cursor #\} file fault-box scope stands member))
+       (else
+        (general-kind! (or brace? stands))
+        (let ((node (parse-value cursor file fault-box #f scope member)))
+          ;;  #f: the value parser has recovered already; a second skip would
+          ;;  eat the NEXT line.
+          (when node
+            (general-kind! (builder? node))
+            (enter! standing node)))))))))
+
+(define (general-value state name level scope)
+  "RETURN: node, the value that '{name}' names in the section's entry for
+'name' (ruled 2026-12-21): what the object states generally ABOVE the section
+(H-23) -- or, where the entry is read in the general key's place, the value
+standing there; #f, none."
+  (let ((held (state-self-value state)))
+    (if (and held (string=? (car held) name))
+        (cdr held)
+        (let* ((stated (or (level-owner level)
+                           ;;  An object in a section: its general object is the
+                           ;;  value the enclosing entry names, the innermost in
+                           ;;  scope.
+                           (let ((self (find (lambda (at) (and (pair? at) (eq? (car at) 'self))) scope)))
+                             (and self (builder? (caddr self)) (caddr self)))))
+               (entry  (and stated (builder-get stated name))))
+          (and entry (cadddr entry))))))
+
+(define (overridden cursor begin-place entry-scope entry-path b path member file fault-box scope name-list pick)
+  "RETURN: unspecified. The entry beginning at 'begin-place' states the member
+'member' of 'b', at 'path', that a section applying overrides: the statement is
+read into nothing -- its faults remain faults -- and, where the member is
+stated the first time, THE ENTRY OF THE DEEPEST SECTION THAT APPLIES, 'pick',
+IS READ HERE, with the scope of this place: every relation below sees the
+variant's value (README H-73). Its faults were said where the section stands;
+here it is read without a word, '{name}' standing for the general value."
+  (let* ((state   (cursor-state cursor))
+         (applied (variation-applied (state-vary state)))
+         (general (begin (go-to! cursor begin-place) (make-builder (position cursor) '() #f))))
+    (set-state-discard! state (+ (state-discard state) 1))
+    (parse-entry cursor general file fault-box entry-scope entry-path #f (make-level general entry-path '()))
+    (set-state-discard! state (- (state-discard state) 1))
+    (unless (hash-ref applied member)
+      (hash-set! applied member #t)
+      (let ((after  (place cursor))
+            (around (state-around state))
+            ;;  THE GENERAL VALUE: the statement just read into nothing holds it,
+            ;;  perhaps down a path.
+            (held   (fold (lambda (further node)
+                            (let ((entry (and (builder? node) (builder-get node further)))) (and entry (cadddr entry))))
+                          general name-list)))
+        (go-to! cursor (car pick))
+        (set-state-around! state (cadddr pick))
+        (set-state-self-value! state (cons (last name-list) held))
+        (set-state-mute! state (+ (state-mute state) 1))
+        (parse-entry cursor b file (list '()) scope (cadr pick)
+                     (make-section path #f (cadr pick) (caddr pick) (cadddr pick) #f) (make-level b path '()))
+        (set-state-mute! state (- (state-mute state) 1))
+        (set-state-self-value! state #f)
+        (set-state-around! state around)
+        (go-to! cursor after)))))
+
+(define (section-word cursor)
+  "RETURN: string, the variant named behind the '@' at the cursor, '' where
+none is; it is stepped over, and the blanks behind it."
+  (let ((word (variant-path (cursor-text cursor) (+ (cursor-i-col cursor) 1))))
+    (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (+ (cursor-i-col cursor) 1 (string-length word))))
+    word))
+
+(define (section-wrong state word level)
+  "RETURN: string, what is wrong with a section for the variant 'word' at this
+place; #f, nothing."
+  (let ((namespace (namespace-of word))
+        (declared  (reverse (state-declared state)))
+        (root      (lambda (name) (car (string-split name #\.)))))
+    (cond
+     ((string-null? word) "'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'")
+     ((string=? namespace word)
+      (let ((full (filter-map (lambda (v) (and (string-suffix? (text-of "." word) v) (text-of "'@" v "'"))) declared)))
+        (text-of "'@" word "' names no variant: a section names a variant with its namespace, "
+                 (if (null? full) (text-of "'@<NAMESPACE>." word "'") (string-join full " or ")))))
+     ((not (member word declared))
+      (let ((sisters (filter-map (lambda (v) (and (string-index v #\.) (string=? (namespace-of v) namespace) (text-of "@" v)))
+                                 declared)))
+        (text-of "'@" word "' is not declared"
+                 (if (null? sisters)
+                     (text-of ": 'variants [ ... ]' above declares no namespace '" namespace "'")
+                     (text-of "; '" namespace "' has " (string-join sisters ", "))))))
+     ((and (pair? (level-sections level)) (not (string=? (namespace-of (car (last (level-sections level)))) namespace)))
+      (text-of "'@" word "' stands beside '@" (car (last (level-sections level)))
+               "': the sections of one level select within one namespace"))
+     ((assoc word (level-sections level)) (text-of "'@" word "' stands twice at this level"))
+     ((find (lambda (around) (string=? (root (car around)) (root word))) (state-around state))
+      => (lambda (around)
+           (and (not (string-prefix? (text-of (car around) ".") word))
+                (text-of "'@" word "' inside '@" (car around) "' can never apply"))))
+     (else #f))))
+
+(define (relation-wrong word base level)
+  "RETURN: string, what is wrong with the relation of a section for 'word' to
+'base'; #f, nothing."
+  (cond
+   ((string-null? base)
+    (text-of "'@" word " :' relates to a section: '@" word " : @<NAMESPACE>.<VARIANT> { ... }'"))
+   ((not (string=? (namespace-of base) (namespace-of word)))
+    (text-of "'@" base "' lies in another namespace than '@" word "': a variant relates to one of its own namespace"))
+   ((not (assoc base (level-sections level)))
+    (text-of "'@" word " : @" base "': no section '@" base
+             "' stands above at this level; a variant relates to one stated before it"))
+   (else #f)))
+
+(define (parse-section cursor level path file fault-box scope)
+  "RETURN: unspecified. The variant section '@NAMESPACE.NAME { ... }' at the
+cursor is read, at the level 'level' of the body 'path'. It applies where its
+variant is read for and every section around it applies; every section is read
+for its faults in every reading (README H-70 .. H-74)."
+  (let* ((state         (cursor-state cursor))
+         (start         (position cursor))
+         (word          (section-word cursor))
+         ;;  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }'
+         ;;  -- here MACOS reads as BSD does, and as its own entries say.
+         (relates?      (eqv? (peek cursor) #\:))
+         (base-position (begin
+                          (when relates?
+                            (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (+ (cursor-i-col cursor) 1))))
+                          (position cursor)))
+         (base          (and relates? (if (eqv? (peek cursor) #\@) (section-word cursor) ""))))
+    (if (not (eqv? (peek cursor) #\{))
+        (begin
+          (fault! fault-box 'SYNTAX file (position cursor)
+                  (text-of "a variant section is written '@" (if (string-null? word) "<NAMESPACE>.<VARIANT>" word) " { ... }'"))
+          (skip-entry! cursor "}"))
+        (let* ((begin-place (begin (skip! cursor 1) (place cursor)))
+               (wrong       (section-wrong state word level))
+               (relation    (and (not wrong) base (relation-wrong word base level)))
+               (base        (and (not wrong) (not relation) base))
+               (vary        (state-vary state))
+               (body-path   (child-path cursor path (cons '@ word)))
+               (around      (state-around state))
+               (applies?    (and (not wrong) vary (zero? (state-discard state)) (member word (variation-name-list vary))
+                                 (or (null? around) (cdar around)) #t))
+               (record?     (and applies? (not (variation-apply? vary))))
+               (context     (acons word applies? around))
+               (depth       (length context))
+               (read-body   (lambda (into body body-path fault-box depth record?)
+                              (parse-body-into cursor #\} file fault-box scope into body-path
+                                               (make-level (level-owner level) (level-owner-path level) '())
+                                               (make-section (level-owner-path level) body body-path depth context record?)))))
+          (when wrong    (fault! fault-box 'SYNTAX file start wrong))
+          (when relation (fault! fault-box 'SYNTAX file base-position relation))
+          (unless wrong
+            (set-level-sections! level (cons (list word begin-place body-path base) (level-sections level)))
+            (set-state-seen! state (lset-adjoin string=? (state-seen state) word)))
+          (when applies? (set-state-triggered! state (lset-adjoin string=? (state-triggered state) word)))
+          (set-state-around! state context)
+          (when record?
+            ;;  THE SECTIONS IT RELATES TO apply here as well, beneath it: read
+            ;;  again in silence, picking, each a step shallower than the one that
+            ;;  names it.
+            (set-state-mute! state (+ (state-mute state) 1))
+            (let loop ((base base) (k 1))
+              (when base
+                (let ((further (assoc base (level-sections level))))
+                  (go-to! cursor (cadr further))
+                  (read-body (make-builder start '() #f) (make-builder start '() #f) (caddr further) (list '())
+                             (- depth (/ k 1000)) #t)
+                  (loop (cadddr further) (+ k 1)))))
+            (set-state-mute! state (- (state-mute state) 1))
+            (go-to! cursor begin-place))
+          (let ((body (make-builder start '() #f)))
+            (read-body body body body-path fault-box depth record?))
+          (set-state-around! state around)))))
+
+(define (declaration cursor key-position top? file fault-box)
+  "RETURN: unspecified. 'variants [ ... ]' is read at the cursor (behind the
+key) -- a tree of names, '@' before each namespace -- into the declared
+variants where it is the text's one declaration at its outermost level
+('top?'); read for its faults alone, else (README H-70)."
+  (define state (cursor-state cursor))
+  (define (say position . part-list) (fault! fault-box 'SYNTAX file position (string-concatenate part-list)))
+  (define (blank!) (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor))))
+  (define keep? (and top? (not (state-declared? state))))
+  (define (declare! path position)
+    (cond ((not keep?) #f)
+          ((member path (state-own-declared state)) (say position "'@" path "' is declared twice"))
+          (else
+           ;;  A NAME A TABLE HANDED IN DECLARES TOO is the same name: the
+           ;;  declarations meet, they do not collide.
+           (set-state-own-declared! state (cons path (state-own-declared state)))
+           (unless (member path (state-declared state))
+             (set-state-declared! state (cons path (state-declared state)))))))
+  (define (check-behind! position)
+    "RETURN: unspecified. What follows a name on its line is checked."
+    (let* ((text (cursor-text cursor)) (k (blank-end text (cursor-i-col cursor))))
+      (unless (or (>= k (string-length text)) (memv (string-ref text k) '(#\, #\[ #\] #\#)) (string-prefix? "//" text 0 2 k))
+        (say position "after a name stands ',', '[', ']' or the line's end, not " (what-it-is (string (string-ref text k))))
+        (set-cursor-i-col! cursor k)
+        (skip-unquoted! cursor))))
+  (when (eqv? (peek cursor) #\:) (skip! cursor 1) (blank!))
+  (cond
+   ((not (eqv? (peek cursor) #\[))
+    (say key-position "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'")
+    (skip-entry! cursor "}"))
+   (else
+    (cond ((not top?)               (say key-position "'variants' is declared at the outermost level of a text"))
+          ((state-declared? state)  (say key-position "'variants' is declared once in a text")))
+    (when keep? (set-state-declared?! state #t))
+    (skip! cursor 1)
+    ;;  THE LISTS OPEN, innermost first: the path they declare members of, "" the
+    ;;  outermost. 'last' is the name just read, #f where none was; 'refused
+    ;;  stands for one that was refused, or is missing. 'bare' is a namespace
+    ;;  whose '[' has not come yet: (name . position).
+    (let loop ((open '("")) (last #f) (bare #f))
+      (skip-blank! cursor)
+      (if (at-end? cursor)
+          (say (position cursor) "unterminated declaration: ']' missing")
+          (let ((c (peek cursor)) (start (position cursor)))
+            (when (and bare (not (eqv? c #\[)))
+              (say (cdr bare) "'@" (car bare) "' declares no variant: '@" (car bare) " [ <NAME>, ... ]'"))
             (cond
-             ((not node) #f)
-             (standing
-              (fault! fault-box 'SYNTAX file key-position
-                      (string-append "duplicate key '" key "'; the first stands, this one is refused")))
-             (else (builder-add! b (list 'entry name key-position node))))))))))
+             ((eqv? c #\])
+              (skip! cursor 1)
+              (when (pair? (cdr open)) (loop (cdr open) #f #f)))
+             ((eqv? c #\[)
+              (skip! cursor 1)
+              (unless last (say start "'[' follows a name: '<NAME> [ ... ]'"))
+              (loop (cons (or last 'refused) open) #f #f))
+             (else
+              (let* ((at?    (eqv? c #\@))
+                     (text   (cursor-text cursor))
+                     (n      (string-length text))
+                     (begin-col (+ (cursor-i-col cursor) (if at? 1 0)))
+                     (word   (substring text (min begin-col n)
+                                        (word-end text (min begin-col n) variant-character-set)))
+                     (prefix (car open)))
+                (set-cursor-i-col! cursor begin-col)
+                (cond
+                 ((string-null? word)
+                  (say start (what-it-is (string-trim-both (char->text (peek cursor)) space-set))
+                       " cannot stand in 'variants [ ... ]'")
+                  (skip! cursor 1)
+                  (loop open #f #f))
+                 (else
+                  (skip! cursor (string-length word))
+                  (let* ((wrong (cond
+                                 ((eq? prefix 'refused) 'inside)
+                                 ((string-any (char-set-intersection char-set:lower-case char-set:ascii) word)
+                                  (text-of "'" word "': a variant is written in capitals, digits and '_'"))
+                                 ((and (string-null? prefix) (not at?))
+                                  (text-of "'" word "': a namespace is written '@" word "'"))
+                                 ((and (not (string-null? prefix)) at?)
+                                  (text-of "'@" word "': a member is written without '@'"))
+                                 (else #f)))
+                         (path  (cond (wrong 'refused) ((string-null? prefix) word) (else (text-of prefix "." word)))))
+                    (if wrong
+                        (when (string? wrong) (say start wrong))
+                        (declare! path start))
+                    (check-behind! start)
+                    (loop open path (and (not wrong) (string-null? prefix) (cons word start)))))))))))))))
 
 (define (bare-key text i)
   "RETURN: string, the bare key that begins at 'i' -- HOCON's unquoted text:
@@ -568,14 +1194,16 @@ A bare key is HOCON's unquoted text; a key in quotes is one key."
   "RETURN: string, the character 'c' as a text; '' for #f."
   (if c (string c) ""))
 
-(define (parse-value cursor file fault-box in-list? scope)
+(define (parse-value cursor file fault-box in-list? scope path)
   "RETURN: node, the value here; #f, where nothing usable stands (fault
-recorded). 'in-list?' makes an empty value a fault rather than null."
+recorded). 'in-list?' makes an empty value a fault rather than null; 'path'
+names it from the document."
   (skip-space! cursor)
   (let ((start (position cursor)) (c (peek cursor)))
     (cond
-     ((eqv? c #\{) (skip! cursor 1) (parse-body cursor #\} file fault-box scope))
-     ((eqv? c #\[) (skip! cursor 1) (parse-list cursor start file fault-box scope))
+     ((eqv? c #\{) (skip! cursor 1) (parse-body cursor #\} file fault-box scope path))
+     ((eqv? c #\[) (skip! cursor 1) (parse-list cursor start file fault-box scope path))
+     ((and (eqv? c #\~) (eqv? (peek cursor 1) #\[)) (skip! cursor 2) (parse-joined cursor start file fault-box scope path))
      ((and (eqv? c #\$) (eqv? (peek cursor 1) #\")) (parse-template cursor start file fault-box scope))
      ((and (eqv? c #\!) (eqv? (peek cursor 1) #\{)) (parse-derived cursor start file fault-box scope))
      ((and (eqv? c #\!) (eqv? (peek cursor 1) #\")) (refused-quoted-expression cursor start file fault-box))
@@ -593,16 +1221,16 @@ recorded). 'in-list?' makes an empty value a fault rather than null."
       #f)
      (else (parse-bare cursor start file fault-box in-list?)))))
 
-(define (parse-list cursor start file fault-box scope)
+(define (parse-list cursor start file fault-box scope path)
   "RETURN: list node, the items up to ']'."
-  (let loop ((items '()))
+  (let loop ((items '()) (n 0))
     (skip-blank! cursor)
     (cond
      ((at-end? cursor)
       (fault! fault-box 'SYNTAX file (position cursor) "unterminated list: ']' missing")
       `(list ,start ,@(reverse items)))
      ((eqv? (peek cursor) #\]) (skip! cursor 1) `(list ,start ,@(reverse items)))
-     ((eqv? (peek cursor) #\,) (skip! cursor 1) (loop items))
+     ((eqv? (peek cursor) #\,) (skip! cursor 1) (loop items n))
      ((eqv? (peek cursor) #\})
       ;;  A BRACE CLOSES THE OBJECT AROUND THE LIST: the ']' was forgotten.
       ;;  Said once, the brace left to its owner.
@@ -611,21 +1239,71 @@ recorded). 'in-list?' makes an empty value a fault rather than null."
       `(list ,start ,@(reverse items)))
      (else
       (let* ((before (cons (cursor-i-line cursor) (cursor-i-col cursor)))
-             (item   (parse-value cursor file fault-box #t scope)))
+             (item   (parse-value cursor file fault-box #t scope (child-path cursor path n))))
         ;;  NO VALUE READ AND NOTHING CONSUMED: step over the refused
         ;;  character, or the loop never ends.
         (when (and (not item)
                    (equal? before (cons (cursor-i-line cursor) (cursor-i-col cursor))))
           (skip! cursor 1))
-        (when (and item (not (at-end? cursor)))
-          (let ((found (rest-of-line-free cursor #\])))
-            (when (and found (not (string=? found "}")))
-              (separator-fault! cursor file fault-box "an item" found)
-              ;;  THE JUNK IS ONE FAULT: stepped over to the next ',', closer
-              ;;  or line end (python hwut_hocon, 2026-12-20).
-              (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
-              (skip-unquoted! cursor))))
-        (loop (if item (cons item items) items)))))))
+        (when item (item-ends? cursor file fault-box))
+        (if item (loop (cons item items) (+ n 1)) (loop items n)))))))
+
+(define (item-ends? cursor file fault-box)
+  "RETURN: #t, what follows an item on its line may; #f, not: one fault, the
+junk stepped over to the next ',', closer or line end (python hwut_hocon,
+2026-12-20)."
+  (let ((found (and (not (at-end? cursor)) (rest-of-line-free cursor #\]))))
+    (cond ((or (not found) (string=? found "}")) #t)
+          (else
+           (separator-fault! cursor file fault-box "an item" found)
+           (set-cursor-i-col! cursor (blank-end (cursor-text cursor) (cursor-i-col cursor)))
+           (skip-unquoted! cursor)
+           #f))))
+
+(define (parse-joined cursor start file fault-box scope path)
+  "RETURN: list node, the LIST RELATION '~[ ... ]' (ruled 2026-12-21): the
+items in the order written, every '{name}' replaced by the items of the LIST
+the key 'name' holds above this place; #f, it is faulty (faults recorded). It
+joins, and nothing else."
+  (let loop ((items '()) (n 0) (faulty? #f))
+    (skip-blank! cursor)
+    (cond
+     ((at-end? cursor)
+      (fault! fault-box 'SYNTAX file (position cursor) "unterminated list: ']' missing")
+      #f)
+     ((eqv? (peek cursor) #\]) (skip! cursor 1) (and (not faulty?) `(list ,start ,@(reverse items))))
+     ((eqv? (peek cursor) #\,) (skip! cursor 1) (loop items n faulty?))
+     ((eqv? (peek cursor) #\})
+      (fault! fault-box 'SYNTAX file (position cursor) "unterminated list: ']' missing before '}'")
+      #f)
+     ((eqv? (peek cursor) #\{)
+      (let* ((at   (position cursor))
+             (node (call-with-values
+                       (lambda () (name-at (cursor-text cursor) (cursor-i-col cursor)
+                                           (lambda (i) (cons (car at) (+ (cdr at) (- i (cursor-i-col cursor)))))
+                                           fault-box file))
+                     (lambda (shown path next)
+                       (set-cursor-i-col! cursor next)
+                       (let ((node (and path (lookup path scope))))
+                         (cond
+                          ((not path) #f)
+                          ((not node) (fault! fault-box 'SYNTAX file at (not-found shown path scope)) #f)
+                          ((and (pair? node) (hocon-list? node)) node)
+                          (else
+                           (fault! fault-box 'SYNTAX file at
+                                   (text-of "'{" shown "}' holds " (kind-text node) "; a list relation joins lists only"))
+                           #f))))))
+             (more (if node (hocon-list-items node) '()))
+             (ok?  (and (item-ends? cursor file fault-box) node)))
+        (loop (append (reverse more) items) (+ n (length more)) (or faulty? (not ok?)))))
+     (else
+      (let* ((before (place cursor))
+             (item   (parse-value cursor file fault-box #t scope (child-path cursor path n))))
+        (cond
+         (item (let ((ok? (item-ends? cursor file fault-box)))
+                 (loop (cons item items) (+ n 1) (or faulty? (not ok?)))))
+         (else (when (equal? before (place cursor)) (skip! cursor 1))
+               (loop items n #t))))))))
 
 (define (string-find text pattern start)
   "RETURN: exact integer, the index of the first 'pattern' in 'text' at or
@@ -779,7 +1457,14 @@ value holds (fault recorded)."
 stated ABOVE this place, looked up from the innermost object outwards --
 THE FIRST NAME decides where the path begins; #f where none stands above."
   (and (pair? scope)
-       (let ((entry (member-of (car scope) (car path))))
+       (let* ((at    (car scope))
+              (self? (and (pair? at) (eq? (car at) 'self)))
+              ;;  In a section's entry '{key}' of its own key: the GENERAL value.
+              (own?  (and self? (null? (cdr path)) (string=? (car path) (cadr at))))
+              (entry (cond (own?       (list 'entry (car path) #f (caddr at)))
+                           (self?      #f)
+                           ((pair? at) (member-of (cadr at) (car path)))   ; handed in
+                           (else       (member-of at (car path))))))
          (if (not entry)
              (lookup path (cdr scope))
              (let follow ((node (cadddr entry)) (rest (cdr path)))
@@ -787,6 +1472,14 @@ THE FIRST NAME decides where the path begins; #f where none stands above."
                      ((not (builder? node)) #f)
                      (else (let ((e (member-of node (car rest))))
                              (and e (follow (cadddr e) (cdr rest)))))))))))
+
+(define (not-found shown path scope)
+  "RETURN: string, the fault for the name 'shown' that no key answers, naming
+the symbol tables handed in where the parse has any."
+  (text-of "'{" shown "}': no key '" (path-text path) "' stands above, in this file"
+           (if (any (lambda (at) (and (pair? at) (eq? (car at) 'handed))) scope)
+               ", nor in the symbol tables handed in"
+               "")))
 
 (define (kind-text node)
   "RETURN: string, what a node holds, as a fault names it."
@@ -915,7 +1608,7 @@ faulty (fault recorded). '{{' and '}}' are one brace."
                          (cond
                           ((not node)
                            (fault! fault-box 'SYNTAX file (place-of i)
-                                   (string-append "'{" name "}': no key '" (path-text path) "' stands above, in this file"))
+                                   (not-found name path scope))
                            (loop next out #t))
                           ((and (scalar-node? node) (string? (hocon-scalar-value node)))
                            (loop next (cons (hocon-scalar-value node) out) faulty?))
@@ -1026,7 +1719,7 @@ There is no division. A line end inside is a blank."
                       (unless name (fail #f))
                       (let ((node (lookup path scope)))
                         (cond
-                         ((not node) (fault-at! at (string-append "'{" name "}': no key '" (path-text path) "' stands above, in this file")))
+                         ((not node) (fault-at! at (not-found name path scope)))
                          ((and (scalar-node? node) (exact-integer? (hocon-scalar-value node))) (hocon-scalar-value node))
                          (else (fault-at! at (string-append "'{" name "}' holds " (kind-text node)
                                                             "; an expression computes with integers only"))))))))

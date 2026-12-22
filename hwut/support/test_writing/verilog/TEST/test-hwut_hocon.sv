@@ -24,6 +24,11 @@
 //         structure { requirements: ["test_writing_support.verilog.hocon"] }
 //         triple    { requirements: ["test_writing_support.verilog.hocon"] }
 //         unclosed  { requirements: ["test_writing_support.verilog.hocon"] }
+//         relations         { requirements: ["test_writing_support.verilog.hocon"] }
+//         relation-faults   { requirements: ["test_writing_support.verilog.hocon"] }
+//         symbol-tables     { requirements: ["test_writing_support.verilog.hocon"] }
+//         "variants"        { requirements: ["test_writing_support.verilog.hocon"] }
+//         variant-faults    { requirements: ["test_writing_support.verilog.hocon"] }
 //     }
 //     interactive: true
 // }
@@ -43,6 +48,113 @@ import hwut_hocon::*;
 import deterministic_random::*;
 
 class Test extends HwutRunner;
+    localparam string VARIANT_TEXT = {
+        "variants [\n",
+        "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n",
+        "                 LINUX, MACOS, BSD, QNX ]\n",
+        "    @TRANSPORT [ TCP, UDP, CAN, MOST ]\n",
+        "]\n",
+        "# general first, the sections of an object at its end\n",
+        "env { PYTHON:  \"python3\"\n",
+        "      path:    [\"adm/tools\"]\n",
+        "      command: $\"{PYTHON} -m hwut\"\n",
+        "      @OS.WINDOWS { PYTHON: \"python\"\n",
+        "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }\n",
+        "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }\n",
+        "      @OS.LINUX   { path: [\"/usr/local/bin\"] } }\n",
+        "# an object in a section adapts the members it names, no more\n",
+        "greeting { x: \"Hi\", y: \"world\" }\n",
+        "@OS.WINDOWS { greeting { x: \"Hallo\" } }\n",
+        "line: $\"{greeting.x} {greeting.y}\"\n",
+        "# a section above the key it overrides\n",
+        "@OS.BSD { tmp: \"/var/tmp\" }\n",
+        "tmp: \"/tmp\"\n",
+        "log: $\"{tmp}/hwut.log\"\n",
+        "link { port: 5000, retries: 0\n",
+        "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }\n",
+        "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }\n",
+        "# an object in a list; a given block\n",
+        "step: [ { run: \"make\", @OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]\n",
+        "given { root: \"/opt\"\n",
+        "        @OS.WINDOWS { root: \"C:/hwut\" } }\n",
+        "bin: $\"{root}/bin\"\n"};
+
+    localparam string VARIANT_FAULT_TEXT = {
+        "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]\n",
+        "a: 1\n",
+        "@OS.WINDOWS.12 { a: 2 }\n",
+        "@WINDOWS { a: 2 }\n",
+        "@OS.WINDOWS a: 2\n",
+        "b { x: 0, @TRANSPORT.TCP { x: 1 }\n",
+        "          @OS.WINDOWS    { x: 2 } }\n",
+        "c { x: 0, @OS.LINUX { x: 1 }\n",
+        "          @OS.LINUX { x: 2 } }\n",
+        "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }\n",
+        "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }\n",
+        "                @OS.LINUX { given { p: 1 } } }\n",
+        "# a variant adapts what stands: no new key, an object as an object\n",
+        "g { x: 1, h { y: 2 } }\n",
+        "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }\n",
+        "variants [ @X [ Y ] ]\n",
+        "f { variants [ @X [ Y ] ] }\n",
+        "variants: 5\n"};
+
+    localparam string DECLARATION_FAULT_TEXT = {
+        "variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]\n"};
+
+    localparam string RELATION_TEXT = {
+        "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n",
+        "base:  [\"-Wall\"]\n",
+        "extra: [\"-g\", \"-O0\"]\n",
+        "all:   ~[ {base}, \"-O2\", {extra} ]\n",
+        "none:  ~[]\n",
+        "tool {\n",
+        "    flags: ~[ {base}, \"-c\" ]\n",
+        "    exe:   \"hwut\"\n",
+        "    @OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: $\"{exe}.exe\" }\n",
+        "    license: \"free\"\n",
+        "    shell:   \"sh\"\n",
+        "    retries: 1\n",
+        "    port:    !{ {retries} * 2 }\n",
+        "    @OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }\n",
+        "    @OS.LINUX : @OS.BSD { }\n",
+        "    @OS.MACOS : @OS.LINUX { license: \"commercial\" }\n",
+        "}\n",
+        "env { PATH: \"/bin\" }\n",
+        "@OS.WINDOWS { env { PATH: $\"{PATH};C:/rig\" } }\n"};
+
+    localparam string RELATION_FAULT_TEXT = {
+        "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]\n",
+        "n: 3\n",
+        "a: ~[ {n} ]\n",
+        "b: ~[ {nowhere} ]\n",
+        "c: ~[ \"x\" \"y\" ]\n",
+        "d: ~[ {d} ]\n",
+        "t { k: 1\n",
+        "    @OS.LINUX : @OS.BSD { k: 2 }\n",
+        "    @OS.BSD { k: 3 }\n",
+        "    @OS.WINDOWS : @CPU.ARM { k: 4 }\n",
+        "    @OS.MACOS : { k: 5 }\n",
+        "    @OS.SOLARIS { k: $\"{k}\", j: $\"{j}\" }\n",
+        "    j: \"late\" }\n"};
+
+    localparam string SHARED_TEXT = {
+        "variants [ @OS [ WINDOWS, LINUX ] ]\n",
+        "given { root: \"/opt/rig\"\n",
+        "        base: 0x4000_0000\n",
+        "        @OS.WINDOWS { root: \"C:/rig\" } }\n",
+        "title: \"shared\"\n"};
+
+    localparam string USING_TEXT = {
+        "log:   $\"{root}/log\"\n",
+        "hsync: !{ {base} + 0x10 }\n",
+        "run:   $\"{test} {choice}\"\n",
+        "given { base: 7 }\n",
+        "own:   !{ {base} }\n",
+        "shell: \"sh\"\n",
+        "@OS.WINDOWS { shell: \"pwsh\" }\n",
+        "lost:  $\"{nowhere}\"\n"};
+
     localparam int FUZZ_INPUT_N = 3000;
     localparam int FUZZ_BOUND_US = 500000;      // one parse takes well under a millisecond
 
@@ -51,7 +163,8 @@ class Test extends HwutRunner;
         super.new("HOCON parser: subset (A), annotated tree;",
                   '{"scalars", "numbers", "quoting", "structure", "oneline", "comments", "refused",
                     "triple", "unclosed", "fuzz", "faults", "positions", "range", "escapes",
-                    "operators", "template", "derived", "own-keys", "named", "binding", "paths"});
+                    "operators", "template", "derived", "own-keys", "named", "binding", "paths",
+                    "variants", "variant-faults", "symbol-tables", "relations", "relation-faults"});
     endfunction
 
     function void banner(string label);
@@ -8639,6 +8752,133 @@ class Test extends HwutRunner;
             "ok: 3\n"});
     endfunction
 
+    function string joined(string_list_t name_list, string none);
+        // RETURN: the names with ', ' between them; 'none' where there are none.
+        string result = none;
+        foreach (name_list[i]) result = i == 0 ? name_list[i] : {result, ", ", name_list[i]};
+        return result;
+    endfunction
+
+    function Reading reading_for(string name_0 = "", string name_1 = "", string name_2 = "");
+        // RETURN: the reading for the variants named.
+        Reading reading = new();
+        if (name_0 != "") reading.variant_set.push_back(name_0);
+        if (name_1 != "") reading.variant_set.push_back(name_1);
+        if (name_2 != "") reading.variant_set.push_back(name_2);
+        return reading;
+    endfunction
+
+    function void parsed_for(string label, string text, Reading reading);
+        // RETURN: nothing; as 'parsed', 'text' read for 'reading'.
+        SourceLine line_list[$] = {};
+        Fault      fault_list[$] = {};
+        ObjectNode document;
+        banner({label, joined(reading.variant_set, "no variant")});
+        lines(text, line_list);
+        document = parse_for(line_list, "f.hocon", reading, fault_list);
+        show(document);
+        foreach (fault_list[i]) $display("FAULT %s", fault_list[i].to_string());
+    endfunction
+
+    function void triggered_by(string name_0 = "", string name_1 = "", string name_2 = "");
+        // RETURN: nothing; one reading of 'VARIANT_TEXT' and what triggered.
+        Reading reading = reading_for(name_0, name_1, name_2);
+        parsed_for("read for ", VARIANT_TEXT, reading);
+        $display("triggered: %s", joined(reading.triggered, "none"));
+    endfunction
+
+    function void test_variants();
+        // RETURN: nothing; the choice 'variants' of the Python test.
+        triggered_by();
+        triggered_by("OS.WINDOWS");
+        triggered_by("OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER");
+        triggered_by("OS.BSD", "TRANSPORT.UDP");
+    endfunction
+
+    function void refused_for(Reading reading);
+        // RETURN: nothing; why the reading is refused is printed.
+        SourceLine line_list[$] = {};
+        Fault      fault_list[$] = {};
+        ObjectNode document;
+        banner({"handed in: ", joined(reading.variant_set, "")});
+        lines(VARIANT_FAULT_TEXT, line_list);
+        document = parse_for(line_list, "f.hocon", reading, fault_list);
+        if (document != null) $display("read");
+        else                  $display("ValueError: %s", reading.error);
+    endfunction
+
+    function void test_variant_faults();
+        // RETURN: nothing; the choice 'variant-faults' of the Python test.
+        Reading    reading;
+        SourceLine line_list[$] = {};
+        Fault      fault_list[$] = {};
+        parsed_for("faults, read for ", VARIANT_FAULT_TEXT, reading_for());
+        parsed_for("faults, read for ", VARIANT_FAULT_TEXT, reading_for("OS.LINUX"));
+        parsed("faults of a declaration", DECLARATION_FAULT_TEXT);
+        refused_for(reading_for("OS.LINUX", "OS.WINDOWS"));
+        refused_for(reading_for("OS.WINDOWS.12"));
+        refused_for(reading_for("WINDOWS"));
+        banner("a text that declares nothing, read for OS.WINDOWS");
+        reading = reading_for("OS.WINDOWS");
+        lines("a: 1\n", line_list);
+        show(parse_for(line_list, "f.hocon", reading, fault_list));
+        $display("faults: %0d; triggered: %s", fault_list.size(), joined(reading.triggered, "none"));
+    endfunction
+
+    function void test_symbol_tables();
+        // RETURN: nothing; the choice 'symbol-tables' of the Python test.
+        Reading     reading;
+        SymbolTable table_;
+        SymbolTable plain;
+        string      name;
+        SourceLine  line_list[$] = {};
+        Fault       fault_list[$] = {};
+        parsed("the shared text", SHARED_TEXT);
+        for (int i = 0; i < 2; i++) begin
+            name    = i == 0 ? "" : "OS.WINDOWS";
+            reading = reading_for(name);
+            lines(SHARED_TEXT, line_list);
+            void'(parse_for(line_list, "shared.conf", reading, fault_list));
+            table_ = reading.givens;
+            banner({"its givens, read for ", joined(reading.variant_set, "no variant")});
+            show(table_.tree());
+            $display("variants declared: %s", joined(table_.variants(), "none"));
+            plain = new();
+            plain.add_str("test", "test-a.py");
+            plain.add_str("choice", "fast");
+            reading = reading_for(name);
+            reading.given.push_back(table_);
+            reading.given.push_back(plain);
+            parsed_for("handed in, with {test, choice}, read for ", USING_TEXT, reading);
+            table_.free();
+            plain.free();
+        end
+        parsed("nothing handed in", USING_TEXT);
+        reading = reading_for();
+        lines("a: 1\n", line_list);
+        void'(parse_for(line_list, "f.hocon", reading, fault_list));
+        banner("a text without givens");
+        if (reading.givens == null) $display("None");
+        else                        $display("a table");
+    endfunction
+
+    function void test_relations();
+        // RETURN: nothing; the choice 'relations' of the Python test.
+        parsed_for("read for ", RELATION_TEXT, reading_for());
+        parsed_for("read for ", RELATION_TEXT, reading_for("OS.WINDOWS"));
+        parsed_for("read for ", RELATION_TEXT, reading_for("OS.BSD"));
+        parsed_for("read for ", RELATION_TEXT, reading_for("OS.LINUX"));
+        parsed_for("read for ", RELATION_TEXT, reading_for("OS.MACOS"));
+    endfunction
+
+    function void test_relation_faults();
+        // RETURN: nothing; the choice 'relation-faults' of the Python test.
+        parsed_for("faults, read for ", RELATION_FAULT_TEXT, reading_for());
+        parsed_for("faults, read for ", RELATION_FAULT_TEXT, reading_for("OS.LINUX"));
+        parsed_for("faults, read for ", RELATION_FAULT_TEXT, reading_for("OS.WINDOWS"));
+        parsed_for("faults, read for ", RELATION_FAULT_TEXT, reading_for("OS.SOLARIS"));
+    endfunction
+
 
     virtual task play(string choice);
         // RETURN: nothing; the choice 'choice' ran.
@@ -8664,6 +8904,11 @@ class Test extends HwutRunner;
             "named":    test_named();
             "binding":  test_binding();
             "paths":    test_paths();
+            "variants":        test_variants();
+            "variant-faults":  test_variant_faults();
+            "symbol-tables":   test_symbol_tables();
+            "relations":       test_relations();
+            "relation-faults": test_relation_faults();
         endcase
     endtask
 endclass

@@ -23,6 +23,11 @@
  *         structure { requirements: ["test_writing_support.java.hocon"] }
  *         triple    { requirements: ["test_writing_support.java.hocon"] }
  *         unclosed  { requirements: ["test_writing_support.java.hocon"] }
+ *         relations         { requirements: ["test_writing_support.java.hocon"] }
+ *         relation-faults   { requirements: ["test_writing_support.java.hocon"] }
+ *         symbol-tables     { requirements: ["test_writing_support.java.hocon"] }
+ *         "variants"        { requirements: ["test_writing_support.java.hocon"] }
+ *         variant-faults    { requirements: ["test_writing_support.java.hocon"] }
  *     }
  *     interactive: true
  * }
@@ -46,6 +51,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -8686,6 +8692,194 @@ final class TestHwutHocon {
             + "ok: 3\n");
     }
 
+    static final String VARIANT_TEXT =
+        "variants [\n" +
+        "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n" +
+        "                 LINUX, MACOS, BSD, QNX ]\n" +
+        "    @TRANSPORT [ TCP, UDP, CAN, MOST ]\n" +
+        "]\n" +
+        "# general first, the sections of an object at its end\n" +
+        "env { PYTHON:  \"python3\"\n" +
+        "      path:    [\"adm/tools\"]\n" +
+        "      command: $\"{PYTHON} -m hwut\"\n" +
+        "      @OS.WINDOWS { PYTHON: \"python\"\n" +
+        "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }\n" +
+        "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }\n" +
+        "      @OS.LINUX   { path: [\"/usr/local/bin\"] } }\n" +
+        "# an object in a section adapts the members it names, no more\n" +
+        "greeting { x: \"Hi\", y: \"world\" }\n" +
+        "@OS.WINDOWS { greeting { x: \"Hallo\" } }\n" +
+        "line: $\"{greeting.x} {greeting.y}\"\n" +
+        "# a section above the key it overrides\n" +
+        "@OS.BSD { tmp: \"/var/tmp\" }\n" +
+        "tmp: \"/tmp\"\n" +
+        "log: $\"{tmp}/hwut.log\"\n" +
+        "link { port: 5000, retries: 0\n" +
+        "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }\n" +
+        "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }\n" +
+        "# an object in a list; a given block\n" +
+        "step: [ { run: \"make\", @OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]\n" +
+        "given { root: \"/opt\"\n" +
+        "        @OS.WINDOWS { root: \"C:/hwut\" } }\n" +
+        "bin: $\"{root}/bin\"\n";
+
+    static final String VARIANT_FAULT_TEXT =
+        "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]\n" +
+        "a: 1\n" +
+        "@OS.WINDOWS.12 { a: 2 }\n" +
+        "@WINDOWS { a: 2 }\n" +
+        "@OS.WINDOWS a: 2\n" +
+        "b { x: 0, @TRANSPORT.TCP { x: 1 }\n" +
+        "          @OS.WINDOWS    { x: 2 } }\n" +
+        "c { x: 0, @OS.LINUX { x: 1 }\n" +
+        "          @OS.LINUX { x: 2 } }\n" +
+        "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }\n" +
+        "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }\n" +
+        "                @OS.LINUX { given { p: 1 } } }\n" +
+        "# a variant adapts what stands: no new key, an object as an object\n" +
+        "g { x: 1, h { y: 2 } }\n" +
+        "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }\n" +
+        "variants [ @X [ Y ] ]\n" +
+        "f { variants [ @X [ Y ] ] }\n" +
+        "variants: 5\n";
+
+    static final String DECLARATION_FAULT_TEXT =
+        "variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]\n";
+
+    static final String RELATION_TEXT =
+        "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n" +
+        "base:  [\"-Wall\"]\n" +
+        "extra: [\"-g\", \"-O0\"]\n" +
+        "all:   ~[ {base}, \"-O2\", {extra} ]\n" +
+        "none:  ~[]\n" +
+        "tool {\n" +
+        "    flags: ~[ {base}, \"-c\" ]\n" +
+        "    exe:   \"hwut\"\n" +
+        "    @OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: $\"{exe}.exe\" }\n" +
+        "    license: \"free\"\n" +
+        "    shell:   \"sh\"\n" +
+        "    retries: 1\n" +
+        "    port:    !{ {retries} * 2 }\n" +
+        "    @OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }\n" +
+        "    @OS.LINUX : @OS.BSD { }\n" +
+        "    @OS.MACOS : @OS.LINUX { license: \"commercial\" }\n" +
+        "}\n" +
+        "env { PATH: \"/bin\" }\n" +
+        "@OS.WINDOWS { env { PATH: $\"{PATH};C:/rig\" } }\n";
+
+    static final String RELATION_FAULT_TEXT =
+        "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]\n" +
+        "n: 3\n" +
+        "a: ~[ {n} ]\n" +
+        "b: ~[ {nowhere} ]\n" +
+        "c: ~[ \"x\" \"y\" ]\n" +
+        "d: ~[ {d} ]\n" +
+        "t { k: 1\n" +
+        "    @OS.LINUX : @OS.BSD { k: 2 }\n" +
+        "    @OS.BSD { k: 3 }\n" +
+        "    @OS.WINDOWS : @CPU.ARM { k: 4 }\n" +
+        "    @OS.MACOS : { k: 5 }\n" +
+        "    @OS.SOLARIS { k: $\"{k}\", j: $\"{j}\" }\n" +
+        "    j: \"late\" }\n";
+
+    static final String SHARED_TEXT =
+        "variants [ @OS [ WINDOWS, LINUX ] ]\n" +
+        "given { root: \"/opt/rig\"\n" +
+        "        base: 0x4000_0000\n" +
+        "        @OS.WINDOWS { root: \"C:/rig\" } }\n" +
+        "title: \"shared\"\n";
+
+    static final String USING_TEXT =
+        "log:   $\"{root}/log\"\n" +
+        "hsync: !{ {base} + 0x10 }\n" +
+        "run:   $\"{test} {choice}\"\n" +
+        "given { base: 7 }\n" +
+        "own:   !{ {base} }\n" +
+        "shell: \"sh\"\n" +
+        "@OS.WINDOWS { shell: \"pwsh\" }\n" +
+        "lost:  $\"{nowhere}\"\n";
+
+    /** RETURN: String, the names sorted, ', ' between them; 'none' for none. */
+    static String joined(Iterable<String> nameSet, String none) {
+        TreeSet<String> sorted = new TreeSet<>();
+        for (String name : nameSet) sorted.add(name);
+        return sorted.isEmpty() ? none : String.join(", ", sorted);
+    }
+
+    /** RETURN: Reading, for the variants named. */
+    static Hocon.Reading readingFor(List<String> nameSet) {
+        Hocon.Reading reading = new Hocon.Reading();
+        for (String name : nameSet) reading.variant(name);
+        return reading;
+    }
+
+    /** RETURN: Reading, 'text' read for the variants 'nameSet' and with the
+     *          tables 'given', tree and faults printed as 'run' does. */
+    static Hocon.Reading runFor(String label, String text, List<String> nameSet, Hocon.ObjectNode... given) {
+        Hocon.Reading reading = readingFor(nameSet);
+        for (Hocon.ObjectNode table : given) reading.given(table);
+        banner(label + joined(nameSet, "no variant"));
+        Hocon.Result result = Hocon.parse(lines(text, 0, 0), "f.hocon", reading);
+        show(result.document(), 0);
+        for (Hocon.ParseFault fault : result.faultList()) System.out.println("FAULT " + fault);
+        return reading;
+    }
+
+    /** RETURN: nothing; one text read for no variant and three sets. */
+    static void testVariants() {
+        for (List<String> nameSet : List.of(List.<String>of(), List.of("OS.WINDOWS"),
+                                            List.of("OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER"),
+                                            List.of("OS.BSD", "TRANSPORT.UDP")))
+            System.out.println("triggered: " + joined(runFor("read for ", VARIANT_TEXT, nameSet).triggered(), "none"));
+    }
+
+    /** RETURN: nothing; the faults of sections and declarations, the sets refused. */
+    static void testVariantFaults() {
+        for (List<String> nameSet : List.of(List.<String>of(), List.of("OS.LINUX")))
+            runFor("faults, read for ", VARIANT_FAULT_TEXT, nameSet);
+        run("faults of a declaration", DECLARATION_FAULT_TEXT);
+        for (List<String> nameSet : List.of(List.of("OS.WINDOWS", "OS.LINUX"), List.of("OS.WINDOWS.12"), List.of("WINDOWS"))) {
+            banner("handed in: " + joined(nameSet, ""));
+            try {
+                Hocon.parse(lines(VARIANT_FAULT_TEXT, 0, 0), "f.hocon", readingFor(nameSet));
+                System.out.println("read");
+            } catch (IllegalArgumentException error) { System.out.println("ValueError: " + error.getMessage()); }
+        }
+        banner("a text that declares nothing, read for OS.WINDOWS");
+        Hocon.Reading reading = readingFor(List.of("OS.WINDOWS"));
+        Hocon.Result  result  = Hocon.parse(lines("a: 1\n", 0, 0), "f.hocon", reading);
+        show(result.document(), 0);
+        System.out.println("faults: " + result.faultList().size() + "; triggered: " + joined(reading.triggered(), "none"));
+    }
+
+    /** RETURN: nothing; a text's givens extracted and handed to another parse. */
+    static void testSymbolTables() {
+        run("the shared text", SHARED_TEXT);
+        for (List<String> nameSet : List.of(List.<String>of(), List.of("OS.WINDOWS"))) {
+            Hocon.ObjectNode table = Hocon.givens(Hocon.parse(lines(SHARED_TEXT, 0, 0), "shared.conf", readingFor(nameSet)).document());
+            banner("its givens, read for " + joined(nameSet, "no variant"));
+            show(table, 0);
+            System.out.println("variants declared: " + String.join(", ", table.variants()));
+            runFor("handed in, with {test, choice}, read for ", USING_TEXT, nameSet, table,
+                   Hocon.symbolTable(Map.of("test", "test-a.py", "choice", "fast")));
+        }
+        run("nothing handed in", USING_TEXT);
+        banner("a text without givens");
+        System.out.println(Hocon.givens(Hocon.parse(lines("a: 1\n", 0, 0), "f.hocon").document()) == null ? "None" : "a table");
+    }
+
+    /** RETURN: nothing; list and variant relations, read for no variant and each. */
+    static void testRelations() {
+        for (String name : List.of("", "OS.WINDOWS", "OS.BSD", "OS.LINUX", "OS.MACOS"))
+            runFor("read for ", RELATION_TEXT, name.isEmpty() ? List.of() : List.of(name));
+    }
+
+    /** RETURN: nothing; the faults of relations, the same for every reading. */
+    static void testRelationFaults() {
+        for (String name : List.of("", "OS.LINUX", "OS.WINDOWS", "OS.SOLARIS"))
+            runFor("faults, read for ", RELATION_FAULT_TEXT, name.isEmpty() ? List.of() : List.of(name));
+    }
+
 
     public static void main(String[] args) {
         new HwutRunner(args, "HOCON parser: subset (A), annotated tree;")
@@ -8710,6 +8904,11 @@ final class TestHwutHocon {
             .choice("named",    TestHwutHocon::testNamed)
             .choice("binding",  TestHwutHocon::testBinding)
             .choice("paths",    TestHwutHocon::testPaths)
+            .choice("variants",        TestHwutHocon::testVariants)
+            .choice("variant-faults",  TestHwutHocon::testVariantFaults)
+            .choice("symbol-tables",   TestHwutHocon::testSymbolTables)
+            .choice("relations",       TestHwutHocon::testRelations)
+            .choice("relation-faults", TestHwutHocon::testRelationFaults)
             .run();
     }
 }

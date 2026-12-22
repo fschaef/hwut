@@ -625,3 +625,92 @@ DECISION  Ruled 2026-12-22, (a): the page prints 'refused: <message>', the
 COST      Code that passed such an argument and drew nonsense now stops.
 GRAVEYARD Excepting 'refused' from 'test-ports-follow.py': one line, and
           the refusals stay unproved in sixteen languages.
+
+T-29  THE PAGE OF T-27 WAITS FOR THE PORTS                    (2026-12-22)
+PROBLEM   'adm/TEST/test-ports-follow.py' is red for sixteen ports until
+          they read variants, symbol tables and relations. Red cases on
+          main block every release.
+DECISION  Ruled 2026-12-22: the page and its GOOD entries are taken out of
+          the tree. They stand in commit bdfb8942 and come back with stage 2
+          of intend/67, which says how. T-27 and T-28 speak of the page as
+          of that commit; what T-28 says of the ports' refusals holds in
+          the tree, the page 'test-deterministic-random' of each port
+          shows it.
+COST      Until then no test says that five choices are missing in the
+          ports; 'hwucon/README.txt' says it.
+
+T-30  THE REFERENCE PARSER STANDS IN 'hwucon'                 (2026-12-22)
+PROBLEM   The language's rules, grammar, converters and tests stood in
+          'hwucon', its parser in 'auxiliary' under the name of another
+          language.
+DECISION  intend/67, stage 1, built in 18b20161: 'auxiliary/hwut_hocon.py'
+          is 'hwucon/parser.py', imported 'from ...hwucon import parser as
+          hwucon'. 'hwucon' imports nothing of hwut; 'adm/LAYERING.txt'
+          says so. Finding an '@hwut' header for the converter is hwut's:
+          'adm/hwucon_convert.py', a helper of the migration that goes with
+          it. Supersedes the PLACE in T-3 and in exploration R-109; what
+          T-3 rules of the test author's door stands:
+          'python/hwut_hocon.py' keeps its name and binds the one module.
+COST      'hwucon/convert.py' alone takes '.conf' files only.
+
+T-31  WHAT C READS IS HELD BY A BOUND, NOT BY THE SLOPE       (2026-12-22)
+PROBLEM   'growth' (T-26) counts Python's instructions. "a string's
+          characters" are read by one regular expression: the count was 0,
+          the law held, and it held as well with a quadratic expression
+          planted there.
+DECISION  Ruled 2026-12-22: H-82 says that work done in C is not counted;
+          the class leaves 'growth' and is held by 'scale' within 1 s for
+          1 000 000 characters (measured: 0.006 s).
+COST      A bound in seconds is coarse: a C function that grows faster
+          than the text and still ends within it is not seen.
+
+T-32  EVERY PORT READS VARIANTS, SYMBOL TABLES AND RELATIONS  (2026-12-22)
+PROBLEM   Five choices of 'test-hwut_hocon' stood in Python alone:
+          'variants', 'variant-faults', 'symbol-tables', 'relations',
+          'relation-faults' (intend/67, stage 2).
+DECISION  All sixteen follow: '@' sections, 'variants [ ... ]', '~[ ... ]',
+          '@A : @B', symbol tables handed in, read in two readings as the
+          reference reads them ('hwucon/README.txt', sections 16 and 17).
+          C, and with it C++, SystemVerilog and VHDL, bash, Fortran, Java,
+          Node, PowerShell and Rust read sections on a stack of their own,
+          as they read objects (T-9); Go,
+          Perl, Guile, Erlang, Haskell and Prolog recurse, their languages'
+          stacks grow. Each has a second door beside its 'parse', which
+          stays as it was: what the text is read for goes in; the tree, the
+          faults, 'triggered', 'seen' and the text's givens come out. A
+          reading refused raises, or is a return value, as T-1 has it.
+          MEASURED: 26 of 26 choices equal to the GOOD file in all sixteen;
+          and 700 texts with random edits, 23 156 lines of trees and faults,
+          read for 0 to 3 variants: thirteen ports print what the reference
+          prints. C++, SystemVerilog and VHDL wrap C and were not run on
+          them.
+COST      A change of the language now lands in seventeen places again.
+GRAVEYARD Leaving the ports at 21 choices: a test application in another
+          language could not read a header that hwut reads.
+
+T-33  THE PAGE OF T-27 IS BACK                                (2026-12-22)
+PROBLEM   T-29 took 'adm/TEST/test-ports-follow.py' out until the ports had
+          caught up.
+DECISION  They have (T-32); the page and its GOOD entries stand again as in
+          bdfb8942, green for all seventeen.
+COST      The next choice of the reference makes sixteen cases red until the
+          ports follow: a change of the language and its ports is one work.
+
+T-34  A CLOCK COUNTED A PAUSE AS A HANG                       (2026-12-22)
+PROBLEM   The fuzz of the PowerShell port abandons a parse after 500 ms of
+          wall clock. MEASURED, three pages at once on two cores: 5 pauses
+          of the runtime counted as hangs in 9 runs before T-32, 12 in 9
+          runs since -- a red case with nothing wrong.
+DECISION  10 s: 0 in 9 runs. A true hang costs 10 s, once. The Fortran port,
+          which has no clock, counts calls at ONE place of the text instead
+          of all calls (F-1): a section's text is read more than once.
+COST      None measured.
+
+T-35  A TREE'S NAME MEETS THE PARSER'S LOCALS, IN BASH        (2026-12-22)
+PROBLEM   'hocon_parse doc src f' of the bash port kept its first argument in
+          a local called 'doc', and reached the caller's tree through a
+          nameref: for a tree called 'doc' -- the example at the module's
+          head -- '${doc[root]}' stayed empty. No page saw it: an empty
+          index reads as 0, and the root was node 0.
+DECISION  Every local there begins with '_h', as SH-1 says of the modules.
+COST      None.

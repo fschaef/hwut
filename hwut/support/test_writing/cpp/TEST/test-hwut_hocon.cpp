@@ -23,6 +23,11 @@
  *         structure { requirements: ["test_writing_support.cpp.hocon"] }
  *         triple    { requirements: ["test_writing_support.cpp.hocon"] }
  *         unclosed  { requirements: ["test_writing_support.cpp.hocon"] }
+ *         relations         { requirements: ["test_writing_support.cpp.hocon"] }
+ *         relation-faults   { requirements: ["test_writing_support.cpp.hocon"] }
+ *         symbol-tables     { requirements: ["test_writing_support.cpp.hocon"] }
+ *         "variants"        { requirements: ["test_writing_support.cpp.hocon"] }
+ *         variant-faults    { requirements: ["test_writing_support.cpp.hocon"] }
  *     }
  *     interactive: true
  * }
@@ -43,6 +48,7 @@
 #include <cstdio>
 #include <cstring>
 #include <exception>
+#include <set>
 #include <string>
 #include <vector>
 #include <sys/time.h>
@@ -8723,6 +8729,207 @@ run_named()
         "j: !{ {\"k} + 1 }\n");
 }
 
+static const std::string VARIANT_TEXT =
+    "variants [\n"
+    "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n"
+    "                 LINUX, MACOS, BSD, QNX ]\n"
+    "    @TRANSPORT [ TCP, UDP, CAN, MOST ]\n"
+    "]\n"
+    "# general first, the sections of an object at its end\n"
+    "env { PYTHON:  \"python3\"\n"
+    "      path:    [\"adm/tools\"]\n"
+    "      command: $\"{PYTHON} -m hwut\"\n"
+    "      @OS.WINDOWS { PYTHON: \"python\"\n"
+    "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }\n"
+    "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }\n"
+    "      @OS.LINUX   { path: [\"/usr/local/bin\"] } }\n"
+    "# an object in a section adapts the members it names, no more\n"
+    "greeting { x: \"Hi\", y: \"world\" }\n"
+    "@OS.WINDOWS { greeting { x: \"Hallo\" } }\n"
+    "line: $\"{greeting.x} {greeting.y}\"\n"
+    "# a section above the key it overrides\n"
+    "@OS.BSD { tmp: \"/var/tmp\" }\n"
+    "tmp: \"/tmp\"\n"
+    "log: $\"{tmp}/hwut.log\"\n"
+    "link { port: 5000, retries: 0\n"
+    "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }\n"
+    "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }\n"
+    "# an object in a list; a given block\n"
+    "step: [ { run: \"make\", @OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]\n"
+    "given { root: \"/opt\"\n"
+    "        @OS.WINDOWS { root: \"C:/hwut\" } }\n"
+    "bin: $\"{root}/bin\"\n";
+
+static const std::string VARIANT_FAULT_TEXT =
+    "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]\n"
+    "a: 1\n"
+    "@OS.WINDOWS.12 { a: 2 }\n"
+    "@WINDOWS { a: 2 }\n"
+    "@OS.WINDOWS a: 2\n"
+    "b { x: 0, @TRANSPORT.TCP { x: 1 }\n"
+    "          @OS.WINDOWS    { x: 2 } }\n"
+    "c { x: 0, @OS.LINUX { x: 1 }\n"
+    "          @OS.LINUX { x: 2 } }\n"
+    "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }\n"
+    "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }\n"
+    "                @OS.LINUX { given { p: 1 } } }\n"
+    "# a variant adapts what stands: no new key, an object as an object\n"
+    "g { x: 1, h { y: 2 } }\n"
+    "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }\n"
+    "variants [ @X [ Y ] ]\n"
+    "f { variants [ @X [ Y ] ] }\n"
+    "variants: 5\n";
+
+static const std::string DECLARATION_FAULT_TEXT =
+    "variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]\n";
+
+static const std::string RELATION_TEXT =
+    "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n"
+    "base:  [\"-Wall\"]\n"
+    "extra: [\"-g\", \"-O0\"]\n"
+    "all:   ~[ {base}, \"-O2\", {extra} ]\n"
+    "none:  ~[]\n"
+    "tool {\n"
+    "    flags: ~[ {base}, \"-c\" ]\n"
+    "    exe:   \"hwut\"\n"
+    "    @OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: $\"{exe}.exe\" }\n"
+    "    license: \"free\"\n"
+    "    shell:   \"sh\"\n"
+    "    retries: 1\n"
+    "    port:    !{ {retries} * 2 }\n"
+    "    @OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }\n"
+    "    @OS.LINUX : @OS.BSD { }\n"
+    "    @OS.MACOS : @OS.LINUX { license: \"commercial\" }\n"
+    "}\n"
+    "env { PATH: \"/bin\" }\n"
+    "@OS.WINDOWS { env { PATH: $\"{PATH};C:/rig\" } }\n";
+
+static const std::string RELATION_FAULT_TEXT =
+    "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]\n"
+    "n: 3\n"
+    "a: ~[ {n} ]\n"
+    "b: ~[ {nowhere} ]\n"
+    "c: ~[ \"x\" \"y\" ]\n"
+    "d: ~[ {d} ]\n"
+    "t { k: 1\n"
+    "    @OS.LINUX : @OS.BSD { k: 2 }\n"
+    "    @OS.BSD { k: 3 }\n"
+    "    @OS.WINDOWS : @CPU.ARM { k: 4 }\n"
+    "    @OS.MACOS : { k: 5 }\n"
+    "    @OS.SOLARIS { k: $\"{k}\", j: $\"{j}\" }\n"
+    "    j: \"late\" }\n";
+
+static const std::string SHARED_TEXT =
+    "variants [ @OS [ WINDOWS, LINUX ] ]\n"
+    "given { root: \"/opt/rig\"\n"
+    "        base: 0x4000_0000\n"
+    "        @OS.WINDOWS { root: \"C:/rig\" } }\n"
+    "title: \"shared\"\n";
+
+static const std::string USING_TEXT =
+    "log:   $\"{root}/log\"\n"
+    "hsync: !{ {base} + 0x10 }\n"
+    "run:   $\"{test} {choice}\"\n"
+    "given { base: 7 }\n"
+    "own:   !{ {base} }\n"
+    "shell: \"sh\"\n"
+    "@OS.WINDOWS { shell: \"pwsh\" }\n"
+    "lost:  $\"{nowhere}\"\n";
+
+typedef std::set<std::string> Names;
+
+static std::string
+joined(const std::vector<std::string>& name_list, const std::string& none)
+/* RETURN: the names with ', ' between them; 'none' where there are none.   */
+{
+    std::string result;
+    for(const auto& name : name_list) result += (result.empty() ? "" : ", ") + name;
+    return result.empty() ? none : result;
+}
+
+static std::string
+joined(const Names& name_set, const std::string& none)
+{ return joined(std::vector<std::string>(name_set.begin(), name_set.end()), none); }
+
+static void
+run_for(const std::string& label, const std::string& text, const hocon::Reading& reading)
+/* RETURN: nothing; as 'run', 'text' read for 'reading'.                    */
+{
+    auto [document, fault_list] = hocon::parse(lines(text), "f.hocon", reading);
+    banner(label + joined(reading.variant_set, "no variant"));
+    show(document);
+    for(const auto& fault : fault_list) std::printf("FAULT %s\n", fault.to_string().c_str());
+}
+
+static hocon::Reading
+reading_for(const Names& name_set, Names* triggered = nullptr)
+/* RETURN: the reading for the variants 'name_set'.                         */
+{ hocon::Reading reading; reading.variant_set = name_set; reading.triggered = triggered; return reading; }
+
+static void
+run_variants()
+{
+    for(const Names& name_set : { Names{}, Names{ "OS.WINDOWS" },
+                                  Names{ "OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER" },
+                                  Names{ "OS.BSD", "TRANSPORT.UDP" } }) {
+        Names triggered;
+        run_for("read for ", VARIANT_TEXT, reading_for(name_set, &triggered));
+        std::printf("triggered: %s\n", joined(triggered, "none").c_str());
+    }
+}
+
+static void
+run_variant_faults()
+{
+    for(const Names& name_set : { Names{}, Names{ "OS.LINUX" } })
+        run_for("faults, read for ", VARIANT_FAULT_TEXT, reading_for(name_set));
+    run("faults of a declaration", DECLARATION_FAULT_TEXT);
+    for(const Names& name_set : { Names{ "OS.WINDOWS", "OS.LINUX" }, Names{ "OS.WINDOWS.12" }, Names{ "WINDOWS" } }) {
+        banner("handed in: " + joined(name_set, ""));
+        try {
+            hocon::parse(lines(VARIANT_FAULT_TEXT), "f.hocon", reading_for(name_set));
+            std::printf("read\n");
+        } catch( const std::invalid_argument& error ) { std::printf("ValueError: %s\n", error.what()); }
+    }
+    banner("a text that declares nothing, read for OS.WINDOWS");
+    Names triggered;
+    auto [document, fault_list] = hocon::parse(lines("a: 1\n"), "f.hocon", reading_for({ "OS.WINDOWS" }, &triggered));
+    show(document);
+    std::printf("faults: %d; triggered: %s\n", (int)fault_list.size(), joined(triggered, "none").c_str());
+}
+
+static void
+run_symbol_tables()
+{
+    run("the shared text", SHARED_TEXT);
+    for(const Names& name_set : { Names{}, Names{ "OS.WINDOWS" } }) {
+        hocon::Reading reading = reading_for(name_set);
+        hocon::Node    table   = *hocon::givens(hocon::parse(lines(SHARED_TEXT), "shared.conf", reading).first);
+        banner("its givens, read for " + joined(name_set, "no variant"));
+        show(table);
+        std::printf("variants declared: %s\n", joined(table.variants(), "none").c_str());
+        reading.given = { table, hocon::symbol_table({ { "test", "test-a.py" }, { "choice", "fast" } }) };
+        run_for("handed in, with {test, choice}, read for ", USING_TEXT, reading);
+    }
+    run("nothing handed in", USING_TEXT);
+    banner("a text without givens");
+    std::printf("%s\n", hocon::givens(hocon::parse(lines("a: 1\n"), "f.hocon").first) ? "a table" : "None");
+}
+
+static void
+run_relations()
+{
+    for(const char* name : { "", "OS.WINDOWS", "OS.BSD", "OS.LINUX", "OS.MACOS" })
+        run_for("read for ", RELATION_TEXT, reading_for(*name ? Names{ name } : Names{}));
+}
+
+static void
+run_relation_faults()
+{
+    for(const char* name : { "", "OS.LINUX", "OS.WINDOWS", "OS.SOLARIS" })
+        run_for("faults, read for ", RELATION_FAULT_TEXT, reading_for(*name ? Names{ name } : Names{}));
+}
+
 int
 main(int argc, char** argv)
 {
@@ -8733,6 +8940,9 @@ main(int argc, char** argv)
         { "fuzz", run_fuzz }, { "faults", run_faults }, { "positions", run_positions },
         { "range", run_range }, { "escapes", run_escapes }, { "operators", run_operators },
         { "template", run_template }, { "derived", run_derived }, { "own-keys", run_ownkeys }, { "named", run_named }, { "binding", run_binding }, { "paths", run_paths },
+        { "variants", run_variants }, { "variant-faults", run_variant_faults },
+        { "symbol-tables", run_symbol_tables },
+        { "relations", run_relations }, { "relation-faults", run_relation_faults },
     });
     return runner.run();
 }

@@ -22,6 +22,11 @@
 %         structure { requirements: ["test_writing_support.prolog.hocon"] }
 %         triple    { requirements: ["test_writing_support.prolog.hocon"] }
 %         unclosed  { requirements: ["test_writing_support.prolog.hocon"] }
+%         relations         { requirements: ["test_writing_support.prolog.hocon"] }
+%         relation-faults   { requirements: ["test_writing_support.prolog.hocon"] }
+%         symbol-tables     { requirements: ["test_writing_support.prolog.hocon"] }
+%         "variants"        { requirements: ["test_writing_support.prolog.hocon"] }
+%         variant-faults    { requirements: ["test_writing_support.prolog.hocon"] }
 %     }
 %     interactive: true
 % }
@@ -330,6 +335,191 @@ test_paths :-
     run("faults: no object there, a name missing, three quotes, empty",
         "a: 12\na.z: 1\nc..d: 1\n.e: 1\nf.: 1\n\"\"\"k\"\"\": 1\n\"\": 2\nok: 3\n").
 
+%   text_of(+Lines, -Text)
+%   RETURN: the lines as one string.
+text_of(Lines, T) :- atomic_list_concat(Lines, A), atom_string(A, T).
+
+variant_text(T) :-
+    text_of(
+        ["variants [\n",
+         "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n",
+         "                 LINUX, MACOS, BSD, QNX ]\n",
+         "    @TRANSPORT [ TCP, UDP, CAN, MOST ]\n",
+         "]\n",
+         "# general first, the sections of an object at its end\n",
+         "env { PYTHON:  \"python3\"\n",
+         "      path:    [\"adm/tools\"]\n",
+         "      command: $\"{PYTHON} -m hwut\"\n",
+         "      @OS.WINDOWS { PYTHON: \"python\"\n",
+         "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }\n",
+         "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }\n",
+         "      @OS.LINUX   { path: [\"/usr/local/bin\"] } }\n",
+         "# an object in a section adapts the members it names, no more\n",
+         "greeting { x: \"Hi\", y: \"world\" }\n",
+         "@OS.WINDOWS { greeting { x: \"Hallo\" } }\n",
+         "line: $\"{greeting.x} {greeting.y}\"\n",
+         "# a section above the key it overrides\n",
+         "@OS.BSD { tmp: \"/var/tmp\" }\n",
+         "tmp: \"/tmp\"\n",
+         "log: $\"{tmp}/hwut.log\"\n",
+         "link { port: 5000, retries: 0\n",
+         "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }\n",
+         "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }\n",
+         "# an object in a list; a given block\n",
+         "step: [ { run: \"make\", @OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]\n",
+         "given { root: \"/opt\"\n",
+         "        @OS.WINDOWS { root: \"C:/hwut\" } }\n",
+         "bin: $\"{root}/bin\"\n"], T).
+
+variant_fault_text(T) :-
+    text_of(
+        ["variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]\n",
+         "a: 1\n",
+         "@OS.WINDOWS.12 { a: 2 }\n",
+         "@WINDOWS { a: 2 }\n",
+         "@OS.WINDOWS a: 2\n",
+         "b { x: 0, @TRANSPORT.TCP { x: 1 }\n",
+         "          @OS.WINDOWS    { x: 2 } }\n",
+         "c { x: 0, @OS.LINUX { x: 1 }\n",
+         "          @OS.LINUX { x: 2 } }\n",
+         "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }\n",
+         "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }\n",
+         "                @OS.LINUX { given { p: 1 } } }\n",
+         "# a variant adapts what stands: no new key, an object as an object\n",
+         "g { x: 1, h { y: 2 } }\n",
+         "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }\n",
+         "variants [ @X [ Y ] ]\n",
+         "f { variants [ @X [ Y ] ] }\n",
+         "variants: 5\n"], T).
+
+declaration_fault_text(T) :-
+    text_of(
+        ["variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]\n"], T).
+
+relation_text(T) :-
+    text_of(
+        ["variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n",
+         "base:  [\"-Wall\"]\n",
+         "extra: [\"-g\", \"-O0\"]\n",
+         "all:   ~[ {base}, \"-O2\", {extra} ]\n",
+         "none:  ~[]\n",
+         "tool {\n",
+         "    flags: ~[ {base}, \"-c\" ]\n",
+         "    exe:   \"hwut\"\n",
+         "    @OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: $\"{exe}.exe\" }\n",
+         "    license: \"free\"\n",
+         "    shell:   \"sh\"\n",
+         "    retries: 1\n",
+         "    port:    !{ {retries} * 2 }\n",
+         "    @OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }\n",
+         "    @OS.LINUX : @OS.BSD { }\n",
+         "    @OS.MACOS : @OS.LINUX { license: \"commercial\" }\n",
+         "}\n",
+         "env { PATH: \"/bin\" }\n",
+         "@OS.WINDOWS { env { PATH: $\"{PATH};C:/rig\" } }\n"], T).
+
+relation_fault_text(T) :-
+    text_of(
+        ["variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]\n",
+         "n: 3\n",
+         "a: ~[ {n} ]\n",
+         "b: ~[ {nowhere} ]\n",
+         "c: ~[ \"x\" \"y\" ]\n",
+         "d: ~[ {d} ]\n",
+         "t { k: 1\n",
+         "    @OS.LINUX : @OS.BSD { k: 2 }\n",
+         "    @OS.BSD { k: 3 }\n",
+         "    @OS.WINDOWS : @CPU.ARM { k: 4 }\n",
+         "    @OS.MACOS : { k: 5 }\n",
+         "    @OS.SOLARIS { k: $\"{k}\", j: $\"{j}\" }\n",
+         "    j: \"late\" }\n"], T).
+
+shared_text(T) :-
+    text_of(
+        ["variants [ @OS [ WINDOWS, LINUX ] ]\n",
+         "given { root: \"/opt/rig\"\n",
+         "        base: 0x4000_0000\n",
+         "        @OS.WINDOWS { root: \"C:/rig\" } }\n",
+         "title: \"shared\"\n"], T).
+
+using_text(T) :-
+    text_of(
+        ["log:   $\"{root}/log\"\n",
+         "hsync: !{ {base} + 0x10 }\n",
+         "run:   $\"{test} {choice}\"\n",
+         "given { base: 7 }\n",
+         "own:   !{ {base} }\n",
+         "shell: \"sh\"\n",
+         "@OS.WINDOWS { shell: \"pwsh\" }\n",
+         "lost:  $\"{nowhere}\"\n"], T).
+
+%   joined(+Names, +None, -Text)
+%   RETURN: the names, ', ' between them; 'None' where there are none.
+joined([], None, None) :- !.
+joined(Names, _, T) :- atomic_list_concat(Names, ', ', T).
+
+%   parse_for(+Text, +File, +Options, -Document, -Faults, -Reading)
+%   RETURN: what 'hocon_parse_for' makes of the lines of 'Text'.
+parse_for(Text, File, Options, Document, Faults, Reading) :-
+    hocon_lines(Text, 0, 0, Lines), hocon_parse_for(Lines, File, Options, Document, Faults, Reading).
+
+%   run_for(+Label, +Text, +Names[, +Given, -Triggered])
+%   RETURN: 'Text' read for the variants 'Names' and with the tables 'Given',
+%           printed as 'run' prints it; Triggered, [] where the reading was refused.
+run_for(Label, Text, Names) :- run_for(Label, Text, Names, [], _).
+run_for(Label, Text, Names, Given, Triggered) :-
+    joined(Names, "no variant", J), string_concat(Label, J, L), banner(L),
+    catch(( parse_for(Text, "f.hocon", [variants(Names), given(Given)], Document, Faults, hocon_reading(Triggered, _, _)),
+            show(Document, 0),
+            forall(member(F, Faults), ( hocon_fault_text(F, T), format("FAULT ~w~n", [T]) )) ),
+          hocon_refused(M),
+          ( format("ValueError: ~w~n", [M]), Triggered = [] )).
+
+%   One text read for no variant and three sets.
+test_variants :-
+    variant_text(Text),
+    forall(member(Names, [[], ["OS.WINDOWS"], ["OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER"],
+                          ["OS.BSD", "TRANSPORT.UDP"]]),
+           ( run_for("read for ", Text, Names, [], Found), joined(Found, "none", T), format("triggered: ~w~n", [T]) )).
+
+%   The faults of sections and declarations, the sets refused.
+test_variant_faults :-
+    variant_fault_text(Text), declaration_fault_text(Declaration),
+    forall(member(Names, [[], ["OS.LINUX"]]), run_for("faults, read for ", Text, Names)),
+    run("faults of a declaration", Declaration),
+    forall(member(Names, [["OS.LINUX", "OS.WINDOWS"], ["OS.WINDOWS.12"], ["WINDOWS"]]),
+           run_for("handed in: ", Text, Names)),
+    banner("a text that declares nothing, read for OS.WINDOWS"),
+    parse_for("a: 1\n", "f.hocon", [variants(["OS.WINDOWS"])], Document, Faults, hocon_reading(Triggered, _, _)),
+    show(Document, 0), length(Faults, N), joined(Triggered, "none", T), format("faults: ~d; triggered: ~w~n", [N, T]).
+
+%   A text's givens extracted and handed to another parse.
+test_symbol_tables :-
+    shared_text(Shared), using_text(Using),
+    run("the shared text", Shared),
+    hocon_symbol_table(["test"-"test-a.py", "choice"-"fast"], Plain),
+    forall(member(Names, [[], ["OS.WINDOWS"]]),
+           (   parse_for(Shared, "shared.conf", [variants(Names)], _, _, hocon_reading(_, _, Table)),
+               joined(Names, "no variant", J), string_concat("its givens, read for ", J, L), banner(L),
+               hocon_table_object(Table, Object), show(Object, 0),
+               hocon_table_variants(Table, Variants), joined(Variants, "none", V), format("variants declared: ~w~n", [V]),
+               run_for("handed in, with {test, choice}, read for ", Using, Names, [Table, Plain], _)
+           )),
+    run("nothing handed in", Using),
+    banner("a text without givens"),
+    parse_for("a: 1\n", "f.hocon", [], _, _, hocon_reading(_, _, Givens)),
+    ( Givens == none -> format("None~n") ; format("a table~n") ).
+
+%   List and variant relations, read for no variant and each one.
+test_relations :-
+    relation_text(Text),
+    forall(member(Names, [[], ["OS.WINDOWS"], ["OS.BSD"], ["OS.LINUX"], ["OS.MACOS"]]), run_for("read for ", Text, Names)).
+
+%   The faults of relations, the same for every reading.
+test_relation_faults :-
+    relation_fault_text(Text),
+    forall(member(Names, [[], ["OS.LINUX"], ["OS.WINDOWS"], ["OS.SOLARIS"]]), run_for("faults, read for ", Text, Names)).
+
 
 main :-
     hwut_runner_run("HOCON parser: subset (A), annotated tree;",
@@ -353,5 +543,10 @@ main :-
                       named-test_named,
                       binding-test_binding,
                       paths-test_paths,
+                      variants-test_variants,
+                      'variant-faults'-test_variant_faults,
+                      'symbol-tables'-test_symbol_tables,
+                      relations-test_relations,
+                      'relation-faults'-test_relation_faults,
                       derived-test_derived ],
                     []).

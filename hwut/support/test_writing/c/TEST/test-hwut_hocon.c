@@ -23,6 +23,11 @@
  *         structure { requirements: ["test_writing_support.c.hocon"] }
  *         triple    { requirements: ["test_writing_support.c.hocon"] }
  *         unclosed  { requirements: ["test_writing_support.c.hocon"] }
+ *         relations         { requirements: ["test_writing_support.c.hocon"] }
+ *         relation-faults   { requirements: ["test_writing_support.c.hocon"] }
+ *         symbol-tables     { requirements: ["test_writing_support.c.hocon"] }
+ *         "variants"        { requirements: ["test_writing_support.c.hocon"] }
+ *         variant-faults    { requirements: ["test_writing_support.c.hocon"] }
  *     }
  *     interactive: true
  * }
@@ -8771,6 +8776,288 @@ run_named(void)
         "j: !{ {\"k} + 1 }\n");
 }
 
+/* ------------------------------------------------- variants, relations, tables */
+static const char VARIANT_TEXT[] =
+    "variants [\n"
+    "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n"
+    "                 LINUX, MACOS, BSD, QNX ]\n"
+    "    @TRANSPORT [ TCP, UDP, CAN, MOST ]\n"
+    "]\n"
+    "# general first, the sections of an object at its end\n"
+    "env { PYTHON:  \"python3\"\n"
+    "      path:    [\"adm/tools\"]\n"
+    "      command: $\"{PYTHON} -m hwut\"\n"
+    "      @OS.WINDOWS { PYTHON: \"python\"\n"
+    "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }\n"
+    "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }\n"
+    "      @OS.LINUX   { path: [\"/usr/local/bin\"] } }\n"
+    "# an object in a section adapts the members it names, no more\n"
+    "greeting { x: \"Hi\", y: \"world\" }\n"
+    "@OS.WINDOWS { greeting { x: \"Hallo\" } }\n"
+    "line: $\"{greeting.x} {greeting.y}\"\n"
+    "# a section above the key it overrides\n"
+    "@OS.BSD { tmp: \"/var/tmp\" }\n"
+    "tmp: \"/tmp\"\n"
+    "log: $\"{tmp}/hwut.log\"\n"
+    "link { port: 5000, retries: 0\n"
+    "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }\n"
+    "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }\n"
+    "# an object in a list; a given block\n"
+    "step: [ { run: \"make\", @OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]\n"
+    "given { root: \"/opt\"\n"
+    "        @OS.WINDOWS { root: \"C:/hwut\" } }\n"
+    "bin: $\"{root}/bin\"\n";
+
+static const char VARIANT_FAULT_TEXT[] =
+    "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]\n"
+    "a: 1\n"
+    "@OS.WINDOWS.12 { a: 2 }\n"
+    "@WINDOWS { a: 2 }\n"
+    "@OS.WINDOWS a: 2\n"
+    "b { x: 0, @TRANSPORT.TCP { x: 1 }\n"
+    "          @OS.WINDOWS    { x: 2 } }\n"
+    "c { x: 0, @OS.LINUX { x: 1 }\n"
+    "          @OS.LINUX { x: 2 } }\n"
+    "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }\n"
+    "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }\n"
+    "                @OS.LINUX { given { p: 1 } } }\n"
+    "# a variant adapts what stands: no new key, an object as an object\n"
+    "g { x: 1, h { y: 2 } }\n"
+    "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }\n"
+    "variants [ @X [ Y ] ]\n"
+    "f { variants [ @X [ Y ] ] }\n"
+    "variants: 5\n";
+
+static const char DECLARATION_FAULT_TEXT[] =
+    "variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]\n";
+
+static const char RELATION_TEXT[] =
+    "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n"
+    "base:  [\"-Wall\"]\n"
+    "extra: [\"-g\", \"-O0\"]\n"
+    "all:   ~[ {base}, \"-O2\", {extra} ]\n"
+    "none:  ~[]\n"
+    "tool {\n"
+    "    flags: ~[ {base}, \"-c\" ]\n"
+    "    exe:   \"hwut\"\n"
+    "    @OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: $\"{exe}.exe\" }\n"
+    "    license: \"free\"\n"
+    "    shell:   \"sh\"\n"
+    "    retries: 1\n"
+    "    port:    !{ {retries} * 2 }\n"
+    "    @OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }\n"
+    "    @OS.LINUX : @OS.BSD { }\n"
+    "    @OS.MACOS : @OS.LINUX { license: \"commercial\" }\n"
+    "}\n"
+    "env { PATH: \"/bin\" }\n"
+    "@OS.WINDOWS { env { PATH: $\"{PATH};C:/rig\" } }\n";
+
+static const char RELATION_FAULT_TEXT[] =
+    "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]\n"
+    "n: 3\n"
+    "a: ~[ {n} ]\n"
+    "b: ~[ {nowhere} ]\n"
+    "c: ~[ \"x\" \"y\" ]\n"
+    "d: ~[ {d} ]\n"
+    "t { k: 1\n"
+    "    @OS.LINUX : @OS.BSD { k: 2 }\n"
+    "    @OS.BSD { k: 3 }\n"
+    "    @OS.WINDOWS : @CPU.ARM { k: 4 }\n"
+    "    @OS.MACOS : { k: 5 }\n"
+    "    @OS.SOLARIS { k: $\"{k}\", j: $\"{j}\" }\n"
+    "    j: \"late\" }\n";
+
+static const char SHARED_TEXT[] =
+    "variants [ @OS [ WINDOWS, LINUX ] ]\n"
+    "given { root: \"/opt/rig\"\n"
+    "        base: 0x4000_0000\n"
+    "        @OS.WINDOWS { root: \"C:/rig\" } }\n"
+    "title: \"shared\"\n";
+
+static const char USING_TEXT[] =
+    "log:   $\"{root}/log\"\n"
+    "hsync: !{ {base} + 0x10 }\n"
+    "run:   $\"{test} {choice}\"\n"
+    "given { base: 7 }\n"
+    "own:   !{ {base} }\n"
+    "shell: \"sh\"\n"
+    "@OS.WINDOWS { shell: \"pwsh\" }\n"
+    "lost:  $\"{nowhere}\"\n";
+
+/* The variants a text is read for, NULL-ended; none, "no variant".          */
+typedef const char* const Names[4];
+
+static size_t
+names_n(const char* const* name)
+/* RETURN: the number of names before the NULL.                             */
+{ size_t n = 0; while( name[n] ) ++n; return n; }
+
+static char*
+joined(const char* const* name, size_t n, const char* none, char* buffer)
+/* RETURN: 'buffer', the 'n' names with ', ' between them; 'none' for none. */
+{
+    size_t i;
+    strcpy(buffer, n ? "" : none);
+    for(i = 0; i < n; ++i) { if( i ) strcat(buffer, ", "); strcat(buffer, name[i]); }
+    return buffer;
+}
+
+static HoconNode*
+parse_for(const char* text, const char* file, HoconFaultList* fault, const char* const* name,
+          const HoconNode* const* given, size_t given_n, HoconNameList* triggered, char* error)
+/* RETURN: the document of 'text', read for the variants 'name'; NULL, refused
+ *         ('error', 1024 bytes, says why).                                 */
+{
+    HoconReading reading;
+    Lines        l = lines(text, 0, 0);
+    HoconNode*   document;
+    memset(&reading, 0, sizeof(reading));
+    reading.variant = name;  reading.variant_n = names_n(name);
+    reading.given   = given; reading.given_n   = given_n;
+    reading.triggered = triggered;
+    HoconFaultList_init(fault);
+    document = Hocon_parse_for(l.line, l.n, file, fault, &reading, error, 1024);
+    Lines_free(&l);
+    return document;
+}
+
+static void
+show_faults(HoconFaultList* fault)
+/* RETURN: nothing; every fault printed, the list given back.               */
+{
+    char   buffer[4096];
+    size_t i;
+    for(i = 0; i < fault->n; ++i) printf("FAULT %s\n", HoconFault_to_string(&fault->fault[i], buffer, sizeof(buffer)));
+    HoconFaultList_free(fault);
+}
+
+static void
+run_for(const char* label, const char* text, const char* const* name)
+/* RETURN: nothing; as 'run', 'text' read for the variants 'name'.          */
+{
+    HoconFaultList fault;
+    char           title[256], buffer[256], error[1024];
+    HoconNode*     document;
+    snprintf(title, sizeof(title), "%s%s", label, joined(name, names_n(name), "no variant", buffer));
+    banner(title);
+    document = parse_for(text, "f.hocon", &fault, name, NULL, 0, NULL, error);
+    show(document, 0);
+    show_faults(&fault);
+    HoconNode_free(document);
+}
+
+static void
+run_variants(void)
+{
+    static Names set[] = { { NULL }, { "OS.WINDOWS", NULL },
+                           { "OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER", NULL },
+                           { "OS.BSD", "TRANSPORT.UDP", NULL } };
+    size_t i;
+    for(i = 0; i < 4; ++i) {
+        HoconFaultList fault;
+        HoconNameList  triggered;
+        char           title[256], buffer[256], error[1024];
+        HoconNode*     document;
+        HoconNameList_init(&triggered);
+        document = parse_for(VARIANT_TEXT, "f.hocon", &fault, set[i], NULL, 0, &triggered, error);
+        snprintf(title, sizeof(title), "read for %s", joined(set[i], names_n(set[i]), "no variant", buffer));
+        banner(title);
+        show(document, 0);
+        show_faults(&fault);
+        printf("triggered: %s\n", joined((const char* const*)triggered.name, triggered.n, "none", buffer));
+        HoconNameList_free(&triggered);
+        HoconNode_free(document);
+    }
+}
+
+static void
+run_variant_faults(void)
+{
+    static Names read[]    = { { NULL }, { "OS.LINUX", NULL } };
+    static Names refused[] = { { "OS.LINUX", "OS.WINDOWS", NULL }, { "OS.WINDOWS.12", NULL }, { "WINDOWS", NULL } };
+    static Names windows   = { "OS.WINDOWS", NULL };
+    HoconFaultList fault;
+    HoconNameList  triggered;
+    HoconNode*     document;
+    char           title[256], buffer[256], error[1024];
+    size_t         i;
+    for(i = 0; i < 2; ++i) run_for("faults, read for ", VARIANT_FAULT_TEXT, read[i]);
+    run("faults of a declaration", DECLARATION_FAULT_TEXT);
+    for(i = 0; i < 3; ++i) {
+        snprintf(title, sizeof(title), "handed in: %s", joined(refused[i], names_n(refused[i]), "", buffer));
+        banner(title);
+        document = parse_for(VARIANT_FAULT_TEXT, "f.hocon", &fault, refused[i], NULL, 0, NULL, error);
+        if( document ) printf("read\n");
+        else           printf("ValueError: %s\n", error);
+        HoconNode_free(document);
+        HoconFaultList_free(&fault);
+    }
+    banner("a text that declares nothing, read for OS.WINDOWS");
+    HoconNameList_init(&triggered);
+    document = parse_for("a: 1\n", "f.hocon", &fault, windows, NULL, 0, &triggered, error);
+    show(document, 0);
+    printf("faults: %d; triggered: %s\n", (int)fault.n,
+           joined((const char* const*)triggered.name, triggered.n, "none", buffer));
+    HoconNode_free(document);
+    HoconNameList_free(&triggered);
+    HoconFaultList_free(&fault);
+}
+
+static void
+run_symbol_tables(void)
+{
+    static Names set[] = { { NULL }, { "OS.WINDOWS", NULL } };
+    HoconFaultList fault;
+    HoconNode*     document;
+    char           title[256], buffer[256], error[1024];
+    size_t         i;
+    run("the shared text", SHARED_TEXT);
+    for(i = 0; i < 2; ++i) {
+        const char*      label = i ? "OS.WINDOWS" : "no variant";
+        HoconNode*       shared = parse_for(SHARED_TEXT, "shared.conf", &fault, set[i], NULL, 0, NULL, error);
+        HoconNode*       table  = Hocon_givens(shared);
+        HoconNode*       plain  = Hocon_symbol_table();
+        const HoconNode* given[2];
+        HoconFaultList_free(&fault);
+        HoconNode_free(shared);
+        snprintf(title, sizeof(title), "its givens, read for %s", label);
+        banner(title);
+        show(table, 0);
+        printf("variants declared: %s\n", joined((const char* const*)table->variant, table->variant_n, "none", buffer));
+        snprintf(title, sizeof(title), "handed in, with {test, choice}, read for %s", label);
+        banner(title);
+        Hocon_symbol_str(plain, "test", "test-a.py");
+        Hocon_symbol_str(plain, "choice", "fast");
+        given[0] = table; given[1] = plain;
+        document = parse_for(USING_TEXT, "f.hocon", &fault, set[i], given, 2, NULL, error);
+        show(document, 0);
+        show_faults(&fault);
+        HoconNode_free(document); HoconNode_free(table); HoconNode_free(plain);
+    }
+    run("nothing handed in", USING_TEXT);
+    document = parse_for("a: 1\n", "f.hocon", &fault, set[0], NULL, 0, NULL, error);
+    banner("a text without givens");
+    printf("%s\n", Hocon_givens(document) ? "a table" : "None");
+    HoconNode_free(document);
+    HoconFaultList_free(&fault);
+}
+
+static void
+run_relations(void)
+{
+    static Names set[] = { { NULL }, { "OS.WINDOWS", NULL }, { "OS.BSD", NULL }, { "OS.LINUX", NULL }, { "OS.MACOS", NULL } };
+    size_t i;
+    for(i = 0; i < 5; ++i) run_for("read for ", RELATION_TEXT, set[i]);
+}
+
+static void
+run_relation_faults(void)
+{
+    static Names set[] = { { NULL }, { "OS.LINUX", NULL }, { "OS.WINDOWS", NULL }, { "OS.SOLARIS", NULL } };
+    size_t i;
+    for(i = 0; i < 4; ++i) run_for("faults, read for ", RELATION_FAULT_TEXT, set[i]);
+}
+
 int
 main(int argc, char** argv)
 {
@@ -8784,6 +9071,9 @@ main(int argc, char** argv)
         { "paths", run_paths },
         { "binding", run_binding },
         { "named", run_named },
+        { "variants", run_variants }, { "variant-faults", run_variant_faults },
+        { "symbol-tables", run_symbol_tables },
+        { "relations", run_relations }, { "relation-faults", run_relation_faults },
         { NULL, NULL }
     };
     HwutRunner runner;

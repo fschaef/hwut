@@ -14,6 +14,14 @@
 //     document = parse(line_list, "f.hocon", fault_list);
 //     ... ScalarNode'(document.get("a")).i ...
 //
+// VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+//
+//     Reading reading = new();
+//     reading.variant_set = '{"OS.WINDOWS", "TRANSPORT.TCP"};
+//     reading.given.push_back(table);                       // a SymbolTable
+//     document = parse_for(line_list, "f.hocon", reading, fault_list);
+//     ... null: reading.error; reading.triggered; reading.givens ...
+//
 // THE PARSER IS THE C PORT'S ('../c/hwut_hocon.c', through DPI-C:
 // 'hwut_hocon_dpi.c'): the subset, the recovery and the fault messages are
 // Python's, character for character. 'parse' copies the C tree into the
@@ -56,6 +64,37 @@ package hwut_hocon;
     import "DPI-C" function int     hwut_sv_hocon_entry_n(chandle node);
     import "DPI-C" function string  hwut_sv_hocon_entry(chandle node, int i, output int line,
                                                         output int column, output chandle value);
+
+    import "DPI-C" function void    hwut_sv_hocon_reading_clear();
+    import "DPI-C" function void    hwut_sv_hocon_variant_add(string name);
+    import "DPI-C" function void    hwut_sv_hocon_given_add(chandle table_);
+    import "DPI-C" function string  hwut_sv_hocon_error(chandle parse);
+    import "DPI-C" function string  hwut_sv_hocon_triggered(chandle parse);
+    import "DPI-C" function string  hwut_sv_hocon_seen(chandle parse);
+    import "DPI-C" function chandle hwut_sv_hocon_givens(chandle parse);
+    import "DPI-C" function chandle hwut_sv_hocon_table_new();
+    import "DPI-C" function void    hwut_sv_hocon_table_free(chandle table_);
+    import "DPI-C" function void    hwut_sv_hocon_table_str(chandle table_, string key, string value);
+    import "DPI-C" function void    hwut_sv_hocon_table_int(chandle table_, string key, longint value);
+    import "DPI-C" function void    hwut_sv_hocon_table_float(chandle table_, string key, real value);
+    import "DPI-C" function void    hwut_sv_hocon_table_bool(chandle table_, string key, int value);
+    import "DPI-C" function string  hwut_sv_hocon_table_variants(chandle table_);
+
+    typedef string string_list_t[$];
+
+    function automatic string_list_t split_names(string joined);
+        // RETURN: the names of 'joined', which stand between ','; none for
+        //         the empty text.
+        string_list_t result = {};
+        int           begin_ = 0;
+        if (joined.len() == 0) return result;
+        for (int i = 0; i <= joined.len(); i++) begin
+            if (i < joined.len() && joined[i] != ",") continue;
+            result.push_back(joined.substr(begin_, i - 1));
+            begin_ = i + 1;
+        end
+        return result;
+    endfunction
 
     class Position;
         int line;
@@ -220,25 +259,108 @@ package hwut_hocon;
         endfunction
     endclass
 
-    function automatic ObjectNode parse_bounded(SourceLine line_list[$], string file, ref Fault fault_list[$],
-                                                input int bound_us, output bit hang_f);
-        // RETURN: the document, the outermost object, of 'line_list';
-        //         'fault_list' holds every fault, in order, 'file' named in
-        //         each. With 'bound_us' > 0 a parse that outlasts it is
-        //         abandoned: null, and 'hang_f' 1.
+    class SymbolTable;
+        // Keys a parse may name as keys stated before its text (README H-75):
+        // the givens of another text ('Reading.givens'), or plain values. The
+        // C tree behind it is given back by 'free'.
+        chandle handle;
+
+        function new(chandle handle = null);
+            // RETURN: the table 'handle'; an empty one of plain values, null.
+            this.handle = handle == null ? hwut_sv_hocon_table_new() : handle;
+        endfunction
+
+        function void add_str(string key, string value);
+            // RETURN: nothing; 'key' names the string 'value'.
+            hwut_sv_hocon_table_str(handle, key, value);
+        endfunction
+
+        function void add_int(string key, longint value);
+            // RETURN: nothing; 'key' names the integer 'value'.
+            hwut_sv_hocon_table_int(handle, key, value);
+        endfunction
+
+        function void add_float(string key, real value);
+            // RETURN: nothing; 'key' names the float 'value'.
+            hwut_sv_hocon_table_float(handle, key, value);
+        endfunction
+
+        function void add_bool(string key, bit value);
+            // RETURN: nothing; 'key' names the boolean 'value'.
+            hwut_sv_hocon_table_bool(handle, key, int'(value));
+        endfunction
+
+        function ObjectNode tree();
+            // RETURN: the table's keys and values, as an object.
+            ObjectNode result;
+            $cast(result, Copier::copied(handle));
+            return result;
+        endfunction
+
+        function string_list_t variants();
+            // RETURN: the variants the table declares: "OS", "OS.WINDOWS".
+            return split_names(hwut_sv_hocon_table_variants(handle));
+        endfunction
+
+        function void free();
+            // RETURN: nothing; the table is gone.
+            hwut_sv_hocon_table_free(handle);
+            handle = null;
+        endfunction
+    endclass
+
+    class Reading;
+        // WHAT A TEXT IS READ FOR: the variants, without '@', at most one per
+        // namespace; the symbol tables handed in, the first looked at first.
+        string_list_t variant_set;
+        SymbolTable   given[$];
+        // What the parse says of it: the variants whose section applied, those
+        // the text holds a section for, the text's own symbol table (null:
+        // none), and why the reading was refused ("": it was not).
+        string_list_t triggered;
+        string_list_t seen;
+        SymbolTable   givens;
+        string        error;
+    endclass
+
+    function automatic ObjectNode parse_whole(SourceLine line_list[$], string file, Reading reading,
+                                              ref Fault fault_list[$], input int bound_us, output bit hang_f);
+        // RETURN: the document, the outermost object, of 'line_list', read
+        //         for 'reading' (null: for nothing); 'fault_list' holds every
+        //         fault, in order, 'file' named in each. Null, the reading was
+        //         refused ('reading.error'), or -- 'hang_f' 1, with 'bound_us'
+        //         > 0 -- the parse outlasted the bound and was abandoned.
         chandle    parse;
+        chandle    root;
+        chandle    table_;
         ObjectNode document;
         fault_list = {};
         hang_f     = 0;
         hwut_sv_hocon_lines_clear();
+        hwut_sv_hocon_reading_clear();
         foreach (line_list[i]) hwut_sv_hocon_lines_add(line_list[i].text, line_list[i].line, line_list[i].column_offset);
+        if (reading != null) begin
+            foreach (reading.variant_set[i]) hwut_sv_hocon_variant_add(reading.variant_set[i]);
+            foreach (reading.given[i])       hwut_sv_hocon_given_add(reading.given[i].handle);
+        end
         parse = hwut_sv_hocon_parse(file, bound_us);
         hwut_sv_hocon_lines_clear();
+        hwut_sv_hocon_reading_clear();
         if (parse == null) begin
             hang_f = 1;
             return null;
         end
-        $cast(document, Copier::copied(hwut_sv_hocon_document(parse)));
+        if (reading != null) begin
+            reading.error     = hwut_sv_hocon_error(parse);
+            reading.triggered = split_names(hwut_sv_hocon_triggered(parse));
+            reading.seen      = split_names(hwut_sv_hocon_seen(parse));
+            reading.givens    = null;
+            table_            = hwut_sv_hocon_givens(parse);
+            if (table_ != null) reading.givens = new(table_);
+        end
+        root = hwut_sv_hocon_document(parse);
+        if (root == null) document = null;
+        else              $cast(document, Copier::copied(root));
         for (int i = 0; i < hwut_sv_hocon_fault_n(parse); i++) begin
             Fault fault = new();
             int   kind, line, column;
@@ -250,6 +372,24 @@ package hwut_hocon;
         end
         hwut_sv_hocon_parse_free(parse);
         return document;
+    endfunction
+
+    function automatic ObjectNode parse_bounded(SourceLine line_list[$], string file, ref Fault fault_list[$],
+                                                input int bound_us, output bit hang_f);
+        // RETURN: the document of 'line_list', as 'parse' gives it. With
+        //         'bound_us' > 0 a parse that outlasts it is abandoned: null,
+        //         and 'hang_f' 1.
+        return parse_whole(line_list, file, null, fault_list, bound_us, hang_f);
+    endfunction
+
+    function automatic ObjectNode parse_for(SourceLine line_list[$], string file, Reading reading,
+                                            ref Fault fault_list[$]);
+        // RETURN: the document of 'line_list', read for 'reading', and what
+        //         the parse says of it there; null, 'reading' names no
+        //         variant, two of one namespace, or one that neither the text
+        //         nor a table handed in declares: 'reading.error' says which.
+        bit hang_f;
+        return parse_whole(line_list, file, reading, fault_list, 0, hang_f);
     endfunction
 
     function automatic ObjectNode parse(SourceLine line_list[$], string file, ref Fault fault_list[$]);

@@ -28,12 +28,6 @@ a list's items on one line:
 300 6140.0 6140.0
 400 6140.0 6140.0
 ####
-a string's characters:
-##! point-cloud constraint={abs(y - z) < 0.05 * z + 1}
-200 0.0 0.0
-300 0.0 0.0
-400 0.0 0.0
-####
 faults:
 ##! point-cloud constraint={abs(y - z) < 0.05 * z + 1}
 200 1437.0 1437.0

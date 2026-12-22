@@ -1078,3 +1078,9 @@ point, so the page prints the slope as a coordinate beside the slope of the
 whole: 'constraint={abs(y - z) < 0.05 * z + 1}'. Discard the first count:
 Python 3.12 reports it wrongly. This supersedes "measures twice before it
 cries" above wherever the work can be counted.
+  WORK DONE IN C IS NOT COUNTED: a regular expression is one instruction,
+however long it runs. MEASURED 2026-12-22: a string of any length counted
+0.0 and passed the law, and so it did with a quadratic expression put there
+on purpose. A count of 0 is no proof of constancy but the sign that the work
+is elsewhere: take the class out and hold it by a coarse bound in seconds,
+far above what it takes (1 s for 0.006 s).

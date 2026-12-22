@@ -11,6 +11,12 @@
 //         .map(|(i, l)| SourceLine::new(l, i as i64 + 1, 0)).collect();
 //     let (document, fault_list) = parse(&line_list, "f.hocon");
 //
+// VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+//
+//     let mut reading = Reading::of(&["OS.WINDOWS"]);
+//     reading.given.push(givens(&other).unwrap());
+//     let (document, fault_list) = parse_for(&line_list, "f.hocon", &mut reading)?;
+//
 // THE LANGUAGE, HWUCON ('hwut/hwucon/'): nested objects, lists, numbers
 // (every radix, '_' between digits), 'true'/'false', 'null', '#' and '//'
 // comments, ':' before a value (or a brace directly after a key), ',' or the
@@ -28,8 +34,10 @@
 // 'NoneType'). An integer is i128; Python's are unbounded, so a literal
 // beyond i128 wraps (none of the specification's numbers comes near).
 //______________________________________________________________________________
-use std::collections::HashSet;
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt;
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use crate::hwut_pytext::{float_repr, str_repr, PyRepr};
@@ -156,7 +164,10 @@ fn dropped_flat(mut stack: Vec<Node>) {
     while let Some(node) = stack.pop() {
         match node {
             Node::List(mut list)     => stack.append(&mut list.item_list),
-            Node::Object(mut object) => stack.extend(object.entry_list.drain(..).map(|e| e.node)),
+            Node::Object(mut object) => {
+                stack.extend(object.entry_list.drain(..).map(|e| e.node));
+                stack.extend(object.given.take().map(|own| Node::Object(*own)));
+            }
             Node::Scalar(_)          => {}
         }
     }
@@ -172,10 +183,42 @@ pub struct Entry { pub key: String, pub key_position: Position, pub node: Node }
 
 /// One object: ordered entries, duplicate keys refused at parse.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ObjectNode { pub position: Position, pub entry_list: Vec<Entry> }
+pub struct ObjectNode {
+    pub position:   Position,
+    pub entry_list: Vec<Entry>,
+    /// The object of its 'given { }' block, no entry of it; None, none.
+    pub given:      Option<Box<ObjectNode>>,
+    /// The variants declared -- "OS", "OS.WINDOWS" --, in the order declared:
+    /// the document's and a symbol table's alone.
+    pub variants:   Vec<String>,
+}
 
 impl Drop for ObjectNode {
-    fn drop(&mut self) { dropped_flat(self.entry_list.drain(..).map(|e| e.node).collect()); }
+    fn drop(&mut self) {
+        let mut stack: Vec<Node> = self.entry_list.drain(..).map(|e| e.node).collect();
+        stack.extend(self.given.take().map(|own| Node::Object(*own)));
+        dropped_flat(stack);
+    }
+}
+
+/// WHAT A TEXT IS READ FOR (README sections 5 and 16): 'variant_set' names the
+/// variants, without '@', at most one per namespace; 'given' HANDS IN SYMBOL
+/// TABLES -- of 'givens' or of 'symbol_table' --, the first looked at first.
+/// 'parse_for' fills in 'triggered', the variants whose section applied, and
+/// 'seen', every variant the text holds a section for.
+#[derive(Clone, Debug, Default)]
+pub struct Reading {
+    pub variant_set: BTreeSet<String>,
+    pub given:       Vec<ObjectNode>,
+    pub triggered:   BTreeSet<String>,
+    pub seen:        BTreeSet<String>,
+}
+
+impl Reading {
+    /// RETURN: Reading, for the variants 'name_list', no table handed in.
+    pub fn of(name_list: &[&str]) -> Reading {
+        Reading { variant_set: name_list.iter().map(|s| s.to_string()).collect(), ..Reading::default() }
+    }
 }
 
 impl ObjectNode {
@@ -350,7 +393,7 @@ fn stripped(c: Option<char>) -> String {
 /// it, and a name looks up what stands above (intend/61 o-10); the public
 /// tree is made from the arena at the end.
 #[derive(Clone, Debug)]
-enum INode { Scalar(ScalarNode), List(Vec<INode>, Position), Object(usize) }
+enum INode { Scalar(ScalarNode), List(Rc<Vec<INode>>, Position), Object(usize) }
 
 struct IObject { position: Position, entry_list: Vec<(String, Position, INode)>, private: Option<usize> }
 
@@ -361,19 +404,98 @@ impl Drop for Parse<'_> {
         let mut stack: Vec<INode> = Vec::new();
         for object in self.arena.iter_mut() { stack.extend(object.entry_list.drain(..).map(|(_, _, node)| node)); }
         while let Some(node) = stack.pop() {
-            if let INode::List(mut item_list, _) = node { stack.append(&mut item_list); }
+            if let INode::List(item_list, _) = node {
+                if let Ok(mut item_list) = Rc::try_unwrap(item_list) { stack.append(&mut item_list); }
+            }
         }
     }
 }
 
-/// Collects the faults of one parse.
+/// THE OBJECTS AROUND A PLACE, innermost first: where a name of '$"..."',
+/// '!{ ... }' or '~[ ... ]' is looked up.
+struct Link { seen: Seen, outer: Scope }
+type Scope = Option<Rc<Link>>;
+enum Seen {
+    /// An object of the text.
+    Object(usize),
+    /// A symbol table handed in: outermost, behind every object of the text.
+    Handed(usize),
+    /// The entry of a section read for the key -- '{key}' names its general
+    /// value; None, none stands above.
+    General(String, Option<INode>),
+}
+
+/// RETURN: Scope, 'seen' inside 'outer'.
+fn inside(seen: Seen, outer: &Scope) -> Scope { Some(Rc::new(Link { seen, outer: outer.clone() })) }
+
+/// A place of the text: line index, column index.
+type Place = (usize, usize);
+
+/// THE SECTIONS AROUND A PLACE, innermost first: the variant, whether it
+/// applies -- it does where all around it apply --, how many stand here.
+struct AroundLink { word: String, applies: bool, depth: usize, outer: Around }
+type Around = Option<Rc<AroundLink>>;
+
+/// Where the entry of a section that applies stands: its place, the path of the
+/// section's body, how deep it is, the sections around it.
+struct Pick { place: Place, body_path: usize, depth: f64, context: Around }
+
+/// What a parse for the variants 'name_set' knows: for every member that a
+/// section applying states a value of, the entry of the deepest -- found in the
+/// first reading, standing in the second ('apply_f').
+struct Variation { name_set: BTreeSet<String>, apply_f: bool, pick_db: HashMap<usize, Rc<Pick>>, applied: HashSet<usize> }
+
+/// Whose sections stand at a place: the object (None: an object in a section)
+/// and its path.
+type Owner = (Option<usize>, usize);
+
+/// A section being read -- or an object inside one, which adapts the members of
+/// the general object of its name. 'record_f': it applies, and its entries are
+/// picked.
+struct Section { owner_path: usize, body: usize, body_path: usize, depth: f64, context: Around, record_f: bool }
+
+/// THE SECTIONS OF ONE LEVEL (README H-71): the first of them and, by variant,
+/// every one -- its place, its body's path, the section it relates to.
+#[derive(Default)]
+struct Level { first: Option<String>, section_db: HashMap<String, (Place, usize, Option<String>)> }
+type LevelRef = Rc<RefCell<Level>>;
+
+/// THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
+/// 'stack' instead of recursion ... so that I would not rely on the call stack
+/// size"): what is left to do lies on the heap, innermost last. A function that
+/// needs something read first says 'after(p, read, rest)' and returns: 'read'
+/// runs next, and 'rest' takes what it left in 'p.done'.
+/// MEASURED before: 10 000 nested objects overflowed the stack.
+type Task = Box<dyn FnOnce(&mut Cursor, &mut Parse)>;
+
+/// One reading of a text: its faults, and the objects it is made of.
 struct Parse<'a> {
-    file:       &'a str,
-    fault_list: Vec<ParseFault>,
-    arena:      Vec<IObject>,
-    /// THE OBJECTS AROUND THE PLACE BEING READ, outermost first (arena
-    /// indices): where a name of '$"..."' or '!{ ... }' is looked up.
-    scope:      Vec<usize>,
+    file:         &'a str,
+    fault_list:   Vec<ParseFault>,
+    arena:        Vec<IObject>,
+    scope:        Scope,                    // the objects around the place being read
+    stack:        Vec<Task>,
+    done:         Option<INode>,            // what was read last
+    vary:         Option<Variation>,        // None, read for no variant
+    seen:         BTreeSet<String>,
+    triggered:    BTreeSet<String>,
+    declared:     Vec<String>,              // by the tables handed in, then by the text
+    own_declared: HashSet<String>,
+    declared_f:   bool,                     // the text declared its own
+    /// What the objects state GENERALLY -- what a variant may adapt (H-73):
+    /// member path -> true for an object, false for a value.
+    general_kind: HashMap<usize, bool>,
+    /// Every key a section states: owner's path, key, whether it holds an
+    /// object, its position; checked when the text is read.
+    pending:      Vec<(usize, String, bool, Position)>,
+    /// AN OBJECT'S PATH IS A NUMBER, kept for the second reading. A member's
+    /// name begins with what it is: 'k' a key, 'i' a list's index, 'g' the
+    /// 'given' block, '@' a section.
+    path_db:      HashMap<(usize, String), usize>,
+    discard:      usize,                    // > 0: a statement read into nothing
+    mute:         usize,                    // > 0: a section's text read a second time
+    self_value:   Option<(String, Option<INode>)>,   // the general value of the key an entry is read in the place of
+    around:       Around,
 }
 
 impl Parse<'_> {
@@ -407,13 +529,73 @@ impl Parse<'_> {
         own
     }
 
+    /// RETURN: usize, the path of the member 'name' of the object at 'path'.
+    fn child(&mut self, path: usize, name: String) -> usize {
+        let next = self.path_db.len() + 1;
+        *self.path_db.entry((path, name)).or_insert(next)
+    }
+
+    /// RETURN: nothing; the variant 'path' is declared.
+    fn declare(&mut self, path: &str) { if !self.declared.iter().any(|v| v == path) { self.declared.push(path.to_string()); } }
+
+    /// RETURN: usize, a public object -- a symbol table -- put into the arena.
+    /// ITS OWN STACK, as 'public_object'.
+    fn taken_in(&mut self, table: &ObjectNode) -> usize {
+        enum Task<'b> { Visit(&'b Node), List(usize, Position), Object(&'b ObjectNode) }
+        fn visit<'b>(object: &'b ObjectNode, task_list: &mut Vec<Task<'b>>) {
+            let mut next = Some(object);
+            while let Some(object) = next {
+                task_list.push(Task::Object(object));
+                for entry in object.entry_list.iter().rev() { task_list.push(Task::Visit(&entry.node)); }
+                next = object.given.as_deref();
+            }
+        }
+        let mut task_list = Vec::new();
+        visit(table, &mut task_list);
+        let mut built: Vec<INode> = Vec::new();
+        while let Some(task) = task_list.pop() {
+            match task {
+                Task::Visit(Node::Scalar(s)) => built.push(INode::Scalar(s.clone())),
+                Task::Visit(Node::List(list)) => {
+                    task_list.push(Task::List(list.item_list.len(), list.position));
+                    for item in list.item_list.iter().rev() { task_list.push(Task::Visit(item)); }
+                }
+                Task::Visit(Node::Object(object)) => visit(object, &mut task_list),
+                Task::List(n, position) => {
+                    let item_list = built.split_off(built.len() - n);
+                    built.push(INode::List(Rc::new(item_list), position));
+                }
+                Task::Object(object) => {
+                    let node_list = built.split_off(built.len() - object.entry_list.len());
+                    let own = if object.given.is_some() { built.pop() } else { None };
+                    let o = self.object(object.position);
+                    self.arena[o].private = match own { Some(INode::Object(own)) => Some(own), _ => None };
+                    self.arena[o].entry_list = object.entry_list.iter().zip(node_list)
+                                                     .map(|(e, node)| (e.key.clone(), e.key_position, node)).collect();
+                    built.push(INode::Object(o));
+                }
+            }
+        }
+        match built.pop() { Some(INode::Object(o)) => o, _ => unreachable!() }
+    }
+
     /// RETURN: Node, the public node of 'node'.
     /// ITS OWN STACK, as the parse's (2026-12-20): the nodes are built
     /// bottom up, a level costing no call.
     fn public_object(&self, o: usize) -> ObjectNode {
         enum Task<'b> { Visit(&'b INode), List(usize, &'b Position), Object(usize) }
-        let mut task_list = vec![Task::Object(o)];
-        for (_, _, node) in self.arena[o].entry_list.iter().rev() { task_list.push(Task::Visit(node)); }
+        //  An object is built when its entries are, and behind them the object
+        //  of its 'given' block: pushed in the reverse order.
+        fn visit<'b>(arena: &'b [IObject], o: usize, task_list: &mut Vec<Task<'b>>) {
+            let mut chain = vec![o];
+            while let Some(own) = arena[chain[chain.len() - 1]].private { chain.push(own); }
+            for o in chain {
+                task_list.push(Task::Object(o));
+                for (_, _, node) in arena[o].entry_list.iter().rev() { task_list.push(Task::Visit(node)); }
+            }
+        }
+        let mut task_list = Vec::new();
+        visit(&self.arena, o, &mut task_list);
         let mut built: Vec<Node> = Vec::new();
         while let Some(task) = task_list.pop() {
             match task {
@@ -422,10 +604,7 @@ impl Parse<'_> {
                     task_list.push(Task::List(item_list.len(), position));
                     for item in item_list.iter().rev() { task_list.push(Task::Visit(item)); }
                 }
-                Task::Visit(INode::Object(o)) => {
-                    task_list.push(Task::Object(*o));
-                    for (_, _, node) in self.arena[*o].entry_list.iter().rev() { task_list.push(Task::Visit(node)); }
-                }
+                Task::Visit(INode::Object(o)) => visit(&self.arena, *o, &mut task_list),
                 Task::List(n, position) => {
                     let item_list = built.split_off(built.len() - n);
                     built.push(Node::List(ListNode { item_list, position: position.clone() }));
@@ -433,9 +612,12 @@ impl Parse<'_> {
                 Task::Object(o) => {
                     let object = &self.arena[o];
                     let node_list = built.split_off(built.len() - object.entry_list.len());
+                    let given = if object.private.is_none() { None } else {
+                        match built.pop() { Some(Node::Object(own)) => Some(Box::new(own)), _ => unreachable!() }
+                    };
                     let entry_list = object.entry_list.iter().zip(node_list).map(|((key, key_position, _), node)|
                         Entry { key: key.clone(), key_position: key_position.clone(), node }).collect();
-                    built.push(Node::Object(ObjectNode { position: object.position.clone(), entry_list }));
+                    built.push(Node::Object(ObjectNode { position: object.position, entry_list, given, variants: Vec::new() }));
                 }
             }
         }
@@ -447,6 +629,26 @@ impl Parse<'_> {
 ///         outermost level, possibly empty; and every fault found, empty on
 ///         a clean parse. 'file' names the file for the faults.
 pub fn parse(line_list: &[SourceLine], file: &str) -> (ObjectNode, Vec<ParseFault>) {
+    parse_for(line_list, file, &mut Reading::default()).expect("no variant is named that could be refused")
+}
+
+/// RETURN: Ok(document, faults), as 'parse', the text read for 'reading';
+///         Err(message), 'reading' names no variant, two of one namespace, or
+///         one that neither the text nor a symbol table handed in declares. A
+///         text that declares nothing reads as it stands, whatever is named.
+pub fn parse_for(line_list: &[SourceLine], file: &str, reading: &mut Reading) -> Result<(ObjectNode, Vec<ParseFault>), String> {
+    reading.triggered.clear();
+    reading.seen.clear();
+    let mut namespace_db: HashMap<&str, &str> = HashMap::new();
+    for name in &reading.variant_set {
+        if section_path(&name.chars().collect::<Vec<char>>()) != *name || !name.contains('.') {
+            return Err(format!("'{}' names no variant: a variant is '<NAMESPACE>.<NAME>', without '@'", name));
+        }
+        if let Some(other) = namespace_db.insert(namespace_of(name), name) {
+            return Err(format!("'{}' and '{}' lie in one namespace, '{}': a reading selects one variant of a namespace",
+                               other, name, namespace_of(name)));
+        }
+    }
     // A BYTE ORDER MARK before the first line's text is no part of it
     // (python hwut_hocon, ruled 2026-12-20).
     let owned: Vec<SourceLine>;
@@ -459,12 +661,112 @@ pub fn parse(line_list: &[SourceLine], file: &str) -> (ObjectNode, Vec<ParseFaul
         }
         _ => line_list,
     };
-    let mut p      = Parse { file, fault_list: Vec::new(), arena: Vec::new(), scope: Vec::new() };
+    if reading.variant_set.is_empty() {
+        let (document, mut p) = read(line_list, file, reading, None, HashMap::new());
+        return Ok((document, std::mem::take(&mut p.fault_list)));
+    }
+    //  TWO READINGS (README H-73): the first finds where the sections that
+    //  apply stand; where none does, it is the answer. The second puts each
+    //  section's entry where the general one stands, so that every relation
+    //  below it reads the variant's value.
+    let vary = Variation { name_set: reading.variant_set.clone(), apply_f: false, pick_db: HashMap::new(), applied: HashSet::new() };
+    let (document, mut p) = read(line_list, file, reading, Some(vary), HashMap::new());
+    if !p.declared.is_empty() {
+        if let Some(lacking) = reading.variant_set.iter().find(|&name| !p.declared.contains(name)) {
+            let declared = p.declared.iter().filter(|v| v.contains('.')).map(|v| format!("@{}", v)).collect::<Vec<_>>();
+            return Err(format!("'{}' is not declared by the text or a symbol table handed in; declared: {}",
+                               lacking, declared.join(", ")));
+        }
+    }
+    let mut vary = p.vary.take().expect("read for variants");
+    //  A VARIANT ADAPTS WHAT STANDS (H-73): an entry picked for a key that the
+    //  object does not state as a value is a fault, and applies nowhere.
+    vary.pick_db.retain(|path, _| p.general_kind.get(path) == Some(&false));
+    if vary.pick_db.is_empty() { return Ok((document, std::mem::take(&mut p.fault_list))); }
+    vary.apply_f = true;
+    let path_db = std::mem::take(&mut p.path_db);
+    let (document, mut p) = read(line_list, file, reading, Some(vary), path_db);
+    Ok((document, std::mem::take(&mut p.fault_list)))
+}
+
+/// RETURN: (ObjectNode, Parse), the document of one reading, and the parse:
+///         its faults, and what it found out about the variants.
+fn read<'a>(line_list: &[SourceLine], file: &'a str, reading: &mut Reading, vary: Option<Variation>,
+            path_db: HashMap<(usize, String), usize>) -> (ObjectNode, Parse<'a>) {
+    let mut p = Parse { file, fault_list: Vec::new(), arena: Vec::new(), scope: None, stack: Vec::new(), done: None, vary,
+                        seen: BTreeSet::new(), triggered: BTreeSet::new(), declared: Vec::new(), own_declared: HashSet::new(),
+                        declared_f: false, general_kind: HashMap::new(), pending: Vec::new(), path_db, discard: 0, mute: 0,
+                        self_value: None, around: None };
+    for table in &reading.given { for path in &table.variants { p.declare(path); } }
+    let mut outer: Scope = None;
+    for table in reading.given.iter().rev() {
+        if table.entry_list.is_empty() && table.given.is_none() { continue; }    // a declaration of variants alone
+        let o = p.taken_in(table);
+        outer = inside(Seen::Handed(o), &outer);
+    }
     let mut cursor = Cursor::new(line_list);
     let root       = p.object(cursor.position());
-    parse_document(&mut cursor, &mut p, root);
-    let document   = p.public_object(root);
-    (document, std::mem::take(&mut p.fault_list))
+    parse_body(&mut cursor, &mut p, root, None, &outer, 0, (Some(root), 0), None);
+    while let Some(task) = p.stack.pop() { task(&mut cursor, &mut p); }
+    check_adapted(&mut p);
+    let mut document = p.public_object(root);
+    document.variants = p.declared.clone();
+    reading.seen.append(&mut p.seen);
+    reading.triggered.append(&mut p.triggered);
+    (document, p)
+}
+
+/// RETURN: Some(ObjectNode), the SYMBOL TABLE of the text (README H-75): the
+///         keys of its outermost 'given { }' block and the variants it
+///         declares, for the 'given' of another reading; None, the text states
+///         no 'given' block and declares no variant.
+pub fn givens(document: &ObjectNode) -> Option<ObjectNode> {
+    if document.given.is_none() && document.variants.is_empty() { return None; }
+    let mut table = match &document.given {
+        Some(own) => (**own).clone(),
+        None      => ObjectNode { position: document.position, entry_list: Vec::new(), given: None, variants: Vec::new() },
+    };
+    table.variants = document.variants.clone();
+    Some(table)
+}
+
+/// RETURN: ObjectNode, a symbol table of plain values, in the order given,
+///         every node at 1:1.
+pub fn symbol_table(value_list: &[(&str, Value)]) -> ObjectNode {
+    let position = Position { line: 1, column: 1 };
+    ObjectNode { position, given: None, variants: Vec::new(),
+                 entry_list: value_list.iter().map(|(key, value)| Entry {
+                     key: key.to_string(), key_position: position,
+                     node: Node::Scalar(ScalarNode { value: value.clone(), position }) }).collect() }
+}
+
+/// RETURN: nothing; 'read' runs next, and 'rest' after it, with what it left in
+///         'p.done'.
+fn after(p: &mut Parse, read: impl FnOnce(&mut Cursor, &mut Parse) + 'static, rest: impl FnOnce(&mut Cursor, &mut Parse) + 'static) {
+    p.stack.push(Box::new(rest));
+    p.stack.push(Box::new(read));
+}
+
+/// RETURN: nothing; a syntax fault is recorded.
+fn syntax(p: &mut Parse, position: Position, message: String) { p.fault(EParseFault::Syntax, position, message); }
+
+/// RETURN: &str, the namespace of the variant 'name': what stands before its
+///         last dot; all of it, where it has none.
+fn namespace_of(name: &str) -> &str { name.rfind('.').map_or(name, |k| &name[..k]) }
+
+/// RETURN: String, the name that begins 'text' -- letters, digits and '_'.
+fn variant_name(text: &[char]) -> String { text.iter().take_while(|c| c.is_ascii_alphanumeric() || **c == '_').collect() }
+
+/// RETURN: String, the names parted by dots that begin 'text'; '', none does.
+fn section_path(text: &[char]) -> String {
+    let mut result = variant_name(text);
+    if result.is_empty() { return result; }
+    while text.get(result.len()) == Some(&'.') {
+        let further = variant_name(&text[result.len() + 1..]);
+        if further.is_empty() { break; }
+        result = format!("{}.{}", result, further);
+    }
+    result
 }
 
 /// RETURN: nothing; what follows an entry on its line is checked -- the
@@ -480,122 +782,114 @@ fn after_entry(cursor: &mut Cursor, p: &mut Parse, line_before: usize) {
     }
 }
 
-/// THE PARSE KEEPS ITS OWN STACK (python hwut_hocon, ruled 2026-12-20: "a
-/// 'stack' instead of recursion ... so that I would not rely on the call
-/// stack size"): one frame per object or list being read, on the heap. A
-/// value that opens one pushes its frame; the frame below waits -- a body
-/// with its entry, a list with its item -- and takes what it reads.
-/// MEASURED before: 10 000 nested objects overflowed the stack.
-enum Frame {
-    Body { o: usize, terminator: Option<char>, wait: Option<EntryWait>, line: usize },
-    List { item_list: Vec<INode>, position: Position, before: (usize, usize) },
+/// RETURN: nothing; the entries up to 'terminator' ('}', or None, the text's
+///         end) are read into object 'o', which is what is 'done'. 'outer' are
+///         the objects around it, 'path' names the body from the document,
+///         'owner' is whose sections stand here, 'section' the section the
+///         body is of.
+fn parse_body(cursor: &mut Cursor, p: &mut Parse, o: usize, terminator: Option<char>, outer: &Scope, path: usize, owner: Owner,
+              section: Option<Rc<Section>>) {
+    body_goes_on(cursor, p, o, terminator, inside(Seen::Object(o), outer), path, owner, section, LevelRef::default());
 }
 
-/// What a frame's step asks of the driver: a frame on top, or its end with
-/// what it read.
-enum Step { Push(Frame), End(Option<INode>) }
-
-/// RETURN: Frame, the frame of what a value opens -- an object or a list.
-fn opened(cursor: &Cursor, p: &mut Parse, value: ValueStep) -> Frame {
-    match value {
-        ValueStep::List(position) => Frame::List { item_list: Vec::new(), position, before: (0, 0) },
-        _ => Frame::Body { o: p.object(cursor.position()), terminator: Some('}'), wait: None, line: 0 },
-    }
-}
-
-/// RETURN: Step, what the body frame 'f' asks for next: a frame for what an
-///         entry opens, or its end. 'ended' is what the frame above it read,
-///         for the entry that waits.
-fn body_step(cursor: &mut Cursor, p: &mut Parse, f: &mut Frame, ended: Option<Option<INode>>) -> Step {
-    let Frame::Body { o, terminator, wait, line } = f else { unreachable!() };
-    if let Some(node) = ended {
-        entry_end(p, wait.take().expect("an entry waits"), node);
-        after_entry(cursor, p, *line);
-    }
+#[allow(clippy::too_many_arguments)]
+fn body_goes_on(cursor: &mut Cursor, p: &mut Parse, o: usize, terminator: Option<char>, scope: Scope, path: usize, owner: Owner,
+                section: Option<Rc<Section>>, level: LevelRef) {
     loop {
         skip_blank(cursor);
         if cursor.at_end() {
-            if let Some(t) = terminator {
-                p.fault(EParseFault::Syntax, cursor.position(), format!("unterminated object: '{}' missing", t));
-            }
-            return Step::End(Some(INode::Object(*o)));
+            if let Some(t) = terminator { syntax(p, cursor.position(), format!("unterminated object: '{}' missing", t)); }
+            p.done = Some(INode::Object(o));
+            return;
         }
         let c = cursor.peek(0);
-        if c.is_some() && c == *terminator { cursor.skip(1); return Step::End(Some(INode::Object(*o))); }
-        if c == Some('}') {
-            p.fault(EParseFault::Syntax, cursor.position(), "unmatched '}'".to_string());
-            cursor.skip(1);
-            continue;
-        }
-        *line = cursor.i_line;
-        let entry = match entry_begin(cursor, *o, p) {
-            None        => { after_entry(cursor, p, *line); continue; }
-            Some(entry) => entry,
-        };
-        if let EntryStep::Into(into) = entry.step {
-            *wait = Some(entry);
-            return Step::Push(Frame::Body { o: into, terminator: Some('}'), wait: None, line: 0 });
-        }
-        match value_begin(cursor, p, false) {
-            ValueStep::Read(node) => { entry_end(p, entry, node); after_entry(cursor, p, *line); }
-            opens => { *wait = Some(entry); return Step::Push(opened(cursor, p, opens)); }
-        }
+        if c.is_some() && c == terminator { cursor.skip(1); p.done = Some(INode::Object(o)); return; }
+        if c != Some('}') { break; }
+        syntax(p, cursor.position(), "unmatched '}'".to_string());
+        cursor.skip(1);
     }
+    let line = cursor.i_line;
+    let (scope_in, section_in, level_in) = (scope.clone(), section.clone(), level.clone());
+    after(p,
+          move |cursor, p| match section_in {
+              None          => parse_entry(cursor, p, o, scope_in, path, None, owner, level_in),
+              Some(section) => parse_section_entry(cursor, p, section, scope_in, path, owner, level_in),
+          },
+          move |cursor, p| {
+              after_entry(cursor, p, line);
+              body_goes_on(cursor, p, o, terminator, scope, path, owner, section, level);
+          });
 }
 
-/// RETURN: Step, what the list frame 'f' asks for next: a frame for what an
-///         item opens, or its end. 'ended' is the item the frame above read.
-fn list_step(cursor: &mut Cursor, p: &mut Parse, f: &mut Frame, ended: Option<Option<INode>>) -> Step {
-    let Frame::List { item_list, position, before } = f else { unreachable!() };
-    if let Some(item) = ended { after_item(cursor, p, item_list, item, *before); }
-    loop {
-        skip_blank(cursor);
-        if cursor.at_end() {
-            p.fault(EParseFault::Syntax, cursor.position(), "unterminated list: ']' missing".to_string());
-            break;
-        }
-        match cursor.peek(0) {
-            Some(']') => { cursor.skip(1); break; }
-            Some(',') => cursor.skip(1),
-            Some('}') => {
-                //  A BRACE CLOSES THE OBJECT AROUND THE LIST: said once, the
-                //  brace left to its owner.
-                p.fault(EParseFault::Syntax, cursor.position(), "unterminated list: ']' missing before '}'".to_string());
-                break;
-            }
-            _ => {
-                *before = (cursor.i_line, cursor.i_col);
-                match value_begin(cursor, p, true) {
-                    ValueStep::Read(item) => after_item(cursor, p, item_list, item, *before),
-                    opens => return Step::Push(opened(cursor, p, opens)),
-                }
-            }
+/// RETURN: nothing; one entry of 'section' is read into its body, and its key
+///         noted, to be checked against what the object states
+///         ('check_adapted'). ITS FAULTS ARE SAID HERE, in every reading. In
+///         the first, a value of a section that applies is PICKED for its key
+///         where no deeper section picks one.
+fn parse_section_entry(cursor: &mut Cursor, p: &mut Parse, section: Rc<Section>, scope: Scope, path: usize, owner: Owner,
+                       level: LevelRef) {
+    let begin  = (cursor.i_line, cursor.i_col);
+    let bare_f = cursor.peek(0) != Some('"');
+    //  ONE MISTAKE, ONE FAULT: a key stated twice in the section, a path
+    //  ('a.b') or 'given' -- refused as written -- is not checked too.
+    if let Some((key, object_f)) = peeked_key(cursor, p) {
+        if p.mute == 0 && p.get(section.body, &key).is_none() && !(bare_f && (key.contains('.') || key == "given")) {
+            p.pending.push((section.owner_path, key, object_f, cursor.position()));
         }
     }
-    Step::End(Some(INode::List(std::mem::take(item_list), position.clone())))
+    let n = p.arena[section.body].entry_list.len();
+    let (body, section_in) = (section.body, section.clone());
+    after(p,
+          move |cursor, p| parse_entry(cursor, p, body, scope, path, Some(section_in), owner, level),
+          move |_, p| {
+              if !section.record_f || p.arena[body].entry_list.len() <= n { return; }
+              let key = match p.arena[body].entry_list.last() {
+                  Some((_, _, INode::Object(_))) | None => return,
+                  Some((key, _, _)) => format!("k{}", key),
+              };
+              let member = p.child(section.owner_path, key);
+              let vary   = p.vary.as_mut().expect("read for variants");
+              if vary.pick_db.get(&member).map_or(true, |standing| standing.depth < section.depth) {
+                  vary.pick_db.insert(member, Rc::new(Pick { place: begin, body_path: section.body_path, depth: section.depth,
+                                                             context: section.context.clone() }));
+              }
+          });
 }
 
-/// RETURN: nothing; the document's entries read into object 'root'.
-fn parse_document(cursor: &mut Cursor, p: &mut Parse, root: usize) {
-    let mut stack = vec![Frame::Body { o: root, terminator: None, wait: None, line: 0 }];
-    p.scope.push(root);
-    let mut ended: Option<Option<INode>> = None;
-    loop {
-        let f = stack.last_mut().expect("a frame");
-        let step = match f {
-            Frame::Body { .. } => body_step(cursor, p, f, ended.take()),
-            Frame::List { .. } => list_step(cursor, p, f, ended.take()),
-        };
-        match step {
-            Step::Push(frame) => {
-                if let Frame::Body { o, .. } = &frame { p.scope.push(*o); }
-                stack.push(frame);
-            }
-            Step::End(node) => {
-                if let Some(Frame::Body { .. }) = stack.pop() { p.scope.pop(); }
-                if stack.is_empty() { return; }
-                ended = Some(node);
-            }
+/// RETURN: Some(key, object_f), the key that begins at the cursor, and whether
+///         its entry holds an object ('k { }', 'k: { }'); None, no key begins
+///         there. The cursor stays, no fault is recorded.
+fn peeked_key(cursor: &mut Cursor, p: &mut Parse) -> Option<(String, bool)> {
+    if cursor.peek(0) == Some('@') { return None; }
+    let (i_line, i_col) = (cursor.i_line, cursor.i_col);
+    let loud = std::mem::take(&mut p.fault_list);
+    let key  = parse_key(cursor, p);
+    p.fault_list = loud;
+    cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+    if cursor.peek(0) == Some(':') { cursor.skip(1); cursor.i_col = blank_end(cursor.text(), cursor.i_col); }
+    let object_f = cursor.peek(0) == Some('{');
+    cursor.i_line = i_line; cursor.i_col = i_col;
+    key.map(|key| (key, object_f))
+}
+
+/// RETURN: nothing. A VARIANT ADAPTS WHAT STANDS (ruled 2026-12-21, README
+///         H-73): every key a section states must be stated by its object
+///         generally, an object as an object and a value as a value; a fault
+///         each, else -- the same in every reading.
+fn check_adapted(p: &mut Parse) {
+    let mut refused: HashSet<usize> = HashSet::new();       // paths below a key refused: no second fault there
+    let mut pending = std::mem::take(&mut p.pending);
+    pending.sort_by_key(|(_, _, _, position)| (position.line, position.column));
+    for (path, key, object_f, position) in pending {
+        let member = p.child(path, format!("k{}", key));
+        let kind   = p.general_kind.get(&member).copied();
+        if refused.contains(&path) { if object_f { refused.insert(member); } continue; }
+        if object_f && kind != Some(true) { refused.insert(member); }
+        match (kind, object_f) {
+            (None, _)            => syntax(p, position, format!("'{}': the object states no '{}'; a variant adapts what stands", key, key)),
+            (Some(true), false)  => syntax(p, position, format!("'{}' is an object; a variant adapts its members: '{} {{ ... }}'", key, key)),
+            (Some(false), true)  => syntax(p, position, format!("'{}' is a value, not an object; a variant replaces it as a value", key)),
+            _ => {}
         }
     }
 }
@@ -648,62 +942,10 @@ fn member_object(p: &mut Parse, o: usize, name: &str, quoted_f: bool, key: &str,
     }
 }
 
-/// What an entry waits for: its value, a body read into an object that
-/// stands, or the value 'given' must not have.
-enum EntryStep { Value, Into(usize), PrivateValue }
-
-/// AN ENTRY WAITING FOR WHAT ITS VALUE OR BODY READS.
-struct EntryWait { step: EntryStep, key: String, key_position: Position, o: usize, name: String,
-                   standing_f: bool, depth: usize }
-
-/// RETURN: nothing; what the entry waited for is entered -- 'node' its value
-///         (None: the value parser recorded a fault and recovered) -- and
-///         the objects of its path leave the scope.
-fn entry_end(p: &mut Parse, e: EntryWait, node: Option<INode>) {
-    match e.step {
-        EntryStep::PrivateValue => p.fault(EParseFault::Syntax, e.key_position,
-            "'given' holds the keys that templates and expressions name; it is written 'given { ... }'".to_string()),
-        EntryStep::Value => if let Some(node) = node {
-            if e.standing_f {
-                p.fault(EParseFault::Syntax, e.key_position,
-                        format!("duplicate key '{}'; the first stands, this one is refused", e.key));
-            } else {
-                p.arena[e.o].entry_list.push((e.name, e.key_position, node));
-            }
-        },
-        EntryStep::Into(_) => {}
-    }
-    p.scope.truncate(e.depth);                  // the objects of a path stand no more
-}
-
-/// RETURN: None, the entry is done -- a fault recorded and the parse
-///         recovers at the next line; Some(EntryWait), what it waits for:
-///         its value (the cursor before it) or a body (behind its '{').
-fn entry_begin(cursor: &mut Cursor, o: usize, p: &mut Parse) -> Option<EntryWait> {
-    let depth = p.scope.len();
-    let wait = entry_begin_at(cursor, o, p, depth);
-    if wait.is_none() { p.scope.truncate(depth); }
-    wait
-}
-
-fn entry_begin_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse, depth: usize) -> Option<EntryWait> {
-    let key_position = cursor.position();
-    let quoted_f     = cursor.peek(0) == Some('"');
-    let key_col      = cursor.i_col;
-    let key = match parse_key(cursor, p) {
-        Some(key) => key,
-        None      => { cursor.skip_entry("}"); return None; }
-    };
-    if !quoted_f && key == "include" {
-        //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
-        p.fault(EParseFault::Refused, key_position,
-                "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"".to_string());
-        cursor.skip_entry("}");
-        return None;
-    }
-    //  Blanks only: a comment between a key and its binder leaves the key
-    //  without one.
-    cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+/// RETURN: bool, the key is bound: the cursor stands before its value, or at
+///         the brace that binds without a sign; false, it is not (fault
+///         recorded, the parse recovered). 'key_col': where the key began.
+fn bound_f(cursor: &mut Cursor, p: &mut Parse, key: &str, key_col: usize) -> bool {
     match cursor.peek(0) {
         Some(':') => {
             cursor.skip(1);
@@ -713,7 +955,7 @@ fn entry_begin_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse, depth: usize
                         "a value is missing after ':'; nothing is written 'null'".to_string());
                 let k = blank_end(cursor.text(), cursor.i_col);
                 if k < cursor.text().len() && ",}]".contains(cursor.text()[k]) { cursor.i_col = k; } else { cursor.skip_entry("}"); }
-                return None;
+                return false;
             }
             skip_space(cursor);
         }
@@ -721,13 +963,13 @@ fn entry_begin_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse, depth: usize
         Some('+') if cursor.peek(1) == Some('=') => {
             p.fault(EParseFault::Refused, cursor.position(), "'+=' does not exist here".to_string());
             cursor.skip_entry("}");
-            return None;
+            return false;
         }
         Some('=') => {
             //  ONLY ':' BINDS (intend/61 o-10, ruled 2026-12-19).
             p.fault(EParseFault::Refused, cursor.position(), "'=' does not exist here: a key is bound with ':'".to_string());
             cursor.skip_entry("}");
-            return None;
+            return false;
         }
         Some(c) if c != '\n' && KEY_STOP.contains(c) && !",}]#".contains(c) => {
             let rest: String = cursor.text()[key_col..].iter().collect();
@@ -735,50 +977,429 @@ fn entry_begin_at(cursor: &mut Cursor, mut o: usize, p: &mut Parse, depth: usize
             p.fault(EParseFault::Syntax, cursor.position(),
                     format!("'{}' cannot stand in a bare key: a key with it carries quotes: \"{}\"", c, written));
             cursor.skip_entry("}");
-            return None;
+            return false;
         }
         _ => {
             p.fault(EParseFault::Syntax, cursor.position(), format!("expected ':' or '{{' after key '{}'", key));
             cursor.skip_entry("}");
-            return None;
+            return false;
         }
     }
+    true
+}
+
+/// RETURN: nothing; one 'key: value' pair -- or a variant section, or the
+///         declaration 'variants [ ... ]' -- is read into object 'o', whose
+///         path is 'path'; faults recover at the next line. 'section' is the
+///         one the entry stands in directly, 'owner' whose sections stand
+///         here, 'level' the sections of this level.
+#[allow(clippy::too_many_arguments)]
+fn parse_entry(cursor: &mut Cursor, p: &mut Parse, mut o: usize, mut scope: Scope, mut path: usize, section: Option<Rc<Section>>,
+               owner: Owner, level: LevelRef) {
+    if cursor.peek(0) == Some('@') { parse_section(cursor, p, owner, path, level, scope); return; }
+    let begin        = (cursor.i_line, cursor.i_col);
+    let (entry_scope, entry_path) = (scope.clone(), path);
+    let key_position = cursor.position();
+    let quoted_f     = cursor.peek(0) == Some('"');
+    let key = match parse_key(cursor, p) {
+        Some(key) => key,
+        None      => { cursor.skip_entry("}"); return; }
+    };
+    if !quoted_f && key == "include" {
+        //  'include' BARE IS REFUSED, IN QUOTES IT IS A KEY (2026-12-20).
+        p.fault(EParseFault::Refused, key_position,
+                "'include' is not supported: a specification refers to nothing outside its file; a key of that name carries quotes: \"include\"".to_string());
+        cursor.skip_entry("}");
+        return;
+    }
+    //  Blanks only: a comment between a key and its binder leaves the key
+    //  without one.
+    cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+    if !quoted_f && key == "variants" {
+        let top_f = path == 0 && section.is_none() && p.around.is_none() && p.discard == 0;
+        declaration(cursor, p, key_position, top_f);
+        return;
+    }
+    if !bound_f(cursor, p, &key, begin.1) { return; }
     //  A DOT IN A BARE KEY IS A PATH, as in HOCON (intend/61 o-10): a key in
     //  quotes is one key, dots and all.
-    let path: Vec<String> = if quoted_f || !key.contains('.') { vec![key.clone()] }
-                            else { key.split('.').map(|s| s.to_string()).collect() };
-    if path.iter().any(|part| part.is_empty()) {
-        p.fault(EParseFault::Syntax, key_position, format!("'{}' is no path: a name is missing beside a dot", key));
+    let name_list: Vec<String> = if quoted_f || !key.contains('.') { vec![key.clone()] }
+                                 else { key.split('.').map(|s| s.to_string()).collect() };
+    if name_list.iter().any(|part| part.is_empty()) {
+        syntax(p, key_position, format!("'{}' is no path: a name is missing beside a dot", key));
         cursor.skip_entry("}");
-        return None;
+        return;
     }
-    for part in &path[..path.len() - 1] {
-        o = match member_object(p, o, part, quoted_f, &key, &key_position) {
+    let last = name_list.len() - 1;
+    if section.is_some() && (last > 0 || (!quoted_f && key == "given")) {
+        //  A SECTION ADAPTS ITS OBJECT MEMBER BY MEMBER, an object in it the
+        //  members of the object of that name: written as the object is.
+        syntax(p, key_position, if last == 0 { "'given' stands in no variant section".to_string() } else {
+            format!("a variant section states keys as its object does, not '{}': '{} {{ {}: ... }}'{}",
+                    key, name_list[..last].join(" { "), name_list[last], " }".repeat(last - 1))
+        });
+        cursor.skip_entry("}");
+        return;
+    }
+    let general_f = section.is_none() && p.mute == 0;
+    let apply_f   = p.discard == 0 && section.is_none() && p.vary.as_ref().map_or(false, |vary| vary.apply_f);
+    let mut k = 0;
+    let member = loop {
+        let given_f = !quoted_f && name_list[k] == "given";
+        let member  = p.child(path, if given_f { "g".to_string() } else { format!("k{}", name_list[k]) });
+        if !given_f {
+            if general_f && k < last { p.general_kind.insert(member, true); }
+            if apply_f && p.vary.as_ref().map_or(false, |vary| vary.pick_db.contains_key(&member)) {
+                overridden(cursor, p, begin, entry_scope, entry_path, o, path, member, scope, name_list[..=k].to_vec());
+                return;
+            }
+        }
+        if k == last { break member; }
+        o = match member_object(p, o, &name_list[k], quoted_f, &key, &key_position) {
             Some(o) => o,
-            None    => { cursor.skip_entry("}"); return None; }
+            None    => { cursor.skip_entry("}"); return; }
         };
-        p.scope.push(o);
-    }
-    let name = path[path.len() - 1].clone();
+        scope = inside(Seen::Object(o), &scope);
+        path  = member;
+        k    += 1;
+    };
+    let name    = name_list[last].clone();
+    let brace_f = cursor.peek(0) == Some('{');
     if name == "given" && !quoted_f {
         //  THE AUTHOR'S OWN KEYS (intend/61 o-7): seen by the templates and
         //  expressions below, part of no result.
-        if cursor.peek(0) != Some('{') {
-            return Some(EntryWait { step: EntryStep::PrivateValue, key, key_position, o, name, standing_f: false, depth });
+        if !brace_f {
+            after(p, move |cursor, p| parse_value(cursor, p, false, scope, 0),
+                  move |_, p| syntax(p, key_position,
+                      "'given' holds the keys that templates and expressions name; it is written 'given { ... }'".to_string()));
+            return;
         }
-        let own = p.private_of(o, key_position.clone());
+        let own = p.private_of(o, key_position);
         cursor.skip(1);
-        return Some(EntryWait { step: EntryStep::Into(own), key, key_position, o, name, standing_f: false, depth });
+        parse_body(cursor, p, own, Some('}'), &scope, member, (Some(own), member), None);
+        return;
     }
-    let standing = p.get(o, &name);
-    if let (Some('{'), Some(INode::Object(standing_o))) = (cursor.peek(0), &standing) {
-        //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
-        let into = *standing_o;
-        cursor.skip(1);
-        return Some(EntryWait { step: EntryStep::Into(into), key, key_position, o, name, standing_f: false, depth });
+    if section.is_some() {
+        let general = general_value(p, &name, owner, &scope);
+        scope = inside(Seen::General(name.clone(), general), &scope);
+        p.self_value = None;
     }
+    let standing   = p.get(o, &name);
     let standing_f = standing.is_some();
-    Some(EntryWait { step: EntryStep::Value, key, key_position, o, name, standing_f, depth })
+    let stands     = if let Some(INode::Object(standing_o)) = standing { Some(standing_o) } else { None };
+    let enter = move |p: &mut Parse, node: INode| {
+        if standing_f { syntax(p, key_position, format!("duplicate key '{}'; the first stands, this one is refused", key)); }
+        else          { p.arena[o].entry_list.push((name, key_position, node)); }
+    };
+    if let (Some(section), true) = (&section, brace_f) {
+        //  AN OBJECT IN A SECTION ADAPTS THE MEMBERS of the general object of
+        //  its name (ruled 2026-12-21): read as a section of that object.
+        cursor.skip(1);
+        let into       = match stands { Some(into) => into, None => p.object(key_position) };
+        let owner_path = p.child(section.owner_path, format!("k{}", name_list[last]));
+        let inner      = Rc::new(Section { owner_path, body: into, body_path: member, depth: section.depth,
+                                           context: section.context.clone(), record_f: section.record_f });
+        after(p, move |cursor, p| parse_body(cursor, p, into, Some('}'), &scope, member, (None, owner_path), Some(inner)),
+              move |_, p| if stands.is_none() { enter(p, INode::Object(into)) });
+        return;
+    }
+    if general_f { p.general_kind.insert(member, brace_f || stands.is_some()); }
+    if let (Some(into), true) = (stands, brace_f) {
+        //  FURTHER MEMBERS OF AN OBJECT THAT STANDS: described, not merged.
+        cursor.skip(1);
+        parse_body(cursor, p, into, Some('}'), &scope, member, (Some(into), member), None);
+        return;
+    }
+    after(p, move |cursor, p| parse_value(cursor, p, false, scope, member),
+          move |_, p| if let Some(node) = p.done.take() {      // None: the value parser has recovered already
+              if general_f { p.general_kind.insert(member, matches!(node, INode::Object(_))); }
+              enter(p, node);
+          });
+}
+
+/// RETURN: Option<INode>, the value that '{name}' names in the section's entry
+///         for 'name' (ruled 2026-12-21): what the object states generally
+///         ABOVE the section (H-23) -- or, where the entry is read in the
+///         general key's place, the value standing there; None, none.
+fn general_value(p: &Parse, name: &str, owner: Owner, scope: &Scope) -> Option<INode> {
+    if let Some((key, held)) = &p.self_value { if key == name { return held.clone(); } }
+    let mut stated = owner.0;
+    if stated.is_none() {
+        //  An object in a section: its general object is the value the
+        //  enclosing entry names, the innermost in scope.
+        let mut at = scope;
+        while let Some(link) = at {
+            if let Seen::General(_, general) = &link.seen {
+                if let Some(INode::Object(o)) = general { stated = Some(*o); }
+                break;
+            }
+            at = &link.outer;
+        }
+    }
+    stated.and_then(|o| p.get(o, name))
+}
+
+/// RETURN: nothing. The entry beginning at 'begin' states the member 'member' of
+///         object 'o', at 'path', that a section applying overrides: the
+///         statement is read into nothing -- its faults remain faults -- and,
+///         where the member is stated the first time, THE ENTRY OF THE DEEPEST
+///         SECTION THAT APPLIES IS READ HERE, with the scope of this place:
+///         every relation below sees the variant's value (README H-73). Its
+///         faults were said where the section stands; here it is read without
+///         a word, '{name}' standing for the general value.
+#[allow(clippy::too_many_arguments)]
+fn overridden(cursor: &mut Cursor, p: &mut Parse, begin: Place, entry_scope: Scope, entry_path: usize, o: usize, path: usize,
+              member: usize, scope: Scope, name_list: Vec<String>) {
+    (cursor.i_line, cursor.i_col) = begin;
+    p.discard += 1;
+    let general = p.object(cursor.position());
+    after(p, move |cursor, p| parse_entry(cursor, p, general, entry_scope, entry_path, None, (Some(general), entry_path), LevelRef::default()),
+          move |cursor, p| {
+        p.discard -= 1;
+        let vary = p.vary.as_mut().expect("read for variants");
+        if !vary.applied.insert(member) { return; }
+        let pick = vary.pick_db[&member].clone();
+        //  THE GENERAL VALUE: the statement just read into nothing holds it,
+        //  perhaps down a path.
+        let mut held = Some(INode::Object(general));
+        for further in &name_list {
+            held = match held { Some(INode::Object(at)) => p.get(at, further), _ => None };
+        }
+        let behind = (cursor.i_line, cursor.i_col);
+        let around = std::mem::replace(&mut p.around, pick.context.clone());
+        let loud   = std::mem::take(&mut p.fault_list);
+        (cursor.i_line, cursor.i_col) = pick.place;
+        p.self_value = name_list.last().map(|name| (name.clone(), held));
+        p.mute      += 1;
+        let section = Rc::new(Section { owner_path: path, body: general, body_path: pick.body_path, depth: pick.depth,
+                                        context: pick.context.clone(), record_f: false });
+        after(p, move |cursor, p| parse_entry(cursor, p, o, scope, pick.body_path, Some(section), (Some(o), path), LevelRef::default()),
+              move |cursor, p| {
+            p.mute      -= 1;
+            p.self_value = None;
+            p.fault_list = loud;
+            p.around     = around;
+            (cursor.i_line, cursor.i_col) = behind;
+        });
+    });
+}
+
+/// RETURN: String, the variant named behind the '@' at the cursor, '' where
+///         none is; it is stepped over, and the blanks behind it.
+fn section_word(cursor: &mut Cursor) -> String {
+    cursor.skip(1);
+    let word = section_path(cursor.text().get(cursor.i_col..).unwrap_or(EMPTY));
+    cursor.i_col = blank_end(cursor.text(), cursor.i_col + word.len());
+    word
+}
+
+/// RETURN: Some(String), what is wrong with a section for the variant 'word' at
+///         this place; None, nothing.
+fn section_fault(p: &Parse, word: &str, level: &Level) -> Option<String> {
+    if word.is_empty() { return Some("'@' alone names no variant: a section is '@<NAMESPACE>.<VARIANT> { ... }'".to_string()); }
+    let namespace = namespace_of(word);
+    if namespace == word {
+        let suffix = format!(".{}", word);
+        let full: Vec<String> = p.declared.iter().filter(|v| v.ends_with(&suffix)).map(|v| format!("'@{}'", v)).collect();
+        return Some(format!("'@{}' names no variant: a section names a variant with its namespace, {}", word,
+                            if full.is_empty() { format!("'@<NAMESPACE>.{}'", word) } else { full.join(" or ") }));
+    }
+    if !p.declared.iter().any(|v| v == word) {
+        let member: Vec<String> = p.declared.iter().filter(|v| v.contains('.') && namespace_of(v) == namespace)
+                                                   .map(|v| format!("@{}", v)).collect();
+        return Some(if member.is_empty() {
+            format!("'@{}' is not declared: 'variants [ ... ]' above declares no namespace '{}'", word, namespace)
+        } else {
+            format!("'@{}' is not declared; '{}' has {}", word, namespace, member.join(", "))
+        });
+    }
+    if let Some(first) = level.first.as_ref().filter(|first| namespace_of(first) != namespace) {
+        return Some(format!("'@{}' stands beside '@{}': the sections of one level select within one namespace", word, first));
+    }
+    if level.section_db.contains_key(word) { return Some(format!("'@{}' stands twice at this level", word)); }
+    let mut at = &p.around;
+    while let Some(around) = at {
+        if around.word.split('.').next() == word.split('.').next() {
+            if word.starts_with(&format!("{}.", around.word)) { return None; }
+            return Some(format!("'@{}' inside '@{}' can never apply", word, around.word));
+        }
+        at = &around.outer;
+    }
+    None
+}
+
+/// RETURN: nothing; the variant section '@NAMESPACE.NAME { ... }' at the cursor
+///         is read, at the level 'level' of the body 'path'; its entries
+///         belong to 'owner'. It applies where its variant is read for and
+///         every section around it applies; every section is read for its
+///         faults in every reading (README H-70 .. H-74).
+fn parse_section(cursor: &mut Cursor, p: &mut Parse, owner: Owner, path: usize, level: LevelRef, scope: Scope) {
+    let position = cursor.position();
+    let word     = section_word(cursor);
+    //  A VARIANT RELATION (ruled 2026-12-21): '@OS.MACOS : @OS.BSD { ... }' --
+    //  here MACOS reads as BSD does, and as its own entries say.
+    let (mut base, mut base_position) = (None, position);
+    if cursor.peek(0) == Some(':') {
+        cursor.skip(1);
+        cursor.i_col  = blank_end(cursor.text(), cursor.i_col);
+        base_position = cursor.position();
+        base          = Some(if cursor.peek(0) == Some('@') { section_word(cursor) } else { String::new() });
+    }
+    if cursor.peek(0) != Some('{') {
+        let shown = if word.is_empty() { "<NAMESPACE>.<VARIANT>" } else { &word };
+        syntax(p, cursor.position(), format!("a variant section is written '@{} {{ ... }}'", shown));
+        cursor.skip_entry("}");
+        return;
+    }
+    cursor.skip(1);
+    let place = (cursor.i_line, cursor.i_col);
+    let fault = section_fault(p, &word, &level.borrow());
+    let ok_f  = fault.is_none();
+    if let Some(message) = fault { syntax(p, position, message); base = None; }
+    if let Some(named) = &base {
+        let wrong = if named.is_empty() {
+            Some(format!("'@{} :' relates to a section: '@{} : @<NAMESPACE>.<VARIANT> {{ ... }}'", word, word))
+        } else if namespace_of(named) != namespace_of(&word) {
+            Some(format!("'@{}' lies in another namespace than '@{}': a variant relates to one of its own namespace", named, word))
+        } else if !level.borrow().section_db.contains_key(named) {
+            Some(format!("'@{} : @{}': no section '@{}' stands above at this level; a variant relates to one stated before it",
+                         word, named, named))
+        } else { None };
+        if let Some(message) = wrong { syntax(p, base_position, message); base = None; }
+    }
+    let body_path = p.child(path, format!("@{}", word));
+    if ok_f {
+        let mut level = level.borrow_mut();
+        if level.first.is_none() { level.first = Some(word.clone()); }
+        level.section_db.insert(word.clone(), (place, body_path, base.clone()));
+        p.seen.insert(word.clone());
+    }
+    let applies = ok_f && p.discard == 0 && p.vary.as_ref().map_or(false, |vary| vary.name_set.contains(&word))
+                  && p.around.as_ref().map_or(true, |around| around.applies);
+    let record_f = applies && !p.vary.as_ref().map_or(false, |vary| vary.apply_f);
+    if applies { p.triggered.insert(word.clone()); }
+    let outer = p.around.clone();
+    let depth = outer.as_ref().map_or(0, |around| around.depth) + 1;
+    p.around  = Some(Rc::new(AroundLink { word, applies, depth, outer: outer.clone() }));
+    //  THE SECTIONS IT RELATES TO apply here as well, beneath it.
+    let base  = if record_f { base } else { None };
+    let scope_in = scope.clone();
+    after(p, move |cursor, p| related(cursor, p, base, 1, level, scope_in, owner, position),
+          move |cursor, p| {
+        (cursor.i_line, cursor.i_col) = place;
+        let body    = p.object(position);
+        let section = Rc::new(Section { owner_path: owner.1, body, body_path, depth: depth as f64, context: p.around.clone(), record_f });
+        after(p, move |cursor, p| parse_body(cursor, p, body, Some('}'), &scope, body_path, owner, Some(section)),
+              move |_, p| p.around = outer);
+    });
+}
+
+/// RETURN: nothing; the section 'base', and those it relates to in turn, are
+///         read again in silence, picking, each a step shallower than the one
+///         that names it ('k'-th).
+#[allow(clippy::too_many_arguments)]
+fn related(cursor: &mut Cursor, p: &mut Parse, base: Option<String>, k: usize, level: LevelRef, scope: Scope, owner: Owner,
+           position: Position) {
+    let base = match base { Some(base) => base, None => return };
+    let (place, body_path, further) = level.borrow().section_db[&base].clone();
+    let loud    = std::mem::take(&mut p.fault_list);
+    let (into, body) = (p.object(position), p.object(position));
+    let depth   = p.around.as_ref().map_or(0, |around| around.depth) as f64 - k as f64 / 1000.0;
+    let section = Rc::new(Section { owner_path: owner.1, body, body_path, depth, context: p.around.clone(), record_f: true });
+    (cursor.i_line, cursor.i_col) = place;
+    p.mute += 1;
+    let scope_in = scope.clone();
+    after(p, move |cursor, p| parse_body(cursor, p, into, Some('}'), &scope_in, body_path, owner, Some(section)),
+          move |cursor, p| {
+        p.mute      -= 1;
+        p.fault_list = loud;
+        related(cursor, p, further, k + 1, level, scope, owner, position);
+    });
+}
+
+/// RETURN: nothing; 'variants [ ... ]' is read at the cursor (behind the key) --
+///         a tree of names, '@' before each namespace -- into 'p.declared'
+///         where it is the text's one declaration at its outermost level
+///         ('top_f'); read for its faults alone, else (README H-70).
+fn declaration(cursor: &mut Cursor, p: &mut Parse, key_position: Position, top_f: bool) {
+    if cursor.peek(0) == Some(':') { cursor.skip(1); cursor.i_col = blank_end(cursor.text(), cursor.i_col); }
+    if cursor.peek(0) != Some('[') {
+        syntax(p, key_position, "'variants' declares the variants of a text: 'variants [ @OS [ WINDOWS, LINUX ] ]'".to_string());
+        cursor.skip_entry("}");
+        return;
+    }
+    if !top_f            { syntax(p, key_position, "'variants' is declared at the outermost level of a text".to_string()); }
+    else if p.declared_f { syntax(p, key_position, "'variants' is declared once in a text".to_string()); }
+    let keep_f = top_f && !p.declared_f;
+    if keep_f { p.declared_f = true; }
+    cursor.skip(1);
+    /// A name just read: its path; refused, and so is what its '[' holds.
+    #[derive(Clone)]
+    enum Named { Path(String), Refused }
+    //  THE LISTS OPEN, innermost last: what they declare members of.
+    let mut open: Vec<Named> = vec![Named::Path(String::new())];
+    let mut last: Option<Named> = None;
+    let mut bare: Option<(String, Position)> = None;             // a namespace whose '[' has not come yet
+    loop {
+        skip_blank(cursor);
+        if cursor.at_end() { syntax(p, cursor.position(), "unterminated declaration: ']' missing".to_string()); return; }
+        let (c, position) = (cursor.peek(0), cursor.position());
+        if c != Some('[') {
+            if let Some((name, at)) = bare.take() { syntax(p, at, format!("'@{}' declares no variant: '@{} [ <NAME>, ... ]'", name, name)); }
+        }
+        if c == Some(']') {
+            cursor.skip(1);
+            open.pop();
+            last = None;
+            if open.is_empty() { return; }
+            continue;
+        }
+        if c == Some('[') {
+            cursor.skip(1);
+            if last.is_none() { syntax(p, position, "'[' follows a name: '<NAME> [ ... ]'".to_string()); }
+            open.push(last.take().unwrap_or(Named::Refused));
+            bare = None;
+            continue;
+        }
+        let at_f = c == Some('@');
+        if at_f { cursor.skip(1); }
+        let word = variant_name(cursor.text().get(cursor.i_col..).unwrap_or(EMPTY));
+        if word.is_empty() {
+            syntax(p, position, format!("{} cannot stand in 'variants [ ... ]'", what_it_is(&stripped(cursor.peek(0)))));
+            cursor.skip(1);
+            last = None;
+            continue;
+        }
+        cursor.skip(word.len());
+        last = Some(Named::Refused);
+        match open.last().cloned() {
+            Some(Named::Path(prefix)) => {
+                if word.chars().any(|c| c.is_ascii_lowercase()) {
+                    syntax(p, position, format!("'{}': a variant is written in capitals, digits and '_'", word));
+                } else if prefix.is_empty() && !at_f {
+                    syntax(p, position, format!("'{}': a namespace is written '@{}'", word, word));
+                } else if !prefix.is_empty() && at_f {
+                    syntax(p, position, format!("'@{}': a member is written without '@'", word));
+                } else {
+                    let path = if prefix.is_empty() { word.clone() } else { format!("{}.{}", prefix, word) };
+                    //  A NAME A TABLE HANDED IN DECLARES TOO is the same name: the
+                    //  declarations meet, they do not collide.
+                    if keep_f && !p.own_declared.insert(path.clone()) { syntax(p, position, format!("'@{}' is declared twice", path)); }
+                    else if keep_f { p.declare(&path); }
+                    last = Some(Named::Path(path));
+                    if prefix.is_empty() { bare = Some((word, position)); }
+                }
+            }
+            _ => {}                                              // inside a list already refused
+        }
+        let k = blank_end(cursor.text(), cursor.i_col);
+        let rest = cursor.text().get(k).copied();
+        if let Some(c) = rest.filter(|c| !",[]#".contains(*c) && !(*c == '/' && cursor.text().get(k + 1) == Some(&'/'))) {
+            syntax(p, position, format!("after a name stands ',', '[', ']' or the line's end, not {}", what_it_is(&c.to_string())));
+            cursor.i_col = k;
+            cursor.skip_unquoted();
+        }
+    }
 }
 
 /// RETURN: Some(key); None where no key stands here (fault recorded).
@@ -807,19 +1428,20 @@ fn parse_key(cursor: &mut Cursor, p: &mut Parse) -> Option<String> {
     Some(text)
 }
 
-/// What a value asks of the stack: nothing (it is read), or a frame for the
-/// object or the list it opens.
-enum ValueStep { Read(Option<INode>), Object, List(Position) }
+/// What a value is here: read, or the beginning of an object, of a list, or of
+/// a list relation.
+enum ValueStep { Read(Option<INode>), Object, List(Position), Joined(Position) }
 
 /// RETURN: ValueStep::Read(Some(node)), the value here -- a scalar; Read(None),
-///         nothing usable stands here (fault recorded); Object or List, a
-///         '{' or '[' opens one, stepped over: the caller pushes its frame.
+///         nothing usable stands here (fault recorded); Object, List or
+///         Joined, a '{', '[' or '~[' opens one, stepped over.
 fn value_begin(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> ValueStep {
     skip_space(cursor);
     let position = cursor.position();
     ValueStep::Read(match cursor.peek(0) {
         Some('{') => { cursor.skip(1); return ValueStep::Object; }
         Some('[') => { cursor.skip(1); return ValueStep::List(position); }
+        Some('~') if cursor.peek(1) == Some('[') => { cursor.skip(2); return ValueStep::Joined(position); }
         Some('"') if cursor.peek(1) == Some('"') && cursor.peek(2) == Some('"') => {
             parse_triple_quoted(cursor, p).map(|s| INode::Scalar(ScalarNode { value: Value::Str(s), position }))
         }
@@ -854,24 +1476,118 @@ fn value_begin(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool) -> ValueStep
     })
 }
 
-/// RETURN: nothing; the item read (None: none) entered 'item_list', and what
-///         follows it on its line checked -- the item began at 'before'.
-fn after_item(cursor: &mut Cursor, p: &mut Parse, item_list: &mut Vec<INode>, item: Option<INode>, before: (usize, usize)) {
-    let none_f = item.is_none();
-    if let Some(item) = item { item_list.push(item); }
-    //  NO VALUE READ AND NOTHING CONSUMED: step over the character.
-    if none_f && (cursor.i_line, cursor.i_col) == before { cursor.skip(1); }
-    else if !none_f && !cursor.at_end() {
-        if let Some(found) = rest_of_line_free(cursor, Some(']')) {
-            if found != '}' {
-                separator_fault(cursor, p, "an item", found);
-                // THE JUNK IS ONE FAULT: stepped over to the next ',',
-                // closer or line end (python hwut_hocon, 2026-12-20).
-                cursor.i_col = blank_end(cursor.text(), cursor.i_col);
-                cursor.skip_unquoted();
+/// RETURN: nothing; the value here is read, 'p.done' -- None where nothing
+///         usable stands here (fault recorded). It is the member at 'path'.
+fn parse_value(cursor: &mut Cursor, p: &mut Parse, in_list_f: bool, scope: Scope, path: usize) {
+    p.scope = scope.clone();
+    match value_begin(cursor, p, in_list_f) {
+        ValueStep::Read(node)       => p.done = node,
+        ValueStep::Object           => {
+            let o = p.object(cursor.position());
+            parse_body(cursor, p, o, Some('}'), &scope, path, (Some(o), path), None);
+        }
+        ValueStep::List(position)   => parse_list(cursor, p, position, Vec::new(), scope, path),
+        ValueStep::Joined(position) => parse_joined(cursor, p, position, Vec::new(), scope, path, false),
+    }
+}
+
+/// RETURN: None, an item stands here; Some(true), the list ends, its ']'
+///         stepped over; Some(false), it ends without one (fault recorded).
+fn list_end(cursor: &mut Cursor, p: &mut Parse) -> Option<bool> {
+    loop {
+        skip_blank(cursor);
+        match cursor.peek(0) {
+            None      => { syntax(p, cursor.position(), "unterminated list: ']' missing".to_string()); return Some(false); }
+            Some(']') => { cursor.skip(1); return Some(true); }
+            Some(',') => cursor.skip(1),
+            Some('}') => {
+                //  A BRACE CLOSES THE OBJECT AROUND THE LIST: said once, the
+                //  brace left to its owner.
+                syntax(p, cursor.position(), "unterminated list: ']' missing before '}'".to_string());
+                return Some(false);
             }
+            _ => return None,
         }
     }
+}
+
+/// RETURN: bool, what follows an item on its line may; false, not: one fault,
+///         the junk stepped over to the next ',', closer or line end (python
+///         hwut_hocon, 2026-12-20).
+fn item_end_f(cursor: &mut Cursor, p: &mut Parse) -> bool {
+    if cursor.at_end() { return true; }
+    match rest_of_line_free(cursor, Some(']')) {
+        None | Some('}') => true,
+        Some(found) => {
+            separator_fault(cursor, p, "an item", found);
+            cursor.i_col = blank_end(cursor.text(), cursor.i_col);
+            cursor.skip_unquoted();
+            false
+        }
+    }
+}
+
+/// RETURN: nothing; the list's items from here on are read behind 'item_list';
+///         the list is 'p.done'.
+fn parse_list(cursor: &mut Cursor, p: &mut Parse, position: Position, mut item_list: Vec<INode>, scope: Scope, path: usize) {
+    if list_end(cursor, p).is_some() { p.done = Some(INode::List(Rc::new(item_list), position)); return; }
+    let before = (cursor.i_line, cursor.i_col);
+    let member = p.child(path, format!("i{}", item_list.len()));
+    let scope_in = scope.clone();
+    after(p, move |cursor, p| parse_value(cursor, p, true, scope_in, member), move |cursor, p| {
+        match p.done.take() {
+            Some(item) => { item_list.push(item); item_end_f(cursor, p); }
+            //  NO VALUE READ AND NOTHING CONSUMED: step over the character.
+            None if (cursor.i_line, cursor.i_col) == before => cursor.skip(1),
+            None => {}
+        }
+        parse_list(cursor, p, position, item_list, scope, path);
+    });
+}
+
+/// RETURN: nothing; the LIST RELATION '~[ ... ]' is read from here on (ruled
+///         2026-12-21): its items in the order written, every '{name}' replaced
+///         by the items of the LIST the key 'name' holds above. 'p.done' is
+///         the list; None, it is faulty (faults recorded). It joins, and
+///         nothing else.
+fn parse_joined(cursor: &mut Cursor, p: &mut Parse, position: Position, mut item_list: Vec<INode>, scope: Scope, path: usize,
+                mut faulty_f: bool) {
+    loop {
+        if let Some(closed_f) = list_end(cursor, p) {
+            p.done = if faulty_f || !closed_f { None } else { Some(INode::List(Rc::new(item_list), position)) };
+            return;
+        }
+        if cursor.peek(0) != Some('{') { break; }
+        let at   = cursor.position();
+        let line = cursor.line_list[cursor.i_line].clone();
+        let text = cursor.text().to_vec();
+        let place_of = move |i: usize| Position { line: line.line, column: line.column_offset + i as i64 + 1 };
+        let (name, next) = name_at(&text, cursor.i_col, &place_of, p);
+        cursor.i_col = next;
+        p.scope = scope.clone();
+        match name {
+            None => faulty_f = true,
+            Some(name) => match lookup(&name, p) {
+                Some(INode::List(further, _)) => item_list.extend(further.iter().cloned()),
+                None => { let m = not_found(&name, p); syntax(p, at, m); faulty_f = true; }
+                Some(node) => {
+                    syntax(p, at, format!("'{{{}}}' holds {}; a list relation joins lists only", name.shown, kind_text(&node)));
+                    faulty_f = true;
+                }
+            },
+        }
+        if !item_end_f(cursor, p) { faulty_f = true; }
+    }
+    let before = (cursor.i_line, cursor.i_col);
+    let member = p.child(path, format!("i{}", item_list.len()));
+    let scope_in = scope.clone();
+    after(p, move |cursor, p| parse_value(cursor, p, true, scope_in, member), move |cursor, p| {
+        match p.done.take() {
+            Some(item) => { item_list.push(item); if !item_end_f(cursor, p) { faulty_f = true; } }
+            None       => { faulty_f = true; if (cursor.i_line, cursor.i_col) == before { cursor.skip(1); } }
+        }
+        parse_joined(cursor, p, position, item_list, scope, path, faulty_f);
+    });
 }
 
 /// RETURN: Some(text) between three double quotes and the next three, over
@@ -1117,7 +1833,14 @@ impl Name {
 ///         ABOVE this place, looked up from the innermost object outwards --
 ///         THE FIRST NAME decides where the path begins; None where none.
 fn lookup(name: &Name, p: &Parse) -> Option<INode> {
-    for &o in p.scope.iter().rev() {
+    let mut at = &p.scope;
+    while let Some(link) = at {
+        at = &link.outer;
+        let o = match &link.seen {
+            Seen::Object(o) | Seen::Handed(o) => *o,
+            //  In a section's entry '{key}' of its own key: the GENERAL value.
+            Seen::General(key, general) => if name.path.len() == 1 && name.path[0] == *key { return general.clone(); } else { continue },
+        };
         let mut node = match p.member(o, &name.path[0]) { Some(node) => node, None => continue };
         for further in &name.path[1..] {
             node = match node { INode::Object(inner) => p.member(inner, further)?, _ => return None };
@@ -1125,6 +1848,16 @@ fn lookup(name: &Name, p: &Parse) -> Option<INode> {
         return Some(node);
     }
     None
+}
+
+/// RETURN: String, the fault for the name 'name' that no key answers, naming the
+///         symbol tables handed in where the parse has any.
+fn not_found(name: &Name, p: &Parse) -> String {
+    let mut handed_f = false;
+    let mut at = &p.scope;
+    while let Some(link) = at { handed_f = handed_f || matches!(link.seen, Seen::Handed(_)); at = &link.outer; }
+    format!("'{{{}}}': no key '{}' stands above, in this file{}", name.shown, name.key(),
+            if handed_f { ", nor in the symbol tables handed in" } else { "" })
 }
 
 /// RETURN: &str, what a node holds, as a fault names it.
@@ -1245,7 +1978,8 @@ fn parse_template(cursor: &mut Cursor, position: Position, p: &mut Parse) -> Opt
             None => faulty_f = true,
             Some(name) => match lookup(&name, p) {
                 None => {
-                    p.fault(EParseFault::Syntax, place_of(i), format!("'{{{}}}': no key '{}' stands above, in this file", name.shown, name.key()));
+                    let m = not_found(&name, p);
+                    p.fault(EParseFault::Syntax, place_of(i), m);
                     faulty_f = true;
                 }
                 Some(INode::Scalar(ScalarNode { value: Value::Str(s), .. })) => out.push_str(&s),
@@ -1427,7 +2161,7 @@ impl Derived {
             self.i = next;
             let name = match name { Some(name) => name, None => { self.faulty_f = true; return None; } };
             return match lookup(&name, p) {
-                None => { let m = format!("'{{{}}}': no key '{}' stands above, in this file", name.shown, name.key()); self.fault(at, &m, place_of, p) }
+                None => { let m = not_found(&name, p); self.fault(at, &m, place_of, p) }
                 Some(INode::Scalar(ScalarNode { value: Value::Int(n), .. })) => Some(n as i128),
                 Some(node) => {
                     let m = format!("'{{{}}}' holds {}; an expression computes with integers only", name.shown, kind_text(&node));

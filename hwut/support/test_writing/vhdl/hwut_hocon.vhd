@@ -23,6 +23,11 @@
 -- radix (with '_' as a visual helper, and roman '0rIV'), true and false,
 -- null, '#' and '//' comments, ':' before a value (or a brace directly after
 -- a key; '=' is refused), a dot in a bare key a path.
+-- VARIANTS AND SYMBOL TABLES (README of 'hwut/hwucon/', sections 5 and 16):
+--     symbol_table(table);  add_str(table, "test", "test-a.py");
+--     parse_for(text, "f.hocon", "OS.WINDOWS,TRANSPORT.TCP", (0 => table),
+--               document, faults, triggered, givens, error);
+--
 -- A STRING VALUE IS WRITTEN IN DOUBLE QUOTES; a text of several lines in
 -- triple quotes. 'include', '${...}' and '+=' are refused by name. The parser
 -- accumulates faults and recovers at the next line; it never fails.
@@ -90,6 +95,28 @@ package hwut_hocon is
                     line_offset   : integer := 0;
                     column_offset : integer := 0;
                     bound_us      : natural := 0);
+    -- A SYMBOL TABLE: keys a parse may name as keys stated before its text
+    -- (README H-75) -- the givens of another text, or plain values. A handle;
+    -- 'NO_TABLE', none. 'free_table' gives it back.
+    subtype HoconTable is integer;
+    constant NO_TABLE : HoconTable := 0;
+    type HoconTableVector is array (natural range <>) of HoconTable;
+    constant NO_TABLES : HoconTableVector(1 to 0) := (others => NO_TABLE);
+
+    procedure parse_for(lines : str_list; file_name : string; variant_set : string; given : HoconTableVector;
+                        variable document  : out HoconNodeAccess;
+                        variable faults    : out HoconFaultVectorAccess;
+                        variable triggered : inout line;
+                        variable givens    : out HoconTable;
+                        variable error     : inout line);
+    procedure symbol_table(variable table : out HoconTable);
+    procedure add_str  (table : HoconTable; key : string; value : string);
+    procedure add_int  (table : HoconTable; key : string; value_text : string);
+    procedure add_float(table : HoconTable; key : string; value : real);
+    procedure add_bool (table : HoconTable; key : string; value : boolean);
+    procedure tree_of(table : HoconTable; variable node : out HoconNodeAccess);
+    impure function variants_of(table : HoconTable) return string;
+    procedure free_table(variable table : inout HoconTable);
     procedure get(variable node : inout HoconNodeAccess; key : string; variable found : out HoconNodeAccess);
     procedure free(variable node : inout HoconNodeAccess);
     procedure free(variable faults : inout HoconFaultVectorAccess);
@@ -145,6 +172,49 @@ package body hwut_hocon is
     procedure hwut_vhpi_hocon_cleandoc(text : string);
     attribute foreign of hwut_vhpi_hocon_cleandoc : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_cleandoc";
     procedure hwut_vhpi_hocon_cleandoc(text : string) is begin assert false severity failure; end procedure;
+
+    procedure hwut_vhpi_hocon_read_for(names : string);
+    attribute foreign of hwut_vhpi_hocon_read_for : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_read_for";
+    procedure hwut_vhpi_hocon_read_for(names : string) is begin assert false severity failure; end procedure;
+
+    procedure hwut_vhpi_hocon_hand_in(h : integer);
+    attribute foreign of hwut_vhpi_hocon_hand_in : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_hand_in";
+    procedure hwut_vhpi_hocon_hand_in(h : integer) is begin assert false severity failure; end procedure;
+
+    procedure hwut_vhpi_hocon_triggered(h : integer);
+    attribute foreign of hwut_vhpi_hocon_triggered : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_triggered";
+    procedure hwut_vhpi_hocon_triggered(h : integer) is begin assert false severity failure; end procedure;
+
+    impure function hwut_vhpi_hocon_givens(h : integer) return integer;
+    attribute foreign of hwut_vhpi_hocon_givens : function is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_givens";
+    impure function hwut_vhpi_hocon_givens(h : integer) return integer is
+    begin assert false severity failure; return 0; end function;
+
+    impure function hwut_vhpi_hocon_table_new return integer;
+    attribute foreign of hwut_vhpi_hocon_table_new : function is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_table_new";
+    impure function hwut_vhpi_hocon_table_new return integer is
+    begin assert false severity failure; return 0; end function;
+
+    procedure hwut_vhpi_hocon_table_add(h : integer; key : string; kind : string; value : string);
+    attribute foreign of hwut_vhpi_hocon_table_add : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_table_add";
+    procedure hwut_vhpi_hocon_table_add(h : integer; key : string; kind : string; value : string) is begin assert false severity failure; end procedure;
+
+    procedure hwut_vhpi_hocon_table_variants(h : integer);
+    attribute foreign of hwut_vhpi_hocon_table_variants : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_table_variants";
+    procedure hwut_vhpi_hocon_table_variants(h : integer) is begin assert false severity failure; end procedure;
+
+    impure function hwut_vhpi_hocon_table_root(h : integer) return integer;
+    attribute foreign of hwut_vhpi_hocon_table_root : function is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_table_root";
+    impure function hwut_vhpi_hocon_table_root(h : integer) return integer is
+    begin assert false severity failure; return 0; end function;
+
+    procedure hwut_vhpi_hocon_nodes_free;
+    attribute foreign of hwut_vhpi_hocon_nodes_free : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_nodes_free";
+    procedure hwut_vhpi_hocon_nodes_free is begin assert false severity failure; end procedure;
+
+    procedure hwut_vhpi_hocon_table_free(h : integer);
+    attribute foreign of hwut_vhpi_hocon_table_free : procedure is "VHPIDIRECT libhwut_vhdl.so hwut_vhpi_hocon_table_free";
+    procedure hwut_vhpi_hocon_table_free(h : integer) is begin assert false severity failure; end procedure;
 
     function to_string(position : HoconPosition) return string is
         -- RETURN: string, 'line:column' -- Python's str(Position).
@@ -204,6 +274,42 @@ package body hwut_hocon is
         node := n;
     end procedure;
 
+    procedure parse_lines(lines : str_list; file_name : string;
+                          line_offset : integer; column_offset : integer; bound_us : natural;
+                          variable h        : out integer;
+                          variable document : out HoconNodeAccess;
+                          variable faults   : out HoconFaultVectorAccess) is
+        -- RETURN: nothing; as 'parse', for what 'hwut_vhpi_hocon_read_for'
+        --         and '_hand_in' named. 'h' is the document's handle, still
+        --         open; -1, the parse hung; -2, the reading was refused.
+        variable c    : integer;
+        variable f    : HoconFaultVectorAccess;
+        variable text : line;
+    begin
+        if lines'length > 0 and lines(lines'right) = LF then
+            c := hwut_vhpi_hocon_parse(lines(lines'left to lines'right - 1), line_offset, column_offset, file_name, bound_us);
+        else
+            c := hwut_vhpi_hocon_parse(lines, line_offset, column_offset, file_name, bound_us);
+        end if;
+        h := c;
+        if c < 0 then document := null; faults := null; return; end if;
+        node_of(hwut_vhpi_hocon_root(c), document);
+        f := new HoconFaultVector(0 to hwut_vhpi_hocon_fault_n(c) - 1);
+        for i in f'range loop
+            hwut_vhpi_hocon_fault(c, i);
+            text := new string'(result & LF);
+            f(i).text := new string'(item(text.all, 0));
+            if item(text.all, 1) = "syntax" then f(i).kind := HOCON_SYNTAX;
+            else                                 f(i).kind := HOCON_REFUSED;
+            end if;
+            f(i).position := (integer'value(item(text.all, 2)), integer'value(item(text.all, 3)));
+            f(i).message  := new string'(after_item(text(text'left to text'right - 1), 4));
+            f(i).file_name := new string'(file_name);
+            deallocate(text);
+        end loop;
+        faults := f;
+    end procedure;
+
     procedure parse(lines : str_list; file_name : string;
                     variable document : out HoconNodeAccess;
                     variable faults   : out HoconFaultVectorAccess;
@@ -216,32 +322,85 @@ package body hwut_hocon is
         --         'bound_us' > 0 bounds the parse to that many microseconds:
         --         where it took longer, 'document' and 'faults' are null --
         --         the parse HUNG.
-        variable h    : integer;
-        variable f    : HoconFaultVectorAccess;
-        variable text : line;
+        variable h : integer;
     begin
-        if lines'length > 0 and lines(lines'right) = LF then
-            h := hwut_vhpi_hocon_parse(lines(lines'left to lines'right - 1), line_offset, column_offset, file_name, bound_us);
-        else
-            h := hwut_vhpi_hocon_parse(lines, line_offset, column_offset, file_name, bound_us);
+        hwut_vhpi_hocon_read_for("");
+        parse_lines(lines, file_name, line_offset, column_offset, bound_us, h, document, faults);
+        if h >= 0 then hwut_vhpi_hocon_free(h); end if;
+    end procedure;
+
+    procedure parse_for(lines : str_list; file_name : string; variant_set : string; given : HoconTableVector;
+                        variable document  : out HoconNodeAccess;
+                        variable faults    : out HoconFaultVectorAccess;
+                        variable triggered : inout line;
+                        variable givens    : out HoconTable;
+                        variable error     : inout line) is
+        -- RETURN: nothing; 'document' and 'faults' as 'parse' gives them, read
+        --         for the variants 'variant_set' names -- without '@', ','
+        --         between them, at most one per namespace -- with the symbol
+        --         tables 'given' handed in, the first looked at first.
+        --         'triggered' is the variants whose section applied, written
+        --         as 'variant_set' is; 'givens' the text's own symbol table,
+        --         or NO_TABLE; 'error' "". Where the reading is refused,
+        --         'document' and 'faults' are null and 'error' says why.
+        variable h : integer;
+    begin
+        hwut_vhpi_hocon_read_for(variant_set);
+        for i in given'range loop hwut_vhpi_hocon_hand_in(given(i)); end loop;
+        parse_lines(lines, file_name, 0, 0, 0, h, document, faults);
+        deallocate(triggered); deallocate(error);
+        if h < 0 then
+            error     := new string'(result);
+            triggered := new string'("");
+            givens    := NO_TABLE;
+            return;
         end if;
-        if h < 0 then document := null; faults := null; return; end if;
-        node_of(hwut_vhpi_hocon_root(h), document);
-        f := new HoconFaultVector(0 to hwut_vhpi_hocon_fault_n(h) - 1);
-        for i in f'range loop
-            hwut_vhpi_hocon_fault(h, i);
-            text := new string'(result & LF);
-            f(i).text := new string'(item(text.all, 0));
-            if item(text.all, 1) = "syntax" then f(i).kind := HOCON_SYNTAX;
-            else                                 f(i).kind := HOCON_REFUSED;
-            end if;
-            f(i).position := (integer'value(item(text.all, 2)), integer'value(item(text.all, 3)));
-            f(i).message  := new string'(after_item(text(text'left to text'right - 1), 4));
-            f(i).file_name := new string'(file_name);
-            deallocate(text);
-        end loop;
-        faults := f;
+        hwut_vhpi_hocon_triggered(h);
+        triggered := new string'(result);
+        error     := new string'("");
+        givens    := hwut_vhpi_hocon_givens(h);
         hwut_vhpi_hocon_free(h);
+    end procedure;
+
+    procedure symbol_table(variable table : out HoconTable) is
+        -- RETURN: nothing; 'table' is a symbol table of plain values, empty.
+    begin table := hwut_vhpi_hocon_table_new; end procedure;
+
+    procedure add_str(table : HoconTable; key : string; value : string) is
+        -- RETURN: nothing; 'key' names the string 'value'.
+    begin hwut_vhpi_hocon_table_add(table, key, "str", value); end procedure;
+
+    procedure add_int(table : HoconTable; key : string; value_text : string) is
+        -- RETURN: nothing; 'key' names the integer 'value_text' writes in
+        --         decimal: 64 bits, which VHDL's integer does not hold.
+    begin hwut_vhpi_hocon_table_add(table, key, "int", value_text); end procedure;
+
+    procedure add_float(table : HoconTable; key : string; value : real) is
+        -- RETURN: nothing; 'key' names the float 'value'.
+    begin hwut_vhpi_hocon_table_add(table, key, "float", real'image(value)); end procedure;
+
+    procedure add_bool(table : HoconTable; key : string; value : boolean) is
+        -- RETURN: nothing; 'key' names the boolean 'value'.
+    begin hwut_vhpi_hocon_table_add(table, key, "bool", boolean'image(value)); end procedure;
+
+    procedure tree_of(table : HoconTable; variable node : out HoconNodeAccess) is
+        -- RETURN: nothing; 'node' is a new VHDL tree of the table's keys and
+        --         values, an object.
+    begin
+        node_of(hwut_vhpi_hocon_table_root(table), node);
+        hwut_vhpi_hocon_nodes_free;
+    end procedure;
+
+    impure function variants_of(table : HoconTable) return string is
+        -- RETURN: string, the variants the table declares, ',' between them:
+        --         "OS,OS.WINDOWS".
+    begin hwut_vhpi_hocon_table_variants(table); return result; end function;
+
+    procedure free_table(variable table : inout HoconTable) is
+        -- RETURN: nothing; the table is given back; 'table' is NO_TABLE.
+    begin
+        if table /= NO_TABLE then hwut_vhpi_hocon_table_free(table); end if;
+        table := NO_TABLE;
     end procedure;
 
     procedure get(variable node : inout HoconNodeAccess; key : string; variable found : out HoconNodeAccess) is

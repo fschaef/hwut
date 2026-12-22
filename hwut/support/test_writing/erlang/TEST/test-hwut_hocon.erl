@@ -22,6 +22,11 @@
 %%         structure { requirements: ["test_writing_support.erlang.hocon"] }
 %%         triple    { requirements: ["test_writing_support.erlang.hocon"] }
 %%         unclosed  { requirements: ["test_writing_support.erlang.hocon"] }
+%%         relations         { requirements: ["test_writing_support.erlang.hocon"] }
+%%         relation-faults   { requirements: ["test_writing_support.erlang.hocon"] }
+%%         symbol-tables     { requirements: ["test_writing_support.erlang.hocon"] }
+%%         "variants"        { requirements: ["test_writing_support.erlang.hocon"] }
+%%         variant-faults    { requirements: ["test_writing_support.erlang.hocon"] }
 %%     }
 %%     interactive: true
 %% }
@@ -62,7 +67,184 @@ main(Argv) ->
                       "named"     => fun test_named/0,
                       "binding"   => fun test_binding/0,
                       "paths"     => fun test_paths/0,
+                      "variants"        => fun test_variants/0,
+                      "variant-faults"  => fun test_variant_faults/0,
+                      "symbol-tables"   => fun test_symbol_tables/0,
+                      "relations"       => fun test_relations/0,
+                      "relation-faults" => fun test_relation_faults/0,
                       "derived"   => fun test_derived/0}).
+
+variant_text() ->
+    "variants [\n"
+    "    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],\n"
+    "                 LINUX, MACOS, BSD, QNX ]\n"
+    "    @TRANSPORT [ TCP, UDP, CAN, MOST ]\n"
+    "]\n"
+    "# general first, the sections of an object at its end\n"
+    "env { PYTHON:  \"python3\"\n"
+    "      path:    [\"adm/tools\"]\n"
+    "      command: $\"{PYTHON} -m hwut\"\n"
+    "      @OS.WINDOWS { PYTHON: \"python\"\n"
+    "                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: \"py -3.9\" }\n"
+    "                                     @OS.WINDOWS.10.DESKTOP { PYTHON: \"py\" } } }\n"
+    "      @OS.LINUX   { path: [\"/usr/local/bin\"] } }\n"
+    "# an object in a section adapts the members it names, no more\n"
+    "greeting { x: \"Hi\", y: \"world\" }\n"
+    "@OS.WINDOWS { greeting { x: \"Hallo\" } }\n"
+    "line: $\"{greeting.x} {greeting.y}\"\n"
+    "# a section above the key it overrides\n"
+    "@OS.BSD { tmp: \"/var/tmp\" }\n"
+    "tmp: \"/tmp\"\n"
+    "log: $\"{tmp}/hwut.log\"\n"
+    "link { port: 5000, retries: 0\n"
+    "       @OS.BSD { @TRANSPORT.TCP { port: 7000 }\n"
+    "                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }\n"
+    "# an object in a list; a given block\n"
+    "step: [ { run: \"make\", @OS.WINDOWS { run: \"nmake\" } }, { run: \"test\" } ]\n"
+    "given { root: \"/opt\"\n"
+    "        @OS.WINDOWS { root: \"C:/hwut\" } }\n"
+    "bin: $\"{root}/bin\"\n".
+
+variant_fault_text() ->
+    "variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]\n"
+    "a: 1\n"
+    "@OS.WINDOWS.12 { a: 2 }\n"
+    "@WINDOWS { a: 2 }\n"
+    "@OS.WINDOWS a: 2\n"
+    "b { x: 0, @TRANSPORT.TCP { x: 1 }\n"
+    "          @OS.WINDOWS    { x: 2 } }\n"
+    "c { x: 0, @OS.LINUX { x: 1 }\n"
+    "          @OS.LINUX { x: 2 } }\n"
+    "d { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }\n"
+    "e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }\n"
+    "                @OS.LINUX { given { p: 1 } } }\n"
+    "# a variant adapts what stands: no new key, an object as an object\n"
+    "g { x: 1, h { y: 2 } }\n"
+    "@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }\n"
+    "variants [ @X [ Y ] ]\n"
+    "f { variants [ @X [ Y ] ] }\n"
+    "variants: 5\n".
+
+declaration_fault_text() ->
+    "variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]\n".
+
+relation_text() ->
+    "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]\n"
+    "base:  [\"-Wall\"]\n"
+    "extra: [\"-g\", \"-O0\"]\n"
+    "all:   ~[ {base}, \"-O2\", {extra} ]\n"
+    "none:  ~[]\n"
+    "tool {\n"
+    "    flags: ~[ {base}, \"-c\" ]\n"
+    "    exe:   \"hwut\"\n"
+    "    @OS.WINDOWS { flags: ~[ {flags}, \"/utf-8\" ], exe: $\"{exe}.exe\" }\n"
+    "    license: \"free\"\n"
+    "    shell:   \"sh\"\n"
+    "    retries: 1\n"
+    "    port:    !{ {retries} * 2 }\n"
+    "    @OS.BSD   { shell: \"csh\", retries: 3, port: !{ {port} + 1 } }\n"
+    "    @OS.LINUX : @OS.BSD { }\n"
+    "    @OS.MACOS : @OS.LINUX { license: \"commercial\" }\n"
+    "}\n"
+    "env { PATH: \"/bin\" }\n"
+    "@OS.WINDOWS { env { PATH: $\"{PATH};C:/rig\" } }\n".
+
+relation_fault_text() ->
+    "variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]\n"
+    "n: 3\n"
+    "a: ~[ {n} ]\n"
+    "b: ~[ {nowhere} ]\n"
+    "c: ~[ \"x\" \"y\" ]\n"
+    "d: ~[ {d} ]\n"
+    "t { k: 1\n"
+    "    @OS.LINUX : @OS.BSD { k: 2 }\n"
+    "    @OS.BSD { k: 3 }\n"
+    "    @OS.WINDOWS : @CPU.ARM { k: 4 }\n"
+    "    @OS.MACOS : { k: 5 }\n"
+    "    @OS.SOLARIS { k: $\"{k}\", j: $\"{j}\" }\n"
+    "    j: \"late\" }\n".
+
+shared_text() ->
+    "variants [ @OS [ WINDOWS, LINUX ] ]\n"
+    "given { root: \"/opt/rig\"\n"
+    "        base: 0x4000_0000\n"
+    "        @OS.WINDOWS { root: \"C:/rig\" } }\n"
+    "title: \"shared\"\n".
+
+using_text() ->
+    "log:   $\"{root}/log\"\n"
+    "hsync: !{ {base} + 0x10 }\n"
+    "run:   $\"{test} {choice}\"\n"
+    "given { base: 7 }\n"
+    "own:   !{ {base} }\n"
+    "shell: \"sh\"\n"
+    "@OS.WINDOWS { shell: \"pwsh\" }\n"
+    "lost:  $\"{nowhere}\"\n".
+
+%% RETURN: string, the names, ', ' between them; 'None' where there are none.
+joined([], None) -> None;
+joined(Names, _) -> lists:join(", ", Names).
+
+%% RETURN: [name], the variants that triggered -- [] where the reading was
+%%         refused; 'Text' is read for the variants 'Names' and with the tables
+%%         'Given', and printed as 'run' prints it.
+run_for(Label, Text, Names) -> run_for(Label, Text, Names, []).
+run_for(Label, Text, Names, Given) ->
+    banner([Label, joined(Names, "no variant")]),
+    case hwut_hocon:parse(lines(Text), "f.hocon", #{variants => Names, given => Given}) of
+        {refused, Message} -> io:format("ValueError: ~ts~n", [Message]), [];
+        {Document, Faults, #{triggered := Triggered}} ->
+            show(Document),
+            [io:format("FAULT ~ts~n", [hwut_hocon:fault_text(F)]) || F <- Faults],
+            Triggered
+    end.
+
+%% RETURN: ok; one text read for no variant and three sets.
+test_variants() ->
+    [io:format("triggered: ~ts~n", [joined(run_for("read for ", variant_text(), Names), "none")])
+     || Names <- [[], ["OS.WINDOWS"], ["OS.WINDOWS", "OS.WINDOWS.10", "OS.WINDOWS.10.SERVER"], ["OS.BSD", "TRANSPORT.UDP"]]],
+    ok.
+
+%% RETURN: ok; the faults of sections and declarations, the sets refused.
+test_variant_faults() ->
+    [run_for("faults, read for ", variant_fault_text(), Names) || Names <- [[], ["OS.LINUX"]]],
+    run("faults of a declaration", declaration_fault_text()),
+    [run_for("handed in: ", variant_fault_text(), Names)
+     || Names <- [["OS.LINUX", "OS.WINDOWS"], ["OS.WINDOWS.12"], ["WINDOWS"]]],
+    banner("a text that declares nothing, read for OS.WINDOWS"),
+    {Document, Faults, #{triggered := Triggered}} =
+        hwut_hocon:parse(lines("a: 1\n"), "f.hocon", #{variants => ["OS.WINDOWS"]}),
+    show(Document),
+    io:format("faults: ~b; triggered: ~ts~n", [length(Faults), joined(Triggered, "none")]).
+
+%% RETURN: ok; a text's givens extracted and handed to another parse.
+test_symbol_tables() ->
+    run("the shared text", shared_text()),
+    [begin
+         {Shared, _, _} = hwut_hocon:parse(lines(shared_text()), "shared.conf", #{variants => Names}),
+         Table = hwut_hocon:givens(Shared),
+         banner(["its givens, read for ", joined(Names, "no variant")]),
+         show(Table),
+         io:format("variants declared: ~ts~n", [joined(Table#hocon_object.variants, "none")]),
+         run_for("handed in, with {test, choice}, read for ", using_text(), Names,
+                 [Table, hwut_hocon:symbol_table([{"test", <<"test-a.py">>}, {"choice", <<"fast">>}])])
+     end || Names <- [[], ["OS.WINDOWS"]]],
+    run("nothing handed in", using_text()),
+    {Document, _} = hwut_hocon:parse(lines("a: 1\n"), "f.hocon"),
+    banner("a text without givens"),
+    io:format("~ts~n", [case hwut_hocon:givens(Document) of none -> "None"; _ -> "a table" end]).
+
+%% RETURN: ok; list and variant relations, read for no variant and each one.
+test_relations() ->
+    [run_for("read for ", relation_text(), Names)
+     || Names <- [[], ["OS.WINDOWS"], ["OS.BSD"], ["OS.LINUX"], ["OS.MACOS"]]],
+    ok.
+
+%% RETURN: ok; the faults of relations, the same for every reading.
+test_relation_faults() ->
+    [run_for("faults, read for ", relation_fault_text(), Names)
+     || Names <- [[], ["OS.LINUX"], ["OS.WINDOWS"], ["OS.SOLARIS"]]],
+    ok.
 
 test_ownkeys() ->
     run("named below; no entry of the object",

@@ -135,18 +135,37 @@ Node::keys() const
     return result;
 }
 
+std::vector<std::string>
+Node::variants() const
+/* RETURN: the variants declared, in the order declared; empty for a node
+ *         that is no document and no symbol table, or where none is.       */
+{ return std::vector<std::string>(node_->variant, node_->variant + node_->variant_n); }
+
 std::pair<Node, std::vector<ParseFault>>
-parse(const std::vector<SourceLine>& line_list, const std::string& file)
+parse(const std::vector<SourceLine>& line_list, const std::string& file, const Reading& reading)
 /* RETURN: [0] the document, an OBJECT -- every entry of the outermost
  *             level; possibly empty;
  *         [1] every fault found, in the order found; empty on a clean
- *             parse. 'file' names the file in the faults.                 */
+ *             parse. 'file' names the file in the faults.
+ * Throws std::invalid_argument where 'reading' names variants no text can be
+ * read for ('Reading').                                                    */
 {
-    std::vector<c::HoconSourceLine> c_line;
-    c::HoconFaultList               c_fault;
-    for(const auto& l : line_list) c_line.push_back({ l.text.c_str(), l.line, l.column_offset });
-    HoconFaultList_init(&c_fault);
-    std::shared_ptr<c::HoconNode> root(Hocon_parse(c_line.data(), c_line.size(), file.c_str(), &c_fault),
+    std::vector<c::HoconSourceLine>   c_line;
+    std::vector<const char*>          variant;
+    std::vector<const c::HoconNode*>  given;
+    c::HoconFaultList                 c_fault;
+    c::HoconNameList                  triggered, seen;
+    c::HoconReading                   c_reading;
+    char                              error[4096];
+    for(const auto& l : line_list)           c_line.push_back({ l.text.c_str(), l.line, l.column_offset });
+    for(const auto& v : reading.variant_set) variant.push_back(v.c_str());
+    for(const auto& g : reading.given)       given.push_back(g.node_);
+    HoconFaultList_init(&c_fault); HoconNameList_init(&triggered); HoconNameList_init(&seen);
+    c_reading.variant   = variant.data(); c_reading.variant_n = variant.size();
+    c_reading.given     = given.data();   c_reading.given_n   = given.size();
+    c_reading.triggered = &triggered;     c_reading.seen      = &seen;
+    std::shared_ptr<c::HoconNode> root(Hocon_parse_for(c_line.data(), c_line.size(), file.c_str(), &c_fault,
+                                                       &c_reading, error, sizeof(error)),
                                       HoconNode_free);
     std::vector<ParseFault> fault_list;
     for(size_t i = 0; i < c_fault.n; ++i) {
@@ -154,9 +173,41 @@ parse(const std::vector<SourceLine>& line_list, const std::string& file)
         fault_list.push_back(ParseFault{ f.kind == HOCON_SYNTAX ? E_ParseFault::SYNTAX : E_ParseFault::REFUSED,
                                          file, of(f.position), f.message });
     }
-    HoconFaultList_free(&c_fault);
+    if( reading.triggered ) reading.triggered->insert(triggered.name, triggered.name + triggered.n);
+    if( reading.seen )      reading.seen->insert(seen.name, seen.name + seen.n);
+    HoconFaultList_free(&c_fault); HoconNameList_free(&triggered); HoconNameList_free(&seen);
+    if( ! root ) throw std::invalid_argument(error);
     const c::HoconNode* top = root.get();
     return { Node(std::move(root), top), std::move(fault_list) };
+}
+
+std::optional<Node>
+givens(const Node& document)
+/* RETURN: the SYMBOL TABLE of the text (README H-75): the keys of its
+ *         outermost 'given { }' block and the variants it declares, for
+ *         'Reading::given' of another parse; std::nullopt, the text states
+ *         no 'given' block and declares no variant.                        */
+{
+    std::shared_ptr<c::HoconNode> root(Hocon_givens(document.node_), HoconNode_free);
+    if( ! root ) return std::nullopt;
+    const c::HoconNode* top = root.get();
+    return Node(std::move(root), top);
+}
+
+Node
+symbol_table(const std::vector<std::pair<std::string, SymbolValue>>& value_list)
+/* RETURN: a symbol table of plain values, for 'Reading::given'; every node
+ *         of it stands at 1:1.                                             */
+{
+    std::shared_ptr<c::HoconNode> root(Hocon_symbol_table(), HoconNode_free);
+    for(const auto& [key, value] : value_list) switch( value.kind ) {
+        case HOCON_STR:   Hocon_symbol_str(root.get(), key.c_str(), value.s.c_str()); break;
+        case HOCON_INT:   Hocon_symbol_int(root.get(), key.c_str(), value.i);         break;
+        case HOCON_FLOAT: Hocon_symbol_float(root.get(), key.c_str(), value.f);       break;
+        default:          Hocon_symbol_bool(root.get(), key.c_str(), value.b);        break;
+    }
+    const c::HoconNode* top = root.get();
+    return Node(std::move(root), top);
 }
 
 std::string

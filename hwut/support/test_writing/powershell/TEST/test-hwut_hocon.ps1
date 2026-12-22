@@ -22,6 +22,11 @@
 #         structure { requirements: ["test_writing_support.powershell.hocon"] }
 #         triple    { requirements: ["test_writing_support.powershell.hocon"] }
 #         unclosed  { requirements: ["test_writing_support.powershell.hocon"] }
+#         relations         { requirements: ["test_writing_support.powershell.hocon"] }
+#         relation-faults   { requirements: ["test_writing_support.powershell.hocon"] }
+#         symbol-tables     { requirements: ["test_writing_support.powershell.hocon"] }
+#         "variants"        { requirements: ["test_writing_support.powershell.hocon"] }
+#         variant-faults    { requirements: ["test_writing_support.powershell.hocon"] }
 #     }
 #     caps { platform { linux { file_size_mb: 2097152 } } }
 #     interactive: true
@@ -148,7 +153,10 @@ $FUZZ_SEED_TUPLE = @(
 #  that it refuses by name, and some ordinary ones.
 $FUZZ_ALPHABET = [string[]]@(foreach ($c in "{}[]`",=:#/\$ `n`t-+.eE0a".ToCharArray()) { [string]$c }) + @('"""', '${', '//', '+=')
 $FUZZ_INPUT_N  = 3000
-$FUZZ_BOUND_MS = 500                 # one parse takes well under a millisecond
+#  One parse takes well under a millisecond. MEASURED 2026-12-22, three pages at
+#  once on two cores: a runtime's pause of more than the 500 ms that stood here was
+#  counted as a hang, in 4 of 9 runs before the variants came and in 8 of 9 since.
+$FUZZ_BOUND_MS = 10000
 
 <# RETURN: string, 'text' edited by one to four random insertions, deletions and duplications of a short stretch. #>
 function mutated([DeterministicStream]$stream, [string]$text) {
@@ -305,6 +313,174 @@ $paths = {
     run 'faults: no object there, a name missing, three quotes, empty' (L 'a: 12' 'a.z: 1' 'c..d: 1' '.e: 1' 'f.: 1' '"""k""": 1' '"": 2' 'ok: 3')
 }
 
+$variantText = (@(
+    'variants ['
+    '    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],'
+    '                 LINUX, MACOS, BSD, QNX ]'
+    '    @TRANSPORT [ TCP, UDP, CAN, MOST ]'
+    ']'
+    '# general first, the sections of an object at its end'
+    'env { PYTHON:  "python3"'
+    '      path:    ["adm/tools"]'
+    '      command: $"{PYTHON} -m hwut"'
+    '      @OS.WINDOWS { PYTHON: "python"'
+    '                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: "py -3.9" }'
+    '                                     @OS.WINDOWS.10.DESKTOP { PYTHON: "py" } } }'
+    '      @OS.LINUX   { path: ["/usr/local/bin"] } }'
+    '# an object in a section adapts the members it names, no more'
+    'greeting { x: "Hi", y: "world" }'
+    '@OS.WINDOWS { greeting { x: "Hallo" } }'
+    'line: $"{greeting.x} {greeting.y}"'
+    '# a section above the key it overrides'
+    '@OS.BSD { tmp: "/var/tmp" }'
+    'tmp: "/tmp"'
+    'log: $"{tmp}/hwut.log"'
+    'link { port: 5000, retries: 0'
+    '       @OS.BSD { @TRANSPORT.TCP { port: 7000 }'
+    '                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }'
+    '# an object in a list; a given block'
+    'step: [ { run: "make", @OS.WINDOWS { run: "nmake" } }, { run: "test" } ]'
+    'given { root: "/opt"'
+    '        @OS.WINDOWS { root: "C:/hwut" } }'
+    'bin: $"{root}/bin"') -join "`n") + "`n"
+
+$variantFaultText = (@(
+    'variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]'
+    'a: 1'
+    '@OS.WINDOWS.12 { a: 2 }'
+    '@WINDOWS { a: 2 }'
+    '@OS.WINDOWS a: 2'
+    'b { x: 0, @TRANSPORT.TCP { x: 1 }'
+    '          @OS.WINDOWS    { x: 2 } }'
+    'c { x: 0, @OS.LINUX { x: 1 }'
+    '          @OS.LINUX { x: 2 } }'
+    'd { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }'
+    'e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }'
+    '                @OS.LINUX { given { p: 1 } } }'
+    '# a variant adapts what stands: no new key, an object as an object'
+    'g { x: 1, h { y: 2 } }'
+    '@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }'
+    'variants [ @X [ Y ] ]'
+    'f { variants [ @X [ Y ] ] }'
+    'variants: 5') -join "`n") + "`n"
+
+$declarationFaultText = (@(
+    'variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]') -join "`n") + "`n"
+
+$relationText = (@(
+    'variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]'
+    'base:  ["-Wall"]'
+    'extra: ["-g", "-O0"]'
+    'all:   ~[ {base}, "-O2", {extra} ]'
+    'none:  ~[]'
+    'tool {'
+    '    flags: ~[ {base}, "-c" ]'
+    '    exe:   "hwut"'
+    '    @OS.WINDOWS { flags: ~[ {flags}, "/utf-8" ], exe: $"{exe}.exe" }'
+    '    license: "free"'
+    '    shell:   "sh"'
+    '    retries: 1'
+    '    port:    !{ {retries} * 2 }'
+    '    @OS.BSD   { shell: "csh", retries: 3, port: !{ {port} + 1 } }'
+    '    @OS.LINUX : @OS.BSD { }'
+    '    @OS.MACOS : @OS.LINUX { license: "commercial" }'
+    '}'
+    'env { PATH: "/bin" }'
+    '@OS.WINDOWS { env { PATH: $"{PATH};C:/rig" } }') -join "`n") + "`n"
+
+$relationFaultText = (@(
+    'variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]'
+    'n: 3'
+    'a: ~[ {n} ]'
+    'b: ~[ {nowhere} ]'
+    'c: ~[ "x" "y" ]'
+    'd: ~[ {d} ]'
+    't { k: 1'
+    '    @OS.LINUX : @OS.BSD { k: 2 }'
+    '    @OS.BSD { k: 3 }'
+    '    @OS.WINDOWS : @CPU.ARM { k: 4 }'
+    '    @OS.MACOS : { k: 5 }'
+    '    @OS.SOLARIS { k: $"{k}", j: $"{j}" }'
+    '    j: "late" }') -join "`n") + "`n"
+
+$sharedText = (@(
+    'variants [ @OS [ WINDOWS, LINUX ] ]'
+    'given { root: "/opt/rig"'
+    '        base: 0x4000_0000'
+    '        @OS.WINDOWS { root: "C:/rig" } }'
+    'title: "shared"') -join "`n") + "`n"
+
+$usingText = (@(
+    'log:   $"{root}/log"'
+    'hsync: !{ {base} + 0x10 }'
+    'run:   $"{test} {choice}"'
+    'given { base: 7 }'
+    'own:   !{ {base} }'
+    'shell: "sh"'
+    '@OS.WINDOWS { shell: "pwsh" }'
+    'lost:  $"{nowhere}"') -join "`n") + "`n"
+
+<# RETURN: string, the names, ', ' between them; 'none' where there are none. #>
+function joined([string[]]$names, [string]$none) { if ($names.Count -eq 0) { $none } else { $names -join ', ' } }
+
+<# RETURN: string[], the variants that triggered -- none where the reading was refused; 'text' is read for the variants 'names' and with the tables 'given', and printed as 'run' prints it. #>
+function run_for([string]$label, [string]$text, [string[]]$names, [object[]]$given = @()) {
+    [void](banner "$label$(joined $names 'no variant')")
+    $reading = [HoconReading]::new($names, $given)
+    try { $document, $faultList = [Hocon]::ParseFor((lines $text), 'f.hocon', $reading) }
+    catch [System.ArgumentException] { Out-Py "ValueError: $($_.Exception.Message)"; return }
+    show $document
+    foreach ($fault in $faultList) { Out-Py "FAULT $fault" }
+    $reading.triggered
+}
+
+<# One text read for no variant and three sets. #>
+$variants = {
+    foreach ($names in @(), @('OS.WINDOWS'), @('OS.WINDOWS', 'OS.WINDOWS.10', 'OS.WINDOWS.10.SERVER'), @('OS.BSD', 'TRANSPORT.UDP')) {
+        $found = @(run_for 'read for ' $variantText $names)
+        Out-Py "triggered: $(joined $found 'none')"
+    }
+}
+
+<# The faults of sections and declarations, the sets refused. #>
+$variantFaults = {
+    foreach ($names in @(), @('OS.LINUX')) { [void](run_for 'faults, read for ' $variantFaultText $names) }
+    run 'faults of a declaration' $declarationFaultText
+    foreach ($names in @('OS.LINUX', 'OS.WINDOWS'), @('OS.WINDOWS.12'), @('WINDOWS')) { [void](run_for 'handed in: ' $variantFaultText $names) }
+    banner 'a text that declares nothing, read for OS.WINDOWS'
+    $reading = [HoconReading]::new(@('OS.WINDOWS'), @())
+    $document, $faultList = [Hocon]::ParseFor((lines "a: 1`n"), 'f.hocon', $reading)
+    show $document
+    Out-Py "faults: $($faultList.Count); triggered: $(joined $reading.triggered 'none')"
+}
+
+<# A text's givens extracted and handed to another parse. #>
+$symbolTables = {
+    run 'the shared text' $sharedText
+    foreach ($names in @(), @('OS.WINDOWS')) {
+        $shared, $null = [Hocon]::ParseFor((lines $sharedText), 'shared.conf', [HoconReading]::new($names, @()))
+        $table = [Hocon]::Givens($shared)
+        banner "its givens, read for $(joined $names 'no variant')"
+        show $table
+        Out-Py "variants declared: $(joined $table.variants 'none')"
+        [void](run_for 'handed in, with {test, choice}, read for ' $usingText $names @($table, [Hocon]::SymbolTable([ordered]@{ test = 'test-a.py'; choice = 'fast' })))
+    }
+    run 'nothing handed in' $usingText
+    $document, $null = [Hocon]::Parse((lines "a: 1`n"), 'f.hocon')
+    banner 'a text without givens'
+    Out-Py $(if ($null -eq [Hocon]::Givens($document)) { 'None' } else { 'a table' })
+}
+
+<# List and variant relations, read for no variant and each one. #>
+$relations = {
+    foreach ($names in @(), @('OS.WINDOWS'), @('OS.BSD'), @('OS.LINUX'), @('OS.MACOS')) { [void](run_for 'read for ' $relationText $names) }
+}
+
+<# The faults of relations, the same for every reading. #>
+$relationFaults = {
+    foreach ($names in @(), @('OS.LINUX'), @('OS.WINDOWS'), @('OS.SOLARIS')) { [void](run_for 'faults, read for ' $relationFaultText $names) }
+}
+
 
 [HwutRunner]::new(@{
     argv       = @($PSCommandPath) + $args
@@ -331,5 +507,10 @@ $paths = {
         named      = $named
         binding    = $binding
         paths      = $paths
+        variants          = $variants
+        'variant-faults'  = $variantFaults
+        'symbol-tables'   = $symbolTables
+        relations         = $relations
+        'relation-faults' = $relationFaults
     }
 }).Run()

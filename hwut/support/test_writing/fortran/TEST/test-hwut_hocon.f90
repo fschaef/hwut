@@ -23,6 +23,11 @@
 !         structure { requirements: ["test_writing_support.fortran.hocon"] }
 !         triple    { requirements: ["test_writing_support.fortran.hocon"] }
 !         unclosed  { requirements: ["test_writing_support.fortran.hocon"] }
+!         relations         { requirements: ["test_writing_support.fortran.hocon"] }
+!         relation-faults   { requirements: ["test_writing_support.fortran.hocon"] }
+!         symbol-tables     { requirements: ["test_writing_support.fortran.hocon"] }
+!         "variants"        { requirements: ["test_writing_support.fortran.hocon"] }
+!         variant-faults    { requirements: ["test_writing_support.fortran.hocon"] }
 !     }
 !     interactive: true
 ! }
@@ -8731,6 +8736,265 @@ contains
             'ok: 3' // NL)
     end subroutine
 
+    function variant_text() result(text)
+        ! RETURN: the text 'VARIANT_TEXT' of the Python test.
+        character(:), allocatable :: text
+        text = ""
+        text = text // 'variants [' // NL
+        text = text // '    @OS        [ WINDOWS [ 10 [ SERVER, DESKTOP ], 11 [ SERVER, DESKTOP ] ],' // NL
+        text = text // '                 LINUX, MACOS, BSD, QNX ]' // NL
+        text = text // '    @TRANSPORT [ TCP, UDP, CAN, MOST ]' // NL
+        text = text // ']' // NL
+        text = text // '# general first, the sections of an object at its end' // NL
+        text = text // 'env { PYTHON:  "python3"' // NL
+        text = text // '      path:    ["adm/tools"]' // NL
+        text = text // '      command: $"{PYTHON} -m hwut"' // NL
+        text = text // '      @OS.WINDOWS { PYTHON: "python"' // NL
+        text = text // '                    @OS.WINDOWS.10 { @OS.WINDOWS.10.SERVER  { PYTHON: "py -3.9" }' // NL
+        text = text // '                                     @OS.WINDOWS.10.DESKTOP { PYTHON: "py" } } }' // NL
+        text = text // '      @OS.LINUX   { path: ["/usr/local/bin"] } }' // NL
+        text = text // '# an object in a section adapts the members it names, no more' // NL
+        text = text // 'greeting { x: "Hi", y: "world" }' // NL
+        text = text // '@OS.WINDOWS { greeting { x: "Hallo" } }' // NL
+        text = text // 'line: $"{greeting.x} {greeting.y}"' // NL
+        text = text // '# a section above the key it overrides' // NL
+        text = text // '@OS.BSD { tmp: "/var/tmp" }' // NL
+        text = text // 'tmp: "/tmp"' // NL
+        text = text // 'log: $"{tmp}/hwut.log"' // NL
+        text = text // 'link { port: 5000, retries: 0' // NL
+        text = text // '       @OS.BSD { @TRANSPORT.TCP { port: 7000 }' // NL
+        text = text // '                 @TRANSPORT.UDP { port: 7001, retries: 3 } } }' // NL
+        text = text // '# an object in a list; a given block' // NL
+        text = text // 'step: [ { run: "make", @OS.WINDOWS { run: "nmake" } }, { run: "test" } ]' // NL
+        text = text // 'given { root: "/opt"' // NL
+        text = text // '        @OS.WINDOWS { root: "C:/hwut" } }' // NL
+        text = text // 'bin: $"{root}/bin"' // NL
+    end function
+
+    function variant_fault_text() result(text)
+        ! RETURN: the text 'VARIANT_FAULT_TEXT' of the Python test.
+        character(:), allocatable :: text
+        text = ""
+        text = text // 'variants [ @OS [ WINDOWS [ 10, 11 ], LINUX ], @TRANSPORT [ TCP, UDP ] ]' // NL
+        text = text // 'a: 1' // NL
+        text = text // '@OS.WINDOWS.12 { a: 2 }' // NL
+        text = text // '@WINDOWS { a: 2 }' // NL
+        text = text // '@OS.WINDOWS a: 2' // NL
+        text = text // 'b { x: 0, @TRANSPORT.TCP { x: 1 }' // NL
+        text = text // '          @OS.WINDOWS    { x: 2 } }' // NL
+        text = text // 'c { x: 0, @OS.LINUX { x: 1 }' // NL
+        text = text // '          @OS.LINUX { x: 2 } }' // NL
+        text = text // 'd { x: 0, @OS.LINUX { @OS.WINDOWS.10 { x: 1 } } }' // NL
+        text = text // 'e { b { c: 0 }, @OS.WINDOWS { b.c: 1 }' // NL
+        text = text // '                @OS.LINUX { given { p: 1 } } }' // NL
+        text = text // '# a variant adapts what stands: no new key, an object as an object' // NL
+        text = text // 'g { x: 1, h { y: 2 } }' // NL
+        text = text // '@OS.LINUX { g { z: 3, x { q: 1 }, h: 5, h2 { y: 4 } } }' // NL
+        text = text // 'variants [ @X [ Y ] ]' // NL
+        text = text // 'f { variants [ @X [ Y ] ] }' // NL
+        text = text // 'variants: 5' // NL
+    end function
+
+    function declaration_fault_text() result(text)
+        ! RETURN: the text 'DECLARATION_FAULT_TEXT' of the Python test.
+        character(:), allocatable :: text
+        text = ""
+        text = text // 'variants [ @os [ windows ], OS [ A ], @B, @C [ D, D, @E ] ]' // NL
+    end function
+
+    function relation_text() result(text)
+        ! RETURN: the text 'RELATION_TEXT' of the Python test.
+        character(:), allocatable :: text
+        text = ""
+        text = text // 'variants [ @OS [ WINDOWS, LINUX, BSD, MACOS ] ]' // NL
+        text = text // 'base:  ["-Wall"]' // NL
+        text = text // 'extra: ["-g", "-O0"]' // NL
+        text = text // 'all:   ~[ {base}, "-O2", {extra} ]' // NL
+        text = text // 'none:  ~[]' // NL
+        text = text // 'tool {' // NL
+        text = text // '    flags: ~[ {base}, "-c" ]' // NL
+        text = text // '    exe:   "hwut"' // NL
+        text = text // '    @OS.WINDOWS { flags: ~[ {flags}, "/utf-8" ], exe: $"{exe}.exe" }' // NL
+        text = text // '    license: "free"' // NL
+        text = text // '    shell:   "sh"' // NL
+        text = text // '    retries: 1' // NL
+        text = text // '    port:    !{ {retries} * 2 }' // NL
+        text = text // '    @OS.BSD   { shell: "csh", retries: 3, port: !{ {port} + 1 } }' // NL
+        text = text // '    @OS.LINUX : @OS.BSD { }' // NL
+        text = text // '    @OS.MACOS : @OS.LINUX { license: "commercial" }' // NL
+        text = text // '}' // NL
+        text = text // 'env { PATH: "/bin" }' // NL
+        text = text // '@OS.WINDOWS { env { PATH: $"{PATH};C:/rig" } }' // NL
+    end function
+
+    function relation_fault_text() result(text)
+        ! RETURN: the text 'RELATION_FAULT_TEXT' of the Python test.
+        character(:), allocatable :: text
+        text = ""
+        text = text // 'variants [ @OS [ WINDOWS, LINUX, BSD, MACOS, SOLARIS ], @CPU [ ARM ] ]' // NL
+        text = text // 'n: 3' // NL
+        text = text // 'a: ~[ {n} ]' // NL
+        text = text // 'b: ~[ {nowhere} ]' // NL
+        text = text // 'c: ~[ "x" "y" ]' // NL
+        text = text // 'd: ~[ {d} ]' // NL
+        text = text // 't { k: 1' // NL
+        text = text // '    @OS.LINUX : @OS.BSD { k: 2 }' // NL
+        text = text // '    @OS.BSD { k: 3 }' // NL
+        text = text // '    @OS.WINDOWS : @CPU.ARM { k: 4 }' // NL
+        text = text // '    @OS.MACOS : { k: 5 }' // NL
+        text = text // '    @OS.SOLARIS { k: $"{k}", j: $"{j}" }' // NL
+        text = text // '    j: "late" }' // NL
+    end function
+
+    function shared_text() result(text)
+        ! RETURN: the text 'SHARED_TEXT' of the Python test.
+        character(:), allocatable :: text
+        text = ""
+        text = text // 'variants [ @OS [ WINDOWS, LINUX ] ]' // NL
+        text = text // 'given { root: "/opt/rig"' // NL
+        text = text // '        base: 0x4000_0000' // NL
+        text = text // '        @OS.WINDOWS { root: "C:/rig" } }' // NL
+        text = text // 'title: "shared"' // NL
+    end function
+
+    function using_text() result(text)
+        ! RETURN: the text 'USING_TEXT' of the Python test.
+        character(:), allocatable :: text
+        text = ""
+        text = text // 'log:   $"{root}/log"' // NL
+        text = text // 'hsync: !{ {base} + 0x10 }' // NL
+        text = text // 'run:   $"{test} {choice}"' // NL
+        text = text // 'given { base: 7 }' // NL
+        text = text // 'own:   !{ {base} }' // NL
+        text = text // 'shell: "sh"' // NL
+        text = text // '@OS.WINDOWS { shell: "pwsh" }' // NL
+        text = text // 'lost:  $"{nowhere}"' // NL
+    end function
+
+    function joined(names, none) result(text)
+        ! RETURN: the names, ', ' between them; 'none' where there are none.
+        type(string), intent(in)  :: names(:)
+        character(*), intent(in)  :: none
+        character(:), allocatable :: text
+        text = none
+        if( size(names) > 0 ) text = join(names, ", ")
+    end function
+
+    function named(text) result(names)
+        ! RETURN: the variants of 'text', parted by commas.
+        character(*), intent(in)  :: text
+        type(string), allocatable :: names(:)
+        names = split_lines(replace_all(text, ",", NL))
+        if( len(text) == 0 ) names = names(1:0)
+    end function
+
+    subroutine run_for(label, text, names, given, triggered)
+        ! RETURN: nothing; 'text' was read for the variants 'names' and with the
+        !         tables 'given', and printed as 'run' prints it; 'triggered', the
+        !         variants that did -- none where the reading was refused.
+        character(*), intent(in)                         :: label, text, names
+        type(HoconDocument), intent(in), optional        :: given(:)
+        type(string), allocatable, intent(out), optional :: triggered(:)
+        type(HoconReading)            :: reading
+        type(HoconDocument)           :: document
+        type(ParseFault), allocatable :: fault(:)
+        character(:), allocatable     :: error
+        integer                       :: i
+        reading%variants = named(names)
+        if( present(given) ) reading%given = given
+        call banner(label // joined(reading%variants, "no variant"))
+        call parse_for(lines(text), "f.hocon", reading, document, fault, error)
+        if( present(triggered) ) triggered = reading%triggered
+        if( len(error) > 0 ) then
+            call say("ValueError: " // error)
+            return
+        end if
+        call show(document, document%root, 0)
+        do i = 1, size(fault)
+            call say("FAULT " // fault(i)%str())
+        end do
+    end subroutine
+
+    subroutine run_variants()
+        ! RETURN: nothing; one text read for no variant and three sets.
+        type(string), allocatable :: triggered(:), set(:)
+        integer                   :: i
+        set = split_lines(NL // "OS.WINDOWS" // NL // "OS.WINDOWS,OS.WINDOWS.10,OS.WINDOWS.10.SERVER" // NL &
+                          // "OS.BSD,TRANSPORT.UDP")
+        do i = 1, size(set)
+            call run_for("read for ", variant_text(), set(i)%s, triggered=triggered)
+            call say("triggered: " // joined(triggered, "none"))
+        end do
+    end subroutine
+
+    subroutine run_variant_faults()
+        ! RETURN: nothing; the faults of sections and declarations, the sets refused.
+        type(HoconReading)            :: reading
+        type(HoconDocument)           :: document
+        type(ParseFault), allocatable :: fault(:)
+        character(:), allocatable     :: error
+        call run_for("faults, read for ", variant_fault_text(), "")
+        call run_for("faults, read for ", variant_fault_text(), "OS.LINUX")
+        call run("faults of a declaration", declaration_fault_text())
+        call run_for("handed in: ", variant_fault_text(), "OS.LINUX,OS.WINDOWS")
+        call run_for("handed in: ", variant_fault_text(), "OS.WINDOWS.12")
+        call run_for("handed in: ", variant_fault_text(), "WINDOWS")
+        call banner("a text that declares nothing, read for OS.WINDOWS")
+        reading%variants = named("OS.WINDOWS")
+        call parse_for(lines("a: 1" // NL), "f.hocon", reading, document, fault, error)
+        call show(document, document%root, 0)
+        call say("faults: " // str(size(fault)) // "; triggered: " // joined(reading%triggered, "none"))
+    end subroutine
+
+    subroutine run_symbol_tables()
+        ! RETURN: nothing; a text's givens extracted and handed to another parse.
+        type(HoconReading)            :: reading
+        type(HoconDocument)           :: document, table, plain
+        type(ParseFault), allocatable :: fault(:)
+        character(:), allocatable     :: error
+        type(string), allocatable     :: set(:)
+        integer                       :: i
+        call run("the shared text", shared_text())
+        call plain%add("test", "test-a.py")
+        call plain%add("choice", "fast")
+        set = split_lines(NL // "OS.WINDOWS")
+        do i = 1, size(set)
+            reading%variants = named(set(i)%s)
+            call parse_for(lines(shared_text()), "shared.conf", reading, document, fault, error)
+            if( .not. givens(document, table) ) call say("no givens")
+            call banner("its givens, read for " // joined(reading%variants, "no variant"))
+            call show(table, table%root, 0)
+            call say("variants declared: " // joined(table%variants, "none"))
+            call run_for("handed in, with {test, choice}, read for ", using_text(), set(i)%s, [table, plain])
+        end do
+        call run("nothing handed in", using_text())
+        call banner("a text without givens")
+        call parse(lines("a: 1" // NL), "f.hocon", document, fault)
+        if( givens(document, table) ) then
+            call say("a table")
+        else
+            call say("None")
+        end if
+    end subroutine
+
+    subroutine run_relations()
+        ! RETURN: nothing; list and variant relations, read for no variant and each
+        !         one.
+        call run_for("read for ", relation_text(), "")
+        call run_for("read for ", relation_text(), "OS.WINDOWS")
+        call run_for("read for ", relation_text(), "OS.BSD")
+        call run_for("read for ", relation_text(), "OS.LINUX")
+        call run_for("read for ", relation_text(), "OS.MACOS")
+    end subroutine
+
+    subroutine run_relation_faults()
+        ! RETURN: nothing; the faults of relations, the same for every reading.
+        call run_for("faults, read for ", relation_fault_text(), "")
+        call run_for("faults, read for ", relation_fault_text(), "OS.LINUX")
+        call run_for("faults, read for ", relation_fault_text(), "OS.WINDOWS")
+        call run_for("faults, read for ", relation_fault_text(), "OS.SOLARIS")
+    end subroutine
+
 end module test_hwut_hocon_choices
 
 program test_hwut_hocon
@@ -8752,6 +9016,9 @@ program test_hwut_hocon
                  HwutChoice("derived", run_derived), &
                  HwutChoice("own-keys", run_ownkeys), &
                  HwutChoice("paths", run_paths), &
+                 HwutChoice("variants", run_variants), HwutChoice("variant-faults", run_variant_faults), &
+                 HwutChoice("symbol-tables", run_symbol_tables), &
+                 HwutChoice("relations", run_relations), HwutChoice("relation-faults", run_relation_faults), &
                  HwutChoice("binding", run_binding), &
                  HwutChoice("named", run_named)])
     call runner%run()
