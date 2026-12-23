@@ -1,0 +1,6 @@
+## the target from 'app_defaults'
+    test-a.c None: framework 'make', target '%.exe'
+## a framework alone in 'app_defaults'
+    hwut.conf:1:23: TYPE: 'build' states no target: build { framework: "make", target: "<file>" }
+    test-b.c None: framework 'make', target 'b.exe'
+<hwut-end>

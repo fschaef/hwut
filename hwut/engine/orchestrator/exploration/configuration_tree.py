@@ -13,6 +13,7 @@ nothing was.
 where fields carry underscores.
 ______________________________________________________________________________
 """
+import os
 from dataclasses import dataclass, replace
 from enum        import Enum, auto
 
@@ -41,10 +42,10 @@ KEY_TO_FIELD = {
     "exit":        "exit",
 }
 
-#  Stated at the ROOT only. Neither is a statement a single choice can
+#  Stated at the ROOT only. None is a statement a single choice can
 #  make: 'same' is about the SET of choices, 'interactive' about the
-#  file's front end.
-ROOT_ONLY_KEY_SET = ("same", "interactive")
+#  file's front end, 'build' and 'deploy' prepare the application (R-112).
+ROOT_ONLY_KEY_SET = ("build", "deploy", "same", "interactive")
 
 
 def _merged(mine, theirs):
@@ -159,6 +160,20 @@ class Caps(_Scope):
                      and getattr(self, name) is not None)
 
 
+def stem_expanded(text, source_file):
+    """
+    RETURN: str, 'text' with every '%' replaced by the STEM of
+            'source_file' -- 'test-parse.c' gives 'test-parse' -- and
+            '%%' by one literal '%' (R-74).
+
+    hwut'S ONE VARIABLE, put in when the tree is evaluated, never by
+    HWUCON; it holds in 'build.framework', 'build.target', 'execute' and
+    'coverage_target' (intend/66).
+    """
+    stem = os.path.splitext(os.path.basename(source_file))[0]
+    return text.replace("%%", "\0").replace("%", stem).replace("\0", "%")
+
+
 #  THE FRAMEWORKS A RUN CAN DRIVE -- the one list; the run's adapter maps
 #  each to its build system, and a header naming another is a fault at
 #  the header (the book's D-23), never an assertion at the run.
@@ -167,8 +182,9 @@ BUILD_FRAMEWORK_TUPLE = ("make",)
 
 @dataclass(frozen=True, slots=True)
 class Build(_Scope):
-    """How the test application comes into being. 'build: "make"' is this
-    record with 'framework' alone; the scope form states the rest.
+    """How the test application comes into being. 'framework' and
+    'target' are both stated (intend/66); a scope that states one of them
+    completes, or varies, what another states.
 
     'caps' here caps the BUILD process; the caps at choice level cap the
     RUN. One noun, one meaning, two places.

@@ -67,7 +67,7 @@ grammar: 'hwut/hwucon/grammar.txt'.
 2  STRINGS CARRY QUOTES
 ______________________________________________________________________________
 
-    build:   "make"                choices: ["one", "two"]
+    title:   "parser"              choices: ["one", "two"]
     pype:    "strip.pype"          app:     "sub/dir/test.py"
 
 Real HOCON admits the unquoted string and pays for it: an unquoted value

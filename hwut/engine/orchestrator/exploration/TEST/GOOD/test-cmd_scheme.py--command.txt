@@ -1,11 +1,11 @@
-## 'execute', '$file' '$choice' '$filestem' its own
-    test-a.awk execute: 'awk -f $file -v c=$choice -v s=$filestem'
+## 'execute', '%' as written
+    test-a.awk execute: 'awk -f %.awk -v c=x -v s=%'
 ## 'execute' bare: refused
-    hwut.conf:3:18: TYPE: 'execute' is a call: write "$( awk -f $file )" (intend/65)
+    hwut.conf:3:18: TYPE: 'execute' is a call: write "$( awk -f test-a.awk )" (intend/65)
 ## 'execute' a list: refused
     hwut.conf:3:18: TYPE: 'execute' is one call, not a list: "$( <program> <argument>... )"
-## 'execute' a '$word' it does not give: refused
-    hwut.conf:3:18: TYPE: 'execute' knows '$file', '$choice' and '$filestem'; not: '$version'
+## 'execute' a '$word': refused
+    hwut.conf:3:18: TYPE: 'execute': $ awk -f test-a.awk $version '$' outside '${NAME}' is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
 ## 'deploy' and 'deploy { flash }'
     a.c deploy:  'python3 flash.py uut.img'
     b.c deploy:  'cp app /tmp/x'

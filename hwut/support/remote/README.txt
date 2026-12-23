@@ -414,9 +414,8 @@ KEYS -- closed; an unknown key is refused
                            max10.conf flash uut.sof --image-id-file
                            TMP/image_id" }
 
-    A build makes its 'target' (default 'app'; o-48) and the test then runs
-    THAT, unless 'execute' states the call (R-68): a Python writer states
-    it. The build runs where the Makefile stands, in the test directory.
+    A build makes its 'target' and the test then runs THAT, unless 'execute'
+    states the call (R-68): a Python writer states it. The build runs where the Makefile stands, in the test directory.
 
     'deploy' mirrors 'build': the short form is the scope with its one
     principal key, deploy { flash: "$( <command> )" }; the scope also takes

@@ -1,0 +1,11 @@
+## calls that differ
+    fast: './x --mode fast'
+    slow: './x --mode slow'
+## no 'execute'
+    a: None
+    b: None
+## one choice
+    a: './x'
+## no choice
+    None: './x'
+<hwut-end>

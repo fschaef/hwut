@@ -39,14 +39,18 @@ root:
 choice -:
     (nothing stated)
 
---- a build framework no run can drive, both forms; '%' passes ---
+--- a build framework no run can drive ---
 title    'T'  language None  origin HEADER  at 1:8
 root:
+    build = Build(framework=None, target='app', caps=None)
+choice -:
     (nothing stated)
-choice 'one':
-    build = Build(framework=None, target=None, caps=None)
-choice 'two':
-    build = Build(framework='%-make', target=None, caps=None)
-FAULT f.py:3:14: VOCABULARY: unknown build framework 'cmake'; known: make
-FAULT f.py:5:34: VOCABULARY: unknown build framework 'scons'; known: make
+FAULT f.py:3:24: VOCABULARY: unknown build framework 'cmake'; known: make
+
+--- a build framework with '%' passes ---
+title    'T'  language None  origin HEADER  at 1:8
+root:
+    build = Build(framework='%-make', target='app', caps=None)
+choice -:
+    (nothing stated)
 <hwut-end>

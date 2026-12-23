@@ -120,7 +120,7 @@ def tree_plan_of():
             '    collision:  ["test-a.py two", "test-b.py"]\n'
             '}\n',
         "alpha/TEST/test-a.py":
-            '# @hwut { title: "A", build: "make"\n'
+            '# @hwut { title: "A", build { framework: "make", target: "app" }\n'
             '#         choices: ["one", "two"] }\n',
         "alpha/TEST/test-b.py":  '# @hwut { title: "B" }\n',
         "beta/TEST/test-a.py":   '# @hwut { title: "A of beta" }\n',

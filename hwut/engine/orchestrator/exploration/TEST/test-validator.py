@@ -231,14 +231,15 @@ def test_vocabulary():
            '@hwut {\n'
            '    tolerance { numeric_ratio: 0.5 }\n'
            '}\n')
-    header("a build framework no run can drive, both forms; '%' passes",
+    header("a build framework no run can drive",
            '@hwut {\n'
            '    title:   "T"\n'
-           '    build:   "cmake"\n'
-           '    choices {\n'
-           '        one { build { framework: "scons" } }\n'
-           '        two { build { framework: "%-make" } }\n'
-           '    }\n'
+           '    build { framework: "cmake", target: "app" }\n'
+           '}\n')
+    header("a build framework with '%' passes",
+           '@hwut {\n'
+           '    title:   "T"\n'
+           '    build { framework: "%-make", target: "app" }\n'
            '}\n')
 
 
@@ -249,7 +250,7 @@ def test_deploy():
     header("the short form: a command",
            '@hwut {\n'
            '    title:   "T"\n'
-           '    build:   "make"\n'
+           '    build { framework: "make", target: "app" }\n'
            '    deploy:  "$( python3 -m hwut_remote serial --config-file '
            'max10.conf flash uut.sof --image-id-file TMP/image_id )"\n'
            '}\n')
@@ -258,14 +259,20 @@ def test_deploy():
            '    title:   "T"\n'
            '    deploy { flash: "$( ./copy.sh )", caps { platform { local { timeout_sec: 600 } } } }\n'
            '}\n')
-    header("refused: an unknown key, a wrong shape, an empty command",
+    header("refused: an unknown key",
            '@hwut {\n'
            '    title:   "T"\n'
            '    deploy { flash: "$( ./copy.sh )", install: "x" }\n'
-           '    choices {\n'
-           '        one { deploy: 5 }\n'
-           '        two { deploy: "  " }\n'
-           '    }\n'
+           '}\n')
+    header("refused: a wrong shape",
+           '@hwut {\n'
+           '    title:   "T"\n'
+           '    deploy: 5\n'
+           '}\n')
+    header("refused: an empty command",
+           '@hwut {\n'
+           '    title:   "T"\n'
+           '    deploy: "  "\n'
            '}\n')
 
 
@@ -297,10 +304,10 @@ def test_file_names():
 def test_off():
     """RETURN: None. Absence takes the default; off is written, in any
     of its spellings."""
-    header("build named alone; analogy and constraints switched off",
+    header("a build; analogy and constraints switched off",
            '@hwut {\n'
            '    title:       "T"\n'
-           '    build:       "make"\n'
+           '    build { framework: "make", target: "app" }\n'
            '    tolerance { analogy:     []\n'
            '                constraints: false }\n'
            '}\n')
@@ -371,7 +378,7 @@ def test_conf():
          '    apps {\n'
          '        "test-gen.c" {\n'
          '            title:   "generated parser"\n'
-         '            build:   "make"\n'
+         '            build { framework: "make", target: "app" }\n'
          '            choices: ["one", "two"]\n'
          '        }\n'
          '    }\n'

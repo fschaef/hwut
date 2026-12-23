@@ -162,6 +162,8 @@ DECISION  'call_line': a string that is ONE '$( <command line> )' as a
           ('get_data'). Off its scheme is a fault where the tree is read.
           The words inside are C-1's everywhere; 'execute' keeps its own
           '$file', '$choice', '$filestem' ('word_list(own_name_tuple)').
+          AMENDED 2026-12-22 (exploration R-112): those three are gone,
+          'word_list' takes a line and nothing else.
 COST      Every tree stating a call changed at once (o-3: no transition).
           'piece_list' and 'command_list' retired; a handler shown is
           its configuration's form ('directory_script.shown').

@@ -17,13 +17,13 @@ NO table of its own. The interpreter is the entry's word, else the
 language's own name (R-10).
 ______________________________________________________________________________
 """
-import os
 import shlex
 from dataclasses import replace
 
 from ...bookkeeper.api  import StoreConfig
 from ..exploration.selection import naming_of           # noqa: F401
-from ..exploration.configuration_tree import BUILD_FRAMEWORK_TUPLE, NO_LIMIT
+from ..exploration.configuration_tree import (BUILD_FRAMEWORK_TUPLE, NO_LIMIT,
+                                              stem_expanded)
 from ...operations.build_action  import BuildConfig, E_BuildSystem
 from ...operations.configuration import (E_SourceKind,
                                          TestChoiceConfiguration,
@@ -31,7 +31,6 @@ from ...operations.configuration import (E_SourceKind,
 from ...procsitter.api    import ProcsitterConfig
 from ...operations.run.core import support_env
 from ....auxiliary.command import word_list
-from ..exploration.validator import EXECUTE_NAME_TUPLE
 
 from ...bookkeeper.api    import CAPS_FIELD_DB as _CAPS_FIELD_DB
 
@@ -39,16 +38,6 @@ from ...bookkeeper.api    import CAPS_FIELD_DB as _CAPS_FIELD_DB
 _BUILD_SYSTEM_DB = {framework: E_BuildSystem(framework)
                     for framework in BUILD_FRAMEWORK_TUPLE}
 
-
-
-def stem_expanded(text, source_file):
-    """
-    RETURN: str, 'text' with every '%' replaced by the STEM of
-            'source_file' -- 'test-parse.c' gives 'test-parse' -- and
-            '%%' by one literal '%' (R-74).
-    """
-    stem = os.path.splitext(os.path.basename(source_file))[0]
-    return text.replace("%%", "\0").replace("%", stem).replace("\0", "%")
 
 
 def interpreter_of(language, language_setup):
@@ -139,6 +128,7 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
                                                      platform),
                                             directory),
                                  execute=_execute_of(parameters,
+                                                     app.source_file,
                                                      variant_tuple,
                                                      variant_db))
                  for choice, parameters in app.choice_db.items()}
@@ -170,33 +160,37 @@ def test_configuration_of(app, directory, variant_tuple=(), variant_db=None,
         interactive    = any(p.interactive for p in
                              app.choice_db.values()),
         execute        = (None if app.root is None
-                          else _execute_of(app.root, variant_tuple,
-                                           variant_db)),
+                          else _execute_of(app.root, app.source_file,
+                                           variant_tuple, variant_db)),
         store          = (StoreConfig(directory=directory,
                                       record_timing=True)
                           if timing_f else None))
 
 
-def _execute_of(parameters, variant_tuple, variant_db):
+def _execute_of(parameters, source_file, variant_tuple, variant_db):
     """
     RETURN: tuple[str], the words of the call 'execute' states in
                         'parameters', a selected variant's word over it
-                        (E-9).
+                        (E-9); '%' in a word is the stem of
+                        'source_file' (R-74).
             None, where neither states one.
     """
     if variant_tuple:
         from ..exploration.variant import merged_parameters
         parameters = merged_parameters(variant_tuple, variant_db, parameters)
     if parameters.execute is None: return None
-    return tuple(word_list(parameters.execute, EXECUTE_NAME_TUPLE))
+    return tuple(stem_expanded(word, source_file)
+                 for word in word_list(parameters.execute))
 
 
 def _build_of(parameters, source_file):
     """
     RETURN: BuildConfig from the stated 'build' key, 'None' where none
             stands. The framework word must be known; 'target' is the
-            one target ('app' unstated). '%' in either is the source file's
-            stem (R-74).
+            one target. '%' in either is the source file's stem (R-74).
+            raises VariantError, where no target is stated: exploration
+            refuses such an application, so a selected variant brought
+            the framework in.
     """
     stated = parameters.build
     if stated is None or stated.framework is None: return None
@@ -207,7 +201,12 @@ def _build_of(parameters, source_file):
         raise ValueError("unknown build framework '%s' (from '%s'); "
                          "known: %s" % (framework, stated.framework,
                                         ", ".join(BUILD_FRAMEWORK_TUPLE)))
-    target = stem_expanded(stated.target or "app", source_file)
+    if stated.target is None:
+        from ..exploration.variant import VariantError
+        raise VariantError("'%s': the selected variant states 'build { "
+                           "framework: \"%s\" }' and no 'target'"
+                           % (source_file, stated.framework))
+    target = stem_expanded(stated.target, source_file)
     return BuildConfig(_BUILD_SYSTEM_DB[framework], [target])
 
 

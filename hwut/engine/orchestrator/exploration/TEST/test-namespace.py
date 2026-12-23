@@ -55,7 +55,7 @@ VALUE_DB = {
     "diff_display_parameters": "diff_display_parameters { margin: 0.2 }",
     "same":                    "same: true",
     "interactive":             "interactive: true",
-    "execute":                 'execute: "$( ./$file )"',
+    "execute":                 'execute: "$( ./%.sh )"',
     "output":                  'output: ["<stdout>"]',
     "requirements":            'requirements: ["f"]',
     "exit":                    "exit: 3",

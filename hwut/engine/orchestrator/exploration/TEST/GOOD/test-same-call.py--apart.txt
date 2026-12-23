@@ -1,0 +1,5 @@
+## apart in the tolerance alone
+    test-a.sh:3:19: TYPE: 'b' makes the same call as 'a': "$( ./x )"
+## apart in the caps alone
+    test-a.sh:3:19: TYPE: 'b' makes the same call as 'a': "$( ./x )"
+<hwut-end>

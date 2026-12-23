@@ -1,0 +1,7 @@
+## a string
+    test-a.c:1:31: TYPE: 'build' states its target: build { framework: "make", target: "<file>" }
+## a scope
+    test-a.c:2:12: TYPE: 'build' states no target: build { framework: "make", target: "<file>" }
+## under 'apps'
+    hwut.conf:3:15: TYPE: 'build' states no target: build { framework: "make", target: "<file>" }
+<hwut-end>

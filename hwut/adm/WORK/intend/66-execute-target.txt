@@ -27,6 +27,20 @@ that is a script). Rewritten 2026-12-22. Frank-Rene:
         aufruf der einer anderen choice entspricht durch copy paste und
         nie wieder hinsehen."
 
+2026-12-22, after the defect was built:
+        "build und deploy sind operationen die eine app in den zustand
+        versetzen wo sie operieren kann. choices sind aktionen, die ich
+        einer app abverlange. also deploy verbieten."
+        "o-1 (a): in a coverage run hwut puts the coverage target where a
+        word of the call names the target."
+        "'build' and 'deploy' stated PER CHOICE are refused, naming the
+        root as their place."
+        "Lines marked (r) are built as they stand."
+
+BUILT 2026-12-22 on 10d62cb8: the defect first (merged), then the rest.
+What stands is exploration RATIONALE R-112; what was measured on the way,
+notes/66.
+
 HWUCON IS NOT CHANGED BY THIS FILE.
 
 Read against 546f65eb (main). (r): read out of a ruling, not confirmed.
@@ -42,7 +56,7 @@ COMPONENTS CONCERNED:
                                    coverage_dispatcher.py: a stated call
   engine/operations/run            core.py: '_execute_argv'
   auxiliary                        command.py: 'own_name_tuple'
-  HWUT_ROOT/FEATURES               execute_stated, execute_expansion
+  HWUT_ROOT/REQUIREMENTS           execute_stated, execute_expansion
   support/demo                     17 'hwut.conf' with '$file'
   test pages                       every 'build' without 'target'
   adm/WORK/intend/59               o-15 closes
@@ -95,6 +109,14 @@ WHAT
   5. '%' IS hwut's ONE VARIABLE, and it is hwut's alone (below).
 
   6. TWO CHOICES OF ONE TEST WITH THE SAME CALL ARE REFUSED (below).
+
+  7. 'build' AND 'deploy' ARE THE APPLICATION'S. In a choice each is
+     refused, naming the root as its place.
+
+  8. IN A COVERAGE RUN a word of the call that names 'build.target' names
+     the coverage target instead (o-1 (a)): './shop.exe' runs
+     './shop.cov.exe'. A word is taken whole; one that carries the name as
+     mere data is exchanged too.
 
 THE WHOLE, a shared part standing in 'given', the choice's word written
 out (reads without fault on 546f65eb):
@@ -200,15 +222,4 @@ GRAVEYARD
 ------------------------------------------------------------------------------
 OPEN
 ------------------------------------------------------------------------------
-o-1  A COVERAGE RUN AND A CALL THAT NAMES THE PRODUCT.
-     A coverage run builds 'coverage_target' IN PLACE OF 'target'
-     ('shop.cov.exe' for 'shop.exe'; coverage D-19). A stated call names
-     'shop.exe' -- through '{build.target}' or written out -- and would
-     start a program that this run neither built nor instrumented. Read in
-     coverage_dispatcher.py, not measured. It exists today; it grows
-     common when the call is stated per choice.
-     (a) in a coverage run hwut puts the coverage target where a word of
-         the call names the target: the tests stay as they are; a word that
-         names the product as mere data is replaced too;
-     (b) such a case is not measured, and a NOTE says so: nothing is
-         guessed; no compiled test with a stated call is ever measured.
+(none: o-1 closed 2026-12-22 by WHAT 8)

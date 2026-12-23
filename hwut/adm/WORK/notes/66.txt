@@ -1,59 +1,91 @@
 ==============================================================================
-notes/66 -- intend/66, THE DEFECT ALONE: a choice's own 'execute' runs
+notes/66 -- intend/66: THE CALL STATED IS THE CALL THAT RUNS
 ==============================================================================
-Measured 2026-12-22 on e441d02ffeaf42008f15e01508fac93c872528fd. Sandbox:
-2 cores, no container engine.
+Two cuts. The defect ('execute' per choice) on e441d02f, merged; THE REST,
+2026-12-22, on 10d62cb8d3c953ea93e92e0971b0fda13c9c6a99. Sandbox: Linux, 2
+cores, no container engine. The rulings stand in R-112 (exploration).
 
 ------------------------------------------------------------------------------
-1  WHAT WAS WRONG
+1  WHAT CHANGED FOR WHOEVER WRITES A TEST
 ------------------------------------------------------------------------------
-  adapter.py took 'execute' from '_root_of', the first choice by name:
-
-    stated                                 ran before       runs now
-    -------------------------------------  ---------------  --------------
-    each choice its own                    the first's      its own
-    root one, 'b' its own                  'b' the root's   'b' its own
-    'a' one, 'b' and the root none         'b' ran 'a's     'b' by its
-                                           call             language
-    under coverage, each its own           the first's      its own
-
-  A GOOD file accepted before may record the wrong call and be green. In
-  this tree no GOOD moved.
-
-------------------------------------------------------------------------------
-2  WHAT IT IS NOW
-------------------------------------------------------------------------------
-  TestChoiceConfiguration.execute    the choice's stated call, root merged
-                                     and a selected variant over it
-  configuration.execute_of           the one place that answers 'which call'
-  TestConfiguration.execute          the application's: the root's, no
-                                     longer the first choice's
-  coverage_dispatcher                the tool is handed the choice's call
-
-  '$file', '$filestem', '$choice', the default target and the appended
-  choice stand as before.
+  before                               now
+  -----------------------------------  ---------------------------------------
+  build: "make"                        refused; build { framework: "make",
+                                                        target: "..." }
+  build { framework: "make" }          refused: "'build' states no target"
+  build, deploy in a choice            refused; beside 'title'
+  $file $filestem $choice              refused, each naming its replacement
+  '%' in 'execute' reached the call    the stem; '%%' is one '%'
+  the choice appended to a stated      nothing appended
+    call
+  two choices, one call                refused, naming both
+  coverage: a call naming the product  names the coverage target
+    ran the uninstrumented one, or
+    none
+  config.show: 'build' and 'deploy'    at the root, the call in its '$( )',
+    under every choice, a call bare    '=> "shop.exe"' behind a '%'; reads
+                                       back
 
 ------------------------------------------------------------------------------
-3  FOUND, NOT TOUCHED
+2  THE TREE BEFORE THE EDIT (10d62cb8)
 ------------------------------------------------------------------------------
-  'build' PER CHOICE goes the same way: with 'target: "two.exe"' in 'slow'
-  and "one.exe" in 'fast', 'slow' ran 'one.exe'. adapter.py ('_build_of',
-  'build_caps') reads '_root_of'; plan/provision_build.py makes ONE build
-  action per file and framework.
+  'build' without 'target', in a real specification ............. none
+    (every root explored: 0 faults of the new kinds)
+  the same, in fixtures inside pages ........................ 10 files
+  in manuals ................................................. 3 files
+  'build' or 'deploy' in a choice, in a real specification ...... none
+    in fixtures: test-validator.py (vocabulary, deploy)
+  '$file' in 'apps' ............................... 17 demonstrations
+  an 'execute' at the root that counted on the appended choice
+    support/remote/iverilog/TEST/test-sim.py ...................... 1
 
-  'deploy' PER CHOICE the same: 'slow' ran against what 'fast' flashed.
-  plan/provision_deploy.py makes ONE deploy per file.
-
-  Both need the planner, and a ruling: two actions, or refused per choice.
-
-  COVERAGE, PYTHON: a stated call '$( python3 test-p.py )' is handed to the
-  tool as 'coverage run -- python3 test-p.py'; coverage.py takes 'python3'
-  for the script and the run is 'incomplete'. Same before the fix.
+  THE MASS EDIT is 'adm/target_stated.py': run in 'hwut/', again after
+  every merge that brings older files; '--check' names what is left. By
+  hand: the pages whose subject is the word itself, two fixtures that break
+  the string over two lines (test-tree_plan.py, test-plan.py), test-sim.py.
 
 ------------------------------------------------------------------------------
-4  FOR THE BINS, WHEN BLESSED
+3  WHERE IT STANDS IN THE CODE
 ------------------------------------------------------------------------------
-  exploration RATIONALE R-68: 'root and per-choice' holds since intend/66.
-  services/book: no word changes; what the manual promised is now true.
-  Page: engine/orchestrator/run/TEST/test-execute-per-choice.sh, linked to
-  'engine.orchestrator.exploration.execute_stated'.
+  explorer._target_refused      judged after root and 'app_defaults' are
+                                folded: a target may come from either
+  explorer._same_call_refused   whitespace shrunk; one fault per call
+  validator._execute            the three gone words, inside quotes too
+  configuration_tree            'stem_expanded' moved here from run/adapter:
+    .stem_expanded              exploration shows what the run starts
+  coverage_dispatcher           the exchange in every choice's call; the
+    ._call_naming               choice handed to the tool's scheme only for
+                                a call hwut derives
+  command.word_list             lost 'own_name_tuple'
+
+------------------------------------------------------------------------------
+4  EVERY MOVED GOOD, BY RULE
+------------------------------------------------------------------------------
+  A  nothing appended:
+       test-execute-per-choice.sh  own root none play variant coverage
+  B  the fixture states its target:
+       test-validator.py  conf deploy off;  test-detector_unwrapper.py star
+       test-header-words.sh  build (also C and the key's explanation)
+  C  'build' and 'deploy' are the root's:
+       test-namespace.py ('-' under 'choice');  test-validator.py
+       vocabulary deploy (cases moved to the root)
+  D  the words of 'execute' are gone:
+       test-cmd_scheme.py command;  test-execute.py stated refused
+       test-header-words.sh  execute
+  E  'build' is no name alone, in the fault's text:
+       test-validator.py  types
+
+------------------------------------------------------------------------------
+5  FOUND, NOT TOUCHED
+------------------------------------------------------------------------------
+  COVERAGE, PYTHON: '$( python3 test-p.py a )' is handed to the tool as
+  'coverage run -- python3 test-p.py a'; coverage.py takes 'python3' for the
+  script, and the run is 'incomplete'. Older than this work, but a call per
+  choice makes it common: every interpreted test that states one.
+
+  A VARIANT THAT STATES 'execute' gives every choice one call. It is merged
+  after the check and is not refused ('test-execute-per-choice.sh variant'
+  pins it).
+
+  Requirement ids: none added; the new pages link standing ones. Two texts
+  amended (execute_stated, execute_expansion).

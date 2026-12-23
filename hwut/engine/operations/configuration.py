@@ -124,7 +124,7 @@ def execute_of(configuration, choice_name):
     RETURN: Sequence[str], the words of the STATED call ('execute',
                            R-68) that starts choice 'choice_name' --
                            its own where it has one, the application's
-                           else; the choice's name is not appended yet.
+                           else; the call is whole, nothing is appended.
             None, where neither states one: the source kind decides.
     """
     choice = configuration.choice_db.get(choice_name)

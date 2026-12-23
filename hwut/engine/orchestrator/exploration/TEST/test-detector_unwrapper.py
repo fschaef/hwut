@@ -125,7 +125,7 @@ def test_star():
     banner("star leader")
     show('/* @hwut {\n'
          ' *     title: "Parser corner cases"\n'
-         ' *     build: "make"\n'
+         ' *     build { framework: "make", target: "app" }\n'
          ' * } */\n'
          'int main() { return 0; }\n')
 

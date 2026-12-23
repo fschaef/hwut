@@ -18,4 +18,4 @@ class ConfigBuild:
         "is built -- the source file is the test application"})
     target:    str | None = field(default=None, metadata={"doc":
         "what the build makes and the run calls, '%' the source file's "
-        "stem (R-74); None: 'app' (o-48: it was 'executable')"})
+        "stem (R-74); stated wherever 'framework' is (intend/66)"})

@@ -70,7 +70,7 @@ FILE_DB = {
                    '    collision:  ["test-net.py", "test-a.py two"]\n'
                    '    dependency { "test-b.py": ["test-a.py one"] }\n'
                    '}\n',
-    "test-a.py":   '# @hwut { title: "A", build: "make"\n'
+    "test-a.py":   '# @hwut { title: "A", build { framework: "make", target: "app" }\n'
                    '#        choices: ["one", "two"] }\n',
     "test-b.py":   '# @hwut { title: "B" }\n',
     "test-net.py": '# @hwut { title: "Net" }\n',
@@ -234,8 +234,9 @@ def test_tree():
                      'tools: ["ghdl"] } ]\n}\n')
         page_db = {
             "a/TEST/hwut.conf": 'hwut {\n    on_entry: "$(true)"\n}\n',
-            "a/TEST/test-a.sh": '#! /bin/sh\n# @hwut { title: "a", build'
-                                ': "make", choices { one {}, two {} } }\n',
+            "a/TEST/test-a.sh": '#! /bin/sh\n# @hwut { title: "a", build '
+                                '{ framework: "make", target: "app" }, '
+                                'choices { one {}, two {} } }\n',
             "a/TEST/Makefile":  "test-a:\n\ttrue\n",
             "a/TEST/test-s.sh": '#! /bin/sh\n# @hwut { title: "s", '
                                 'interactive: true, choices { x {}, y {} } '

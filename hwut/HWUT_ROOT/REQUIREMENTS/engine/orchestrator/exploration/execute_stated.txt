@@ -1,2 +1,2 @@
-'execute' states the call verbatim at the root or in a choice with '$file', '$filestem' and '$choice'; an unknown '$word' is refused at validation and 'execute' beside 'interactive' at resolution.
-RATIONALE R-68, R-82.
+'execute' states the call verbatim at the root or in a choice, '%' the source file's stem; '$file', '$filestem' and '$choice' are refused with their replacement, two choices with the same call are refused, 'execute' beside 'interactive' is refused at resolution.
+RATIONALE R-68, R-74, R-112.

@@ -16,10 +16,12 @@ CHOICES: stated, refused;
 
 DESCRIPTION:
 
-stated   'execute' at the root and inside a choice, the R-26 merging;
-         '$file', '$choice' and '$filestem' pass validation.
+stated   'execute' at the root and inside a choice, the R-26 merging; '%'
+         passes as written.
 
-refused  an unknown '$word' named at validation; 'execute' beside
+refused  a '$word' named at validation -- the three that were words of
+         'execute' until intend/66 with what is written instead, inside
+         quotes too, any other as shell syntax; 'execute' beside
          'interactive' refused at resolution -- the file yields no
          application.
 ______________________________________________________________________________
@@ -59,10 +61,10 @@ def test_stated():
     result = explored({
         "test-awk.py": '# @hwut {\n'
                        '#     title:   "Awk"\n'
-                       '#     execute: "$( awk -f $file -v c=$choice )"\n'
+                       '#     execute: "$( awk -f %.py -v c=one )"\n'
                        '#     choices { one { }\n'
                        '#               two { execute: '
-                       '"$( awk -f $filestem.aux )" } }\n'
+                       '"$( awk -f %.aux )" } }\n'
                        '# }\n'})
     banner("root word holds; the choice's own word wins")
     for app in result.app_set:
@@ -75,18 +77,20 @@ def test_stated():
 
 def test_refused():
     """RETURN: None. The two refusals, by name."""
-    banner("an unknown '$word'")
-    result = explored({
-        "test-a.py": '# @hwut { title: "A"\n'
-                     '#        execute: "$( run $file --tag=$version )" }\n'})
-    for fault in result.fault_list:
-        print("    %s" % fault)
-    print("    applications: %d" % len(result.app_set.app_db))
+    for word in ("$file", "$filestem.aux", "-v c=$choice", "'$file'",
+                 "$file $choice", "--tag=$version"):
+        banner("a '$word': %s" % word)
+        result = explored({
+            "test-a.py": '# @hwut { title: "A"\n'
+                         '#        execute: "$( run %s )" }\n' % word})
+        for fault in result.fault_list:
+            print("    %s" % fault)
+        print("    applications: %d" % len(result.app_set.app_db))
 
     banner("'execute' beside 'interactive'")
     result = explored({
         "test-i.py": '# @hwut { title: "I", interactive: true\n'
-                     '#        execute: "$( awk -f $file )"\n'
+                     '#        execute: "$( awk -f test-i.py )"\n'
                      '#        choices: ["x"] }\n'})
     for fault in result.fault_list:
         print("    %s" % fault)

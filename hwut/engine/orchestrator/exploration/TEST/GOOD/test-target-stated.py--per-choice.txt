@@ -1,0 +1,4 @@
+## 'build' and 'deploy' in a choice
+    test-a.c:3:16: VOCABULARY: 'build' cannot be a choice attribute: it prepares the test application => state it beside 'title'
+    test-a.c:4:16: VOCABULARY: 'deploy' cannot be a choice attribute: it prepares the test application => state it beside 'title'
+<hwut-end>

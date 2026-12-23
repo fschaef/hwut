@@ -32,5 +32,6 @@ class ConfigRunner:
         "reserved"})
     execute:          str | None = field(default=None, metadata={"doc":
         "the call itself, stated verbatim (R-68); None: the "
-        "interpreter-derived call; '$file', '$choice' (empty for the "
-        "choice-less call) and '$filestem' expand at the call"})
+        "interpreter-derived call, the choice's name appended. Nothing "
+        "is appended to a stated call; '%' in it is the source file's "
+        "stem (intend/66)"})

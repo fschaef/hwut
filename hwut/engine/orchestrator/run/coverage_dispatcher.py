@@ -43,7 +43,7 @@ from ...coverage.api                  import (OUTCOME_OK, CoverageConfig,
                                               CoverageRefused,
                                               CoverageTraceDb,
                                               serving_framework)
-from .adapter                         import stem_expanded
+from ..exploration.configuration_tree import stem_expanded
 from .dispatcher                      import TestRunDispatcher
 
 
@@ -84,7 +84,9 @@ def coverage_configuration_of(configuration, setup, entry):
             it (coverage D-19):
 
                 build    the language entry's 'coverage_target' ('%'
-                         the stem) in place of the executable
+                         the stem) in place of the target
+                execute  the same exchange in every word of a stated
+                         call that names the target (intend/66 o-1)
                 caps     the time caps lifted; the others as they stand
 
             The CALL is made per run ('run_configuration_of'): it
@@ -94,22 +96,47 @@ def coverage_configuration_of(configuration, setup, entry):
             such a case is not run.
     """
     if setup.note is not None: return configuration
-    build = configuration.build
+    build    = configuration.build
+    exchange = lambda call: call
     if build is not None:
-        build = BuildConfig(build.build_system,
-                            [stem_expanded(entry.coverage_target,
-                                           configuration.source_file)],
+        target          = build.target_list[0]
+        coverage_target = stem_expanded(entry.coverage_target,
+                                        configuration.source_file)
+        exchange        = lambda call: _call_naming(call, target,
+                                                    coverage_target)
+        build = BuildConfig(build.build_system, [coverage_target],
                             build.argument_list, build.tool)
     result = replace(configuration, build=build,
                      caps=uncapped(configuration.caps),
-                     choice_db={choice: stated if stated.caps is None
-                                        else replace(
-                                            stated,
-                                            caps=uncapped(stated.caps))
+                     execute=exchange(configuration.execute),
+                     choice_db={choice: replace(
+                                    stated,
+                                    execute=exchange(stated.execute),
+                                    caps=None if stated.caps is None
+                                         else uncapped(stated.caps))
                                 for choice, stated
                                 in configuration.choice_db.items()},
                      interactive=False)
     return result
+
+
+def _call_naming(call, target, coverage_target):
+    """
+    RETURN: tuple[str], the words of 'call', each that names 'target' --
+                        as it is or behind './' -- naming
+                        'coverage_target' instead;
+            None, where 'call' is None.
+
+    A WORD, WHOLE: '--exe=./shop.exe' names no file of its own and stays.
+    A word that holds the product's name as mere data is exchanged too
+    (intend/66 o-1 (a)).
+    """
+    if call is None: return None
+    def exchanged(word):
+        lead = "./" if word.startswith("./") else ""
+        if os.path.normpath(word) != os.path.normpath(target): return word
+        return lead + coverage_target
+    return tuple(exchanged(word) for word in call)
 
 
 def test_app_of(configuration):
@@ -119,9 +146,7 @@ def test_app_of(configuration):
             interpreted test -- WITHOUT its interpreter, which is the
             tool's to choose -- the built target of a compiled one, the
             file itself of an executable one. A STATED CALL (R-68) is
-            handed over as stated, '$file' and '$filestem' expanded
-            (G-4); '$choice' expands EMPTY here -- the tool's call
-            scheme places the choice itself.
+            handed over whole.
     """
     if configuration.execute is not None:
         return shlex.join(application_argv(configuration, None))
@@ -146,28 +171,21 @@ def run_configuration_of(configuration, setup, choice):
     """
     RETURN: TestConfiguration of ONE coverage run: 'configuration' with
             the tool's command line ('specify_command_line', D-39) as
-            THE CALL (R-68), made from the call of 'choice' itself.
+            THE CALL (R-68), made from the call of 'choice' itself. The
+            choice's name stands where the tool's scheme places it; a
+            STATED call selects its choice itself and gets none
+            (intend/66).
             'configuration' itself, where the tool is not on the
             command line.
-
-    Raises CoverageRefused where the tool's command line does not end
-    in the choice: the run appends the choice to the call, and a call
-    that carries it elsewhere cannot be stated.
     """
-    own  = _called_as(configuration, choice,
-                      execute_of(configuration, choice))
+    call = execute_of(configuration, choice)
+    own  = _called_as(configuration, choice, call)
     argv = setup.reader.specify_command_line(setup.config.include,
                                              setup.config.omit,
                                              test_app_of(own),
-                                             choice, setup.format_name)
+                                             choice if call is None else None,
+                                             setup.format_name)
     if argv is None: return configuration
-    argv = list(argv)
-    if choice is not None:
-        if not argv or argv[-1] != str(choice):
-            raise CoverageRefused(
-                "the call scheme of '%s' does not end in '{choice}': %s"
-                % (setup.reader.name, " ".join(argv)))
-        argv.pop()
     return _called_as(configuration, choice, tuple(argv))
 
 

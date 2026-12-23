@@ -1,7 +1,7 @@
 key                      root      root.def  dir       dir.def   dir.app   header    choice  
-build                    -         +         -         +         +         +         +       
+build                    -         +         -         +         +         +         -       
 caps                     -         +         -         +         +         +         +       
-deploy                   -         +         -         +         +         +         +       
+deploy                   -         +         -         +         +         +         -       
 requires                 .         +         .         +         +         +         -       
 pype                     -         +         -         +         +         +         +       
 tolerance                -         +         -         +         +         +         +       

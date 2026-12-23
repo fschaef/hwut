@@ -2,9 +2,8 @@
 #
 # @hwut {
 #     title:   "Adder in simulation"
-#     choices: [ "adder" ]
 #     build   { framework: "make", target: "TMP/uut.vvp" }
-#     execute: "$( python3 test-sim.py )"
+#     choices { adder { execute: "$( python3 test-sim.py adder )" } }
 # }
 #
 """SPDX-License: MIT; Project HWUT; (C) Frank-Rene Schaefer

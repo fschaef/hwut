@@ -1305,6 +1305,8 @@ DECISION  'execute', an ORDINARY test parameter (root and per-choice,
           is refused at validation, naming it. 'execute' beside
           'interactive' is REFUSED at resolution: the session
           protocol assumes the runner; state one.
+          AMENDED BY R-112 (2026-12-22): the framework variables are gone;
+          '%' is the stem here as in 'build'.
 COST      A key through relation, specification, validator, printer;
           expansion is the runner's labour (test_run dispatcher,
           owed).
@@ -1813,6 +1815,8 @@ PINNED    'services/TEST/test-header-words.sh constraint,
           constraint_refused' -- the word in a header, the face called.
 
 R-82  'execute' EXPANDS '$file', '$filestem', '$choice'              (2026-10-07)
+      SUPERSEDED BY R-112 (2026-12-22): the three words are gone, nothing
+      is appended.
 
 PROBLEM   R-68 named the three framework variables and the validator
           admitted them. MEASURED (audit r10, G-4): the call was handed
@@ -3148,4 +3152,52 @@ GRAVEYARD - '@OS.WINDOWS { ignore }': silent, and files only.
             base names every file again.
           - 'not_here' as the key: SKIPPED is what the run says; the key
             says the same word.
+
+
+R-112 THE CALL STATED IS THE CALL THAT RUNS; 'target' IS STATED  (2026-12-22)
+PROBLEM   Three mechanisms wrote into a configuration: HWUCON's relations,
+          '$file' '$filestem' '$choice' in 'execute' (R-82), '%' in names
+          (R-74). hwut appended the choice to a stated call unless
+          '$choice' stood in it. A target nobody stated was 'app'. 'build'
+          and 'deploy' were read in a choice, and every choice ran with the
+          first one's. MEASURED at 10d62cb8: '$file' stood in 17
+          configurations, each under the file's name; the other two in none.
+DECISION  Ruled 2026-12-21 and -22 (intend/66):
+          1  'build' states its target. 'build: "make"' is refused; a
+             framework without a target is judged where 'app_defaults' and
+             the header are folded ('explorer._target_refused').
+          2  '$file', '$filestem', '$choice' are refused, each naming what
+             to write.
+          3  A choice's own 'execute' runs; the root's holds for the rest.
+          4  Nothing is appended to a stated call.
+          5  '%' is hwut's one variable, put in when the tree is evaluated
+             -- never by HWUCON -- and holds in 'execute' too.
+          6  Two choices of one test with the same call are refused
+             ('explorer._same_call_refused'). Compared is the string,
+             whitespace shrunk; the call alone counts, not caps or
+             tolerance.
+          7  'build' and 'deploy' in a choice are refused: they bring the
+             application into the state where it can operate; a choice is
+             an action demanded of it.
+          8  Under coverage a word of the call that names 'build.target',
+             './' before it or not, names the coverage target.
+          9  'hwut.config.show' prints 'build' and 'deploy' at the root, a
+             call inside its '$( )', and behind a value with '%' what
+             hwut makes of it: '=> "shop.exe"' -- so that it reads back.
+COST      An 'execute' at the root over several choices, once the way to
+          say "this interpreter for all", is the same call for each and is
+          refused: a call per choice, the shared part in 'given'. Choices
+          apart in tolerance alone cannot share a call.
+          A word that carries the product's name as mere data is exchanged
+          under coverage too.
+          A variant that states 'execute' gives every choice one call; it
+          is applied after the check and is not refused.
+GRAVEYARD - '$target', a fourth word: a second symbol mechanism.
+          - '{name~}', HWUCON naming the key of an enclosing entry: it
+            would win back '$choice', which nothing used.
+          - Comparing the split words, or caps and tolerance as well.
+          - A default target: a name the author never wrote and must know.
+PINNED    'exploration/TEST/test-target-stated.py', 'test-same-call.py',
+          'test-execute.py'; 'run/TEST/test-execute-per-choice.sh' reads
+          what RAN; 'services/TEST/test-header-words.sh printed_call'.
 

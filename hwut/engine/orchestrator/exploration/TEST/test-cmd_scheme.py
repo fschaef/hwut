@@ -22,9 +22,8 @@ commands   on_entry, on_exit, on_before_test, on_after_test, a target:
            one call, a chain (a list); refused -- two calls in one
            string, a bare string, text around a call, an empty list, a
            list holding a bare string, shell syntax inside.
-command    'execute' (its own '$file', '$choice', '$filestem'), 'deploy'
-           and 'deploy { flash }': one call; refused -- bare, a list,
-           a '$word' it does not give.
+command    'execute', 'deploy' and 'deploy { flash }': one call; refused
+           -- bare, a list, a '$word'.
 prefix     'interpreter' of 'language-setup': one call; refused bare.
 capture    'get_data.revision' and '.local_changes_detect': text, or one
            call; refused -- text around a call, two calls.
@@ -95,25 +94,25 @@ def commands():
 
 
 def command():
-    read("'execute', '$file' '$choice' '$filestem' its own",
+    read("'execute', '%' as written",
          '    apps { "test-a.awk": { title: "A", choices: ["x"],\n'
-         '        execute: "$( awk -f $file -v c=$choice -v s=$filestem )" } }')
+         '        execute: "$( awk -f %.awk -v c=x -v s=% )" } }')
     read("'execute' bare: refused",
          '    apps { "test-a.awk": { title: "A",\n'
-         '        execute: "awk -f $file" } }')
+         '        execute: "awk -f test-a.awk" } }')
     read("'execute' a list: refused",
          '    apps { "test-a.awk": { title: "A",\n'
-         '        execute: [ "$( awk -f $file )" ] } }')
-    read("'execute' a '$word' it does not give: refused",
+         '        execute: [ "$( awk -f test-a.awk )" ] } }')
+    read("'execute' a '$word': refused",
          '    apps { "test-a.awk": { title: "A",\n'
-         '        execute: "$( awk -f $file $version )" } }')
+         '        execute: "$( awk -f test-a.awk $version )" } }')
     read("'deploy' and 'deploy { flash }'",
-         '    apps { "a.c": { title: "A", build: "make",\n'
+         '    apps { "a.c": { title: "A", build { framework: "make", target: "app" },\n'
          '                    deploy: "$( python3 flash.py uut.img )" }\n'
-         '           "b.c": { title: "B", build: "make",\n'
+         '           "b.c": { title: "B", build { framework: "make", target: "app" },\n'
          '                    deploy { flash: "$( cp app /tmp/x )" } } }')
     read("'deploy' bare: refused",
-         '    apps { "a.c": { title: "A", build: "make",\n'
+         '    apps { "a.c": { title: "A", build { framework: "make", target: "app" },\n'
          '                    deploy: "./flash.sh uut.img" } }')
 
 

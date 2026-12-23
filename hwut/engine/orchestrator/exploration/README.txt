@@ -119,7 +119,7 @@ application, and its general parameters are that one call's parameters.
 
 A STRING VALUE IS WRITTEN IN DOUBLE QUOTES:
 
-    build:   "make",           choices: ["one", "two"]
+    title:   "parser",         choices: ["one", "two"]
     numeric: 0.01,             regions: true
 
 A bare token is a boolean ('true', 'false'), a number, or nothing
@@ -136,29 +136,51 @@ naming a choice -- carries quotes.
 ______________________________________________________________________________
 
 One grammar unit. Every key below may appear at the root of a specification
-and inside a choice, with the same meaning in both places -- with two
-exceptions, marked AT THE ROOT ONLY, which are statements a single choice
-cannot make.
+and inside a choice, with the same meaning in both places -- but those
+marked AT THE ROOT ONLY, which are statements a single choice cannot make.
 
-    BUILD
-        build       the build framework, named alone:
+THE APPLICATION IS PREPARED, THE CHOICE IS ASKED (R-112): 'build' and
+'deploy' bring the application into the state where it can operate; a choice
+is an action demanded of it. 'execute' says how it is called for that action.
 
-                        build: "make"
+    THE CALL
+        execute     how the application is started: ONE call, '$( )'. Where
+                    none is stated, hwut calls it by its language or its
+                    build and appends the choice's name.
 
-                    or the scope:
+                        build { framework: "make", target: "%.exe" }
+                        given { run: $"./{build.target} --quiet" }
+                        choices { fast { execute: $"$( {run} --mode fast )" }
+                                  slow { execute: $"$( {run} --mode slow )" } }
+
+                    THE CALL STATED IS THE CALL THAT RUNS: nothing is
+                    appended, not the choice's name either. '%' is the
+                    source file's stem (section 4.1). A program built or
+                    lying in the directory is called './<name>'; a bare
+                    name is searched on PATH.
+
+                    One at the root holds for the choices that state none.
+                    TWO CHOICES WITH THE SAME CALL ARE REFUSED, whitespace
+                    apart or not: the second would run, stay green and
+                    test what the first one tests.
+
+                    Under 'hwut.cov.run' a word of the call that names
+                    'build.target' names the coverage target instead.
+
+    BUILD (AT THE ROOT ONLY)
+        build       a scope:
 
                         build {
-                            framework  = "make"
-                            target     = "special.exe"
+                            framework: "make"
+                            target:    "special.exe"
                             caps { ... }
                         }
 
                     'framework'  the build framework
                     'target'     what the build makes, and what the test
                                  then runs unless 'execute' states the
-                                 call; 'app' where unstated. Its name was
-                                 'executable' until 2026-11-07: that word
-                                 is refused, 'target' named (o-48)
+                                 call. Stated wherever 'framework' is, in
+                                 the header or in 'app_defaults'
                     'caps'       the caps of the BUILD process
 
                     '%' in 'framework' and 'target' is the SOURCE
@@ -175,7 +197,7 @@ cannot make.
                     whose platform does not announce one is refused, named,
                     not counted (plan/bubble.py 'case_refusal').
 
-    DEPLOY
+    DEPLOY (AT THE ROOT ONLY)
         deploy      the command that puts the built image where the test
                     reaches it -- a flash onto a board, a copy onto a
                     target -- named alone:
@@ -374,7 +396,8 @@ compiler or interpreter reads it.
 
     /* @hwut {                              @hwut {
      *     title: "Parser corner cases"        title: "Parser corner cases"
-     *     build: "make"                       build: "make"
+     *     build { framework: "make"           build { framework: "make"
+     *             target: "app" }                     target: "app" }
      *     choices {                           choices {
      *         one { }                             one { }
      *         two { tolerance { numeric_ratio: 0.05 } }               two { tolerance { numeric_ratio: 0.05 } }
@@ -409,16 +432,20 @@ the test application is named under 'apps' in its directory's 'hwut.conf'
 4.1  '%' IS THE SOURCE FILE'S STEM
 ______________________________________________________________________________
 
-Wherever a NAME OR A COMMAND about one test application is stated, '%'
-expands to the stem of its source file -- 'test-parse.c' gives
-'test-parse' -- and '%%' is one literal '%'. It is admitted in:
+hwut'S ONE VARIABLE. '%' is the stem of the test application's source file
+-- 'test-parse.c' gives 'test-parse' -- and '%%' is one literal '%'. It
+holds in four keys:
 
     build.framework                        header, 'apps'
     build.target                           header, 'apps'
+    execute                                header, 'apps'      '$( ./%.exe )'
     language-setup.<lang>.coverage_target  HWUT_ROOT/setup.conf     '%.cov.exe'
 
-It is NOT admitted in 'target { }' of 'hwut.conf': a target is the
-directory's word, and a directory has no stem. Nothing else expands it.
+Everywhere else it is an ordinary character. To HWUCON it is one here too:
+hwut puts the stem in when it evaluates the tree, after the relations are
+filled. So '$"$( ./{build.target} )"' reads '$( ./%.exe )' in the tree and
+starts './test-parse.exe'. A 'target { }' of 'hwut.conf' is the directory's
+word, and a directory has no stem.
 
 
 5  hwut.conf
@@ -439,7 +466,7 @@ ______________________________________________________________________________
         apps {
             test-gen.c {
                 title: "generated parser"
-                build: "make"
+                build { framework: "make", target: "%.exe" }
                 choices: ["one", "two"]
             }
         }

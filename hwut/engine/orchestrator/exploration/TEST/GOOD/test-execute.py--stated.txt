@@ -1,6 +1,6 @@
 
 --- root word holds; the choice's own word wins ---
-    test-awk.py  one    execute='awk -f $file -v c=$choice'
-    test-awk.py  two    execute='awk -f $filestem.aux'
+    test-awk.py  one    execute='awk -f %.py -v c=one'
+    test-awk.py  two    execute='awk -f %.aux'
     faults: 0
 <hwut-end>

@@ -17,6 +17,7 @@
 #         namespace          { }
 #         pattern_first      { requirements: ["services.run.pattern_before_number"] }
 #         printed            { requirements: ["services.config.show_reads_back", "services.config.show_no_default", "services.config.show_provenance"] }
+#         printed_call       { requirements: ["services.config.show_reads_back", "services.config.show_provenance"] }
 #         pype_fails         { requirements: ["services.run.pype_defect_fails"] }
 #         region             { requirements: ["services.spec.block_found"] }
 #         same               { requirements: ["services.run.same_nominal"] }
@@ -40,11 +41,13 @@
 # constraint_refused  a name the namespace does not hold: a FAULT with
 #                     file, line and column, from 'hwut.run' and from
 #                     'hwut.play' -- no traceback.
-# execute             'execute' with '$file', '$filestem', '$choice'
-#                     (exploration R-68, G-4): expanded in the call; a
-#                     placed '$choice' is not appended again; an
-#                     unplaced one is the last argument; the choice-less
-#                     call drops the empty word.
+# execute             'execute' is started as stated (exploration R-68,
+#                     R-112): '%' the source file's stem, '%%' one '%',
+#                     nothing appended; '$file' is refused.
+# printed_call        'hwut.config.show' of a test that states 'build',
+#                     'deploy' and 'execute' (R-112): the two at the root,
+#                     a call inside its '$( )', and behind a value with
+#                     '%' what hwut makes of it; it reads back.
 # same                'same: true' (exploration R-45, bookkeeper B-30,
 #                     G-2): 'hwut.accept' writes ONE nominal for the
 #                     test, 'hwut.run' judges every choice by it,
@@ -170,20 +173,25 @@ case "$1" in
         $PLAY test-typo.sh 2>&1 | shown | grep "FAULT\|Traceback\|nothing played" | cut -c1-74
         echo "STATUS: ${PIPESTATUS[0]}" ;;
     execute)
-        page test-placed.sh \
-             '#     title:   "placed"\n#     choices: ["one", "two"]\n#     execute: "$( bash $file --stem=$filestem --pick $choice tail )"\n' \
+        page test-each.sh \
+             '#     title:   "each"\n#     choices { one { execute: "$( bash %.sh --stem=% --pick one tail )" }\n#               two { execute: "$( bash test-each.sh --pick two 5%% )" } }\n' \
              'echo "args: $*"'
-        page test-unplaced.sh \
-             '#     title:   "unplaced"\n#     choices: ["one"]\n#     execute: "$( bash $file head )"\n' \
+        page test-single.sh \
+             '#     title:   "single"\n#     choices: ["one"]\n#     execute: "$( bash test-single.sh head )"\n' \
              'echo "args: $*"'
         page test-none.sh \
-             '#     title:   "no choice"\n#     execute: "$( bash $file $choice end )"\n' \
+             '#     title:   "no choice"\n#     execute: "$( bash test-none.sh end )"\n' \
              'echo "args: $*"'
-        for t in "test-placed.sh one" "test-placed.sh two" \
-                 "test-unplaced.sh one" "test-none.sh"; do
+        for t in "test-each.sh one" "test-each.sh two" \
+                 "test-single.sh one" "test-none.sh"; do
             echo "== hwut.play $t --raw"
             $PLAY $t --raw 2>&1 | shown | grep "args:\|EMPTY\|FAULT" | head -1
-        done ;;
+        done
+        page test-gone.sh \
+             '#     title:   "gone"\n#     execute: "$( bash $file )"\n' \
+             'echo "args: $*"'
+        echo "== hwut.play test-gone.sh --raw"
+        $PLAY test-gone.sh --raw 2>&1 | shown | grep "args:\|EMPTY\|FAULT" | head -1 ;;
     same)
         page test-same.sh \
              '#     title:   "same"\n#     choices: ["a", "b"]\n#     same:    true\n' \
@@ -283,10 +291,24 @@ case "$1" in
         word 'tolerance { numeric_ratio: - 0.12 }' "$P"
         word 'tolerance { numeric_ratio: + 0.12 }' "$P" ;;
     build)
-        word 'build: "make"' "framework\|:[0-9]*:"
+        word 'build { framework: "make", target: "app" }' "framework\|:[0-9]*:"
         word 'app: "x.exe"' "framework\|:[0-9]*:"
         page test-s.sh '#     title: "s"\n#     build { framework: "make", target: "s.exe" }\n' 'echo s'
         $SHOW test-s.sh --no-default 2>&1 | shown ;;
+    printed_call)
+        page test-p.sh '#     title: "p"\n#     build { framework: "make", target: "%.exe" }\n#     deploy: "$( cp test-p.exe board )"\n#     given { run: $"./{build.target} -q" }\n#     choices { a { execute: $"$( {run} --mode a )" }\n#               b { execute: $"$( {run} --mode b )" } }\n' 'echo p'
+        for option in "--no-default" "--no-default --provenance"; do
+            echo "== hwut.config.show test-p.sh $option"
+            $SHOW test-p.sh $option 2>&1 | shown | grep -v "^ *#"
+        done
+        echo "== what was printed, written as a header, reads back"
+        { echo '#! /bin/bash'; echo '# @hwut {'
+          $SHOW test-p.sh --no-default | sed '1d;$d' | sed 's/^/# /'
+          echo '# }'; echo 'echo q'; } > test-q.sh
+        $SHOW test-q.sh --no-default 2>&1 | sed '1d' > q.txt
+        $SHOW test-p.sh --no-default 2>&1 | sed '1d' > p.txt
+        diff <(sed 's/ *#.*//' p.txt) <(sed 's/ *#.*//' q.txt) \
+            && echo "the same specification" || echo "DIFFERS" ;;
     printed)
         page test-p.sh '#     title: "p"\n#     caps { timeout_sec: 7 }\n#     choices: ["a"]\n' 'echo p'
         echo "== hwut.config.show test-p.sh"

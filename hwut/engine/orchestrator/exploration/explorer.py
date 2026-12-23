@@ -24,7 +24,7 @@ from .fault         import Fault, E_FaultKind
 from .              import provenance
 from .configuration_tree import E_Origin
 from .configuration_tree import (CTestApp, CTestAppSet, DirectorySpec,
-                                 caps_platform_position_db,
+                                 caps_platform_position_db, stem_expanded,
                             TestParameters)
 
 
@@ -73,6 +73,64 @@ def _start_refused(app):
               else app.source_file
     return [Fault(E_FaultKind.TYPE, carrier, app.position,
                   "no interpreter for '%s': %s" % (app.source_file, remedy))]
+
+
+def _target_refused(app, spec, directory_spec):
+    """
+    RETURN: list[Fault], one fault where 'app' states a build framework
+            and neither it nor its directory's 'app_defaults' states the
+            'target' (intend/66); empty, else.
+    """
+    build = app.root.build if app.root is not None else None
+    if build is None or build.framework is None \
+       or build.target is not None: return []
+    file, position = _stated_at(spec, directory_spec, None, "build", app)
+    return [Fault(E_FaultKind.TYPE, file, position,
+                  "'build' states no target: build { framework: \"%s\", "
+                  "target: \"<file>\" }" % build.framework)]
+
+
+def _same_call_refused(app, spec, directory_spec):
+    """
+    RETURN: list[Fault], one fault per call that two or more choices of
+            'app' make, at the first choice that repeats it (intend/66);
+            empty where every stated call is made by one choice.
+
+    COPIED, AND NEVER LOOKED AT AGAIN: such a choice runs, is accepted
+    and stays green, and tests what another one tests. Compared is the
+    string with its whitespace shrunk. The call alone counts: choices
+    apart in caps or tolerance alone are refused too. A choice without
+    'execute' is not compared -- it gets its name.
+    """
+    choice_list_db = {}                    # shrunk call -> choices, as stated
+    for choice, parameters in app.choice_db.items():
+        if parameters.execute is None: continue
+        choice_list_db.setdefault(" ".join(parameters.execute.split()),
+                                  []).append(choice)
+    fault_list = []
+    for call, choice_list in choice_list_db.items():
+        if len(choice_list) < 2: continue
+        first, *again  = choice_list
+        file, position = _stated_at(spec, directory_spec, again[0],
+                                    "execute", app)
+        fault_list.append(Fault(
+            E_FaultKind.TYPE, file, position,
+            "%s %s the same call as '%s': \"$( %s )\""
+            % (", ".join("'%s'" % choice for choice in again),
+               "makes" if len(again) == 1 else "make", first,
+               stem_expanded(call, app.source_file))))
+    return fault_list
+
+
+def _stated_at(spec, directory_spec, choice, key, app):
+    """
+    RETURN: (str, Position), as '_written_at'; the file is the 'hwut.conf'
+            where the application is specified under its 'apps'.
+    """
+    file, position = _written_at(spec, directory_spec, choice, key, app)
+    if app.origin is E_Origin.CONF and file == app.source_file:
+        file = finder.CONF_NAME
+    return file, position
 
 
 def _constraint_module_set(app_db, directory):
@@ -298,6 +356,8 @@ def explore(directory, inherited=None):
         app = _resolve(spec, directory_spec, directory)
         pair_fault_list = _execute_interactive_refused(app) \
                           + (_start_refused(app) if root_known_f else []) \
+                          + _target_refused(app, spec, directory_spec) \
+                          + _same_call_refused(app, spec, directory_spec) \
                           + _constraint_module_refused(app, directory, spec,
                                                        directory_spec)
         if pair_fault_list:
@@ -321,6 +381,8 @@ def explore(directory, inherited=None):
         app = _resolve(spec, directory_spec, directory)
         pair_fault_list = _execute_interactive_refused(app) \
                           + (_start_refused(app) if root_known_f else []) \
+                          + _target_refused(app, spec, directory_spec) \
+                          + _same_call_refused(app, spec, directory_spec) \
                           + _constraint_module_refused(app, directory, spec,
                                                        directory_spec)
         if pair_fault_list:

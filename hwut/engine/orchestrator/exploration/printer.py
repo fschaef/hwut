@@ -48,7 +48,7 @@ ______________________________________________________________________________
 from ....hwucon.parser import key_text
 from .relation      import RELATION, default_of, doc_of
 from .configuration_tree import E_Origin, NO_LIMIT
-from .configuration_tree import KEY_TO_FIELD, ROOT_ONLY_KEY_SET
+from .configuration_tree import KEY_TO_FIELD, ROOT_ONLY_KEY_SET, stem_expanded
 from ....auxiliary.shown_path import shown_path
 
 _INDENT      = "    "
@@ -97,7 +97,7 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
                    % text.ljust(_VALUE_COLUMN)
         pair_list.append((place, text))
 
-    #  THE ROOT'S OWN WORDS ('same', 'interactive') stand where an author
+    #  THE ROOT'S OWN WORDS (ROOT_ONLY_KEY_SET) stand where an author
     #  may write them -- once, beside the title -- not under every choice,
     #  where the validator refuses them (X-PRINTED). The resolution gave
     #  every choice the root's value; the first choice's is shown.
@@ -105,7 +105,7 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
     pair_list.extend(_parameter_line_list(
         app.choice_db[first], (app.origin_db or {}).get(first, {}), 1,
         no_default_f, provenance_f, gnu_f, app_place, verbose_f,
-        key_set=ROOT_ONLY_KEY_SET, doc_f=doc_f))
+        key_set=ROOT_ONLY_KEY_SET, doc_f=doc_f, source_file=app.source_file))
 
     #  THE CHOICE LIST HAS A PROVENANCE OF ITS OWN -- the specification's
     #  source, which is the application's 'origin' -- and it reads in
@@ -126,7 +126,7 @@ def app_text(app, no_default_f=False, provenance_f=False, gnu_f=False,
             app.choice_db[choice],
             (app.origin_db or {}).get(choice, {}), 3, no_default_f,
             provenance_f, gnu_f, app_place, verbose_f,
-            key_set=_CHOICE_KEY_SET, doc_f=doc_f))
+            key_set=_CHOICE_KEY_SET, doc_f=doc_f, source_file=app.source_file))
         pair_list.append((app_place, "%s}" % (_INDENT * 2)))
     pair_list.append((app_place, "%s}" % _INDENT))
     pair_list.append((app_place, "}"))
@@ -149,7 +149,8 @@ def case_text(case, origin_db=None, no_default_f=False,
                    + _parameter_line_list(case.parameters,
                                           origin_db or {}, 1,
                                           no_default_f, provenance_f,
-                                          gnu_f, case_place, verbose_f)
+                                          gnu_f, case_place, verbose_f,
+                                          source_file=case.source_file)
                    + [(case_place, "}")], case_place))
 
 
@@ -161,7 +162,7 @@ _CHOICE_KEY_SET = tuple(key for key in KEY_TO_FIELD
 def _parameter_line_list(parameters, origin_db, depth, no_default_f,
                          provenance_f=False, gnu_f=False,
                          enclosing_place=None, verbose_f=False,
-                         key_set=None, doc_f=False):
+                         key_set=None, doc_f=False, source_file=None):
     """
     YIELD is a list here: [0] str | None  the line's PLACE, in the GNU
                                           error format, where it has one
@@ -175,7 +176,7 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
     "nothing set here" is what every unwritten line already says.
     'key_set' restricts the parameters to those named; all where None.
     'doc_f': the explanation and the default above each parameter
-    ('_doc_pair_list').
+    ('_doc_pair_list'). 'source_file': the test's, whose stem '%' is.
     """
     result = []
     for key in KEY_TO_FIELD:
@@ -191,8 +192,9 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
             if no_default_f and _default_f(origin): continue
             if effective is None and not verbose_f: continue
             if doc_f: result.extend(_doc_pair_list(key, depth))
-            result.append(_line(key, effective, origin, depth,
-                                provenance_f, gnu_f))
+            result.append(_line(key, _as_written(key, effective), origin,
+                                depth, provenance_f, gnu_f,
+                                _made_text(key, effective, source_file)))
             continue
 
         #  THE CAPS ARE WRITTEN FOR A PLATFORM (plan/50 PF-5c): outside
@@ -224,8 +226,9 @@ def _parameter_line_list(parameters, origin_db, depth, no_default_f,
             if no_default_f and _default_f(origin): continue
             if shown is None and not verbose_f: continue
             if doc_f: inner_list.extend(_doc_pair_list(name, leaf_depth))
-            inner_list.append(_line(member, shown, origin, leaf_depth,
-                                    provenance_f, gnu_f))
+            inner_list.append(_line(member, _as_written(name, shown),
+                                    origin, leaf_depth, provenance_f, gnu_f,
+                                    _made_text(name, shown, source_file)))
         if caps_f:
             block_list = []
             if inner_list:
@@ -351,7 +354,36 @@ def _default_f(origin):
     return origin is None or str(origin) == "default"
 
 
-def _line(name, value, origin, depth, provenance_f=False, gnu_f=False):
+#  WHAT THE TREE HOLDS of a call is the line inside its '$( )': printed as
+#  a specification writes it, so it reads back (X-PRINTED).
+_CALL_KEY_SET = ("execute", "deploy.flash")
+#  THE KEYS '%' HOLDS IN (R-74, R-112), of those a header states.
+_STEM_KEY_SET = ("execute", "build.framework", "build.target")
+
+
+def _as_written(key, value):
+    """RETURN: the value of parameter 'key' as a specification writes it:
+    a call inside its '$( )', any other as it is."""
+    if key in _CALL_KEY_SET and isinstance(value, str):
+        return "$( %s )" % value
+    return value
+
+
+def _made_text(key, value, source_file):
+    """
+    RETURN: str,  '=> <value>', what hwut makes of 'value', the parameter
+                  'key' of the test in 'source_file', by putting in the
+                  stem for its '%';
+            None, where no '%' stands in it, or the file is not known.
+    """
+    if key not in _STEM_KEY_SET or source_file is None: return None
+    if not isinstance(value, str) or "%" not in value:  return None
+    return "=> %s" % value_text(_as_written(
+                         key, stem_expanded(value, source_file)))
+
+
+def _line(name, value, origin, depth, provenance_f=False, gnu_f=False,
+          made=None):
     """
     RETURN: [0] str | None, the line's PLACE where '--gnu' asks for one:
                 'file:line:column:', which is where an editor's error
@@ -360,16 +392,21 @@ def _line(name, value, origin, depth, provenance_f=False, gnu_f=False):
                 provenance in a comment where that is where it belongs.
 
     Without a flag, a value the author wrote HERE carries no comment: he
-    is reading his own file.
+    is reading his own file. 'made' is what hwut makes of the value
+    ('_made_text'): it ends the comment, whatever the flag; '--gnu' has
+    none.
     """
     text = "%s%s: %s" % (_INDENT * depth, key_text(name), value_text(value))
-    if origin is None: return (None, text)
+    if origin is None and made is None: return (None, text)
 
     if gnu_f:
+        if origin is None: return (None, text)
         place = origin.gnu_text()
         return ("%s:" % place if origin.file else None, text)
 
-    comment = _place_text(origin) if provenance_f else str(origin)
+    comment = "" if origin is None else \
+              _place_text(origin) if provenance_f else str(origin)
+    comment = "  ".join(part for part in (comment, made) if part)
     if not comment: return (None, text)
     #  A VALUE LONGER THAN THE COLUMN keeps two blanks before its
     #  comment, so the comment never runs into it.

@@ -12,7 +12,7 @@ directory can say, each thing shown once
 The Python demonstration ('../../python/TEST'), choice for choice, in
 Fortran 2018 (gfortran 13), with the Fortran port of the test support.
 Every test application is a '.f90' whose header ('! @hwut { }') is its
-whole configuration -- 'build { framework: "make" }' among it: hwut runs
+whole configuration -- 'build { framework: "make", target: "%.exe" }' among it: hwut runs
 the 'Makefile' here, which builds '<stem>.exe' from the source and the
 support modules it uses. 'hwut.conf' is what the directory says. A file's
 comment says what each of its choices shows. Where a run is seeded by the

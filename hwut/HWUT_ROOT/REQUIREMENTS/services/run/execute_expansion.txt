@@ -1,2 +1,2 @@
-'execute' expands '$file', '$filestem' and '$choice' in the call; a placed '$choice' is not appended again and an unplaced one is the last argument.
-exploration R-68.
+'execute' is started as stated: '%' is the source file's stem, '%%' one '%', and nothing is appended -- not the choice's name either.
+exploration R-68, R-74, R-112.

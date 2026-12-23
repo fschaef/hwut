@@ -68,7 +68,6 @@ _SHELL_SIGN_DB = {
 }
 _VARIABLE_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _COMMAND_OPEN = "$("
-_OWN_NAME_RE  = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _REMEDY = "'<interpreter> <script>'"
 
 
@@ -115,12 +114,10 @@ def expand(text, env=NO_ENV, call_db=None):
     return _VARIABLE_RE.sub(value, text)
 
 
-def word_list(line, own_name_tuple=()):
+def word_list(line):
     """
     RETURN: list[str], the words of the command line 'line', quotes
-                 fallen, '${NAME}' still standing, and '$<name>' for each
-                 name of 'own_name_tuple' -- the words a key gives its own
-                 call ('execute': '$file', '$choice', '$filestem')
+                 fallen, '${NAME}' still standing
             raises CommandRefused, where the line holds shell syntax, a
                  quote left open, or no word at all.
     """
@@ -141,14 +138,6 @@ def word_list(line, own_name_tuple=()):
             if match is not None:
                 word = (word or "") + match.group(0)
                 i    = match.end()
-                continue
-            own = next((name for name in own_name_tuple if c == "$"
-                        and _OWN_NAME_RE.match(line, i + 1)
-                        and _OWN_NAME_RE.match(line, i + 1).group(0) == name),
-                       None)
-            if own is not None:
-                word = (word or "") + "$" + own
-                i   += 1 + len(own)
                 continue
             if c in _SHELL_SIGN_DB:
                 raise CommandRefused(

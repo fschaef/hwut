@@ -71,6 +71,8 @@ esac
 EOF
 
 #  THE TEST: built by make (its target 'app'), deployed, then run.
+#  What is built is a script: the call names its interpreter, Windows starts
+#  none by its '#!' (intend/59 o-15).
 cat > Makefile <<'EOF'
 app:
 	@test ! -f broken
@@ -79,8 +81,9 @@ app:
 EOF
 cat > test-b.sh <<'EOF'
 #! /bin/bash
-# @hwut { build: "make", deploy: "$( bash flash.sh uut.img )"
-#         choices: ["x", "y"] }
+# @hwut { build { framework: "make", target: "app" }, deploy: "$( bash flash.sh uut.img )"
+#         choices { x { execute: $"$( bash {build.target} x )" }
+#                   y { execute: $"$( bash {build.target} y )" } } }
 EOF
 
 book() {         # test-b.sh's verdicts: choice, verdict, report -- as the

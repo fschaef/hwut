@@ -1,9 +1,11 @@
-== hwut.play test-placed.sh one --raw
-    args: --stem=test-placed --pick one tail
-== hwut.play test-placed.sh two --raw
-    args: --stem=test-placed --pick two tail
-== hwut.play test-unplaced.sh one --raw
-    args: head one
+== hwut.play test-each.sh one --raw
+    args: --stem=test-each --pick one tail
+== hwut.play test-each.sh two --raw
+    args: --pick two 5%
+== hwut.play test-single.sh one --raw
+    args: head
 == hwut.play test-none.sh --raw
     args: end
+== hwut.play test-gone.sh --raw
+FAULT: test-gone.sh:4:16: VOCABULARY: '$file' is no word of 'execute' any more: write the file's name, or '%' for its stem
 <hwut-end>

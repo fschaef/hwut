@@ -2,7 +2,7 @@
 --- the short form: a command ---
 title    'T'  language None  origin HEADER  at 1:8
 root:
-    build = Build(framework='make', target=None, caps=None)
+    build = Build(framework='make', target='app', caps=None)
     deploy = Deploy(flash='python3 -m hwut_remote serial --config-file max10.conf flash uut.sof --image-id-file TMP/image_id', caps=None)
 choice -:
     (nothing stated)
@@ -14,15 +14,27 @@ root:
 choice -:
     (nothing stated)
 
---- refused: an unknown key, a wrong shape, an empty command ---
+--- refused: an unknown key ---
 title    'T'  language None  origin HEADER  at 1:8
 root:
     deploy = Deploy(flash='./copy.sh', caps=None)
-choice 'one':
-    (nothing stated)
-choice 'two':
+choice -:
     (nothing stated)
 FAULT f.py:3:39: VOCABULARY: unknown key 'install' in 'deploy'; known: flash, caps
-FAULT f.py:5:23: TYPE: 'deploy' is a command or a scope of 'flash' and 'caps'
-FAULT f.py:6:23: TYPE: 'deploy' is a call: write "$( <program> <argument>... )" (intend/65)
+
+--- refused: a wrong shape ---
+title    'T'  language None  origin HEADER  at 1:8
+root:
+    (nothing stated)
+choice -:
+    (nothing stated)
+FAULT f.py:3:13: TYPE: 'deploy' is a command or a scope of 'flash' and 'caps'
+
+--- refused: an empty command ---
+title    'T'  language None  origin HEADER  at 1:8
+root:
+    (nothing stated)
+choice -:
+    (nothing stated)
+FAULT f.py:3:13: TYPE: 'deploy' is a call: write "$( <program> <argument>... )" (intend/65)
 <hwut-end>

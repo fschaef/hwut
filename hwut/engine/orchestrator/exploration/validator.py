@@ -46,7 +46,13 @@ _CAP_POSITIVE_SET   = {"timeout_sec":         float,
                        "child_process_max_n": int,
                        "disk_mb":             int,
                        "file_handle_max_n":   int}
-_EXECUTE_VARIABLE   = re.compile(r"\$(\w+)")
+#  THE WORDS 'execute' GAVE ITS CALL (R-82) ARE GONE (intend/66): each
+#  with what is written instead.
+_EXECUTE_GONE_DB    = {
+    "file":     "write the file's name, or '%' for its stem",
+    "filestem": "write '%'",
+    "choice":   "state 'execute' in each choice, its word written out",
+}
 #  THE ROOT'S ACKNOWLEDGEMENT OF AN UNENFORCED CAP (R-80) IS STRUCK
 #  (R-48, 2026-12-01): a refused key, naming its replacement.
 PROCSITTER_STRUCK_TEXT = ("'procsitter' is struck (exploration R-48, "
@@ -614,7 +620,16 @@ def _choices(entry, file, fault_list, choice_position_db=None):
             if choice_position_db is not None:
                 choice_position_db[choice.key] = position_db
             for inner in choice.node.entry_list:
-                if inner.key in ROOT_ONLY_KEY_SET:
+                if inner.key in ("build", "deploy"):
+                    #  THEY BRING THE APPLICATION into the state where it
+                    #  can operate; a choice is an action demanded of it
+                    #  (ruled 2026-12-22, intend/66).
+                    fault_list.append(Fault(
+                        E_FaultKind.VOCABULARY, file, inner.key_position,
+                        "'%s' cannot be a choice attribute: it prepares "
+                        "the test application => state it beside 'title'"
+                        % inner.key))
+                elif inner.key in ROOT_ONLY_KEY_SET:
                     fault_list.append(Fault(
                         E_FaultKind.VOCABULARY, file, inner.key_position,
                         "'%s' cannot be a choice attribute"
@@ -681,19 +696,8 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
         value = _string(entry, file, fault_list)
         if value is not None: parameter_db["pype"] = value
     elif key == "execute":
-        value = _calls(entry, file, fault_list, COMMAND,
-                       own_name_tuple=EXECUTE_NAME_TUPLE)
-        if value is not None:
-            unknown = [name for name in _EXECUTE_VARIABLE.findall(value)
-                       if name not in ("file", "choice", "filestem")]
-            if unknown:
-                fault_list.append(Fault(
-                    E_FaultKind.TYPE, file, entry.node.position,
-                    "'execute' knows '$file', '$choice' and "
-                    "'$filestem'; not: %s"
-                    % ", ".join("'$%s'" % name for name in unknown)))
-            else:
-                parameter_db["execute"] = value
+        value = _execute(entry, file, fault_list)
+        if value is not None: parameter_db["execute"] = value
     elif key == "tolerance":
         value = _tolerance(entry, file, fault_list)
         if value is not None: parameter_db["tolerance"] = value
@@ -742,6 +746,28 @@ def _parameter(entry, parameter_db, file, fault_list, position_db=None):
             "'%s' moved into 'tolerance'; write "
             "tolerance { %s: ... }"
             % (key, MOVED_INTO_TOLERANCE_DB[key])))
+
+
+def _execute(entry, file, fault_list):
+    """
+    RETURN: str,  the command line inside the one '$( )' of 'execute', '%'
+                  still standing;
+            None, else -- a fault recorded: it is no call, or it holds
+                  '$file', '$filestem' or '$choice', gone since intend/66.
+    """
+    node = entry.node
+    text = node.value if isinstance(node, ScalarNode) else None
+    gone = [name for name in _EXECUTE_GONE_DB
+            if isinstance(text, str)
+               and re.search(r"\$%s\b" % name, text)]
+    if gone:
+        for name in gone:
+            fault_list.append(Fault(
+                E_FaultKind.VOCABULARY, file, _position_of(node, entry),
+                "'$%s' is no word of 'execute' any more: %s"
+                % (name, _EXECUTE_GONE_DB[name])))
+        return None
+    return _calls(entry, file, fault_list, COMMAND)
 
 
 def _output(entry, value, parameter_db, file, fault_list):
@@ -834,20 +860,24 @@ def _framework_known_f(framework, file, position, fault_list):
 
 def _build(entry, file, fault_list):
     """
-    RETURN: Build, from the framework named alone or from the scope.
-            None, the value is neither (fault recorded).
+    RETURN: Build, from the scope. Whether a 'target' stands is judged
+                   where root and defaults are folded
+                   ('explorer._target_refused').
+            None, the value is no scope (fault recorded).
     """
     node = entry.node
     if isinstance(node, ScalarNode) and isinstance(node.value, str):
-        if not _framework_known_f(node.value, file,
-                                  _position_of(node, entry), fault_list):
-            return None
-        return Build(framework=node.value)
+        #  NO FRAMEWORK ALONE (intend/66): the target was 'app' then, a
+        #  name nobody had written.
+        fault_list.append(Fault(
+            E_FaultKind.TYPE, file, _position_of(node, entry),
+            "'build' states its target: build { framework: \"%s\", "
+            "target: \"<file>\" }" % node.value))
+        return None
     if not isinstance(node, ObjectNode):
         fault_list.append(Fault(
             E_FaultKind.TYPE, file, _position_of(node, entry),
-            "'build' is a framework name or a scope of 'framework', "
-            "'target' and 'caps'"))
+            "'build' is a scope of 'framework', 'target' and 'caps'"))
         return None
 
     field_db = {}
@@ -1775,11 +1805,9 @@ CMD_SCHEME_DB = {
     "get_data.revision":             CAPTURE,
     "get_data.local_changes_detect": CAPTURE,
 }
-#  'execute' gives its call words of its own.
-EXECUTE_NAME_TUPLE = ("file", "choice", "filestem")
 
 
-def call_fault(key, text, scheme, own_name_tuple=()):
+def call_fault(key, text, scheme):
     """
     RETURN: str,  why 'text', the value (or one element) of 'key', is off
                   its 'scheme' -- the remedy in it;
@@ -1788,16 +1816,8 @@ def call_fault(key, text, scheme, own_name_tuple=()):
     from ....auxiliary import command as command_line
     try:
         line = command_line.call_line(text, chain_f=(scheme == COMMANDS))
-        if line is not None and own_name_tuple:
-            unknown = [name for name in _EXECUTE_VARIABLE.findall(line)
-                       if name not in own_name_tuple]
-            if unknown:
-                known = ["'$%s'" % name for name in own_name_tuple]
-                return ("'%s' knows %s; not: %s"
-                        % (key, ", ".join(known[:-1]) + " and " + known[-1],
-                           ", ".join("'$%s'" % name for name in unknown)))
         if line is not None:
-            command_line.word_list(line, own_name_tuple)
+            command_line.word_list(line)
     except command_line.CommandRefused as refusal:
         return "'%s': %s" % (key, " ".join(part.strip() for part
                                            in str(refusal).splitlines()))
@@ -1807,7 +1827,7 @@ def call_fault(key, text, scheme, own_name_tuple=()):
     return None
 
 
-def _calls(entry, file, fault_list, scheme, key=None, own_name_tuple=()):
+def _calls(entry, file, fault_list, scheme, key=None):
     """
     RETURN: tuple[str], the elements of a COMMANDS value as written --
                  one for a string, each of a list -- if every one is one
@@ -1838,7 +1858,7 @@ def _calls(entry, file, fault_list, scheme, key=None, own_name_tuple=()):
         element_list = (value,)
     faulty_f = False
     for element in element_list:
-        said = call_fault(key, element, scheme, own_name_tuple)
+        said = call_fault(key, element, scheme)
         if said is None: continue
         fault_list.append(Fault(E_FaultKind.TYPE, file,
                                 _position_of(node, entry), said))

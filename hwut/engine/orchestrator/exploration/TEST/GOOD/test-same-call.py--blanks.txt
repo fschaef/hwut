@@ -1,0 +1,5 @@
+## apart in blanks alone
+    test-a.sh:3:19: TYPE: 'b' makes the same call as 'a': "$( ./x --mode slow )"
+## inside a quoted word
+    test-a.sh:3:19: TYPE: 'b' makes the same call as 'a': "$( ./x 'a b' )"
+<hwut-end>

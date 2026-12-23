@@ -1,0 +1,7 @@
+== hwut.run
+RAN: test-p.exe --of test-p.exe
+RAN: test-p.exe --log=./test-p.exe.log
+== hwut.cov.run
+RAN: test-p.cov.exe --of test-p.cov.exe
+RAN: test-p.cov.exe --log=./test-p.exe.log
+<hwut-end>

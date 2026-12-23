@@ -1,0 +1,43 @@
+== hwut.config.show test-p.sh --no-default
+"test-p.sh" {
+    title: "p"
+    language: "bash"                          # derived: extension -> 'language-setup'
+    build {
+        framework: "make"                     # app
+        target: "%.exe"                       # app  => "test-p.exe"
+    }
+    deploy {
+        flash: "$( cp test-p.exe board )"     # app
+    }
+    choices {                                 # app
+        a {
+            execute: "$( ./%.exe -q --mode a )"  # => "$( ./test-p.exe -q --mode a )"
+        }
+        b {
+            execute: "$( ./%.exe -q --mode b )"  # => "$( ./test-p.exe -q --mode b )"
+        }
+    }
+}
+== hwut.config.show test-p.sh --no-default --provenance
+"test-p.sh" {
+    title: "p"
+    language: "bash"                          # derived: extension -> 'language-setup'
+    build {
+        framework: "make"                     # test-p.sh:4
+        target: "%.exe"                       # test-p.sh:4  => "test-p.exe"
+    }
+    deploy {
+        flash: "$( cp test-p.exe board )"     # test-p.sh:5
+    }
+    choices {                                 # app
+        a {
+            execute: "$( ./%.exe -q --mode a )"  # test-p.sh:7  $"$( {run} --mode a )"  => "$( ./test-p.exe -q --mode a )"
+        }
+        b {
+            execute: "$( ./%.exe -q --mode b )"  # test-p.sh:8  $"$( {run} --mode b )"  => "$( ./test-p.exe -q --mode b )"
+        }
+    }
+}
+== what was printed, written as a header, reads back
+the same specification
+<hwut-end>

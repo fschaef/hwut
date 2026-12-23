@@ -177,7 +177,7 @@ TWO_DIRECTORY_TREE = {
     "alpha/TEST/hwut.conf": 'hwut { on_entry: "$( prep.sh )"\n'
                             '       dependency { "test-b.py": '
                             '["test-a.py"] } }\n',
-    "alpha/TEST/test-a.py": '# @hwut { title: "A", build: "make" }\n',
+    "alpha/TEST/test-a.py": '# @hwut { title: "A", build { framework: "make", target: "app" } }\n',
     "alpha/TEST/test-b.py": '# @hwut { title: "B" }\n',
     "beta/TEST/test-z.py":  '# @hwut { title: "Z" }\n',
 }

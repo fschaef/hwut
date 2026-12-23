@@ -1,0 +1,10 @@
+## twice
+    test-a.sh:3:22: TYPE: 'slow' makes the same call as 'fast': "$( ./x --mode fast )"
+## three times
+    test-a.sh:3:19: TYPE: 'b', 'c' make the same call as 'a': "$( ./x 1 )"
+## two pairs
+    test-a.sh:4:19: TYPE: 'c' makes the same call as 'a': "$( ./x 1 )"
+    test-a.sh:5:19: TYPE: 'd' makes the same call as 'b': "$( ./x 2 )"
+## '%' shown as the stem, the shared part in 'given'
+    test-a.sh:5:22: TYPE: 'slow' makes the same call as 'fast': "$( ./test-a.exe --quiet --mode fast )"
+<hwut-end>

@@ -426,9 +426,12 @@ o-14 RULED 2026-12-21: skipped -> N-35. A HOST OR CONTAINER SIMULATED BY
      test-remote-host 4, test-toolbox-probe 2, test-container 2 (N-25
      and N-23 brought them to the host's door).
 
-o-15 A BUILT ARTIFACT THAT IS A SCRIPT. 'make' builds 'app', a '#!'
-     script without extension; Windows starts no such file. test-deploy
-     6, test-refresh 3.
+o-15 CLOSED 2026-12-22 (intend/66). A BUILT ARTIFACT THAT IS A SCRIPT.
+     'make' builds 'app', a '#!' script without extension; Windows starts
+     no such file. The call names the interpreter, as everywhere:
+     'execute: $"$( bash {build.target} x )"', one per choice.
+     test-deploy (6) is written so. test-refresh (3) builds a C program:
+     another cause, not looked at.
 
 o-16 RULED 2026-12-21 (b) -> N-33, N-34. THE TEST WRITING SUPPORT OF C,
      C++, GO AND RUST IS POSIX.

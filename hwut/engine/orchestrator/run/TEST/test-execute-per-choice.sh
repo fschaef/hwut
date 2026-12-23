@@ -4,7 +4,8 @@
 # @hwut {
 #     title:        "A choice's own 'execute' is the call that runs"
 #     requirements: ["engine.orchestrator.exploration.execute_stated"]
-#     choices:      ["own", "root", "none", "play", "variant", "coverage"]
+#     choices:      ["own", "root", "none", "play", "variant", "percent",
+#                    "coverage", "coverage-target"]
 # }
 #
 # ---------------------------------------------------------------------------
@@ -17,8 +18,8 @@
 # nothing but the run itself could tell.
 #
 # THIS PAGE READS WHAT RAN. The program under test appends the words it
-# was started with to 'ran.log', and only that file is printed; the last
-# word is the choice, appended by hwut.
+# was started with to 'ran.log', and only that file is printed. Nothing
+# is appended to a stated call; a call hwut derives ends in the choice.
 #
 # CHOICES:
 #   own        each choice states its call             -> each runs its own
@@ -26,9 +27,15 @@
 #   none       'a' states a call, 'b' and no root does -> 'b' by its language
 #   play       'own', through 'hwut.play'
 #   variant    a selected variant states a call        -> it wins everywhere
+#   percent    '%' is the source file's stem, '%%' one '%' (R-74)
 #   coverage   'own', through 'hwut.cov.run'. The program is called by its
 #              own name: coverage.py takes the first word of the call for
 #              the script, and 'python3' is none.
+#   coverage-target
+#              the call names the product: under 'hwut.cov.run' the word is
+#              the coverage target (intend/66 o-1 (a)) -- './' kept, a word
+#              that only contains the name untouched. The first word shown
+#              is the program itself.
 # ---------------------------------------------------------------------------
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PYTHONPATH=$(cd "$HERE/../../../../.." && pwd)
@@ -84,9 +91,23 @@ play)      page "$OWN"
            face hwut.services.lib.run.play test-p.py b ;;
 variant)   root 'variant_group { g { v { execute: "$( python3 test-p.py variant )" } } }'
            page "$OWN"; face $RUN --variant=v ;;
+percent)   page 'choices { a { execute: "$( python3 %.py --stem=% 5%% )" }
+          b { execute: "$( python3 test-p.py plain )" } }'
+           face $RUN ;;
 coverage)  root 'language-setup { python { extensions: [".py"], interpreter: "$( python3 )", coverage: "coverage" } }'
            page "${OWN//python3 test-p.py/./test-p.py}"
            face $RUN; rm TEST/ran.log
+           face hwut.services.lib.cov.run --plain --dont-ask --jobs=1 ;;
+coverage-target)
+           root 'language-setup { python { extensions: [".py"], interpreter: "$( python3 )", coverage: "coverage", coverage_target: "%.cov.exe" } }'
+           page 'build { framework: "make", target: "%.exe" }
+choices { a { execute: $"$( ./{build.target} --of {build.target} )" }
+          b { execute: $"$( ./{build.target} --log=./{build.target}.log )" } }'
+           sed -i.old 's/sys.argv\[1:\]/[os.path.basename(sys.argv[0])] + sys.argv[1:]/; s/^import sys/import os, sys/' TEST/test-p.py
+           rm TEST/test-p.py.old
+           printf '%%.exe: test-p.py\n\tcp test-p.py $@\n' > TEST/Makefile
+           echo "== hwut.run";     face $RUN; ran; rm TEST/ran.log
+           echo "== hwut.cov.run"
            face hwut.services.lib.cov.run --plain --dont-ask --jobs=1 ;;
 esac
 ran

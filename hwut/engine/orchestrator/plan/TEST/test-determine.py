@@ -79,7 +79,7 @@ CONF = ('hwut {\n'
 
 FILE_DB = {
     "hwut.conf":     CONF,
-    "test-a.py":     '# @hwut { title: "A", build: "make"\n'
+    "test-a.py":     '# @hwut { title: "A", build { framework: "make", target: "app" }\n'
                      '#        choices: ["one", "two"] }\n',
     "test-b.py":     '# @hwut { title: "B" }\n',
     "test-c.py":     '# @hwut { title: "C" }\n',
@@ -206,7 +206,7 @@ def test_misdep():
 
 DEPLOY_FILE_DB = {
     "hwut.conf":     'hwut { collision: ["test-board.py", "test-other.py"] }\n',
-    "test-board.py": '# @hwut { title: "Board", build: "make"\n'
+    "test-board.py": '# @hwut { title: "Board", build { framework: "make", target: "app" }\n'
                      '#        deploy: "$( python3 flash.py uut.img )"\n'
                      '#        choices: ["one", "two"] }\n',
     "test-copy.py":  '# @hwut { title: "Copy"\n'

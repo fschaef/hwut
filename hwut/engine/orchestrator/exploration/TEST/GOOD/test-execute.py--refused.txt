@@ -1,6 +1,27 @@
 
---- an unknown '$word' ---
-    test-a.py:2:19: TYPE: 'execute' knows '$file', '$choice' and '$filestem'; not: '$version'
+--- a '$word': $file ---
+    test-a.py:2:19: VOCABULARY: '$file' is no word of 'execute' any more: write the file's name, or '%' for its stem
+    applications: 0
+
+--- a '$word': $filestem.aux ---
+    test-a.py:2:19: VOCABULARY: '$filestem' is no word of 'execute' any more: write '%'
+    applications: 0
+
+--- a '$word': -v c=$choice ---
+    test-a.py:2:19: VOCABULARY: '$choice' is no word of 'execute' any more: state 'execute' in each choice, its word written out
+    applications: 0
+
+--- a '$word': '$file' ---
+    test-a.py:2:19: VOCABULARY: '$file' is no word of 'execute' any more: write the file's name, or '%' for its stem
+    applications: 0
+
+--- a '$word': $file $choice ---
+    test-a.py:2:19: VOCABULARY: '$file' is no word of 'execute' any more: write the file's name, or '%' for its stem
+    test-a.py:2:19: VOCABULARY: '$choice' is no word of 'execute' any more: state 'execute' in each choice, its word written out
+    applications: 0
+
+--- a '$word': --tag=$version ---
+    test-a.py:2:19: TYPE: 'execute': $ run --tag=$version '$' outside '${NAME}' is shell syntax -- hwut starts the program itself, no shell; for more: '<interpreter> <script>'
     applications: 0
 
 --- 'execute' beside 'interactive' ---

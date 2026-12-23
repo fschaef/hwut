@@ -1,0 +1,10 @@
+## in a header
+    test-a.sh:2:5: TYPE: 'b', 'c' make the same call as 'a': "$( ./x )"
+## under 'apps'
+    hwut.conf:2:25: TYPE: 'b' makes the same call as 'a': "$( cat a.txt )"
+## from 'app_defaults'
+    hwut.conf:1:23: TYPE: 'b' makes the same call as 'a': "$( ./x )"
+## one choice states its own
+    a: './x'
+    b: './x --own'
+<hwut-end>

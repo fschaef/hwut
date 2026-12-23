@@ -1,3 +1,3 @@
-RAN: variant a
-RAN: variant b
+RAN: variant
+RAN: variant
 <hwut-end>
