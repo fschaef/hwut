@@ -230,3 +230,43 @@ NOTE) needs 'services/lib/preferences.py' to ask 'read_file'; today it reads
 with 'errors="replace"' and hands over a text.
 
 NOT AS THE SPEC SAID: the nominals of 'test-import_graph.sh' did not move.
+
+==============================================================================
+S-0b BUILT -- 2026-12-23, on 1669daa22c4ff6af731cc19d9f322f9954584fcf
+             (branch 26y12m23d-23h00-intend-63-s0b-place-of-a-case)
+==============================================================================
+ONE PLACE FOR A CASE (spec/63 section 3, intend/63 H-37).
+
+BUILT:
+  plan/place.py     'place_of' before anything starts, 'place_after' once the
+                    platform stands; 'CPlace', 'E_NoPlace'. TWO functions,
+                    not one: a tool missing inside a container is known only
+                    after its launch.
+  gone              bubble.application_platform, bubble.case_refusal,
+                    orchestrate._required_of, play._toolbox,
+                    play._requires_refusal, play._decided_elsewhere (what is
+                    left of it, the DIRECTORY's decision, is
+                    '_directory_decided').
+  'CTreePlanEntry.toolbox_db' is 'place_db': source file -> (CPlace,
+  Platform).
+
+ONE THING CHANGED: 'hwut.play' refuses a case whose tool is missing inside
+the container, in the words of the run, and shuts the container down.
+MEASURED before: it played and recorded the case, exit 0.
+
+PROVED: old answers against new on 200000 random definitions, alike in name
+and text. No standing nominal moved.
+
+DUPLICATES FOLDED, in the files of this step:
+  - the tools a directory requires were gathered in four places
+    (bubble 3, orchestrate 1): 'bubble._directory_required_tuple';
+  - the refusal of a directory whose tools no platform offers, in run and
+    play: 'bubble.directory_unoffered_text';
+  - 'hwut.play <case>' and 'hwut.play --all' were two roads of 60 lines:
+    'play._play_case'.
+The rest of the tree: claude/DUPLICATES-2026-12-23.md in the Project.
+
+FOR S-1c, FOUND: run and play still word one refusal differently (a tool of
+a header that no platform offers). And a branch nobody reaches: the reason
+'reachable' of a directory's decision is given by nothing since run O-59;
+its readers stand in orchestrate (2), play (1), with 'PlatformMissing'.

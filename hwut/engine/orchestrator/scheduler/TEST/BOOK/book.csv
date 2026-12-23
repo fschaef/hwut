@@ -1,16 +1,19 @@
-# vut-register 5 generation:20 apps:3 marks:0=9,1=5,2=3
+# vut-register 5 generation:23 apps:3 marks:0=12,1=5,2=3
 test;choice;stain;test_id;choice_id
 test-disk_guard.py;refused;;2;0
 ;room;;2;1
 ;wait;;2;2
 test-scheduler.py;budget;;0;0
 ;build;;0;1
+;chunk;;0;9
 ;exclusion;;0;2
 ;frame;;0;3
 ;misdep;;0;4
 ;ordering;;0;5
 ;parallel;;0;6
+;rank;;0;10
 ;session;;0;7
+;withdrawn;;0;11
 ;workers;;0;8
 test-state.py;admission;;1;0
 ;chain;;1;4

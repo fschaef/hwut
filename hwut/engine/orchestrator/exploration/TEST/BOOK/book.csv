@@ -1,9 +1,14 @@
-# vut-register 5 generation:222 apps:29 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=18
+# vut-register 5 generation:254 apps:34 marks:0=5,1=9,2=2,3=6,4=7,5=4,6=7,7=3,8=6,9=11,10=4,11=0,12=4,13=9,19=18,29=7,30=7,31=5,32=5,33=3
 test;choice;stain;test_id;choice_id
 test-amend.py;conf;;12;0
 ;languages;;12;1
 ;remove;;12;2
 ;replace;;12;3
+test-cmd_scheme.py;call_line;;31;2
+;capture;;31;1
+;command;;31;0
+;commands;;31;3
+;prefix;;31;4
 test-defaults.py;declared;;0;0
 ;instantiate;;0;1
 ;merge;;0;2
@@ -64,6 +69,28 @@ test-printer.py;directory;;6;0
 ;origins;;6;4
 ;places;;6;5
 ;read_back;;6;6
+test-same-call.py;apart;;32;0
+;blanks;;32;1
+;pasted;;32;2
+;root;;32;3
+;stands;;32;4
+test-skip-system.sh;named;;30;6
+;no-base;;30;5
+;other-system;;30;1
+;plain;;30;4
+;skipped;;30;2
+;unknown-choice;;30;3
+;unknown-file;;30;0
+test-start-stated.sh;apps-executable;;29;3
+;apps-plain;;29;1
+;derived;;29;2
+;execute;;29;4
+;header-executable;;29;0
+;language;;29;5
+;none;;29;6
+test-target-stated.py;folded;;33;0
+;missing;;33;2
+;per-choice;;33;1
 test-task_list.py;all;;7;0
 ;named;;7;1
 ;refused;;7;2

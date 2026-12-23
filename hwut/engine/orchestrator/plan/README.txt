@@ -276,3 +276,19 @@ plans into ONE CTestPlan for the run:
 'duration_db_of(directory)' answers node name -> milliseconds for a
 root-relative directory.
 
+
+11  THE PLACE OF A CASE  (place.py)
+______________________________________________________________________________
+
+    place_of(decision, app_set, test)        before anything is started
+    place_after(place, platform, started)    once its platform was started
+        -> CPlace(name, source_tuple, reason, text)
+
+Every face that starts a case asks these two, 'hwut.run' and 'hwut.play'.
+'reason' None: the case runs on 'name'. Else it runs nowhere, 'reason' is an
+E_NoPlace and 'text' says it to a reader: the run skips the case or refuses
+to begin, the play refuses. 'source_tuple' names, per tool the case
+requires, who serves it.
+
+The decision of the DIRECTORY comes first and is 'bubble.py''s
+('governing_decision', 'decider').

@@ -46,19 +46,20 @@ from ..plan.bubble                 import (NOT_RUN, RUN, platform_of,
                                            CONFIGURATION_OPENER,
                                            PlatformRefused, _specified,
                                            candidate_tuple,
-                                           application_platform,
-                                           case_refusal, case_required_tuple,
+                                           case_required_tuple,
                                            configuration_refusal_f,
                                            configuration_text, decider,
-                                           decision_tuple, missing_text,
+                                           decision_tuple,
+                                           directory_unoffered_text,
+                                           missing_text,
                                            owner_of, PlatformMissing,
-                                           requiring_conf_name,
                                            tool_absent_refusal_f,
                                            unexplained_case_tuple,
                                            unoffered_tuple)
 from ..exploration.tree_explorer   import ascended_spec, root_conf_directory
 from hwut.auxiliary.no_entry       import TOOLS_FILE_NAME
 from ..plan.determine              import OUTSIDE_WISH
+from ..plan.place                  import place_of
 from ...                           import platforms
 from ...platforms                  import E_PlatformStage
 from ..plan.form                   import (CTask,
@@ -1525,20 +1526,14 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     #  defined platform offers -- refused, named, the way past the
     #  wishlist; nothing is attributed to a test run (P-4).
     outermost = root_conf_directory(root)
-    climbed, root_fault_list = ascended_spec(outermost)
-    defined   = climbed.platform_tuple or ()
+    defined   = ascended_spec(outermost)[0].platform_tuple or ()
     configuration_list = []
     for d in not_run_list:
-        if d.reason != "available" or not d.platform_tuple: continue
-        if d.required_tuple or not owned(d): continue   # a candidate: P-6
-        #  No platform offers a tool -- or none offers them all at once.
-        lacking = unoffered_tuple(d.platform_tuple, defined) \
-                  or tuple(d.platform_tuple)
-        where = "; ".join(sorted({requiring_conf_name(d.path, t, root)
-                                  for t in lacking}))
-        configuration_list.append(configuration_text(
-            where, lacking, "'--exclude-dir %s', a label" % d.name,
-            root_fault_list))
+        if d.reason != "available": continue
+        text = directory_unoffered_text(
+                   d, root, "'--exclude-dir %s', a label" % d.name)
+        if text is None or not owned(d): continue       # a candidate: P-6
+        configuration_list.append(text)
     #  '--requires=<tool>' ASKS FOR A TOOL NO PLATFORM THE RUN TAKES
     #  OFFERS (P-7): the same configuration error.
     specified, _shown = _specified(wish, defined)
@@ -1566,7 +1561,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
         header requires a tool no defined platform offers, or one
         'HWUT_ROOT/tools.rst' does not explain -- configuration errors
         (P-2, P-8) -- or whose application's platform is not its
-        directory's ('case_refusal')."""
+        directory's ('place.place_of')."""
         owner = owner_of(decision_db, directory)
 
         def admit(test, choice):
@@ -1632,7 +1627,7 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
                        "platform definition names (known: %s)" \
                        % (CONFIGURATION_OPENER, file, position, named,
                           ", ".join(sorted(known_set)))
-            return case_refusal(owner, app_set, test, choice)
+            return place(directory, app_set, test).text
         return admit
 
     def case_platform(directory, app_set):
@@ -1650,10 +1645,18 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
         """RETURN: str, the platform the test application 'test' of the
         directory is bound to -- its bubble's where it requires nothing
         more; 'local' where no bubble owns the directory."""
-        owner = owner_of(decision_db, directory)
-        if owner is None: return platforms.LOCAL
-        return application_platform(owner, app_set, test) \
-               or owner.platform or platforms.LOCAL
+        return place(directory, app_set, test).name
+
+    place_db = {}                      # (directory, test) -> CPlace
+
+    def place(directory, app_set, test):
+        """RETURN: CPlace of the test application 'test' of the absolute
+        'directory', found once."""
+        key = (directory, test)
+        if key not in place_db:
+            place_db[key] = place_of(owner_of(decision_db, directory),
+                                     app_set, test)
+        return place_db[key]
 
     #  THE REMOTE HOSTS DEFINED, and the cases each is handed (s.9).
     host_set     = {name for name, spec in defined if platforms.host_f(spec)}
@@ -1679,7 +1682,8 @@ def orchestrate(root, wish, build_interview=None, label_view=None):
     #  ('run_plan.platform_step_of').
     #  Each application of one lays its toolbox over its calls
     #  ('env_db').
-    tree_plan, made_list = _provided(tree_plan, defined, outermost)
+    tree_plan, made_list = _provided(tree_plan, defined, outermost,
+                                     place)
     #  A '-p' NO DIRECTORY REQUIRES (spec/42 section 2): one NOTE each,
     #  asked of every directory decided.
     note_tuple = unrequired_platform_note_tuple(wish, candidate_list) \
@@ -1763,14 +1767,17 @@ def _local_scripted_f(defined):
     return bubble.PROBE_HERE == platforms.LOCAL \
            and platforms.scripted_f(dict(defined).get(platforms.LOCAL))
 
-def _provided(tree_plan, defined, outermost):
+def _provided(tree_plan, defined, outermost, place):
     """
     RETURN: (CTreePlan, list of str), 'tree_plan' with its
             'platform_tuple' -- one Platform per platform a TEST node
             runs on, in the order they are met, UNPREPARED; 'local'
             only where its entry states a step script (run O-57) -- and each entry's 'env_db' --
-            source file -> what its platform lays over its calls --; and
-            the lines the checks said (none, today).
+            source file -> what its platform lays over its calls -- and
+            'place_db'; and the lines the checks said (none, today).
+
+    'place(directory, app_set, test)' answers the CPlace of a test
+    application.
 
     A PLATFORM WHOSE CHECK FAILS IS NOT REFUSED HERE (ruled 2026-12-11,
     run O-59; U-50, D-6 before): its CHECK task fails in the run, its
@@ -1791,20 +1798,15 @@ def _provided(tree_plan, defined, outermost):
                   for node in entry.plan
                   if node.kind is E_TaskKind.TEST
                   and node.platform in platform_db}
-        #  WHAT A TOOLBOX MUST HOLD FOR AN APPLICATION (U-43, plan/50 P-5):
-        #  the tools of the platform its directory and its header require.
-        toolbox_db = {}
-        for node in entry.plan:
-            platform = platform_db.get(node.platform) \
-                       if node.kind is E_TaskKind.TEST else None
-            if not getattr(platform, "probe_item_db", None) \
-               or not platform.probe_f() or node.file in toolbox_db:
-                continue
-            toolbox_db[node.file] = (platform, _required_of(
-                os.path.join(tree_plan.root, entry.directory),
-                entry.app_set, node.file))
+        directory = os.path.abspath(os.path.join(tree_plan.root,
+                                                 entry.directory))
+        place_db = {node.file: (place(directory, entry.app_set, node.file),
+                                platform_db[node.platform])
+                    for node in entry.plan
+                    if node.kind is E_TaskKind.TEST
+                    and node.platform in platform_db}
         entry_list.append(replace(entry, env_db=env_db or None,
-                                  toolbox_db=toolbox_db or None))
+                                  place_db=place_db or None))
     return (replace(tree_plan, entry_tuple=tuple(entry_list),
                     platform_tuple=tuple(platform_db.values())),
             line_list)
@@ -1816,19 +1818,6 @@ def _absent_platform(reason):
     import re
     found = re.match(r"platform (\S+) does not provide", reason or "")
     return found.group(1) if found else "local"
-
-
-def _required_of(directory, app_set, test):
-    """
-    RETURN: tuple of str, the tools the application 'test' of the test
-            directory 'directory' requires: every hwut.conf's 'requires'
-            above and at the directory, then its header's.
-    """
-    from ..exploration.tree_explorer import own_requires
-    from ..plan.bubble import application_required_tuple
-    above = ascended_spec(directory)[0].requires_tuple or ()
-    return tuple(dict.fromkeys(tuple(above) + tuple(own_requires(directory))
-                               + application_required_tuple(app_set, test)))
 
 
 def pending_move_note_tuple(tree_plan):

@@ -40,7 +40,7 @@ PURPOSE: WHICH DIRECTORY RUNS WHERE (intend/45 R-1 .. R-7, 2026-11-15;
 THE PLATFORM IS THE APPLICATION'S (spec/50 section 3; plan P-25): a test
 application requiring tools of its own runs on the first platform, among
 those specified, announcing what its directory and its header require
-('application_platform'); a directory may hold applications of several.
+('place.place_of', which every face that starts a case asks); a directory may hold applications of several.
 
 THE DECLARATION IS THE CONTRACT (R-5, R-7, amending E-226): a tool a
 platform declares whose 'probe:' line in 'HWUT_ROOT/tools.rst' finds a program
@@ -241,12 +241,10 @@ def governing_decision(directory, wish):
     Raises PlatformRefused as 'decision_tuple'; RootConfMissing where no
     root bounds it.
     """
-    from ..exploration.tree_explorer import own_requires
     decision_tuple(directory, wish)          # the refusals, said first
-    required = tuple(ascended_spec(directory)[0].requires_tuple or ()) \
-               + own_requires(directory)
     return decider(root_conf_directory(directory), wish)(
-               os.path.abspath(directory), required)
+               os.path.abspath(directory),
+               _directory_required_tuple(directory))
 
 
 def case_required_tuple(app_set, test, choice):
@@ -308,26 +306,6 @@ def application_required_tuple(app_set, test):
     return tuple(dict.fromkeys(getattr(app.root, "requires", None) or ()))
 
 
-def application_platform(decision, app_set, test):
-    """
-    RETURN: str, the platform of the test application 'test' (spec/50
-            section 3; U-72): the first defined platform, among those
-            specified, announcing every tool its directory AND the
-            application require -- the directory's own platform where the
-            application requires nothing more, or where the definitions
-            are out of sight (over there).
-            None, where no specified platform announces them all.
-    """
-    here = decision.platform or LOCAL_PLATFORM
-    own  = application_required_tuple(app_set, test)
-    if not own or not decision.defined_tuple: return here
-    required = tuple(dict.fromkeys(tuple(decision.platform_tuple or ())
-                                   + own))
-    for name in candidate_tuple(required, decision.defined_tuple):
-        if name in decision.specified_set: return name
-    return None
-
-
 def declared_platform_of(directory, app_set, test):
     """
     RETURN: str, the platform the test application 'test' of 'directory'
@@ -351,37 +329,8 @@ def required_platform_of(directory, own_required=()):
             whoever has it; 'local' where nothing is required.
             None, where no definition announces them all.
     """
-    from ..exploration.tree_explorer import own_requires
-    outermost = root_conf_directory(directory)
-    defined   = ascended_spec(outermost)[0].platform_tuple or ()
-    required  = tuple(dict.fromkeys(
-                    tuple(ascended_spec(directory)[0].requires_tuple or ())
-                    + tuple(own_requires(directory))
-                    + tuple(own_required or ())))
-    found = candidate_tuple(required, defined)
+    found = candidates_of(directory, own_required)
     return found[0] if found else None
-
-
-def case_refusal(decision, app_set, test, choice):
-    """
-    RETURN: str, why the case may not run, one of
-              - 'platform local does not provide tool ...': a tool its
-                platform declares and its probe finds missing (R-5);
-              - 'requires ghdl; local does not hold it ...': no specified
-                platform holds what the application requires (o-59).
-            None, where it may, or where 'decision' is None.
-    """
-    if decision is None: return None
-    own      = application_required_tuple(app_set, test)
-    required = tuple(decision.platform_tuple or ()) + own
-    platform = application_platform(decision, app_set, test)
-    absent = tool_absent_reason(decision, required, platform)
-    if absent is not None: return absent
-    if platform is not None: return None
-    missing = tuple(t for t in own if t not in decision.tool_tuple)
-    return "requires %s; %s does not hold it => a platform " \
-           "announcing it, '-p <platform>' (intend/26 o-59)" \
-           % (", ".join(missing), decision.platform or LOCAL_PLATFORM)
 
 
 #  A CONFIGURATION ERROR (platforms P-2, P-4, P-5, P-8; ruled 2026-12-01):
@@ -444,6 +393,25 @@ def configuration_text(where, tool_tuple, out_text, fault_list=()):
     return text
 
 
+def directory_unoffered_text(decision, top, out_text):
+    """
+    RETURN: str, the refusal ('configuration_text') of the directory of
+            'decision', which requires tools no defined platform offers --
+            or none offers them all at once --, places named from 'top';
+            'out_text' the way past it.
+            None, where it requires nothing, or a platform is a candidate:
+            no configuration error.
+    """
+    if not decision.platform_tuple or decision.required_tuple: return None
+    climbed, fault_list = ascended_spec(root_conf_directory(decision.path))
+    lacking = unoffered_tuple(decision.platform_tuple,
+                              climbed.platform_tuple or ()) \
+              or tuple(decision.platform_tuple)
+    where = "; ".join(sorted({requiring_conf_name(decision.path, t, top)
+                              for t in lacking}))
+    return configuration_text(where, lacking, out_text, fault_list)
+
+
 def platform_fault_tuple(fault_list):
     """RETURN: tuple of str, each fault of 'fault_list' at a platform
     entry ('platform ...'), as it prints: 'file:line:column: KIND: ...'."""
@@ -473,20 +441,27 @@ def owner_of(decision_db, directory):
     return owner
 
 
-def candidates_of(directory):
+def candidates_of(directory, own_required=()):
     """
     RETURN: tuple of str, C of 'directory' (intend/45 R-4) -- the
             platforms announcing all it requires, inherited down the
-            hwut.conf files and its own, definitions' order; ('local',)
-            where it requires nothing.
+            hwut.conf files and its own, and 'own_required', an
+            application's; definitions' order; ('local',) where nothing
+            is required.
     """
-    from ..exploration.tree_explorer import own_requires
     outermost = root_conf_directory(directory)
     defined   = ascended_spec(outermost)[0].platform_tuple or ()
-    required  = tuple(dict.fromkeys(
-                    tuple(ascended_spec(directory)[0].requires_tuple or ())
-                    + own_requires(directory)))
-    return candidate_tuple(required, defined)
+    return candidate_tuple(tuple(dict.fromkeys(
+                               _directory_required_tuple(directory)
+                               + tuple(own_required or ()))), defined)
+
+
+def _directory_required_tuple(directory):
+    """RETURN: tuple of str, the tools 'directory' requires: inherited down
+    the hwut.conf files, then its own; a tool said twice stands twice."""
+    from ..exploration.tree_explorer import own_requires
+    return tuple(ascended_spec(directory)[0].requires_tuple or ()) \
+           + tuple(own_requires(directory))
 
 
 def tools_of(defined, platform):

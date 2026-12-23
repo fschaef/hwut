@@ -101,10 +101,10 @@ class CTreePlanEntry:
     #  THE TOOLBOX PER APPLICATION (plan/50 PF-C): source file -> what
     #  its platform lays over the environment of its calls; None: nothing.
     env_db:        dict | None = None
-    #  THE TOOLBOX'S OWN PROBES (U-43, plan/50 P-5): source file -> (its
-    #  Platform, the tools the application requires of it); its
-    #  'lacking_db' is known once the platform launched.
-    toolbox_db:    dict | None = None
+    #  THE PLACE PER APPLICATION on a platform that is started: source file
+    #  -> (CPlace, its Platform); what the start tells of the place is
+    #  asked once it stands ('place.place_after').
+    place_db:      dict | None = None
 
 
 @dataclass(frozen=True, slots=True)

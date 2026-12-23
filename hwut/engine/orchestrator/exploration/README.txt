@@ -195,7 +195,7 @@ is an action demanded of it. 'execute' says how it is called for that action.
                     its directory's (intend/26 o-59): a list of names the
                     outermost HWUT_ROOT/setup.conf's platforms announce. A case
                     whose platform does not announce one is refused, named,
-                    not counted (plan/bubble.py 'case_refusal').
+                    not counted (plan/place.py 'place_of').
 
     DEPLOY (AT THE ROOT ONLY)
         deploy      the command that puts the built image where the test

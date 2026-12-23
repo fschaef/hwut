@@ -1,4 +1,4 @@
-# vut-register 5 generation:15 apps:2 marks:0=10,1=3
+# vut-register 5 generation:16 apps:2 marks:0=10,1=4
 test;choice;stain;test_id;choice_id
 test-ignore.sh;anchored;;0;7
 ;no_default;;0;6
@@ -13,3 +13,4 @@ test-ignore.sh;anchored;;0;7
 test-show.sh;app_defaults;;1;0
 ;provenance;;1;1
 ;stray;;1;2
+;variant;;1;3

@@ -1,0 +1,448 @@
+==============================================================================
+spec/63-hosts-spread-fallback -- TOOLS, TOOLBOXES, HOSTS, PRECISELY
+==============================================================================
+
+VERSION: 4  (2026-12-23; base 1669daa2). BUILT: S-0a, S-0b.
+         Version 1 had two forks; both are closed (section 6, section 10).
+         Version 3: D-2 and D-3 ruled; the facade hides how HWUCON is
+         given its text, for spec/67 S-1 follows S-0a (section 2).
+         Version 4: intend/63 H-38 (the tools of a case out of as few places
+         as possible, sections 1, 3, 5), H-39 (the faces 'hwut.tools.*',
+         section 7), H-40 (the facade holds the head and the '$( )',
+         section 2); D-1 ruled; section 3 as it is built.
+
+COMPONENTS: auxiliary, engine/platforms, engine/configuration,
+            engine/orchestrator/{exploration,plan,run}, engine/operations,
+            services (run, play, plan, help, support), HWUT_ROOT, support.
+INTEND:     adm/WORK/intend/63-hosts-spread-fallback.txt (H-n)
+STANDS ON:  intend/65 (a '$( )' is a call without a shell), intend/66
+            ('execute', '%'), HWUCON as it is on the base.
+NEIGHBOURS: intend/69 (a language states its calls), intend/67 (HWUCON in
+            its own repository).
+
+Sections 2 to 7 are exact and are built from this text (steps S-0a to
+S-1c). Section 8 sketches what follows.
+
+MARKS   (H-n) ruled; [D-n] a detail decided by Claude, STRIKE ANY THAT IS
+        WRONG (collected in section 11); MEASURED: a fact of 9e9b1475.
+
+______________________________________________________________________________
+
+1  THE WHOLE, ON ONE EXAMPLE
+
+    HWUT_ROOT/tools.conf        WHAT a tool is, and how one sees it
+        erlang   { probe: "escript", call: "escript"
+                   doc:   """Erlang/OTP.""" }
+        hwut-dev { doc:   """The development container."""
+                   probe: "podman"
+                   ...                       # setup, launch, shutdown
+                   tools { erlang { probe: ..., call: "podman exec ... escript" } } }
+
+    HWUT_ROOT/setup.conf        WHAT IS PROMISED together
+        toolboxes { linux: [ "hwut-dev" ] }
+
+    test-shop.erl               WHAT A CASE NEEDS, and how it uses it
+        tools:   [ "erlang" ]
+        execute: "$( %{call.erlang} shop.erl %{choice} )"
+
+    what runs                   $( podman exec ... escript shop.erl deliver )
+    with "erlang" promised by   $( escript shop.erl deliver )
+    this host instead
+
+THE WORDS
+    TOOL       a program, a library, a board, a container, a system
+    TOOLBOX    a name and a list of tools: a promise (H-32)
+    HOST       a place that makes promises; 'local' is this one
+
+    'provider' is no word of the configuration nor of the manual (D-1,
+    RULED 2026-12-23). Where this text needs one it says SOURCE: who serves
+    a tool to a case -- the host itself, or a tool that holds others.
+
+______________________________________________________________________________
+
+2  THE FACADE OVER HWUCON                  (S-0a, S-1b; H-33, H-36, H-40)
+
+    HWUCON  -->  auxiliary/hwucon_facade.py  -->  everything else in hwut
+                 puts '%...' in, at the access
+
+PURPOSE   One door for all that comes out of a configuration. HWUCON knows
+          nothing of hwut's: not the head of a source file, not the '$( )',
+          not a variable. The facade holds all three (H-40).
+
+MODULE    'auxiliary/hwucon_facade.py' imports 'hwucon.parser' (D-2, RULED
+          2026-12-23) and, behind it, 'auxiliary/hwucon_head.py'.
+
+    asked      read_text(text, file)        a text
+    for a      read_file(path, file)        what a file holds
+    document   read_head(extract, file)     what 'extract_hwucon_code' took
+                                            out of the head of a source
+                                            file; every place is one of the
+                                            file
+               each takes the reading (variants, tables) by keyword and
+               answers document, faults
+    the head   extract_hwucon_code(text)    RETURN: the HWUCON and the way
+                                            back to the file; None: no head
+    the call   call_line(text)              '$( make all )' -> 'make all'
+               call_text(line)              the way back
+    hands on   givens, symbol_table; ObjectNode, ScalarNode, ListNode,
+               Position; key_text, key_place, path_written
+               NOT 'parse', 'source_lines', 'decoded', 'SourceLine': how
+               HWUCON is given its text is the facade's own affair, and
+               spec/67 S-1 changes that inside the facade alone
+    adds       class CText                  a text that may name variables
+                   raw                      as the author wrote it
+                   filled(values)           RETURN: str, all put in
+               class CValues                what is known of one case
+                   stem, choice, root, directory, run, call_db
+
+          'execute', 'build.framework', 'build.target' and
+          'coverage_target' hold a CText instead of a str: nobody can use
+          one unfilled by oversight (D-3, RULED 2026-12-23).
+          AT THE ACCESS, not at the reading: a call is known only when the
+          source of the tool is chosen.
+
+THE LAW   'adm/LAYERING.txt' has no 'engine/* -> hwucon' and no
+          'services* -> hwucon'; 'auxiliary/TEST/test-hwucon_facade.py
+          bottleneck' holds the rest. One exception, ruled 2026-12-23:
+          'adm/hwucon_convert.py', until the migration ends.
+
+THE VARIABLES
+
+    written          is                                  holds in
+    ---------------  ----------------------------------  ------------------
+    %                the stem of the source file         as today, 4 keys
+    %%               one '%'                             as today
+    %{choice}        the name of the choice (H-35)       execute
+    %{call.<tool>}   the call, wherever it is defined    execute,
+                                                         interpreter
+    %{root}          the project's root                  tools.conf
+    %{directory}     where the case runs                 tools.conf
+    %{run}           a word of this run and no other     tools.conf
+
+          S-0a built the first two, as they were: no behaviour changed.
+          S-1b adds the rest. '%{test}', '%{include}', '%{record}' are
+          intend/69's.
+          Inside a template '$"..."' HWUCON reads every '{': there they
+          are written '%{{choice}}'.
+
+REFUSED   at the reading, with file, line and column [D-4]:
+
+    ERROR test-a.erl:4:20: '%{chioce}' is no variable of 'execute'
+          => %{choice}, %{call.<tool>}
+
+          Also [D-5]: '%{choice}' in a test without choices; '%{call.x}'
+          where the case does not state the tool 'x', or where no
+          definition of 'x' has a 'call'.
+
+EQUAL CALLS (intend/66)   compared with '%{choice}' put in and '%{call.x}'
+          as written. One 'execute' at the root with '%{choice}' is a
+          different call for each choice, and so allowed.
+
+______________________________________________________________________________
+
+3  THE PLACE OF A CASE                    (S-0b, BUILT; H-29, H-37, H-38)
+
+ONE MODULE says where a case runs, or why nowhere. Every face that starts a
+case asks it -- 'hwut.run' and 'hwut.play'; no other starts one:
+
+    # engine/orchestrator/plan/place.py
+    place_of(decision, app_set, test) -> CPlace      before anything starts
+    place_after(place, platform, started) -> CPlace  what only the start
+                                                     tells
+
+    CPlace    name          where it runs; where it runs nowhere, the
+                            platform it is bound to all the same
+              source_tuple  (tool, source) per tool the case needs; source
+                            None: nobody serves it
+              reason        E_NoPlace; None: it runs
+              text          why nowhere, for a reader
+
+    E_NoPlace             meaning                         run      play
+    --------------------  ------------------------------  -------  --------
+    NOT_DEFINED           tools.conf does not know the    REFUSED  REFUSED
+                          name                            exit 2
+    NOT_PROMISED          no toolbox holds the tools      SKIP     ERROR
+    PROMISE_BROKEN        promised, its probe is silent   SKIP     ERROR
+    PROVIDER_DOWN         'setup' or 'launch' failed      SKIP     ERROR
+    CALL_NOT_USED         there only through its call,    SKIP     ERROR
+                          which the case does not name
+
+  A SKIP is not booked, is said in a NOTE, and makes exit 4, as today.
+  The last one, as the play says it (H-34):
+
+    ERROR: 'erlang' is here only through its call
+           => write '%{call.erlang}' for 'escript'
+
+S-0b BUILT IT OVER TODAY'S PLATFORMS and keeps today's words: the play says
+  REFUSED until S-1c. 'NOT_DEFINED' and 'CALL_NOT_USED' are given by nobody
+  before S-1a and S-1c. Every tool of a case has the one source today;
+  H-38 fills 'source_tuple' differently, and nobody who asks is changed.
+  ONE THING CHANGED: the play names a tool missing INSIDE the container, in
+  the words of the run, and shuts the container down.
+STILL TWO WORDINGS: a header's tool that no platform offers is
+  'CONFIGURATION: ...' in the run, 'requires x; local does not hold it' in
+  the play. It ends with S-1c, where NOT_PROMISED is one reason for both.
+
+______________________________________________________________________________
+
+4  tools.conf                                (S-1a; H-26, H-27, H-30)
+
+    key        value                               meaning
+    ---------  ----------------------------------  ------------------------
+    probe      a name, a list of names, "$( )"     MANDATORY: is it there?
+    doc        text                                [D-6] MANDATORY at the
+                                                   top level
+    call       words, no "$( )"                    how it is started
+    setup      "$( )"                              once per run, before
+    launch     "$( )"                                 its first case
+    shutdown   "$( )"                              once per run, after
+    teardown   "$( )"                                 its last case
+    tools      { <name> { probe, doc, call } }     what it holds
+
+  [D-7] One level: a held tool holds nothing.
+  [D-8] A name may stand at the top level AND in a holder: two ways to one
+  tool, as 'erlang' above.
+  'jobs' (H-28) comes with the board, S-3b.
+
+PROBE     a name           found as a call of it would be found
+          "library:<x>"    a shared library, as today (libvterm needs it)
+          a list           every one of them
+          "$( )"           exits 0, within 120 s as a check does today
+          Systems differ by '@OS.<SYSTEM> { }'.
+          [D-9] A held tool is probed after its holder's 'launch', and by
+          a "$( )" alone: a bare name would be looked for on this host.
+          MEASURED: 15 of the 18 tools of this tree have no probe; each
+          gets one.
+
+THE CONTAINER OF THIS TREE, written out (H-30); hwut knows no podman:
+
+    hwut-dev {
+        doc:      """The development container, adm/container."""
+        given { in: "podman exec -i -w %{directory} hwut-dev-%{run}" }
+        probe:    "podman"
+        setup:    "$( podman build -t hwut-dev -f adm/container/Containerfile .. )"
+        launch:   "$( podman run -d --rm --userns=keep-id --name hwut-dev-%{run} -v %{root}:%{root} -w %{root} -e HOME=/tmp hwut-dev sleep infinity )"
+        shutdown: "$( podman rm -f hwut-dev-%{run} )"
+        tools {
+            sh     { probe: $"$( {in} which sh )",      call: $"{in} sh" }
+            make   { probe: $"$( {in} which make )",    call: $"{in} make" }
+            erlang { probe: $"$( {in} which escript )", call: $"{in} escript" }
+            ...
+        }
+    }
+
+  [D-10] docker is not found by itself any more; whoever uses it writes it.
+
+______________________________________________________________________________
+
+5  toolboxes, AND WHERE A TOOL COMES FROM     (S-1c; H-24, H-29, H-32, H-38)
+
+    # HWUT_ROOT/setup.conf
+    toolboxes { here:  [ "iverilog", "libvterm" ]
+                linux: [ "hwut-dev" ] }
+
+  A toolbox that names a holder promises what it holds. Without
+  'toolboxes', 'local' promises every tool of tools.conf (H-24). Until S-4
+  the host is always 'local'.
+
+WHAT A CASE NEEDS   the union of 'tools:' of its language, the directories
+          above it, the test and the choice (H-23, H-25). Nothing: it runs
+          here, as today.
+
+FROM WHERE, as much as possible out of one cast (H-38):
+    the sources, in order: the toolboxes as they are written; in each,
+    first the host itself with the tools named there, then the holders in
+    the order of the list. A source has a tool if it promises it and the
+    probe answers.
+    1  the first source that has ALL tools of the case
+    2  else the one that has the MOST -- equal counts: the first --, and
+       the rest from elsewhere, by the same rule
+    3  a tool no source has: no place
+
+    case needs            host has   container has    taken from
+    gcc, ghdl             gcc        gcc, ghdl        the container
+    de10, ghdl, make      de10       ghdl, make       the container, and
+                                                      de10 of the host
+
+  The answer is 'CPlace.source_tuple' (section 3).
+  A probe runs once per run, and again when a case ends red (O-69).
+
+______________________________________________________________________________
+
+6  HOW A TOOL IS REACHED, AND WHERE A PROGRAM RUNS     (S-1b, S-1c; H-33)
+
+A TOOL IS A DEPENDENCY. What a test writes in 'execute' is its own affair:
+
+    execute: "$( hello --mode %{choice} )"          its own words
+    execute: "$( %{call.erlang} shop.erl )"         the offer taken
+
+A LANGUAGE takes the offer in one place. S-1 changes 'interpreter' of the
+  six interpreted languages hwut-dev holds (erlang, guile, prolog, node,
+  perl, powershell); intend/69 replaces that key later (ruled 2026-12-23):
+
+    erlang { extensions: [".erl"], tools: ["erlang"]
+             interpreter: "$( %{call.erlang} )" }
+
+THE BUILD   'make' is started by the 'call' of the tool 'make' where its
+  source has one, else as today. [D-11] Where the tools of a case are
+  reached by calls, 'make' must be among them for a case that is built.
+
+A PROGRAM RUNS WHERE 'execute' SAYS; without 'execute', here -- also when a
+  container built it (ruled 2026-12-23: 'execute' configures it).
+  C, C++, Fortran, Go, Haskell, Rust: nothing changes.
+  Java and VHDL MUST say it. MEASURED: their 'test-x.exe' is a launcher
+  that calls 'java', or 'ghdl -r', when it runs:
+
+    tools:   [ "java", "sh" ]
+    execute: "$( %{call.sh} ./%.exe %{choice} )"
+
+  26 test files, 13 of each, the demonstrations among them.
+
+[D-12] CALL_NOT_USED is asked only of a case WITHOUT 'build': what a
+  Makefile uses, hwut cannot see.
+[D-13] The handlers of a directory ('on_entry' ...) run on the host, as
+  ruled 2026-12-05; no '%{call.x}' there.
+
+GONE      the stand-in programs and 'env_overlay'; the keys 'image',
+          'recipe', 'engine'; the kind 'container' as a toolbox.
+STAYS     [D-14] 'kind: "board"', 'kind: "ssh"' and the container that
+          plays a remote host (platforms/host.py): stated by test pages
+          only, read in the old form until S-3b and S-4.
+
+______________________________________________________________________________
+
+7  WORDS THAT MOVE, THE NEW FACES, AND THE TREE  (S-1c; H-22, H-32, H-39)
+
+    before                         after
+    -----------------------------  ---------------------------------
+    requires: [ ... ]              tools: [ ... ]
+    --requires=<tool>              --tools=<tool>
+    platform: [ { name, tools } ]  toolboxes { <name>: [ ... ] }
+    -p <platform>                  --toolbox <name>          [D-15]
+    --exclude-platform <name>      --exclude-toolbox <name>
+    caps { platform { <name> } }   caps { toolbox { <name> } }
+    HWUT_ROOT/tools.rst            HWUT_ROOT/tools.conf
+
+  Every old word is refused, its successor named, no grace period (E-251).
+  [D-16] '--exclude-local' stays until hosts can be excluded (S-4).
+  Internal names (75 modules say 'platform') move in a cut of their own,
+  after the behaviour. No record moves: the book holds no platform
+  (MEASURED, bookkeeper P-4).
+
+THE FACES (H-39)
+    hwut.play                per tool of the case where it is taken from,
+                             then the call as it runs
+    hwut.tools.list          the toolboxes, their tools, who holds a tool;
+                             reads the files, starts nothing
+    hwut.tools.dependencies  which test runs need which tool, and which
+                             tools a test run needs; where the need is
+                             stated
+    hwut.tools.probe         what stands ready now; starts containers
+  'hwut.run' says nothing per case; where the tools of a case came from two
+  sources, ONE NOTE at the end counts the cases.
+
+THE TREE  A SCRIPT renames, not a diff: 94 files state 'requires:'.
+          MEASURED: of the fourteen languages of support/ whose tool
+          hwut-dev holds, every test lies under a directory that states
+          that tool (13 of 13 each, C++ 14 of 14). The language entries
+          take 'tools:', those directories lose the line, the outcome is
+          the same. Verilog has no test of its own extension and keeps it.
+          'test-support.py' (H-25): each language's choice names its tool
+          and starts it directly. Where it is not on the host, the choice
+          is skipped; today it ends red.
+
+______________________________________________________________________________
+
+8  AFTER S-1                                                   (sketched)
+
+  S-2   OS.WINDOWS .. OS.QNX as tools nobody defines
+  S-3b  the board as a tool: '$( )' probe, 'jobs'; LocalHost and SshHost of
+        S-3a get their callers. Closed first: 'SshHost.found()' answers
+        None and 'ToolInstance.probe()' takes None for found.
+  S-4   the hosts file: 'hosts { }', 'toolboxes { <name>: [ <host> ] }';
+        the kind 'ssh' goes
+  S-5   'place_of' answers a HOST too: the first free one, in list order;
+        'jobs' of host and tool; build and deploy per host
+  S-6   fallback for what is not the test's fault; withdrawal; the NOTE
+  S-7   the proof: with and without a hosts file, equal books
+
+______________________________________________________________________________
+
+9  THE STEPS
+
+  S-0a  the facade over HWUCON                          (section 2)  MERGED
+
+  S-0b  one place for a case                                   (section 3)
+    Files:      plan/{place,bubble,tree}.py; run/{orchestrate,dispatcher}.py;
+                services/lib/run/play.py; a page
+    Outside:    the play names a tool missing in the container
+    Mergeable:  yes              Needs: nothing
+
+  S-1a  tools.conf is read, beside tools.rst and 'platform:'   (section 4)
+    Files:      engine/configuration, exploration/validator.py,
+                HWUT_ROOT/tools.conf; a page
+    Outside:    invisible: nobody asks it yet
+    Mergeable:  yes              Needs: S-0a
+
+  S-1b  the new variables; 'tools:' of a language and a choice
+                                                        (sections 2, 5, 6)
+    Files:      hwucon_facade.py, validator.py, tree_explorer.py, place.py;
+                pages
+    Outside:    new words are read, none is refused
+    Mergeable:  yes              Needs: S-0a, S-0b, S-1a
+
+  S-1c  the switch                                      (sections 5, 6, 7)
+    Files:      setup.conf, support/, the script over the tree, the
+                refusals; the faces of section 7; tools.rst, the stand-ins
+                and the kind 'container' removed; the GOODs that show a
+                moved word, each diff read
+    Outside:    visible, all of it
+    Mergeable:  yes, AFTER the census with 'hwut-dev' on the author's
+                machine: the sandbox cannot fetch the image
+    Needs:      S-1b
+
+  THE NAMES THIS WORK TAKES: tools.conf; the keys 'tools', 'toolboxes',
+  'probe', 'call'; '%{choice}', '%{call.*}', '%{root}', '%{directory}',
+  '%{run}'; '--tools', '--toolbox', '--exclude-toolbox'; the faces
+  'hwut.tools.*'. '%{choice}' means the same in intend/69.
+
+HOW IT IS PROVED
+  while building   the label 'relevant': 412 cases, 4 minutes (measured),
+                   and 'test-support.py'
+  each step        the full census and the 'test-*' pass, from a clean
+                   extraction of the bundle
+  S-0b             the old answers against the new on random definitions
+  S-1b, S-1c       a stand-in 'podman' that notes its calls and runs them
+                   here: it proves the words of the calls, not the
+                   container
+  S-1c             the author's census with 'hwut-dev', against the one
+                   before: the same cases, the same verdicts, save the
+                   choices of 'test-support.py' that turn from red to skip
+
+______________________________________________________________________________
+
+10 OPEN
+
+(none. F-1, where a built program runs: 'execute' says it, section 6.
+ F-2, S-1 before intend/69: closed by (a), section 6.)
+
+______________________________________________________________________________
+
+11 DECIDED BY CLAUDE -- strike what is wrong
+
+  D-1   RULED 2026-12-23: 'provider' is no word of configuration or manual
+  D-2   RULED 2026-12-23: 'auxiliary/hwucon_facade.py'
+  D-3   RULED 2026-12-23: it stands, CText instead of str
+  D-4   an unknown variable is refused at the reading
+  D-5   refused: '%{choice}' without choices, '%{call.x}' without the tool
+  D-6   'doc' is mandatory at the top level
+  D-7   one level of holding
+  D-8   one tool name in two places
+  D-9   a held tool is probed by a "$( )" only
+  D-10  docker is written, not found
+  D-11  a case built through calls needs a 'make' among them
+  D-12  CALL_NOT_USED is not asked of a case with a build
+  D-13  no calls in handlers
+  D-14  board and ssh keep the old form for now
+  D-15  '-p' becomes '--toolbox'
+  D-16  '--exclude-local' stays for now

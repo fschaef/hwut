@@ -1,0 +1,29 @@
+## as found
+    runs on: linux
+    tools:   gcc from linux, ghdl from linux
+## linux stands, all there
+    runs on: linux
+    tools:   gcc from linux, ghdl from linux
+## de10 missing inside
+    runs on: linux
+    tools:   gcc from linux, ghdl from linux
+## ghdl missing inside
+    runs on: nowhere (bound to linux)
+    tools:   gcc from linux, ghdl from nobody
+    reason:  PROMISE_BROKEN
+    platform 'linux' lacks tool ghdl (ghdl) in its image
+## ghdl and gcc missing inside
+    runs on: nowhere (bound to linux)
+    tools:   gcc from nobody, ghdl from nobody
+    reason:  PROMISE_BROKEN
+    platform 'linux' lacks tool gcc (gcc); tool ghdl (ghdl, ghw or gtk) in its image
+## linux did not start
+    runs on: nowhere (bound to linux)
+    tools:   gcc from linux, ghdl from linux
+    reason:  PROVIDER_DOWN
+    PLATFORM missing: linux -- no container engine
+             => --exclude-platform linux, or a label: 'hwut.help'
+## a platform that probes nothing
+    runs on: linux
+    tools:   gcc from linux, ghdl from linux
+<hwut-end>

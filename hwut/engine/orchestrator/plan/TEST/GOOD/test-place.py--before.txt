@@ -1,0 +1,37 @@
+## no root
+    runs on: local
+    tools:   none
+## nothing required
+    runs on: local
+    tools:   none
+## the directory: gcc
+    runs on: local
+    tools:   gcc from local
+## the directory: ghdl
+    runs on: linux
+    tools:   ghdl from linux
+## the directory: gcc; the header: gcc, vvp
+    runs on: local
+    tools:   gcc from local, vvp from local
+## the directory: gcc; the header: ghdl
+    runs on: linux
+    tools:   gcc from linux, ghdl from linux
+## the same, linux excluded
+    runs on: nowhere (bound to local)
+    tools:   gcc from local, ghdl from nobody
+    reason:  NOT_PROMISED
+    requires ghdl; local does not hold it => a platform announcing it, '-p <platform>' (intend/26 o-59)
+## the header: ghdl, de10 -- no platform has both
+    runs on: nowhere (bound to local)
+    tools:   ghdl from nobody, de10 from nobody
+    reason:  NOT_PROMISED
+    requires ghdl, de10; local does not hold it => a platform announcing it, '-p <platform>' (intend/26 o-59)
+## the directory: vvp, announced by local and not on PATH
+    runs on: nowhere (bound to local)
+    tools:   vvp from nobody
+    reason:  PROMISE_BROKEN
+    platform local does not provide tool vvp (not on PATH: vvp; HWUT_ROOT/tools.rst probe)
+## the directory: gcc -- vvp's absence is not its affair
+    runs on: local
+    tools:   gcc from local
+<hwut-end>

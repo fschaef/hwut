@@ -1,0 +1,2 @@
+One function says on which platform a case runs, or for which reason nowhere, and per tool where it is taken from: 'place.place_of' before anything is started, 'place.place_after' once the platform stands. 'hwut.run' and 'hwut.play' both ask it; so the play refuses a tool missing inside a container by name, where the run skips the case.
+Ruled 2026-12-23; intend/63 H-37, spec/63 section 3.

@@ -1,0 +1,26 @@
+# vut-register 5 generation:27 apps:3 marks:0=10,1=13,2=1
+test;choice;stain;test_id;choice_id
+test-formats.sh;from-hocon;;1;8
+;from-json;;1;7
+;from-toml;;1;11
+;from-xml;;1;5
+;hocon-refused;;1;6
+;hocon-relation;;1;9
+;hocon-value;;1;10
+;keys;;1;1
+;round;;1;3
+;to;;1;12
+;to-refused;;1;2
+;usage;;1;0
+;variants;;1;4
+test-parser-stress.py;blanks;;0;5
+;deep;;0;2
+;growth;;0;9
+;line-ends;;0;4
+;one-fault;;0;0
+;order;;0;1
+;relations;;0;6
+;round-trip;;0;3
+;scale;;0;8
+;variants;;0;7
+test-readme-example.py;glance;;2;0

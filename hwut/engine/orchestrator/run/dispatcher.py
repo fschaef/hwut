@@ -48,6 +48,7 @@ from .                              import directory_script
 from ..scheduler.scheduler          import (CDoorDispatcher, CRecord,
                                             I_Dispatcher)
 from ..plan.form                    import E_TaskKind
+from ..plan.place                   import place_after
 from ..scheduler.disk_guard         import HOST_DISK_GUARD
 from ...operations.configuration    import caps_of, configuration_with_env
 from ...bookkeeper.api import ObservationDb, ObservationFault
@@ -459,16 +460,8 @@ class TestRunDispatcher(CDoorDispatcher):
                 toolbox whose launch found a tool it requires missing;
                 None, else.
         """
-        bound = (getattr(self.entry, "toolbox_db", None) or {}).get(file)
-        if bound is None: return None
-        platform, required = bound
-        pair_list = [(tool, platform.lacking_db[tool]) for tool in required
-                     if tool in getattr(platform, "lacking_db", {})]
-        if not pair_list: return None
-        return "platform '%s' lacks %s in its image" \
-               % (platform.name, "; ".join("tool %s (%s)"
-                                           % (tool, ", ".join(lacking))
-                                           for tool, lacking in pair_list))
+        bound = (getattr(self.entry, "place_db", None) or {}).get(file)
+        return None if bound is None else place_after(*bound).text
 
     async def run_test(self, node):
         """

@@ -26,4 +26,5 @@ protocol.sh;broken;;6;1
 screen.f90;open;;8;0
 ;scroll;;8;1
 shop.f90;report;;4;1
+;report//stock.csv
 ;sell;;4;0

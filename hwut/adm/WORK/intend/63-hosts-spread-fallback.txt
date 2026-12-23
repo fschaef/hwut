@@ -9,6 +9,10 @@ replaces the platform KINDS of intend/50 (H-15).
 The reader's view: notes/draft-tools-platforms-hosts.md (book repo).
 Belongs in hwut at adm/WORK/intend/63-hosts-spread-fallback.txt.
 
+THE WORD 'platform' IS 'toolbox' SINCE 2026-12-23 (H-32). Sections 1 to 6
+are not swept yet: read 'toolbox' where 'platform' stands, 'toolboxes { }'
+for 'platforms { }'.
+
 Everything marked RULED is Frank-René's, 2026-12-21. Everything marked (r)
 is read out of a ruling and not confirmed: STRIKE WHAT IS OVER-READ.
 Nothing in OPEN is presupposed above it.
@@ -26,10 +30,11 @@ COMPONENTS CONCERNED:
   engine/orchestrator/exploration  '@OS.<SYSTEM> { skip }' (intend/59 N-26);
                                  the test header's 'tools:' (H-22)
   engine/bookkeeper              the entry's host; one book, booked here
-  engine/configuration           setup.conf: 'tools { }', 'platforms';
-                                 the hosts file (HWUCON)
-  services                       hwut.run (the hosts file), hwut.help
-  HWUT_ROOT/tools.rst            becomes documentation only (H-17)
+  engine/configuration           tools.conf (H-26); setup.conf:
+                                 'platforms'; the hosts file (HWUCON)
+  services                       hwut.run (the hosts file; '--requires'
+                                 becomes '--tools', H-22), hwut.help
+  HWUT_ROOT/tools.rst            goes; HWUT_ROOT/tools.conf comes (H-26)
   every test header and hwut.conf stating 'requires:' (35 files, H-22)
 
 ------------------------------------------------------------------------------
@@ -75,8 +80,8 @@ case to a host when it starts; tools that carry behaviour.
 THREE WORDS
 
   H-1  TOOL      what a test can use: a program, a board, a container, an
-                 operating system. Defined in 'HWUT_ROOT/setup.conf',
-                 section 'tools { }' (H-17, H-22).
+                 operating system. Defined in 'HWUT_ROOT/tools.conf'
+                 (H-17, H-26).
   H-2  PLATFORM  a DESCRIPTION: a name and the tools it serves -- an
                  aggregation of tools, no place (H-15). Defined in
                  setup.conf only; nowhere else (H-12). Its form is a plain
@@ -90,7 +95,7 @@ THREE WORDS
   H-4  A test names no platform and no host. It names the tools it needs,
        under the key 'tools:' (H-22); every platform that serves them is a
        candidate, and every host of such a platform whose probes answer.
-       There is no further notion of "comparable".
+       There is no further notion of "comparable". The steps: H-29.
   H-5  When a host or a tool fails and another candidate is there, hwut
        takes it and tries again.
   H-6  A test without 'tools' may go to any host: every host is
@@ -98,17 +103,14 @@ THREE WORDS
 
 TOOLS
 
-  H-17 A tool is defined in setup.conf, 'tools { }' (HWUCON): its 'probe';
-       'at_once', how many cases use it at the same time; its scripts
-       'setup', 'launch', 'shutdown', 'teardown'; per system by variants
-       ('@OS.WINDOWS') instead of tools.rst's '| windows:'.
-         tools { de10  { probe: "jtagconfig", at_once: 1 }
-                 linux { probe: "podman", setup: "$(...)", launch: "$(...)",
-                         shutdown: "$(...)" } }
+  H-17 A tool is defined in 'HWUT_ROOT/tools.conf' (HWUCON; H-26): its
+       'probe' (H-27); its 'doc'; its 'call' (H-30); 'jobs', how many
+       cases use it at the same time (H-28); its scripts 'setup',
+       'launch', 'shutdown', 'teardown'; the tools it holds (H-30); per
+       system by variants ('@OS.WINDOWS') instead of tools.rst's
+       '| windows:'.
        A '$( )' is an ordinary string to HWUCON, in quotes; hwut runs it
        after reading (intend/65).
-       'HWUT_ROOT/tools.rst' is documentation only (reStructuredText): the
-       prose of each tool; it binds nothing.
   H-14 A BOARD IS A TOOL. A PC with a DE10 serves it; a test asks for it
        like any tool. Its probe is hwut's, never the test's: asked before a
        host gets a case, asked again when a case ends red; failing then,
@@ -117,8 +119,9 @@ TOOLS
        directory's handlers.
   H-15 A CONTAINER IS A TOOL. Its scripts build and start it ONCE for all
        the tests of a run that use it, and stop it at the end -- never once
-       per test. A test runs in it by its own command line
-       ('execute: "$(podman exec ... ${file})"'); hwut puts no test
+       per test. It HOLDS TOOLS (H-30); a test reaches them by their
+       'call', written into its own command line
+       ('execute: "$( %{call.erlang} shop.erl )"'); hwut puts no test
        anywhere. THERE ARE NO PLATFORM KINDS any more.
   H-18 THE OPERATING SYSTEMS ARE BUILT-IN TOOLS, named as the variants:
        'OS.WINDOWS', 'OS.LINUX', 'OS.MACOS', 'OS.BSD', 'OS.QNX'. Nobody
@@ -155,7 +158,7 @@ HOSTS
   H-10 The ORDER of a platform's list is a preference among FREE
        hosts: the first free one first; a busy host is never waited
        for while a later one is free. BUSY is what hwut itself knows: this
-       run holds all the host's 'jobs', or all a tool's 'at_once'.
+       run holds all the host's 'jobs', or all a tool's 'jobs' (H-28).
        Another run or a colleague is not seen: that is the probe's to say.
   H-20 WITH A HOSTS FILE, A PLATFORM IT DOES NOT NAME RUNS ON 'local', as
        without the file (closes o-5). A hosts file for the board hosts
@@ -171,15 +174,18 @@ HOSTS
 THE WORDS OF THE CONFIGURATION
 
   H-22 THE SECTIONS THAT HOLD MANY THINGS ARE NAMED IN THE PLURAL, AND A
-       TEST ASKS FOR 'tools' (2026-12-21). Amends H-2 and H-17.
-         setup.conf:  tools { <name> { probe, at_once, scripts } }
-                      platforms { <name>: [ <tool>, ... ] }
+       TEST ASKS FOR 'tools' (2026-12-21). Amends H-2 and H-17; the
+       section 'tools { }' of setup.conf became a file by H-26.
+         tools.conf:  <name> { probe, doc, call, jobs, scripts, tools }
+         setup.conf:  platforms { <name>: [ <tool>, ... ] }
          hosts file:  hosts { <name>: { ... } }
                       platforms { <name>: [ <host>, ... ] }
          test header: tools: [ "de10", "OS.LINUX" ]
        One word for one thing: a section holding many is named after them,
-       and 'tools' is a list of tool names wherever it stands. The hosts
-       file of section 4 is written so already; setup.conf follows.
+       and 'tools' is a list of tool names where somebody ASKS for tools
+       (test, choice, directory, language), a dict name -> spec where they
+       are DEFINED (inside a tool, H-30). The option '--requires' of the
+       faces becomes '--tools', the old one refused naming it (2026-12-23).
        'platforms' stands in both files -- in setup.conf a platform's
        tools, in the hosts file its hosts: one table, two columns. A
        platform is DEFINED in setup.conf alone (H-12); the hosts file says
@@ -193,26 +199,267 @@ THE WORDS OF THE CONFIGURATION
        ('platform: [ { name: "local", tools: [...] } ]'); H-2 dissolves
        that form. THE KEY IS FREED AND CLAIMED IN ONE CUT: it never means
        a platform's tools and a test's tools at the same time.
+  H-23 A LANGUAGE MAY NAME TOOLS, AND SO MAY A TEST; A TEST NEEDS THE UNION
+       (2026-12-23, closes o-6): "dann schadet es garnicht wenn Tests und
+       Sprachen tools definieren fuer einen Test ergibt sich daraus die
+       obermenge". The key is 'tools:' in both places (H-22).
+         language-setup { erlang { extensions: [".erl"], tools: ["erlang"] } }
+         test header:     tools: [ "de10" ]        -> needs erlang and de10
+       (r) The directory's configuration joins the same union. A name
+       stated twice counts once.
+  H-24 'local' SERVES EVERY TOOL OF 'tools.conf' WHOSE PROBE ANSWERS, where
+       nobody says what it serves (2026-12-23, closes o-7): "A macht Sinn
+       zwecks expliziten Abhaengigkeiten. Was unter der Hand benoetigt
+       wird, bleibt eben unsichtbar (cp, sed, lsusb, ...)". No list of
+       what is there, none of what is not ('not_tools' is not built).
+       What a test uses without naming it as a tool stays unseen by hwut.
+       A skipped case keeps its NOTE and exit 4.
+  H-25 A CHOICE MAY STATE 'tools:' (2026-12-23, closes o-8 by (b)). The
+       union of H-23 is taken PER CASE: language, directory, test, choice.
+       The rule of intend/50 that kept tools out of a choice stood on an
+       application bound to ONE platform; here a case is bound to a host
+       when it starts (H-4), so it falls.
+       (r) What the BUILD needs stands at the root: a build is the
+       application's (intend/66 WHAT 7), and a tool only a choice names is
+       not promised while building.
+       'services/lib/support/TEST/test-support.py' stays one application;
+       each language's choice names its tool.
   H-3  The run is started with the file: 'hwut.run hosts.conf'.
   H-9  Keywords are English.
+
+A TOOL AND ITS CALL (2026-12-23, in the session of S-1)
+
+  H-26 THE TOOLS ARE DEFINED IN 'HWUT_ROOT/tools.conf': "vielleicht ist
+       tools.rst als tools definition einfach schrott. mach es zu
+       'tools.conf' und verwende 'doc = """ ... """' zur documentation."
+       One entry per tool, its prose in 'doc'. 'tools.rst' goes; setup.conf
+       holds the platforms, not the tools. A tool named anywhere and not
+       defined there is REFUSED where it is named.
+  H-27 'probe' IS MANDATORY FOR EVERY DEFINED TOOL: "probe is mandatory
+       fuer jedes definierte tool."
+       (r) Its two forms: a bare name (several: a list) must be found on
+       PATH; a '$( )' call must exit 0. A board needs the call:
+       'jtagconfig' is on PATH with no board plugged in.
+  H-28 THE WORD IS 'jobs', FOR A TOOL AS FOR A HOST: "jobs ist der richtige
+       Ausdruck". It replaces 'at_once'. How many cases may use the tool on
+       one host at the same time; a board: 1; without it: no bound.
+  H-29 HOW A CASE FINDS ITS PLACE, per case: "(i) bestimme tools fuer test
+       run, (ii) candidate platform, (iii) select host that provides
+       platform. If there is no host/platform available => skip, report
+       reason."
+       (r) A defined tool that no platform serves is a SKIP with its
+       reason, exit 4 -- no longer a configuration error refused before the
+       run (2026-12-01). Refused stays the name nobody defines (H-26).
+  H-30 A TOOL MAY HOLD TOOLS, AND A TOOL'S SPEC HOLDS ITS CALL: "ein Tool in
+       tools kann weitere Tools beinhalten"; "Das mit dem hilfsscript hat
+       den Nachteil der Implizitaet. [...] Ein tools: in einem tool ist
+       auch ein dict von name zu spec. Die spec beinhaltet den Aufruf."
+       No stand-in program is put on PATH; how a tool is reached is written
+       where it is defined, and written into the command line that uses it.
+       A platform that names a tool serves the tools it holds.
+       READ OUT (r), measured to read without fault on hwut 9e9b1475:
+         - the key is 'call': the words before the arguments, bare; the
+           '$( )' is written by whoever calls (H-33);
+         - in tools.conf hwut puts in '%{root}', '%{directory}' (where the
+           case runs) and '%{run}' (one per run, so that two runs at once
+           do not share a container);
+         - 'build { framework: "make" }' uses the call of the tool 'make'
+           where the platform serves one: the whole build runs there, no
+           Makefile changes (134 files build so); intend/69 o-5 may give
+           it a line of its own;
+         - a program runs where 'execute' says, and here where there is no
+           'execute', also when a container built it (ruled 2026-12-23).
+           Java and VHDL say it, their built program being a launcher of
+           'java' and 'ghdl';
+         - a test program that starts a tool itself may be handed the call
+           as an argument;
+         - a held tool is probed after its holder's 'launch', by its own
+           '$( )'.
+       Consequence: 'image', 'recipe', 'engine' and the kind 'container'
+       go. hwut knows no podman.
+  H-31 THE CONFIGURATION IS READ ONCE AND HELD IN MEMORY (asked by
+       Frank-René, 2026-12-23: "kann man tools nicht vorhalten im
+       speicher?"). HWUCON reads each file once; the variables of hwut
+       (H-33) are put into the finished text in memory, when the toolbox of
+       a case is known. Measured 2026-12-23: tools.conf with a container
+       and 18 tools 0.8 ms, a test header 0.09 ms.
+  H-32 WHAT WAS CALLED 'platform' IS A TOOLBOX, AND IT IS A PROMISE
+       (2026-12-23): "'platform' beschreibt eine ansammlung von tools; es
+       ist ein versprechen. wenn wir spaeter einen host einer platform
+       zuordnen heisst das: der host verspricht die tools der platform
+       bereitzustellen."; "ein host wird zur box, einer toolbox; ein host
+       ist kein toolset, er hat ein toolset."
+         tools.conf   defines a tool: what it is, how one sees it
+         setup.conf   toolboxes { lab: [ "python", "de10" ] }
+                      what is promised together
+         hosts file   toolboxes { lab: [ "pc-lab3", "local" ] }
+                      who promises it
+       (r) The words follow: '--exclude-toolbox', 'caps.toolbox.<name>',
+       the old ones refused naming them.
+       (r) Two reasons of a SKIP are told apart: nobody promises the tool;
+       or a host promises it and its probe does not answer -- a broken
+       promise, said in a NOTE.
+       (struck 2026-12-23 by H-38: "All tools of one case come from ONE
+       provider".)
+       (r) hwut's code says 'toolbox' today for a container that lends its
+       tools (test-toolbox-probe.py, 'bubble'); that use goes with the kind
+       'container', in S-1.
+  H-33 A TOOL IS A DEPENDENCY, ITS 'call' AN OFFER (2026-12-23): "wenn ein
+       test ein tool braucht, ist das zunaechst einfach eine abhaengigkeit.
+       ein test kann trotzdem das tool aufrufen wie es moechte." 'tools:
+       ["hello_world"]' says that 'hello' is there where the test runs; the
+       test writes '$( hello --meine-wahl ... )' as it likes. Where the
+       tool offers a 'call', '%{call.<tool>}' stands for it, filled by who
+       provides the tool.
+       '%{<name>}' ARE VARIABLES OF hwut, NOT SEEN BY HWUCON: hwut puts
+       them in after HWUCON has read (intend/69 WHAT 2, 3).
+       (r) Inside a template '$"..."' HWUCON reads every '{': there it is
+       written '%{{call.erlang}}' (measured).
+  H-34 A TOOL THERE ONLY THROUGH ITS CALL, AND A TEST THAT DOES NOT USE IT
+       (2026-12-23, closes o-9 by (a)): 'hwut.run' SKIPS the case with its
+       reason. "hwut.play wuerde das bemerken und einen entsprechenden
+       fehler printen. vielleicht waere es so intelligent und produziert
+       den hinweis auf '%{...}'."
+       (r) Seen before the start, from what is written, not guessed from
+       stderr: a tool of the case is provided with a 'call' and the case's
+       command line does not name '%{call.<tool>}'. 'hwut.play' then says
+         ERROR: 'erlang' is here only through its call
+                => write '%{call.erlang}' for 'escript'
+  H-35 '%{choice}' HOLDS IN THE 'execute' OF A TEST TOO (2026-12-23, closes
+       o-10 by (a)). One 'execute' at the root serves every choice. The
+       check on equal calls (intend/66) compares the calls after it is put
+       in. Amends intend/66 WHAT 2 and its reading of an inherited
+       'execute'.
+  H-36 ONE FACADE BETWEEN HWUCON AND HWUT (2026-12-23): "diese facade
+       inserted dann die hwut variablen beim access. alles was von hwucon
+       in hwut geht wuerde dann ueber die facade laufen. => schoene
+       dependency bottleneck."
+       MEASURED on 9e9b1475: ten modules of hwut import the parser
+       (auxiliary: command, revision; exploration: hwut_parse, printer,
+       reader, unwrapper, validator; run: tolerance_text; services:
+       lib/preferences, lib/support/core); '%' is put in by three (explorer,
+       adapter, coverage_dispatcher) and once more for display (printer).
+       (r) It stands in 'auxiliary', for two of its users do.
+       (r) AT THE ACCESS, not at the reading: '%{call.<tool>}' and '%{run}'
+       are known only when the host is chosen.
+       (r) An unknown '%{<name>}' is refused at the reading, with its
+       place: the facade knows the vocabulary, not yet the values.
+       (r) A test holds the bottleneck: no module but the facade imports
+       'hwucon.parser' (test pages and the ports of support/ apart).
+       It serves intend/67 (one import to turn when HWUCON leaves) and
+       intend/69 (its variables) alike.
+  H-37 'hwut.play' USES THE CODE OF THE RELATED FACES AS FAR AS IT CAN
+       (2026-12-23).
+       MEASURED on 9e9b1475, 'services/lib/run/play.py'. Shared with
+       'hwut.run': the selection, the test's configuration, the caps'
+       check, the build, the handlers, the provision and its recording.
+       ITS OWN: where the case runs ('_decided_elsewhere', '_toolbox'),
+       beside 'orchestrate._provided'; and the order of handlers and
+       provision, beside the dispatcher's. The first has drifted:
+         - a tool missing INSIDE the container: the run names it
+           ('dispatcher.toolbox_lacking'), the play does not ask;
+         - a platform that cannot be had: the run skips, the play refuses
+           (right for a play, but decided in its own code).
+       (r) ONE function finds the provider of a case (H-29) and answers
+       with the provider or the reason; the run makes a SKIP of the reason,
+       the play an ERROR.
+
+  H-38 AS MUCH AS POSSIBLE OUT OF ONE CAST (2026-12-23, in the review of
+       spec/63 D-1): "moeglichst viel zusammen aus einem guss". The tools
+       of a case are taken
+         1  from the one place that has ALL of them -- the host itself, or
+            one tool that holds tools --, where there is one;
+         2  else from the place that has the MOST of them, and the rest
+            from elsewhere.
+       Equal counts: the order in which the toolbox is written decides.
+           case needs            host has   container has    taken from
+           gcc, ghdl             gcc        gcc, ghdl        the container
+           de10, ghdl, make      de10       ghdl, make       container, and
+                                                             de10 of the host
+       It replaces the (r) of H-32 that never mixed: a board hangs at the
+       host, its tool chain stands in a container, and such a case found no
+       place.
+       The word 'provider' is no word of the configuration nor of the
+       manual; to an author '%{call.<tool>}' is the call, wherever it is
+       defined ("das macht das ganze doch unabhaengig"). It may name a field
+       in the code.
+       Built in S-1c. HOW IT IS SHOWN: open, see o-11.
+       ALSO RULED in that review: the facade of H-36 is
+       'auxiliary/hwucon_facade.py' (spec D-2); a text that may name
+       variables is a CText, not a str (spec D-3).
+
+  H-39 THE FACES 'hwut.tools.*', AND WHAT 'hwut.play' SHOWS (2026-12-23,
+       closes o-11): "das mit hwut.play ist gut. aber vielleicht brauchen
+       wir ein face, das sagt wo es tools gibt, also wie die toolbox
+       structur ist und vielleicht welcher host bereit steht. auf jeden
+       fall muss das ins buch"; "hwut.tools.list -> liste;
+       hwut.tools.dependencies -> relation tools <-> test run; etc."
+         hwut.play                per tool of the case where it is taken
+                                  from, then the call as it runs
+         hwut.tools.list          the toolboxes, their tools, who holds a
+                                  tool, the hosts that promise it
+         hwut.tools.dependencies  which test runs need which tool, and
+                                  which tools a test run needs
+       All of it goes into the book, beside the three files.
+       (r) 'list' reads the files and starts nothing; its page is the same
+       on every machine.
+       (r) Asking what really stands ready ('ready', 'NO ANSWER',
+       'UNREACHABLE') starts containers and logs in on hosts: a face of its
+       own, 'hwut.tools.probe', not an option of 'list'.
+       (r) 'dependencies' says for each tool where the need is stated:
+       language, directory, test or choice (H-23, H-25); and names the
+       tools nobody needs and the test runs that find no place.
+       (r) 'hwut.run' says nothing per case; where tools of a case came
+       from two places, ONE NOTE at the end counts the cases.
+       (r) The book holds no origin of a tool: it is a fact of the run, not
+       of the test (section 7).
+       (r) Built with S-1c for this host; the hosts come with S-4.
+
+  H-40 THE PARSER HAS 'parse()' AND NOTHING ELSE; WHAT IS hwut's STANDS IN
+       THE FACADE (2026-12-23, in the review of spec/67 D-6; said before to
+       the agents, and not kept by spec/67 section 3): "der hwucon parser
+       soll nur 'parse()' haben alles andere facade"; "es soll so etwas wie
+       'extract_hwucon_code()' oder so geben. natuerlich ist das
+       extrahieren hwut spezifisch und hat mit hwucon nichts zu tun.
+       deshalb die facade, auch wegen dem handhaben von $(...) und den %
+       und %{} replacements."
+       THE FACADE (H-36, 'auxiliary/hwucon_facade.py') HOLDS
+         - the extraction of HWUCON out of the head of a source file
+           ('extract_hwucon_code()' or a name like it), and with it the way
+           back from a place in the extracted text to the place in the file;
+         - the handling of '$( )';
+         - the variables of hwut: '%', '%{...}'.
+       HWUCON's reference offers no 'parse_lines', no 'SourceLine', no
+       'source_lines', 'decoded', 'read_text' to anybody: spec/67 section 3
+       falls.
+       (r) 'exploration/unwrapper.py' goes into the facade or behind it.
 
 ------------------------------------------------------------------------------
 4  THE FILES
 ------------------------------------------------------------------------------
-    # HWUT_ROOT/setup.conf -- the project
-    tools {
-        gcc    { probe: "gcc" }
-        python { probe: "python3"
-                 @OS.WINDOWS { probe: "python" } }
-        de10   { probe: "jtagconfig", at_once: 1 }
-        linux  { probe:    "podman"
-                 setup:    "$(podman build -t rig-linux -f linux.Containerfile .)"
-                 launch:   "$(podman run -d --name rig-linux rig-linux sleep infinity)"
-                 shutdown: "$(podman rm -f rig-linux)" }
+    # HWUT_ROOT/tools.conf -- the project
+    erlang { probe: "escript", call: "escript", doc: """Erlang/OTP.""" }
+    python { probe: "python3", call: "python3", doc: """Python 3."""
+             @OS.WINDOWS { probe: "python", call: "python" } }
+    de10   { probe: "$( jtagconfig )", jobs: 1
+             doc:   """A DE10 board on USB.""" }
+    rig    {
+        doc:      """The Linux rig, a container."""
+        given { in: "podman exec -i -w %{directory} rig-%{run}" }
+        probe:    "podman"
+        setup:    "$( podman build -t rig -f rig.Containerfile . )"
+        launch:   "$( podman run -d --rm --name rig-%{run} -v %{root}:%{root} rig sleep infinity )"
+        shutdown: "$( podman rm -f rig-%{run} )"
+        tools {
+            erlang { probe: $"$( {in} which escript )", call: $"{in} escript" }
+            make   { probe: $"$( {in} which make )",    call: $"{in} make" }
+        }
     }
+
+    # HWUT_ROOT/setup.conf -- the project
     platforms {
-        lab-pc: [ "gcc", "python", "de10" ]
-        build:  [ "gcc", "python", "linux" ]
+        lab-pc: [ "python", "de10" ]
+        build:  [ "python", "rig" ]          # and so erlang, make
     }
 
     # hosts.conf -- whoever provides the hosts
@@ -227,10 +474,15 @@ THE WORDS OF THE CONFIGURATION
     }
 
     #  header of a test
-    tools: [ "de10", "OS.LINUX" ]
+    tools:   [ "erlang" ]
+    execute: "$( %{call.erlang} shop.erl deliver )"
 
-  Both read without fault on hwut 546f65eb, spelt as here (the setup.conf
-  part with '@OS' declared, as hwut declares the systems itself).
+    #  what runs, by the platform chosen
+    $( escript shop.erl deliver )
+    $( podman exec -i -w /w/TEST rig-4711 escript shop.erl deliver )
+
+  All read without fault on hwut 9e9b1475 ('@OS' declared, as hwut declares
+  the systems itself).
 
   - No password ever stands in the hosts file; what ssh's own configuration
     says (user, port, key) is not repeated, only completed. (r)
@@ -241,8 +493,8 @@ THE WORDS OF THE CONFIGURATION
 ------------------------------------------------------------------------------
 5  THE COMPONENTS  (r)
 ------------------------------------------------------------------------------
-                 setup.conf                       hosts.conf
-         tools { }     platforms                hosts per platform
+        tools.conf      setup.conf                hosts.conf
+         the tools      platforms               hosts per platform
              \            |                            /
               v           v                           v
          CANDIDATES of a case = the hosts of every platform serving the
@@ -252,19 +504,21 @@ THE WORDS OF THE CONFIGURATION
                      'local': system calls; every other: ssh + daemon
                      (ssh.py today) -- the WIRE, not a kind
                                    |
-                     TOOL INSTANCE = a tool on a host: probe, at_once,
-                     its scripts once per run (container.py's and
-                     board.py's work moves here)
+                     TOOL INSTANCE = a tool on a host: probe, jobs, call,
+                     its scripts once per run, the tools it holds
+                     (container.py's and board.py's work moves here)
 
 ------------------------------------------------------------------------------
 6  THE COURSE OF A RUN  (r)
 ------------------------------------------------------------------------------
-  1  read      setup.conf, then the hosts file: every platform and host
-               named, every login complete -- else REFUSED before anything
+  1  read      tools.conf, setup.conf, then the hosts file: every tool,
+               platform and host named, every login complete -- else REFUSED
+               before anything
   2  probe     every tool on every host of a platform serving it; a
                failing one is no candidate for that tool, said in a NOTE; a
                case left without candidate: [SKIP], not booked, exit 4
-  3  prepare   the tools' setup and launch, once per host that uses them
+  3  prepare   the tools' setup and launch, once per host that uses them;
+               then the probes of the tools they hold (H-30)
   4  run       the scheduler, as today, starts the next admissible task at
                the first ending -- and binds a TEST task to the first free
                candidate, in list order, only now. BUILD and DEPLOY per
@@ -305,19 +559,36 @@ WHAT THE READER SEES (r):
 ------------------------------------------------------------------------------
 8  CUTS  (r)
 ------------------------------------------------------------------------------
-  S-1  tools in setup.conf 'tools { }' (probe, at_once, scripts, variants),
-       the sections named in the plural and 'requires:' replaced by
-       'tools:', refused once naming its successor (H-22); tools.rst read
-       as documentation only; today's 'probe:' lines carried over.
-       Behaviour unchanged.
+  (S-0a to S-1 precisely: adm/WORK/spec/63-hosts-spread-fallback.txt,
+  where S-1 is taken in three steps.)
+  S-0a the facade over HWUCON (H-36), with bare '%' as today: behaviour
+       unchanged, no GOOD moves. Mergeable alone.
+  S-0b one function for the place of a case, used by run and play (H-37);
+       the play names a tool missing in the container. Mergeable alone.
+  S-1  (widened 2026-12-23) tools.conf in place of tools.rst (H-26, H-27);
+       'platforms { }' in setup.conf; 'requires:' replaced by 'tools:',
+       '--requires' by '--tools', each refused once naming its successor
+       (H-22); tools of a language and of a choice (H-23, H-25); what
+       'local' serves (H-24); the place of a case, per case, the host
+       always 'local' (H-29); THE CONTAINER AS A TOOL HOLDING TOOLS, its
+       calls written out, the stand-ins and the kind 'container' gone
+       (H-30). 'jobs' of a tool comes with the board, S-3b. The kinds
+       'board' and 'ssh' stand in test pages only; their old form is read
+       until S-3b and S-4.
+       Proof beside the census: the platform 'linux' on a machine with the
+       container -- the sandbox of the session cannot fetch the image.
   S-2  the built-in tools OS.WINDOWS .. OS.QNX
-  S-3  the kinds dissolved: 'local' a host; a board and a container
-       tools; today's ssh platform a platform on a host of the hosts
-       file. Behaviour unchanged for a tree that names no hosts file;
+  S-3  the kinds dissolved: 'local' a host; a board a tool, with its
+       'jobs' (the container went in S-1); today's ssh platform a
+       platform on a host of the hosts file. Behaviour unchanged for a tree that names no hosts file;
        messages and the book follow, alone, after it
+       S-3a (HOST and TOOL INSTANCE beside the kinds, called by nobody) IS
+       MERGED, 2026-12-22. S-3b moves the callers. Before they move:
+       'SshHost.found()' answers None and 'ToolInstance.probe()' takes None
+       for found -- a tool missing on an ssh host passes its probe.
   S-4  the hosts file: read, refused when incomplete; 'local' reserved
   S-5  candidates and the late binding: one platform on several hosts;
-       build/deploy per host; at_once and jobs
+       build/deploy per host; the 'jobs' of host and tool
   S-6  fallback for the failures that are not the test's; the NOTE;
        withdrawal (O-69)
   S-7  the book's proof: with and without hosts file, equal books
@@ -325,4 +596,26 @@ WHAT THE READER SEES (r):
 ------------------------------------------------------------------------------
 OPEN
 ------------------------------------------------------------------------------
-(none: o-5 closed 2026-12-21 by H-20)
+(o-5 closed 2026-12-21 by H-20)
+
+Born 2026-12-22. Asked by Frank-René: mark the interpreters and compilers of
+the programming languages as tools, and give 'native' a 'not_tools' list of
+what it lacks. Entered on his word as OPEN; none is ruled.
+
+What stood (measured on main, 2026-12-22): the ports and demonstrations of
+'support/' state their language's tool once per directory
+('requires: ["erlang"]'). Two things are missing: a test does not get its
+tool from its LANGUAGE, and a Python test that starts another language says
+so nowhere.
+
+(o-6 closed 2026-12-23 by H-23)
+
+(o-7 closed 2026-12-23 by H-24)
+
+(o-8 closed 2026-12-23 by H-25)
+
+(o-9 closed 2026-12-23 by H-34)
+
+(o-10 closed 2026-12-23 by H-35)
+
+(o-11 closed 2026-12-23 by H-39)

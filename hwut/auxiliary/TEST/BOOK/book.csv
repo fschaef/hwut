@@ -1,4 +1,4 @@
-# vut-register 5 generation:29 apps:5 marks:0=8,1=4,2=6,3=2,4=3
+# vut-register 5 generation:36 apps:6 marks:0=8,1=4,2=6,3=2,4=3,5=6
 test;choice;stain;test_id;choice_id
 test-command.py;env;;2;0
 ;refused;;2;2
@@ -13,6 +13,12 @@ test-directory-mutex.py;age;;0;0
 ;reentry;;0;4
 ;taken;;0;5
 ;waiting;;0;6
+test-hwucon_facade.py;bottleneck;;5;5
+;file;;5;0
+;head;;5;3
+;table;;5;1
+;text;;5;2
+;variables;;5;4
 test-remove_tree.py;ignored;;4;0
 ;missing;;4;1
 ;protected;;4;2

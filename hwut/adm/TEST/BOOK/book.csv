@@ -1,7 +1,8 @@
-# vut-register 5 generation:25 apps:7 marks:0=3,1=7,2=0,3=1,4=3,5=2,6=1
+# vut-register 5 generation:47 apps:8 marks:0=4,1=7,2=0,3=1,4=4,5=3,6=1,7=18
 test;choice;stain;test_id;choice_id
 test-book_stain.py;convert;;3;0
 test-bundle.sh;base;;0;2
+;branch;;0;3
 ;refused;;0;0
 ;self;;0;1
 test-import_graph.sh;depth;;1;0
@@ -12,9 +13,29 @@ test-import_graph.sh;depth;;1;0
 ;shared;;1;4
 ;unreadable;;1;5
 test-lock.sh;agree;;6;0
+test-ports-follow.py;bash;;7;0
+;c;;7;1
+;cpp;;7;2
+;erlang;;7;3
+;every-port;;7;4
+;fortran;;7;5
+;go;;7;6
+;guile;;7;7
+;haskell;;7;8
+;java;;7;9
+;node;;7;11
+;perl;;7;10
+;powershell;;7;12
+;prolog;;7;13
+;python;;7;14
+;rust;;7;15
+;verilog;;7;16
+;vhdl;;7;17
 test-requirement-check.sh;census;;4;0
 ;road;;4;1
 ;support;;4;2
+;system;;4;3
 test-static-analysis.sh;;;2
 test-support-layout.py;bites;;5;0
 ;this-tree;;5;1
+;vocabulary;;5;2

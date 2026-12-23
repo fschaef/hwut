@@ -1,4 +1,4 @@
-# vut-register 5 generation:99 apps:19 marks:0=3,1=4,2=2,3=3,4=6,5=5,6=4,7=5,8=5,9=3,10=7,11=7,12=3,13=2,14=6,15=5,16=4,17=3,18=3
+# vut-register 5 generation:109 apps:21 marks:0=3,1=4,2=2,3=3,4=6,5=5,6=4,7=5,8=5,9=3,10=7,11=7,12=3,13=2,14=6,15=5,16=4,17=3,18=3,19=7,20=1
 test;choice;stain;test_id;choice_id
 regression-1.py;amnesia;;0;0
 ;pruning_analogy;;0;1
@@ -35,11 +35,19 @@ test-constraints.py;basic;;7;0
 ;errors;;7;2
 ;lawyer;;7;3
 ;strings;;7;4
+test-crlf.py;regions;;20;0
 test-equivalence-vs-association.py;analogy;;8;0
 ;leakage;;8;1
 ;numeric;;8;2
 ;potpourri;;8;3
 ;sudoku;;8;4
+test-formats.py;bank;;19;1
+;csv;;19;6
+;csv-head;;19;3
+;ini;;19;5
+;json;;19;0
+;program;;19;2
+;xml;;19;4
 test-is_equivalent-race.py;jittery;;9;0
 ;nominal-slow;;9;1
 ;subject-slow;;9;2

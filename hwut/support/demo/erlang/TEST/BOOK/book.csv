@@ -26,4 +26,5 @@ protocol.sh;broken;;4;1
 screen.erl;open;;8;0
 ;scroll;;8;1
 shop.erl;report;;7;1
+;report//stock.csv
 ;sell;;7;0
